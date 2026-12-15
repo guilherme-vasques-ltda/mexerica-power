@@ -28,6 +28,8 @@ import {
   dispatchBerga,
   recoverBergaDispatch,
   listBergaRequests,
+  listBergaOpenWork,
+  listBergaOverviewRequests,
   stopBerga,
 } from './dispatch'
 import { pauseBerga, resumePausedBerga, towerPauseRequests } from './dispatch-pause'
@@ -92,13 +94,13 @@ export function registerBerga() {
     towerPage,
     catalogBerga,
     dispatchBerga,
-    listBergaRequests,
+    listBergaOverviewRequests,
     stopBerga,
     recoverBergaDispatch,
     deliverBergaReport,
     proposeBerga,
   })
-  registerBergaOpenWork(listBergaRequests)
+  registerBergaOpenWork(listBergaOpenWork)
 }
 
 export function createBergaRoutes(options?: {

@@ -4,12 +4,12 @@ import { z } from 'zod'
 
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { AppError } from '@/lib/errors'
-import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
 
 import { deliverLate, deliverResult } from './dispatch-deliver'
 import { eligibleBot, isBergaOrigin } from './dispatch-deps'
+import { assertMember } from './dispatch-reads'
 import { advance } from './dispatch-run'
 import { ingestReport } from './dispatch-step'
 import { stopRequest } from './dispatch-stop'
@@ -30,6 +30,7 @@ import type { ThreadActor } from '@/lib/agent/thread-bridge'
 
 export { setupBergaDispatch } from './dispatch-store'
 export { bergaDispatchDeps } from './dispatch-deps'
+export { listBergaRequests, listBergaOpenWork, listBergaOverviewRequests } from './dispatch-reads'
 export type { BergaRequestView, BergaScope, BergaStep } from './dispatch-store'
 
 /** Native delegation ids of BERGA steps start with this; the report hook reads nothing else. */
@@ -192,11 +193,6 @@ export async function dispatchBerga(
   return view(id)
 }
 
-async function assertMember(scope: BergaScope) {
-  if (!(await getTeamMembership(scope.userId, scope.teamId)))
-    throw new AppError(403, 'berga_forbidden', 'You are not a member of this team.')
-}
-
 /** Stops new steps and asks every live step's Task to stop; reports any stop it could not confirm. */
 export async function stopBerga(scope: BergaScope, requestId: string): Promise<BergaRequestView> {
   await assertMember(scope)
@@ -206,18 +202,6 @@ export async function stopBerga(scope: BergaScope, requestId: string): Promise<B
   await stopRequest(doc, scope)
 
   return view(doc._id)
-}
-
-/** The person's own requests in this team, newest first, without prompts or results. */
-export async function listBergaRequests(scope: BergaScope): Promise<BergaRequestView[]> {
-  await assertMember(scope)
-  const docs = await bergaRequests()
-    .find({ userId: scope.userId, teamId: scope.teamId })
-    .sort({ createdAt: -1 })
-    .limit(50)
-    .toArray()
-
-  return docs.map(requestView)
 }
 
 /**

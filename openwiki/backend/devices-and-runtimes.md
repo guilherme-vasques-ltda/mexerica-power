@@ -21,18 +21,34 @@ sources:
     resource: repo://apps/backend/src/lib/agent/devices/join-tokens.ts
   - id: openwiki-source-bece2c5fa6bcb5d4b6ab3830
     resource: repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts
+  - id: openwiki-source-922cfdce572ed11d35207218
+    resource: repo://apps/backend/src/lib/agent/devices/local-runtime/bus.ts
   - id: openwiki-source-ad38b3049b1079c930fc4c7a
     resource: repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts
   - id: openwiki-source-f931cc328f2205a6f589b045
     resource: repo://apps/backend/src/lib/agent/devices/local-runtime/presence.ts
+  - id: openwiki-source-e2ebddd17c878129b583db0d
+    resource: repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts
   - id: openwiki-source-9f53914c5a15c68e0c7027d7
     resource: repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts
+  - id: openwiki-source-df54af088d01feee47194432
+    resource: repo://apps/backend/src/lib/agent/devices/local-runtime/stream-relay.ts
+  - id: openwiki-source-0326b641e20c8a92c3feaedc
+    resource: repo://apps/backend/src/lib/agent/devices/local-runtime/tunnel.test.ts
   - id: openwiki-source-71928bfbcf8cb7f231f7e161
     resource: repo://apps/backend/src/lib/agent/devices/store.ts
   - id: openwiki-source-1f511c706447f73366cfa5c2
     resource: repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts
   - id: openwiki-source-c86f75e240ac6947e31e92d7
     resource: repo://apps/backend/src/lib/claude-code-preview/box-update.ts
+  - id: openwiki-source-faf53114249f79de42b85964
+    resource: repo://apps/backend/src/lib/claude-code-preview/runtime-desktop-stream.ts
+  - id: openwiki-source-21a6508407c610b974ee4bfd
+    resource: repo://apps/backend/src/lib/claude-code-preview/runtime-desktop.test.ts
+  - id: openwiki-source-586e71d3920a54c4befa6654
+    resource: repo://apps/backend/src/lib/claude-code-preview/session-desktops.test.ts
+  - id: openwiki-source-af17c672bdaa2870127a97e3
+    resource: repo://apps/backend/src/lib/claude-code-preview/session-desktops.ts
   - id: openwiki-source-d73489c75bd5e527874f682e
     resource: repo://apps/backend/src/lib/identity/agent-runtime.ts
   - id: openwiki-source-ecdeef3f6eef0d731f6aec37
@@ -43,10 +59,16 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts
   - id: openwiki-source-20f5ca016a4f8df01f94b562
     resource: repo://apps/backend/src/routes/agent/router.ts
+  - id: openwiki-source-a73c83ed952e0195951cb634
+    resource: repo://apps/desktop/electron/main/local-runtime/cli-auto-update.test.ts
+  - id: openwiki-source-599fc2586a16fb3e92623e51
+    resource: repo://apps/desktop/electron/main/local-runtime/tunnel-client.test.ts
   - id: openwiki-source-cf79eca242e2e1eb3c33868f
     resource: repo://apps/desktop/src/mexerica/computers/Computers.test.tsx
   - id: openwiki-source-744eec9fa8e971c6337936e0
     resource: repo://apps/desktop/src/mexerica/vault-readers.ts
+  - id: openwiki-source-bbbe45e700b30a58c336745b
+    resource: repo://apps/desktop/src/views/settings/computerOutdated.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -117,6 +139,12 @@ sequenceDiagram
   reached. Streams opened from **any** replica arrive on the device's holder
   channel, and frames return on the stream's own channel, so the replica running
   the conversation never needs to reach the computer.
+- Once both ends are on the same replica, stream data is forwarded locally
+  rather than serialized through Redis. The existing pub/sub path still carries
+  frames between replicas and establishes the streams.
+- Desktop and browser video use binary frames only when the receiver opts in.
+  Older clients and hosts still exchange base64; cross-replica pub/sub also
+  uses base64. Control and agent transport remain text-only.
 - `local-runtime/socket.ts` exposes a stream as a WebSocket-shaped ACP socket,
   which is what `openab-acp-connect.ts` uses for `nuphos-device:` URLs.
 - `local-runtime/presence.ts`: presence exists exactly while a tunnel socket is
@@ -129,6 +157,11 @@ Local runtime ids look like `local_<userId>_<deviceId>[_<provider>[_<instanceId>
 (`local-runtime/address.ts`); Claude Code's predate the others and carry no
 provider suffix. Each provider a computer runs is its own agent in the team's
 runtime list, visible only to its owner unless shared.
+
+A personal CLI host can announce a newer release to its owner as a manual
+update. This is a status hint, separate from a downloaded Desktop update: the
+server does not install, restart or wake the host. Older hosts and clients
+keep the previous behavior.
 
 ## Sharing a computer
 

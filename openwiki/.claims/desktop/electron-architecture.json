@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c1bc157b0c2f6d345abe19acacc82155d7e1f376ee8fcb6723d7c56afda86011",
+  "pageVersion": "sha256:298219ab77a2b4f123d6107f0e58301ccdf01503eddc67f13b28b39671a5c40e",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:128b0f0b93de30c52401cb76072354ac575ec4bfcaa8d0a8c5d3393368e6a685"
+          "version": "repo-file-v1:sha256:a80299e7113970e834a4528d8dbb979a01d167f92577c7e60faca2375d255cd0"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
@@ -88,27 +88,19 @@
     },
     {
       "id": "claim_44ccb7826fc01f0d6e90ae527c3d5995",
-      "statement": "Desktop defaults to no diagnostics or usage reporting, stops analytics immediately on opt-out and requires a restart for the crash reporter setting.",
+      "statement": "Desktop defaults to no diagnostics or usage reporting, stops analytics and crash uploads on opt-out and requires a restart to enable crash uploads again. An older client can flag an upload for discard.",
       "evidence": [
         {
+          "resource": "repo://apps/backend/src/routes/desktop-crash-reports.ts",
+          "version": "repo-file-v1:sha256:501115f20f982310bacc92dc7b088650b799d4e6c1e6a00cbcf91fb936245b8e"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/crash-reporter.ts",
+          "version": "repo-file-v1:sha256:c53f8880b185f12251c8c2269b012c9b69cf91abff3dd16ffcf9bc0f9742fb2c"
+        },
+        {
           "resource": "repo://apps/desktop/electron/crash-reporter.test.ts",
-          "version": "repo-file-v1:sha256:4bbb3b0b65615c7deb43d7a7bb76e9ee519c09614ef6e85445162ae6d668cbc7"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/analytics.ts",
-          "version": "repo-file-v1:sha256:097554ec07203bd07410b085cc1317787e511cb5fbc3adedad01d9016c5c391f"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/preload-parts/boot-config.ts",
-          "version": "repo-file-v1:sha256:bf6dd9c94ce9c45130fbc6806263f8159f2cc85c6892f4ed0855cb6b6ee4f5c8"
-        },
-        {
-          "resource": "repo://apps/desktop/src/views/settings/PrivacySection.tsx",
-          "version": "repo-file-v1:sha256:a026ff94c781ba2aae4b24e46ee106df03ed290216f71150c30ce36fe70a9270"
-        },
-        {
-          "resource": "repo://apps/desktop/src/lib/analytics.test.tsx",
-          "version": "repo-file-v1:sha256:c87b1100603ce600cfed6e4ec881fcf88f77ce3fb4de4661a0808c714f99c199"
+          "version": "repo-file-v1:sha256:3b7017af3f0096dcf64efbc09a7697e5c39917c22e26a10032d2e54b54707209"
         }
       ]
     },
@@ -259,6 +251,20 @@
         {
           "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
           "version": "repo-file-v1:sha256:eea592449988a1c38cbaa9652ce6b54f4c09d1de4b8a3a64517965c268f98d6e"
+        }
+      ]
+    },
+    {
+      "id": "claim_57d6b62b13cc7f87986d3f3dbdc4fb14",
+      "statement": "Desktop gates restart on the advertised capability, requires loss confirmation and keeps the previous key until enrollment succeeds.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-restart.test.ts",
+          "version": "repo-file-v1:sha256:6f4e72da78a8e4d4e48a2c0f362ef23a9a569aac432876b099ec7aab29ed4fc3"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/vault-restart/VaultRestart.test.tsx",
+          "version": "repo-file-v1:sha256:154142fa1a6173da617311e7fe198cdec410810eb9e734591576bb5012d13faa"
         }
       ]
     }

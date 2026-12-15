@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
@@ -5,7 +6,11 @@ import { authenticateToken, getTeamMembership } from '@/lib/identity'
 import { consentVersionHeader, readAIConsent, shownConsentVersion } from '@/lib/identity/ai-consent'
 import { cliTokenDenied } from '@/lib/identity/cli-token-access'
 import { authenticateCliToken, isCliToken } from '@/lib/identity/cli-tokens'
-import { isStepUpRoute, requireRecentVerification } from '@/lib/identity/step-up'
+import {
+  isMcpRegistrationStepUpRoute,
+  isStepUpRoute,
+  requireRecentVerification,
+} from '@/lib/identity/step-up'
 import { runInTokenTeamScope } from '@/lib/identity/token-team-scope'
 import { adoptRequestLanguage } from '@/mexerica/language-adopt'
 
@@ -36,9 +41,15 @@ export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = asyn
   const denied = limited && cliTokenDenied(limited, c.req.method, c.req.path)
 
   if (denied) throw new AppError(403, 'cli_token_forbidden', denied)
-  // CLI tokens and agent runs are exempt: minting them already took a step-up.
+  const mcpRegistration = isMcpRegistrationStepUpRoute(c.req.method, c.req.path)
+  const sessionId = 'sessionId' in result ? result.sessionId : undefined
+
+  // Other existing step-up routes exempt limited credentials after minting.
+  if (mcpRegistration && (limited || !sessionId)) {
+    throw new AppError(403, 'session_required', 'Sign in again to continue')
+  }
   if (!limited && isStepUpRoute(c.req.method, c.req.path)) {
-    await requireRecentVerification(user.id, 'sessionId' in result ? result.sessionId : undefined)
+    await requireRecentVerification(user.id, sessionId)
   }
 
   if (!ObjectId.isValid(user.id)) {

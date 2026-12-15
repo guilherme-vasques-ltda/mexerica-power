@@ -247,7 +247,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('local hybrid retrieval on MongoD
     })
     const response = await tool.execute!(
       { label: 'test', query: phrase, scope: 'personal' },
-      { toolCallId: 'test', messages: [] },
+      { toolCallId: 'test', messages: [], context: {} },
     )
 
     expect(response).toMatchObject({ results: [{ text: answer }] })

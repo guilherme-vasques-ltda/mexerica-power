@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { toAbsoluteAtlasUrl } from '../../../lib/webBaseUrl'
+import { VoiceMarkChip } from '../../../mexerica/voice/VoiceMarkChip'
 import { Avatar } from '../../Avatar'
 import { ChatIcon } from '../../channels/channelParts'
 import { openChannelAtPost } from '../../channels/postJump'
@@ -219,6 +220,7 @@ export function AgentEventMessage({
               {autopilotBadge}
             </span>
           )}
+          <VoiceMarkChip metadata={metadata} />
           <button
             type="button"
             aria-expanded={open}

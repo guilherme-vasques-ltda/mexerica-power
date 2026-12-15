@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:68c190962c76a71d2be16741ed6239f4c63673272ce5f6d1852d05c10e58b6ad",
+  "pageVersion": "sha256:0f82ee0c9ba09891cea1516b949b13952afa83f0fa5331f162490abe9834a528",
   "claims": [
     {
       "id": "claim_e300b7c1f1574143be43aaebb17e51c1",
@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/antigravity-dispatcher.test.ts",
-          "version": "repo-file-v1:sha256:dac20a46659af37a8f6303f8d6e6e586e3f60a272966599b5667d1e321895fac"
+          "version": "repo-file-v1:sha256:8759355eb20c9554bf505b3ccd43d4baa006559e9f2c885730024af18f786668"
         }
       ]
     }

@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
+import { urlForReader } from '@/lib/byos/redact-url'
 import { encryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import {
@@ -179,7 +180,9 @@ teamMcpServersRoutes.get('/', async (c) => {
     .sort({ createdAt: 1 })
     .toArray()
 
-  return c.json({ mcpServers: servers.map(view) })
+  return c.json({
+    mcpServers: servers.map((server) => ({ ...view(server), url: urlForReader(c, server.url) })),
+  })
 })
 
 teamMcpServersRoutes.post('/', zv('json', createSchema), async (c) => {
