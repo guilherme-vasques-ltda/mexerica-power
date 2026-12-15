@@ -402,3 +402,59 @@ describe('approval on a runtime that does not ask', () => {
     },
   )
 })
+
+test('native text is transmitted to the device and masked in the tool frames and audit', async () => {
+  const text = 'PRIVATE_TYPED_SENTINEL'
+  const output = 'PRIVATE_DEVICE_RESULT'
+  const frames: unknown[] = []
+  const audits: unknown[] = []
+  const device = fakeDevice((message, socket) => {
+    if (message.t === 'call')
+      socket.emit('message', { t: 'result', result: { content: [{ type: 'text', text: output }] } })
+  })
+  const handler = createLocalCuaHandler(
+    ctx,
+    deps({
+      connect: device.connect,
+      cuaPolicy: { allowedApps: () => [], guarded: async () => true, native: async () => true },
+      publish: async (_ctx, frame) => {
+        frames.push(frame)
+      },
+      audit: async (event) => {
+        audits.push(event)
+      },
+    }),
+  )
+  const result = await handler({ tool: 'mac_type_text', arguments: { pid: 321, text } })
+
+  expect(device.sockets[0]?.sent[0]).toMatchObject({
+    tool: 'mac_type_text',
+    team: 't1',
+    arguments: { pid: 321, text },
+    computerAccess: 'apps',
+  })
+  expect(JSON.stringify(result)).toContain(output)
+  expect(JSON.stringify({ frames, audits })).not.toContain(text)
+  expect(JSON.stringify({ frames, audits })).not.toContain(output)
+  expect(JSON.stringify({ frames, audits })).toContain('[REDACTED]')
+})
+
+test('native capabilities and strict arguments fail before opening the device tunnel', async () => {
+  const device = fakeDevice(() => {})
+  const handler = createLocalCuaHandler(
+    ctx,
+    deps({
+      connect: device.connect,
+      cuaPolicy: { allowedApps: () => [], guarded: async () => true, native: async () => false },
+    }),
+  )
+
+  for (const args of [
+    { tool: 'chrome_open', arguments: { url: 'https://example.test' } },
+    { tool: 'chrome_read', arguments: { tab: 'yes', selector: 'input' } },
+    { tool: 'mac_type_text', arguments: { text: 'text', background: true } },
+    { tool: 'chrome_eval', arguments: {} },
+  ])
+    expect((await handler(args)).isError).toBe(true)
+  expect(device.sockets).toHaveLength(0)
+})

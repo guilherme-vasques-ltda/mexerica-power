@@ -69,6 +69,7 @@ import {
   setFirstLaunchPending,
 } from './main/first-launch'
 import './main/account-leave'
+import { chromeAgentChannels } from './main/mexerica/chrome-agent/channels'
 import { initLocalRuntime, stopLocalRuntime } from './main/local-runtime'
 import { resumeLocalSetupSync } from './main/local-setup-watch'
 import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
@@ -336,6 +337,7 @@ const channels = {
   ...webhooksChannels,
   ...mcpServersChannels,
   ...deviceChannels,
+  ...chromeAgentChannels,
   ...boxChannels,
   ...vaultChannels,
 } as const

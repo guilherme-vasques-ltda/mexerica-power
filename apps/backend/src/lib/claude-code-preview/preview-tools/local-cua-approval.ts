@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { getLocalActiveAgentRun, runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
+import { safeCuaInput } from '@/mexerica/computer-use/native-cua'
 import { toolError } from '@/lib/mcp/protocol'
 
 import { registerPreviewWait } from '../decision-waiter'
@@ -140,6 +141,7 @@ async function refusal(
   args: Record<string, unknown>,
   deps: AppApprovalDeps,
 ): Promise<string | undefined> {
+  if (name === 'local_cua' && args.tool === 'chrome_stop') return undefined
   if (await fullAccess(ctx, deps)) return undefined
   const title = APPROVAL_TITLES[name] ?? 'This action'
 
@@ -148,7 +150,11 @@ async function refusal(
     return unattendedDeniedText(title)
   const card = approvalCard(ctx, deps)
 
-  await card.publish({ type: 'tool-input-available', toolName: name, input: args })
+  await card.publish({
+    type: 'tool-input-available',
+    toolName: name,
+    input: name === 'local_cua' ? safeCuaInput(args) : args,
+  })
 
   return (await card.ask()) ? undefined : `Not run: ${title} was not approved.`
 }

@@ -74,8 +74,14 @@ export type DeviceTool = {
   ) => Record<string, unknown> | Promise<Record<string, unknown>>
   /** What the device audit log records as the command. */
   audit: (args: Record<string, unknown>) => string
+  publishedInput?: (args: Record<string, unknown>) => Record<string, unknown>
+  privateOutput?: (args: Record<string, unknown>) => boolean
+  available?: (
+    args: Record<string, unknown>,
+    target: { deviceId: string; ownerUserId: string },
+  ) => Promise<string | undefined>
   /** The standing-access kind this call needs (MEP-393); read-only calls need `screen`. */
-  accessKind?: (args: Record<string, unknown>) => 'screen' | 'apps'
+  accessKind?: (args: Record<string, unknown>) => 'screen' | 'apps' | undefined
   errorReason: string
   noDevice: string
   unsupported: string
@@ -232,6 +238,9 @@ export function createDeviceToolHandler(
 
     if (!ownerUserId) return toolError('This device is not available to you.')
 
+    const unavailable = await tool.available?.(args, { deviceId, ownerUserId })
+
+    if (unavailable) return toolError(unavailable)
     const toolCallId = `nuphos-${randomUUID()}`
     const requestedAt = new Date()
 
@@ -240,7 +249,7 @@ export function createDeviceToolHandler(
         type: 'tool-input-available',
         toolCallId,
         toolName: tool.name,
-        input: args,
+        input: tool.publishedInput?.(args) ?? args,
       })
       .catch(() => {})
     const intent = {
@@ -278,6 +287,8 @@ export function createDeviceToolHandler(
           : tool.unsupported,
       )
 
+    const privateOutput = tool.privateOutput?.(args) === true
+
     await deps
       .publish(
         ctx,
@@ -285,11 +296,15 @@ export function createDeviceToolHandler(
           ? {
               type: 'tool-output-error',
               toolCallId,
-              errorText: final.content
-                .map((part) => (part.type === 'text' ? part.text : ''))
-                .join('\n'),
+              errorText: privateOutput
+                ? 'Computer Use failed on the device.'
+                : final.content.map((part) => (part.type === 'text' ? part.text : '')).join('\n'),
             }
-          : { type: 'tool-output-available', toolCallId, output: framesOutput(final) },
+          : {
+              type: 'tool-output-available',
+              toolCallId,
+              output: privateOutput ? { ok: true } : framesOutput(final),
+            },
       )
       .catch(() => {})
 

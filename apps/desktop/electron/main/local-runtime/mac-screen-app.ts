@@ -5,6 +5,8 @@ import { Notification, systemPreferences } from 'electron'
 
 import { t } from '../i18n.ts'
 
+import { chromeBridge, foregroundInputAllowed } from '../mexerica/chrome-agent/controller.ts'
+
 import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
 import {
   computerAccessAllows,
@@ -12,6 +14,7 @@ import {
   withComputerAccessRequest,
 } from './computer-access.ts'
 import { localToolStreams } from './cua-stream.ts'
+import { MacPidInput, macPidBinary } from './mac-pid-input.ts'
 import { enableMacScreen, macScreenDeps, screenHost } from './mac-screen.ts'
 
 import type { LocalRuntimeTunnelStatus } from './tunnel-protocol.ts'
@@ -52,6 +55,7 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
     humanHoldsScreen.current = human
     announceControl(human)
   }
+  const mac = new MacPidInput(() => macPidBinary(bundleRoot()), foregroundInputAllowed)
   const binary = () => screenHost(bundleRoot())
   // Only macOS asks for Accessibility; X11 needs nothing granted.
   const ask = process.platform === 'darwin' ? askAccessibility : undefined
@@ -62,19 +66,34 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
       instances?: (request: unknown) => Promise<unknown>
     },
     changedAccess: () => void,
-  ) => ({
-    instances: withComputerAccessRequest(tunnel.instances, dataDir, changedAccess),
-    status: () => ({ ...tunnel.status(), computerAccess: readComputerAccess(dataDir) }),
-    ...localToolStreams(
-      bundleRoot(),
-      ask,
-      process.platform,
-      computerGate(dataDir),
-      (chat: boolean) => computerGate(dataDir)('terminal', chat),
-    ),
-    connectTerminal: () =>
-      createDockTerminalStream((chat: boolean) => computerGate(dataDir)('terminal', chat)),
-  })
+  ) => {
+    void mac
+      .refresh()
+      .then((supported) => {
+        if (supported) changed()
+      })
+      .catch(() => {})
+
+    return {
+      instances: withComputerAccessRequest(tunnel.instances, dataDir, changedAccess),
+      status: () => ({
+        ...tunnel.status(),
+        computerAccess: readComputerAccess(dataDir),
+        chromeProfileV1: Boolean(chromeBridge.session),
+        macPidInputV1: mac.available(),
+      }),
+      ...localToolStreams(
+        bundleRoot(),
+        ask,
+        process.platform,
+        computerGate(dataDir),
+        (chat: boolean) => computerGate(dataDir)('terminal', chat),
+        { chrome: chromeBridge, mac },
+      ),
+      connectTerminal: () =>
+        createDockTerminalStream((chat: boolean) => computerGate(dataDir)('terminal', chat)),
+    }
+  }
 
   return {
     accessDeps,

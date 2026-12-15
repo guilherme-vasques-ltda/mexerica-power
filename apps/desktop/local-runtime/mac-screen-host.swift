@@ -3,6 +3,7 @@
 // account: the viewer reaches it only through the owner's authenticated relay.
 //
 //   mac-screen-host <socket-path> [--own-permissions]
+//   mac-screen-host --pid-input
 //
 // It speaks the part of RFB 3.8 the relay and both viewers already use, with
 // security None, and sends the screen as Open H.264 rectangles (encoding 50).
@@ -37,6 +38,7 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 }
 
 let arguments = CommandLine.arguments
+if arguments.count == 2 && arguments[1] == "--pid-input" { runPidInput() }
 guard arguments.count == 2 || (arguments.count == 3 && arguments[2] == "--own-permissions") else {
     fputs("usage: mac-screen-host <socket-path> [--own-permissions]\n", stderr)
     exit(64)
@@ -346,6 +348,20 @@ func declaringNoReordering(_ unit: [UInt8]) -> [UInt8] {
 
 // MARK: - Input
 
+private enum KeyboardDestination {
+    case global
+    case process(pid_t)
+
+    func deliver(_ event: CGEvent, via post: (CGEvent, pid_t?) -> Void = { event, pid in
+        if let pid { event.postToPid(pid) } else { event.post(tap: .cghidEventTap) }
+    }) {
+        switch self {
+        case .global: post(event, nil)
+        case .process(let pid): post(event, pid)
+        }
+    }
+}
+
 /// RFB pointer and key events as the Mac's own: clicks counted the way the
 /// system counts them, the wheel as pixel scrolls, and text as Unicode so any
 /// script types, whatever the keyboard layout.
@@ -413,13 +429,28 @@ nonisolated final class Input: @unchecked Sendable {
         return map
     }()
 
+    static func pidKeyCode(_ key: String) -> CGKeyCode? {
+        let aliases: [String: UInt32] = [
+            "enter": 0xFF0D, "tab": 0xFF09, "backspace": 0xFF08, "escape": 0xFF1B, "delete": 0xFFFF,
+            "arrowleft": 0xFF51, "arrowright": 0xFF53, "arrowdown": 0xFF54, "arrowup": 0xFF52,
+            "home": 0xFF50, "end": 0xFF57, "pageup": 0xFF55, "pagedown": 0xFF56, "space": 0x20,
+        ]
+        let normalized = key.lowercased()
+        if let alias = aliases[normalized] { return keys[alias] }
+        if normalized.hasPrefix("f"), let index = UInt32(normalized.dropFirst()), (1...12).contains(index) {
+            return keys[0xFFBD + index]
+        }
+        guard normalized.count == 1, let character = normalized.first else { return nil }
+        return ansi[character]
+    }
+
     func key(_ keysym: UInt32, down: Bool) {
         if let (flag, code) = Self.modifiers[keysym] {
             if down { flags.insert(flag) } else { flags.remove(flag) }
             let event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down)
             event?.type = .flagsChanged
             event?.flags = flags
-            event?.post(tap: .cghidEventTap)
+            if let event { KeyboardDestination.global.deliver(event) }
             return
         }
         if let code = Self.keys[keysym] { return post(code, down) }
@@ -436,14 +467,14 @@ nonisolated final class Input: @unchecked Sendable {
         for pressed in [true, false] {
             let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: pressed)
             event?.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
-            event?.post(tap: .cghidEventTap)
+            if let event { KeyboardDestination.global.deliver(event) }
         }
     }
 
     private func post(_ code: CGKeyCode, _ down: Bool) {
         let event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down)
         event?.flags = flags
-        event?.post(tap: .cghidEventTap)
+        if let event { KeyboardDestination.global.deliver(event) }
     }
 }
 
@@ -809,6 +840,7 @@ func awakeDisplay<Display>(wake: @escaping () -> Void, find: @escaping () async 
     return nil
 }
 
+
 // MARK: - Main
 
 unlink(socketPath)
@@ -885,3 +917,384 @@ Thread.detachNewThread {
     }
 }
 dispatchMain()
+
+// MARK: - PID keyboard input
+
+private struct PidRequest: Decodable {
+    struct Action: Decodable {
+        let kind: String
+        let text: String?
+        let key: String?
+        let modifiers: [String]?
+    }
+
+    let version: Int
+    let id: String
+    let operation: String
+    let deadline: Double
+    let pid: Int32?
+    let expectedBundleId: String?
+    let expectedLaunchTime: Double?
+    let windowId: UInt32?
+    let action: Action?
+    let mode: String?
+    let allowActivation: Bool?
+    let directed: Bool?
+    let restoreFocus: Bool?
+}
+
+private struct PidTarget: Encodable {
+    let pid: Int32
+    let bundleId: String
+    let launchTime: Double
+    let name: String?
+    let path: String?
+
+    init?(_ app: NSRunningApplication?) {
+        guard let app, !app.isTerminated, app.processIdentifier > 0,
+              app.activationPolicy == .regular, let bundleId = app.bundleIdentifier,
+              !bundleId.isEmpty, let launchDate = app.launchDate else { return nil }
+        pid = app.processIdentifier
+        self.bundleId = bundleId
+        launchTime = launchDate.timeIntervalSince1970 * 1000
+        name = app.localizedName
+        path = app.executableURL?.path
+    }
+
+    func valid() -> Bool {
+        guard let current = PidTarget(NSRunningApplication(processIdentifier: pid)) else { return false }
+        return current.pid == pid && current.bundleId == bundleId && current.launchTime == launchTime
+    }
+
+    func isFrontmost() -> Bool {
+        NSWorkspace.shared.frontmostApplication?.processIdentifier == pid && valid()
+    }
+}
+
+private struct PidResponse: Encodable {
+    var version = 1
+    let id: String
+    var ok = false
+    var target: PidTarget?
+    var code: String?
+    var delivery: String?
+    var posted = false
+    var focusChanged = false
+    var focusRestored = false
+}
+
+private func pidRequest() -> PidRequest? {
+    var bytes = Data()
+    var byte: UInt8 = 0
+
+    while bytes.count < 64 * 1024 {
+        guard read(STDIN_FILENO, &byte, 1) == 1 else { return nil }
+        if byte == 10 { return try? JSONDecoder().decode(PidRequest.self, from: bytes) }
+        bytes.append(byte)
+    }
+    return nil
+}
+
+private func pidCancelled() -> Bool {
+    var descriptor = pollfd(fd: STDIN_FILENO, events: Int16(POLLIN | POLLHUP | POLLERR), revents: 0)
+    return poll(&descriptor, 1, 0) != 0
+}
+
+private func pidInterrupted(_ request: PidRequest) -> String? {
+    if pidCancelled() { return "CANCELLED" }
+    if Date().timeIntervalSince1970 * 1000 >= request.deadline { return "TIMEOUT" }
+    return nil
+}
+
+private func pidAXValue(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
+    var value: CFTypeRef?
+    return AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success ? value : nil
+}
+
+private func pidAXElement(_ element: AXUIElement, _ attribute: String) -> AXUIElement? {
+    guard let value = pidAXValue(element, attribute), CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+    return (value as! AXUIElement)
+}
+
+private func pidSensitive(_ target: PidTarget) -> Bool {
+    let protected = [
+        "com.apple.passwords", "com.apple.keychainaccess", "com.apple.securityagent",
+        "com.apple.coreservices.uiagent", "com.apple.localauthentication.uiagent",
+        "com.apple.localauthenticationuiservice", "com.1password.1password", "com.agilebits.onepassword7",
+        "com.agilebits.onepassword", "com.bitwarden.desktop", "org.keepassxc.keepassxc",
+        "com.dashlane.dashlanephonefinal", "com.dashlane.dashlane", "com.lastpass.lastpass",
+    ]
+    let bundle = target.bundleId.lowercased()
+    if protected.contains(bundle) { return true }
+    let browsers = ["chrome", "chromium", "safari", "firefox", "edge", "brave", "vivaldi", "opera", "zen.browser", "orion", "nuphos", "mexerica"]
+    let name = (target.name ?? "").lowercased()
+    if bundle == "company.thebrowser.browser" || name == "arc" { return true }
+    return browsers.contains { bundle.contains($0) || name.contains($0) }
+}
+
+private func pidFocusedWindow(_ app: AXUIElement) -> AXUIElement? {
+    pidAXElement(app, kAXFocusedWindowAttribute)
+}
+
+private func pidAXBounds(_ window: AXUIElement) -> CGRect? {
+    guard let position = pidAXValue(window, kAXPositionAttribute),
+          let size = pidAXValue(window, kAXSizeAttribute),
+          CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
+    var xy = CGPoint.zero
+    var dimensions = CGSize.zero
+    guard AXValueGetValue(position as! AXValue, .cgPoint, &xy),
+          AXValueGetValue(size as! AXValue, .cgSize, &dimensions) else { return nil }
+    return CGRect(origin: xy, size: dimensions)
+}
+
+private func pidValidateWindow(_ windowId: UInt32, _ target: PidTarget, _ app: AXUIElement) -> String? {
+    guard let windows = CGWindowListCopyWindowInfo(.optionAll, kCGNullWindowID) as? [[String: Any]],
+          let window = windows.first(where: { ($0[kCGWindowNumber as String] as? NSNumber)?.uint32Value == windowId }),
+          let owner = window[kCGWindowOwnerPID as String] as? NSNumber else { return "WINDOW_NOT_FOUND" }
+    guard owner.int32Value == target.pid else { return "WINDOW_PID_MISMATCH" }
+    guard let focused = pidFocusedWindow(app), let bounds = pidAXBounds(focused) else { return "FOCUS_REQUIRED" }
+    let candidates = windows.filter {
+        guard ($0[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == target.pid,
+              ($0[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
+              let raw = $0[kCGWindowBounds as String] as? [String: Any],
+              let frame = CGRect(dictionaryRepresentation: raw as CFDictionary) else { return false }
+        return frame == bounds
+    }
+    guard candidates.count == 1,
+          (candidates[0][kCGWindowNumber as String] as? NSNumber)?.uint32Value == windowId else { return "FOCUS_REQUIRED" }
+    return nil
+}
+
+private func pidFocusSafety(_ app: AXUIElement, _ pid: Int32) -> String? {
+    guard var element = pidAXElement(app, kAXFocusedUIElementAttribute) else { return "FOCUS_REQUIRED" }
+    var owner: pid_t = 0
+    guard AXUIElementGetPid(element, &owner) == .success, owner == pid else { return "FOCUS_REQUIRED" }
+    let forbidden = #"securetext|password|passcode|passphrase|one.?time|verification.?code|security.?code|\botp\b|\bmfa\b|card.?number|credit.?card|debit.?card|\bcvv\b|\bcvc\b|private.?key|api.?key|access.?token|secret"#
+
+    for depth in 0..<12 {
+        let role = pidAXValue(element, kAXRoleAttribute) as? String
+        if depth == 0 && role == nil { return "FOCUS_REQUIRED" }
+        let attributes = [kAXSubroleAttribute, kAXTitleAttribute, kAXDescriptionAttribute, kAXHelpAttribute, "AXIdentifier", "AXPlaceholderValue"]
+        for key in attributes {
+            if let value = pidAXValue(element, key) as? String,
+               value.range(of: forbidden, options: [.regularExpression, .caseInsensitive]) != nil {
+                return "SENSITIVE_TARGET"
+            }
+        }
+        if role == kAXApplicationRole { return nil }
+        guard let parent = pidAXElement(element, kAXParentAttribute), !CFEqual(parent, element) else {
+            return role == kAXWindowRole ? nil : "FOCUS_REQUIRED"
+        }
+        element = parent
+    }
+    return "FOCUS_REQUIRED"
+}
+
+private struct PidKeyboard {
+    let source = CGEventSource(stateID: .privateState)
+
+    func pair(_ key: CGKeyCode, text: String? = nil, flags: CGEventFlags = []) -> [CGEvent]? {
+        guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false) else { return nil }
+        for event in [down, up] {
+            event.flags = flags
+            if let text {
+                let units = Array(text.utf16)
+                event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+            }
+        }
+        return [down, up]
+    }
+
+    func shortcut(_ key: String, _ modifiers: [String]) -> [CGEvent]? {
+        let keys: [String: (CGEventFlags, CGKeyCode)] = [
+            "command": (.maskCommand, 55), "control": (.maskControl, 59),
+            "option": (.maskAlternate, 58), "shift": (.maskShift, 56),
+        ]
+        guard Set(modifiers).count == modifiers.count, let keyCode = Input.pidKeyCode(key) else { return nil }
+        var flags: CGEventFlags = []
+        var events: [CGEvent] = []
+        let transitions = modifiers.map { ($0, true) } + modifiers.reversed().map { ($0, false) }
+        for (index, transition) in transitions.enumerated() {
+            if index == modifiers.count {
+                guard let pair = pair(keyCode, flags: flags) else { return nil }
+                events.append(contentsOf: pair)
+            }
+            guard let (flag, code) = keys[transition.0],
+                  let event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: transition.1)
+            else { return nil }
+            if transition.1 { flags.insert(flag) } else { flags.remove(flag) }
+            event.type = .flagsChanged
+            event.flags = flags
+            events.append(event)
+        }
+        return modifiers.isEmpty ? pair(keyCode) : events
+    }
+
+    func batches(_ action: PidRequest.Action) -> [[CGEvent]]? {
+        if action.kind == "shortcut" {
+            guard let key = action.key, let events = shortcut(key, action.modifiers ?? []) else { return nil }
+            return [events]
+        }
+        guard action.kind == "text", let text = action.text, !text.isEmpty, text.utf16.count <= 4096 else { return nil }
+        var batches: [[CGEvent]] = []
+        for character in text {
+            let value = String(character)
+            guard value.utf16.count <= 20, let events = pair(0, text: value) else { return nil }
+            batches.append(events)
+        }
+        return batches
+    }
+}
+
+private final class PidFocus: @unchecked Sendable {
+    private let lock = NSLock()
+    private var interrupted = false
+    private var observer: NSObjectProtocol?
+    private let target: PidTarget
+    private let previous: PidTarget
+    private let previousWindow: AXUIElement?
+    private(set) var activated = false
+
+    init?(_ target: PidTarget) {
+        guard let previous = PidTarget(NSWorkspace.shared.frontmostApplication),
+              previous.pid != target.pid else { return nil }
+        self.target = target
+        self.previous = previous
+        previousWindow = pidFocusedWindow(AXUIElementCreateApplication(previous.pid))
+        observer = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: nil
+        ) { [weak self] notification in
+            guard let self,
+                  let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                  app.processIdentifier != target.pid else { return }
+            self.lock.lock()
+            self.interrupted = true
+            self.lock.unlock()
+        }
+    }
+
+    deinit {
+        if let observer { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+    }
+
+    func clean() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return !interrupted
+    }
+
+    func activate(_ request: PidRequest) -> String? {
+        guard clean(), previous.isFrontmost(), target.valid(), pidInterrupted(request) == nil,
+              let app = NSRunningApplication(processIdentifier: target.pid),
+              app.activate(options: []) else { return "FOCUS_REQUIRED" }
+        let until = Date().addingTimeInterval(0.35)
+        repeat {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+            if target.isFrontmost() { activated = true }
+            if !clean() { return "USER_INTERRUPTED" }
+            if let error = pidInterrupted(request) { return error }
+            if activated { return nil }
+            if !previous.isFrontmost() { return "USER_INTERRUPTED" }
+        } while Date() < until
+        return "FOCUS_REQUIRED"
+    }
+
+    func restore() -> Bool {
+        if activated { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
+        guard activated, clean(), target.isFrontmost(), previous.valid(),
+              let app = NSRunningApplication(processIdentifier: previous.pid) else { return false }
+        if let previousWindow {
+            guard let current = pidFocusedWindow(AXUIElementCreateApplication(previous.pid)),
+                  CFEqual(current, previousWindow) else { return false }
+        }
+        guard app.activate(options: []) else { return false }
+        let until = Date().addingTimeInterval(0.25)
+        repeat {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+            if previous.isFrontmost() { return true }
+            if !target.isFrontmost() { return false }
+        } while Date() < until
+        return false
+    }
+}
+
+private func pidDeliver(_ request: PidRequest, _ target: PidTarget, _ response: inout PidResponse) -> String? {
+    guard !pidSensitive(target) else { return "SENSITIVE_TARGET" }
+    guard target.valid(), request.expectedBundleId == target.bundleId,
+          request.expectedLaunchTime == target.launchTime else { return "PROCESS_CHANGED" }
+    guard AXIsProcessTrusted() else { return "ACCESSIBILITY_REQUIRED" }
+    guard let mode = request.mode, ["background", "foreground"].contains(mode),
+          let action = request.action, let batches = PidKeyboard().batches(action) else { return "UNSUPPORTED_KEY" }
+    let background = mode == "background"
+    let directed = background || request.directed == true
+    let destination: KeyboardDestination = directed ? .process(target.pid) : .global
+    let ax = AXUIElementCreateApplication(target.pid)
+    AXUIElementSetMessagingTimeout(ax, 0.1)
+    let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+    var focus: PidFocus?
+    defer {
+        response.focusChanged = focus?.activated == true ||
+            NSWorkspace.shared.frontmostApplication?.processIdentifier != front
+        if request.restoreFocus == true { response.focusRestored = focus?.restore() == true }
+    }
+
+    if let error = pidInterrupted(request) { return error }
+    if let window = request.windowId, let error = pidValidateWindow(window, target, ax) { return error }
+    if pidFocusSafety(ax, target.pid) == "SENSITIVE_TARGET" { return "SENSITIVE_TARGET" }
+    if !background && !target.isFrontmost() {
+        guard request.allowActivation == true, let transaction = PidFocus(target) else { return "FOCUS_REQUIRED" }
+        focus = transaction
+        if let error = transaction.activate(request) { return error }
+    }
+    for (index, events) in batches.enumerated() {
+        if let error = pidInterrupted(request) { return response.posted ? "DELIVERY_UNVERIFIED" : error }
+        if let error = pidFocusSafety(ax, target.pid) {
+            return response.posted ? "DELIVERY_UNVERIFIED" : error
+        }
+        if index == 0, let window = request.windowId, let error = pidValidateWindow(window, target, ax) { return error }
+        guard target.valid() else { return "PROCESS_CHANGED" }
+        if !background && (!target.isFrontmost() || focus?.clean() == false) { return "USER_INTERRUPTED" }
+        // Each batch is balanced before checking for cancellation again. A PID
+        // change invalidates even the releases to avoid typing into its replacement.
+        for event in events {
+            guard target.valid() else { return "PROCESS_CHANGED" }
+            if !directed && !target.isFrontmost() { return "USER_INTERRUPTED" }
+            destination.deliver(event)
+            response.posted = true
+        }
+    }
+    response.delivery = background ? "posted_to_pid" : "foreground_posted"
+    return nil
+}
+
+private func runPidInput() -> Never {
+    guard let request = pidRequest(), request.version == 1 else { exit(64) }
+    var response = PidResponse(id: request.id)
+    if let error = pidInterrupted(request) {
+        response.code = error
+    } else if request.operation == "version" {
+        response.ok = true
+    } else if let pid = request.pid, pid <= 0 {
+        response.code = "INVALID_PID"
+    } else {
+        let app = request.pid == nil ? NSWorkspace.shared.frontmostApplication : request.pid.flatMap { NSRunningApplication(processIdentifier: $0) }
+        if let target = PidTarget(app), request.pid == nil || request.pid == target.pid {
+            if request.operation == "identify" {
+                response.ok = true
+                response.target = target
+            } else if request.operation == "input", request.pid != nil {
+                response.code = pidDeliver(request, target, &response)
+                response.ok = response.code == nil
+            } else {
+                response.code = "INVALID_PID"
+            }
+        } else {
+            response.code = "PROCESS_NOT_FOUND"
+        }
+    }
+    guard let data = try? JSONEncoder().encode(response) else { exit(1) }
+    FileHandle.standardOutput.write(data)
+    FileHandle.standardOutput.write(Data([10]))
+    exit(0)
+}

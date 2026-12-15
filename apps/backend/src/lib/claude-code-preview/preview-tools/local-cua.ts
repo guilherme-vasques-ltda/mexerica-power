@@ -7,6 +7,12 @@
 // the turn like any other decision, so a cloud runtime gets the same consent as
 // a local Codex turn.
 import { defaultCuaPolicy, guardedCuaHandler } from '@/mexerica/computer-use/cua-guard-tool'
+import {
+  NATIVE_CUA_GUIDE,
+  nativeCuaCapability,
+  nativeCuaRefusal,
+  safeCuaInput,
+} from '@/mexerica/computer-use/native-cua'
 import { CUA_POLICY_NOTE } from '@/mexerica/cua-policy-note'
 
 import { defaultDeviceToolDeps } from './device-tool'
@@ -31,6 +37,8 @@ const given = (value: unknown) => typeof value === 'string' && value.trim() !== 
 
 const READ_ONLY = new Set([
   'get_guide',
+  'chrome_read',
+  'chrome_list_tabs',
   'list_apps',
   'get_window_state',
   'screenshot',
@@ -47,12 +55,19 @@ const cuaTool: DeviceTool = {
   invalid: (raw) => {
     const { tool, code } = raw as Args
 
-    return [tool, code].filter(given).length === 1 ? undefined : 'Pass either tool or code.'
+    if ([tool, code].filter(given).length !== 1) return 'Pass either tool or code.'
+
+    return nativeCuaRefusal(tool, raw.arguments)
   },
-  frame: (raw) => {
+  frame: (raw, ctx) => {
     const args = raw as Args
 
-    if (given(args.tool)) return { tool: args.tool, arguments: args.arguments ?? {} }
+    if (given(args.tool))
+      return {
+        tool: args.tool,
+        arguments: args.arguments ?? {},
+        ...(nativeCuaCapability(args.tool) ? { team: ctx.teamId } : {}),
+      }
 
     return {
       code: args.code,
@@ -63,11 +78,16 @@ const cuaTool: DeviceTool = {
   audit: (raw) => {
     const { tool, arguments: input, code } = raw as Args
 
+    if (nativeCuaCapability(tool)) return `[computer-use] ${String(tool)} [REDACTED]`
+
     return `[computer-use] ${given(tool) ? [tool, JSON.stringify(input ?? {})].join(' ') : String(code)}`
   },
+  publishedInput: safeCuaInput,
+  privateOutput: (raw) => Boolean(nativeCuaCapability(raw.tool)),
   accessKind: (raw) => {
     const { tool, code } = raw as Args
 
+    if (tool === 'chrome_stop') return undefined
     if (code) return 'apps'
     if (!tool) return 'apps'
 
@@ -91,6 +111,7 @@ const definition = {
     'On a Mac, macOS asks the user once to grant Nuphos Screen Recording and Accessibility; an approval the user denies returns an error. ' +
     'A Nuphos too old to bundle the Cua Driver answers a `tool` call as if no code was given (usually that Computer Use is not installed) or cannot serve it at all; then ask the user to update Nuphos. ' +
     'Prefer local_exec, a CLI, or an API when one can do the job, and your own native Computer Use tool when you have one; use this only for work that needs the GUI. ' +
+    NATIVE_CUA_GUIDE +
     CUA_POLICY_NOTE,
   inputSchema: {
     type: 'object',

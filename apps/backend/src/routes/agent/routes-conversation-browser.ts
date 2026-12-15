@@ -10,7 +10,10 @@ import {
 import { wakeOnHandBack } from '@/lib/agent/browser-hand-back'
 import { AppError } from '@/lib/errors'
 
-const handBackBody = z.object({ tab: z.number().int().positive() }).strict()
+const handBackBody = z.union([
+  z.object({ tab: z.number().int().positive() }).strict(),
+  z.object({ surface: z.literal('chrome'), tab: z.string().uuid() }).strict(),
+])
 
 /** A person left or closed a browser tab the agent showed them: the agent is woken to carry on. */
 agent.post('/conversations/:sessionId/browser/hand-back', async (c) => {
