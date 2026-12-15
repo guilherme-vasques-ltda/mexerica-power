@@ -91,7 +91,9 @@ export function useBypassControl(sessionId: string | undefined) {
       if (next === bypass) return
       setActive({ sessionId, bypass: next })
       // Not saved: back to what the server last said, with what suspends it.
-      saveBypass(sessionId, next, { failed: () => setActive(active) })
+      saveBypass(sessionId, next, {
+        failed: () => setActive({ sessionId, bypass, suspension: active.suspension }),
+      })
     },
   }
 }
