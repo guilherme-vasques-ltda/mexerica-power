@@ -168,4 +168,30 @@ describe('a call the person decides themselves gets no standing answer', () => {
     expect(await h.outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-always' } })
     expect(card(h.frames)).toEqual(offered)
   })
+
+  test('a held conversation is never the automatic turn that may answer where it was called', async () => {
+    const post = {
+      toolCallId: 'call-3',
+      title: 'mcp__nuphos-tools__channel_post',
+      rawInput: { channelId: 'woke-1', text: 'done' },
+    }
+    const woken = { fullAccess: false, headless: true }
+    // Not held: the channel that woke the turn is answered without asking, as before.
+    const free = ask(post, woken, false)
+
+    await free.outcome
+    expect(free.waits).toEqual([])
+    expect(free.frames.some((frame) => frame.type === 'tool-approval-request')).toBe(false)
+    // Held: the same call is asked, with once or refuse.
+    const h = ask(post, woken, false, { held: true, offered })
+
+    expect(await h.outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
+    expect(h.waits).toEqual(['call-3'])
+    expect(card(h.frames)).toEqual(options)
+    // And a call with a deadline and no channel, as a turn started from a call has.
+    const said = ask(native, { fullAccess: true, headless: true }, false, { held: true, offered })
+
+    await said.outcome
+    expect(said.waits).toEqual(['call-1'])
+  })
 })

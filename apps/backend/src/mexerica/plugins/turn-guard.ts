@@ -151,7 +151,8 @@ const bridgeDeps: PermissionDeps = {
  * after a plugin read (native and MCP calls, with the reason on the card; Mexerica tools keep their
  * own allowlist), and in a conversation held as started from a live call (every call). There the
  * card offers no standing answer: allow once, or refuse (turn-guards/once-only.ts). A conversation
- * that cannot be told to be held or not is held.
+ * that cannot be told to be held or not is held, and a held one is always asked: the rule that lets
+ * an automatic turn read and answer where it was called does not apply to it.
  */
 export async function permissionAfterPluginRead(
   input: PermissionInput,
@@ -169,7 +170,10 @@ export async function permissionAfterPluginRead(
   const bridge = deps.bridge ?? bridgeDeps
 
   if (!read && !held) return handleOpenAbPermissionRequest(input, bridge)
-  const { reads: _reads, ...rest } = input
+  const { reads: _reads, ...asked } = input
+  // A held conversation is never an automatic turn that may act where it was called: it asks.
+  const { run: _run, ...attended } = asked
+  const rest = held ? attended : asked
 
   return handleOpenAbPermissionRequest(
     {

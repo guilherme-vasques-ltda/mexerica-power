@@ -39,7 +39,7 @@ import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { previewToolModules } from '@/lib/claude-code-preview/preview-tools'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
-import { AFTER_READ } from '@/mexerica/plugins/turn-guard'
+import { AFTER_READ, permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { persistAcceptedConversationTurn, uiMessagesToTranscript } from '@/routes/agent/transcript'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
@@ -1488,6 +1488,82 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         restore()
       }
     }, 30_000)
+
+    test('a card in a held conversation has no standing answer: once or refuse, with the real mark and the real switch', async () => {
+      const offered = [
+        { optionId: 'allow-once', name: 'Allow once', kind: 'allow_once' },
+        { optionId: 'allow-always', name: 'Always allow', kind: 'allow_always' },
+        { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' },
+      ]
+      /** A native call asking for permission, answered in the app with `chosen`. */
+      const asks = async (chosen?: string) => {
+        const frames: Record<string, unknown>[] = []
+        let asked = false
+        const outcome = await permissionAfterPluginRead(
+          {
+            userId: OWNER,
+            conversationId: BOT,
+            request: {
+              sessionId: 's',
+              toolCall: { toolCallId: 'call', title: 'Bash', rawInput: { command: 'rm -rf x' } },
+              options: offered,
+            },
+            emit: (frame) => frames.push(frame),
+            handleTool: () => undefined,
+          },
+          {
+            bridge: {
+              getSessionBypass,
+              registerWait: async (args) => {
+                asked = true
+
+                return { ...args, waitId: 'wait', createdAt: 0 }
+              },
+              hasPendingMessages: async () => false,
+              awaitDecision: async () => ({
+                timedOut: false as const,
+                decision: {
+                  userId: OWNER,
+                  sessionId: BOT,
+                  waitId: 'wait',
+                  resolvedAt: 1,
+                  payload: {
+                    decision: 'approved',
+                    ...(chosen ? { selectedOptionId: chosen } : {}),
+                  },
+                },
+              }),
+            },
+          },
+        )
+        const card = frames.find((frame) => frame.type === 'tool-approval-request')?.options
+
+        return { asked, card, outcome: outcome.outcome }
+      }
+
+      // Not held, Full Access on: nobody is asked, as before.
+      expect(await asks()).toMatchObject({ asked: false, card: undefined })
+      // Held: asked, and the card has only once and refuse.
+      await say()
+      const once = await asks()
+
+      expect(once.asked).toBe(true)
+      expect(once.card).toEqual([offered[0], offered[2]])
+      expect(once.outcome).toEqual({ outcome: 'selected', optionId: 'allow-once' })
+      // "Always allow", sent anyway, allows nothing.
+      expect((await asks('allow-always')).outcome).toEqual({ outcome: 'cancelled' })
+      // The mark cannot be read: the same card.
+      const restore = markUnreadable()
+
+      try {
+        expect((await asks()).card).toEqual([offered[0], offered[2]])
+      } finally {
+        restore()
+      }
+      // Its owner types: the switch is theirs again.
+      await typeIn(BOT)
+      expect(await asks()).toMatchObject({ asked: false })
+    }, 20_000)
 
     test('the owner typing while what was said is still being worked on does not lift it: only once nothing else runs', async () => {
       runtime()
