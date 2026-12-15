@@ -1,13 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
 import { useDb } from '@/lib/test/doubles/db'
-import { useFileTransferService } from '@/lib/test/doubles/file-transfer-service'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 
 import type * as dbActual from '@/lib/db'
+import type { FileTransferGroup } from '@/models/diagrams'
 
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 
@@ -21,18 +22,32 @@ let otherConversations: Record<string, Record<string, unknown>> = {}
 // The conversations find returns, and the query it was asked.
 let foundConversations: Record<string, unknown>[] = []
 let findQuery: Record<string, unknown> | undefined
+const decisionTeam = new ObjectId()
+const groups = new Map<string, FileTransferGroup>()
+const groupItems = new Map<string, { status: string; deliveredAt?: Date }[]>()
 
 useDb({
   db: (() => ({
-    collection: () => ({
+    collection: (name: string) => ({
       updateOne: async (...args: Record<string, unknown>[]) => {
         conversationUpdates.push(args)
 
         return { matchedCount }
       },
-      findOne: async (filter?: { sessionId?: string }) =>
-        (filter?.sessionId && otherConversations[filter.sessionId]) || storedConversation,
+      findOne: async (filter?: { sessionId?: string; _id?: ObjectId; teamId?: ObjectId }) => {
+        if (name === 'file_transfer_groups') {
+          const group = filter?._id ? groups.get(filter._id.toHexString()) : undefined
+
+          return group?.teamId.equals(filter?.teamId) ? group : null
+        }
+
+        return (filter?.sessionId && otherConversations[filter.sessionId]) || storedConversation
+      },
       find: (query: Record<string, unknown>) => {
+        if (name === 'file_transfer_items')
+          return {
+            toArray: async () => groupItems.get((query.groupId as ObjectId).toHexString()) ?? [],
+          }
         findQuery = query
 
         return { toArray: async () => foundConversations }
@@ -49,16 +64,6 @@ const {
 } = await import('../decision-waiter')
 
 useIdentity({ getTeamMembership: async () => ({ role: 'member' }) as never })
-
-// The groups a question may show: a finished push, and one still uploading.
-useFileTransferService({
-  getTransferGroup: async (_scope, groupId) =>
-    ({
-      groupId,
-      direction: 'download',
-      status: groupId === 'g-uploading' ? 'pending' : 'ready',
-    }) as never,
-})
 
 const { decisionToolModule: createDecisionToolModule } = await import('./decisions')
 const { TOOL_PRESENTATION } = await import('../preview-tool-presentation')
@@ -88,6 +93,8 @@ beforeEach(() => {
   storedConversation = null
   foundConversations = []
   findQuery = undefined
+  groups.clear()
+  groupItems.clear()
 })
 
 describe('decision tool module', () => {
@@ -1263,9 +1270,11 @@ describe('decision tool module', () => {
     expect(JSON.stringify(result.content)).toContain('Do not ask it again')
   })
 
-  test('a question shows the finished files it names, kept for the Inbox, never one still uploading', async () => {
-    storedConversation = { sessionId: 'conv-1', userId: 'u1', teamId: '0123456789abcdef01234567' }
-    const tools = decisionToolModule({ publish: async () => {} }).handlers(ctx)
+  test('a question shows only finished, accessible files, in the same order in the transcript and Inbox', async () => {
+    const teamId = decisionTeam.toHexString()
+
+    storedConversation = { sessionId: 'conv-1', userId: 'u1', teamId }
+    const tools = decisionToolModule({ publish: async () => {} }).handlers({ ...ctx, teamId })
     const ask = (files: string[]) =>
       tools.request_user_decision!({
         label: 'Ask about the header',
@@ -1276,20 +1285,61 @@ describe('decision tool module', () => {
         files,
       })
 
-    const result = await ask(['g-header', 'g-header'])
+    const group = (overrides: Partial<FileTransferGroup> = {}, items = [{ status: 'ready' }]) => {
+      const _id = new ObjectId()
+      const id = _id.toHexString()
+
+      groups.set(id, {
+        _id,
+        teamId: decisionTeam,
+        userId: 'u1',
+        sessionId: 'conv-1',
+        direction: 'download',
+        status: 'ready',
+        storageProvider: 'fixture',
+        createdAt: new Date(0),
+        expiresAt: new Date(Date.now() + 60_000),
+        ...overrides,
+      })
+      groupItems.set(id, items)
+
+      return id
+    }
+    const header = group()
+    const footer = group()
+    const result = await ask([footer, header, footer])
 
     expect(result.isError).toBeFalsy()
-    expect(result.structuredContent).toMatchObject({ files: ['g-header', 'g-header'] })
+    expect(result.structuredContent).toMatchObject({ files: [footer, header] })
     expect(conversationUpdates.at(-1)?.[1]).toMatchObject({
       $push: {
-        inputRequests: { $each: [{ question: 'Ship the new header?', files: ['g-header'] }] },
+        inputRequests: { $each: [{ question: 'Ship the new header?', files: [footer, header] }] },
       },
     })
     const before = conversationUpdates.length
-    const uploading = await ask(['g-uploading'])
+    const uploading = await ask([group({ status: 'pending' })])
 
     expect(uploading.isError).toBe(true)
     expect(JSON.stringify(uploading.content)).toContain('not finished uploading')
+    for (const unavailable of [
+      new ObjectId().toHexString(),
+      group({ teamId: new ObjectId() }),
+      group({ userId: 'other' }),
+      group({ sessionId: 'other' }),
+      group({ sessionId: undefined }),
+      group({ expiresAt: new Date(0) }),
+      group({ deliveredAt: new Date() }),
+      group({}, []),
+      group({}, [{ status: 'ready' }, { status: 'pending' }]),
+    ]) {
+      const denied = await ask([header, unavailable])
+
+      expect(denied.isError).toBe(true)
+      expect(JSON.stringify(denied.content)).toContain(
+        'Attachment not available for this question.',
+      )
+      expect(denied.structuredContent).toBeUndefined()
+    }
     expect(conversationUpdates).toHaveLength(before)
   })
 

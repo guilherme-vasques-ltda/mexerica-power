@@ -55,6 +55,8 @@ sources:
     resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
   - id: openwiki-source-1f2be12cf9b77df83a2b362a
     resource: repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts
+  - id: openwiki-source-6625c22620720f98eeb6ee55
+    resource: repo://apps/desktop/src/components/agent/panel/useTextStreaming.ts
   - id: openwiki-source-0ef1148b4fdd1da08743eccc
     resource: repo://apps/desktop/src/components/channels/botEarlierChat.test.ts
   - id: openwiki-source-411dd5ea06287295527493df
@@ -67,6 +69,10 @@ sources:
     resource: repo://apps/desktop/src/components/channels/useBotComposerControls.test.tsx
   - id: openwiki-source-79aebb0b389f7a51cb0cae3e
     resource: repo://apps/desktop/src/components/channels/useBotTaskEntry.ts
+  - id: openwiki-source-80a28c48a400c19df88af21e
+    resource: repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx
+  - id: openwiki-source-b0f25b3a3fddf128142efc97
+    resource: repo://apps/desktop/src/components/channels/useStickToBottom.ts
   - id: openwiki-source-37f00a6007c5953a79399e47
     resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
   - id: openwiki-source-579c5c517780070532c9cf2d
@@ -77,42 +83,64 @@ sources:
     resource: repo://apps/desktop/src/lib/atlasLinkMention.test.ts
   - id: openwiki-source-14a4a8533bd8089ff8a3a8f8
     resource: repo://apps/desktop/src/lib/query/client.ts
+  - id: openwiki-source-49615844b2f6d189d3083808
+    resource: repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts
+  - id: openwiki-source-33a82ce2e31e232e9c89f3bb
+    resource: repo://apps/desktop/src/mexerica/chat/streamPacing.ts
+  - id: openwiki-source-2eb23066d029cc30c456377d
+    resource: repo://apps/desktop/src/mexerica/chat/textStreaming.test.tsx
   - id: openwiki-source-59dabadd2d214f52b944d88c
     resource: repo://apps/desktop/src/mexerica/entity-refs/EntityList.tsx
   - id: openwiki-source-327745052834d3f4243d3da4
     resource: repo://apps/desktop/src/mexerica/entity-refs/order.ts
-  - id: openwiki-source-ce2552a03ece598d29d2f3b8
-    resource: repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts
   - id: openwiki-source-3ec237ab8ea9df6fb559f51e
     resource: repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx
-  - id: openwiki-source-dd6f2b08d79c334963afc0eb
-    resource: repo://apps/desktop/src/mexerica/home/bot-subtasks.ts
+  - id: openwiki-source-ce2552a03ece598d29d2f3b8
+    resource: repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts
   - id: openwiki-source-5b131a204a77be458902b4d0
     resource: repo://apps/desktop/src/mexerica/home/BotSubtasks.test.tsx
   - id: openwiki-source-6b94c9e11d4ec3b07c214121
     resource: repo://apps/desktop/src/mexerica/home/BotSubtasks.tsx
-  - id: openwiki-source-8e955e5a9f48b5da23e7e3f4
-    resource: repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx
+  - id: openwiki-source-dd6f2b08d79c334963afc0eb
+    resource: repo://apps/desktop/src/mexerica/home/bot-subtasks.ts
   - id: openwiki-source-f8c74cd7c8b521a1dd88f197
     resource: repo://apps/desktop/src/mexerica/plugins/PlanRow.test.tsx
   - id: openwiki-source-7fb3aefe76cff2d719b6cc49
     resource: repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx
-  - id: openwiki-source-e79436c675fcf85fafbd4110
-    resource: repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx
+  - id: openwiki-source-de84ca652a24a64e2dffe08c
+    resource: repo://apps/desktop/src/mexerica/plugins/ProviderMark.tsx
+  - id: openwiki-source-5c90e60fc033b4816531d713
+    resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
+  - id: openwiki-source-8e955e5a9f48b5da23e7e3f4
+    resource: repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx
   - id: openwiki-source-48200ac08cfda0a8a7cd12ba
     resource: repo://apps/desktop/src/mexerica/projects-area/CaptainChat.tsx
   - id: openwiki-source-3535b3f61e35d1a994405de7
     resource: repo://apps/desktop/src/mexerica/projects-area/CapyTaskActions.tsx
-  - id: openwiki-source-af0c6467c506629b79b52ad5
-    resource: repo://apps/desktop/src/mexerica/projects-area/group-ask.test.tsx
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
+  - id: openwiki-source-e79436c675fcf85fafbd4110
+    resource: repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx
+  - id: openwiki-source-af0c6467c506629b79b52ad5
+    resource: repo://apps/desktop/src/mexerica/projects-area/group-ask.test.tsx
   - id: openwiki-source-fb1f61926d940dc7c54af373
     resource: repo://apps/desktop/src/mexerica/projects-area/task-actions.test.tsx
   - id: openwiki-source-92f58db82a5341b9a41b52aa
     resource: repo://apps/desktop/src/mexerica/projects-area/useCaptainChat.ts
   - id: openwiki-source-d4274d7dc6ede9a83e047558
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
+  - id: openwiki-source-83f10d9cc679e95585934406
+    resource: repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx
+  - id: openwiki-source-4da64b1a648b2c18b9943db2
+    resource: repo://apps/desktop/src/mexerica/theme/classic.test.ts
+  - id: openwiki-source-b539a1687a4003ae1bf84043
+    resource: repo://apps/desktop/src/mexerica/theme/states.css
+  - id: openwiki-source-6bdc5ccc5bd2e58e34159f21
+    resource: repo://apps/desktop/src/mexerica/theme/states.test.ts
+  - id: openwiki-source-b3c72cb113bf556cbe698c3c
+    resource: repo://apps/desktop/src/mexerica/theme/style.test.ts
+  - id: openwiki-source-ae64397b7390479a85425427
+    resource: repo://apps/desktop/src/mexerica/theme/style.ts
   - id: openwiki-source-4395f0e7b0fd1805254f3bfd
     resource: repo://apps/desktop/src/mexerica/turn-failure/interruption.test.ts
   - id: openwiki-source-aad2dce1948e5a576278302b
@@ -121,14 +149,14 @@ sources:
     resource: repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts
   - id: openwiki-source-10856c8f2aa43c12e718f541
     resource: repo://apps/desktop/src/mexerica/voice/BotAccessNotice.test.tsx
+  - id: openwiki-source-515317a553e6d31d943bee36
+    resource: repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx
   - id: openwiki-source-ffcc88d757ad3cd5e2437eea
     resource: repo://apps/desktop/src/mexerica/voice/suspended-control.ts
   - id: openwiki-source-0da79354c2a8ddaf872a4f2c
     resource: repo://apps/desktop/src/mexerica/voice/voice-mark.test.ts
   - id: openwiki-source-4566505ad5c623987e7729ad
     resource: repo://apps/desktop/src/mexerica/voice/voice-mark.ts
-  - id: openwiki-source-515317a553e6d31d943bee36
-    resource: repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -181,6 +209,15 @@ sequenceDiagram
 Stream tracing (`traceStream`) pairs renderer and main-process events so a turn
 swallowed by the IPC hop can be told apart from a backend failure.
 
+### Text streaming
+
+Desktop batches incoming text for one 16 ms render tick rather than animating
+each character. An unfinished trailing Markdown link or emoji can wait for
+the next chunk. Ending a turn flushes all remaining text within one tick.
+Stopping, pausing or hiding the window flushes immediately. Hidden windows
+bypass the timer. Concurrent streams stay separate and tool events keep
+their position relative to the text.
+
 ### Repeated and quiet tool calls
 
 Desktop shows a notice next to **Stop** when a tool repeats the same
@@ -228,6 +265,17 @@ sessions, the built-in browser and the infrastructure views (see
 per account (`workspacePersistence.ts`).
 
 ## Renderer conventions
+
+**Appearance** lets the person choose a style independently of light or dark
+mode. Mexerica is the default. Classic uses Porcelain in light mode and
+Graphite in dark mode. Desktop applies the saved choice before first paint.
+If storage refuses a change, the window still applies it and warns that it
+could not be saved.
+
+Projects and Plugins use separate theme colors for state labels and graphics.
+Contrast tests check task text across resting, hovered and selected states
+at 4.5:1 and drop target outlines at 3:1. Plugin cards use local provider
+monograms, marked decorative when the service name is already shown.
 
 `apps/desktop/CLAUDE.md` sets rules that tests enforce:
 
@@ -316,6 +364,10 @@ into a Bot: a naming turn no longer hides the existing history.
 The Bot chat can explain why the last reply failed without blocking the next
 message. The owner of an internal group chat can open the same photo picker
 from the chat row or the header.
+
+The channel scroller reads the current position before following live posts:
+a reader who already scrolled up stays there even if the scroll event has
+not been delivered yet.
 
 ## Bot sub-tasks
 

@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react'
 
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
+import { skillProblemText } from '../../mexerica/skill-problem'
 import { t } from '../../i18n'
 
 import type { MenuState } from './skillsShared'
@@ -29,7 +30,7 @@ export function useSkillMenu(args: MenuArgs): ContextMenuItem[] {
         toast.success(t('Moved to team skills'), skill.name)
         await onPromoted(skill.name)
       } catch (err) {
-        toast.apiError(t('Could not move skill'), err)
+        toast.apiError(t('Could not move skill'), err, { safeDescription: skillProblemText })
       }
     },
     [onPromoted, teamId],
