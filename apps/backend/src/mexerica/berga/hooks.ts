@@ -4,7 +4,7 @@ import type { bergaBrief } from './brief'
 import type {
   dispatchBerga,
   stopBerga,
-  listBergaRequests,
+  listBergaOverviewRequests,
   deliverBergaReport,
   recoverBergaDispatch,
 } from './dispatch'
@@ -14,7 +14,7 @@ import type { towerPage } from './tower'
 
 type Integration = {
   dispatchBerga: typeof dispatchBerga
-  listBergaRequests: typeof listBergaRequests
+  listBergaOverviewRequests: typeof listBergaOverviewRequests
   deliverBergaReport: typeof deliverBergaReport
   recoverBergaDispatch: typeof recoverBergaDispatch
   stopBerga: typeof stopBerga
