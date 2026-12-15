@@ -1,25 +1,36 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { providerNames } from './model'
+
 import type { Provider } from './contract'
 
+import './provider-marks.css'
+
 const marks = {
-  capy: { text: 'Ca', color: '#91bda3', background: 'rgba(111, 165, 133, .14)' },
-  devin: { text: 'De', color: '#91bce8', background: 'rgba(98, 155, 218, .14)' },
-  cursor: { text: 'Cu', color: '#b7aecb', background: 'rgba(162, 146, 191, .14)' },
-  paradev: { text: 'Pa', color: '#c4bb85', background: 'rgba(173, 159, 83, .14)' },
-  t3: { text: 'T3', color: '#c8a9d8', background: 'rgba(171, 122, 197, .14)' },
+  capy: 'Ca',
+  devin: 'De',
+  cursor: 'Cu',
+  paradev: 'Pa',
+  t3: 'T3',
 } as const
 
-/** Local, consistent monograms: no network images or implied vendor artwork. */
-export function ProviderMark({ provider }: { provider: Provider }) {
-  const mark = marks[provider]
-
+/** Local, consistent monograms: no network images or implied vendor artwork.
+ *  Decorative only where the service's name is written beside it. */
+export function ProviderMark({
+  provider,
+  decorative = false,
+}: {
+  provider: Provider
+  decorative?: boolean
+}) {
   return (
     <span
-      aria-hidden
       className="plugin-provider-mark"
-      style={{ color: mark.color, background: mark.background }}
+      data-provider={provider}
+      {...(decorative
+        ? { 'aria-hidden': true }
+        : { role: 'img', 'aria-label': providerNames[provider], title: providerNames[provider] })}
     >
-      {mark.text}
+      {marks[provider]}
     </span>
   )
 }
