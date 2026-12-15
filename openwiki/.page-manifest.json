@@ -77,12 +77,12 @@
       "gitHead": "f7f8471a68650bc5ea3b532e2a1561781396da97"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
-      "pageVersion": "sha256:262147b98c3f9f629c2e848fa818107e750b04e005e4e39d75a5a5d98a19e2a1",
-      "sourceFingerprint": "sha256:4394bb71cdd0ab53e4887b63268cdcfcedf3cee8f54a6d57698d764461ea3eb7"
+      "gitHead": "8ec5ae1542559e049edad964afa5c84e3603e307",
+      "pageVersion": "sha256:1c621e17933cab3481e29db9979f0353a07528c23ceb0943b32e522031057e23"
     },
     "/openwiki/desktop/electron-architecture.md": {
-      "pageVersion": "sha256:9bb16fdda0d50682ddb5e002476b483552d9650aaed39a52d27718d89f4d4777",
-      "gitHead": "8ab02245a4cab6c3cdc688ba7db282f537c096e9"
+      "gitHead": "8ec5ae1542559e049edad964afa5c84e3603e307",
+      "pageVersion": "sha256:9bb16fdda0d50682ddb5e002476b483552d9650aaed39a52d27718d89f4d4777"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
       "pageVersion": "sha256:5f67863308295126f8ba7b36b128feb25c7c03719d45e32c2d5999e6ec603aa8",
@@ -97,8 +97,8 @@
       "sourceFingerprint": "sha256:cd4cac66b963c0c71bdb2236ad5ebf7c2f3ca27dcdc7b2ff4685fa31776f8fb5"
     },
     "/openwiki/operations/releases.md": {
-      "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6",
-      "gitHead": "18fd6c4c83fa0ea60d6fc060bc0adde4fe615c58"
+      "gitHead": "8ec5ae1542559e049edad964afa5c84e3603e307",
+      "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
       "pageVersion": "sha256:a6ceb2e676e1f0be539ca988e9c7b1349ce653ba8df246a46a53e1e91376a9a4",
@@ -118,7 +118,7 @@
     },
     "/openwiki/testing/testing-strategy.md": {
       "pageVersion": "sha256:344afa9263b98b6830b5ebc7c906475e497cbae7aa6ae47ab0ce0588cce37297",
-      "gitHead": "18fd6c4c83fa0ea60d6fc060bc0adde4fe615c58"
+      "gitHead": "8ec5ae1542559e049edad964afa5c84e3603e307"
     }
   }
 }
