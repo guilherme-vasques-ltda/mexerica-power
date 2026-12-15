@@ -10,6 +10,7 @@ import {
 } from './trigger-missed-runs'
 
 import type { AgentTrigger } from './trigger-db'
+import type { TriggerRunAnomaly } from './trigger-db-types'
 import type { MissedRunSweepDeps, TriggerRunDeps } from './trigger-missed-runs'
 import type { ObjectId } from 'mongodb'
 
@@ -21,6 +22,40 @@ const DUE = new Date('2026-11-13T09:00:00.000Z')
 const STARTED_EARLY = LONG_AGO
 
 const scheduledFire = (firedAt: Date) => ({ firedAt, scheduled: true, dueAt: firedAt })
+
+/** The entry a history write adds: the one `$literal` in its pipeline. */
+function pipelineEntry(update: unknown): TriggerRunAnomaly {
+  const open = [update]
+
+  while (open.length) {
+    const value = open.pop()
+
+    if (value && typeof value === 'object') {
+      if ('$literal' in value) return value.$literal as TriggerRunAnomaly
+      open.push(...Object.values(value))
+    }
+  }
+  throw new Error('no history entry in the update')
+}
+
+/**
+ * The history write on one stored row, uncapped: a new entry and a later marker, or nothing for
+ * one already kept. Capping, links and their ordering are covered against a real database
+ * (automation-anomalies*.mongo.test.ts).
+ */
+function withEntry(row: AgentTrigger, entry: TriggerRunAnomaly): AgentTrigger {
+  const at = entry.firedAt ?? entry.at
+  const list = row.runAnomalies ?? []
+
+  if (row.triggerType !== 'cron') return { ...row, missedRunAt: at }
+  if (list.some((anomaly) => anomaly.id === entry.id)) return row
+
+  return {
+    ...row,
+    runAnomalies: [...list, entry],
+    missedRunAt: row.missedRunAt && row.missedRunAt > at ? row.missedRunAt : at,
+  }
+}
 
 function trigger(overrides: Partial<AgentTrigger> = {}): AgentTrigger {
   return {
@@ -140,22 +175,21 @@ describe('sweepMissedTriggerRuns', () => {
       row: initial,
       readRevision: initial.configRevision ?? 0,
     }
-    const findOneAndUpdate = mock(
-      (_filter: Record<string, unknown>, update: Record<string, unknown>) => {
-        const expected = (update.$set as { missedRunAt: Date }).missedRunAt
-        const { row } = state
-        const sameClaim = row.missedRunAt?.getTime() === expected.getTime()
-        const fired = row.lastFiredAt && row.lastFiredAt.getTime() >= expected.getTime()
-        const edited = (row.configRevision ?? 0) !== state.readRevision
+    const findOneAndUpdate = mock((_filter: Record<string, unknown>, update: unknown) => {
+      const entry = pipelineEntry(update)
+      const expected = entry.at
+      const { row } = state
+      const sameClaim = row.missedRunAt?.getTime() === expected.getTime()
+      const fired = row.lastFiredAt && row.lastFiredAt.getTime() >= expected.getTime()
+      const edited = (row.configRevision ?? 0) !== state.readRevision
 
-        if (sameClaim || fired || edited || !row.enabled) return Promise.resolve(null)
-        const before = { ...row }
+      if (sameClaim || fired || edited || !row.enabled) return Promise.resolve(null)
+      const before = { ...row }
 
-        state.row = { ...row, missedRunAt: expected }
+      state.row = withEntry(row, entry)
 
-        return Promise.resolve(before)
-      },
-    )
+      return Promise.resolve(before)
+    })
     const notify = mock(() => {})
     const deps = {
       triggers: {
@@ -301,23 +335,17 @@ describe('a fire its offline computer dropped', () => {
   const TRIGGER_ID = '6af1a38b843a609932e6f66d'
   const hours = (n: number) => new Date(DUE.getTime() + n * 3_600_000)
 
-  // One stored row, updated the way Mongo would for the writes under test. The run history's
-  // own writes are covered against a real database (automation-anomalies.mongo.test.ts).
+  // One stored row, updated the way Mongo would for the writes under test (see withEntry).
   function fakeDeps(initial: AgentTrigger) {
     const state = { row: initial }
     const notify = mock(() => {})
     const deps = {
       triggers: {
-        findOneAndUpdate: (
-          _filter: unknown,
-          update: { $set?: Partial<AgentTrigger>; $max?: Partial<AgentTrigger> },
-        ) => {
+        findOneAndUpdate: (_filter: unknown, update: unknown) => {
           if (!state.row.enabled) return Promise.resolve(null)
           const before = state.row
-          const max = update.$max?.missedRunAt
-          const later = max && (!before.missedRunAt || max > before.missedRunAt)
 
-          state.row = { ...before, ...update.$set, ...(later ? { missedRunAt: max } : {}) }
+          state.row = withEntry(before, pipelineEntry(update))
 
           return Promise.resolve(before)
         },

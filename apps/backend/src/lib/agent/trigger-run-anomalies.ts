@@ -1,11 +1,8 @@
 // Mexerica (MEP-781): a short history of a cron Trigger's runs that went wrong, so the Agenda
 // still shows each one, and why, after a later run succeeds and clears `missedRunAt`.
-import { ObjectId } from 'mongodb'
-
 import { parseUtcCron } from '@/lib/cron'
 
 import type { AgentTrigger, TriggerRunAnomaly, TriggerRunAnomalyReason } from './trigger-db-types'
-import type { Collection } from 'mongodb'
 
 export type { TriggerRunAnomaly, TriggerRunAnomalyReason } from './trigger-db-types'
 
@@ -124,73 +121,4 @@ export function droppedFireAnomaly(
     firedAt: fire.firedAt,
     reason,
   }
-}
-
-/** The `$push` of `runAnomalies` that adds `entry`, keeps the list in due order and caps it. */
-export const pushAnomaly = (entry: TriggerRunAnomaly) => ({
-  $each: [entry],
-  $sort: { at: 1 as const },
-  $slice: -MAX_RUN_ANOMALIES,
-})
-
-type Triggers = Pick<Collection<AgentTrigger>, 'findOne' | 'findOneAndUpdate' | 'updateOne'>
-
-/**
- * Records a delivered fire that was dropped, and returns the Trigger as it was before when this
- * opened a new entry, so the caller alerts at most once per outage, as before the history.
- *
- * - A new occurrence and `missedRunAt` are one update: the marker never stands without its entry.
- * - An occurrence already kept (by the sweep, another replica or a redelivery) only gains the
- *   time its fire arrived and, if cut off after tools, that stronger reason. It never alerts
- *   again and leaves `missedRunAt` alone, so the marker still names an entry.
- * - A Trigger that is not cron keeps only the marker, as before.
- */
-export async function recordDroppedFireOnce(
-  triggers: Triggers,
-  triggerId: string,
-  fire: DroppedFire,
-  reason: TriggerRunAnomalyReason,
-): Promise<{ before: AgentTrigger | null; entry: TriggerRunAnomaly }> {
-  const _id = new ObjectId(triggerId)
-  const legacy =
-    fire.scheduled && !fire.dueAt
-      ? await triggers.findOne(
-          { _id },
-          { projection: { cronExpression: 1, timeZone: 1, updatedAt: 1 } },
-        )
-      : null
-  const entry = droppedFireAnomaly(fire, reason, legacy)
-  const cutOff = reason === 'cut-off-after-tools'
-  const added = await triggers.findOneAndUpdate(
-    { _id, enabled: true, triggerType: 'cron', 'runAnomalies.id': { $ne: entry.id } },
-    // `$max`: replicas writing out of order still leave the marker on the latest loss.
-    { $max: { missedRunAt: fire.firedAt }, $push: { runAnomalies: pushAnomaly(entry) } },
-    { returnDocument: 'before' },
-  )
-
-  if (added) return { before: added, entry }
-  const linked = await triggers.updateOne(
-    { _id, enabled: true, triggerType: 'cron', 'runAnomalies.id': entry.id },
-    {
-      $set: {
-        'runAnomalies.$[unlinked].firedAt': fire.firedAt,
-        ...(cutOff ? { 'runAnomalies.$[kept].reason': reason } : {}),
-      },
-    },
-    {
-      arrayFilters: [
-        { 'unlinked.id': entry.id, 'unlinked.firedAt': { $exists: false } },
-        ...(cutOff ? [{ 'kept.id': entry.id }] : []),
-      ],
-    },
-  )
-
-  if (linked.matchedCount > 0) return { before: null, entry }
-  const before = await triggers.findOneAndUpdate(
-    { _id, enabled: true, triggerType: { $ne: 'cron' } },
-    { $set: { missedRunAt: fire.firedAt } },
-    { returnDocument: 'before' },
-  )
-
-  return { before, entry }
 }
