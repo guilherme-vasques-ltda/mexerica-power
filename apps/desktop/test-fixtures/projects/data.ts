@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Fictional data for the Projects area preview: no account, no service, nothing is sent.
+import type { RuntimeExecution } from '../../src/lib/runtimeExecution'
+
 export const MEXERICA = '11111111-1111-4111-8111-111111111111'
 export const LIBERDADE = '22222222-2222-4222-8222-222222222222'
 export const BKZA = '33333333-3333-4333-8333-333333333333'
@@ -53,7 +55,17 @@ const tasks: Fixture[] = [
   ['rodape', 'Arrumar o rodapé', 'done', 'codex', 300],
   ['avisos-email', 'Avisos por e-mail', 'done', 'codex', 40],
   ['avisos-celular', 'Avisos no celular', 'working', 'claude-code', 9],
+  ['publicar', 'Publicar a versão', 'waiting', 'codex', 5],
+  ['termos', 'Aceitar os novos termos', 'waiting', 'claude-code', 6],
 ]
+/** What each waiting task waits for; a question unless said here (MEP-782). */
+const waitsOn: Record<string, ('question' | 'sign-in' | 'approval')[]> = {
+  convites: ['sign-in'],
+  publicar: ['approval'],
+  termos: ['question', 'sign-in'],
+}
+const waits = (id: string, kind: 'question' | 'sign-in' | 'approval') =>
+  (waitsOn[id] ?? ['question']).includes(kind)
 const projectOf: Record<string, string> = {
   textos: LIBERDADE,
   aulas: LIBERDADE,
@@ -85,7 +97,7 @@ export const tasksOnly = tasks.map(([id, title, state, provider, ago], index) =>
   lastActiveAt: minutesAgo(ago),
   mexericaProjectId: projectOf[id] ?? MEXERICA,
   isOwner: true,
-  ...(state === 'waiting'
+  ...(state === 'waiting' && waits(id, 'question')
     ? {
         inputRequests: [
           {
@@ -98,6 +110,18 @@ export const tasksOnly = tasks.map(([id, title, state, provider, ago], index) =>
         ],
       }
     : {}),
+  ...(state === 'waiting' && waits(id, 'sign-in')
+    ? {
+        signInRequest: {
+          runtimeId: 'runtime-demo',
+          requesterId: 'demo',
+          requesterName: 'Guilherme',
+          askedUserIds: ['demo'],
+          askedName: 'Guilherme',
+          askedAt: minutesAgo(ago),
+        },
+      }
+    : {}),
   ...(state === 'working'
     ? { activeRun: { streamId: `run-${id}`, startedAt: minutesAgo(ago) } }
     : {}),
@@ -106,6 +130,27 @@ export const tasksOnly = tasks.map(([id, title, state, provider, ago], index) =>
 }))
 
 export const conversations = [...bots, ...tasksOnly]
+
+/** A tool call held for approval lives in the runtime state, as in the app. */
+export const liveStates = tasks
+  .filter(([id, , state]) => state === 'waiting' && waits(id, 'approval'))
+  .map(
+    ([id, , , , ago]) =>
+      [
+        `demo-${id}`,
+        {
+          state: 'active',
+          requests: [
+            {
+              waitId: `wait-${id}`,
+              kind: 'agent-permission',
+              ref: `call-${id}`,
+              createdAt: Date.now() - ago * 60_000,
+            },
+          ],
+        },
+      ] as const satisfies readonly [string, RuntimeExecution],
+  )
 
 const refactor = [
   'menu',
@@ -117,8 +162,9 @@ const refactor = [
   'cores',
   'barra',
   'escuro',
+  'publicar',
 ]
-const chegada = ['convites', 'boas-vindas', 'email', 'senha']
+const chegada = ['convites', 'termos', 'boas-vindas', 'email', 'senha']
 
 export const areas: Record<string, unknown> = {
   [MEXERICA]: {
@@ -130,6 +176,7 @@ export const areas: Record<string, unknown> = {
       ...refactor.map((id) => ({ ref: `task:demo-${id}`, groupId: REFACTOR })),
       ...chegada.map((id) => ({ ref: `task:demo-${id}`, groupId: CHEGADA })),
       { ref: `capy:${CAPY}:thread_tests`, groupId: REFACTOR },
+      { ref: `capy:${CAPY}:thread_review`, groupId: REFACTOR },
     ],
   },
   [LIBERDADE]: { groups: [], placements: [] },
@@ -146,6 +193,14 @@ export const capyOverview = {
         status: 'working',
         needsYou: false,
         lastActivityAt: minutesAgo(9),
+        captain: 'Capy',
+      },
+      {
+        id: 'thread_review',
+        title: 'Revisar o PR do menu',
+        status: 'idle',
+        needsYou: true,
+        lastActivityAt: minutesAgo(4),
         captain: 'Capy',
       },
       {

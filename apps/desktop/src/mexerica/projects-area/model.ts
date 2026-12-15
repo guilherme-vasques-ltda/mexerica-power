@@ -8,6 +8,9 @@ import type { ProjectArea } from '../projects/area-contract.ts'
 
 export type TaskState = 'waiting' | 'working' | 'done' | 'stopped' | 'failed'
 
+/** What a task here waits for: only the kind, never the question or what it would run. */
+export type WaitingFor = 'question' | 'sign-in' | 'approval'
+
 export type AreaTask = {
   ref: string
   title: string
@@ -23,6 +26,8 @@ export type AreaTask = {
   /** The person started it: they may instruct or stop it from here. */
   own?: boolean
   sessionId?: string
+  /** A native task waiting for one known kind of thing; absent when unknown or several. */
+  waitingFor?: WaitingFor
   connectionId?: string
   threadId?: string
 }
@@ -55,6 +60,25 @@ export const actionLabel = (state: TaskState) =>
     stopped: t('View'),
     failed: t('Review|task'),
   })[state]
+
+/** The button on a card: what to do in the conversation when one known thing waits. */
+export function cardActionLabel(task: AreaTask): string {
+  if (task.state !== 'waiting' || task.source !== 'native' || !task.waitingFor)
+    return actionLabel(task.state)
+
+  return {
+    question: t('Answer question'),
+    'sign-in': t('Sign in|task'),
+    approval: t('Review approval'),
+  }[task.waitingFor]
+}
+
+/** The one kind a task waits for; several at once say nothing more than "Reply". */
+export function waitingFor(asks: Record<WaitingFor, boolean>): WaitingFor | undefined {
+  const kinds = (Object.keys(asks) as WaitingFor[]).filter((kind) => asks[kind])
+
+  return kinds.length === 1 ? kinds[0] : undefined
+}
 
 export type NativeSignals = {
   waiting: boolean

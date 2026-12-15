@@ -3,7 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { areas, capyOverview, CAPY, conversations, MEXERICA, projects } from './data'
+import { areas, capyOverview, CAPY, conversations, liveStates, MEXERICA, projects } from './data'
 
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'light' ? 'light' : 'dark'
@@ -99,11 +99,13 @@ const api = {
 Object.assign(window, { api })
 const { queryClient } = await import('../../src/lib/query/client')
 const { queryKeys } = await import('../../src/lib/query/keys')
+const { publishRuntimeStates } = await import('../../src/lib/agentRuntimeStates')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { ProjectsPage } = await import('../../src/mexerica/projects-area/ProjectsPage')
 
 await import('../../src/index.css')
 queryClient.setQueryData(queryKeys.agentSessions('demo'), conversations)
+publishRuntimeStates(liveStates)
 
 export function Demo() {
   const [filter, setFilter] = React.useState(params.get('filter') ?? '')
