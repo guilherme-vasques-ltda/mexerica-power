@@ -131,12 +131,12 @@ function trackBashTerminal(
 export function createRepeatedFailureDetector() {
   const pending = new Map<string, Call>()
   const finished = new Set<string>()
-  const inputs = new Set<string>()
+  const inputs: string[] = []
   let previous: Failure | undefined
   let overlapping = false
   let disabled = false
   const reset = () => {
-    inputs.clear()
+    inputs.length = 0
     previous = undefined
   }
   const stop = () => {
@@ -198,11 +198,13 @@ export function createRepeatedFailureDetector() {
       if (!terminal(update.status)) return null
       const failure = complete(update, call)
 
-      if (!failure || !sameFailure(previous, failure) || inputs.has(failure.input)) reset()
+      if (!failure || !sameFailure(previous, failure)) reset()
       if (!failure) return null
       previous = failure
-      inputs.add(failure.input)
-      if (inputs.size < FAILURE_THRESHOLD) return null
+      // Only the last three failures matter, even if an earlier input repeats.
+      if (inputs.length === FAILURE_THRESHOLD) inputs.shift()
+      inputs.push(failure.input)
+      if (new Set(inputs).size < FAILURE_THRESHOLD) return null
       stop()
 
       return { toolCallId, count: FAILURE_THRESHOLD }

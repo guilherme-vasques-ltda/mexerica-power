@@ -202,6 +202,34 @@ test('a routine warns once after three of 25 distinct calls return the same fail
   expect(JSON.stringify(notices(frames))).not.toContain(failure)
 })
 
+test('a repeated input can still be part of the next three distinct failures', async () => {
+  const frames = await headless('agent.resource', (send) => {
+    for (const [index, query] of ['A', 'B', 'A', 'C'].entries()) {
+      send(start(index + 1, { query }))
+      send(result(index + 1))
+    }
+  })
+
+  expect(notices(frames)).toEqual([{ ...warning(4), count: 3 }])
+})
+
+test('only consecutive failed calls can fill the three-input window', async () => {
+  for (const queries of [
+    ['A', 'B', 'A', 'B'],
+    ['A', 'B', 'B', 'C'],
+    ['A', 'B', 'success', 'C', 'D'],
+  ]) {
+    const frames = await headless('agent.resource', (send) => {
+      for (const [index, query] of queries.entries()) {
+        send(start(index + 1, { query }))
+        send(query === 'success' ? result(index + 1, 'ok', 'completed') : result(index + 1))
+      }
+    })
+
+    expect(notices(frames)).toEqual([])
+  }
+})
+
 test('a delegation warns once while ignoring repeated updates of a call', async () => {
   const frames = await headless('agent.thread', (send) => {
     for (let i = 1; i <= 7; i++) {
