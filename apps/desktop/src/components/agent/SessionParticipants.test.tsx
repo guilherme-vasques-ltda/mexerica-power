@@ -57,6 +57,7 @@ async function render(chat = false) {
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
   const button = container.querySelector('button')
 
+  assert.equal(button?.getAttribute('aria-label'), button?.title)
   await act(() => root.unmount())
 
   return button?.title

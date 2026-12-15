@@ -203,6 +203,7 @@ export function SessionParticipants({
   const everyone = [...participants, ...agentPeople(agents, currentUserId, channel?.ownerId ?? '')]
   // Anyone in a group chat invites people; a Task's owner alone does.
   const canInvite = canManage || channel !== undefined
+  const label = channel ? t('Members') : t('Add people')
   const invitable: Pickable[] = [
     ...(canInvite ? (members ?? []).filter((m) => !participants.some((p) => p.id === m.id)) : []),
     ...addable,
@@ -217,7 +218,8 @@ export function SessionParticipants({
           'text-[12px] font-medium text-secondary transition-colors',
           'data-[popup-open]:bg-state-selected data-[popup-open]:text-main hover:bg-state-hover hover:text-main',
         )}
-        title={channel ? t('Members') : t('Add people')}
+        title={label}
+        aria-label={label}
       >
         <ShareButtonFace participants={everyone} compact={compact} chat={channel !== undefined} />
       </Popover.Trigger>
@@ -245,7 +247,7 @@ export function SessionParticipants({
               <div className="t-share-in flex flex-col gap-3 p-3">
                 <div className="flex items-center gap-2 px-1">
                   <Popover.Title className="min-w-0 flex-1 truncate text-[13px] font-medium text-main">
-                    {channel ? t('Members') : t('Add people')}
+                    {label}
                   </Popover.Title>
                   <Popover.Close
                     className="rounded p-0.5 text-tertiary hover:bg-state-hover hover:text-main"
