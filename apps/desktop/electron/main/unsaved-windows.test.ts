@@ -47,6 +47,7 @@ function fixture(ipc: EventEmitter) {
 
   return {
     ...win,
+    guard,
     messages,
     destroy,
     reply: (channel: ReviewMessage[0], allow: boolean) => {
@@ -134,5 +135,35 @@ test('one veto cancels a multi-window quit before any renderer discards changes'
   } finally {
     first.destroy()
     second.destroy()
+  }
+})
+
+test('a close vetoed by another editor does not turn a later guarded reload into a close', async () => {
+  const ipc = new EventEmitter()
+
+  initUnsavedWindows(Object.assign(ipc, { handle: () => {} }) as never)
+  const win = fixture(ipc)
+  const event = { sender: win.webContents, senderFrame: win.webContents.mainFrame }
+  let reloads = 0
+  let closes = 0
+
+  Object.assign(win.webContents, { reload: () => reloads++ })
+  Object.assign(win, { close: () => closes++ })
+  try {
+    // The guide is clean, so the close goes on and a different beforeunload vetoes it.
+    ipc.emit('unsaved:changed', event, false)
+    win.guard({ preventDefault: () => {} } as never)
+    win.webContents.emit('will-prevent-unload', { preventDefault: () => {} })
+    // The guide becomes dirty and a renderer reload is vetoed by its beforeunload.
+    ipc.emit('unsaved:changed', event, true)
+    win.webContents.emit('will-prevent-unload', { preventDefault: () => {} })
+    win.reply('unsaved:review', true)
+    await setImmediate()
+    win.reply('unsaved:finish', true)
+    await setImmediate()
+    assert.equal(reloads, 1)
+    assert.equal(closes, 0)
+  } finally {
+    win.destroy()
   }
 })

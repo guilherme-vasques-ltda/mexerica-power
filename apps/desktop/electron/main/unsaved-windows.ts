@@ -176,7 +176,12 @@ export function protectWindow(win: BrowserWindow) {
 
       return
     }
-    if (!state.dirty) return // A different editor's beforeunload remains in effect.
+    if (!state.dirty) {
+      // A different editor's beforeunload vetoed this close; a later reload must not close.
+      state.closing = false
+
+      return
+    }
     if (state.closing) {
       state.closing = false
       reviewWindows([state], () => win.close())

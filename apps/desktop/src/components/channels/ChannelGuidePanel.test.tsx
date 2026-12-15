@@ -203,3 +203,37 @@ test('background updates preserve the draft and require explicit discard before 
   readError = undefined
   await view.unmount()
 })
+
+test('a stale save keeps the draft in conflict, and revoked access removes it and the guard', async () => {
+  server = initial
+  calls.length = 0
+  write = async () => {
+    server = { ...initial, guide: 'Saved elsewhere', guideRevision: 4 }
+    throw new Error(
+      '__ATLAS_API_ERROR__{"message":"The channel guide changed.","code":"guide_conflict","status":409}',
+    )
+  }
+  const view = await mount()
+
+  await view.click('Edit guide')
+  await view.type('my stale notes')
+  await view.click('Save guide')
+  await view.flush()
+  assert.deepEqual(calls, [{ guide: 'my stale notes', guideRevision: 3 }])
+  assert.equal(view.container.querySelector('textarea')?.value, 'my stale notes')
+  assert.match(view.container.textContent, /The channel guide has changed/)
+  assert.match(view.container.textContent, /Saved elsewhere/)
+  assert.equal(view.button('Save guide').disabled, true)
+  assert.equal(unsavedChanges.hasChanges(), true)
+  readError = new Error(
+    '__ATLAS_API_ERROR__{"message":"Channel guide not found.","code":"not_found"}',
+  )
+  await act(() => view.client.invalidateQueries())
+  await view.flush()
+  assert.equal(view.container.querySelector('textarea'), null)
+  assert.doesNotMatch(view.container.textContent, /my stale notes|Saved elsewhere/)
+  assert.equal(unsavedChanges.hasChanges(), false)
+  assert.equal(calls.length, 1)
+  readError = undefined
+  await view.unmount()
+})

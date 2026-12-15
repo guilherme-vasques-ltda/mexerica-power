@@ -11,6 +11,8 @@ import type { AccountSummary } from '../../types'
 
 async function choose(account: AccountSummary) {
   try {
+    // Switching reloads every window past the unsaved-changes guard, so ask first.
+    if (!(await window.api.confirmUnsavedLogout())) return
     await chooseAccount(account, 'menu')
   } catch (e) {
     toast.apiError(t('Could not switch accounts'), e)
