@@ -53,6 +53,8 @@ sources:
     resource: repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts
   - id: openwiki-source-8bde6d9a51c7c757f584b6ce
     resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
+  - id: openwiki-source-1f2be12cf9b77df83a2b362a
+    resource: repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts
   - id: openwiki-source-579c5c517780070532c9cf2d
     resource: repo://apps/desktop/src/design/review.test.ts
   - id: openwiki-source-2ce3b09b769a6052440469e7
@@ -103,6 +105,14 @@ sources:
     resource: repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx
   - id: openwiki-source-e16df3f78dc7a36d41a6aa0a
     resource: repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts
+  - id: openwiki-source-515317a553e6d31d943bee36
+    resource: repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx
+  - id: openwiki-source-ffcc88d757ad3cd5e2437eea
+    resource: repo://apps/desktop/src/mexerica/voice/suspended-control.ts
+  - id: openwiki-source-0da79354c2a8ddaf872a4f2c
+    resource: repo://apps/desktop/src/mexerica/voice/voice-mark.test.ts
+  - id: openwiki-source-4566505ad5c623987e7729ad
+    resource: repo://apps/desktop/src/mexerica/voice/voice-mark.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -164,6 +174,21 @@ without progress. These states belong to the current stream. See the
 [runtime deadlines](../backend/acp-runtime-bridge.md#connecting).
 
 ## The conversation UI
+
+### Voice messages and suspended Full Access
+
+Desktop distinguishes a spoken message from work handed over by another
+conversation. Missing or incomplete server marks produce no label. For a
+request that did not run, the interruption code takes precedence over the
+server's wording.
+
+The panel and Bot settings show the saved switch even while Full Access is
+[suspended](../backend/conversations-and-turns.md#explaining-a-suspended-switch),
+so the owner can turn it off. Readers also see the notice. Desktop suggests
+typing only when the server says this will help. Copying or editing a
+suspended conversation uses the effective mode, Auto, not the saved switch.
+
+### Conversation controls
 
 `src/components/agent/panel/` holds the chat surface: `Conversation`,
 `ChatColumn`, `AssistantMessage` (text, reasoning and tool-call cards),
