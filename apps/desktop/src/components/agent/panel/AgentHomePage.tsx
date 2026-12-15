@@ -9,11 +9,11 @@ import { AgentHomeAnimation, DelayedPanelReveal } from './homeAnimation'
 import { HomeGithubButton } from './HomeGithubButton'
 import { homeGreeting } from './textUtils'
 
+import type { LocalAgentSessionInfo } from '../../../api'
 import type { ComposerSend } from './composerMentionChips'
 import type { CredentialSelectorControl } from './credentialSections'
 import type { AgentPromptSeed } from './model'
 import type { RuntimeControl } from './RuntimeSelector'
-import type { LocalAgentSessionInfo } from '../../../api'
 import type { ReactNode } from 'react'
 
 export function AgentHomePage({
@@ -34,6 +34,7 @@ export function AgentHomePage({
   userName,
   project,
   projectLabel,
+  workspaceControl,
   onImportSession,
   isTeamAdmin = false,
 }: {
@@ -61,6 +62,7 @@ export function AgentHomePage({
   /** The project the task starts in, named instead of the greeting. */
   project?: string | null
   projectLabel?: string
+  workspaceControl?: ReactNode
   /** Continue a local Claude Code / Codex session on the selected agent. */
   onImportSession?: (session: LocalAgentSessionInfo, withChildren?: boolean) => void
   /** Administrators can make their home layout the team default. */
@@ -108,6 +110,7 @@ export function AgentHomePage({
                 <Composer
                   variant="hero"
                   newChat
+                  workspaceControl={workspaceControl}
                   onSend={onSend}
                   onStop={onStop}
                   credentialSelector={credentialSelector}

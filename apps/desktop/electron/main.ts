@@ -48,6 +48,9 @@ import { gitChannels } from './main/channels-git'
 import { instructionsChannels } from './main/channels-instructions'
 import { integrationsChannels } from './main/channels-integrations'
 import { k8sChannels } from './main/channels-k8s'
+import { projectWorkspaceChannels } from './main/channels-project-workspaces.ts'
+import { registerWorkspaceTurnGuard } from './project-workspaces/service.ts'
+import { stopProjectCommands } from './project-workspaces/command-processes.ts'
 import { localTerminalChannels } from './main/channels-local-terminal'
 import { monitoringChannels } from './main/channels-monitoring'
 import { posthogChannels } from './main/channels-posthog'
@@ -69,23 +72,23 @@ import {
   setFirstLaunchPending,
 } from './main/first-launch'
 import './main/account-leave'
+import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
+import { initBrowserSessionGuards, startBrowserExtensions } from './main/browser-sessions'
+import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
 import { initLocalRuntime, stopLocalRuntime } from './main/local-runtime'
 import { resumeLocalSetupSync } from './main/local-setup-watch'
-import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
 import { installApplicationMenu } from './main/menu'
-import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
+import { installTray } from './main/mexerica/tray.ts'
 import { teardownOnQuit } from './main/quit-teardown'
 import { readPersistedThemeSource } from './main/theme'
 import { initAutoUpdaterEvents, startUpdatePolling, stopUpdatePolling } from './main/updater'
-import { initBrowserSessionGuards, startBrowserExtensions } from './main/browser-sessions'
 import { initWindowChannels } from './main/window-channels'
-import { installTray } from './main/mexerica/tray.ts'
-import { mexericaAgentChannels } from './mexerica/agent-channels'
-import { mexericaChannels, startSkillPackNotices } from './mexerica/main-channels'
 import { markAppQuitting } from './main/window-session'
 import { focusedAppWindow, restoreWindows, showMainWindow } from './main/windows'
-import * as podExec from './pod-exec'
+import { mexericaAgentChannels } from './mexerica/agent-channels'
+import { mexericaChannels, startSkillPackNotices } from './mexerica/main-channels'
 import * as plaudInstall from './plaud-install'
+import * as podExec from './pod-exec'
 import * as posthogInstall from './posthog-install'
 import * as sentryInstall from './sentry-install'
 import { resolveShellEnv } from './shell-env'
@@ -227,6 +230,8 @@ function runDeferredStartupOnce() {
 
 // Nothing stops before will-quit: a window can still cancel the quit after before-quit,
 // and the app then lives on without its runtime, its computer offline.
+registerWorkspaceTurnGuard()
+
 teardownOnQuit(app, () => {
   quitting = true
   clearDeferredStartupTimer()
@@ -257,7 +262,11 @@ teardownOnQuit(app, () => {
   // Hold the exit briefly so in-flight node-shell pod deletions can land —
   // otherwise the app can exit before the API server removes a privileged pod.
   // Bounded by a timeout so quit never hangs.
-  return Promise.allSettled([podExec.awaitNodeShellCleanup(2000), stopLocalRuntime()])
+  return Promise.allSettled([
+    podExec.awaitNodeShellCleanup(2000),
+    stopLocalRuntime(),
+    stopProjectCommands(),
+  ])
 })
 
 app
@@ -318,6 +327,7 @@ const channels = {
   ...mexericaChannels,
   ...mexericaAgentChannels,
   ...localTerminalChannels,
+  ...projectWorkspaceChannels,
   ...teamChannels,
   ...accountsChannels,
   ...cloudflareChannels,

@@ -26,6 +26,7 @@ mock.module('../../components/agent/AgentPanel', () => ({
     return null
   },
 }))
+mock.module('../../hooks/useThisComputer.ts', () => ({ useThisComputer: () => null }))
 mock.module('../../components/agent/SessionParticipants', () => ({ SessionParticipants: none }))
 mock.module('../../components/agent/SessionHeaderMenu', () => ({ SessionHeaderMenu: none }))
 mock.module('../../components/agent/summary/ChatSummaryPanel', () => ({ ChatSummaryPanel: none }))

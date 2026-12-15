@@ -162,7 +162,11 @@ export function useConversationOpen(acc: Acc) {
   }, [tabs, dispatchTurn, teamId])
 
   const forkConversation = useCallback(
-    async (sourceSessionId: string, edit?: { messageId: string; text: string }) => {
+    async (
+      sourceSessionId: string,
+      edit?: { messageId: string; text: string },
+      isolated = false,
+    ) => {
       if (edit && !(await stoppedForEdit(tabsRef.current, sourceSessionId, teamId))) return
       await runForkConversation(
         {
@@ -180,6 +184,7 @@ export function useConversationOpen(acc: Acc) {
         },
         sourceSessionId,
         edit,
+        isolated,
       )
     },
     [
@@ -197,7 +202,7 @@ export function useConversationOpen(acc: Acc) {
   )
 
   // Consume each parent request once, including under Strict Mode.
-  const consumedForkRef = useRef<string | null>(null)
+  const consumedForkRef = useRef<typeof pendingForkSessionId>(null)
 
   useEffect(() => {
     // Clearing the request allows the same source to be forked again.
@@ -208,7 +213,8 @@ export function useConversationOpen(acc: Acc) {
     }
     if (consumedForkRef.current === pendingForkSessionId) return
     consumedForkRef.current = pendingForkSessionId
-    void forkConversation(pendingForkSessionId)
+    if (typeof pendingForkSessionId === 'string') void forkConversation(pendingForkSessionId)
+    else void forkConversation(pendingForkSessionId.sessionId, undefined, true)
     onForkConsumed?.()
   }, [pendingForkSessionId, forkConversation, onForkConsumed])
 

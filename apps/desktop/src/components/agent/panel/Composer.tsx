@@ -8,8 +8,8 @@ import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
 
 import { AttachmentChips } from './composerAttachments'
-import { editorEvents } from './composerEditorEvents'
 import { ComposerEditor, ComposerSendControls, ComposerTools } from './composerControls'
+import { editorEvents } from './composerEditorEvents'
 import { BypassControlMenu, ComposerAttachmentMenu } from './composerMenus'
 import { ComposerOverlays } from './ComposerOverlays'
 import { CredentialSelectorButton } from './CredentialSelectorButton'
@@ -26,16 +26,16 @@ import { useComposerSlashCommands } from './useComposerSlashCommands'
 import { useComposerState } from './useComposerState'
 import { useSessionConfig } from './useSessionConfig'
 
+import type { AgentConversation, AgentSlackThread, LocalAgentSessionInfo } from '../../../api'
+import type { RuntimeExecution } from '../../../lib/runtimeExecution'
 import type { ComposerSend } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { CredentialSelectorControl } from './credentialSections'
 import type { AgentPromptSeed } from './model'
 import type { RuntimeControl } from './RuntimeSelector'
-import type { ModelSession } from './useSessionConfig'
 import type { OfflineComposer } from './useOfflineSubmit'
+import type { ModelSession } from './useSessionConfig'
 import type { ViewOnlyNotice } from './viewOnlyNotice'
-import type { AgentConversation, AgentSlackThread, LocalAgentSessionInfo } from '../../../api'
-import type { RuntimeExecution } from '../../../lib/runtimeExecution'
 import type { ReactNode } from 'react'
 
 export function Composer({
@@ -68,6 +68,7 @@ export function Composer({
   promptSuggestion,
   recall,
   agentMenu,
+  workspaceControl,
   queued,
   aboveStatus,
 }: {
@@ -113,6 +114,7 @@ export function Composer({
   promptSuggestion?: string | null
   recall?: ComposerRecall
   agentMenu?: [boolean, (open: boolean) => void] // the panel's, for a failed turn's Switch runtime
+  workspaceControl?: ReactNode
   queued?: ReactNode // what waits to send: under the banners above the composer, not behind them
 } & Pick<Parameters<typeof ComposerOverlays>[0], 'aboveStatus'>) {
   const streaming = false
@@ -207,6 +209,7 @@ export function Composer({
                 ),
           )}
         >
+          {workspaceControl}
           {mentions.ui}
           {slash.ui}
           {sources.dialog}

@@ -10,7 +10,7 @@ import { sshHosts, sshJoin, sshJoinCancel } from './ssh-join'
 import type { DesktopTarget, TerminalTarget } from '../../src/api/local-terminal-types'
 import type { IpcMainInvokeEvent } from 'electron'
 
-function owner(event: IpcMainInvokeEvent) {
+export function owner(event: IpcMainInvokeEvent) {
   const contents = event.sender
   const expected = process.env.VITE_DEV_SERVER_URL || 'app://./index.html'
   const expectedUrl = new URL(expected)

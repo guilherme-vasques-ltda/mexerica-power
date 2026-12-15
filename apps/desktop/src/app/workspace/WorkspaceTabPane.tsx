@@ -8,6 +8,7 @@ import { t } from '../../i18n'
 import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
 import { connectKubernetesCluster } from '../../lib/kubernetesCluster'
 import { WorkspaceRowLinkProvider } from '../../lib/WorkspaceRowLinkProvider'
+import { ProjectCommandsPanel } from '../../mexerica/project-workspaces/ProjectCommandsPanel.tsx'
 import { DEFAULT_GITLAB_NAV } from '../../views/gitlabNav'
 import { PageMetaContext } from '../pageMetaContext'
 import { ScopeContent } from '../scopeContent/ScopeContent'
@@ -167,7 +168,16 @@ export const WorkspaceTabPane = memo(
                   <div className="h-full min-w-0 flex flex-col">
                     <PageMetaContext.Provider value={pageMetaContext}>
                       <KubeContextProvider context={tab.kubeconfigContext}>
-                        {tab.active === 'team.new-tab' ? (
+                        {tab.active === 'team.project-commands' &&
+                        tab.projectCommands &&
+                        paneTeamId ? (
+                          <ProjectCommandsPanel
+                            key={tab.id}
+                            teamId={paneTeamId}
+                            context={tab.projectCommands}
+                            visible={active && dockVisible}
+                          />
+                        ) : tab.active === 'team.new-tab' ? (
                           <WorkspaceNewTabPage
                             focusSearch={active && dockVisible}
                             userId={user.id}
