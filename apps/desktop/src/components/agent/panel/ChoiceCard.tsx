@@ -33,9 +33,8 @@ import type { CardAnswerState, DecisionCardRef } from './replyTarget'
  * (once snoozed, when it comes back and "Unsnooze", its options still answering it)
  * and "Dismiss" to withdraw it unanswered, all one row of the same pill
  * (`DecisionOptions`). A multi-select or several questions pick their options and
- * send them at once with Send, in one footer after Snooze and Dismiss. The answer
- * wakes the agent that asked; no message is sent. Once answered, the options go;
- * while they can't be chosen, the card says why.
+ * send them at once after Snooze and Dismiss. The card shows the outcome when
+ * the options are unavailable.
  */
 export function ChoiceCard({
   toolCallId,
