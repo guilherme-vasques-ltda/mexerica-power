@@ -84,10 +84,13 @@ struct MexericaVoiceSwitch: Equatable, Sendable {
 
     /// What picking a mode in the selector sends to `PUT /agent/auto-mode/bypass`; nil sends nothing.
     /// Held, the switch is already on: picking Full Access sends nothing and puts nothing in effect,
-    /// and picking Auto Mode turns it off for good. Not held, only a change is sent, as before.
-    static func sent(picking on: Bool, bypass: Bool, suspended: Bool) -> Bool? {
+    /// and picking Auto Mode turns it off for good, in a chat with no message yet too: a suspension
+    /// the server sent proves the chat is there. Not held, a chat with no message yet is this
+    /// device's alone and sends nothing (its mode goes with its first message); any other sends
+    /// only a change, as before.
+    static func sent(picking on: Bool, bypass: Bool, suspended: Bool, empty: Bool) -> Bool? {
         if suspended { return on ? nil : false }
-        return on == bypass ? nil : on
+        return empty || on == bypass ? nil : on
     }
 }
 

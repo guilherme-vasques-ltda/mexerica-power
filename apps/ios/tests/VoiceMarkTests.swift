@@ -81,12 +81,22 @@ enum VoiceMarkTests {
         check(read(#"{"enabled":true,"bypass":true}"#)?.shown == true && read(#"{"enabled":true,"bypass":false}"#)?.shown == false, "not held: drawn as in effect")
         check(read(#"{"enabled":true,"bypass":false,"suspended":{"by":"schedule"}}"#)?.shown == false, "an unknown hold draws nothing on")
         // The selector: a held switch can be turned off and never turned "on"; not held, only a change is sent, as before.
-        check(MexericaVoiceSwitch.sent(picking: false, bypass: false, suspended: true) == false, "held: picking Auto Mode sends the switch off")
-        check(MexericaVoiceSwitch.sent(picking: true, bypass: false, suspended: true) == nil, "held: picking Full Access sends nothing")
-        check(MexericaVoiceSwitch.sent(picking: true, bypass: false, suspended: false) == true && MexericaVoiceSwitch.sent(picking: false, bypass: true, suspended: false) == false,
-              "not held: a change is sent, as before")
-        check(MexericaVoiceSwitch.sent(picking: true, bypass: true, suspended: false) == nil && MexericaVoiceSwitch.sent(picking: false, bypass: false, suspended: false) == nil,
-              "not held: the same mode sends nothing, as before")
+        func sent(_ on: Bool, bypass: Bool, suspended: Bool, empty: Bool = false) -> Bool? {
+            MexericaVoiceSwitch.sent(picking: on, bypass: bypass, suspended: suspended, empty: empty)
+        }
+        check(sent(false, bypass: false, suspended: true) == false, "held: picking Auto Mode sends the switch off")
+        check(sent(true, bypass: false, suspended: true) == nil, "held: picking Full Access sends nothing")
+        check(sent(true, bypass: false, suspended: false) == true && sent(false, bypass: true, suspended: false) == false, "not held: a change is sent, as before")
+        check(sent(true, bypass: true, suspended: false) == nil && sent(false, bypass: false, suspended: false) == nil, "not held: the same mode sends nothing, as before")
+        // A chat the server keeps, held and with no message yet: turning it off is sent all the same.
+        check(sent(false, bypass: false, suspended: true, empty: true) == false, "held and empty: picking Auto Mode still sends the switch off")
+        check(sent(true, bypass: false, suspended: true, empty: true) == nil, "held and empty: picking Full Access sends nothing")
+        // A chat only this device has (no message, no suspension): nothing is sent, as before; its mode goes with its first message.
+        for on in [true, false] {
+            for bypass in [true, false] {
+                check(sent(on, bypass: bypass, suspended: false, empty: true) == nil, "new here: nothing sent picking \(on) over \(bypass)")
+            }
+        }
 
         // A voice request that did not run: only the code this app knows changes the line.
         check(MexericaVoiceRefusal.text(code: "voice_engine_closed") == "This voice request was not run. Type the request in the app.", "the known code has its line")

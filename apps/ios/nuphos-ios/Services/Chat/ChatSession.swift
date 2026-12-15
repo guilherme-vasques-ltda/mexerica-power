@@ -218,9 +218,9 @@ final class ChatSession {
         let previous = permissionMode
         // Mexerica: held by a voice request the switch is drawn on while Auto Mode stays in effect; only turning it off is sent.
         let held = voiceSuspension
-        let sent = MexericaVoiceSwitch.sent(picking: mode == .bypass, bypass: previous == .bypass, suspended: held != nil)
+        let sent = MexericaVoiceSwitch.sent(picking: mode == .bypass, bypass: previous == .bypass, suspended: held != nil, empty: isNew)
         if held == nil { permissionMode = mode }
-        guard !isNew, let sent else { return }
+        guard let sent else { return }
         voiceSuspension = nil
         Task {
             do {
