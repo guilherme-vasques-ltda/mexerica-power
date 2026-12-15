@@ -79002,6 +79002,64 @@
         }
       }
     },
+    "Sent by voice" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviado por voz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyé par la voix"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikirim lewat suara"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声で送信"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성으로 보냄"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviado por voz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งด้วยเสียง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过语音发送"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過語音傳送"
+          }
+        }
+      }
+    },
     "Sent to %@" : {
       "localizations" : {
         "es" : {
@@ -83873,6 +83931,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "來源資料夾已不存在"
+          }
+        }
+      }
+    },
+    "Source: call" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origen: llamada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origine : appel"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sumber: panggilan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "発信元: 通話"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "출처: 통화"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origem: ligação"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่มา: การโทร"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来源：通话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來源：通話"
           }
         }
       }
@@ -113327,6 +113443,64 @@
         }
       }
     },
+    "This voice request was not run. Type the request in the app." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta solicitud de voz no se ejecutó. Escribe la solicitud en la app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette demande vocale n’a pas été exécutée. Saisissez la demande dans l’app."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permintaan suara ini tidak dijalankan. Ketik permintaan di aplikasi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この音声リクエストは実行されませんでした。アプリでリクエストを入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 음성 요청은 실행되지 않았습니다. 앱에서 요청을 입력하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este pedido de voz não foi executado. Digite o pedido no app."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำขอด้วยเสียงนี้ไม่ได้ถูกดำเนินการ โปรดพิมพ์คำขอในแอป"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此语音请求未执行。请在 App 中输入请求。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此語音要求未執行。請在 App 中輸入要求。"
+          }
+        }
+      }
+    },
     "Voice cannot be used while this account is being deleted." : {
       "localizations" : {
         "es" : {
@@ -118891,6 +119065,180 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完整存取"
+          }
+        }
+      }
+    },
+    "Full Access is suspended by a voice request." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceso total suspendido por una solicitud de voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès complet suspendu par une demande vocale."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akses Penuh ditangguhkan oleh permintaan suara."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声でのリクエストにより、フルアクセスは一時停止中です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 요청으로 전체 권한이 일시 중지되었습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acesso total suspenso por um pedido de voz."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิทธิ์เต็มถูกระงับโดยคำขอด้วยเสียง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完全访问已因语音请求而暂停。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整存取已因語音要求而暫停。"
+          }
+        }
+      }
+    },
+    "Full Access is suspended by a voice request. Type a new request to resume." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceso total suspendido por una solicitud de voz. Escribe una nueva solicitud para reanudarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès complet suspendu par une demande vocale. Saisissez une nouvelle demande pour le reprendre."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akses Penuh ditangguhkan oleh permintaan suara. Ketik permintaan baru untuk melanjutkan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声でのリクエストにより、フルアクセスは一時停止中です。再開するには、新しいリクエストを入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 요청으로 전체 권한이 일시 중지되었습니다. 다시 사용하려면 새 요청을 입력하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acesso total suspenso por um pedido de voz. Digite um novo pedido para retomar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิทธิ์เต็มถูกระงับโดยคำขอด้วยเสียง พิมพ์คำขอใหม่เพื่อใช้งานต่อ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完全访问已因语音请求而暂停。输入新的请求即可恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整存取已因語音要求而暫停。輸入新的要求即可恢復。"
+          }
+        }
+      }
+    },
+    "Full Access is suspended by a voice request. When the task finishes, type a new request to resume." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceso total suspendido por una solicitud de voz. Cuando termine la tarea, escribe una nueva solicitud para reanudarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès complet suspendu par une demande vocale. Une fois la tâche terminée, saisissez une nouvelle demande pour le reprendre."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akses Penuh ditangguhkan oleh permintaan suara. Setelah tugas selesai, ketik permintaan baru untuk melanjutkan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声でのリクエストにより、フルアクセスは一時停止中です。タスクが終わったら、新しいリクエストを入力して再開してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 요청으로 전체 권한이 일시 중지되었습니다. 작업이 끝나면 새 요청을 입력해 다시 사용하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acesso total suspenso por um pedido de voz. Quando a tarefa terminar, digite um novo pedido para retomar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิทธิ์เต็มถูกระงับโดยคำขอด้วยเสียง เมื่องานเสร็จแล้ว ให้พิมพ์คำขอใหม่เพื่อใช้งานต่อ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完全访问已因语音请求而暂停。任务结束后，输入新的请求即可恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整存取已因語音要求而暫停。任務結束後，輸入新的要求即可恢復。"
           }
         }
       }

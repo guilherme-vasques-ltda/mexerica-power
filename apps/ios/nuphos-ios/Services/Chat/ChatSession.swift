@@ -55,6 +55,8 @@ final class ChatSession {
     /// New conversation: sent on the first POST. Existing: mirrors the
     /// server's bypass flag — change it with `setPermissionMode`.
     private(set) var permissionMode: PermissionMode = .auto
+    /// Mexerica: why Full Access is on and not in effect, when the server says so (Mexerica/Voice/VoiceMark.swift).
+    private(set) var voiceSuspension: MexericaVoiceSuspension?
     /// Sent with each turn; nil keeps the conversation's stored choice.
     var credentialAccess: CredentialSelection?
     /// A Task under a Bot: its credentials, computers and permission mode are the Bot's.
@@ -216,6 +218,7 @@ final class ChatSession {
         let previous = permissionMode
         permissionMode = mode
         guard !isNew, previous != mode else { return }
+        voiceSuspension = nil
         Task {
             do {
                 try await AgentChatAPI.setBypass(token: token, sessionId: sessionId, bypass: mode == .bypass)
@@ -224,6 +227,13 @@ final class ChatSession {
                 self.error = error.localizedDescription
             }
         }
+    }
+
+    /// Reads the mode the server keeps, and what suspends it (Mexerica).
+    func readPermissionMode() async {
+        guard canManage, let read = try? await AgentChatAPI.voiceSwitch(token: token, sessionId: sessionId) else { return }
+        permissionMode = read.on ? .bypass : .auto
+        voiceSuspension = read.suspension
     }
 
     /// The picker's selection. An existing conversation's owner saves it at once, as the desktop's
@@ -426,10 +436,7 @@ final class ChatSession {
             var msgs = detail.messages
             receiveRuntime(detail.runtimeState, observedAt: observedAt)
             Task { await refreshQueue() }
-            Task { [weak self] in
-                guard let self, canManage, let bypass = try? await AgentChatAPI.bypass(token: token, sessionId: sessionId) else { return }
-                permissionMode = bypass ? .bypass : .auto
-            }
+            Task { [weak self] in await self?.readPermissionMode() }
 
             if let run = detail.activeRun, run.streamId != endedStreamId {
                 // Whatever assistant content is stored may be stale; the

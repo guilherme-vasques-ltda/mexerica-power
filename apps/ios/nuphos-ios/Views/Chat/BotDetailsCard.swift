@@ -161,7 +161,7 @@ struct BotAccessCard: View {
                 .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showModes) {
-            PermissionModeSheet(mode: Binding(get: { bot.permissionMode }, set: { bot.setPermissionMode($0) }))
+            PermissionModeSheet(mode: Binding(get: { bot.permissionMode }, set: { bot.setPermissionMode($0) }), suspension: bot.voiceSuspension)
         }
         .task { await store.loadCredentialOptions() }
     }
