@@ -78,7 +78,7 @@ export async function loadDevice(): Promise<Device | null> {
   return stored?.deviceId && stored.privateKey ? (stored as Device) : null
 }
 
-async function saveDevice(device: Device): Promise<void> {
+export async function saveDevice(device: Device): Promise<void> {
   const { item, file } = await account()
 
   if (secureStorageEnabled()) await keychain.set(item, JSON.stringify(device))

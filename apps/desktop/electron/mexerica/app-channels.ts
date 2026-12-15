@@ -26,6 +26,7 @@ import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
 import { privateRoomChannels } from './private-room-channels'
 import { vaultEntryChannels } from './vault-entries/channels'
+import { vaultRestartChannels } from './vault-restart'
 import { vaultFileChannels } from './vault-entries/file-channels'
 import { vaultTrustChannels } from './vault-trust-channels'
 import { projectChannels } from './projects'
@@ -51,6 +52,7 @@ export const mexericaAppChannels = {
   ...projectChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
+  ...vaultRestartChannels(),
   ...vaultFileChannels(),
   ...vaultTrustChannels,
   ...engineUpdatesChannels,

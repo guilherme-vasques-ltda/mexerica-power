@@ -275,6 +275,18 @@ enum VaultCommand {
     },
     /// Remove a device. Items are not re-keyed.
     RemoveDevice { device: String },
+    /// Start a new, empty Vault after losing every device in it, once you confirm who you are again.
+    Restart {
+        /// How you confirm: password, google, apple or oidc.
+        #[arg(long, default_value = "password")]
+        method: String,
+        /// Keep every other session of this account signed in.
+        #[arg(long)]
+        keep_other_sessions: bool,
+        /// Skip typing 'restart' after the warning.
+        #[arg(long)]
+        yes: bool,
+    },
     /// Save an item; the value is read from stdin.
     Set { name: String },
     /// Print an item's value.
@@ -333,8 +345,7 @@ async fn main() {
     }
     // Clap reads a single env name per option; fold the legacy team variable
     // in when the new one is unset or empty, so NUPHOS_TEAM keeps working.
-    let team_set =
-        std::env::var_os("MEXERICA_TEAM").map(|v| !v.is_empty()).unwrap_or(false);
+    let team_set = std::env::var_os("MEXERICA_TEAM").map(|v| !v.is_empty()).unwrap_or(false);
     if !team_set {
         if let Some(legacy) = std::env::var_os("NUPHOS_TEAM").filter(|v| !v.is_empty()) {
             std::env::set_var("MEXERICA_TEAM", legacy);
@@ -496,6 +507,9 @@ async fn run(args: Args) -> Result<i32> {
             VaultCommand::Approve { device, yes } => vault::approve(&ctx, &device, yes).await,
             VaultCommand::Confirm { device, yes } => mexerica::vault_trust::confirm(&ctx, &device, yes).await,
             VaultCommand::RemoveDevice { device } => vault::remove_device(&ctx, &device).await,
+            VaultCommand::Restart { method, keep_other_sessions, yes } => {
+                mexerica::vault_restart::restart(&ctx, &method, keep_other_sessions, yes).await
+            }
             VaultCommand::Set { name } => vault::set(&ctx, &name).await,
             VaultCommand::Get { name, .. } => vault::get(&ctx, &name).await,
             VaultCommand::Keygen { .. } => unreachable!("handled before sign-in"),

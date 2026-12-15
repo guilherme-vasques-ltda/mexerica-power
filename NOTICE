@@ -1631,6 +1631,20 @@ Modified paths for starting the Vault again after losing every device in it:
 - apps/backend/src/routes/auth-social.ts
 - apps/backend/src/routes/vault.ts
 
+Modified paths for starting the Vault again from Desktop and the CLI:
+
+- apps/cli/src/main.rs
+- apps/cli/src/vault.rs
+- apps/desktop/electron/vault/vault.ts
+- apps/desktop/src/views/settings/VaultSection.tsx
+
+Modified paths for starting the Vault again from Android and iOS:
+
+- apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
+- apps/ios/Shared/Localizable.xcstrings
+- apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
+- apps/ios/nuphos-ios/Views/Vault/VaultView.swift
+
 Modified inherited paths for the Computer Use guard (observe and control
 modes, apps that are never reached, allowed apps):
 
