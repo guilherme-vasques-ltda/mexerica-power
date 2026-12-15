@@ -5,12 +5,12 @@ import { navigationFromAppPath } from '../../lib/appRoutes'
 import { HREF_FAVORITE_PREFIX } from '../../lib/sidebarFavorites'
 import { teamOverviewNavItemFor } from '../../lib/teamOverviewNav'
 
-import type { HistoryTimeline } from './historyRows'
 import type { AgentConversation } from '../../api'
 import type { RowDot } from '../../lib/subAgentState'
 import type { Scope, TeamInvitation, UserInfo } from '../../types'
 import type { AgentProvider } from '../../types/runtime'
 import type { BreadcrumbSegment } from '../Toolbar'
+import type { HistoryTimeline } from './historyRows'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -196,6 +196,9 @@ export type SidebarProps = {
   /** False while a management page replaces the chat surface. */
   chatShown?: boolean
   /** A chat was archived from the Chats section; tabs showing it should go. */
+  onProjectCommands?: (
+    context: import('../../mexerica/project-workspaces/contract.ts').CommandContext,
+  ) => void
   onChatArchived?: (sessionId: string) => void
   /** The active tab's current app path, for highlighting href favorites. */
   currentHref?: string | null

@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { t } from '../main/i18n.ts'
 import { attachmentScope } from '../mexerica/draft-scope'
+import { beginWorkspaceTurn } from '../project-workspaces/turns.ts'
 
 import { postChatAttempt } from './chat-attempt'
 import { handleChatHttpFailure } from './chat-http-failure'
@@ -107,6 +109,8 @@ export async function startChat(args: StartChatArgs): Promise<void> {
     state,
   }
 
+  let releaseWorkspace: (() => void) | undefined
+
   try {
     const account = await agentAccount().catch(() => null)
 
@@ -124,6 +128,22 @@ export async function startChat(args: StartChatArgs): Promise<void> {
     }
     // The turn runs as this account; a sign-out or another account ends it.
     account.signal.addEventListener('abort', () => ac.abort(), { once: true, signal: ac.signal })
+    try {
+      releaseWorkspace = await beginWorkspaceTurn({
+        account,
+        teamId,
+        sessionId,
+        runtimeId: args.runtimeId,
+        path: args.workspace?.path,
+      })
+    } catch {
+      emit({
+        type: 'error',
+        error: t('This worktree is unavailable. Open a new conversation in a worktree.'),
+      })
+
+      return
+    }
     let attempted = false
 
     while (!state.completedSuccessfully && !state.aborted) {
@@ -258,6 +278,7 @@ export async function startChat(args: StartChatArgs): Promise<void> {
       emit({ type: 'error', error: msg })
     }
   } finally {
+    releaseWorkspace?.()
     if (connectStallTimer) clearTimeout(connectStallTimer)
     if (activeStreams.get(streamId) === ac) {
       emit({ type: 'end' })
