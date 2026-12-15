@@ -14,7 +14,7 @@ import {
   mexeriquinhaNeedsNotice,
   mexeriquinhaUrl,
 } from './mexeriquinhas'
-import { searchRoles } from './mexeriquinhaSearch'
+import { fold, searchRoles } from './mexeriquinhaSearch'
 import { moveFocus, scrollToShow } from './pickerFocus'
 
 import type { MexeriquinhaRole } from './mexeriquinhas'
@@ -126,12 +126,10 @@ function SearchResults({
   wanted,
   found,
   grid,
-  choice,
 }: {
   wanted: string
-  found: readonly MexeriquinhaRole[]
+  found: React.ReactNode[]
   grid: string
-  choice: (role: MexeriquinhaRole) => React.ReactNode
 }) {
   if (!found.length)
     return (
@@ -145,7 +143,7 @@ function SearchResults({
       <p role="status" className="sr-only">
         {found.length === 1 ? t('1 mascot') : t('{count} mascots', { count: found.length })}
       </p>
-      <div className={grid}>{found.map(choice)}</div>
+      <div className={grid}>{found}</div>
     </>
   )
 }
@@ -178,7 +176,17 @@ export function MexeriquinhaPicker({
   const root = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const wanted = query.trim()
-  const found = wanted ? searchRoles(wanted, TEXT) : []
+  const base = (
+    <Choice
+      key={MEXERIQUINHA_BASE}
+      art={MEXERIQUINHA_BASE}
+      name={baseLabel}
+      notice={false}
+      pressed={value === MEXERIQUINHA_BASE}
+      onPick={() => onPick(MEXERIQUINHA_BASE)}
+      onPreview={onPreview}
+    />
+  )
 
   const choice = (role: MexeriquinhaRole) => (
     <Choice
@@ -203,6 +211,9 @@ export function MexeriquinhaPicker({
     if (box && pressed) box.scrollTop += scrollToShow(box, pressed)
   }, [])
   const grid = 'grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-1'
+  const found = wanted ? searchRoles(wanted, TEXT).map(choice) : []
+
+  if (wanted && fold(baseLabel).includes(fold(wanted))) found.unshift(base)
 
   return (
     <div ref={root} className="flex min-h-0 flex-col gap-2">
@@ -250,19 +261,10 @@ export function MexeriquinhaPicker({
         className={clsx('-mx-1 min-h-0 overflow-y-auto px-1 py-0.5 scrollbar-thin', listClassName)}
       >
         {wanted ? (
-          <SearchResults wanted={wanted} found={found} grid={grid} choice={choice} />
+          <SearchResults wanted={wanted} found={found} grid={grid} />
         ) : (
           <div className="flex flex-col gap-3">
-            <div className={grid}>
-              <Choice
-                art={MEXERIQUINHA_BASE}
-                name={baseLabel}
-                notice={false}
-                pressed={value === MEXERIQUINHA_BASE}
-                onPick={() => onPick(MEXERIQUINHA_BASE)}
-                onPreview={onPreview}
-              />
-            </div>
+            <div className={grid}>{base}</div>
             {GROUPS.map(({ category, roles }) => (
               <section key={category.id} aria-labelledby={`${titleId}-${category.id}`}>
                 <h3

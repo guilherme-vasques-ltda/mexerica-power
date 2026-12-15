@@ -11,7 +11,7 @@ import {
 } from '@/lib/agent/bot-avatars'
 import { botInstructions } from '@/lib/agent/bot-instructions'
 import { startBotOnboarding } from '@/lib/agent/bot-onboarding'
-import { isMexeriquinha } from '@/lib/agent/mexeriquinhas'
+import { AVATAR_FEATURES, isMexeriquinha } from '@/lib/agent/mexeriquinhas'
 import { createBot } from '@/lib/agent/bots'
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { startConversationTurn } from '@/lib/agent/conversation-turn'
@@ -190,12 +190,7 @@ const createBotBody = z
   .strict()
 
 agent.get('/bots/capabilities', (c) =>
-  c.json({
-    roleAvatars: true,
-    visualOnlyAvatar: true,
-    ...engineCapabilities(),
-    ...replyFailureCapabilities(),
-  }),
+  c.json({ ...AVATAR_FEATURES, ...engineCapabilities(), ...replyFailureCapabilities() }),
 )
 
 agent.post('/bots/:sessionId/engine', changeBotEngine)

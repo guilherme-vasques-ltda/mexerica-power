@@ -28,6 +28,7 @@ useEnabledEngine()
 
 test('only the selected Bot switches, retaining its transcript and return configuration after new writes', async () => {
   const first = bot('first')
+
   first.visualOnlyAvatar = true
   first.instructions = 'Organize the releases.'
   const second = bot('second')

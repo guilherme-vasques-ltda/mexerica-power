@@ -106,6 +106,29 @@ test('a search narrows to one list, and says so when nothing matches', async () 
   }
 })
 
+test('the classic mascot is searchable by its localized label without applying a role', async () => {
+  const picked: string[] = []
+  const view = await render(
+    createElement(MexeriquinhaPicker, {
+      baseLabel: 'Mascote clássico',
+      onPick: (id) => picked.push(id),
+    }),
+  )
+
+  try {
+    await search(view.container, 'CLASSICO')
+    const [classic] = choices(view.container)
+
+    assert.ok(classic)
+    assert.equal(classic.textContent, 'Mascote clássico')
+    assert.deepEqual(picked, [])
+    await act(() => classic.click())
+    assert.deepEqual(picked, ['base'])
+  } finally {
+    await view.unmount()
+  }
+})
+
 test('a click picks the role; the current one is pressed; care roles carry the notice', async () => {
   const picked: string[] = []
   const view = await render(
