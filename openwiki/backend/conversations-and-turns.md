@@ -11,12 +11,16 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSettings.kt
   - id: openwiki-source-cd33831be349447f1bc31be1
     resource: repo://apps/backend/src/config/mexerica-voice.ts
+  - id: openwiki-source-4beac654c564c92dc7feb2f2
+    resource: repo://apps/backend/src/lib/agent/ai-sdk-history-compat.test.ts
   - id: openwiki-source-334a9e1e084819ffeef1a85e
     resource: repo://apps/backend/src/lib/agent/conversation-auto-archive.ts
   - id: openwiki-source-f808c2c534684e4739c1e7e9
     resource: repo://apps/backend/src/lib/agent/db/access.ts
   - id: openwiki-source-1af5a9cac0e31555cace4625
     resource: repo://apps/backend/src/lib/agent/db/shared.ts
+  - id: openwiki-source-40b33f339e92df30b430e6e3
+    resource: repo://apps/backend/src/lib/agent/deliver-waiting-answers.ts
   - id: openwiki-source-82bc6889088ed27c0c6daf6b
     resource: repo://apps/backend/src/lib/agent/pending-messages.ts
   - id: openwiki-source-ba12308d700629e537f6e474
@@ -31,14 +35,40 @@ sources:
     resource: repo://apps/backend/src/lib/agent/tools-skilled/decision-tools.ts
   - id: openwiki-source-895d607db5af991985890d8e
     resource: repo://apps/backend/src/lib/agent/tools-skilled/local-tools.ts
+  - id: openwiki-source-c874c06985c39aa0960e9038
+    resource: repo://apps/backend/src/lib/agent/trigger-scheduler.ts
+  - id: openwiki-source-6ac1e19355679ed18f350b52
+    resource: repo://apps/backend/src/lib/agent/waiting-answers.mongo.test.ts
   - id: openwiki-source-4b1591a11c36afff76a7173c
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
   - id: openwiki-source-f5d3802b59beff600742c6b2
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts
+  - id: openwiki-source-99ead5c12a50c1227d2b134b
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.test.ts
+  - id: openwiki-source-d296e57467c69e4eb24726d0
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts
+  - id: openwiki-source-186ff8cb3c63510b8c221d7c
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/decision-requests.ts
+  - id: openwiki-source-ff86b31b2770eacdbaf36b5f
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/decisions.test.ts
   - id: openwiki-source-ae7832303c0729b15549c1c2
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts
   - id: openwiki-source-c0acfd7bc4302c11bad5a1a9
     resource: repo://apps/backend/src/lib/diagram-ops.test.ts
+  - id: openwiki-source-b3a555d1e473cc8fd4d6771f
+    resource: repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts
+  - id: openwiki-source-ffdb1f729b669df23932e340
+    resource: repo://apps/backend/src/mexerica/chat-receipts/acceptance.ts
+  - id: openwiki-source-7d4a8f97bcf50db1cbdf5325
+    resource: repo://apps/backend/src/mexerica/chat-receipts/chat-gate.ts
+  - id: openwiki-source-e13d92f70c05a7e2a88f0535
+    resource: repo://apps/backend/src/mexerica/chat-receipts/delivery.ts
+  - id: openwiki-source-ec8b1e9dc7e29245ed20bf5e
+    resource: repo://apps/backend/src/mexerica/chat-receipts/transcript.ts
+  - id: openwiki-source-3f7c0cb32fbb101afbc9e144
+    resource: repo://apps/backend/src/mexerica/chat-receipts/upload-lab-store.ts
+  - id: openwiki-source-5a5de935eab0514b11efc2fc
+    resource: repo://apps/backend/src/mexerica/chat-receipts/upload-lab.ts
   - id: openwiki-source-89a4936dcf0e7150bc358d13
     resource: repo://apps/backend/src/mexerica/computer-access/command-approval-bot-chat.test.ts
   - id: openwiki-source-d2860384f9680e062464ae47
@@ -87,6 +117,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/router.ts
   - id: openwiki-source-6ff0554fe167d48059379cc3
     resource: repo://apps/backend/src/mexerica/voice/relay/socket.test.ts
+  - id: openwiki-source-87666b7d29a6fd909ed26b6d
+    resource: repo://apps/backend/src/mexerica/voice/relay/suspension.ts
+  - id: openwiki-source-ca1b78911bdae2e6c04aa7bc
+    resource: repo://apps/backend/src/mexerica/voice/relay/tool-guard.test.ts
+  - id: openwiki-source-5637d777de68084934f6232e
+    resource: repo://apps/backend/src/mexerica/voice/relay/tool-guard.ts
   - id: openwiki-source-3611d22886b362c25373c6e0
     resource: repo://apps/backend/src/mexerica/voice/relay/turns.ts
   - id: openwiki-source-b02e261721d64654fb1453c9
@@ -97,6 +133,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts
   - id: openwiki-source-a03f5011296e00e09f3609c3
     resource: repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts
+  - id: openwiki-source-639da5eadccc172dbaf1e7c4
+    resource: repo://apps/backend/src/routes/agent/routes-auto-mode.test.ts
+  - id: openwiki-source-d10fdd4aaf35cbabf90f65b0
+    resource: repo://apps/backend/src/routes/agent/routes-auto-mode.ts
   - id: openwiki-source-1fe322301741ed55626dacc9
     resource: repo://apps/backend/src/routes/agent/routes-chat-post.ts
   - id: openwiki-source-0afb4a13a5b102a92aea9a63
@@ -109,26 +149,14 @@ sources:
     resource: repo://apps/cli/src/config.rs
   - id: openwiki-source-d26b7de94cbdcf2f9a8d3c45
     resource: repo://apps/desktop/src/lib/permissionMode.ts
-  - id: openwiki-source-b8a54e626b933fdede103bb7
-    resource: repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx
   - id: openwiki-source-c89c8b6897eda28cca06a756
     resource: repo://apps/desktop/src/mexerica/voice/call-answers-notice.test.ts
+  - id: openwiki-source-b8a54e626b933fdede103bb7
+    resource: repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx
   - id: openwiki-source-51c53a78fd11084f9e9532b5
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift
   - id: openwiki-source-c2136518ab15313b5e1a09d6
     resource: repo://apps/ios/nuphos-ios/Services/AgentStore.swift
-  - id: openwiki-source-ffdb1f729b669df23932e340
-    resource: repo://apps/backend/src/mexerica/chat-receipts/acceptance.ts
-  - id: openwiki-source-7d4a8f97bcf50db1cbdf5325
-    resource: repo://apps/backend/src/mexerica/chat-receipts/chat-gate.ts
-  - id: openwiki-source-e13d92f70c05a7e2a88f0535
-    resource: repo://apps/backend/src/mexerica/chat-receipts/delivery.ts
-  - id: openwiki-source-ec8b1e9dc7e29245ed20bf5e
-    resource: repo://apps/backend/src/mexerica/chat-receipts/transcript.ts
-  - id: openwiki-source-5a5de935eab0514b11efc2fc
-    resource: repo://apps/backend/src/mexerica/chat-receipts/upload-lab.ts
-  - id: openwiki-source-3f7c0cb32fbb101afbc9e144
-    resource: repo://apps/backend/src/mexerica/chat-receipts/upload-lab-store.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -258,6 +286,11 @@ without production registration or a public capability announcement.
 
 ## Runs and streaming
 
+The [history compatibility tests](../../apps/backend/src/lib/agent/ai-sdk-history-compat.test.ts)
+check that streamed text, tool states and attribution survive persistence.
+Reloaded messages must render consistently and let a later turn continue
+with prior tool calls in its preamble.
+
 An `AgentRun` (`routes/agent/run-registry.ts`) is an in-memory record keyed by
 `(owner, streamId)` holding the ordered frames of one turn, its subscribers and
 trace. `streamAgentRunResponse` (`run-stream.ts`) serves it as server-sent
@@ -279,6 +312,15 @@ runtime, never a pending flag or decision payload. Agents also ask questions wit
 `request_user_decision`, which registers them in the "Needs your input" inbox;
 the answer arrives as a new message. Routes for answering are in
 `routes-conversation-decisions.ts`.
+
+A lease or recheck job recovers only a previously claimed answer. If a failed
+turn released the claim, its answer waits for a normal delivery trigger.
+
+When decision attachments are enabled, an internal channel post can put its
+admitted files on the owner's card. The card checks the owner, team, source
+session and finished transfer before showing any file. Expired, delivered or
+unavailable files are refused; sharing and downloading still use the existing
+access checks.
 
 ## Other conversation routes
 
@@ -334,6 +376,18 @@ No spoken request starts a Bot turn, regardless of provider, consent or
 conversation settings. The caller is asked to type the request in the app.
 The check also applies to waiting, resumed and delegated voice work. A
 refused input is closed so it cannot join the next typed request.
+The interruption code `voice_engine_closed` lets clients localize the
+reason; older clients can display the supplied explanation.
+
+### Explaining a suspended switch
+
+When Full Access is saved as on but a voice hold prevents it from applying,
+the server can return `suspended` with `by: 'voice'`. This explains the
+effective state without changing permissions. `waiting` indicates running
+or queued work. Only `resume: 'type'` tells the owner that a new typed
+request here can restore the setting once that work clears. Without this
+hint, clients must not promise that typing will help: the hold may belong
+to a parent conversation or the mode may be unavailable for this Task.
 
 ### Behavior with an eligible engine
 
@@ -353,10 +407,26 @@ turn opens. Ending the call or receiving a scheduled wake-up does not clear
 it. Only a verified typed request from the owner in that conversation can
 lift an existing hold; it cannot authorize a pending voice delivery.
 
+While the hold applies, server tools are limited to approved reads and
+replies to the owner in the verified one-to-one Bot chat. Group posts,
+actions and newly added tools outside the allowlist are refused. If the
+conversation or its status cannot be verified, the server still restricts
+actions. If it cannot identify the private chat, it does not post a reply.
+
+A card requiring a person's decision offers one approval or refusal, never
+a standing approval. **Send now** cannot insert a queued spoken request into
+another running turn. A resumed turn checks its last inputs, including
+delegated voice work, even if the conversation itself has no current mark.
+Typing into a running turn does not release the hold.
+
 A Task report records its voice origin when the report is saved. Delivery
 to the parent conversation preserves that restriction even if the owner
 typed in the Task or parent before delivery. Reports from ordinary work
 do not acquire a voice restriction merely by being delivered.
+
+Berga passes the result of a held step to the next step by reference,
+not as an instruction. The coordinator still needs the owner's own request
+to act. A reference alone is not authorization.
 
 In a Berga call, the person can ask about team activity, requests and recent
 work. Forwarding a request, stopping work or proposing a Bot requires a

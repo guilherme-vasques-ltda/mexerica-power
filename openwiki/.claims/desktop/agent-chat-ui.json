@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6f96c9a86b1db82e1f3a589d996344d9483a5cf98c5214b0c714dc71ba84bea4",
+  "pageVersion": "sha256:d3a1a70f7e2880904adc38ea5c2c267b83ef6f5a4ff9cc1da263dafa9a3f6f8f",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -210,11 +210,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/activeCanvas.test.ts",
-          "version": "repo-file-v1:sha256:f2f169737d5c5d856f89f589d9b973be185435b2382796205cb23bc5c2382bd5"
+          "version": "repo-file-v1:sha256:2d815f14011cdce1fe5144078cb87ce1b479ef116c1df2aaae45605c12c0ca79"
         },
         {
           "resource": "repo://apps/desktop/src/app/workspace/linkNavigation.test.ts",
-          "version": "repo-file-v1:sha256:eb558e2183d94adb324e24a3f971e9a621fc2380e10ba0fb7082149597947174"
+          "version": "repo-file-v1:sha256:933f241dc7a38f2fe95654e6010ebf651a5032fd76ac7f24aecc49593eb41071"
         },
         {
           "resource": "repo://apps/desktop/src/lib/atlasLinkMention.test.ts",
@@ -307,6 +307,208 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts",
           "version": "repo-file-v1:sha256:c76e7c02bd941d018437dedf6cf5577f81eabfc58cb69d635694651896001cdb"
+        }
+      ]
+    },
+    {
+      "id": "claim_34cb13f1ae02cf0450af82c916b2ea3e",
+      "statement": "Editors can link screens from map steps and review the tested paths. Material changes to the screen or bound step invalidate approval; layout moves alone do not.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/designs/review.ts",
+          "version": "repo-file-v1:sha256:86555b94f855df85247749969e6d5d1efb247bc61e19b5508e638b0755bcc02a"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/design-review.test.ts",
+          "version": "repo-file-v1:sha256:3a56e988107de69165c8b3bc168f42ca15c9a2bcf7eed865623ac89728de41e8"
+        },
+        {
+          "resource": "repo://apps/desktop/src/design/review.test.ts",
+          "version": "repo-file-v1:sha256:e775273e1e109631602f94ba90ebd4f82d53856c6715b3291a202929647b5f72"
+        }
+      ]
+    },
+    {
+      "id": "claim_4a45d5fede9805f9ca3f015e6a6c0c7a",
+      "statement": "Implementation links identify the exact reviewed snapshot and map step; neither a stale approval nor testing a path authorizes publication.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/app/workspace/linkNavigation.test.ts",
+          "version": "repo-file-v1:sha256:933f241dc7a38f2fe95654e6010ebf651a5032fd76ac7f24aecc49593eb41071"
+        },
+        {
+          "resource": "repo://apps/desktop/src/activeCanvas.test.ts",
+          "version": "repo-file-v1:sha256:2d815f14011cdce1fe5144078cb87ce1b479ef116c1df2aaae45605c12c0ca79"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md",
+          "version": "repo-file-v1:sha256:e2f7ea66df0efb40d019bff0948796cc7d88858ea560378ded0104db934fcd30"
+        }
+      ]
+    },
+    {
+      "id": "claim_bef0a9f797ae7a7b3251d5ade04c857e",
+      "statement": "Desktop labels direct and forwarded voice messages separately and uses the interruption code before fallback wording.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/voice-mark.ts",
+          "version": "repo-file-v1:sha256:78ab96e52e0c5d5c94bea569ee936108c797e16a590e52e7e998621ff8b2246a"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/voice-mark.test.ts",
+          "version": "repo-file-v1:sha256:8e9a11669e6773c4ef8086cbd5ea081d6d3a4ac181835aab456c77fb906dc69c"
+        }
+      ]
+    },
+    {
+      "id": "claim_7bdd29c854875e2fb2facf5e7711a42f",
+      "statement": "Readers see the suspension notice. The owner can turn off the saved switch, while copies and edits start in effective Auto Mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx",
+          "version": "repo-file-v1:sha256:616950ce4bb40fe6372b52b4261996c4cbcd93667c5d9769d059afa0909331dd"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts",
+          "version": "repo-file-v1:sha256:e41336d3d6a1662fda4e45aa08f065e374d60858c3cb3034c77c88aac795f341"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/suspended-control.ts",
+          "version": "repo-file-v1:sha256:2100fa1ded4c8e3fb85488e5e50020679a5527840ced7acb7b02801ca876750b"
+        }
+      ]
+    },
+    {
+      "id": "claim_9ae5604b27073b534657249c290f1f94",
+      "statement": "A failed save restores both the Bot's switch and voice suspension notice. Readers see a notice without controls.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/BotAccessNotice.test.tsx",
+          "version": "repo-file-v1:sha256:878cedf59cfaa62ff7e9987d2555985344919572979794609c981d65d56fdbef"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx",
+          "version": "repo-file-v1:sha256:616950ce4bb40fe6372b52b4261996c4cbcd93667c5d9769d059afa0909331dd"
+        }
+      ]
+    },
+    {
+      "id": "claim_0b86b7007b4f5bb80388062327b01b31",
+      "statement": "An empty Bot chat links to its own task history only when the viewer can open that task and it already has messages.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/botEarlierChat.ts",
+          "version": "repo-file-v1:sha256:6fb48917a783ac31e90e49b93888536ffe5420c06ede725fb15565bbf326e3ef"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/botEarlierChat.test.ts",
+          "version": "repo-file-v1:sha256:e528e13096e7b7f8fa57b95f20a613787e219645c1030dbe0be2c9907a6e4217"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useBotTaskEntry.ts",
+          "version": "repo-file-v1:sha256:878398203ac50394550109b4e976affba6b7e20769860b77ec7c481bda4f2423"
+        }
+      ]
+    },
+    {
+      "id": "claim_920fb8aec4688c43b0a9ade60e6a5208",
+      "statement": "The Bot reply failure notice does not itself block composing; internal group photo editing uses the existing ownership check and picker.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useBotComposerControls.test.tsx",
+          "version": "repo-file-v1:sha256:099c5b26395372361778cb6be75b8ac42a103bdc1d0f89e003f564b412223495"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
+          "version": "repo-file-v1:sha256:4d0198a7968028b20003361ae8f71d3a5440bd82d579159ca9129539aa206f83"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts",
+          "version": "repo-file-v1:sha256:ca246b4c453f1ed2a290062412a57bdf49b4bc2a6c3f1281c571a49036e2b690"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx",
+          "version": "repo-file-v1:sha256:c3c01559475b26682152f4cbde04776a9feee55ce5ea3c717bb42d10a0061844"
+        }
+      ]
+    },
+    {
+      "id": "claim_aadbb4b67cbf6c51dcecac71d0d98926",
+      "statement": "State labels use separate contrast-tested colors from graphics. Local provider monograms are decorative beside a service name.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/states.test.ts",
+          "version": "repo-file-v1:sha256:25f81abb643e88bf44e41b67658319df77ffb7ca69928ef45b261bfe1e9a9ce6"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/states.css",
+          "version": "repo-file-v1:sha256:9872993bd9817a22b5656a266ced3cffdbbbcebefecc875d6d774fcc5b35effe"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/ProviderMark.tsx",
+          "version": "repo-file-v1:sha256:fe3707f7e0e77d3268e73485ced9afdb82012ebf0539a8d14f66116eefcaf0a5"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx#L48-L54",
+          "version": "repo-lines-v1:sha256:b253c819a3275c02ea01b614ad8aef592311ae77b8b13e9e8dd0b1c1dd522009:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI4MTY5YzQwNjAwMTkyMzdkNzEzMWE0Yzk0NDVlYTVhNzlhZTIwMDQ1ZWU3MDVlNDI0ZDY4MDdiNzQyYWNmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNmNDk1Y2FiOWEwYzZjMzE2OTMzMDg3YjIwZGViYzAwOTk4ZTM3ODhhYThiZWUwYmU4NTA3NmVjOGZiZDY1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMzMDJmYjk0MTFjNTg0ZWUwZTAwMDcwOWE3NjMwNjM1OTQzZGY4YTFjMzgyNjMwYWQ2MjUzOThhMDI0YmM5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmM2ZDFhYzc0YjhiYWI0MmQwMTdkMDIwNzJjMzUzYmRmNTc0ZDQ5ZmFhN2RjNDUwODNmYjU1MjhmZWQyOWNiNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_672ac7605c6da22681f68711f6ff7c9a",
+      "statement": "Channel renders and resizes preserve an upward scroll before its event while still following live posts at the bottom.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.ts",
+          "version": "repo-file-v1:sha256:427312b49ab7b2c30f55f8d3a795a7e7eb7c48b9773d96cc90712b064fb4b719"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx",
+          "version": "repo-file-v1:sha256:0b9e1bcb0e982b1fd5ea0496475a3b17952cc789ca25f4eb5c84375799190024"
+        }
+      ]
+    },
+    {
+      "id": "claim_20b35c3eb923a3e76756e8c974d56633",
+      "statement": "Desktop batches text within a 16 ms tick, holds incomplete trailing links and emoji, preserves event order and bypasses the timer when hidden.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/useTextStreaming.ts",
+          "version": "repo-file-v1:sha256:1f565305e812266ae8fa5038a835ddcc9df70ec316ccd6c2efc087ba163b1e27"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/streamPacing.ts",
+          "version": "repo-file-v1:sha256:11f90c504e356f95d35d2e258ccea625b8711c3fad5372f62598be526567098a"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts",
+          "version": "repo-file-v1:sha256:8eef9a773981e2d195aa85a7a51854e9fa062b11a52ba1294c82d9fc818d1dbf"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/textStreaming.test.tsx",
+          "version": "repo-file-v1:sha256:863578c97c08b7c1d529efa4d317f66d85226c6d68a48e879b4efe0f0c57fce1"
+        }
+      ]
+    },
+    {
+      "id": "claim_805c5452d9553ba962ee3186172c57d7",
+      "statement": "Classic is independent of the color mode and uses Porcelain in light mode and Graphite in dark mode. Mexerica remains the default. A failed preference write does not undo the visible change.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/style.ts",
+          "version": "repo-file-v1:sha256:0fe1779d028970268e368c8766231b0442c116f7c5d7459457620fd4838f46ed"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/style.test.ts",
+          "version": "repo-file-v1:sha256:3a35220bb66f50474de7dc5549e3809d0fb29ba74f6a3654c7bace0df423ebd0"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/classic.test.ts",
+          "version": "repo-file-v1:sha256:6624d935b240e9364e1015e8ee4f1110acd12e407d79afd1c3eecda2ec157312"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx",
+          "version": "repo-file-v1:sha256:b97aa96a29cb8b59735c4e258b324e6758a61e4f9875afd160881814a98c9718"
         }
       ]
     }

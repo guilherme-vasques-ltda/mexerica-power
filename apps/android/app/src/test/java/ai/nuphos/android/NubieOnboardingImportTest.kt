@@ -59,6 +59,12 @@ class NubieOnboardingImportTest {
 
     private fun tools(vararg keys: String) = OnboardingConnectors.connectable(keys.toList())
 
+    @Test fun previewUsesTheNameChosenForTheFirstConversation() {
+        val firstBot = bot(NubieOnboardingImport.bundle(template, "en", emptyList(), "Ada"))
+        assertEquals("Ada", firstBot["name"]!!.jsonPrimitive.content)
+        assertTrue(firstBot["instructions"]!!.jsonPrimitive.content.contains("Use the Bot name your owner chose"))
+    }
+
     @Test fun picksShapeTheInvitation() {
         val linear = bot(NubieOnboardingImport.bundle(template, "en", tools("linear")))
         assertTrue(linear["greeting"]!!.jsonPrimitive.content.endsWith(

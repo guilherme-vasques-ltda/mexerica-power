@@ -19,6 +19,8 @@ sources:
     resource: repo://apps/backend/src/lib/mcp/proxy.ts
   - id: openwiki-source-65d4d4c448ad6c3546e9b5a6
     resource: repo://apps/backend/src/lib/mcp/remote-declaration.ts
+  - id: openwiki-source-f611fbe62d333e1c3d020074
+    resource: repo://apps/backend/src/lib/mcp/session-servers.test.ts
   - id: openwiki-source-17c0714df2ac0c7d6d07d46c
     resource: repo://apps/backend/src/lib/mcp/session-servers.ts
   - id: openwiki-source-670e8031318a0098d64afee2
@@ -47,12 +49,26 @@ sources:
     resource: repo://apps/backend/src/mexerica/mcp-assist/selection.mongo.test.ts
   - id: openwiki-source-9405e124b7ea0eceea3f95ac
     resource: repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts
+  - id: openwiki-source-234566d976ce4dae557fb8f2
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/approval-arguments.ts
+  - id: openwiki-source-b0d341d04ae6a750a671480c
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/bridge.ts
+  - id: openwiki-source-2637a49688c12987b8a80a2c
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/budget.test.ts
   - id: openwiki-source-9991349c5e10a30200dfe45c
     resource: repo://apps/backend/src/mexerica/mcp-discovery/budget.ts
+  - id: openwiki-source-f679165b53aed71b64094e70
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/catalog-cache.test.ts
+  - id: openwiki-source-8ef7319701e8dfcd80728311
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/catalog-cache.ts
+  - id: openwiki-source-845577e6f776281d1999f6b3
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/client-capability.ts
   - id: openwiki-source-4e4d5cd39049181d822ec86d
     resource: repo://apps/backend/src/mexerica/mcp-discovery/dispatch.ts
   - id: openwiki-source-55aac9481b20356a50150b4f
     resource: repo://apps/backend/src/mexerica/mcp-discovery/external-read.ts
+  - id: openwiki-source-8fb4788df0f0060de6487d90
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/ordinary-reply.ts
   - id: openwiki-source-0c98bb1b4039ab55cd0e32a7
     resource: repo://apps/backend/src/mexerica/mcp-discovery/ordinary-transport.ts
   - id: openwiki-source-f3ef8d105ee0aa2318553cce
@@ -61,8 +77,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/mcp-discovery/owner-dispatch.ts
   - id: openwiki-source-f67546adcdcafa03c85f1bfc
     resource: repo://apps/backend/src/mexerica/mcp-discovery/owner-turn.ts
+  - id: openwiki-source-5190e02e731d047dd7ec791d
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/runtime-catalog.ts
+  - id: openwiki-source-77f15ca4a2abdde1fd3e8733
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/tool-search.ts
   - id: openwiki-source-4c1e4657da87983d14ccbf66
     resource: repo://apps/backend/src/mexerica/plugins/mcp-transport.ts
+  - id: openwiki-source-a3cbd27cf204cb9444a6377d
+    resource: repo://apps/backend/src/middleware/auth/core.ts
   - id: openwiki-source-0b2a8bff257d0a4d283a0d55
     resource: repo://apps/backend/src/routes/mcp.ts
   - id: openwiki-source-0e2c552a227e0a98b2b63a5d
@@ -75,6 +97,10 @@ sources:
     resource: repo://apps/backend/src/routes/oauth/token.ts
   - id: openwiki-source-2a8c4e3791063d2a7ed76011
     resource: repo://apps/backend/src/routes/team-mcp-servers.ts
+  - id: openwiki-source-bfdf74320e03fc39967e0cbc
+    resource: repo://apps/backend/src/routes/team-mcp-step-up.test.ts
+  - id: openwiki-source-6c67e3ed8719c431e53638a1
+    resource: repo://apps/desktop/electron/mexerica/mcp-catalog.ts
   - id: openwiki-source-ae085922dd246f2a0e91c551
     resource: repo://apps/desktop/electron/mexerica/mcp-login/app-proof.ts
   - id: openwiki-source-1d8be2b234e71a0e3e06edfb
@@ -204,7 +230,10 @@ The conversation keeps its explicit list through session assembly and proxy
 access; other available servers are not added automatically.
 
 A team can register remote MCP servers (`lib/mcp/team-servers.ts`,
-`routes/team-mcp-servers.ts`, collection `team_mcp_servers`):
+`routes/team-mcp-servers.ts`, collection `team_mcp_servers`). Creating or
+editing a server requires a signed-in administrator; if the account uses MFA,
+it follows the existing [step-up check](auth-and-identity.md#what-requireauth-checks).
+Reading and invoking an already authorized server retain their existing permissions:
 
 - URL must be `https://` with no query or fragment; `http://` is allowed only for
   a private host when the deployment allows private hosts.
@@ -276,7 +305,11 @@ Antigravity keeps one byte budget per session for every MCP server's tool
 declarations and silently drops tools past it. `declaration-budget.ts` reserves a
 ceiling for Mexerica's own servers (under a 32 KiB guard) and a custom server is
 only attached directly if its declaration fits in what remains; a test fails if
-Mexerica's own declaration grows past the ceiling.
+Mexerica's own declaration grows past the ceiling. If a selected server's
+list cannot be read, the notice distinguishes supported failure categories,
+such as an HTTP 405 on a legacy SSE endpoint. It does not include response
+bodies, headers or arbitrary error codes. This does not change which MCP
+servers are selected or the declaration budget.
 
 ### Local catalog and directed approval
 
@@ -284,6 +317,20 @@ On the local development stack, an Electron/Linux development client can request
 the catalog for a new turn in its owner’s conversation. The backend measures
 both core surfaces and the two catalog declarations in UTF-8. The bridge
 is not attached when all selected declarations fit.
+
+The declaration budget is 32 KiB per session. Only an authenticated local
+app session can negotiate this path, not a CLI or agent session. If the
+bridge pair cannot fit or there are no searchable overflow tools, the
+existing directly attached tools remain available.
+
+The catalog keeps at most 128 snapshots and 128 runtime grants in separate
+in-memory stores, each with a 60-second lifetime. The lifetime does not
+delay revocation. Search descriptions are limited to 180 characters and
+up to 32 argument names per tool, not full schemas. The discovery request
+body is limited to 16 KiB. An ordinary approval must show the complete
+arguments within 4 KiB, eight levels and 128 values; over-limit inputs are
+refused rather than truncated. The ordinary reply reader accepts up to
+512 KiB. See the [external MCP guide](../../docs/mcp.md).
 
 `mcp_search` returns up to 24 compact records; names that do not resolve to
 a single tool are refused. Results are untrusted metadata, not instructions.

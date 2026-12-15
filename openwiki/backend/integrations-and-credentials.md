@@ -15,6 +15,8 @@ sources:
     resource: repo://apps/backend/src/lib/byos/aws-sts.ts
   - id: openwiki-source-d6dc553c161c9b91849ba9c4
     resource: repo://apps/backend/src/lib/byos/gcp-wif.ts
+  - id: openwiki-source-da1a70c74cec6681c2a304da
+    resource: repo://apps/backend/src/lib/byos/redact-url.ts
   - id: openwiki-source-6aa932d8006423be2f77ecbc
     resource: repo://apps/backend/src/lib/claude-code-preview/credentials-mcp.ts
   - id: openwiki-source-a518731495b4908999c18ca6
@@ -83,10 +85,16 @@ sources:
     resource: repo://apps/backend/src/middleware/auth/binding-access.ts
   - id: openwiki-source-f4f224046b0368af21311859
     resource: repo://apps/backend/src/routes/agent/credential-access.ts
+  - id: openwiki-source-92a206ca13b2858accaa75e8
+    resource: repo://apps/backend/src/routes/agent/credential-prompt-sections.test.ts
   - id: openwiki-source-5512777c05a6973a255671c8
     resource: repo://apps/backend/src/routes/agent/credential-resolve.test.ts
   - id: openwiki-source-f53b838bcf5f73754734f015
     resource: repo://apps/backend/src/routes/agent/credential-resolve.ts
+  - id: openwiki-source-fe2f417829d598d88690fc6c
+    resource: repo://apps/backend/src/routes/agent/routes-suggestions.test.ts
+  - id: openwiki-source-c178a85fe33e26512e962dc4
+    resource: repo://apps/backend/src/routes/agent/routes-suggestions.ts
   - id: openwiki-source-b78eb51927461706d72972ff
     resource: repo://apps/desktop/src/components/agent/panel/allSelection.ts
   - id: openwiki-source-d43d0a55319081301228bfcb
@@ -145,6 +153,10 @@ Each conversation stores a **credential access selection**
 account ids, on-prem cluster ids, integration ids and so on, plus "all" flags.
 
 - `getAgentCredentialOptions` lists what the user is allowed to use in the team.
+  The options response shows automated readers only the origin of a connector
+  URL (scheme, host and port). Model prompts also use origins: paths, user info,
+  queries and fragments are omitted. Human editors still see the configured
+  address, and proxy requests keep using the stored connection and permissions.
 - `resolveAgentCredentialAccess` (`routes/agent/credential-resolve.ts`) merges
   the client's selection with the stored one (a key an older client omits keeps
   its stored value; an explicit `[]` clears it) and **drops** ids that are not

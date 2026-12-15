@@ -1,3 +1,3 @@
-Novidade: veja os membros da equipe e os avisos de Bots que não conseguem responder. Administradores podem convidar e gerenciar membros.
+Novidade: veja o que cada papel da equipe pode fazer.
 
-Melhoria: a lista de canais e os controles deste aparelho se adaptam ao iPad e a textos maiores.
+Melhoria: transmissão da área de trabalho e avisos de falha ao entrar.
