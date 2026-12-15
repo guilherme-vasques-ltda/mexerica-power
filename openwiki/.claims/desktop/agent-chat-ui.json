@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e93ff885e38c32243e49995e4039e8b94745ef4e03f7e71456b4db352771dcbf",
+  "pageVersion": "sha256:64d8c5e31925701c0fb2994525b3fef1dc24864b0790d597a063d6bceacd989a",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -443,6 +443,24 @@
         {
           "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx",
           "version": "repo-file-v1:sha256:0b9e1bcb0e982b1fd5ea0496475a3b17952cc789ca25f4eb5c84375799190024"
+        }
+      ]
+    },
+    {
+      "id": "claim_57a3069aabe1319e57716861bcd2855c",
+      "statement": "A pending queue refusal is reconciled with the runtime outcome without hiding unrelated failures or those from a different runtime epoch.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/queuedAutoSend.ts",
+          "version": "repo-file-v1:sha256:182b4b03a1ca284ea5f1f426d16121be4d0d5f42a003b1e4f78dd9c19622419c"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/status.ts",
+          "version": "repo-file-v1:sha256:571fe3492013e2ba3bfa9d4a404a871738ce063043515a1106b17df825a355c6"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/status.test.ts",
+          "version": "repo-file-v1:sha256:43980d43cb0faea760ac479628526c1802b2e9e7883a8e28558ccb62710718e2"
         }
       ]
     }

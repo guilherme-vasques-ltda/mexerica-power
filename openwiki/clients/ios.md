@@ -224,7 +224,9 @@ or popups. It applies the visualization policy before rendering HTML and
 adds a mobile viewport only if the page did not supply one. A web or mail
 link opens outside the preview only after a tap. `ToolCard` applies the
 WebRTC restriction to child frames as well. Visualization frames also
-reject JavaScript URLs. See [Android](android.md#live-artifacts).
+reject JavaScript URLs. Both previews drop static resource hints from supplied
+markup while retaining the existing policies and sandbox. This does not
+control hints inserted by running scripts. See [Android](android.md#live-artifacts).
 
 ## Live calls
 
