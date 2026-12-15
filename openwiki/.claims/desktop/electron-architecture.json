@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:298219ab77a2b4f123d6107f0e58301ccdf01503eddc67f13b28b39671a5c40e",
+  "pageVersion": "sha256:6ae5e85382b34577b09a06d3fee54c78f2389ad5278fb46fe4fdee88eafef3fa",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:b4ec01adb2feedea786725d1be1550c62de54162f7939be833f49d93bc68b1b1"
+          "version": "repo-file-v1:sha256:e1dd73cd8646ad8c6450cb59e0fcf2020b73b967485b238a352c6f842e4c05fa"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:f274c226ee5ecc4f8b44cd92e1241f782e4e2645a0ac3bcc4af4dc991baef745"
+          "version": "repo-file-v1:sha256:831a09cdb5e48048302efc17246a4abaf3b394054545c7964351d5adbf61833c"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:f274c226ee5ecc4f8b44cd92e1241f782e4e2645a0ac3bcc4af4dc991baef745"
+          "version": "repo-file-v1:sha256:831a09cdb5e48048302efc17246a4abaf3b394054545c7964351d5adbf61833c"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:f274c226ee5ecc4f8b44cd92e1241f782e4e2645a0ac3bcc4af4dc991baef745"
+          "version": "repo-file-v1:sha256:831a09cdb5e48048302efc17246a4abaf3b394054545c7964351d5adbf61833c"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:f274c226ee5ecc4f8b44cd92e1241f782e4e2645a0ac3bcc4af4dc991baef745"
+          "version": "repo-file-v1:sha256:831a09cdb5e48048302efc17246a4abaf3b394054545c7964351d5adbf61833c"
         }
       ]
     },
@@ -146,7 +146,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/App.tsx#L30-L41",
-          "version": "repo-lines-v1:sha256:562c7d689bdf081d6b2c1e5466544283a00ca0482aab927192083830c0564d5b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyODAxNWZmNGE2NDg1Zjk1NGE2YzkzODAxZWY3N2NkNjA5YzI0OGFlNjljYjY5ODhhMDdhYjM2M2I5MmMxY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjZjMzODBiYzFjMjEwNzlkNDlkODdiYjE3NGZkMDQwZjEyMzRlZmY4NTFmODNlMzk1MWExZDY4NjQxY2NkMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjODBlODAwMTQ3YmE0YjYyMDc5ODZiM2Q4MGRhNTVhOTYyNWZkZTk5ZmZiNjkwMDYyYmJkZTQyNDBiMGIxYTcifQ"
+          "version": "repo-lines-v1:sha256:16a7e3295a41ec883262258e3548d7f9f01ee66cea6b35862b11777818df4c43:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYzU2OTJhYzc0YjE0NGM0YTQ1MTM2ZjNjM2E3NjlhMzgyMzVjYThjMjhjOTBiMGZjOWFkZThmMmVlNDEzYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlOWQ4YTRmOTc1MThlYTVhMzJhY2YwODcwN2JkZDM4OGViNjVhY2MyOTc0ZjNhNWYzMmViMDEwYzIxOGNjY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjMTEwNDExMDMwNzYzYzMxNGQ2NmMzMzIwMDBmMzBjOTVlYTE3MzIzNzk5ZjQ2MTY3YjBiYzExOGY4NGU5ZTYifQ"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/startup-chunk.test.ts",
@@ -242,7 +242,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:b4ec01adb2feedea786725d1be1550c62de54162f7939be833f49d93bc68b1b1"
+          "version": "repo-file-v1:sha256:e1dd73cd8646ad8c6450cb59e0fcf2020b73b967485b238a352c6f842e4c05fa"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",
@@ -265,6 +265,42 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-restart/VaultRestart.test.tsx",
           "version": "repo-file-v1:sha256:154142fa1a6173da617311e7fe198cdec410810eb9e734591576bb5012d13faa"
+        }
+      ]
+    },
+    {
+      "id": "claim_17644cf37469c5bd78180e6b70d399d2",
+      "statement": "Local port conflicts identify the listener, and termination requires confirmation and fresh process and endpoint checks.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/local-diagnostics/service.test.ts",
+          "version": "repo-file-v1:sha256:5f76ec54d23f293c5d17ab0db23520e56d318deb6b725ec03c6e6cda4f132484"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/local-diagnostics/port-inspector.ts",
+          "version": "repo-file-v1:sha256:db628cd45b047773b0305f4519660e7cf86445ff7d66294ace1d8ba312d076e0"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/local-diagnostics/process-actions.test.ts",
+          "version": "repo-file-v1:sha256:fb09a4fe3d4ae4dcc93f8ab17aad55b2a8ba2c4f0650c15d5131cc41222d682b"
+        }
+      ]
+    },
+    {
+      "id": "claim_d7dc50ab001a90645cda8cc3111f0307",
+      "statement": "CPU and thermal notices offer scoped controls. The indicator restores dismissed controls, and Windows does not permit pausing.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/local-diagnostics/pressure.test.ts",
+          "version": "repo-file-v1:sha256:20a6bd53d5227f6a0a799ebc63ce9f9757b4b5241a5f64c44cf23a61a54832ea"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/local-diagnostics/process-actions.ts",
+          "version": "repo-file-v1:sha256:1d15ec9cd21d5abcc8fa0c714eb5f80aa662f70812d5956433dfa8c8d32a51c6"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/computers/LocalPressureNotice.test.tsx",
+          "version": "repo-file-v1:sha256:43f1dd0408f90b72d38fe95c14c7e6272f56b23ac1fe4b6f12eb4dc2c93b7d41"
         }
       ]
     }
