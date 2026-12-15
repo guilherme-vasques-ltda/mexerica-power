@@ -24,10 +24,12 @@ import { ConversationPlaceholder } from './ConversationPlaceholder'
 import { useConversationRuntimeControl } from './conversationRuntimeControl'
 import { DelayedPanelReveal } from './homeAnimation'
 import { canEditMessage } from './messageEdit'
+import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 import { AuthorizationActionContext } from './parts'
 import { ownsPermissionMode } from './permissionModeMenu'
 import { canStopTurn, usageHoldNotice, waitingMessages } from './queuedAutoSend'
 import { useSignInHold } from './useSignInHold'
+import { useOfflineOutbox } from './useOfflineOutbox'
 import { cardReplyId } from './replyTarget'
 import { serverHasConversation } from './sessionActions'
 import { TurnSwitchAgentContext } from './turnFailureActions'
@@ -89,6 +91,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     activeTab && !activeTab.readOnly && !activeTab.unsaved ? activeTab.sessionId : undefined
   const foreignChat = Boolean(activeTab?.foreign)
   const currentUserId = useCurrentUser()?.id
+  const offline = useOfflineOutbox(c, currentUserId)
+  const localDelivery = {
+    isOffline: offline.isOffline,
+    queue: offline.canQueue ? (text: string) => offline.queue(text) : undefined,
+  }
   const activeMessages = activeTab?.messages
   const history = useMemo(
     () => sentHistory(activeMessages ?? [], currentUserId, foreignChat),
@@ -180,7 +187,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const shown = activeTab && !switchingConversation ? activeTab : null
   const waiting = shown ? waitingMessages(shown) : []
   const usageHold = shown && usageHoldNotice(shown.queueHeld)
-  const queued = shown && (waiting.length > 0 || usageHold) && (
+  const serverQueue = shown && (waiting.length > 0 || usageHold) && (
     <MexericaQueuedStrip
       sessionId={shown.sessionId}
       teamId={teamId}
@@ -197,6 +204,20 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
         })
       }}
     />
+  )
+  const queued = offline.items.length ? (
+    <>
+      <OfflineQueuedStrip
+        items={offline.items}
+        offline={offline.isOffline}
+        busy={offline.busy}
+        onTry={(item) => void offline.tryHead(item)}
+        onDiscard={(id) => offline.discard(id)}
+      />
+      {serverQueue}
+    </>
+  ) : (
+    serverQueue
   )
 
   return (
@@ -225,7 +246,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
             >
               <ConnectCardContext.Provider value={connectCardValue}>
                 <TurnSwitchAgentContext.Provider value={turnSwitch}>
-                  <TurnRetryContext.Provider value={turnRetry}>
+                  <TurnRetryContext.Provider
+                    value={
+                      offline.items.some((item) => item.state === 'unconfirmed') ? null : turnRetry
+                    }
+                  >
                     <VisualizePromptContext.Provider value={prompt.actions}>
                       <RetainedConversations
                         tabs={c.tabs}
@@ -260,6 +285,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   {shown.messages.length === 0 ? (
                     <DelayedPanelReveal>
                       <Composer
+                        outbox={localDelivery}
                         onSend={(text, filePaths, mentions, { mode } = {}) =>
                           sendInActive(text, filePaths, undefined, undefined, mentions, mode)
                         }
@@ -288,6 +314,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     </DelayedPanelReveal>
                   ) : (
                     <Composer
+                      outbox={localDelivery}
                       onSend={(text, filePaths, mentions, { mode } = {}) =>
                         sendInActive(text, filePaths, undefined, undefined, mentions, mode)
                       }

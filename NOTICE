@@ -1600,6 +1600,37 @@ Modified paths for approving and removing Vault devices from another enrolled de
 - apps/backend/src/models/indexes.ts
 - apps/backend/src/routes/vault.ts
 
+Modified paths for Desktop attachment controls and the local outbox:
+
+- apps/backend/src/lib/agent/db/conversations.ts
+- apps/backend/src/lib/agent/db/shared.ts
+- apps/backend/src/lib/agent/db/transcript.ts
+- apps/backend/src/routes/agent/chat-validate.ts
+- apps/backend/src/routes/agent/routes-chat-post.ts
+- apps/backend/src/routes/agent/types.ts
+- apps/desktop/electron/agent/chat.ts
+- apps/desktop/electron/agent/chat-shared.ts
+- apps/desktop/electron/atlas/misc.ts
+- apps/desktop/electron/fileTransfer/types.ts
+- apps/desktop/electron/fileTransfer/upload.ts
+- apps/desktop/electron/fileTransfer/upload-entries.ts
+- apps/desktop/electron/main/channels-agent.ts
+- apps/desktop/electron/preload.ts
+- apps/desktop/electron/preload-parts/api-cloud-ops.ts
+- apps/desktop/src/api/agent-chat-types.ts
+- apps/desktop/src/components/agent/panel/Composer.tsx
+- apps/desktop/src/components/agent/panel/attachments.ts
+- apps/desktop/src/components/agent/panel/ctx.ts
+- apps/desktop/src/components/agent/panel/dispatchTurn.test.ts
+- apps/desktop/src/components/agent/panel/dispatchTurn.ts
+- apps/desktop/src/components/agent/panel/panelViews.tsx
+- apps/desktop/src/components/agent/panel/parts.ts
+- apps/desktop/src/components/agent/panel/toUiMessages.ts
+- apps/desktop/src/components/agent/panel/uploadedFilesCard.tsx
+- apps/desktop/src/components/agent/panel/useComposerActions.ts
+- apps/desktop/src/components/agent/panel/useTurnDispatch.ts
+- apps/desktop/src/i18n/locales/{es,fr,id,ja,ko,pt-BR,th,zh-CN,zh-TW}.json
+
 Modified paths for displaying and retesting connector failures in the chat:
 
 - apps/backend/src/lib/composio.ts
