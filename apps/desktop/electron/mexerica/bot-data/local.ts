@@ -171,9 +171,17 @@ export function localData(root: string, current: () => Context) {
     check('read')
     check('preview')
     const path = pathOf(dataset(id).id)
-    const count = access(id, 'recover', (db) => snapshot(db, id).count)
 
-    return disposalPlan(path, id, count, () => check('remove'))
+    check('recover')
+    const plan = disposalPlan(
+      path,
+      (db) => snapshot(db, id),
+      () => check('remove'),
+    )
+
+    check('recover')
+
+    return plan
   }
   function measure() {
     check('read')
