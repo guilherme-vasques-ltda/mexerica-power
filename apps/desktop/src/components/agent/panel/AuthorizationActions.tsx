@@ -3,6 +3,7 @@ import { useContext, useRef } from 'react'
 
 import { t } from '../../../i18n'
 import { comboText } from '../../../lib/platform'
+import { externalMcpCopy } from '../../../mexerica/mcp-external-copy'
 import { Button } from '../../ui/button'
 
 import { AuthorizationActionContext } from './parts'
@@ -41,13 +42,15 @@ export function AuthorizationApprovalActions({
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-warning" strokeWidth={2} />
         <span>
           {/* Mexerica: asked because the Bot read plugin data in this turn (MEP-593). */}
-          {reason === 'after_plugin_read'
-            ? t(
-                'Authorization required — this request came after the Bot read conversations of a project. Check it before allowing.',
-              )
-            : reason
-              ? t('Authorization required — {reason}', { reason })
-              : t('Authorization required')}
+          {reason === 'after_external_read'
+            ? externalMcpCopy()[2]
+            : reason === 'after_plugin_read'
+              ? t(
+                  'Authorization required — this request came after the Bot read conversations of a project. Check it before allowing.',
+                )
+              : reason
+                ? t('Authorization required — {reason}', { reason })
+                : t('Authorization required')}
         </span>
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">

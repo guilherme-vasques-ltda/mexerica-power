@@ -42,6 +42,7 @@ export type PreviewChatTurnArgs = {
   humanTurn?: boolean
   /** An authenticated sign-in initiated this send. CLI or agent tokens do not qualify. */
   signedIn?: boolean
+  catalogSignInId?: string
   /** The open question this turn's message answers. */
   decisionReplyTo?: string
   messages: UIMessage[]

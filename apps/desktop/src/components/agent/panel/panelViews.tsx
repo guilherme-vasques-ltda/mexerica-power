@@ -6,6 +6,7 @@ import { api } from '../../../api'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
+import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
 import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
@@ -289,6 +290,13 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
             <div ref={setComposer} className="col-start-1 row-start-2 z-10">
               {shown && (
                 <ChatColumn key={shown.sessionId} sidebar={isSidebarMode}>
+                  {import.meta.env.DEV &&
+                    teamId &&
+                    shown.streaming &&
+                    !shown.foreign &&
+                    !shown.readOnly && (
+                      <McpCatalogApproval teamId={teamId} sessionId={shown.sessionId} />
+                    )}
                   <MexericaLiveCall tab={shown} panel={c} />
                   <TurnGuardNotice streamId={shown.streamId} />
                   {shown.messages.length === 0 ? (
