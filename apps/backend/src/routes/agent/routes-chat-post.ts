@@ -18,7 +18,7 @@ import { launchAcceptedChatTurn, persistAppTurn } from './chat-post-run'
 import { awaitAdoptedPreviewRun, resolvePreviewWaitFromChat } from './chat-preview-resume'
 import { handleExistingRun, resumeFromRedisOrThrow } from './chat-resume'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
-import { acceptClientTail, validateChatBody } from './chat-validate'
+import { acceptClientTail, validateChatAdmission } from './chat-validate'
 import { resolveAgentCredentialAccess } from './credential-resolve'
 import { agent } from './router'
 import { agentRunKey, agentRuns, claimAgentRunForSession, createAgentRun } from './run-registry'
@@ -43,7 +43,9 @@ agent.post('/chat', async (c) => {
   const { id } = body
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
 
-  validateChatBody(body)
+  const receipt = await validateChatAdmission(c, body, teamId)
+
+  if (receipt) return receipt
   const localToolsEnabled = body.clientCapabilities?.localTools === true
   const conversationForResume = await resolveChatConversation(body, userId, teamId)
   const runOwnerUserId = conversationForResume?.userId ?? userId
@@ -104,7 +106,6 @@ agent.post('/chat', async (c) => {
     if (attached) return attached
   }
   if (body.resume) return await resumeFromRedisOrThrow(resumeParams)
-  // Someone was asked to sign this agent in: the send waits for them.
   const chatRuntime =
     (await queueForSignIn(resumeParams)) ??
     (await resolveConversationChatRuntime(teamId, conversationForResume, {
@@ -116,7 +117,6 @@ agent.post('/chat', async (c) => {
 
   if (isQueued(chatRuntime)) return queuedChatReply(body, queuedReply(streamId, chatRuntime))
   const runtimeProvider = chatRuntime.runtime
-  const runtimeModelId = chatRuntime.runtime
   let releaseAgentRunClaim: (() => void) | null = null
   let queuedItem: PendingUserMessage | undefined
 
@@ -215,7 +215,7 @@ agent.post('/chat', async (c) => {
         streamId,
         locale,
         provider: runtimeProvider,
-        modelId: runtimeModelId,
+        modelId: runtimeProvider,
         isNewConversation: isPotentialNewConversation,
         messageCount: messages.length,
       },
@@ -249,7 +249,7 @@ agent.post('/chat', async (c) => {
       team_id: teamId,
       stream_id: streamId,
       provider: runtimeProvider,
-      model_id: runtimeModelId,
+      model_id: runtimeProvider,
       locale,
       message_count: messages.length,
       is_new_conversation: isPotentialNewConversation,

@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { promises as fs } from 'node:fs'
+
+import { putWithProgress } from './upload-progress.ts'
 
 import type { CreatedTransfer, LocalEntry, PostTransfer, TransferGroup } from './types.ts'
 
@@ -32,6 +35,7 @@ export async function uploadEntriesIndividually(
   post: PostTransfer,
   label?: string,
   signal?: AbortSignal,
+  onProgress?: (progress: number) => void,
 ): Promise<TransferGroup> {
   signal?.throwIfAborted()
   const created = await post<CreatedTransfer>(teamId, sessionId, '', {
@@ -53,6 +57,8 @@ export async function uploadEntriesIndividually(
 
     if (!e) return
     signal?.throwIfAborted()
+    if (onProgress)
+      return await putWithProgress(e, item.uploadUrl, { signal, progress: onProgress })
     const res = await fetch(item.uploadUrl, {
       signal,
       method: 'PUT',
@@ -66,5 +72,5 @@ export async function uploadEntriesIndividually(
   signal?.throwIfAborted()
   const group = await post<TransferGroup>(teamId, sessionId, `/${created.groupId}/finalize`)
 
-  return { ...group, archive: false }
+  return { ...group, archive: false, ...(onProgress ? { expiresAt: created.expiresAt } : {}) }
 }

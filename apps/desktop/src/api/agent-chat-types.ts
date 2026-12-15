@@ -5,6 +5,8 @@ import type { AgentCredentialSelection } from './agent-types.ts'
 import type { SessionConfigPick } from './session-config-types.ts'
 
 export type AgentStartArgs = {
+  attachmentScope?: string
+  noFreshReplay?: boolean
   decisionReplyTo?: string
   streamId: string
   sessionId: string

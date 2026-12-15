@@ -34,6 +34,8 @@ export const agentChannels = {
       teamId?: string
       messages: unknown[]
       decisionReplyTo?: string
+      attachmentScope?: string
+      noFreshReplay?: boolean
       baseIndex?: number
       locale?: string
       url?: string
