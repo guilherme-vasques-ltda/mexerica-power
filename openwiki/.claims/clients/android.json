@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a47d4897885f6f865c876f3334bf846eb6b8181ca80effada773d2d85cd470ee",
+  "pageVersion": "sha256:cdba306f57b64f45664fac2d664abb787e6f8388f6346b497dbd4dd82c78d14d",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -327,6 +327,20 @@
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/desktop/RfbProtocolTest.kt",
           "version": "repo-file-v1:sha256:0504d0d7bc9a39128e7c8709a07276b22e459434b232d137c4b85e6523b9aa6d"
+        }
+      ]
+    },
+    {
+      "id": "claim_62a22bea450597c305cb4caef2664809",
+      "statement": "Android rechecks membership at most once every thirty seconds after unauthorized list reads.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/session/AgentStore.kt#L1225-L1235",
+          "version": "repo-lines-v1:sha256:885668cde24a3e5976fde5fde04aa3e7f9ad9c3c9180fb8521162c6d3a20b2ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiNDI1MjkxNGE1NGM3NDA0YWVlOGM5NjQ1OTdkNDlmODk5YjYxNmFhNmFjZWVlMTA2YWVlOGViYWQ5NzUxMjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3NjlmZmU2ZDdmMWNiNGEwYmE4MzFkODkxOTg2MjhiMTc4OTA0YmQxZmI5NjFjYWYyM2RjMTQ5N2M4M2JlMDIifQ"
+        },
+        {
+          "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/RemovedTeamFixtureDeviceTest.kt",
+          "version": "repo-file-v1:sha256:2221b34f58cfea004b38fb566038936e894a25754c545a321617290635eefc99"
         }
       ]
     }
