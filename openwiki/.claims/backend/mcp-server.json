@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0b4dff7da7f92c9841bcdf096512bfb49c9b6e84dcd791be0c6d6bd3cb1af4a6",
+  "pageVersion": "sha256:a7ab66fa07cfa1409b7b4cdc35bb94f78f506d08052e13d4f1afba4a18a68ce9",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mcp.md",
-          "version": "repo-file-v1:sha256:0771abf5e91f5803577db197386d7368831b79b27f8c3808f7da6ffd82d1d16f"
+          "version": "repo-file-v1:sha256:446b998d630d19d7d003d99465ed4085f70865304eddafaa9e3473d1d886f2fa"
         }
       ]
     },
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/mcp/declaration-budget.ts",
-          "version": "repo-file-v1:sha256:940ee876d4a0a7edd659937e834beb3701653c0ee6ff759d181058b90a8bb015"
+          "version": "repo-file-v1:sha256:978fc8db91789b60d22590c27f776e6f55c842943309b6846b49a3ace62a14a7"
         }
       ]
     },
@@ -414,7 +414,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/mcp/declaration-budget.ts",
-          "version": "repo-file-v1:sha256:940ee876d4a0a7edd659937e834beb3701653c0ee6ff759d181058b90a8bb015"
+          "version": "repo-file-v1:sha256:978fc8db91789b60d22590c27f776e6f55c842943309b6846b49a3ace62a14a7"
         }
       ]
     },
@@ -490,7 +490,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/mcp/session-servers.test.ts",
-          "version": "repo-file-v1:sha256:44d96a2117ae5f82bb081ca9cd545a04b16fb45f342dd20dc9f89ab66c7c5a05"
+          "version": "repo-file-v1:sha256:b7851859ce02126f74de9e41b57a4e8990d2264c5ae6485f4d2a1b2316fe678c"
         }
       ]
     }

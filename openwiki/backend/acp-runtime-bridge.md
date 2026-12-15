@@ -19,10 +19,14 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts
   - id: openwiki-source-e30d1356c65fd22bd34092ab
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-timers.ts
+  - id: openwiki-source-6bb1d0392fb1208e27db26a2
+    resource: repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts
   - id: openwiki-source-3162dbde573470f88ac4b489
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts
   - id: openwiki-source-a42479162e4d737adea1dbcc
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-browser.ts
+  - id: openwiki-source-38fc81c83546f1bb9879183e
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts
   - id: openwiki-source-e5369ad460c69ff24412dd72
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts
   - id: openwiki-source-e824a34d7041338b89c22485
@@ -138,6 +142,10 @@ rather than killing other conversations sharing it. `runClaudeCodePreviewPrompt`
 `session/load` after a transport loss and keeps one active turn per conversation.
 
 ## Permission requests
+
+Native computer-control requests keep the action summary with the pending
+decision rather than publishing raw input in the transcript. The approval
+belongs to the conversation. See [Desktop controls](../desktop/local-runtime.md#computer-use-permissions).
 
 After a [plugin read](integrations-and-credentials.md#project-progress-in-capy),
 `permissionAfterPluginRead` requires a human decision for native and MCP

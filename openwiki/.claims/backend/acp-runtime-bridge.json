@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e78457de12321532850a6c92ad9b5a9ee1678f49a0e31dfb04b900d1259d86cb",
+  "pageVersion": "sha256:fd2a84ba85ba4cce53166667b9082e883ba14aac0e36c52b9ccd6c60c1b957ba",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -52,11 +52,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts",
-          "version": "repo-file-v1:sha256:8ddc6249ccef1c253ed74e82fb2254cc055b0b091481f5461c3399fd0ef3188c"
+          "version": "repo-file-v1:sha256:eb685be9ee20791c022278d93676b5caeedda5d9e82758f0c07e2dbb0726618d"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L28-L37",
-          "version": "repo-lines-v1:sha256:923c755306f6e7b1dbcdd73683fe64b03fb2d91c955bdd7b6cef748d1dcc861d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlZjI1ZGZkZDg1ZjY2NjI3MTc3MjA0NzY3ZDEzYjc1M2ZmMDczNjc0ZWEzYTc1ZWYxZWQzOWI5MDQwYWJlNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2NjAzYWRjZTFmYjE1MWFhNTk3ZWQ1MTRjZTVmZTIxNmM3OTY0MDhmMzQ4ZTEyYTQ2YjczYjhkOGI0MDRjYTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiNGM3ZmNkOGM5NDFlNTAwZWQzYWU3Mzc5MWM0N2VjNTlhOTE5MTdmNTY0ZjA4OTBjN2JiNjAwMmY5YzAwMWQifQ"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L147-L177",
+          "version": "repo-lines-v1:sha256:a723030763f42ec44b845a35b861b82726ab74d89b5b70c79660b000d98eeac6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYTMxOWJiODMxMWM1ZmMyMzM4ZDRkODdjZDg3OWVhNTcyN2E0MDJmYWIwOGZkOWJlNjYwOTcxYmJkMTMxY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NzhiODU2ZTc1Y2NkOTFiZTM5NTFlMTJjNGI5MTA0NmY5ODg1YTM0NDQwOTIyNTIwY2I2NTY1NGJkNjY5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlYzdhNzRhNTQzMzA2OGYxMGYwMDNjMTg0MzI3NjkwNmYwZjkwMTVjZGYxMDA5Zjc0NmZmMTUwNDEyNmVhYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2NjgwMTRlMDFiNmNmNjNiMDY0YTU0MWM3ZjVlZmU5ZTcwNTRhY2NlNTZiNjM2NzBhYjk3ZDEwYzAyNTk1NDUifQ"
         }
       ]
     },
@@ -76,7 +76,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:79ed2df539a3184ce6eeb90ec1da301f6b1445e4b84bb3f2734a8c77c3459db1"
+          "version": "repo-file-v1:sha256:e55dd09172162c53e0d59891f8324a2565dc9cd35ea300a2a4519e7a38d7f619"
         }
       ]
     },
@@ -146,11 +146,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
-          "version": "repo-file-v1:sha256:0c92ac68d2d7d5271e1ef8e0d3c238239fba3b31b1b2127c97fecf9f033787e4"
+          "version": "repo-file-v1:sha256:0366d52f5e475f4ea774ef4b8e0c3cca2e7a4cf1ceb3b733998f6aadb3fcdc6a"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
-          "version": "repo-file-v1:sha256:ffa83dab9f21d85a9dc6e60d82b35326ee2a66e0f04ebd2dc6547cf18913e65e"
+          "version": "repo-file-v1:sha256:f700aef1c5635266be8ea53e76ca82fa6473cf838f78110bf0a33c0de31ed3ea"
         }
       ]
     },
@@ -219,6 +219,20 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts",
           "version": "repo-file-v1:sha256:994c5d2492d7dbcbab83773d2b71170c73b4e93dc8852a6a9d041a6c36c11501"
+        }
+      ]
+    },
+    {
+      "id": "claim_f202476a206f232f359309bdb22cbc8a",
+      "statement": "Native computer-use approval keeps a safe summary in the pending decision and publishes redacted input.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts",
+          "version": "repo-file-v1:sha256:e829bb82c24e915569107a62af0eed3f4cabb80c55fe6a14e3ab7e601ed14c69"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts",
+          "version": "repo-file-v1:sha256:988990ac9c0cb03949cdc7e6166789539f0b44bd1a92452614f86885866e7399"
         }
       ]
     }

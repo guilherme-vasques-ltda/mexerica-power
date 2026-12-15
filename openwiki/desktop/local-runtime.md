@@ -11,20 +11,28 @@ sources:
     resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts
   - id: openwiki-source-50653d85dd136bcea03c759a
     resource: repo://apps/desktop/README.md
+  - id: openwiki-source-b5dfc47688ca693992bb8349
+    resource: repo://apps/desktop/chrome-extension/README.md
   - id: openwiki-source-adf43c63b2f4630c547ee52b
     resource: repo://apps/desktop/electron/main/local-runtime/browser-tabs.test.ts
   - id: openwiki-source-578e2ba315b96af1793f9fd1
     resource: repo://apps/desktop/electron/main/local-runtime/device-credential.ts
+  - id: openwiki-source-2b69b94ebd4065d08953c3b2
+    resource: repo://apps/desktop/electron/main/local-runtime/mac-pid-input.test.ts
   - id: openwiki-source-73906fac8b6515cd5c734008
     resource: repo://apps/desktop/electron/main/local-runtime/shell-guard.ts
   - id: openwiki-source-100c177aac075b38fe5e8795
     resource: repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts
   - id: openwiki-source-a20bd8a70ba44116b4359ae7
     resource: repo://apps/desktop/electron/main/local-runtime/windows-input.test.ts
+  - id: openwiki-source-c57b5a1a8bcf06c3fea85001
+    resource: repo://apps/desktop/electron/main/mexerica/chrome-agent/sessions.test.ts
   - id: openwiki-source-8b38cc7e3923515434a0ac92
     resource: repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts
   - id: openwiki-source-e09c2f82a1807f6c8856e778
     resource: repo://apps/desktop/electron/main/mexerica/engine/updates.test.ts
+  - id: openwiki-source-2a0ad4af496f0ca54f89e5cd
+    resource: repo://apps/desktop/electron/mexerica/cua-browser-policy.test.ts
   - id: openwiki-source-e6437f32cdedd2179375d84b
     resource: repo://apps/desktop/electron/mexerica/cua-policy.test.ts
   - id: openwiki-source-b21430e910cb7a01048d5093
@@ -195,6 +203,27 @@ Control requires permission on the computer or an owner approval. Password,
 keychain and system sign-in apps remain unavailable even in control mode.
 An optional app list restricts targets further and requires a computer that
 can enforce the list. See [deployment settings](../operations/self-hosting-deployment.md#feature-settings).
+
+### Chrome profile
+
+The optional [Chrome extension](../../apps/desktop/chrome-extension/README.md)
+uses the selected profile's existing sign-in. Choose **Settings → This
+computer → Local exec → Chrome profile**, load the extension in that profile,
+choose the allowed sites and confirm the pairing in Desktop. Only tabs
+created by the extension are available. Changing sites requires pairing
+again. Pairing lasts up to 15 minutes; ordinary tab control expires after
+60 seconds of inactivity. A tab handed to the person can be returned from
+the popup until pairing ends. Stopping control leaves the pages open.
+
+While paired, legacy screen captures, input and JavaScript are paused.
+The Dock browser and terminal retain their separate access settings.
+
+### macOS keyboard input
+
+Process-targeted keyboard input requires Accessibility and defaults to the
+background. Browsers are excluded. A foreground fallback needs an explicit
+request and a separate Desktop setting that expires on session change or
+app exit. A successful event post does not guarantee the app acted on it.
 
 ## Device apps on Mac
 
