@@ -339,7 +339,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('registered BERGA request readers
   test('overview reports the state confirmed after selection even outside the recent 50', async () => {
     await bergaRequests().deleteMany({ _id: { $regex: `^${BERGA}-` } })
     await bergaRequests().insertMany([active, ...completed])
-    const find = Collection.prototype.find
+    const find = Object.getOwnPropertyDescriptor(Collection.prototype, 'find')
+      ?.value as typeof Collection.prototype.find
     let changed = false
     const probe = spyOn(Collection.prototype, 'find').mockImplementation(function (
       this: Collection,
@@ -400,7 +401,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('registered BERGA request readers
         ],
       }),
     )
+
     await bergaRequests().insertMany([...activeRows, ...completed])
+
     const turn = await preparePreviewTurn(turnArgs(BERGA, 'codex'), 'overflow')
     const text = turn.freshSessionMessage(true)
 
