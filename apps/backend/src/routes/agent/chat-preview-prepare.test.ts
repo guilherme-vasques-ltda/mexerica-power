@@ -60,11 +60,11 @@ function stubTitleTurn(read: (source: string) => AgentConversation | null) {
   installTitleRead({
     getConversationBySessionId: async (sessionId) => {
       if (sessionId !== titleSession) return null
-      const frames = new Error().stack?.split('\n') ?? []
+      const frames = new Error('title read').stack?.split('\n') ?? []
       const caller = frames.slice(2).find((line) => !line.includes('double-registry.ts:'))
-      const source = /taskNameSection/u.test(caller ?? '')
+      const source = caller?.includes('at taskNameSection ')
         ? 'title'
-        : /preparePreviewTurn/u.test(caller ?? '')
+        : caller?.includes('at preparePreviewTurn ')
           ? 'classification'
           : 'other'
 

@@ -36,7 +36,7 @@ test.each([true, false])(
     readsForNaming = 0
     installTitleRead({
       getConversationBySessionId: async () => {
-        if (new Error().stack?.includes('at taskNameSection ')) readsForNaming++
+        if (new Error('title read').stack?.includes('at taskNameSection ')) readsForNaming++
 
         return { firstMessage: 'First', title: unnamed ? 'First' : 'Named' }
       },
