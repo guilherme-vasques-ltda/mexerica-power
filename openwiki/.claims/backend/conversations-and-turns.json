@@ -57,12 +57,12 @@
       "statement": "POST /agent/chat stores a brand-new conversation before accepting the run because clients treat the run's first frame as proof the chat exists, and queues messages when sign-in is pending or the computer is offline.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L107-L125",
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L106-L124",
           "version": "repo-lines-v1:sha256:00a492dc5c8ee32fa250e4e52ebd0386c27eab19d8c41513c997aacfb0bed84b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjFkMTk2M2ZhMGMzZmU4YjBiYTNmZTFjMzk2NWZiYThlYjY4NWNiMzgwZTU3NWMwZWQyNDA0MTVjN2U3YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkMWY4MzIzMzUwYjNkNDkyOTg4ZmIwM2E0MTJiMDRmYWRkOTIyNTFhNGI3OTUzNTc5ZmZjMTE5YWQzZGU4MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNTZlYTNmM2QxMjE1MGUwOGMxZTUwNzkwNTY5OWZmMWIwNTg2MWE5NmNmYTM2OThjYzkzN2M4MTZkYmNjMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwNzVmMWI0ZTMwYjMzYjA1NWVlZTVmMmU5ZTgzOTg4MzllMjE4YzJiMWFhNjZjMzRjMzAxZWMyMjg0YWFiY2QifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:b8148bb0ef5540dd360d24deae82a3e779c52cad9f4eb8b8182815503bc80f73"
+          "version": "repo-file-v1:sha256:318f0d27b2d045f608f54503acc3ae4a10030eedd28a685a619e7f047c364764"
         }
       ]
     },
