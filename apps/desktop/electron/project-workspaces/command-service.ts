@@ -8,10 +8,11 @@ import { maskVaultValues } from '../mexerica/vault-masks.ts'
 import { digest } from '../project-memory/sources-git.ts'
 import { resolveShellEnv } from '../shell-env.ts'
 
-import { activateOnce, commandsQuitting, observeAccount, processes } from './command-processes.ts'
-import { commandDraft, Commands, resolveExecutable, sameInvocation } from './commands.ts'
+import { commandContext, invalidateCommandReads } from './command-context.ts'
+import { activateOnce, commandsQuitting, processes } from './command-processes.ts'
+import { commandDraft, resolveExecutable, sameInvocation } from './commands.ts'
 import { isInside, safeFolder } from './paths.ts'
-import { maintenance, projectScope, verifyRuntime, worktreesFor } from './service.ts'
+import { maintenance, verifyRuntime } from './service.ts'
 import { JsonStore, object, Serial } from './store.ts'
 
 import type {
@@ -36,28 +37,9 @@ function circuitStore(filename: string) {
       Array.isArray(value.circuit.attempts) &&
       value.circuit.attempts.length <= 3 &&
       value.circuit.attempts.every(Number.isFinite),
+    // A damaged restart log needs a manual reset before starting again.
+    () => ({ version: 1, circuit: { attempts: [], open: true } }),
   )
-}
-
-async function commandContext(account: SignedIn, teamId: string, input: CommandContext) {
-  const scope = projectScope(account, teamId)
-  const store = worktreesFor(account, teamId)
-  const project = await store.project(input.projectId)
-  const worktree = input.workspaceId === undefined ? null : store.get(input.workspaceId)
-
-  if (worktree && (project.projectKey !== worktree.projectKey || !worktree.sessionId))
-    throw new Error('Project command workspace is unavailable')
-  const workspace = worktree ? await store.effective(worktree.id) : project.path
-
-  const workspaceKey = worktree?.id ?? project.identity
-  const commands = new Commands(
-    path.join(store.directory, 'commands', `${project.projectKey}.json`),
-  )
-
-  stillCurrent(account)
-  observeAccount(account, scope)
-
-  return { scope, store, project, worktree, workspace, workspaceKey, commands }
 }
 
 function assertAvailable(workspace: string) {
@@ -106,13 +88,17 @@ function runConfig(
         .filter((dir) => path.isAbsolute(dir))
       const canonical = await Promise.all(search.map((dir) => realpath(dir).catch(() => null)))
 
-      env.PATH = canonical
-        .filter((dir) => dir && !roots.some((root) => isInside(root, dir)))
+      env.PATH = search
+        .filter((_, index) => {
+          const dir = canonical[index]
+
+          return dir && !roots.some((root) => isInside(root, dir))
+        })
         .join(path.delimiter)
       delete env.Path
       const executable = await resolveExecutable(command.executable, env)
 
-      if (roots.some((root) => isInside(root, executable)))
+      if (roots.some((root) => isInside(root, executable.target)))
         throw new Error('Project command executable must come from the trusted PATH')
       const currentProject = await store.project(project.id)
       const current = worktree ? await store.effective(worktree.id) : currentProject.path
@@ -128,7 +114,7 @@ function runConfig(
       stillCurrent(account)
       assertAvailable(workspace)
 
-      return { executable, cwd, args: command.args, env }
+      return { executable: executable.file, cwd, args: command.args, env }
     },
   }
 }
@@ -147,7 +133,12 @@ export async function projectCommands(
   guard: () => void,
   confirm: (action: 'save' | 'auto' | 'delete' | 'revoke', detail: string) => Promise<boolean>,
 ) {
-  const context = await commandContext(account, teamId, input)
+  const context = await commandContext(
+    account,
+    teamId,
+    input,
+    request.action === 'list' || request.action === 'output',
+  )
   const { commands, project, scope, workspace, workspaceKey, worktree } = context
   const run = (command: ProjectCommand) => runConfig(account, context, command, teamId)
 
@@ -175,6 +166,7 @@ export async function projectCommands(
         guard()
         commands.revokeAuto()
         context.store.revokeProject(project.id)
+        invalidateCommandReads(context.store)
         await processes.stopMatching(
           (item) => item.scope === scope && item.projectKey === project.projectKey,
           true,

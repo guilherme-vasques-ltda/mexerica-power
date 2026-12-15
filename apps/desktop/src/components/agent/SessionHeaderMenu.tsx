@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   Archive,
   Bell,
@@ -61,7 +62,6 @@ type Props = {
   summaryInMenu?: boolean
 }
 
-/** Titlebar "⋯" beside Share: the sidebar row's session actions for the open chat. */
 export function SessionHeaderMenu({
   sessionId,
   teamId,

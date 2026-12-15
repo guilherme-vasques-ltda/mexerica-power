@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { realpath } from 'node:fs/promises'
 import { devNull } from 'node:os'
 import path from 'node:path'
@@ -11,50 +12,104 @@ import { oidPattern } from './paths.ts'
 
 const execute = promisify(execFile)
 
+function gitArgs(root: string, args: string[]) {
+  return [
+    '-c',
+    'core.fsmonitor=false',
+    '-c',
+    `core.hooksPath=${devNull}`,
+    '-c',
+    'core.untrackedCache=false',
+    '-c',
+    'core.pager=',
+    '-c',
+    'submodule.recurse=false',
+    '-c',
+    'maintenance.auto=false',
+    '-c',
+    'gc.auto=0',
+    '-c',
+    'commit.gpgSign=false',
+    '-c',
+    'merge.verifySignatures=false',
+    '-c',
+    'tag.gpgSign=false',
+    '-c',
+    'rerere.enabled=false',
+    '-c',
+    'notes.rewrite.rebase=false',
+    '-C',
+    root,
+    ...args,
+  ]
+}
+
+const gitEnv = (identity: NodeJS.ProcessEnv = {}) => ({
+  ...sanitizedGitEnv(),
+  ...identity,
+  GIT_EDITOR: 'true',
+  GIT_SEQUENCE_EDITOR: 'true',
+})
+
 async function run(
   root: string,
   args: string[],
   timeout: number,
   identity: NodeJS.ProcessEnv = {},
 ) {
-  const { stdout } = await execute(
-    'git',
-    [
-      '-c',
-      'core.fsmonitor=false',
-      '-c',
-      `core.hooksPath=${devNull}`,
-      '-c',
-      'core.untrackedCache=false',
-      '-c',
-      'core.pager=',
-      '-c',
-      'submodule.recurse=false',
-      '-c',
-      'maintenance.auto=false',
-      '-c',
-      'gc.auto=0',
-      '-c',
-      'commit.gpgSign=false',
-      '-c',
-      'rerere.enabled=false',
-      '-c',
-      'notes.rewrite.rebase=false',
-
-      '-C',
-      root,
-      ...args,
-    ],
-    {
-      timeout,
-      maxBuffer: 2 * 1024 * 1024,
-      windowsHide: true,
-      shell: false,
-      env: { ...sanitizedGitEnv(), ...identity, GIT_EDITOR: 'true', GIT_SEQUENCE_EDITOR: 'true' },
-    },
-  )
+  const { stdout } = await execute('git', gitArgs(root, args), {
+    timeout,
+    maxBuffer: 2 * 1024 * 1024,
+    windowsHide: true,
+    shell: false,
+    env: gitEnv(identity),
+  })
 
   return stdout
+}
+
+export async function* gitStatusRecords(root: string, detailed = false) {
+  await verifyGitConfig(root)
+  const child = spawn(
+    // Match the existing Git executor. PATH comes from Electron, and the project is passed via -C.
+    // eslint-disable-next-line sonarjs/no-os-command-from-path
+    'git',
+    gitArgs(root, [
+      'status',
+      '--porcelain=v2',
+      '-z',
+      '--branch',
+      '--ignore-submodules=none',
+      detailed ? '--untracked-files=all' : '--untracked-files=normal',
+      detailed ? '--ignored=traditional' : '--ignored=matching',
+    ]),
+    {
+      env: gitEnv(),
+      shell: false,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 60_000,
+      killSignal: 'SIGKILL',
+    },
+  )
+  const finished = once(child, 'close').then(
+    ([code]) => code === 0,
+    () => false,
+  )
+  let pending = ''
+
+  try {
+    for await (const chunk of child.stdout.setEncoding('utf8') as AsyncIterable<string>) {
+      const records = (pending + chunk).split('\0')
+
+      pending = records.pop() ?? ''
+      if (pending.length > 65_536) throw new Error('Invalid Git status record')
+      yield* records
+    }
+    if (pending || !(await finished)) throw new Error('Could not read worktree status')
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) child.kill()
+  }
 }
 
 type ReadOperation =
@@ -72,7 +127,7 @@ export async function verifyGitConfig(root: string) {
     const key = (separator < 0 ? entry : entry.slice(0, separator)).toLowerCase()
 
     if (
-      /^(?:filter\.|merge\..*\.driver$|core\.worktree$|core\.attributesfile$|core\.sshcommand$|core\.alternaterefscommand$)/.test(
+      /^(?:filter\.|merge\..*\.driver$|core\.worktree$|core\.attributesfile$|core\.sshcommand$|core\.alternaterefscommand$|gpg(?:\..+)?\.program$|gpg\.ssh\.defaultkeycommand$)/.test(
         key,
       )
     )

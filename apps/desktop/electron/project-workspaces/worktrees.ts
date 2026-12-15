@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, realpath } from 'node:fs/promises'
 import path from 'node:path'
 
-import { inspectGit, mutateGit, repository } from './git.ts'
+import { inspectGit, repository } from './git.ts'
 import {
   branchSlug,
   folderIdentity,
@@ -14,11 +14,13 @@ import {
 import { authorizeProject, findProject, projectFor, revokeProject } from './projects.ts'
 import {
   conversationBinding,
+  forgetFailedCheckout,
   requireWorktree,
   validRegistry,
   workspaceRecords,
 } from './registry.ts'
 import { JsonStore, Serial } from './store.ts'
+import { addCheckout } from './worktree-cleanup.ts'
 import { WorktreeStatusCache, gitOperation, verifiedWorktreeStatus } from './worktree-status.ts'
 
 import type { Registry, StoredWorktree } from './registry.ts'
@@ -218,19 +220,15 @@ export class Worktrees {
           data.worktrees.push(record)
           data.bindings.push({ id, sessionId })
         })
-        try {
-          await mkdir(worktreeRoot, { mode: 0o700 })
-          await mutateGit(git.root, ['worktree', 'add', '-b', branch, worktreeRoot, start], guard)
-          const { physical } = await this.checked(record, true)
 
-          this.patch(id, { state: 'ready', identity: physical.identity })
-          guard()
-
-          return this.get(id)
-        } catch (error) {
-          this.patch(id, { sessionId: null })
-          throw error
-        }
+        return addCheckout(
+          this,
+          record,
+          git.root,
+          (cleaned, identity) =>
+            this.registry.update((data) => forgetFailedCheckout(data, id, cleaned, identity)),
+          guard,
+        )
       }),
     )
   }

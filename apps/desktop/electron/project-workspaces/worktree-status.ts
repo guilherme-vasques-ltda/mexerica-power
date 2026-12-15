@@ -1,10 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { createHash } from 'node:crypto'
 import { lstat } from 'node:fs/promises'
 import path from 'node:path'
 
-import { digest } from '../project-memory/sources-git.ts'
-
-import { commitOf, inspectGit, verifyGitConfig } from './git.ts'
+import { commitOf, gitStatusRecords, inspectGit } from './git.ts'
 import { isInside, oidPattern } from './paths.ts'
 import { Serial, missingFile } from './store.ts'
 
@@ -30,35 +29,22 @@ export const emptyStatus = (id: string): WorktreeStatus => ({
   missing: true,
 })
 
-export function parseStatus(raw: string, id: string): WorktreeStatus {
-  const result = { ...emptyStatus(id), missing: false }
-  const lines = raw.split('\0')
+function accountStatus(result: WorktreeStatus, line: string) {
+  if (line.startsWith('# branch.oid ')) {
+    const head = line.slice(13)
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]
+    if (oidPattern.test(head)) result.head = head
+  } else if (line.startsWith('# branch.head ')) {
+    const head = line.slice(14)
 
-    if (line.startsWith('# branch.oid ')) {
-      const head = line.slice(13)
-
-      if (oidPattern.test(head)) result.head = head
-    } else if (line.startsWith('# branch.head ')) {
-      const head = line.slice(14)
-
-      if (head !== '(detached)') result.branch = head
-    } else if (line.startsWith('? ')) result.untracked++
-    else if (line.startsWith('! ')) result.ignored++
-    else if (line.startsWith('u ')) result.conflicts.push(line.split(' ').slice(10).join(' '))
-    else if (/^[12] /.test(line)) {
-      if (line[2] !== '.') result.staged++
-      if (line[3] !== '.') result.modified++
-      if (line.startsWith('2')) i++ // The original path of a rename is a separate NUL record.
-    }
+    if (head !== '(detached)') result.branch = head
+  } else if (line.startsWith('? ')) result.untracked++
+  else if (line.startsWith('! ')) result.ignored++
+  else if (line.startsWith('u ')) result.conflicts.push(line.split(' ').slice(10).join(' '))
+  else if (/^[12] /.test(line)) {
+    if (line[2] !== '.') result.staged++
+    if (line[3] !== '.') result.modified++
   }
-  result.dirty = Boolean(
-    result.staged || result.modified || result.untracked || result.conflicts.length,
-  )
-
-  return result
 }
 
 export async function gitOperation(root: string): Promise<WorktreeStatus['operation']> {
@@ -93,33 +79,34 @@ export async function gitOperation(root: string): Promise<WorktreeStatus['operat
 }
 
 export async function checkoutStatus(root: string, id: string) {
-  const raw = await statusText(root)
+  const result = { ...emptyStatus(id), missing: false }
+  let renamed = false
 
-  return { ...parseStatus(raw, id), operation: await gitOperation(root) }
-}
-
-async function statusText(root: string, all = false) {
-  await verifyGitConfig(root)
-
-  return inspectGit(
-    root,
-    'status',
-    '--porcelain=v2',
-    '-z',
-    '--branch',
-    all ? '--ignored=traditional' : '--ignored=matching',
-    all ? '--untracked-files=all' : '--untracked-files=normal',
-    '--ignore-submodules=none',
+  for await (const line of gitStatusRecords(root)) {
+    if (renamed) renamed = false
+    else {
+      accountStatus(result, line)
+      renamed = line.startsWith('2 ')
+    }
+  }
+  result.dirty = Boolean(
+    result.staged || result.modified || result.untracked || result.conflicts.length,
   )
+  result.operation = await gitOperation(root)
+
+  return result
 }
 
 export async function removalFingerprint(root: string) {
-  const raw = await statusText(root, true)
-  const entries = raw.split('\0')
-  const fingerprints: string[] = []
+  const hash = createHash('sha256')
+  let renamed = false
 
-  for (let index = 0; index < entries.length; index++) {
-    const entry = entries[index]
+  for await (const entry of gitStatusRecords(root, true)) {
+    hash.update(entry).update('\0')
+    if (renamed) {
+      renamed = false
+      continue
+    }
     const kind = entry[0]
 
     if (!kind || kind === '#') continue
@@ -134,16 +121,15 @@ export async function removalFingerprint(root: string) {
       throw error
     })
 
-    if (
-      stat?.isDirectory() &&
-      (kind === '!' || kind === '?' || entry.startsWith('1 ') || entry.startsWith('2 '))
-    )
+    if (stat?.isDirectory() && kind !== 'u')
       throw new Error('Worktree contains a nested repository or submodule')
-    fingerprints.push(stat ? [stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join(':') : '')
-    if (kind === '2') index++
+    hash
+      .update(stat ? [stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join(':') : '')
+      .update('\0')
+    renamed = kind === '2'
   }
 
-  return digest(raw + fingerprints.join('\0'))
+  return hash.digest('hex')
 }
 
 export async function worktreeStatus(root: string, id: string, baseBranch: string) {

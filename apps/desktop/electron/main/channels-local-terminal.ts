@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow } from 'electron'
 
 import { acceptDockTerminal } from '../agent/dock-terminal'

@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'
 
 import { OutputBuffer } from './output-buffer.ts'
-import { signalGroup, stopTree } from './process-tree.ts'
+import { closeCommandPipes, observeCommandExit, stopTree } from './process-tree.ts'
 import { RESTART_WINDOW, closedCircuit, restartPolicy } from './restart-policy.ts'
 
 import type {
@@ -192,23 +192,16 @@ export class ProcessManager {
         if (run.generation === generation) this.append(run, stream, mask(stream, chunk))
       })
     }
-    let spawnFailed = false
-
-    child.once('error', () => {
-      spawnFailed = true
-    })
-    child.once('exit', () => {
-      // A child can leave descendants holding the stdout pipe and delay 'close'.
-      if (child.pid && process.platform !== 'win32' && run.generation === generation)
-        signalGroup(child.pid, 'SIGKILL')
-    })
-    child.once('close', (code, signal) => {
-      if (run.generation !== generation) return
-      run.flush?.()
-      run.child = undefined
-      if (spawnFailed) return this.fail(run)
-      this.exited(run, startedAt, code, signal)
-    })
+    observeCommandExit(
+      child,
+      () => run.generation === generation,
+      (code, signal, failed) => {
+        run.flush?.()
+        run.child = undefined
+        if (failed) this.fail(run)
+        else this.exited(run, startedAt, code, signal)
+      },
+    )
   }
 
   private exited(
@@ -260,13 +253,18 @@ export class ProcessManager {
     run.stopping = Promise.resolve()
       .then(async () => {
         if (child) await this.terminate(child)
-        run.child = undefined
         run.snapshot = {
           state: run.circuit.open ? 'circuit-open' : 'stopped',
           restarts: run.circuit.attempts.length,
         }
       })
+      .catch((error: unknown) => {
+        this.fail(run)
+        throw error
+      })
       .finally(() => {
+        if (child) closeCommandPipes(child)
+        run.child = undefined
         run.stopping = undefined
         this.changed(run.config.scope)
       })

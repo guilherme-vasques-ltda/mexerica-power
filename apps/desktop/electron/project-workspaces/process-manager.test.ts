@@ -231,3 +231,82 @@ test('a destroyed requesting window cannot spawn after asynchronous preparation'
   assert.equal(starts.length, 0)
   assert.equal(manager.snapshot(config).state, 'failed')
 })
+
+test(
+  'settles when a detached descendant keeps its inherited stdout open',
+  {
+    skip: process.platform === 'win32',
+    timeout: 8000,
+  },
+  async (t) => {
+    const tmp = await mkdtemp(path.join(os.tmpdir(), 'mep-inherited-pipe-'))
+    const { readFile, writeFile } = await import('node:fs/promises')
+    const { setTimeout: delay } = await import('node:timers/promises')
+    const script = path.join(tmp, 'leader.cjs')
+    const pidfile = path.join(tmp, 'descendant.pid')
+    const { config } = fixture()
+    const manager = new ProcessManager(() => (_, text) => text ?? '')
+    const command = {
+      ...config,
+      keepRunning: false,
+      prepare: () =>
+        Promise.resolve({
+          executable: process.execPath,
+          args: [script, pidfile],
+          cwd: tmp,
+          env: {},
+        }),
+    }
+
+    t.after(async () => {
+      const pid = Number(await readFile(pidfile, 'utf8').catch(() => ''))
+
+      if (Number.isSafeInteger(pid) && pid > 0) {
+        try {
+          process.kill(pid, 'SIGKILL')
+        } catch {
+          /* Fixture may have exited already. */
+        }
+      }
+      await manager.stopMatching(() => true)
+      await rm(tmp, { recursive: true, force: true })
+    })
+    await writeFile(
+      script,
+      [
+        "const child = require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 15000)'], {",
+        "  detached: true, stdio: ['ignore', process.stdout, process.stderr],",
+        '})',
+        "require('node:fs').writeFileSync(process.argv[2], String(child.pid))",
+        'child.unref()',
+      ].join('\n'),
+    )
+
+    await manager.start(command)
+    for (let attempt = 0; attempt < 100 && manager.active(() => true).length; attempt++) {
+      await delay(20)
+    }
+    assert.equal(manager.snapshot(command).state, 'exited')
+    assert.ok(Number(await readFile(pidfile, 'utf8')) > 0)
+    await manager.stopKey(command.key)
+    assert.equal(manager.snapshot(command).state, 'stopped')
+  },
+)
+
+test('a failed stop releases its child and exposes a failed state for recovery', async () => {
+  const { config } = fixture()
+  const manager = new ProcessManager(
+    () => (_, text) => text ?? '',
+    Date.now,
+    () => new Child() as unknown as ChildProcess,
+    () => Promise.reject(new Error('Stop expired')),
+  )
+
+  await manager.start(config)
+  await assert.rejects(manager.stopKey(config.key), /Stop expired/)
+  assert.equal(manager.snapshot(config).state, 'failed')
+  assert.equal(manager.active(() => true).length, 0)
+  await manager.start(config, 'restart')
+  assert.equal(manager.snapshot(config).state, 'starting')
+  await assert.rejects(manager.stopKey(config.key), /Stop expired/)
+})

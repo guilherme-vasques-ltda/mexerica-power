@@ -26,6 +26,7 @@ export function WorktreeActions({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const ready = record.state === 'ready' && status && !status.missing
+  const missing = record.state !== 'closed' && status?.missing === true
   const canMutate = ready && !status.locked && !status.operation && status.branch === record.branch
 
   async function run(action: () => Promise<unknown>) {
@@ -152,11 +153,7 @@ export function WorktreeActions({
                 <button
                   type="button"
                   disabled={
-                    busy ||
-                    !canMutate ||
-                    status.dirty ||
-                    status.ahead !== 0 ||
-                    Boolean(status.ignored)
+                    busy || (!missing && (!canMutate || status.dirty || status.ahead !== 0))
                   }
                   onClick={() => void run(() => onAction('complete'))}
                 >
@@ -164,7 +161,7 @@ export function WorktreeActions({
                 </button>
                 <button
                   type="button"
-                  disabled={busy || !canMutate}
+                  disabled={busy || (!canMutate && !missing)}
                   onClick={() => void run(() => onAction('discard'))}
                 >
                   {t('Discard worktree')}

@@ -45,9 +45,43 @@ const evaluate =
   /^(?:-e|-c|-p|-r|--eval|--execute|--print|--command|--shell|--interactive|--require|--import)(?:=|$)/
 const interpreter = /^(?:node|bun|deno|python[\d.]*|pypy[\d.]*|ruby|perl|php|lua)(?:\.exe)?$/i
 
+const scriptInterpreter = /^(?:node|python[\d.]*|pypy[\d.]*|ruby|perl|php|lua)(?:\.exe)?$/i
+const batchFile = /\.(?:cmd|bat)$/i
+
+function validArguments(args: unknown): args is string[] {
+  return (
+    Array.isArray(args) &&
+    args.length <= 64 &&
+    args.every(
+      (arg: unknown) => typeof arg === 'string' && arg.length <= 2048 && !controls.test(arg),
+    ) &&
+    args.join('').length <= 12_000
+  )
+}
+
+function evaluatesCode(executable: string, args: string[]) {
+  if (!interpreter.test(executable)) return false
+  const first = args[0]
+
+  // With a script as the first operand, trailing flags belong to that script.
+  // Keep checking subcommands and invocations that begin with interpreter flags.
+  if (
+    first &&
+    !first.startsWith('-') &&
+    !['eval', 'inspect', 'debug'].includes(first) &&
+    scriptInterpreter.test(executable)
+  )
+    return false
+
+  return first === 'eval' || args.some((arg) => evaluate.test(arg) || /^-[a-z]*[ecrp]/i.test(arg))
+}
+
 export function commandDraft(value: unknown): CommandDraft {
   if (!object(value)) throw new Error('Invalid project command')
   const { name, executable, args, cwd, autoStart, keepRunning } = value
+
+  if (typeof executable === 'string' && batchFile.test(executable))
+    throw new Error('Project commands require a native executable for Windows shims')
 
   if (
     typeof name !== 'string' ||
@@ -57,16 +91,9 @@ export function commandDraft(value: unknown): CommandDraft {
     typeof executable !== 'string' ||
     !/^[a-z0-9][a-z0-9_.-]{0,63}$/i.test(executable) ||
     isWrapper(executable) ||
-    /\.(?:cmd|bat|ps1|sh)$/i.test(executable) ||
-    !Array.isArray(args) ||
-    args.length > 64 ||
-    args.some(
-      (arg: unknown) => typeof arg !== 'string' || arg.length > 2048 || controls.test(arg),
-    ) ||
-    args.join('').length > 12_000 ||
-    (interpreter.test(executable) &&
-      (args[0] === 'eval' ||
-        args.some((arg: string) => evaluate.test(arg) || /^-[a-z]*[ecrp]/i.test(arg)))) ||
+    /\.(?:ps1|sh)$/i.test(executable) ||
+    !validArguments(args) ||
+    evaluatesCode(executable, args) ||
     typeof autoStart !== 'boolean' ||
     typeof keepRunning !== 'boolean'
   )
@@ -90,27 +117,45 @@ export function sameInvocation(a: ProjectCommand, b: CommandDraft) {
   )
 }
 
-export async function resolveExecutable(executable: string, env: NodeJS.ProcessEnv) {
+export async function resolveExecutable(
+  executable: string,
+  env: NodeJS.ProcessEnv,
+  platform = process.platform,
+) {
   const search = env.PATH ?? env.Path ?? '/usr/local/bin:/usr/bin:/bin'
+  const windows = platform === 'win32'
   const filename =
-    process.platform === 'win32' && !executable.toLowerCase().endsWith('.exe')
-      ? `${executable}.exe`
-      : executable
+    windows && !executable.toLowerCase().endsWith('.exe') ? `${executable}.exe` : executable
+  let batchFound = false
 
   for (const dir of search.split(path.delimiter)) {
     if (!path.isAbsolute(dir)) continue
-    const candidate = await realpath(path.join(dir, filename)).catch(() => null)
+    const file = path.join(dir, filename)
+    const target = await realpath(file).catch(() => null)
 
-    if (!candidate || isWrapper(path.basename(candidate))) continue
+    if (windows && !target && filename !== executable) {
+      const shims = await Promise.all(
+        ['.cmd', '.bat'].map((suffix) =>
+          stat(path.join(dir, executable + suffix)).catch(() => null),
+        ),
+      )
+
+      batchFound ||= shims.some((shim) => shim?.isFile())
+    }
+    if (!target || isWrapper(path.basename(target)) || batchFile.test(target)) continue
     if (
-      (await stat(candidate).catch(() => null))?.isFile() &&
-      (await access(candidate, constants.X_OK).then(
+      (await stat(target).catch(() => null))?.isFile() &&
+      (await access(target, constants.X_OK).then(
         () => true,
         () => false,
       ))
     )
-      return candidate
+      return { file, target }
   }
+  if (batchFound)
+    throw new Error(
+      'Windows project commands require a native .exe rather than a .cmd or .bat shim',
+    )
   throw new Error('Project command executable is unavailable')
 }
 
@@ -152,6 +197,7 @@ export class Commands {
       filename,
       () => ({ version: 1, commands: [], autoWorktrees: [] }),
       commandFile,
+      () => ({ version: 1, commands: [], autoWorktrees: [] }),
     )
   }
 

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, mkdir, realpath, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, realpath, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -223,4 +223,110 @@ test('revocation blocks previously authorized worktrees until their source is pi
 
   assert.equal(granted.id, project.id)
   assert.equal(await store.effective(record.id), record.workspacePath)
+})
+
+test(
+  'discard and complete can remove large ignored dependency trees',
+  { timeout: 60_000 },
+  async (t) => {
+    const { root, create, store } = await fixture(t)
+
+    await writeFile(path.join(root, '.gitignore'), 'ignored.txt\nnode_modules/\n')
+    git(root, 'commit', '-am', 'ignore dependencies')
+    for (const action of ['discard', 'complete'] as const) {
+      const record = await create()
+      const dependencies = path.join(record.workspacePath, 'node_modules')
+
+      await mkdir(dependencies)
+      for (let group = 0; group < 401; group++) {
+        const prefix = path.join(dependencies, `dependency-with-a-long-file-path-${group}`)
+
+        await mkdir(prefix)
+        await Promise.all(
+          Array.from({ length: 100 }, (_, index) =>
+            writeFile(path.join(prefix, `dependency-file-${index}.js`), ''),
+          ),
+        )
+      }
+      await worktreeAction(store, record.id, action, yes, guard, proceed)
+      assert.equal(store.get(record.id).state, 'closed')
+      assert.doesNotMatch(git(root, 'worktree', 'list', '--porcelain'), new RegExp(record.id))
+    }
+  },
+)
+
+test('fast-forward disables signature verification and rejects configured GPG binaries', async (t) => {
+  const { temp, root, create, store } = await fixture(t)
+  const record = await create()
+  const file = path.join(record.workspacePath, 'readme.txt')
+
+  await writeFile(file, 'unsigned change\n')
+  git(record.worktreeRoot, 'commit', '-am', 'unsigned change')
+  const before = git(root, 'rev-parse', 'HEAD')
+
+  git(root, 'config', 'merge.verifySignatures', 'true')
+  for (const option of ['gpg.program', 'gpg.ssh.program', 'gpg.openpgp.program']) {
+    git(root, 'config', option, path.join(temp, 'unavailable-gpg'))
+    await assert.rejects(
+      worktreeAction(store, record.id, 'merge', yes, guard, proceed),
+      /external filters/,
+    )
+    assert.equal(git(root, 'rev-parse', 'HEAD'), before)
+    git(root, 'config', '--unset', option)
+  }
+  assert.equal(await worktreeAction(store, record.id, 'merge', yes, guard, proceed), true)
+  assert.equal(git(root, 'rev-parse', 'HEAD'), git(record.worktreeRoot, 'rev-parse', 'HEAD'))
+})
+
+test('removes only the selected stale Git registration from a missing checkout', async (t) => {
+  const { root, create, store } = await fixture(t)
+  const discarded = await create()
+  const completed = await create()
+  const retained = await create()
+
+  for (const record of [discarded, completed]) await rm(record.worktreeRoot, { recursive: true })
+  await store.reconcile(guard)
+  assert.equal(await worktreeAction(store, discarded.id, 'discard', yes, guard, proceed), true)
+  assert.equal(await worktreeAction(store, completed.id, 'complete', yes, guard, proceed), true)
+  assert.equal(store.binding(discarded.sessionId!)?.state, 'closed')
+  assert.equal(store.binding(completed.sessionId!)?.sessionId, null)
+  const listed = git(root, 'worktree', 'list', '--porcelain')
+
+  assert.doesNotMatch(listed, new RegExp(discarded.id))
+  assert.doesNotMatch(listed, new RegExp(completed.id))
+  assert.match(listed, new RegExp(retained.id))
+  assert.equal(
+    await worktreeAction(store, completed.id, 'delete-branch', yes, guard, proceed),
+    true,
+  )
+})
+
+test('failed creation clears its reservation and removes a checkout created before authorization expired', async (t) => {
+  const { root, create, store, project } = await fixture(t)
+  const sessionId = randomUUID()
+  const subdirectory = path.join(store.directory, 'worktrees', project.git!.repositoryId)
+
+  git(root, 'config', 'filter.fixture.smudge', 'exit 1')
+  await assert.rejects(create(sessionId), /external filters/)
+  assert.equal(store.binding(sessionId), undefined)
+  assert.deepEqual(store.listForUi(), [])
+  assert.deepEqual(await readdir(subdirectory), [])
+
+  git(root, 'config', '--unset', 'filter.fixture.smudge')
+  let checks = 0
+
+  await assert.rejects(
+    store.create(
+      { projectId: project.id, sessionId, runtimeId: 'local-runtime', branchSlug: 'task' },
+      () => {
+        if (++checks === 3) throw new Error('Authorization expired')
+      },
+    ),
+    /Authorization expired/,
+  )
+  assert.equal(store.binding(sessionId), undefined)
+  assert.deepEqual(store.listForUi(), [])
+  assert.deepEqual(await readdir(subdirectory), [])
+  assert.equal(git(root, 'branch', '--list', 'mep/*'), '')
+  assert.ok(await create(sessionId))
 })

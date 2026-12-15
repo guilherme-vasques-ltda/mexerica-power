@@ -14,14 +14,45 @@ export function signalGroup(pid: number, signal: NodeJS.Signals) {
   }
 }
 
+export function closeCommandPipes(child: ChildProcess) {
+  child.stdout?.destroy()
+  child.stderr?.destroy()
+}
+
+export function observeCommandExit(
+  child: ChildProcess,
+  current: () => boolean,
+  complete: (code: number | null, signal: NodeJS.Signals | null, failed: boolean) => void,
+) {
+  let settled = false
+  let failed = false
+  const finish = (code: number | null, signal: NodeJS.Signals | null) => {
+    if (settled) return
+    settled = true
+    try {
+      if (current() && child.pid && process.platform !== 'win32') signalGroup(child.pid, 'SIGKILL')
+    } catch {
+      failed = true
+    } finally {
+      // A detached descendant may keep its inherited pipe open after the leader exits.
+      closeCommandPipes(child)
+    }
+    if (current()) complete(code, signal, failed)
+  }
+
+  child.once('error', () => {
+    failed = true
+    if (child.pid === undefined) finish(null, null)
+  })
+  child.once('exit', finish)
+  child.once('close', finish)
+}
+
 export async function stopTree(child: ChildProcess) {
   const { pid } = child
 
   if (pid === undefined) return
-  const closed = once(child, 'close', { signal: AbortSignal.timeout(12_000) }).then(
-    () => true,
-    () => false,
-  )
+  const exited = child.exitCode !== null || child.signalCode !== null || awaitableExit(child)
 
   if (process.platform === 'win32') {
     await taskkillTree(pid)
@@ -31,5 +62,12 @@ export async function stopTree(child: ChildProcess) {
     await delay(500)
     signalGroup(pid, 'SIGKILL')
   }
-  if (!(await closed)) throw new Error('Project command did not stop')
+  if (!(await exited)) throw new Error('Project command did not stop')
+}
+
+function awaitableExit(child: ChildProcess) {
+  return once(child, 'exit', { signal: AbortSignal.timeout(12_000) }).then(
+    () => true,
+    () => false,
+  )
 }

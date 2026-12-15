@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { commitOf, inspectGit, mutateGit, registeredWorktrees, repository } from './git.ts'
 import { folderIdentity } from './paths.ts'
+import { inspectMissingCheckout } from './worktree-cleanup.ts'
 import { checkoutStatus, gitOperation, removalFingerprint } from './worktree-status.ts'
 
 import type {
@@ -73,11 +74,19 @@ export async function worktreeAction(
             (entry) => entry.branch === record.baseBranch && !entry.locked,
           )
         : undefined
-    const fingerprint =
-      action === 'discard' && !status.missing ? await removalFingerprint(source) : null
+    const removing = action === 'discard' || action === 'complete'
+    const missing = removing && status.missing ? await inspectMissingCheckout(store, record) : null
+    const fingerprint = removing && !status.missing ? await removalFingerprint(source) : null
     const destinationIdentity = destination && (await folderIdentity(destination.root))
 
-    if (!(await authorize(status, record, destination?.root))) return false
+    if (
+      !(await authorize(
+        missing ? { ...status, ahead: missing.ahead } : status,
+        record,
+        destination?.root,
+      ))
+    )
+      return false
 
     return maintain(record, destination?.root, async () => {
       const now = await store.readStatus(record)
@@ -88,6 +97,19 @@ export async function worktreeAction(
       if (action === 'close') {
         if (now.operation) throw new Error('Finish the Git operation first')
         store.patch(id, { sessionId: null })
+
+        return true
+      }
+      if (missing) {
+        const current = await inspectMissingCheckout(store, record)
+
+        if (JSON.stringify(current) !== JSON.stringify(missing))
+          throw new Error('Worktree changed during confirmation')
+        if (action === 'complete' && current.ahead !== 0)
+          throw new Error('Worktree still has unmerged commits')
+        if (current.registered)
+          await mutateGit(current.root, ['worktree', 'remove', '--', source], guard)
+        store.patch(id, { state: 'closed', sessionId: null })
 
         return true
       }
@@ -133,7 +155,14 @@ export async function worktreeAction(
           throw new Error('Base checkout changed or has local changes')
         await mutateGit(
           destination.root,
-          ['merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore', now.head],
+          [
+            'merge',
+            '--ff-only',
+            '--no-verify-signatures',
+            '--no-autostash',
+            '--no-overwrite-ignore',
+            now.head,
+          ],
           guard,
         )
         if ((await commitOf(destination.root, 'HEAD')) !== now.head) {
@@ -147,12 +176,12 @@ export async function worktreeAction(
           if (ahead.trim() !== '0') throw new Error('Merge could not be verified')
         }
       } else {
-        if (action === 'complete' && (now.ahead !== 0 || !base || now.ignored))
-          throw new Error('Worktree still has unmerged commits or ignored files')
+        if (action === 'complete' && (now.ahead !== 0 || !base))
+          throw new Error('Worktree still has unmerged commits')
         await store.checked(record)
         if (fingerprint && fingerprint !== (await removalFingerprint(source)))
           throw new Error('Local files changed during confirmation')
-        const force = action === 'discard' && (now.dirty || now.ignored > 0) ? ['--force'] : []
+        const force = now.dirty || now.ignored > 0 ? ['--force'] : []
 
         await mutateGit(
           checked.project.git!.root,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Bidirectional journal<->chat anchoring. Tool cards and messages
 // carry data-message-id / data-tool-call-id anchors; this context lets any
 // tool card deep in the transcript open the journal pane focused on itself

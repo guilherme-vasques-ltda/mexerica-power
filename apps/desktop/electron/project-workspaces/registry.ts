@@ -99,3 +99,19 @@ export function conversationBinding(registry: Registry, sessionId: string) {
 
   return match && requireWorktree(registry.worktrees, match.id)
 }
+
+export function forgetFailedCheckout(
+  registry: Registry,
+  id: string,
+  cleaned: boolean,
+  identity?: string,
+) {
+  registry.bindings = registry.bindings.filter((entry) => entry.id !== id)
+  if (cleaned) registry.worktrees = registry.worktrees.filter((entry) => entry.id !== id)
+  else
+    Object.assign(requireWorktree(registry.worktrees, id), {
+      state: 'missing',
+      sessionId: null,
+      identity: identity ?? null,
+    })
+}

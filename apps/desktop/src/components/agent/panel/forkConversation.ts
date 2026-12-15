@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../../api.ts'
 import { t } from '../../../i18n/index.ts'
 import {

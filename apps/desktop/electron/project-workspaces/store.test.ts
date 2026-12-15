@@ -6,7 +6,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 
 import { commandDraft, Commands } from './commands.ts'
-import { JsonStore, object, Serial } from './store.ts'
+import { JsonStore, object, RecentReads, Serial } from './store.ts'
 
 test('writes atomic private versioned settings and rejects malformed data', async (t) => {
   const tmp = await realpath(await mkdtemp(path.join(os.tmpdir(), 'mep-store-')))
@@ -80,4 +80,47 @@ test('saved commands validate executables, argument limits and directories and s
   const json = await readFile(file, 'utf8')
 
   assert.doesNotMatch(json, /env|output|secret/)
+})
+
+test('a corrupt command file opens empty and is preserved before saving a replacement', async (t) => {
+  const tmp = await realpath(await mkdtemp(path.join(os.tmpdir(), 'mep-corrupt-store-')))
+
+  t.after(() => rm(tmp, { recursive: true, force: true }))
+  const file = path.join(tmp, 'commands.json')
+  const commands = new Commands(file)
+
+  await writeFile(file, '{truncated')
+  assert.deepEqual(commands.list(), [])
+  const saved = commands.save({
+    name: 'Test',
+    executable: 'node',
+    args: ['server.js', '-p', '3000'],
+    cwd: '.',
+    autoStart: false,
+    keepRunning: false,
+  })
+
+  assert.deepEqual(commands.list(), [saved])
+  const backup = (await readdir(tmp)).find((name) => name.startsWith('commands.json.corrupt-'))
+
+  assert.ok(backup)
+  assert.equal(await readFile(path.join(tmp, backup), 'utf8'), '{truncated')
+})
+
+test('coalesces reads briefly and retries immediately after a rejected lookup', async () => {
+  let now = 0
+  let loads = 0
+  const cache = new RecentReads<number>(() => now)
+  const load = () => Promise.resolve(++loads)
+
+  assert.deepEqual(
+    await Promise.all([cache.read('workspace', load), cache.read('workspace', load)]),
+    [1, 1],
+  )
+  now = 1999
+  assert.equal(await cache.read('workspace', load), 1)
+  now = 2000
+  assert.equal(await cache.read('workspace', load), 2)
+  await assert.rejects(cache.read('unavailable', () => Promise.reject(new Error('missing'))))
+  assert.equal(await cache.read('unavailable', load), 3)
 })
