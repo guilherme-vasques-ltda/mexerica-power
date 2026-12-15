@@ -1791,7 +1791,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         waiting: false,
       })
       // A Task under it, with no mark of its own: typing in the Task does not lift the mark above.
-      const [under, own, step] = [1, 2, 3].map(() => new ObjectId().toHexString())
+      const under = new ObjectId().toHexString()
+      const own = new ObjectId().toHexString()
+      const step = new ObjectId().toHexString()
 
       await newTask(under)
       await agentConversations().updateOne({ sessionId: under }, { $unset: { voiceBorn: '' } })
