@@ -6,6 +6,7 @@ import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { skillProblemText } from '../../mexerica/skill-problem'
 
 import { SkillsFilesReview } from './SkillFilesReview'
 import { SkillImportResults } from './SkillImportResults'
@@ -50,7 +51,10 @@ function outcomeDetail(outcome: LocalSkillImportOutcome): string {
       return t('it is larger than the 28 MB a conversation can load; nothing was imported')
     case 'error':
     case undefined:
-      return outcome.message ?? t('Failed')
+    case 'scan_blocked':
+    case 'scan_review':
+    case 'scan_incomplete':
+      return skillProblemText(outcome.reason)
   }
 }
 
@@ -199,7 +203,7 @@ export function LocalSkillImport({
       setStep('results')
       if (imported.length > 0) onImported(imported.map((outcome) => outcome.name))
     } catch (err) {
-      toast.apiError(t('Could not import skills'), err)
+      toast.apiError(t('Could not import skills'), err, { safeDescription: skillProblemText })
     } finally {
       setImporting(false)
     }

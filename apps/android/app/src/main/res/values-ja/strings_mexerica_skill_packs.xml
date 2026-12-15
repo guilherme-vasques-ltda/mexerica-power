@@ -38,4 +38,9 @@
     <string name="mexerica_skill_packs_review_again">スキルパックが変更されたか、確認の有効期限が切れました。もう一度確認してください。</string>
     <string name="mexerica_skill_packs_busy">これらのスキルは変更中です。数分後にもう一度お試しください。</string>
     <string name="mexerica_skill_packs_half_written">スキルパックがスキルを書きかけのまま残しました。削除してから、もう一度インストールしてください。</string>
+    <string name="mexerica_skill_packs_scan_blocked">このスキルは確認に合格しませんでした。元のソースで修正し、再試行してください。</string>
+    <string name="mexerica_skill_packs_scan_review">このスキルには修正が必要です。元のソースで修正し、再試行してください。</string>
+    <string name="mexerica_skill_packs_scan_incomplete">このスキルを確認できませんでした。後でもう一度お試しください。</string>
+    <string name="mexerica_skill_packs_scan_update">新しいバージョンは確認に合格しませんでした。インストール済みのバージョンは引き続き使えます。</string>
+    <string name="mexerica_skill_packs_scan_generic">このスキルを利用できませんでした。提供元を確認して再試行してください。</string>
 </resources>

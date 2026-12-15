@@ -38,4 +38,9 @@
     <string name="mexerica_skill_packs_review_again">O pacote de skills mudou ou a revisão expirou. Revise de novo.</string>
     <string name="mexerica_skill_packs_busy">Essas skills estão sendo alteradas. Tente de novo em alguns minutos.</string>
     <string name="mexerica_skill_packs_half_written">Um pacote de skills deixou uma skill escrita pela metade. Apague e instale de novo.</string>
+    <string name="mexerica_skill_packs_scan_blocked">Esta skill não passou na conferência. Corrija na origem e tente de novo.</string>
+    <string name="mexerica_skill_packs_scan_review">Esta skill precisa de ajustes. Corrija na origem e tente de novo.</string>
+    <string name="mexerica_skill_packs_scan_incomplete">Não foi possível conferir esta skill. Tente de novo mais tarde.</string>
+    <string name="mexerica_skill_packs_scan_update">A nova versão não passou na conferência. A versão instalada continua valendo.</string>
+    <string name="mexerica_skill_packs_scan_generic">Não foi possível usar esta skill. Confira a origem e tente de novo.</string>
 </resources>

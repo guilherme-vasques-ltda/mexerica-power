@@ -41,7 +41,7 @@ struct SkillPackInstallStep: View {
 
             Section("Choose skills") {
                 ForEach(preview.skills) { skill in
-                    let isOn = selected.contains(skill.name)
+                    let isOn = skill.problem == nil && selected.contains(skill.name)
                     Toggle(isOn: Binding(get: { isOn }, set: { on in
                         selected = SkillPacks.toggled(selected, skill.name, on: on)
                     })) {
@@ -49,7 +49,7 @@ struct SkillPackInstallStep: View {
                             Text(skill.name)
                                 .font(.system(size: 15))
                                 .foregroundStyle(Theme.heading)
-                            if let description = skill.description, !description.isEmpty {
+                            if skill.problem == nil, let description = skill.description, !description.isEmpty {
                                 Text(description)
                                     .font(.system(size: 12))
                                     .foregroundStyle(Theme.muted)
@@ -60,7 +60,7 @@ struct SkillPackInstallStep: View {
                                     .font(.system(size: 12))
                                     .foregroundStyle(Theme.attention)
                             }
-                            if !skill.executables.isEmpty {
+                            if skill.problem == nil, !skill.executables.isEmpty {
                                 Text("Executable files: \(skill.executables.joined(separator: ", "))")
                                     .font(.system(size: 12))
                                     .foregroundStyle(Theme.attention)

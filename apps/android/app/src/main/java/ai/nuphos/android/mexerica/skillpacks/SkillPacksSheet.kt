@@ -50,22 +50,24 @@ internal fun SkillPacksSheet(model: SkillPacksModel, onConfirm: () -> Unit) {
                     val full = model.selected.size >= SkillPacksContract.MAX_NAMES
                     choices = preview.skills.map { skill ->
                         Choice(skill.name, skill.problem == null && (!full || skill.name in model.selected), listOfNotNull(
-                            listOfNotNull(SkillPacksContract.category(skill.path), skill.description).joinToString(" · ").ifBlank { null },
-                            skill.executables.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.mexerica_skill_packs_executables, it.joinToString(", ")) },
+                            if (skill.problem == null) listOfNotNull(SkillPacksContract.category(skill.path), skill.description).joinToString(" · ").ifBlank { null } else null,
+                            skill.executables.takeIf { skill.problem == null && it.isNotEmpty() }?.let { stringResource(R.string.mexerica_skill_packs_executables, it.joinToString(", ")) },
+                            SkillPacksModel.reason(skill.problem)?.let { stringResource(it) },
                         ))
                     }
                 }
                 is SkillPacksModel.Step.Updates -> {
                     Text(stringResource(R.string.mexerica_skill_packs_check_updates), style = MaterialTheme.typography.titleMedium)
-                    if (step.updates.updates.none { it.updatable }) notes += stringResource(R.string.mexerica_skill_packs_up_to_date)
+                    if (step.updates.updates.all { it.status == "up_to_date" }) notes += stringResource(R.string.mexerica_skill_packs_up_to_date)
                     choices = step.updates.updates.map { update ->
-                        Choice(update.name, update.updatable, listOfNotNull(
+                        Choice(update.name, update.updatable && (model.selected.size < SkillPacksContract.MAX_NAMES || update.name in model.selected), listOfNotNull(
                             when (update.status) {
                                 "up_to_date" -> stringResource(R.string.mexerica_skill_packs_skill_up_to_date)
                                 "source_missing" -> stringResource(R.string.mexerica_skill_packs_source_missing)
                                 else -> stringResource(R.string.mexerica_skill_packs_changes, update.added.size, update.changed.size, update.removed.size)
                             },
-                            update.executables.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.mexerica_skill_packs_new_scripts, it.joinToString(", ")) },
+                            update.executables.takeIf { update.problem == null && it.isNotEmpty() }?.let { stringResource(R.string.mexerica_skill_packs_new_scripts, it.joinToString(", ")) },
+                            SkillPacksModel.reason(update.problem, updating = true)?.let { stringResource(it) },
                             if (update.edited) stringResource(R.string.mexerica_skill_packs_edited) else null,
                         ))
                     }
@@ -76,7 +78,7 @@ internal fun SkillPacksSheet(model: SkillPacksModel, onConfirm: () -> Unit) {
             LazyColumn(Modifier.weight(1f, fill = false)) {
                 items(choices, key = { it.name }) { choice ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("mexerica-skill-packs-choice-${choice.name}")) {
-                        Checkbox(choice.name in model.selected, { model.toggle(choice.name) }, enabled = choice.enabled && !model.busy)
+                        Checkbox(choice.enabled && choice.name in model.selected, { model.toggle(choice.name) }, enabled = choice.enabled && !model.busy)
                         Column(Modifier.weight(1f)) {
                             Text(choice.name)
                             choice.lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

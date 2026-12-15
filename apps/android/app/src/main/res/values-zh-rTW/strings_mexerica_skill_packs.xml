@@ -38,4 +38,9 @@
     <string name="mexerica_skill_packs_review_again">技能包已變更或審核已過期。請重新審核。</string>
     <string name="mexerica_skill_packs_busy">這些技能正在變更中。請幾分鐘後再試。</string>
     <string name="mexerica_skill_packs_half_written">某個技能包留下了寫到一半的技能。請刪除後重新安裝。</string>
+    <string name="mexerica_skill_packs_scan_blocked">這項技能未通過檢查。請在來源修正後再試。</string>
+    <string name="mexerica_skill_packs_scan_review">這項技能需要調整。請在來源修正後再試。</string>
+    <string name="mexerica_skill_packs_scan_incomplete">無法檢查這項技能。請稍後再試。</string>
+    <string name="mexerica_skill_packs_scan_update">新版本未通過檢查。已安裝的版本仍可使用。</string>
+    <string name="mexerica_skill_packs_scan_generic">無法使用這項技能。請檢查來源後再試。</string>
 </resources>

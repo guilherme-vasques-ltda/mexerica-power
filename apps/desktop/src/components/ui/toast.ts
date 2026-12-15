@@ -98,8 +98,14 @@ export const toast = {
   apiError: (
     title: ReactNode,
     err: unknown,
-    opts?: { fallback?: string; action?: ToastAction },
+    opts?: {
+      fallback?: string
+      action?: ToastAction
+      safeDescription?: (code: string | undefined) => string
+    },
   ) => {
+    if (opts?.safeDescription)
+      return emit('error', title, opts.safeDescription(parseAtlasError(err).code), opts.action)
     const decision = decideErrorToast(err)
 
     if (decision.action === 'show') {

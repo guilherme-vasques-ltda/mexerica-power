@@ -19,7 +19,7 @@ struct SkillPackUpdateStep: View {
             }
             Section(pack.title) {
                 ForEach(updates) { update in
-                    let isOn = selected.contains(update.name)
+                    let isOn = update.updatable && selected.contains(update.name)
                     Toggle(isOn: Binding(get: { isOn }, set: { selected = SkillPacks.toggled(selected, update.name, on: $0) })) {
                         updateDetail(update)
                     }
@@ -61,7 +61,7 @@ struct SkillPackUpdateStep: View {
             }
             .font(.system(size: 12))
             .foregroundStyle(Theme.body)
-            if update.status == .updateAvailable {
+            if update.problem == nil, update.status == .updateAvailable {
                 ForEach([(update.added, "+"), (update.changed, "~"), (update.removed, "−")], id: \.1) { files, mark in
                     if !files.isEmpty {
                         Text(verbatim: "\(mark) \(files.joined(separator: ", "))")
@@ -72,11 +72,11 @@ struct SkillPackUpdateStep: View {
                 }
             }
             if let problem = update.problem {
-                Text(SkillPacksAPI.reason(problem, otherwise: String(localized: "This skill can't be updated.")))
+                Text(SkillPacksAPI.reason(problem, updating: true, otherwise: String(localized: "This skill can't be updated.")))
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.attention)
             }
-            if !update.executables.isEmpty {
+            if update.problem == nil, !update.executables.isEmpty {
                 Text("New or changed scripts: \(update.executables.joined(separator: ", "))")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.attention)

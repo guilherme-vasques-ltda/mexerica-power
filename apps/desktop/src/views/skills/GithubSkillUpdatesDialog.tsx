@@ -1,12 +1,13 @@
 import { Loader2, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
-import { api, parseAtlasError } from '../../api'
+import { api } from '../../api'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { skillProblemText } from '../../mexerica/skill-problem'
 
 import {
   canUpdate,
@@ -54,7 +55,7 @@ function UpdateRow({
       <Checkbox
         className="mt-0.5"
         disabled={!canUpdate(update) || (full && !checked)}
-        checked={checked}
+        checked={canUpdate(update) && checked}
         onCheckedChange={onChange}
       />
       <span className="flex min-w-0 flex-col">
@@ -66,14 +67,19 @@ function UpdateRow({
             ? ` → ${update.latestCommit.slice(0, 7)}`
             : ''}
         </span>
-        <span className="truncate text-[11px] text-secondary" title={files.join('\n')}>
+        <span
+          className="truncate text-[11px] text-secondary"
+          title={update.problem ? undefined : files.join('\n')}
+        >
           {statusText(update)}
         </span>
         {update.edited && (
           <span className="text-[11px] text-status-warning">{t('Edited in Nuphos')}</span>
         )}
         {update.problem && (
-          <span className="text-[11px] text-status-danger">{update.problem.message}</span>
+          <span className="text-[11px] text-status-danger">
+            {skillProblemText(update.problem.code, true)}
+          </span>
         )}
       </span>
     </label>
@@ -98,23 +104,21 @@ export function GithubSkillUpdatesDialog({
   const [selected, setSelected] = useState<string[]>([])
   const [confirmed, setConfirmed] = useState(false)
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const overwrite = updates ? editedSelected(updates, selected) : []
 
-  const run = async (action: () => Promise<void>) => {
+  const run = async (title: string, action: () => Promise<void>, updating = false) => {
     setPending(true)
-    setError(null)
     try {
       await action()
     } catch (err) {
-      setError(parseAtlasError(err).message)
+      toast.apiError(title, err, { safeDescription: (code) => skillProblemText(code, updating) })
     } finally {
       setPending(false)
     }
   }
 
   const check = () =>
-    run(async () => {
+    run(t('Could not check for updates'), async () => {
       const result = await api.teamSkillsGithubUpdates(teamId, scope)
 
       setUpdates(result.updates)
@@ -123,25 +127,30 @@ export function GithubSkillUpdatesDialog({
     })
 
   const apply = () =>
-    run(async () => {
-      const { updated } = await api.teamSkillsGithubUpdate(
-        teamId,
-        {
-          names: selected,
-          overwriteEdited: overwrite,
-          commits: reviewedCommits(updates ?? [], selected),
-        },
-        scope,
-      )
+    run(
+      t('Could not update the skills'),
+      async () => {
+        const commits = reviewedCommits(updates ?? [], selected)
+        const { updated } = await api.teamSkillsGithubUpdate(
+          teamId,
+          {
+            names: Object.keys(commits),
+            overwriteEdited: overwrite,
+            commits,
+          },
+          scope,
+        )
 
-      toast.success(
-        updated.length === 1
-          ? t('Updated {name}', { name: updated[0]?.name ?? '' })
-          : t('Updated {count} skills', { count: String(updated.length) }),
-      )
-      setOpen(false)
-      onUpdated()
-    })
+        toast.success(
+          updated.length === 1
+            ? t('Updated {name}', { name: updated[0]?.name ?? '' })
+            : t('Updated {count} skills', { count: String(updated.length) }),
+        )
+        setOpen(false)
+        onUpdated()
+      },
+      true,
+    )
 
   const toggle = (name: string, checked: boolean) => {
     setSelected((names) => names.filter((n) => n !== name).concat(checked ? [name] : []))
@@ -222,11 +231,6 @@ export function GithubSkillUpdatesDialog({
               {t('Replace the edits made in Nuphos to {names}', { names: overwrite.join(', ') })}
             </span>
           </label>
-        )}
-        {error && (
-          <div className="mt-2 rounded-md border border-error/25 bg-error/10 px-2.5 py-2 text-[12px] text-error">
-            {error}
-          </div>
         )}
       </Modal>
     </>
