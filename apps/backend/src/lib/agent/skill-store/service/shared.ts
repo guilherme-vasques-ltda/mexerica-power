@@ -32,7 +32,7 @@ export function validateSkillName(name: string): string {
     throw new AppError(400, 'invalid_input', 'skill name is required')
   }
   if (!SKILL_NAME_PATTERN.test(trimmed)) {
-    throw new AppError(400, 'invalid_input', `Invalid skill name: ${name}`)
+    throw new AppError(400, 'invalid_input', 'Invalid skill name')
   }
 
   return trimmed
@@ -66,11 +66,7 @@ export async function assertSkillNameNotBuiltinOverlay(name: string): Promise<vo
   const builtinNames = await listBuiltinSkillNames()
 
   if (builtinNames.includes(skillName)) {
-    throw new AppError(
-      403,
-      'reserved_skill_name',
-      `Cannot create or overwrite builtin skill: ${skillName}`,
-    )
+    throw new AppError(403, 'reserved_skill_name', 'Cannot create or overwrite a built-in skill')
   }
 }
 
@@ -81,7 +77,7 @@ export function validateSkillRelativePath(relativePath: string): string {
     throw new AppError(400, 'invalid_input', 'path is required')
   }
   if (trimmed.includes('\0') || trimmed.includes('..')) {
-    throw new AppError(400, 'invalid_input', `Invalid skill path: ${relativePath}`)
+    throw new AppError(400, 'invalid_input', 'Invalid skill path')
   }
 
   return trimmed.split('/').join('/')
@@ -143,7 +139,7 @@ export function validateSkillObjectKey(key: string): string {
     throw new AppError(400, 'invalid_input', `key must start with ${SKILL_OBJECT_KEY_PREFIX}`)
   }
   if (trimmed.includes('\0') || trimmed.includes('..') || trimmed.startsWith('/')) {
-    throw new AppError(400, 'invalid_input', `Invalid skill object key: ${key}`)
+    throw new AppError(400, 'invalid_input', 'Invalid skill object key')
   }
 
   return trimmed.split('/').join('/')

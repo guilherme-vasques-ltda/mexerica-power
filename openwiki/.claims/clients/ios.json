@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:edf8ed519e68eb2330ab94160455af9cea2856a1b8698fe21c5eb2259fd2e436",
+  "pageVersion": "sha256:036789b4fc24ca39d77f36348e1c1db0e042de47b739975d857dab8eedfa2b1f",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
@@ -347,6 +347,20 @@
         {
           "resource": "repo://apps/ios/tests/SavedAccountsTests.swift",
           "version": "repo-file-v1:sha256:3743824ef81bfdec1d7657cb307322603d8d8e93a0606b76dfb710cce41ea797"
+        }
+      ]
+    },
+    {
+      "id": "claim_a25f0a930dee93519031945377f0600f",
+      "statement": "iOS opens on Bots before or after onboarding without automatically switching tabs when chats load.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/HomeView.swift",
+          "version": "repo-file-v1:sha256:281b2b0e27d657482f4b6190cc81fac9a6523323583507873ed3def6e2f7c205"
+        },
+        {
+          "resource": "repo://apps/ios/UITests/MobileOnboardingReleaseUITests.swift",
+          "version": "repo-file-v1:sha256:f9875594ef07334745507209e4183fe5d1a3333b81eb9a2166e58316afa37c15"
         }
       ]
     }

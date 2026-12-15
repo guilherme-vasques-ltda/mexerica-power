@@ -59,6 +59,8 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Views/Chat/VisualizeBlock.swift
   - id: openwiki-source-e4813fd58263f6e94c21021a
     resource: repo://apps/ios/nuphos-ios/Views/Home/BoxSoftwareSheet.swift
+  - id: openwiki-source-70f253595aeada201ea7f3fa
+    resource: repo://apps/ios/nuphos-ios/Views/Home/HomeView.swift
   - id: openwiki-source-3a6765cd804a1480d15f4133
     resource: repo://apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift
   - id: openwiki-source-7466087b7adf95b4c87f3abd
@@ -95,6 +97,8 @@ sources:
     resource: repo://apps/ios/tests/VoiceMarkTests.swift
   - id: openwiki-source-95e7c37543691f7c73ecac17
     resource: repo://apps/ios/UITests/BergaRowUITests.swift
+  - id: openwiki-source-3951182ce84c95a5b3f4f8b9
+    resource: repo://apps/ios/UITests/MobileOnboardingReleaseUITests.swift
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -188,6 +192,9 @@ The connection card checks the server name, reserved namespaces, endpoint
 and optional headers before saving. Empty rows are ignored; duplicate header
 names and incomplete rows block submission. The card shows a localized
 explanation. See [team server rules](../backend/mcp-server.md#team-mcp-servers).
+
+Home opens on Bots, even before the first Bot is created. Loading chats does
+not change the selected tab.
 
 ## Berga in the Bots list
 
