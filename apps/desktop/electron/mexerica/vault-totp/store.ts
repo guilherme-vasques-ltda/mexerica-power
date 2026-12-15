@@ -1,0 +1,260 @@
+// Where a login's one-time code key is kept (MEP-804): items of the OS credential store per
+// account, device and login, never in the login's sealed body. The body stays v2 for every
+// client, other devices that open the login never get the key, and nothing reaches the server.
+// The cost is setting it up again on each Desktop, without a Vault backup.
+//
+// One index item per account and device names the item that holds each login's code; an item
+// the index does not name is never read, and the ones it lists as trash get deleted. Changes run
+// one at a time and the index write is their commit: a save lists its new item as trash before
+// writing it, a removal drops the login from the index before deleting anything. A failure so
+// leaves the earlier code or none, never half of one. The key opens only for the account,
+// device, login and revision it was saved for; a newer revision suspends it until the person
+// confirms it again. Where codes cannot be kept safely (platform.ts) nothing is kept.
+import { randomBytes } from 'node:crypto'
+
+import { parseTotpUri, TotpError } from '../../vault/totp.ts'
+
+import { checkAllowedDomains } from './domains.ts'
+import {
+  VERSION,
+  accountOf,
+  idOf,
+  isLoginId,
+  itemOf,
+  readIndexOf,
+  sameWho,
+  storedFor,
+  storedOf,
+  tidyIn,
+  writeIndexOf,
+} from './store-items.ts'
+
+import type { TokenStore } from '../../auth/token-store.ts'
+import type { TotpKey } from '../../vault/totp.ts'
+import type { Index, TotpTarget, Who } from './store-items.ts'
+
+export type { TotpTarget, Who } from './store-items.ts'
+export { isLoginId } from './store-items.ts'
+
+export type TotpState =
+  | { state: 'unavailable' }
+  | { state: 'absent' }
+  | { state: 'needs_confirmation'; origins: string[] }
+  | { state: 'configured'; origins: string[]; revision: number }
+
+export type TotpSaveError =
+  | 'unavailable'
+  | 'invalid_uri'
+  | 'invalid_origin'
+  | 'not_a_login'
+  | 'revision_changed'
+  | 'absent'
+  | 'cancelled'
+export type TotpResult = { ok: true } | { ok: false; code: TotpSaveError }
+
+const fail = (code: TotpSaveError): TotpResult => ({ ok: false, code })
+const done: TotpResult = { ok: true }
+
+export type TotpStoreDeps = {
+  /** Whether codes may be kept here: the packaged app on a supported system (platform.ts). */
+  secure: () => boolean
+  keychain: TokenStore
+  /** The signed-in account and this device's id in the Vault; throws when there is none. */
+  who: () => Promise<Who>
+  /** The login as the server has it now, opened on this device; throws when it cannot. */
+  login: (id: string) => Promise<{ revision: number; type: string }>
+  /** The ids of the entries this device lists now, or null when the list could not be read. */
+  listIds: () => Promise<string[] | null>
+}
+
+/** Runs each piece of work alone, after every earlier one. */
+function oneAtATime() {
+  let tail: Promise<unknown> = Promise.resolve()
+
+  return <T>(work: () => Promise<T>): Promise<T> => {
+    const run = tail.catch(() => null).then(work)
+
+    tail = run
+
+    return run
+  }
+}
+
+export function createTotpStore(d: TotpStoreDeps) {
+  const locked = oneAtATime()
+  const readIndex = (who: Who) => readIndexOf(d.keychain, who)
+  const writeIndex = (who: Who, index: Index) => writeIndexOf(d.keychain, who, index)
+  const read = async (who: Who, id: string) => {
+    const item = itemOf(await readIndex(who), id)
+
+    return item ? storedOf(await d.keychain.get(accountOf(who, item)), who, item) : null
+  }
+  const tidy = (who: Who) => tidyIn(d.keychain, who)
+  const tidyQuietly = (who: Who) => tidy(who).catch(() => null)
+  /** The login now, or a refusal: not readable, not a login, or another revision. */
+  const loginAt = async (id: string, revision: number): Promise<TotpSaveError | null> => {
+    const login = await d.login(id).catch(() => null)
+
+    if (!login) return 'unavailable'
+    if (login.type !== 'login') return 'not_a_login'
+
+    return login.revision === revision ? null : 'revision_changed'
+  }
+  /** Whether a save may still go on: its window is open and the same account is signed in. */
+  const current = async (target: TotpTarget, open: () => boolean) =>
+    sameWho(await d.who(), target) && open()
+  /** Drops `id` from the index first: from then on its key is never read, deleted or not. */
+  const forget = async (who: Who, id: string) => {
+    const index = await readIndex(who)
+    const item = itemOf(index, id)
+
+    if (!item) return
+    await writeIndex(who, {
+      v: VERSION,
+      items: index.items.filter((known) => known !== item),
+      trash: [...index.trash, item],
+    })
+    await tidyQuietly(who)
+  }
+  const commit = async (
+    target: TotpTarget,
+    secret: TotpKey,
+    origins: string[],
+    open: () => boolean,
+  ) => {
+    const index = await readIndex(target)
+    const slot = randomBytes(9).toString('base64url')
+    const item = `${target.id}#${slot}`
+    const earlier = itemOf(index, target.id)
+
+    // Listed as trash before it exists: a failure from here on leaves nothing new in use.
+    await writeIndex(target, { ...index, trash: [...index.trash, item] })
+    await d.keychain.set(
+      accountOf(target, item),
+      JSON.stringify(storedFor(target, slot, secret, origins)),
+    )
+    if (!(await current(target, open))) return fail('cancelled')
+    await writeIndex(target, {
+      v: VERSION,
+      items: [...index.items.filter((known) => known !== earlier), item],
+      trash: earlier ? [...index.trash, earlier] : index.trash,
+    })
+
+    return done
+  }
+
+  return {
+    async state(id: string): Promise<TotpState> {
+      if (!d.secure()) return { state: 'unavailable' }
+      try {
+        const stored = await read(await d.who(), id)
+
+        if (!stored) return { state: 'absent' }
+        const login = await d.login(id)
+        const { origins, revision } = stored
+
+        return login.type === 'login' && login.revision === revision
+          ? { state: 'configured', origins, revision }
+          : { state: 'needs_confirmation', origins }
+      } catch {
+        return { state: 'unavailable' }
+      }
+    },
+
+    /**
+     * Reads the link once, keeps only the key and parameters, and replaces any earlier code of
+     * the login. It saves for `target` only while `open()` and that account is still signed in.
+     */
+    save(
+      target: TotpTarget,
+      uri: string,
+      domains: unknown,
+      open: () => boolean,
+    ): Promise<TotpResult> {
+      return locked(async (): Promise<TotpResult> => {
+        if (!d.secure() || !isLoginId(target.id)) return fail('unavailable')
+        const origins = checkAllowedDomains(domains)
+        let secret: TotpKey
+
+        try {
+          secret = parseTotpUri(uri)
+        } catch (error) {
+          if (error instanceof TotpError) return fail('invalid_uri')
+          throw error
+        }
+        try {
+          if (!origins.ok) return fail('invalid_origin')
+          const refused = await loginAt(target.id, target.revision)
+
+          if (refused) return fail(refused)
+          if (!(await current(target, open))) return fail('cancelled')
+
+          return await commit(target, secret, origins.origins, open)
+        } catch {
+          return fail('unavailable')
+        } finally {
+          secret.key.fill(0)
+          await tidyQuietly(target)
+        }
+      })
+    },
+
+    /** The person confirms the code still belongs to the login at `revision`. */
+    confirm(id: string, revision: number): Promise<TotpResult> {
+      return locked(async (): Promise<TotpResult> => {
+        if (!d.secure()) return fail('unavailable')
+        try {
+          const who = await d.who()
+          const stored = await read(who, id)
+
+          if (!stored) return fail('absent')
+          const refused = await loginAt(id, revision)
+
+          if (refused) return fail(refused)
+          // One write of the same item: on a failure it stays at the earlier revision.
+          await d.keychain.set(
+            accountOf(who, `${id}#${stored.slot}`),
+            JSON.stringify({ ...stored, revision }),
+          )
+
+          return done
+        } catch {
+          return fail('unavailable')
+        }
+      })
+    },
+
+    /** Done once the index no longer names the login; a refused delete is retried later. */
+    remove(id: string): Promise<TotpResult> {
+      return locked(async (): Promise<TotpResult> => {
+        if (!d.secure()) return fail('unavailable')
+        try {
+          await forget(await d.who(), id)
+
+          return done
+        } catch {
+          return fail('unavailable')
+        }
+      })
+    },
+
+    /** Forgets the codes of logins gone from the Vault and retries refused deletes. Offline, keeps all. */
+    async reconcile(): Promise<void> {
+      await locked(async () => {
+        if (!d.secure()) return
+        const who = await d.who()
+        const listed = await d.listIds().catch(() => null)
+
+        if (listed) {
+          const index = await readIndex(who)
+
+          for (const id of index.items.map(idOf).filter((known) => !listed.includes(known)))
+            await forget(who, id)
+        }
+        await tidy(who)
+      }).catch(() => null)
+    },
+  }
+}
+
+export type TotpStore = ReturnType<typeof createTotpStore>
