@@ -31,6 +31,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-a835bb262c469e49d0bb866b
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.ts
+  - id: openwiki-source-4561edc4ab22b0faef8854c5
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-block-threshold.ts
   - id: openwiki-source-dc4f418368ae175a48a5e05d
     resource: repo://apps/backend/src/mexerica/berga/autopilot-deliver.test.ts
   - id: openwiki-source-c97a3e7cb500db60ff69d7de
@@ -396,6 +398,10 @@ Each send requires a short-lived, single-use authorization and respects the
 task cooldown and daily reply limit. Activity records the automated sender;
 its reply is not a new human turn. Turning off scheduled checks revokes
 automatic replies. See [Berga](../../docs/mexerica/berga.md).
+
+After three consecutive automated nudges for the same reason and the same
+last human message, Berga leaves the task for the owner instead of sending
+another nudge. A different reason or a new human message breaks the streak.
 
 When `autopilotRules: 1` is advertised, **Stalled tasks → Rules** lets the
 person review [suggestions from private tasks](../backend/memory-and-skills.md#berga-operational-rules).

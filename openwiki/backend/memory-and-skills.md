@@ -29,6 +29,8 @@ sources:
     resource: repo://apps/backend/src/lib/agent/skill-store/scope.ts
   - id: openwiki-source-e54807c7a9b45c9207b706c3
     resource: repo://apps/backend/src/lib/agent/skill-store/skills-s3.ts
+  - id: openwiki-source-bc13e07fd1cb1fc107756438
+    resource: repo://apps/backend/src/lib/agent/system-prompt.test.ts
   - id: openwiki-source-e250d0fbe5ad98eee37798fa
     resource: repo://apps/backend/src/lib/claude-code-preview/native-skills.ts
   - id: openwiki-source-05ab293c73fa18b0ee3694bb
@@ -41,6 +43,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.mongo.test.ts
   - id: openwiki-source-9ba5038e13d1bd3cc22d24b6
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.ts
+  - id: openwiki-source-0f754ca49103d5deca3c1f2f
+    resource: repo://apps/backend/src/mexerica/language-prompt.test.ts
   - id: openwiki-source-cda91bd42a6630c2249d1dad
     resource: repo://apps/backend/src/mexerica/memory-control/unattended-guard.test.ts
   - id: openwiki-source-a87992aed9777d538d9893df
@@ -69,6 +73,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts
   - id: openwiki-source-f09a30b95ea9525b36f8ca9b
     resource: repo://apps/backend/src/mexerica/projects/sealed.ts
+  - id: openwiki-source-446b07d3e43907552d658a83
+    resource: repo://apps/backend/src/routes/agent/chat-system-messages.test.ts
   - id: openwiki-source-2fa8b19b0961feaef61f6ea1
     resource: repo://apps/backend/src/routes/claude-code-runtime-skills.ts
   - id: openwiki-source-50ace6a01501ac1af8305e96
@@ -233,6 +239,11 @@ On the runtime side, `nuphos-sync-skills` swaps the bundle in atomically (see
 [Runtime image](../runtime/runtime-image.md)).
 
 ## Instructions
+
+The prompt uses the person's app language for titles and questions. A valid
+client time zone adds the local calendar date and zone; a missing or invalid
+zone contributes no such context. Turn instructions cover mid-turn steering,
+preserving decisions through compaction and reporting blockers explicitly.
 
 `lib/instructions/` stores **team** and **personal** standing instructions, and a
 Bot's own instructions live on its conversation (written by the Bot through

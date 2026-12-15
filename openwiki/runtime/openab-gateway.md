@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-d583bfdc0dbc6309608a1202
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/antigravity-dispatcher.test.ts
   - id: openwiki-source-83b24dee0a9d9d60cd6e8fc3
     resource: repo://apps/cli/README.md
   - id: openwiki-source-43ded3425891edfd2c4b6a7e
@@ -25,6 +27,8 @@ sources:
     resource: repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_job.rs
   - id: openwiki-source-27571cab5f7e7c878da0bf1a
     resource: repo://apps/runtime/openab/crates/openab-mcp/src/lib.rs
+  - id: openwiki-source-9115e84d8b793b426e1914eb
+    resource: repo://apps/runtime/openab/crates/openab-mcp/src/mcp/meta_tool.rs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -122,6 +126,11 @@ circuit breaker and secret redaction), and an inbound **facade** exposing exactl
 `search_capabilities` and `execute_capability` over loopback Streamable HTTP. The
 root binary's ACP tunnel (`src/acp_tunnel.rs`) forwards tool calls to MCP servers
 attached through the ACP connection.
+
+The client meta-tool's `search_tools` action searches names and descriptions
+across servers or within a selected server. All query terms must match,
+regardless of case. Inspect the chosen tool with `describe_tool` before
+calling it. Searching is discovery, not an authorization or execution.
 
 ## Tests
 
