@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:25985a489862556478df86f5a97370e57f6de335e63b84e19d14802d954c2863",
+  "pageVersion": "sha256:94141e58e82db2077bbd8f089cde431f9bb609c0ceb8cc78d51982e92152e8b6",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -469,6 +469,50 @@
       ]
     },
     {
+      "id": "claim_20b35c3eb923a3e76756e8c974d56633",
+      "statement": "Desktop batches text within a 16 ms tick, holds incomplete trailing links and emoji, preserves event order and bypasses the timer when hidden.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/useTextStreaming.ts",
+          "version": "repo-file-v1:sha256:1f565305e812266ae8fa5038a835ddcc9df70ec316ccd6c2efc087ba163b1e27"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/streamPacing.ts",
+          "version": "repo-file-v1:sha256:11f90c504e356f95d35d2e258ccea625b8711c3fad5372f62598be526567098a"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts",
+          "version": "repo-file-v1:sha256:8eef9a773981e2d195aa85a7a51854e9fa062b11a52ba1294c82d9fc818d1dbf"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/textStreaming.test.tsx",
+          "version": "repo-file-v1:sha256:863578c97c08b7c1d529efa4d317f66d85226c6d68a48e879b4efe0f0c57fce1"
+        }
+      ]
+    },
+    {
+      "id": "claim_805c5452d9553ba962ee3186172c57d7",
+      "statement": "Classic is independent of the color mode and uses Porcelain in light mode and Graphite in dark mode. Mexerica remains the default. A failed preference write does not undo the visible change.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/style.ts",
+          "version": "repo-file-v1:sha256:0fe1779d028970268e368c8766231b0442c116f7c5d7459457620fd4838f46ed"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/style.test.ts",
+          "version": "repo-file-v1:sha256:3a35220bb66f50474de7dc5549e3809d0fb29ba74f6a3654c7bace0df423ebd0"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/classic.test.ts",
+          "version": "repo-file-v1:sha256:6624d935b240e9364e1015e8ee4f1110acd12e407d79afd1c3eecda2ec157312"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx",
+          "version": "repo-file-v1:sha256:b97aa96a29cb8b59735c4e258b324e6758a61e4f9875afd160881814a98c9718"
+        }
+      ]
+    },
+    {
       "id": "claim_ab97c8ab152042498aac491d80136907",
       "statement": "For unattended routines and delegated Tasks, three serial calls to the same tool with distinct inputs and an identical reported failure emit the existing repeat notice once per turn, while execution continues.",
       "evidence": [
@@ -493,6 +537,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-15T19:09:09.834Z"
+    "at": "2026-12-15T19:13:24.324Z"
   }
 }

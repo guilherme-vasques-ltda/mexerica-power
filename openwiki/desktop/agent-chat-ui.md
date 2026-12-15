@@ -5,7 +5,7 @@ description: How Desktop runs a conversation — the renderer asks the main proc
 tags: [desktop, chat, renderer, ipc, react, tanstack-query]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-15T19:09:09.834Z
+    at: 2026-12-15T19:13:24.324Z
 sources:
   - id: openwiki-source-31ef6b168a6071e2ae9aa0ce
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md
@@ -63,6 +63,8 @@ sources:
     resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
   - id: openwiki-source-1f2be12cf9b77df83a2b362a
     resource: repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts
+  - id: openwiki-source-6625c22620720f98eeb6ee55
+    resource: repo://apps/desktop/src/components/agent/panel/useTextStreaming.ts
   - id: openwiki-source-0ef1148b4fdd1da08743eccc
     resource: repo://apps/desktop/src/components/channels/botEarlierChat.test.ts
   - id: openwiki-source-411dd5ea06287295527493df
@@ -89,6 +91,12 @@ sources:
     resource: repo://apps/desktop/src/lib/atlasLinkMention.test.ts
   - id: openwiki-source-14a4a8533bd8089ff8a3a8f8
     resource: repo://apps/desktop/src/lib/query/client.ts
+  - id: openwiki-source-49615844b2f6d189d3083808
+    resource: repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts
+  - id: openwiki-source-33a82ce2e31e232e9c89f3bb
+    resource: repo://apps/desktop/src/mexerica/chat/streamPacing.ts
+  - id: openwiki-source-2eb23066d029cc30c456377d
+    resource: repo://apps/desktop/src/mexerica/chat/textStreaming.test.tsx
   - id: openwiki-source-59dabadd2d214f52b944d88c
     resource: repo://apps/desktop/src/mexerica/entity-refs/EntityList.tsx
   - id: openwiki-source-327745052834d3f4243d3da4
@@ -129,10 +137,18 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/useCaptainChat.ts
   - id: openwiki-source-d4274d7dc6ede9a83e047558
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
+  - id: openwiki-source-83f10d9cc679e95585934406
+    resource: repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx
+  - id: openwiki-source-4da64b1a648b2c18b9943db2
+    resource: repo://apps/desktop/src/mexerica/theme/classic.test.ts
   - id: openwiki-source-b539a1687a4003ae1bf84043
     resource: repo://apps/desktop/src/mexerica/theme/states.css
   - id: openwiki-source-6bdc5ccc5bd2e58e34159f21
     resource: repo://apps/desktop/src/mexerica/theme/states.test.ts
+  - id: openwiki-source-b3c72cb113bf556cbe698c3c
+    resource: repo://apps/desktop/src/mexerica/theme/style.test.ts
+  - id: openwiki-source-ae64397b7390479a85425427
+    resource: repo://apps/desktop/src/mexerica/theme/style.ts
   - id: openwiki-source-4395f0e7b0fd1805254f3bfd
     resource: repo://apps/desktop/src/mexerica/turn-failure/interruption.test.ts
   - id: openwiki-source-aad2dce1948e5a576278302b
@@ -201,6 +217,15 @@ sequenceDiagram
 Stream tracing (`traceStream`) pairs renderer and main-process events so a turn
 swallowed by the IPC hop can be told apart from a backend failure.
 
+### Text streaming
+
+Desktop batches incoming text for one 16 ms render tick rather than animating
+each character. An unfinished trailing Markdown link or emoji can wait for
+the next chunk. Ending a turn flushes all remaining text within one tick.
+Stopping, pausing or hiding the window flushes immediately. Hidden windows
+bypass the timer. Concurrent streams stay separate and tool events keep
+their position relative to the text.
+
 ### Repeated and quiet tool calls
 
 Desktop shows a notice next to **Stop** when a tool repeats the same
@@ -250,6 +275,12 @@ sessions, the built-in browser and the infrastructure views (see
 per account (`workspacePersistence.ts`).
 
 ## Renderer conventions
+
+**Appearance** lets the person choose a style independently of light or dark
+mode. Mexerica is the default. Classic uses Porcelain in light mode and
+Graphite in dark mode. Desktop applies the saved choice before first paint.
+If storage refuses a change, the window still applies it and warns that it
+could not be saved.
 
 Projects and Plugins use separate theme colors for state labels and graphics.
 Contrast tests check task text across resting, hovered and selected states
