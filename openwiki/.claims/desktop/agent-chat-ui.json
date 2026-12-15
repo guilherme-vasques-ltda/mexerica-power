@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c694c033e92d72f9bfc8e538a9b0a1aa307ba1ef399c9f616b1051b607ca771a",
+  "pageVersion": "sha256:884513bdf612ec18fa7a078c854ddd470bcf6142552eb0462b0bb8f18415191b",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -541,6 +541,24 @@
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/status.test.ts",
           "version": "repo-file-v1:sha256:43980d43cb0faea760ac479628526c1802b2e9e7883a8e28558ccb62710718e2"
+        }
+      ]
+    },
+    {
+      "id": "claim_1428d22eff56c218bd1d8393937bda87",
+      "statement": "Projects hides zero counts, lets a person filter waiting tasks and preserves accessible state labels in status columns.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/next-action.test.tsx",
+          "version": "repo-file-v1:sha256:6b89e4c63afb5639e2e2774b3aa9fe10fe967232a6efa1eafae0d84dbe40df4c"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx",
+          "version": "repo-file-v1:sha256:61c30042eae8e704c85ac06c5addaf7788eea833e2814ff1222f9cb33ba392e7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/view-state.ts",
+          "version": "repo-file-v1:sha256:7e63243366fd464d9f7ca3c41ac05e9239f12b0d66a32ad1a16e47e203352c03"
         }
       ]
     }

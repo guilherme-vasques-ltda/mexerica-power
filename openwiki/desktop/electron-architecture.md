@@ -33,6 +33,10 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/engine/image-cards.test.ts
   - id: openwiki-source-8ac59ced2fc93e1661bde732
     resource: repo://apps/desktop/electron/main/mexerica/vision/service.test.ts
+  - id: openwiki-source-f064cc99c66ff705d2a3d9d2
+    resource: repo://apps/desktop/electron/main/updater.test.ts
+  - id: openwiki-source-4dc1f0e04b7ba7c1b387551b
+    resource: repo://apps/desktop/electron/main/updater.ts
   - id: openwiki-source-d00558f9f0104ba9899d773c
     resource: repo://apps/desktop/electron/main/visualize-frame-guard.test.ts
   - id: openwiki-source-4c075fd245188de1aeedc883
@@ -160,6 +164,11 @@ main to renderer use `webContents.send` on named channels (for example
 subscribed through the preload.
 
 ## Startup
+
+The [packaged smoke test](../testing/testing-strategy.md#desktop) uses a
+separate temporary profile. `app-paths.ts` validates the requested root
+before setting writable paths. The updater skips checks and installation
+in this mode so the build under test does not change during the run.
 
 The renderer loads `Workspace` as a separate chunk so the first screen does
 not need to parse the chat panels, Markdown renderer and integration dialogs.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6ae5e85382b34577b09a06d3fee54c78f2389ad5278fb46fe4fdee88eafef3fa",
+  "pageVersion": "sha256:1a57a643aa1595d5d6438462afc14121d625a65dd38a83ee4de0f36c3fb57afe",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:f37bf3767f0e49a92513f33968ba533c0d4ff4398dc69f8239b2022b61d31a64"
+          "version": "repo-file-v1:sha256:42e11dc680ccd91bac1dbdc73d443cbc2305939805224749a05306a0ae2526aa"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:831a09cdb5e48048302efc17246a4abaf3b394054545c7964351d5adbf61833c"
+          "version": "repo-file-v1:sha256:841949148b5f1758560e7bb25491f9e77de35eca7fa8494c67aef6b40ba591e0"
         }
       ]
     },
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/app-paths.ts",
-          "version": "repo-file-v1:sha256:1f2d7bb3b619fc54be5c909060907eeae846e02cf53ad7ec24e40b0b51d013b1"
+          "version": "repo-file-v1:sha256:6906f5dacde2864b7709963e14e7f70a36319bc9eb2276e6ad8bbe2f9cea1526"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:831a09cdb5e48048302efc17246a4abaf3b394054545c7964351d5adbf61833c"
+          "version": "repo-file-v1:sha256:841949148b5f1758560e7bb25491f9e77de35eca7fa8494c67aef6b40ba591e0"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:831a09cdb5e48048302efc17246a4abaf3b394054545c7964351d5adbf61833c"
+          "version": "repo-file-v1:sha256:841949148b5f1758560e7bb25491f9e77de35eca7fa8494c67aef6b40ba591e0"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:831a09cdb5e48048302efc17246a4abaf3b394054545c7964351d5adbf61833c"
+          "version": "repo-file-v1:sha256:841949148b5f1758560e7bb25491f9e77de35eca7fa8494c67aef6b40ba591e0"
         }
       ]
     },
@@ -301,6 +301,24 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/computers/LocalPressureNotice.test.tsx",
           "version": "repo-file-v1:sha256:43f1dd0408f90b72d38fe95c14c7e6272f56b23ac1fe4b6f12eb4dc2c93b7d41"
+        }
+      ]
+    },
+    {
+      "id": "claim_f5ec8bc40137cdf1b4c9698a9b7439fb",
+      "statement": "Packaged smoke mode isolates writable paths and suppresses the updater.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/app-paths.ts",
+          "version": "repo-file-v1:sha256:6906f5dacde2864b7709963e14e7f70a36319bc9eb2276e6ad8bbe2f9cea1526"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/updater.test.ts",
+          "version": "repo-file-v1:sha256:0a7021395657d8b63baa65cf17ce9f37a1331f6f27a456e906f7cf021cea0be9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/updater.ts",
+          "version": "repo-file-v1:sha256:57cd82e7ad50dd6ec305c5f414f17f82a7cb180be63940b96e5b75b81a07ce43"
         }
       ]
     }

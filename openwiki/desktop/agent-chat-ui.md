@@ -127,16 +127,22 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/CaptainChat.tsx
   - id: openwiki-source-3535b3f61e35d1a994405de7
     resource: repo://apps/desktop/src/mexerica/projects-area/CapyTaskActions.tsx
+  - id: openwiki-source-a936648ad6683fc84964913e
+    resource: repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
   - id: openwiki-source-e79436c675fcf85fafbd4110
     resource: repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx
   - id: openwiki-source-af0c6467c506629b79b52ad5
     resource: repo://apps/desktop/src/mexerica/projects-area/group-ask.test.tsx
+  - id: openwiki-source-9b234857182d6200dfad9cc8
+    resource: repo://apps/desktop/src/mexerica/projects-area/next-action.test.tsx
   - id: openwiki-source-fb1f61926d940dc7c54af373
     resource: repo://apps/desktop/src/mexerica/projects-area/task-actions.test.tsx
   - id: openwiki-source-92f58db82a5341b9a41b52aa
     resource: repo://apps/desktop/src/mexerica/projects-area/useCaptainChat.ts
+  - id: openwiki-source-64678db908c22a994d4dc73a
+    resource: repo://apps/desktop/src/mexerica/projects-area/view-state.ts
   - id: openwiki-source-d4274d7dc6ede9a83e047558
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
   - id: openwiki-source-83f10d9cc679e95585934406
@@ -399,6 +405,12 @@ channels and Bots themselves, so it does not expose hidden conversations or
 create another task.
 
 ## Project task actions
+
+The project list hides zero counts. In a group, select the waiting count
+to show only work needing your attention. Clearing the filter restores all
+tasks. The filter reflects live changes and reports when nothing is left;
+groups with no waiting tasks do not offer it. On the status board each
+card keeps its accessible state without repeating the column heading.
 
 Projects appears above waiting and recent tasks. A request started from a
 [project group](../backend/memory-and-skills.md#personal-project-groups) sends
