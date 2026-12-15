@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// A chat: people and agents talking, as the desktop's `ChannelPane` shows it.

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /** One tool as Antigravity measures it: the compact `{name, description, inputSchema}` JSON. */
 export type McpToolDeclaration = {
   name: string

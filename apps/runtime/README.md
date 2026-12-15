@@ -305,6 +305,9 @@ start the runtime with `mexerica agent --join` (see "Join a server as a computer
 `deploy/compose/README.md`). The console no longer pairs a runtime with a team by
 address, and the Mexerica backend rejects that request.
 
+Desktop development builds can register `nuphos://` links when started with
+`ATLAS_REGISTER_NUPHOS_PROTOCOL=1`.
+
 A team's connection shows as waiting until Mexerica first uses it. Revoking it in the
 console closes its sessions at once, and Mexerica then reports the connection as
 revoked until someone connects the runtime again. Removing the runtime from a team in
