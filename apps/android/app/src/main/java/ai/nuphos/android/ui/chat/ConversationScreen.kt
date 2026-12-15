@@ -570,6 +570,7 @@ fun ConversationScreen(
                         session.agentRuntime == null && session.runtimeDeviceLabel == null -> stringResource(R.string.agent_choose_runtime)
                         else -> ai.nuphos.android.model.RuntimeIdentity.detail(session.agentRuntime, session.runtimeDeviceLabel)
                     }
+                    ai.nuphos.android.mexerica.voice.VoiceSuspensionNotice(session)
                     ChatComposer(
                         promptSuggestion = { session.promptSuggestion },
                         modelSettings = session.modelSettings,
@@ -625,8 +626,8 @@ fun ConversationScreen(
                         selection = (session.credentialAccess ?: ai.nuphos.android.model.CredentialSelection())
                             .reaching(store.credentialCatalog),
                         onSelectionChange = session::updateCredentials,
-                        mode = session.permissionMode,
-                        onModeChange = session::updatePermissionMode,
+                        mode = ai.nuphos.android.mexerica.voice.VoiceSwitch.shown(session),
+                        onModeChange = ai.nuphos.android.mexerica.voice.voiceSwitchChoice(session),
                         liveCall = { ai.nuphos.android.mexerica.voice.LiveCallButton(session) },
                     )
                 }
@@ -978,6 +979,7 @@ internal fun UserMessageContent(sender: MessageAttribution?, text: String, selec
 
 @Composable
 private fun UserAttachments(row: ChatRow.User, session: ChatSession) {
+    ai.nuphos.android.mexerica.voice.VoiceMarkLabel(row, session)
     MessageImages(row.images, row.messageId, alignEnd = true, names = row.imageNames)
     row.uploads.forEach { attachment ->
         key(attachment.groupId, session) {
