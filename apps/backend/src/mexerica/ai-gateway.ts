@@ -13,7 +13,7 @@ import {
 import { aiErrorResponse, errorBody, upstreamError } from './ai-gateway-errors'
 import { gatewayRequest } from './ai-gateway-request'
 import { scrubCompletion, sseParser } from './ai-gateway-response'
-import { chatSettlement } from './ai-gateway-settlement'
+import { chatSettlement, refuseChatCompletion } from './ai-gateway-settlement'
 import { prepareChatPayload } from './context-budget'
 
 import type { SseEvent } from './ai-gateway-response'
@@ -143,21 +143,22 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const reservation = reservationFor(settings, caller.userId, day, sentBody, payload, hosted)
 
   if (reservation.tokens > settings.dailyTokensPerPerson || reservation.usd > settings.dailyUsd) {
-    return aiErrorResponse('tooLarge')
+    return refuseChatCompletion(stats, 'too_large')
   }
-  if (await overDailySpend(settings, store, day)) return aiErrorResponse('exhausted', reset)
+  if (await overDailySpend(settings, store, day))
+    return refuseChatCompletion(stats, 'exhausted', reset)
   const hold = await store.reserve(reservation, {
     requests: settings.dailyRequestsPerPerson,
     tokens: settings.dailyTokensPerPerson,
     usd: settings.dailyUsd,
   })
 
-  if (hold === 'person') return aiErrorResponse('limit', reset)
+  if (hold === 'person') return refuseChatCompletion(stats, 'limit', reset)
   if (hold === 'server') {
     // Below the cap, what is held for requests still running may come back: try again soon.
     return (await overDailySpend(settings, store, day))
-      ? aiErrorResponse('exhausted', reset)
-      : aiErrorResponse('busy')
+      ? refuseChatCompletion(stats, 'exhausted', reset)
+      : refuseChatCompletion(stats, 'busy')
   }
 
   const metadata: Record<string, string> = { user_id: caller.userId, plan: caller.plan }

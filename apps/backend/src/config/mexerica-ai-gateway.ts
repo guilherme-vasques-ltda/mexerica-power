@@ -1,5 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-
 import { bool, boundedFloat, boundedInt, optional, optionalList } from './env'
 
 function estimate(value: string | undefined) {

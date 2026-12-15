@@ -1,6 +1,7 @@
 import { logError, logEvent } from '@/lib/observability'
 
 import { costOf, measured } from './ai-gateway-budget'
+import { aiErrorResponse } from './ai-gateway-errors'
 import { L2_PRESSURE_BYTES } from './context-budget'
 import { isObject } from './context-budget-content'
 
@@ -28,25 +29,33 @@ function usageForLog(usage: Json | undefined) {
     : { prompt_tokens: prompt }
 }
 
-function recordContextL2(
-  stats: ContextBudgetStats,
-  responded: boolean,
-  status: number,
-  usage: Json | undefined,
-): void {
+type Refusal = 'too_large' | 'limit' | 'exhausted' | 'busy'
+type ContextL2Outcome =
+  | { delivery: 'refused'; success: false; refusal: Refusal }
+  | { delivery: 'responded' | 'unconfirmed'; success: boolean }
+
+function recordContextL2(stats: ContextBudgetStats, outcome: ContextL2Outcome, usage?: Json): void {
   if (stats.before_bytes < L2_PRESSURE_BYTES) return
-  const success = status >= 200 && status < 300
 
   try {
     logEvent('info', 'mexerica_ai.context_l2', {
       ...stats,
-      delivery: responded ? 'responded' : 'unconfirmed',
-      success,
-      ...(success ? usageForLog(usage) : {}),
+      ...outcome,
+      ...(outcome.success ? usageForLog(usage) : {}),
     })
   } catch {
-    // Logging is best effort. The request has already settled.
+    // Logging is best effort.
   }
+}
+
+export function refuseChatCompletion(
+  stats: ContextBudgetStats,
+  refusal: Refusal,
+  headers?: Record<string, string>,
+): Response {
+  recordContextL2(stats, { delivery: 'refused', success: false, refusal })
+
+  return aiErrorResponse(refusal === 'too_large' ? 'tooLarge' : refusal, headers)
 }
 
 type Settlement = {
@@ -96,6 +105,10 @@ export function chatSettlement({
       logError('mexerica_ai.usage_record.failed', error, { request_id: id })
     })
     void input.meter?.(entry, caller)
-    recordContextL2(stats, responded, status, usage)
+    recordContextL2(
+      stats,
+      { delivery: responded ? 'responded' : 'unconfirmed', success: status >= 200 && status < 300 },
+      usage,
+    )
   }
 }

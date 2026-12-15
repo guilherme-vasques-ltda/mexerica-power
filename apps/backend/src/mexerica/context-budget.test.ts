@@ -407,6 +407,34 @@ describe('L2 text and canonical channel_read content', () => {
     expect(prepare(output).payload).toBe(output)
   })
 
+  test.each(['10 reais', '- item', '[link](https://example.com)', '```text\nitem\n```'])(
+    'shortens the long channel_read leaf beside %j',
+    (text) => {
+      const sibling = { index: 2, text }
+      const input = old(channelRead([{ index: 1, text: LARGE }, sibling]), 'channel_read')
+      const { payload: output, stats } = prepare(input)
+      const inner = JSON.parse(output.messages[2]?.content as string) as { messages: unknown[] }
+
+      expect(stats).toMatchObject({ reason: 'pruned', changed_results: 1 })
+      expect(inner.messages).toEqual([{ index: 1, text: expect.stringContaining(MARKER) }, sibling])
+    },
+  )
+
+  test.each(['{"a":1}', '["x"]', '  {"a":1}', '\n["x"]'])(
+    'keeps the entire channel_read result beside JSON %j',
+    (text) => {
+      const input = old(
+        channelRead([
+          { index: 1, text: LARGE },
+          { index: 2, text },
+        ]),
+        'channel_read',
+      )
+
+      expectOriginal(input, 'no_batch')
+    },
+  )
+
   test.each([
     ['noncanonical formatting', JSON.stringify({ messages: [{ index: 1, text: LARGE }] })],
     [

@@ -6,6 +6,7 @@ import * as observability from '@/lib/observability'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { createMexericaAiRoutes } from './ai-gateway-routes'
+import { L2_PRESSURE_BYTES } from './context-budget'
 
 import type { AiGatewaySettings, AiGatewayStore, AiUsage, ForwardInput } from './ai-gateway'
 
@@ -1271,7 +1272,27 @@ describe('IA do Mexerica L2 integration', () => {
       expect(reserve).toHaveBeenCalledTimes(0)
       expect(record).toHaveBeenCalledTimes(0)
       expect(sent).toHaveLength(0)
-      expect(log.mock.calls.filter(([, event]) => event === 'mexerica_ai.context_l2')).toEqual([])
+      const originalBytes = Buffer.byteLength(
+        JSON.stringify({ model: 'dynamic/mexerica', max_tokens: 100, messages }),
+      )
+
+      expect(originalBytes).toBeGreaterThanOrEqual(L2_PRESSURE_BYTES)
+      expect(l2Events(log)).toEqual([
+        {
+          mode: 'disabled',
+          reason: 'disabled',
+          steps: 0,
+          changed_results: 0,
+          batches: 0,
+          before_bytes: originalBytes,
+          after_bytes: originalBytes,
+          saved_bytes: 0,
+          delivery: 'refused',
+          success: false,
+          refusal: 'too_large',
+        },
+      ])
+      log.mockClear()
 
       const enabled = await app({
         upstream,
@@ -1380,7 +1401,22 @@ describe('IA do Mexerica L2 integration', () => {
       expect(res.status).toBe(413)
       expect(sent).toHaveLength(0)
       expect(reserve).toHaveBeenCalledTimes(0)
-      expect(log.mock.calls.filter(([, event]) => event === 'mexerica_ai.context_l2')).toEqual([])
+      expect(l2Events(log)).toEqual([
+        expect.objectContaining({
+          mode: 'enabled',
+          reason: 'pruned',
+          delivery: 'refused',
+          success: false,
+          refusal: 'too_large',
+        }),
+      ])
+      const [event] = l2Events(log)
+
+      expect(event?.before_bytes).toBeGreaterThanOrEqual(L2_PRESSURE_BYTES)
+      expect(event?.saved_bytes).toBeGreaterThan(0)
+      expect(event?.after_bytes).toBeGreaterThan(1_000)
+      expect(event).not.toHaveProperty('prompt_tokens')
+      expect(event).not.toHaveProperty('cached_tokens')
     } finally {
       log.mockRestore()
     }
@@ -1397,6 +1433,80 @@ const mockL2Log = () =>
   })
 
 describe('IA do Mexerica L2 accounting and lifecycle', () => {
+  test.each([
+    ['limit', [0], 'person', 429, 1],
+    ['busy', [0, 0], 'server', 429, 1],
+    ['exhausted', [20], 'server', 503, 0],
+    ['exhausted', [0, 20], 'server', 503, 1],
+  ] as const)(
+    'emits one refusal event for %s with daily spend %j',
+    async (refusal, spent, hold, status, reserves) => {
+      const { sent, upstream } = gateway(completion)
+      const { store, usage } = memoryStore()
+      const spending = [...spent]
+      const spentUsd = spyOn(store, 'spentUsd').mockImplementation(() =>
+        Promise.resolve(spending.shift() ?? 0),
+      )
+      const reserve = spyOn(store, 'reserve').mockResolvedValue(hold)
+      const log = mockL2Log()
+
+      try {
+        const res = await app({ upstream, store, settings: settings({ l2Prune: true }) }).request(
+          request(ask({ messages: l2Messages() })),
+        )
+
+        expect(res.status).toBe(status)
+        expect(await res.json()).toMatchObject({ error: { code: `mexerica_ai_${refusal}` } })
+        expect(res.headers.has('x-mexerica-ai-reset')).toBe(refusal !== 'busy')
+        expect(reserve).toHaveBeenCalledTimes(reserves)
+        expect(spentUsd).toHaveBeenCalledTimes(spent.length)
+        expect(sent).toHaveLength(0)
+        expect(usage).toHaveLength(0)
+        expect(l2Events(log)).toEqual([
+          expect.objectContaining({
+            mode: 'enabled',
+            reason: 'pruned',
+            delivery: 'refused',
+            success: false,
+            refusal,
+          }),
+        ])
+        const [event] = l2Events(log)
+
+        expect(event?.before_bytes).toBeGreaterThanOrEqual(L2_PRESSURE_BYTES)
+        expect(event?.saved_bytes).toBeGreaterThan(0)
+        expect(event).not.toHaveProperty('prompt_tokens')
+        expect(event).not.toHaveProperty('cached_tokens')
+      } finally {
+        log.mockRestore()
+      }
+    },
+  )
+
+  test.each([false, true])(
+    'preserves the rate limit when the request is large (%j)',
+    async (large) => {
+      const { sent, upstream } = gateway(completion)
+      const { store } = memoryStore()
+      const reserve = spyOn(store, 'reserve').mockResolvedValue('person')
+      const log = mockL2Log().mockImplementation(() => {
+        throw new Error('log sink closed')
+      })
+
+      try {
+        const body = large ? ask({ messages: l2Messages() }) : ask()
+        const res = await app({ upstream, store }).request(request(body))
+
+        expect(res.status).toBe(429)
+        expect(reserve).toHaveBeenCalledTimes(1)
+        expect(sent).toHaveLength(0)
+        expect(l2Events(log)).toHaveLength(large ? 1 : 0)
+      } finally {
+        log.mockRestore()
+      }
+    },
+  )
+
   test.each([
     [
       'complete',

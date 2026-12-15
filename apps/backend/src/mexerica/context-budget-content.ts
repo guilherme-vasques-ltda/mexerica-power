@@ -15,6 +15,7 @@ const BINARY_RUN = /(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{256}/u
 const MIME_HEADER =
   /^[\t ]*(?:(?:content-type|content-transfer-encoding|content-disposition|mime-version):|(?:application|audio|font|image|message|model|multipart|text|video)\/[\w.+-]+\b)/imu
 const DATA_OR_PEM = /\bdata:|-----BEGIN |-----END /iu
+const MARKDOWN_LINK = /^\[[^\]\r\n]+\]\([^\s()]+\)/u
 const JSON_START = /^(?:[["{+\-\d]|(?:true|false|null)(?=\s|$))/u
 const STRUCTURED_LINE = /^[^\S\r\n\u2028\u2029]*(?:[[{]|`{3}|~{3})/mu
 
@@ -33,18 +34,27 @@ function hasWrappedBinary(text: string): boolean {
   return false
 }
 
-function opaqueText(text: string): boolean {
+function binaryOrMarked(text: string): boolean {
   return (
     !text.isWellFormed() ||
     text.includes('\0') ||
     text.includes(MARKER_TEXT) ||
-    JSON_START.test(text.trimStart()) ||
-    STRUCTURED_LINE.test(text) ||
     MIME_HEADER.test(text) ||
     DATA_OR_PEM.test(text) ||
     BINARY_RUN.test(text) ||
     hasWrappedBinary(text)
   )
+}
+
+function looksLikeJson(text: string): boolean {
+  const start = text.trimStart()
+
+  // An inline Markdown link can start with the same bracket as a JSON array.
+  return start.startsWith('{') || (start.startsWith('[') && !MARKDOWN_LINK.test(start))
+}
+
+function opaqueText(text: string): boolean {
+  return JSON_START.test(text.trimStart()) || STRUCTURED_LINE.test(text) || binaryOrMarked(text)
 }
 
 function utf8Width(codePoint: number): number {
@@ -125,7 +135,7 @@ function shortenChannelRead(text: string, size: number): string | undefined {
   let changed = false
 
   for (const row of messages) {
-    if (opaqueText(row.text)) return
+    if (binaryOrMarked(row.text) || looksLikeJson(row.text)) return
     if (Buffer.byteLength(row.text) <= MIN_TEXT_BYTES) continue
     row.text = trimMiddle(row.text)
     changed = true
