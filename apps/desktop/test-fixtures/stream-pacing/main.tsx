@@ -72,11 +72,11 @@ function settlePaint(probe: Probe) {
 function checkProbes(container: HTMLElement) {
   if (probes.length === 0) return
   const text = container.textContent ?? ''
-  const endedNow = container.dataset.ended === String(ended)
 
   for (let i = probes.length - 1; i >= 0; i -= 1) {
     const probe = probes[i]
-    const seen = probe.kind === 'end' ? endedNow : text.includes(probe.marker)
+    const seen =
+      probe.kind === 'end' ? container.dataset.ended === probe.marker : text.includes(probe.marker)
 
     if (seen) {
       probes.splice(i, 1)
@@ -124,7 +124,7 @@ export function App() {
           streaming.enqueueTextDelta(STREAM, text)
         },
         end() {
-          probes.push({ kind: 'end', marker: '', at: performance.now() })
+          probes.push({ kind: 'end', marker: String(ended + 1), at: performance.now() })
           end()
         },
         newTurn() {
