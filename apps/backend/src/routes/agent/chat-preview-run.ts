@@ -38,6 +38,8 @@ export type PreviewChatTurnArgs = {
   actorUserId?: string
   origin: AgentSessionOrigin
   scheduledTriggerId?: string
+  /** Server-side origin confirmed this turn started without interactive input. */
+  observeRepeatedFailures?: boolean
   /** The actor sent this turn's message themselves, so their Personal Credentials apply. */
   humanTurn?: boolean
   /** An authenticated sign-in initiated this send. CLI or agent tokens do not qualify. */
@@ -179,12 +181,15 @@ export function createPreviewRunState(args: {
   run: AgentRun
   userId: string
   sessionId: string
+  observeFrame?: (frame: Record<string, unknown>) => void
 }): PreviewRunState {
   let current = args.run
   let handedOff = false
   let frameConsumer: PreviewFrameConsumer | undefined
   const bindCurrent = () =>
     bindPreviewRunFrameBridge(current, args.userId, args.sessionId, (frame) => {
+      args.observeFrame?.(frame)
+
       return frameConsumer ? frameConsumer(frame) : false
     })
   let unbind = bindCurrent()
@@ -207,6 +212,7 @@ export function createPreviewRunState(args: {
   follow(current)
 
   const emit = (frame: Record<string, unknown>) => {
+    args.observeFrame?.(frame)
     appendAgentRunFrame(current, `data: ${JSON.stringify({ ...frame, emittedAt: Date.now() })}\n\n`)
   }
   const close = () => {

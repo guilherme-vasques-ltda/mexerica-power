@@ -18,6 +18,7 @@ import { newAgentStreamId, uid } from './stall.ts'
 import { getAgentLocale } from './textUtils.ts'
 import { toUiMessages } from './toUiMessages.ts'
 
+import type { WorktreeRecord } from '../../../mexerica/project-workspaces/contract.ts'
 import type { PanelCtx } from './ctx'
 import type { Message, Tab } from './model'
 import type { TransferUploadPart } from './parts'
@@ -53,6 +54,7 @@ export function runStartChatWith(
     messageId: string
     run: () => Promise<TransferUploadPart>
   },
+  prepared?: WorktreeRecord,
 ): boolean {
   const {
     currentUser,
@@ -87,14 +89,15 @@ export function runStartChatWith(
   }
   const canvasContext = canvasAtSend(teamId)
   const id = uid()
-  const sessionId = uid()
+  const sessionId = prepared?.sessionId ?? uid()
   const mexericaProjectId = nextTaskProjectId(teamId)
   const mexericaProjectGroupId = nextTaskGroupId(teamId)
-  const workspace = takeNextTaskWorkspace(teamId, newConversationRuntime)
+  const selectedFolder = takeNextTaskWorkspace(teamId, newConversationRuntime)
+  const workspace = prepared
+    ? { kind: 'folder' as const, path: prepared.workspacePath }
+    : selectedFolder
 
-  // Preserve the selected mode immediately. Transcript sync can create the
-  // conversation before /chat initializes its permissions, so the permissions
-  // hook waits for the first turn to settle before reconciling with the server.
+  // Preserve the mode while transcript sync and the first turn initialize permissions.
   setBypassBySession((prev) => ({
     ...prev,
     [sessionId]: defaultPermissionMode === 'bypass',
@@ -287,8 +290,6 @@ export function runStartChatWith(
         toast.apiError(t('Upload failed'), err)
       })
 
-    // The chat is open with the user's message; the upload reports its own
-    // failure on the card, so the draft is no longer the composer's.
     return true
   }
 

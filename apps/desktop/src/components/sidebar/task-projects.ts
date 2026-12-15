@@ -3,8 +3,9 @@ import { CircleDashed, Folder } from 'lucide-react'
 import { t } from '../../i18n/index.ts'
 import { projectName } from '../../lib/taskProjects.ts'
 
-import type { Item } from './types'
 import type { MemoryProject } from '../../mexerica/project-memory/contract'
+import type { WorktreeRecord } from '../../mexerica/project-workspaces/contract.ts'
+import type { Item } from './types'
 
 const NO_PROJECT_KEY = 'project:none'
 
@@ -23,7 +24,11 @@ export function withProjects(
     project?: MemoryProject,
   ) => Partial<Item>,
   projects: readonly MemoryProject[] = [],
+  worktrees: readonly Pick<WorktreeRecord, 'workspacePath' | 'sourceRoot'>[] = [],
 ): Item[] {
+  const origins = new Map(worktrees.map((record) => [record.workspacePath, record.sourceRoot]))
+  const folderFor = (task: Item) =>
+    task.projectPath && (origins.get(task.projectPath) ?? task.projectPath)
   const memberships = new Map(
     projects.flatMap((project) => project.folders.map((folder) => [folder, project] as const)),
   )
@@ -34,7 +39,7 @@ export function withProjects(
   }
   const paths = [
     ...new Set([
-      ...tasks.flatMap((task) => task.projectPath ?? []),
+      ...tasks.flatMap((task) => folderFor(task) || []),
       ...added,
       ...memberships.keys(),
     ]),
@@ -44,11 +49,13 @@ export function withProjects(
   if (paths.length === 0) return tasks
   const keys = new Set(tasks.map((task) => task.key))
   // A sub-agent stays under its parent; every other task goes under its project.
-  const nested = tasks.map((task) =>
-    task.parentKey && keys.has(task.parentKey)
-      ? task
-      : { ...task, parentKey: task.projectPath ? projectKey(task.projectPath) : NO_PROJECT_KEY },
-  )
+  const nested = tasks.map((task) => {
+    if (task.parentKey && keys.has(task.parentKey)) return task
+    const folder = folderFor(task)
+
+    return { ...task, parentKey: folder ? projectKey(folder) : NO_PROJECT_KEY }
+  })
+
   const row = (key: string, label: string, path: string | null): Item => ({
     key,
     label,

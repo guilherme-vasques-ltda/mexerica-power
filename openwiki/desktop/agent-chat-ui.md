@@ -5,16 +5,32 @@ description: How Desktop runs a conversation — the renderer asks the main proc
 tags: [desktop, chat, renderer, ipc, react, tanstack-query]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-15T00:20:19.777Z
+    at: 2026-12-15T20:07:54.784Z
 sources:
+  - id: openwiki-source-a0cc7a866c10df99385f11dc
+    resource: repo://apps/backend/src/lib/agent/automation-input.ts
   - id: openwiki-source-31ef6b168a6071e2ae9aa0ce
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md
+  - id: openwiki-source-f48b76adddab363d3c4075e4
+    resource: repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts
+  - id: openwiki-source-9084b4e1d7ef023ccbe3f8bc
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts
   - id: openwiki-source-fd2c024880ad9cff8e6249a5
     resource: repo://apps/backend/src/lib/designs/review.ts
   - id: openwiki-source-90b58fe5937b1359cf5ddafd
     resource: repo://apps/backend/src/mexerica/entity-ref-changes.ts
+  - id: openwiki-source-f71f6b4b0c791a3982d44922
+    resource: repo://apps/backend/src/mexerica/turn-guards/frames.ts
   - id: openwiki-source-ac132517b8e3af2ca7208a2e
     resource: repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts
+  - id: openwiki-source-9789b513aaa2ce062e32648d
+    resource: repo://apps/backend/src/mexerica/turn-guards/repeated-failures.ts
+  - id: openwiki-source-4585dc5453cb1c350f94ae47
+    resource: repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts
+  - id: openwiki-source-dd68480dad0f4b5449c7cce0
+    resource: repo://apps/backend/src/routes/agent/chat-preview-turn.ts
+  - id: openwiki-source-8f85437271bfa5308fae01d6
+    resource: repo://apps/backend/src/routes/agent/trigger-run-execute.ts
   - id: openwiki-source-838650e62104cee8d5d4401d
     resource: repo://apps/backend/src/routes/architecture-diagrams.test.ts
   - id: openwiki-source-80e4ec3e11b72bce1609c491
@@ -37,6 +53,8 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/offline-outbox.ts
   - id: openwiki-source-8842a36f34d98d0d2d7c6b8d
     resource: repo://apps/desktop/electron/preload-parts/api-agent.ts
+  - id: openwiki-source-d29463659da4d45f58bf006d
+    resource: repo://apps/desktop/electron/project-workspaces/worktrees.test.ts
   - id: openwiki-source-2244d0526570d160ca63aa56
     resource: repo://apps/desktop/src/activeCanvas.test.ts
   - id: openwiki-source-24e3fa90942cb1ec3cd8ae68
@@ -57,6 +75,12 @@ sources:
     resource: repo://apps/desktop/src/components/agent/panel/composerControls.tsx
   - id: openwiki-source-8bde6d9a51c7c757f584b6ce
     resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
+  - id: openwiki-source-99785e457e01832f6783d504
+    resource: repo://apps/desktop/src/components/agent/panel/queuedAutoSend.ts
+  - id: openwiki-source-a137d01ceced21b456197a55
+    resource: repo://apps/desktop/src/components/agent/panel/status.test.ts
+  - id: openwiki-source-9d0825b858db43e482b08e2a
+    resource: repo://apps/desktop/src/components/agent/panel/status.ts
   - id: openwiki-source-1f2be12cf9b77df83a2b362a
     resource: repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts
   - id: openwiki-source-6625c22620720f98eeb6ee55
@@ -107,6 +131,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/home/BotSubtasks.tsx
   - id: openwiki-source-dd6f2b08d79c334963afc0eb
     resource: repo://apps/desktop/src/mexerica/home/bot-subtasks.ts
+  - id: openwiki-source-6101838c3e872aef439928ec
+    resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
   - id: openwiki-source-f8c74cd7c8b521a1dd88f197
     resource: repo://apps/desktop/src/mexerica/plugins/PlanRow.test.tsx
   - id: openwiki-source-7fb3aefe76cff2d719b6cc49
@@ -117,20 +143,32 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
   - id: openwiki-source-8e955e5a9f48b5da23e7e3f4
     resource: repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx
+  - id: openwiki-source-f11179956271d8fe43cad94e
+    resource: repo://apps/desktop/src/mexerica/plugins/plan-preview.test.tsx
+  - id: openwiki-source-a964fc11b058b2fa27e54d42
+    resource: repo://apps/desktop/src/mexerica/project-workspaces/WorktreeActions.test.tsx
+  - id: openwiki-source-fb0c10dcf560a105b4dd2acc
+    resource: repo://apps/desktop/src/mexerica/project-workspaces/WorktreeSelector.test.tsx
   - id: openwiki-source-48200ac08cfda0a8a7cd12ba
     resource: repo://apps/desktop/src/mexerica/projects-area/CaptainChat.tsx
   - id: openwiki-source-3535b3f61e35d1a994405de7
     resource: repo://apps/desktop/src/mexerica/projects-area/CapyTaskActions.tsx
+  - id: openwiki-source-a936648ad6683fc84964913e
+    resource: repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
   - id: openwiki-source-e79436c675fcf85fafbd4110
     resource: repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx
   - id: openwiki-source-af0c6467c506629b79b52ad5
     resource: repo://apps/desktop/src/mexerica/projects-area/group-ask.test.tsx
+  - id: openwiki-source-9b234857182d6200dfad9cc8
+    resource: repo://apps/desktop/src/mexerica/projects-area/next-action.test.tsx
   - id: openwiki-source-fb1f61926d940dc7c54af373
     resource: repo://apps/desktop/src/mexerica/projects-area/task-actions.test.tsx
   - id: openwiki-source-92f58db82a5341b9a41b52aa
     resource: repo://apps/desktop/src/mexerica/projects-area/useCaptainChat.ts
+  - id: openwiki-source-64678db908c22a994d4dc73a
+    resource: repo://apps/desktop/src/mexerica/projects-area/view-state.ts
   - id: openwiki-source-d4274d7dc6ede9a83e047558
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
   - id: openwiki-source-83f10d9cc679e95585934406
@@ -161,6 +199,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/voice/voice-mark.test.ts
   - id: openwiki-source-4566505ad5c623987e7729ad
     resource: repo://apps/desktop/src/mexerica/voice/voice-mark.ts
+  - id: openwiki-source-e603eb5e987a390974bdbb5f
+    resource: repo://apps/runtime/image/claude-agent-acp/package.json
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -225,9 +265,19 @@ their position relative to the text.
 ### Repeated and quiet tool calls
 
 Desktop shows a notice next to **Stop** when a tool repeats the same
-arguments three or six times in one turn. The notice does not stop the
-turn. A separate quiet indicator shows how long a running tool has gone
-without progress. These states belong to the current stream. See the
+arguments three or six times in one turn. When the server attributes the input
+to a routine or a delegated Task, the same notice appears once after three
+consecutive, non-overlapping calls to the same tool return the same failure
+with distinct inputs. Human input, including a queued decision answer, keeps
+only the identical-input notices. The turn continues after either notice.
+
+For Claude Code Bash, the observer requires a complete terminal output within
+its size limit and a matching reported failure exit code. Incomplete output,
+delta-only streams, native Codex commands without a stable tool identity, and
+calls that overlap their still-pending native subagent call stay outside this
+observation. The notice carries the call ID and count. A separate quiet
+indicator shows how long a running tool has gone without progress. These states
+belong to the current stream. See the
 [runtime deadlines](../backend/acp-runtime-bridge.md#connecting).
 
 ## The conversation UI
@@ -274,6 +324,16 @@ dragged from the sidebar onto a pane edge opens there. Pane types include agent
 sessions, the built-in browser and the infrastructure views (see
 [Infrastructure panes](infrastructure-panes.md)). Workspace layout is persisted
 per account (`workspacePersistence.ts`).
+
+### Conversation worktrees
+
+For a local project, choose the current folder, a new branch or an unbound
+worktree. Remote selection is unavailable. The badge shows the branch,
+distance from the base and local changes. An incomplete rebase shows
+conflicting paths and blocks integration and removal. A clean integration
+fast-forwards the verified base. Review pending changes, including ignored
+files, before discarding; a changed file invalidates the confirmation.
+See [project commands](electron-architecture.md#project-commands).
 
 ## Renderer conventions
 
@@ -359,6 +419,10 @@ reloads. It checks an uncertain attachment rather than issuing fresh writes, and
 reselects an expired attachment only before admission and for the same content. The
 lab is not mounted by the app.
 
+Taking back a message held by a usage limit does not show that refusal as a
+new failure, even if the runtime reports it after the queue changes. A different
+failure or runtime epoch is evaluated normally.
+
 ## Live cards in channel posts
 
 A post may reference several objects. Desktop lists pending questions accessible
@@ -390,6 +454,12 @@ create another task.
 
 ## Project task actions
 
+The project list hides zero counts. In a group, select the waiting count
+to show only work needing your attention. Clearing the filter restores all
+tasks. The filter reflects live changes and reports when nothing is left;
+groups with no waiting tasks do not offer it. On the status board each
+card keeps its accessible state without repeating the column heading.
+
 Projects appears above waiting and recent tasks. A request started from a
 [project group](../backend/memory-and-skills.md#personal-project-groups) sends
 both the project and group identifiers. Open your own running task to give
@@ -418,6 +488,11 @@ is hidden. The stop action is available while the Captain works on the
 latest message, even before the status catches up.
 
 ## Development plans in Bot chat
+
+A draft explicitly says nothing has been sent. If a step has no authorized
+recipient, the field and confirmation area explain what is missing. Repeated
+clicks or Enter presses submit only once. Long identifiers appear under
+**Details** rather than in the collapsed row.
 
 In the private chat of a Bot the person owns, only a draft waiting for
 confirmation stays above the composer. Sent, completed and cancelled plans

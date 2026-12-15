@@ -7,7 +7,6 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { loadArea } from '../projects/client'
 
-import { Crumbs } from './dialogs'
 import { countText } from './labels'
 import { countStates } from './model'
 import { areaKeys } from './useAreaData'
@@ -44,7 +43,6 @@ export function ProjectListView({
 
   return (
     <div className="projects-page">
-      <Crumbs onNavigate={onNavigate} />
       <header className="projects-head">
         <h1>{t('Projects')}</h1>
         <span className="text-sm text-tertiary">
@@ -74,13 +72,15 @@ export function ProjectListView({
               <span className="projects-row-main">
                 <strong>{item.name}</strong>
                 <span className="projects-row-meta">
-                  <span>
-                    {groups === 1 ? t('1 group') : t('{count} groups', { count: groups })}
-                  </span>
-                  <span>{countText('working', counts.working)}</span>
-                  <span data-urgent={counts.waiting > 0 || undefined}>
-                    {countText('waiting', counts.waiting)}
-                  </span>
+                  {groups > 0 && (
+                    <span>
+                      {groups === 1 ? t('1 group') : t('{count} groups', { count: groups })}
+                    </span>
+                  )}
+                  {counts.working > 0 && <span>{countText('working', counts.working)}</span>}
+                  {counts.waiting > 0 && (
+                    <span data-urgent>{countText('waiting', counts.waiting)}</span>
+                  )}
                 </span>
               </span>
               <ChevronRight aria-hidden className="size-4 shrink-0 text-tertiary" />
