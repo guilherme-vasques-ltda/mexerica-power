@@ -66,14 +66,12 @@ export function AvatarStack({
 export function ShareButtonFace({
   participants,
   compact,
-  chat,
+  label,
 }: {
   participants: AgentConversationParticipant[]
   compact?: boolean
-  chat?: boolean
+  label: string
 }) {
-  const label = chat ? t('Members') : t('Add people')
-
   if (!compact)
     return (
       <>

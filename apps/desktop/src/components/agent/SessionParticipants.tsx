@@ -221,7 +221,7 @@ export function SessionParticipants({
         title={label}
         aria-label={label}
       >
-        <ShareButtonFace participants={everyone} compact={compact} chat={channel !== undefined} />
+        <ShareButtonFace participants={everyone} compact={compact} label={label} />
       </Popover.Trigger>
       <Popover.Portal>
         <TitlebarDragSuspender />
