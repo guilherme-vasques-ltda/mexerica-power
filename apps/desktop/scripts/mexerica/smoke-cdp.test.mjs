@@ -64,16 +64,34 @@ async function fakeDesktop(mode) {
   let enabled = false
   let selected = false
   let evaluations = 0
+  let reloadPending = false
   const cdp = fakeCdpServer({
     onCommand({ id, method, params }, peer) {
       let result = {}
-      if (method === 'Page.reload') {
+      const initialLoad = mode === 'initial-load-then-reload' || mode === 'initial-load-only'
+      const loaded = () => {
         peer.send({ method: 'Runtime.executionContextsCleared' })
         peer.send({ method: 'Page.loadEventFired' })
+      }
+      if (method === 'Page.enable' && initialLoad) loaded()
+      if (method === 'Page.reload') {
+        if (initialLoad) {
+          reloadPending = true
+          if (mode === 'initial-load-then-reload') {
+            setTimeout(() => {
+              reloadPending = false
+              loaded()
+            }, 250)
+          }
+        } else loaded()
         if (criticalEvents[mode]) peer.send(criticalEvents[mode])
         if (mode === 'disconnect') peer.disconnect()
       }
       if (method === 'Runtime.evaluate') {
+        if (reloadPending) {
+          peer.send({ id, result: { exceptionDetails: { text: 'Reload has not completed' } } })
+          return
+        }
         assert.equal(params.awaitPromise, true)
         assert.equal(params.returnByValue, true)
         if (params.expression.includes('function loginState')) {
@@ -202,6 +220,38 @@ if (process.argv.includes('--fake-desktop')) {
       ['hdiutil', 'detach', mount],
     ])
   })
+
+  for (const code of ['EBUSY', 'EACCES']) {
+    test(`detaches a DMG with a retry only when the failure is busy (${code})`, async (t) => {
+      let attempts = 0
+      let detachDeadline
+      const cleanups = []
+      const context = await prepareFixture(t, 'darwin', {
+        addCleanup: (cleanup) => cleanups.push(cleanup),
+        run: async (command, args, { deadline }) => {
+          assert.equal(command, 'hdiutil')
+          if (args[0] === 'attach') {
+            await file(join(args.at(-1), 'Mexerica.app', 'Contents', 'MacOS', 'Mexerica'))
+          } else {
+            assert.deepEqual(args, ['detach', join(context.root, 'artifact', 'mount')])
+            detachDeadline ??= deadline
+            assert.equal(deadline, detachDeadline)
+            if (++attempts === 1) throw Object.assign(new Error('detach failed'), { code })
+          }
+        },
+      })
+      const disk = await file(join(context.artifacts, 'Mexerica.dmg'))
+      const prepared = await prepareTarget(disk, context)
+      assert.deepEqual(cleanups, [prepared.cleanup])
+      if (code === 'EBUSY') {
+        await Promise.all([prepared.cleanup(), prepared.cleanup()])
+        assert.equal(attempts, 2)
+      } else {
+        await assert.rejects(prepared.cleanup(), { code })
+        assert.equal(attempts, 1)
+      }
+    })
+  }
 
   test('Windows requires an installed Mexerica.exe with its packaged resources', async (t) => {
     const context = await prepareFixture(t, 'win32')
@@ -341,6 +391,13 @@ if (process.argv.includes('--fake-desktop')) {
     assert.notEqual(left.pids[0], right.pids[0])
   })
 
+  test('waits for the reload after the initial load has completed', async () => {
+    const { result, roots } = runFixture('initial-load-then-reload')
+    const outcome = await result
+    assert.equal(outcome.code, 0, JSON.stringify(outcome))
+    await missing(roots[0])
+  })
+
   for (const [mode, stage, reason] of [
     ['exit', 'profile-isolation', /exited unexpectedly \(13\)/u],
     ['main-error', null, /main process/u],
@@ -358,6 +415,7 @@ if (process.argv.includes('--fake-desktop')) {
     ['wrong-platform', 'preload-ipc', /wrong platform/u],
     ['wrong-version', 'preload-ipc', /invalid version/u],
     ['unreactive', 'email-interaction', /deadline exceeded/u],
+    ['initial-load-only', 'renderer-reload', /deadline exceeded/u],
     ['exception', 'renderer-reload', /Uncaught renderer exception/u],
     ['console', 'renderer-reload', /Renderer console.error/u],
     ['log', 'renderer-reload', /Renderer error log/u],

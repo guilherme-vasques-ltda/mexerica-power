@@ -4,16 +4,16 @@ import path from 'node:path'
 
 import { app } from 'electron'
 
-import { APP_NAME } from './env.ts'
+import { APP_NAME, packagedSmokeHome } from './env.ts'
 
 // `main.ts` imports this module first, and it has to stay first. Other modules read
 // userData while they load — `local-runtime` builds its Mac screen helper from it — and
 // reading it creates the directory, so the path set here is the one they all get. A
 // reordered import would quietly hand them Electron's default name instead.
 // `app-paths.test.ts` fails if that import moves.
-const smokeHome = process.env.MEXERICA_SMOKE_HOME
+const smokeHome = packagedSmokeHome()
 
-export const isPackagedSmoke = process.env.NUPHOS_E2E === '1' && smokeHome !== undefined
+export const isPackagedSmoke = smokeHome !== undefined
 
 function smokePaths(root: string) {
   if (
@@ -48,7 +48,7 @@ function smokePaths(root: string) {
   return paths
 }
 
-const isolated = isPackagedSmoke && smokeHome !== undefined ? smokePaths(smokeHome) : null
+const isolated = smokeHome === undefined ? null : smokePaths(smokeHome)
 
 app.setName(APP_NAME)
 if (isolated) {

@@ -109,7 +109,19 @@ async function runUtility(command, args, { env, signal, deadline, cwd }) {
   const timeout = remaining(deadline)
   signal?.throwIfAborted()
   const utility = isAbsolute(command) ? 'AppImage extraction' : command
-  const child = spawn(command, args, { env, cwd, shell: false, stdio: 'ignore', windowsHide: true })
+  const detaching = command === 'hdiutil' && args[0] === 'detach'
+  const child = spawn(command, args, {
+    env,
+    cwd,
+    shell: false,
+    stdio: detaching ? ['ignore', 'ignore', 'pipe'] : 'ignore',
+    windowsHide: true,
+  })
+  let stderr = ''
+  child.stderr?.setEncoding('utf8')
+  child.stderr?.on('data', (chunk) => {
+    stderr = (stderr + chunk).slice(-4096)
+  })
   const stop = () => child.kill('SIGKILL')
   const timer = setTimeout(stop, timeout)
   signal?.addEventListener('abort', stop, { once: true })
@@ -123,7 +135,13 @@ async function runUtility(command, args, { env, signal, deadline, cwd }) {
     remaining(deadline)
     if (failed?.code === 'ENOENT')
       throw new UsageError(`Required system utility unavailable (${utility})`)
-    if (code !== 0 || failed) throw new Error(`Artifact operation failed (${utility})`)
+    if (code !== 0 || failed) {
+      const error = new Error(`Artifact operation failed (${utility})`)
+      if (/\b(?:resource|device) busy\b/iu.test(stderr)) {
+        throw Object.assign(error, { code: 'EBUSY' })
+      }
+      throw error
+    }
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', stop)
@@ -163,10 +181,17 @@ export async function prepareTarget(target, context) {
       const cleanup = onceAsync(async () => {
         // attach may have mounted the image before an interruption or utility error.
         if (attached || (await stat(mount)).dev !== device) {
-          await run('hdiutil', ['detach', mount], {
-            env: context.env,
+          const detach = {
+            env: { ...context.env, LC_ALL: 'C' },
             deadline: performance.now() + 5000,
-          })
+          }
+          try {
+            await run('hdiutil', ['detach', mount], detach)
+          } catch (error) {
+            if (error.code !== 'EBUSY') throw error
+            await delay(remaining(detach.deadline, 250))
+            await run('hdiutil', ['detach', mount], detach)
+          }
         }
       })
       addCleanup(cleanup)
@@ -498,6 +523,7 @@ async function exerciseRenderer(client, { platform, deadline, signal, observatio
     await waitFor(() => evaluate(loginState), scenario)
     stage('renderer-reload')
     contextReset = false
+    reloaded = false
     await send('Page.reload')
     await waitFor(() => {
       check()

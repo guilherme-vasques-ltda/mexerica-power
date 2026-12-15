@@ -209,13 +209,15 @@ function startDeferredStartup() {
       installApplicationMenu()
       onMainLocaleChange(installApplicationMenu)
     })
-  void initAutoUpdaterEvents()
-    .then(() => {
-      if (!quitting) startUpdatePolling()
-    })
-    .catch((err: unknown) => {
-      console.error('[updater]', err)
-    })
+  if (!isPackagedSmoke) {
+    void initAutoUpdaterEvents()
+      .then(() => {
+        if (!quitting) startUpdatePolling()
+      })
+      .catch((err: unknown) => {
+        console.error('[updater]', err)
+      })
+  }
   startChangelogPolling()
   resumeLocalSetupSync()
 }
