@@ -2,7 +2,7 @@
 // nothing the server or the provider wrote is shown.
 import { t } from '../../i18n'
 
-import type { Refusal, ReviewStatus } from './contract'
+import type { Refusal, ReviewReceipt, ReviewStatus } from './contract'
 
 export type Notice = { tone: 'done' | 'warn' | 'error'; text: string }
 
@@ -90,4 +90,17 @@ export function refusalNotice(refusal: Refusal): Notice {
     default:
       return { tone: 'error', text: t('This email cannot be sent as it is. Nothing was sent.') }
   }
+}
+
+/** How long a settled receipt is shown again; an unknown one stays while the server keeps it. */
+const RECENT_MS = 60 * 60_000
+
+/** The newest outcome in this chat, as the server recorded it, if still worth showing. */
+export function receiptNotice(receipts: ReviewReceipt[], nowMs: number): Notice | null {
+  const latest = receipts.at(0)
+
+  if (!latest) return null
+  if (latest.status !== 'unknown' && nowMs - Date.parse(latest.at) > RECENT_MS) return null
+
+  return statusNotice(latest.status)
 }

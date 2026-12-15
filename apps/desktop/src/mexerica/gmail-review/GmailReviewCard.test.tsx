@@ -325,3 +325,83 @@ test('a server without the review shows nothing', async () => {
   expect(host.textContent).toBe('')
   await close(root)
 })
+
+const receipt = (status: string, minutesAgo: number, approvalId = 'done-review') => ({
+  approvalId,
+  status,
+  at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+  code: status,
+})
+
+test('reopened, the panel shows what became of a lost decision, from the receipts', async () => {
+  list = {
+    version: 1,
+    enabled: true,
+    pending: [],
+    nextCursor: null,
+    receipts: [receipt('unknown', 300)] as ReviewList['receipts'],
+  }
+  const first = await render()
+
+  expect(first.host.textContent).toBe(
+    'Could not confirm the email was sent. Check Sent before trying again.',
+  )
+  await close(first.root)
+  const again = await render()
+
+  expect(again.host.textContent).toContain('Could not confirm the email was sent.')
+  await close(again.root)
+})
+
+test('each final state of a recent receipt reads in fixed words, next to the waiting email', async () => {
+  for (const [status, text] of [
+    ['sent', 'Email sent.'],
+    ['rejected', 'Rejected. Nothing was sent.'],
+    ['stale', 'The account or the action changed. Nothing was sent. Ask for a new review.'],
+    ['expired', 'This review expired. Nothing was sent. Ask for a new one.'],
+    ['failed_before_send', 'The account could not be checked. Nothing was sent.'],
+    ['executing', 'Checking the result…'],
+  ] as const) {
+    list = {
+      version: 1,
+      enabled: true,
+      pending: [review],
+      nextCursor: null,
+      receipts: [receipt(status, 5)] as ReviewList['receipts'],
+    }
+    const { host, root } = await render()
+
+    expect(host.textContent).toContain(text)
+    expect(host.textContent).toContain('Approve and send')
+    await close(root)
+  }
+})
+
+test('an old settled receipt is not shown again', async () => {
+  list = {
+    version: 1,
+    enabled: true,
+    pending: [],
+    nextCursor: null,
+    receipts: [receipt('sent', 120)] as ReviewList['receipts'],
+  }
+  const { host, root } = await render()
+
+  expect(host.textContent).toBe('')
+  await close(root)
+})
+
+test('more emails than one page say so', async () => {
+  list = {
+    version: 1,
+    enabled: true,
+    pending: [review, second, { ...second, approvalId: 'third-review' }],
+    nextCursor: 'next-page',
+    receipts: [],
+  }
+  const { host, root } = await render()
+
+  expect(host.textContent).toContain('More than 2 emails waiting')
+  expect(host.textContent).not.toContain('2 more emails waiting')
+  await close(root)
+})

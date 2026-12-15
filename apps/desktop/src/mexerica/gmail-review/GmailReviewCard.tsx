@@ -17,6 +17,12 @@ export type ReviewChoice = 'allow' | 'reject' | { subject: string; body: string 
 const timeOf = (iso: string) =>
   new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
 
+function moreText(more: number, moreAfter: boolean) {
+  if (moreAfter) return t('More than {count} emails waiting', { count: more })
+
+  return more === 1 ? t('1 more email waiting') : t('{count} more emails waiting', { count: more })
+}
+
 function Line({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 gap-2">
@@ -29,6 +35,7 @@ function Line({ label, value }: { label: string; value: string }) {
 export function GmailReviewCard({
   review,
   more,
+  moreAfter,
   busy,
   refusal,
   decide,
@@ -36,6 +43,8 @@ export function GmailReviewCard({
   review: PendingReview
   /** Other emails waiting in this chat. */
   more: number
+  /** More are waiting past the ones the server listed. */
+  moreAfter: boolean
   busy: boolean
   /** A field the server would not accept, for this review. */
   refusal: Refusal | null
@@ -120,13 +129,7 @@ export function GmailReviewCard({
         {t('Approving sends the email right away.')}{' '}
         {t('Expires at {time}', { time: timeOf(review.expiresAt) })}
       </p>
-      {more > 0 && (
-        <p className="text-xs text-secondary">
-          {more === 1
-            ? t('1 more email waiting')
-            : t('{count} more emails waiting', { count: more })}
-        </p>
-      )}
+      {more > 0 && <p className="text-xs text-secondary">{moreText(more, moreAfter)}</p>}
       <div className="flex flex-wrap gap-2">
         {editing ? (
           <>

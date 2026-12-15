@@ -8,11 +8,11 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 
 import { decisionFor, reviewRefusal } from './contract'
-import { mustTrack, refusalNotice, statusNotice, unknownNotice } from './copy'
+import { mustTrack, receiptNotice, refusalNotice, statusNotice, unknownNotice } from './copy'
 import { GmailReviewCard } from './GmailReviewCard'
 import { gmailReviewKey, useGmailReviewList, useTrackedReview } from './useGmailReviews'
 
-import type { PendingReview, Refusal } from './contract'
+import type { PendingReview, Refusal, ReviewReceipt } from './contract'
 import type { Notice } from './copy'
 import type { ReviewChoice } from './GmailReviewCard'
 
@@ -35,6 +35,23 @@ function NoticeLine({ notice }: { notice: Notice }) {
       {notice.text}
     </p>
   )
+}
+
+/**
+ * What this window learned first; else the server's own record, as of when it was
+ * read, so a reopened panel still says what became of the last decision.
+ */
+function noticeOf(args: {
+  tracked: PendingReview | ReviewReceipt | null | undefined
+  local: Notice | null
+  receipts: ReviewReceipt[]
+  readAt: number
+}): Notice | null {
+  const { tracked } = args
+
+  if (tracked && tracked.status !== 'executing') return statusNotice(tracked.status)
+
+  return args.local ?? receiptNotice(args.receipts, args.readAt)
 }
 
 function ReviewPanel({ userId, teamId, sessionId }: Scope) {
@@ -98,10 +115,12 @@ function ReviewPanel({ userId, teamId, sessionId }: Scope) {
   }
 
   const trackedState = tracking ? tracked.data : undefined
-  const shownNotice =
-    tracking && trackedState && trackedState.status !== 'executing'
-      ? statusNotice(trackedState.status)
-      : notice
+  const shownNotice = noticeOf({
+    tracked: trackedState,
+    local: notice,
+    receipts: list.data?.receipts ?? [],
+    readAt: list.dataUpdatedAt,
+  })
   // While the result of a lost decision is unknown, its email is not offered again.
   const hidden = (id: string) =>
     done.includes(id) || (id === tracking && trackedState?.status !== 'pending')
@@ -118,6 +137,7 @@ function ReviewPanel({ userId, teamId, sessionId }: Scope) {
           key={`${review.approvalId}:${review.revision}`}
           review={review}
           more={waiting.length - 1}
+          moreAfter={Boolean(list.data?.nextCursor)}
           busy={isPending}
           refusal={refused?.id === review.approvalId ? refused.refusal : null}
           decide={(choice) => decide(review, choice)}
