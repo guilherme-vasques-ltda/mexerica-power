@@ -26,11 +26,7 @@ const link = ({ userId, deviceId }: Computer) => ({
 })
 const computerId = (computer: Computer) => JSON.stringify([computer.userId, computer.deviceId])
 
-async function personalReaders(devices: Reader[], session?: ClientSession) {
-  const candidates = devices.filter((device) => !device.computer || device.desktop === true)
-  const linked = candidates.flatMap((device) => (device.computer ? [device.computer] : []))
-
-  if (!linked.length) return candidates
+async function boxLinks(linked: Computer[], session?: ClientSession) {
   const projection = { _id: 0, userId: 1, deviceId: 1 }
   const active = await db()
     .collection<Computer>('agent_devices')
@@ -39,10 +35,20 @@ async function personalReaders(devices: Reader[], session?: ClientSession) {
   const gone = await retired()
     .find({ $or: linked, vaultRetired: true }, { session, projection })
     .toArray()
-  const excluded = new Set([...active, ...gone].map(computerId))
+
+  return { active: new Set(active.map(computerId)), gone: new Set(gone.map(computerId)) }
+}
+
+async function personalReaders(devices: Reader[], session?: ClientSession) {
+  const candidates = devices.filter((device) => !device.computer || device.desktop === true)
+  const linked = candidates.flatMap((device) => (device.computer ? [device.computer] : []))
+
+  if (!linked.length) return candidates
+  const { active, gone } = await boxLinks(linked, session)
 
   return candidates.filter(
-    (device) => !device.computer || !excluded.has(computerId(device.computer)),
+    ({ computer }) =>
+      !computer || (!active.has(computerId(computer)) && !gone.has(computerId(computer))),
   )
 }
 const needsReader = () =>
@@ -72,6 +78,16 @@ export async function requireRemainingReader(
   box = false,
 ) {
   const keep = (await personalReaders(remaining, session)).map((device) => device._id)
+
+  if (await dependsOn(userId, leaving, keep, session)) throw box ? blocked() : needsReader()
+}
+
+async function dependsOn(
+  userId: string,
+  leaving: string[],
+  keep: string[],
+  session?: ClientSession,
+) {
   const query = { userId, 'keys.deviceId': { $in: leaving, $nin: keep } }
 
   for (const name of ['vault_items', 'mexerica_vault_entries']) {
@@ -80,8 +96,38 @@ export async function requireRemainingReader(
         .collection(name)
         .findOne(query, { session, projection: { _id: 1 } })
     )
-      throw box ? blocked() : needsReader()
+      return true
   }
+
+  return false
+}
+
+export async function checkRestartReaders(userId: string, session?: ClientSession) {
+  const enrolled = await readers()
+    .find(
+      { userId, state: 'enrolled' },
+      { session, projection: { _id: 1, computer: 1, desktop: 1 } },
+    )
+    .toArray()
+  const links = enrolled.flatMap(({ computer }) => (computer ? [computer] : []))
+
+  if (!links.length) return
+  const { active, gone } = await boxLinks(links, session)
+  const affected = enrolled
+    .filter((d) => d.computer && active.has(computerId(d.computer)))
+    .map((d) => d._id)
+
+  if (!affected.length) return
+  const keep = enrolled
+    .filter((d) => !affected.includes(d._id) && !(d.computer && gone.has(computerId(d.computer))))
+    .map((d) => d._id)
+
+  if (await dependsOn(userId, affected, keep, session))
+    throw new AppError(
+      409,
+      'vault_restart_box_reader',
+      'Your Vault was not restarted. An item can only be opened on a Box. Save a copy on a personal device and verify that you can open it before trying again.',
+    )
 }
 
 export async function checkComputerLink(computer: Computer) {

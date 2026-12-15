@@ -1,6 +1,6 @@
 import { objectBox } from '../schema'
 
-import type { DesignFrame, DesignObject, DesignPage } from '../schema'
+import type { Design, DesignFrame, DesignObject, DesignPage } from '../schema'
 
 export const PRIMARY = 'rgb(var(--color-action-primary))'
 
@@ -70,6 +70,20 @@ export function decodeText(text: string): string {
     .replace(/&gt;/g, '>')
     .replace(/&#39;/g, "'")
     .replace(/&quot;/g, '"')
+}
+
+export function reviewTarget(design: Design, page: DesignPage, id: string | null) {
+  const frame = page.objects.find((o) => o.id === id)
+
+  return frame?.type === 'frame' ? { design, page, frame } : null
+}
+
+export function downloadFrame(design: Design, id: string) {
+  const frame = design.pages
+    .flatMap((p) => p.objects)
+    .find((o): o is DesignFrame => o.id === id && o.type === 'frame')
+
+  if (frame) downloadHtml(frame.title, frame.html)
 }
 
 /** The screen a Play starts from when none is picked: top-left first. */

@@ -27,6 +27,7 @@ import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-too
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
+import { useVoiceEngineList } from '@/lib/test/doubles/voice-engine-list'
 import { listBergaProposals } from '@/mexerica/berga/proposals'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
@@ -50,6 +51,9 @@ const OWNER = owner.toHexString()
 let BERGA = ''
 const scope = { teamId: TEAM, userId: OWNER }
 const BOT = { name: 'Inbox', role: 'Sort mail' }
+
+// These suites are about a turn a call starts: the engine here is one a voice turn may run on.
+useVoiceEngineList({ provenVoiceEngines: () => ['claude-code'] })
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)(
   'a request said in a call is never the owner typing',

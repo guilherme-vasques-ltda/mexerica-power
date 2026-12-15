@@ -27,6 +27,13 @@ export const MEMORY_SCOPE_NOTE = [
   'For team facts, changes, or decisions, provide a self-contained `text`, `title`, and retrieval `keywords`; for a reusable team procedure, provide the required `gene` Playbook. Save only concrete, verified evidence from completed work.',
 ].join('\n')
 
+export const BACKGROUND_MONITOR_NOTE = [
+  '## Background monitoring',
+  '',
+  'Nothing you leave running inside this process survives it. The runtime process is replaced routinely — a rollout, a pod restart, an idle reap — and every background task, watcher, monitor and open shell goes with it. Nobody re-arms them and no wakeup arrives, so a turn that ends "I am watching this in the background" ends with nothing watching.',
+  'A terminal tool returning a running process/session ID or an external API accepting work (for example AWS returning CREATING) does not register a durable monitor or future wakeup. Do not use shell &, nohup, or disown as a substitute for runtime-managed work.',
+].join('\n')
+
 export const CODEX_WORKSPACE_NOTE = [
   '## Workspace',
   '',

@@ -22,7 +22,7 @@ type Args = {
   busyRef: RefObject<boolean>
 }
 
-export type SaveState = 'idle' | 'saving' | 'saved'
+export type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 
 const SAVE_DEBOUNCE_MS = 600
 const POLL_MS = 2000
@@ -42,7 +42,7 @@ export function useDesignSync({
   onRenameRef,
   shownName,
   busyRef,
-}: Args): SaveState {
+}: Args) {
   const [saveState, setSaveState] = useState<SaveState>('idle')
   // Bumped when a save lands, so edits made while it was in flight get their own
   // flush. A failed save waits for the next local edit instead of retrying forever.
@@ -55,7 +55,11 @@ export function useDesignSync({
   useEffect(() => {
     const ops = diffDesignOps(baselineRef.current, design)
 
-    if (ops.length === 0) return
+    if (ops.length === 0) {
+      if (!savingRef.current) setSaveState((s) => (s === 'saved' ? s : 'idle'))
+
+      return
+    }
     setSaveState('saving')
     const timer = setTimeout(() => {
       if (savingRef.current) return
@@ -75,7 +79,7 @@ export function useDesignSync({
           setSettled((n) => n + 1)
         })
         .catch((e: unknown) => {
-          setSaveState('idle')
+          setSaveState('error')
           toast.apiError(t('Failed to save design'), e)
         })
         .finally(() => {
@@ -96,16 +100,27 @@ export function useDesignSync({
   useEffect(() => {
     const poll = setInterval(() => {
       if (savingRef.current || busyRef.current) return
+      const base = baselineRef.current
+
       // The stamp is a few bytes; the document carries every screen's HTML.
       api
         .designsStamp(teamId, initial.id)
         .then((stamp) =>
-          stamp.updatedAt === baselineRef.current.updatedAt
+          stamp.updatedAt === baselineRef.current.updatedAt &&
+          stamp.reviewId === baselineRef.current.reviewId
             ? null
             : api.designsGet(teamId, initial.id),
         )
         .then((remote) => {
-          if (!remote || remote.updatedAt === baselineRef.current.updatedAt) return
+          if (
+            savingRef.current ||
+            busyRef.current ||
+            base !== baselineRef.current ||
+            !remote ||
+            (remote.updatedAt === baselineRef.current.updatedAt &&
+              remote.reviewId === baselineRef.current.reviewId)
+          )
+            return
           const local = designRef.current
           const merged = mergeDesign(baselineRef.current, local, remote)
 
@@ -119,5 +134,21 @@ export function useDesignSync({
     return () => clearInterval(poll)
   }, [teamId, initial.id, designRef, busyRef, onRenameRef, setDesign])
 
-  return saveState
+  // Direct text edits use a conditional PUT; adopting its response must not
+  // enqueue a second, unconditional upsert of the same screen.
+  const adopt = (saved: Design) => {
+    const base = baselineRef.current
+
+    if (
+      savingRef.current ||
+      base.updatedAt > saved.updatedAt ||
+      diffDesignOps(base, designRef.current).length
+    )
+      return
+    baselineRef.current = saved
+    setDesign(saved)
+    setSaveState('saved')
+  }
+
+  return { saveState, adopt }
 }

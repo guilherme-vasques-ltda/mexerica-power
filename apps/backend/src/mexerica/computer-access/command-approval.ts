@@ -22,7 +22,23 @@ const ASKS_PER_TOOL_CALL: ReadonlySet<string> = new Set(['claude-code', 'codex',
 /** Agents whose own shell the runtime denies (MEP-497). */
 const SHELL_DENIED: ReadonlySet<string> = new Set(['opencode'])
 
-export type CommandApproval = (device: LocalExecDevice, action: string) => Promise<string | null>
+export type CommandApproval = (
+  device: LocalExecDevice,
+  action: string,
+  justification?: string,
+) => Promise<string | null>
+
+const MAX_JUSTIFICATION_CHARS = 200
+
+function cleanJustification(raw: string | undefined): string {
+  if (typeof raw !== 'string') return ''
+
+  return raw
+    .replace(/[\p{Cc}\p{Cf}]+/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim()
+    .slice(0, MAX_JUSTIFICATION_CHARS)
+}
 
 export type CommandApprovalDeps = {
   bypass: (conversationId: string, userId: string) => Promise<boolean>
@@ -144,7 +160,7 @@ export function commandApproval(
   if (agentRuntime && ASKS_PER_TOOL_CALL.has(agentRuntime)) return undefined
   const alwaysAsk = agentRuntime !== undefined && SHELL_DENIED.has(agentRuntime)
 
-  return async (device, action) => {
+  return async (device, action, justification) => {
     const owner = turn.conversationOwnerUserId ?? turn.userId
 
     if (!alwaysAsk && (await deps.bypass(turn.sessionId, owner).catch(() => false))) return null
@@ -161,6 +177,8 @@ export function commandApproval(
     if (!attended && askedUnanswered(repeatKey)) return NOT_ANSWERED_UNATTENDED
     const actor = attended ? turn.userId : owner
     const from = chat?.schedule ? `Scheduled by "${chat.schedule}", not a message from you. ` : ''
+    const why = cleanJustification(justification)
+    const reasonSuffix = why ? ` — ${why}` : ''
     const outcome = await deps
       .ask(
         {
@@ -172,7 +190,7 @@ export function commandApproval(
         },
         {
           toolName: 'local_exec',
-          line: `${from}Allow on ${device.label}: ${action}`,
+          line: `${from}Allow on ${device.label}: ${action}${reasonSuffix}`,
           deviceId: device.deviceId,
           access: 'command',
         },
@@ -232,7 +250,9 @@ export function gateComputerTools(
               (candidate) =>
                 candidate.deviceId === pickDevice(devices, text(input.device) || undefined),
             )
-            const refusal = action !== null && device ? await approve(device, action) : null
+            const justification = name === 'local_exec' ? text(input.justification) : undefined
+            const refusal =
+              action !== null && device ? await approve(device, action, justification) : null
 
             return refusal ? { error: refusal } : inner.execute(input, options)
           },

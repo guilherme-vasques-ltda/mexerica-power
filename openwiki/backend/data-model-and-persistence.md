@@ -77,6 +77,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-readers.ts
   - id: openwiki-source-31707471c43ab84072495583
     resource: repo://apps/backend/src/mexerica/vault-restart/generation.ts
+  - id: openwiki-source-2fd44a7e8be1c645dfa3cad9
+    resource: repo://apps/backend/src/mexerica/vault-restart/identity.ts
   - id: openwiki-source-3a985bd4498191a912cebac8
     resource: repo://apps/backend/src/mexerica/vault-restart/restart.mongo.test.ts
   - id: openwiki-source-22f6dd3d71e3f8fd5c6a08f6
@@ -281,6 +283,11 @@ If every enrolled device is lost, a server advertising `vaultRestart: 1`
 can start an empty Vault after fresh identity verification. This is not
 recovery of the old contents. Prior items, entries and files remain sealed
 in a retired generation and are not available to the new device.
+
+Before issuing a challenge and again before committing the restart, the
+server checks whether any legacy item or typed entry can only be opened
+on a Box. If so, it refuses the restart without spending the receipt.
+Save and verify a copy on a personal device before retrying.
 
 The server consumes a single-use receipt, retires the old devices and enrolls
 the new one in a single transaction. A failure rolls back all three changes.

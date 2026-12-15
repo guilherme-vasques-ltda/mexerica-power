@@ -17,6 +17,8 @@ sources:
     resource: repo://apps/backend/src/config.ts
   - id: openwiki-source-2dc6ca9ddc5e9d11c6bc7afc
     resource: repo://apps/backend/src/config/mexerica-berga-autopilot.ts
+  - id: openwiki-source-57b490f9f2d10d0695359964
+    resource: repo://apps/backend/src/config/mexerica-computer-use.ts
   - id: openwiki-source-285debd9e1273ddf4e5c523f
     resource: repo://apps/backend/src/config/mexerica-memory.ts
   - id: openwiki-source-e6f563f6dad85595ca2a8209
@@ -27,6 +29,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
     resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
+  - id: openwiki-source-f4db49f4007a530e96493c45
+    resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
@@ -194,6 +198,11 @@ server feature: existing embedded sessions will be refused, not migrated.
 See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-separate-from-installation).
 
 ### Feature settings
+
+`MEXERICA_CUA_ALLOWED_APPS` is optional. An empty list leaves app filtering
+off. When configured, [Computer Use](../desktop/local-runtime.md#computer-use-permissions)
+rejects whole-screen capture, JavaScript and unlisted apps. Computers that
+do not advertise list enforcement cannot receive these requests.
 
 `MEXERICA_VAULT_RESTART` and `MEXERICA_VAULT_APPROVAL_V2` default to false.
 The first enables [starting over](../backend/data-model-and-persistence.md#starting-the-vault-again)

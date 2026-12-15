@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-e4d43c1ed4057fb5a84a92a3
+    resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts
   - id: openwiki-source-50653d85dd136bcea03c759a
     resource: repo://apps/desktop/README.md
   - id: openwiki-source-578e2ba315b96af1793f9fd1
@@ -19,6 +21,8 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts
   - id: openwiki-source-e09c2f82a1807f6c8856e778
     resource: repo://apps/desktop/electron/main/mexerica/engine/updates.test.ts
+  - id: openwiki-source-e6437f32cdedd2179375d84b
+    resource: repo://apps/desktop/electron/mexerica/cua-policy.test.ts
   - id: openwiki-source-b21430e910cb7a01048d5093
     resource: repo://apps/desktop/electron/mexerica/engine-choice.test.ts
   - id: openwiki-source-ca1ec6f5a8d733eb85bf1e71
@@ -171,6 +175,14 @@ relayed by Desktop over the tunnel:
 The macOS screen host drains pending encoder frames on a separate queue
 before ending an encoder session. Closing a viewer does not hold that viewer
 alive while frames are in flight.
+
+### Computer Use permissions
+
+Observation permits reading an ordinary app, not clicking, typing or dragging.
+Control requires permission on the computer or an owner approval. Password,
+keychain and system sign-in apps remain unavailable even in control mode.
+An optional app list restricts targets further and requires a computer that
+can enforce the list. See [deployment settings](../operations/self-hosting-deployment.md#feature-settings).
 
 ## Device apps on Mac
 
