@@ -41,12 +41,18 @@ sources:
     resource: repo://apps/backend/src/mexerica/home/sections.ts
   - id: openwiki-source-37f00a6007c5953a79399e47
     resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
+  - id: openwiki-source-70d0d92d5c9005b3c8aca5f1
+    resource: repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx
   - id: openwiki-source-b7264d1be0efe5fc16411e1c
     resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.session.test.ts
+  - id: openwiki-source-0d6b34dbae8b03562813a4d6
+    resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.ts
   - id: openwiki-source-a619b69877389858cc5e42ca
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx
   - id: openwiki-source-7823bdf9a19b658ecd583028
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx
+  - id: openwiki-source-a5d824f4c17a2fae7cdda9ec
+    resource: repo://apps/desktop/src/mexerica/home/SessionDropTarget.tsx
   - id: openwiki-source-30235e7950c333bd644a7581
     resource: repo://docs/bot-starters.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -188,7 +194,10 @@ checked for each viewer; a link does not grant access.
 ## Sessions and scheduled runs
 
 Sessions in the Bots list organize session IDs into named, collapsible groups.
-On Desktop, drag a pinned Bot onto a Session or use **Move to**. Both paths
+On Desktop, **New Session** sits beside the creation menu in the Bots heading.
+An empty Session shows only its heading and count. Drag a Bot over the heading
+to highlight the destination, then release to move it.
+Drag a pinned Bot onto a Session or use **Move to**. Both paths
 unpin the Bot so it appears in the destination. Dropping it on **No session**
 also unpins it and removes its group assignment.
 Desktop sends a revision with layout changes; refresh before retrying a conflict.
