@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { setSessionBypass } from '@/lib/agent/auto-mode/store'
+import { getSessionBypass, setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations } from '@/lib/agent/db/shared'
 import {
   mintPreviewMcpToken,
@@ -367,7 +367,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
             request: {
               sessionId,
               toolCall: { toolCallId: 'fixture-native-call', title: 'External send' },
-              options: [{ optionId: 'once', name: 'Approve once', kind: 'allow_once' }],
+              options: [
+                { optionId: 'once', name: 'Approve once', kind: 'allow_once' },
+                { optionId: 'always', name: 'Always allow', kind: 'allow_always' },
+                { optionId: 'reject', name: 'Reject', kind: 'reject_once' },
+              ],
             },
             emit: (event) => notices.push(event),
             handleTool() {},
@@ -378,7 +382,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
               hasPendingMessages: () => Promise.resolve(false),
               registerWait: (input) =>
                 Promise.resolve({ ...input, waitId: 'fixture-wait', createdAt: 1 }),
-              awaitDecision: () => Promise.resolve({ timedOut: true }),
+              awaitDecision: () =>
+                Promise.resolve({
+                  timedOut: false,
+                  decision: {
+                    resolvedAt: 2,
+                    payload: { decision: 'approved', selectedOptionId: 'always' },
+                  },
+                }),
             },
           },
         )
@@ -386,6 +397,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(outcome.outcome.outcome).toBe('cancelled')
         expect(notices).toContainEqual(
           expect.objectContaining({ reason: 'after_external_read', decision: 'require_auth' }),
+        )
+        expect(notices).toContainEqual(
+          expect.objectContaining({
+            type: 'tool-approval-request',
+            options: [
+              { optionId: 'once', name: 'Approve once', kind: 'allow_once' },
+              { optionId: 'reject', name: 'Reject', kind: 'reject_once' },
+            ],
+          }),
         )
       } finally {
         config.byos.linear.encryptionKey = original
@@ -514,24 +534,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect((await answer(card)).status).toBe(409)
     })
 
-    test('a voice hold that begins during DNS still prevents the approved upstream call', async () => {
-      const before = upstreamCalls.length
+    test.each([
+      ['Full Access', true],
+      ['Automatic', false],
+    ] as const)(
+      'a voice hold during DNS prevents the approved upstream call in %s',
+      async (_, bypass) => {
+        const before = upstreamCalls.length
 
-      duringLookup = async () => {
-        await agentConversations().updateOne({ sessionId }, { $set: { voiceBorn: true } })
-      }
-      try {
-        const pending = call()
-        const card = await pendingCard()
+        await setSessionBypass(sessionId, actorId, bypass)
+        expect(await getSessionBypass(sessionId, actorId)).toBe(bypass)
 
-        expect((await answer(card)).status).toBe(204)
-        expect((await pending).isError).toBe(true)
-        expect(upstreamCalls).toHaveLength(before)
-        expect((await answer(card)).status).toBe(409)
-      } finally {
-        duringLookup = undefined
-        await agentConversations().updateOne({ sessionId }, { $unset: { voiceBorn: '' } })
-      }
-    })
+        duringLookup = async () => {
+          await agentConversations().updateOne({ sessionId }, { $set: { voiceBorn: true } })
+        }
+        try {
+          const pending = call()
+          const card = await pendingCard()
+
+          expect((await answer(card)).status).toBe(204)
+          expect((await pending).isError).toBe(true)
+          expect(upstreamCalls).toHaveLength(before)
+          expect((await answer(card)).status).toBe(409)
+        } finally {
+          duringLookup = undefined
+          await agentConversations().updateOne({ sessionId }, { $unset: { voiceBorn: '' } })
+          await setSessionBypass(sessionId, actorId, true)
+        }
+      },
+    )
   },
 )
