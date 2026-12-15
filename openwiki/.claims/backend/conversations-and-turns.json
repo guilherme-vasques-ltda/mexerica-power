@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:29cb35ce260ac9a8373d3249597040b511cd5ab55a25570298d902b6ecf571fe",
+  "pageVersion": "sha256:f84ec0606028117b0d57149c4ef31361a42ec74c8e86dbc0da8638df27b3dec2",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -290,7 +290,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts",
-          "version": "repo-file-v1:sha256:9ca0b20e6fc348d8449fd677da1065c7732bef903a11bba1ff038ca503085e6a"
+          "version": "repo-file-v1:sha256:ab79c5396fb38ec9f03db9177a8c900431feb0360c7621b47be75c6c7489f79e"
         }
       ]
     },
@@ -488,7 +488,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts",
-          "version": "repo-file-v1:sha256:9ca0b20e6fc348d8449fd677da1065c7732bef903a11bba1ff038ca503085e6a"
+          "version": "repo-file-v1:sha256:ab79c5396fb38ec9f03db9177a8c900431feb0360c7621b47be75c6c7489f79e"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts",
@@ -496,7 +496,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-prepare.test.ts",
-          "version": "repo-file-v1:sha256:fdb4fa2730360cc6db034ce8a5092013627d6f4e87b69e6b09d7ac7fb665a635"
+          "version": "repo-file-v1:sha256:ed3fe5781ec1742c9416262f88ad4aecf6073ec72628522bc3d7511717961f77"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-prepare.ts",
@@ -507,6 +507,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-15T15:33:40.926Z"
+    "at": "2026-12-15T15:50:50.053Z"
   }
 }
