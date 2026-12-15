@@ -89,6 +89,13 @@ export function AuthorizationApprovalActions({
               {summary.characters !== undefined && (
                 <div>{t('Text length {count} characters', { count: summary.characters })}</div>
               )}
+              {summary.key && (
+                <div>
+                  {t('Keyboard shortcut {shortcut}', {
+                    shortcut: [...(summary.modifiers ?? []), summary.key].join(' + '),
+                  })}
+                </div>
+              )}
             </>
           ) : details?.id === nativeApprovalId || !loadSummary ? (
             t('Could not load approval details')

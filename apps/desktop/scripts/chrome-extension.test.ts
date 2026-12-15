@@ -288,6 +288,17 @@ test('localized credential labels block input while short OTP values preserve or
     <input placeholder="Contraseña" value="PASSWORD_ES">
     <input name="clave_de_acceso" value="KEY_ES">
     <input id="access_token" value="TOKEN_VALUE">
+    <input aria-label="Cartão" value="CARD_PT">
+    <input placeholder="Tarjeta" value="CARD_ES">
+    <input name="vencimento" value="EXPIRY_PT">
+    <input aria-label="Validade" value="VALID_PT">
+    <input placeholder="Vencimiento" value="EXPIRY_ES">
+    <input id="postal" aria-label="Código postal" value="POST_CODE">
+    <input name="cep" value="LOCAL_POST_CODE">
+    <input name="codigo_de_cupom" value="COUPON_CODE">
+    <input id="codigo-de-produto" value="PRODUCT_CODE">
+    <input name="codigoDeCupon" value="COUPON_ES">
+    <input name="codigoDeProducto" value="PRODUCT_ES">
     <p>3 contas</p>
     <p>Copied TOKEN_VALUE</p>
   `
@@ -296,10 +307,29 @@ test('localized credential labels block input while short OTP values preserve or
   const serialized = JSON.stringify(entries)
   const input = window.document.querySelector('#local-pw') as unknown as Element
 
-  assert.equal(entries.filter((entry) => entry.sensitive).length, 5)
+  assert.equal(entries.filter((entry) => entry.sensitive).length, 10)
   assert.ok(serialized.includes('3 contas'))
-  for (const value of ['LOCAL_PW', 'PASSWORD_ES', 'KEY_ES', 'TOKEN_VALUE'])
+  for (const value of [
+    'LOCAL_PW',
+    'PASSWORD_ES',
+    'KEY_ES',
+    'TOKEN_VALUE',
+    'CARD_PT',
+    'CARD_ES',
+    'EXPIRY_PT',
+    'VALID_PT',
+    'EXPIRY_ES',
+  ])
     assert.ok(!serialized.includes(value))
+  const postal = window.document.querySelector('#postal') as unknown as Element
+
+  assert.equal(
+    typeInto(postal, {
+      element: { tab: 'tab', frame: 'frame', document: 'document', revision: 1, ref: 'ref' },
+      text: '12345',
+    }).ok,
+    true,
+  )
   assert.deepEqual(
     typeInto(input, {
       element: { tab: 'tab', frame: 'frame', document: 'document', revision: 1, ref: 'ref' },

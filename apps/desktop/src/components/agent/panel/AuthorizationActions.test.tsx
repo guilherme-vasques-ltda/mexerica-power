@@ -58,11 +58,18 @@ test('native approval shows the pending summary before enabling approval', async
     assert.deepEqual(fetched, ['wait'])
     assert.equal(approve?.disabled, true)
     assert.equal(container.querySelectorAll('button')[1]?.disabled, false)
-    await act(async () => summary.resolve({ tool: 'mac_type_text', pid: 321, characters: 18 }))
+    await act(async () =>
+      summary.resolve({
+        tool: 'mac_press_key',
+        pid: 321,
+        key: 'enter',
+        modifiers: ['control', 'shift'],
+      }),
+    )
     approve = container.querySelector('button')
-    assert.match(container.textContent ?? '', /mac_type_text/)
+    assert.match(container.textContent ?? '', /mac_press_key/)
     assert.match(container.textContent ?? '', /321/)
-    assert.match(container.textContent ?? '', /18/)
+    assert.match(container.textContent ?? '', /control \+ shift \+ enter/)
     assert.equal(approve?.disabled, false)
     await act(async () => approve?.click())
     assert.deepEqual(decisions, ['once'])

@@ -400,6 +400,10 @@ test(
             precondition(shortcut.last!.flags.isEmpty)
             let unicode = keyboard.pair(0, text: "e\\u{301}")!
             precondition(unicode.map { $0.type } == [.keyDown, .keyUp])
+            let text = PidRequest.Action(kind: "text", text: "a \\t\\n\\r\\u{7}\\u{a0}b", key: nil, modifiers: nil)
+            let batches = keyboard.batches(text)!
+            precondition(batches.map { $0.recheckFocus } == [false, true, true, true, true, true, true, false])
+            precondition(batches.allSatisfy { $0.events.map { $0.type } == [.keyDown, .keyUp] })
             var pids: [pid_t?] = []
             for event in shortcut + unicode {
                 KeyboardDestination.process(42).deliver(event) { _, pid in pids.append(pid) }

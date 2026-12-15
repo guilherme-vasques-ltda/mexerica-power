@@ -4,14 +4,19 @@ const PROTECTED = [
   /cc[-_ ]|credit.?card|debit.?card|card.?number|card.?exp|expiration/i,
   /\btoken\b|senha|contrase[ñn]a|\bclave\b/i,
   /\bc[oó]digo\b|verifica(?:ç[aã]o|ci[oó]n)|segredo|secreto/i,
-  /(?:n[uú]mero|validade).{0,8}(?:cart[aã]o|tarjeta)|(?:chave|llave).?privad[ao]/i,
+  /\b(?:cart[aã]o|tarjeta|validade|vencimento|vencimiento|caducidad)\b|(?:chave|llave).?privad[ao]/i,
   /\bcvv\b|\bcvc\b|\bcsc\b|private.?key|api.?key|(?:api|access|auth|refresh).?token/i,
 ]
+const PUBLIC_CODE_LABEL = /\bc[oó]digo\s+(?:del?\s+)?(?:postal|cep|cup[oó][mn]|produc?to)\b/gi
 
-const isProtected = (text: string): boolean =>
-  PROTECTED.some((pattern) =>
-    pattern.test(text.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replaceAll('_', ' ')),
-  )
+const isProtected = (text: string): boolean => {
+  const words = text
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_-]/g, ' ')
+    .replace(PUBLIC_CODE_LABEL, ' ')
+
+  return PROTECTED.some((pattern) => pattern.test(words))
+}
 const HTML_FIELDS =
   'input, textarea, select, [contenteditable], [role="textbox"], [role="spinbutton"]'
 const GROUPS = '[role="group"], fieldset, [data-otp], [data-input-otp]'

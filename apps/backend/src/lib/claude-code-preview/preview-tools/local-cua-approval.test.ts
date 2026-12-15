@@ -241,6 +241,20 @@ test('native approval registers the safe details and publishes only redacted inp
       },
       { tool: 'chrome_open', origin: 'https://example.test' },
     ],
+    [
+      { tool: 'mac_press_key', arguments: { pid: 42, key: 'ENTER', modifiers: ['command'] } },
+      { tool: 'mac_press_key', pid: 42, key: 'enter', modifiers: ['command'] },
+    ],
+    [
+      {
+        tool: 'chrome_press_key',
+        arguments: {
+          element: { tab: 'tab', frame: 'frame', document: 'doc', revision: 1, ref: 'ref' },
+          key: 'Escape',
+        },
+      },
+      { tool: 'chrome_press_key', key: 'escape', modifiers: [] },
+    ],
   ] as const) {
     const { deps, frames, waits } = harness({ await: decided('approved') })
     const { local_cua: handler } = approvedFirst(module, ['local_cua'], deps).handlers({
@@ -254,6 +268,8 @@ test('native approval registers the safe details and publishes only redacted inp
     expect(frames[0]).toMatchObject({ input: { tool: input.tool, arguments: '[REDACTED]' } })
     expect(frames[1]).toMatchObject({ type: 'tool-approval-request', hasNativeCuaSummary: true })
     expect(frames[1]).not.toHaveProperty('nativeCuaSummary')
-    expect(JSON.stringify(frames)).not.toMatch(/PRIVATE_|example\.test|characters|"pid"/)
+    expect(JSON.stringify(frames)).not.toMatch(
+      /PRIVATE_|example\.test|"(?:characters|pid|key|modifiers)"/,
+    )
   }
 })

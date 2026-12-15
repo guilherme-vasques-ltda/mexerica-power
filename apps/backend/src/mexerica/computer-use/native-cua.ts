@@ -121,6 +121,8 @@ export type NativeCuaApprovalSummary = {
   frontmost?: true
   origin?: string
   characters?: number
+  key?: string
+  modifiers?: NonNullable<z.infer<typeof modifiers>>
 }
 
 export function nativeCuaApprovalSummary(raw: unknown): NativeCuaApprovalSummary | undefined {
@@ -137,6 +139,12 @@ export function nativeCuaApprovalSummary(raw: unknown): NativeCuaApprovalSummary
   else if (tool.startsWith('mac_')) summary.frontmost = true
   if ('text' in args && typeof args.text === 'string')
     summary.characters = Array.from(characters.segment(args.text)).length
+  if ('key' in args) {
+    const shortcut = args as z.infer<(typeof schemas)['mac_press_key' | 'chrome_press_key']>
+
+    summary.key = shortcut.key.toLowerCase()
+    summary.modifiers = shortcut.modifiers ?? []
+  }
   if ('url' in args && typeof args.url === 'string') {
     try {
       const url = new URL(args.url)

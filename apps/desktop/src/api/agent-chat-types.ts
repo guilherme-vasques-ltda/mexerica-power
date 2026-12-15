@@ -42,6 +42,8 @@ export type NativeCuaApprovalSummary = {
   frontmost?: true
   origin?: string
   characters?: number
+  key?: string
+  modifiers?: ('command' | 'control' | 'option' | 'shift')[]
 }
 
 export type AgentDecisionApi = {

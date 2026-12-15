@@ -1094,6 +1094,11 @@ private func pidFocusSafety(_ app: AXUIElement, _ pid: Int32) -> String? {
 }
 
 private struct PidKeyboard {
+    struct Batch {
+        let events: [CGEvent]
+        let recheckFocus: Bool
+    }
+
     let source = CGEventSource(stateID: .privateState)
 
     func pair(_ key: CGKeyCode, text: String? = nil, flags: CGEventFlags = []) -> [CGEvent]? {
@@ -1134,17 +1139,19 @@ private struct PidKeyboard {
         return modifiers.isEmpty ? pair(keyCode) : events
     }
 
-    func batches(_ action: PidRequest.Action) -> [[CGEvent]]? {
+    func batches(_ action: PidRequest.Action) -> [Batch]? {
         if action.kind == "shortcut" {
             guard let key = action.key, let events = shortcut(key, action.modifiers ?? []) else { return nil }
-            return [events]
+            return [Batch(events: events, recheckFocus: false)]
         }
         guard action.kind == "text", let text = action.text, !text.isEmpty, text.utf16.count <= 4096 else { return nil }
-        var batches: [[CGEvent]] = []
+        var batches: [Batch] = []
         for character in text {
             let value = String(character)
             guard value.utf16.count <= 20, let events = pair(0, text: value) else { return nil }
-            batches.append(events)
+            let recheckFocus = character.isWhitespace ||
+                character.unicodeScalars.contains { CharacterSet.controlCharacters.contains($0) }
+            batches.append(Batch(events: events, recheckFocus: recheckFocus))
         }
         return batches
     }
@@ -1234,6 +1241,11 @@ private func pidDeliver(_ request: PidRequest, _ target: PidTarget, _ response: 
     AXUIElementSetMessagingTimeout(ax, 0.1)
     let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
     var focus: PidFocus?
+    func focusError() -> String? {
+        if let error = pidFocusSafety(ax, target.pid) { return error }
+        if let window = request.windowId { return pidValidateWindow(window, target, ax) }
+        return nil
+    }
     defer {
         response.focusChanged = focus?.activated == true ||
             NSWorkspace.shared.frontmostApplication?.processIdentifier != front
@@ -1248,31 +1260,26 @@ private func pidDeliver(_ request: PidRequest, _ target: PidTarget, _ response: 
         focus = transaction
         if let error = transaction.activate(request) { return error }
     }
-    for (index, events) in batches.enumerated() {
+    for (index, batch) in batches.enumerated() {
         if let error = pidInterrupted(request) { return response.posted ? "DELIVERY_UNVERIFIED" : error }
         // AX checks can require several round trips to the target. Recheck at
         // bounded intervals, and verify process identity before every event.
-        if index.isMultiple(of: 16) {
-            if let error = pidFocusSafety(ax, target.pid) {
-                return response.posted ? "DELIVERY_UNVERIFIED" : error
-            }
-            if let window = request.windowId, let error = pidValidateWindow(window, target, ax) {
-                return response.posted ? "DELIVERY_UNVERIFIED" : error
-            }
+        if index.isMultiple(of: 16), let error = focusError() {
+            return response.posted ? "DELIVERY_UNVERIFIED" : error
         }
         guard target.valid() else { return "PROCESS_CHANGED" }
         if !background && (!target.isFrontmost() || focus?.clean() == false) { return "USER_INTERRUPTED" }
         // Each batch is balanced before checking for cancellation again. A PID
         // change invalidates even the releases to avoid typing into its replacement.
-        for event in events {
+        for event in batch.events {
             guard target.valid() else { return "PROCESS_CHANGED" }
             event.postToPid(target.pid)
             response.posted = true
         }
-    }
-    if batches.count > 1 {
-        if let error = pidInterrupted(request) { return response.posted ? "DELIVERY_UNVERIFIED" : error }
-        if pidFocusSafety(ax, target.pid) != nil { return "DELIVERY_UNVERIFIED" }
+        // Whitespace and control characters can commit or advance a field.
+        if batch.recheckFocus || (batches.count > 1 && index == batches.count - 1) {
+            if pidInterrupted(request) != nil || focusError() != nil { return "DELIVERY_UNVERIFIED" }
+        }
     }
     response.delivery = background ? "posted_to_pid" : "foreground_posted"
     return nil

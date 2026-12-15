@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Blocking requests and decisions live in OpenAB. Redis contains only the
-// ref-to-runtime routing index, never a pending/done flag or decision payload.
+// OpenAB owns requests and decisions. Redis stores routes and approval summary receipts.
 import { randomUUID } from 'node:crypto'
 
+import { requireNativeCuaSummary } from './native-cua-summary-receipt'
 import { runtimeRequestStore } from './runtime-request-store'
 
 import { withRedis } from '@/lib/redis'
@@ -125,19 +125,16 @@ export async function findPreviewWaitByRef(
   const raw = await withRedis((redis) => redis.get(key))
   const address = raw ? (JSON.parse(raw) as WaitAddress) : localRoutes.get(key)
 
-  if (!address) return null
-  const current = await readRequest(address)
-
-  return current.decision ? null : current.wait
+  return address ? findPendingPreviewWait(address) : null
 }
 
-export async function pendingNativeCuaSummary(address: WaitAddress) {
+export async function findPendingPreviewWait(address: WaitAddress): Promise<PreviewWait | null> {
   const { wait, decision } = await readRequest(address)
 
   if (decision || wait?.userId !== address.userId || wait.sessionId !== address.sessionId)
-    return undefined
+    return null
 
-  return wait.nativeCuaSummary
+  return wait.waitId === address.waitId ? wait : null
 }
 
 export async function listPendingPreviewWaits(
@@ -156,6 +153,12 @@ export async function resolvePreviewDecision(args: {
   payload: Record<string, unknown>
   streamId?: string
 }): Promise<boolean> {
+  if (args.payload.decision === 'approved') {
+    const wait = await findPendingPreviewWait(args)
+
+    if (!wait) return false
+    await requireNativeCuaSummary(wait)
+  }
   const result = await runtimeRequestStore(args.sessionId, {
     operation: 'resolve',
     userId: args.userId,

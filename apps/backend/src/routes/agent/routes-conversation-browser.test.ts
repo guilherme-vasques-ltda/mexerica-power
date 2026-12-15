@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
