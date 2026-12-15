@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:172419a2cc234dcb34ad205b507e8ded2596ef19f78d30e443d39c93e7ccd469",
+  "pageVersion": "sha256:f8004deb8acd8ec1376f92d7f50ed45f9fd24aaa7ce45862bf5862c4d7e112a4",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -393,6 +393,68 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/McpCatalogApproval.tsx",
           "version": "repo-file-v1:sha256:fdf10873ccf0a0a766adde7ae64a74e4c1938db51adf37a525de562021bd4479"
+        }
+      ]
+    },
+    {
+      "id": "claim_863479ca7dbc4338784fe8f03ee84312",
+      "statement": "The 32 KiB budget includes bridge declarations. Negotiation requires an authenticated local development app.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/budget.test.ts",
+          "version": "repo-file-v1:sha256:dc2f70febeba985901e208a46afe6fc8d97b048845d665d075d653bad23652a0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/client-capability.ts",
+          "version": "repo-file-v1:sha256:bdd03d63abdc54a8a9cb18881b366eb99bc571c0b74e9514029dfd7d69b3c9a1"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/mcp-catalog.ts",
+          "version": "repo-file-v1:sha256:927d581c35db376fd61187c00eaf0b41568f7541bc519d2d0378aa5ff897cd52"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/declaration-budget.ts",
+          "version": "repo-file-v1:sha256:940ee876d4a0a7edd659937e834beb3701653c0ee6ff759d181058b90a8bb015"
+        }
+      ]
+    },
+    {
+      "id": "claim_d7180a05f27e82a158d14d43558bb822",
+      "statement": "The snapshot and runtime grant stores each hold up to 128 entries for 60 seconds and respect live revocation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/catalog-cache.ts",
+          "version": "repo-file-v1:sha256:9cefc3d24f64a4fb7db48e0ede3f68f25d8078b285a38639d023a3ff8c604497"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/runtime-catalog.ts",
+          "version": "repo-file-v1:sha256:74e817fab97b13d8d657f1884890b1ac913fc9a8feef1672a630a101dc89cb71"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/catalog-cache.test.ts",
+          "version": "repo-file-v1:sha256:fd959eba5cc4fe0dedc20e0f7fccfc6a4b524eb58ff0c7363e558bd8c4d0bcc0"
+        }
+      ]
+    },
+    {
+      "id": "claim_965f57865257cd8b1dde25df5784fc8b",
+      "statement": "The bridge bounds requests to 16 KiB, search to 24 compact results, approval arguments to 4 KiB, eight levels and 128 values, and ordinary replies to 512 KiB.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/bridge.ts",
+          "version": "repo-file-v1:sha256:995669f90da734b30222e60ae7c8f27f3c8898070d186ce6a815401cce7ce695"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/tool-search.ts",
+          "version": "repo-file-v1:sha256:bc9dbc3e725699b26d88bb395e9da39a74a5e7f8057a96bbe6d299e5d779401d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/approval-arguments.ts",
+          "version": "repo-file-v1:sha256:e06453004e26f8e4829c98e1ad9d851cee5a5234ca107be077b005f3537e3b94"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/ordinary-reply.ts",
+          "version": "repo-file-v1:sha256:d704468423eef11bfc57393c8f26326774df7977f043cce61eb19c5cca94e514"
         }
       ]
     }

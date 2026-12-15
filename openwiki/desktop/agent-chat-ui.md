@@ -7,20 +7,34 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-15T00:20:19.777Z
 sources:
+  - id: openwiki-source-31ef6b168a6071e2ae9aa0ce
+    resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md
+  - id: openwiki-source-fd2c024880ad9cff8e6249a5
+    resource: repo://apps/backend/src/lib/designs/review.ts
   - id: openwiki-source-90b58fe5937b1359cf5ddafd
     resource: repo://apps/backend/src/mexerica/entity-ref-changes.ts
   - id: openwiki-source-ac132517b8e3af2ca7208a2e
     resource: repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts
   - id: openwiki-source-838650e62104cee8d5d4401d
     resource: repo://apps/backend/src/routes/architecture-diagrams.test.ts
+  - id: openwiki-source-80e4ec3e11b72bce1609c491
+    resource: repo://apps/backend/src/routes/design-review.test.ts
   - id: openwiki-source-2bbf672b11231c15df4bf505
     resource: repo://apps/desktop/CLAUDE.md
   - id: openwiki-source-aad65489ec34dc1148da15ec
     resource: repo://apps/desktop/electron/agent/chat-attempt.ts
   - id: openwiki-source-d658417c9bfeb5508054d015
     resource: repo://apps/desktop/electron/agent/chat-shared.ts
+  - id: openwiki-source-de5aa7c01a99e6d09156d218
+    resource: repo://apps/desktop/electron/agent/chat.ts
+  - id: openwiki-source-18b01fa2b9eddf1d6ca6b164
+    resource: repo://apps/desktop/electron/fileTransfer/upload-progress.ts
   - id: openwiki-source-34f138ecaa481b82efb1ced9
     resource: repo://apps/desktop/electron/main/channels-agent.ts
+  - id: openwiki-source-83f837cd4d5c72d87bca21e9
+    resource: repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts
+  - id: openwiki-source-48ef052efdd9ed0de5b61772
+    resource: repo://apps/desktop/electron/mexerica/offline-outbox.ts
   - id: openwiki-source-8842a36f34d98d0d2d7c6b8d
     resource: repo://apps/desktop/electron/preload-parts/api-agent.ts
   - id: openwiki-source-2244d0526570d160ca63aa56
@@ -35,6 +49,12 @@ sources:
     resource: repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx
   - id: openwiki-source-bc58d051d1d0e4c07d4ad7a5
     resource: repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts
+  - id: openwiki-source-7b287d1be44b132aa42c4b1d
+    resource: repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts
+  - id: openwiki-source-8bde6d9a51c7c757f584b6ce
+    resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
+  - id: openwiki-source-579c5c517780070532c9cf2d
+    resource: repo://apps/desktop/src/design/review.test.ts
   - id: openwiki-source-2ce3b09b769a6052440469e7
     resource: repo://apps/desktop/src/i18n/languages.ts
   - id: openwiki-source-a488f0fd6bbd628af202fee4
@@ -45,6 +65,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/entity-refs/EntityList.tsx
   - id: openwiki-source-327745052834d3f4243d3da4
     resource: repo://apps/desktop/src/mexerica/entity-refs/order.ts
+  - id: openwiki-source-3ec237ab8ea9df6fb559f51e
+    resource: repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx
+  - id: openwiki-source-ce2552a03ece598d29d2f3b8
+    resource: repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts
   - id: openwiki-source-5b131a204a77be458902b4d0
     resource: repo://apps/desktop/src/mexerica/home/BotSubtasks.test.tsx
   - id: openwiki-source-6b94c9e11d4ec3b07c214121
@@ -79,22 +103,6 @@ sources:
     resource: repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx
   - id: openwiki-source-e16df3f78dc7a36d41a6aa0a
     resource: repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts
-  - id: openwiki-source-7b287d1be44b132aa42c4b1d
-    resource: repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts
-  - id: openwiki-source-18b01fa2b9eddf1d6ca6b164
-    resource: repo://apps/desktop/electron/fileTransfer/upload-progress.ts
-  - id: openwiki-source-83f837cd4d5c72d87bca21e9
-    resource: repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts
-  - id: openwiki-source-48ef052efdd9ed0de5b61772
-    resource: repo://apps/desktop/electron/mexerica/offline-outbox.ts
-  - id: openwiki-source-8bde6d9a51c7c757f584b6ce
-    resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
-  - id: openwiki-source-de5aa7c01a99e6d09156d218
-    resource: repo://apps/desktop/electron/agent/chat.ts
-  - id: openwiki-source-3ec237ab8ea9df6fb559f51e
-    resource: repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx
-  - id: openwiki-source-ce2552a03ece598d29d2f3b8
-    resource: repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -221,7 +229,21 @@ Screen simulations handle clicks locally. They do not open browser tabs,
 submit real orders or activate services. These restrictions apply to
 simulations, not to every [live artifact](electron-architecture.md#live-artifacts).
 
-### Desktop uploads and offline messages
+### Testing and approving a step
+
+In a map's **Steps** list, link a screen and test each labeled path,
+including failure and recovery. Typing in a field does not advance the
+simulation. **Review screen** lets a signed-in team editor compare the
+last approved version, comment and edit text or buttons. Changing the
+screen, destinations, step owner or outcomes requires review again.
+Moving a node without changing the process does not.
+
+An implementation request references the exact approval, step and acceptance
+criterion. Reopening an old task must not substitute a newer approval.
+If the approval or linked step is stale, request review again. Approval
+does not authorize publishing or starting an automation.
+
+## Desktop uploads and offline messages
 
 In an existing conversation, a per-file upload streams progress and shows a distinct
 confirmation phase. Cancelling or retrying one file does not transfer an already

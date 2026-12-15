@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c1bc157b0c2f6d345abe19acacc82155d7e1f376ee8fcb6723d7c56afda86011",
+  "pageVersion": "sha256:e9966ae4956c2c6835e1c13d8c71d835d4ef7e3fa0e6e878ce5d9b60e7e9a232",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -259,6 +259,20 @@
         {
           "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
           "version": "repo-file-v1:sha256:eea592449988a1c38cbaa9652ce6b54f4c09d1de4b8a3a64517965c268f98d6e"
+        }
+      ]
+    },
+    {
+      "id": "claim_57d6b62b13cc7f87986d3f3dbdc4fb14",
+      "statement": "Desktop gates restart on the advertised capability, requires loss confirmation and keeps the previous key until enrollment succeeds.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-restart.test.ts",
+          "version": "repo-file-v1:sha256:6f4e72da78a8e4d4e48a2c0f362ef23a9a569aac432876b099ec7aab29ed4fc3"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/vault-restart/VaultRestart.test.tsx",
+          "version": "repo-file-v1:sha256:154142fa1a6173da617311e7fe198cdec410810eb9e734591576bb5012d13faa"
         }
       ]
     }
