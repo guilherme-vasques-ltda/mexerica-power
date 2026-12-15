@@ -38,7 +38,7 @@ struct VaultRestartSection: View {
         if VaultRestartNotice.offered(announced: model.opened?.announced == true, thisDevice: store.thisDevice) {
             Section {
                 VaultRestartEntry {
-                    model.start(routes: VaultRestartAPI(token: token), keys: PhoneRestartKeys(userId: userId, trust: store.trust))
+                    model.start(routes: VaultRestartAPI(token: token), keys: PhoneRestartKeys(userId: userId, trust: store.trust, server: NuphosAPI.baseURL(for: token).absoluteString))
                 }
             }
             .listRowBackground(Theme.surface)
@@ -53,7 +53,7 @@ extension View {
         task {
             let routes = VaultRestartAPI(token: token)
             await model.open(routes: routes)
-            if await model.reconcile(routes: routes, keys: PhoneRestartKeys(userId: userId, trust: store.trust)) {
+            if await model.reconcile(routes: routes, keys: PhoneRestartKeys(userId: userId, trust: store.trust, server: NuphosAPI.baseURL(for: token).absoluteString)) {
                 await store.load()
                 await model.open(routes: routes)
             }

@@ -41,7 +41,13 @@ class PhoneRestartKeys(
     companion object {
         private const val HELD = "restart"
 
-        /** The id [VaultKeys] keeps the held key under: its own alias and file, apart from [userId]'s Vault key. */
-        fun heldId(userId: String) = "$userId-restart"
+        /**
+         * The id [VaultKeys] keeps the held key under: its own alias and file, apart from [userId]'s Vault key, and
+         * one per server, so a restart on one server is never finished with a key held for another.
+         */
+        fun heldId(userId: String, server: String): String {
+            val digest = java.security.MessageDigest.getInstance("SHA-256").digest(server.trimEnd('/').lowercase().toByteArray())
+            return "$userId-restart-" + digest.take(8).joinToString("") { "%02x".format(it) }
+        }
     }
 }

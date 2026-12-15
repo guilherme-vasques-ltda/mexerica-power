@@ -109,8 +109,8 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
     val restartRoutes = remember(token) { VaultRestartApi(token) }
     var restartAnnounced by remember(token) { mutableStateOf(false) }
     var restarting by remember(token) { mutableStateOf<VaultRestartFlow?>(null) }
-    val restartKeys = remember(user.id) {
-        PhoneRestartKeys(keys, trust, VaultKeys(context, PhoneRestartKeys.heldId(user.id))) { VaultKeys.authenticate(context, resources.getString(R.string.vault_unlock)) }
+    val restartKeys = remember(user.id, token) {
+        PhoneRestartKeys(keys, trust, VaultKeys(context, PhoneRestartKeys.heldId(user.id, NuphosApi.baseUrl(token)))) { VaultKeys.authenticate(context, resources.getString(R.string.vault_unlock)) }
     }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle

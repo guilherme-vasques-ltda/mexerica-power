@@ -372,7 +372,7 @@ class VaultRestartTest {
 
     @Test fun `a refusal from the server drops the held key and keeps the Vault key`() = runTest {
         listOf(NuphosApi.Failure.Http(400, null, "vault_restart_invalid"), NuphosApi.Failure.Http(429, null, "vault_restart_rate_limited"),
-            boxReader(), NuphosApi.Failure.Http(500, null), NuphosApi.Failure.Unauthorized).forEach { refusal ->
+            boxReader(), NuphosApi.Failure.Http(500, null, "internal_error"), NuphosApi.Failure.Unauthorized).forEach { refusal ->
             val keys = Keys()
             val server = Server(restartError = refusal)
             val flow = ready(server, keys)
@@ -384,7 +384,8 @@ class VaultRestartTest {
     }
 
     @Test fun `no answer at all keeps the held key`() = runTest {
-        listOf(java.io.IOException("offline"), java.net.SocketTimeoutException("timeout"), NuphosApi.Failure.InvalidResponse).forEach { lost ->
+        listOf(java.io.IOException("offline"), java.net.SocketTimeoutException("timeout"), NuphosApi.Failure.InvalidResponse,
+            NuphosApi.Failure.Http(502, "Bad Gateway"), NuphosApi.Failure.Http(504, null)).forEach { lost ->
             val keys = Keys()
             val server = Server(restartError = lost)
             val flow = ready(server, keys)
@@ -394,6 +395,30 @@ class VaultRestartTest {
             assertEquals(listOf("hold ${server.keys.single()}"), keys.log)
             assertTrue(flow.stage is Stage.Ready)
         }
+    }
+
+    @Test fun `the held key is kept apart per person and per server`() {
+        val here = PhoneRestartKeys.heldId("u1", "https://mexerica.example")
+        assertEquals(here, PhoneRestartKeys.heldId("u1", "https://Mexerica.example/"))
+        assertNotEquals(here, PhoneRestartKeys.heldId("u1", "https://other.example"))
+        assertNotEquals(here, PhoneRestartKeys.heldId("u2", "https://mexerica.example"))
+        assertTrue(here.startsWith("u1-restart-"))
+        assertTrue(here.all { it.isLetterOrDigit() || it == '-' })
+    }
+
+    @Test fun `a lost answer then a server switch - the other server never sees the held key`() = runTest {
+        val keys = Keys()
+        val first = Server(restartError = NuphosApi.Failure.Http(504, null))
+        val flow = ready(first, keys)
+        assertThrows(NuphosApi.Failure.Http::class.java) { runBlocking { flow.finish() } }
+        assertEquals(first.keys.single(), keys.held())
+        // Another server keeps its own slot: nothing held there, nothing to finish.
+        assertFalse(VaultRestartFlow.reconcile(Server(), Keys()))
+        assertEquals(emptyList<String>(), keys.events)
+        // Back on the first, which made the device: the held key finishes it.
+        first.devices = listOf(VaultDevice("made", "Pixel (Android)", first.keys.single(), "enrolled"))
+        assertTrue(VaultRestartFlow.reconcile(first, keys))
+        assertNull(keys.held())
     }
 
     @Test fun `a new start replaces the held key`() = runTest {

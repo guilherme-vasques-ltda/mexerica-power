@@ -134,11 +134,15 @@ final class VaultRestartFlow {
     /// A held key whose answer never came, found in the server's devices by its exact public key.
     func reconcile() async throws -> Bool { try await Self.reconcile(routes: routes, keys: keys) }
 
-    /// The server answered and refused: the key it was sent is not in the Vault.
+    /// The server answered and refused: the key it was sent is not in the Vault. A gateway's 502 or 504 names
+    /// no code of the server's own, so the restart may have happened behind it: the held key stays.
     static func refused(_ error: Error) -> Bool {
         guard let failure = error as? NuphosAPI.Failure else { return false }
-        if case .invalidResponse = failure { return false }
-        return true
+        switch failure {
+        case .invalidResponse: return false
+        case .http(_, _, let code): return code != nil
+        default: return true
+        }
     }
 
     private static func promote(_ keys: RestartKeys, deviceId: String, key: Curve25519.KeyAgreement.PrivateKey) throws {
@@ -176,8 +180,18 @@ final class VaultRestartFlow {
 struct PhoneRestartKeys: RestartKeys {
     let userId: String
     let trust: VaultTrust
+    /// The server this restart is for: a key held for one is never used to finish a restart on another.
+    var server: String = NuphosAPI.baseURL.absoluteString
 
-    private var heldAccount: String { "\(userId)-restart" }
+    private var heldAccount: String { Self.heldAccount(userId: userId, server: server) }
+
+    /// The Keychain account the held key is kept under: one per person and per server.
+    static func heldAccount(userId: String, server: String) -> String {
+        var trimmed = server.lowercased()
+        while trimmed.hasSuffix("/") { trimmed.removeLast() }
+        let digest = SHA256.hash(data: Data(trimmed.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
+        return "\(userId)-restart-\(digest)"
+    }
 
     func forgetOld() {
         trust.forgetAll()

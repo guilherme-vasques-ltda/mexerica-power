@@ -132,8 +132,11 @@ class VaultRestartFlow(
         /** The challenge or its receipt is spent or expired: the person starts the proof again. */
         val START_OVER = setOf("vault_restart_challenge_invalid", "vault_restart_proof_invalid")
 
-        /** The server answered and refused: the key it was sent is not in the Vault. */
-        fun refused(e: Throwable) = e is NuphosApi.Failure.Http || e is NuphosApi.Failure.Unauthorized
+        /**
+         * The server answered and refused: the key it was sent is not in the Vault. A gateway's 502 or 504 names
+         * no code of the server's own, so the restart may have happened behind it: the held key stays.
+         */
+        fun refused(e: Throwable) = (e is NuphosApi.Failure.Http && e.errorCode != null) || e is NuphosApi.Failure.Unauthorized
 
         private fun promote(keys: RestartKeys, deviceId: String, publicKey: String, privateKey: ByteArray) {
             keys.keep(deviceId, publicKey, privateKey)

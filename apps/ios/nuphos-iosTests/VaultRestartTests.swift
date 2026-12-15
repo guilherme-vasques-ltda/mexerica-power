@@ -375,7 +375,7 @@ import Testing
         let refusals: [Error] = [
             NuphosAPI.Failure.http(400, message: nil, serverCode: "vault_restart_invalid"),
             NuphosAPI.Failure.http(429, message: nil, serverCode: "vault_restart_rate_limited"),
-            try boxReader(), NuphosAPI.Failure.http(500, message: nil, serverCode: nil), NuphosAPI.Failure.unauthorized,
+            try boxReader(), NuphosAPI.Failure.http(500, message: nil, serverCode: "internal_error"), NuphosAPI.Failure.unauthorized,
         ]
         for refusal in refusals {
             let keys = Keys()
@@ -390,7 +390,10 @@ import Testing
     }
 
     @Test static func noAnswerAtAllKeepsTheHeldKey() async throws {
-        let lost: [Error] = [URLError(.notConnectedToInternet), URLError(.timedOut), NuphosAPI.Failure.invalidResponse]
+        let lost: [Error] = [
+            URLError(.notConnectedToInternet), URLError(.timedOut), NuphosAPI.Failure.invalidResponse,
+            NuphosAPI.Failure.http(502, message: "Bad Gateway", serverCode: nil), NuphosAPI.Failure.http(504, message: nil, serverCode: nil),
+        ]
         for failure in lost {
             let keys = Keys()
             let server = Server()
@@ -402,6 +405,26 @@ import Testing
             #expect(keys.log == ["hold \(server.keys[0])"])
             guard case .ready = flow.stage else { Issue.record("not ready"); return }
         }
+    }
+
+    @Test static func theHeldKeyIsKeptApartPerPersonAndPerServer() {
+        let here = PhoneRestartKeys.heldAccount(userId: "u1", server: "https://mexerica.example")
+        #expect(here == PhoneRestartKeys.heldAccount(userId: "u1", server: "https://Mexerica.example/"))
+        #expect(here != PhoneRestartKeys.heldAccount(userId: "u1", server: "https://other.example"))
+        #expect(here != PhoneRestartKeys.heldAccount(userId: "u2", server: "https://mexerica.example"))
+        #expect(here.hasPrefix("u1-restart-"))
+    }
+
+    @Test static func aLostAnswerThenAServerSwitchNeverUsesTheHeldKeyElsewhere() async throws {
+        let keys = Keys()
+        let first = Server()
+        first.restartError = NuphosAPI.Failure.http(504, message: nil, serverCode: nil)
+        let flow = try await ready(first, keys)
+        do { try await flow.finish(); Issue.record("no failure") } catch {}
+        #expect(keys.held() == first.keys[0])
+        // Another server keeps its own slot: nothing held there, nothing to finish.
+        #expect(try await VaultRestartFlow.reconcile(routes: Server(), keys: Keys()) == false)
+        #expect(keys.events.isEmpty)
     }
 
     @Test static func aNewStartReplacesTheHeldKey() async throws {
