@@ -57,9 +57,26 @@ try:
         answer = json.load(f)
 except (OSError, ValueError):
     answer = {}
-if status == "202" and isinstance(answer, dict) and answer.get("approvalId"):
-    print("Aguardando revisão no Desktop: proposta %s criada (expira em %s). Nada foi enviado ainda: o dono revisa, pode editar o assunto e o corpo, e decide no painel da conversa." % (answer["approvalId"], answer.get("expiresAt", "?")))
-    sys.exit(0)
+# A replay of the same request answers with the proposal as it is now.
+OUTCOMES = {
+    "sent": "A revisão %s já foi aprovada e o e-mail foi enviado. Não envie de novo.",
+    "executing": "A revisão %s já foi aprovada e o envio está em andamento. Não envie de novo.",
+    "unknown": "Não foi possível confirmar se o e-mail da revisão %s foi enviado. Não envie de novo; peça ao dono para conferir a pasta Enviados do Gmail.",
+    "rejected": "O dono recusou a revisão %s. Nada foi enviado. Não envie por outro caminho.",
+    "expired": "A revisão %s expirou sem decisão. Nada foi enviado. Para tentar de novo, faça uma nova proposta (sem GMAIL_REVIEW_REQUEST_ID).",
+    "stale": "A conta ou a ação mudou e a revisão %s foi encerrada. Nada foi enviado. Para tentar de novo, faça uma nova proposta (sem GMAIL_REVIEW_REQUEST_ID).",
+    "failed_before_send": "A conta não pôde ser conferida e a revisão %s foi encerrada. Nada foi enviado. Para tentar de novo, faça uma nova proposta (sem GMAIL_REVIEW_REQUEST_ID).",
+}
+if status == "202" and isinstance(answer, dict) and isinstance(answer.get("approvalId"), str):
+    approval, state = answer["approvalId"], answer.get("status")
+    if state == "pending":
+        print("Aguardando revisão no Desktop: proposta %s criada (expira em %s). Nada foi enviado ainda: o dono revisa, pode editar o assunto e o corpo, e decide no painel da conversa." % (approval, answer.get("expiresAt", "?")))
+        sys.exit(0)
+    if state in OUTCOMES:
+        print(OUTCOMES[state] % approval)
+        sys.exit(0)
+    print("A revisão %s está num estado que este script não conhece. Não envie de novo nem por outro caminho; peça ao dono para conferir o painel da conversa." % approval, file=sys.stderr)
+    sys.exit(1)
 import re
 error = answer.get("error") if isinstance(answer, dict) else None
 code = error.get("code") if isinstance(error, dict) else None

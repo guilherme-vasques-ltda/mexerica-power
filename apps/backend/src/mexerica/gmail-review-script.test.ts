@@ -76,6 +76,46 @@ describe('gmail-review.sh', () => {
     expect(out).not.toContain('ana@example.test')
   })
 
+  test('a replay of a decided review says what became of it, never that it is still waiting', () => {
+    for (const [status, says, never] of [
+      ['sent', 'foi enviado', 'Aguardando revisão'],
+      ['executing', 'envio está em andamento', 'Aguardando revisão'],
+      ['unknown', 'Não foi possível confirmar', 'Aguardando revisão'],
+      ['rejected', 'recusou', 'Aguardando revisão'],
+      ['expired', 'expirou', 'Aguardando revisão'],
+      ['stale', 'mudou', 'Aguardando revisão'],
+      ['failed_before_send', 'não pôde ser conferida', 'Aguardando revisão'],
+    ] as const) {
+      const result = run(message, {
+        FAKE_ANSWER: JSON.stringify({
+          approvalId: 'review-1',
+          status,
+          expiresAt: '2026-12-15T12:10:00.000Z',
+        }),
+      })
+      const out = result.stdout.toString()
+
+      expect(result.exitCode).toBe(0)
+      expect(out).toContain('review-1')
+      expect(out).toContain(says)
+      expect(out).not.toContain(never)
+      expect(out).not.toContain('Nada foi enviado ainda')
+      if (status === 'sent' || status === 'unknown' || status === 'executing') {
+        expect(out).toContain('Não envie de novo')
+      }
+    }
+  })
+
+  test('a status it does not know is not taken as waiting', () => {
+    const result = run(message, {
+      FAKE_ANSWER: JSON.stringify({ approvalId: 'review-1', status: 'whatever' }),
+    })
+
+    expect(result.exitCode).toBe(1)
+    expect(result.stdout.toString()).toBe('')
+    expect(result.stderr.toString()).toContain('Não envie de novo')
+  })
+
   test('reuses a given request id, so a retry is the same proposal', () => {
     run(message, { GMAIL_REVIEW_REQUEST_ID: '0b4bb1b2-3a7e-4a54-9a0e-0f6a6f2b7c11' })
     expect(JSON.parse(recorded().stdin)).toMatchObject({

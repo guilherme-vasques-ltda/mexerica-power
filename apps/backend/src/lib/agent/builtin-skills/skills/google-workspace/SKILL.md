@@ -113,7 +113,9 @@ printf '%s' '{"recipient_email":"…","subject":"…","body":"…"}' | bash skil
 - On any failure it says nothing was sent. Do not send it another way (not
   `GMAIL_SEND_EMAIL`, not a draft sent later): tell the member, and offer a draft instead.
 - To retry the same message after a network error, run it again with the
-  `GMAIL_REVIEW_REQUEST_ID` it printed; a different message needs no id.
+  `GMAIL_REVIEW_REQUEST_ID` it printed; a different message needs no id. If that
+  proposal was already decided, it says so (sent, rejected, expired or not confirmed):
+  repeat that to the member and never send it again.
 - With several Gmail accounts, `GOOGLE_CONNECTION_ID` picks one, as for the commands above.
 
 ## Gmail
