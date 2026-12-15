@@ -7,7 +7,9 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
+import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
+import { useQueueCapabilities } from '../../../mexerica/queue/state'
 import { suspendedControl } from '../../../mexerica/voice/suspended-control'
 import { useVoiceSuspension } from '../../../mexerica/voice/useVoiceSuspension'
 import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
@@ -96,9 +98,14 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const foreignChat = Boolean(activeTab?.foreign)
   const currentUserId = useCurrentUser()?.id
   const offline = useOfflineOutbox(c, currentUserId)
+  // Mexerica (MEP-796): a stored conversation can hold a send on the server for its offline computer.
+  const queueCapabilities = useQueueCapabilities()
   const localDelivery = {
     isOffline: offline.isOffline,
     queue: offline.canQueue ? (text: string) => offline.queue(text) : undefined,
+    computerWait: Boolean(
+      queueCapabilities.computerWait && activeTab && serverHasConversation(activeTab),
+    ),
   }
   const activeMessages = activeTab?.messages
   const history = useMemo(
@@ -217,6 +224,14 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     />
   )
   const voiceHeld = shown && <VoiceSuspendedNotice suspension={voiceSuspension} />
+  const heldRecovery = shown?.computerWaitRecovery?.length ? (
+    <ComputerWaitRecoveryCards
+      items={shown.computerWaitRecovery}
+      sessionId={shown.sessionId}
+      teamId={teamId}
+      insert={prompt.actions?.insert}
+    />
+  ) : null
   const queued = offline.items.length ? (
     <>
       <OfflineQueuedStrip
@@ -227,11 +242,13 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
         onDiscard={(id) => offline.discard(id)}
       />
       {serverQueue}
+      {heldRecovery}
       {voiceHeld}
     </>
   ) : (
     <>
       {serverQueue}
+      {heldRecovery}
       {voiceHeld}
     </>
   )

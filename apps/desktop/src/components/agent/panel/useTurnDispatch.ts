@@ -20,6 +20,7 @@ import { useSteering } from './useSteering.ts'
 
 import type { PanelCtx } from './ctx'
 import type { OutboxDelivery } from './dispatchTurn'
+import type { ComposerSendMode } from './composerMentionChips'
 import type { Message } from './model'
 import type { TransferUploadPart } from './parts'
 import type { AgentMessageMention } from '../../../api/agent-types'
@@ -168,12 +169,14 @@ export function useTurnDispatch(acc: Acc) {
       questionId?: string,
       mentions?: AgentMessageMention[],
       outbox?: OutboxDelivery,
+      computerWait?: boolean,
     ) =>
       runDispatchTurn(
         {
           currentUser,
           decisionReplyTo: questionId,
           outbox,
+          computerWait,
           teamId,
           tabsRef,
           uploadingTabsRef,
@@ -224,7 +227,7 @@ export function useTurnDispatch(acc: Acc) {
       turnKind?: Message['turnKind'],
       questionId?: string,
       mentions?: AgentMessageMention[],
-      mode?: 'queue',
+      mode?: ComposerSendMode,
       handoff?: CloudSetupHandoffPart,
     ): boolean => {
       const trimmed = text.trim()
@@ -256,7 +259,8 @@ export function useTurnDispatch(acc: Acc) {
       const tab = tabsRef.current.find((t) => t.id === activeId)
 
       if (!tab || tab.readOnly) return false
-      const route = routeSend(tab.runtimeState, turnKind, questionId, mode)
+      // A send held for an offline computer (MEP-796) waits its own turn, as a queued one does.
+      const route = routeSend(tab.runtimeState, turnKind, questionId, mode && 'queue')
 
       // A refused steer falls back to the same server queue as an explicit queued send.
       if (route.steer) {
@@ -286,7 +290,16 @@ export function useTurnDispatch(acc: Acc) {
       }
       // Past the checks above, dispatchTurn renders the message or queues it
       // before anything it awaits; a later failure shows in the conversation.
-      void dispatchTurn(activeId, trimmed, filePaths, turnKind, route.decisionReplyTo, mentions)
+      void dispatchTurn(
+        activeId,
+        trimmed,
+        filePaths,
+        turnKind,
+        route.decisionReplyTo,
+        mentions,
+        undefined,
+        mode === 'computerWait',
+      )
 
       return true
     },

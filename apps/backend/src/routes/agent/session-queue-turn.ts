@@ -7,10 +7,10 @@ import { buildPendingUserMessage, enqueuePendingUserMessage } from '@/lib/agent/
 import { hasQueuedTranscriptMessage, takePendingUserMessages } from '@/lib/agent/pending-queue'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { startTraceSpan } from '@/lib/agent/tracing'
-import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
+import { gatedChatRuntime, heldSend } from '@/mexerica/computer-wait/admission'
 
 import { launchAcceptedChatTurn } from './chat-post-run'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
@@ -147,7 +147,7 @@ export async function admitQueueableChat(
   // the runtime can refuse, so nothing ever waits for a conversation that may never exist.
   if (!conversation || (release && !runtimeBusy))
     return { mode: 'run', release: release ?? (() => {}), item }
-  const queued = await enqueuePendingUserMessage(owner, sessionId, item)
+  const queued = await enqueuePendingUserMessage(owner, sessionId, await heldSend(args, item))
 
   // Letting go of the claim starts the queue; otherwise nudge it ourselves.
   if (release) release()
@@ -229,9 +229,9 @@ export async function launchQueuedChatTurn(
     runOwnerUserId: conversation.userId,
     teamId,
   })
-  const chatRuntime = await resolveConversationChatRuntime(teamId, conversation, {
-    userId: actorUserId,
-  })
+  const chatRuntime = await gatedChatRuntime(teamId, conversation, item, actorUserId, releaseClaim)
+
+  if (!chatRuntime) return
   const requestId = randomUUID()
   const chatSpan = startTraceSpan({
     name: 'turn',

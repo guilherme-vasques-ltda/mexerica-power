@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
+import { computerWaitRecheckAt, computerWaitRequeued } from '@/mexerica/computer-wait/transitions'
 import { sweepStaleClaims } from '@/mexerica/steer-claim-store'
 
 import { getConversationBySessionId } from './db'
@@ -128,10 +129,14 @@ export async function requeueTurnQueue(
   // A known end of the wait, such as a usage reset, is waited out from the first try.
   const waited = !queued.offlineSince && attempts >= QUICK_REFUSALS
   const reset = Math.min(Date.parse((usage || undefined)?.until ?? ''), now + USAGE_WAIT_MS)
+  // A send held for an offline computer (MEP-796) looks again now and then; its reconnect wakes it sooner.
+  const held = queued.computerWait && queued.offlineSince ? queued.computerWait : undefined
   const retryAfter =
     reset > now
       ? new Date(reset).toISOString()
-      : (waited && new Date(now + REFUSED_WAIT_MS).toISOString()) || undefined
+      : (held && computerWaitRecheckAt(held, now)) ||
+        (waited && new Date(now + REFUSED_WAIT_MS).toISOString()) ||
+        undefined
 
   // A refused turn already closed its stream with `queued` + `atlas-stream-done`,
   // and clients ignore any activeRun whose streamId already ended. Rotate the
@@ -158,6 +163,8 @@ export async function requeueTurnQueue(
     ],
     waiting,
   )
+  // Back in the queue, never having reached the agent: a held send waits again (MEP-796).
+  await computerWaitRequeued(queued)
 }
 
 /**

@@ -29,8 +29,14 @@ test('each part is on only when the server says true', () => {
       queueEdit: true,
       later: true,
     }),
-    { queueFirst: true, reorder: true },
+    { queueFirst: true, reorder: true, computerWait: false },
   )
+})
+
+test('a held send for an offline computer is offered only when the server announces version 1', () => {
+  assert.equal(parseQueueCapabilities({ computerWait: { version: 1 } }).computerWait, true)
+  for (const computerWait of [true, { version: 2 }, { version: '1' }, null, []])
+    assert.equal(parseQueueCapabilities({ computerWait }).computerWait, false)
 })
 
 test('a send during a turn steers as before, and waits for the turn once the server queues first', () => {

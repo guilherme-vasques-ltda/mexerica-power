@@ -3,7 +3,12 @@ import { useRef } from 'react'
 import type { usePastedSecretGuard } from '../../../mexerica/paste-secret/usePastedSecretGuard'
 import type { ComposerState } from './useComposerState'
 
-export type OfflineComposer = { isOffline: boolean; queue?: (text: string) => Promise<boolean> }
+export type OfflineComposer = {
+  isOffline: boolean
+  queue?: (text: string) => Promise<boolean>
+  /** Mexerica (MEP-796): the server can hold a send for an offline computer here. */
+  computerWait?: boolean
+}
 
 export function useOfflineSubmit(
   state: ComposerState,

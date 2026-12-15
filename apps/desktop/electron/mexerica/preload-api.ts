@@ -204,6 +204,10 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
+    mexericaComputerWaitDraft: (sessionId: string, waitId: string, teamId?: string) =>
+      ipcRenderer.invoke('agent:mexericaComputerWaitDraft', sessionId, waitId, teamId),
+    mexericaDismissComputerWaitDraft: (sessionId: string, waitId: string, teamId?: string) =>
+      ipcRenderer.invoke('agent:mexericaDismissComputerWaitDraft', sessionId, waitId, teamId),
     mexericaSkillPackCapabilities: (teamId: string) =>
       ipcRenderer.invoke('mexerica:skillPackCapabilities', teamId),
     mexericaSkillPacks: (teamId: string, scope?: SkillPackScope) =>

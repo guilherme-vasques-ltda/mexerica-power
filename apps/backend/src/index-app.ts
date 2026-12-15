@@ -16,6 +16,7 @@ import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
+import { startComputerWaitSweep } from '@/mexerica/computer-wait/delivery'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
@@ -211,8 +212,11 @@ app.route('/admin', adminRoutes)
 app.notFound(notFoundHandler)
 app.onError(errorHandler)
 
+let stopComputerWaitSweep: (() => void) | undefined
+
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
+  stopComputerWaitSweep = startComputerWaitSweep()
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()
@@ -220,5 +224,7 @@ export async function startMexericaJobs(): Promise<void> {
 }
 
 export function stopMexericaJobs(): Promise<void> {
+  stopComputerWaitSweep?.()
+
   return stopAutopilotScheduler()
 }

@@ -29,6 +29,8 @@ export function useQueueSync({
   const busy = Boolean(activeTab?.streaming) || runtimeTurnActive(activeTab?.runtimeState)
   const transcript = activeTab?.messages
   const waiting = Boolean(activeTab?.queued?.some((item) => !item.failed) || activeTab?.queueHeld)
+  // A send held for an offline computer can expire while another turn runs (MEP-796).
+  const holding = Boolean(activeTab?.queued?.some((item) => item.computerWait))
 
   const runtime = activeTab?.runtimeState
   const failure = failureOf(runtime)
@@ -43,15 +45,22 @@ export function useQueueSync({
   }, [stale, tabId, setTabs])
 
   useEffect(() => {
-    if (!tabId || !sessionId || busy) return
+    if (!tabId || !sessionId || (busy && !holding)) return
     let current = true
     const read = () =>
       void api
         .agentListQueue(sessionId, teamId)
-        .then(({ messages, held }) => {
+        .then(({ messages, held, computerWaitRecovery, serverNow }) => {
           if (!current) return
           setTabs((tabs) =>
-            tabs.map((t) => (t.id === tabId ? syncQueued(t, messages, held, runtime) : t)),
+            tabs.map((t) =>
+              t.id === tabId
+                ? {
+                    ...syncQueued(t, messages, held, runtime, serverNow),
+                    computerWaitRecovery,
+                  }
+                : t,
+            ),
           )
         })
         .catch(() => {})
@@ -63,5 +72,5 @@ export function useQueueSync({
       current = false
       clearInterval(timer)
     }
-  }, [tabId, sessionId, busy, transcript, waiting, failure, setTabs, teamId])
+  }, [tabId, sessionId, busy, holding, transcript, waiting, failure, setTabs, teamId])
 }

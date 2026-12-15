@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A person's send that will not run is never just gone: it stays in its
 // conversation, followed by why, for everyone who reads it.
 import { randomUUID } from 'node:crypto'
 
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import { logError, logEvent } from '@/lib/observability'
+import { keepUndeliveredComputerWait } from '@/mexerica/computer-wait/notice'
 
 import { channelIdOf } from './channel-wake'
 import { noteReplyFailed } from './reply-failed'
@@ -166,7 +168,14 @@ export async function keepUndelivered(
     })
     await noteReplyFailed(channelId, data.targetSessionId, error ?? new Error(reason))
   }
-  if (message.chat) await keepUndeliveredSend(data, message, `This message ${reason}`)
+  // A send held for its computer is said without its text, which its sender gets back as a draft.
+  if (message.chat && message.computerWait)
+    await keepUndeliveredComputerWait(
+      data,
+      { ...message, computerWait: message.computerWait },
+      reason,
+    )
+  else if (message.chat) await keepUndeliveredSend(data, message, `This message ${reason}`)
   // An answer whose turn a restart cut off was read: it stays answered (#5109), see requeuedAfter.
   if (message.answers && reason !== LOST_TURN)
     await reopenUndeliveredAnswer(data, message.answers, reason)

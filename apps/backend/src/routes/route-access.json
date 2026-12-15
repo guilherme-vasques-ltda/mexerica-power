@@ -1388,5 +1388,7 @@
   "GET /agent/conversations/:sessionId/guest-chats/:chatId": "user",
   "GET /agent/team-directory": "user",
   "PATCH /agent/conversations/:sessionId/visibility": "user",
-  "PUT /teams/:teamId/computers/:deviceId/computer-access": "member"
+  "PUT /teams/:teamId/computers/:deviceId/computer-access": "member",
+  "GET /agent/conversations/:sessionId/computer-waits/:waitId/draft": "user",
+  "DELETE /agent/conversations/:sessionId/computer-waits/:waitId/draft": "user"
 }

@@ -57,6 +57,7 @@ import { setupWebhookIndexes } from '@/lib/webhooks/store'
 import { setupTelegramIndexes } from '@/lib/telegram/store'
 import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
+import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
 import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
 import { setupVaultEntryIndexes } from '@/mexerica/vault-entries/store'
@@ -128,6 +129,7 @@ export async function setupIndexes(): Promise<void> {
     ['triggers', setupTriggerIndexes],
     ['trigger-history', setupTriggerHistoryIndexes],
     ['reminders', setupReminderIndexes],
+    ['computer-waits', setupComputerWaitIndexes],
     ['todos', setupTodoIndexes],
     ['plans', setupPlanIndexes],
     ['skill-metadata', setupSkillMetadataIndexes],

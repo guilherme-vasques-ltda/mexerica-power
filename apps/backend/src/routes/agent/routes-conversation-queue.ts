@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The session queue, as the people in a conversation see it: what waits to
 // run, in order. Only a message's sender can take it back or move it.
 
@@ -9,6 +10,9 @@ import { reorderPendingUserMessages } from '@/lib/agent/pending-reorder'
 import { activeRunForSession } from '@/lib/agent/run-admission'
 import { AppError } from '@/lib/errors'
 import { z } from 'zod'
+import { recoverableComputerWaits } from '@/mexerica/computer-wait/queries'
+import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wait/rules'
+import { cancelComputerWait } from '@/mexerica/computer-wait/transitions'
 
 import { parseWithSchema } from './api-route'
 import { agent } from './router'
@@ -37,11 +41,35 @@ export async function queued(conversation: { userId: string; sessionId: string }
   )
 }
 
+/** Mexerica (MEP-796): this person's held sends that did not run and can become a draft. */
+async function computerWaitRecovery(
+  conversation: { teamId?: string; sessionId: string },
+  userId: string,
+) {
+  if (!conversation.teamId) return []
+  const waits = await recoverableComputerWaits({
+    teamId: conversation.teamId,
+    sessionId: conversation.sessionId,
+    actorUserId: userId,
+  }).catch((): [] => [])
+
+  return waits.map((wait) => ({
+    waitId: wait._id,
+    messageId: wait.messageId,
+    status: wait.status,
+    text: wait.item?.renderedText ?? '',
+    ...(wait.runtimeLabel ? { runtimeLabel: wait.runtimeLabel } : {}),
+    expiresAt: wait.expiresAt.toISOString(),
+    ...(wait.terminalAt ? { endedAt: wait.terminalAt.toISOString() } : {}),
+  }))
+}
+
 agent.get('/conversations/:sessionId/queue', async (c) => {
   const { userId, conversation } = await readableConversation(c)
   const owner = conversation.userId
   const queue = await listPendingUserMessages(conversation.userId, conversation.sessionId)
   const held = usageHeld(queue[0])
+  const recovery = await computerWaitRecovery(conversation, userId)
 
   return c.json({
     ...(held ? { held } : {}),
@@ -54,7 +82,13 @@ agent.get('/conversations/:sessionId/queue', async (c) => {
       receivedAt: message.receivedAt,
       ...(message.metadata ? { metadata: message.metadata } : {}),
       ...(message.chat ? { streamId: message.chat.streamId } : {}),
+      ...(message.computerWait ? { computerWait: message.computerWait } : {}),
     })),
+    ...(recovery.length > 0 ? { computerWaitRecovery: recovery } : {}),
+    // Held sends count down to their deadline: the app corrects its clock by this.
+    ...(recovery.length > 0 || queue.some((message) => message.computerWait)
+      ? { serverNow: new Date().toISOString() }
+      : {}),
   })
 })
 
@@ -86,6 +120,9 @@ export async function takeOwnQueued(
   messageId: string,
 ) {
   const message = await ownQueued(conversation, userId, messageId)
+
+  // Mexerica (MEP-796): a held send is cancelled on its record first, so nothing can still start it.
+  if (message.computerWait) await cancelHeld(message.computerWait.waitId, userId)
   const removed = await removePendingUserMessage(
     conversation.userId,
     conversation.sessionId,
@@ -95,6 +132,23 @@ export async function takeOwnQueued(
   if (!removed) throw new AppError(404, 'not_found', 'This message is no longer waiting')
 
   return message
+}
+
+async function cancelHeld(waitId: string, userId: string) {
+  const outcome = await cancelComputerWait(waitId, userId)
+
+  if (outcome === 'started')
+    throw new AppError(
+      409,
+      'computer_wait_already_started',
+      'This message has already started sending',
+    )
+  if (outcome === 'expired')
+    throw new AppError(
+      409,
+      'computer_wait_expired',
+      'This message waited 24 hours and was not sent',
+    )
 }
 
 agent.delete('/conversations/:sessionId/queue/:messageId', async (c) => {
@@ -121,13 +175,18 @@ const queueOrder = z.object({
 agent.put('/conversations/:sessionId/queue/order', async (c) => {
   const { userId, conversation } = await readableConversation(c)
   const { ids } = parseWithSchema(queueOrder, await c.req.json().catch(() => null), 'invalid_body')
-  const waiting = new Map((await queued(conversation)).map((message) => [message.id, message]))
+  const list = await queued(conversation)
+  const waiting = new Map(list.map((message) => [message.id, message]))
   const messages = ids.map((id) => waiting.get(id))
 
   if (!messages.every((message) => message !== undefined))
     throw new AppError(404, 'not_found', 'This message is no longer waiting')
   if (!messages.every((message) => sentBy(message, conversation.userId, userId)))
     throw new AppError(403, 'not_sender', 'Only the person who sent a message can move it')
+  // Mexerica (MEP-796): a held send keeps its place, and nothing moves past it.
+  const places = list.flatMap((message, index) => (ids.includes(message.id) ? [index] : []))
+
+  if (crossesComputerWait(list, places)) throw computerWaitPinned()
   // A queued send stays listed while its turn runs; that one has started.
   const running = await activeRunForSession(conversation.userId, conversation.sessionId)
 

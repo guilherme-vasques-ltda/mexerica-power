@@ -105,6 +105,8 @@ export async function postChatAttempt(
         mexericaProjectGroupId: args.mexericaProjectGroupId,
         // Resolved by the server when this turn is admitted; a resume admits nothing.
         decisionReplyTo: shouldResume ? undefined : args.decisionReplyTo,
+        // The same intent on every retry, so the server holds the send once (MEP-796).
+        computerWait: shouldResume ? undefined : args.computerWait,
         // A busy session queues the message on the server (202); a refusal
         // mid-start puts it back at the head of that queue (message_queued).
         clientCapabilities: { localTools: true, serverQueue: true },

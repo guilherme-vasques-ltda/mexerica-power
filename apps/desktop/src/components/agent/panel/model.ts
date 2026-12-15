@@ -6,6 +6,10 @@ import type { AgentPhase } from './agentPhase'
 import type { Part } from './parts'
 import type { AgentConversation, AgentCredentialSelection, AgentSlackThread } from '../../../api'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
+import type {
+  ComputerWaitRecovery,
+  ComputerWaitRef,
+} from '../../../mexerica/computer-wait/contract.ts'
 import type { AgentProvider } from '../../../types/runtime'
 
 export type MessageRating = 'up' | 'down'
@@ -183,6 +187,8 @@ export type Tab = {
   queued?: QueuedMessage[]
   // The server queue waits for the agent's usage to reset, at `until` when known.
   queueHeld?: { until?: string }
+  /** Mexerica (MEP-796): this person's held sends that did not run, to take back as drafts. */
+  computerWaitRecovery?: ComputerWaitRecovery[]
   // The failed request whose held message was taken back (`failureOf`); it
   // explains nothing once the runtime reports another outcome.
   withdrawnFailure?: string
@@ -205,6 +211,8 @@ export type QueuedMessage = {
   turnKind?: Message['turnKind']
   /** Why it was not sent: the server never held it, so it waits here to be sent again. */
   failed?: string
+  /** Held on the server for its offline computer, until `expiresAt` on this computer's clock (MEP-796). */
+  computerWait?: ComputerWaitRef
 }
 
 export type { Tab as AgentSessionSnapshot }

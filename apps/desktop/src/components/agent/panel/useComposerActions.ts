@@ -19,7 +19,7 @@ import { useComposerRecall } from './useComposerRecall'
 import { useOfflineSubmit } from './useOfflineSubmit.ts'
 import { useComposerSeed } from './useComposerSeed'
 
-import type { ComposerSend } from './composerMentionChips'
+import type { ComposerSend, ComposerSendMode } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { AgentPromptSeed } from './model'
 import type { ComposerState } from './useComposerState'
@@ -102,8 +102,9 @@ export function useComposerActions(
     insertMention,
   })
 
-  function submit(mode?: 'queue', anyway = false) {
-    if (readOnly || sendBlocked) return
+  function submit(mode?: ComposerSendMode, anyway = false) {
+    // Only an offline computer blocks a send the person chose to hold for it (MEP-796).
+    if (readOnly || (sendBlocked && mode !== 'computerWait')) return
     if (state.composingRef.current) return
     const v = state.readText().trim()
 

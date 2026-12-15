@@ -5,6 +5,8 @@ import type { AgentCredentialSelection } from './agent-types.ts'
 import type { SessionConfigPick } from './session-config-types.ts'
 
 export type AgentStartArgs = {
+  /** Mexerica (MEP-796): wait up to 24 hours on the server for an offline computer. */
+  computerWait?: { intentId: string }
   attachmentScope?: string
   noFreshReplay?: boolean
   decisionReplyTo?: string

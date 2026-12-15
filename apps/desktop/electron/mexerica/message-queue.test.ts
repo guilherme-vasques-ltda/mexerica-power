@@ -25,6 +25,7 @@ test('an old server announces nothing', async () => {
   assert.deepEqual(await queue.readQueueCapabilities(), {
     queueFirst: false,
     reorder: false,
+    computerWait: false,
   })
   assert.deepEqual(calls, ['GET /agent/mexerica-queue/capabilities'])
 })
@@ -34,5 +35,11 @@ test('a server with the queue announces its parts', async () => {
   assert.deepEqual(await queue.readQueueCapabilities(), {
     queueFirst: true,
     reorder: false,
+    computerWait: false,
   })
+})
+
+test('a server that holds sends for an offline computer says so (MEP-796)', async () => {
+  capabilities = () => ({ computerWait: { version: 1, maxWaitSeconds: 86_400 } })
+  assert.equal((await queue.readQueueCapabilities()).computerWait, true)
 })

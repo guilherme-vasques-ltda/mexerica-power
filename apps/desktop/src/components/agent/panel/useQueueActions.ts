@@ -103,7 +103,10 @@ export function useQueueActions({
         toast.apiError(t('Could not move the message'), error)
         const read = await api.agentListQueue(tab.sessionId, teamId).catch(() => null)
 
-        if (read) apply((candidate) => syncQueued(candidate, read.messages, read.held))
+        if (read)
+          apply((candidate) =>
+            syncQueued(candidate, read.messages, read.held, undefined, read.serverNow),
+          )
       }
     },
     [tabsRef, setTabs, teamId],

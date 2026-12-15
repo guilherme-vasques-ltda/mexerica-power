@@ -2,9 +2,13 @@ import { chatReceipts } from '../chat-receipts/acceptance'
 import { eraseLabUploads } from '../chat-receipts/upload-lab-store'
 import { eraseLabQuota } from '../chat-receipts/upload-lab-window'
 
+import { COMPUTER_WAIT_TEAM_DATA } from './computer-wait-data'
+
 import type { TeamDataEntry } from './registry'
 
 export const CHAT_RECEIPT_TEAM_DATA: TeamDataEntry[] = [
+  // Held sends for an offline computer are delivery state too (MEP-796).
+  ...COMPUTER_WAIT_TEAM_DATA,
   {
     collection: 'mexerica_chat_receipts',
     holds: 'Delivery receipts and the durable pending-delivery state for app messages',

@@ -52,6 +52,11 @@ export type PendingUserMessage = {
   answers?: InputRequest
   /** A chat the turn speaks in though no post woke it there, such as a new Bot's first words: it shows the Bot typing. */
   speaksIn?: string
+  /**
+   * Mexerica (MEP-796): its sender chose to hold it for an offline computer until `expiresAt`.
+   * Its record (mexerica/computer-wait) decides whether it may still run.
+   */
+  computerWait?: { waitId: string; expiresAt: string; runtimeLabel?: string }
 }
 
 // A resource wake-up is only "<event> on <PR>"; the session reads the PR itself.

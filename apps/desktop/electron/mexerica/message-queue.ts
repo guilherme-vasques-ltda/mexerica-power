@@ -1,6 +1,7 @@
 import { NO_QUEUE_CAPABILITIES, parseQueueCapabilities } from '../../src/mexerica/queue/contract.ts'
 import { callJson, teamQuery } from '../agent/http.ts'
 
+import type { ComputerWaitDraft } from '../../src/mexerica/computer-wait/contract.ts'
 import type { QueueCapabilities } from '../../src/mexerica/queue/contract.ts'
 
 const path = (sessionId: string, rest: string, teamId?: string) =>
@@ -26,8 +27,25 @@ export function reorderQueue(sessionId: string, ids: string[], teamId?: string) 
   })
 }
 
+const waitPath = (sessionId: string, waitId: string, teamId?: string) =>
+  `/agent/conversations/${encodeURIComponent(sessionId)}/computer-waits/${encodeURIComponent(waitId)}/draft${teamQuery(teamId)}`
+
+/** A held send that did not run, in full, to put back in the composer; reading it sends nothing (MEP-796). */
+export const computerWaitDraft = (sessionId: string, waitId: string, teamId?: string) =>
+  callJson<ComputerWaitDraft>('GET', waitPath(sessionId, waitId, teamId))
+
+/** Its sender discards that draft. */
+export const dismissComputerWaitDraft = (sessionId: string, waitId: string, teamId?: string) =>
+  callJson<{ ok: boolean }>('DELETE', waitPath(sessionId, waitId, teamId))
+
 /** The queue's IPC channels, spread into the app's (agent-channels.ts). */
 export const messageQueueChannels = {
+  'agent:mexericaComputerWaitDraft': (_e: unknown, ...args: Parameters<typeof computerWaitDraft>) =>
+    computerWaitDraft(...args),
+  'agent:mexericaDismissComputerWaitDraft': (
+    _e: unknown,
+    ...args: Parameters<typeof dismissComputerWaitDraft>
+  ) => dismissComputerWaitDraft(...args),
   'agent:mexericaQueueCapabilities': () => readQueueCapabilities(),
   'agent:mexericaReorderQueue': (_e: unknown, sessionId: string, ids: string[], teamId?: string) =>
     reorderQueue(sessionId, ids, teamId),

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { LocalRuntimeState } from '../api/device-types'
 import type { AdminOp } from './admin/contract'
+import type { ComputerWaitDraft } from './computer-wait/contract'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
@@ -194,6 +195,16 @@ type MexericaBridge = AiBridge & {
   mexericaProjects(teamId: string, op: ProjectOperation): Promise<ProjectResponse>
   mexericaTaskPlan: PlanRequest
   mexericaQueueCapabilities(): Promise<QueueCapabilities>
+  mexericaComputerWaitDraft(
+    sessionId: string,
+    waitId: string,
+    teamId?: string,
+  ): Promise<ComputerWaitDraft>
+  mexericaDismissComputerWaitDraft(
+    sessionId: string,
+    waitId: string,
+    teamId?: string,
+  ): Promise<{ ok: boolean }>
   mexericaReorderQueue(
     sessionId: string,
     ids: string[],

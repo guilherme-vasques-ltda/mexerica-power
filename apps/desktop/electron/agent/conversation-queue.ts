@@ -1,5 +1,10 @@
 import { callJson, teamQuery } from './http'
 
+import type {
+  ComputerWaitRecovery,
+  ComputerWaitRef,
+} from '../../src/mexerica/computer-wait/contract.ts'
+
 export type QueuedConversationMessage = {
   id: string
   source: string
@@ -8,17 +13,28 @@ export type QueuedConversationMessage = {
   text: string
   receivedAt: string
   streamId?: string
+  /** Held on the server for its offline computer until its deadline (MEP-796). */
+  computerWait?: ComputerWaitRef
 }
 
 /** The agent's usage limit holds the queue, until its reset when known. */
 export type QueueHeld = { reason: 'usage_limit'; until?: string }
 
+export type ConversationQueue = {
+  messages: QueuedConversationMessage[]
+  held?: QueueHeld
+  /** This person's held sends that did not run, to take back as drafts (MEP-796). */
+  computerWaitRecovery?: ComputerWaitRecovery[]
+  /** The server's clock, which decides when a held send expires. */
+  serverNow?: string
+}
+
 /** What waits in the session queue, in the order it runs. */
 export async function listConversationQueue(
   sessionId: string,
   teamId?: string,
-): Promise<{ messages: QueuedConversationMessage[]; held?: QueueHeld }> {
-  return callJson<{ messages: QueuedConversationMessage[]; held?: QueueHeld }>(
+): Promise<ConversationQueue> {
+  return callJson<ConversationQueue>(
     'GET',
     `/agent/conversations/${encodeURIComponent(sessionId)}/queue${teamQuery(teamId)}`,
   )

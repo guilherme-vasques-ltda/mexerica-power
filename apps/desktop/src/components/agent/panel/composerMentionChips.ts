@@ -11,6 +11,8 @@ import type { TeamMember } from '../../../types'
 
 export const MENTION_ATTR = 'data-mention-user-id'
 
+export type ComposerSendMode = 'queue' | 'computerWait'
+
 /** What a send carries besides its text: the teammates its chips mention.
  *  It answers whether it took the draft: false is a refusal, and the composer
  *  keeps the text, attachments and folder chips for another try. */
@@ -19,7 +21,8 @@ export type ComposerSend = (
   filePaths: string[],
   mentions?: AgentMessageMention[],
   options?: {
-    mode?: 'queue'
+    /** `computerWait`: the person chose to wait up to 24 hours for the offline computer (MEP-796). */
+    mode?: ComposerSendMode
     imageThumbs?: Readonly<Record<string, string>>
     handoff?: CloudSetupHandoffPart
   },

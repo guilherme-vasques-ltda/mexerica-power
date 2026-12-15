@@ -28,9 +28,13 @@ const forkImports = new Map<string, Promise<void>>()
 /** The tab's latest fork history import, if it has one. */
 export const forkImport = (tabId: string) => forkImports.get(tabId)
 
-/** `decisionReplyTo`: the question a card's answer names. */
+/** `decisionReplyTo`: the question a card's answer names. `computerWait`: held for an offline computer (MEP-796). */
 export type OutboxDelivery = { id: string; scope: string; sessionId: string }
-export type DispatchTurnCtx = { decisionReplyTo?: string; outbox?: OutboxDelivery } & Pick<
+export type DispatchTurnCtx = {
+  decisionReplyTo?: string
+  outbox?: OutboxDelivery
+  computerWait?: boolean
+} & Pick<
   PanelCtx,
   | 'currentUser'
   | 'credentialAccessRef'
@@ -157,6 +161,7 @@ export async function runDispatchTurn(
           ? { attachmentScope: attachmentScope ?? ctx.outbox?.scope }
           : {}),
         ...(ctx.outbox ? { noFreshReplay: true } : {}),
+        ...(ctx.computerWait ? { computerWait: { intentId: `wait-${messageId}` } } : {}),
       }),
     )
 

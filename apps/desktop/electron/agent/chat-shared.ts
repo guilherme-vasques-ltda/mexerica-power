@@ -93,6 +93,8 @@ export type StartChatArgs = {
   workspace?: { kind: 'folder'; path: string }
   mexericaProjectId?: string
   mexericaProjectGroupId?: string
+  /** Mexerica (MEP-796): its sender chose to wait up to 24 hours for an offline computer. */
+  computerWait?: { intentId: string }
 }
 
 export type ChatStreamState = {

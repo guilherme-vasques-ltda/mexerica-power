@@ -1,0 +1,77 @@
+// MEP-796: a held send that did not run comes back to its sender as a draft. Reading it
+// never sends it: the sender reviews it in the composer and sends it again, as a new message.
+import { Hono } from 'hono'
+
+import { getReadableConversation } from '@/lib/agent/db'
+import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
+import { AppError } from '@/lib/errors'
+import { logEvent } from '@/lib/observability'
+import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
+
+import { dismissComputerWaitDraft, recoverableComputerWait } from './queries'
+import { COMPUTER_WAIT_MAX_MS } from './store'
+
+import type { AuthVariables } from '@/middleware/auth'
+import type { Context } from 'hono'
+
+/** What /agent/mexerica-queue/capabilities says about held sends. */
+export const COMPUTER_WAIT_CAPABILITY = {
+  version: 1,
+  maxWaitSeconds: COMPUTER_WAIT_MAX_MS / 1000,
+  cancel: true,
+  prepareDraft: true,
+} as const
+
+/** The sender's scope in a conversation they can still send in. */
+async function senderScope(c: Context<{ Variables: AuthVariables }>) {
+  const userId = c.get('userId')
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+  const conversation = await getReadableConversation(c.req.param('sessionId') ?? '', userId, teamId)
+
+  if (!conversation?.teamId) throw new AppError(404, 'not_found', 'Conversation not found')
+  if (!(await canReplyIn(conversation, userId)))
+    throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
+
+  return { teamId: conversation.teamId, sessionId: conversation.sessionId, actorUserId: userId }
+}
+
+const notFound = () => new AppError(404, 'not_found', 'This message is no longer available')
+
+export function createComputerWaitRoutes() {
+  const app = new Hono<{ Variables: AuthVariables }>()
+
+  app.get('/conversations/:sessionId/computer-waits/:waitId/draft', async (c) => {
+    const scope = await senderScope(c)
+    const waitId = c.req.param('waitId')
+    const wait = await recoverableComputerWait(scope, waitId)
+    const message = wait?.item?.chat?.message
+
+    if (!wait || !message) throw notFound()
+    logEvent('info', 'agent.computer_wait.draft_prepared', {
+      wait_id: wait._id,
+      session_id: wait.sessionId,
+      status: wait.status,
+    })
+    c.header('Cache-Control', 'no-store')
+
+    return c.json({
+      sourceWaitId: wait._id,
+      status: wait.status,
+      // The message in full: the queue keeps only a preview of long ones.
+      text: message.parts
+        .flatMap((part) => (part.type === 'text' && part.text ? [part.text] : []))
+        .join('\n\n'),
+      automaticSend: false,
+    })
+  })
+
+  app.delete('/conversations/:sessionId/computer-waits/:waitId/draft', async (c) => {
+    const scope = await senderScope(c)
+
+    if (!(await dismissComputerWaitDraft(scope, c.req.param('waitId')))) throw notFound()
+
+    return c.json({ ok: true })
+  })
+
+  return app
+}

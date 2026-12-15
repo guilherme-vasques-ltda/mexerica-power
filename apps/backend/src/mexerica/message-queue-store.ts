@@ -6,6 +6,7 @@ import { config } from '@/config'
 import { TRANSCRIPT_SOURCES } from '@/lib/agent/pending-message-types'
 import { localQueues, pendingKey } from '@/lib/agent/pending-messages'
 import { withRedis } from '@/lib/redis'
+import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wait/rules'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { Redis } from 'ioredis'
@@ -241,6 +242,17 @@ export async function reorderOwnQueued(
 
   return await rewriteQueue(queue, (entries) => {
     const next = reorderEntries(entries, mine, ids)
+
+    // Mexerica (MEP-796): a held send keeps its place, and nothing moves past it.
+    const moved = next.flatMap((entry, index) => (entry === entries[index] ? [] : [index]))
+
+    if (
+      crossesComputerWait(
+        entries.map((entry) => entry.message),
+        moved,
+      )
+    )
+      throw computerWaitPinned()
     const order = next.flatMap((entry) => (mine(entry.message) ? [entry.message.id] : []))
 
     return next.every((entry, index) => entry === entries[index])

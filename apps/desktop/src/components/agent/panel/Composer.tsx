@@ -14,7 +14,7 @@ import { BypassControlMenu, ComposerAttachmentMenu } from './composerMenus'
 import { ComposerOverlays } from './ComposerOverlays'
 import { CredentialSelectorButton } from './CredentialSelectorButton'
 import { ModelSelector } from './ModelSelector'
-import { OfflineComposeAction } from './offlineCompose'
+import { OfflineComposeActions } from './offlineCompose'
 import { runtimeSendRefusal } from './queuedAutoSend'
 import { ReadOnlyConversationNotice } from './ReadOnlyNotice'
 import { runtimeControlSendBlock, shouldSwitchAgent } from './runtimeControlSignOut'
@@ -182,8 +182,8 @@ export function Composer({
     >
       <div className="relative w-full">
         {queued}
-        {outbox?.isOffline && outbox.queue && !isEmpty && !filePaths.length && !readOnly && (
-          <OfflineComposeAction submit={actions.submitOffline} />
+        {!isEmpty && !filePaths.length && !readOnly && (
+          <OfflineComposeActions outbox={outbox} control={runtimeControl} actions={actions} />
         )}
         <ComposerOverlays
           {...{ aboveStatus, readOnly, runtimeControl, hero, switchAgent, modelControl }}

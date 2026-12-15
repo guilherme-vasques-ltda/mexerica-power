@@ -3,10 +3,12 @@ import { parseAtlasError } from '../../../api/errors.ts'
 import { t } from '../../../i18n/index.ts'
 import { failureOf, runtimeAllows, runtimeStateLabel } from '../../../lib/runtimeExecution.ts'
 import { formatResetsDuration } from '../../../lib/runtimeQuota.ts'
+import { localDeadline } from '../../../mexerica/computer-wait/contract.ts'
 import { fromServerPreview } from '../../../mexerica/queue/held.ts'
 
 import type { Message, QueuedMessage, Tab } from './model.ts'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
+import type { ComputerWaitRef } from '../../../mexerica/computer-wait/contract.ts'
 
 // The session's queue lives on the server. Every message is sent at once; a
 // busy session answers that it is waiting, and the queue strip shows it until
@@ -75,9 +77,10 @@ export function sendingDraftIds(): Set<string> {
  */
 export function syncQueued(
   tab: Tab,
-  server: { id: string; mine: boolean; text: string }[],
+  server: { id: string; mine: boolean; text: string; computerWait?: ComputerWaitRef }[],
   held?: { until?: string },
   runtime?: RuntimeExecution,
+  serverNow?: string,
 ): Tab {
   const sending = sendingDraftIds()
   const local = new Map((tab.queued ?? []).map((item) => [item.id, item]))
@@ -88,8 +91,11 @@ export function syncQueued(
       const { failed: _failed, ...waits } =
         local.get(item.id) ??
         fromServerPreview<QueuedMessage>({ id: item.id, text: item.text, filePaths: [] })
+      // Held for an offline computer (MEP-796): its deadline on this computer's clock.
+      const wait = item.computerWait
+      const expiresAt = wait && new Date(localDeadline(wait.expiresAt, serverNow)).toISOString()
 
-      return waits
+      return wait && expiresAt ? { ...waits, computerWait: { ...wait, expiresAt } } : waits
     })
   const known = new Set(waiting.map((item) => item.id))
   const inTranscript = new Set(tab.messages.map((message) => message.id))

@@ -7,12 +7,12 @@
 
 import { agentConversations } from '@/lib/agent/db'
 import { keepFirstSessionPick } from '@/lib/agent/db/conversations-runtime'
-import { takeLaunched } from '@/lib/agent/pending-queue'
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
 import { recordRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { noteLostTurn } from '@/lib/agent/undelivered-send'
 import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 import { offeredSessionConfig } from '@/lib/claude-code-preview/session-config-catalog'
+import { queuedTurnEnded } from '@/mexerica/computer-wait/delivery'
 import { placeNewTask } from '@/mexerica/projects/conversation'
 import { chatTurnOrReaction } from '@/mexerica/reactions/social-turn'
 import { mirrorAppTurnToDiscord } from '@/routes/discord/turn'
@@ -283,7 +283,7 @@ export function launchAcceptedChatTurn(args: {
     } finally {
       // Before the release starts the queue again: a send launched from it is done.
       if (args.queued && !args.direct)
-        await takeLaunched(run.userId, sessionId, args.queued).catch(() => {})
+        await queuedTurnEnded(run.userId, sessionId, args.queued, pumpError === undefined)
       // Release BEFORE finalize's serial Slack I/O: the claim exists to stop
       // two RUNS overlapping, and this run is over — holding it through the
       // card/transcript tail would 409 the desktop's machine-speed
