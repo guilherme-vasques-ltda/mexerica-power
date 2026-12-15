@@ -20,7 +20,7 @@ import { request } from 'node:http'
 import { createServer } from 'node:net'
 import { promisify } from 'node:util'
 
-import { cmdShell } from './cmd-shell.mjs'
+import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
 import {
   OpenCodeConfigRefusal,
   openCodeAcceptsPure,
@@ -309,12 +309,11 @@ function openCompatibleLease(origin, control) {
 export async function readOpenCodeConfig(executable, env, cwd, run = runFile) {
   // Mexerica: OpenCode 2.x has no --pure and lists its sources (mexerica/opencode-v2-config.mjs).
   const v2 = !(await openCodeAcceptsPure(executable, env, run))
-  const cmd = cmdShell(executable, ['debug', 'config', v2 ? '--standalone' : '--pure'])
   try {
+    const cmd = cmdShell(executable, ['debug', 'config', v2 ? '--standalone' : '--pure'])
     const { stdout } = await run(cmd.file, cmd.args, {
-      env,
+      ...cmdLaunchOptions(cmd, env),
       cwd,
-      shell: cmd.shell,
       timeout: 10_000,
       maxBuffer: 8 * 1024 * 1024,
       windowsHide: true,

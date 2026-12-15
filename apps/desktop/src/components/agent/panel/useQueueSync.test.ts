@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
@@ -28,11 +29,6 @@ mock.module('../../../api.ts', {
     },
   },
 })
-mock.module('./queuedAutoSend.ts', {
-  namedExports: {
-    syncQueued: (tab: Tab, _messages: unknown, held: unknown) => ({ ...tab, queueHeld: held }),
-  },
-})
 const { useQueueSync } = await import('./useQueueSync.ts')
 
 const runtime = (state: RuntimeExecution['state']): RuntimeExecution => ({
@@ -41,7 +37,7 @@ const runtime = (state: RuntimeExecution['state']): RuntimeExecution => ({
 })
 
 test('a turn the server starts from the queue is read again once it ends', async () => {
-  let tabs = [{ id: 't', sessionId: 's', streaming: false } as Tab]
+  let tabs = [{ id: 't', sessionId: 's', streaming: false, messages: [] } as Tab]
   const setTabs = (update: (tabs: Tab[]) => Tab[]) => {
     tabs = update(tabs)
   }
@@ -68,7 +64,13 @@ test('a waiting queue is read again while idle, so a message taken back elsewher
   deps = undefined
   try {
     let tabs = [
-      { id: 'w', sessionId: 'w', streaming: false, queued: [{ id: 'q', text: 'later' }] } as Tab,
+      {
+        id: 'w',
+        sessionId: 'w',
+        streaming: false,
+        messages: [],
+        queued: [{ id: 'q', text: 'later' }],
+      } as Tab,
     ]
     const setTabs = (update: (tabs: Tab[]) => Tab[]) => {
       tabs = update(tabs)
