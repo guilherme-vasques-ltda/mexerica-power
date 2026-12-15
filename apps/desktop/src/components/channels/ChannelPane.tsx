@@ -1,10 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
+import { usePaneId } from '../../app/workspace/WorkspacePaneContext'
 import { api } from '../../api'
 import { useStableCallback } from '../../hooks/useStableCallback'
+import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
 import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
+import { unsavedChanges } from '../../lib/unsavedChanges'
 import { runtimeTurnActive } from '../../lib/runtimeExecution'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 
@@ -21,11 +24,13 @@ import {
   useLocalPromptSeed,
 } from '../agent/visualize/visualizePromptContext'
 import { HeaderEdge } from '../ui/header-edge'
+import { Button } from '../ui/button'
 import { toast } from '../ui/toast'
 
 import { botOfChannel, ownsBot } from './botChannel'
 import { BotDetailsPanel } from './BotDetails'
 import { ChannelEmptyState } from './ChannelEmptyState'
+import { ChannelGuidePanel } from './ChannelGuidePanel'
 import { ChannelMessages } from './ChannelMessages'
 import { ReplyingBanner } from './channelParts'
 import { consumeChannelSeed, useChannelSeed } from './channelSeed'
@@ -84,7 +89,30 @@ export function ChannelPane({
 }) {
   const { detail, chat, agents, refresh } = useChannel(teamId, channelId)
 
-  useConversationRead(channelId, visible)
+  const paneId = usePaneId()
+  const { tabId } = useWorkspaceTab()
+  const guideId = useId()
+  const [selected, setSelected] = useState<'chat' | 'guide'>('chat')
+  const canShowGuide =
+    detail?.guideAvailable ??
+    (detail?.kind === 'channel' && !detail.external && !botOfChannel(detail))
+  const guideOpen = canShowGuide && selected === 'guide'
+  const chatVisible = visible && !guideOpen
+  const noDrop = useRef(null)
+
+  function selectSurface(next: 'chat' | 'guide') {
+    if (guideOpen && next === 'chat')
+      unsavedChanges.leave(
+        () => {
+          setSelected(next)
+          document.getElementById(`${guideId}-chat-tab`)?.focus()
+        },
+        (entry) => entry.id === guideId,
+      )
+    else setSelected(next)
+  }
+
+  useConversationRead(channelId, chatVisible)
   const [restore, setRestore] = useState<AgentPromptSeed | null>(null)
   const unsent = useRef<{ key: string; id: string } | null>(null)
   const [sending, setSending] = useState<AgentPersistedMessage[]>([])
@@ -152,6 +180,7 @@ export function ChannelPane({
     focusComposer()
   })
   const send: ComposerSend = (text, filePaths, mentions, options) => {
+    if (!chatVisible) return false
     void postDraft(text, filePaths, mentions, options)
 
     return true
@@ -210,7 +239,7 @@ export function ChannelPane({
       teamId,
       sessionId: channelId,
       botId: bot ?? '',
-      visible,
+      visible: chatVisible,
       responseRevision: `${messages.length}:${messages.at(-1)?.id ?? ''}`,
     },
     Boolean(bot && botOwned && detail && !detail.readOnly),
@@ -224,7 +253,10 @@ export function ChannelPane({
   )
 
   return (
-    <FileDropZone target={dropRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <FileDropZone
+      target={guideOpen ? noDrop : dropRef}
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
+    >
       <ChannelTitlebar
         teamId={teamId}
         channelId={channelId}
@@ -237,13 +269,88 @@ export function ChannelPane({
         grip={grip}
         leading={titlebarLeading}
         className={titlebarClassName}
+        navigation={
+          canShowGuide && (
+            <div
+              role="tablist"
+              aria-label={t('Channel')}
+              className="titlebar-no-drag flex items-center gap-1"
+              onKeyDown={(event) => {
+                if (
+                  event.key !== 'ArrowLeft' &&
+                  event.key !== 'ArrowRight' &&
+                  event.key !== 'Home' &&
+                  event.key !== 'End'
+                )
+                  return
+                event.preventDefault()
+                const next =
+                  event.key === 'Home'
+                    ? 'chat'
+                    : event.key === 'End'
+                      ? 'guide'
+                      : guideOpen
+                        ? 'chat'
+                        : 'guide'
+
+                selectSurface(next)
+                if (!guideOpen || next === 'guide')
+                  document.getElementById(`${guideId}-${next}-tab`)?.focus()
+              }}
+            >
+              {(['chat', 'guide'] as const).map((surface) => {
+                const active = guideOpen === (surface === 'guide')
+
+                return (
+                  <Button
+                    key={surface}
+                    id={`${guideId}-${surface}-tab`}
+                    role="tab"
+                    type="button"
+                    aria-selected={active}
+                    aria-controls={`${guideId}-${surface}`}
+                    tabIndex={active ? 0 : -1}
+                    variant={active ? 'secondary' : 'ghost'}
+                    size="sm"
+                    onClick={() => selectSurface(surface)}
+                  >
+                    {surface === 'chat' ? t('Chat') : t('Guide')}
+                  </Button>
+                )
+              })}
+            </div>
+          )
+        }
         scrollRef={scrollRef}
         onOpenTask={canOpenTask ? (onOpenTask ?? onOpenSession) : undefined}
         onOpenNuphosLink={onOpenNuphosLink}
         onOpenComputers={onOpenAgentSettings}
       />
       <HeaderEdge className="relative flex min-h-0 flex-1">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {canShowGuide && (
+          <div
+            id={`${guideId}-guide`}
+            role="tabpanel"
+            aria-labelledby={`${guideId}-guide-tab`}
+            className={guideOpen ? 'flex min-h-0 min-w-0 flex-1' : 'hidden'}
+          >
+            {guideOpen && (
+              <ChannelGuidePanel
+                key={JSON.stringify([user.id, teamId, channelId])}
+                userId={user.id}
+                id={guideId}
+                {...{ teamId, channelId, paneId, tabId, visible }}
+              />
+            )}
+          </div>
+        )}
+        <div
+          id={canShowGuide ? `${guideId}-chat` : undefined}
+          role={canShowGuide ? 'tabpanel' : undefined}
+          aria-labelledby={canShowGuide ? `${guideId}-chat-tab` : undefined}
+          inert={!chatVisible}
+          className={guideOpen ? 'hidden' : 'flex min-h-0 min-w-0 flex-1 flex-col'}
+        >
           <div
             ref={scrollRef}
             className="min-h-0 flex-1 overflow-y-auto scrollbar-thin pt-8 selectable"

@@ -13,6 +13,8 @@ import { exposeDockBrowserTabs } from './store/dockBrowserTabs'
 import { selectScope } from './store/workspaceState'
 import { useWorkspacePane } from './WorkspacePaneContext'
 
+import { unsavedChanges } from '../../lib/unsavedChanges'
+
 import type { WorkspaceAccountsResult } from './useWorkspaceAccounts'
 import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
 import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'
@@ -57,15 +59,17 @@ export function useWorkspaceAgentLinks(a: Args) {
 
   const openAgentChatDeepLink = useCallback(
     (payload: AgentChatDeepLinkPayload) => {
-      if (payload.teamId) workspaceActions.enterTeam(payload.teamId)
       const teamId = payload.teamId ?? selectScope(workspaceStore.getState())?.teamId
+      const open = () => {
+        // As for any new task with a prompt: its composer is on the Tasks page.
+        if (teamId) setSidebarMode(teamId, 1)
+        chatPromptNonceRef.current += 1
+        workspaceActions.setSessionReadOnly(false)
+        enqueueChatPrompt(publicChatDraft(payload, chatPromptNonceRef.current))
+      }
 
-      // As for any new task with a prompt: its composer is on the Tasks page.
-      if (teamId) setSidebarMode(teamId, 1)
-      chatPromptNonceRef.current += 1
-      workspaceActions.setSessionReadOnly(false)
-      // Left in the composer for the user to read and send.
-      enqueueChatPrompt(publicChatDraft(payload, chatPromptNonceRef.current))
+      if (payload.teamId) workspaceActions.enterTeam(payload.teamId, open)
+      else open()
     },
     [chatPromptNonceRef, enqueueChatPrompt, workspaceActions, workspaceStore],
   )
@@ -173,12 +177,13 @@ export function useWorkspaceAgentLinks(a: Args) {
 
   const closeOtherPanes = useStableCallback(() => pane?.closeOtherPanes())
   const switchTeam = useCallback(
-    (nextTeamId: string) => {
-      closeOtherPanes()
-      workspaceActions.switchTeam(nextTeamId)
-      writeAccountStorage(LAST_TEAM_STORAGE_KEY, nextTeamId)
-      setError(null)
-    },
+    (nextTeamId: string) =>
+      unsavedChanges.leave(() => {
+        closeOtherPanes()
+        workspaceActions.switchTeam(nextTeamId)
+        writeAccountStorage(LAST_TEAM_STORAGE_KEY, nextTeamId)
+        setError(null)
+      }),
     [closeOtherPanes, setError, workspaceActions],
   )
 

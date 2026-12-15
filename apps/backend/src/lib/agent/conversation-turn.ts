@@ -127,6 +127,7 @@ export async function runTurn(
       data.targetSessionId,
       data.userId,
       pending.filter((message) => !history.answered.has(message.id)),
+      data.teamId,
     )
     const [head, ...rest] = fresh
 
@@ -225,11 +226,10 @@ async function reportIfRestarted(
     const [head, ...rest] = ((await unmarkRead?.(messages)) ?? messages).filter(again)
 
     await requeueTurnQueue(data.userId, data.targetSessionId, rest, head)
-    // An answer in it was read: requeuedAfter said the cut, and it stays answered (#5109).
     await reportUndelivered(
       data,
       messages.filter((m) => !again(m)),
-      LOST_TURN,
+      LOST_TURN, // An answer already read stays answered (#5109).
     )
   } catch (error) {
     logError('agent.thread.lost_turn_check_failed', error, { session_id: data.targetSessionId })

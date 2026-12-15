@@ -8,6 +8,7 @@ import type {
   BotImportTarget,
   StarterBotOptions,
 } from '../../src/api/bot-import-types'
+import type { UpdateChannelGuide } from '../../src/api/agent-types'
 import type { EntityRef } from '../../src/api/entity-ref-types'
 import type { IpcMainInvokeEvent } from 'electron'
 
@@ -53,6 +54,14 @@ export const agentChannelChannels = {
     e: IpcMainInvokeEvent,
     args: { messageId: string; title: string; body: string; sessionId: string; teamId?: string },
   ) => agent.notifyMention({ ...args, parentWindow: BrowserWindow.fromWebContents(e.sender) }),
+  'agent:getChannelGuide': (_e: unknown, channelId: string, teamId: string) =>
+    agent.getChannelGuide(channelId, teamId),
+  'agent:updateChannelGuide': (
+    _e: unknown,
+    channelId: string,
+    teamId: string,
+    input: UpdateChannelGuide,
+  ) => agent.updateChannelGuide(channelId, teamId, input),
   'agent:listChannelAgents': (_e: unknown, channelId: string, teamId: string) =>
     agent.listChannelAgents(channelId, teamId),
   'agent:addChannelAgent': (_e: unknown, channelId: string, teamId: string, agentId: string) =>

@@ -1,4 +1,9 @@
-import type { ChannelAgent, ChannelMention } from './agent-types.ts'
+import type {
+  ChannelAgent,
+  ChannelGuide,
+  ChannelMention,
+  UpdateChannelGuide,
+} from './agent-types.ts'
 import type { BotGuestChat, BotGuestMessage, TeamDirectoryMember } from './bot-directory-types.ts'
 import type { EntityRef, ResolvedEntityRef } from './entity-ref-types.ts'
 import type {
@@ -72,6 +77,12 @@ export type WindowChannelsApi = {
   agentStopWaitingForRunEnd(streamId: string): Promise<void>
   agentMakeBot(sessionId: string, teamId: string): Promise<{ avatar: string }>
   agentListChannelMentions(teamId: string): Promise<{ mentions: ChannelMention[] }>
+  agentGetChannelGuide(channelId: string, teamId: string): Promise<ChannelGuide>
+  agentUpdateChannelGuide(
+    channelId: string,
+    teamId: string,
+    input: UpdateChannelGuide,
+  ): Promise<ChannelGuide>
   agentListChannelAgents(channelId: string, teamId: string): Promise<{ agents: ChannelAgent[] }>
   agentAddChannelAgent(
     channelId: string,

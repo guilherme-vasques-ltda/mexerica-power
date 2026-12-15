@@ -82,6 +82,7 @@ import { initWindowChannels } from './main/window-channels'
 import { installTray } from './main/mexerica/tray.ts'
 import { mexericaAgentChannels } from './mexerica/agent-channels'
 import { mexericaChannels, startSkillPackNotices } from './mexerica/main-channels'
+import { guardAppQuit, initUnsavedWindows } from './main/unsaved-windows'
 import { markAppQuitting } from './main/window-session'
 import { focusedAppWindow, restoreWindows, showMainWindow } from './main/windows'
 import * as podExec from './pod-exec'
@@ -163,8 +164,11 @@ app.on('open-url', (event, url) => {
 
 initWindowChannels()
 
-app.on('before-quit', () => {
-  markAppQuitting()
+initUnsavedWindows(ipcMain)
+
+app.on('before-quit', (event) => {
+  if (guardAppQuit(() => app.quit())) event.preventDefault()
+  else markAppQuitting()
 })
 
 const DEFERRED_STARTUP_FALLBACK_MS = 1500

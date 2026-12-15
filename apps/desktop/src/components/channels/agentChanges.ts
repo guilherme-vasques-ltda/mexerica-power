@@ -12,6 +12,7 @@ type Change = {
   sessionId: string | null
   connected?: boolean
   groupPhotoChanged?: boolean
+  guideChanged?: boolean
 }
 
 // Teams whose push stream is up. Any other team's chats poll: before the first connect, while
@@ -40,7 +41,7 @@ type Cached = { agents?: { sessionId: string }[] } | undefined
  */
 export function applyChange(
   client: QueryClient,
-  { teamId, sessionId, connected: up, groupPhotoChanged }: Change,
+  { teamId, sessionId, connected: up, groupPhotoChanged, guideChanged }: Change,
 ) {
   if (up !== undefined) {
     // Told again what it already knows (every view that asks to follow hears it): nothing to read.
@@ -49,6 +50,12 @@ export function applyChange(
     else connected.delete(teamId)
     for (const changed of watchers) changed()
   }
+  if (guideChanged || sessionId === null)
+    void client.invalidateQueries({
+      queryKey: queryKeys.channelGuides(teamId),
+      predicate: ({ queryKey }) => sessionId === null || queryKey.at(-1) === sessionId,
+    })
+  if (guideChanged) return
   // Older rows beyond the first page also need to catch up after a photo change.
   if (groupPhotoChanged)
     void client.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })

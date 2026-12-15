@@ -21,6 +21,7 @@ export function ChannelTitlebar({
   dockOpen,
   grip,
   leading,
+  navigation,
   className,
   scrollRef,
   onOpenTask,
@@ -37,6 +38,7 @@ export function ChannelTitlebar({
   dockOpen: boolean
   grip?: ReactNode
   leading?: ReactNode
+  navigation?: ReactNode
   className?: string
   /** The transcript the status pill scrolls to a Bot's question. */
   scrollRef: RefObject<HTMLDivElement | null>
@@ -64,6 +66,7 @@ export function ChannelTitlebar({
           onOpenLink={onOpenNuphosLink}
         />
       </div>
+      {navigation}
       {/* A Bot's 1:1 chat stays the two of you; a group chat starts from "+" on Bots. */}
       {!bot && (
         <SessionParticipants

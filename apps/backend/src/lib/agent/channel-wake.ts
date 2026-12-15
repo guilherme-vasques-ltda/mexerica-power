@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { logError } from '@/lib/observability'
 
+import { channelPage, hydrateChannelReminder, latestWakeGuide } from './channel-wake-context'
 import { newestPost } from './channel-newest-post'
 import { postedSince } from './channel-unanswered'
 import { guestChat } from './db/bot-guests'
@@ -12,6 +13,7 @@ import {
   CHANNEL_SENDER_PREFIX,
   channelNotice,
   noticeChannelId,
+  reminderChannelId,
   SLACK_CHANNEL_SENDER_PREFIX,
 } from './db/channel-notes'
 import { readChannelMessages } from './db/channels'
@@ -72,7 +74,12 @@ export async function steerRunningTurn(
 
   if (channels?.length !== 1 || channels[0] !== channel.sessionId) return false
   const notice = { source: 'agent.resource', metadata, renderedText: channelNotice(channel) }
-  const { messages, markRead } = await withChannelPosts(agent.sessionId, agent.userId, [notice])
+  const { messages, markRead } = await withChannelPosts(
+    agent.sessionId,
+    agent.userId,
+    [notice],
+    agent.teamId,
+  )
 
   // Already read, during the very turn it would steer.
   if (!messages[0]) return true
@@ -167,7 +174,7 @@ export const channelIdOf = (message: { source?: string; metadata?: MessageMetada
  */
 export async function withChannelPosts<
   M extends { source?: string; metadata?: MessageMetadata; renderedText: string },
->(agentSessionId: string, ownerId: string, messages: M[]) {
+>(agentSessionId: string, ownerId: string, messages: M[], teamId?: string) {
   const kept: M[] = []
   const read: {
     channel: AgentConversation
@@ -178,6 +185,20 @@ export async function withChannelPosts<
   }[] = []
 
   for (const message of messages) {
+    const reminder = reminderChannelId(message)
+
+    if (reminder) {
+      const renderedText = await hydrateChannelReminder(
+        reminder,
+        message.renderedText,
+        agentSessionId,
+        ownerId,
+        teamId,
+      )
+
+      if (renderedText) kept.push({ ...message, renderedText })
+      continue
+    }
     const channelId = channelIdOf(message)
 
     if (!channelId) {
@@ -186,10 +207,7 @@ export async function withChannelPosts<
     }
     const channel = await agentConversations().findOne({ sessionId: channelId })
 
-    if (!channel) {
-      kept.push(message)
-      continue
-    }
+    if (!channel || (teamId && channel.teamId !== teamId)) continue
     // A chat it is only a guest in never reaches its own turn, whenever the notice was queued (MEP-207).
     if (guestChat(channel, agentSessionId, ownerId)) continue
     const page = await readChannelMessages(channel, agentSessionId, ownerId, true)
@@ -204,13 +222,14 @@ export async function withChannelPosts<
         hasUploads: page.messages.some((post) => post.uploads),
       })
     const channelPost = message.metadata && (await newestPost(channel, page))
+    const guide = await latestWakeGuide(channel, agentSessionId, ownerId, teamId)
 
     kept.push({
       ...message,
       // What people see of it: the newest post, as the agent got it.
       ...(channelPost ? { metadata: { ...message.metadata!, channelPost } } : {}),
       // From the bare notice, so a requeued one does not carry its posts twice.
-      renderedText: `${channelNotice(channel)}\n\n${channelPage(page)}`,
+      renderedText: `${channelNotice(channel)}\n\n${channelPage(page, guide)}`,
     })
   }
 
@@ -263,34 +282,4 @@ async function answeredSince(
 
     return false
   }
-}
-
-function channelPage(page: Awaited<ReturnType<typeof readChannelMessages>>): string {
-  const files = page.messages.some((message) => message.uploads)
-
-  return JSON.stringify(
-    {
-      ...page,
-      messages: page.messages.map(({ uploads, ...message }) =>
-        uploads
-          ? {
-              ...message,
-              files: uploads.length,
-              getFiles: { tool: 'channel_read', before: message.index + 1, limit: 1 },
-            }
-          : message,
-      ),
-      note:
-        [
-          page.note,
-          files &&
-            'The files of these posts are not on this runtime yet: before answering, call channel_read with the getFiles arguments of each post that has files. A call without them returns only newer posts, never these files.',
-          page.more && 'More was posted: call channel_read for the rest.',
-        ]
-          .filter(Boolean)
-          .join(' ') || undefined,
-    },
-    null,
-    2,
-  )
 }

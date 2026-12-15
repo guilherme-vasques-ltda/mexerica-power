@@ -9,6 +9,7 @@ import { claimRun } from '@/lib/redis'
 import { sweepStaleClaims } from '@/mexerica/steer-claim-store'
 
 import { getConversationBySessionId } from './db'
+import { canonicalChannelWake } from './db/channel-notes'
 import { enqueuePendingUserMessage } from './pending-messages'
 import {
   hasQueuedTranscriptMessage,
@@ -117,7 +118,8 @@ export async function requeueTurnQueue(
   waiting = false,
 ): Promise<void> {
   if (!queued) {
-    for (const entry of carried) await enqueuePendingUserMessage(userId, sessionId, entry)
+    for (const entry of carried)
+      await enqueuePendingUserMessage(userId, sessionId, canonicalChannelWake(entry))
 
     return
   }
@@ -147,14 +149,17 @@ export async function requeueTurnQueue(
     sessionId,
     [
       {
-        ...queued,
+        ...canonicalChannelWake(queued),
         ...(chat ? { chat } : {}),
         attempts,
         retryAfter,
         refusedAt: retryAfter && new Date(now).toISOString(),
         usageHold: usage || undefined,
       },
-      ...carried.map((entry) => ({ ...entry, attempts: (entry.attempts ?? 0) + 1 })),
+      ...carried.map((entry) => ({
+        ...canonicalChannelWake(entry),
+        attempts: (entry.attempts ?? 0) + 1,
+      })),
     ],
     waiting,
   )

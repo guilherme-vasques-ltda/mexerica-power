@@ -21,6 +21,7 @@ import {
   createUpdaterErrorDedupe,
   updaterTelemetryError,
 } from './updater-error.ts'
+import { guardAppQuit } from './unsaved-windows.ts'
 import { markAppQuitting } from './window-session.ts'
 
 import type { UpdatePhase } from '../mexerica/update-failure.ts'
@@ -162,6 +163,7 @@ const restartFile = () => join(app.getPath('userData'), 'update-restart.json')
  * restart starts with no update work in flight. */
 export function installUpdate() {
   if (!updatesOn() || updaterState.kind !== 'ready' || !loadedUpdater) return
+  if (guardAppQuit(installUpdate)) return
   // The installer runs after the app quits and can't report back. If the app
   // comes back on its old version, the next launch says so.
   try {

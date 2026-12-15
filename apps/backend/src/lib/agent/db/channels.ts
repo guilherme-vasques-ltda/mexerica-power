@@ -12,10 +12,8 @@ import { markChannelRead } from './channel-cursor'
 import { agentConversations, agentMessages } from './shared'
 
 import type { AgentConversation } from './shared'
-import type { MessageMetadata } from '../message-metadata'
 
 export { chatName }
-
 /** A channel holds people and Bot sessions; it runs no agent of its own. */
 export type ChannelFields = {
   /** Absent is an ordinary agent conversation. */
@@ -29,6 +27,9 @@ export type ChannelFields = {
   group?: true
   /** Small, server-encoded WebP shared only through authorized conversation reads. */
   groupPhoto?: string
+  guide?: string
+  /** Retained when the guide is cleared, so older editors still conflict. */
+  guideRevision?: number
   agentSessionIds?: string[]
   /**
    * The Bots a teammate brought in while public (#5683): where their owner is not in the
@@ -64,7 +65,6 @@ export type ChannelFields = {
    */
   meeting?: { botId: string; botName: string; url: string; endedAt?: Date }
 }
-
 export type GuestSpan = { agentSessionId: string; from: Date; to?: Date }
 
 export function isChannel(conversation: ChannelFields | null | undefined): boolean {

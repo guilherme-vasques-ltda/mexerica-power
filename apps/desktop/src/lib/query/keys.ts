@@ -41,6 +41,9 @@ export const queryKeys = {
   channelMentions: (teamId: string) => [...queryKeys.team(teamId), 'channel-mentions'] as const,
   credentialOptions: (teamId: string) => [...queryKeys.team(teamId), 'credential-options'] as const,
   boxCapability: (userId: string | undefined) => ['user', userId, 'box-capability'] as const,
+  channelGuides: (teamId: string) => [...queryKeys.team(teamId), 'channelGuide'] as const,
+  channelGuide: (teamId: string, userId: string, channelId: string) =>
+    [...queryKeys.channelGuides(teamId), userId, channelId] as const,
   channel: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'channel', channelId] as const,
   /** What the objects posts point to are now (#6602), each read once for every post naming it. */

@@ -16,10 +16,15 @@ import type { ChangeStreamDocument } from 'mongodb'
 export type ChangedConversation = Pick<
   AgentConversation,
   'sessionId' | 'teamId' | 'userId' | 'generalAccess' | 'kind' | 'participantIds' | 'avatar'
-> & { transcriptUpdatedAt?: Date; groupPhotoChanged?: true }
+> & { transcriptUpdatedAt?: Date; groupPhotoChanged?: true; guideChanged?: true }
 
 /** What a viewer hears: which conversation changed, never what it says. */
-export type ConversationChange = { sessionId: string; revision: string; groupPhotoChanged?: true }
+export type ConversationChange = {
+  sessionId: string
+  revision: string
+  groupPhotoChanged?: true
+  guideChanged?: true
+}
 
 /** A member's membership is checked again at least this often, so a removed member stops hearing. */
 export const MEMBERSHIP_RECHECK_MS = 30_000
@@ -75,6 +80,11 @@ export function relay(
   if (!conversation?.teamId) return
   const updated = 'updateDescription' in event ? event.updateDescription.updatedFields : undefined
 
+  if (updated && 'guideRevision' in updated) {
+    publish({ ...conversation, guideChanged: true })
+
+    return
+  }
   const removed = 'updateDescription' in event ? event.updateDescription.removedFields : undefined
   const groupPhotoChanged = 'groupPhoto' in (updated ?? {}) || removed?.includes('groupPhoto')
 
@@ -99,6 +109,7 @@ export const onConversationChange = teamChangeWatcher<AgentConversation, Changed
           $match: {
             $or: [
               { operationType: 'insert' },
+              { 'updateDescription.updatedFields.guideRevision': { $exists: true } },
               { 'updateDescription.updatedFields.groupPhoto': { $exists: true } },
               { 'updateDescription.removedFields': 'groupPhoto' },
               REQUEST_LIST_CHANGE,
@@ -110,6 +121,7 @@ export const onConversationChange = teamChangeWatcher<AgentConversation, Changed
         },
         {
           $project: Object.fromEntries([
+            ['updateDescription.updatedFields.guideRevision', 1],
             ['updateDescription.updatedFields.groupPhoto', 1],
             ['updateDescription.removedFields', 1],
             ...GRANTS.map((field) => [`fullDocument.${field}`, 1] as const),
@@ -210,6 +222,7 @@ export function conversationChangesBody({
         const change: ConversationChange = {
           sessionId: conversation.sessionId,
           revision: conversation.transcriptUpdatedAt?.toISOString() ?? '',
+          ...(conversation.guideChanged ? { guideChanged: true as const } : {}),
           ...(conversation.groupPhotoChanged &&
           (conversation.userId === viewerId || isParticipant(conversation, viewerId))
             ? { groupPhotoChanged: true as const }

@@ -4,7 +4,12 @@ import { randomUUID } from 'node:crypto'
 import { logError } from '@/lib/observability'
 
 import { ownRead } from './db/bot-guests'
-import { noticeChannelId, unansweredNotice } from './db/channel-notes'
+import {
+  noticeChannelId,
+  reminderChannelId,
+  REMINDER_SENDER_PREFIX,
+  unansweredNotice,
+} from './db/channel-notes'
 import { isChannel, postText } from './db/channels'
 import { agentConversations, agentMessages } from './db/shared'
 import { toolNameOf } from './db/transcript-tool-output'
@@ -187,19 +192,11 @@ export async function postedSince(
   return post !== null
 }
 
-/** A reminder's sender: its turn's end is checked again, so a Bot that stays silent is reminded until the cap. */
-const REMINDER_SENDER_PREFIX = 'nuphos:channel-reminder:'
-
 /** channelIdOf: channel-wake re-exports this module, so this cannot import it from there. */
-const wokenBy = (m: Pick<PendingUserMessage, 'source' | 'metadata'>) => {
-  const id = m.metadata?.sender?.id
-
-  if (m.source !== 'agent.resource') return undefined
-
-  return id?.startsWith(REMINDER_SENDER_PREFIX)
-    ? id.slice(REMINDER_SENDER_PREFIX.length)
-    : noticeChannelId(id)
-}
+const wokenBy = (m: Pick<PendingUserMessage, 'source' | 'metadata'>) =>
+  m.source === 'agent.resource'
+    ? (reminderChannelId(m) ?? noticeChannelId(m.metadata?.sender?.id))
+    : undefined
 
 async function remindOne(agent: AgentConversation, channelId: string, start: StartTurn) {
   const { sessionId } = agent

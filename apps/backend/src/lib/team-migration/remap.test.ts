@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 
 import { createMigrationArchive } from './archive'
 import { MIGRATION_PARTS, portableSchemas } from './format'
+import { importedRows } from './records'
 import { migrationIds, remapRecord } from './remap'
 import { validateTeamArchive } from './validate'
 
@@ -65,16 +66,37 @@ async function fixture() {
           createdAt: now,
           updatedAt: now,
         })
-      if (name === 'conversations/sessions.ndjson')
-        part.write({
-          sessionId: 's',
+      if (name === 'conversations/sessions.ndjson') {
+        const session = {
           userId: source,
           title: 'History',
           firstMessage: 'Hi',
           createdAt: now,
           lastActiveAt: now,
           generalAccess: 'none',
-        })
+        }
+
+        part.write({ ...session, sessionId: 's' })
+        part.write(
+          portableSchemas.session.parse({
+            ...session,
+            sessionId: 'group',
+            kind: 'channel',
+            group: true,
+            guide: 'Release notes',
+            guideRevision: 3,
+          }),
+        )
+        part.write(
+          portableSchemas.session.parse({
+            ...session,
+            sessionId: 'cleared',
+            kind: 'channel',
+            group: true,
+            guideRevision: 5,
+          }),
+        )
+      }
       if (name === 'conversations/messages.ndjson')
         part.write({
           sessionId: 's',
@@ -256,6 +278,31 @@ test('importer becomes the requester of proposed plans so approvals remain usabl
     expect(plan.status).toBe('proposed')
     expect(plan.teamId).toBe(target)
     expect(plan).not.toHaveProperty('approvedBy')
+  } finally {
+    archive.dispose()
+  }
+})
+
+test('round-trips both populated and cleared channel guides into a destination team', async () => {
+  const archive = await fixture()
+
+  try {
+    const ids = await migrationIds(archive, actor)
+    const part = 'conversations/sessions.ndjson'
+    const rows = new Map<string, Record<string, unknown>>()
+
+    for await (const source of importedRows(archive.paths.get(part)!))
+      rows.set(String(source.sessionId), remapRecord(part, source, ids, target, actor))
+    expect(rows.get('group')).toMatchObject({
+      teamId: target,
+      userId: actor,
+      kind: 'channel',
+      group: true,
+      guide: 'Release notes',
+      guideRevision: 3,
+    })
+    expect(rows.get('cleared')).toMatchObject({ group: true, guideRevision: 5 })
+    expect(rows.get('cleared')).not.toHaveProperty('guide')
   } finally {
     archive.dispose()
   }

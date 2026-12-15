@@ -13,6 +13,7 @@ import {
   updateConversationCredentialAccess,
 } from '@/lib/agent/db'
 import { channelFacesField } from '@/lib/agent/channel-faces'
+import { eligibleChannelGuide } from '@/lib/agent/channel-guide'
 import { questionsBotField } from '@/lib/agent/decision-channel-reply'
 import { runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
@@ -261,6 +262,7 @@ agent.get('/conversations/:sessionId', async (c) => {
   return c.json({
     ...conversationForViewer,
     ...(inherited ? { credentialSource: { sessionId: source.sessionId } } : {}),
+    guideAvailable: eligibleChannelGuide(result.conversation),
     ...(await channelFacesField(result.conversation, viewer.id, ownerById)),
     ...(await questionsBotField(result.conversation, viewer.id)),
     // A resolved Slack binding no longer forces read-only: the turn is mirrored

@@ -13,6 +13,8 @@ import {
 } from './store/workspaceState'
 import { useWorkspacePane } from './WorkspacePaneContext'
 
+import { unsavedChanges } from '../../lib/unsavedChanges'
+
 import type { WorkspaceAccountsResult } from './useWorkspaceAccounts'
 import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
 import type { WorkspaceAgentLinksResult } from './useWorkspaceAgentLinks'
@@ -93,18 +95,29 @@ export function useWorkspaceTabLifecycle(a: Args) {
   // teardown observer never sees these tabs go — tear every session's
   // terminals down here.
   const handleLogout = useCallback(() => {
-    const residentTabs = selectAllResidentTabs(workspaceStore.getState())
-    const plan = planSshTeardownForLogout(residentTabs)
+    const logout = () => {
+      const residentTabs = selectAllResidentTabs(workspaceStore.getState())
+      const plan = planSshTeardownForLogout(residentTabs)
 
-    for (const tabId of plan.closedTabIds) closedSshTabsRef.current.add(tabId)
-    for (const sessionId of plan.sessionIdsToClose) void api.sshTerminalClose(sessionId)
-    for (const tabId of collectLocalTerminalTabIds(residentTabs)) {
-      void api.localTerminalClose(tabId)
+      for (const tabId of plan.closedTabIds) closedSshTabsRef.current.add(tabId)
+      for (const sessionId of plan.sessionIdsToClose) void api.sshTerminalClose(sessionId)
+      for (const tabId of collectLocalTerminalTabIds(residentTabs)) {
+        void api.localTerminalClose(tabId)
+      }
+      // Every tab is leaving, so nothing is in scope any more — this also deletes
+      // any node-shell pod still open.
+      for (const tab of residentTabs) void api.podExecCloseTabScope(tab.id, null)
+      void onLogout()
     }
-    // Every tab is leaving, so nothing is in scope any more — this also deletes
-    // any node-shell pod still open.
-    for (const tab of residentTabs) void api.podExecCloseTabScope(tab.id, null)
-    void onLogout()
+    const confirm = window.api?.confirmUnsavedLogout
+
+    if (confirm)
+      void confirm()
+        .then((allowed) => {
+          if (allowed) logout()
+        })
+        .catch(() => {})
+    else unsavedChanges.leave(logout)
   }, [closedSshTabsRef, onLogout, workspaceStore])
 
   const closeTab = useCallback(

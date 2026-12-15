@@ -271,12 +271,12 @@ export function serializeConversationDoc(
     mexericaTaskPlan: _mexericaTaskPlan,
     previousRuntimeUrls: _previousRuntimeUrls,
     mexericaPreviousEngine: _mexericaPreviousEngine,
-    // Raw ids; the detail route sends them rendered (conversation-timeline.ts).
-    timelineEvents: _timelineEvents,
-    // Sent per viewer as `watching` (conversation-view.ts).
-    watcherIds: _watcherIds,
+    timelineEvents: _timelineEvents, // Rendered per viewer by the detail route.
+    watcherIds: _watcherIds, // Sent per viewer as `watching`.
     memberArchivedAt: _memberArchivedAt,
     groupPhoto: _groupPhoto,
+    guide: _guide,
+    guideRevision: _guideRevision,
     // Send only open requests. Legacy pendingDecision is no longer read or sent.
     pendingDecision: _pendingDecision,
     inputRequests: _inputRequests,

@@ -119,26 +119,26 @@ export function useWorkspaceLinkOpeners(a: Args) {
       // A Settings page opens in the link's own team, never the one on screen.
       if (settingsTarget === null) return false
       if (settingsTarget) {
-        workspaceActions.enterTeam(settingsTarget.teamId)
-        openSettingsSection(settingsTarget.section, settingsTarget.filter)
+        workspaceActions.enterTeam(settingsTarget.teamId, () =>
+          openSettingsSection(settingsTarget.section, settingsTarget.filter),
+        )
 
         return true
       }
-      // Everything else opens in the workspace, which Settings covers while it is open:
-      // a computer's Open desktop there would otherwise open out of sight.
+      // Settings would cover the workspace destination.
       setSettingsOpen(false)
 
       // Connectors opens as a dialog over the page, in a team this account is in.
       if (isConnectorsPage(navigation.scope, navigation.active)) {
         if (!teams.some((team) => team.id === navigation.scope.teamId)) return false
-        workspaceActions.enterTeam(navigation.scope.teamId)
-        workspaceActions.setConnectorsDialog(connectorsDialogOf(navigation))
+        workspaceActions.enterTeam(navigation.scope.teamId, () =>
+          workspaceActions.setConnectorsDialog(connectorsDialogOf(navigation)),
+        )
 
         return true
       }
 
-      // An artifact link opens its conversation, which then opens the artifact
-      // beside it, once it has loaded for someone allowed to read it.
+      // Open an artifact only once its conversation has loaded for an authorized reader.
       if (
         navigation.active === 'team.agent' &&
         navigation.agentSessionId &&
@@ -168,32 +168,33 @@ export function useWorkspaceLinkOpeners(a: Args) {
         return true
       }
 
-      workspaceActions.enterTeam(navigation.scope.teamId)
-      if (isDrivePage(navigation.active) || navigation.active === BERGA_TOWER_PAGE) {
-        openDrivePage(workspaceActions, navigation)
+      workspaceActions.enterTeam(navigation.scope.teamId, () => {
+        if (isDrivePage(navigation.active) || navigation.active === BERGA_TOWER_PAGE) {
+          openDrivePage(workspaceActions, navigation)
 
-        return true
-      }
-      const hydratedNavigation = hydrateNavigationCredentialState(navigation, accountsByTeam)
-      const targetHref = pageLocationForNavigation(hydratedNavigation).href
-      const state = workspaceStore.getState()
-      const existing = selectCurrentBucket(state).tabs.find(
-        (item) => pageLocationForTab(item).href === targetHref,
-      )
+          return
+        }
+        const hydratedNavigation = hydrateNavigationCredentialState(navigation, accountsByTeam)
+        const targetHref = pageLocationForNavigation(hydratedNavigation).href
+        const state = workspaceStore.getState()
+        const existing = selectCurrentBucket(state).tabs.find(
+          (item) => pageLocationForTab(item).href === targetHref,
+        )
 
-      if (existing) {
-        updateTab(existing.id, (tab) => retargetWorkspaceTabToNavigation(tab, hydratedNavigation))
-        workspaceActions.activateTab(existing.id)
-        workspaceActions.setDockOpen(true)
+        if (existing) {
+          updateTab(existing.id, (tab) => retargetWorkspaceTabToNavigation(tab, hydratedNavigation))
+          workspaceActions.activateTab(existing.id)
+          workspaceActions.setDockOpen(true)
 
-        return true
-      }
-      const tab = tabOpenedFrom(
-        selectActiveTab(state),
-        createWorkspaceTabFromNavigation(hydratedNavigation),
-      )
+          return
+        }
+        const tab = tabOpenedFrom(
+          selectActiveTab(state),
+          createWorkspaceTabFromNavigation(hydratedNavigation),
+        )
 
-      workspaceActions.openTab(tab, { replaceLoneFreshTab: true, openDock: true })
+        workspaceActions.openTab(tab, { replaceLoneFreshTab: true, openDock: true })
+      })
 
       return true
     },
@@ -218,8 +219,7 @@ export function useWorkspaceLinkOpeners(a: Args) {
 
   const openAppOpenDeepLink = useCallback(
     (payload: AppOpenDeepLinkPayload) => {
-      // A bare team link goes to the team, as the team switcher does, instead of opening its
-      // home page.
+      // A bare team link switches teams like the team switcher.
       const [pathnameOnly] = payload.path.split(/[?#]/, 1)
       const isBareTeamPath = /^\/teams\/[^/]+\/?$/.test(pathnameOnly)
 
