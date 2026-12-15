@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { t } from '../../../i18n'
 import { isMac } from '../../../lib/platform'
 import { Button } from '../../ui/button'
+import { InputGroupInput } from '../../ui/input-group'
 
 import { ComposerVoiceButton } from './ComposerVoiceButton'
 import { DictationBar } from './DictationBar'
@@ -24,6 +25,7 @@ export function AnswerField({
   onClose,
   label = t('Your answer'),
   action = t('Send'),
+  showEnterHint = false,
   optional = false,
   maxLength,
   voiceTeamId,
@@ -37,6 +39,7 @@ export function AnswerField({
   label?: string
   /** What the button does; null for none, where Return alone sends. */
   action?: string | null
+  showEnterHint?: boolean
   /** It may be sent empty. */
   optional?: boolean
   /** The most characters it takes, where the server takes no more. */
@@ -81,13 +84,13 @@ export function AnswerField({
 
   return (
     <form
-      className="flex items-center gap-2"
+      className="surface-raised composer-surface flex min-w-0 items-center gap-1 rounded-[14px] bg-composer py-2 pl-3 pr-2"
       onSubmit={(event) => {
         event.preventDefault()
         if (optional || text.trim()) onSend(text.trim())
       }}
     >
-      <input
+      <InputGroupInput
         ref={field}
         type="text"
         value={text}
@@ -106,19 +109,23 @@ export function AnswerField({
           onClose()
         }}
         aria-label={label}
-        placeholder={optional ? label : undefined}
-        className="h-[38px] min-w-0 flex-1 rounded-[10px] bg-surface-raised px-3 text-[13.5px] text-main shadow-[0_0_0_1px_rgb(var(--color-line-control))] outline-none placeholder:text-tertiary focus:ring-2 focus:ring-line-focus"
+        placeholder={label}
+        className="h-7 text-[14.5px] text-main placeholder:text-secondary"
       />
       {voice.available && <ComposerVoiceButton hero={false} onStart={() => void voice.start()} />}
       {action !== null && (
         <Button
           type="submit"
-          size="md"
-          className="h-[38px] px-3.5 text-[13px]"
+          size="sm"
+          className="h-7 shrink-0 px-2.5 text-[13px]"
           disabled={!optional && !text.trim()}
         >
           {action}
-          <kbd className="rounded bg-white/15 px-1 text-[11px] font-normal">↵</kbd>
+          {showEnterHint && (
+            <kbd aria-hidden className="rounded bg-current/15 px-1 text-[11px] font-normal">
+              ↵
+            </kbd>
+          )}
         </Button>
       )}
     </form>
