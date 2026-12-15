@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:542d7fd34e323f7bd868893232a8665613c75ae38bacd40b15bae7e1514438c7",
+  "pageVersion": "sha256:cc2b3760e2ec69f5089288e115d32457675a8ed57ec4e58c36ebc12435a3a606",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -343,6 +343,38 @@
         {
           "resource": "repo://apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md",
           "version": "repo-file-v1:sha256:e2f7ea66df0efb40d019bff0948796cc7d88858ea560378ded0104db934fcd30"
+        }
+      ]
+    },
+    {
+      "id": "claim_bef0a9f797ae7a7b3251d5ade04c857e",
+      "statement": "Desktop labels direct and forwarded voice messages separately and uses the interruption code before fallback wording.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/voice-mark.ts",
+          "version": "repo-file-v1:sha256:78ab96e52e0c5d5c94bea569ee936108c797e16a590e52e7e998621ff8b2246a"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/voice-mark.test.ts",
+          "version": "repo-file-v1:sha256:8e9a11669e6773c4ef8086cbd5ea081d6d3a4ac181835aab456c77fb906dc69c"
+        }
+      ]
+    },
+    {
+      "id": "claim_7bdd29c854875e2fb2facf5e7711a42f",
+      "statement": "Readers see the suspension notice. The owner can turn off the saved switch, while copies and edits start in effective Auto Mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx",
+          "version": "repo-file-v1:sha256:6dc7b7a946410c3c55c34932f4dafe720e19873938d1d06513830ce3b168ed1a"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts",
+          "version": "repo-file-v1:sha256:e41336d3d6a1662fda4e45aa08f065e374d60858c3cb3034c77c88aac795f341"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/suspended-control.ts",
+          "version": "repo-file-v1:sha256:2100fa1ded4c8e3fb85488e5e50020679a5527840ced7acb7b02801ca876750b"
         }
       ]
     }
