@@ -30,13 +30,33 @@ fun VoiceMarkLabel(row: ChatRow.User, session: ChatSession) {
         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("mexerica-voice-mark"))
 }
 
+/** The switch as the server answers now: whether it is in effect, and what suspends it. */
+data class VoiceSwitchAnswer(val inEffect: Boolean, val suspension: VoiceSuspension?)
+
+/**
+ * Reads the switch; throws when it cannot be read or the answer does not say how it stands, so that is
+ * never taken for "not suspended": no `bypass` that is a boolean, a `suspended` of another shape, or
+ * one held by something this app does not know.
+ */
+internal suspend fun readVoiceSwitch(
+    token: String,
+    sessionId: String,
+    read: suspend (String, String) -> String = { t, id -> AgentChatApi.send("GET", "agent/auto-mode/bypass", t, listOf("sessionId" to id)) },
+): VoiceSwitchAnswer {
+    val answer = JsonValue.parse(read(token, sessionId))
+    val inEffect = answer?.get("bypass")?.boolValue ?: throw java.io.IOException("unexpected switch answer")
+    val suspended = answer["suspended"]?.takeUnless { it.isNull }
+    if (suspended != null && suspended["by"]?.stringValue != "voice") throw java.io.IOException("unexpected switch answer")
+    return VoiceSwitchAnswer(inEffect, VoiceSuspension.parse(answer))
+}
+
 /** The switch's answer as the server gave it; null when it cannot be read, which shows nothing. */
 internal suspend fun readVoiceSuspension(
     token: String,
     sessionId: String,
     read: suspend (String, String) -> String = { t, id -> AgentChatApi.send("GET", "agent/auto-mode/bypass", t, listOf("sessionId" to id)) },
 ): VoiceSuspension? = try {
-    VoiceSuspension.parse(JsonValue.parse(read(token, sessionId)))
+    readVoiceSwitch(token, sessionId, read).suspension
 } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
 
 /**
@@ -53,7 +73,7 @@ fun VoiceSuspensionNotice(session: ChatSession) {
     val readable = voiceSuspensionReadable(session, token)
     val busy = session.isStreaming || session.runtimeTurnActive
     LaunchedEffect(session.sessionId, token, readable, busy, session.permissionMode) {
-        VoiceSwitch.note(session.sessionId, if (token != null && readable) readVoiceSuspension(token, session.sessionId) else null)
+        if (token != null && readable) VoiceSwitch.refresh(session.sessionId, token) else VoiceSwitch.note(session.sessionId, null)
     }
     val shown = VoiceSwitch.suspension(session.sessionId) ?: return
     Text(stringResource(shown.notice), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline,
