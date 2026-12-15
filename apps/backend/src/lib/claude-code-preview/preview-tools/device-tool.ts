@@ -18,6 +18,7 @@ import { assertConversationSendable } from '@/routes/agent/team-scope'
 
 import { publishPreviewFrame } from '../run-frame-bridge'
 
+import { deviceOutputFrame } from './device-tool-frames'
 import { approveAppForComputerUse } from './local-cua-approval'
 import { resolveAvailableLocalExecDevices } from './local-exec'
 
@@ -111,13 +112,6 @@ export const defaultDeviceToolDeps: DeviceToolDeps = {
   publish: publishPreviewFrame,
   audit: recordDeviceExecAudit,
   timeoutMs: DEVICE_TOOL_TIMEOUT_MS,
-}
-
-/** Screenshots go to the model, not into the conversation's stored frames. */
-function framesOutput(result: ToolResult): unknown {
-  return result.content.map((part) =>
-    part.type === 'image' ? { type: 'image', mimeType: part.mimeType } : part,
-  )
 }
 
 function dispatch(
@@ -287,25 +281,8 @@ export function createDeviceToolHandler(
           : tool.unsupported,
       )
 
-    const privateOutput = tool.privateOutput?.(args) === true
-
     await deps
-      .publish(
-        ctx,
-        final.isError
-          ? {
-              type: 'tool-output-error',
-              toolCallId,
-              errorText: privateOutput
-                ? 'Computer Use failed on the device.'
-                : final.content.map((part) => (part.type === 'text' ? part.text : '')).join('\n'),
-            }
-          : {
-              type: 'tool-output-available',
-              toolCallId,
-              output: privateOutput ? { ok: true } : framesOutput(final),
-            },
-      )
+      .publish(ctx, deviceOutputFrame(toolCallId, final, tool.privateOutput?.(args) === true))
       .catch(() => {})
 
     return final

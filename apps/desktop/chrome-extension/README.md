@@ -1,7 +1,7 @@
 # Mexerica for Chrome
 
 1. In `apps/desktop`, run `pnpm chrome-extension:build`. Packaged Desktop builds include the extension.
-2. In Desktop, open **Settings → This device → Local execution → Chrome profile** and select **Open extension folder**.
+2. In Desktop, open **Settings → This computer → Local exec → Chrome profile** and select **Open extension folder**.
 3. In the Chrome profile you want to use, open `chrome://extensions`, enable Developer mode, select **Load unpacked**, and choose the extension folder.
 4. Open the Mexerica popup and add the exact origins you want to use. Chrome asks for host access at this step.
 5. Copy a pairing invitation in Desktop. In the popup, focus **Paste invitation from Desktop** and paste within 60 seconds. Confirm the list of origins in Desktop.

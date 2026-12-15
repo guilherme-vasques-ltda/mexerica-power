@@ -1,5 +1,3 @@
-import { handBack } from '../../local-runtime/browser-hand-back.ts'
-
 import { ChromeBridge } from './bridge.ts'
 
 let changed: (() => void) | undefined
@@ -8,7 +6,12 @@ let foregroundInput = false
 export const chromeBridge = new ChromeBridge(
   () => changed?.(),
   (lease, tab) => {
-    if (lease.team) handBack(lease.team, lease.session, { surface: 'chrome', tab })
+    const { team, session } = lease
+
+    if (!team) return
+    void import('../../local-runtime/browser-hand-back.ts')
+      .then(({ handBack }) => handBack(team, session, { surface: 'chrome', tab }))
+      .catch(() => {})
   },
 )
 

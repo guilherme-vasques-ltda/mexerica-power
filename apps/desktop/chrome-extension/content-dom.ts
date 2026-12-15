@@ -75,6 +75,7 @@ function readableText(element: Element, clean: (value: string) => string): strin
   if (element.closest(TEXT_EXCLUDED)) return undefined
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
   let result = ''
+
   for (let node = walker.nextNode(); node && result.length < 300; node = walker.nextNode()) {
     const parent = node.parentElement
 

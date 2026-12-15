@@ -34,6 +34,7 @@ const int =
   (value) =>
     typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
 const bool: Check = (value) => typeof value === 'boolean'
+
 export const opaque: Check = (value) => typeof value === 'string' && /^[\w-]{1,128}$/.test(value)
 
 export const MODIFIERS = ['command', 'control', 'option', 'shift'] as const
