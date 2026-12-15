@@ -13,6 +13,8 @@ sources:
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt
   - id: openwiki-source-9b8dfedee15797de942567cf
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/ProfileVaultDeviceTest.kt
+  - id: openwiki-source-b5a8fe984c1d788d02591e5e
+    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/RemovedTeamFixtureDeviceTest.kt
   - id: openwiki-source-df5693628a5ff04cd72247b4
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/TaskMarkdownChartParityDeviceTest.kt
   - id: openwiki-source-3352e55b397557840032bac4
@@ -41,6 +43,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSwitch.kt
   - id: openwiki-source-5970e35c2d22f5f5b16ac2db
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/model/TeamRoleCapabilities.kt
+  - id: openwiki-source-91dd0976305a6a47c40ce555
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/session/AgentStore.kt
   - id: openwiki-source-67080315f82d688eb5312c01
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt
   - id: openwiki-source-2cecf11cb74eaefc9359b843
@@ -160,6 +164,10 @@ server cannot store a new factor. Older servers can omit the availability
 field; see [MFA](../backend/auth-and-identity.md#mfa).
 
 ## Features
+
+If a list refresh is refused as unauthorized, Android rechecks team
+membership in case the person left or the team was deleted. Repeated
+failures trigger at most one membership refresh every 30 seconds.
 
 - Conversations with shared history, attachments, runtime controls,
   permissions and approval decisions, Connectors, account settings, read-only

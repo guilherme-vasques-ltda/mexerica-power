@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0a0e2c0342f39ffd1b254d273f7dbdffa4e0d25130b7f6d82b38ab1112103890",
+  "pageVersion": "sha256:0a5f3828571f35c7affaf431db463d5c241ec7b5cd4d2f5990c21c79fb8712db",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -479,6 +479,16 @@
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-auto-mode.ts",
           "version": "repo-file-v1:sha256:cd56564d74c912b9ab6b0940bcdac15e1fca14494b1917632c0de71d34fcc62e"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e3b526ce164996847cf22a9b090dbab",
+      "statement": "History compatibility tests cover persisted tool states, attribution, surface rendering and continuation from reloaded messages.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/ai-sdk-history-compat.test.ts",
+          "version": "repo-file-v1:sha256:2f76ef9c54e424e784151fed38d70a04fb8926e21f7afc6985623111195a7021"
         }
       ]
     },

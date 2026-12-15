@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d51f4a93ffcec679afd600d24d10529f03f7ed490c26f2ad1f97068c3c8ed4bb",
+  "pageVersion": "sha256:c4cd84ae96a7999781b0a54ffdd3a2eea1f64ecb86c150b8dbf039beb2395649",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -175,6 +175,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts",
           "version": "repo-file-v1:sha256:b208fe14369c67d3a0ab171ae9a3df26b1517791fe3f0d315d7539872213487d"
+        }
+      ]
+    },
+    {
+      "id": "claim_5fdf13b4904426055a1446964d03ef80",
+      "statement": "A stalled remote desktop handshake is retried, while definitive refusal stops retries. Browser tabs follow the current Bot chat and Windows drops stale pointer movement before clicks.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/views/useLiveDesktop.test.tsx",
+          "version": "repo-file-v1:sha256:d7f0b8bf5b92fd14102c3c883a888276a5fb4630dfbd03a508c1ecbe2135ff86"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/browser-tabs.test.ts",
+          "version": "repo-file-v1:sha256:311d09ab1e4a81465b7b0564f6e9405fecf4f94565d8ee0d93970dd86d266d07"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/windows-input.test.ts",
+          "version": "repo-file-v1:sha256:9f9acef2858dd84065f75bddc4adb23c9f105287b52b4a5f7f1d77336b5d6fb7"
         }
       ]
     }
