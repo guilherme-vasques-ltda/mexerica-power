@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type {
   AgentDeviceListOptions,
   BoxAccess,
@@ -10,8 +11,11 @@ import type {
   SleepPreferences,
   VaultRef,
 } from './device-types.ts'
+import type { WindowDeviceApi } from './window-device.ts'
 
 export const deviceApi = {
+  nativeControl: (action: Parameters<WindowDeviceApi['nativeControl']>[0]) =>
+    window.api.nativeControl(action),
   deviceGetIdentity: () => window.api.deviceGetIdentity(),
   deviceSetLabel: (label: string) => window.api.deviceSetLabel(label),
   /** Ends a phone watching this dock tab (`dock-tabs.ts`). */

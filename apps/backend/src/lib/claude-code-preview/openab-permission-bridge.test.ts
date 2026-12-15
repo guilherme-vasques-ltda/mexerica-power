@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { describe, expect, test } from 'bun:test'
 
 import {
@@ -5,6 +7,8 @@ import {
   PERMISSION_TIMED_OUT_TEXT,
   handleOpenAbPermissionRequest,
 } from './openab-permission-bridge'
+
+import { approvalCardOf } from './openab-permission-card'
 
 import type { KnownTool } from './unattended-permission'
 
@@ -22,6 +26,16 @@ const request = {
     { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' },
   ],
 }
+
+test('a connector with a command argument keeps its own approval policy', () => {
+  const tool = {
+    toolCallId: 'connector',
+    title: 'mcp__plugin__operation',
+    rawInput: { command: 'status' },
+  }
+
+  expect(approvalCardOf(tool, undefined, false).chatClosable).toBe(false)
+})
 
 describe('OpenAB permission bridge', () => {
   test('a request with no options cancels without emitting frames', async () => {
@@ -111,7 +125,9 @@ describe('OpenAB permission bridge', () => {
     )
 
     expect(awaited).toBe(false)
-    expect(superseded).toEqual([{ userId: 'actor-1', sessionId: 'conversation-1' }])
+    expect(superseded).toEqual([
+      { userId: 'actor-1', sessionId: 'conversation-1', waitId: 'permission-wait-1' },
+    ])
     expect(frames.some((frame) => frame.type === 'tool-approval-request')).toBe(false)
     expect(outcome).toEqual({ outcome: { outcome: 'cancelled' } })
   })
@@ -227,6 +243,8 @@ describe('OpenAB permission bridge', () => {
         sessionId: 'conversation-1',
         kind: 'agent-permission',
         ref: 'tool-dangerous',
+        approvalCard: { toolName: 'bash', chatClosable: true },
+        timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
         toolCall: {
           title: 'Patch MongoDBCommunity',
           input: { command: 'kubectl patch mongodbcommunity example' },
@@ -811,4 +829,47 @@ describe('OpenAB permission bridge in an automatic turn nobody is watching', () 
       expect(chats).toEqual([])
     })
   })
+})
+
+test('OpenAB computer-use approval keeps the safe summary only in the pending request', async () => {
+  const frames: unknown[] = []
+  const tools: unknown[] = []
+  const waits: unknown[] = []
+  const input = {
+    tool: 'chrome_open',
+    arguments: { url: 'https://example.test/PRIVATE_PATH?token=PRIVATE_QUERY' },
+  }
+  const result = await handleOpenAbPermissionRequest(
+    {
+      userId: 'user-1',
+      conversationId: 'conversation-1',
+      request: { ...request, toolCall: { ...request.toolCall, rawInput: input } },
+      knownTool: { mcpToolName: 'local_cua', input },
+      emit: (frame) => frames.push(frame),
+      handleTool: (update) => tools.push(update),
+    },
+    {
+      getSessionBypass: async () => false,
+      hasPendingMessages: async () => false,
+      registerWait: async (wait) => {
+        waits.push(wait)
+
+        return { ...wait, createdAt: 1, waitId: 'wait-1' }
+      },
+      awaitDecision: async () => ({
+        timedOut: false,
+        decision: { payload: { decision: 'approved' }, resolvedAt: 2 },
+      }),
+    },
+  )
+
+  expect(result).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
+  expect(waits[0]).toMatchObject({
+    nativeCuaSummary: { tool: 'chrome_open', origin: 'https://example.test' },
+    toolCall: { input: { tool: 'chrome_open', arguments: '[REDACTED]' } },
+  })
+  expect(frames.at(-1)).toMatchObject({ type: 'tool-approval-request', hasNativeCuaSummary: true })
+  expect(tools[0]).toMatchObject({ rawInput: { tool: 'chrome_open', arguments: '[REDACTED]' } })
+  expect(JSON.stringify({ frames, tools })).not.toContain('example.test')
+  expect(JSON.stringify({ frames, tools, waits })).not.toContain('PRIVATE_')
 })

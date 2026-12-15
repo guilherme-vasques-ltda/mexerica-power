@@ -41,6 +41,12 @@ sources:
     resource: repo://apps/desktop/electron/main/updater.ts
   - id: openwiki-source-d00558f9f0104ba9899d773c
     resource: repo://apps/desktop/electron/main/visualize-frame-guard.test.ts
+  - id: openwiki-source-1dc5fc91890e9d9172245dec
+    resource: repo://apps/desktop/electron/mexerica/bot-data/disposal.test.ts
+  - id: openwiki-source-583bdcf3ae488f3c9b6ff0d9
+    resource: repo://apps/desktop/electron/mexerica/bot-data/local.test.ts
+  - id: openwiki-source-c89e71cd66e171bb8fece57d
+    resource: repo://apps/desktop/electron/mexerica/bot-data/local.ts
   - id: openwiki-source-4c075fd245188de1aeedc883
     resource: repo://apps/desktop/electron/mexerica/draft-preload.ts
   - id: openwiki-source-83f837cd4d5c72d87bca21e9
@@ -75,6 +81,10 @@ sources:
     resource: repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx
   - id: openwiki-source-bc58d051d1d0e4c07d4ad7a5
     resource: repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts
+  - id: openwiki-source-042be3214e1be12495cbc1e3
+    resource: repo://apps/desktop/src/mexerica/bot-data/StorageActions.tsx
+  - id: openwiki-source-14e539067206a09ca35045b2
+    resource: repo://apps/desktop/src/mexerica/bot-data/records.test.ts
   - id: openwiki-source-e86445afa7333f1ff556d440
     resource: repo://apps/desktop/src/mexerica/computers/LocalPressureNotice.test.tsx
   - id: openwiki-source-dadb387e6623cd7f1ae760c2
@@ -95,6 +105,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/voice/live-call/audio.test.ts
   - id: openwiki-source-db7e277ba9d2d01491d94af8
     resource: repo://apps/desktop/src/mexerica/voice/relay-contract.test.ts
+  - id: openwiki-source-29c277c1da7df7c17292d2f6
+    resource: repo://apps/desktop/test-fixtures/projects/dados.tsx
+  - id: openwiki-source-5c804e0ca3cf43b5d41211a2
+    resource: repo://apps/desktop/test-fixtures/projects/storage-snapshot.ts
   - id: openwiki-source-540f89b2e13706ed5c4d9ed4
     resource: repo://apps/desktop/vite.config.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -278,6 +292,19 @@ Repeated starts are deduplicated. After three restarts within a minute,
 another exit blocks automatic restarts until a manual reset. Stopping during
 the wait cancels the retry. Reopening the output panel replays text.
 The main process checks the originating window and team before dispatch.
+
+## Local Bot records prototype
+
+The storage preview in `test-fixtures/projects/dados.tsx` is separate from
+the shipped settings UI. It uses local SQLite records and filters a snapshot
+by source, record, Bot or dataset. Storage totals count shared files once,
+include sidecars and do not add reusable database pages a second time.
+
+Cleanup requires a current preview and one-use human confirmation. The
+store rechecks permissions and data under an exclusive transaction. An edit
+can invalidate the preview even if the row count is unchanged. A revoked
+permission rolls the transaction back. Removing a file requires separate
+confirmation. Signing out invalidates access without deleting the records.
 
 ## Local port and resource diagnostics
 

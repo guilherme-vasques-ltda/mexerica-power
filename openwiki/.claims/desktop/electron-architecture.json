@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9bb16fdda0d50682ddb5e002476b483552d9650aaed39a52d27718d89f4d4777",
+  "pageVersion": "sha256:fb804f97949b705dea7b498e7436b6eae01e3f8c89a1f265c6133f5341209723",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:361f2f2c4618acc8aa4ab2b13e9b76f049f58c160775c261451a80547784fb77"
+          "version": "repo-file-v1:sha256:c090aae3104840986d3fef12d1770712fef825f438584d2acee1c5120bb84c04"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
-          "version": "repo-file-v1:sha256:fbeeeffda1a587fac7adf958eb89e9ba78cbc105ff1d6893647b57e39fad4279"
+          "version": "repo-file-v1:sha256:972ce076f78b0dbe488579032624e06a64b7c1abc963c275d904b4b873aab5fa"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:08c6ac4cc18d43832a11799e358523dd722a9fc035cdd808e7d42b77c59d2508"
+          "version": "repo-file-v1:sha256:920b9d838610271ae10b0e7f1709cb1d7f2370913f14e3fc426977b00d5382b9"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:08c6ac4cc18d43832a11799e358523dd722a9fc035cdd808e7d42b77c59d2508"
+          "version": "repo-file-v1:sha256:920b9d838610271ae10b0e7f1709cb1d7f2370913f14e3fc426977b00d5382b9"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:08c6ac4cc18d43832a11799e358523dd722a9fc035cdd808e7d42b77c59d2508"
+          "version": "repo-file-v1:sha256:920b9d838610271ae10b0e7f1709cb1d7f2370913f14e3fc426977b00d5382b9"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:08c6ac4cc18d43832a11799e358523dd722a9fc035cdd808e7d42b77c59d2508"
+          "version": "repo-file-v1:sha256:920b9d838610271ae10b0e7f1709cb1d7f2370913f14e3fc426977b00d5382b9"
         }
       ]
     },
@@ -341,6 +341,46 @@
         {
           "resource": "repo://apps/desktop/electron/main/project-workspace-ipc.test.ts",
           "version": "repo-file-v1:sha256:752960d846c9250d1d1157cff0b324df5c7cac43d9846aff9f94b3a56d2012a6"
+        }
+      ]
+    },
+    {
+      "id": "claim_c3c150c5511147965da56e1e12be506d",
+      "statement": "The local storage prototype uses SQLite and snapshot filters. Storage totals deduplicate physical files and include sidecars.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/test-fixtures/projects/dados.tsx",
+          "version": "repo-file-v1:sha256:dedc5b39c1e8ffc21f66068fdc549a71f1b52aa7b0ee7d1572327d4c755d9ff2"
+        },
+        {
+          "resource": "repo://apps/desktop/test-fixtures/projects/storage-snapshot.ts",
+          "version": "repo-file-v1:sha256:bb8da2de769bf9037cf4ae49dd38ec949b576e99f34973bbed98df9ca05d20b0"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/bot-data/records.test.ts",
+          "version": "repo-file-v1:sha256:8f2d5c4544dd457f6612bd0329ddab7b185d746b7e9f038ea61b402ce9cae5d1"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/bot-data/local.ts",
+          "version": "repo-file-v1:sha256:464caef0f76a2cc056bdc8b4911dc0c0d227dbd519c27a6e19933880e33a54b0"
+        }
+      ]
+    },
+    {
+      "id": "claim_65cc374d4dbb841936c25102358071ea",
+      "statement": "Local cleanup revalidates a current preview and permission in an exclusive transaction. File removal requires separate confirmation and signing out preserves records.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/bot-data/disposal.test.ts",
+          "version": "repo-file-v1:sha256:5ae57f24a067163e5d95ed26ed7e5425d5db24f4322399b8e1925bcb5e4c00de"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/bot-data/local.test.ts",
+          "version": "repo-file-v1:sha256:e3987dc5de530a44bc68ebc71038c47bb920ba33e345dff8d4331acf7f3219b6"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/bot-data/StorageActions.tsx",
+          "version": "repo-file-v1:sha256:074d462457a35ac14bd00ae278feef4fa9a9d43947d82dc2e24d1dd6f16bcae3"
         }
       ]
     }

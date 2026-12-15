@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c4cd84ae96a7999781b0a54ffdd3a2eea1f64ecb86c150b8dbf039beb2395649",
+  "pageVersion": "sha256:5b80373d8fd1b6de02d29c2c1cb556c618d44dd6140b2c2b6045119198e74b78",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
-          "version": "repo-file-v1:sha256:7de9444e8f1382b13302c4190f3ed6b91ae3e6ca83d99f03859ec0ee0280de22"
+          "version": "repo-file-v1:sha256:7389337657eb79d46a8cdcd0b1f4a37a86d0e18f96ee0a833c75c5b52885493c"
         }
       ]
     },
@@ -110,11 +110,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.swift",
-          "version": "repo-file-v1:sha256:e752cebd61bb39931059f81a71af13568ba264bb3beea28a9dc67bbee1e87333"
+          "version": "repo-file-v1:sha256:3e23c5f991ff27c3b06f7e80a43405ebc7396701aa0722bbafd011c2b092b4a4"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.test.mjs",
-          "version": "repo-file-v1:sha256:35785b69620b75c491acf43728bb466538f2aa518d349dd39e7898c391c90f9b"
+          "version": "repo-file-v1:sha256:7a72f4661834ded388e0fb5139666560e13a25a85ce3bd287c515284901fb8a5"
         }
       ]
     },
@@ -174,7 +174,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts",
-          "version": "repo-file-v1:sha256:b208fe14369c67d3a0ab171ae9a3df26b1517791fe3f0d315d7539872213487d"
+          "version": "repo-file-v1:sha256:717a84490b3bae1a13cf3a2984248682d84f65b35fc4422f80881956519a19c1"
         }
       ]
     },
@@ -193,6 +193,38 @@
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/windows-input.test.ts",
           "version": "repo-file-v1:sha256:9f9acef2858dd84065f75bddc4adb23c9f105287b52b4a5f7f1d77336b5d6fb7"
+        }
+      ]
+    },
+    {
+      "id": "claim_08f4231a1b07ba01f377201071d8c02c",
+      "statement": "Chrome pairing permits only extension-created tabs on confirmed sites. Control expires on inactivity while a manual hand-back remains available for the pairing lifetime.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/chrome-extension/README.md",
+          "version": "repo-file-v1:sha256:564fae26ceb623db291d7f19c9a6f6c9c72d2cea3d520656b99b7640598916f1"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/chrome-agent/sessions.test.ts",
+          "version": "repo-file-v1:sha256:17697627fbd25c57592449caac246b091c789d3f98bdabc1d739f95a9f1184b6"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/cua-browser-policy.test.ts",
+          "version": "repo-file-v1:sha256:b15faf0103ce3c5b7fed27ec01ab039654c2e7c17f5f7c5da171f1a9c7606323"
+        }
+      ]
+    },
+    {
+      "id": "claim_f12789e33bc36c22895d6f83ef8f0aba",
+      "statement": "macOS process-targeted input defaults to background, excludes browsers and requires separate permission for foreground fallback.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/mac-pid-input.test.ts",
+          "version": "repo-file-v1:sha256:8fe0525f3c519961462863d5c6288bcf9d4e496daf8eb350cae094591c4f9cf6"
+        },
+        {
+          "resource": "repo://apps/desktop/chrome-extension/README.md",
+          "version": "repo-file-v1:sha256:564fae26ceb623db291d7f19c9a6f6c9c72d2cea3d520656b99b7640598916f1"
         }
       ]
     }

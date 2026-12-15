@@ -1,4 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
 import react from '@vitejs/plugin-react'
 import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import electron from 'vite-plugin-electron/simple'
@@ -46,6 +49,19 @@ export default defineConfig(({ command }) => ({
     react(),
     { name: 'sidebar-native-gestures', buildStart: buildSidebarGestures },
     mexericaBrandAssets(),
+    {
+      name: 'chrome-agent-extension',
+      apply: 'build',
+      buildStart: () => {
+        execFileSync(
+          process.execPath,
+          [fileURLToPath(new URL('./scripts/build-chrome-extension.mjs', import.meta.url))],
+          {
+            stdio: 'inherit',
+          },
+        )
+      },
+    },
     keepModulesCached,
     electron({
       main: {

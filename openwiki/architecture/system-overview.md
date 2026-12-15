@@ -105,6 +105,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/private-rooms/routes.ts
   - id: openwiki-source-0d796455088d9502c92133a5
     resource: repo://apps/backend/src/mexerica/team-data/registry.ts
+  - id: openwiki-source-6029c2798a2e2ad2dbb14f74
+    resource: repo://apps/backend/src/routes/agent/chat-post-admission.ts
   - id: openwiki-source-104487670d1f73c0bce87ea8
     resource: repo://apps/backend/src/routes/agent/claim-or-enqueue.ts
   - id: openwiki-source-1fe322301741ed55626dacc9
@@ -131,12 +133,12 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx
   - id: openwiki-source-8c0e8b085faa7196700e8985
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx
-  - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
-    resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-a8bd2bf9ec943f3f69a6d905
     resource: repo://apps/desktop/src/mexerica/berga/RequestActions.tsx
   - id: openwiki-source-a3643c9835646026eb0a5199
     resource: repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx
+  - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
+    resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
     resource: repo://apps/runtime/README.md
   - id: openwiki-source-e0b7c93db4c6cce84aa6f856

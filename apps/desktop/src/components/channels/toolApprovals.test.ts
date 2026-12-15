@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -63,4 +64,33 @@ test('a call carries its title and the input it was given, and says what it is f
       ['ls', 'Lists files', undefined],
     ],
   )
+})
+
+test('the persisted card survives timeout and a later terminal state masks a stale runtime request', () => {
+  const runtime = {
+    state: 'active',
+    requests: [{ kind: 'agent-permission', waitId: 'w', ref: 'tool', createdAt: 1 }],
+  } as const
+  const card = {
+    waitId: 'w',
+    toolCallId: 'tool',
+    toolName: 'local_exec',
+    askedAt: new Date(1).toISOString(),
+    status: 'timed_out',
+    canAnswer: true,
+  } as const
+
+  assert.equal(pendingToolApprovals(undefined, [card])[0]?.timedOut, true)
+  assert.equal(pendingToolApprovals(undefined, [card])[0]?.title, 'local_exec')
+  assert.equal(
+    pendingToolApprovals({ ...runtime, requests: [...runtime.requests] }, [card]).length,
+    1,
+  )
+  assert.deepEqual(
+    pendingToolApprovals({ ...runtime, requests: [...runtime.requests] }, [
+      { ...card, status: 'answered_in_chat' },
+    ]),
+    [],
+  )
+  assert.deepEqual(pendingToolApprovals(undefined, [{ ...card, canAnswer: false }]), [])
 })

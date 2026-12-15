@@ -1,20 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { appendTranscriptMessages } from '@/lib/agent/db'
-import { waitingNotes } from '@/lib/agent/waiting-answers'
-import { openInputRequests } from '@/lib/agent/db/pending-decision'
 import { persistedImagePart } from '@/lib/agent/image-parts'
 import { stripInlineFileData } from '@/lib/agent/inbound-files'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { parseAgentMessageOrigin } from '@/lib/agent/message-origin'
-import { withCostUsd } from '@/lib/agent/model-pricing'
 import { AppError } from '@/lib/errors'
 
 import type { ConversationTriggerRun } from '@/lib/agent/conversation-trigger-run'
 import type { AgentClientMeta, AgentConversation, AgentCredentialAccess } from '@/lib/agent/db'
-import type { ConversationInputRequests } from '@/lib/agent/db/pending-decision'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { AgentMessageOrigin } from '@/lib/agent/message-origin'
-import type { AgentTokenUsageSummary } from '@/lib/agent/token-usage'
 import type { UIMessage } from 'ai'
 
 export { getFirstUserMessage, getUserMessageTexts } from './transcript-text'
@@ -261,40 +256,4 @@ export async function persistAcceptedConversationTurn(args: {
   })
 }
 
-export function serializeConversationDoc(
-  conversation: Record<string, unknown>,
-  answering?: ReadonlySet<string>,
-) {
-  const {
-    _id,
-    runtimeOperation: _runtimeOperation,
-    mexericaTaskPlan: _mexericaTaskPlan,
-    previousRuntimeUrls: _previousRuntimeUrls,
-    mexericaPreviousEngine: _mexericaPreviousEngine,
-    // Raw ids; the detail route sends them rendered (conversation-timeline.ts).
-    timelineEvents: _timelineEvents,
-    // Sent per viewer as `watching` (conversation-view.ts).
-    watcherIds: _watcherIds,
-    memberArchivedAt: _memberArchivedAt,
-    groupPhoto: _groupPhoto,
-    // Send only open requests. Legacy pendingDecision is no longer read or sent.
-    pendingDecision: _pendingDecision,
-    inputRequests: _inputRequests,
-    closedInputRequests: _closedInputRequests, // Only used to resolve entity references.
-    // Sent as the line each answered card shows, never the answer it holds.
-    waitingAnswers,
-    ...rest
-  } = conversation
-  const open = openInputRequests(conversation as ConversationInputRequests, answering)
-
-  if (open.length > 0) rest.inputRequests = open
-  const waiting = waitingNotes(waitingAnswers, conversation.runtimeLabel)
-
-  if (waiting.length > 0) rest.waitingAnswers = waiting
-
-  if (rest.tokenUsage && typeof rest.tokenUsage === 'object') {
-    rest.tokenUsage = withCostUsd(rest.tokenUsage as AgentTokenUsageSummary)
-  }
-
-  return rest
-}
+export { serializeConversationDoc } from './conversation-doc'

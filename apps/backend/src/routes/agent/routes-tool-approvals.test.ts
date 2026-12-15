@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import '@/routes/agent'
 
 import { beforeEach, expect, test } from 'bun:test'
@@ -5,19 +7,29 @@ import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import {
+  awaitPreviewDecision,
+  registerPreviewWait,
+  resetLocalPreviewWaits,
+  resolvePreviewDecision,
+} from '@/lib/claude-code-preview/decision-waiter'
+import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
+import { useRedis } from '@/lib/test/doubles/redis'
+import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 import { useIdentity } from '@/lib/test/doubles/identity'
-import { useToolApprovalDecide } from '@/lib/test/doubles/tool-approval-decide'
 
+import { resolvePreviewWaitFromChat } from './chat-preview-resume'
 import { agent } from './router'
 
 import type { AgentConversation } from '@/lib/agent/db'
+import type { AgentChatBody } from './types'
 
 const TEAM = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const OWNER = '111111111111111111111111'
 const TEAMMATE = '222222222222222222222222'
 let viewer = OWNER
-let result: 'decided' | 'expired' | 'forbidden' = 'decided'
-const decided: unknown[] = []
+let redisEnabled = false
+const receipts = new Map<string, string>()
 
 const conversation = {
   sessionId: 'bot',
@@ -30,61 +42,182 @@ useIdentity({
   authenticateToken: async () => ({ user: { id: viewer } }),
   getTeamMembership: async () => ({ role: 'MEMBER' }) as never,
 })
+useFakeRuntimeRequests()
+useRedis({
+  redisEnabled: () => redisEnabled,
+  withRedis: async (op) =>
+    redisEnabled
+      ? op({
+          set: async (key: string, value: string) => {
+            receipts.set(key, value)
+
+            return 'OK'
+          },
+          get: async (key: string) => receipts.get(key) ?? null,
+        } as never)
+      : null,
+})
+useConversationComputer({ canReplyIn: async () => true })
 useAgentDb({
+  getConversationBySessionId: async (id) => (id === 'bot' ? conversation : null),
   getReadableConversation: async (id, _viewer, team) =>
     id === 'bot' && team === TEAM ? conversation : null,
 })
-useToolApprovalDecide({
-  decideToolApproval: async (args) => {
-    decided.push(args)
-
-    return result
-  },
-})
-
 const app = new Hono().route('/agent', agent)
 
 app.onError(errorHandler)
 beforeEach(() => {
   viewer = OWNER
-  result = 'decided'
-  decided.length = 0
+  redisEnabled = false
+  receipts.clear()
+  resetLocalPreviewWaits()
 })
 
-function decide(body: unknown, session = 'bot') {
-  return app.request(`/agent/conversations/${session}/tool-approvals/tool-1?teamId=${TEAM}`, {
+const approvalPath = (toolCallId: string, session = 'bot') =>
+  `/agent/conversations/${session}/tool-approvals/${toolCallId}?teamId=${TEAM}`
+
+function decide(body: unknown, session = 'bot', toolCallId = 'tool-1') {
+  return app.request(approvalPath(toolCallId, session), {
     method: 'POST',
     headers: { authorization: 'Bearer test-token', 'content-type': 'application/json' },
     body: JSON.stringify(body),
   })
 }
 
+function fetchSummary(toolCallId: string, method = 'GET') {
+  return app.request(approvalPath(toolCallId), {
+    method,
+    headers: { authorization: 'Bearer test-token' },
+  })
+}
+
+const agentPermission = (userId = OWNER) =>
+  registerPreviewWait({
+    userId,
+    sessionId: 'bot',
+    kind: 'agent-permission',
+    ref: 'tool-1',
+  })
+
 test('the owner allows a waiting tool call', async () => {
+  const wait = await agentPermission()
   const response = await decide({ decision: 'allow' })
 
   expect(response.status).toBe(200)
-  expect(decided).toEqual([
-    { userId: OWNER, sessionId: 'bot', toolCallId: 'tool-1', decision: 'allow' },
-  ])
+  expect(await awaitPreviewDecision(wait)).toMatchObject({
+    decision: { payload: { decision: 'approved' } },
+  })
 })
 
 test('a participant who is not the owner cannot decide', async () => {
   viewer = TEAMMATE
 
   expect((await decide({ decision: 'allow' })).status).toBe(403)
-  expect(decided).toEqual([])
 })
 
 test('an unknown conversation or a malformed decision is refused', async () => {
   expect((await decide({ decision: 'allow' }, 'other')).status).toBe(404)
   for (const body of [{}, { decision: 'maybe' }, { decision: 'allow', extra: 1 }])
     expect((await decide(body)).status).toBe(400)
-  expect(decided).toEqual([])
 })
 
 test('a request that waits for someone else, or has expired, says so', async () => {
-  result = 'forbidden'
-  expect((await decide({ decision: 'reject' })).status).toBe(403)
-  result = 'expired'
   expect((await decide({ decision: 'reject' })).status).toBe(409)
+  await agentPermission(TEAMMATE)
+  expect((await decide({ decision: 'reject' })).status).toBe(403)
+})
+
+const summary = { tool: 'mac_type_text', pid: 43, characters: 2 } as const
+
+function nativeWait(waitId = 'nuphos-native') {
+  return registerPreviewWait({
+    userId: OWNER,
+    sessionId: 'bot',
+    waitId,
+    kind: 'authorization-rule',
+    nativeCuaSummary: summary,
+  })
+}
+
+test('only a GET by the pending decider enables approval, and the details disappear after use', async () => {
+  redisEnabled = true
+  const wait = await nativeWait()
+  const allow = () => decide({ decision: 'allow' }, 'bot', wait.waitId)
+
+  expect((await allow()).status).toBe(409)
+  expect((await fetchSummary(wait.waitId, 'HEAD')).status).not.toBe(200)
+  viewer = TEAMMATE
+  expect((await fetchSummary(wait.waitId)).status).toBe(404)
+  viewer = OWNER
+  expect((await allow()).status).toBe(409)
+  const response = await fetchSummary(wait.waitId)
+
+  expect(response.status).toBe(200)
+  expect(response.headers.get('Cache-Control')).toBe('no-store')
+  expect(await response.json()).toEqual({ summary })
+  expect([...receipts.values()]).toEqual(['1'])
+  resetLocalPreviewWaits()
+  expect((await allow()).status).toBe(200)
+  expect((await fetchSummary(wait.waitId)).status).toBe(404)
+})
+
+test('an unread native approval can always be rejected', async () => {
+  const wait = await nativeWait()
+
+  expect((await decide({ decision: 'reject' }, 'bot', wait.waitId)).status).toBe(200)
+  expect(await awaitPreviewDecision(wait)).toMatchObject({
+    decision: { payload: { decision: 'rejected' } },
+  })
+})
+
+test('a provider permission also requires the native summary before approval by its tool reference', async () => {
+  const wait = await registerPreviewWait({
+    userId: OWNER,
+    sessionId: 'bot',
+    kind: 'agent-permission',
+    ref: 'tool-1',
+    nativeCuaSummary: summary,
+  })
+
+  expect((await decide({ decision: 'allow' })).status).toBe(409)
+  expect((await fetchSummary(`openab:${wait.waitId}`)).status).toBe(200)
+  expect((await decide({ decision: 'allow' })).status).toBe(200)
+})
+
+test('mobile chat cannot approve a native wait without consulting that specific summary', async () => {
+  const wait = await nativeWait()
+  const otherWait = await nativeWait('nuphos-other')
+  const body: AgentChatBody = {
+    id: 'bot',
+    messages: [
+      {
+        id: 'message',
+        role: 'assistant',
+        parts: [
+          {
+            type: 'dynamic-tool',
+            toolName: 'local_cua',
+            toolCallId: wait.waitId,
+            state: 'approval-responded',
+            input: { tool: 'mac_type_text', arguments: '[REDACTED]' },
+            approval: { id: wait.waitId, approved: true },
+          },
+        ],
+      },
+    ],
+    resumeReason: 'approval-decision',
+  }
+  const approveFromChat = () =>
+    resolvePreviewWaitFromChat({
+      userId: OWNER,
+      sessionId: 'bot',
+      streamId: 'mobile-chat',
+      body,
+    })
+
+  expect((await fetchSummary(otherWait.waitId)).status).toBe(200)
+  await expect(approveFromChat()).rejects.toMatchObject({ code: 'approval_summary_required' })
+  expect((await fetchSummary(wait.waitId)).status).toBe(200)
+  expect(await approveFromChat()).toMatchObject({ waitId: wait.waitId })
+  expect(await resolvePreviewDecision({ ...wait, payload: { decision: 'approved' } })).toBe(false)
 })

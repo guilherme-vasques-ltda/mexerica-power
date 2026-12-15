@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createContext } from 'react'
 
 import { decisionRequestId, parseSecretRequest, secretSavedReply } from './connectCardModel.ts'
 import { DECISION_NOTICE, parseDecisionNotice } from './decisionNotice.ts'
 
+import type { AgentApprovalCard } from '../../../api/agent-input-request'
 import type { Message } from './model'
 
 /** What answered a card: a secure card's saved reply, or the answer the server's notice records, and who gave it. */
@@ -15,6 +17,9 @@ export type DecisionAnswer = { option: string; by?: string }
  */
 /** The line each answered card shows while its answer waits for the agent, by request id. */
 export const WaitingAnswersContext = createContext<ReadonlyMap<string, string>>(new Map())
+
+export const AnsweredInChatContext = createContext<ReadonlySet<string>>(new Set())
+export const ApprovalCardsContext = createContext<ReadonlyMap<string, AgentApprovalCard>>(new Map())
 
 export const DecisionAnswersContext = createContext<ReadonlyMap<string, DecisionAnswer>>(new Map())
 

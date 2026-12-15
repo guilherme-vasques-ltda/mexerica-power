@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:344afa9263b98b6830b5ebc7c906475e497cbae7aa6ae47ab0ce0588cce37297",
+  "pageVersion": "sha256:59809e2a38e9c88401b0a8558579c5bbb978344b483cba0919301bc3f2002fd1",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:361f2f2c4618acc8aa4ab2b13e9b76f049f58c160775c261451a80547784fb77"
+          "version": "repo-file-v1:sha256:c090aae3104840986d3fef12d1770712fef825f438584d2acee1c5120bb84c04"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
@@ -187,6 +187,20 @@
         {
           "resource": "repo://apps/desktop/scripts/mexerica/smoke-cdp-client.test.mjs",
           "version": "repo-file-v1:sha256:2e417520384f312632cd9ae03a0b68aa452f505cdba5bf9bfa38d364c306bf62"
+        }
+      ]
+    },
+    {
+      "id": "claim_bd6eebc14555e592383b076647bb283d",
+      "statement": "Desktop tests cover the Chrome extension and identify the correct window when handing back a tab.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/scripts/chrome-extension.test.ts",
+          "version": "repo-file-v1:sha256:a27f43c42de42453c133c122908869a9dfe417e09909d5e1913407a5243299b6"
+        },
+        {
+          "resource": "repo://scripts/e2e/browser-hand-back-scenarios.ts",
+          "version": "repo-file-v1:sha256:cfe13ab3e3b539c8e64b4722d255b07d0d67e44e76d344bea168dc9c9f8e9300"
         }
       ]
     }

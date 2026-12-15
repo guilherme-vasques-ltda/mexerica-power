@@ -105,6 +105,8 @@ const NON_COMMENT_EXTENSIONS = new Set([
 ])
 
 const NON_COMMENT_BASENAMES = new Set(['DCO', 'LICENSE', 'NOTICE'])
+// App Store release text is published verbatim. Its attribution is in NOTICE.
+const NON_COMMENT_PATHS = new Set(['apps/ios/whats-new.txt'])
 
 const F6_DELETED_ROOT_ASSETS = [
   'assets/nuphos-banner.jpg',
@@ -4490,7 +4492,7 @@ describe('Tier 3 — Cross-Feature Interactions', () => {
         continue
       }
 
-      if (NON_COMMENT_BASENAMES.has(basename(relPath))) {
+      if (NON_COMMENT_BASENAMES.has(basename(relPath)) || NON_COMMENT_PATHS.has(relPath)) {
         continue
       }
 

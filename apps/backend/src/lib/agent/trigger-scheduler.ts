@@ -17,6 +17,7 @@ import { executeTrigger } from './trigger-executor'
 import { TRIGGER_PAUSED } from './trigger-executor-authorization'
 import { whoseJob } from './trigger-job-owner'
 import { startMissedRunDetector, stopMissedRunDetector } from './trigger-missed-runs'
+import { scheduledFireOf } from './trigger-run-anomalies'
 import { AGENT_TRIGGER_QUEUE, buildBullMQConnection } from './trigger-scheduler-setup'
 // Straight to the section module, not the trigger-service barrel: the barrel
 // would also pull create/update/transfer into our graph and widen the cycle
@@ -113,10 +114,7 @@ export async function initTriggerScheduler(): Promise<boolean> {
         // A missed run is over only once a turn has run (recordTriggerRan).
         await agentTriggers().updateOne({ _id: trigger._id }, { $set: { lastFiredAt: new Date() } })
         await countingTriggerFailures(triggerId, () =>
-          executeTrigger(trigger, undefined, {
-            runKind: 'scheduled',
-            ...(job.id ? { fireId: job.id } : {}),
-          }),
+          executeTrigger(trigger, undefined, scheduledFireOf(job)),
         )
       }).catch(endJob),
     { connection, concurrency: 3 },

@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/home/automation-runs.ts",
-          "version": "repo-file-v1:sha256:1e81b9d30812b4648bf8be7f5c060917835c9005db08384f40a3fe99e7b6ca1e"
+          "version": "repo-file-v1:sha256:0bdeab8d6a1affb262fd69bc6e7b205a52a8b644e010595f8bb3ecf1b277ac96"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
