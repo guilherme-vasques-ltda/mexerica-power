@@ -154,6 +154,26 @@ jobs:
         working-directory: base
         run: node "$TOOLS/format-ratchet.mjs" "$GITHUB_WORKSPACE/base" "$GITHUB_WORKSPACE/pr" "$BASE" "$HEAD"
 
+      # The installing PR exercises the scanner in the scripts job. Once the
+      # scanner is on main, only the base copy can judge a PR's sources and debt.
+      - name: Check visible branding regressions
+        env:
+          TOOLS: ${{ steps.tools.outputs.dir }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        working-directory: base
+        run: |
+          scanner=scripts/mexerica/visible-brand.mjs
+          if [ ! -f "$TOOLS/visible-brand.mjs" ]; then
+            if [ "$(git -C "$GITHUB_WORKSPACE/pr" diff --no-renames --name-only --diff-filter=A "$BASE" "$HEAD" -- "$scanner")" = "$scanner" ]; then
+              echo "Visible branding bootstrap is checked by the scripts job"
+              exit 0
+            fi
+            echo "::error::Missing trusted visible-brand scanner"
+            exit 1
+          fi
+          node "$TOOLS/visible-brand.mjs" --repo "$GITHUB_WORKSPACE/pr" --diff "$BASE" "$HEAD"
+
   scripts:
     name: Scripts (tests + lint)
     runs-on: ubuntu-24.04

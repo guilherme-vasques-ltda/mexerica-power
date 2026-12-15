@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "rule": "VB001",
+      "path": "apps/android/app/src/debug/AndroidManifest.xml",
+      "context": "property.@android:value",
+      "value": "Keeps a user-started local agent runtime connected to the user's Nuphos account while the app is in the background.",
+      "count": 1,
+      "issue": "MEP-521",
+      "reason": "Descrição do serviço de runtime da variante de depuração."
+    },
+    {
+      "rule": "VB001",
+      "path": "apps/android/app/src/main/java/ai/nuphos/android/phone/PhoneRuntime.kt",
+      "context": "PhoneRuntimeController.label",
+      "value": "Nuphos ·",
+      "count": 1,
+      "issue": "MEP-521",
+      "reason": "Rótulo de registro do runtime opcional no celular."
+    },
+    {
+      "rule": "VB004",
+      "path": "apps/backend/src/lib/agent/bot-import/first-turn.ts",
+      "context": "firstTurnPrompt",
+      "value": "You were just added to Nuphos as {}, from a template. Your owner is waiting in your private chat (channelId {}) for your first message; nothing has been said there yet.",
+      "count": 1,
+      "issue": "MEP-189",
+      "reason": "Instrução inicial de Bot importado que orienta a mensagem para o usuário."
+    },
+    {
+      "rule": "VB001",
+      "path": "apps/desktop/src/views/bind-account/aliyun.tsx",
+      "context": "JSX.input.@placeholder",
+      "value": "acs:ram::123456789012345:role/NuphosConnector",
+      "count": 1,
+      "issue": "MEP-19",
+      "reason": "Exemplo de ARN de função exibido na vinculação da conta."
+    },
+    {
+      "rule": "VB001",
+      "path": "apps/desktop/src/views/bind-account/aliyun.tsx",
+      "context": "JSX.input.@placeholder",
+      "value": "acs:ram::123456789012345:oidc-provider/nuphos",
+      "count": 1,
+      "issue": "MEP-19",
+      "reason": "Exemplo de ARN de provedor OIDC exibido na vinculação da conta."
+    },
+    {
+      "rule": "VB001",
+      "path": "apps/desktop/src/views/bind-account/huawei.tsx",
+      "context": "JSX.input.@placeholder",
+      "value": "nuphos",
+      "count": 1,
+      "issue": "MEP-19",
+      "reason": "Exemplo de nome do provedor de identidade exibido na vinculação da conta."
+    },
+    {
+      "rule": "VB001",
+      "path": "apps/desktop/src/views/bind-account/huawei.tsx",
+      "context": "JSX.input.@placeholder",
+      "value": "nuphos-readonly",
+      "count": 1,
+      "issue": "MEP-19",
+      "reason": "Exemplo de agência somente leitura exibido na vinculação da conta."
+    },
+    {
+      "rule": "VB001",
+      "path": "apps/desktop/src/views/bind-account/tencent.tsx",
+      "context": "JSX.input.@placeholder",
+      "value": "qcs::cam::uin/123456789:roleName/Nuphos",
+      "count": 1,
+      "issue": "MEP-19",
+      "reason": "Exemplo de ARN de função CAM exibido na vinculação da conta."
+    },
+    {
+      "rule": "VB001",
+      "path": "apps/desktop/src/views/bind-account/tencent.tsx",
+      "context": "JSX.input.@placeholder",
+      "value": "nuphos",
+      "count": 1,
+      "issue": "MEP-19",
+      "reason": "Exemplo de nome do provedor OIDC CAM exibido na vinculação da conta."
+    },
+    {
+      "rule": "VB001",
+      "path": "apps/desktop/src/views/settings/WebhookEditorDialog.tsx",
+      "context": "JSX.input.@placeholder",
+      "value": "https://example.com/nuphos-webhook",
+      "count": 1,
+      "issue": "MEP-19",
+      "reason": "Exemplo de endereço exibido no editor de webhook."
+    },
+    {
+      "rule": "VB001",
+      "path": "apps/ios/nuphos-ios/Views/Home/RuntimePickerSheet.swift",
+      "context": "Text.argument[0]",
+      "value": "Offline · open Nuphos on that computer",
+      "count": 1,
+      "issue": "MEP-19",
+      "reason": "Mensagem exibida quando o computador do runtime está offline."
+    }
+  ]
+}
