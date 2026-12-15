@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { buildAtlasError } from '../../electron/atlas/error.ts'
 import { agentAvatarPick } from '../lib/agentAvatarChoices.ts'
 
 import { channelsApi } from './channels-api.ts'
+import { parseAtlasError } from './errors.ts'
 
 test("a chat's agents lend their faces to posts, whoever owns the Bot", async () => {
   ;(globalThis as { window?: unknown }).window = {
@@ -22,7 +24,7 @@ test("a chat's agents lend their faces to posts, whoever owns the Bot", async ()
 test('guide requests forward channel, team, revision and errors through IPC', async () => {
   const args: unknown[][] = []
   const guide = { guide: 'Release notes', guideRevision: 7, canEdit: true, maxLength: 4000 }
-  const conflict = new Error('__ATLAS_API_ERROR__{"message":"Changed","code":"guide_conflict"}')
+  const conflict = buildAtlasError('Changed', 'guide_conflict', undefined, 409)
 
   ;(globalThis as { window?: unknown }).window = {
     api: {
@@ -42,7 +44,16 @@ test('guide requests forward channel, team, revision and errors through IPC', as
   assert.equal(await channelsApi.agentGetChannelGuide('channel', 'team'), guide)
   await assert.rejects(
     channelsApi.agentUpdateChannelGuide('channel', 'team', { guide: '', guideRevision: 7 }),
-    (error) => error === conflict,
+    (error) => {
+      assert.equal(error, conflict)
+      assert.deepEqual(parseAtlasError(error), {
+        message: 'Changed',
+        code: 'guide_conflict',
+        status: 409,
+      })
+
+      return true
+    },
   )
   assert.deepEqual(args, [
     ['channel', 'team'],
