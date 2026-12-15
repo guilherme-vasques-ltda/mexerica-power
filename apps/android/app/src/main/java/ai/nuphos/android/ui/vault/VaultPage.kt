@@ -13,6 +13,14 @@ import ai.nuphos.android.mexerica.vaultentries.VaultEntriesSection
 import ai.nuphos.android.mexerica.vaultentries.vaultEntriesToday
 import ai.nuphos.android.mexerica.vaultapproval.VaultApprovalApi
 import ai.nuphos.android.mexerica.vaultapproval.VaultApprover
+import ai.nuphos.android.mexerica.vaultrestart.PhoneRestartKeys
+import ai.nuphos.android.mexerica.vaultrestart.VaultRestartApi
+import ai.nuphos.android.mexerica.vaultrestart.VaultRestartEntry
+import ai.nuphos.android.mexerica.vaultrestart.VaultRestartFlow
+import ai.nuphos.android.mexerica.vaultrestart.VaultRestartNotice
+import ai.nuphos.android.mexerica.vaultrestart.VaultRestartPage
+import ai.nuphos.android.mexerica.vaultrestart.reconcileOnOpen
+import ai.nuphos.android.mexerica.vaultrestart.restartOffered
 import ai.nuphos.android.mexerica.vaulttrust.ConfirmVaultDevice
 import ai.nuphos.android.mexerica.vaulttrust.PrefsTrustStore
 import ai.nuphos.android.mexerica.vaulttrust.VaultRoutes
@@ -97,6 +105,13 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
     var ask by remember(token) { mutableStateOf<Ask?>(null) }
     var revealed by remember(token) { mutableStateOf<Revealed?>(null) }
     var draft by remember(token) { mutableStateOf<Draft?>(null) }
+    // Mexerica: starting the Vault again (MEP-731).
+    val restartRoutes = remember(token) { VaultRestartApi(token) }
+    var restartAnnounced by remember(token) { mutableStateOf(false) }
+    var restarting by remember(token) { mutableStateOf<VaultRestartFlow?>(null) }
+    val restartKeys = remember(user.id, token) {
+        PhoneRestartKeys(keys, trust, VaultKeys(context, PhoneRestartKeys.heldId(user.id, NuphosApi.baseUrl(token)))) { VaultKeys.authenticate(context, resources.getString(R.string.vault_unlock)) }
+    }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -119,7 +134,7 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
             try { block() }
             catch (e: CancellationException) { throw e }
             catch (e: NuphosApi.Failure.Unauthorized) { onDismiss(); auth.signOut(e.message) }
-            catch (e: Exception) { notice = message(e) }
+            catch (e: Exception) { notice = VaultRestartNotice.forFailure(e, restartRoutes) ?: message(e) }
             finally { busy = false }
         }
     }
@@ -138,6 +153,10 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
         } catch (e: Exception) { failed = true }
     }
     LaunchedEffect(token) { refresh() }
+    LaunchedEffect(token) {
+        VaultRestartNotice.onOpen(restartRoutes).let { restartAnnounced = it.announced; it.notice?.let { text -> notice = text } }
+        if (restartAnnounced && reconcileOnOpen(restartRoutes, restartKeys)) { me = keys.device(); notice = null; refresh() }
+    }
 
     /** The private key, asking for the biometric or device credential when it has lapsed. */
     suspend fun privateKey(): ByteArray? {
@@ -163,6 +182,14 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
     val approver = remember(token, me?.deviceId) {
         VaultApprover(VaultApprovalApi(token), user.id, { EntryApi(token).approvalVersion() },
             { me?.deviceId?.takeIf { id -> snapshot?.devices?.any { it.id == id && it.enrolled } == true } }, { privateKey() })
+    }
+
+    restarting?.let { flow ->
+        VaultRestartPage(flow, keys.available()) { done ->
+            restarting = null
+            if (done) { me = keys.device(); notice = null; scope.launch { refresh() } }
+        }
+        return
     }
 
     PushedPage(stringResource(R.string.vault_title), onDismiss) {
@@ -215,6 +242,11 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
             onDelete = { ask = Ask.Delete(it) },
             // Mexerica: typed Vault entries (MEP-561), once this phone is in the vault.
             entries = { deviceIds -> entryClient?.let { VaultEntriesSection(it, deviceIds, enabled = !busy) } },
+            restartEntry = { mine ->
+                if (restartOffered(restartAnnounced, mine)) VaultRestartEntry(enabled = !busy) {
+                    restarting = VaultRestartFlow(restartRoutes, restartKeys, Build.MODEL.take(60) + " (Android)")
+                }
+            },
             // Mexerica: "Confirm this device" (MEP-658).
             deviceExtra = { device ->
                 val mine = me ?: return@VaultContent
@@ -344,6 +376,7 @@ private fun VaultContent(
     onDelete: (String) -> Unit,
     entries: @Composable (deviceIds: List<String>) -> Unit = {},
     deviceExtra: @Composable (VaultDevice) -> Unit = {},
+    restartEntry: @Composable (mine: VaultDevice?) -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
@@ -396,6 +429,7 @@ private fun VaultContent(
                     }
                     mine != null -> Text(stringResource(R.string.vault_waiting_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                if (mine?.enrolled != true) restartEntry(mine)
             }
         }
         notice?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }

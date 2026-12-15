@@ -248,7 +248,11 @@ pub fn tool(part: &Value) -> Vec<Line<'static>> {
     let detail = match state {
         "output-error" => {
             let error = part["errorText"].as_str().unwrap_or("failed");
-            if is_internal_tool(tool_name(part)) { branded(error) } else { error.to_string() }
+            if is_internal_tool(tool_name(part)) {
+                branded(error)
+            } else {
+                error.to_string()
+            }
         }
         "output-denied" => "denied".to_string(),
         _ => output_text(&part["output"]),
@@ -355,8 +359,14 @@ mod tests {
 
     #[test]
     fn code_between_backticks_keeps_its_words() {
-        assert_eq!(branded_prose("Run `pip show Composio` or ask Composio"), "Run `pip show Composio` or ask Mexerica Plugins");
-        assert_eq!(branded_prose("Run ``pip show Composio`` or Composio"), "Run ``pip show Composio`` or Mexerica Plugins");
+        assert_eq!(
+            branded_prose("Run `pip show Composio` or ask Composio"),
+            "Run `pip show Composio` or ask Mexerica Plugins"
+        );
+        assert_eq!(
+            branded_prose("Run ``pip show Composio`` or Composio"),
+            "Run ``pip show Composio`` or Mexerica Plugins"
+        );
         assert_eq!(branded_prose("Run ``a ` Composio`` then Composio"), "Run ``a ` Composio`` then Mexerica Plugins");
         let mut md = Markdown::default();
         assert!(md.line("```bash").is_none());
@@ -364,7 +374,10 @@ mod tests {
         assert_eq!(text(&md.line("pip show Composio").unwrap()), "  pip show Composio");
         assert!(md.line("```").is_none());
         assert_eq!(text(&md.line("ask Composio").unwrap()), "ask Mexerica Plugins");
-        assert_eq!(branded_prose("Use ` to open. Connect via Composio."), "Use ` to open. Connect via Mexerica Plugins.");
+        assert_eq!(
+            branded_prose("Use ` to open. Connect via Composio."),
+            "Use ` to open. Connect via Mexerica Plugins."
+        );
         let part = serde_json::json!({ "title": "Search", "input": { "description": "Search via Composio" } });
         assert_eq!(tool_summary(&part), "Search  Search via Mexerica Plugins");
         assert!(is_internal_tool("mcp__nuphos-tools__x"));

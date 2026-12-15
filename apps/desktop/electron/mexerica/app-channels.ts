@@ -7,6 +7,8 @@ import { projectMemoryChannels } from '../project-memory/service'
 import { bergaChannels } from './berga'
 import { botStorageChannels } from './bot-storage'
 import { chatConnectChannels } from './chat-connect-channels'
+import { attachmentUploadChannels } from './attachment-upload'
+import { offlineOutboxChannels } from './offline-outbox-channels'
 import * as catalog from './composio-connections'
 import { readConnectionNames, renameConnection } from './connection-names'
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
@@ -26,6 +28,7 @@ import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
 import { privateRoomChannels } from './private-room-channels'
 import { vaultEntryChannels } from './vault-entries/channels'
+import { vaultRestartChannels } from './vault-restart'
 import { vaultFileChannels } from './vault-entries/file-channels'
 import { vaultTrustChannels } from './vault-trust-channels'
 import { projectChannels } from './projects'
@@ -51,6 +54,7 @@ export const mexericaAppChannels = {
   ...projectChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
+  ...vaultRestartChannels(),
   ...vaultFileChannels(),
   ...vaultTrustChannels,
   ...engineUpdatesChannels,
@@ -66,6 +70,8 @@ export const mexericaAppChannels = {
   'atlas:startCatalogConnection': (_e: unknown, teamId: string, toolkit: string, again?: string) =>
     catalog.startCatalogConnection(teamId, toolkit, again).then(openExternal),
   ...chatConnectChannels,
+  ...attachmentUploadChannels,
+  ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),
   'atlas:connectGoogle': () => connectGoogle(),
   'atlas:disconnectGoogle': () => disconnectGoogle(),

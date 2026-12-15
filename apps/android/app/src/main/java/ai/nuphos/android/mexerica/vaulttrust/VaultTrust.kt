@@ -89,6 +89,13 @@ class VaultTrust(private val store: TrustStore) {
         store.waiting = store.waiting.filterNot { it.startsWith("${device.id}\t") }.toSet()
     }
 
+    /** Forgets every device compared here and what they waited for: the Vault they were in was started again (MEP-731). */
+    fun forgetAll() {
+        store.trusted = emptySet()
+        store.bound = emptySet()
+        store.waiting = emptySet()
+    }
+
     /** The devices in [listed] a new key may go to, without queueing anything for the rest. */
     fun confirmedOnly(listed: List<VaultDevice>, me: VaultDeviceId): List<VaultDevice> {
         if (listed.any { it.id == me.deviceId && it.publicKey != me.publicKey }) throw WrongOwnKey()
