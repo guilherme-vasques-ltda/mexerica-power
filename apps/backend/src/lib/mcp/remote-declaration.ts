@@ -89,6 +89,7 @@ export function toolsOf(message: unknown): McpToolDeclaration[] {
         name: record.name,
         ...(typeof record.description === 'string' ? { description: record.description } : {}),
         ...(record.inputSchema !== undefined ? { inputSchema: record.inputSchema } : {}),
+        ...(record.outputSchema !== undefined ? { outputSchema: record.outputSchema } : {}),
       },
     ]
   })
@@ -193,7 +194,8 @@ export async function listRemoteMcpDeclaration(
   headers: { name: string; value: string }[],
   post: McpPost = pinnedPost,
   maxBytes?: number,
-): Promise<{ tools: McpToolDeclaration[]; instructions: string }> {
+  protect?: (value: string) => void,
+): Promise<{ tools: McpToolDeclaration[]; instructions: string; truncated?: true }> {
   const base = Object.fromEntries(headers.map((header) => [header.name, header.value]))
   const opened = await post(url, base, {
     jsonrpc: '2.0',
@@ -209,6 +211,7 @@ export async function listRemoteMcpDeclaration(
   const instructions = instructionsOf(init)
   const follow = opened.sessionId ? { ...base, 'mcp-session-id': opened.sessionId } : base
 
+  if (opened.sessionId) protect?.(opened.sessionId)
   await post(url, follow, { jsonrpc: '2.0', method: 'notifications/initialized' }).catch(() => null)
 
   const tools: McpToolDeclaration[] = []
@@ -228,11 +231,11 @@ export async function listRemoteMcpDeclaration(
     )
 
     tools.push(...toolsOf(listed))
-    if (maxBytes !== undefined && declarationBytes(tools, instructions) > maxBytes) {
-      return { tools, instructions }
-    }
     const nextCursor = nextCursorOf(listed)
 
+    if (maxBytes !== undefined && declarationBytes(tools, instructions) > maxBytes) {
+      return { tools, instructions, ...(nextCursor ? { truncated: true } : {}) }
+    }
     if (!nextCursor) return { tools, instructions }
     if (seenCursors.has(nextCursor)) throw new Error('MCP tool list failed')
     seenCursors.add(nextCursor)

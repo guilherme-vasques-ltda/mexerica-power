@@ -133,6 +133,9 @@ function audit(pair: ConnectionPair, decision: ConnectionDecision, legacy: boole
   })
 }
 
+export const auditLegacyMcpDispatch = (pair: ConnectionPair) =>
+  audit(pair, { allowed: true, revision: 0 }, true)
+
 function refuse(decision: ConnectionDecision): never {
   const reason = decision.allowed ? 'not_granted' : decision.reason
 

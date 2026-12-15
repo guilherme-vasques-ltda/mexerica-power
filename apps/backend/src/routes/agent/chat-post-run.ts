@@ -217,6 +217,7 @@ export function launchAcceptedChatTurn(args: {
         humanTurn: true,
         signedIn: chatCtx.signedIn,
         privateAppTurn: discordSink === null && !args.slack,
+        catalogSignInId: chatCtx.catalogSignInId,
         messages,
         firstMessage: args.firstMessage,
         locale: args.locale,
