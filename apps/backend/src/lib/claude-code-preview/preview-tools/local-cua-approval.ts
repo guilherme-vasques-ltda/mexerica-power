@@ -16,7 +16,11 @@ import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '../openab-permission-brid
 import { askableInOwnerBotChat } from '../owner-bot-chat'
 import { publishPreviewFrame } from '../run-frame-bridge'
 import { runtimeProvider } from '../runtime-provider'
-import { unattendedDeniedText } from '../unattended-permission'
+import {
+  alwaysAskDeniedText,
+  isAlwaysAskTool,
+  unattendedDeniedText,
+} from '../unattended-permission'
 
 import { awaitDecisionOnce } from './decision-wait'
 
@@ -138,6 +142,7 @@ const RUNTIMES_THAT_ASK = new Set<OpenAbProvider>(['claude-code', 'codex', 'anti
 const APPROVAL_TITLES: Partial<Record<string, string>> = {
   local_cua: 'Screen control',
   local_browser: 'Browser control',
+  meeting_join: 'Joining a meeting',
 }
 
 /** Why this call may not run, or undefined once it may: the bridge's rules, decided here. */
@@ -148,12 +153,14 @@ async function refusal(
   deps: AppApprovalDeps,
 ): Promise<string | undefined> {
   if (name === 'local_cua' && args.tool === 'chrome_stop') return undefined
-  if (await fullAccess(ctx, deps)) return undefined
+  const alwaysAsk = isAlwaysAskTool(name)
+
+  if (!alwaysAsk && (await fullAccess(ctx, deps))) return undefined
   const title = APPROVAL_TITLES[name] ?? 'This action'
 
   // Nobody is there to answer an automatic turn's card, except in the owner's own Bot chat.
   if (ctx.turnOrigin === 'trigger' && !(await deps.ownerBotChat(ctx)))
-    return unattendedDeniedText(title)
+    return alwaysAsk ? alwaysAskDeniedText(title) : unattendedDeniedText(title)
   const card = approvalCard(ctx, deps)
 
   await card.publish({

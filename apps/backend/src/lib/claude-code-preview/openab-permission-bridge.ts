@@ -13,16 +13,22 @@ import {
   registerPreviewWait,
   supersedePendingAgentPermissions,
 } from './decision-waiter'
-import { nuphosToolName } from './preview-agent-update'
 import { askableInOwnerBotChat } from './owner-bot-chat'
-import { allowedUnattended, unattendedDeniedText, unattendedTurn } from './unattended-permission'
+import {
+  allowOnce,
+  allowedUnattended,
+  alwaysAskDeniedText,
+  approvalOptionsForTool,
+  deniedOutcome,
+  isAlwaysAskTool,
+  optionById,
+  resolveRevealedToolName,
+  unattendedDeniedText,
+  unattendedTurn,
+} from './unattended-permission'
 
 import type { PreviewDecision, PreviewToolCall, PreviewWait } from './decision-waiter'
-import type {
-  OpenAbPermissionOption,
-  OpenAbPermissionOutcome,
-  OpenAbPermissionRequest,
-} from './openab-acp-session'
+import type { OpenAbPermissionOutcome, OpenAbPermissionRequest } from './openab-acp-session'
 import type { wokenInOwnerBotChat } from './owner-bot-chat'
 import type { PreviewAgentUpdate } from './preview-agent-update'
 import type { KnownTool, UnattendedRun } from './unattended-permission'
@@ -63,30 +69,6 @@ const defaultDeps: PermissionBridgeDeps = {
 }
 
 const cancelled = (): OpenAbPermissionOutcome => ({ outcome: { outcome: 'cancelled' } })
-
-function optionById(
-  options: OpenAbPermissionOption[],
-  optionId: unknown,
-): OpenAbPermissionOption | undefined {
-  return typeof optionId === 'string'
-    ? options.find((option) => option.optionId === optionId)
-    : undefined
-}
-
-function allowOnce(options: OpenAbPermissionOption[]): OpenAbPermissionOption | undefined {
-  return options.find((option) => option.kind === 'allow_once')
-}
-
-/** A reject lets the turn go on with the refusal; a cancel ends it. */
-function deniedOutcome(
-  options: OpenAbPermissionOption[],
-  answer: 'cancel' | 'reject',
-): OpenAbPermissionOutcome {
-  const rejected =
-    answer === 'reject' ? options.find((option) => option.kind === 'reject_once') : undefined
-
-  return rejected ? { outcome: { outcome: 'selected', optionId: rejected.optionId } } : cancelled()
-}
 
 export async function handleOpenAbPermissionRequest(
   args: {
@@ -149,17 +131,20 @@ export async function handleOpenAbPermissionRequest(
     args.conversationOwnerUserId ?? args.userId,
   )
 
-  const revealedTool = args.knownTool?.mcpToolName ?? nuphosToolName(request.toolCall.title)
+  const revealedTool = resolveRevealedToolName(request.toolCall, args.knownTool)
+  const mustAsk = isAlwaysAskTool(revealedTool)
+  const effectiveBypass = bypass && !mustAsk
   const rawInput = request.toolCall.rawInput ?? args.knownTool?.input
   const shownInput = shownCuaInput(revealedTool, request.toolCall.rawInput)
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(rawInput) : undefined
+  const shownOptions = approvalOptionsForTool(request.options, mustAsk)
 
   args.handleTool({
     kind: 'tool',
     toolCallId,
     title: request.toolCall.title,
     status: 'pending',
-    ...(bypass ? {} : { revealed: true }),
+    ...(effectiveBypass ? {} : { revealed: true }),
     ...(request.toolCall.rawInput === undefined ? {} : { rawInput: shownInput }),
   })
 
@@ -185,8 +170,9 @@ export async function handleOpenAbPermissionRequest(
     return allowed ? { outcome: { outcome: 'selected', optionId: allowed.optionId } } : cancelled()
   }
 
-  if (bypass) return allow('bypass', 'Full Access is enabled for this conversation.')
+  if (effectiveBypass) return allow('bypass', 'Full Access is enabled for this conversation.')
   if (
+    !mustAsk &&
     unattended.headless &&
     allowedUnattended(request.toolCall, unattended.wokenChannelIds, args.knownTool)
   )
@@ -194,11 +180,16 @@ export async function handleOpenAbPermissionRequest(
 
   // Headless turns can only ask in the owner's Bot chat.
   if (unattended.failFast && !(await askableInOwnerBotChat(args, deps.inOwnerBotChat)))
-    return settleDenied(unattendedDeniedText(request.toolCall.title), 'reject')
+    return settleDenied(
+      mustAsk
+        ? alwaysAskDeniedText(request.toolCall.title)
+        : unattendedDeniedText(request.toolCall.title),
+      'reject',
+    )
 
   const hasPendingMessages = deps.hasPendingMessages ?? hasWaitingMessageFrom
   const pending = () => hasPendingMessages(args.userId, args.conversationId, args.userId)
-  const read = await args.reads?.(args, pending).catch(() => null)
+  const read = mustAsk ? null : await args.reads?.(args, pending).catch(() => null)
 
   if (read && args.signal?.aborted) return cancelled()
   if (read?.allowed === true)
@@ -254,7 +245,7 @@ export async function handleOpenAbPermissionRequest(
     approvalId: `openab:${wait.waitId}`,
     source: 'openab',
     ...(summary ? { hasNativeCuaSummary: true } : {}),
-    options: request.options,
+    options: shownOptions,
   })
 
   const resolved = await deps.awaitDecision({
@@ -291,8 +282,8 @@ export async function handleOpenAbPermissionRequest(
   }
   const selected =
     payload.selectedOptionId === undefined
-      ? allowOnce(request.options)
-      : optionById(request.options, payload.selectedOptionId)
+      ? allowOnce(shownOptions)
+      : optionById(shownOptions, payload.selectedOptionId)
 
   return selected
     ? { outcome: { outcome: 'selected', optionId: selected.optionId } }

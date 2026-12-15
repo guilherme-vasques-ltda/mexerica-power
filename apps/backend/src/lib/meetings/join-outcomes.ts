@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { config } from '@/config'
+import { DEFAULT_MAX_DURATION_SECONDS } from '@/config/meetings'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { logEvent } from '@/lib/observability'
 
-import { logMeetingBotFailure, meetingBotStatus } from './recall'
+import { leaveMeeting, logMeetingBotFailure, meetingBotStatus } from './recall'
 
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -82,4 +85,54 @@ export async function logJoinOutcome(
   if (status.joined) logEvent('info', 'meeting_bot.joined', details)
   else if (ended.sub_code !== 'bot_received_leave_call')
     logMeetingBotFailure('failed_before_join', details)
+}
+
+/**
+ * Forces any active meeting bot past `maxDurationSeconds` (default 2 hours) to leave its call
+ * and marks its Task ended so an idle or silent call cannot keep billing indefinitely.
+ */
+export async function enforceMeetingDurationCaps(
+  now = Date.now(),
+  maxDurationSeconds = config.meetings.recall?.maxDurationSeconds ?? DEFAULT_MAX_DURATION_SECONDS,
+): Promise<number> {
+  const cutoff = new Date(now - maxDurationSeconds * 1000)
+  const expired = await agentConversations()
+    .find({
+      createdAt: { $lte: cutoff },
+      'meeting.botId': { $exists: true },
+      'meeting.endedAt': { $exists: false },
+    })
+    .toArray()
+
+  let ended = 0
+
+  for (const task of expired) {
+    const botId = task.meeting?.botId
+
+    if (!botId) continue
+    // Only mark ended once Recall accepts the leave (or says the bot already left);
+    // a transient failure leaves it open so the next probe retries.
+    const left = await leaveMeeting(botId).then(
+      () => true,
+      () => false,
+    )
+
+    if (!left) continue
+    const updated = await agentConversations().updateOne(
+      { sessionId: task.sessionId, 'meeting.endedAt': { $exists: false } },
+      { $set: { 'meeting.endedAt': new Date(now) } },
+    )
+
+    if (updated.modifiedCount > 0) {
+      ended += 1
+      logEvent('info', 'meeting_bot.max_duration_reached', {
+        bot_id: botId,
+        session_id: task.sessionId,
+        max_duration_seconds: maxDurationSeconds,
+        platform: meetingPlatform(task.meeting?.url ?? ''),
+      })
+    }
+  }
+
+  return ended
 }

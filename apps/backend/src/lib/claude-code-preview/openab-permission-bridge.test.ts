@@ -857,3 +857,128 @@ test('OpenAB computer-use approval keeps the safe summary only in the pending re
   expect(JSON.stringify({ frames, tools })).not.toContain('example.test')
   expect(JSON.stringify({ frames, tools, waits })).not.toContain('PRIVATE_')
 })
+
+describe('meeting_join always requires human approval (MEP-827)', () => {
+  const optionsWithAlways = [
+    { optionId: 'allow-always', name: 'Always allow', kind: 'allow_always' as const },
+    { optionId: 'allow-once', name: 'Allow once', kind: 'allow_once' as const },
+    { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' as const },
+  ]
+
+  test('never bypasses Full Access and strips allow_always options', async () => {
+    const frames: Record<string, unknown>[] = []
+    const tools: Record<string, unknown>[] = []
+    let awaited = false
+
+    const result = await handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request: {
+          sessionId: 'openab-session',
+          toolCall: {
+            toolCallId: 'tool-meet-1',
+            title: 'mcp__nuphos-tools__meeting_join',
+            rawInput: { label: 'Join call', url: 'https://meet.google.com/abc-defg-hij' },
+          },
+          options: optionsWithAlways,
+        },
+        emit: (frame) => frames.push(frame),
+        handleTool: (update) => tools.push(update),
+      },
+      {
+        getSessionBypass: async () => true,
+        hasPendingMessages: async () => false,
+        registerWait: async (wait) => ({ ...wait, createdAt: 1, waitId: 'wait-meet-1' }),
+        awaitDecision: async () => {
+          awaited = true
+
+          return {
+            timedOut: false,
+            decision: { payload: { decision: 'approved' }, resolvedAt: 2 },
+          }
+        },
+      },
+    )
+
+    expect(awaited).toBe(true)
+    expect(tools[0]).toMatchObject({ revealed: true })
+    const approval = frames.find((frame) => frame.type === 'tool-approval-request')
+
+    expect(approval?.options).toEqual([
+      { optionId: 'allow-once', name: 'Allow once', kind: 'allow_once' },
+      { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' },
+    ])
+    expect(result).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
+  })
+
+  test('also requires human approval when dispatched through Antigravity nuphos_tool under Full Access', async () => {
+    const frames: Record<string, unknown>[] = []
+    const result = await handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request: {
+          sessionId: 'openab-session',
+          toolCall: {
+            toolCallId: 'tool-meet-2',
+            title: 'Run mcp_nuphos-tools_nuphos_tool',
+            rawInput: {
+              tool: 'meeting_join',
+              arguments: { label: 'Join call', url: 'https://meet.google.com/abc-defg-hij' },
+            },
+          },
+          options: optionsWithAlways,
+        },
+        emit: (frame) => frames.push(frame),
+        handleTool: () => undefined,
+      },
+      {
+        getSessionBypass: async () => true,
+        hasPendingMessages: async () => false,
+        registerWait: async (wait) => ({ ...wait, createdAt: 1, waitId: 'wait-meet-2' }),
+        awaitDecision: async () => ({
+          timedOut: false,
+          decision: { payload: { decision: 'denied' }, resolvedAt: 2 },
+        }),
+      },
+    )
+
+    expect(frames.some((frame) => frame.type === 'tool-approval-request')).toBe(true)
+    expect(result).toEqual({ outcome: { outcome: 'cancelled' } })
+  })
+
+  test('fails fast in unattended turns outside owner Bot chat even under Full Access', async () => {
+    const tools: Record<string, unknown>[] = []
+    const result = await handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request: {
+          sessionId: 'openab-session',
+          toolCall: {
+            toolCallId: 'tool-meet-3',
+            title: 'mcp__nuphos-tools__meeting_join',
+            rawInput: { label: 'Join call', url: 'https://meet.google.com/abc-defg-hij' },
+          },
+          options: optionsWithAlways,
+        },
+        run: { deadlineAt: Date.now() + 60_000, trace: { route: 'agent.resource' } },
+        emit: () => undefined,
+        handleTool: (update) => tools.push(update),
+      },
+      {
+        getSessionBypass: async () => true,
+        inOwnerBotChat: async () => false,
+        registerWait: () => Promise.reject(new Error('should not register wait')),
+        awaitDecision: () => Promise.reject(new Error('should not wait')),
+      },
+    )
+
+    expect(result).toEqual({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
+    expect(tools.at(-1)).toMatchObject({
+      status: 'failed',
+      contentText: expect.stringContaining('always requires your explicit approval'),
+    })
+  })
+})

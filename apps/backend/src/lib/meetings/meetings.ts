@@ -3,6 +3,11 @@
 import { readFile } from 'node:fs/promises'
 
 import { config } from '@/config'
+import {
+  DEFAULT_MAX_CONCURRENT_BOTS_PER_TEAM,
+  DEFAULT_MAX_DURATION_SECONDS,
+  isTeamAllowedGlobalRecall,
+} from '@/config/meetings'
 import { derivedAvatar } from '@/lib/agent/bot-avatars'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { speakingBot } from '@/lib/agent/db/bot-membership'
@@ -12,7 +17,7 @@ import { MEXERIQUINHA_BASE, mexeriquinhaRole } from '@/lib/agent/mexeriquinhas'
 import { stripTrailingSlashes } from '@/lib/agent/text-scan'
 import { authorizeThreadActor, createAgentThread } from '@/lib/agent/thread-bridge'
 import { getTeamMembership } from '@/lib/identity'
-import { logError } from '@/lib/observability'
+import { logError, logEvent } from '@/lib/observability'
 
 import { logJoinOutcome } from './join-outcomes'
 import {
@@ -94,7 +99,13 @@ const stillInCall = (botId: string) =>
  * Each call bot has one meeting Task, so a team's recent ones are its usage, and
  * one that has not ended is a bot already in its call.
  */
-export async function assertCanJoin(teamId: string, url: URL, limit: number, now = Date.now()) {
+export async function assertCanJoin(
+  teamId: string,
+  url: URL,
+  limit: number,
+  now = Date.now(),
+  maxConcurrent = DEFAULT_MAX_CONCURRENT_BOTS_PER_TEAM,
+) {
   const since = new Date(now - DAY_MS)
   // A Task is never last active before it was created: this bound uses the
   // { teamId, lastActiveAt } index.
@@ -109,14 +120,18 @@ export async function assertCanJoin(teamId: string, url: URL, limit: number, now
       { projection: { meeting: 1 } },
     )
     .toArray()
-  // Every bot sent to the call is asked about: one whose end webhook was lost says nothing of the others.
-  const sent = recent.flatMap(({ meeting }) =>
-    meeting && !meeting.endedAt && callOf(new URL(meeting.url)) === callOf(url) ? [meeting] : [],
-  )
-  const inCall = await Promise.all(sent.map(({ botId }) => stillInCall(botId)))
-  const there = sent.find((_, i) => inCall[i])
+  // Every unended bot is checked once: one whose end webhook was lost says nothing of the others.
+  const unended = recent.flatMap(({ meeting }) => (meeting && !meeting.endedAt ? [meeting] : []))
+  const inCall = await Promise.all(unended.map(({ botId }) => stillInCall(botId)))
+  const live = unended.filter((_, i) => inCall[i])
+  const targetCall = callOf(url)
+  const there = live.find((meeting) => callOf(new URL(meeting.url)) === targetCall)
 
   if (there) throw new Error(`${there.botName} from this team is already in that call.`)
+  if (live.length >= maxConcurrent)
+    throw new Error(
+      `This workspace already has ${String(live.length)} active meeting ${live.length === 1 ? 'bot' : 'bots'} (limit: ${String(maxConcurrent)}). Wait for it to leave before joining another call.`,
+    )
   if (recent.length >= limit)
     throw new Error(
       `This team has sent ${String(limit)} bots to meetings in the last 24 hours, its limit. Try again later.`,
@@ -154,16 +169,27 @@ export async function joinMeeting(actor: ThreadActor, meetingUrl: string, brief?
   const url = new URL(meetingUrl)
 
   if (url.protocol !== 'https:') throw new Error('A meeting link starts with https://')
+  const recall = recallConfig()
+
+  if (!isTeamAllowedGlobalRecall(actor.teamId, recall))
+    throw new Error('Meetings are not enabled for this workspace.')
   // The call carries a Bot's name, so a Task joins as the Bot above it.
   const bot = await speakingBot(await authorizeThreadActor(actor))
 
-  await assertCanJoin(actor.teamId, url, recallConfig().botsPerTeamPerDay)
+  await assertCanJoin(
+    actor.teamId,
+    url,
+    recall.botsPerTeamPerDay,
+    Date.now(),
+    recall.maxConcurrentBotsPerTeam,
+  )
   const botName = bot.title || 'Mexerica agent'
   const botId = await createMeetingBot({
     meetingUrl: url.href,
     botName,
     face: await faceJpeg(bot),
     webhookUrl: webhookUrl(),
+    locale: actor.locale,
   })
 
   try {
@@ -270,6 +296,32 @@ async function taskHearing(event: RecallEvent) {
   return agentConversations().findOne(live)
 }
 
+/** Leaves immediately if an active meeting has exceeded the configured duration cap. */
+async function leaveIfDurationExceeded(task: AgentConversation): Promise<boolean> {
+  const botId = task.meeting?.botId
+  const maxDurationSeconds =
+    config.meetings.recall?.maxDurationSeconds ?? DEFAULT_MAX_DURATION_SECONDS
+
+  if (
+    !botId ||
+    !(task.createdAt instanceof Date) ||
+    Date.now() - task.createdAt.getTime() < maxDurationSeconds * 1000
+  )
+    return false
+  await leaveMeeting(botId)
+  await agentConversations().updateOne(
+    { sessionId: task.sessionId, 'meeting.endedAt': { $exists: false } },
+    { $set: { 'meeting.endedAt': new Date() } },
+  )
+  logEvent('info', 'meeting_bot.max_duration_reached', {
+    bot_id: botId,
+    session_id: task.sessionId,
+    max_duration_seconds: maxDurationSeconds,
+  })
+
+  return true
+}
+
 /** One Recall delivery becomes one message to the meeting's Task; a redelivery is stored once. */
 export async function handleRecallEvent(deliveryId: string, event: RecallEvent): Promise<void> {
   if (event.event === 'bot.fatal') logFatal(event)
@@ -280,6 +332,7 @@ export async function handleRecallEvent(deliveryId: string, event: RecallEvent):
   if (event.event === 'bot.call_ended') await logJoinOutcome(task, event.data.data)
   // An archived Task stays archived, and nobody is left to hear the call.
   if (task.archivedAt) return ended ? undefined : leaveMeeting(task.meeting.botId)
+  if (!ended && (await leaveIfDurationExceeded(task))) return
   const text = eventText(event, task.meeting.botName)
 
   // A Task runs as its owner, so it goes quiet once its owner leaves the team.
