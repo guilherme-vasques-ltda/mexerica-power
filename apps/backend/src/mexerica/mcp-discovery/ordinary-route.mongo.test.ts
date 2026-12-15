@@ -513,5 +513,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       }
       expect((await answer(card)).status).toBe(409)
     })
+
+    test('a voice hold that begins during DNS still prevents the approved upstream call', async () => {
+      const before = upstreamCalls.length
+
+      duringLookup = async () => {
+        await agentConversations().updateOne({ sessionId }, { $set: { voiceBorn: true } })
+      }
+      try {
+        const pending = call()
+        const card = await pendingCard()
+
+        expect((await answer(card)).status).toBe(204)
+        expect((await pending).isError).toBe(true)
+        expect(upstreamCalls).toHaveLength(before)
+        expect((await answer(card)).status).toBe(409)
+      } finally {
+        duringLookup = undefined
+        await agentConversations().updateOne({ sessionId }, { $unset: { voiceBorn: '' } })
+      }
+    })
   },
 )
