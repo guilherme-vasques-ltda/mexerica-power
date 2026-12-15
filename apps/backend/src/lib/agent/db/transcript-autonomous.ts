@@ -52,7 +52,9 @@ export async function appendConversationMessages(data: {
     preserveTitle: true,
   }
 
-  const appended = await appendTranscriptMessages(transcript, data.requireConversation)
+  const appended = data.requireConversation
+    ? await appendTranscriptMessages(transcript, data.requireConversation)
+    : await appendTranscriptMessages(transcript)
 
   if (!appended) return false
 

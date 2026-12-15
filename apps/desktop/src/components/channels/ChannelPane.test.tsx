@@ -34,6 +34,7 @@ const neverResponds = () =>
 const triggerQueries: unknown[][] = []
 const bypassQueries: unknown[] = []
 const renames: unknown[][] = []
+const channelPosts: { args: unknown[]; reject: (error: Error) => void }[] = []
 // Conversations a test lets load; every other one stays pending.
 const conversations = new Map<string, unknown>()
 // Model settings a test lets load, by conversation; every other one stays pending.
@@ -48,6 +49,9 @@ const pending = new Proxy(
           triggerQueries.push(args)
 
           return Promise.resolve([])
+        }
+        if (key === 'agentPostChannelMessage') {
+          return new Promise((_resolve, reject) => channelPosts.push({ args, reject }))
         }
         if (key === 'agentRenameConversation') {
           renames.push(args)
@@ -925,4 +929,78 @@ test("#6996: a Task just made a Bot leads its empty chat back to the Task's mess
   assert.deepEqual(opened, ['helper'], "the link opens the Bot's own Task")
   await act(() => root.unmount())
   container.remove()
+})
+
+test('a failed mixed post restores its chips on return to the channel and retries with the same id', async () => {
+  const channelId = 'mention-retry'
+  const text = '@Ana ask @Pesquisa'
+  const mentions = [{ id: 'human', displayName: 'Ana' }]
+  const botMentions = [
+    { id: 'bot', displayName: 'Pesquisa', start: 9, end: 18, mode: 'reference' as const },
+  ]
+  const memberMentions = [{ ...mentions[0]!, start: 0, end: 4 }]
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+
+  dom.document.body.append(container)
+  queryClient.setQueryData(queryKeys.channel('team', channelId), {
+    detail: { sessionId: channelId, kind: 'channel', title: 'Group', messages: [] },
+    agents: [{ sessionId: 'bot', title: 'Pesquisa', ownerId: 'me' }],
+    botMentionModes: true,
+    revision: '1',
+  })
+  const open = () =>
+    act(() =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(ChannelPane, {
+            teamId: 'team',
+            channelId,
+            user: { id: 'me', name: 'Me' } as UserInfo,
+            dockOpen: false,
+            onOpenSession: () => {},
+          }),
+        ),
+      ),
+    )
+
+  try {
+    await open()
+    assert.equal(frames.at(-1)?.mentionScope?.only?.botMentionModes, true)
+    await act(() => {
+      frames.at(-1)!.onSend(text, [], mentions, { botMentions, memberMentions })
+    })
+    const post = channelPosts.at(-1)!
+
+    assert.deepEqual(post.args, [
+      channelId,
+      'team',
+      text,
+      post.args[3],
+      undefined,
+      ['human'],
+      undefined,
+      [{ id: 'bot', start: 9, end: 18, mode: 'reference' }],
+    ])
+    assert.ok(container.querySelector('[data-post-id] [title="Mention Pesquisa as context only"]'))
+    await act(() => root.render(null))
+    await act(() => post.reject(new Error('offline')))
+    await open()
+    const frame = frames.at(-1)!
+
+    assert.deepEqual(frame.pendingSeed?.botMentions, botMentions)
+    assert.deepEqual(frame.pendingSeed?.memberMentions, memberMentions)
+    await act(() => {
+      frame.onSeedConsumed?.()
+    })
+    await act(() => {
+      frames.at(-1)!.onSend(text, [], mentions, { botMentions, memberMentions })
+    })
+    assert.deepEqual(channelPosts.at(-1)?.args, post.args)
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
+  }
 })
