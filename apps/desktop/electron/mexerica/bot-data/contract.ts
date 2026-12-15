@@ -5,7 +5,7 @@ export type Dataset = {
   unit: string
   labels: Record<string, string>
 }
-export type Right = 'read' | 'save' | 'correct' | 'export' | 'preview' | 'remove'
+export type Right = 'read' | 'save' | 'correct' | 'export' | 'preview' | 'remove' | 'recover'
 export type Context = {
   server: string
   owner: string
@@ -20,6 +20,7 @@ export type Context = {
   purpose: string
   supported: boolean
   privateTurn: boolean
+  privateContinuity: boolean
   sourceReady: boolean
   datasets: Dataset[]
   permissions: readonly Right[]
@@ -27,6 +28,26 @@ export type Context = {
 
 export function requireValue(value: unknown): asserts value {
   if (!value) throw new Error('Local data unavailable')
+}
+
+export function describeDataset(d: Dataset) {
+  const labels = Object.entries(d.labels).sort(([a], [b]) => a.localeCompare(b, 'en'))
+
+  requireValue(
+    labels.length <= 1000 &&
+      labels.every(
+        ([key, label]) =>
+          key.length > 0 && key.length <= 64 && typeof label === 'string' && label.length <= 160,
+      ),
+  )
+
+  return JSON.stringify({
+    id: d.id,
+    source: d.source,
+    unit: d.unit,
+    name: d.name,
+    labels: Object.fromEntries(labels),
+  })
 }
 
 function day(value: unknown): asserts value is string {

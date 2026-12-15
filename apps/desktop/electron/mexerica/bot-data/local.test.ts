@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -31,6 +31,7 @@ const context: Context = {
   purpose: 'Acompanhar leituras',
   supported: true,
   privateTurn: true,
+  privateContinuity: true,
   sourceReady: true,
   datasets: [base],
   permissions: ['read', 'save', 'correct', 'export', 'preview', 'remove'],
@@ -204,4 +205,79 @@ test('withdrawal before commit rolls the transaction back', async (t) => {
 
   await assert.rejects(service.tool.run(save, signal))
   assert.equal(open().records().length, 0)
+  await open().tool.run(save, signal)
+  assert.equal(open().records()[0].value, 24)
+})
+
+test('private roots and files are checked before reopening', async (t) => {
+  const { root, run } = setup(t)
+
+  await run(save)
+  const file = join(root, readdirSync(root)[0])
+
+  assert.equal(statSync(root).mode & 0o777, 0o700)
+  assert.equal(statSync(file).mode & 0o777, 0o600)
+  chmodSync(root, 0o755)
+  await assert.rejects(run(query))
+  chmodSync(root, 0o700)
+  chmodSync(file, 0o644)
+  await assert.rejects(run(query))
+})
+
+test('new private conversations require an explicit scope; logout invalidates but does not delete', async (t) => {
+  const { set, run, open, signal } = setup(t)
+
+  await run(save)
+  set({ conversation: 'second', turn: 'second', privateContinuity: false })
+  await assert.rejects(open().tool.run(query, signal))
+  set({ privateContinuity: true })
+  const restored = open()
+
+  assert.equal(restored.records()[0].value, 24)
+  set({ supported: false })
+  assert.throws(() => restored.records())
+  set({ supported: true, revision: 3 })
+  assert.equal(open().records().length, 1)
+})
+
+test('owner recovers original labels after catalog drift and confirms disposal separately', async (t) => {
+  const { set, run, open, root } = setup(t)
+
+  await run(save)
+  set({ datasets: [{ ...base, source: 'changed', unit: 'minutes', labels: { club: 'changed' } }] })
+  assert.throws(() => open().records())
+  assert.throws(() => open().recover('books'))
+  set({ permissions: ['read', 'recover', 'remove', 'preview'] })
+  const owner = open()
+
+  assert.equal(owner.recover('books')[0].unit, 'páginas')
+  assert.equal(owner.recover('books')[0].label, 'Clube do livro')
+  const plan = owner.disposal('books')
+
+  assert.equal(plan.count, 1)
+  assert.throws(() => plan.confirm(false))
+  assert.equal(readdirSync(root).length, 1)
+  plan.confirm(true)
+  assert.throws(() => plan.confirm(true))
+  assert.deepEqual(readdirSync(root), [])
+})
+
+test('disposal refuses a modified file or withdrawn authorization', async (t) => {
+  const { set, run, open } = setup(t)
+
+  await run(save)
+  set({ permissions: [...context.permissions, 'recover'] })
+  const service = open()
+  const plan = service.disposal('books')
+
+  await service.tool.run(
+    { ...save, op: 'correct', expected: 1, value: 27 },
+    new AbortController().signal,
+  )
+  assert.throws(() => plan.confirm(true))
+  const next = service.disposal('books')
+
+  set({ revision: 3 })
+  assert.throws(() => next.confirm(true))
+  assert.equal(open().records()[0].value, 27)
 })

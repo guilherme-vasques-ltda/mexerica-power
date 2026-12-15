@@ -1,14 +1,17 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { localDataCapability } from '../../electron/mexerica/bot-data/guidance.ts'
 import { localData } from '../../electron/mexerica/bot-data/local.ts'
+import { createPrivateRoot } from '../../electron/mexerica/bot-data/private-files.ts'
 
 export async function storageSnapshot() {
-  const root = mkdtempSync(join(tmpdir(), 'storage-fixture-'))
+  const host = mkdtempSync(join(realpathSync(tmpdir()), 'storage-fixture-'))
+  const root = join(host, 'data')
 
   try {
+    createPrivateRoot(root)
     const service = () =>
       localData(root, () => ({
         server: 'demo',
@@ -26,6 +29,7 @@ export async function storageSnapshot() {
         sourceReady: true,
         supported: true,
         privateTurn: true,
+        privateContinuity: true,
         datasets: [
           {
             id: 'reading',
@@ -60,6 +64,6 @@ export async function storageSnapshot() {
 
     return { databases: view.measure(), rows: view.records(), openId: receipt.id }
   } finally {
-    rmSync(root, { recursive: true, force: true })
+    rmSync(host, { recursive: true, force: true })
   }
 }

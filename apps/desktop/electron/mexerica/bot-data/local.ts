@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
-import { lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { isDeepStrictEqual } from 'node:util'
 
-import { parseRequest, requireValue } from './contract.ts'
+import { describeDataset, parseRequest, requireValue } from './contract.ts'
 import { parameters } from './guidance.ts'
+import { createFile, disposalPlan, privateRoot, sizes } from './private-files.ts'
 
 import type { SavedRecord } from '../../../src/mexerica/bot-data/records.ts'
 import type { Context, Dataset, Right } from './contract.ts'
@@ -15,20 +15,6 @@ type Preview = { dataset: string; count: number; version: number }
 
 function digest(...parts: string[]) {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex')
-}
-function bytes(path: string) {
-  const stat = lstatSync(path, { throwIfNoEntry: false })
-
-  if (!stat) return 0
-  requireValue(stat.isFile() && stat.nlink === 1)
-
-  return stat.size
-}
-function sizes(path: string) {
-  return {
-    main: bytes(path),
-    auxiliary: bytes(`${path}-wal`) + bytes(`${path}-shm`) + bytes(`${path}-journal`),
-  }
 }
 
 export function localData(root: string, current: () => Context) {
@@ -44,7 +30,9 @@ export function localData(root: string, current: () => Context) {
   function check(right: Right, signal?: AbortSignal) {
     signal?.throwIfAborted()
     requireValue(
-      [ctx.supported, ctx.privateTurn, ctx.sourceReady].every((flag) => Object.is(flag, true)) &&
+      [ctx.supported, ctx.privateTurn, ctx.privateContinuity, ctx.sourceReady].every((flag) =>
+        Object.is(flag, true),
+      ) &&
         [server, owner, actor, team, bot, device, runtime, conversation, turn, purpose].every(
           (v) => typeof v === 'string' && v.trim(),
         ) &&
@@ -52,7 +40,7 @@ export function localData(root: string, current: () => Context) {
         Number.isSafeInteger(ctx.revision) &&
         ctx.permissions.includes(right) &&
         isDeepStrictEqual(ctx, current()) &&
-        lstatSync(root).isDirectory(),
+        privateRoot(root),
     )
   }
   function dataset(id: unknown) {
@@ -72,7 +60,13 @@ export function localData(root: string, current: () => Context) {
     check(right, signal)
     const path = pathOf(id)
     const writing = right === 'save' || right === 'correct' || right === 'remove'
-    const exists = sizes(path).main > 0
+    const files = sizes(path)
+    const exists = files.main > 0
+
+    if (!exists && right === 'save') {
+      requireValue(files.auxiliary === 0)
+      createFile(path)
+    }
     const memory = !exists && right !== 'save'
     const db = new DatabaseSync(memory ? ':memory:' : path, {
       readOnly: !writing && !memory,
@@ -81,20 +75,15 @@ export function localData(root: string, current: () => Context) {
 
     try {
       if (writing) db.exec('BEGIN IMMEDIATE')
-      const d = dataset(id)
-      const schema = digest(
-        d.source,
-        d.unit,
-        d.name,
-        JSON.stringify(Object.entries(d.labels).sort(([a], [b]) => a.localeCompare(b, 'en'))),
-      )
+      const schema = describeDataset(dataset(id))
 
       if (!exists) {
         db.exec(`CREATE TABLE facts(key TEXT,date TEXT,value INTEGER NOT NULL,updated INTEGER NOT NULL,revision INTEGER NOT NULL,PRIMARY KEY(key,date)) STRICT;
           CREATE TABLE state(version INTEGER NOT NULL,schema TEXT NOT NULL) STRICT`)
         db.prepare('INSERT INTO state VALUES(0,?)').run(schema)
       }
-      requireValue(db.prepare('SELECT schema FROM state').get()?.schema === schema)
+      if (right !== 'recover')
+        requireValue(db.prepare('SELECT schema FROM state').get()?.schema === schema)
       const result = fn(db)
 
       check(right, signal)
@@ -161,6 +150,30 @@ export function localData(root: string, current: () => Context) {
       requireValue(isDeepStrictEqual(plan, snapshot(db, plan.dataset)))
       db.exec('DELETE FROM facts; UPDATE state SET version=version+1')
     })
+  }
+  function recover(id: string) {
+    check('read')
+
+    return access(dataset(id).id, 'recover', (db) => {
+      const schema = db.prepare('SELECT schema FROM state').get()?.schema
+
+      requireValue(typeof schema === 'string')
+      const original = JSON.parse(schema) as Dataset
+
+      requireValue(original.id === id && describeDataset(original) === schema)
+
+      return (
+        db.prepare('SELECT * FROM facts ORDER BY updated DESC LIMIT 1000').all() as Row[]
+      ).map((row) => visible(original, row))
+    })
+  }
+  function disposal(id: string) {
+    check('read')
+    check('preview')
+    const path = pathOf(dataset(id).id)
+    const count = access(id, 'recover', (db) => snapshot(db, id).count)
+
+    return disposalPlan(path, id, count, () => check('remove'))
   }
   function measure() {
     check('read')
@@ -261,6 +274,8 @@ export function localData(root: string, current: () => Context) {
     measure,
     preview,
     remove,
+    recover,
+    disposal,
     tool: {
       name: 'local_data',
       description: 'Authorized local measurements. Load local-data first.',

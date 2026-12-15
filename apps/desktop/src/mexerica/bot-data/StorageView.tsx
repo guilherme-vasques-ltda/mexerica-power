@@ -10,6 +10,7 @@ import { StorageUsageBar } from '../files/StorageUsageBar'
 
 import { RecordDetails } from './RecordDetails'
 import { summarize } from './records'
+import { Cleanup } from './StorageActions'
 
 import type { StorageQuota } from '../files/contract'
 import type { SavedRecord, Usage } from './records'
@@ -23,7 +24,7 @@ type Props = {
   openFile: (id: string) => void
   openDrive: () => void
   records: (item: Usage) => SavedRecord[]
-  preview: (item: Usage) => { count: number; confirm: () => void }
+  preview: (item: Usage) => { count: number; confirm: () => void | Promise<void> }
 }
 const amount = (n: number | null) => (n === null ? t('Unavailable') : size(n))
 const timestamp = (n: number | null) =>
@@ -44,7 +45,6 @@ export function StorageView({
   const [order, setOrder] = useState('size')
   const [active, setActive] = useState<Usage>()
   const [attachments, setAttachments] = useState<boolean>()
-  const [plan, setPlan] = useState<ReturnType<Props['preview']>>()
   const all = databases ?? []
   const { total } = summarize(all)
   const { rows } = summarize(all.filter((item) => !bot || item.bot === bot))
@@ -225,37 +225,13 @@ export function StorageView({
           open
           width={1100}
           title={`${active.name} · ${active.bot}`}
-          onClose={() => {
-            setPlan(undefined)
-            setActive(undefined)
-          }}
+          onClose={() => setActive(undefined)}
           footer={
-            <div className="flex flex-wrap items-center justify-end gap-3 px-5 py-3">
-              {plan ? (
-                <>
-                  <p className="mr-auto">
-                    {t('Delete all {count} records? This cannot be undone.', { count: plan.count })}
-                  </p>
-                  <Button variant="secondary" onClick={() => setPlan(undefined)}>
-                    {t('Cancel')}
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    onClick={() => {
-                      plan.confirm()
-                      setPlan(undefined)
-                      setActive(undefined)
-                    }}
-                  >
-                    {t('Delete')}
-                  </Button>
-                </>
-              ) : (
-                <Button variant="secondary" onClick={() => setPlan(preview(active))}>
-                  {t('Preview cleanup')}
-                </Button>
-              )}
-            </div>
+            <Cleanup
+              key={active.id}
+              preview={() => preview(active)}
+              close={() => setActive(undefined)}
+            />
           }
         >
           <div className="px-5 py-2">
