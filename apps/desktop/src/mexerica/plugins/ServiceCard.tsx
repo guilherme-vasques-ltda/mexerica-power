@@ -47,7 +47,7 @@ export function ServiceCard({
   return (
     <article className="plugin-service">
       <div className="flex items-center gap-4">
-        <ProviderMark provider={destination.target.provider} />
+        <ProviderMark provider={destination.target.provider} decorative />
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold">
             {providerNames[destination.target.provider]} · {destination.name}

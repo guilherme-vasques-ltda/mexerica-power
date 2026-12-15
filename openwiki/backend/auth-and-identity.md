@@ -41,6 +41,8 @@ sources:
     resource: repo://apps/backend/src/routes/auth-mfa.ts
   - id: openwiki-source-e98b3c94c88be1093f55179e
     resource: repo://apps/backend/src/routes/cli-auth.ts
+  - id: openwiki-source-bfdf74320e03fc39967e0cbc
+    resource: repo://apps/backend/src/routes/team-mcp-step-up.test.ts
   - id: openwiki-source-c2f8dd664045b690ed5df150
     resource: repo://apps/backend/src/routes/team-role-capabilities.test.ts
   - id: openwiki-source-203c8951252a73866787ecfe
@@ -96,8 +98,12 @@ token runs the request inside that team (`runInTokenTeamScope`).
 3. **Step-up**: on sensitive routes a normal session must have been verified in
    the last 10 minutes — at sign-in or by `POST /auth/mfa/reauth`
    (`lib/identity/step-up.ts`). Connector bindings (AWS, GCP, GitHub, databases
-   and many more) are among the step-up routes. CLI tokens and agent runs are
-   exempt because minting them already required a step-up.
+   and many more) are among the step-up routes. Creating or editing a team MCP
+   server requires a human session. With MFA enabled it uses the same 10-minute
+   check and MFA challenge as other connector bindings; a signed-in account
+   without MFA receives no extra challenge. CLI tokens and agent runs cannot
+   create or edit these servers, even though newer checks are waived for them
+   on some other step-up routes.
 4. **AI consent**: when the client sends `x-nuphos-ai-consent-version`, the user
    must have accepted that notice before using AI routes (auth, push-device
    registration and abort/cancel routes are exempt).

@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import { useRef, useState } from 'react'
 
 import { SESSION_DRAG_TYPE } from '../../app/workspace/splitLayout'
@@ -26,14 +25,10 @@ function draggedSession(event: { dataTransfer: DataTransfer }, teamId: string): 
 export function SessionDropTarget({
   teamId,
   onDropSession,
-  className,
-  overClassName = 'bg-state-hover outline outline-1 -outline-offset-1 outline-line-focus',
   children,
 }: {
   teamId: string
   onDropSession: (sessionId: string) => void
-  className?: string
-  overClassName?: string
   children: ReactNode
 }) {
   const [over, setOver] = useState(false)
@@ -45,11 +40,8 @@ export function SessionDropTarget({
   return (
     <div
       data-session-drop=""
-      className={clsx(
-        className,
-        'rounded-xl transition-colors duration-150',
-        over && overClassName,
-      )}
+      data-session-over={over ? '' : undefined}
+      className="rounded-lg transition-colors duration-150 data-[session-over]:bg-state-hover data-[session-over]:ring-1 data-[session-over]:ring-inset data-[session-over]:ring-line-focus"
       onDragEnter={(event) => {
         if (!carries(event)) return
         event.preventDefault()

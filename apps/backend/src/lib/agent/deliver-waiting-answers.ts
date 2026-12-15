@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { logError } from '@/lib/observability'
 
 import { getConversationBySessionId } from './db'
+import { clearReplyFailed } from './db/participants'
 import { agentConversations } from './db/shared'
 import { activeRunForSession } from './run-admission'
 import { keepWaitingAnswer } from './waiting-answers'
@@ -20,7 +21,7 @@ const inFlight = new Set<string>()
 export const forgetDeliveriesInFlight = () => inFlight.clear()
 
 /** Sends each waiting answer to the conversation's agent, now. Never throws. */
-export async function deliverWaitingAnswers(sessionId: string): Promise<void> {
+export async function deliverWaitingAnswers(sessionId: string, claimedOnly = false): Promise<void> {
   try {
     const conversation = await getConversationBySessionId(sessionId)
 
@@ -36,7 +37,7 @@ export async function deliverWaitingAnswers(sessionId: string): Promise<void> {
     } of conversation.waitingAnswers) {
       const key = `${sessionId}:${requestId}`
 
-      if (inFlight.has(key)) continue
+      if (inFlight.has(key) || (claimedOnly && !held)) continue
       // A claim whose lease lapsed is still a delivery while a turn of this agent runs, on
       // any replica; only a stopped process leaves no run behind.
       if (held && (await activeRunForSession(conversation.userId, sessionId))) {
@@ -54,16 +55,14 @@ export async function deliverWaitingAnswers(sessionId: string): Promise<void> {
         continue
       }
       const deliveringAt = new Date()
+      const expired = { deliveringAt: { $lt: new Date(deliveringAt.getTime() - CLAIM_LEASE_MS) } }
       const claimed = await agentConversations().updateOne(
         {
           sessionId,
           waitingAnswers: {
             $elemMatch: {
               requestId,
-              $or: [
-                { deliveringAt: { $exists: false } },
-                { deliveringAt: { $lt: new Date(deliveringAt.getTime() - CLAIM_LEASE_MS) } },
-              ],
+              ...(claimedOnly ? expired : { $or: [{ deliveringAt: { $exists: false } }, expired] }),
             },
           },
         },
@@ -151,11 +150,13 @@ export async function wakeWhereReplyFailed(agentSessionId: string): Promise<void
     const { wakeChannelAgents } = await import('./channel-chat')
 
     for (const { teamId, ...channel } of channels)
-      if (teamId)
+      if (teamId) {
+        await clearReplyFailed(channel.sessionId, agentSessionId)
         await wakeChannelAgents(
-          { ...channel, teamId, agentSessionIds: [agentSessionId] },
+          { ...channel, teamId, agentSessionIds: [agentSessionId], timelineEvents: undefined },
           undefined,
         )
+      }
   } catch (error) {
     logError('agent.channel.wake_failed', error, { session_id: agentSessionId })
   }

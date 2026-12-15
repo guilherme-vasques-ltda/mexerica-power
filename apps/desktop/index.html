@@ -19,6 +19,10 @@
               window.matchMedia('(prefers-color-scheme: light)').matches)
           if (isLight) document.documentElement.classList.add('light')
         } catch (_) {}
+        try {
+          if (localStorage.getItem('mexerica.style') === 'classic')
+            document.documentElement.setAttribute('data-mexerica-style', 'classic')
+        } catch (_) {}
       })()
     </script>
   </head>

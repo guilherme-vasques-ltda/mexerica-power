@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8762370fda038feb186897c4f86bd286b025f8fbe9f62b7f4a693a8d00e86e3a",
+  "pageVersion": "sha256:642b0828718953f7161da9c89db9d00f9c7cdec3a0368e1726e7b9ebdf4d4977",
   "claims": [
     {
       "id": "claim_f9430fb07eb842599ec4e2bf24117c54",
@@ -125,6 +125,24 @@
         {
           "resource": "repo://apps/backend/src/lib/slack/agent-outbound/read.ts",
           "version": "repo-file-v1:sha256:b6538bff2b546f2c6f8e79e8b0321bd919102f09d23c7d43189ea20a14674e52"
+        }
+      ]
+    },
+    {
+      "id": "claim_14394062b7249ccf31d5c8b5b361859e",
+      "statement": "Slack thread replies are opt-in for a known top-level post; default replies and other channels are unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
+          "version": "repo-file-v1:sha256:db193e6f4914c13cb790d1d5debe0cdc333c54e11edcdad800a5fb8658bb6aa2"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/slack/external-chat-post.ts",
+          "version": "repo-file-v1:sha256:05722d98727d5ef36224177f4c0d33bebefd5e0039c23a58e93bb483d737e70f"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/slack/external-chat-post.test.ts",
+          "version": "repo-file-v1:sha256:6251243ae7481af61ea930256be9cb6dbd29f3aa2aa35543d79483d703c18046"
         }
       ]
     }

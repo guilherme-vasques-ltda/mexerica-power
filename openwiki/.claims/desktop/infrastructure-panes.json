@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b8f08ef6d71b821857383620616ea052d2b92209b03274ff887889eb04e99a2c",
+  "pageVersion": "sha256:5f67863308295126f8ba7b36b128feb25c7c03719d45e32c2d5999e6ec603aa8",
   "claims": [
     {
       "id": "claim_7b75fecfee604af1ac44f07c8135263d",
@@ -47,7 +47,7 @@
       "statement": "The Grafana proxy runs as an admin-bound service account, so viewers may only perform reads (GET, HEAD and the data-source query POST).",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L129-L147",
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L140-L158",
           "version": "repo-lines-v1:sha256:2cb815d8511f72665bffbc84168e0959e98a3644961ff8e4166656d9821d8447:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzMzIzMzAyMzdlNWJhMGQ0MTYxZWIxMGZkZmQ1YTQyMTBiNDRkZmEzMDk4MjU5MjIyYzJjMGMxNjQ0ZGM1NWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -69,6 +69,24 @@
         {
           "resource": "repo://apps/desktop/electron/main/browser-sessions.ts",
           "version": "repo-file-v1:sha256:57f39bf0b1f5b2fb07795b1438f6398b316d22925540d30e68af60730cb0d673"
+        }
+      ]
+    },
+    {
+      "id": "claim_4c29df54e43564d49ea3cfa9d36cd0fc",
+      "statement": "A quiet Kubernetes log stream remains open. A broken stream resumes from its last line without duplicates and closing the view cancels it.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/k8s/log-stream-resume.test.ts",
+          "version": "repo-file-v1:sha256:ee0990a97130c89e946bdbdf9c7a92eb16031ce46e2af2b23bdc84894ae68211"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/k8s/follow-log.test.ts",
+          "version": "repo-file-v1:sha256:bee2d5b612566173e1892be33db4adb5228af1e0a3a41fe1c342595f9095cdf2"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/k8s/log-stream.ts",
+          "version": "repo-file-v1:sha256:7d5940d8fc647f53e9cb3004a5f2c15468567b06152c2721fe745be37a7a2f18"
         }
       ]
     }

@@ -1,10 +1,7 @@
-import clsx from 'clsx'
-import { ChevronDown, ChevronRight, FolderPlus, MoreHorizontal, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, FolderPlus, MoreHorizontal } from 'lucide-react'
 import { useState } from 'react'
 
-import { readLocalStorage, writeLocalStorage } from '../../app/localStorage'
 import { SidebarSectionList } from '../../components/sidebar/sections-list'
-import { SIDEBAR_GROUP_TITLE_CLASS } from '../../components/SidebarNavItem'
 import { IconButton } from '../../components/ui/icon-button'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../../components/ui/menu'
 import { t } from '../../i18n'
@@ -20,9 +17,19 @@ import type { ComponentProps } from 'react'
 
 type ListProps = Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
 
-const hintKey = (teamId: string) => `mexerica.sessions.hint.${teamId}`
+export function NewSessionButton({ teamId, count }: { teamId: string; count: number }) {
+  if (count >= MAX_SECTIONS) return null
 
-const HEADER = clsx(SIDEBAR_GROUP_TITLE_CLASS, 'flex min-w-0 flex-1 items-center gap-1.5')
+  return (
+    <IconButton
+      label={t('New Session')}
+      icon={<FolderPlus strokeWidth={1.8} />}
+      size="sm"
+      className="titlebar-no-drag mr-1"
+      onClick={() => openSessionDialog({ kind: 'create', teamId })}
+    />
+  )
+}
 
 function GroupTitle({
   name,
@@ -43,7 +50,7 @@ function GroupTitle({
       aria-expanded={!collapsed}
       aria-label={t('{name}, {count} Bots', { name, count })}
       onClick={onToggle}
-      className={clsx(HEADER, 'text-left hover:text-secondary')}
+      className="flex h-6 min-w-0 flex-1 items-center gap-1 rounded-md px-2 text-left text-[11.5px] font-normal text-tertiary hover:text-secondary focus-visible:ring-1 focus-visible:ring-line-focus"
     >
       <Chevron className="size-3 shrink-0" aria-hidden />
       <span className="min-w-0 truncate">{name}</span>
@@ -86,29 +93,6 @@ function SessionMenu({
         </MenuItem>
       </MenuContent>
     </Menu>
-  )
-}
-
-function Hint({ teamId }: { teamId: string }) {
-  const [shown, setShown] = useState(() => readLocalStorage(hintKey(teamId)) !== 'dismissed')
-
-  if (!shown) return null
-
-  return (
-    <div className="mx-0.5 mb-2 flex items-start gap-2 rounded-xl border border-line-control/60 bg-surface-sunken px-3 py-2 text-[12.5px] leading-snug text-secondary">
-      <p className="min-w-0 flex-1">
-        {t("Drag a Bot onto a Session. Click a Session's name to open or close it.")}
-      </p>
-      <IconButton
-        label={t('Close')}
-        size="sm"
-        icon={<X strokeWidth={1.8} />}
-        onClick={() => {
-          writeLocalStorage(hintKey(teamId), 'dismissed')
-          setShown(false)
-        }}
-      />
-    </div>
   )
 }
 
@@ -158,19 +142,6 @@ export function BotSessionGroups({
   return (
     <>
       {others.length > 0 && <SidebarSectionList {...listProps} sections={others} />}
-      <div className="flex items-center justify-end pb-1">
-        {sessions.sections.length < MAX_SECTIONS && (
-          <button
-            type="button"
-            onClick={() => openSessionDialog({ kind: 'create', teamId })}
-            className="titlebar-no-drag flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12.5px] text-tertiary outline-none hover:bg-state-hover hover:text-main focus-visible:ring-2 focus-visible:ring-line-focus"
-          >
-            <FolderPlus className="size-3.5" strokeWidth={1.8} aria-hidden />
-            {t('New Session')}
-          </button>
-        )}
-      </div>
-      {hasSessions && <Hint teamId={teamId} />}
       {!hasSessions && list(bots)}
       {hasSessions &&
         groups.map(({ section, items, count }) => {
@@ -185,7 +156,6 @@ export function BotSessionGroups({
             <SessionDropTarget
               key={section.id}
               teamId={teamId}
-              className="mb-1"
               onDropSession={(sessionId) => drop(sessionId, section.id)}
             >
               <div className="flex items-center">
@@ -197,23 +167,12 @@ export function BotSessionGroups({
                 />
                 <SessionMenu teamId={teamId} section={section} onToggle={toggle} />
               </div>
-              {!section.collapsed &&
-                (items.length > 0 ? (
-                  list(items)
-                ) : (
-                  <p className="mx-0.5 mb-1 flex h-14 items-center justify-center rounded-xl border border-dashed border-line-control text-[12.5px] text-tertiary">
-                    {t('Drag Bots here')}
-                  </p>
-                ))}
+              {!section.collapsed && items.length > 0 && list(items)}
             </SessionDropTarget>
           )
         })}
       {hasSessions && (
-        <SessionDropTarget
-          teamId={teamId}
-          className="mb-1"
-          onDropSession={(sessionId) => drop(sessionId, null)}
-        >
+        <SessionDropTarget teamId={teamId} onDropSession={(sessionId) => drop(sessionId, null)}>
           <div className="flex items-center">
             <GroupTitle
               name={t('No session')}

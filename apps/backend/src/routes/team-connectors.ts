@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 
 import { syncZeaburProviderBindings } from '@/lib/byos/account'
@@ -122,7 +123,9 @@ teamConnectorsRoutes.get('/', async (c) => {
       doc?.secureframeIntegrations,
       secureframeIntegrationView,
     ),
-    sonarqube: connectorViews('sonarqube', doc?.sonarqubeIntegrations, sonarqubePublicView),
+    sonarqube: connectorViews('sonarqube', doc?.sonarqubeIntegrations, (binding) =>
+      sonarqubePublicView(binding, c),
+    ),
     notion: connectorViews('notion', doc?.notionIntegrations, notionIntegrationView),
     onprem: connectorViews('onprem', doc?.onpremClusters, onpremClusterView),
     upstash: connectorViews('upstash', doc?.upstashAccounts, upstashAccountView),
@@ -140,14 +143,18 @@ teamConnectorsRoutes.get('/', async (c) => {
       doc?.betterStackIntegrations,
       betterStackIntegrationView,
     ),
-    uptimeKuma: uptimeKumaInstancesView(doc?.uptimeKumaInstances, (access) =>
-      canRequestUseBinding(c, access),
+    uptimeKuma: uptimeKumaInstancesView(
+      doc?.uptimeKumaInstances,
+      (access) => canRequestUseBinding(c, access),
+      c,
     ),
     tailscale: connectorViews('tailscale', doc?.tailscaleClients, tailscaleClientView),
     zeabur: zeaburBindings.flatMap(zeaburProviderView),
     github: connectorViews('github', doc?.githubInstallations, githubInstallationView),
     gitlab: connectorViews('gitlab', doc?.gitlabAccounts, gitlabBindingView),
-    grafana: connectorViews('grafana', doc?.grafanaInstances, grafanaInstanceView),
+    grafana: connectorViews('grafana', doc?.grafanaInstances, (binding) =>
+      grafanaInstanceView(binding, c),
+    ),
     linear: connectorViews('linear', doc?.linearWorkspaces, linearWorkspaceView),
     jira: connectorViews('jira', doc?.jiraSites, jiraSiteView),
     asana: connectorViews('asana', doc?.asanaAccounts, asanaAccountView),

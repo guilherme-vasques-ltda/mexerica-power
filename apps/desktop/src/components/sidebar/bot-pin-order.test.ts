@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -25,6 +26,8 @@ test('preview inserts the actual bot before release and reordering does not dupl
     c = { key: 'c' }
 
   assert.deepEqual(previewPinOrder([a, b], c, 'a'), [c, a, b])
+  assert.deepEqual(previewPinOrder([a, b], c, undefined), [a, b])
+  assert.deepEqual(previewPinOrder([], c, undefined), [c])
   assert.deepEqual(previewPinOrder([a, b, c], c, 'b'), [a, c, b])
   assert.deepEqual(previewPinOrder([a, b, c], c, undefined), [a, b, c])
   assert.deepEqual(previewPinOrder([a, b], c, null), [a, b, c])

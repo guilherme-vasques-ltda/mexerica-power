@@ -128,6 +128,52 @@ test('only a host that updates itself reports the switch, not one in the foregro
   )
 })
 
+test('a supported CLI advertises only a manual update, never a restart or a package command', async () => {
+  const { value } = deps()
+  let scheduled: CliAutoUpdateDeps | undefined
+  let release: string | null = '0.23.0'
+  let statusChanges = 0
+  const host = cliAutoUpdate(
+    () => {
+      throw new Error('should not contact a backend in this test')
+    },
+    () => {
+      statusChanges++
+    },
+    {
+      NUPHOS_AGENT_HOME: value.home,
+      NUPHOS_CLI_VERSION: value.version,
+      NUPHOS_CLI_EXE: '/fixture',
+    },
+    {
+      latest: async () => release,
+      schedule: (job) => {
+        scheduled = job
+
+        return () => {}
+      },
+    },
+  )
+  const [status, instances] = host.wrap(() => ({ cliVersion: value.version }))
+
+  assert.deepEqual(status(), { cliVersion: value.version, autoInstall: true })
+  assert.ok(scheduled)
+  await scheduled.latest()
+  assert.deepEqual(status(), {
+    cliVersion: value.version,
+    autoInstall: true,
+    cliUpdate: { mode: 'manual', version: '0.23.0' },
+  })
+  await assert.rejects(instances!({ method: 'update', source: 'fixture' }), /unavailable/u)
+  await assert.rejects(instances!({ method: 'cliUpdate' }), /unavailable/u)
+  assert.equal(statusChanges, 1)
+
+  release = 'invalid'
+  await scheduled.latest()
+  assert.equal(status().cliUpdate, undefined)
+  assert.equal(statusChanges, 2)
+})
+
 test('releases compare by number', () => {
   assert.equal(newerRelease('0.22.0', '0.13.0'), true)
   assert.equal(newerRelease('0.13.0', '0.22.0'), false)

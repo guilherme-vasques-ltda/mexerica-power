@@ -15,10 +15,14 @@ sources:
     resource: repo://apps/cli/Cargo.toml
   - id: openwiki-source-b6f8c3a2eaea9bbe5cd881c7
     resource: repo://apps/desktop/local-runtime/engine-package.test.mjs
+  - id: openwiki-source-aa1125fcf9a119b640da21aa
+    resource: repo://apps/desktop/local-runtime/mexerica/engine/mac.mjs
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
   - id: openwiki-source-9c844a9300bc4b496cfc2bb9
     resource: repo://apps/runtime/package.json
+  - id: openwiki-source-dc7dcf1447779a3a987e6b66
+    resource: repo://brand/desktop-builder.mjs
   - id: openwiki-source-e6734493837e8ada14310365
     resource: repo://docs/mexerica/engine-upgrades.md
   - id: openwiki-source-850ce4df05017c059ef1c57e
@@ -119,8 +123,13 @@ compare two distinct pinned builds with the same workload and verify the
 packaged module and notices for each target. The embedded module ships with
 the application; it does not use an external CLI updater.
 
-A source import is not a release. For example, the Desktop 0.167 import was
-followed by 0.168.0 in the source tree. Read each component's own version
+On macOS, `afterPack` verifies both the module and its notices before
+setting the packaged copies to `0644` so ShipIt can update them. The
+read-only cache is unchanged. This exception does not apply to other
+platforms or skip the integrity check.
+
+A source import is not a release. For example, the source can declare
+Desktop 0.170.0 and backend 0.191.0 without publishing either release. Read each component's own version
 file, including the CLI's `Cargo.toml`, rather than applying the Desktop version
 to the server or runtime. Check contract changes against older clients and
 self-hosted servers before publishing.
