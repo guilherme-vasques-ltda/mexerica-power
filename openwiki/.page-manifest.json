@@ -73,9 +73,9 @@
       "pageVersion": "sha256:1129a946945b35631609a60be84bcb5c98dca19fc2cc3eabfb10c29bf5b32bdc"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
-      "pageVersion": "sha256:c694c033e92d72f9bfc8e538a9b0a1aa307ba1ef399c9f616b1051b607ca771a",
-      "gitHead": "35d7eab6511d2aa9282cd191964bcc6c893f9022",
-      "sourceFingerprint": "sha256:cb0f42291560a22094cffcbb154fd049d74aad453317e38cdae1470eab5fecec"
+      "pageVersion": "sha256:bcb14ab8133f7bf57af8a6c737c212bdacc849de8c67b75ed4836c81aef9cde7",
+      "gitHead": "18fd6c4c83fa0ea60d6fc060bc0adde4fe615c58",
+      "sourceFingerprint": "sha256:52f8804b1c45eabfeedeb41a2d26ef8ac9e7950246b647d73dcbc68f445b66ad"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "pageVersion": "sha256:262147b98c3f9f629c2e848fa818107e750b04e005e4e39d75a5a5d98a19e2a1",
