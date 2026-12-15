@@ -5,7 +5,7 @@ import { test } from 'node:test'
 
 import { cssValue, cssVariable, themes } from '../../../../../packages/design-tokens/src/tokens.mjs'
 
-import { graphite, porcelain } from './classicPalettes.mjs'
+import { graphite, porcelain } from './classicPalettes.ts'
 import { contrast, cssBlock, hex, over } from './contrast.ts'
 
 import type { Rgb } from './contrast.ts'

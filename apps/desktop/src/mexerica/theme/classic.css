@@ -1,5 +1,5 @@
 /* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
-/* The Classic style, from classicPalettes.mjs (classic.test.ts keeps them equal).
+/* The Classic style, from classicPalettes.ts (classic.test.ts keeps them equal).
    Graphite is the dark result and the .theme-dark islands; Porcelain the light one. */
 html[data-mexerica-style='classic'],
 html[data-mexerica-style='classic'] .theme-dark {

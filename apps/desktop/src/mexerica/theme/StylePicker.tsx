@@ -9,19 +9,18 @@ import { toast } from '../../components/ui/toast'
 import { useTheme } from '../../hooks/useTheme'
 import { t } from '../../i18n'
 
-import { graphite, porcelain } from './classicPalettes.mjs'
+import { graphite, porcelain } from './classicPalettes'
 import { useAppStyle } from './useAppStyle'
 
 import type { AppStyle } from './style'
+import type { Theme } from '../../../../../packages/design-tokens/src/tokens.mjs'
 
-type Palette = Record<string, string | { color: string; alpha: number }>
-
-const STYLES: { id: AppStyle; light: Palette; dark: Palette }[] = [
+const STYLES: { id: AppStyle; light: Theme; dark: Theme }[] = [
   { id: 'mexerica', light: themes.light, dark: themes.dark },
   { id: 'classic', light: porcelain, dark: graphite },
 ]
 
-const solid = (palette: Palette, key: string) => {
+const solid = (palette: Theme, key: string) => {
   const value = palette[key]
 
   return typeof value === 'string' ? value : value?.color
@@ -32,7 +31,7 @@ function styleName(id: AppStyle): string {
 }
 
 /** A still drawing of the style from its own colours, light above and dark below. */
-function Miniature({ light, dark }: { light: Palette; dark: Palette }) {
+function Miniature({ light, dark }: { light: Theme; dark: Theme }) {
   return (
     <span aria-hidden className="flex h-14 w-full overflow-hidden rounded-md">
       {[light, dark].map((palette, i) => (

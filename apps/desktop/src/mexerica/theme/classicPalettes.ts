@@ -4,11 +4,12 @@
 // mobile generators keep reading the Mexerica themes.
 import { themes } from '../../../../../packages/design-tokens/src/tokens.mjs'
 
-const avatars = (theme) =>
+import type { Theme } from '../../../../../packages/design-tokens/src/tokens.mjs'
+
+const avatars = (theme: Theme): Theme =>
   Object.fromEntries(Object.entries(theme).filter(([name]) => name.startsWith('avatar.')))
 
-/** @type {Record<string, import('../../../../../packages/design-tokens/src/tokens.mjs').TokenValue>} */
-export const porcelain = {
+export const porcelain: Theme = {
   'surface.canvas': '#EFF2F6',
   'surface.panel': '#F7F9FB',
   'surface.sheet': '#FFFFFF',
@@ -35,8 +36,7 @@ export const porcelain = {
   ...avatars(themes.light),
 }
 
-/** @type {Record<string, import('../../../../../packages/design-tokens/src/tokens.mjs').TokenValue>} */
-export const graphite = {
+export const graphite: Theme = {
   'surface.canvas': '#141516',
   'surface.panel': '#26292B',
   'surface.sheet': '#202224',

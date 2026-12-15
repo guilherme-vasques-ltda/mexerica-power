@@ -76,6 +76,7 @@ const bootScript = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ''
 function boot(storage: Pick<Storage, 'getItem'>, systemLight = false) {
   const root = element()
 
+  // eslint-disable-next-line sonarjs/code-eval -- runs the app's own index.html boot script
   runInNewContext(bootScript, {
     localStorage: storage,
     document: { documentElement: root },
