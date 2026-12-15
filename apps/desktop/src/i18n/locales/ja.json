@@ -8214,6 +8214,7 @@
   "{badge}, show all": "{badge}、すべて表示",
   "{bot} asks to use {app} on {device}: {operation}.": "{bot} が {device} の {app} の使用を求めています: {operation}。",
   "{bot} created {triggers}": "{bot} が {triggers} を作成しました",
+  "{bot} moved to {place}": "{bot} を {place} に移動しました",
   "{box} is offline.": "{box} はオフラインです。",
   "{box} is paused. It resumes when you send.": "{box} は一時停止中です。送信すると再開します。",
   "{box}’s disk is almost full ({percent}%).": "{box} のディスクがほぼいっぱいです ({percent}%)。",

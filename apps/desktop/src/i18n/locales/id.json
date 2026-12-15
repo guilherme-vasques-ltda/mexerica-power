@@ -8214,6 +8214,7 @@
   "{badge}, show all": "{badge}, tampilkan semua",
   "{bot} asks to use {app} on {device}: {operation}.": "{bot} meminta untuk menggunakan {app} di {device}: {operation}.",
   "{bot} created {triggers}": "{bot} membuat {triggers}",
+  "{bot} moved to {place}": "{bot} dipindahkan ke {place}",
   "{box} is offline.": "{box} sedang offline.",
   "{box} is paused. It resumes when you send.": "{box} sedang dijeda. Akan berjalan lagi saat Anda mengirim pesan.",
   "{box}’s disk is almost full ({percent}%).": "Disk {box} hampir penuh ({percent}%).",

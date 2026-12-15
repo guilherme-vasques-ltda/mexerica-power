@@ -8214,6 +8214,7 @@
   "{badge}, show all": "{badge}，显示全部",
   "{bot} asks to use {app} on {device}: {operation}.": "{bot} 请求在 {device} 上使用 {app}：{operation}。",
   "{bot} created {triggers}": "{bot} 创建了 {triggers}",
+  "{bot} moved to {place}": "{bot} 已移到 {place}",
   "{box} is offline.": "{box} 已离线。",
   "{box} is paused. It resumes when you send.": "{box} 已暂停，发送消息后会自动恢复。",
   "{box}’s disk is almost full ({percent}%).": "{box} 的磁盘快满了（{percent}%）。",

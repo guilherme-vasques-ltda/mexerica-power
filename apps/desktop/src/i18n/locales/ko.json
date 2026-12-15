@@ -8214,6 +8214,7 @@
   "{badge}, show all": "{badge}, 모두 보기",
   "{bot} asks to use {app} on {device}: {operation}.": "{bot}이(가) {device}의 {app} 사용을 요청합니다: {operation}.",
   "{bot} created {triggers}": "{bot}이(가) {triggers}을(를) 만들었습니다",
+  "{bot} moved to {place}": "{bot}을(를) {place}(으)로 옮겼습니다",
   "{box} is offline.": "{box} 오프라인 상태입니다.",
   "{box} is paused. It resumes when you send.": "{box}이(가) 일시 중지되었습니다. 보내면 다시 시작됩니다.",
   "{box}’s disk is almost full ({percent}%).": "{box}의 디스크가 거의 찼습니다({percent}%).",
