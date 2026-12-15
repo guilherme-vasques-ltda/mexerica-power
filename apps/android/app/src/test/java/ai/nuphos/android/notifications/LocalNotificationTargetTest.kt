@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.notifications
 
 import org.junit.Assert.*
@@ -16,16 +17,16 @@ class LocalNotificationTargetTest {
     @Test fun matchingTargetIsConsumedOnce() {
         val pending = PendingLocalNotification()
         pending.offer(target)
-        assertEquals(target, pending.take("account", "team", true))
-        assertNull(pending.take("account", "team", true))
+        assertEquals(target, pending.take("account", setOf("team"), true))
+        assertNull(pending.take("account", setOf("team"), true))
     }
     @Test fun wrongAccountOrTeamCannotNavigate() {
         val pending = PendingLocalNotification()
         pending.offer(target)
-        assertNull(pending.take("other", "team", true))
+        assertNull(pending.take("other", setOf("team"), true))
         assertNull(pending.value.value)
         pending.offer(target)
-        assertNull(pending.take("account", "other", true))
+        assertNull(pending.take("account", setOf("other"), true))
         assertNull(pending.value.value)
     }
     @Test fun waitForIdentityAndTeamButNeverBypassConsent() {
@@ -33,23 +34,38 @@ class LocalNotificationTargetTest {
         pending.offer(target)
         assertNull(pending.take(null, null, false))
         assertEquals(target, pending.value.value)
-        assertNull(pending.take("account", "team", false))
+        assertNull(pending.take("account", setOf("team"), false))
         assertEquals(target, pending.value.value)
-        assertEquals(target, pending.take("account", "team", true))
-        assertNull(pending.take("account", "team", true))
+        assertEquals(target, pending.take("account", setOf("team"), true))
+        assertNull(pending.take("account", setOf("team"), true))
     }
     @Test fun explicitClearRemovesPendingTarget() {
         val pending = PendingLocalNotification()
         pending.offer(target); pending.clear()
         assertNull(pending.value.value)
     }
-    @Test fun mismatchedOwnerIsDiscardedEvenWhileConsentIsUnavailable() {
-        for ((account, team) in listOf("other" to "team", "account" to "other")) {
-            val pending = PendingLocalNotification()
-            pending.offer(target)
-            assertNull(pending.take(account, team, false))
-            assertNull(pending.value.value)
-        }
+    @Test fun mismatchedAccountIsDiscardedEvenWhileConsentIsUnavailable() {
+        val pending = PendingLocalNotification()
+        pending.offer(target)
+        assertNull(pending.take("other", null, false))
+        assertNull(pending.value.value)
     }
-
+    @Test fun anotherWorkspacesTargetWaitsForVerifiedMembershipAndConsent() {
+        val pending = PendingLocalNotification()
+        pending.offer(target)
+        assertNull(pending.take("account", null, true))
+        assertEquals(target, pending.value.value)
+        assertNull(pending.take("account", setOf("other", "team"), false))
+        assertEquals(target, pending.value.value)
+        assertEquals(target, pending.take("account", setOf("other", "team"), true))
+        assertNull(pending.take("account", setOf("other", "team"), true))
+    }
+    @Test fun unavailableMembershipIsNotConsumedUntilConsentReturns() {
+        val pending = PendingLocalNotification()
+        pending.offer(target)
+        assertNull(pending.take("account", setOf("other"), false))
+        assertEquals(target, pending.value.value)
+        assertNull(pending.take("account", setOf("other"), true))
+        assertNull(pending.value.value)
+    }
 }

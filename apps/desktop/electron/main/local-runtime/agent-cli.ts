@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { antigravityStatus } from '../../../../runtime/image/antigravity-status.mjs'
-import { cmdShell } from '../../../../runtime/image/cmd-shell.mjs'
+import { cmdLaunchOptions, cmdShell } from '../../../../runtime/image/cmd-shell.mjs'
 import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
 import { withVersionEnv } from '../mexerica/engine/probe.ts'
 
@@ -65,13 +65,13 @@ export function run(
   env: NodeJS.ProcessEnv,
   strict = false,
 ): Promise<string> {
-  const command = cmdShell(file, args)
-
   return new Promise((resolve, reject) => {
+    const command = cmdShell(file, args)
+
     execFile(
       command.file,
       command.args,
-      { env, timeout: PROBE_TIMEOUT_MS, shell: command.shell },
+      { ...cmdLaunchOptions(command, env), timeout: PROBE_TIMEOUT_MS },
       (error, stdout, stderr) => {
         const output = `${stdout}${stderr}`
 

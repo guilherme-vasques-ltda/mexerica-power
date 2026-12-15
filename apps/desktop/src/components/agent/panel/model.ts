@@ -189,9 +189,7 @@ export type Tab = {
   queueHeld?: { until?: string }
   /** Mexerica (MEP-796): this person's held sends that did not run, to take back as drafts. */
   computerWaitRecovery?: ComputerWaitRecovery[]
-  // The failed request whose held message was taken back (`failureOf`); it
-  // explains nothing once the runtime reports another outcome.
-  withdrawnFailure?: string
+  heldOutcome?: { epoch?: string; outcome?: string; refusal: boolean }
   // Deterministic-failure detector: the last normalized error that latched and
   // how many times in a row it did. Deliberately NOT cleared when a new turn
   // dispatches (a retry into the same broken transcript must escalate, not

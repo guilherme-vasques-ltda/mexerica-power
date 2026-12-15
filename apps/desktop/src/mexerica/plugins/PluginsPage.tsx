@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Puzzle, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { openInApp } from '../../app/workspace/openInApp'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
@@ -25,6 +25,14 @@ export function PluginsPage({ teamId }: { teamId: string }) {
   const rows = useAgentSessions(teamId).data ?? []
   const bots = rows.filter((row) => row.isOwner && isBotRow(row))
   const [adding, setAdding] = useState(false)
+  const [cancelRequest, setCancelRequest] = useState(0)
+  const opener = useRef<HTMLButtonElement>(null)
+  const wasAdding = useRef(false)
+
+  useEffect(() => {
+    if (wasAdding.current && !adding) opener.current?.focus()
+    wasAdding.current = adding
+  }, [adding])
   const snapshot = plugins.data
   const operate = (op: PluginOp) => plugins.mutation.mutateAsync(op)
 
@@ -41,14 +49,21 @@ export function PluginsPage({ teamId }: { teamId: string }) {
               {t('Mexerica works locally by default. You choose when to delegate.')}
             </p>
           </div>
-          <button
-            className="plugin-button primary flex items-center gap-2"
-            disabled={!snapshot?.providers.length}
-            onClick={() => setAdding(true)}
-          >
-            <Plus size={16} aria-hidden />
-            {t('Add service')}
-          </button>
+          {adding ? (
+            <button className="plugin-button" onClick={() => setCancelRequest((n) => n + 1)}>
+              {t('Cancel')}
+            </button>
+          ) : (
+            <button
+              ref={opener}
+              className="plugin-button primary flex items-center gap-2"
+              disabled={!snapshot?.providers.length}
+              onClick={() => setAdding(true)}
+            >
+              <Plus size={16} aria-hidden />
+              {t('Add service')}
+            </button>
+          )}
         </header>
         <div className="plugin-notice">
           {t('You confirm each external action in the chat. New Bots start with no access.')}
@@ -74,6 +89,7 @@ export function PluginsPage({ teamId }: { teamId: string }) {
             busy={plugins.mutation.isPending}
             onConnect={operate}
             onCancel={() => setAdding(false)}
+            cancelRequest={cancelRequest}
           />
         )}
         {snapshot && (
