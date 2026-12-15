@@ -20,6 +20,8 @@ const DUE = new Date('2026-11-13T09:00:00.000Z')
 // A replica that started long before any fire under test.
 const STARTED_EARLY = LONG_AGO
 
+const scheduledFire = (firedAt: Date) => ({ firedAt, scheduled: true })
+
 function trigger(overrides: Partial<AgentTrigger> = {}): AgentTrigger {
   return {
     _id: { toString: () => 'trigger-1' } as ObjectId,
@@ -299,7 +301,8 @@ describe('a fire its offline computer dropped', () => {
   const TRIGGER_ID = '6af1a38b843a609932e6f66d'
   const hours = (n: number) => new Date(DUE.getTime() + n * 3_600_000)
 
-  // One stored row, updated the way Mongo would for the two writes under test.
+  // One stored row, updated the way Mongo would for the writes under test. The run history's
+  // own writes are covered against a real database (automation-anomalies.mongo.test.ts).
   function fakeDeps(initial: AgentTrigger) {
     const state = { row: initial }
     const notify = mock(() => {})
@@ -313,12 +316,16 @@ describe('a fire its offline computer dropped', () => {
 
           return Promise.resolve(before)
         },
-        updateOne: (_filter: unknown, update: { $set: Partial<AgentTrigger> }) => {
-          const { missedRunAt: _cleared, ...rest } = state.row
+        updateOne: (
+          _filter: unknown,
+          update: { $set?: Partial<AgentTrigger>; $unset?: Record<string, ''> },
+        ) => {
+          const row: Record<string, unknown> = { ...state.row, ...update.$set }
 
-          state.row = { ...rest, ...update.$set }
+          for (const field of Object.keys(update.$unset ?? {})) Reflect.deleteProperty(row, field)
+          state.row = row as AgentTrigger
 
-          return Promise.resolve({})
+          return Promise.resolve({ modifiedCount: 0 })
         },
       },
       notify,
@@ -330,7 +337,7 @@ describe('a fire its offline computer dropped', () => {
   test('is recorded as a missed run and its owner is told', async () => {
     const { deps, state, notify } = fakeDeps(trigger({ lastFiredAt: DUE }))
 
-    await recordDroppedFire(TRIGGER_ID, DUE, deps)
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(DUE), deps)
     expect(state.row.missedRunAt).toEqual(DUE)
     expect(notify).toHaveBeenCalledWith(['owner'], {
       sessionId: 'session-1',
@@ -344,7 +351,7 @@ describe('a fire its offline computer dropped', () => {
   test('cut off after a tool tells its owner it ran and was cut off', async () => {
     const { deps, state, notify } = fakeDeps(trigger({ lastFiredAt: DUE }))
 
-    await recordDroppedFire(TRIGGER_ID, DUE, deps, 'cut-off-after-tools')
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(DUE), deps, 'cut-off-after-tools')
     expect(state.row.missedRunAt).toEqual(DUE)
     expect(notify).toHaveBeenCalledWith(['owner'], {
       sessionId: 'session-1',
@@ -357,9 +364,9 @@ describe('a fire its offline computer dropped', () => {
   test('alerts once however long the computer stays offline', async () => {
     const { deps, state, notify } = fakeDeps(trigger())
 
-    await recordDroppedFire(TRIGGER_ID, hours(0), deps)
-    await recordDroppedFire(TRIGGER_ID, hours(1), deps)
-    await recordDroppedFire(TRIGGER_ID, hours(2), deps)
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(hours(0)), deps)
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(hours(1)), deps)
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(hours(2)), deps)
     expect(notify).toHaveBeenCalledTimes(1)
     // The marker still follows the latest dropped fire.
     expect(state.row.missedRunAt).toEqual(hours(2))
@@ -368,19 +375,19 @@ describe('a fire its offline computer dropped', () => {
   test('is cleared by the run after the computer is back, and the next outage alerts again', async () => {
     const { deps, state, notify } = fakeDeps(trigger())
 
-    await recordDroppedFire(TRIGGER_ID, hours(0), deps)
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(hours(0)), deps)
     await recordTriggerRan(TRIGGER_ID, deps)
     expect(state.row.missedRunAt).toBeUndefined()
     expect(state.row.lastRunAt).toBeInstanceOf(Date)
 
-    await recordDroppedFire(TRIGGER_ID, hours(5), deps)
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(hours(5)), deps)
     expect(notify).toHaveBeenCalledTimes(2)
   })
 
   test('is not recorded for a disabled Trigger', async () => {
     const { deps, state, notify } = fakeDeps(trigger({ enabled: false }))
 
-    await recordDroppedFire(TRIGGER_ID, DUE, deps)
+    await recordDroppedFire(TRIGGER_ID, scheduledFire(DUE), deps)
     expect(state.row.missedRunAt).toBeUndefined()
     expect(notify).not.toHaveBeenCalled()
   })

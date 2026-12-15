@@ -241,6 +241,7 @@ describe('automation calendar', () => {
         scheduleDescription: null,
         cronExpression: '0 8 * * *',
         timeZone: 'America/Sao_Paulo',
+        anomalies: [],
       },
     ])
   })
@@ -289,6 +290,48 @@ describe('run states', () => {
       ['2026-12-10', 'failed'],
       ['2026-12-11', 'past'],
       ['2026-12-12', 'upcoming'],
+    ])
+  })
+
+  test('each recorded missed run keeps its reason; a Run now never takes a scheduled time', () => {
+    const { runs } = automationRuns(
+      [
+        trigger({
+          // Left by a dropped Run now: the history places it, so it marks no scheduled time.
+          missedRunAt: new Date('2026-12-10T11:00:30Z'),
+          runAnomalies: [
+            {
+              id: 'scheduled:2026-12-09T11:00:00.000Z',
+              kind: 'scheduled',
+              at: new Date('2026-12-09T11:00:00Z'),
+              reason: 'did-not-run',
+            },
+            {
+              id: 'manual:fire:m1',
+              kind: 'manual',
+              at: new Date('2026-12-10T11:00:30Z'),
+              firedAt: new Date('2026-12-10T11:00:30Z'),
+              reason: 'cut-off-after-tools',
+            },
+            // Recorded before reasons were known.
+            {
+              id: 'scheduled:2026-12-11T11:00:00.000Z',
+              kind: 'scheduled',
+              at: new Date('2026-12-11T11:00:00Z'),
+            },
+          ],
+        }),
+      ],
+      from,
+      to,
+      NOW,
+    )
+
+    expect(runs.map((run) => [run.at.slice(0, 10), run.state, run.reason, run.anomalyId])).toEqual([
+      ['2026-12-09', 'missed', 'did-not-run', 'scheduled:2026-12-09T11:00:00.000Z'],
+      ['2026-12-10', 'past', undefined, undefined],
+      ['2026-12-11', 'missed', undefined, 'scheduled:2026-12-11T11:00:00.000Z'],
+      ['2026-12-12', 'upcoming', undefined, undefined],
     ])
   })
 

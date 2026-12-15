@@ -1,34 +1,26 @@
 import { ObjectId } from 'mongodb'
 
-import { parseUtcCron } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
 
 import { agentTriggers, liveTriggerShapeFilter, triggerConfigRevisionFilter } from './trigger-db'
+import {
+  droppedFireAnomaly,
+  droppedFireOf,
+  latestOccurrenceAtOrBefore,
+  pushAnomaly,
+  recordRunAnomaly,
+  scheduledAnomalyId,
+} from './trigger-run-anomalies'
 
 import type { MessageMetadata } from './message-metadata'
 import type { AgentTrigger } from './trigger-db'
+import type { DroppedFire, FireMessage, TriggerRunAnomalyReason } from './trigger-run-anomalies'
 import type { Collection } from 'mongodb'
 
 /** A fire counts as missed only once it is this overdue, so a slow queue is not reported. */
 export const MISSED_RUN_GRACE_MS = 15 * 60 * 1000
 const SWEEP_INTERVAL_MS = 5 * 60 * 1000
-
-/** The latest scheduled time at or before `at`, or null for an unparseable schedule. */
-function latestOccurrenceAtOrBefore(
-  cronExpression: string,
-  timeZone: string | undefined,
-  at: Date,
-): Date | null {
-  try {
-    // prev() is strictly earlier than its start, so start one second after `at`.
-    const start = new Date(Math.floor(at.getTime() / 1000) * 1000 + 1000)
-
-    return parseUtcCron(cronExpression, start, timeZone).prev().toDate()
-  } catch {
-    return null
-  }
-}
 
 /**
  * The scheduled time of a fire that was due and never happened, else null.
@@ -95,24 +87,33 @@ export type MissedRunSweepDeps = {
  * Claims one missed occurrence and says whether it opened an outage. The
  * filter re-checks what the decision rested on (configuration revision, no
  * fire since), so an edit or fire that landed meanwhile, or another
- * replica's claim of the same occurrence, matches nothing.
+ * replica's claim of the same occurrence, matches nothing. The same write adds
+ * it to the run history; a slot already there is never claimed again, though a
+ * Run now clears `missedRunAt`.
  */
 async function claimMissedRun(
   trigger: AgentTrigger,
   expected: Date,
   deps: MissedRunSweepDeps,
 ): Promise<boolean> {
+  const id = scheduledAnomalyId(expected)
   const before = await deps.triggers.findOneAndUpdate(
     {
       _id: trigger._id,
       enabled: true,
       missedRunAt: { $ne: expected },
+      'runAnomalies.id': { $ne: id },
       $and: [
         triggerConfigRevisionFilter(trigger.configRevision ?? 0),
         { $or: [{ lastFiredAt: { $exists: false } }, { lastFiredAt: { $lt: expected } }] },
       ],
     },
-    { $set: { missedRunAt: expected } },
+    {
+      $set: { missedRunAt: expected },
+      $push: {
+        runAnomalies: pushAnomaly({ id, kind: 'scheduled', at: expected, reason: 'did-not-run' }),
+      },
+    },
     { returnDocument: 'before', projection: { missedRunAt: 1 } },
   )
 
@@ -122,15 +123,12 @@ async function claimMissedRun(
   return true
 }
 
-/** Why a fire counts as missed: it never ran, or a restart cut it off after it ran a tool. */
-export type DroppedFireCause = 'did-not-run' | 'cut-off-after-tools'
-
 /** Tells the owner a run was missed. Callers alert once per outage. */
 function alertMissedRun(
   trigger: AgentTrigger,
   expected: Date,
   notify: typeof notifyNudge,
-  cause: DroppedFireCause = 'did-not-run',
+  cause: TriggerRunAnomalyReason = 'did-not-run',
 ): void {
   logEvent('warn', 'agent.trigger.missed_run', {
     trigger_id: trigger._id?.toString(),
@@ -186,21 +184,23 @@ export async function recordTriggerRan(triggerId: string, deps = runDeps()): Pro
  * A fire reached the worker and was dropped because its computer stayed
  * offline: a missed run like one that never fired. Only the first of an outage
  * finds no earlier `missedRunAt` and alerts; the run that ends it clears it.
- * `cause` picks what the owner is told.
+ * `cause` picks what the owner is told. The run history keeps the fire.
  */
 export async function recordDroppedFire(
   triggerId: string,
-  firedAt: Date,
+  fire: DroppedFire,
   deps = runDeps(),
-  cause: DroppedFireCause = 'did-not-run',
+  cause: TriggerRunAnomalyReason = 'did-not-run',
 ): Promise<void> {
   const before = await deps.triggers.findOneAndUpdate(
     { _id: new ObjectId(triggerId), enabled: true },
-    { $set: { missedRunAt: firedAt } },
+    { $set: { missedRunAt: fire.firedAt } },
     { returnDocument: 'before' },
   )
 
-  if (before && !before.missedRunAt) alertMissedRun(before, firedAt, deps.notify, cause)
+  if (!before) return
+  if (!before.missedRunAt) alertMissedRun(before, fire.firedAt, deps.notify, cause)
+  await recordRunAnomaly(deps.triggers, triggerId, droppedFireAnomaly(before, fire, cause))
 }
 
 /**
@@ -245,7 +245,7 @@ export async function sweepMissedTriggerRuns(
   return alerted
 }
 
-export type Delivered = { source?: string; metadata?: MessageMetadata; receivedAt: string }
+export type Delivered = { source?: string; metadata?: MessageMetadata } & FireMessage
 
 /** The fires among the messages of a turn that ran. */
 export async function recordFiresRan(messages: readonly Delivered[]): Promise<void> {
@@ -264,7 +264,7 @@ export async function recordFiresDropped(messages: readonly Delivered[]): Promis
 
     if (!id) continue
     try {
-      await recordDroppedFire(id, new Date(message.receivedAt), runDeps(), 'cut-off-after-tools')
+      await recordDroppedFire(id, droppedFireOf(id, message), runDeps(), 'cut-off-after-tools')
     } catch (err) {
       // The requeue of the rest of the batch must not wait on one failed write.
       logError('agent.trigger.dropped_fire_record_failed', err, { trigger_id: id })

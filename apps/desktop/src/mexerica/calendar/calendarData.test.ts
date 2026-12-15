@@ -6,7 +6,8 @@ import { QueryClient } from '@tanstack/react-query'
 import type { AgentTrigger } from '../../api/agent-trigger-types.ts'
 
 mock.module('../../api.ts', { namedExports: { api: {} } })
-const { calendarOccurrences, calendarQuery } = await import('./calendarData.ts')
+const { anomalyReasonLabel, calendarOccurrences, calendarQuery, occurrenceLabel } =
+  await import('./calendarData.ts')
 
 const trigger: AgentTrigger = {
   id: 'daily',
@@ -60,6 +61,108 @@ test('past entries come from recorded signals, not inferred cron results', () =>
     'webhook',
   ])
   assert.ok(!rows.some((row) => row.trigger.id === 'expired'))
+})
+
+test('each missed run keeps its reason after a later run, and Run now keeps its own place', () => {
+  const rows = calendarOccurrences(
+    [
+      {
+        ...trigger,
+        // The 3rd ran; missedRunAt was cleared by it, the history was not.
+        lastFiredAt: '2026-12-03T05:30:20Z',
+        runAnomalies: [
+          {
+            id: 'scheduled:2026-12-01T05:30:00.000Z',
+            kind: 'scheduled',
+            at: '2026-12-01T05:30:00.000Z',
+            reason: 'did-not-run',
+          },
+          {
+            id: 'manual:fire:m1',
+            kind: 'manual',
+            at: '2026-12-01T18:42:10.000Z',
+            firedAt: '2026-12-01T18:42:10.000Z',
+            reason: 'cut-off-after-tools',
+          },
+          {
+            id: 'scheduled:2026-12-02T05:30:00.000Z',
+            kind: 'scheduled',
+            at: '2026-12-02T05:30:00.000Z',
+            firedAt: '2026-12-02T05:30:20.000Z',
+            reason: 'cut-off-after-tools',
+          },
+        ],
+      },
+    ],
+    new Date('2026-11-30T00:00:00Z'),
+    new Date('2026-12-04T00:00:00Z'),
+    new Date('2026-12-03T09:00:00Z'),
+  )
+  const past = rows.filter((row) => row.status !== 'scheduled')
+
+  assert.deepEqual(
+    past.map((row) => [
+      row.start.toISOString(),
+      row.status,
+      row.anomaly?.kind,
+      row.anomaly?.reason,
+    ]),
+    [
+      ['2026-12-01T05:30:00.000Z', 'missed', 'scheduled', 'did-not-run'],
+      ['2026-12-01T18:42:10.000Z', 'missed', 'manual', 'cut-off-after-tools'],
+      ['2026-12-02T05:30:00.000Z', 'missed', 'scheduled', 'cut-off-after-tools'],
+      ['2026-12-03T05:30:20.000Z', 'started', undefined, undefined],
+    ],
+  )
+  assert.equal(new Set(past.map((row) => row.key)).size, past.length)
+  assert.equal(past[0].key, 'daily:anomaly:scheduled:2026-12-01T05:30:00.000Z')
+  assert.equal(anomalyReasonLabel(past[0]), 'Did not start')
+  assert.equal(
+    anomalyReasonLabel(past[2]),
+    'Stopped after using tools. Check what it did before running it again.',
+  )
+  assert.match(occurrenceLabel(past[1]), /Manual run/)
+})
+
+test('missedRunAt shows once: by itself from an older server, inside the history otherwise', () => {
+  const window = [
+    new Date('2026-11-30T00:00:00Z'),
+    new Date('2026-12-04T00:00:00Z'),
+    new Date('2026-12-03T09:00:00Z'),
+  ] as const
+  const legacy = calendarOccurrences(
+    [{ ...trigger, missedRunAt: '2026-12-02T05:30:00Z' }],
+    ...window,
+  ).filter((row) => row.status === 'missed')
+
+  assert.equal(legacy.length, 1)
+  assert.equal(legacy[0].anomaly, undefined)
+  assert.equal(anomalyReasonLabel(legacy[0]), 'Reason not recorded')
+
+  // A dropped fire sets missedRunAt to when it arrived; the history pins it to its slot.
+  const current = calendarOccurrences(
+    [
+      {
+        ...trigger,
+        missedRunAt: '2026-12-02T05:30:20.000Z',
+        runAnomalies: [
+          {
+            id: 'scheduled:2026-12-02T05:30:00.000Z',
+            kind: 'scheduled',
+            at: '2026-12-02T05:30:00.000Z',
+            firedAt: '2026-12-02T05:30:20.000Z',
+            reason: 'did-not-run',
+          },
+        ],
+      },
+    ],
+    ...window,
+  ).filter((row) => row.status === 'missed')
+
+  assert.deepEqual(
+    current.map((row) => row.start.toISOString()),
+    ['2026-12-02T05:30:00.000Z'],
+  )
 })
 
 test('a refreshed signal cannot reuse the key of an older occurrence', () => {
