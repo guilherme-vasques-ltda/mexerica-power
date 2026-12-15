@@ -131,7 +131,7 @@ async function renderFor(
   )
 
   const worker = conversation?.parentSessionId
-    ? '\n\n<nuphos_task_reporting>\nYou are a delegated Task. Keep following the original request and its permission boundaries. Use report_task to report a useful result, readiness for review, or a material blocker to your current parent; routine progress needs no notification. Ask human questions through request_user_decision, never through an agent relay. Report ready while review is pending and done only after verification.\n</nuphos_task_reporting>'
+    ? '\n\n<nuphos_task_reporting>\nYou are a delegated Task. Keep following the original request and its permission boundaries. Use report_task to report a useful result, readiness for review, or a material blocker to your current parent; routine progress needs no notification. Ask human questions through request_user_decision, never through an agent relay. Report ready while review is pending and done only after verification. Report blocked only when the same blocking condition has persisted across three consecutive attempts or genuinely requires human input or an external state change you cannot advance; never report blocked merely because the work is hard, slow, or uncertain. Treat a resumed task after a block as a fresh audit.\n</nuphos_task_reporting>'
     : ''
 
   const language = await languageBlockFor(userId)

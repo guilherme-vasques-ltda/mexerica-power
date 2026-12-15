@@ -1088,6 +1088,7 @@
   "POST /teams/:teamId/database-connections/test": "admin",
   "POST /teams/:teamId/designs": "editor",
   "POST /teams/:teamId/designs/:designId/ops": "editor",
+  "POST /teams/:teamId/designs/:designId/review": "editor",
   "POST /teams/:teamId/discord-installations/start-link": "member",
   "POST /teams/:teamId/discord-installations/start-oauth": "admin",
   "POST /teams/:teamId/discord/channels/*": "member",

@@ -10,6 +10,7 @@
 import { mexeriquinhaArt, mexeriquinhaUrl } from '../mexerica/mexeriquinhas.ts'
 
 import { agentAvatarBackground, agentAvatarPick } from './agentAvatarChoices'
+import { designFocus, mapFocus } from './app-routes/detailParse.ts'
 import { AGENT_SUBPAGE_SEGMENTS } from './appRoutes'
 import { iconNameForType, svg } from './atlas-link-mention/icons.ts'
 import { initialLabel } from './atlas-link-mention/label.ts'
@@ -60,8 +61,10 @@ export function parseAtlasLink(rawUrl: string): MentionTarget | null {
     /^[a-f0-9]{24}$/i.test(teamId) &&
     isAtlasUrl(rawUrl)
   ) {
-    if (rest[0] === 'architecture') return { type: 'map', teamId, id: rest[1] }
-    if (rest[0] === 'designs') return { type: 'design', teamId, id: rest[1] }
+    if (rest[0] === 'architecture')
+      return { type: 'map', teamId, id: rest[1], ...mapFocus(url.searchParams) }
+    if (rest[0] === 'designs')
+      return { type: 'design', teamId, id: rest[1], ...designFocus(url.searchParams) }
   }
 
   // /teams/T/connectors/<parent>/... (legacy: /teams/T/settings/integrations/…)

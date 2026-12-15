@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4c42d6c231ec7b5ebfe81543539cb582bdb18e6565f8c75349987c759dd8898c",
+  "pageVersion": "sha256:b2a8985cceae2653d9124f2d550fc049171681e7c32b8e203236c1d12b84abb0",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
-          "version": "repo-file-v1:sha256:ddf901d7b3554db0d9d505544fb2c9e674c6b272e5d47f349ad5ee9556eea07c"
+          "version": "repo-file-v1:sha256:c05e2531c29cae533b6a30c8ad26a113a642f0a8a6b01a8332e120fc8fc936d7"
         }
       ]
     },
@@ -161,6 +161,20 @@
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
           "version": "repo-file-v1:sha256:09750a1d098e2e5c84be74cb8ac78c54def8ca89baf6d70db7b1dc6d465deabc"
+        }
+      ]
+    },
+    {
+      "id": "claim_25209d77ff4b4403f658a7ffc2d6ba1f",
+      "statement": "Computer Use distinguishes observation from control and refuses sensitive applications even with control.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/cua-policy.test.ts",
+          "version": "repo-file-v1:sha256:e1101d96c0c60c0d384acd3c1c1e855c599ea885e66e5a70d1281c7ac2c05a4d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts",
+          "version": "repo-file-v1:sha256:b208fe14369c67d3a0ab171ae9a3df26b1517791fe3f0d315d7539872213487d"
         }
       ]
     }

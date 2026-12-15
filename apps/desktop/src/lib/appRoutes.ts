@@ -147,9 +147,9 @@ export function navigationFromAppPath(path: string): NavigationSnapshot | null {
     case 'schedule':
       return emptyNavigation(teamScope, 'team.schedule')
     case 'architecture':
-      return emptyNavigation(teamScope, 'team.architecture', architectureDetailOf(rest[1]))
+      return emptyNavigation(teamScope, 'team.architecture', architectureDetailOf(rest[1], query))
     case 'designs':
-      return emptyNavigation(teamScope, 'team.designs', designDetailOf(rest[1]))
+      return emptyNavigation(teamScope, 'team.designs', designDetailOf(rest[1], query))
     // Legacy: the Dashboards page was called Cost Management.
     case 'cost-management':
     case 'dashboards':

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e5109ed20a3c87115264f4641ae2f6553ac37fe253d1112ea6b0060539dc42a8",
+  "pageVersion": "sha256:68c190962c76a71d2be16741ed6239f4c63673272ce5f6d1852d05c10e58b6ad",
   "claims": [
     {
       "id": "claim_e300b7c1f1574143be43aaebb17e51c1",
@@ -103,6 +103,20 @@
         {
           "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/lib.rs#L1-L20",
           "version": "repo-lines-v1:sha256:7d5184a047872d53928a180a4026bae519785f13675d3c33c2ecaea47a138b61:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZGVmOGI2OTgzYjdhNDFhZjQ2OGRjMDg1MGVhZDdkYzJkMjFmZDE3YmMwZTk2YjNmZmM5NTZjZWY0YTk0NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlNDU5ZWUwY2UyMmU0MDEyNmQxMzkzZTk2MGI4NmY4NzJmN2U5NjRlNzQwNDk0NjI4NDVmMDk1ZDkyNWI4ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwNTc2NzVjMTFmZDJiOTQ3MGZhZDE5OWM0Y2U2OGU2M2QyMjQ4YTMxMTQxZTlkMWMzMzMxZjg3M2E2ZDQ0ODQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6820d63c2708affb76fe2a2eab14cba1",
+      "statement": "The client search_tools action finds tools by matching every query term case-insensitively, optionally scoped to a server.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/mcp/meta_tool.rs",
+          "version": "repo-file-v1:sha256:008b024826296b01ccc8d7703956eb56028293b4c2f92fe19ebb1675a054f82c"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/antigravity-dispatcher.test.ts",
+          "version": "repo-file-v1:sha256:dac20a46659af37a8f6303f8d6e6e586e3f60a272966599b5667d1e321895fac"
         }
       ]
     }
