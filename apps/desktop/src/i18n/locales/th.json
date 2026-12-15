@@ -2389,8 +2389,6 @@
   "Draft pull requests cannot be merged until they are marked ready for review.": "pull request แบบร่างจะ merge ไม่ได้จนกว่าจะทำเครื่องหมายว่าพร้อมรีวิว",
   "Draft, approve and run database changes": "ร่าง อนุมัติ และเรียกใช้การเปลี่ยนแปลงฐานข้อมูล",
   "Drafted replies to 3 emails": "ร่างคำตอบอีเมล 3 ฉบับแล้ว",
-  "Drag Bots here": "ลาก Bot มาที่นี่",
-  "Drag a Bot onto a Session. Click a Session's name to open or close it.": "ลาก Bot ไปยังเซสชัน คลิกชื่อเซสชันเพื่อเปิดหรือปิด",
   "Drag a task to change its group.": "ลากงานเพื่อเปลี่ยนกลุ่ม",
   "Drag the handle or use the arrow keys to reorder sections.": "ลากที่จับหรือใช้ปุ่มลูกศรเพื่อจัดลำดับส่วนต่าง ๆ ใหม่",
   "Drag to move this pane": "ลากเพื่อย้ายแผงนี้",
