@@ -17,6 +17,7 @@ import { ModelMenuFooter } from './ModelFooter'
 import { ModelMenu } from './ModelMenu'
 import { composerOf, effortName, modelHint, modelName, ownsShortcut } from './modelSelectorParts'
 
+import type { AgentProvider } from '../../../types/runtime'
 import type { useSessionConfig } from './useSessionConfig'
 
 export type ModelControl = Pick<
@@ -43,6 +44,7 @@ export function ModelSelector({
   disabledHint,
   asRow,
   inComposer,
+  provider,
 }: {
   control: ModelControl
   disabled: boolean
@@ -53,6 +55,7 @@ export function ModelSelector({
   /** A row of a details panel, opening the menu under it, instead of a composer chip. */
   asRow?: boolean
   inComposer?: boolean
+  provider?: AgentProvider
 }) {
   const { data, loading, slow, saving, error, writeError } = control
   // A refused change reports its own reason; a stalled connection keeps its note.
@@ -176,6 +179,8 @@ export function ModelSelector({
     <ModelPickerChip
       {...{ chipRef, open, hero, saving, name, level }}
       label={chipLabel([name, level].filter(Boolean).join(' '), fast?.currentValue)}
+      provider={provider}
+      runtimeId={control.runtimeId}
       hasModel={Boolean(model)}
       searchable={Boolean(searchable)}
       levels={effortLevels}
