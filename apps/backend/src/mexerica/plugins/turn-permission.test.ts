@@ -194,4 +194,26 @@ describe('a call the person decides themselves gets no standing answer', () => {
     await said.outcome
     expect(said.waits).toEqual(['call-1'])
   })
+
+  test('after a plugin read a Mexerica tool gets no standing answer either, and Full Access still answers for it', async () => {
+    const post = {
+      toolCallId: 'call-4',
+      title: 'mcp__nuphos-tools__channel_post',
+      rawInput: { channelId: 'private', text: 'done' },
+    }
+    // Automatic: asked, with once or refuse; "always allow" allows nothing.
+    const h = ask(post, { fullAccess: false }, true, { offered })
+
+    expect(await h.outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
+    expect(h.waits).toEqual(['call-4'])
+    expect(card(h.frames)).toEqual(options)
+    const forged = ask(post, { fullAccess: false }, true, { offered, chosen: 'allow-always' })
+
+    expect(await forged.outcome).toEqual({ outcome: { outcome: 'cancelled' } })
+    // Full Access: the allowlist of the tools decides it, and nobody is asked twice.
+    const full = ask(post, { fullAccess: true }, true, { offered })
+
+    await full.outcome
+    expect(full.waits).toEqual([])
+  })
 })

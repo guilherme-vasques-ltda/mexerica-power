@@ -39,7 +39,11 @@ import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { previewToolModules } from '@/lib/claude-code-preview/preview-tools'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
-import { AFTER_READ, permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
+import {
+  AFTER_READ,
+  guardProjectReads,
+  permissionAfterPluginRead,
+} from '@/mexerica/plugins/turn-guard'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { persistAcceptedConversationTurn, uiMessagesToTranscript } from '@/routes/agent/transcript'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
@@ -1447,6 +1451,56 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await refused(BOT, 'channel_post', { channelId: direct, text: 'oi' })).toBe(false)
       expect(await refused(BOT, 'channel_post', { channelId: alone, text: 'oi' })).toBe(true)
       await agentConversations().deleteOne({ sessionId: direct })
+      // The same after a read through Mexerica Plugins, with no call involved: only the 1:1 is private.
+      const posts: string[] = []
+      const [group, single] = [new ObjectId().toHexString(), new ObjectId().toHexString()]
+      const linearKey = config.byos.linear.encryptionKey
+
+      config.byos.linear.encryptionKey = 'aa'.repeat(32)
+      // No plugin runs without its key, so the guard is made with one.
+      const [afterRead] = guardProjectReads(
+        [
+          {
+            definitions: [],
+            handlers: () => ({
+              channel_post: (args: Record<string, unknown>) => {
+                posts.push(String(args.channelId))
+
+                return Promise.resolve({ content: [] })
+              },
+            }),
+          } as never,
+        ],
+        { sessionId: OTHER, userId: OWNER, teamId: TEAM, turnKey: 'turn' } as never,
+        { readInTurn: async () => true },
+      )
+      const post = afterRead!.handlers({} as never).channel_post!
+
+      try {
+        for (const [sessionId, isGroup] of [
+          [group, true],
+          [single, false],
+        ] as const) {
+          await agentConversations().insertOne({
+            sessionId,
+            ...scope,
+            kind: 'channel',
+            ...(isGroup ? { group: true } : {}),
+            agentSessionIds: [OTHER],
+            generalAccess: 'none',
+            title: 'Chat',
+            firstMessage: '',
+            messageCount: 0,
+            createdAt: new Date(),
+            lastActiveAt: new Date(),
+          } as never)
+          expect(Boolean((await post({ channelId: sessionId })).isError)).toBe(isGroup)
+          await agentConversations().deleteOne({ sessionId })
+        }
+      } finally {
+        config.byos.linear.encryptionKey = linearKey
+      }
+      expect(posts).toEqual([single])
       // A conversation that is gone by the time its tool is called is not "one with no mark".
       const gone = new ObjectId().toHexString()
 
