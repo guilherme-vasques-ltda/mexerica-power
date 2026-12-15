@@ -157,7 +157,13 @@ export type WindowAgentApi = AgentDecisionApi & {
     sessionId: string,
     teamId?: string,
   ): Promise<{
-    messages: { id: string; mine: boolean; text: string; computerWait?: ComputerWaitRef }[]
+    messages: {
+      id: string
+      mine: boolean
+      text: string
+      computerWait?: ComputerWaitRef
+      offlineSince?: string
+    }[]
     held?: { reason: 'usage_limit'; until?: string }
     computerWaitRecovery?: ComputerWaitRecovery[]
     serverNow?: string

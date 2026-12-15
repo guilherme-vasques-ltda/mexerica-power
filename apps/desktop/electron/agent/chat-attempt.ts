@@ -111,6 +111,8 @@ export async function postChatAttempt(
         decisionReplyTo: shouldResume ? undefined : args.decisionReplyTo,
         // The same intent on every retry, so the server holds the send once (MEP-796).
         computerWait: shouldResume ? undefined : args.computerWait,
+        offlineComputerPolicy:
+          shouldResume || args.computerWait ? undefined : args.offlineComputerPolicy,
         // A busy session queues the message on the server (202); a refusal
         // mid-start puts it back at the head of that queue (message_queued).
         clientCapabilities: { localTools: true, serverQueue: true },

@@ -36,6 +36,7 @@ export function MexericaQueuedStrip({
       })}
       items={reorder.items}
       itemProps={reorder.itemProps}
+      onPromote={capabilities.computerWait ? props.onPromote : undefined}
     />
   )
 }

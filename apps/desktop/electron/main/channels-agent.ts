@@ -34,6 +34,7 @@ export const agentChannels = {
       teamId?: string
       messages: unknown[]
       decisionReplyTo?: string
+      offlineComputerPolicy?: 'ask'
       attachmentScope?: string
       noFreshReplay?: boolean
       baseIndex?: number

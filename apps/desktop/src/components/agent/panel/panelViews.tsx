@@ -8,6 +8,8 @@ import { useStableCallback } from '../../../hooks/useStableCallback'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
+import { promoteQueued } from '../../../mexerica/computer-wait/promote'
+import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
 import { suspendedControl } from '../../../mexerica/voice/suspended-control'
@@ -41,6 +43,7 @@ import { serverHasConversation } from './sessionActions'
 import { TurnSwitchAgentContext } from './turnFailureActions'
 import { TurnRetryContext, useFailedTurnRetry } from './turnRetryContext'
 import { useTurnFailureActions } from './useTurnFailureActions'
+import { useOfferedSend } from './useOfferedSend'
 import { useViewOnlyNotice } from './useViewOnlyNotice'
 
 import type { ConnectCardContextValue } from './connectCardContext'
@@ -76,6 +79,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     resumePermissionTurn,
     selectBypassMode,
     sendInActive,
+    setTabs,
     stopActive,
     switchingConversation,
     teamId,
@@ -100,15 +104,6 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const offline = useOfflineOutbox(c, currentUserId)
   // Mexerica (MEP-796): a stored conversation can hold a send on the server for its offline computer.
   const queueCapabilities = useQueueCapabilities()
-  const localDelivery = {
-    isOffline: offline.isOffline,
-    queue: offline.canQueue ? (text: string) => offline.queue(text) : undefined,
-    computerWait: Boolean(
-      queueCapabilities.computerWait &&
-      activeTab?.runtimeId?.startsWith('local_') &&
-      serverHasConversation(activeTab),
-    ),
-  }
   const activeMessages = activeTab?.messages
   const history = useMemo(
     () => sentHistory(activeMessages ?? [], currentUserId, foreignChat),
@@ -122,6 +117,19 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     Boolean(activeTab && !activeTab.readOnly),
     JSON.stringify([teamId, activeTab?.sessionId]),
   )
+  // A send refused mid-way because its computer went offline, with the server's offer (MEP-796).
+  const offered = useOfferedSend(activeTab, setTabs, sendInActive, prompt.actions?.insert)
+  const localDelivery = {
+    isOffline: offline.isOffline,
+    queue: offline.canQueue ? (text: string) => offline.queue(text) : undefined,
+    computerWait: Boolean(
+      queueCapabilities.computerWait &&
+      activeTab &&
+      onLocalRuntime(activeTab.runtimeId) &&
+      serverHasConversation(activeTab),
+    ),
+    offered,
+  }
   // Every message in the transcript receives these handlers. Stable identities
   // keep the messages memoized when this page renders again — opening the dock,
   // a background refresh — instead of rendering the whole transcript each time.
@@ -217,6 +225,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       onRemove={(queuedId) => void removeQueued(shown.id, queuedId)}
       onMoveUp={(queuedId) => void moveQueuedUp(shown.id, queuedId)}
       onSteer={(queuedId) => void steerQueued(shown.id, queuedId)}
+      onPromote={(item) => void promoteQueued(setTabs, shown, teamId, item)}
       onRetry={(item) => {
         // The request may have reached the server, so take it back before sending again.
         void removeQueued(shown.id, item.id).then((gone) => {

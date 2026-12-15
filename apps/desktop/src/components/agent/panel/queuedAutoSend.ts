@@ -3,13 +3,13 @@ import { parseAtlasError } from '../../../api/errors.ts'
 import { t } from '../../../i18n/index.ts'
 import { failureOf, runtimeAllows, runtimeStateLabel } from '../../../lib/runtimeExecution.ts'
 import { formatResetsDuration } from '../../../lib/runtimeQuota.ts'
-import { localDeadline } from '../../../mexerica/computer-wait/contract.ts'
+import { withServerWait } from '../../../mexerica/computer-wait/queued.ts'
 import { fromServerPreview } from '../../../mexerica/queue/held.ts'
 import { failedReplyCause } from '../../channels/failedReplyReason.ts'
 
 import type { Message, QueuedMessage, Tab } from './model.ts'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
-import type { ComputerWaitRef } from '../../../mexerica/computer-wait/contract.ts'
+import type { ListedQueued } from '../../../mexerica/computer-wait/queued.ts'
 
 // The session's queue lives on the server. Every message is sent at once; a
 // busy session answers that it is waiting, and the queue strip shows it until
@@ -80,7 +80,7 @@ export function sendingDraftIds(): Set<string> {
  */
 export function syncQueued(
   tab: Tab,
-  server: { id: string; mine: boolean; text: string; computerWait?: ComputerWaitRef }[],
+  server: ListedQueued[],
   held?: { until?: string },
   runtime?: RuntimeExecution,
   serverNow?: string,
@@ -97,20 +97,9 @@ export function syncQueued(
         ...waits
       } = local.get(item.id) ??
       fromServerPreview<QueuedMessage>({ id: item.id, text: item.text, filePaths: [] })
-      // Held for an offline computer (MEP-796): its deadline on this computer's clock.
-      const wait = item.computerWait
-      const deadline = wait && localDeadline(wait.expiresAt, serverNow)
 
-      return wait && Number.isFinite(deadline)
-        ? {
-            ...waits,
-            computerWait: {
-              ...wait,
-              expiresAt: new Date(deadline!).toISOString(),
-              serverExpiresAt: wait.expiresAt,
-            },
-          }
-        : waits
+      // Held for an offline computer, or waiting for one to be held (MEP-796).
+      return withServerWait(waits, item, serverNow)
     })
   const known = new Set(waiting.map((item) => item.id))
   const inTranscript = new Set(tab.messages.map((message) => message.id))

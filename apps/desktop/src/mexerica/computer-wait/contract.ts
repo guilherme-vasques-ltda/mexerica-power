@@ -15,7 +15,8 @@ export type ComputerWaitRecovery = {
   waitId: string
   messageId: string
   deliveryUncertain?: boolean
-  status: 'expired' | 'failed' | 'cancelled'
+  /** `dispatching`: its delivery is being checked with the computer; nothing to do yet. */
+  status: 'expired' | 'failed' | 'cancelled' | 'dispatching'
   text: string
   runtimeLabel?: string
   expiresAt: string
@@ -27,6 +28,11 @@ export type ComputerWaitDraft = {
   sourceWaitId: string
   status: ComputerWaitRecovery['status']
   text: string
+  /** Files it carried, kept on the server for the draft. */
+  attachments?: { groupId: string; files: { fileName: string; size: number | null }[] }[]
+  /** Local copies of those files, for the composer; `missingFiles` could not be fetched. */
+  filePaths?: string[]
+  missingFiles?: number
   automaticSend: false
 }
 
@@ -35,16 +41,49 @@ const record = (value: unknown): Record<string, unknown> | null =>
     ? (value as Record<string, unknown>)
     : null
 
-/** Only a server that announces version 2 holds sends; anything else keeps the short grace. */
+/**
+ * Only a server that announces version 3 holds sends: it keeps them in order across replicas,
+ * checks a lost delivery with the computer, and takes first messages, files, promotion and the
+ * offer mid-send. Anything older keeps the short grace.
+ */
 export function announcesComputerWait(capabilities: unknown) {
   const wait = record(record(capabilities)?.computerWait)
 
   return (
-    wait?.version === 2 &&
+    wait?.version === 3 &&
     wait.maxWaitSeconds === 86_400 &&
     wait.cancel === true &&
-    wait.prepareDraft === true
+    wait.prepareDraft === true &&
+    wait.firstMessage === true &&
+    wait.attachments === true &&
+    wait.promote === true &&
+    wait.offer === true
   )
+}
+
+/** The server's offer, mid-send, to hold a message for its offline computer instead (409). */
+export type ComputerWaitOffer = {
+  reason: string
+  runtimeId?: string
+  computerName?: string
+  maxWaitSeconds: number
+}
+
+/** Reads that offer out of a refused send's error body; anything else is not one. */
+export function computerWaitOffer(body: unknown): ComputerWaitOffer | null {
+  const error = record(record(body)?.error) ?? record(body)
+
+  if (error?.code !== 'computer_wait_available') return null
+  const details = record(error.details)
+
+  if (!details || details.accepted !== false || details.maxWaitSeconds !== 86_400) return null
+
+  return {
+    reason: typeof details.reason === 'string' ? details.reason : 'computer_offline',
+    ...(typeof details.runtimeId === 'string' ? { runtimeId: details.runtimeId } : {}),
+    ...(typeof details.computerName === 'string' ? { computerName: details.computerName } : {}),
+    maxWaitSeconds: 86_400,
+  }
 }
 
 /**

@@ -189,6 +189,8 @@ export type Tab = {
   queueHeld?: { until?: string }
   /** Mexerica (MEP-796): this person's held sends that did not run, to take back as drafts. */
   computerWaitRecovery?: ComputerWaitRecovery[]
+  /** A send refused mid-way because its computer is offline; the server offered to hold it. */
+  computerWaitOffer?: OfferedSend
   heldOutcome?: { epoch?: string; outcome?: string; refusal: boolean }
   // Deterministic-failure detector: the last normalized error that latched and
   // how many times in a row it did. Deliberately NOT cleared when a new turn
@@ -198,6 +200,15 @@ export type Tab = {
   // progress. Optional so persisted snapshots from older builds keep loading.
   lastErrorKey?: string | null
   errorStreak?: number
+}
+
+/** What the person sent, kept to hold it, send it normally, or put it back in the composer. */
+export type OfferedSend = {
+  text: string
+  filePaths: string[]
+  turnKind?: Message['turnKind']
+  mentions?: import('../../../api/agent-types').AgentMessageMention[]
+  offer: import('../../../mexerica/computer-wait/contract').ComputerWaitOffer
 }
 
 // A user message parked in a tab's queue while the agent is mid-turn.
@@ -213,6 +224,9 @@ export type QueuedMessage = {
   computerWait?: ComputerWaitRef
   pendingComputerWait?: boolean
   cancellingComputerWait?: boolean
+  /** Ordinary, waiting for its offline computer since then; its sender may hold it 24 hours. */
+  offlineSince?: string
+  promotingComputerWait?: boolean
 }
 
 export type { Tab as AgentSessionSnapshot }

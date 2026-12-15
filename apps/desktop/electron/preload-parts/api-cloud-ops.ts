@@ -205,6 +205,7 @@ export const cloudOpsApi = {
   agentStart: (args: {
     decisionReplyTo?: string
     computerWait?: { intentId: string }
+    offlineComputerPolicy?: 'ask'
     attachmentScope?: string
     noFreshReplay?: boolean
     agentRuntime?: AgentProvider

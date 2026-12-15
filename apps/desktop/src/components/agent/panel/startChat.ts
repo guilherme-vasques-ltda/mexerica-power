@@ -7,6 +7,7 @@ import {
   nextTaskProjectId,
   takeNextTaskWorkspace,
 } from '../../../lib/taskProjects.ts'
+import { computerWaitFields } from '../../../mexerica/computer-wait/sendFields.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { credentialSelectionSignature } from './credentialAccess.ts'
@@ -46,9 +47,8 @@ export function runStartChatWith(
   ctx: StartChatCtx,
   prompt: string,
   initialMessage?: Message,
-  // When the first message carries attachments, hold the agent
-  // until the upload finalizes: the chat opens immediately with a loading
-  // card, then `run` resolves the upload part and the stream starts.
+  // First-message attachments: the chat opens at once with a loading card, and
+  // the stream starts once `run` resolves the upload part.
   deferredUpload?: {
     messageId: string
     run: () => Promise<TransferUploadPart>
@@ -102,9 +102,7 @@ export function runStartChatWith(
   track('agent_chat_started', {
     prompt_length: prompt.length,
     has_initial_message: Boolean(initialMessage),
-    // Which mode the user chose to open this conversation in. Bypass is a
-    // deliberate, standing hand-over of confirmation, so its share of new
-    // conversations reads as trust depth per team.
+    // The chosen mode: bypass is a standing hand-over, so its share reads as trust per team.
     permission_mode: defaultPermissionMode,
   })
   const title = prompt.length > 32 ? `${prompt.slice(0, 32)}…` : prompt
@@ -172,6 +170,7 @@ export function runStartChatWith(
         permissionMode: defaultPermissionMode,
         agentRuntime: newConversationRuntime.provider,
         runtimeId: newConversationRuntime.id,
+        ...computerWaitFields(userMsg.id, { runtimeId: newConversationRuntime.id }, 'turn'),
         workspace,
         mexericaProjectId,
         ...(mexericaProjectGroupId && { mexericaProjectGroupId }),

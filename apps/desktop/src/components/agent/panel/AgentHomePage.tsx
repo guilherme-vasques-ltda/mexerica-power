@@ -15,6 +15,7 @@ import type { CredentialSelectorControl } from './credentialSections'
 import type { AgentPromptSeed } from './model'
 import type { ModelControl } from './ModelSelector'
 import type { RuntimeControl } from './RuntimeSelector'
+import type { OfflineComposer } from './useOfflineSubmit'
 
 export function AgentHomePage({
   onSend,
@@ -36,9 +37,12 @@ export function AgentHomePage({
   projectLabel,
   onImportSession,
   isTeamAdmin = false,
+  outbox,
 }: {
   onSend: ComposerSend
   onStop: () => void
+  /** Mexerica (MEP-796): whether a first message may be held for its offline computer. */
+  outbox?: OfflineComposer
   credentialSelector?: CredentialSelectorControl
   runtimeControl?: RuntimeControl
   /** Default-model picker for the runtime this conversation will start on —
@@ -106,6 +110,7 @@ export function AgentHomePage({
                   variant="hero"
                   newChat
                   onSend={onSend}
+                  outbox={outbox}
                   onStop={onStop}
                   credentialSelector={credentialSelector}
                   runtimeControl={runtimeControl}

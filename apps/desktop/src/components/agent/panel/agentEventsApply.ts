@@ -6,6 +6,7 @@ import { trackError } from '../../../lib/analytics'
 import { toast } from '../../ui/toast'
 
 import { applyEvent } from './applyEvent'
+import { offeredComputerWait } from './computerWaitOffer'
 import { finalizeIncompleteTools, latchTabError } from './clientTools'
 import { dispatchedDraft, showTurnQueued } from './queuedAutoSend'
 import { normalizeAgentError, uid } from './stall'
@@ -120,6 +121,8 @@ export function applyStreamEvent(
 
         return nextTab
       }
+      if (evType === 'computer-wait-offer')
+        return offeredComputerWait(t, dispatchedDraft(streamId), ev)
       if (evType === 'runtime-not-ready') {
         // Refused and not queued: the server records the attempt, so the
         // message stays where it is; the person sends it again.

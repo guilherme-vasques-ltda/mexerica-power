@@ -5,11 +5,13 @@ import { api } from '../../../api.ts'
 import { useCurrentUser } from '../../../hooks/useCurrentUser.ts'
 import { t } from '../../../i18n/index.ts'
 import { runtimeAllows, runtimeStateLabel } from '../../../lib/runtimeExecution.ts'
+import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { makeAttachmentTurn } from './attachments.ts'
 import { awaitListedAgent } from './awaitListedAgent.ts'
 import { runDispatchTurn } from './dispatchTurn.ts'
+import { openHeldConversation } from './heldConversation.ts'
 import { HOME_TAB_ID } from './model.ts'
 import { runtimeMayAcceptLater } from './queuedAutoSend.ts'
 import { routeSend } from './sendRouting.ts'
@@ -239,8 +241,40 @@ export function useTurnDispatch(acc: Acc) {
 
         return false
       }
+      if (activeId === HOME_TAB_ID && mode === 'computerWait') {
+        // A first message held for its offline computer (MEP-796): its conversation opens empty
+        // and the server creates it when it accepts the hold.
+        const heldTab = completeWait
+          ? openHeldConversation(
+              {
+                credentialAccessRef,
+                newConversationCredentialAccess,
+                newConversationRuntime,
+                setActiveId,
+                setTabs,
+                tabsRef,
+                teamId,
+                uploadingTabsRef,
+              },
+              trimmed || filePaths.map(fileNameFromPath).join(', '),
+            )
+          : null
+
+        if (!heldTab || turnKind || questionId) return false
+        void dispatchTurn(
+          heldTab,
+          trimmed,
+          filePaths,
+          undefined,
+          undefined,
+          mentions,
+          undefined,
+          completeWait,
+        )
+
+        return true
+      }
       if (activeId === HOME_TAB_ID) {
-        if (mode === 'computerWait') return false
         const title = trimmed || filePaths.map(fileNameFromPath).join(', ')
         // First message: attachments use the deferred upload. The backend
         // session doesn't exist until startChatWith runs agentStart, so that
@@ -263,12 +297,7 @@ export function useTurnDispatch(acc: Acc) {
       if (!tab || tab.readOnly) return false
       if (
         mode === 'computerWait' &&
-        (!completeWait ||
-          !tab.runtimeId ||
-          tab.unsaved ||
-          filePaths.length ||
-          turnKind ||
-          questionId)
+        (!completeWait || !onLocalRuntime(tab.runtimeId) || tab.unsaved || turnKind || questionId)
       )
         return false
       // A send held for an offline computer (MEP-796) waits its own turn, as a queued one does.
@@ -319,7 +348,21 @@ export function useTurnDispatch(acc: Acc) {
 
       return true
     },
-    [activeId, startChatWith, dispatchTurn, sendSteering, teamId, currentUser],
+    [
+      activeId,
+      startChatWith,
+      dispatchTurn,
+      sendSteering,
+      teamId,
+      currentUser,
+      credentialAccessRef,
+      newConversationCredentialAccess,
+      newConversationRuntime,
+      setActiveId,
+      setTabs,
+      tabsRef,
+      uploadingTabsRef,
+    ],
   )
 
   const { steerQueued, removeQueued, moveQueuedUp } = useQueueActions({

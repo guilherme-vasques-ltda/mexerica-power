@@ -45,6 +45,9 @@ export function followSideSend(
 
   if (draft?.completeWait) {
     draft.completeWait(evType === 'queued')
+    // Held: the server has the conversation now, even one this send opened (MEP-796).
+    if (evType === 'queued')
+      ctx.setTabs((tabs) => tabs.map((t) => (t.id === tabId ? { ...t, stored: true } : t)))
     if (evType === 'queued' || evType === 'end') return
   }
   if (evType === 'queued' || evType === 'end') return

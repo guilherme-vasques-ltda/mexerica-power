@@ -4,6 +4,8 @@ import { useEffect } from 'react'
 import { useThisComputer } from '../../../hooks/useThisComputer'
 import { agentTier } from '../../../lib/agentName'
 import { pickNextTaskAgent, useNextTaskLabel, useNextTaskProject } from '../../../lib/taskProjects'
+import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
+import { useQueueCapabilities } from '../../../mexerica/queue/state'
 import { openAgentSetup } from '../../../views/onboarding/setup/agentSetupStore'
 
 import { AgentHomePage } from './AgentHomePage'
@@ -18,6 +20,7 @@ import { useAddAgent } from './useAddAgent'
 import { useRuntimeModelConfig } from './useRuntimeModelConfig'
 
 import type { RuntimeInstance } from '../../../types/runtime'
+import type { ComposerSend } from './composerMentionChips'
 import type { PanelViewCtx } from './ctx'
 
 export function PanelHomePage({ c }: { c: PanelViewCtx }) {
@@ -77,6 +80,7 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
     newConversationSessionConfig,
     pickNewConversationSessionConfig,
   )
+  const queueCapabilities = useQueueCapabilities()
   const runtimeControl = {
     teamId,
     canUpdateTeamAgents: isTeamAdmin,
@@ -99,6 +103,25 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
   }
   const newConversationModelControl = modelRuntimeId ? modelControl : undefined
 
+  // A first message may wait for its offline computer, when the server holds sends (MEP-796).
+  const homeDelivery = {
+    isOffline: false,
+    computerWait:
+      queueCapabilities.computerWait &&
+      newConversationRuntime?.status === 'active' &&
+      onLocalRuntime(newConversationRuntime.id),
+  }
+  const homeSend: ComposerSend = (text, filePaths, mentions, options) =>
+    sendInActive(
+      text,
+      filePaths,
+      undefined,
+      undefined,
+      mentions,
+      options?.mode,
+      options?.handoff,
+      options?.completeWait,
+    )
   const bypassControl = {
     active: defaultPermissionMode === 'bypass',
     onSelect: selectDefaultPermissionMode,
@@ -117,9 +140,8 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         userName={c.userName}
         project={project ?? projectLabel ?? null}
         projectLabel={projectLabel}
-        onSend={(text, filePaths, mentions, options) =>
-          sendInActive(text, filePaths, undefined, undefined, mentions, undefined, options?.handoff)
-        }
+        onSend={homeSend}
+        outbox={homeDelivery}
         onStop={stopActive}
         credentialSelector={visibleHomeCredentialSelector}
         runtimeControl={runtimeControl}
@@ -141,17 +163,8 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
       <ChatColumn sidebar={isSidebarMode}>
         <Composer
           newChat
-          onSend={(text, filePaths, mentions, options) =>
-            sendInActive(
-              text,
-              filePaths,
-              undefined,
-              undefined,
-              mentions,
-              undefined,
-              options?.handoff,
-            )
-          }
+          onSend={homeSend}
+          outbox={homeDelivery}
           onStop={stopActive}
           credentialSelector={visibleHomeCredentialSelector}
           runtimeControl={runtimeControl}

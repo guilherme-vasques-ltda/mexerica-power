@@ -12,7 +12,9 @@ const heading = (item: ComputerWaitRecovery) =>
     ? t('The 24-hour wait has expired')
     : item.status === 'cancelled'
       ? t('Cancelled')
-      : t('Delivery could not be confirmed.')
+      : item.status === 'dispatching'
+        ? t('Checking with the computer whether it was received…')
+        : t('Delivery could not be confirmed.')
 
 /**
  * This person's held sends that did not run (MEP-796), each with a way back: its text into the
@@ -28,8 +30,8 @@ export function ComputerWaitRecoveryCards({
   items: ComputerWaitRecovery[]
   sessionId: string
   teamId: string | undefined
-  /** Puts text into this conversation's composer without sending it; absent while it cannot. */
-  insert: ((text: string) => void) | undefined
+  /** Puts text and files into this conversation's composer without sending them; absent while it cannot. */
+  insert: ((text: string, filePaths?: string[]) => void) | undefined
 }) {
   const mounted = useRef(false)
 
@@ -55,9 +57,16 @@ export function ComputerWaitRecoveryCards({
       const draft = await window.api.mexericaComputerWaitDraft(sessionId, item.waitId, teamId)
 
       if (!mounted.current) return
-      insert(draft.text)
+      insert(draft.text, draft.filePaths)
       settle(item.waitId)
-      toast.success(t('Draft prepared. Review it before sending.'))
+      if (draft.missingFiles)
+        toast.error(
+          t('Draft prepared without some files'),
+          t('{n} attached files are no longer available. Attach them again before sending.', {
+            n: draft.missingFiles,
+          }),
+        )
+      else toast.success(t('Draft prepared. Review it before sending.'))
     } catch (error) {
       toast.apiError(t('Could not prepare the draft'), error)
     } finally {
@@ -91,7 +100,8 @@ export function ComputerWaitRecoveryCards({
           <div className="min-w-0 flex-1">
             <div className="text-[12.5px] font-medium text-main">{heading(item)}</div>
             <div className="text-[12px] text-secondary">
-              {!item.deliveryUncertain &&
+              {item.status !== 'dispatching' &&
+                !item.deliveryUncertain &&
                 t('This message was not sent. You can prepare a draft and send it again yourself.')}
             </div>
             {item.text && (
@@ -100,7 +110,8 @@ export function ComputerWaitRecoveryCards({
               </div>
             )}
           </div>
-          <div className="flex shrink-0 gap-1">
+          {/* Its delivery is being checked: neither sent nor free to send again yet. */}
+          <div className={item.status === 'dispatching' ? 'hidden' : 'flex shrink-0 gap-1'}>
             <Button
               size="sm"
               variant="secondary"

@@ -33,14 +33,19 @@ test('each part is on only when the server says true', () => {
   )
 })
 
-test('a held send for an offline computer is offered only when the server announces version 2', () => {
-  assert.equal(
-    parseQueueCapabilities({
-      computerWait: { version: 2, maxWaitSeconds: 86_400, cancel: true, prepareDraft: true },
-    }).computerWait,
-    true,
-  )
-  for (const computerWait of [true, { version: 1 }, { version: '1' }, null, []])
+test('a held send for an offline computer is offered only when the server announces version 3', () => {
+  const v2 = { version: 2, maxWaitSeconds: 86_400, cancel: true, prepareDraft: true }
+  const v3 = {
+    ...v2,
+    version: 3,
+    firstMessage: true,
+    attachments: true,
+    promote: true,
+    offer: true,
+  }
+
+  assert.equal(parseQueueCapabilities({ computerWait: v3 }).computerWait, true)
+  for (const computerWait of [true, { version: 1 }, { version: '1' }, null, [], v2])
     assert.equal(parseQueueCapabilities({ computerWait }).computerWait, false)
 })
 

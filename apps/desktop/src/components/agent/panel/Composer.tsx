@@ -184,11 +184,13 @@ export function Composer({
     >
       <div className="relative w-full">
         {queued}
-        {!isEmpty && !filePaths.length && !readOnly && (
+        {(Boolean(outbox?.offered) || !isEmpty || filePaths.length > 0) && !readOnly && (
           <OfflineComposeActions
             outbox={outbox}
             control={runtimeControl}
             actions={actions}
+            hasDraft={!isEmpty || filePaths.length > 0}
+            hasFiles={filePaths.length > 0}
             waitBlocked={modelControl.saving || Boolean(runtimeSendBlock) || streaming}
           />
         )}

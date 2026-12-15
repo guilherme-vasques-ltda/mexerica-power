@@ -3,6 +3,7 @@ import { CloudOff } from 'lucide-react'
 import { useId } from 'react'
 
 import { t } from '../../../i18n'
+import { ComputerWaitOfferCard } from '../../../mexerica/computer-wait/ComputerWaitOfferCard'
 import { Button } from '../../ui/button'
 
 import { selectedAgentReachability } from './runtimeControlSignOut'
@@ -30,14 +31,22 @@ export function OfflineComposeActions({
   control,
   actions,
   waitBlocked,
+  hasDraft = true,
+  hasFiles = false,
 }: {
   outbox: OfflineComposer | undefined
   control: RuntimeControl | undefined
   waitBlocked: boolean
+  hasDraft?: boolean
+  hasFiles?: boolean
   actions: Pick<ReturnType<typeof useComposerActions>, 'submit' | 'submitOffline'>
 }) {
+  if (outbox?.offered) return <ComputerWaitOfferCard {...outbox.offered} />
+  if (!hasDraft) return null
   if (outbox?.isOffline)
-    return outbox.queue ? <OfflineComposeAction submit={actions.submitOffline} /> : null
+    return outbox.queue && !hasFiles ? (
+      <OfflineComposeAction submit={actions.submitOffline} />
+    ) : null
   if (waitBlocked || !outbox?.computerWait || selectedAgentReachability(control) !== 'offline')
     return null
 

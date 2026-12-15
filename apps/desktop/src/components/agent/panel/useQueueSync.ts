@@ -50,7 +50,8 @@ export function useQueueSync({
   }, [heldOutcome, runtime, tabId, setTabs])
 
   useEffect(() => {
-    if (!tabId || !sessionId) return
+    // A running turn reads the queue when it ends, unless a held send can expire meanwhile.
+    if (!tabId || !sessionId || (busy && !holding)) return
     let current = true
     const read = () =>
       void api
@@ -71,7 +72,7 @@ export function useQueueSync({
         .catch(() => {})
 
     read()
-    const timer = waiting && (!busy || holding) ? setInterval(read, QUEUE_POLL_MS) : undefined
+    const timer = waiting ? setInterval(read, QUEUE_POLL_MS) : undefined
 
     return () => {
       current = false

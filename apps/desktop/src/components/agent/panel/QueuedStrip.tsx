@@ -30,6 +30,7 @@ export function QueuedStrip({
   onMoveUp,
   onSteer,
   onRetry,
+  onPromote,
   canSteer = false,
   canSteerItem,
   approval,
@@ -42,6 +43,8 @@ export function QueuedStrip({
   onSteer: (queuedId: string) => void
   /** Send a message that was not sent again. */
   onRetry?: (item: QueuedMessage) => void
+  /** Hold one waiting for its offline computer up to 24 hours instead (MEP-796). */
+  onPromote?: (item: QueuedMessage) => void
   canSteer?: boolean
   canSteerItem?: (queuedId: string) => boolean
   /** On a teammate's computer shared at "Ask me first": these wait for its owner, or were
@@ -114,7 +117,9 @@ export function QueuedStrip({
                     <span>
                       {approval?.status === 'pending'
                         ? t('Waiting')
-                        : t('Runs after the turn ahead')}
+                        : item.offlineSince
+                          ? t('The computer is offline')
+                          : t('Runs after the turn ahead')}
                     </span>
                   )}
                   {item.filePaths.length > 0 && (
@@ -144,6 +149,23 @@ export function QueuedStrip({
                     <ArrowUp className="h-3 w-3" strokeWidth={2.2} />
                   </button>
                 )}
+              {/* Waiting for its offline computer: its sender may hold it up to 24 hours (MEP-796). */}
+              {onPromote && item.offlineSince && !item.failed && !item.computerWait && (
+                <button
+                  type="button"
+                  onClick={() => onPromote(item)}
+                  disabled={item.promotingComputerWait}
+                  className="flex h-7 flex-shrink-0 items-center gap-1 rounded px-1.5 text-[11px] text-tertiary transition-colors enabled:hover:bg-state-hover enabled:hover:text-main disabled:opacity-40"
+                  title={t('Wait up to 24 hours for the computer to come back online')}
+                >
+                  {item.promotingComputerWait ? (
+                    <LoaderCircle className="h-3 w-3 animate-spin" strokeWidth={2.2} />
+                  ) : (
+                    <Hourglass className="h-3 w-3" strokeWidth={2.2} />
+                  )}
+                  {t('Wait up to 24 hours')}
+                </button>
+              )}
               {/* A held send runs on its own turn: no retry or steer, only cancel (MEP-796). */}
               {!item.computerWait &&
                 !item.pendingComputerWait &&

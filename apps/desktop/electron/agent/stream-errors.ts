@@ -1,5 +1,7 @@
 import { inspect } from 'node:util'
 
+import { computerWaitOfferEvent } from './computer-wait-offer.ts'
+
 export function parseSseEvent(raw: string): unknown {
   const dataLines: string[] = []
 
@@ -30,11 +32,11 @@ export type AgentHttpProductEvent =
   | { type: 'conversation-busy'; message: string }
   | { type: 'runtime-not-ready'; message: string }
   | { type: 'queued'; message: string; waitingFor?: string }
+  | NonNullable<ReturnType<typeof computerWaitOfferEvent>>
 
-// ACP can wrap a revoked credential in JSON-RPC -32603 (Internal Error).
-// Classify the credential failure, not that generic, potentially transient code.
-// `runtime_auth_required` is the backend's name for the ACP `auth_required`
-// refusal (-32000): the agent runtime itself is signed out.
+// ACP can wrap a revoked credential in JSON-RPC -32603 (Internal Error): classify the credential
+// failure, not that generic, potentially transient code. `runtime_auth_required` is the backend's
+// name for the ACP `auth_required` refusal (-32000): the agent runtime itself is signed out.
 export function agentReauthenticationEvent(error: {
   code?: unknown
   errorCode?: unknown
@@ -82,8 +84,7 @@ export function agentHttpProductEvent(error: {
   if (code === 'claude_code_setup_required' || code === 'codex_setup_required') {
     return { type: 'agent-setup-required', message }
   }
-  // A Slack-bound conversation whose session is mid-turn on the Slack side:
-  // an expected product state, not a stream failure.
+  // A Slack thread mid-turn on the Slack side: an expected product state, not a stream failure.
   if (code === 'conversation_busy') {
     return { type: 'conversation-busy', message }
   }
@@ -95,7 +96,8 @@ export function agentHttpProductEvent(error: {
     return { type: 'queued', message }
   }
 
-  return null
+  // Mexerica (MEP-796): the computer is offline and nothing was stored; its sender may hold it.
+  return computerWaitOfferEvent(code, message, error.details)
 }
 
 export type AgentErrorContext = {
