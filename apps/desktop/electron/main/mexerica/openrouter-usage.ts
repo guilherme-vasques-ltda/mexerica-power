@@ -9,6 +9,8 @@ import {
   withoutTrailingSlash,
 } from '../../../src/mexerica/connect-ai/catalog.ts'
 
+import { nodeFetch } from '../chromium-fetch.ts'
+
 import { compatibleHeaders } from './compatible-provider-bridge.ts'
 
 const OPENROUTER = CONNECT_AI_PROVIDERS.find((provider) => provider.id === 'openrouter')
@@ -175,7 +177,7 @@ const timedOut = (error: unknown) =>
 /** One read of the key, never retried here; the sampler decides when to ask again. */
 export async function readOpenRouterUsage(
   key: string,
-  deps: OpenRouterUsageDeps,
+  deps: OpenRouterUsageDeps = { fetchImpl: nodeFetch, now: Date.now },
 ): Promise<OpenRouterReadResult> {
   if (!OPENROUTER?.keyProof) return failed('unavailable')
   let response: Response
@@ -185,6 +187,7 @@ export async function readOpenRouterUsage(
       method: 'GET',
       headers: { ...compatibleHeaders('openai-chat', key), accept: 'application/json' },
       redirect: 'manual',
+      credentials: 'omit',
       signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS),
     })
   } catch (error) {

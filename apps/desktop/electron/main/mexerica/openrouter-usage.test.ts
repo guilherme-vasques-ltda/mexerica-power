@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { routeFetchThroughChromium } from '../chromium-fetch.ts'
+
 import {
   OPENROUTER_KEY_URL,
   OPENROUTER_MAX_BODY_BYTES,
@@ -10,6 +12,8 @@ import {
   retryAfterMs,
   sanitizeOpenRouterUsage,
 } from './openrouter-usage.ts'
+
+import type { Net } from 'electron'
 
 const KEY = 'synthetic-test-key'
 const now = Date.parse('2026-12-15T14:30:00Z')
@@ -43,6 +47,7 @@ test('reads the key’s own route with the key, once, never following a redirect
   assert.equal(OPENROUTER_KEY_URL, 'https://openrouter.ai/api/v1/key')
   assert.equal(asked[0].init?.method, 'GET')
   assert.equal(asked[0].init?.redirect, 'manual')
+  assert.equal(asked[0].init?.credentials, 'omit')
   const headers = new Headers(asked[0].init?.headers)
 
   assert.equal(headers.get('authorization'), `Bearer ${KEY}`)
@@ -207,4 +212,31 @@ test('sanitizing keeps a null cap and drops what is not a figure', () => {
   )
   assert.equal(sanitizeOpenRouterUsage({ data: [] }), undefined)
   assert.equal(sanitizeOpenRouterUsage(null), undefined)
+})
+
+test('the main-process reader can inspect and refuse a redirect after Chromium replaces fetch', async (t) => {
+  const original = globalThis.fetch
+  const { asked, deps } = answering(
+    () =>
+      new Response(null, {
+        status: 302,
+        headers: { location: 'https://redirect.example.test' },
+      }),
+  )
+  const chromium = {
+    fetch: () => Promise.reject(new Error('Redirect was cancelled')),
+  } as unknown as Net
+
+  globalThis.fetch = deps.fetchImpl
+  routeFetchThroughChromium(chromium)
+  t.after(() => {
+    globalThis.fetch = original
+    routeFetchThroughChromium(chromium)
+    globalThis.fetch = original
+  })
+
+  assert.deepEqual(await readOpenRouterUsage(KEY), { ok: false, reason: 'unavailable' })
+  assert.equal(asked.length, 1)
+  assert.equal(asked[0].url, OPENROUTER_KEY_URL)
+  assert.equal(asked[0].init?.redirect, 'manual')
 })

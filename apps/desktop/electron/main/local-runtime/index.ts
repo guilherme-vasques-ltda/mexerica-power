@@ -336,7 +336,7 @@ const openRouter = createOpenRouterSampler({
       ...engine,
     ]
   },
-  read: (key) => readOpenRouterUsage(key, { fetchImpl: fetch, now: Date.now }),
+  read: readOpenRouterUsage,
   notify: () => tunnel?.sendStatus(),
 })
 
