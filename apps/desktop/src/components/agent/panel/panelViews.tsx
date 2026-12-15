@@ -6,6 +6,7 @@ import { api } from '../../../api'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
+import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { suspendedControl } from '../../../mexerica/voice/suspended-control'
@@ -303,6 +304,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     !shown.readOnly && (
                       <McpCatalogApproval teamId={teamId} sessionId={shown.sessionId} />
                     )}
+                  {teamId && !shown.foreign && !shown.readOnly && serverHasConversation(shown) && (
+                    <GmailReviewPanel teamId={teamId} sessionId={shown.sessionId} />
+                  )}
                   <MexericaLiveCall tab={shown} panel={c} />
                   <TurnGuardNotice streamId={shown.streamId} />
                   {shown.messages.length === 0 ? (
