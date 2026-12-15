@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'b
 import { ObjectId } from 'mongodb'
 
 import { setupAgentIndexes } from '@/lib/agent/db/events'
+import { useVoiceEngineList } from '@/lib/test/doubles/voice-engine-list'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
 import * as attribution from '@/lib/agent/message-attribution'
@@ -55,6 +56,9 @@ const says = (id: string, text: string) => ({
   parts: [{ type: 'text', text }],
 })
 
+// These suites are about a turn a call starts: the engine here is one a voice turn may run on.
+useVoiceEngineList({ provenVoiceEngines: () => ['claude-code'] })
+
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a request said while the Bot is busy', () => {
   /** The user messages of each turn the queue started, by the ids the turn was given. */
   const turns: string[][] = []
@@ -69,6 +73,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a request said while the Bot is 
       teamId: TEAM,
       title: 'Order notes',
       firstMessage: 'Order notes',
+      agentRuntime: 'claude-code',
       createdAt: new Date(),
       lastActiveAt: new Date(),
     } as never)

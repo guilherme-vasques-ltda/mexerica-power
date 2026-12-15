@@ -145,3 +145,11 @@ its own edges/colours.
 - One giant view holding every relationship → split into views.
 - Flat diagram with no containers when there's an obvious cluster/VPC.
 - Three nodes for a 3-replica Deployment → use **one** node labelled `×3`.
+
+## Testing a process step
+
+When the team needs to try a customer's decision, suggest linking an existing
+screen from Steps in edit mode. Include distinct labels on alternate paths.
+Explain that changing a step, its owner or its outcomes calls for another
+screen review. A person approves the version in the app. Testing a path
+does not send an order or start an automation.
