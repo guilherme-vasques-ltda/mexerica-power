@@ -116,7 +116,7 @@
   color: rgb(var(--color-text-base));
 }
 .plugin-link-mark {
-  background: rgb(var(--mx-brand) / 0.25);
+  background: rgba(var(--mx-brand), 0.25);
   color: inherit;
   border-radius: 4px;
   padding: 0 4px;

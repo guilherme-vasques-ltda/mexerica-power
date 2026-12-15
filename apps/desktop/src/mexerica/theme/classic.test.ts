@@ -183,6 +183,11 @@ test('no fixed brand orange is left in our stylesheets', () => {
       })),
     ].filter((c) => isBrandOrange(c.rgb) && !(allowed.get(file) ?? []).includes(c.text))
 
+    assert.equal(
+      /rgb\(var\(--mx-[\w-]+\) \//.test(source),
+      false,
+      `${file}: comma colour variables take rgba(var(--x), alpha)`,
+    )
     assert.deepEqual(
       found.map((c) => c.text),
       [],

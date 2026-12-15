@@ -210,7 +210,7 @@
   border-top: 1px solid rgb(var(--color-border));
 }
 .projects-task[data-state='waiting'] {
-  background: rgb(var(--mx-brand) / 0.12);
+  background: rgba(var(--mx-brand), 0.12);
 }
 .projects-task-title {
   overflow: hidden;
@@ -350,7 +350,7 @@
   font-size: 14px;
 }
 .projects-taskcard[data-state='waiting'] {
-  background: rgb(var(--mx-brand) / 0.12);
+  background: rgba(var(--mx-brand), 0.12);
 }
 .projects-taskcard[draggable='true'] {
   cursor: grab;
