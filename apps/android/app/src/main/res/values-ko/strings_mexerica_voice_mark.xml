@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_mark_spoken">음성으로 보냄</string>
+    <string name="mexerica_voice_mark_delegated">출처: 통화</string>
+    <string name="mexerica_voice_suspended">음성 요청으로 전체 권한이 일시 중지되었습니다.</string>
+    <string name="mexerica_voice_suspended_type">음성 요청으로 전체 권한이 일시 중지되었습니다. 다시 사용하려면 새 요청을 입력하세요.</string>
+    <string name="mexerica_voice_suspended_type_waiting">음성 요청으로 전체 권한이 일시 중지되었습니다. 작업이 끝나면 새 요청을 입력해 다시 사용하세요.</string>
+    <string name="mexerica_voice_not_run">이 음성 요청은 실행되지 않았습니다. 앱에서 요청을 입력하세요.</string>
+</resources>

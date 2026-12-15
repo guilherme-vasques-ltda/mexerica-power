@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f21d6b80e5afdb3a368ccda108a222fee38c456782ff6d9d5ea6c0f6df2b3848",
+  "pageVersion": "sha256:4d4241279075aa045e1b4d6f93193ccfcfe2874ab4e845cf944c3c9030115322",
   "claims": [
     {
       "id": "claim_a223af2d5c0443e2a982a5dfb2443bcd",
@@ -47,7 +47,7 @@
       "statement": "A device's reverse tunnel is held on whichever replica it reached; streams from any replica arrive on the device's holder channel and frames return on each stream's own channel.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts#L29-L34",
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts#L30-L35",
           "version": "repo-lines-v1:sha256:e8d8d1fb761f14b087c4b7b8a84a8b47f1902b266e7148736914887e8b59a14f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTUzOGRkNWFiMDcwY2Q3ZDRiN2MyYzVkY2ZlMzg3NzJjYTBlYTJmNzYyN2RiNWI0OGQ1OGIwZTA2ZTU4YWE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y3YjFhZmZmOGI4MGVhMTU2MjY5ZTVmODhhMTU3ZjAxMjQzNzkwNmY2ZjI0MzFlYzBlNjY0YmQxNzc0MjU5NyJ9"
         },
         {
@@ -161,6 +161,84 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-readers.ts",
           "version": "repo-file-v1:sha256:5c7e186f6aec06a04d26a2a7c9fe53fe37c5612bf38dd2ac3dc9b55aefcf58a1"
+        }
+      ]
+    },
+    {
+      "id": "claim_2fce9b7cb0536bf537e98a4ca023e775",
+      "statement": "Tunnel stream data stays in process when both ends are on the same replica; otherwise it uses the existing Redis pub/sub route.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/bus.ts",
+          "version": "repo-file-v1:sha256:169f209046886acef0cf3dcd59d6fbda5ef2c8add35877e1c970c8e2d0a15f50"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts",
+          "version": "repo-file-v1:sha256:a1166cbe07d53aeca3339c70571a29687f76648c9b3548fd441d584decaa68ef"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts",
+          "version": "repo-file-v1:sha256:7519bcdb73ed2f7d84bab403d02a09f238c848743f12f901ac028878ce71b405"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/stream-relay.ts",
+          "version": "repo-file-v1:sha256:d824ab705aca275954b597d11502106cc08d174f9cc49ce06ef439236e12a5e6"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/tunnel.test.ts",
+          "version": "repo-file-v1:sha256:71c269b228d2f1975847716a499090f39a1b87fe9019ed919ef1accc665a85fd"
+        }
+      ]
+    },
+    {
+      "id": "claim_1250a6ea4cfdf01187fc1aba69221a78",
+      "statement": "Hosts and viewers negotiate binary independently; text and cross-replica base64 remain compatible.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts",
+          "version": "repo-file-v1:sha256:a1166cbe07d53aeca3339c70571a29687f76648c9b3548fd441d584decaa68ef"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/tunnel.test.ts",
+          "version": "repo-file-v1:sha256:71c269b228d2f1975847716a499090f39a1b87fe9019ed919ef1accc665a85fd"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-desktop-stream.ts",
+          "version": "repo-file-v1:sha256:56908692dd0fd24b6b5a7a2c7250334b71e7ddaa836dd00296ad737ee595f9b5"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-desktop.test.ts",
+          "version": "repo-file-v1:sha256:c0be1314af08ec70a3eeae0933b567279dc5672b0915f9f429f7913a2686af54"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.test.ts",
+          "version": "repo-file-v1:sha256:637aa4efcb54ec1a287d5b5bbc7e0cd669f7ccf7b3140f8b8ee5554cff63d374"
+        }
+      ]
+    },
+    {
+      "id": "claim_2b5e85096b66f6625b10d7b93a1486f7",
+      "statement": "A personal CLI may advertise a read-only local update hint; neither the cloud path nor the existing Desktop restart contract is changed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts",
+          "version": "repo-file-v1:sha256:f3a341e9e3586a2ce0a06846ad17a0642be77466e09a6c34d2f372a8c868cf44"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.ts",
+          "version": "repo-file-v1:sha256:c362e47f63d8bfdd93d1486b440bc72dd251f1972192223483d27687b5b2ce20"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.test.ts",
+          "version": "repo-file-v1:sha256:d4fbf14743053734df02231da9c48b11d899f2f3044cc10a8833dc9a2a7ff291"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/cli-auto-update.test.ts",
+          "version": "repo-file-v1:sha256:d559d9578df5b1b5ad6dc13bdbad7a28586910ae5ce4afd5c7232b9d3ae970ff"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/settings/computerOutdated.test.ts",
+          "version": "repo-file-v1:sha256:d88d86b05a1aac1c33538cac0825f1c62c58b23b7e715002a2b2a9d63579acc7"
         }
       ]
     }

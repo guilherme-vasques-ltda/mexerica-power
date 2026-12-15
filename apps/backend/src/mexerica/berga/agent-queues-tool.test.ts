@@ -42,7 +42,7 @@ bindBerga({
     { botId: 'mine', name: 'Inbox', access: 'delegate' },
     { botId: 'teammate', name: 'Shared', access: 'group' },
   ],
-  listBergaRequests: async () => [],
+  listBergaOverviewRequests: async () => ({ requests: [], more: false }),
   bergaBrief: async () => ({ items: [] }),
 } as never)
 

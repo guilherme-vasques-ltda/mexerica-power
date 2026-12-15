@@ -1,5 +1,6 @@
 import { t } from '../../../i18n/index.ts'
 import { trustedAvatarURL } from '../../../lib/avatarUrl.ts'
+import { voiceMarkOf } from '../../../mexerica/voice/voice-mark.ts'
 import { AGENT_PROVIDERS } from '../../../types/runtime.ts'
 
 import { parseMentions } from './messageMentionText.ts'
@@ -137,6 +138,7 @@ export function parseMessageMetadata(value: unknown): AgentMessageMetadata | und
     ...(mentions ? { mentions } : {}),
     ...(channelPost ? { channelPost } : {}),
     ...(createdTriggers ? { createdTriggers } : {}),
+    ...voiceMarkOf(m),
   }
 }
 

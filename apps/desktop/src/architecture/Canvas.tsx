@@ -8,6 +8,7 @@ import { registerCanvas } from '../activeCanvas'
 import '@xyflow/react/dist/style.css'
 
 import { useTheme } from '../hooks/useTheme'
+import { DEFAULT_FIT_PADDING, reactFlowProps } from '../lib/reactFlow'
 
 import { Canvas3D } from './canvas/Canvas3D'
 import { buildFlowEdges, buildFlowNodes } from './canvas/graph'
@@ -218,7 +219,7 @@ export function DiagramCanvas(props: Props) {
               <ReactFlow
                 nodes={rfNodes}
                 edges={rfEdges}
-                colorMode={colorMode}
+                {...reactFlowProps(colorMode)}
                 nodeTypes={nodeTypes}
                 edgeTypes={edgeTypes}
                 onNodesChange={onNodesChange}
@@ -273,6 +274,7 @@ export function DiagramCanvas(props: Props) {
                 zoomOnPinch
                 deleteKeyCode={editing ? ['Backspace', 'Delete'] : []}
                 fitView
+                fitViewOptions={{ padding: DEFAULT_FIT_PADDING }}
                 proOptions={{ hideAttribution: true }}
               >
                 <Background color="rgb(var(--color-border))" gap={18} />

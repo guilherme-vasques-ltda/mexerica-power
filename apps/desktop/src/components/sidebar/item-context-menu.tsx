@@ -29,6 +29,7 @@ import { makeBot } from '../channels/botChannel'
 import { ContextMenu } from '../ContextMenu'
 import { toast } from '../ui/toast'
 
+import { groupPhotoMenuItems } from './group-photo-change'
 import { canBecomeBot } from './make-bot'
 
 import type { Item, ItemMenuRequest } from './types'
@@ -46,6 +47,7 @@ export function SidebarItemContextMenu({
   confirmLeaveTask,
   unlinkChat,
   renameChat,
+  changeGroupPhoto,
 }: {
   menu: ItemMenuRequest
   teamId: string
@@ -58,6 +60,7 @@ export function SidebarItemContextMenu({
   confirmArchiveBot: (sessionId: string) => void
   confirmLeaveTask: (sessionId: string) => void
   unlinkChat: (sessionId: string) => Promise<void>
+  changeGroupPhoto: Parameters<typeof groupPhotoMenuItems>[2]
 }) {
   // A Bot's channel shares its pin controls with the Bot row.
   const channel = menu.item.channel === true
@@ -107,11 +110,7 @@ export function SidebarItemContextMenu({
                 key: 'copy-link',
                 label: t('Copy link'),
                 icon: Link2,
-                onSelect: () =>
-                  copy(
-                    agentSessionUrl(teamId, menu.item.key.slice('agent-session:'.length)),
-                    'Link',
-                  ),
+                onSelect: () => copy(agentSessionUrl(teamId, sessionId), 'Link'),
               },
               {
                 key: 'copy-session-id',
@@ -137,13 +136,12 @@ export function SidebarItemContextMenu({
                             label: t('Change avatar'),
                             icon: SmilePlus,
                             onSelect: () =>
-                              openChangeBotAvatar({
-                                teamId,
-                                botId,
-                                title: menu.item.label,
-                              }),
+                              openChangeBotAvatar({ teamId, botId, title: menu.item.label }),
                           },
                         ]
+                      : []),
+                    ...(noun === 'chat'
+                      ? groupPhotoMenuItems(menu.item, sessionId, changeGroupPhoto)
                       : []),
                   ]),
               ...(menu.item.parentKey && !menu.item.readOnlyChat

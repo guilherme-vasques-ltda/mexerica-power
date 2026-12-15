@@ -197,6 +197,7 @@ export type AgentDevice = {
   desktops?: { display: number; sessionId: string; title: string }[]
   desktopRuntimeId?: string // The viewer's own computer: the runtime id that opens its screen.
   app?: { version: string; update?: { version: string; ready: boolean } } // The viewer's other computer's Nuphos Desktop.
+  cliUpdate?: { mode: 'manual'; version: string }
   outdated?: 'desktop' | 'cli' // Which Nuphos on it is older than the backend supports.
   /** Whether it updates itself when idle or reclaims memory under pressure; absent on older hosts. */
   autoInstall?: boolean

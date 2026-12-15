@@ -483,13 +483,14 @@ struct ConversationView: View {
                         get: { (session.credentialAccess ?? CredentialSelection()).reaching(store.credentialCatalog) },
                         set: { session.setCredentials($0) }
                     ),
-                    mode: Binding(get: { session.permissionMode }, set: { session.setPermissionMode($0) }),
+                    mode: Binding(get: { session.shownPermissionMode }, set: { session.setPermissionMode($0) }),
                     session: session,
                     switchRuntime: { showRuntimes = true }
                 ) }
             }
             .mexericaLiveCall(session)
         }
+        .mexericaVoiceSuspension(session)
     }
 
     /// Takes a queued message back; its text, unless its turn already started.
@@ -598,6 +599,7 @@ struct ConversationView: View {
                 let reacts = !id.hasPrefix("steering.")
                 UserBubble(text: text, images: images, sender: sender, transfers: transfers, session: session)
                     .environment(\.addReaction, reacts ? addReaction(to: messageId) : nil)
+                MexericaVoiceMarkLabel(mark: MexericaVoiceMark.of(row: id, in: session.messages))
                 if reacts { reactions(on: messageId, trailing: true) }
             }
         case .assistantText(let id, let messageId, _, let streaming)
@@ -682,8 +684,11 @@ struct ConversationView: View {
                 onRetry: session.failedTurn?.rowId == id ? { session.retryFailedTurn() } : nil,
                 copyText: isError ? ChatRow.failureReport(rowId: id, in: session.messages) : nil
             )
-        case .event(_, let event):
-            EventLine(event: event, onLink: open(link:), teamId: session.teamId)
+        case .event(let id, let event):
+            VStack(alignment: .leading, spacing: 4) {
+                EventLine(event: event, onLink: open(link:), teamId: session.teamId)
+                MexericaVoiceMarkLabel(mark: MexericaVoiceMark.of(row: id, in: session.messages))
+            }
         case .answered(_, let question):
             AnsweredLine(question: question, onLink: open(link:), resolveTransfer: { try await session.transferGroup($0) })
         case .channel:

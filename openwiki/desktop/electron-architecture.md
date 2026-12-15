@@ -7,10 +7,12 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-15T00:20:20.354Z
 sources:
-  - id: openwiki-source-0b9e87afc071b4c108653e48
-    resource: repo://apps/desktop/electron/analytics.ts
+  - id: openwiki-source-fd6c3250f9cfa989e9a41618
+    resource: repo://apps/backend/src/routes/desktop-crash-reports.ts
   - id: openwiki-source-d9b2b46a62e94fe33010575c
     resource: repo://apps/desktop/electron/crash-reporter.test.ts
+  - id: openwiki-source-05ac5031e5ccadb8bfe1541c
+    resource: repo://apps/desktop/electron/crash-reporter.ts
   - id: openwiki-source-234b0115ee4a03e0d6dce57b
     resource: repo://apps/desktop/electron/main.ts
   - id: openwiki-source-4b70f331f2e90d5ca23cc156
@@ -23,6 +25,10 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/vision/service.test.ts
   - id: openwiki-source-d00558f9f0104ba9899d773c
     resource: repo://apps/desktop/electron/main/visualize-frame-guard.test.ts
+  - id: openwiki-source-4c075fd245188de1aeedc883
+    resource: repo://apps/desktop/electron/mexerica/draft-preload.ts
+  - id: openwiki-source-83f837cd4d5c72d87bca21e9
+    resource: repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts
   - id: openwiki-source-8e6c9cd73d23d17143533c2c
     resource: repo://apps/desktop/electron/mexerica/vault-approval.ts
   - id: openwiki-source-d85c7f6978120f6b703ac193
@@ -33,10 +39,10 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-entries/file.ts
   - id: openwiki-source-2276cdea9e348baf2000f3e5
     resource: repo://apps/desktop/electron/mexerica/vault-entries/files.ts
+  - id: openwiki-source-8c8862a71b62475a4b268c60
+    resource: repo://apps/desktop/electron/mexerica/vault-restart.test.ts
   - id: openwiki-source-f3af4922fd2e21c5554d49d8
     resource: repo://apps/desktop/electron/mexerica/voice-relay.test.ts
-  - id: openwiki-source-f5a531dd4e9cb08fda3b35d5
-    resource: repo://apps/desktop/electron/preload-parts/boot-config.ts
   - id: openwiki-source-4463255604fe8f01a082bdf9
     resource: repo://apps/desktop/electron/preload-parts/subframe-lock.test.ts
   - id: openwiki-source-ecfa3ecbcd2377c4bfab181b
@@ -49,30 +55,24 @@ sources:
     resource: repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx
   - id: openwiki-source-bc58d051d1d0e4c07d4ad7a5
     resource: repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts
-  - id: openwiki-source-14937bb3719ca781e165de09
-    resource: repo://apps/desktop/src/lib/analytics.test.tsx
   - id: openwiki-source-9357cb173aab298bc6da6c64
     resource: repo://apps/desktop/src/mexerica/startup-chunk.test.ts
   - id: openwiki-source-1be69a3e0436f2e6efcdd7dc
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
+  - id: openwiki-source-501a361273f5f6675a581534
+    resource: repo://apps/desktop/src/mexerica/vault-restart/VaultRestart.test.tsx
   - id: openwiki-source-3350d0470a129247b686a2a8
     resource: repo://apps/desktop/src/mexerica/vaultRemoval.test.ts
-  - id: openwiki-source-b8e95c100d4d13ef58f16370
-    resource: repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.test.tsx
   - id: openwiki-source-6b9c49130acd8879080804e1
     resource: repo://apps/desktop/src/mexerica/voice/live-call/audio.test.ts
+  - id: openwiki-source-b8e95c100d4d13ef58f16370
+    resource: repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.test.tsx
   - id: openwiki-source-db7e277ba9d2d01491d94af8
     resource: repo://apps/desktop/src/mexerica/voice/relay-contract.test.ts
-  - id: openwiki-source-b87f501ab7e57c0be6e99ff7
-    resource: repo://apps/desktop/src/views/settings/PrivacySection.tsx
   - id: openwiki-source-540f89b2e13706ed5c4d9ed4
     resource: repo://apps/desktop/vite.config.ts
-  - id: openwiki-source-4c075fd245188de1aeedc883
-    resource: repo://apps/desktop/electron/mexerica/draft-preload.ts
-  - id: openwiki-source-83f837cd4d5c72d87bca21e9
-    resource: repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -204,6 +204,12 @@ request does not fall back to another connection.
 
 ## Typed Vault entries
 
+Desktop hides [Vault restart](../backend/data-model-and-persistence.md#starting-the-vault-again)
+when the server does not advertise it. On a supported server the user must
+acknowledge the loss warning before verification. The main process keeps
+the pending key separate until it confirms enrollment. A refused restart
+does not replace the previous key.
+
 For [device approval](../backend/data-model-and-persistence.md#device-confirmation),
 the main process handles the one-time proof and retries the operation.
 Settings distinguishes removing this computer from ending another device's
@@ -239,9 +245,10 @@ cancellation, but can still pick up other people nearby. See also
 
 Crash reporting and usage analytics are off by default. A missing or unreadable
 preference does not opt the person in. The Privacy setting is local to this
-computer. Turning it off stops usage analytics immediately. Restart Desktop
-to apply the crash reporter setting; uploads in transit after opt-out are
-discarded. See [server storage](../backend/data-model-and-persistence.md#object-storage).
+computer. Turning it off stops usage analytics and disables further crash
+uploads immediately. Restart Desktop to begin sending crash reports after
+opting in again. An older client may mark an upload for discard. See
+[desktop crash metadata](../backend/data-model-and-persistence.md#desktop-crash-metadata).
 
 ## Updates and quitting
 

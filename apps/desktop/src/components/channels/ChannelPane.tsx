@@ -110,7 +110,7 @@ export function ChannelPane({
     Boolean(detail && !detail.readOnly),
     JSON.stringify([teamId, channelId]),
   )
-  const { canOpenTask, earlier } = useBotTaskEntry(teamId, bot, botOwned, detail)
+  const { canOpenTask, earlier } = useBotTaskEntry(teamId, bot, botOwned)
 
   useBotDesktops(teamId, channelId, bot, botState, botOwned)
   const stored = detail?.messages ?? EMPTY_MESSAGES

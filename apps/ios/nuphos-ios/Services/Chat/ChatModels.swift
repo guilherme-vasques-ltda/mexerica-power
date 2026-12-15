@@ -515,6 +515,8 @@ enum ChatPart: Equatable, Sendable {
         var reason: Reason
         var message: String
         var createdAt: String
+        /// Mexerica: why the turn did not run, when the server names it (Mexerica/Voice/VoiceMark.swift).
+        var code: String?
 
         init(id: String, reason: String?, message: String, createdAt: String) {
             self.id = id
@@ -529,6 +531,7 @@ enum ChatPart: Equatable, Sendable {
                   let message = json["message"]?.stringValue else { return nil }
             self.init(id: id, reason: json["reason"]?.stringValue, message: message,
                       createdAt: json["createdAt"]?.stringValue ?? ISO8601DateFormatter().string(from: .now))
+            code = json["code"]?.stringValue
         }
     }
 }
@@ -672,10 +675,12 @@ extension ChatPart: Codable {
             if let d = p.endedAt { o["completedAt"] = .number(d.timeIntervalSince1970 * 1000) }
             return .object(o)
         case .turnInterrupted(let p):
-            return .object([
+            var o: [String: JSONValue] = [
                 "type": .string("turn-interrupted"), "id": .string(p.id), "reason": .string(p.reason.rawValue),
                 "message": .string(p.message), "createdAt": .string(p.createdAt),
-            ])
+            ]
+            if let code = p.code { o["code"] = .string(code) }
+            return .object(o)
         case .stepStart:
             return .object(["type": .string("step-start")])
         case .file(let p):

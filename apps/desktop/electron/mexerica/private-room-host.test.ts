@@ -26,7 +26,8 @@ function fakeOpenab(): { socket: SocketLike; sent: Sent[]; closed: () => boolean
   const socket: SocketLike = {
     readyState: 1,
     send(data) {
-      const frame = JSON.parse(data) as Sent
+      assert.equal(typeof data, 'string')
+      const frame = JSON.parse(data as string) as Sent
 
       sent.push(frame)
       if (frame.method === 'initialize') reply({ jsonrpc: '2.0', id: frame.id, result: {} })
