@@ -15,6 +15,8 @@ struct VaultView: View {
 
     // Mexerica: typed Vault entries (MEP-561).
     @State private var entries: VaultEntriesModel?
+    // Mexerica: starting the Vault again (MEP-731).
+    @State private var restart = VaultRestartModel()
     private let token: String
     private let userId: String
 
@@ -37,6 +39,7 @@ struct VaultView: View {
                 .listRowBackground(Theme.surface)
             case .loaded:
                 thisDeviceSection
+                VaultRestartSection(model: restart, store: store, token: token, userId: userId)
                 devicesSection
                 if store.canOpenItems, let entries {
                     VaultEntriesSection(model: entries, deviceIds: store.devices.map(\.id))
@@ -91,6 +94,7 @@ struct VaultView: View {
             Button("Delete", role: .destructive) { run { try await store.delete(item.name) } }
             Button("Cancel", role: .cancel) {}
         }
+        .vaultRestart(restart, store: store, token: token, userId: userId)
         .vaultPrivacyCover()
     }
 

@@ -11,14 +11,14 @@ import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { fromSignedInApp, isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
-
+import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { resolveChatConversation } from './chat-conversation'
 import { shouldInitializePermissionMode } from './chat-permission-mode'
 import { launchAcceptedChatTurn, persistAppTurn } from './chat-post-run'
 import { awaitAdoptedPreviewRun, resolvePreviewWaitFromChat } from './chat-preview-resume'
 import { handleExistingRun, resumeFromRedisOrThrow } from './chat-resume'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
-import { acceptClientTail, validateChatBody } from './chat-validate'
+import { acceptClientTail, validateChatAdmission } from './chat-validate'
 import { resolveAgentCredentialAccess } from './credential-resolve'
 import { agent } from './router'
 import { agentRunKey, agentRuns, claimAgentRunForSession, createAgentRun } from './run-registry'
@@ -30,7 +30,6 @@ import { admitQueueableChat, queuedChatContext, queuedChatReply } from './sessio
 import { readTeamIdCandidate, resolveVerifiedTeamId, sanitizeKubeContextHeader } from './team-scope'
 import { getFirstUserMessage } from './transcript'
 import { acceptAgentRun } from './turn-start-frame'
-
 import type { AgentChatBody, AgentRunTrace, InternalChatCtx } from './types'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 
@@ -44,7 +43,9 @@ agent.post('/chat', async (c) => {
   const { id } = body
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
 
-  validateChatBody(body)
+  const receipt = await validateChatAdmission(c, body, teamId)
+
+  if (receipt) return receipt
   const localToolsEnabled = body.clientCapabilities?.localTools === true
   const conversationForResume = await resolveChatConversation(body, userId, teamId)
   const runOwnerUserId = conversationForResume?.userId ?? userId
@@ -116,7 +117,6 @@ agent.post('/chat', async (c) => {
 
   if (isQueued(chatRuntime)) return queuedChatReply(body, queuedReply(streamId, chatRuntime))
   const runtimeProvider = chatRuntime.runtime
-  const runtimeModelId = chatRuntime.runtime
   let releaseAgentRunClaim: (() => void) | null = null
   let queuedItem: PendingUserMessage | undefined
 
@@ -215,7 +215,7 @@ agent.post('/chat', async (c) => {
         streamId,
         locale,
         provider: runtimeProvider,
-        modelId: runtimeModelId,
+        modelId: runtimeProvider,
         isNewConversation: isPotentialNewConversation,
         messageCount: messages.length,
       },
@@ -239,6 +239,7 @@ agent.post('/chat', async (c) => {
       agentOrigin: 'user',
       client: requestClient(header),
       signedIn: fromSignedInApp(c) && !c.var.previewConversationOwnerUserId,
+      catalogSignInId: catalogSignIn(c.var, header('X-Mexerica-Mcp-Approval') === '1'),
     }
 
     logEvent('info', 'agent.chat.start', {
@@ -248,7 +249,7 @@ agent.post('/chat', async (c) => {
       team_id: teamId,
       stream_id: streamId,
       provider: runtimeProvider,
-      model_id: runtimeModelId,
+      model_id: runtimeProvider,
       locale,
       message_count: messages.length,
       is_new_conversation: isPotentialNewConversation,
