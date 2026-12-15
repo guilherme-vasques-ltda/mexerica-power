@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:615ab5a76bdca619a22f8e063ef0406741b3ad124e4970acd9969fbe1a6945ef",
+  "pageVersion": "sha256:a6ceb2e676e1f0be539ca988e9c7b1349ce653ba8df246a46a53e1e91376a9a4",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -126,7 +126,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:c4ff6720d7c8282052a0eec4426f9e395df098368ecf2c862b5230018fec4827"
+          "version": "repo-file-v1:sha256:67d6dd9e5932bb78299166014a8c47785aaff3e15e5ed02eccf56b1aaa93e251"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
@@ -194,7 +194,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
-          "version": "repo-file-v1:sha256:90ced1702beff736dc9e6a901f31de5ce425eff254705b9f9b25a5c9ab858896"
+          "version": "repo-file-v1:sha256:f9d64bd4098922550d4efd76a6156ae05234de1a73ced61aefd95e00be0eb42d"
         }
       ]
     },
@@ -311,6 +311,20 @@
         {
           "resource": "repo://deploy/mexerica/backup/README.md#L187-L189",
           "version": "repo-lines-v1:sha256:a04fb1233c1dd02f467401353213f3b66db6ce91d51e7d32bfd102da864c847f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2I5ZWNkOTlkZDY1YTkyNjgxMzQ0NGY2Yjc3OWI2NGFmYzQzZTAzNzRjYTA0YmJkYmUzODc1YTgyOThkYWFkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGNjYTNhYjE1Y2Q0OThmMGI1MjhhZTUzZGRjZGU4ZGYwMzIzNjFjNzEyYzMwMDhlYjg4NDRmMTNjNTM0OTYxMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjA3ZTI0MDU0OTcxNTAyODNjZmMxNWY2ZGE1NDhhNWIxNzI2YTI1ZWYzMGFjNTE4MTQ2NGEzZWM2ODBmMWU1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI1Y2U0ZWUwZjY1YjgwZjY0ODcyMzk3ZDFjNGEwMzQ1OTgzMWIzODU0ZmQ2NzRiZWExZTZkM2I5NGVhY2YwOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e11ac19f4e2ebfda32e09b4fd7d96169",
+      "statement": "The optional Computer Use app list requires device enforcement and disables whole-screen capture and JavaScript.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-computer-use.ts",
+          "version": "repo-file-v1:sha256:e6a838bfcc6a8fa2b1300009d884e0b4dc6021a6aeb7f262375ba5c2b347c67c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-use/cua-guard.ts",
+          "version": "repo-file-v1:sha256:a3128459a7d8c0eedb5ade9c8fd6a09d7211e33b7bbcc5c57f0c9b22f85d6c11"
         }
       ]
     }

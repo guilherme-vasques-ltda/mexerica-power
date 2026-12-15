@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test'
 
 import { agentRuns } from '@/lib/agent/run-admission'
 import * as waiter from '@/lib/claude-code-preview/decision-waiter'
@@ -7,6 +7,7 @@ import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 
 import { rememberPermissionCard } from './card-identity'
 import { conversationBridge, guarded, runReply } from './chat'
+import * as engines from './engines'
 
 import type { ChatBridge } from './chat'
 
@@ -291,6 +292,10 @@ describe('the answer of one run', () => {
 
 describe('a message sent by voice', () => {
   const USER = '64b000000000000000000001'
+  // The Bot's engine is one a voice turn may run on (engines.ts); the list itself has its own tests.
+  const takes = spyOn(engines, 'takesVoice').mockResolvedValue(true)
+
+  afterAll(() => takes.mockRestore())
 
   test('a request made while the Bot is busy is queued as one the queue runs, never left behind', async () => {
     const attribution = await import('@/lib/agent/message-attribution')
