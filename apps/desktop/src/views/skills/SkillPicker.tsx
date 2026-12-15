@@ -80,7 +80,7 @@ export function SkillPicker({
                   <span className="truncate text-[11px] text-tertiary">{item.subtitle}</span>
                 )}
                 {item.detail && (
-                  <span className="break-all text-[11px] text-tertiary">{item.detail}</span>
+                  <span className="break-words text-[11px] text-tertiary">{item.detail}</span>
                 )}
               </span>
             </label>

@@ -40,7 +40,7 @@
     <string name="mexerica_skill_packs_half_written">Paket skill meninggalkan skill yang tertulis setengah. Hapus lalu instal lagi.</string>
     <string name="mexerica_skill_packs_scan_blocked">Skill ini tidak lulus pemeriksaan. Perbaiki di sumbernya dan coba lagi.</string>
     <string name="mexerica_skill_packs_scan_review">Skill ini perlu diperbaiki. Perbaiki di sumbernya dan coba lagi.</string>
-    <string name="mexerica_skill_packs_scan_incomplete">Skill ini tidak dapat diperiksa dan tidak tersedia. Coba lagi nanti.</string>
+    <string name="mexerica_skill_packs_scan_incomplete">Skill ini tidak dapat diperiksa dan tidak tersedia. Pastikan berkasnya berupa teks.</string>
     <string name="mexerica_skill_packs_scan_update">Versi baru tidak lulus pemeriksaan. Versi yang terpasang masih tersedia.</string>
     <string name="mexerica_skill_packs_scan_generic">Skill ini tidak dapat digunakan. Periksa sumbernya dan coba lagi.</string>
     <string name="mexerica_skill_packs_already_installed">Terinstal</string>
@@ -48,5 +48,5 @@
     <string name="mexerica_skill_packs_invalid_name">Nama skill ini tidak dapat digunakan.</string>
     <string name="mexerica_skill_packs_unsafe_path">File skill ini tidak dapat dibaca dengan aman.</string>
     <string name="mexerica_skill_packs_unavailable">Tidak tersedia</string>
-    <string name="mexerica_skill_packs_scan_incomplete_update">Versi baru tidak dapat diperiksa. Versi terpasang tidak berubah.</string>
+    <string name="mexerica_skill_packs_scan_incomplete_update">Versi baru tidak dapat diperiksa. Pastikan berkasnya berupa teks. Versi terpasang tidak berubah.</string>
 </resources>

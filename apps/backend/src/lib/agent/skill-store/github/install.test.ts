@@ -162,7 +162,7 @@ describe('GitHub skill install', () => {
       ['#1', 'invalid_name'],
       ['existing', 'exists'],
       ['kubectl', 'reserved_name'],
-      ['#4', 'secret'],
+      ['leaky', 'secret'],
       ['pdf', null],
     ])
     expect(preview.skills.at(-1)).toMatchObject({ fileCount: 2, skipped: ['link'] })
@@ -175,6 +175,7 @@ describe('GitHub skill install', () => {
       { path: `skills/${fixtureMarker}/SKILL.md`, content: skillMd(`bad name ${fixtureMarker}`) },
       { path: `skills/${syntheticKey}/SKILL.md`, content: skillMd('otherwise-clean') },
       { path: 'skills/clean-neighbor/SKILL.md', content: skillMd('clean-neighbor') },
+      { path: 'skills/sensitive-name/SKILL.md', content: skillMd(syntheticKey) },
     ]
     const load = async () =>
       readRepoTarball(repoTarball(entries, { commitSha: sha })) as ReturnType<
@@ -185,14 +186,16 @@ describe('GitHub skill install', () => {
 
     expect(serialized).not.toContain(fixtureMarker)
     expect(serialized).not.toContain(syntheticKey)
-    expect(result.skills.filter((skill) => skill.problem).map((skill) => skill.path)).toEqual([
-      '',
-      '',
-    ])
+    const refused = result.skills.filter((skill) => skill.problem)
+
+    expect(refused.map((skill) => skill.path)).toEqual(['', '', ''])
+    expect(refused.map((skill) => skill.name)).toEqual(['otherwise-clean', '#3', '#4'])
     expect(result.skills.filter((skill) => !skill.problem).map((skill) => skill.name)).toEqual([
       'clean-neighbor',
     ])
-    const blocked = result.skills.find((skill) => skill.problem?.code === 'secret')!
+    const blocked = refused.find(
+      (skill) => skill.name.startsWith('#') && skill.problem?.code === 'secret',
+    )!
 
     await expect(
       installGithubSkills(
@@ -229,7 +232,7 @@ describe('GitHub skill install', () => {
 
     expect(Object.fromEntries(preview.skills.map((skill) => [skill.name, skill.problem]))).toEqual({
       large: null,
-      '#1': {
+      huge: {
         code: 'too_many_files',
         message: 'Has 1,001 files; a skill can have at most 1,000',
       },

@@ -11,8 +11,11 @@ import type { GithubSkillUpdate } from '../api/plan-types.ts'
 
 test('uses local copy for scan outcomes and unknown problem codes', () => {
   assert.match(skillProblemText('scan_review'), /needs changes/)
-  assert.match(skillProblemText('scan_incomplete'), /could not be checked and is unavailable/)
-  assert.match(skillProblemText('scan_incomplete', true), /installed version is unchanged/)
+  assert.match(skillProblemText('scan_incomplete'), /Check that its files are text/)
+  assert.match(
+    skillProblemText('scan_incomplete', true),
+    /files are text.*installed version is unchanged/,
+  )
   assert.match(skillProblemText('scan_blocked', true), /installed version is still available/)
   assert.equal(skillProblemText('synthetic server message'), skillProblemText(undefined))
 })

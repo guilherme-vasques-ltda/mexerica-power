@@ -19,8 +19,10 @@ export function skillProblemText(code: string | undefined, updating = false): st
         : t('This skill did not pass the check. Fix it at the source and try again.')
     case 'scan_incomplete':
       return updating
-        ? t('The new version could not be checked. The installed version is unchanged.')
-        : t('This skill could not be checked and is unavailable. Try again later.')
+        ? t(
+            'The new version could not be checked. Check that its files are text. The installed version is unchanged.',
+          )
+        : t('This skill could not be checked and is unavailable. Check that its files are text.')
     case 'exists':
     case 'skill_exists':
       return t('A skill with this name already exists.')

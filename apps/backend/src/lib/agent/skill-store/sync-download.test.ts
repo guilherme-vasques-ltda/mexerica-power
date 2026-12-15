@@ -81,7 +81,7 @@ test('a failed download stops the sync before it answers', async () => {
 
   await expect(syncScope(failed)).rejects.toMatchObject({
     code: 'scan_incomplete',
-    message: 'This skill could not be checked and is unavailable. Try again later.',
+    message: 'This skill could not be checked and is unavailable. Check that its files are text.',
   })
   // Nothing it started is still writing, and nothing was taken after the failure.
   expect(fetching).toBe(0)

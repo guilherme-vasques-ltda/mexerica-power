@@ -99,6 +99,16 @@ const fail = (code: string, message: string) => ({ code, message })
 
 export type Taken = { builtin: Set<string>; existing: Set<string> }
 
+function validPreviewName(name: string): boolean {
+  if (name.length > 1024) return false
+
+  try {
+    return validateSkillName(name) === name
+  } catch {
+    return false
+  }
+}
+
 export async function assess(
   skill: DiscoveredSkill,
   taken: Taken,
@@ -106,11 +116,7 @@ export async function assess(
   const sizes = [...skill.files.values()].map((data) => data.byteLength)
 
   if (skill.malformed) return fail('malformed', 'SKILL.md needs a name and a description')
-  try {
-    validateSkillName(skill.name)
-  } catch {
-    return fail('invalid_name', 'Skill name is not valid')
-  }
+  if (!validPreviewName(skill.name)) return fail('invalid_name', 'Skill name is not valid')
   if (sizes.length > GITHUB_SKILL_LIMITS.files)
     return fail(
       'too_many_files',
@@ -134,6 +140,7 @@ export async function assess(
   )
 
   if (result.outcome === 'pass') {
+    if (!(await safePreviewLabels([skill.name]))) return scanProblem('incomplete')
     if (taken.builtin.has(skill.name))
       return fail('reserved_name', 'A built-in skill uses this name')
     if (taken.existing.has(skill.name))
@@ -168,9 +175,10 @@ async function candidates(scope: string, archive: RepoArchive, subpath: string |
       : archive.skipped
           .filter((path) => path.startsWith(prefix))
           .map((path) => path.slice(prefix.length))
-    const hideName = problem && problem.code !== 'exists' && problem.code !== 'reserved_name'
+    const showName =
+      !problem || (validPreviewName(skill.name) && (await safePreviewLabels([skill.name])))
     const candidate: GithubSkillCandidate = {
-      name: hideName ? `#${String(index + 1)}` : skill.name,
+      name: showName ? skill.name : `#${String(index + 1)}`,
       description: problem ? null : skill.description,
       path: problem ? '' : skill.path,
       fileCount: skill.files.size,

@@ -5,7 +5,8 @@ import type { ScanFailure, SkillScan } from './scan'
 const COPY = {
   scan_blocked: 'This skill did not pass the check. Fix it at the source and try again.',
   scan_review: 'This skill needs changes. Fix it at the source and try again.',
-  scan_incomplete: 'This skill could not be checked and is unavailable. Try again later.',
+  scan_incomplete:
+    'This skill could not be checked and is unavailable. Check that its files are text.',
 }
 
 function scanCode(outcome: ScanFailure['outcome']): keyof typeof COPY {
