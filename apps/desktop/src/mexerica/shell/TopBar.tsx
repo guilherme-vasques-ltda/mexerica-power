@@ -11,6 +11,7 @@ import { ThemeContext } from '../../hooks/useTheme'
 import { t } from '../../i18n'
 import { BRAND_NAME } from '../brand'
 import { BRAND_SYMBOL, brandLogo } from '../brandAssets'
+import { LocalDiagnosticsIndicator } from '../computers/LocalPressureNotice'
 
 import { TopBarSlotContext } from './topBarSlot'
 
@@ -158,6 +159,7 @@ export function TopBar({
               </Button>
             )
           )}
+          <LocalDiagnosticsIndicator />
           {onToggleCollapse && (
             <SidebarToggleButton collapsed={collapsed} onClick={onToggleCollapse} />
           )}

@@ -38,4 +38,15 @@
     <string name="mexerica_skill_packs_review_again">O pacote de skills mudou ou a revisão expirou. Revise de novo.</string>
     <string name="mexerica_skill_packs_busy">Essas skills estão sendo alteradas. Tente de novo em alguns minutos.</string>
     <string name="mexerica_skill_packs_half_written">Um pacote de skills deixou uma skill escrita pela metade. Apague e instale de novo.</string>
+    <string name="mexerica_skill_packs_scan_blocked">Esta skill não passou na conferência. Corrija na origem e tente de novo.</string>
+    <string name="mexerica_skill_packs_scan_review">Esta skill precisa de ajustes. Corrija na origem e tente de novo.</string>
+    <string name="mexerica_skill_packs_scan_incomplete">Não foi possível conferir esta skill, e ela está indisponível. Confira se os arquivos são de texto.</string>
+    <string name="mexerica_skill_packs_scan_update">A nova versão não passou na conferência. A versão instalada continua valendo.</string>
+    <string name="mexerica_skill_packs_scan_generic">Não foi possível usar esta skill. Confira a origem e tente de novo.</string>
+    <string name="mexerica_skill_packs_already_installed">Instalado</string>
+    <string name="mexerica_skill_packs_skill_too_large">Isto é grande demais para instalar.</string>
+    <string name="mexerica_skill_packs_invalid_name">O nome desta skill não pode ser usado.</string>
+    <string name="mexerica_skill_packs_unsafe_path">Os arquivos desta skill não podem ser lidos com segurança.</string>
+    <string name="mexerica_skill_packs_unavailable">Indisponível</string>
+    <string name="mexerica_skill_packs_scan_incomplete_update">Não foi possível conferir a nova versão. Confira se os arquivos são de texto. A versão instalada não mudou.</string>
 </resources>

@@ -113,21 +113,22 @@ describe('importLocalSkills', () => {
     const outcomes = await importLocalSkills('t1', 'personal', picks)
 
     assert.deepEqual(
-      outcomes.map((outcome) => [outcome.id, outcome.status, outcome.reason, outcome.message]),
+      outcomes.map((outcome) => [outcome.id, outcome.status, outcome.reason]),
       [
-        ['claude/deploy', 'imported', undefined, undefined],
-        ['claude/taken', 'skipped', 'name_taken', undefined],
-        ['claude/reserved', 'skipped', 'builtin', undefined],
-        ['claude/broken', 'failed', 'error', 'Storage is full'],
-        ['claude/stale', 'failed', 'changed', undefined],
-        ['claude/gone', 'failed', 'missing', undefined],
+        ['claude/deploy', 'imported', undefined],
+        ['claude/taken', 'skipped', 'name_taken'],
+        ['claude/reserved', 'skipped', 'builtin'],
+        ['claude/broken', 'failed', 'error'],
+        ['claude/stale', 'failed', 'changed'],
+        ['claude/gone', 'failed', 'missing'],
         // Same name as the Claude Code skill imported a moment ago.
-        ['codex/deploy', 'skipped', 'name_taken', undefined],
+        ['codex/deploy', 'skipped', 'name_taken'],
         // Failures before it did not stop the batch.
-        ['claude/last', 'imported', undefined, undefined],
+        ['claude/last', 'imported', undefined],
       ],
     )
     assert.deepEqual(outcomes[0]?.keys, ['skills/deploy/SKILL.md'])
+    assert.doesNotMatch(JSON.stringify(outcomes), /Storage is full/)
     assert.ok(!store.has('skills/stale/SKILL.md'))
     assert.ok(store.has('skills/last/SKILL.md'))
   })

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { beforeEach, mock, test } from 'node:test'
 
@@ -91,4 +92,26 @@ test('list returns the terminals in the conversation dock', async () => {
   assert.deepEqual(JSON.parse(result.stdout), {
     terminals: [{ terminalId: 's1-tab', exited: false }],
   })
+})
+
+test('local dock spawns retain the claiming page and conversation across tool streams', async () => {
+  const results = [
+    runDockTerminal(request('open'), { sessionId: 'stream-1' }),
+    runDockTerminal(request('open', { sessionId: 's2' }), { sessionId: 'stream-2' }),
+  ]
+  const other = {} as WebContents
+
+  assert.equal(acceptDockTerminal(other, frames[1]!.id), true)
+  assert.equal(acceptDockTerminal(owner, frames[0]!.id), true)
+  assert.deepEqual(
+    starts.map(([page, , , , , conversation]) => [page, conversation]),
+    [
+      [other, 's2'],
+      [owner, 's1'],
+    ],
+  )
+  assert.deepEqual(
+    (await Promise.all(results)).map(({ exitCode }) => exitCode),
+    [0, 0],
+  )
 })
