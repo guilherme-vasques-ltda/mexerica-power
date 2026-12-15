@@ -34,7 +34,8 @@ export async function checkSkillPackUpdates(
 
       return {
         ...report,
-        executables: archive ? executablesAmong(archive.files, report.path, touched) : [],
+        executables:
+          archive && !report.problem ? executablesAmong(archive.files, report.path, touched) : [],
       }
     })
   const reviewId = await deps.reviews.issue({

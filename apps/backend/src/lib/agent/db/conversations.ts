@@ -62,6 +62,7 @@ export async function upsertConversationShell(
     ...(data.bot
       ? {
           avatar: data.bot.avatar,
+          ...(data.bot.visualOnlyAvatar ? { visualOnlyAvatar: true } : {}),
           ...(data.bot.background ? { avatarBackground: data.bot.background } : {}),
           ...(data.bot.public ? { public: true } : {}),
           titleManuallySet: true,
