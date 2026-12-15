@@ -18,6 +18,8 @@ export function memoryReviewStore(now: () => number) {
   const copy = (doc: GmailReview | undefined) => (doc ? structuredClone(doc) : null)
   const state = {
     failClaim: false,
+    /** Runs after a claim is written, before it answers: a slow acknowledgement. */
+    afterClaim: null as null | (() => Promise<void>),
     failFinish: false,
     rows,
     forceStatus(id: string, status: ReviewStatus) {
@@ -74,6 +76,7 @@ export function memoryReviewStore(now: () => number) {
         ...(args.finalDigest ? { finalDigest: args.finalDigest } : {}),
       })
       delete doc.content
+      await state.afterClaim?.()
 
       return before
     },

@@ -11,6 +11,7 @@ import {
   readDecision,
 } from './approval-edit'
 import { ReviewChanged } from './gmail-review-composio'
+import { OutOfTime, before } from './gmail-review-deadline'
 import { buildSnapshot, sendTargetOf, snapshotHashOf } from './gmail-review-snapshot'
 
 import type { ReviewDecision } from './approval-edit'
@@ -75,23 +76,6 @@ async function finish(
   return done
 }
 
-class OutOfTime extends Error {}
-
-/** Waits for a check only until the attempt's one deadline, by the service's clock. */
-function before<T>(deps: ReviewDeps, deadline: number, work: Promise<T>): Promise<T> {
-  const left = deadline - deps.now()
-
-  if (left <= 0) return Promise.reject(new OutOfTime())
-  let timer: ReturnType<typeof setTimeout> | undefined
-
-  return Promise.race([
-    work,
-    new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new OutOfTime()), left)
-    }),
-  ]).finally(() => clearTimeout(timer))
-}
-
 /** Checks everything again, then sends once. Returns the outcome; never throws. */
 async function execute(
   deps: ReviewDeps,
@@ -130,6 +114,11 @@ async function execute(
       return conflict('already_decided', { status: held?.status ?? 'unknown' })
     }
   } catch (error) {
+    if (error instanceof ReviewChanged && error.reason === 'origin_expired') {
+      await finish(deps, review, attemptId, 'expired')
+
+      return conflict('expired')
+    }
     if (error instanceof ReviewChanged) return await stale()
     const reason = error instanceof OutOfTime ? 'execution_budget' : 'check_unavailable'
 
@@ -167,6 +156,25 @@ async function execute(
   }
 }
 
+/**
+ * A claim that answered after the deadline is never sent; if it did win, its review is
+ * closed unsent, as expired when its time ran out meanwhile.
+ */
+async function closeLateClaim(
+  deps: ReviewDeps,
+  claim: Promise<GmailReview | null>,
+  attemptId: string,
+) {
+  const won = await claim.catch(() => null)
+
+  if (!won) return
+  if (deps.now() >= Math.min(won.expiresAt.getTime(), won.origin.exp * 1000)) {
+    await finish(deps, won, attemptId, 'expired')
+  } else {
+    await finish(deps, won, attemptId, 'failed_before_send', 'execution_budget')
+  }
+}
+
 async function approve(
   deps: ReviewDeps,
   scope: ReviewScope,
@@ -189,19 +197,22 @@ async function approve(
   })
   const startedAt = deps.now()
   const attemptId = deps.newId()
+  const claim = deps.store.claim({
+    scope,
+    id: review._id,
+    revision: decision.revision,
+    proposalDigest: review.proposalDigest,
+    to: 'executing',
+    attemptId,
+    finalDigest,
+  })
   let prior: GmailReview | null
 
   try {
-    prior = await deps.store.claim({
-      scope,
-      id: review._id,
-      revision: decision.revision,
-      proposalDigest: review.proposalDigest,
-      to: 'executing',
-      attemptId,
-      finalDigest,
-    })
-  } catch {
+    prior = await before(deps, startedAt + EXECUTION_BUDGET_MS, claim)
+  } catch (error) {
+    if (error instanceof OutOfTime) void closeLateClaim(deps, claim, attemptId)
+
     return unconfirmed
   }
   if (!prior)

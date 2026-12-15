@@ -519,8 +519,11 @@ describe('deciding', () => {
           json({ revision, decision: 'allow' }),
         )
 
-        expect(result).toEqual({ status: 409, body: { code: 'stale' } })
-        expect(await store.get(scope, created.approvalId)).toMatchObject({ status: 'stale' })
+        // An expired token ends the review expired; any other refusal, stale.
+        const code = reason === 'origin_expired' ? 'expired' : 'stale'
+
+        expect(result).toEqual({ status: 409, body: { code } })
+        expect(await store.get(scope, created.approvalId)).toMatchObject({ status: code })
         localFailure = null
         hooks = {}
       }
@@ -660,6 +663,59 @@ describe('deciding', () => {
 
     expect(result).toEqual({ status: 409, body: { code: 'expired' } })
     expect(sends).toHaveLength(0)
+  })
+
+  test('a claim slower than the deadline sends nothing; when it lands it is closed unsent', async () => {
+    const { id, revision } = await pending()
+    const gate = Promise.withResolvers<undefined>()
+
+    store.afterClaim = async () => {
+      clock += 19_990
+      await gate.promise
+    }
+    const result = await service().decide(scope, id, json({ revision, decision: 'allow' }))
+
+    expect(result).toEqual({ status: 503, body: { code: 'decision_unconfirmed' } })
+    expect(reads.filter((read) => read === 'remote')).toHaveLength(1)
+    gate.resolve(undefined)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(sends).toHaveLength(0)
+    expect(await store.get(scope, id)).toMatchObject({
+      status: 'failed_before_send',
+      reason: 'execution_budget',
+    })
+  })
+
+  test('a slow claim of a review that lapsed meanwhile is recorded expired', async () => {
+    const { id, revision } = await pending()
+    const expiresAt = (await store.get(scope, id))!.expiresAt.getTime()
+    const gate = Promise.withResolvers<undefined>()
+
+    clock = expiresAt - 5_000
+    store.afterClaim = async () => {
+      clock += 19_990
+      await gate.promise
+    }
+    const result = await service().decide(scope, id, json({ revision, decision: 'allow' }))
+
+    expect(result).toEqual({ status: 503, body: { code: 'decision_unconfirmed' } })
+    gate.resolve(undefined)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(sends).toHaveLength(0)
+    expect((await store.get(scope, id))?.status).toBe('expired')
+  })
+
+  test('the proposing token found expired at the last check ends expired, not stale', async () => {
+    const { id, revision } = await pending()
+
+    hooks.beforeLocal = (call) => {
+      if (call === 3) localFailure = new ReviewChanged('origin_expired')
+    }
+    const result = await service().decide(scope, id, json({ revision, decision: 'allow' }))
+
+    expect(result).toEqual({ status: 409, body: { code: 'expired' } })
+    expect(sends).toHaveLength(0)
+    expect((await store.get(scope, id))?.status).toBe('expired')
   })
 
   test('an attempt the sweep already gave up on never sends', async () => {
