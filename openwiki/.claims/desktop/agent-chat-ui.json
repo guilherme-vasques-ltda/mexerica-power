@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:370cccceb3551b34b9c7522b474ff33ff92debeea17e471ecef4e4878512ec81",
+  "pageVersion": "sha256:57a6109c365c674a89e68147036b6baa158ac1ab81ecced5790109040a83dc0b",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -433,6 +433,38 @@
       ]
     },
     {
+      "id": "claim_672ac7605c6da22681f68711f6ff7c9a",
+      "statement": "Channel renders and resizes preserve an upward scroll before its event while still following live posts at the bottom.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.ts",
+          "version": "repo-file-v1:sha256:427312b49ab7b2c30f55f8d3a795a7e7eb7c48b9773d96cc90712b064fb4b719"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx",
+          "version": "repo-file-v1:sha256:0b9e1bcb0e982b1fd5ea0496475a3b17952cc789ca25f4eb5c84375799190024"
+        }
+      ]
+    },
+    {
+      "id": "claim_57a3069aabe1319e57716861bcd2855c",
+      "statement": "A pending queue refusal is reconciled with the runtime outcome without hiding unrelated failures or those from a different runtime epoch.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/queuedAutoSend.ts",
+          "version": "repo-file-v1:sha256:182b4b03a1ca284ea5f1f426d16121be4d0d5f42a003b1e4f78dd9c19622419c"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/status.ts",
+          "version": "repo-file-v1:sha256:571fe3492013e2ba3bfa9d4a404a871738ce063043515a1106b17df825a355c6"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/status.test.ts",
+          "version": "repo-file-v1:sha256:43980d43cb0faea760ac479628526c1802b2e9e7883a8e28558ccb62710718e2"
+        }
+      ]
+    },
+    {
       "id": "claim_aadbb4b67cbf6c51dcecac71d0d98926",
       "statement": "State labels use separate contrast-tested colors from graphics. Local provider monograms are decorative beside a service name.",
       "evidence": [
@@ -451,20 +483,6 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx#L48-L54",
           "version": "repo-lines-v1:sha256:b253c819a3275c02ea01b614ad8aef592311ae77b8b13e9e8dd0b1c1dd522009:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI4MTY5YzQwNjAwMTkyMzdkNzEzMWE0Yzk0NDVlYTVhNzlhZTIwMDQ1ZWU3MDVlNDI0ZDY4MDdiNzQyYWNmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNmNDk1Y2FiOWEwYzZjMzE2OTMzMDg3YjIwZGViYzAwOTk4ZTM3ODhhYThiZWUwYmU4NTA3NmVjOGZiZDY1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMzMDJmYjk0MTFjNTg0ZWUwZTAwMDcwOWE3NjMwNjM1OTQzZGY4YTFjMzgyNjMwYWQ2MjUzOThhMDI0YmM5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmM2ZDFhYzc0YjhiYWI0MmQwMTdkMDIwNzJjMzUzYmRmNTc0ZDQ5ZmFhN2RjNDUwODNmYjU1MjhmZWQyOWNiNyJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_672ac7605c6da22681f68711f6ff7c9a",
-      "statement": "Channel renders and resizes preserve an upward scroll before its event while still following live posts at the bottom.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.ts",
-          "version": "repo-file-v1:sha256:427312b49ab7b2c30f55f8d3a795a7e7eb7c48b9773d96cc90712b064fb4b719"
-        },
-        {
-          "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx",
-          "version": "repo-file-v1:sha256:0b9e1bcb0e982b1fd5ea0496475a3b17952cc789ca25f4eb5c84375799190024"
         }
       ]
     }

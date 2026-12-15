@@ -9,6 +9,8 @@ verified:
 sources:
   - id: openwiki-source-9f9369621445ee87b9c25002
     resource: repo://apps/android/app/build.gradle.kts
+  - id: openwiki-source-e4e27a34fda606b0abc3471d
+    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/ConversationLinksFixtureDeviceTest.kt
   - id: openwiki-source-a3a047cd4c268cad03582d3c
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/HomeNavigationFixtureDeviceTest.kt
   - id: openwiki-source-96fc8a346ec01a3e596730c3
@@ -45,6 +47,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSwitch.kt
   - id: openwiki-source-5970e35c2d22f5f5b16ac2db
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/model/TeamRoleCapabilities.kt
+  - id: openwiki-source-365d4eb145ae1aa2a949ee02
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/notifications/LocalNotificationTarget.kt
   - id: openwiki-source-91dd0976305a6a47c40ce555
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/session/AgentStore.kt
   - id: openwiki-source-67080315f82d688eb5312c01
@@ -53,6 +57,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt
   - id: openwiki-source-1abf0f2cb8d5ce8be0e4a98b
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt
+  - id: openwiki-source-7dc0b1dc333d51fa03e18704
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/VisualizeBlock.kt
   - id: openwiki-source-52a67523f1bc4d2fe3205897
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt
   - id: openwiki-source-970edcd163b12eebc6d7594a
@@ -233,7 +239,16 @@ on a web or mail link can open it outside the preview. On WebViews supporting
 document-start scripts, `ToolCardView` disables WebRTC in child frames before
 page scripts run. Without document-start support, scripts stay disabled.
 Visualization frames also reject JavaScript URLs and restrict WebRTC.
+Both previews drop static resource hints from the supplied markup. This does
+not replace the sandbox or control hints inserted at runtime.
 See the [iOS counterpart](ios.md#live-artifacts).
+
+## Opening a notification
+
+A notification waits for the signed-in account, its AI consent and confirmed
+workspace membership. For another workspace, the app reads the conversation
+under that workspace before switching. An unavailable target opens nothing.
+Choosing Later on the onboarding notification page still defers its prompt.
 
 ## Typed Vault entries
 

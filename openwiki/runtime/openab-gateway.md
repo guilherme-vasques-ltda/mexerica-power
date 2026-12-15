@@ -17,12 +17,18 @@ sources:
     resource: repo://apps/runtime/openab/crates/openab-core/src/acp/pool.rs
   - id: openwiki-source-c99bbf7bdf094e8bdc7e7d0b
     resource: repo://apps/runtime/openab/crates/openab-core/src/config.rs
+  - id: openwiki-source-fc56311b442739c3ee8c129e
+    resource: repo://apps/runtime/openab/crates/openab-core/src/http_client.rs
   - id: openwiki-source-a31d4d811808d17a6abaaca2
     resource: repo://apps/runtime/openab/crates/openab-gateway/src/adapters/acp_server.rs
   - id: openwiki-source-baa54f1158730fbc3b9dfc8d
     resource: repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_console.rs
   - id: openwiki-source-e8bce9560cfc870e54d46fa8
     resource: repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_job.rs
+  - id: openwiki-source-7429dd1c31bd8d9a1e52e0ba
+    resource: repo://apps/runtime/openab/crates/openab-gateway/src/http_client.rs
+  - id: openwiki-source-f14a8f4f1f68e97488e6bcfc
+    resource: repo://apps/runtime/openab/crates/openab-mcp/src/http_client.rs
   - id: openwiki-source-27571cab5f7e7c878da0bf1a
     resource: repo://apps/runtime/openab/crates/openab-mcp/src/lib.rs
   - id: openwiki-source-9115e84d8b793b426e1914eb
@@ -131,6 +137,11 @@ The client meta-tool's `search_tools` action searches names and descriptions
 across servers or within a selected server. All query terms must match,
 regardless of case. Inspect the chosen tool with `describe_tool` before
 calling it. Searching is discovery, not an authorization or execution.
+
+OpenAB supplies bundled WebPKI roots to its HTTP clients, including the
+standalone Android process. MCP transport does not follow redirects; OAuth's
+request policy still decides which redirects are followed and caps discovery
+responses at one MiB.
 
 ## Tests
 
