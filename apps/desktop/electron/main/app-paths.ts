@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { realpathSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 import { app } from 'electron'
@@ -10,13 +11,58 @@ import { APP_NAME } from './env.ts'
 // reading it creates the directory, so the path set here is the one they all get. A
 // reordered import would quietly hand them Electron's default name instead.
 // `app-paths.test.ts` fails if that import moves.
+const smokeHome = process.env.MEXERICA_SMOKE_HOME
+
+export const isPackagedSmoke = process.env.NUPHOS_E2E === '1' && smokeHome !== undefined
+
+function smokePaths(root: string) {
+  if (
+    !path.isAbsolute(root) ||
+    !path.basename(path.normalize(root)).startsWith('mexerica-smoke-')
+  ) {
+    throw new Error('Invalid packaged smoke root')
+  }
+
+  const canonical = realpathSync(root)
+
+  if (
+    !path.basename(canonical).startsWith('mexerica-smoke-') ||
+    !statSync(canonical).isDirectory()
+  ) {
+    throw new Error('Invalid packaged smoke root')
+  }
+
+  const paths = {
+    home: path.join(canonical, 'home'),
+    appData: path.join(canonical, 'app-data'),
+    userData: path.join(canonical, 'app-data', APP_NAME),
+    sessionData: path.join(canonical, 'session-data'),
+  }
+
+  for (const directory of Object.values(paths)) {
+    if (path.relative(directory, realpathSync(directory)) || !statSync(directory).isDirectory()) {
+      throw new Error('Invalid packaged smoke profile directory')
+    }
+  }
+
+  return paths
+}
+
+const isolated = isPackagedSmoke && smokeHome !== undefined ? smokePaths(smokeHome) : null
+
 app.setName(APP_NAME)
+if (isolated) {
+  app.setPath('home', isolated.home)
+  app.setPath('appData', isolated.appData)
+  app.setPath('sessionData', isolated.sessionData)
+}
 
 /** Where this build keeps its data, for the modules that would otherwise read the path. */
-export const userDataDir = path.join(app.getPath('appData'), APP_NAME)
+export const userDataDir = isolated?.userData ?? path.join(app.getPath('appData'), APP_NAME)
 
 app.setPath('userData', userDataDir)
 
 // Only under the e2e harness (scripts/e2e/desktop.ts), which reads this line to find the app's
 // profile: anywhere else the path, with the person's user name in it, stays out of the logs.
 if (process.env.NUPHOS_E2E === '1') console.log(`[user-data] using ${userDataDir}`)
+if (isolated) console.log('[user-data] smoke isolation active')
