@@ -265,20 +265,24 @@ describe('applyDecision', () => {
     })
   })
 
-  test('an edit must change something', () => {
-    expect(
-      applyDecision(original, {
-        revision: REVISION,
-        decision: 'edit_allow',
-        edit: { subject: original.subject, body: original.body.replace('\n', '\r\n') },
-      }),
-    ).toEqual({
-      ok: false,
-      status: 422,
-      code: 'invalid_field',
-      field: 'edit',
-      problem: 'unchanged',
-    })
+  test('an edit must change something, even with every line ending as CRLF', () => {
+    const lines: MailContent = { ...original, body: 'Olá,\nsegue\no relatório.\n' }
+
+    for (const mail of [original, lines]) {
+      expect(
+        applyDecision(mail, {
+          revision: REVISION,
+          decision: 'edit_allow',
+          edit: { subject: mail.subject, body: mail.body.replaceAll('\n', '\r\n') },
+        }),
+      ).toEqual({
+        ok: false,
+        status: 422,
+        code: 'invalid_field',
+        field: 'edit',
+        problem: 'unchanged',
+      })
+    }
   })
 
   test('an invalid edited field is a 422 that names only the field', () => {
