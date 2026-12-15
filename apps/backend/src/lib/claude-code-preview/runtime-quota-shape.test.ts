@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
-import { withSharedQuota } from './runtime-quota-shape'
+import { usedUp, withSharedQuota } from './runtime-quota-shape'
 
 import type { RuntimeInstance } from './runtime-instances'
 import type { RuntimeQuota } from './runtime-quota-shape'
@@ -43,4 +44,22 @@ test('an agent on a computer is grouped by the account its presence reported', (
 
   expect(a?.sharesQuotaWith).toEqual([{ runtimeId: 'b', label: 'b' }])
   expect(b?.sharesQuotaWith).toEqual([{ runtimeId: 'a', label: 'a' }])
+})
+
+test('a spent OpenRouter window takes no agent offline; the same window from a provider does', () => {
+  const spent = {
+    ...quota('a'),
+    windows: [
+      { id: 'openrouter_budget', label: 'Key budget', usedPercent: 100, resetsAt: null },
+      {
+        id: 'openrouter_free_daily',
+        label: 'Free models · Daily',
+        usedPercent: 100,
+        resetsAt: '2026-11-18T00:00:00.000Z',
+      },
+    ],
+  }
+
+  expect(usedUp({ ...spent, source: 'openrouter' })).toBeUndefined()
+  expect(usedUp(spent)).toEqual({ resetsAt: '2026-11-18T00:00:00.000Z' })
 })

@@ -11,6 +11,7 @@ import { localRuntimeKind, runtimeGone } from './runtime-refusal'
 import type { RuntimeInstance } from './runtime-instances'
 import type { OpenAbProvider } from './runtime-provider'
 import type { RuntimeQuota } from './runtime-quota'
+import type { OpenRouterSourceReading } from './runtime-quota-openrouter-source'
 import type { TeamRuntimeEndpoint } from './team-openab-runtime'
 
 export function developmentRuntimeEndpoint(
@@ -94,9 +95,21 @@ export async function requireRuntimeInstance(
   return instance
 }
 
-/** Usage for each instance, read by the agent that holds its own credential. */
-export async function listRuntimeQuotas(instances: RuntimeInstance[]): Promise<RuntimeQuota[]> {
-  const quotas = await Promise.all(instances.map((instance) => fetchRuntimeQuota(instance)))
+/** Usage for each instance, read by the agent that holds its own credential. `sources`, from
+ *  the live quota route only, puts an OpenRouter key's reading in place of the agent's own. */
+export async function listRuntimeQuotas(
+  instances: RuntimeInstance[],
+  sources?: ReadonlyMap<string, OpenRouterSourceReading>,
+): Promise<RuntimeQuota[]> {
+  const quotas = await Promise.all(
+    instances.map((instance) => {
+      const sourceReading = sources?.get(instance.id)
+
+      return sourceReading
+        ? fetchRuntimeQuota(instance, { sourceReading })
+        : fetchRuntimeQuota(instance)
+    }),
+  )
 
   return withSharedQuota(quotas, instances)
 }

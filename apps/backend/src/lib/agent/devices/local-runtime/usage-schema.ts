@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The provider's usage body as a computer relays it, narrowed to what runtime-quota reads.
 import { z } from 'zod'
 
+import { openRouterUsageDataSchema } from '@/lib/claude-code-preview/runtime-quota-openrouter'
 import { codexCreditsSchema } from '@/lib/claude-code-preview/runtime-quota-shape'
+import { ENGINE, ENGINE_INSTANCE } from '@/mexerica/engine/report'
 
 /** One usage window as Anthropic or ChatGPT reports it. A window that does not
  *  fit becomes null rather than failing: the good windows beside it still count. */
@@ -124,3 +127,65 @@ export const localUsageSchema = subscriptionUsageSchema.extend({
     .optional()
     .catch(undefined),
 })
+
+/** Why a computer could not read an OpenRouter key: a fixed code, never OpenRouter's own text. */
+export const OPENROUTER_READ_ERRORS = [
+  'unauthorized',
+  'forbidden',
+  'rate_limited',
+  'timeout',
+  'network',
+  'invalid_response',
+  'unavailable',
+] as const
+export type OpenRouterReadError = (typeof OPENROUTER_READ_ERRORS)[number]
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
+
+/** One OpenCode or Mexerica Engine connection's OpenRouter key, as its computer read it: the
+ *  allowlisted figures or why there are none. The key, its label and its hash never travel. */
+const openRouterReadingSchema = z
+  .object({
+    provider: z.enum(['opencode', ENGINE]),
+    instanceId: z.string().max(80).optional(),
+    fetchedAt: z.string().datetime({ offset: true }),
+    data: openRouterUsageDataSchema.optional(),
+    error: z.enum(OPENROUTER_READ_ERRORS).optional(),
+  })
+  .refine(({ provider, instanceId }) =>
+    provider === ENGINE
+      ? instanceId !== undefined && ENGINE_INSTANCE.test(instanceId)
+      : instanceId === undefined || UUID.test(instanceId),
+  )
+  .refine(({ data, error }) => (data === undefined) !== (error === undefined))
+
+export type OpenRouterReading = z.infer<typeof openRouterReadingSchema>
+
+const readingKey = ({ provider, instanceId }: Pick<OpenRouterReading, 'provider' | 'instanceId'>) =>
+  `${provider}:${instanceId ?? ''}`
+
+/** Every OpenRouter key a computer reads (MEP-794). A reading that does not fit is dropped
+ *  alone; two for one agent, or more than a computer lists, drop the whole report. */
+export const openRouterQuotaReportSchema = z.object({
+  version: z.literal(1),
+  readings: z
+    .array(openRouterReadingSchema.nullable().catch(null))
+    .max(201)
+    .transform((rows) => rows.filter((row): row is OpenRouterReading => row !== null))
+    .refine((rows) => new Set(rows.map(readingKey)).size === rows.length),
+})
+
+export type OpenRouterQuotaReport = z.infer<typeof openRouterQuotaReportSchema>
+
+/** The reading for one agent of that computer; the default OpenCode has no instance id. */
+export function openRouterReadingFor(
+  report: OpenRouterQuotaReport | undefined,
+  provider: string,
+  instanceId: string | undefined,
+): OpenRouterReading | undefined {
+  return report?.readings.find(
+    (row) =>
+      readingKey(row) ===
+      readingKey({ provider: provider as OpenRouterReading['provider'], instanceId }),
+  )
+}

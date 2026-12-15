@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What the agent page shows of a runtime's usage, whichever provider reported it.
 import { z } from 'zod'
 
@@ -13,11 +14,18 @@ export type RuntimeQuotaWindow = {
   remainingUsd?: number
   /** What that money window started at, so clients need not assume it. */
   limitUsd?: number
+  /** A window counted in requests, as OpenRouter's free models are: how many are left. */
+  remainingRequests?: number
+  /** How many requests that window allows. */
+  limitRequests?: number
 }
 
 export type RuntimeQuota = {
   runtimeId: string
   provider: OpenAbProvider
+  /** Where the reading came from when it is not the runtime's own account. An OpenRouter
+   *  reading is shown only: it never takes an agent offline or moves a conversation. */
+  source?: 'openrouter'
   fetchedAt: string
   available: boolean
   reason?: string
@@ -42,7 +50,8 @@ export function withSharedQuota(
 ): RuntimeQuota[] {
   const keyed = quotas.map((quota, i) => ({
     quota,
-    key: quota.accountKey ?? instances[i]?.local?.accountKey,
+    // An OpenRouter key's reading is not the CLI account the computer hashed.
+    key: quota.source ? undefined : (quota.accountKey ?? instances[i]?.local?.accountKey),
     label: instances[i]?.label ?? quota.runtimeId,
   }))
 
@@ -120,7 +129,7 @@ export function usedUp(
   quota: RuntimeQuota | undefined,
   model = '',
 ): { resetsAt?: string } | undefined {
-  if (quota?.onCredits) return undefined
+  if (quota?.onCredits || quota?.source === 'openrouter') return undefined
   const gemini = /gemini/iu.test(model)
   const thirdParty = /claude|gpt/iu.test(model)
   const own = (window: RuntimeQuotaWindow) =>

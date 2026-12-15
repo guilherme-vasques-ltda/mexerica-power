@@ -65,7 +65,10 @@ export async function getRuntimeQuotaHistory(
   ).series
 }
 export async function listRuntimeQuotas(teamId: string): Promise<RuntimeQuota[]> {
-  return (await call<{ quotas: RuntimeQuota[] }>('GET', `${path(teamId)}/quota`)).quotas
+  // Asked as the runtime list is, so an Engine profile's usage is in the answer too.
+  const query = MEXERICA_ENGINE_ENABLED ? '?mexericaEngine=1' : ''
+
+  return (await call<{ quotas: RuntimeQuota[] }>('GET', `${path(teamId)}/quota${query}`)).quotas
 }
 
 export function startRuntimeLogin(teamId: string, runtimeId: string): Promise<RuntimeLoginStatus> {

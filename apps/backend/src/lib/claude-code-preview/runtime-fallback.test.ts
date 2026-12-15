@@ -154,6 +154,17 @@ test('a window under 10% counts as low unless it resets within 30 minutes', () =
   expect(lowOnUsage({ ...quota('a', 100), available: false }, now)).toBe(false)
 })
 
+test('an OpenRouter key never counts as low, at any level or reset', () => {
+  const now = Date.parse('2026-10-29T00:00:00Z')
+
+  for (const [used, resetsAt] of [
+    [95, '2026-10-29T03:00:00Z'],
+    [100, null],
+    [100, '2026-11-01T00:00:00Z'],
+  ] as const)
+    expect(lowOnUsage({ ...quota('a', used, resetsAt), source: 'openrouter' }, now)).toBe(false)
+})
+
 test('without a fallback list nothing is checked or moved', async () => {
   list = []
   offline = true

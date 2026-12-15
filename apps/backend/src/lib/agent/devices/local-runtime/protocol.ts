@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { engineReport } from '@/mexerica/engine/report'
 import { boxMetricsSchema } from '../metrics-schema'
 import { agentUpdateSchema } from './agent-update-schema'
-import { localUsageSchema } from './usage-schema'
+import { localUsageSchema, openRouterQuotaReportSchema } from './usage-schema'
 import type { TunnelPurpose } from './tunnel-purpose'
 export type { TunnelPurpose }
 export const LOCAL_AGENT_PROVIDERS = [
@@ -222,6 +222,8 @@ export const localRuntimeStatusSchema = z.object({
     custom: localAgentStatusSchema.optional(),
   }),
   backendUrl: z.string().url().max(500).optional(),
+  /** What this computer's OpenRouter keys have left (MEP-794). Never fatal, like usage. */
+  openRouterQuota: openRouterQuotaReportSchema.optional().catch(undefined),
 })
 
 export type LocalRuntimeStatus = z.infer<typeof localRuntimeStatusSchema>

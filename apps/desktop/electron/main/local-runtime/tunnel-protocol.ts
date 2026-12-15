@@ -3,6 +3,7 @@ import type { LocalAgentProvider } from './agent-cli.ts'
 import type { AgentUpdateStatus } from './agent-update-request.ts'
 import type { AppUpdateStatus } from './app-update-request.ts'
 import type { LocalModelCatalog } from './model-probe.ts'
+import type { OpenRouterQuotaReport } from '../mexerica/openrouter-usage-sampler.ts'
 
 export type TunnelPurpose = 'transport' | 'control'
 /** What a backend stream may ask this computer for: an agent, one of its local tools, or its agent inventory. */
@@ -124,4 +125,6 @@ export type LocalRuntimeTunnelStatus = {
   privateRoomHost?: boolean
   /** This computer runs the WhatsApp bridge as its own program (`mexerica/whatsapp-bridge-stream.ts`, MEP-397). */
   whatsappBridge?: boolean
+  /** What this computer's OpenRouter keys have left, figures only (`mexerica/openrouter-usage-sampler.ts`, MEP-794). */
+  openRouterQuota?: OpenRouterQuotaReport
 }

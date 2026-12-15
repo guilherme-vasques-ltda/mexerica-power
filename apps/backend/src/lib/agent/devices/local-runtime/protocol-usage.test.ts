@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
 import { normalizeAntigravityUsage } from '@/lib/claude-code-preview/runtime-quota-antigravity'
@@ -266,4 +267,112 @@ test('a computer’s custom agent keeps its status, which the schema would other
   })
 
   expect(parsed.agents.custom?.cli).toEqual({ installed: true, loggedIn: true })
+})
+
+const openRouterData = {
+  limit: 100,
+  limit_remaining: 74.5,
+  limit_reset: 'monthly' as const,
+  include_byok_in_limit: false,
+  free_model_daily_requests: { limit: 50, used: 12, remaining: 38 },
+}
+const addedId = '0f0e0d0c-0b0a-4908-8706-050403020100'
+const engineId = 'engine-01234567-89ab-cdef-0123-456789abcdef'
+const withOpenRouter = (readings: unknown) =>
+  localRuntimeStatusSchema.parse({
+    agents: { 'claude-code': { cli: { installed: true, loggedIn: true }, usage } },
+    openRouterQuota: { version: 1, readings },
+  })
+
+test('an older computer, without OpenRouter readings, reports as before', () => {
+  const parsed = localRuntimeStatusSchema.parse({ agents: {} })
+
+  expect(parsed.openRouterQuota).toBeUndefined()
+})
+
+test('OpenRouter readings keep only the allowlisted figures', () => {
+  const parsed = withOpenRouter([
+    {
+      provider: 'opencode',
+      fetchedAt: '2026-12-15T14:30:00.000Z',
+      data: {
+        ...openRouterData,
+        label: 'Personal key',
+        key: 'sk-or-v1-secret',
+        hash: 'abc',
+        rate_limit: { requests: 20, interval: '1m' },
+      },
+      apiKey: 'sk-or-v1-secret',
+      authorization: 'Bearer sk-or-v1-secret',
+    },
+    {
+      provider: 'opencode',
+      instanceId: addedId,
+      fetchedAt: '2026-12-15T14:30:00Z',
+      error: 'unauthorized',
+    },
+    {
+      provider: 'mexerica-engine',
+      instanceId: engineId,
+      fetchedAt: '2026-12-15T14:30:00Z',
+      data: {},
+    },
+  ])
+
+  expect(parsed.openRouterQuota?.readings).toEqual([
+    { provider: 'opencode', fetchedAt: '2026-12-15T14:30:00.000Z', data: openRouterData },
+    {
+      provider: 'opencode',
+      instanceId: addedId,
+      fetchedAt: '2026-12-15T14:30:00Z',
+      error: 'unauthorized',
+    },
+    {
+      provider: 'mexerica-engine',
+      instanceId: engineId,
+      fetchedAt: '2026-12-15T14:30:00Z',
+      data: {},
+    },
+  ])
+  expect(JSON.stringify(parsed)).not.toContain('sk-or')
+  // The usage beside it is untouched.
+  expect(parsed.agents['claude-code']?.usage).toEqual(usage)
+})
+
+test('a reading that does not fit is dropped alone, never the heartbeat', () => {
+  const good = {
+    provider: 'opencode' as const,
+    fetchedAt: '2026-12-15T14:30:00Z',
+    data: openRouterData,
+  }
+  const parsed = withOpenRouter([
+    good,
+    { ...good, provider: 'claude-code', instanceId: addedId },
+    { ...good, instanceId: 'not-a-uuid' },
+    { ...good, provider: 'mexerica-engine' },
+    { ...good, provider: 'mexerica-engine', instanceId: addedId },
+    { ...good, instanceId: addedId, fetchedAt: 'yesterday' },
+    { ...good, instanceId: addedId, data: undefined },
+    { ...good, instanceId: addedId, error: 'unauthorized' },
+    { ...good, instanceId: addedId, data: undefined, error: 'Your key sk-or-v1 was revoked' },
+  ])
+
+  expect(parsed.openRouterQuota?.readings).toEqual([good])
+  expect(parsed.agents['claude-code']?.usage).toEqual(usage)
+})
+
+test('two readings for one agent, too many, or a new version drop the whole report', () => {
+  const good = { provider: 'opencode', fetchedAt: '2026-12-15T14:30:00Z', data: {} }
+
+  expect(withOpenRouter([good, good]).openRouterQuota).toBeUndefined()
+  expect(withOpenRouter(Array.from({ length: 202 }, () => good)).openRouterQuota).toBeUndefined()
+  expect(
+    localRuntimeStatusSchema.parse({
+      agents: {},
+      openRouterQuota: { version: 2, readings: [good] },
+    }).openRouterQuota,
+  ).toBeUndefined()
+  expect(
+    localRuntimeStatusSchema.parse({ agents: {}, openRouterQuota: 'x' }).openRouterQuota,
+  ).toBeUndefined()
 })

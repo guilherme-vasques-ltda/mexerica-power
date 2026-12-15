@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { lowOnUsage } from '@/lib/claude-code-preview/runtime-fallback'
 import { fetchRuntimeQuota } from '@/lib/claude-code-preview/runtime-quota'
+import { normalizeOpenRouterUsage } from '@/lib/claude-code-preview/runtime-quota-openrouter'
 import { usedUp } from '@/lib/claude-code-preview/runtime-quota-shape'
 
 import { normalizeOpenCodeUsage } from './opencode-quota'
@@ -124,5 +125,25 @@ test('a spent OpenCode Go allowance neither passes over an agent a turn would mo
   // The model a moved conversation runs there is not known yet.
   expect(lowOnUsage(quotaSpentByTurn(spent), Date.parse(fetchedAt))).toBe(false)
   // A Bot on it stays online, and no Go reset is offered as when another provider is back.
+  expect(usedUp(spent)).toBeUndefined()
+})
+
+test('an OpenRouter key’s reading never moves a turn, even spent', () => {
+  const spent = normalizeOpenRouterUsage(
+    opencode,
+    {
+      data: {
+        limit: 10,
+        limit_remaining: 0,
+        free_model_daily_requests: { limit: 50, remaining: 0 },
+      },
+    },
+    fetchedAt,
+  )
+  const now = Date.parse(fetchedAt)
+
+  expect(spent.windows.every((window) => window.usedPercent === 100)).toBe(true)
+  expect(quotaSpentByTurn(spent, onModel('openrouter/some-model'))).toBeUndefined()
+  expect(lowOnUsage(spent, now)).toBe(false)
   expect(usedUp(spent)).toBeUndefined()
 })

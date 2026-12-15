@@ -1,8 +1,57 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../i18n/index.ts'
 
 import type { RuntimeQuota, RuntimeQuotaWindow } from '../types/runtime'
 
 export type QuotaTone = 'ok' | 'warning' | 'exhausted'
+
+/** An OpenRouter key's windows (MEP-794): its spending cap in dollars and today's free-model
+ *  requests. Shown only; neither is the gifted Box credit (creditNotice). */
+export const OPENROUTER_BUDGET_WINDOW = 'openrouter_budget'
+export const OPENROUTER_FREE_DAILY_WINDOW = 'openrouter_free_daily'
+
+/** Dollars in the reader's own format; a positive balance under a cent never reads as nothing. */
+export function formatUsd(usd: number): string {
+  const format = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' })
+
+  return usd > 0 && usd < 0.01 ? `<${format.format(0.01)}` : format.format(Math.max(0, usd))
+}
+
+const formatCount = (count: number) => new Intl.NumberFormat(undefined).format(Math.max(0, count))
+
+/** The window's own figures, in dollars or requests, when it reports them. */
+function openRouterLine(window: RuntimeQuotaWindow): string | null {
+  if (
+    window.id === OPENROUTER_BUDGET_WINDOW &&
+    window.remainingUsd !== undefined &&
+    window.limitUsd !== undefined
+  )
+    return t('Key budget · {left} of {total} left', {
+      left: formatUsd(window.remainingUsd),
+      total: formatUsd(window.limitUsd),
+    })
+  if (
+    window.id === OPENROUTER_FREE_DAILY_WINDOW &&
+    window.remainingRequests !== undefined &&
+    window.limitRequests !== undefined
+  )
+    return t('Free models · {left} of {total} requests left', {
+      left: formatCount(window.remainingRequests),
+      total: formatCount(window.limitRequests),
+    })
+
+  return null
+}
+
+/** The short form of an OpenRouter window, for the places with room for a few words only. */
+function openRouterSummary(window: RuntimeQuotaWindow): string | null {
+  if (window.id === OPENROUTER_BUDGET_WINDOW && window.remainingUsd !== undefined)
+    return t('{amount} left', { amount: formatUsd(window.remainingUsd) })
+  if (window.id === OPENROUTER_FREE_DAILY_WINDOW && window.remainingRequests !== undefined)
+    return t('{count} free requests left today', { count: formatCount(window.remainingRequests) })
+
+  return null
+}
 
 export function mostConstrainedWindow(quota: RuntimeQuota | undefined): RuntimeQuotaWindow | null {
   if (!quota?.available || quota.windows.length === 0) return null
@@ -50,6 +99,15 @@ const tightest = (windows: RuntimeQuotaWindow[]) =>
  *  under its own name. */
 export function quotaRows(quota: RuntimeQuota | undefined): QuotaRow[] {
   if (!quota?.available) return []
+  // An OpenRouter key reads both of its windows, each under its own name, never just the tighter.
+  const budget = quota.windows.find((window) => window.id === OPENROUTER_BUDGET_WINDOW)
+  const freeDaily = quota.windows.find((window) => window.id === OPENROUTER_FREE_DAILY_WINDOW)
+
+  if (budget || freeDaily)
+    return [
+      ...(budget ? [{ name: t('Budget'), window: budget }] : []),
+      ...(freeDaily ? [{ name: t('Free/day'), window: freeDaily }] : []),
+    ]
   const rolling = quota.windows.find((window) => window.label === 'Rolling window')
   const hourly = unscopedFirst(quota.windows.filter((window) => windowHours(window)))
   const shortest = Math.min(...hourly.map((window) => Number(windowHours(window))))
@@ -108,6 +166,10 @@ export function quotaSummary(quota: RuntimeQuota | undefined): string | null {
   const worst = mostConstrainedWindow(quota)
 
   if (!worst) return null
+  // Both of an OpenRouter key's figures, in their own units: a bare percentage would not say which.
+  const openRouter = (quota?.windows ?? []).flatMap((window) => openRouterSummary(window) ?? [])
+
+  if (openRouter.length > 0) return openRouter.join(' · ')
 
   return t('{percent}% left', { percent: quotaLeftPercent(worst) })
 }
@@ -148,10 +210,12 @@ export function formatResetsIn(
 
 export function quotaWindowLine(window: RuntimeQuotaWindow, now: Date): string {
   const reset = formatResetsIn(window.resetsAt, now)
-  const left = t('{name}: {percent}% left', {
-    name: window.label,
-    percent: quotaLeftPercent(window),
-  })
+  const left =
+    openRouterLine(window) ??
+    t('{name}: {percent}% left', {
+      name: window.label,
+      percent: quotaLeftPercent(window),
+    })
 
   return reset ? `${left} · ${reset}` : left
 }
