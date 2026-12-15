@@ -293,6 +293,35 @@ describe('a Trigger bound to an existing session', () => {
     expect(lastRunWrite?.$set).not.toHaveProperty('updatedAt')
   })
 
+  // MEP-781: the scheduler's slot rides on the queued message, so the turn that runs it, however
+  // late, clears that slot's "did not run" and nothing else; a Run now carries no slot.
+  test('a scheduled fire carries its slot to the run that clears it', async () => {
+    const slotWrites = async (runKind: 'scheduled' | 'manual', fireId: string) => {
+      triggerWrites.length = 0
+      conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }
+      try {
+        await executeTrigger(bound, undefined, {
+          runKind,
+          fireId,
+          scheduledFor: new Date('2026-12-14T09:00:00Z'),
+        })
+      } finally {
+        conversation = null
+      }
+
+      return (triggerWrites as Record<string, unknown>[]).filter((write) => '$pull' in write)
+    }
+
+    expect(await slotWrites('scheduled', 'slot-0900')).toEqual([
+      expect.objectContaining({
+        $pull: {
+          runAnomalies: { id: 'scheduled:2026-12-14T09:00:00.000Z', reason: 'did-not-run' },
+        },
+      }),
+    ])
+    expect(await slotWrites('manual', 'run-now')).toEqual([])
+  })
+
   test('does not wake or restore an archived session', async () => {
     runs.length = 0
     conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1', archivedAt: new Date() }

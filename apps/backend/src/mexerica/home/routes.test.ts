@@ -335,6 +335,40 @@ describe('run states', () => {
     ])
   })
 
+  test('a fire kept without a slot marks none, and a marker its entry names shows once', () => {
+    const { runs } = automationRuns(
+      [
+        trigger({
+          // The sweep's 11:00 of the 10th, whose fire arrived at 11:25:00.123 and was cut off.
+          missedRunAt: new Date('2026-12-10T11:25:00.123Z'),
+          runAnomalies: [
+            {
+              id: 'scheduled:fire:old-message',
+              kind: 'scheduled',
+              at: new Date('2026-12-09T11:00:00Z'),
+              firedAt: new Date('2026-12-09T11:00:00Z'),
+              reason: 'did-not-run',
+            },
+            {
+              id: 'scheduled:2026-12-10T11:00:00.000Z',
+              kind: 'scheduled',
+              at: new Date('2026-12-10T11:00:00Z'),
+              firedAt: new Date('2026-12-10T11:25:00.123Z'),
+              reason: 'cut-off-after-tools',
+            },
+          ],
+        }),
+      ],
+      from,
+      to,
+      NOW,
+    )
+
+    expect(runs.filter((run) => run.state === 'missed').map((run) => [run.at, run.reason])).toEqual(
+      [['2026-12-10T11:00:00.000Z', 'cut-off-after-tools']],
+    )
+  })
+
   test('nothing before the automation existed or after it expires', () => {
     const { runs } = automationRuns(
       [

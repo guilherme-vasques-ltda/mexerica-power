@@ -1,5 +1,7 @@
 import { parseUtcCron } from '@/lib/cron'
 
+import { scheduledAnomalyId } from '@/lib/agent/trigger-run-anomalies'
+
 import type { TriggerRunAnomaly } from '@/lib/agent/trigger-run-anomalies'
 
 /** The longest window one read covers: a month view with the days around it. */
@@ -69,9 +71,10 @@ function stateOf(
   now: Date,
 ): Pick<CalendarRun, 'state' | 'reason' | 'anomalyId'> {
   if (at.getTime() > now.getTime()) return { state: 'upcoming' }
-  const entry = trigger.runAnomalies?.find(
-    (anomaly) => anomaly.kind === 'scheduled' && sameMinute(anomaly.at, at),
-  )
+  // Only an entry kept under this very slot: a fire that took no slot (a Run now, or one
+  // queued before slots were carried whose schedule changed since) never marks one.
+  const slot = scheduledAnomalyId(at)
+  const entry = trigger.runAnomalies?.find((anomaly) => anomaly.id === slot)
 
   if (entry)
     return {

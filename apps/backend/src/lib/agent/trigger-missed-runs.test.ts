@@ -20,7 +20,7 @@ const DUE = new Date('2026-11-13T09:00:00.000Z')
 // A replica that started long before any fire under test.
 const STARTED_EARLY = LONG_AGO
 
-const scheduledFire = (firedAt: Date) => ({ firedAt, scheduled: true })
+const scheduledFire = (firedAt: Date) => ({ firedAt, scheduled: true, dueAt: firedAt })
 
 function trigger(overrides: Partial<AgentTrigger> = {}): AgentTrigger {
   return {
@@ -308,11 +308,16 @@ describe('a fire its offline computer dropped', () => {
     const notify = mock(() => {})
     const deps = {
       triggers: {
-        findOneAndUpdate: (_filter: unknown, update: { $set: Partial<AgentTrigger> }) => {
+        findOneAndUpdate: (
+          _filter: unknown,
+          update: { $set?: Partial<AgentTrigger>; $max?: Partial<AgentTrigger> },
+        ) => {
           if (!state.row.enabled) return Promise.resolve(null)
           const before = state.row
+          const max = update.$max?.missedRunAt
+          const later = max && (!before.missedRunAt || max > before.missedRunAt)
 
-          state.row = { ...before, ...update.$set }
+          state.row = { ...before, ...update.$set, ...(later ? { missedRunAt: max } : {}) }
 
           return Promise.resolve(before)
         },

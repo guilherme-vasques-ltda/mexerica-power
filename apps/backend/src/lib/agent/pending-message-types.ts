@@ -27,6 +27,11 @@ export type QueuedChatTurn = {
 export type PendingUserMessage = {
   /** Server-side provenance for a single cron fire, including delayed delivery. */
   scheduledTriggerId?: string
+  /**
+   * Mexerica (MEP-781): the slot that cron fire was for, from its scheduler (ISO, to the
+   * minute). Absent on messages queued before it existed; `receivedAt` stays its arrival.
+   */
+  scheduledFor?: string
   id: string
   /** Execution principal this instruction is allowed to steer. */
   actorUserId?: string

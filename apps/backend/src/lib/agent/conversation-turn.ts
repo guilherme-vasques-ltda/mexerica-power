@@ -14,7 +14,7 @@ import { buildPendingUserMessage, hasPendingUserMessage, speaksInOf } from './pe
 import { noteIfComputerDropped, noteReplyFailed, usageResetsAtOf } from './reply-failed'
 import { requeueTurnQueue } from './session-released'
 import { recordFailedFires } from './trigger-failed-runs'
-import { recordFiresRan } from './trigger-missed-runs'
+import { recordFiresRan, scheduledFireStamp } from './trigger-missed-runs'
 import { liveTriggerMessages, scheduledTriggerOf } from './trigger-pending'
 import { readTurnHistory } from './turn-history'
 import { reconnecting, undeliveredLead } from './turn-offline'
@@ -37,7 +37,7 @@ type ConversationTurn = {
   /** The Trigger fire this turn answers, when it came from one. */
   trigger?: ConversationTriggerRun
   // `answers`: the question this message answers, when it carries a person's answer to one.
-} & Pick<PendingUserMessage, 'answers' | 'speaksIn'>
+} & Pick<PendingUserMessage, 'answers' | 'speaksIn' | 'scheduledFor'>
 
 type TurnArgs = [
   data: ConversationTurn,
@@ -72,7 +72,7 @@ export async function startConversationTurn(
   const message = {
     ...buildPendingUserMessage({ renderedText, metadata, source, actorUserId: data.userId }),
     id: data.messageId,
-    ...(data.trigger?.kind === 'scheduled' ? { scheduledTriggerId: data.trigger.id } : {}),
+    ...scheduledFireStamp(data.trigger, data.scheduledFor),
     ...(data.answers ? { answers: data.answers } : {}),
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
   }

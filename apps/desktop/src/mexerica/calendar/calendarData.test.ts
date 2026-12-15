@@ -165,6 +165,34 @@ test('missedRunAt shows once: by itself from an older server, inside the history
   )
 })
 
+test('one loss is one row beside its start, however the server last wrote its marker', () => {
+  const slot = {
+    id: 'scheduled:2026-12-02T05:30:00.000Z',
+    kind: 'scheduled' as const,
+    at: '2026-12-02T05:30:00.000Z',
+    firedAt: '2026-12-02T05:55:00.123Z',
+    reason: 'cut-off-after-tools' as const,
+  }
+  const project = (missedRunAt: string) =>
+    calendarOccurrences(
+      [{ ...trigger, lastFiredAt: '2026-12-02T05:55:00.123Z', missedRunAt, runAnomalies: [slot] }],
+      new Date('2026-12-02T00:00:00Z'),
+      new Date('2026-12-03T00:00:00Z'),
+      new Date('2026-12-02T09:00:00Z'),
+    )
+      .filter((row) => row.status !== 'scheduled')
+      .map((row) => [row.start.toISOString(), row.status, row.anomaly?.reason])
+
+  // The sweep's marker (the slot), or the cut-off's after a success (when its fire arrived).
+  for (const marker of ['2026-12-02T05:30:00.000Z', '2026-12-02T05:55:00.123Z'])
+    assert.deepEqual(project(marker), [
+      ['2026-12-02T05:30:00.000Z', 'missed', 'cut-off-after-tools'],
+      ['2026-12-02T05:55:00.123Z', 'started', undefined],
+    ])
+  // A marker no entry names is a loss the history does not hold, read with no reason.
+  assert.deepEqual(project('2026-12-02T05:55:00.124Z').length, 3)
+})
+
 test('a refreshed signal cannot reuse the key of an older occurrence', () => {
   const start = new Date('2026-12-01T00:00:00Z')
   const end = new Date('2026-12-03T00:00:00Z')
