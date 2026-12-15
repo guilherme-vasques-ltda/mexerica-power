@@ -6,6 +6,8 @@ import { existsSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 
 import { startRecording, stopRecording } from '../../main/local-runtime/browser-recording.ts'
 
@@ -192,4 +194,71 @@ test('a record_stop that fails lets the debugger go, so the tab can record again
   answer()
   await again
   assert.equal(debug.attached, true)
+})
+
+test('an old record_start that resumes after the hold never touches a new recording of the tab', async () => {
+  const { contents, debug, answer } = tab()
+
+  type Helper = { evaluate: () => Promise<unknown>; close: () => void }
+  const opening: ((helper: Helper) => void)[] = []
+  const helperOpened = new Promise<Helper>((resolve) => opening.push(resolve))
+  const old = startRecording(contents, () => helperOpened).then(
+    () => null,
+    (error: unknown) => error,
+  )
+
+  answer()
+  await flush()
+  holdCapture()()
+  const fresh = startRecording(contents)
+
+  answer()
+  await fresh
+  assert.equal(debug.attached, true)
+  assert.equal(listeners(debug), 1)
+  let closed = 0
+
+  opening[0]?.({
+    evaluate: async () => '',
+    close: () => {
+      closed += 1
+    },
+  })
+  for (let i = 0; i < 5; i++) {
+    answer()
+    await flush()
+  }
+  assert.ok((await old) instanceof Error)
+  assert.ok(closed >= 1)
+  // The new recording still holds the debugger, alone, and stops as usual.
+  assert.equal(debug.attached, true)
+  assert.equal(listeners(debug), 1)
+  const dir = mkdtempSync(join(tmpdir(), 'hold-'))
+  const stopped = await stopRecording(contents, { dir, creator: { name: 'x', version: '1' } })
+
+  assert.ok(existsSync(stopped.file))
+  assert.equal(debug.attached, false)
+  assert.equal(listeners(debug), 0)
+})
+
+test('a tab destroyed while it records is not kept alive by the recorder', async () => {
+  setFlagsFromString('--expose-gc')
+  const gc = runInNewContext('gc') as () => void
+  const gone = await (async () => {
+    const { contents, answer } = tab()
+    const starting = startRecording(contents)
+
+    answer()
+    await starting
+
+    return new WeakRef(contents)
+  })()
+
+  for (let i = 0; i < 10 && gone.deref(); i++) {
+    await flush()
+    gc()
+  }
+  assert.equal(gone.deref(), undefined)
+  // A setup window opening later finds nothing left to end.
+  holdCapture()()
 })

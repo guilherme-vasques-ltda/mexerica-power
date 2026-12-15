@@ -4,7 +4,7 @@
 // tab. Opening the window closes the ones already running, from any conversation, and refuses
 // new ones until the last setup window is gone. Every local stream passes through `guardStream`
 // (tunnel-streams.ts); what outlives a stream, such as a tab's recording, ends through `onHold`
-// (browser-recording.ts).
+// (recording-owners.ts).
 
 /** What this needs of a local stream. */
 type Stream = {

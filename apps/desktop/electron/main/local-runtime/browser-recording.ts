@@ -2,12 +2,8 @@
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import {
-  HELD_REASON,
-  captureHeld,
-  onHold,
-  quietly,
-} from '../../mexerica/vault-totp/capture-guard.ts'
+import { HELD_REASON, captureHeld, quietly } from '../../mexerica/vault-totp/capture-guard.ts'
+import { disown, own, ownedDebugger, owns } from '../../mexerica/vault-totp/recording-owners.ts'
 
 import { harEntry } from './browser-har.ts'
 import { snapshotOf, startVideo, stopVideo } from './browser-video.ts'
@@ -54,13 +50,15 @@ export type RecordedTab = {
 export type HarOutput = { dir: string; creator: { name: string; version: string } }
 
 const recordings = new WeakMap<RecordedTab, Recording>()
-/** How to end each recording now or starting, at once: a Vault setup window opened (MEP-804). */
-const live = new Map<RecordedTab, () => void>()
 
-/** Drops a recording without writing anything: its listeners, video and debugger go. */
+/**
+ * Drops a recording without writing anything: its own listeners and video go, and the debugger
+ * too while it still holds it, never a newer recording's of the tab (recording-owners.ts).
+ */
 function abandon(contents: RecordedTab, recording: Recording): void {
-  live.delete(contents)
-  recordings.delete(contents)
+  const mine = disown(contents, recording)
+
+  if (recordings.get(contents) === recording) recordings.delete(contents)
   // Step by step: a destroyed tab throws, and the rest still goes.
   const debug = contents.debugger
   const { video } = recording
@@ -74,14 +72,11 @@ function abandon(contents: RecordedTab, recording: Recording): void {
       video.helper.close()
     })
   }
-  quietly(() => {
-    if (debug.isAttached()) debug.detach()
-  })
+  if (mine)
+    quietly(() => {
+      if (debug.isAttached()) debug.detach()
+    })
 }
-
-onHold(() => {
-  for (const end of live.values()) quietly(end)
-})
 
 /**
  * Starts capturing a tab's network traffic over its own debugger, so the page keeps its session;
@@ -89,9 +84,8 @@ onHold(() => {
  */
 export async function startRecording(contents: RecordedTab, video?: OpenHelper): Promise<void> {
   if (captureHeld()) throw new Error(HELD_REASON)
-  // `live` too: a record_stop still finishing holds the debugger.
-  if (recordings.has(contents) || live.has(contents))
-    throw new Error('This tab is already recording.')
+  // Owned too: a record_stop still finishing holds the debugger.
+  if (recordings.has(contents) || owns(contents)) throw new Error('This tab is already recording.')
   try {
     contents.debugger.attach('1.3')
   } catch {
@@ -107,23 +101,24 @@ export async function startRecording(contents: RecordedTab, video?: OpenHelper):
       onNetworkEvent(contents, recording, method, params)
     },
   }
-  const end = () => {
-    abandon(contents, recording)
-  }
-  // No longer live: a Vault setup window opened while this start awaited (MEP-804).
-  const ended = () => live.get(contents) !== end
+  // Ended: a Vault setup window opened while this start awaited (MEP-804).
+  const ended = () => !owns(contents, recording)
+  const snapshot = snapshotOf(contents)
 
   contents.debugger.on('message', recording.onMessage)
   recordings.set(contents, recording)
-  live.set(contents, end)
+  own(contents, recording, () => {
+    abandon(contents, recording)
+  })
   await contents.debugger.sendCommand('Network.enable')
   if (ended()) throw new Error(HELD_REASON)
   if (video)
+    // Through the owned debugger: once ended, the video it starts reaches the tab no more.
     recording.video = await startVideo(
-      contents.debugger,
+      ownedDebugger(contents, recording, contents.debugger),
       video,
       undefined,
-      snapshotOf(contents),
+      () => (ended() ? Promise.reject(new Error(HELD_REASON)) : snapshot()),
     ).catch((error: unknown) => {
       // Not recording after all, so record_start may be called again.
       abandon(contents, recording)
@@ -155,7 +150,7 @@ async function letGo<T>(
     throw error
   }
   if (ended()) throw new Error(HELD_REASON)
-  live.delete(contents)
+  disown(contents, recording)
   contents.debugger.off('message', recording.onMessage)
   if (contents.debugger.isAttached()) contents.debugger.detach()
 
@@ -168,13 +163,9 @@ export async function stopRecording(contents: RecordedTab, { dir, creator }: Har
 
   if (!recording) throw new Error('This tab is not recording; start with action "record_start".')
   recordings.delete(contents)
-  // Live until its debugger is let go: a Vault setup window opening meanwhile ends it, unwritten.
-  const end = () => {
-    abandon(contents, recording)
-  }
-  const ended = () => live.get(contents) !== end
+  // Owned until its debugger is let go: a Vault setup window opening meanwhile ends it, unwritten.
+  const ended = () => !owns(contents, recording)
 
-  live.set(contents, end)
   const entries = [...recording.done, ...recording.entries.values()].sort(
     (a, b) => a.started - b.started,
   )
