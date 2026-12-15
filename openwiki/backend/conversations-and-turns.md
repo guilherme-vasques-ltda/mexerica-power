@@ -11,6 +11,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSettings.kt
   - id: openwiki-source-cd33831be349447f1bc31be1
     resource: repo://apps/backend/src/config/mexerica-voice.ts
+  - id: openwiki-source-4beac654c564c92dc7feb2f2
+    resource: repo://apps/backend/src/lib/agent/ai-sdk-history-compat.test.ts
   - id: openwiki-source-334a9e1e084819ffeef1a85e
     resource: repo://apps/backend/src/lib/agent/conversation-auto-archive.ts
   - id: openwiki-source-f808c2c534684e4739c1e7e9
@@ -269,6 +271,11 @@ adapter. It reserves and verifies tickets against the existing group and part
 without production registration or a public capability announcement.
 
 ## Runs and streaming
+
+The [history compatibility tests](../../apps/backend/src/lib/agent/ai-sdk-history-compat.test.ts)
+check that streamed text, tool states and attribution survive persistence.
+Reloaded messages must render consistently and let a later turn continue
+with prior tool calls in its preamble.
 
 An `AgentRun` (`routes/agent/run-registry.ts`) is an in-memory record keyed by
 `(owner, streamId)` holding the ordered frames of one turn, its subscribers and
