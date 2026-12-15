@@ -8,7 +8,8 @@ const DEADLINE_CHECK_MS = 100
 
 /**
  * Waits for a step only until the attempt's one deadline. The deadline is read on the
- * service's clock each time it is checked, and never moves later.
+ * service's clock each time it is checked, and again when the step answers; it never
+ * moves later.
  */
 export function before<T>(
   deps: Pick<ReviewDeps, 'now'>,
@@ -31,6 +32,12 @@ export function before<T>(
     }
 
     check()
-    work.then(resolve, reject).finally(() => clearTimeout(timer))
+    work
+      .then((value) => {
+        // An answer that comes after the deadline, before a timer noticed, is late too.
+        if (deadline - deps.now() <= 0) reject(new OutOfTime())
+        else resolve(value)
+      }, reject)
+      .finally(() => clearTimeout(timer))
   })
 }

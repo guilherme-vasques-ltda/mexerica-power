@@ -686,6 +686,42 @@ describe('deciding', () => {
     })
   })
 
+  test('a claim answered just after the deadline, before any timer fires, sends nothing', async () => {
+    const { id, revision } = await pending()
+
+    reads = []
+    // The clock passes the deadline while the claim is out, after the wait began.
+    store.afterClaim = async () => {
+      await Promise.resolve()
+      clock += 20_001
+    }
+    const result = await service().decide(scope, id, json({ revision, decision: 'allow' }))
+
+    expect(result).toEqual({ status: 503, body: { code: 'decision_unconfirmed' } })
+    expect(reads).toEqual([])
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(sends).toHaveLength(0)
+    expect(await store.get(scope, id)).toMatchObject({
+      status: 'failed_before_send',
+      reason: 'execution_budget',
+    })
+  })
+
+  test('a check answered just after the deadline sends nothing and reads no further', async () => {
+    const { id, revision } = await pending()
+
+    reads = []
+    hooks.afterRemote = () => {
+      clock += 20_001
+    }
+    const result = await service().decide(scope, id, json({ revision, decision: 'allow' }))
+
+    expect(result).toEqual({ status: 503, body: { code: 'failed_before_send' } })
+    expect(reads).toEqual(['local', 'remote'])
+    expect(sends).toHaveLength(0)
+    expect((await store.get(scope, id))?.reason).toBe('execution_budget')
+  })
+
   test('a slow claim of a review that lapsed meanwhile is recorded expired', async () => {
     const { id, revision } = await pending()
     const expiresAt = (await store.get(scope, id))!.expiresAt.getTime()
