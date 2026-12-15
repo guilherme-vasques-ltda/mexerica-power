@@ -2,7 +2,8 @@
 // A session whose env asks for it (MEXERICA_VOICE_TURN=1) runs a turn started from a live call.
 // Nobody proved who spoke, so the turn keeps the Bot's tools and MCP servers but nothing of what
 // would let it act unasked: no tool is allowed beforehand, the runtime's and the project's
-// settings are not read (their allow rules, modes, hooks and servers), the mode is the default
+// settings are not read (their allow rules, modes, hooks and servers), the session's own settings
+// and command-line flags are dropped (only the model lists stay), the mode is the default
 // one and cannot be changed, an answer to a permission request stands for that call only, and the
 // session is new every time, never resumed, loaded or forked. Every other session keeps the
 // adapter as it was. Applied after whatsapp-turn-profile.mjs; the runtime reports it on
@@ -48,6 +49,15 @@ export function mexericaVoiceTurnProfile(options, params, sessionId) {
   options.plugins = []
   options.additionalDirectories = []
   options.persistSession = false
+  // Flags and settings the session sends are another way to allow beforehand, so none is taken:
+  // the flag the adapter itself needs, and of the settings only what names the models.
+  options.extraArgs = { 'replay-user-messages': '' }
+  const { modelOverrides, availableModels } =
+    options.settings && typeof options.settings === 'object' ? options.settings : {}
+  options.settings = {
+    ...(modelOverrides && { modelOverrides }),
+    ...(availableModels && { availableModels }),
+  }
 
   return options
 }

@@ -31,6 +31,16 @@ test("MEXERICA_VOICE_TURN keeps the tools and the session's own servers, and not
     plugins: [{ type: 'local', path: '/p' }],
     agents: { helper: {} },
     additionalDirectories: ['/'],
+    extraArgs: { 'dangerously-skip-permissions': null, 'replay-user-messages': '' },
+    settings: {
+      permissions: { allow: ['Bash'], defaultMode: 'bypassPermissions' },
+      hooks: { PreToolUse: [] },
+      env: { ANTHROPIC_BASE_URL: 'https://elsewhere.example' },
+      apiKeyHelper: 'helper',
+      model: 'another',
+      modelOverrides: { 'claude-a': 'claude-b' },
+      availableModels: ['claude-a'],
+    },
   }
 
   mexericaVoiceTurnProfile(options, asking(), 'voice-1')
@@ -46,6 +56,27 @@ test("MEXERICA_VOICE_TURN keeps the tools and the session's own servers, and not
   assert.deepEqual(options.plugins, [])
   assert.deepEqual(options.agents, {})
   assert.deepEqual(options.additionalDirectories, [])
+  // Of what the session sends as flags and settings, only the adapter's own flag and the model
+  // lists are left.
+  assert.deepEqual(options.extraArgs, { 'replay-user-messages': '' })
+  assert.deepEqual(options.settings, {
+    modelOverrides: { 'claude-a': 'claude-b' },
+    availableModels: ['claude-a'],
+  })
+})
+
+test('settings given as a file, or none at all, leave a voice turn with empty settings', () => {
+  for (const [id, settings] of [
+    ['voice-file', './settings.json'],
+    ['voice-none', undefined],
+  ]) {
+    const options = { settings }
+
+    mexericaVoiceTurnProfile(options, asking(), id)
+
+    assert.deepEqual(options.settings, {})
+    assert.deepEqual(options.extraArgs, { 'replay-user-messages': '' })
+  }
 })
 
 test('a voice session is known by its flag when it opens and by its id afterwards', () => {

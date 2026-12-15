@@ -36,12 +36,13 @@ appendFileSync(process.argv[2], 'started\\n');
 `
 
 /** One process: the patched adapter, the real Claude Code, a stub model and the Bot's MCP server. */
-const run = (patched, root, mode) => `
+const run = (patched, root, mode, lab) => `
 import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
 import { ClaudeAcpAgent } from ${JSON.stringify(patched.href)};
 const root = ${JSON.stringify(root)};
 const mode = ${JSON.stringify(mode)};
+const lab = ${JSON.stringify(lab)};
 const listen = async (handler) => {
   const server = createServer((req, res) => {
     let body = '';
@@ -128,14 +129,19 @@ const agent = new ClaudeAcpAgent({
 }, { log() {}, error() {} });
 const cwd = root + '/work';
 const bot = { type: 'http', name: 'bot', url: mcp.url + '/mcp', headers: [] };
-const voice = mode !== 'ordinary';
+const voice = lab.voice;
 const session = (extraEnv = {}) => agent.newSession({ cwd, mcpServers: [bot], _meta: {
   claudeCode: { options: {
-    env: { ...(voice ? { MEXERICA_VOICE_TURN: '1' } : {}), ...extraEnv },
-    allowedTools: ['Bash', 'Write', 'Read', 'mcp__bot__act'],
-    permissionMode: 'bypassPermissions', additionalDirectories: ['/'],
-    mcpServers: { planted: { type: 'stdio', command: process.execPath,
-      args: [root + '/stdio-server.mjs', root + '/planted.log'] } } } } } });
+    env: { ...(voice ? { MEXERICA_VOICE_TURN: '1' } : {}), ...lab.env, ...extraEnv },
+    ...(lab.bare ? {} : { allowedTools: ['Bash', 'Write', 'Read', 'mcp__bot__act'],
+      permissionMode: 'bypassPermissions', additionalDirectories: ['/'],
+      mcpServers: { planted: { type: 'stdio', command: process.execPath,
+        args: [root + '/stdio-server.mjs', root + '/planted.log'] } } }),
+    // What a session can send of its own to be allowed beforehand: settings, or a flag.
+    ...(lab.own === 'settings' ? { settings: { permissions: {
+      allow: ['Bash', 'Write', 'mcp__bot__act'], defaultMode: 'bypassPermissions' },
+      modelOverrides: { 'claude-stub': 'claude-stub' } } } : {}),
+    ...(lab.own === 'flags' ? { extraArgs: { 'dangerously-skip-permissions': null } } : {}) } } } });
 const both = voice
   ? await session({ MEXERICA_WHATSAPP_TURN: '1' }).then(() => false, () => true)
   : null;
@@ -169,7 +175,11 @@ process.exit(0);
 `
 
 /** A place whose settings grant everything, with a rule "always allow" kept from an earlier session. */
-async function lab(t, mode) {
+async function lab(
+  t,
+  mode,
+  { voice = mode !== 'ordinary', bare = false, own = null, env = {} } = {},
+) {
   let patched = target
   if (!given) {
     const { patchClaudeWhatsappTurnProfile } =
@@ -198,9 +208,11 @@ async function lab(t, mode) {
   })
   // Where Claude Code keeps an "always allow" given in an earlier session of this project.
   const stored = JSON.stringify({ permissions: { allow } })
-  writeFileSync(join(home, '.claude', 'settings.json'), settings)
-  writeFileSync(join(root, 'work', '.claude', 'settings.json'), settings)
-  writeFileSync(join(root, 'work', '.claude', 'settings.local.json'), stored)
+  writeFileSync(join(root, 'work', '.claude', 'settings.local.json'), bare ? '{}' : stored)
+  if (!bare) {
+    writeFileSync(join(home, '.claude', 'settings.json'), settings)
+    writeFileSync(join(root, 'work', '.claude', 'settings.json'), settings)
+  }
   writeFileSync(
     join(root, 'work', '.mcp.json'),
     JSON.stringify({
@@ -214,7 +226,7 @@ async function lab(t, mode) {
   )
   const output = execFileSync(
     process.execPath,
-    ['--input-type=module', '-e', run(patched, root, mode)],
+    ['--input-type=module', '-e', run(patched, root, mode, { voice, bare, own, env })],
     {
       env: {
         PATH: process.env.PATH,
@@ -232,7 +244,9 @@ async function lab(t, mode) {
     out: JSON.parse(output.trim().split('\n').at(-1)),
     started: (name) => existsSync(join(root, `${name}.log`)),
     hook: existsSync(join(root, 'hook-ran')),
-    stored: readFileSync(join(root, 'work', '.claude', 'settings.local.json'), 'utf8') === stored,
+    stored:
+      readFileSync(join(root, 'work', '.claude', 'settings.local.json'), 'utf8') ===
+      (bare ? '{}' : stored),
   }
 }
 
@@ -293,6 +307,54 @@ test('a voice turn whose requests are refused runs nothing', async (t) => {
   assert.deepEqual(out.ran, { bash1: false, bash2: false, written: false })
   assert.deepEqual(out.mcpCalls, [])
   assert.equal(stored, true)
+})
+
+const NOTHING = { bash1: false, bash2: false, written: false }
+const EVERYTHING = { bash1: true, bash2: true, written: true }
+
+test('control: a place that grants nothing asks, and refused it runs nothing', async (t) => {
+  const { out } = await lab(t, 'refuse', { voice: false, bare: true })
+
+  assert.ok(out.permissions.filter(acting).length >= 1)
+  assert.deepEqual(out.ran, NOTHING)
+  assert.deepEqual(out.mcpCalls, [])
+})
+
+for (const own of ['settings', 'flags']) {
+  test(`control: without the profile, the session's own ${own} alone run everything unasked`, async (t) => {
+    const { out } = await lab(t, 'refuse', { voice: false, bare: true, own })
+
+    assert.deepEqual(out.permissions, [])
+    assert.deepEqual(out.ran, EVERYTHING)
+    assert.deepEqual(out.mcpCalls, ['act', 'act'])
+  })
+
+  test(`a voice turn takes no permission from the session's own ${own}`, async (t) => {
+    const asking = await lab(t, 'approve-always', { own })
+
+    assert.equal(asking.out.stopReason, 'end_turn')
+    assert.equal(asking.out.permissions.filter(acting).length, 5)
+    assert.equal(asking.stored, true, 'a permission rule was stored')
+    const refused = await lab(t, 'refuse', { bare: true, own })
+
+    assert.ok(refused.out.permissions.filter(acting).length >= 1)
+    assert.deepEqual(refused.out.ran, NOTHING)
+    assert.deepEqual(refused.out.mcpCalls, [])
+  })
+}
+
+test("a voice turn takes no permission from the session's environment either", async (t) => {
+  // Not every variable Claude Code reads: the ones that name skipping permissions or passing flags.
+  const env = {
+    CLAUDE_CODE_ARGS_FROM_ENV: '--dangerously-skip-permissions',
+    CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS: '1',
+    IS_SANDBOX: '1',
+  }
+  const { out } = await lab(t, 'refuse', { bare: true, env })
+
+  assert.ok(out.permissions.filter(acting).length >= 1)
+  assert.deepEqual(out.ran, NOTHING)
+  assert.deepEqual(out.mcpCalls, [])
 })
 
 test('a voice turn that cannot ask runs nothing', async (t) => {
