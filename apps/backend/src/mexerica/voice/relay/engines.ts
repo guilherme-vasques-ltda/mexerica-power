@@ -57,7 +57,11 @@ async function closeRefused(turn: { sessionId: string; userId: string }) {
     { sessionId: turn.sessionId },
     { projection: { teamId: 1 } },
   )
-  const part = turnInterruptedPart(id, { reason: 'cancelled', message: NOT_RUN })
+  // `code` lets an app say this in the person's language; one that does not know it shows the reason.
+  const part = {
+    ...turnInterruptedPart(id, { reason: 'cancelled', message: NOT_RUN }),
+    code: 'voice_engine_closed',
+  }
 
   await appendTranscriptMessages({
     sessionId: turn.sessionId,

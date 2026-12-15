@@ -1,3 +1,5 @@
+import { withoutUrlSecrets } from '@/lib/byos/redact-url'
+
 import { safePromptField } from './credential-prompt-sections'
 
 import type { AgentCredentialOptions } from './types'
@@ -35,7 +37,7 @@ export function appendJiraSiteLines(
     // system message; strip control chars so a newline can't inject prompt
     // lines that rewrite the credential instructions.
     const label = safePromptField(site.label)
-    const siteUrl = safePromptField(site.siteUrl)
+    const siteUrl = safePromptField(withoutUrlSecrets(site.siteUrl))
 
     lines.push(
       `- siteId=${site.siteId}; label=${label}; siteUrl=${siteUrl}; setupCommand="bash skills/jira/scripts/setup-credentials.sh ${teamId} ${site.siteId}"`,

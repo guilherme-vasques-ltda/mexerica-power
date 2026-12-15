@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:50ea46563941365ce0e3123bb0f89506f3c576012c0a2bb57886dac3e2f4ccc7",
+  "pageVersion": "sha256:14037627a618e397c5c6f40817b9e8b3933707cd686e9334ebe51a695e488368",
   "claims": [
     {
       "id": "claim_188855954f38460bacb50f2b60dbc1af",
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/config.rs",
-          "version": "repo-file-v1:sha256:288c6d47998d3ba9450cdc3f204d83eb97ddeb8236e89ad5a3d1dae5226ea9cb"
+          "version": "repo-file-v1:sha256:35527ff583940ac4ec5ade7e603e292cbaea9dbb731aeb799d64b107f85634d4"
         }
       ]
     },
@@ -86,7 +86,7 @@
         },
         {
           "resource": "repo://apps/cli/src/main.rs",
-          "version": "repo-file-v1:sha256:46e087829578c3f8d340f7d5c4c3195afd8920164f61b414fe8290f2f92fc5f7"
+          "version": "repo-file-v1:sha256:cb4872a8c75d2209aad7d237c0bc1834867c580c031ba6e072b70b3754516b1d"
         }
       ]
     },
@@ -118,11 +118,11 @@
         },
         {
           "resource": "repo://apps/cli/src/vault.rs",
-          "version": "repo-file-v1:sha256:12107a769f6cdd2b7fca92d015745caac82964f2e9f082d7bd66bb87caadd616"
+          "version": "repo-file-v1:sha256:9d254812a8e7dfacd64531073f29d0aafd5b95f3838ffd561ee7787b6a50deef"
         },
         {
           "resource": "repo://apps/cli/src/main.rs",
-          "version": "repo-file-v1:sha256:46e087829578c3f8d340f7d5c4c3195afd8920164f61b414fe8290f2f92fc5f7"
+          "version": "repo-file-v1:sha256:cb4872a8c75d2209aad7d237c0bc1834867c580c031ba6e072b70b3754516b1d"
         }
       ]
     },
@@ -132,7 +132,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/vault.rs",
-          "version": "repo-file-v1:sha256:12107a769f6cdd2b7fca92d015745caac82964f2e9f082d7bd66bb87caadd616"
+          "version": "repo-file-v1:sha256:9d254812a8e7dfacd64531073f29d0aafd5b95f3838ffd561ee7787b6a50deef"
         }
       ]
     },
@@ -143,6 +143,20 @@
         {
           "resource": "repo://apps/cli/src/mexerica/vault_approval.rs",
           "version": "repo-file-v1:sha256:2d931f3d8a77335bb4db6ee7712f3ad4c5ef7bf7d187b8fe874cf8ef4b1274bd"
+        }
+      ]
+    },
+    {
+      "id": "claim_5797aa533a624bc2b06643fb8b7407b2",
+      "statement": "Vault restart defaults to password verification and also supports browser sign-in. The new Vault is empty.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/mexerica/vault_restart.rs",
+          "version": "repo-file-v1:sha256:ae851781ec9a2cc25cd77a21489a1e5135b7dab1e79eb25d59cb63a79c1b4dec"
+        },
+        {
+          "resource": "repo://apps/cli/src/main.rs#L278-L289",
+          "version": "repo-lines-v1:sha256:3710b93540c1190f5508d9f821976afbb50db8c42528a1a829bb8abe6e1264a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0ZWE3MTEzYmUzYWFkNTNlODM2ZTBhNThlZTFkMTA3YzNiNzQ4YWRiZjA4ZDNiNDFmZDM0NTIxZGNmNmUxNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyN2QwYjIyNTIyZmM2MWMwNWZkY2UxZTIyZWRmNDgxOTljNzM0ZTMyZWU4YmQ5NzUzYWQ1N2EyYmVmZDU5ZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyODM3Y2YzNDE0MGZmNjIzODgxYmMxZDY4MjNlYTZiNjEzNmRlZGEwMmYyMGRmNmYyOWQ1MTU4NDY0YjY4ZTEifQ"
         }
       ]
     }

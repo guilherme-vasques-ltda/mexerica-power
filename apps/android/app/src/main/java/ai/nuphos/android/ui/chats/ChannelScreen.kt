@@ -740,11 +740,12 @@ private fun BotAccessCard(bot: ai.nuphos.android.session.ChatSession) {
             credentialsOnly = target == AccessPicker.Credentials,
         )
     }
+    val chooseMode = ai.nuphos.android.mexerica.voice.voiceSwitchChoice(bot)
     if (showModes) {
         ai.nuphos.android.ui.chat.PermissionModeSheet(
-            mode = bot.permissionMode,
+            mode = ai.nuphos.android.mexerica.voice.VoiceSwitch.shown(bot),
             onSelect = { mode ->
-                bot.updatePermissionMode(mode)
+                chooseMode(mode)
                 showModes = false
             },
             onDismiss = { showModes = false },
@@ -775,12 +776,13 @@ private fun BotAccessCard(bot: ai.nuphos.android.session.ChatSession) {
                     Icon(painterResource(R.drawable.bot_access_sliders), null, Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            label = bot.permissionMode.title,
+            label = ai.nuphos.android.mexerica.voice.VoiceSwitch.shown(bot).title,
             value = "",
             onClick = if (manageable) { { showModes = true } } else null,
             showLockWhenReadOnly = true,
             tag = "bot-details-mode",
         )
+        ai.nuphos.android.mexerica.voice.VoiceSuspensionNotice(bot)
     }
 }
 

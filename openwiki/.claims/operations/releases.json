@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b6f274f425ccfd0647e58daa2bceb9b09d75a971791d7936724bf4c02799ff2d",
+  "pageVersion": "sha256:5fa845856c86c202b96926c6c1c8918ea612dab6e3b4400f16e52c5d2bf9e1cc",
   "claims": [
     {
       "id": "claim_8767832068f045fca42c5ce5ab19c884",
@@ -68,7 +68,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/package.json",
-          "version": "repo-file-v1:sha256:ee0cc7282390ee4860f89a0ed3dd33ddeeb6bc1600eb452cec7f3636919888ac"
+          "version": "repo-file-v1:sha256:9f8024a7612bdc3ed9248dc88396db47c3355816c8d7805b78e6930a2991763e"
         }
       ]
     },
@@ -78,15 +78,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:128b0f0b93de30c52401cb76072354ac575ec4bfcaa8d0a8c5d3393368e6a685"
+          "version": "repo-file-v1:sha256:a80299e7113970e834a4528d8dbb979a01d167f92577c7e60faca2375d255cd0"
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:ca1dbfbc654c0130e770111eed84b39b4f6440a666e1b125692007bdeb85f341"
+          "version": "repo-file-v1:sha256:3f9f4a8c1082e81f59e7ab994864af58d0fca771920dca162c9153a5ee2dab19"
         },
         {
           "resource": "repo://apps/runtime/package.json",
-          "version": "repo-file-v1:sha256:ee0cc7282390ee4860f89a0ed3dd33ddeeb6bc1600eb452cec7f3636919888ac"
+          "version": "repo-file-v1:sha256:9f8024a7612bdc3ed9248dc88396db47c3355816c8d7805b78e6930a2991763e"
         },
         {
           "resource": "repo://apps/cli/Cargo.toml",
@@ -104,7 +104,25 @@
         },
         {
           "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs",
-          "version": "repo-file-v1:sha256:1c85c44556277f9a17d07f387d9432940af9a4d5b5b207e472359bac7d513706"
+          "version": "repo-file-v1:sha256:6da4f5e457bdd42e91f3c2cd5ba3fa115e376c0cdade0fab9bca7f60d59f9015"
+        }
+      ]
+    },
+    {
+      "id": "claim_7e25ab56b9f30ea53204e6bc1a6a4c12",
+      "statement": "On macOS only, the builder sets the two verified packaged engine resources to 0644 for updates without modifying the cache.",
+      "evidence": [
+        {
+          "resource": "repo://brand/desktop-builder.mjs",
+          "version": "repo-file-v1:sha256:5ff0a39ddb8c14a1312ce4b6d5bae02ac0de4814fb953db58ff6642acc2ec7cc"
+        },
+        {
+          "resource": "repo://apps/desktop/local-runtime/mexerica/engine/mac.mjs",
+          "version": "repo-file-v1:sha256:41c9b681aada0039c797b3ff842472468f66a325d925ecec6b124a6139a1ab83"
+        },
+        {
+          "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs",
+          "version": "repo-file-v1:sha256:6da4f5e457bdd42e91f3c2cd5ba3fa115e376c0cdade0fab9bca7f60d59f9015"
         }
       ]
     }

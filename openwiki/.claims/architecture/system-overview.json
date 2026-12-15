@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fc319e83ef84bf2d9c09493ce24fa0ab7e40518e943204a1ae0c51571e332313",
+  "pageVersion": "sha256:bb7866d8057783d9560ae8dde9e9c9586d4cd0cc2a24efd2263480fb3d499748",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -406,7 +406,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
-          "version": "repo-file-v1:sha256:502cb7f7e7eeefa31c1326a46fa520faf64f105d637de24e58c4112940cb8739"
+          "version": "repo-file-v1:sha256:c18aca8e66cec789ac85cd289f4da889a4503cad9a052393a1fba14cc0b0acb2"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
@@ -438,7 +438,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
-          "version": "repo-file-v1:sha256:502cb7f7e7eeefa31c1326a46fa520faf64f105d637de24e58c4112940cb8739"
+          "version": "repo-file-v1:sha256:c18aca8e66cec789ac85cd289f4da889a4503cad9a052393a1fba14cc0b0acb2"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
@@ -464,7 +464,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/agent-queues-tool.test.ts",
-          "version": "repo-file-v1:sha256:385981a84683f1dbd1593544b4e31b6f55d7904765f8b8eac3782e5c27701dee"
+          "version": "repo-file-v1:sha256:c4f76bf74e756f7e8dfc5b04b90eab35f936446d8e95486f8ea495031f3994ad"
         }
       ]
     },
@@ -481,10 +481,40 @@
           "version": "repo-file-v1:sha256:f9d64bd4098922550d4efd76a6156ae05234de1a73ced61aefd95e00be0eb42d"
         }
       ]
+    },
+    {
+      "id": "claim_11841aa37c084283a706424b9618949e",
+      "statement": "On a new or lost runtime session, Berga selects the original conversation’s active and paused requests before applying its limit. The recovery prompt retains complete request references, distinguishes a failed lookup from no pending requests, and does not grant permission to resume paused work. In a private owner turn, `berga_overview` puts those requests ahead of the usual recent history and uses the state returned by the later read; the Tower’s general list is unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/dispatch-reads.ts",
+          "version": "repo-file-v1:sha256:af320a8bb5e25da28bba7e77cd9448e6471d1804f136460da7546fcbbe9f9122"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/dispatch.ts",
+          "version": "repo-file-v1:sha256:e3c0d85562e796ccfb52ffa4104e72be24445cdb5bf6d1d91be3bb509d73da1d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/history-budget.ts",
+          "version": "repo-file-v1:sha256:f2e0afebe10a3b15cb94282546fc52bdc1493a2fc791ba7f9acf404ba36aea3b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/history.mongo.test.ts",
+          "version": "repo-file-v1:sha256:47df5bcf135d63027593c863c8f4e5ee472dbb01cd9db939e0192868b456a4bf"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/history.ts",
+          "version": "repo-file-v1:sha256:344c59df438c221fafebfb6d095a2c9bbe23127348b2c8fad4d601dba7931cb9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
+          "version": "repo-file-v1:sha256:6e25b0a87f709445571f6bb53e4a593bd52ab9521d4ab4be19a7fafb4122b709"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-15T00:20:20.692Z"
+    "at": "2026-12-15T15:50:29.255Z"
   }
 }

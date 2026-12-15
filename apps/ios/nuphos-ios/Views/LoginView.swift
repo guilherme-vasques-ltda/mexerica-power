@@ -322,7 +322,7 @@ struct LoginView: View {
             .allowsHitTesting(false).accessibilityHidden(true)
         }
         .onChange(of: credential) {
-            if error != nil { clearFeedback() }
+            if error != nil, !credential.isEmpty { clearFeedback() }
             guard path.last == .code, validCode, !signingIn else { return }
             codeFocused = false
             Task { await signIn(password: false) }
@@ -410,8 +410,11 @@ struct LoginView: View {
             try await session.emailSignIn(email: cleanEmail, credential: credential, password: password)
         } catch {
             self.error = error.localizedDescription
-            // Keep the code and the focus: editing a digit and completing six again resubmits on its own.
-            if !password { codeFocused = true }
+            // A code is single-use, and the server may have taken it before the sign-in failed.
+            if !password {
+                credential = ""
+                codeFocused = true
+            }
         }
     }
 

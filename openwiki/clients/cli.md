@@ -19,6 +19,8 @@ sources:
     resource: repo://apps/cli/src/mexerica/engine.rs
   - id: openwiki-source-160a462999028916587f64b0
     resource: repo://apps/cli/src/mexerica/vault_approval.rs
+  - id: openwiki-source-6d5974d44cd327aedddc49a9
+    resource: repo://apps/cli/src/mexerica/vault_restart.rs
   - id: openwiki-source-430b64bffadde9227a0d74f2
     resource: repo://apps/cli/src/mexerica/vault_trust.rs
   - id: openwiki-source-6476a1c8ab3ab6ed22020223
@@ -124,6 +126,11 @@ connection cards are not copied. Follow the [Linux guide](../../docs/mexerica/en
 for enrollment, rotation and recovery.
 
 ## Vault
+
+`mexerica vault restart` starts a **new, empty** Vault on a compatible
+server. The default method is password; `--method` also supports Google,
+Apple and OIDC sign-in. Follow the [restart contract](../backend/data-model-and-persistence.md#starting-the-vault-again)
+if the response is interrupted. This does not decrypt an earlier Vault.
 
 The CLI supports the [device proof handshake](../backend/data-model-and-persistence.md#device-confirmation)
 on compatible servers. Removal feedback distinguishes the removed device's

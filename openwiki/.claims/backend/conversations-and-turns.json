@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0738b0918caa14ca128004a5ef97d6c101324c20575ec22674589f63614e5182",
+  "pageVersion": "sha256:3bc7bde01cff75b8ca6ac571ac43979b9be1c6b1d9867a695c03d357bc948fa8",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -96,11 +96,11 @@
         },
         {
           "resource": "repo://apps/cli/src/config.rs",
-          "version": "repo-file-v1:sha256:288c6d47998d3ba9450cdc3f204d83eb97ddeb8236e89ad5a3d1dae5226ea9cb"
+          "version": "repo-file-v1:sha256:35527ff583940ac4ec5ade7e603e292cbaea9dbb731aeb799d64b107f85634d4"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/AgentStore.swift",
-          "version": "repo-file-v1:sha256:6ee02f71cdfb33d950ef1bc73d7b2efe1c9c7851df02f0eb99d39f0cdaebfdba"
+          "version": "repo-file-v1:sha256:0cbbe7e981b236564eb50b3a2af6a0cc3aa80d5f35780ecb1609a6b26cb9ff32"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/tools-skilled/decision-secrets.ts",
@@ -314,7 +314,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts",
-          "version": "repo-file-v1:sha256:b87a317cfdbcd148f32dd2411b500181c9b2598d0aac8148832021dbb2b336ea"
+          "version": "repo-file-v1:sha256:b1a39e07505b2af71ed8bb25775c79fbb35f428c855c6ef50f2421ff8dca4b47"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-mark.ts",
@@ -326,7 +326,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:fe2d9031c7811c35cd88770752bd1f87939fc3ab491892dfc90797f406ce7d13"
+          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
         }
       ]
     },
@@ -344,7 +344,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:fe2d9031c7811c35cd88770752bd1f87939fc3ab491892dfc90797f406ce7d13"
+          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
         }
       ]
     },
@@ -358,11 +358,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/engines.ts",
-          "version": "repo-file-v1:sha256:dde80b60374a8d2dde9fa098791c0f1716b53bc956e53fe51b00f4a3ed131af6"
+          "version": "repo-file-v1:sha256:42b9c36c5ffd6d9a30219217ead3bf2c9962e6e11c2d882304320f76a3041fe3"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:fe2d9031c7811c35cd88770752bd1f87939fc3ab491892dfc90797f406ce7d13"
+          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
         }
       ]
     },
@@ -411,6 +411,124 @@
         {
           "resource": "repo://apps/backend/src/mexerica/chat-receipts/upload-lab-store.ts",
           "version": "repo-file-v1:sha256:72f109c88a3b708f4670d0cae4fc7c476e12555784a0faf2eedaeb96bd89c904"
+        }
+      ]
+    },
+    {
+      "id": "claim_f985c39416144ca5a5ddd2b28fe6e7fc",
+      "statement": "A voice hold limits server tools to allowed reads and replies in the verified owner chat. An unknown conversation state does not allow actions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/tool-guard.ts",
+          "version": "repo-file-v1:sha256:e90d9d582ddd01f06049f84ecd4fad47f5161bdc8283305910ac3ed243b3994b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/tool-guard.test.ts",
+          "version": "repo-file-v1:sha256:c7c2b5a92b6e1cdd33e37a82f8fe65fb97687f9735e046b471b23d056c708fbb"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
+          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+        }
+      ]
+    },
+    {
+      "id": "claim_8a2ec662406931d5ebaa6f70e2bfbb13",
+      "statement": "Resuming checks the last inputs for voice origin. Spoken requests cannot be steered into a running turn and held cards cannot grant a standing answer.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts",
+          "version": "repo-file-v1:sha256:b1a39e07505b2af71ed8bb25775c79fbb35f428c855c6ef50f2421ff8dca4b47"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
+          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+        }
+      ]
+    },
+    {
+      "id": "claim_81cbbe6c047e8049b61d32b73206f99a",
+      "statement": "Berga passes held step reports by reference. The coordinator still requires owner intent for actions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
+          "version": "repo-file-v1:sha256:69feda8d3d0c87b61fdee33a80115447064757f1ba59ec2de35f51f3ae65da12"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts",
+          "version": "repo-file-v1:sha256:6ff272bcd0716d2af0d7797c6586aff73af3f10ad2af2a2d44f2bb608a2f7f13"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf30ddd56acba527ae62edc239e90917",
+      "statement": "The server distinguishes stored Full Access from a voice suspension, reports outstanding work and supplies an owner-only typing hint when applicable. Refused turns carry a localization code.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/suspension.ts",
+          "version": "repo-file-v1:sha256:ac207c26f0931588a056078b95462b505ee720d7818b5fb6b91b51f08ed43685"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/engines.ts",
+          "version": "repo-file-v1:sha256:42b9c36c5ffd6d9a30219217ead3bf2c9962e6e11c2d882304320f76a3041fe3"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-auto-mode.test.ts",
+          "version": "repo-file-v1:sha256:523b3c4a1f37f1a4ef638b682c2a3b9f5997555a889cae4c0ba09cfa9b085c06"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-auto-mode.ts",
+          "version": "repo-file-v1:sha256:cd56564d74c912b9ab6b0940bcdac15e1fca14494b1917632c0de71d34fcc62e"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e3b526ce164996847cf22a9b090dbab",
+      "statement": "History compatibility tests cover persisted tool states, attribution, surface rendering and continuation from reloaded messages.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/ai-sdk-history-compat.test.ts",
+          "version": "repo-file-v1:sha256:2f76ef9c54e424e784151fed38d70a04fb8926e21f7afc6985623111195a7021"
+        }
+      ]
+    },
+    {
+      "id": "claim_26ccfdc060122b9dd06fbdd3e2483a73",
+      "statement": "Recovery jobs do not reclaim answers released by a failed turn; normal triggers still deliver them.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
+          "version": "repo-file-v1:sha256:d0d732ce0899aa05a8e2b7c3124ef5358da1006411f22a4fd564bc7c8c9ce5fb"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/deliver-waiting-answers.ts",
+          "version": "repo-file-v1:sha256:5393c1e848b6e56751e239c3808b5f0af9add8518e1de9ce8ac86eb4316d132a"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/waiting-answers.mongo.test.ts",
+          "version": "repo-file-v1:sha256:3ee3b7d0cd6786bbc4da47b92b611a589513e1851dfda9b782b4cdd12362830a"
+        }
+      ]
+    },
+    {
+      "id": "claim_4112e7f3a61a75aa2017f9dc70054a20",
+      "statement": "Decision cards only show live finished transfers belonging to the owner and source session, and channel posts pass only their admitted attachments.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
+          "version": "repo-file-v1:sha256:db193e6f4914c13cb790d1d5debe0cdc333c54e11edcdad800a5fb8658bb6aa2"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/decision-requests.ts",
+          "version": "repo-file-v1:sha256:373051863380ac818617c631fd9f06d842065f67ce98593657089f3f3d9956bd"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/decisions.test.ts",
+          "version": "repo-file-v1:sha256:cad6487da6450cf657e57ad872a8b7a3b47f65f111f8c126e90f4e1a31d0aa1e"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.test.ts",
+          "version": "repo-file-v1:sha256:e76384eade4da3ea1eaedf7b66c1ece0425df2887e84a33485c7def99fc63113"
         }
       ]
     }

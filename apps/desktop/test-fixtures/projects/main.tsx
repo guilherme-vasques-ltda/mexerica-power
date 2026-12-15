@@ -103,6 +103,9 @@ const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { ProjectsPage } = await import('../../src/mexerica/projects-area/ProjectsPage')
 
 await import('../../src/index.css')
+await import('../../src/mexerica/theme/classic.css')
+if (new URLSearchParams(location.search).get('style') === 'classic')
+  document.documentElement.setAttribute('data-mexerica-style', 'classic')
 queryClient.setQueryData(queryKeys.agentSessions('demo'), conversations)
 
 export function Demo() {
