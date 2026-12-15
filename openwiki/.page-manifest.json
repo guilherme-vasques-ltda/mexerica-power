@@ -37,6 +37,11 @@
       "gitHead": "523e8e69efc5947b1480b21317bb97768058b61b",
       "pageVersion": "sha256:29f88eb1156b8993327d3f0cf3e309276daf9940d649a29a905d46532493d173"
     },
+    "/openwiki/backend/guidance-simulation.md": {
+      "pageVersion": "sha256:c399d8ffc49f7f362e70857084961ebf2b99ce72a0ccd0cbf8719976570a6d6b",
+      "completedBy": "openwiki/0.9.0",
+      "gitHead": "ae2d2603eb014b07cee810ba190c36c5ef46b6a0"
+    },
     "/openwiki/backend/integrations-and-credentials.md": {
       "gitHead": "050497b26e265ad10c8557298059f00d27b99f91",
       "pageVersion": "sha256:dbb4c0b8bb005416038c5eec178bb6aeb043bbdb4d07d727212694be77f25d50"
