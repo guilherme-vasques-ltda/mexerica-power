@@ -30,13 +30,26 @@ fun VoiceMarkLabel(row: ChatRow.User, session: ChatSession) {
         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("mexerica-voice-mark"))
 }
 
+/** The switch as the server answers now: whether it is in effect, and what suspends it. */
+data class VoiceSwitchAnswer(val inEffect: Boolean, val suspension: VoiceSuspension?)
+
+/** Reads the switch; throws when it cannot be read or the answer is not one, so that is never taken for "not suspended". */
+internal suspend fun readVoiceSwitch(
+    token: String,
+    sessionId: String,
+    read: suspend (String, String) -> String = { t, id -> AgentChatApi.send("GET", "agent/auto-mode/bypass", t, listOf("sessionId" to id)) },
+): VoiceSwitchAnswer {
+    val answer = JsonValue.parse(read(token, sessionId))?.takeIf { it is JsonValue.Obj } ?: throw java.io.IOException("unexpected switch answer")
+    return VoiceSwitchAnswer(answer["bypass"]?.boolValue == true, VoiceSuspension.parse(answer))
+}
+
 /** The switch's answer as the server gave it; null when it cannot be read, which shows nothing. */
 internal suspend fun readVoiceSuspension(
     token: String,
     sessionId: String,
     read: suspend (String, String) -> String = { t, id -> AgentChatApi.send("GET", "agent/auto-mode/bypass", t, listOf("sessionId" to id)) },
 ): VoiceSuspension? = try {
-    VoiceSuspension.parse(JsonValue.parse(read(token, sessionId)))
+    readVoiceSwitch(token, sessionId, read).suspension
 } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
 
 /**

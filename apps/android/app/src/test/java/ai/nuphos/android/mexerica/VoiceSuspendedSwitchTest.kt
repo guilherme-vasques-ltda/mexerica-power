@@ -45,13 +45,23 @@ class VoiceSuspendedSwitchTest {
         """{"agentRuntime":"claude-code","isOwner":true,"canManage":true,"messages":[{"id":"u1","role":"user","parts":[{"type":"text","text":"hi"}]}]}""")
 
     /** A server that answers the switch's read with [answer] and keeps every write it gets. */
+    /** What the server answers a read with from now on; null fails the read. */
+    private val answerNow = java.util.concurrent.atomic.AtomicReference<String?>()
+    /** Whether the server takes a write. */
+    @Volatile private var writesFail = false
+
     private fun <T> withServer(token: String, answer: String, block: suspend (writes: List<String>) -> T): T {
         val writes = CopyOnWriteArrayList<String>()
+        answerNow.set(answer)
+        writesFail = false
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
             createContext("/agent/auto-mode/bypass") { exchange ->
                 val body = exchange.requestBody.readBytes().decodeToString()
-                val page = (if (exchange.requestMethod == "PUT") { writes += body; "{}" } else answer).toByteArray()
-                exchange.sendResponseHeaders(200, page.size.toLong())
+                val put = exchange.requestMethod == "PUT"
+                val read = answerNow.get()
+                val failed = if (put) writesFail else read == null
+                val page = (if (failed) """{"error":"server_error"}""" else if (put) { writes += body; "{}" } else read!!).toByteArray()
+                exchange.sendResponseHeaders(if (failed) 500 else 200, page.size.toLong())
                 exchange.responseBody.use { it.write(page) }
                 exchange.close()
             }
@@ -188,19 +198,109 @@ class VoiceSuspendedSwitchTest {
         }
     }
 
+    /** The error an ordinary conversation shows when the server refuses a change of mode. */
+    private fun withPlainFailure(): String? = withServer("switch-plain-fail", """{"enabled":true,"bypass":false}""") { _ ->
+        val session = loaded("switch-plain-fail")
+        writesFail = true
+        session.updatePermissionMode(PermissionMode.Bypass)
+        waitFor { session.error != null }
+        assertEquals("the pick is undone", PermissionMode.Auto, session.permissionMode)
+        session.error.also { session.disposeForConsent() }
+    }
+
+    @Test fun aSuspensionThatLeftAtTheServerNoLongerHoldsThePick() {
+        // Lifted with the stored switch still on: it is in effect again, and can be turned off.
+        withServer("switch-lifted-on", suspended) { writes ->
+            val session = loaded("switch-lifted-on")
+            noted("switch-lifted-on")
+            assertEquals(PermissionMode.Bypass, VoiceSwitch.shown(session))
+            answerNow.set("""{"enabled":true,"bypass":true}""")
+            VoiceSwitch.choose(session, PermissionMode.Bypass, "switch-lifted-on")
+            assertNull("the notice goes", VoiceSwitch.suspension("s1"))
+            assertEquals(PermissionMode.Bypass, session.permissionMode)
+            Thread.sleep(200)
+            assertEquals("already on at the server", emptyList<String>(), writes.toList())
+            VoiceSwitch.choose(session, PermissionMode.Auto, "switch-lifted-on")
+            waitFor { writes.isNotEmpty() }
+            assertEquals(false, JsonValue.parse(writes.single())!!["bypass"]?.boolValue)
+            assertEquals(PermissionMode.Auto, session.permissionMode)
+            session.disposeForConsent()
+        }
+        // Lifted with the switch turned off elsewhere: picking Full Access works again and sends it.
+        withServer("switch-lifted-off", suspended) { writes ->
+            val session = loaded("switch-lifted-off")
+            noted("switch-lifted-off")
+            answerNow.set("""{"enabled":true,"bypass":false}""")
+            VoiceSwitch.choose(session, PermissionMode.Bypass, "switch-lifted-off")
+            waitFor { writes.isNotEmpty() }
+            assertEquals(true, JsonValue.parse(writes.single())!!["bypass"]?.boolValue)
+            assertNull(VoiceSwitch.suspension("s1"))
+            assertEquals(PermissionMode.Bypass, session.permissionMode)
+            assertEquals(PermissionMode.Bypass, VoiceSwitch.shown(session))
+            session.disposeForConsent()
+        }
+    }
+
+    @Test fun aSuspensionTheServerConfirmsStillHoldsFullAccess() {
+        withServer("switch-confirmed", suspended) { writes ->
+            val session = loaded("switch-confirmed")
+            noted("switch-confirmed")
+            // The server now says work is still running there: the pick reads it and the notice follows.
+            answerNow.set("""{"enabled":true,"bypass":false,"suspended":{"by":"voice","waiting":true,"resume":"type"}}""")
+            VoiceSwitch.choose(session, PermissionMode.Bypass, "switch-confirmed")
+            Thread.sleep(200)
+            assertEquals("nothing is sent while it is suspended", emptyList<String>(), writes.toList())
+            assertEquals(PermissionMode.Auto, session.permissionMode)
+            assertEquals(PermissionMode.Bypass, VoiceSwitch.shown(session))
+            assertEquals(VoiceSuspension(waiting = true, resume = VoiceSuspension.Resume.Type), VoiceSwitch.suspension("s1"))
+            session.disposeForConsent()
+        }
+    }
+
+    @Test fun aReadThatFailsCountsAsStillSuspended() {
+        listOf(null, "<html>not the switch</html>", "[]").forEach { broken ->
+            withServer("switch-unread-" + (broken?.length ?: 0), suspended) { writes ->
+                val token = "switch-unread-" + (broken?.length ?: 0)
+                val session = loaded(token)
+                noted(token)
+                answerNow.set(broken)
+                VoiceSwitch.choose(session, PermissionMode.Bypass, token)
+                Thread.sleep(200)
+                assertEquals(emptyList<String>(), writes.toList())
+                assertEquals(PermissionMode.Auto, session.permissionMode)
+                assertEquals(PermissionMode.Bypass, VoiceSwitch.shown(session))
+                assertEquals("what was kept stays", VoiceSuspension(waiting = false, resume = VoiceSuspension.Resume.Type), VoiceSwitch.suspension("s1"))
+                // Turning it off still goes, as before.
+                VoiceSwitch.choose(session, PermissionMode.Auto, token)
+                assertEquals(false, JsonValue.parse(writes.single())!!["bypass"]?.boolValue)
+                assertNull(VoiceSwitch.suspension("s1"))
+                session.disposeForConsent()
+            }
+        }
+    }
+
     @Test fun aWriteThatFailsLeavesTheSwitchDrawnOnAndAReaderCannotTurnItOff() {
-        withServer("switch-fail", suspended) { writes ->
+        val shown = withServer("switch-fail", suspended) { writes ->
             val session = loaded("switch-fail")
             noted("switch-fail")
-            VoiceSwitch.choose(session, PermissionMode.Auto, "switch-fail") { _, _, _ -> throw java.io.IOException("offline") }
+            assertNull(session.error)
+            writesFail = true
+            VoiceSwitch.choose(session, PermissionMode.Auto, "switch-fail")
+            assertEquals(emptyList<String>(), writes.toList())
             assertEquals(PermissionMode.Bypass, VoiceSwitch.shown(session))
+            assertEquals("the notice stays", VoiceSuspension(waiting = false, resume = VoiceSuspension.Resume.Type), VoiceSwitch.suspension("s1"))
+            assertEquals(PermissionMode.Auto, session.permissionMode)
+            assertTrue("an error shows", !session.error.isNullOrBlank())
+            writesFail = false
             val reader = loaded("switch-fail", detail.copy(isOwner = false, canManage = false, readOnly = true))
             assertFalse(reader.canManage)
             assertEquals("a reader still sees why", PermissionMode.Bypass, VoiceSwitch.shown(reader))
             VoiceSwitch.choose(reader, PermissionMode.Auto, "switch-fail")
             assertEquals(emptyList<String>(), writes.toList())
-            session.disposeForConsent(); reader.disposeForConsent()
+            session.error.also { session.disposeForConsent(); reader.disposeForConsent() }
         }
+        // The error a failed change of mode shows on an ordinary conversation, by the same means.
+        assertEquals(withPlainFailure(), shown)
     }
 
     @Test fun aConversationThatIsNotSuspendedBehavesAsBefore() {
