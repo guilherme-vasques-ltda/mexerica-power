@@ -42,6 +42,10 @@ object VoiceSwitch {
      * differs is written from here, since the answer shows the server has the conversation even when
      * it has no message yet, where the session would send nothing. One that cannot be read, or whose
      * answer does not tell, counts as still there.
+     *
+     * Turning Full Access on from here asks what the session asks for any change of mode, at the
+     * moment of the write, as the account's access may have gone while the switch was read: without
+     * it nothing is sent and nothing is said. Turning it off does not ask again.
      */
     suspend fun choose(
         session: ChatSession,
@@ -60,6 +64,7 @@ object VoiceSwitch {
             session.presetPermissionMode(inEffect)
             if (mode == inEffect) return
         } else if (mode != PermissionMode.Auto) return
+        if (mode == PermissionMode.Bypass && !session.canManage) return
         try {
             write(token, session.sessionId, mode == PermissionMode.Bypass)
             held.remove(session.sessionId)
