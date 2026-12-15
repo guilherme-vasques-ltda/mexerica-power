@@ -45,6 +45,9 @@ swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voi
 "$test_dir/voice-to-text-choice-tests"
 "$test_dir/voice-capabilities-tests"
 "$test_dir/speech-voices-tests"
+# A call's part in a chat: the mark on a message, Full Access held by a voice request and a request that did not run, with and without the server saying so.
+swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/Voice/VoiceMark.swift tests/support/LinuxLocalized.swift tests/VoiceMarkTests.swift -o "$test_dir/voice-mark-tests"
+"$test_dir/voice-mark-tests" Shared/Localizable.xcstrings
 swiftc -parse-as-library nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift \
   nuphos-ios/Mexerica/Transcription/TranscriptionCapabilities.swift tests/TranscriptionContractTests.swift -o "$test_dir/transcription-contract-tests"
 "$test_dir/transcription-contract-tests"
@@ -155,6 +158,7 @@ chat_sources=(
   Shared/SessionLink.swift \
   nuphos-ios/Models/Channel.swift \
   nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift \
+  nuphos-ios/Mexerica/Voice/VoiceMark.swift nuphos-ios/Mexerica/Voice/VoiceMarkViews.swift \
   nuphos-ios/Models/EntityRef.swift \
   nuphos-ios/Views/Home/ChatTime.swift \
   nuphos-ios/Services/Chat/TransferDownloads.swift \
@@ -227,7 +231,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
 "$test_dir/team-members-tests"
 
 # The share sheet suggesting only the listed Bots (#5840), the store and the session it keeps (#3525), a kept chat the list shows changed (#5791), the runtimes it reloads, a chat moved between them (#4214), a run over that the conversation still names (#5248), the archived read Retry repeats (#5470), a model picked during a reply that outlives the app (#5613), the pins a cold start shows before the favorites are read, a pinned Bot whose Task's only question is snoozed (#6646), a queued message taken back that a read in flight must not bring back, and a team that removed this account, which the store leaves (#6813), with what they name. Analytics and AuthSession are stand-ins in the tests.
-for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests LaunchPinsTests PinStateSnoozeTests QueueTakeBackTests RemovedTeamTests; do
+for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests LaunchPinsTests PinStateSnoozeTests QueueTakeBackTests RemovedTeamTests VoiceMarkRowsTests; do
 swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
   -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
   "${chat_sources[@]}" \
