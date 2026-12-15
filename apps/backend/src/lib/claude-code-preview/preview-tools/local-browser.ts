@@ -5,6 +5,7 @@
 // and checks as `local_cua`; neither opens a debugging port, and nothing outside
 // those tabs is reachable.
 import { toolError } from '@/lib/mcp/protocol'
+import { createFillTotpHandler } from '@/mexerica/browser-totp/fill-totp'
 
 import { createDeviceToolHandler } from './device-tool'
 import { fillProblem, FillRefused, fillScriptFor, readSecret } from './local-browser-fill'
@@ -25,6 +26,7 @@ const ACTIONS = [
   'close',
   'record_start',
   'record_stop',
+  'fill_totp',
 ] as const
 
 type Args = {
@@ -114,6 +116,7 @@ const definition = {
     'Start with action "open" (or "tabs"), then pass the returned tab id. ' +
     'eval runs `script` in the page as a user gesture and returns its JSON-serializable value (an awaited Promise for async code): read the DOM, click, fill inputs (dispatch input events for frameworks). ' +
     'A download in a tab is saved to the Downloads folder on the device with no save dialog, numbered instead of replacing a file there, up to 2 GB; the next tabs or eval result says "Downloaded: <path>" or how it failed. ' +
+    'fill_totp asks Mexerica Desktop to enter the one-time code (2FA) of a login the person keeps in the Vault on that computer, when a tab reaches a code challenge: pass only `tab`. The person picks the login and approves on their own screen, and the code goes into the field they focus without passing through you. The result is only a status: filled (written, not proof of sign-in), denied, expired, unavailable or manual_required (the person types the code themselves). Call it once per challenge, never again on its own; never ask for the code, its setup key or link. ' +
     "fill enters the user's own details, saved by a secure input card, into a page's inputs: pass `fields`, each with the CSS `selector` of an input and the `path` the card's answer gave for it. The values are read from those files and set on the page without passing through you or this conversation, and the result says only which selectors were filled. It enters them only on a page of the site the card named and refuses any other tab: navigate the tab to that site first. Use it for every such value instead of eval, never read the files, and do not read the filled inputs back from the page. " +
     "record_start captures the tab's network traffic (requests, responses, headers including cookies, bodies) until record_stop, which writes it as a HAR file on the device and returns its path with one line per request; read details from that file on the device. " +
     'With `video: true`, record_start also records what the tab shows, and record_stop writes it as a WebM video beside the HAR and returns its path, length and size; it stops by itself after 2 minutes or 100 MB of frames and then says it was cut short. To hand a recording or screenshot over as evidence, publish the file with file-transfer (bring it over with local_upload first when the tab ran on another computer). ' +
@@ -167,10 +170,13 @@ export function createLocalBrowserHandler(
   deps?: DeviceToolDeps,
   channels = turnChannels,
   read: ReadSecret = readSecret,
+  connectTotp?: DeviceToolDeps['connect'],
 ) {
   const plain = createDeviceToolHandler(ctx, browserTool(channels), deps)
 
   return async (args: Record<string, unknown>) => {
+    // Its own path: never a script, a file or eval, and a status back (MEP-804).
+    if (args.action === 'fill_totp') return createFillTotpHandler(ctx, deps, connectTotp)(args)
     // Anything else, and a fill its own checks refuse, takes the ordinary path.
     if (args.action !== 'fill' || browserTool(channels).invalid(args)) return plain(args)
     // Read first: a value that may not be filled fails the call before the device is asked for anything.

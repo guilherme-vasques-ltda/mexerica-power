@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -802,4 +803,36 @@ test('the idle timeout follows the heartbeat each ping announces', (t) => {
   t.mock.timers.tick(TUNNEL_IDLE_TIMEOUT_MS - 1)
   assert.equal(backends.length, 2)
   client.stop()
+})
+
+test('announces fill_totp only for a browser whose host says the protected flow is ready', () => {
+  const announced = (deps: Partial<ConstructorParameters<typeof RuntimeTunnelClient>[0]>) => {
+    const backend = new FakeSocket()
+    const client = new RuntimeTunnelClient({
+      connectBackend: () => backend,
+      connectRuntime: () => null,
+      status: () => ({ agents: {} }),
+      ...deps,
+    })
+
+    client.start()
+    backend.emit('open')
+    const status = JSON.parse(backend.sent[0] ?? '{}').status as Record<string, unknown>
+
+    client.stop()
+
+    return [status.localBrowser, status.localBrowserTotp]
+  }
+
+  assert.deepEqual(announced({}), [false, false])
+  assert.deepEqual(announced({ connectBrowser: () => new FakeSocket() }), [true, false])
+  assert.deepEqual(
+    announced({ connectBrowser: () => new FakeSocket(), browserTotp: () => false }),
+    [true, false],
+  )
+  assert.deepEqual(announced({ browserTotp: () => true }), [false, false])
+  assert.deepEqual(announced({ connectBrowser: () => new FakeSocket(), browserTotp: () => true }), [
+    true,
+    true,
+  ])
 })

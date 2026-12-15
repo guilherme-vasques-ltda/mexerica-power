@@ -156,6 +156,8 @@ export const localRuntimeStatusSchema = z.object({
   localCuaGuard: z.boolean().optional(),
   /** This computer's Desktop drives its workspace browser tabs for `local_browser`. */
   localBrowser: z.boolean().optional(),
+  /** Mexerica (MEP-804): its Desktop enters a Vault login's one-time code for `fill_totp`. */
+  localBrowserTotp: z.boolean().optional(),
   /** This computer's Desktop streams a dock browser tab to its owner's phone. */
   localBrowserView: z.boolean().optional(),
   /** This computer opens a conversation's desktop on request (`method: 'desktop'`), or its own screen (#5321). */

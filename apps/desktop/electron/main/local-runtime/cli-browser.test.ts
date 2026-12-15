@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -183,6 +184,23 @@ test("every conversation's browser waits while a person holds the computer's des
 test('a computer offers local_browser only when it has a Chromium to run it on', () => {
   assert.deepEqual(cliBrowser(temp, undefined), {})
   assert.equal(typeof cliBrowser(temp, '/usr/bin/chromium').connectBrowser, 'function')
+  // It never offers fill_totp: there is no protected page without a Desktop (MEP-804).
+  assert.ok(!('browserTotp' in cliBrowser(temp, '/usr/bin/chromium')))
+})
+
+test('fill_totp is refused as manual before any Chromium starts or any page is touched', async () => {
+  const chromium = fakeChromium()
+  let launches = 0
+  const run = createCliBrowser(() => {
+    launches++
+
+    return chromium.browser
+  }, temp)
+  const result = await run(call('s1', { action: 'fill_totp', tab: 1 }))
+
+  assert.deepEqual(JSON.parse(textOf(result)), { status: 'manual_required' })
+  assert.equal(launches, 0)
+  assert.deepEqual(chromium.commands, [])
 })
 
 test("each conversation's tabs get their own browser context, dropped with its last tab", async () => {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { failed } from './cua-host.ts'
 import { fitFrame } from './cua-stream.ts'
 
@@ -21,6 +22,8 @@ export type BrowserCall = {
     | 'show'
     | 'record_start'
     | 'record_stop'
+    /** A one-time code from the Vault (MEP-804): answered by vault-totp/fill.ts, a status only. */
+    | 'fill_totp'
   team: string
   /** The conversation calling; it sees and drives only the tabs it opened. */
   session: string

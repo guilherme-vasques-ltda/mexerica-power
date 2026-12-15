@@ -101,6 +101,7 @@ export class RuntimeTunnelClient {
         localCua: Boolean(this.deps.connectCua),
         localCuaGuard: Boolean(this.deps.connectCua),
         localBrowser: Boolean(this.deps.connectBrowser),
+        localBrowserTotp: Boolean(this.deps.connectBrowser) && this.deps.browserTotp?.() === true,
         localBrowserView: Boolean(this.deps.connectBrowserView),
         localAttachments: Boolean(this.deps.connectAttachments),
         fileImport: Boolean(this.deps.connectFile),

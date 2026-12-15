@@ -40,6 +40,7 @@ export type DeviceStreamTarget = {
   purpose: TunnelPurpose
   provider?: LocalAgentProvider
   instanceId?: string
+  alsoNeeds?: keyof LocalRuntimeStatus
 }
 
 const CONNECTING = 0
@@ -71,9 +72,8 @@ const CAPABILITY: Partial<Record<TunnelPurpose, keyof LocalRuntimeStatus>> = {
 
 /** Why a connected computer cannot take this stream; the person still reads "offline". */
 function refusal(status: LocalRuntimeStatus | undefined, target: DeviceStreamTarget) {
-  const capability = CAPABILITY[target.purpose]
-
-  if (capability && status?.[capability] !== true) return 'capability_missing'
+  if ([CAPABILITY[target.purpose], target.alsoNeeds].some((key) => key && status?.[key] !== true))
+    return 'capability_missing'
   if (target.provider === ENGINE) return engineRefusal(status?.mexericaEngine, target)
   if (
     target.instanceId !== undefined &&

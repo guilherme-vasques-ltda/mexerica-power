@@ -91,7 +91,7 @@ export function opensHiddenPopups(contents: WebContents): boolean {
 }
 
 /** The browser tabs this conversation opened. */
-function browserTabs(conversation: string): WebContents[] {
+export function browserTabs(conversation: string): WebContents[] {
   return [...tabs].flatMap(([contents, tab]) =>
     tab.conversation === conversation ? [contents] : [],
   )

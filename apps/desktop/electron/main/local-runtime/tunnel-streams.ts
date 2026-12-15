@@ -32,6 +32,8 @@ export type TunnelClientDeps = {
   /** Computer Use, only where the Codex App can provide it. */
   connectCua?: () => SocketLike
   connectBrowser?: () => SocketLike
+  /** Whether `connectBrowser` takes fill_totp (MEP-804): Desktop with the protected flow only. */
+  browserTotp?: () => boolean
   /** A phone watching one of a conversation's dock browser tabs (`browser-view.ts`). */
   connectBrowserView?: () => SocketLike
   connectVnc?: () => SocketLike

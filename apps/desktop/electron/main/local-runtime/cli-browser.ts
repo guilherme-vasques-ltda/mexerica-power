@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // `local_browser` under `nuphos agent`, with no Desktop: each tab is a page of a headless
 // Chromium on the computer, driven over its debugging pipe, so no debugging port is opened.
 
@@ -201,6 +202,7 @@ export function createCliBrowser(launch: () => Browser, harDir: string, pool?: s
   }
 
   return async function run(call: BrowserCall): Promise<CuaToolResult> {
+    if (call.action === 'fill_totp') return text({ status: 'manual_required' })
     if (!call.session) return failed('session is required.')
     if (pool && humanHolds(pool)) return failed(HELD)
     const mine = [...tabs.values()].filter((t) => t.conversation === call.session)
