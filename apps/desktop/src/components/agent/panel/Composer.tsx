@@ -69,6 +69,7 @@ export function Composer({
   promptSuggestion,
   recall,
   agentMenu,
+  workspaceControl,
   queued,
   aboveStatus,
 }: {
@@ -115,6 +116,7 @@ export function Composer({
   promptSuggestion?: string | null
   recall?: ComposerRecall
   agentMenu?: [boolean, (open: boolean) => void] // the panel's, for a failed turn's Switch runtime
+  workspaceControl?: ReactNode
   queued?: ReactNode // what waits to send: under the banners above the composer, not behind them
 } & Pick<Parameters<typeof ComposerOverlays>[0], 'aboveStatus'>) {
   const streaming = false
@@ -200,6 +202,7 @@ export function Composer({
             !hero && (sidebar ? 'rounded-lg [corner-shape:round]' : 'rounded-[14px]'),
           )}
         >
+          {workspaceControl}
           {mentions.ui}
           {slash.ui}
           {sources.dialog}

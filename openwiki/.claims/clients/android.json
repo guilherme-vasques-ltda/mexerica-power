@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:61a8568905e91337cf83fb6f992f8d9d411ced9eaa0e32e27d92edf7accea8f6",
+  "pageVersion": "sha256:32b7f4afb9dbde4003245e53f16cf1ad5d43a237d3891dd2e09b0abf7d55bc67",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/package.json",
-          "version": "repo-file-v1:sha256:bc96ca5950f0ef538d5dbf6d9f1f9966f1a58d0dff731f408089a58e4a8154fd"
+          "version": "repo-file-v1:sha256:e60045e0b465a673b9a06d5f5c97eae071495e4a028e24760827f9872869535b"
         }
       ]
     },
@@ -144,15 +144,15 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt",
-          "version": "repo-file-v1:sha256:d50b6f99f6ec7113658905464452a0da910902b7187c0ba222a37005f40cfc7f"
+          "version": "repo-file-v1:sha256:5f49eff263bb0fa574ff103cf356bb20cc3fd8e8a87671aa452ecd6725995f98"
         },
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L229-L259",
-          "version": "repo-lines-v1:sha256:f7d97ed7f1703529aa05aaf88d2f9566f8552a6e36db3d4157010ec024cc83a9:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwYTQ3MTY3YjZlMWM5M2YzNWFlMWYwZTZjNmRjNTE5NWU4YTFmZDVjYzRjMGQyOTg2MDRlOGQxNzM5NzQ2ZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYTc3ZTU4NDY2OTc3NTVkNWZiMWI0NTA2NTk4MWRkNjY4YWY3MDQ2NzQyNWI5OWIxZmJmMTExODcwY2ZiNmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1N2U5ODY1NGNkYzU4MTU5N2NkNjczMDdkNGNhOTEwNzdiYmFhMmIxZmY2YTljNTMxM2ZmMGMzNGNjODNhY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZTBkMTMzYzBhNmQ1ZWZlOWExYjdmNTNjODU0NDhkYjFiMDY0NjYxM2Y1NTBmN2MzYmU4MDY3YmZhOGQyMjYifQ"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L230-L262",
+          "version": "repo-lines-v1:sha256:96934589e36fa5c4a3a12f9129600dadf539eaeaa6e3a906b2d67dbbb82f2b19:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwYTQ3MTY3YjZlMWM5M2YzNWFlMWYwZTZjNmRjNTE5NWU4YTFmZDVjYzRjMGQyOTg2MDRlOGQxNzM5NzQ2ZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYTc3ZTU4NDY2OTc3NTVkNWZiMWI0NTA2NTk4MWRkNjY4YWY3MDQ2NzQyNWI5OWIxZmJmMTExODcwY2ZiNmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1N2U5ODY1NGNkYzU4MTU5N2NkNjczMDdkNGNhOTEwNzdiYmFhMmIxZmY2YTljNTMxM2ZmMGMzNGNjODNhY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZTBkMTMzYzBhNmQ1ZWZlOWExYjdmNTNjODU0NDhkYjFiMDY0NjYxM2Y1NTBmN2MzYmU4MDY3YmZhOGQyMjYifQ"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt",
-          "version": "repo-file-v1:sha256:e18d8322f567ddccf26f4d5e16447eaa54f4bd5a05a1d65b79d4b12f540f7538"
+          "version": "repo-file-v1:sha256:71c3ac747b6fc0009dc856a5bbdfd5b057f66853903c5bb36ed4ee2b350212e5"
         }
       ]
     },
@@ -162,11 +162,11 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt",
-          "version": "repo-file-v1:sha256:e18d8322f567ddccf26f4d5e16447eaa54f4bd5a05a1d65b79d4b12f540f7538"
+          "version": "repo-file-v1:sha256:71c3ac747b6fc0009dc856a5bbdfd5b057f66853903c5bb36ed4ee2b350212e5"
         },
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L229-L259",
-          "version": "repo-lines-v1:sha256:f7d97ed7f1703529aa05aaf88d2f9566f8552a6e36db3d4157010ec024cc83a9:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwYTQ3MTY3YjZlMWM5M2YzNWFlMWYwZTZjNmRjNTE5NWU4YTFmZDVjYzRjMGQyOTg2MDRlOGQxNzM5NzQ2ZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYTc3ZTU4NDY2OTc3NTVkNWZiMWI0NTA2NTk4MWRkNjY4YWY3MDQ2NzQyNWI5OWIxZmJmMTExODcwY2ZiNmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1N2U5ODY1NGNkYzU4MTU5N2NkNjczMDdkNGNhOTEwNzdiYmFhMmIxZmY2YTljNTMxM2ZmMGMzNGNjODNhY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZTBkMTMzYzBhNmQ1ZWZlOWExYjdmNTNjODU0NDhkYjFiMDY0NjYxM2Y1NTBmN2MzYmU4MDY3YmZhOGQyMjYifQ"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L230-L262",
+          "version": "repo-lines-v1:sha256:96934589e36fa5c4a3a12f9129600dadf539eaeaa6e3a906b2d67dbbb82f2b19:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwYTQ3MTY3YjZlMWM5M2YzNWFlMWYwZTZjNmRjNTE5NWU4YTFmZDVjYzRjMGQyOTg2MDRlOGQxNzM5NzQ2ZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYTc3ZTU4NDY2OTc3NTVkNWZiMWI0NTA2NTk4MWRkNjY4YWY3MDQ2NzQyNWI5OWIxZmJmMTExODcwY2ZiNmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1N2U5ODY1NGNkYzU4MTU5N2NkNjczMDdkNGNhOTEwNzdiYmFhMmIxZmY2YTljNTMxM2ZmMGMzNGNjODNhY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZTBkMTMzYzBhNmQ1ZWZlOWExYjdmNTNjODU0NDhkYjFiMDY0NjYxM2Y1NTBmN2MzYmU4MDY3YmZhOGQyMjYifQ"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/VisualizeTest.kt",
@@ -390,11 +390,47 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
-          "version": "repo-file-v1:sha256:d5e6e5a7ad0ff6d49154a5c01a90c1be4539d987b917c9328780f66b3489cc4d"
+          "version": "repo-file-v1:sha256:619214d32075affcf9876a50929ddd3ccc04e2a4dc8766980eae282d11e4c954"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/HomeNavigationFixtureDeviceTest.kt",
           "version": "repo-file-v1:sha256:82efad584b93fa0c233bb1bdc2961573acd5114865f4487707782b17375cb57e"
+        }
+      ]
+    },
+    {
+      "id": "claim_f3ba724ab71a5ec76d4ef4e9017493cc",
+      "statement": "Notification routing waits for consent and membership, and resolves the conversation before switching workspaces.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/notifications/LocalNotificationTarget.kt",
+          "version": "repo-file-v1:sha256:988b171193374169b34d6bca965fc0435251a37254eff858a5d132593b067b6f"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
+          "version": "repo-file-v1:sha256:619214d32075affcf9876a50929ddd3ccc04e2a4dc8766980eae282d11e4c954"
+        },
+        {
+          "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/ConversationLinksFixtureDeviceTest.kt",
+          "version": "repo-file-v1:sha256:ed9aacff3e2554658e4fc7700e85ccc04c25ea0cbbe183131693589e55f7ea36"
+        }
+      ]
+    },
+    {
+      "id": "claim_25829f3106d66a209077dce2bade0a57",
+      "statement": "Android inline and artifact previews drop static resource hints without replacing their existing CSP, sandbox and gesture checks.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/VisualizeBlock.kt",
+          "version": "repo-file-v1:sha256:9b42c48b89f51b2162ec15e277744f79fbdd9ddca426e5c9676e34a5c69a345c"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt",
+          "version": "repo-file-v1:sha256:5f49eff263bb0fa574ff103cf356bb20cc3fd8e8a87671aa452ecd6725995f98"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt",
+          "version": "repo-file-v1:sha256:71c3ac747b6fc0009dc856a5bbdfd5b057f66853903c5bb36ed4ee2b350212e5"
         }
       ]
     }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A waiting answer's claim, pull and release against a real MongoDB.
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
 import { randomUUID } from 'node:crypto'
@@ -44,6 +45,13 @@ const answer = (id: string) => ({
 const waitingOf = async (sessionId: string) =>
   (await agentConversations().findOne({ sessionId }))?.waitingAnswers ?? []
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
+const waitForClaim = async () => {
+  const deadline = performance.now() + 3_000
+
+  while (!started.length && performance.now() < deadline) await settle()
+
+  expect(started).toHaveLength(1)
+}
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('waiting answers on a real database', () => {
   let sessionId = ''
@@ -81,7 +89,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('waiting answers on a real databa
     await arrange('q1')
     mode = 'stopped'
     void deliverWaitingAnswers(sessionId)
-    await settle()
+    await waitForClaim()
     // The restart: nothing in memory, the answer claimed by a delivery that never finished.
     forgetDeliveriesInFlight()
     mode = 'runs'
@@ -137,7 +145,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('waiting answers on a real databa
     await arrange('q1')
     mode = 'stopped'
     void deliverWaitingAnswers(sessionId)
-    await settle()
+    await waitForClaim()
     forgetDeliveriesInFlight()
     mode = 'runs'
     await agentConversations().updateOne(

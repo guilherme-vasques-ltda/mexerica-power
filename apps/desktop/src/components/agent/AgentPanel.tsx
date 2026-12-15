@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Bidirectional journal<->chat anchoring. Tool cards and messages
 // carry data-message-id / data-tool-call-id anchors; this context lets any
 // tool card deep in the transcript open the journal pane focused on itself
@@ -10,8 +11,8 @@ import { SlashCommandsContext } from './panel/composerSlashCommands'
 import { HOME_TAB_ID } from './panel/model'
 import { PanelContent, PanelSidebarLayout } from './panel/panelContent'
 import { PanelPageLayout } from './panel/panelPageLayout'
-import { usePanelSlashCommands } from './panel/panelSlashCommands'
 import { computePanelRenderState } from './panel/panelRenderState'
+import { usePanelSlashCommands } from './panel/panelSlashCommands'
 import { PanelConversationPage, PanelHomePage } from './panel/panelViews'
 import { useAgentEventStream } from './panel/useAgentEventStream'
 import { useAuthorizationFlows } from './panel/useAuthorizationFlows'
@@ -26,15 +27,16 @@ import { usePanelNav } from './panel/usePanelNav'
 import { usePanelPermissions } from './panel/usePanelPermissions'
 import { usePanelPlanPane } from './panel/usePanelPlanPane'
 import { usePanelQueueWatchdogs } from './panel/usePanelQueueWatchdogs'
-import { useQueueSync } from './panel/useQueueSync'
 import { usePanelRefs } from './panel/usePanelRefs'
 import { usePanelSessionBridge } from './panel/usePanelSessionBridge'
 import { usePanelTranscripts } from './panel/usePanelTranscripts'
+import { useQueueSync } from './panel/useQueueSync'
 import { useTextStreaming } from './panel/useTextStreaming'
 import { useTurnDispatch } from './panel/useTurnDispatch'
 
-import type { JournalChatTarget } from './JournalPanel'
+import type { WorktreeForkRequest } from '../../mexerica/project-workspaces/contract.ts'
 import type { AgentProvider } from '../../types/runtime'
+import type { JournalChatTarget } from './JournalPanel'
 import type { PanelViewCtx } from './panel/ctx'
 import type { AgentPromptSeed, Tab } from './panel/model'
 import type { ReplyQuestion } from './panel/replyTarget'
@@ -64,7 +66,7 @@ type Props = {
   onImportConsumed?: () => void
   /** One-shot: when set, fork this conversation into a new owned session (full
    *  context, writable) — used to continue a plan from the Plans page. */
-  pendingForkSessionId?: string | null
+  pendingForkSessionId?: string | WorktreeForkRequest | null
   /** Called after `pendingForkSessionId` has been consumed. */
   onForkConsumed?: () => void
   /** Audit-log deep link: scroll the named session's transcript to this anchor once rendered. */

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 private func check(_ condition: Bool, _ message: String) {
@@ -49,6 +50,15 @@ struct ArtifactPageTests {
 
         check(ArtifactPage.page("<p>x</p>").contains("width=device-width,initial-scale=1"), "a viewport when the page has none")
         check(!ArtifactPage.page("<meta name=\"viewport\" content=\"width=600\">").contains("initial-scale=1"), "the page's own viewport wins")
+
+        let stylesheet = #"<link title=" rel=preload" data-rel=preload rel=stylesheet href="/preload.css">"#
+        let hints = #"<LINK rel='DNS-PREFETCH' href='//example.test'>"# + stylesheet
+            + #"<link rel="stylesheet modulepreload" href="/script.js"><p>Visible</p>"#
+        for preview in [ArtifactPage.page(hints), Visualize.document(hints, dark: false)] {
+            check(preview.contains(stylesheet), "a stylesheet with misleading attribute values stays")
+            check(!preview.contains("example.test") && !preview.contains("modulepreload"), "static resource hints do not reach the parser")
+            check(preview.hasSuffix("<p>Visible</p>"), "the visible markup stays")
+        }
 
         check(ArtifactPage.linkToOpen("https://example.com/a", tapped: true)?.absoluteString == "https://example.com/a", "a tapped web link opens")
         check(ArtifactPage.linkToOpen("mailto:a@example.com", tapped: true) != nil, "a tapped mail link opens")
