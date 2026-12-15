@@ -75,6 +75,23 @@ async function finish(
   return done
 }
 
+class OutOfTime extends Error {}
+
+/** Waits for a check only until the attempt's one deadline, by the service's clock. */
+function before<T>(deps: ReviewDeps, deadline: number, work: Promise<T>): Promise<T> {
+  const left = deadline - deps.now()
+
+  if (left <= 0) return Promise.reject(new OutOfTime())
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  return Promise.race([
+    work,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new OutOfTime()), left)
+    }),
+  ]).finally(() => clearTimeout(timer))
+}
+
 /** Checks everything again, then sends once. Returns the outcome; never throws. */
 async function execute(
   deps: ReviewDeps,
@@ -83,6 +100,8 @@ async function execute(
   body: string,
   startedAt: number,
 ): Promise<DecisionResult> {
+  const deadline = startedAt + EXECUTION_BUDGET_MS
+  const within = <T>(work: Promise<T>) => before(deps, deadline, work)
   const stale = async () => {
     await finish(deps, review, attemptId, 'stale')
 
@@ -90,12 +109,12 @@ async function execute(
   }
 
   try {
-    const current = await readSnapshot(deps, review.origin, review.selection)
+    const current = await within(readSnapshot(deps, review.origin, review.selection))
 
     if (snapshotHashOf(current.snapshot) !== review.snapshotHash) return await stale()
     // After the remote reads: the owner's access, revocation and choice once more,
     // that this attempt still holds the review, and that its time is not up.
-    const last = await deps.local(review.origin, review.selection)
+    const last = await within(deps.local(review.origin, review.selection))
     const lastSnapshot = buildSnapshot(review.origin, last, {
       accountStatus: review.snapshot.composio.status,
       accountUserId: review.snapshot.composio.accountUserId,
@@ -105,18 +124,28 @@ async function execute(
     })
 
     if (snapshotHashOf(lastSnapshot) !== review.snapshotHash) return await stale()
-    const held = await deps.store.get(review, review._id)
+    const held = await within(deps.store.get(review, review._id))
 
     if (held?.status !== 'executing' || held.attemptId !== attemptId) {
       return conflict('already_decided', { status: held?.status ?? 'unknown' })
     }
   } catch (error) {
     if (error instanceof ReviewChanged) return await stale()
-    await finish(deps, review, attemptId, 'failed_before_send', 'check_unavailable')
+    const reason = error instanceof OutOfTime ? 'execution_budget' : 'check_unavailable'
+
+    await finish(deps, review, attemptId, 'failed_before_send', reason)
 
     return notSent
   }
-  const remaining = startedAt + EXECUTION_BUDGET_MS - deps.now()
+  // Right before the send: the review's and the proposing token's own deadlines.
+  const now = deps.now()
+
+  if (now >= review.expiresAt.getTime() || now >= review.origin.exp * 1000) {
+    await finish(deps, review, attemptId, 'expired')
+
+    return conflict('expired')
+  }
+  const remaining = deadline - now
 
   if (remaining <= 0) {
     await finish(deps, review, attemptId, 'failed_before_send', 'execution_budget')

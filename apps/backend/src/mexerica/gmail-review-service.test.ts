@@ -57,7 +57,11 @@ let sends: { body: string; timeoutMs: number }[]
 let clock: number
 let ids: number
 let reads: string[]
-let hooks: { afterRemote?: () => void; beforeLocal?: (call: number) => void }
+let hooks: {
+  afterRemote?: () => void
+  beforeLocal?: (call: number) => void
+  hangRemote?: boolean
+}
 let store: ReturnType<typeof memoryReviewStore>
 
 const service = () =>
@@ -72,6 +76,7 @@ const service = () =>
     },
     remote: async () => {
       reads.push('remote')
+      if (hooks.hangRemote) return new Promise<never>(() => undefined)
       if (remoteFailure) throw remoteFailure
       const state = structuredClone(remote)
 
@@ -600,6 +605,60 @@ describe('deciding', () => {
     const result = await service().decide(scope, id, json({ revision, decision: 'allow' }))
 
     expect(result).toEqual({ status: 503, body: { code: 'failed_before_send' } })
+    expect(sends).toHaveLength(0)
+  })
+
+  test('one deadline covers every check: a read that outlasts it never sends', async () => {
+    const { id, revision } = await pending()
+
+    hooks.beforeLocal = (call) => {
+      if (call !== 2) return
+      clock += 19_970
+      hooks.hangRemote = true
+    }
+    const result = await service().decide(scope, id, json({ revision, decision: 'allow' }))
+
+    expect(result).toEqual({ status: 503, body: { code: 'failed_before_send' } })
+    expect(sends).toHaveLength(0)
+    expect((await store.get(scope, id))?.reason).toBe('execution_budget')
+  })
+
+  test('a review that expires during the checks is not sent, right up to the send', async () => {
+    const { id, revision } = await pending()
+    const expiresAt = (await store.get(scope, id))!.expiresAt.getTime()
+
+    clock = expiresAt - 1_000
+    hooks.beforeLocal = (call) => {
+      if (call === 3) clock = expiresAt + 1
+    }
+    const result = await service().decide(scope, id, json({ revision, decision: 'allow' }))
+
+    expect(result).toEqual({ status: 409, body: { code: 'expired' } })
+    expect(sends).toHaveLength(0)
+    expect((await store.get(scope, id))?.status).toBe('expired')
+  })
+
+  test('the proposing token lapsing during the checks stops the send too', async () => {
+    const exp = Math.floor(NOW / 1000) + 300
+    const created = await service().propose({
+      origin: { ...origin, exp },
+      selection: null,
+      requestId: 'req-short',
+      mail,
+    })
+    const { revision } = (await store.get(scope, created.approvalId))!
+
+    clock = exp * 1000 - 1_000
+    hooks.beforeLocal = (call) => {
+      if (call === 3) clock = exp * 1000
+    }
+    const result = await service().decide(
+      scope,
+      created.approvalId,
+      json({ revision, decision: 'allow' }),
+    )
+
+    expect(result).toEqual({ status: 409, body: { code: 'expired' } })
     expect(sends).toHaveLength(0)
   })
 
