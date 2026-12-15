@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   adoptStoredTranscript,
   fetchWakeupTranscriptTail,
+  probesBeforeAttach,
   shouldDeferTranscriptCatchUp,
 } from './conversationCatchUp.ts'
 
@@ -106,4 +107,16 @@ test('the stored transcript replaces a live stream error, which it now records',
     messages: stored,
     historyBaseIndex: 3,
   })
+})
+
+test('a tab probes once its runtime attached, or once it holds an idle transcript', () => {
+  const tab = { streaming: false, messageCount: 0 }
+
+  assert.equal(probesBeforeAttach(tab), false)
+  assert.equal(probesBeforeAttach({ ...tab, messageCount: 1 }), true)
+  assert.equal(probesBeforeAttach({ ...tab, messageCount: 1, streaming: true }), false)
+  assert.equal(probesBeforeAttach({ ...tab, streaming: true, attached: true }), true)
+  // A first message held for its computer (MEP-796): stored by the server, empty until it runs.
+  assert.equal(probesBeforeAttach({ ...tab, stored: true }), true)
+  assert.equal(probesBeforeAttach({ ...tab, stored: true, streaming: true }), false)
 })

@@ -81,10 +81,18 @@ export async function retainAttachments(
 
     if (items.length === 0 || items.some((item) => item.status !== 'ready' || item.deliveredAt))
       throw unavailable()
-    await fileTransferGroups().updateOne(
-      { _id },
-      { $max: { expiresAt: until }, $addToSet: { retainedBy: key } },
+    // A first message's files upload before its conversation exists: the hold binds them to it,
+    // as the turn that runs it reads them through the conversation. Bound elsewhere meanwhile: gone.
+    const bound = await fileTransferGroups().updateOne(
+      { _id, sessionId: { $in: [scope.sessionId, null] } },
+      {
+        $set: { sessionId: scope.sessionId },
+        $max: { expiresAt: until },
+        $addToSet: { retainedBy: key },
+      },
     )
+
+    if (bound.matchedCount === 0) throw unavailable()
     await fileTransferItems().updateMany({ groupId: _id }, { $max: { expiresAt: until } })
     retained.push({
       groupId: part.groupId,

@@ -1,5 +1,23 @@
 import { wakeupTailLeavesHole } from '../../../lib/runtimeWakeup.ts'
 
+/**
+ * Until a runtime is attached, the backend has nothing to report: a turn this tab is starting
+ * creates the session itself, and its first runtime frame attaches the tab. Probing earlier
+ * reads "disconnected" ("Connection lost"). Mexerica (MEP-796): a first message held for its
+ * computer waits outside the transcript, so its stored tab stays empty until the server runs
+ * it, and must catch up then.
+ */
+export function probesBeforeAttach(tab: {
+  attached?: boolean
+  stored?: boolean
+  streaming: boolean
+  messageCount: number
+}): boolean {
+  if (tab.attached || (tab.stored === true && !tab.streaming)) return true
+
+  return tab.messageCount > 0 && !tab.streaming
+}
+
 /** Transcript ownership is transport bookkeeping, independent of runtime activity.
  * During a fresh retry the runtime is idle and no backend run exists yet. */
 export function shouldDeferTranscriptCatchUp(

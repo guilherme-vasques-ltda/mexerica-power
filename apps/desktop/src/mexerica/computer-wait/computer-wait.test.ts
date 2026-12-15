@@ -6,9 +6,10 @@ import { syncQueued } from '../../components/agent/panel/queuedAutoSend.ts'
 
 import { announcesComputerWait, computerWaitOffer, localDeadline } from './contract.ts'
 import { remainingLabel, tickMs } from './countdown.ts'
-import { computerWaitFields, declineComputerWaitOffer } from './sendFields.ts'
+import { computerWaitFields, declineComputerWaitOffer, pickedOfflineAgent } from './sendFields.ts'
 
 import type { Tab } from '../../components/agent/panel/model.ts'
+import type { RuntimeInstance } from '../../types/runtime.ts'
 
 const HOUR = 60 * 60_000
 
@@ -195,4 +196,26 @@ test('a held send in the server queue keeps its deadline on this computer’s cl
 
   assert.ok(Math.abs(shift - 60_000) < 5_000)
   assert.equal(plain?.computerWait, undefined)
+})
+
+const agent = (id: string, local: Record<string, boolean>) =>
+  ({ id, status: 'active', local }) as unknown as RuntimeInstance
+
+test('a new task keeps its picked agent while only its computer is offline, when sends can wait', () => {
+  const away = agent('local_u_d', { online: false })
+  const out = agent('local_u_e', { online: false, signedIn: false })
+  const box = agent('box_1', { online: false })
+  const agents = [away, out, box]
+
+  assert.equal(pickedOfflineAgent(agents, 'local_u_d', true), away)
+  // An older server cannot hold it: the nearest usable agent is chosen, as before.
+  assert.equal(pickedOfflineAgent(agents, 'local_u_d', false), undefined)
+  // Signed out is not a wait: it needs the person.
+  assert.equal(pickedOfflineAgent(agents, 'local_u_e', true), undefined)
+  assert.equal(pickedOfflineAgent(agents, 'box_1', true), undefined)
+  assert.equal(
+    pickedOfflineAgent([agent('local_u_d', { online: true })], 'local_u_d', true),
+    undefined,
+  )
+  assert.equal(pickedOfflineAgent(agents, undefined, true), undefined)
 })

@@ -6,8 +6,10 @@ import { useRuntimeInstances } from '../../../hooks/useRuntimeInstances'
 import { useRuntimeQuotas } from '../../../hooks/useRuntimeQuotas'
 import { useThisComputer } from '../../../hooks/useThisComputer'
 import { newChatAgent } from '../../../lib/agentName'
+import { pickedOfflineAgent } from '../../../mexerica/computer-wait/sendFields'
 import { creationRuntimes } from '../../../mexerica/engine/newBot'
 import { useEngineEnabled } from '../../../mexerica/engine/useEngineEnabled'
+import { useQueueCapabilities } from '../../../mexerica/queue/state'
 
 import {
   chooseAgent,
@@ -16,8 +18,8 @@ import {
   saveNewChatChoice,
 } from './newChatChoice'
 
-import type { NewChatChoice } from './newChatChoice'
 import type { SessionConfigPick } from '../../../api/session-config-types'
+import type { NewChatChoice } from './newChatChoice'
 
 const NO_PICK: SessionConfigPick = {}
 
@@ -35,13 +37,17 @@ export function useNewConversationRuntime(teamId?: string, mode: 'chat' | 'bot' 
     () => creationRuntimes(labelled, owner, engineEnabled && mode === 'bot', choice?.runtimeId),
     [labelled, owner, mode, choice?.runtimeId, engineEnabled],
   )
+  const { computerWait } = useQueueCapabilities()
   // The saved agent stands while it is usable; otherwise the nearest eligible one.
   // So an agent connected from the home composer is picked the moment it lists.
-  const selected = newChatAgent(candidates, choice?.runtimeId, owner, (instance) => {
-    const windows = runtimeQuotas.get(instance.id)?.windows ?? []
+  // Mexerica (MEP-796): one whose computer is only offline stands too, when sends can wait for it.
+  const selected =
+    pickedOfflineAgent(candidates, choice?.runtimeId, computerWait) ??
+    newChatAgent(candidates, choice?.runtimeId, owner, (instance) => {
+      const windows = runtimeQuotas.get(instance.id)?.windows ?? []
 
-    return windows.length ? Math.max(...windows.map((window) => window.usedPercent)) : undefined
-  })
+      return windows.length ? Math.max(...windows.map((window) => window.usedPercent)) : undefined
+    })
   const chosen = selected?.id === choice?.runtimeId ? selected : undefined
 
   function save(next: NewChatChoice) {

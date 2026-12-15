@@ -439,6 +439,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     ])
     expect(kept!.expiresAt.getTime()).toBeGreaterThan(dayLeft.getTime() + 24 * 60 * 60_000)
     expect(kept!.retainedBy).toHaveLength(1)
+    // Uploaded before the conversation existed (a first message): the hold binds it there.
+    expect(kept!.sessionId).toBe(sessionId)
     const parts = wait?.item?.chat?.message.parts as unknown as { type: string }[]
 
     expect(parts.map((part) => part.type)).toEqual(['text', 'transfer-upload'])

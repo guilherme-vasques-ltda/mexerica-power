@@ -1,9 +1,33 @@
 // MEP-796: what a send tells the server about an offline computer.
 import { holdsComputerWaits } from '../queue/queue-first.ts'
 
+import type { RuntimeInstance } from '../../types/runtime'
+
 /** A runtime on someone's own computer, the only kind a send can wait for. */
 export const onLocalRuntime = (runtimeId: string | null | undefined) =>
   Boolean(runtimeId?.startsWith('local_'))
+
+/**
+ * The agent a person picked for a new task, kept while only its computer is away: the server
+ * can hold that first message for it. Nothing else may stand in silently, or the message would
+ * go to an agent they did not pick.
+ */
+export function pickedOfflineAgent(
+  agents: readonly RuntimeInstance[],
+  pickedId: string | undefined,
+  serverHolds: boolean,
+): RuntimeInstance | undefined {
+  const picked = agents.find((agent) => agent.id === pickedId)
+
+  return serverHolds &&
+    picked?.status === 'active' &&
+    !picked.notReady &&
+    picked.local?.online === false &&
+    picked.local.signedIn !== false &&
+    onLocalRuntime(picked.id)
+    ? picked
+    : undefined
+}
 
 // Conversations whose next send its sender asked to try normally, after the offer.
 const declined = new Set<string>()
