@@ -7,20 +7,20 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
-  - id: openwiki-source-117684dcb27da584db2e0329
-    resource: repo://apps/android/README.md
   - id: openwiki-source-9f9369621445ee87b9c25002
     resource: repo://apps/android/app/build.gradle.kts
-  - id: openwiki-source-df5693628a5ff04cd72247b4
-    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/TaskMarkdownChartParityDeviceTest.kt
-  - id: openwiki-source-9b8dfedee15797de942567cf
-    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/ProfileVaultDeviceTest.kt
   - id: openwiki-source-96fc8a346ec01a3e596730c3
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt
+  - id: openwiki-source-9b8dfedee15797de942567cf
+    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/ProfileVaultDeviceTest.kt
+  - id: openwiki-source-df5693628a5ff04cd72247b4
+    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/TaskMarkdownChartParityDeviceTest.kt
   - id: openwiki-source-3352e55b397557840032bac4
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AccountApi.kt
   - id: openwiki-source-552e253426d3b857bf6487b8
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/BackendOrigin.kt
+  - id: openwiki-source-6106358146ddb2499685a09f
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/desktop/RfbProtocol.kt
   - id: openwiki-source-2e48d2a691415dbe13d7e212
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRequestCard.kt
   - id: openwiki-source-d753c7db3575b909b2710af5
@@ -45,14 +45,12 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
   - id: openwiki-source-63881aefede9fcf4a58e27a4
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/chats/ChannelTest.kt
-  - id: openwiki-source-a4e3f09791f9f94c68c563dd
-    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/LiveCallGeminiBotTest.kt
-  - id: openwiki-source-8fe4d4bce7fba5be727c70e6
-    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceMarkTest.kt
-  - id: openwiki-source-bf73033cfef796ad850ae503
-    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceSuspendedSwitchTest.kt
+  - id: openwiki-source-7f2b416b8450b1bc321d2ab2
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/desktop/RfbProtocolTest.kt
   - id: openwiki-source-65c3d1a3f5b22516818518a0
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt
+  - id: openwiki-source-a4e3f09791f9f94c68c563dd
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/LiveCallGeminiBotTest.kt
   - id: openwiki-source-3c1450a37b8c71a74c401911
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultapproval/VaultApprovalTest.kt
   - id: openwiki-source-c294195a6e728765312fdaf8
@@ -67,6 +65,10 @@ sources:
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt
   - id: openwiki-source-5720fba4e1e5a5d795875fb9
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt
+  - id: openwiki-source-8fe4d4bce7fba5be727c70e6
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceMarkTest.kt
+  - id: openwiki-source-bf73033cfef796ad850ae503
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceSuspendedSwitchTest.kt
   - id: openwiki-source-006e5c11ef9bd21083d2e980
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt
   - id: openwiki-source-117819f3730cc069fa5d6f41
@@ -77,6 +79,8 @@ sources:
     resource: repo://apps/android/mexerica/res/values-pt-rBR/mexerica_vault_card_strings.xml
   - id: openwiki-source-f9a448eccd41549fde5c78ab
     resource: repo://apps/android/package.json
+  - id: openwiki-source-117684dcb27da584db2e0329
+    resource: repo://apps/android/README.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -161,6 +165,10 @@ field; see [MFA](../backend/auth-and-identity.md#mfa).
   message or approves a permission.
 - Sharesheet receive, image saving and sharing, sent-attachment cards with
   credential-free, size-limited downloads.
+
+The desktop viewer can switch to pushed RFB updates when the host offers
+continuous updates. It answers fences to pace those updates and still uses
+incremental requests with hosts that do not offer them.
 
 ## Berga in the Bots list
 

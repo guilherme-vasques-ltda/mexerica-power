@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:248459606e0d19c9f03d3a69a52a72fd27dc3e74e2929d6e036a2da0f96813f5",
+  "pageVersion": "sha256:14290fa8405452772978f8481a4edfec9080b7cf10f66e7071506d65b2ad53fa",
   "claims": [
     {
       "id": "claim_ed8e2b40ad894d2d9f3080bf649860b2",
@@ -129,6 +129,28 @@
         {
           "resource": "repo://apps/backend/src/mexerica/agenda/audience-guard.test.ts",
           "version": "repo-file-v1:sha256:deec3a9a5ee9dfe43742d773544c4c9c3e127295e42d231bff88c32fba4d2cca"
+        }
+      ]
+    },
+    {
+      "id": "claim_d664ac6a3ef0ec624e848669379875d2",
+      "statement": "The backend and Desktop preserve cron-parser 4.9 grammar and schedule semantics for saved expressions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/cron.ts",
+          "version": "repo-file-v1:sha256:85abc1c1c2ed19b99f7ed0e7e48d88a759c6c7ee43ec71300eefacb677563224"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/cron-v4.test.ts",
+          "version": "repo-file-v1:sha256:8f7f071743f8a86373a43e05cdc3ff8044629dd22a54c9fb37f27fcb12c88530"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/triggers/calendar/occurrences.ts",
+          "version": "repo-file-v1:sha256:65d5a2ad32006b15ac141af78eec735ae36231e8481552c90a9c52299862cbcd"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/triggers/calendar/cron-v4.test.ts",
+          "version": "repo-file-v1:sha256:dd94c45caaa1ebe76e23fcc07762b805ee4fe99ef8103059790d529e89eeac9c"
         }
       ]
     }

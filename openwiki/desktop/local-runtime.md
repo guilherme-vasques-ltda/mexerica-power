@@ -9,8 +9,6 @@ verified:
 sources:
   - id: openwiki-source-e4d43c1ed4057fb5a84a92a3
     resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts
-  - id: openwiki-source-50653d85dd136bcea03c759a
-    resource: repo://apps/desktop/README.md
   - id: openwiki-source-578e2ba315b96af1793f9fd1
     resource: repo://apps/desktop/electron/main/local-runtime/device-credential.ts
   - id: openwiki-source-73906fac8b6515cd5c734008
@@ -35,18 +33,20 @@ sources:
     resource: repo://apps/desktop/local-runtime/prepare.mjs
   - id: openwiki-source-e0630785f01ee1df340a94fc
     resource: repo://apps/desktop/local-runtime/skills-sync.mjs
+  - id: openwiki-source-50653d85dd136bcea03c759a
+    resource: repo://apps/desktop/README.md
   - id: openwiki-source-37e8e78ceda4765e41f343ab
     resource: repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx
-  - id: openwiki-source-e80d3a0991ed10049e3fed6a
-    resource: repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx
   - id: openwiki-source-1c74c3784fe89e4ee779cbf1
     resource: repo://apps/desktop/src/mexerica/connect-ai/managedReadiness.ts
+  - id: openwiki-source-e80d3a0991ed10049e3fed6a
+    resource: repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx
   - id: openwiki-source-98c7bba24485f13345d6e20a
     resource: repo://apps/desktop/src/mexerica/device-apps/DestinationList.tsx
-  - id: openwiki-source-4f346cbd743b8841c50465ef
-    resource: repo://apps/desktop/src/mexerica/device-apps/DeviceAppsSection.tsx
   - id: openwiki-source-19ef12f26f83b6f520f76bfe
     resource: repo://apps/desktop/src/mexerica/device-apps/destinations.test.ts
+  - id: openwiki-source-4f346cbd743b8841c50465ef
+    resource: repo://apps/desktop/src/mexerica/device-apps/DeviceAppsSection.tsx
   - id: openwiki-source-903e885ebb11d31eed81f3a4
     resource: repo://apps/desktop/src/mexerica/device-apps/model.test.ts
   - id: openwiki-source-67805057d6901175c74f9b78
