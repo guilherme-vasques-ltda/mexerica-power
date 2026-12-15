@@ -41,7 +41,7 @@ background:transparent;color:inherit}textarea{height:84px;resize:none}#error{col
 </style></head><body><form id="setup" autocomplete="off">
 <h1>${escape(t('Set up one-time codes'))}</h1><p class="muted">${escape(title)}</p>
 <ul id="notice"><li>${escape(t('Your authenticator app is still needed: keep using it to get each code.'))}</li>
-<li>${escape(t('The setup key stays on this computer only, with no backup in the Vault. Other devices and Bots never get it.'))}</li>
+<li>${escape(t('The setup key is saved only on this computer, with no backup in the cloud. The app does not sync it or send it to Bots, but any program or terminal running under your account on this computer can read the credentials saved on it.'))}</li>
 <li>${escape(t('In this version, neither the Vault nor Bots generate or enter the code.'))}</li></ul>
 <label for="uri">${escape(t('Setup link (otpauth://)'))}</label>
 <input id="uri" type="password" autocomplete="off" spellcheck="false" required>

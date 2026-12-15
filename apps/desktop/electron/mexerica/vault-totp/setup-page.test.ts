@@ -20,7 +20,7 @@ test('says the three things to know before the link field and the save button', 
 
   for (const line of [
     'Your authenticator app is still needed: keep using it to get each code.',
-    'The setup key stays on this computer only, with no backup in the Vault. Other devices and Bots never get it.',
+    'The setup key is saved only on this computer, with no backup in the cloud. The app does not sync it or send it to Bots, but any program or terminal running under your account on this computer can read the credentials saved on it.',
     'In this version, neither the Vault nor Bots generate or enter the code.',
   ]) {
     const at = page.indexOf(line)

@@ -246,7 +246,7 @@ const detail = () =>
 /** What the person reads before any save, in the Vault and in the setup window. */
 const NOTICE = [
   'Your authenticator app is still needed: keep using it to get each code.',
-  'The setup key stays on this computer only, with no backup in the Vault. Other devices and Bots never get it.',
+  'The setup key is saved only on this computer, with no backup in the cloud. The app does not sync it or send it to Bots, but any program or terminal running under your account on this computer can read the credentials saved on it.',
   'In this version, neither the Vault nor Bots generate or enter the code.',
 ]
 
@@ -310,7 +310,7 @@ test('where codes cannot be kept there is nothing to set up; other types have no
   await shows(host, 'One-time codes cannot be kept on this computer.')
   assert.ok(
     host.textContent?.includes(
-      'Available in the installed app on Windows 10 (version 2004) or later.',
+      'This is off for now. It will only work in the installed app on Windows 10 (version 2004) or later.',
     ),
   )
   assert.equal(named('Set up…'), undefined)

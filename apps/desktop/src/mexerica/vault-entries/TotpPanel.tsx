@@ -51,7 +51,7 @@ export function TotpPanel({ id, revision }: { id: string; revision: number }) {
       <p className="text-[12px] text-tertiary">{t('One-time code')}</p>
       <p className="text-[12.5px] text-main">
         {view.state === 'unavailable' &&
-          `${t('One-time codes cannot be kept on this computer.')} ${t('Available in the installed app on Windows 10 (version 2004) or later.')}`}
+          `${t('One-time codes cannot be kept on this computer.')} ${t('This is off for now. It will only work in the installed app on Windows 10 (version 2004) or later.')}`}
         {view.state === 'absent' && t('Not set up on this computer.')}
         {view.state === 'configured' &&
           t('Set up on this computer for {sites}.', { sites: view.origins.join(', ') })}
@@ -63,7 +63,7 @@ export function TotpPanel({ id, revision }: { id: string; revision: number }) {
           <li>{t('Your authenticator app is still needed: keep using it to get each code.')}</li>
           <li>
             {t(
-              'The setup key stays on this computer only, with no backup in the Vault. Other devices and Bots never get it.',
+              'The setup key is saved only on this computer, with no backup in the cloud. The app does not sync it or send it to Bots, but any program or terminal running under your account on this computer can read the credentials saved on it.',
             )}
           </li>
           <li>{t('In this version, neither the Vault nor Bots generate or enter the code.')}</li>
