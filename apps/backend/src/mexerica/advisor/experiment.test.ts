@@ -43,3 +43,21 @@ test('p95 uses nearest rank over all tasks; unsuccessful work costs units even w
     recovered: 0,
   })
 })
+
+test('reports the sensitivity of the fixed combination ledger without changing any attempt', async () => {
+  const combined = (await runExperiment()).find(({ strategy }) => strategy === 'combined')!
+  const ledger = combined.runs.flatMap(({ attempts }) => attempts)
+  const execution = ledger
+    .filter(({ role }) => role === 'execution')
+    .reduce((sum, { cost }) => sum + cost, 0)
+  const consultations = ledger.filter(({ role }) => role === 'advice').length
+
+  expect({ execution, consultations, valid: combined.metrics.valid }).toEqual({
+    execution: 84,
+    consultations: 8,
+    valid: 12,
+  })
+  expect(combined.metrics.totalCost).toBe(execution + consultations * 8)
+  expect(execution + consultations * 7).toBe(140)
+  expect(combined.metrics.p95Ms).toBe(Math.max(...combined.runs.map(({ latency }) => latency)))
+})

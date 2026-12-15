@@ -48,25 +48,33 @@ bun --no-env-file -e 'import { runExperiment } from "./src/mexerica/advisor/expe
 Each strategy processes the same 13 synthetic tasks: normalize a list of
 numbers without changing order or multiplicity, and identify rejected input
 positions. Each task has independent expected values and rejection positions.
-One check each covers values, rejected positions and range. An outcome is valid
-only if it passes all three. Quality is the fraction of checks passed over
-all tasks; no output fails all checks. Recovery means an invalid first
-attempt followed by a valid result. Nearest-rank p95 includes failed tasks.
+Exact quality is the valid completion rate: a result must match the expected
+values and rejected positions, in order. The partial `quality` score includes
+a range check, which is trivial for these stubs' outputs; treat it as a rubric
+check rather than evidence of quality. No output fails all checks. Recovery
+means an invalid first attempt followed by a valid result. Nearest-rank p95
+includes failed tasks and, with 13 tasks, is the maximum sample latency.
 All attempts, including failures and guidance, enter the total cost divided by
-valid results. Costs are fictional integer units; elapsed time is simulated.
+valid results.
 
-The stubs are deliberately simple: the executor has a fast integer path. In
-the combined strategy, a valid suggestion can prompt its alternate parse.
-The strong stub can additionally parse explicitly signed positives. These
-rules and the fixed attempt costs/latencies are assumptions, not observations
-of models. The comparison is a reproducible exercise, not evidence of savings
-or of equivalent quality.
+The exercise checks the pilot limits and the accounting formula, not model
+performance. In the combined strategy the stub's suggestion deterministically
+switches methods, yielding 7 of 8 recoveries by construction. The strong stub
+additionally parses explicitly signed positives. Costs, latencies and the
+execution reserve are fixed synthetic inputs, not measured spend or wall time.
+For example, the combined ledger has 84 execution units and eight consultations.
+Changing the consultation cost from eight to seven only in the formula gives
+`(84 + 8 × 7) / 12 = 140 / 12` units per valid result, without changing any
+attempt or result. Neither calculation establishes savings, the effectiveness
+of guidance, or equivalent model quality.
 
 ## Desktop preview
 
 `apps/desktop/test-fixtures/advisor/` reuses Desktop's settings rows and
 controls with dummy chat and usage entries. It is not an app route and has no
-backend endpoint. The switch starts off; query `?sem-capacidade` verifies that
+backend endpoint. Before opting in, the setting shows the simulated cap and that
+execution keeps its reserve. The usage section hides guidance while off and
+distinguishes skipped calls from an unsettled reservation. Query `?sem-capacidade` verifies that
 the fixture hides all new UI when no capability is provided. Build it from
 `apps/desktop` with `pnpm exec vite build --config test-fixtures/advisor/vite.config.mjs --outDir <scratch-directory>`,
 then serve those static files locally. The built preview blocks network calls.

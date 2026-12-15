@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 
 import '../../src/index.css'
 
-import type { PreviewStatus } from '../../src/mexerica/advisor/AdvisorPreview'
+import type { PreviewStatus } from '../../src/mexerica/advisor/preview-copy'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
 const { SummaryRow, SummarySection } =
@@ -14,17 +14,27 @@ const { AdvisorChatNotice, AdvisorSetting, AdvisorUsage } =
   await import('../../src/mexerica/advisor/AdvisorPreview')
 
 const sample = new URLSearchParams(location.search)
+const GUIDANCE_CAP = 8
 const offer = sample.has('sem-capacidade')
   ? undefined
-  : { mode: 'simulation' as const, seconds: 8, tokens: 500 }
+  : { mode: 'simulation' as const, seconds: 8, maximumCost: GUIDANCE_CAP }
 const cases: Record<
-  'repeated' | 'risk' | 'noPrice' | 'unsafe',
+  'repeated' | 'risk' | 'noPrice' | 'unsafe' | 'uncertain',
   { label: string; status: PreviewStatus; execution: number }
 > = {
-  repeated: { label: 'Erro repetido', status: { kind: 'repeated', cost: 8 }, execution: 9 },
-  risk: { label: 'Ação de risco', status: { kind: 'risk', cost: 8 }, execution: 6 },
-  noPrice: { label: 'Custo não confirmado', status: { kind: 'noPrice' }, execution: 6 },
+  repeated: {
+    label: 'Erro repetido',
+    status: { kind: 'repeated', cost: GUIDANCE_CAP },
+    execution: 9,
+  },
+  risk: { label: 'Ação de risco', status: { kind: 'risk', cost: GUIDANCE_CAP }, execution: 6 },
+  noPrice: { label: 'Preço indisponível', status: { kind: 'noPrice' }, execution: 6 },
   unsafe: { label: 'Sem pausa segura', status: { kind: 'unsafe' }, execution: 6 },
+  uncertain: {
+    label: 'Reserva pendente',
+    status: { kind: 'uncertain', reserved: GUIDANCE_CAP },
+    execution: 6,
+  },
 }
 
 export function Preview() {
@@ -81,7 +91,7 @@ export function Preview() {
             <SummaryRow icon={<Bot size={14} aria-hidden />} label="Escolha manual preservada" />
           </SummarySection>
           <AdvisorSetting offer={offer} enabled={enabled} onChange={setEnabled} />
-          <AdvisorUsage offer={offer} execution={selected.execution} guidance={status?.cost ?? 0} />
+          <AdvisorUsage offer={offer} execution={selected.execution} status={status} />
         </aside>
       </div>
     </main>
