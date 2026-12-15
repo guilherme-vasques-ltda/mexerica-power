@@ -8,6 +8,7 @@ import { describe, expect, test } from 'bun:test'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
 
 import { buildPreviewSystemPrompt, withPageContext } from './preview-prompt'
 
@@ -25,6 +26,30 @@ const devices: Record<string, Partial<AgentDevice>> = {
 useAgentDeviceStore({
   getAgentDevice: async (_userId, deviceId) => devices[deviceId] ?? null,
 })
+
+let readsForNaming = 0
+const installTitleRead = useAgentDb({})
+
+test.each([true, false])(
+  'supplied title state %s matches the standalone prompt exactly',
+  async (unnamed) => {
+    readsForNaming = 0
+    installTitleRead({
+      getConversationBySessionId: async () => {
+        if (new Error().stack?.includes('at taskNameSection ')) readsForNaming++
+
+        return { firstMessage: 'First', title: unnamed ? 'First' : 'Named' }
+      },
+    })
+    const args = { userId: 'user-1', teamId: 'team-1', sessionId: 'conv-name', locale: 'en' }
+    const standalone = await buildPreviewSystemPrompt(args)
+    const supplied = await buildPreviewSystemPrompt({ ...args, unnamedTask: unnamed })
+
+    expect(standalone.includes('## Naming this task')).toBe(unnamed)
+    expect(supplied).toBe(standalone)
+    expect(readsForNaming).toBe(1)
+  },
+)
 
 describe('buildPreviewSystemPrompt', () => {
   test('routes architecture and Dashboards through native skills and risky changes through approval decisions', async () => {

@@ -53,6 +53,7 @@ export type PreviewPromptArgs = {
   provider?: OpenAbProvider
   userId: string
   conversationOwnerUserId?: string
+  unnamedTask?: boolean
   teamId: string
   sessionId: string
   locale: string
@@ -141,7 +142,8 @@ const TASK_NAME_NOTE =
   '## Naming this task\nThis task is still named after its first message, cut short. Once you understand what it is about, call rename_conversation once with only_if_unnamed: true and a short title: a few words, in the language of the user’s messages, that say what the task is about. Do not rename it again unless asked.'
 
 /** The naming note while a task still has its first message for a name. */
-async function taskNameSection(sessionId: string): Promise<string | null> {
+async function taskNameSection(sessionId: string, unnamedTask?: boolean): Promise<string | null> {
+  if (unnamedTask !== undefined) return unnamedTask ? TASK_NAME_NOTE : null
   const conversation = await getConversationBySessionId(sessionId)
 
   // A Task's first turn can run before its record exists: it is named after that first
@@ -261,7 +263,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
       loadInstructionsBlock(args.teamId, args.userId, args.sessionId),
       clientTimeBlockFor(args.teamId, args.userId).catch(() => ''),
       runtimeWhere(args.runtimeId).catch(() => 'inside the team sandbox'),
-      taskNameSection(args.sessionId).catch(() => null),
+      taskNameSection(args.sessionId, args.unnamedTask).catch(() => null),
       channelsSection(args.sessionId).catch(() => null),
     ])
 

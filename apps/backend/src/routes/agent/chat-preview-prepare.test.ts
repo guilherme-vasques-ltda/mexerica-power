@@ -14,23 +14,194 @@ import {
 } from '@/lib/agent/pending-messages'
 import { takeTurnQueue } from '@/lib/agent/pending-queue'
 import { setInternalTokenSignerForTest } from '@/lib/internal-token'
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useDb } from '@/lib/test/doubles/db'
 
 import { previewTurnAccess } from './chat-preview-access'
 import {
   lastUserMessageText,
+  preparePreviewTurn,
   resumeMessage,
   turnPrompt,
   turnPromptMessages,
 } from './chat-preview-prepare'
+import { createAgentRun } from './run-registry'
 
 import type { PreparedPreviewTurn } from './chat-preview-prepare'
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
+import type { AgentConversation } from '@/lib/agent/db'
 import type { UIMessage } from 'ai'
 
 const msg = (role: 'user' | 'assistant', parts: UIMessage['parts']): UIMessage => ({
   id: '1',
   role,
   parts,
+})
+
+const titleReads: string[] = []
+const titleSession = 'title-read-session'
+const titleOwner = '000000000000000000000081'
+const titleTeam = '000000000000000000000082'
+const titleRow = {
+  sessionId: titleSession,
+  userId: titleOwner,
+  teamId: titleTeam,
+  firstMessage: 'First question',
+  title: 'First question',
+  messageCount: 1,
+  createdAt: new Date(0),
+  lastActiveAt: new Date(0),
+} satisfies AgentConversation
+const installTitleRead = useAgentDb({ setConversationPreviewContext: async () => {} })
+const installMarker = useDb({})
+
+function stubTitleTurn(read: (source: string) => AgentConversation | null) {
+  titleReads.length = 0
+  installTitleRead({
+    getConversationBySessionId: async (sessionId) => {
+      if (sessionId !== titleSession) return null
+      const frames = new Error().stack?.split('\n') ?? []
+      const caller = frames.slice(2).find((line) => !line.includes('double-registry.ts:'))
+      const source = /taskNameSection/u.test(caller ?? '')
+        ? 'title'
+        : /preparePreviewTurn/u.test(caller ?? '')
+          ? 'classification'
+          : 'other'
+
+      if (source !== 'other') titleReads.push(source)
+
+      return read(source)
+    },
+  })
+  installMarker({
+    db: () => ({
+      collection: () => ({
+        findOne: async () => null,
+        updateOne: async () => ({}),
+        find: () => ({
+          sort() {
+            return this
+          },
+          limit() {
+            return this
+          },
+          toArray: async () => [],
+        }),
+      }),
+    }),
+  })
+}
+
+async function titleTurn(args: Partial<PreviewChatTurnArgs> = {}) {
+  const run = createAgentRun(titleOwner, titleSession, 'title-stream')
+
+  try {
+    return await preparePreviewTurn(
+      {
+        run,
+        sessionId: titleSession,
+        teamId: titleTeam,
+        userId: titleOwner,
+        origin: 'user',
+        messages: [msg('user', [{ type: 'text', text: 'Continue.' }])],
+        firstMessage: 'First question',
+        locale: 'en-US',
+        endpoint: { provider: 'codex', url: 'wss://runtime.invalid/acp', authKey: 'fixture' },
+        ...args,
+      },
+      'title-turn',
+    )
+  } finally {
+    run.releaseOwnership()
+  }
+}
+
+test.each([
+  ['fallback title', titleRow, true],
+  ['generated title', { ...titleRow, title: 'Generated name' }, false],
+  ['manual title matching the first message', { ...titleRow, titleManuallySet: true }, false],
+  ['empty title and message', { ...titleRow, title: '', firstMessage: '' }, false],
+] as const)('reuses the classification read for %s', async (_label, row, unnamed) => {
+  stubTitleTurn(() => row)
+  const { systemPrompt } = await titleTurn()
+
+  expect(systemPrompt?.includes('## Naming this task')).toBe(unnamed)
+  expect(titleReads).toEqual(['classification'])
+})
+
+test('only reuses a row belonging to the turn, including when the actor is a participant', async () => {
+  stubTitleTurn(() => titleRow)
+  expect((await titleTurn({ actorUserId: '000000000000000000000083' })).systemPrompt).toContain(
+    '## Naming this task',
+  )
+  expect(titleReads).toEqual(['classification'])
+  stubTitleTurn((source) =>
+    source === 'classification' ? { ...titleRow, teamId: 'other' } : titleRow,
+  )
+  expect((await titleTurn()).systemPrompt).toContain('## Naming this task')
+  expect(titleReads).toEqual(['classification', 'title'])
+})
+
+test.each(['absent', 'error', 'created', 'failed-again'] as const)(
+  'preserves the title read when the classification row is %s',
+  async (scenario) => {
+    stubTitleTurn((source) => {
+      if (source === 'classification') {
+        if (scenario === 'error' || scenario === 'failed-again')
+          throw new Error('Fixture read failed')
+
+        return null
+      }
+      if (source === 'title') {
+        if (scenario === 'failed-again') throw new Error('Fixture read failed')
+        if (scenario === 'created' || scenario === 'error')
+          return { ...titleRow, title: 'New title' }
+      }
+
+      return null
+    })
+    const { systemPrompt } = await titleTurn()
+
+    expect(systemPrompt?.includes('## Naming this task')).toBe(scenario === 'absent')
+    expect(titleReads).toEqual(['classification', 'title'])
+  },
+)
+
+test('naming guidance follows the same snapshot as turn classification and is not cached across turns', async () => {
+  let persisted: AgentConversation = titleRow
+
+  stubTitleTurn((source) => {
+    const snapshot = persisted
+
+    if (source === 'classification')
+      persisted = { ...titleRow, title: 'Chosen name', titleManuallySet: true }
+
+    return snapshot
+  })
+  expect((await titleTurn()).systemPrompt).toContain('only_if_unnamed: true')
+  expect((await titleTurn()).systemPrompt).not.toContain('## Naming this task')
+  expect(titleReads).toEqual(['classification', 'classification'])
+})
+
+test.each(['coordination', 'engine'] as const)('%s does not read a title again', async (kind) => {
+  stubTitleTurn(() =>
+    kind === 'coordination' ? { ...titleRow, metadata: { source: 'agent.berga' } } : titleRow,
+  )
+  const { systemPrompt } = await titleTurn(
+    kind === 'engine'
+      ? {
+          endpoint: {
+            provider: 'mexerica-engine',
+            url: 'wss://runtime.invalid/acp',
+            authKey: 'fixture',
+          },
+        }
+      : {},
+  )
+
+  expect(systemPrompt).toBeDefined()
+  expect(systemPrompt).not.toContain('## Naming this task')
+  expect(titleReads).toEqual(['classification'])
 })
 
 test('returns the single text part', () => {

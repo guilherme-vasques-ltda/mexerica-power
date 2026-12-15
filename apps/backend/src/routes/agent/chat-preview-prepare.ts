@@ -21,6 +21,7 @@ import {
   renderAttributedMessage,
 } from '@/lib/agent/message-metadata'
 import { renderInjectedUserMessages } from '@/lib/agent/pending-messages'
+import { isUnnamedTask } from '@/lib/agent/title-fallback'
 import { nuphosToolsVersion } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
 import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-preview/preview-prompt'
@@ -265,6 +266,12 @@ export async function preparePreviewTurn(
   const conversation = await getConversationBySessionId(sessionId).catch(() => null)
   // If the full read failed, check the marker separately before allowing ordinary tools.
   const coordinationOnly = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
+  const unnamedTask =
+    conversation?.sessionId === sessionId &&
+    conversation.userId === userId &&
+    conversation.teamId === teamId
+      ? isUnnamedTask(conversation)
+      : undefined
   const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
       resolvePreviewTurnMemory({
@@ -285,6 +292,7 @@ export async function preparePreviewTurn(
         conversationOwnerUserId: userId,
         teamId,
         sessionId,
+        unnamedTask,
         locale: args.locale,
         ...(args.slackThread ? { slackThread: args.slackThread } : {}),
       }).catch((err: unknown): string | undefined => {
