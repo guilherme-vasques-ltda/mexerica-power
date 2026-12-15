@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { Sandbox } from '@insforge/instabox-sdk'
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
-import { MongoServerError } from 'mongodb'
+import { MongoServerError, ObjectId as MongoObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { createBox, destroyBox, killBox } from '@/lib/agent/devices/box-instabox'
@@ -15,8 +15,12 @@ import { useJoinTokens } from '@/lib/test/doubles/join-tokens'
 import { addVaultDevice, approveVaultDevice, devices, items, putVaultItem } from '@/lib/vault'
 import * as grants from '@/mexerica/mcp-assist/grants'
 import { departureId, killDepartedBox } from '@/mexerica/team-data/origin/box-departures'
+import { ids, seedTeam } from '@/mexerica/team-data/origin/fixtures'
+import { tieAddedDevice } from '@/mexerica/vault-approval/approval'
 import * as entries from '@/mexerica/vault-entries/legacy-link'
 import { getVaultEntry, putVaultEntry } from '@/mexerica/vault-entries/store'
+import { protectBox } from '@/mexerica/vault-readers'
+import { MARKS_BEGAN, vaultAccount } from '@/mexerica/vault-restart/test-account'
 
 type Computer = { userId: string; deviceId: string }
 type Options = Parameters<typeof Sandbox.create>[1]
@@ -39,7 +43,10 @@ useJoinTokens({ deleteDeviceJoinTokens: () => Promise.resolve() })
 async function seed(computer: Computer, userId: string) {
   const other = await addVaultDevice(userId, 'Desktop', publicKey)
   const pending = await addVaultDevice(userId, 'Box', publicKey)
-  const linked = await approveVaultDevice(userId, pending.id)
+  const sessionId = randomUUID()
+
+  await tieAddedDevice(userId, other.id, sessionId)
+  const linked = await approveVaultDevice(userId, pending.id, { sessionId })
   const keys = [other.id, linked.id].map((deviceId) => ({ deviceId, wrapped: 'fixture' }))
   const id = randomUUID()
 
@@ -63,14 +70,67 @@ async function seed(computer: Computer, userId: string) {
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => {
-  beforeAll(connectDb)
+  beforeAll(async () => {
+    process.env.MEXERICA_VAULT_HISTORY_SINCE ??= MARKS_BEGAN
+    await connectDb()
+  })
   afterAll(closeDb)
+
+  test('with approval enabled, only an untied Box with another enrolled reader can leave automatically', async () => {
+    const previous = process.env.MEXERICA_VAULT_APPROVAL_V2
+    const restart = process.env.MEXERICA_VAULT_RESTART
+    const history = process.env.MEXERICA_VAULT_HISTORY_SINCE
+    const userId = await vaultAccount()
+    const deviceId = randomUUID()
+    const sessionId = randomUUID()
+    const computer = { userId, deviceId }
+    const remove = () => protectBox(userId, deviceId, undefined, true)
+
+    try {
+      process.env.MEXERICA_VAULT_APPROVAL_V2 = 'true'
+      process.env.MEXERICA_VAULT_RESTART = 'true'
+      process.env.MEXERICA_VAULT_HISTORY_SINCE = MARKS_BEGAN
+      const first = await addVaultDevice(userId, 'First', publicKey)
+
+      expect(first.state).toBe('enrolled')
+      await devices().updateOne({ _id: first.id }, { $set: { computer } })
+      await expect(remove()).rejects.toMatchObject({ code: 'vault_box_in_use' })
+      await devices().updateOne({ _id: first.id }, { $unset: { computer: '' } })
+      await tieAddedDevice(userId, first.id, sessionId)
+      const other = await addVaultDevice(userId, 'Other', publicKey)
+
+      await approveVaultDevice(userId, other.id, { sessionId })
+      await devices().updateOne({ _id: first.id }, { $set: { computer } })
+      await expect(remove()).rejects.toMatchObject({ code: 'vault_box_in_use' })
+      expect(await retired().findOne(computer)).toBeNull()
+      expect(await devices().countDocuments({ userId })).toBe(2)
+      await devices().updateOne({ _id: first.id }, { $unset: { computer: '' } })
+      await devices().updateOne({ _id: other.id }, { $set: { computer } })
+      await remove()
+      expect(
+        await db()
+          .collection('users')
+          .findOne({ _id: new MongoObjectId(userId) }),
+      ).toMatchObject({
+        vaultUsedAt: expect.any(Date),
+      })
+      expect(await devices().findOne({ userId, _id: first.id })).toMatchObject({ sessionId })
+      expect(await devices().findOne({ userId, _id: other.id })).toBeNull()
+    } finally {
+      if (previous === undefined) delete process.env.MEXERICA_VAULT_APPROVAL_V2
+      else process.env.MEXERICA_VAULT_APPROVAL_V2 = previous
+      if (restart === undefined) delete process.env.MEXERICA_VAULT_RESTART
+      else process.env.MEXERICA_VAULT_RESTART = restart
+      if (history === undefined) delete process.env.MEXERICA_VAULT_HISTORY_SINCE
+      else process.env.MEXERICA_VAULT_HISTORY_SINCE = history
+    }
+  })
 
   test.each(['kill', 'destroy', 'discard', 'departed', 'discard-retry'])(
     '%s rolls back both accounts before any machine cleanup',
     async (path) => {
-      const userId = randomUUID()
-      const teamId = randomUUID()
+      const userId = await vaultAccount()
+      const teamId = (await seedTeam(ids().oid)).toHexString()
       const computer: Computer = { userId, deviceId: randomUUID() }
       const discard = path === 'discard' || path === 'discard-retry'
       const retryOrder = path === 'discard-retry'
@@ -78,14 +138,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => 
         provider: 'instabox' as const,
         teamId,
         sandboxId: 'fixture',
-        accountId: 'fixture',
+        credentialScope: 'engine-restricted' as const,
       }
+      const image = config.box.isolatedImage
       const previous = config.box.instabox
       const previousUrl = config.agent.publicBackendUrl
       const kill = spyOn(Sandbox, 'kill').mockResolvedValue(true)
       const checks: Awaited<ReturnType<typeof seed>>[] = []
       const prepare = async () => {
-        checks.push(await seed(computer, userId), await seed(computer, randomUUID()))
+        checks.push(await seed(computer, userId), await seed(computer, await vaultAccount()))
       }
       const order = spyOn(Sandbox, 'create').mockImplementation(
         async (template?: string | Options, options?: Options) => {
@@ -103,12 +164,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => 
       )
       const real = entries.dropEntryKeys
       let failure: 'abort' | 'retry' | 'none' = retryOrder ? 'retry' : 'abort'
+      let writes = 0
       const drop = spyOn(entries, 'dropEntryKeys').mockImplementation(
         async (owner, id, session) => {
           const result = await real(owner, id, session)
 
-          if (owner === userId && failure === 'abort') throw new Error('abort typed write')
-          if (owner === userId && failure === 'retry') {
+          writes++
+          if (writes % 2 !== 0) return result
+          if (failure === 'abort') throw new Error('abort typed write')
+          if (failure === 'retry') {
             failure = 'none'
             throw new MongoServerError({
               message: 'retry',
@@ -135,11 +199,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => 
 
       try {
         config.box.instabox = { apiKey: 'fixture' }
+        config.box.isolatedImage = {
+          template: 'test',
+          artifacts: { worker: 'x', engineHost: 'x', piChild: 'x', confinement: 'x' },
+        }
         config.agent.publicBackendUrl = 'https://api.example.test'
         if (discard) {
-          await expect(
-            createBox(userId, teamId, 'Box', { accountId: 'fixture' }),
-          ).rejects.toMatchObject({ code: 'box_unavailable' })
+          await expect(createBox(userId, teamId, 'Box', { isolated: true })).rejects.toMatchObject({
+            code: 'box_unavailable',
+          })
         } else {
           await insertBoxAgentDevice(userId, {
             deviceId: computer.deviceId,
@@ -172,6 +240,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => 
         kill.mockRestore()
         revoke.mockRestore()
         drop.mockRestore()
+        config.box.isolatedImage = image
         config.box.instabox = previous
         config.agent.publicBackendUrl = previousUrl
       }

@@ -6,6 +6,7 @@ import { Sandbox } from '@insforge/instabox-sdk'
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 
 import { config } from '@/config'
+import { boxUpdateStatus, requestBoxUpdate } from '@/lib/claude-code-preview/box-update'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useDb } from '@/lib/test/doubles/db'
 import {
@@ -48,6 +49,17 @@ const saved = config.box.instabox
 const savedUrl = config.agent.publicBackendUrl
 let commandExit = 0
 let transition = false
+
+test('an isolated Box never offers or accepts an in-place host or agent update', async () => {
+  const runtime = 'local_owner_device'
+
+  expect(await boxUpdateStatus(runtime)).toBeUndefined()
+  for (const target of ['runtime', 'all', 'codex'] as const)
+    await expect(requestBoxUpdate('team', runtime, 'owner', target)).rejects.toMatchObject({
+      code: 'runtime_not_managed',
+    })
+  expect(calls).toEqual([])
+})
 
 useAgentDeviceStore({
   getAgentDevice: async () => device,

@@ -61,7 +61,9 @@ export function boxConfig(): BoxConfig {
   const downloadUrl = optional('MEXERICA_BOX_DOWNLOAD_URL') ?? optional('BOX_DEV_DOWNLOAD_URL')
 
   return onlyTeamAccounts(bool('MEXERICA_BOX_TEAM_ACCOUNT_ONLY', false), {
-    ...(apiKey ? { isolatedImage: isolatedImage(optional('MEXERICA_BOX_ENGINE_IMAGE')) } : {}),
+    ...(apiKey && bool('MEXERICA_ENGINE_ENABLED', false)
+      ? { isolatedImage: isolatedImage(optional('MEXERICA_BOX_ENGINE_IMAGE')) }
+      : {}),
     autoUpdate: bool('BOX_AUTO_UPDATE', true),
     ...(downloadUrl ? { downloadUrl } : {}),
     ...(optional('BOX_DEFAULT_VCPU_LIMIT')
