@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -84,6 +85,34 @@ test('only the final Windows path component determines whether this is a batch l
   }
 })
 
+test('direct launches preserve line breaks in file names and arguments', () => {
+  const args = ['a\nb', 'c\rd', 'e\r\nf']
+  for (const [file, platform] of [
+    ['/usr/bin/printf', 'linux'],
+    ['./line\nbreak.cmd', 'linux'],
+    ['C:\\tools\\printf.exe', 'win32'],
+    ['C:\\tools\\line\rbreak.exe', 'win32'],
+  ]) {
+    assert.deepEqual(cmdShell(file, args, platform), { file, args, shell: false })
+  }
+})
+
+test('Windows batch launchers reject line breaks without including the input', () => {
+  for (const file of ['cli.cmd', 'cli.bat']) {
+    for (const separator of ['\r', '\n']) {
+      const secret = 'secret-value' + separator
+      assert.throws(() => cmdShell(secret + file, [], 'win32'), {
+        name: 'TypeError',
+        message: /^file (?:(?!secret-value).)*$/u,
+      })
+      assert.throws(() => cmdShell(file, ['valid', secret], 'win32'), {
+        name: 'TypeError',
+        message: /^args\[1\] (?:(?!secret-value).)*$/u,
+      })
+    }
+  }
+})
+
 test('validates launcher inputs without including their contents in errors', () => {
   for (const platform of ['linux', 'win32']) {
     for (const file of ['', null, 42]) {
@@ -101,17 +130,15 @@ test('validates launcher inputs without including their contents in errors', () 
         message: /^args\[0\] /u,
       })
     }
-    for (const separator of ['\r', '\n', '\0']) {
-      const secret = 'secret-value' + separator
-      assert.throws(() => cmdShell(secret, [], platform), {
-        name: 'TypeError',
-        message: /^file (?:(?!secret-value).)*$/u,
-      })
-      assert.throws(() => cmdShell('cli', ['valid', secret], platform), {
-        name: 'TypeError',
-        message: /^args\[1\] (?:(?!secret-value).)*$/u,
-      })
-    }
+    const secret = 'secret-value\0'
+    assert.throws(() => cmdShell(secret, [], platform), {
+      name: 'TypeError',
+      message: /^file (?:(?!secret-value).)*$/u,
+    })
+    assert.throws(() => cmdShell('cli', ['valid', secret], platform), {
+      name: 'TypeError',
+      message: /^args\[1\] (?:(?!secret-value).)*$/u,
+    })
   }
 
   for (const file of ['C:\\dir"\\foo.cmd', '\\\\?\\C:\\foo.cmd .', '\\\\.\\C:\\foo.bat']) {

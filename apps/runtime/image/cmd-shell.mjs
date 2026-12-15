@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { win32 } from 'node:path'
 
 const PERCENT_VAR = 'MEXERICA_CMD_PERCENT'
-const INVALID_LINE_CHAR = /[\r\n\0]/u
+const LINE_BREAK = /[\r\n]/u
 const BATCH_SUFFIX = /\.(cmd|bat)$/iu
 
 function normalizeBatchTarget(file, platform) {
@@ -57,17 +58,28 @@ function quoteBatchArg(value) {
 
 /** Resolves a CLI launch for both the desktop app and the runtime image. */
 export function cmdShell(file, args = [], platform = process.platform) {
-  if (typeof file !== 'string' || !file || INVALID_LINE_CHAR.test(file))
-    throw new TypeError('file must be a non-empty string without CR, LF or NUL')
+  if (typeof file !== 'string' || !file || file.includes('\0'))
+    throw new TypeError('file must be a non-empty string without NUL')
   if (!Array.isArray(args)) throw new TypeError('args must be an array')
   for (let index = 0; index < args.length; index += 1) {
-    if (typeof args[index] !== 'string' || INVALID_LINE_CHAR.test(args[index]))
-      throw new TypeError('args[' + index + '] must be a string without CR, LF or NUL')
+    if (typeof args[index] !== 'string' || args[index].includes('\0'))
+      throw new TypeError('args[' + index + '] must be a string without NUL')
   }
 
   const target = normalizeBatchTarget(file, platform)
   if (target === undefined) return { file, args, shell: false }
 
+  if (LINE_BREAK.test(file))
+    throw new TypeError('file must not contain CR or LF for a batch launcher')
+  const lineBreakIndex = args.findIndex((arg) => LINE_BREAK.test(arg))
+  if (lineBreakIndex !== -1)
+    throw new TypeError(
+      'args[' + lineBreakIndex + '] must not contain CR or LF for a batch launcher',
+    )
+
+  // A wrapper can enable delayed expansion with setlocal EnableDelayedExpansion, which expands
+  // !VAR!. Forwarding via call ... %* adds another parse. Escaping counts toward cmd.exe's
+  // 8191-character limit, and MEXERICA_CMD_PERCENT=% is visible in the child's environment.
   const commandLine = '"' + ['"' + target + '"', ...args.map(quoteBatchArg)].join(' ') + '"'
   const hasPercent = commandLine.includes('%')
 

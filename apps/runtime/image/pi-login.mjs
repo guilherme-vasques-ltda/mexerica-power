@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Run through OpenAB's operator-gated `_openab/runtime/login`, with the frames of
 // opencode-login.mjs: `choose` and `input` wait for one line each.
 //
