@@ -169,11 +169,12 @@ agent's ordinary tool-permission request is answered outside that exception:
 3. A fail-fast unattended turn with nobody to ask is rejected (so the agent can
    reply with the refusal) unless it runs in its owner's own Bot chat.
 4. Otherwise a wait of kind `agent-permission` is registered and the tool card
-   is revealed for anyone in the conversation to answer. The wait lasts at most
+   is revealed for the authorized person to answer. The live wait lasts at most
    two minutes (`OPENAB_PERMISSION_DECISION_TIMEOUT_MS`), inside OpenAB's prompt
    window, so a missed approval fails closed.
-5. If the conversation owner sends a new message while an approval is pending,
-   pending approvals are superseded and the tool is not run.
+5. A new admitted message can supersede eligible approvals for its sender.
+   A [late card answer](conversations-and-turns.md#decisions-and-approvals)
+   is delivered separately and cannot run the expired call.
 
 A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
 
