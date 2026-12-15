@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8e6401cfb3d7463f8af68bae0737cf0715e856ac46570754096606bdf36dc493",
+  "pageVersion": "sha256:ac95c42fcb0f0b0230250a9182a97c2987a311b790f577bbea7b70ccbd073a48",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -556,7 +556,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/repeated-failures.ts",
-          "version": "repo-file-v1:sha256:2a0e6e7a2aab3cf41b4eb6830aba55f6456afdfffd2704e67001e25b950d75c2"
+          "version": "repo-file-v1:sha256:2ab6e4c7a79062f873035df688c7557ccc170e4478305d2879c71875126cd53e"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/frames.ts",
@@ -564,13 +564,13 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
-          "version": "repo-file-v1:sha256:515873027bc934a0e15a1ee8669c01104cdc5065f8516d743ba2a0af907db5e7"
+          "version": "repo-file-v1:sha256:ee5af0587ac7eae62f8224cceca887a8d14131d77428df8ab9178579e39ceebb"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-15T19:55:00.725Z"
+    "at": "2026-12-15T20:01:53.809Z"
   }
 }
