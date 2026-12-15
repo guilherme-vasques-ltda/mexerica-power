@@ -15,6 +15,12 @@ export const shellApi = {
   acceptDockTerminal: (id: string) => window.api.acceptDockTerminal(id),
   onDockTerminalRequest: (...args: Parameters<typeof window.api.onDockTerminalRequest>) =>
     window.api.onDockTerminalRequest(...args),
+  localDiagnosticsGetState: () => window.api.localDiagnosticsGetState(),
+  localDiagnosticsListPorts: (fresh?: boolean) => window.api.localDiagnosticsListPorts(fresh),
+  localDiagnosticsAction: (...args: Parameters<typeof window.api.localDiagnosticsAction>) =>
+    window.api.localDiagnosticsAction(...args),
+  onLocalDiagnosticsEvent: (...args: Parameters<typeof window.api.onLocalDiagnosticsEvent>) =>
+    window.api.onLocalDiagnosticsEvent(...args),
   localTerminalProcesses: () => window.api.localTerminalProcesses(),
   localTerminalStart: (...args: Parameters<typeof window.api.localTerminalStart>) =>
     window.api.localTerminalStart(...args),
