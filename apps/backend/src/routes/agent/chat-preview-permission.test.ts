@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { beforeEach, describe, expect, test } from 'bun:test'
@@ -186,7 +187,7 @@ describe('an OpenAB permission request on a live preview turn', () => {
     const { run, state, handleTool, outcome } = startTurn(30)
 
     expect(await outcome).toEqual({ outcome: { outcome: 'cancelled' } })
-    expect([...runtime.records.values()][0]?.decision?.timedOut).toBe(true)
+    expect(runtime.records.size).toBe(0)
     expect(state.current()).toBe(run)
     expect(run.done).toBe(false)
 

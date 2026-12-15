@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
 import { trackError } from '../../../lib/analytics'
 import { CLIENT_SIDE_LOCAL_TOOLS } from '../../../lib/clientToolPhase'

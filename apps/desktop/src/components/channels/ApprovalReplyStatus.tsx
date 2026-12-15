@@ -13,7 +13,7 @@ export function ApprovalReplyStatus({
   result?: ToolApprovalResult
   failed?: boolean
 }) {
-  if (failed)
+  if (failed || result?.delivery === 'failed')
     return (
       <p role="alert" className="mt-1.5 text-[12px] text-status-danger">
         {t('Could not send your answer')}

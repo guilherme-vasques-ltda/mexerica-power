@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 // An approval decided on a client's new stream hands the turn to a NEW run;
 // one decided elsewhere (Slack) keeps the live run. A bridge frame sink

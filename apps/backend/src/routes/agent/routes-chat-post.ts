@@ -18,7 +18,7 @@ import { shouldInitializePermissionMode } from './chat-permission-mode'
 import { launchAcceptedChatTurn, persistAppTurn } from './chat-post-run'
 import { handleExistingRun, resumeFromRedisOrThrow } from './chat-resume'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
-import { acceptClientTail, validateChatAdmission } from './chat-validate'
+import { acceptClientTail, normalizeIncomingChat, validateChatAdmission } from './chat-validate'
 import { resolveAgentCredentialAccess } from './credential-resolve'
 import { agent } from './router'
 import { agentRunKey, agentRuns, createAgentRun } from './run-registry'
@@ -29,15 +29,17 @@ import { queuedChatContext, queuedChatReply } from './session-queue-turn'
 import { readTeamIdCandidate, resolveVerifiedTeamId, sanitizeKubeContextHeader } from './team-scope'
 import { getFirstUserMessage } from './transcript'
 import { acceptAgentRun } from './turn-start-frame'
-import type { AgentChatBody, AgentRunTrace, InternalChatCtx } from './types'
+import type { IncomingChatBody } from './chat-validate'
+import type { AgentRunTrace, InternalChatCtx } from './types'
 
 agent.post('/chat', async (c) => {
   const userId = c.get('userId')
   const requestId = c.get('requestId') ?? randomUUID()
   const locale = c.req.header('X-Atlas-Locale') ?? 'en-US'
-  const body = await c.req.json<AgentChatBody>().catch(() => {
+  const input = await c.req.json<IncomingChatBody>().catch(() => {
     throw new AppError(400, 'invalid_request', 'The request body is not valid JSON')
   })
+  const body = normalizeIncomingChat(c, input)
   const { id } = body
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
 

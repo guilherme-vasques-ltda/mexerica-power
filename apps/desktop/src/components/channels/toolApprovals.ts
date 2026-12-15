@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isToolApproval } from '../../lib/runtimeExecution.ts'
 
 import type { AgentApprovalCard } from '../../api/agent-input-request'
@@ -59,7 +60,7 @@ export function pendingToolApprovals(
       return {
         waitId: card.waitId,
         toolCallId: card.toolCallId,
-        title: tool?.title ?? '',
+        title: tool?.title || card.toolName,
         description: tool?.description ?? '',
         at: Date.parse(card.askedAt),
         persistent: true,

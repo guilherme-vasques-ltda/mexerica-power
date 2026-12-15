@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Shared vocabulary of the decision tools: how long one may park the turn,
 // and what the model is told when nobody answers.
 import type { PreviewWaitKind } from '../decision-waiter'

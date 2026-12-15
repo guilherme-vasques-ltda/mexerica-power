@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { ToolApprovalIdentity, ToolApprovalResult } from '../../src/api/agent-chat-types'
 
 import { callJson, teamQuery } from './http.ts'

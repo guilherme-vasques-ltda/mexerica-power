@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BotChatToolApproval } from './BotChatToolApproval'
 import { pendingToolApprovals } from './toolApprovals'
 

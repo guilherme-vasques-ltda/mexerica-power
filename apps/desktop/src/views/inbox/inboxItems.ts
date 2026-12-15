@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { pendingToolApprovals } from '../../components/channels/toolApprovals.ts'
 import { t } from '../../i18n/index.ts'
 import { attentionInputRequests, isSnoozed } from '../../lib/agentInputRequests.ts'

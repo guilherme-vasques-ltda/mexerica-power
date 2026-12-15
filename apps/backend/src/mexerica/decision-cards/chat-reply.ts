@@ -25,14 +25,13 @@ export function hasComposerText(message: UIMessage | undefined): message is UIMe
     Array.isArray(message.parts) &&
     message.parts.some(
       (part) =>
-        part.type === 'text' && typeof part.text === 'string' && part.text.trim().length > 0,
+        part?.type === 'text' && typeof part.text === 'string' && part.text.trim().length > 0,
     )
   )
 }
 
 const plainQuestion = {
   status: 'open',
-  category: { $in: ['preference', 'risk_tradeoff', 'approval', 'integration'] },
   planId: { $exists: false },
   mexericaConnect: { $exists: false },
   mexericaSettings: { $exists: false },
@@ -56,6 +55,12 @@ export async function resolveOpenCardsFromChat(
 ): Promise<void> {
   const questionMatch = {
     ...plainQuestion,
+    category: {
+      $in:
+        send.actorUserId === scope.userId
+          ? ['preference', 'integration', 'approval', 'risk_tradeoff']
+          : ['preference', 'integration'],
+    },
     askedAt: { $lte: send.acceptedAt },
     $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: send.acceptedAt } }],
   }
@@ -98,8 +103,11 @@ export async function resolveOpenCardsFromChat(
           address.waitId,
         )
 
-        // A click or cancellation that won in the runtime stays final.
-        if (!decision?.timedOut && decision?.payload.messageId !== send.messageId) continue
+        if (decision?.payload.messageId !== send.messageId) {
+          // The waiter may already have removed the native timeout marker.
+          await finishApprovalInChat(address, send.messageId, scope, 'timed_out')
+          continue
+        }
       }
     } else if (card.status !== 'timed_out') continue
     await finishApprovalInChat(address, send.messageId, scope)

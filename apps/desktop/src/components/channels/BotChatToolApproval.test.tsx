@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -6,6 +7,7 @@ import { act, createElement } from 'react'
 
 const decided: unknown[][] = []
 let refuse = false
+let delivery: 'pending' | 'failed' = 'pending'
 
 mock.module('../../api', () => ({
   isNetworkError: () => false,
@@ -16,7 +18,7 @@ mock.module('../../api', () => ({
 
       if (refuse) return Promise.reject(new Error('request_expired'))
 
-      return Promise.resolve(args[4] ? { ok: true, late: true, delivery: 'pending' } : { ok: true })
+      return Promise.resolve(args[4] ? { ok: true, late: true, delivery } : { ok: true })
     },
   },
 }))
@@ -96,6 +98,12 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
     assert.deepEqual(decided.at(-1)?.slice(0, 4), ['bot', 'call-1', 'team', 'allow'])
     assert.equal((decided.at(-1)?.[4] as { waitId: string }).waitId, 'w3')
     assert.match(container.textContent ?? '', /Answered after the timeout/)
+    assert.equal(buttons().length, 0)
+
+    delivery = 'failed'
+    await render('w4', true)
+    await act(async () => buttons()[0]!.click())
+    assert.match(container.textContent ?? '', /Could not send your answer/)
     assert.equal(buttons().length, 0)
   } finally {
     await act(() => root.unmount())

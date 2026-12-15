@@ -11,7 +11,7 @@ export type ToolApprovalResult = {
   resolved?: boolean
   late?: boolean
   status?: 'answered' | 'answered_in_chat'
-  delivery?: 'pending' | 'delivered'
+  delivery?: 'pending' | 'delivered' | 'failed'
   resolutionId?: string
 }
 

@@ -1,6 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Blocking requests and decisions live in OpenAB. Redis contains only the
-// ref-to-runtime routing index, never a pending/done flag or decision payload.
 import { randomUUID } from 'node:crypto'
 
 import { forgetLocalRoute, lookupPreviewRoute, storePreviewRoute } from './decision-routes'
@@ -61,9 +59,7 @@ export type PreviewClientToolCall = {
 
 export type PreviewDecision = {
   payload: Record<string, unknown>
-  /** Copied from the wait at resolution, since the wait record is deleted then. */
   kind?: PreviewWaitKind
-  /** Stream the desktop opened to watch the continuation, when it opened one. */
   streamId?: string
   resolvedAt: number
   /** Only set by the backend deadline, at the same arbitration point as a click. */
@@ -104,14 +100,19 @@ export async function registerPreviewWait(args: {
     if (owner && wait.approvalCard?.chatClosable) {
       const queued = await listPendingUserMessages(owner, wait.sessionId)
 
-      if (queued.some((message) => message.actorUserId === wait.userId && message.chat?.composer)) {
-        const superseded = await resolvePreviewDecision({
-          ...wait,
-          payload: { decision: 'rejected', reason: 'superseded_by_user_message' },
-        })
+      const send = queued.find(
+        (message) => message.actorUserId === wait.userId && message.chat?.composer,
+      )
 
-        if (superseded) await finishApprovalWait(wait, 'finished')
-      }
+      if (send)
+        await resolvePreviewDecision({
+          ...wait,
+          payload: {
+            decision: 'rejected',
+            reason: 'superseded_by_user_message',
+            messageId: send.id,
+          },
+        })
     }
   } catch (error) {
     await expirePreviewWait(wait).catch(() => undefined)
@@ -122,7 +123,7 @@ export async function registerPreviewWait(args: {
   return wait
 }
 
-async function readRequest(
+export async function readPreviewRequest(
   address: WaitAddress,
 ): Promise<{ wait: PreviewWait | null; decision: PreviewDecision | null }> {
   return (await runtimeRequestStore(address.sessionId, {
@@ -139,7 +140,7 @@ export async function findPreviewWaitByRef(
   const address = await lookupPreviewRoute(kind, ref)
 
   if (!address) return null
-  const current = await readRequest(address)
+  const current = await readPreviewRequest(address)
 
   return current.decision ? null : current.wait
 }
@@ -165,7 +166,7 @@ export async function resolvePreviewDecision(args: ResolveDecision): Promise<boo
   const { decision, reason } = args.payload
 
   if (decision === 'approved' || (decision === 'rejected' && reason === undefined)) {
-    const current = await readRequest(args)
+    const current = await readPreviewRequest(args)
 
     if (!current.wait || current.decision) return false
     if (current.wait.deadlineAt !== undefined && Date.now() >= current.wait.deadlineAt) {
@@ -182,7 +183,10 @@ export async function resolvePreviewDecision(args: ResolveDecision): Promise<boo
   return settlePreviewDecision(args)
 }
 
-async function settlePreviewDecision(args: ResolveDecision, timedOut?: true): Promise<boolean> {
+export async function settlePreviewDecision(
+  args: ResolveDecision,
+  timedOut?: true,
+): Promise<boolean> {
   const result = await runtimeRequestStore(args.sessionId, {
     operation: 'resolve',
     userId: args.userId,
@@ -216,7 +220,6 @@ export async function resolvePreviewDecisionByRef(args: {
     : false
 }
 
-/** Drop a wait nobody will answer, so the runtime stops listing it as pending. */
 export async function expirePreviewWait(args: WaitAddress): Promise<void> {
   await runtimeRequestStore(args.sessionId, {
     operation: 'expire',
@@ -279,7 +282,7 @@ export async function supersedePendingAgentPermissions(args: {
 
 export function awaitPreviewDecision(args: PreviewDecisionWait) {
   return waitForPreviewDecision(args, {
-    read: readRequest,
+    read: readPreviewRequest,
     settle: settlePreviewDecision,
     expire: expirePreviewWait,
   })
@@ -290,7 +293,7 @@ export async function takePreviewDecision(
   sessionId: string,
   waitId: string,
 ): Promise<PreviewDecision | null> {
-  return (await readRequest({ userId, sessionId, waitId })).decision
+  return (await readPreviewRequest({ userId, sessionId, waitId })).decision
 }
 
 export { localPreviewRouteCount, resetLocalPreviewWaits } from './decision-routes'

@@ -1,5 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { finishApprovalInChat, finishApprovalWait } from '@/mexerica/decision-cards/store'
+import {
+  finishApprovalWait,
+  markApprovalRuntimeReleased,
+  persistApprovalDecision,
+  wasApprovalTimedOut,
+} from '@/mexerica/decision-cards/store'
 
 import type { PreviewDecision, PreviewWait } from './decision-waiter'
 
@@ -29,6 +34,14 @@ export async function waitForPreviewDecision(
   | { timedOut: true; reason: 'timeout' | 'vanished' | 'aborted' }
 > {
   const localDeadline = Date.now() + (args.timeoutMs ?? 30 * 60_000)
+  const release = async (card: PreviewWait['approvalCard']) => {
+    try {
+      await deps.expire(args)
+      if (card) await markApprovalRuntimeReleased(args)
+    } catch {
+      // The sweep retries cleanup when the runtime reconnects.
+    }
+  }
 
   for (;;) {
     let current = await deps.read(args)
@@ -45,18 +58,13 @@ export async function waitForPreviewDecision(
     }
     if (args.signal?.aborted) {
       if (current.wait?.approvalCard) await finishApprovalWait(args, 'finished')
-      await deps.expire(args).catch(() => undefined)
+      await release(current.wait?.approvalCard)
 
       return { timedOut: true, reason: 'aborted' }
     }
     if (current.decision) {
-      if (current.wait?.approvalCard) {
-        const { reason, messageId } = current.decision.payload
-
-        if (reason === 'superseded_by_user_message' && typeof messageId === 'string')
-          await finishApprovalInChat(args, messageId)
-        else await finishApprovalWait(args, current.decision.timedOut ? 'timed_out' : 'finished')
-      }
+      if (current.wait?.approvalCard) await persistApprovalDecision(args, current.decision)
+      await release(current.wait?.approvalCard)
       if (current.decision.timedOut) return { timedOut: true, reason: 'timeout' }
 
       return { timedOut: false, decision: current.decision }
@@ -64,6 +72,9 @@ export async function waitForPreviewDecision(
     // A restarted runtime has no request to answer.
     if (!current.wait) {
       await finishApprovalWait(args, 'finished').catch(() => undefined)
+      await markApprovalRuntimeReleased(args).catch(() => undefined)
+      if (await wasApprovalTimedOut(args).catch(() => false))
+        return { timedOut: true, reason: 'timeout' }
 
       return { timedOut: true, reason: 'vanished' }
     }

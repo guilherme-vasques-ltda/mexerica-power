@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createContext } from 'react'
 
 import { decisionRequestId, parseSecretRequest, secretSavedReply } from './connectCardModel.ts'

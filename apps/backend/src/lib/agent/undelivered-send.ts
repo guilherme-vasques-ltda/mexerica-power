@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A person's send that will not run is never just gone: it stays in its
 // conversation, followed by why, for everyone who reads it.
 import { randomUUID } from 'node:crypto'
 
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import { logError, logEvent } from '@/lib/observability'
+import { isLateApprovalNotice, markLateApprovalDelivery } from '@/mexerica/decision-cards/store'
 
 import { channelIdOf } from './channel-wake'
 import { noteReplyFailed } from './reply-failed'
@@ -155,6 +157,16 @@ export async function keepUndelivered(
   /** The failure, which decides whether a signed-out Bot's owner is told; none uses reason. */
   error?: unknown,
 ): Promise<void> {
+  if (
+    reason !== LOST_TURN &&
+    isLateApprovalNotice(message) &&
+    (await markLateApprovalDelivery(
+      { sessionId: data.targetSessionId, teamId: data.teamId, userId: data.userId },
+      message.id,
+      'failed',
+    ))
+  )
+    return
   const channelId = channelIdOf(message)
 
   if (channelId) {

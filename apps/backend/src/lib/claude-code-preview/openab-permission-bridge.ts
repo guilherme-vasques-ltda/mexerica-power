@@ -2,7 +2,6 @@
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { logEvent } from '@/lib/observability'
-import { finishApprovalWait } from '@/mexerica/decision-cards/store'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { rememberPermissionCard } from '@/mexerica/voice/relay/card-identity'
 
@@ -232,7 +231,7 @@ export async function handleOpenAbPermissionRequest(
       waitId: wait.waitId,
     })
 
-    if (!deps.supersedePermissions && superseded) await finishApprovalWait(wait, 'finished')
+    if (!deps.supersedePermissions) await awaitPreviewDecision({ ...wait, timeoutMs: 0 })
 
     logSupersededPermission(wait, conversationOwnerUserId, superseded)
 

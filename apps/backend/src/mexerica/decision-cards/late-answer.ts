@@ -11,6 +11,8 @@ import { logError } from '@/lib/observability'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 
+import { approvalCutoff, markLateApprovalDelivery } from './store'
+
 import type { ApprovalCard, CardScope } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -36,7 +38,12 @@ export async function answerLateApproval(conversation: AgentConversation, answer
   const resolutionId = answer.resolutionId ?? randomUUID()
   const messageId = randomUUID()
   const updated = await agentConversations().findOneAndUpdate(
-    { ...scope, approvalCards: { $elemMatch: { ...match, status: 'timed_out' } } },
+    {
+      ...scope,
+      approvalCards: {
+        $elemMatch: { ...match, status: 'timed_out', resolvedAt: { $gt: approvalCutoff() } },
+      },
+    },
     {
       $set: {
         'approvalCards.$.status': 'answered',
@@ -84,22 +91,31 @@ export async function answerLateApproval(conversation: AgentConversation, answer
 async function deliverLateAnswer(conversation: AgentConversation, card: ApprovalCard) {
   const { sessionId, userId } = conversation
   const { actorUserId, messageId, toolCallId, toolName, decision } = card
+  const scope = scopeOf(conversation)
 
-  if (!messageId) return 'pending'
-  if (await agentMessages().findOne({ sessionId, userId, messageId }, { projection: { _id: 1 } })) {
+  if (!messageId) {
     await agentConversations().updateOne(
-      { ...scopeOf(conversation), 'approvalCards.messageId': messageId },
-      { $set: { 'approvalCards.$.delivery': 'delivered' } },
+      { ...scope, approvalCards: { $elemMatch: { waitId: card.waitId, delivery: 'pending' } } },
+      { $set: { 'approvalCards.$.delivery': 'failed' } },
     )
+
+    return 'failed'
+  }
+  if (await agentMessages().findOne({ sessionId, userId, messageId }, { projection: { _id: 1 } })) {
+    await markLateApprovalDelivery(scope, messageId, 'delivered')
 
     return 'delivered'
   }
   if (
     !conversation.teamId ||
     !(await getTeamMembership(actorUserId, conversation.teamId)) ||
-    !(await canReplyIn(conversation, actorUserId))
-  )
-    return 'pending'
+    !(await canReplyIn(conversation, actorUserId)) ||
+    (card.resolvedAt && card.resolvedAt <= approvalCutoff())
+  ) {
+    await markLateApprovalDelivery(scope, messageId, 'failed')
+
+    return 'failed'
+  }
   const metadata = systemSender('nuphos:decision', 'Nuphos')
   const text = [
     `The person answered approval card ${JSON.stringify(toolCallId)} for ${JSON.stringify(toolName)} after its deadline: ${decision === 'allow' ? 'allow' : 'reject'}.`,

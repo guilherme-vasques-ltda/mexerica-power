@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useContext, useMemo } from 'react'
 
 import { t } from '../../../i18n'

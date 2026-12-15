@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { decisionReplyOf } from './decision-reply'
 
 import type { QueueableChat } from './session-queue-turn'

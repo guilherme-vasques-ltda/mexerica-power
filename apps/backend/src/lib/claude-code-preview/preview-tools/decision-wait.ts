@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // One bounded wait, inside the one MCP call that opened it.
 // A wait exists only while something can still answer it: once the deadline
 // passes, or the runtime has dropped the request, this settles it so the turn

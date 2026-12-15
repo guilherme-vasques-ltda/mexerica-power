@@ -8,6 +8,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { recoverQueuedCardReplies } from '@/mexerica/decision-cards/chat-reply'
+import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
 
 import { reportUndelivered, runTurn } from './conversation-turn'
 import { getConversationBySessionId } from './db'
@@ -245,9 +246,8 @@ async function launchChat(
   const actorUserId = item.actorUserId ?? target.userId
   const fields = { user_id: target.userId, session_id: target.sessionId, message_id: item.id }
 
-  // Someone removed from the conversation or the team since sending no longer speaks in it.
   const member =
-    actorUserId === target.userId ||
+    (actorUserId === target.userId && !isLateApprovalNotice(item)) ||
     (Boolean(target.teamId) && (await getTeamMembership(actorUserId, target.teamId ?? '')) !== null)
 
   if (!member || !(await canReplyIn(target, actorUserId))) {

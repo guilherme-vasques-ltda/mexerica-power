@@ -61,7 +61,7 @@ export type AgentApprovalCard = {
   canAnswer: boolean
   chatClosable?: boolean
   late?: boolean
-  delivery?: 'pending' | 'delivered'
+  delivery?: 'pending' | 'delivered' | 'failed'
 }
 
 export type AgentDecisionCardState = {

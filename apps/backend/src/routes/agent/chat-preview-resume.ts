@@ -1,8 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// POST /agent/chat arriving while a Claude Code turn is parked on a human
-// decision: the body IS the decision (the desktop stamps approval/tool output
-// onto the tool part, or the user simply answered), so resolve the wait and
-// hand the new streamId to the run's replica instead of starting a turn.
+// Explicit tool continuations resolve the named wait and hand the new streamId
+// to the run's replica. A new user message follows normal chat admission.
 import {
   listPendingPreviewWaits,
   resolvePreviewDecision,

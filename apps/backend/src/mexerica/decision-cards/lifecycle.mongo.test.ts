@@ -1,28 +1,53 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import '@/routes/agent'
+
 import { afterAll, beforeAll, expect, test } from 'bun:test'
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { Hono } from 'hono'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { drainPendingUserMessages } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { keepUndelivered } from '@/lib/agent/undelivered-send'
 import { closeDb, connectDb } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
+import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
+import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 
 import { closeCardsForAcceptedSend } from './chat-reply'
 import { answerLateApproval, sweepLateAnswers } from './late-answer'
-import { cancelApprovalWaits } from './store'
+import { reconcileApprovalWaits } from './reconcile'
+import { APPROVAL_RETENTION_MS, cancelApprovalWaits, pruneClosedApprovalCards } from './store'
 
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
-const teamId = randomUUID()
-const userId = 'mep785-owner'
+const teamId = randomBytes(12).toString('hex')
+const userId = randomBytes(12).toString('hex')
 const rt = useFakeRuntimeRequests()
-let membership = true
+let membership: boolean | 'unavailable' = true
 
-useIdentity({ getTeamMembership: async () => (membership ? ({ role: 'MEMBER' } as never) : null) })
+useIdentity({
+  getTeamMembership: async () => {
+    if (membership === 'unavailable') throw new Error('Membership lookup unavailable')
+
+    return membership ? { role: 'MEMBER' } : null
+  },
+  authenticateToken: async () => ({ user: { id: userId }, sessionId: 'signed-in-app' }),
+})
+useClaudeCodePreviewRuntime({
+  resolveConversationChatRuntime: async () => ({ runtime: 'claude-code', endpoint: null }),
+})
+useSessionExecutionState({
+  conversationExecutionState: async () => ({
+    schemaVersion: 2,
+    state: 'active',
+    actions: { send: false, reply: true },
+  }),
+})
 
 const {
   awaitPreviewDecision,
@@ -113,13 +138,13 @@ test.skipIf(!mongoEnabled)(
     expect(await awaitPreviewDecision(wait)).toEqual({ timedOut: true, reason: 'timeout' })
     expect(await listPendingPreviewWaits(userId, sessionId)).toEqual([])
     expect(await resolvePreviewDecision({ ...wait, payload: { decision: 'approved' } })).toBe(false)
-    expect(await takePreviewDecision(userId, sessionId, waitId)).toMatchObject({ timedOut: true })
+    expect(await takePreviewDecision(userId, sessionId, waitId)).toBeNull()
+    expect(rt.records.has(`${sessionId}:${waitId}`)).toBe(false)
 
     rt.restart()
 
     const answer = { waitId, toolCallId: wait.ref!, actorUserId: userId, choice: 'allow' as const }
 
-    membership = false
     const clicks = await Promise.all([
       clickFromReplica(row, waitId, wait.ref!),
       clickFromReplica(row, waitId, wait.ref!),
@@ -128,23 +153,13 @@ test.skipIf(!mongoEnabled)(
     const accepted = clicks.find((reply) => reply !== null)!
 
     expect(clicks.filter(Boolean)).toHaveLength(1)
-    expect(accepted).toMatchObject({ late: true, status: 'answered', delivery: 'pending' })
+    expect(accepted).toMatchObject({ late: true, status: 'answered', delivery: 'failed' })
     expect(
       await answerLateApproval(row, { ...answer, resolutionId: accepted.resolutionId }),
     ).toEqual(accepted)
     expect(await listPendingUserMessages(userId, sessionId)).toEqual([])
-
-    // A retry after losing the runtime and with delivery unavailable recovers the same notice.
-    membership = true
-    await Promise.all([sweepLateAnswers(), sweepLateAnswers()])
-    const queue = await listPendingUserMessages(userId, sessionId)
-
-    expect(queue).toHaveLength(1)
-    expect(queue[0]?.renderedText).toContain('The original operation stopped without running.')
-    expect((await load(row))?.approvalCards?.[0]?.messageId).toBe(queue[0]?.id)
     await expect(registerPreviewWait(wait)).rejects.toThrow('Approval card has already ended')
     expect(await listPendingPreviewWaits(userId, sessionId)).toEqual([])
-    await drainPendingUserMessages(userId, sessionId)
   },
 )
 
@@ -156,6 +171,85 @@ const question = (id: string, extra?: Partial<InputRequest>): InputRequest => ({
   askedAt: new Date(Date.now() - 1_000),
   ...extra,
 })
+
+test.skipIf(!mongoEnabled)(
+  'Android runtime-reply queues its user text and closes eligible cards once',
+  async () => {
+    const { agent } = await import('@/routes/agent/router')
+    const app = new Hono().route('/agent', agent).onError(errorHandler)
+    const row = await conversation([question('android-question')])
+    const active = await open(row)
+    const vault = await open(row, userId, false)
+    const message = {
+      id: 'android-text-1',
+      role: 'user',
+      parts: [
+        { type: 'text', text: 'Yes, please use the revised plan.' },
+        { type: 'file', mediaType: 'image/png', url: 'https://example.test/attachment.png' },
+      ],
+    }
+    const post = (streamId: string, extra = {}) =>
+      app.request('/agent/chat', {
+        method: 'POST',
+        headers: { authorization: 'Bearer test-token', 'content-type': 'application/json' },
+        body: JSON.stringify({
+          id: row.sessionId,
+          teamId,
+          streamId,
+          resumeReason: 'runtime-reply',
+          messages: [message],
+          clientCapabilities: { serverQueue: true },
+          ...extra,
+        }),
+      })
+
+    await agentConversations().updateOne(
+      { sessionId: row.sessionId },
+      {
+        $set: {
+          claudeCodePreview: {
+            openabSessionId: row.sessionId,
+            runtimeUrl: 'wss://runtime.test/acp',
+          },
+        },
+      },
+    )
+    try {
+      const invalid = await post('invalid-runtime-reply', { decisionReplyTo: 'android-question' })
+
+      expect(invalid.status).toBe(400)
+      expect(await listPendingUserMessages(userId, row.sessionId)).toEqual([])
+      expect((await load(row))?.approvalCards?.[0]?.status).toBe('waiting')
+
+      const response = await post('android-stream')
+
+      expect(response.status).toBe(202)
+      expect(await awaitPreviewDecision(active)).toMatchObject({
+        timedOut: false,
+        decision: { payload: { decision: 'rejected', messageId: message.id } },
+      })
+      expect(await takePreviewDecision(userId, row.sessionId, vault.waitId)).toBeNull()
+      expect((await load(row))?.approvalCards).toMatchObject([
+        { status: 'answered_in_chat', messageId: message.id },
+        { status: 'waiting' },
+      ])
+      expect((await load(row))?.closedInputRequests).toMatchObject([
+        { id: 'android-question', outcome: 'answered_in_chat', messageId: message.id },
+      ])
+      await agentConversations().updateOne(
+        { sessionId: row.sessionId },
+        { $push: { inputRequests: question('new-question', { askedAt: new Date() }) } },
+      )
+      expect((await post('android-retry')).status).toBe(202)
+      expect((await load(row))?.inputRequests?.map(({ id }) => id)).toEqual(['new-question'])
+      expect(await listPendingUserMessages(userId, row.sessionId)).toMatchObject([
+        { id: message.id, chat: { composer: true, message } },
+      ])
+    } finally {
+      await drainPendingUserMessages(userId, row.sessionId)
+    }
+  },
+)
 
 test.skipIf(!mongoEnabled)(
   'an admitted message closes eligible questions and only that actor’s eligible approvals',
@@ -259,6 +353,128 @@ test.skipIf(!mongoEnabled)(
         decision: { payload: { decision: 'approved' } },
       })
       expect((await load(row))?.approvalCards?.[0]?.status).toBe('finished')
+      expect(rt.records.has(`${wait.sessionId}:${wait.waitId}`)).toBe(false)
+    }
+  },
+)
+
+test.skipIf(!mongoEnabled)(
+  'a teammate’s message leaves owner approvals and risk questions open',
+  async () => {
+    const row = await conversation([
+      question('approval', { category: 'approval' }),
+      question('risk', { category: 'risk_tradeoff' }),
+      question('preference'),
+    ])
+    const send = { messageId: randomUUID(), acceptedAt: new Date() }
+
+    await closeCardsForAcceptedSend(row, { ...send, actorUserId: 'teammate' })
+    expect((await load(row))?.inputRequests?.map(({ id }) => id)).toEqual(['approval', 'risk'])
+    expect((await load(row))?.closedInputRequests).toMatchObject([{ id: 'preference' }])
+
+    await closeCardsForAcceptedSend(row, { ...send, messageId: randomUUID(), actorUserId: userId })
+    expect((await load(row))?.inputRequests).toEqual([])
+    expect((await load(row))?.closedInputRequests?.map(({ id }) => id)).toEqual([
+      'preference',
+      'approval',
+      'risk',
+    ])
+  },
+)
+
+test.skipIf(!mongoEnabled)(
+  'reconciliation distinguishes vanished, offline, and timed-out waits',
+  async () => {
+    const row = await conversation()
+    const vanished = await open(row, userId, true, 0)
+
+    rt.records.delete(`${row.sessionId}:${vanished.waitId}`)
+    const live = await open(row, userId, false, 0)
+    const current = await open(row)
+    const now = new Date(Date.now() + 61_000)
+
+    await reconcileApprovalWaits(now)
+    expect((await load(row))?.approvalCards).toMatchObject([
+      { status: 'finished', runtimeReleased: true },
+      { status: 'timed_out', runtimeReleased: true },
+      { status: 'waiting' },
+    ])
+    expect(rt.records.has(`${row.sessionId}:${live.waitId}`)).toBe(false)
+    expect(await awaitPreviewDecision(live)).toEqual({ timedOut: true, reason: 'timeout' })
+
+    rt.disconnect()
+    await reconcileApprovalWaits(new Date(now.getTime() + 120_000))
+    expect(
+      (await load(row))?.approvalCards?.find(({ waitId }) => waitId === current.waitId),
+    ).toMatchObject({ status: 'finished' })
+
+    await pruneClosedApprovalCards(new Date(now.getTime() + APPROVAL_RETENTION_MS + 1))
+    expect(
+      (await load(row))?.approvalCards?.find(({ waitId }) => waitId === live.waitId),
+    ).toMatchObject({ status: 'finished' })
+  },
+)
+
+async function acceptAfterTimeout(row: AgentConversation) {
+  const wait = await open(row, userId, true, 0)
+
+  await awaitPreviewDecision(wait)
+
+  return answerLateApproval(row, {
+    waitId: wait.waitId,
+    toolCallId: wait.ref!,
+    actorUserId: userId,
+    choice: 'allow',
+  })
+}
+
+test.skipIf(!mongoEnabled)(
+  'a pending late answer is recovered once, and a queue refusal ends delivery',
+  async () => {
+    const row = await conversation()
+
+    try {
+      membership = 'unavailable'
+      expect(await acceptAfterTimeout(row)).toMatchObject({ late: true, delivery: 'pending' })
+      membership = true
+      await Promise.all([sweepLateAnswers(), sweepLateAnswers()])
+      const queue = await listPendingUserMessages(userId, row.sessionId)
+
+      expect(queue).toHaveLength(1)
+      expect(queue[0]?.renderedText).toContain('The original operation stopped without running.')
+      expect((await load(row))?.approvalCards?.[0]?.messageId).toBe(queue[0]?.id)
+      await drainPendingUserMessages(userId, row.sessionId)
+      await keepUndelivered(
+        { userId, teamId, targetSessionId: row.sessionId },
+        queue[0]!,
+        'was refused',
+      )
+      await sweepLateAnswers()
+      expect((await load(row))?.approvalCards?.[0]?.delivery).toBe('failed')
+      expect(await listPendingUserMessages(userId, row.sessionId)).toEqual([])
+    } finally {
+      membership = true
+      await drainPendingUserMessages(userId, row.sessionId)
+    }
+  },
+)
+
+test.skipIf(!mongoEnabled)(
+  'revoked membership ends a pending late answer on the next sweep',
+  async () => {
+    const row = await conversation()
+
+    try {
+      membership = 'unavailable'
+      expect(await acceptAfterTimeout(row)).toMatchObject({ delivery: 'pending' })
+      membership = false
+      await sweepLateAnswers()
+      expect((await load(row))?.approvalCards?.[0]?.delivery).toBe('failed')
+      membership = true
+      await sweepLateAnswers()
+      expect(await listPendingUserMessages(userId, row.sessionId)).toEqual([])
+    } finally {
+      membership = true
     }
   },
 )

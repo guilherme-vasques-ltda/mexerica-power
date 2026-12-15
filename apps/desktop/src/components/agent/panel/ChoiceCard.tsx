@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { ChevronDown, X } from 'lucide-react'
 import { useContext, useEffect, useRef, useState } from 'react'

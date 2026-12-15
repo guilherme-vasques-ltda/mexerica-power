@@ -2,7 +2,17 @@
 import { agentConversations } from '@/lib/agent/db/shared'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
-import type { PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
+
+export const APPROVAL_RETENTION_MS = 7 * 24 * 60 * 60_000
+export const approvalCutoff = (now = new Date()) => new Date(now.getTime() - APPROVAL_RETENTION_MS)
+
+export function isLateApprovalNotice(message: PendingUserMessage): boolean {
+  const sender = message.metadata?.sender
+
+  return message.source === 'app' && sender?.type === 'system' && sender.id === 'nuphos:decision'
+}
 
 export type ApprovalCard = {
   waitId: string
@@ -11,15 +21,25 @@ export type ApprovalCard = {
   toolName: string
   chatClosable: boolean
   askedAt: Date
+  deadlineAt?: Date
+  timedOutAt?: Date
+  runtimeReleased?: true
   status: 'waiting' | 'timed_out' | 'finished' | 'answered' | 'answered_in_chat'
   resolvedAt?: Date
   resolutionId?: string
   messageId?: string
   decision?: 'allow' | 'reject'
-  delivery?: 'pending' | 'delivered'
+  delivery?: 'pending' | 'delivered' | 'failed'
 }
 
 export type CardScope = Pick<AgentConversation, 'sessionId' | 'userId' | 'teamId'>
+type WaitAddress = Pick<PreviewWait, 'sessionId' | 'userId' | 'waitId'>
+
+const waitingCard = (wait: WaitAddress) => ({
+  waitId: wait.waitId,
+  actorUserId: wait.userId,
+  status: 'waiting' as const,
+})
 
 export async function registerApprovalCard(wait: PreviewWait) {
   const { approvalCard, waitId, sessionId } = wait
@@ -31,6 +51,7 @@ export async function registerApprovalCard(wait: PreviewWait) {
     toolCallId: wait.ref ?? waitId,
     actorUserId: wait.userId,
     askedAt: new Date(wait.createdAt),
+    ...(wait.deadlineAt !== undefined && { deadlineAt: new Date(wait.deadlineAt) }),
     status: 'waiting',
   }
 
@@ -51,17 +72,78 @@ export async function registerApprovalCard(wait: PreviewWait) {
 }
 
 export async function finishApprovalWait(
-  wait: Pick<PreviewWait, 'sessionId' | 'userId' | 'waitId'>,
+  wait: WaitAddress,
   status: 'timed_out' | 'finished',
+  now = new Date(),
 ) {
+  await agentConversations().updateOne(
+    { sessionId: wait.sessionId, approvalCards: { $elemMatch: waitingCard(wait) } },
+    {
+      $set: {
+        'approvalCards.$.status': status,
+        'approvalCards.$.resolvedAt': now,
+        ...(status === 'timed_out' && { 'approvalCards.$.timedOutAt': now }),
+      },
+    },
+  )
+}
+
+export async function persistApprovalDecision(wait: WaitAddress, decision: PreviewDecision) {
+  const { reason, messageId } = decision.payload
+
+  if (reason === 'superseded_by_user_message' && typeof messageId === 'string')
+    await finishApprovalInChat(wait, messageId)
+  else await finishApprovalWait(wait, decision.timedOut ? 'timed_out' : 'finished')
+}
+
+export async function markApprovalRuntimeReleased(wait: WaitAddress) {
   await agentConversations().updateOne(
     {
       sessionId: wait.sessionId,
       approvalCards: {
-        $elemMatch: { waitId: wait.waitId, actorUserId: wait.userId, status: 'waiting' },
+        $elemMatch: { waitId: wait.waitId, actorUserId: wait.userId, status: { $ne: 'waiting' } },
       },
     },
-    { $set: { 'approvalCards.$.status': status, 'approvalCards.$.resolvedAt': new Date() } },
+    { $set: { 'approvalCards.$.runtimeReleased': true } },
+  )
+}
+
+export async function markLateApprovalDelivery(
+  scope: CardScope,
+  messageId: string,
+  delivery: 'delivered' | 'failed',
+) {
+  const result = await agentConversations().updateOne(
+    {
+      ...scope,
+      approvalCards: {
+        $elemMatch: { messageId, status: 'answered', delivery: { $in: ['pending', delivery] } },
+      },
+    },
+    { $set: { 'approvalCards.$.delivery': delivery } },
+  )
+
+  return result.matchedCount > 0
+}
+
+export async function wasApprovalTimedOut(wait: WaitAddress) {
+  return Boolean(
+    await agentConversations().findOne(
+      {
+        sessionId: wait.sessionId,
+        approvalCards: {
+          $elemMatch: {
+            ...waitingCard(wait),
+            status: { $in: ['timed_out', 'answered', 'answered_in_chat'] },
+            $or: [
+              { timedOutAt: { $exists: true } },
+              { status: { $in: ['timed_out', 'answered'] } },
+            ],
+          },
+        },
+      },
+      { projection: { _id: 1 } },
+    ),
   )
 }
 
@@ -79,7 +161,19 @@ export async function cancelApprovalWaits(scope: CardScope) {
 }
 
 export async function pruneClosedApprovalCards(now = new Date()) {
-  const cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60_000)
+  const cutoff = approvalCutoff(now)
+  const expired = { status: 'timed_out', resolvedAt: { $lte: cutoff } }
+
+  await agentConversations().updateMany(
+    { approvalCards: { $elemMatch: expired } },
+    {
+      $set: {
+        'approvalCards.$[card].status': 'finished',
+        'approvalCards.$[card].resolvedAt': now,
+      },
+    },
+    { arrayFilters: [{ 'card.status': expired.status, 'card.resolvedAt': expired.resolvedAt }] },
+  )
   const closed = {
     status: { $in: ['finished', 'answered', 'answered_in_chat'] },
     resolvedAt: { $lte: cutoff },
@@ -93,9 +187,10 @@ export async function pruneClosedApprovalCards(now = new Date()) {
 }
 
 export async function finishApprovalInChat(
-  wait: Pick<PreviewWait, 'sessionId' | 'userId' | 'waitId'>,
+  wait: WaitAddress,
   messageId: string,
   scope?: CardScope,
+  status?: 'timed_out',
 ) {
   await agentConversations().updateOne(
     {
@@ -106,7 +201,7 @@ export async function finishApprovalInChat(
           waitId: wait.waitId,
           actorUserId: wait.userId,
           chatClosable: true,
-          status: { $in: ['waiting', 'timed_out'] },
+          status: status ?? { $in: ['waiting', 'timed_out'] },
         },
       },
     },

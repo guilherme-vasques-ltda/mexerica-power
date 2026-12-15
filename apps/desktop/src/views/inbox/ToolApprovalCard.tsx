@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ShieldCheck } from 'lucide-react'
 import { ApprovalReplyStatus } from '../../components/channels/ApprovalReplyStatus'
 import { useToolApproval } from '../../components/channels/useToolApproval'
