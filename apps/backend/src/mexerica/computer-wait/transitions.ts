@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { releaseAttachments } from './attachments'
 import { COMPUTER_WAIT_RECHECK_MS, computerWaits, settled } from './store'
 
-import type { ComputerWait, ComputerWaitStatus } from './store'
+import type { ComputerWait } from './store'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 /**
@@ -45,32 +45,39 @@ export function computerWaitRecheckAt(
 /** The agent took the send: the message is in the conversation now, so its copy here goes. */
 export async function markComputerWaitDispatched(
   waitId: string,
+  deliveryId: string,
   now = new Date(),
   persist?: () => Promise<void>,
-): Promise<void> {
-  const claimed = await computerWaits().findOneAndUpdate(
-    { _id: waitId, status: 'dispatching' },
-    {
-      $set: { status: 'dispatched', ...settled(now) },
-      $unset: { dispatchStartedAt: '', reconcileAfter: '' },
-    },
-  )
+): Promise<boolean> {
+  const attempt = { _id: waitId, status: 'dispatching' as const, deliveryId }
+  // Record the positive receipt first. A restart or transcript write failure can then
+  // finish persistence without consulting the computer or retrying its prompt.
+  const accepted = await computerWaits().findOneAndUpdate(attempt, {
+    $set: { runtimeAcceptedAt: now, reconcileAfter: now },
+  })
 
-  if (!claimed) return
+  if (!accepted) return false
   await persist?.()
-  await computerWaits().updateOne({ _id: waitId, status: 'dispatched' }, { $unset: { item: '' } })
-  // The runtime fetched its files with fresh links; the store keeps them no longer than usual.
-  await releaseAttachments(claimed, now)
+  const completed = await computerWaits().updateOne(attempt, {
+    $set: { status: 'dispatched', ...settled(now) },
+    $unset: { item: '', dispatchStartedAt: '', reconcileAfter: '' },
+  })
+
+  if (!completed.matchedCount) return false
+  await releaseAttachments(accepted, now)
+
+  return true
 }
 
 /** The attempt's acknowledgement was lost: ask the runtime about it before anything else. */
 export async function markDeliveryUnconfirmed(
   waitId: string,
+  deliveryId: string,
   now = new Date(),
   after = now,
 ): Promise<boolean> {
   const marked = await computerWaits().updateOne(
-    { _id: waitId, status: 'dispatching' },
+    { _id: waitId, status: 'dispatching', deliveryId, runtimeAcceptedAt: { $exists: false } },
     { $set: { reconcileAfter: after, updatedAt: now } },
   )
 
@@ -87,7 +94,13 @@ export async function revertUnsentDispatch(
   now = new Date(),
 ): Promise<ComputerWait | null> {
   return await computerWaits().findOneAndUpdate(
-    { _id: waitId, status: 'dispatching', deliveryId, expiresAt: { $gt: now } },
+    {
+      _id: waitId,
+      status: 'dispatching',
+      deliveryId,
+      runtimeAcceptedAt: { $exists: false },
+      expiresAt: { $gt: now },
+    },
     {
       $set: { status: 'waiting', updatedAt: now },
       $unset: { dispatchStartedAt: '', reconcileAfter: '', deliveryId: '' },
@@ -102,12 +115,14 @@ export async function settleComputerWait(
   status: 'expired' | 'failed' | 'cancelled',
   reason: string,
   now = new Date(),
-  from: readonly ComputerWaitStatus[] = ['waiting'],
+  deliveryId?: string,
 ): Promise<ComputerWait | null> {
   return await computerWaits().findOneAndUpdate(
     {
       _id: waitId,
-      status: { $in: [...from] },
+      ...(deliveryId
+        ? { status: 'dispatching' as const, deliveryId, runtimeAcceptedAt: { $exists: false } }
+        : { status: 'waiting' as const }),
       // Only a deadline that passed expires a send; only one still ahead can be cancelled.
       ...(status === 'expired' ? { expiresAt: { $lte: now } } : {}),
       ...(status === 'cancelled' ? { expiresAt: { $gt: now } } : {}),

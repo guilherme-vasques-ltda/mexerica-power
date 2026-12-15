@@ -2,9 +2,12 @@
 // Moving waiting messages within a session's queue.
 
 import { config } from '@/config'
+import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
 import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wait/rules'
 
 import { localQueues, pendingKey, tryRedis } from './pending-messages'
+
+import type { PendingUserMessage } from './pending-message-types'
 
 /**
  * Run these waiting messages in this order, in the places they hold: they swap
@@ -20,54 +23,88 @@ export async function reorderPendingUserMessages(
   if (ids.length === 0) return true
   if (new Set(ids).size !== ids.length) return false
   const key = pendingKey(userId, sessionId)
+  const raws = config.redis.enabled ? await tryRedis((c) => c.lrange(key, 0, -1)) : null
 
-  if (!config.redis.enabled) {
-    const queue = localQueues.get(key) ?? []
-    const byId = new Map(queue.map((message) => [message.id, message]))
-    const places = queue.flatMap((message, index) => (ids.includes(message.id) ? [index] : []))
+  if (config.redis.enabled && !raws) return false
+  const local = localQueues.get(key)
+  const queue = raws ? raws.map(parseEntry) : [...(local ?? [])]
+  const byId = new Map(
+    queue.flatMap((message) => (message ? [[message.id, message] as const] : [])),
+  )
+  const places = queue.flatMap((message, index) =>
+    message && ids.includes(message.id) ? [index] : [],
+  )
 
-    if (places.length !== ids.length || !ids.every((id) => byId.has(id))) return false
-    if (crossesComputerWait(queue, places)) throw computerWaitPinned()
-    const next = [...queue]
+  if (places.length !== ids.length || !ids.every((id) => byId.has(id))) return false
+  const barrier = await computerWaitBarrier(userId, sessionId)
 
-    for (const [i, place] of places.entries()) next[place] = byId.get(ids[i]!)!
+  if (
+    (barrier && !queue.some((entry) => entry?.computerWait?.waitId === barrier._id)) ||
+    crossesComputerWait(queue, places)
+  )
+    throw computerWaitPinned()
+
+  // Numbers describe the slots: an entry moved into a slot takes its number.
+  const moved = places.map((place, i) => ({
+    ...byId.get(ids[i]!)!,
+    queueSequence: queue[place]?.queueSequence,
+  }))
+
+  if (!raws) {
+    const current = localQueues.get(key)
+
+    if (current?.length !== queue.length || current.some((entry, index) => entry !== queue[index]))
+      return false
+    const next = current.slice()
+
+    for (const [i, place] of places.entries()) next[place] = moved[i]!
     localQueues.set(key, next)
 
     return true
   }
-
+  const writes = places.map((place, i) => [place, raws[place], JSON.stringify(moved[i])])
   const result = await tryRedis((c) =>
     c.eval(
       `
-          local items = redis.call('LRANGE', KEYS[1], 0, -1)
-          local wanted = {}
-          for _, id in ipairs(ARGV) do wanted[id] = true end
-          local places, raws, held = {}, {}, {}
-          for i, raw in ipairs(items) do
-            local ok, item = pcall(cjson.decode, raw)
-            if ok and type(item) == 'table' and item.computerWait then held[#held + 1] = i - 1 end
-            if ok and type(item) == 'table' and wanted[item.id] then
-              places[#places + 1] = i - 1
-              raws[item.id] = raw
-            end
+        local changes = cjson.decode(ARGV[1])
+        local items = redis.call('LRANGE', KEYS[1], 0, -1)
+        local held = ARGV[2] == ''
+        local first = changes[1][1] + 1
+        local last = changes[#changes][1] + 1
+        for i, raw in ipairs(items) do
+          local ok, item = pcall(cjson.decode, raw)
+          if ok and type(item) == 'table' and type(item.computerWait) == 'table' then
+            if i >= first and i <= last then return -1 end
+            if item.computerWait.waitId == ARGV[2] then held = true end
           end
-          if #places ~= #ARGV then return 0 end
-          for _, i in ipairs(held) do
-            if i >= places[1] and i <= places[#places] then return -1 end
-          end
-          for i, id in ipairs(ARGV) do
-            if not raws[id] then return 0 end
-            redis.call('LSET', KEYS[1], places[i], raws[id])
-          end
-          return 1
-        `,
+        end
+        if not held then return -1 end
+        for _, change in ipairs(changes) do
+          if items[change[1] + 1] ~= change[2] then return 0 end
+        end
+        for _, change in ipairs(changes) do
+          redis.call('LSET', KEYS[1], change[1], change[3])
+        end
+        return 1
+      `,
       1,
       key,
-      ...ids,
+      JSON.stringify(writes),
+      barrier?._id ?? '',
     ),
   )
 
   if (result === -1) throw computerWaitPinned()
 
   return result === 1
+}
+
+function parseEntry(raw: string): PendingUserMessage | undefined {
+  try {
+    const message = JSON.parse(raw) as PendingUserMessage | null
+
+    return message?.id ? message : undefined
+  } catch {
+    return undefined
+  }
 }

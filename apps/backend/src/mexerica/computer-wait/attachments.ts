@@ -5,10 +5,13 @@
 // uploads qualify: nothing local to a Desktop, unfinished or already delivered is accepted.
 import { ObjectId } from 'mongodb'
 
+import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { getStorageProvider } from '@/lib/storage'
 import { fileTransferGroups, fileTransferItems } from '@/models'
+
+import type { ClientSession } from 'mongodb'
 
 import type { RetainedAttachment } from './store'
 
@@ -59,6 +62,7 @@ export async function retainAttachments(
   scope: { teamId: string; sessionId: string; actorUserId: string; messageId: string },
   parts: readonly UploadPart[],
   until: Date,
+  session?: ClientSession,
 ): Promise<RetainedAttachment[]> {
   const retained: RetainedAttachment[] = []
   const key = retentionKey(scope.teamId, scope.sessionId, scope.messageId)
@@ -66,7 +70,10 @@ export async function retainAttachments(
 
   for (const part of parts) {
     const _id = new ObjectId(part.groupId)
-    const group = await fileTransferGroups().findOne({ _id, teamId: new ObjectId(scope.teamId) })
+    const group = await fileTransferGroups().findOne(
+      { _id, teamId: new ObjectId(scope.teamId) },
+      { session },
+    )
 
     if (
       !group ||
@@ -77,23 +84,36 @@ export async function retainAttachments(
       group.deliveredAt
     )
       throw unavailable()
-    const items = await fileTransferItems().find({ groupId: _id }).toArray()
+    const items = await fileTransferItems().find({ groupId: _id }, { session }).toArray()
 
-    if (items.length === 0 || items.some((item) => item.status !== 'ready' || item.deliveredAt))
+    if (
+      items.length === 0 ||
+      items.some((item) => item.status !== 'ready' || item.deliveredAt || item.expiresAt <= now)
+    )
       throw unavailable()
     // A first message's files upload before its conversation exists: the hold binds them to it,
     // as the turn that runs it reads them through the conversation. Bound elsewhere meanwhile: gone.
     const bound = await fileTransferGroups().updateOne(
-      { _id, $or: [{ sessionId: scope.sessionId }, { sessionId: { $exists: false } }] },
+      {
+        _id,
+        expiresAt: { $gt: now },
+        deliveredAt: { $exists: false },
+        $or: [{ sessionId: scope.sessionId }, { sessionId: { $exists: false } }],
+      },
       {
         $set: { sessionId: scope.sessionId },
         $max: { expiresAt: until },
         $addToSet: { retainedBy: key },
       },
+      { session },
     )
 
     if (bound.matchedCount === 0) throw unavailable()
-    await fileTransferItems().updateMany({ groupId: _id }, { $max: { expiresAt: until } })
+    await fileTransferItems().updateMany(
+      { groupId: _id },
+      { $max: { expiresAt: until } },
+      { session },
+    )
     retained.push({
       groupId: part.groupId,
       files: items.map((item) => ({
@@ -104,6 +124,40 @@ export async function retainAttachments(
   }
 
   return retained
+}
+
+/** Reject a hold whose retained upload lost any file before runtime preparation. */
+export async function verifyRetainedAttachments(wait: {
+  teamId: string
+  sessionId: string
+  messageId: string
+  actorUserId: string
+  attachments?: RetainedAttachment[]
+}): Promise<void> {
+  const key = retentionKey(wait.teamId, wait.sessionId, wait.messageId)
+  const now = new Date()
+
+  for (const attachment of wait.attachments ?? []) {
+    const _id = new ObjectId(attachment.groupId)
+    const bound = await fileTransferGroups().findOne(
+      {
+        _id,
+        teamId: new ObjectId(wait.teamId),
+        userId: wait.actorUserId,
+        sessionId: wait.sessionId,
+        retainedBy: key,
+        expiresAt: { $gt: now },
+      },
+      { projection: { _id: 1 } },
+    )
+    const ready = await fileTransferItems().countDocuments({
+      groupId: _id,
+      status: 'ready',
+      expiresAt: { $gt: now },
+    })
+
+    if (!bound || ready !== attachment.files.length) throw unavailable()
+  }
 }
 
 /** Restarts each retained object's age in the bucket. A missing object fails the refresh. */
@@ -146,22 +200,26 @@ export async function releaseAttachments(
 
   for (const attachment of wait.attachments ?? []) {
     try {
-      const _id = new ObjectId(attachment.groupId)
-      const group = await fileTransferGroups().findOneAndUpdate(
-        { _id },
-        { $pull: { retainedBy: key } },
-        { returnDocument: 'after' },
-      )
+      await withTransaction(async (session) => {
+        const _id = new ObjectId(attachment.groupId)
+        const group = await fileTransferGroups().findOneAndUpdate(
+          { _id, retainedBy: key },
+          { $pull: { retainedBy: key } },
+          { returnDocument: 'after', session },
+        )
 
-      if (!group || (group.retainedBy?.length ?? 0) > 0) continue
-      await fileTransferGroups().updateOne(
-        { _id, retainedBy: { $size: 0 }, expiresAt: { $gt: soon } },
-        { $set: { expiresAt: soon } },
-      )
-      await fileTransferItems().updateMany(
-        { groupId: _id, expiresAt: { $gt: soon } },
-        { $set: { expiresAt: soon } },
-      )
+        if (!group || (group.retainedBy?.length ?? 0) > 0) return
+        await fileTransferGroups().updateOne(
+          { _id, expiresAt: { $gt: soon } },
+          { $set: { expiresAt: soon } },
+          { session },
+        )
+        await fileTransferItems().updateMany(
+          { groupId: _id, expiresAt: { $gt: soon } },
+          { $set: { expiresAt: soon } },
+          { session },
+        )
+      })
     } catch (error) {
       logError('agent.computer_wait.attachment_release_failed', error, {
         group_id: attachment.groupId,

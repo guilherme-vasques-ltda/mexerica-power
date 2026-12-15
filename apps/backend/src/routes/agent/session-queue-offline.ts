@@ -38,7 +38,8 @@ export async function queueForOfflineComputer(
 
   // Mexerica (MEP-796): a capable client is asked first, before anything is queued; a first
   // message can then open its conversation by waiting (computer-wait/admission.ts).
-  if (placement) offerComputerWait(args, 'computer_offline', placement.runtimeLabel)
+  if (placement && placement.runtimeId === args.body.runtimeId)
+    offerComputerWait(args, 'computer_offline', placement.runtimeLabel)
   if (!placement || !conversation) throw error
   await wakeOfflineBox(placement.runtimeId)
   // The queue starts the turn from the conversation's placement: keep the one chosen here.

@@ -14,7 +14,7 @@ type HeldConversationCtx = Pick<
   | 'credentialAccessRef'
   | 'newConversationCredentialAccess'
   | 'newConversationRuntime'
-  | 'setActiveId'
+  | 'newConversationSessionConfig'
   | 'setTabs'
   | 'tabsRef'
   | 'teamId'
@@ -53,14 +53,32 @@ export function openHeldConversation(ctx: HeldConversationCtx, prompt: string): 
     slackThread: null,
     // Not on the server until it accepts the hold: its files upload for the team, not the chat.
     stored: false,
+    ...(Object.keys(ctx.newConversationSessionConfig).length
+      ? { heldInitialSessionConfig: ctx.newConversationSessionConfig }
+      : {}),
   }
-  const open = (tabs: Tab[]) => [...retainOpenedTabs(tabs, ctx.uploadingTabsRef.current), tab]
+  const open = (tabs: Tab[]) => [...tabs, tab]
 
   ctx.credentialAccessRef.current.set(tab.sessionId, credentialAccess)
   // At once too: the send that follows reads the tab before React renders it.
   ctx.tabsRef.current = open(ctx.tabsRef.current)
   ctx.setTabs(open)
-  ctx.setActiveId(tab.id)
 
   return tab.id
+}
+
+/** Keep the home draft visible until acceptance and discard a refused provisional tab. */
+export function finishHeldConversation(ctx: HeldConversationCtx, tabId: string, accepted: boolean) {
+  const tab = ctx.tabsRef.current.find((entry) => entry.id === tabId)
+
+  if (!tab) return
+  if (!accepted) ctx.credentialAccessRef.current.delete(tab.sessionId)
+
+  const update = (tabs: Tab[]) =>
+    accepted
+      ? retainOpenedTabs(tabs, new Set([...ctx.uploadingTabsRef.current, tabId]))
+      : tabs.filter((entry) => entry.id !== tabId)
+
+  ctx.tabsRef.current = update(ctx.tabsRef.current)
+  ctx.setTabs(update)
 }

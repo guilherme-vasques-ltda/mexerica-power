@@ -1,8 +1,7 @@
+import { AppError } from '@/lib/errors'
 // MEP-796: the reads that find held sends: due, stuck, lost, on a computer, or recoverable.
-import { isLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
-import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 
-import { ATTACHMENT_REFRESH_MS, releaseAttachments } from './attachments'
+import { ATTACHMENT_REFRESH_MS, releaseAttachments, verifyRetainedAttachments } from './attachments'
 import { COMPUTER_WAIT_STALE_DISPATCH_MS, RECOVERABLE, computerWaits } from './store'
 
 import type { ComputerWait } from './store'
@@ -124,72 +123,13 @@ export async function dismissComputerWaitDraft(
   return Boolean(dismissed)
 }
 
-/**
- * The earliest held send this session has not resolved: waiting, or started without a known
- * outcome. Its record is the barrier, whatever any queue still lists (MEP-796 §8.2).
- */
-export async function computerWaitBarrier(ownerUserId: string, sessionId: string) {
-  return await computerWaits().findOne(
-    {
-      ownerUserId,
-      sessionId,
-      $or: [
-        { status: 'waiting', expiresAt: { $gt: new Date() } },
-        { status: 'dispatching', reconcileAfter: { $exists: true } },
-      ],
-    },
-    {
-      sort: { queueSequence: 1, acceptedAt: 1, _id: 1 },
-      projection: { _id: 1, queueSequence: 1, 'item.receivedAt': 1 },
-    },
-  )
-}
-
-/** Whether `entry` was admitted before the held send `barrier`, so it may run first. */
-function admittedBefore(
-  entry: PendingUserMessage,
-  barrier: { queueSequence?: number; receivedAt?: string },
-): boolean {
-  if (typeof barrier.queueSequence === 'number' && typeof entry.queueSequence === 'number')
-    return entry.queueSequence < barrier.queueSequence
-  // Unsequenced entries predate sequencing; a legacy record falls back to arrival time.
-  if (typeof entry.queueSequence !== 'number') return true
-
-  return Boolean(barrier.receivedAt && entry.receivedAt < barrier.receivedAt)
-}
-
-/**
- * The part of the queue that may run while the earliest unresolved held send is missing from
- * it (a lost Redis entry, an in-memory queue after a restart, a lost acknowledgement under
- * reconciliation): only what was admitted before it. The sweep puts it back in its place.
- */
-export async function beforeMissingComputerWait(
-  ownerUserId: string,
-  sessionId: string,
-  queue: PendingUserMessage[],
-): Promise<PendingUserMessage[]> {
-  const barrier = await computerWaitBarrier(ownerUserId, sessionId)
-
-  if (!barrier || queue.some((entry) => entry.computerWait?.waitId === barrier._id)) return queue
-  const at = { queueSequence: barrier.queueSequence, receivedAt: barrier.item?.receivedAt }
-  const firstLater = queue.findIndex((entry) => !admittedBefore(entry, at))
-
-  return firstLater < 0 ? queue : queue.slice(0, firstLater)
-}
-
-/** The queue a session's next turn starts from: only a conversation on a computer holds sends. */
-export async function runnableQueue(ownerUserId: string, sessionId: string, runtimeId?: string) {
-  const queue = await listPendingUserMessages(ownerUserId, sessionId)
-
-  return isLocalRuntimeId(runtimeId)
-    ? await beforeMissingComputerWait(ownerUserId, sessionId, queue)
-    : queue
-}
-
 /** Whether this message became a held send (promotion.ts): its ordinary copy must not run. */
 export async function heldMessageExists(teamId: string, sessionId: string, messageId: string) {
   return Boolean(
-    await computerWaits().findOne({ teamId, sessionId, messageId }, { projection: { _id: 1 } }),
+    await computerWaits().findOne(
+      { teamId, sessionId, messageId, terminalReason: { $ne: 'promotion_conflict' } },
+      { projection: { _id: 1 } },
+    ),
   )
 }
 
@@ -212,4 +152,32 @@ export async function purgeComputerWaitPayloads(now: Date, limit: number) {
     )
 
   return waits
+}
+
+export async function queuedComputerWaitInput(
+  item: PendingUserMessage,
+  target: { teamId: string; sessionId: string; runtimeId?: string; userId: string },
+  actorUserId: string,
+) {
+  const waitId = item.computerWait?.waitId
+
+  if (!waitId) return undefined
+  const wait = await computerWaits().findOne({
+    _id: waitId,
+    teamId: target.teamId,
+    sessionId: target.sessionId,
+    ownerUserId: target.userId,
+    actorUserId,
+    messageId: item.id,
+    status: 'waiting',
+  })
+
+  if (!wait || !wait.item?.chat)
+    throw new AppError(409, 'computer_wait_closed', 'This message no longer waits')
+  if (wait.runtimeId !== target.runtimeId)
+    throw new AppError(409, 'computer_wait_target_changed', 'The target computer has changed')
+
+  await verifyRetainedAttachments(wait)
+
+  return wait.item.chat
 }

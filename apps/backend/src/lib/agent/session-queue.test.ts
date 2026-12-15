@@ -4,6 +4,7 @@ import Redis from 'ioredis'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useBoxWake } from '@/lib/test/doubles/box-wake'
+import { useDb } from '@/lib/test/doubles/db'
 import { config } from '@/config'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
@@ -93,6 +94,8 @@ useIdentity({
   signNuphosToken: () => 'test-token',
   getTeamMembership: async () => (member ? ({ role: 'MEMBER' } as never) : null),
 })
+// These scenarios exercise ordinary queues and have no durable computer waits.
+useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 useAgentDb({
   agentMessages: () => ({ findOne: async () => null, find: () => ({ toArray: async () => [] }) }),
   getConversationBySessionId: async () => ({

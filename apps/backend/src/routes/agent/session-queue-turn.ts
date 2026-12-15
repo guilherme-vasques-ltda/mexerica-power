@@ -16,9 +16,10 @@ import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-
 import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
-import { offerComputerWait, queuedComputerWaitInput } from '@/mexerica/computer-wait/admission'
-import { computerWaitBarrier, heldMessageExists } from '@/mexerica/computer-wait/queries'
-import { inDurableOrder, keepsDurableOrder } from '@/mexerica/computer-wait/sequence'
+import { offerComputerWait } from '@/mexerica/computer-wait/admission'
+import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
+import { heldMessageExists, queuedComputerWaitInput } from '@/mexerica/computer-wait/queries'
+import { inDurableOrder } from '@/mexerica/computer-wait/sequence'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
 
 import { launchAcceptedChatTurn } from './chat-post-run'
@@ -90,7 +91,6 @@ export async function admitQueueableChat(
   const message = args.clientView.at(-1)
 
   if (!freshSend(args) || !message) return null
-  // A runtime that did not answer its status read is waited for, like an offline one.
   const waits =
     args.runtimeOffline === true ||
     (Boolean(conversation?.claudeCodePreview) && args.snapshot?.state === 'disconnected')
@@ -101,11 +101,16 @@ export async function admitQueueableChat(
       (card) => card.status === 'waiting' && card.actorUserId === args.userId && card.chatClosable,
     )
 
+  const owner = args.runOwnerUserId
+  const sessionId = args.body.id
+  const barrier = conversation && (await computerWaitBarrier(owner, sessionId))
+
   if (
     conversation?.claudeCodePreview &&
     args.snapshot?.schemaVersion !== 2 &&
     !waits &&
-    !legacyApproval
+    !legacyApproval &&
+    !barrier
   )
     return null
   if (!QUEUED_ID.test(message.id))
@@ -114,17 +119,11 @@ export async function admitQueueableChat(
     throw new AppError(413, 'message_too_large', 'This message is too large to send')
   if (conversation && args.context.decisionReplyTo)
     await assertDecisionUnanswered(conversation, args.context.decisionReplyTo, message.id)
-  const owner = args.runOwnerUserId
-  const sessionId = args.body.id
-
-  // Mexerica (MEP-796): asked before queueing for a computer whose status read went unanswered.
   if (waits && args.runtimeOffline !== true) offerComputerWait(args, 'runtime_disconnected')
   const release =
-    (await hasQueuedTranscriptMessage(owner, sessionId)) ||
-    (keepsDurableOrder(conversation) && (await computerWaitBarrier(owner, sessionId)))
+    barrier || (await hasQueuedTranscriptMessage(owner, sessionId))
       ? null
       : await claimAgentRunForSession(owner, sessionId)
-  // Runtime-owned work (an automatic continuation) holds no backend claim.
   const runtimeBusy =
     waits || legacyApproval || (args.snapshot?.schemaVersion === 2 && !args.snapshot.actions?.send)
 
@@ -144,25 +143,28 @@ export async function admitQueueableChat(
     },
   }
 
-  // Run now; a refusal mid-start puts it at the queue's head. A conversation not stored yet
-  // always runs now: its first turn stores it before the runtime can refuse.
-  if (!conversation || (release && !runtimeBusy))
-    return { mode: 'run', release: release ?? (() => {}), item }
-  // Mexerica (MEP-796): its durable place, so a held send restored later keeps the order.
-  const queued = await enqueuePendingUserMessage(
-    owner,
-    sessionId,
-    await inDurableOrder(item, conversation),
-  )
+  if (!conversation) return { mode: 'run', release: release ?? (() => {}), item }
+  let queued: boolean
 
-  if (queued && args.context.composer)
-    await closeCardsForAcceptedSend(conversation, {
-      actorUserId: args.userId,
-      messageId: message.id,
-      acceptedAt: new Date(item.receivedAt),
-    })
-
-  // Letting go of the claim starts the queue; otherwise nudge it ourselves.
+  try {
+    // Recheck after the claim: a replica may have accepted a wait since the first read.
+    if (release && !runtimeBusy && !(await computerWaitBarrier(owner, sessionId)))
+      return { mode: 'run', release, item }
+    queued = await enqueuePendingUserMessage(
+      owner,
+      sessionId,
+      await inDurableOrder(item, conversation),
+    )
+    if (queued && args.context.composer)
+      await closeCardsForAcceptedSend(conversation, {
+        actorUserId: args.userId,
+        messageId: message.id,
+        acceptedAt: new Date(item.receivedAt),
+      })
+  } catch (error) {
+    release?.()
+    throw error
+  }
   if (release) release()
   else sessionReleased(owner, sessionId)
   if (!queued)
@@ -195,7 +197,6 @@ export async function launchQueuedChatTurn(
   const actorUserId = item.actorUserId ?? conversation.userId
 
   if (!teamId) throw new Error('A queued message lost its conversation team.')
-  // Ordinary refused attempts can leave behind a transcript copy before the retry.
   const retrying = (item.attempts ?? 0) > 0
 
   if (
@@ -209,7 +210,6 @@ export async function launchQueuedChatTurn(
 
     return
   }
-  // Promoted to a held send (MEP-796): only its record may run it, never this ordinary copy.
   if (!item.computerWait && (await heldMessageExists(teamId, sessionId, item.id))) {
     await takeLaunched(conversation.userId, sessionId, item).finally(releaseClaim)
 
@@ -217,7 +217,7 @@ export async function launchQueuedChatTurn(
   }
   const input = await queuedComputerWaitInput(item, { ...conversation, teamId }, actorUserId)
   const chat = input ? { ...input, streamId: item.chat.streamId } : item.chat
-  const body = queuedChatBody(sessionId, teamId, chat)
+  const body = queuedChatBody(sessionId, teamId, chat, conversation.messageCount === 0)
   const slackThread = await findSlackBoundThread(sessionId, conversation.metadata?.source)
   const { messages, mirror } = await buildSlackBoundTurnPlan({
     body,

@@ -3,6 +3,7 @@
 import { writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
+import { checkComputerWaitReplicas } from './computer-wait-replicas.ts'
 import { computerWaitScenarios } from './computer-wait-scenarios.ts'
 import { check, dropAck, outcome, results } from './computer-wait-steps.ts'
 import { startDesktop } from './desktop.ts'
@@ -42,6 +43,8 @@ try {
         .catch(() => {})
     }
   }
+  console.log('\n# Fifty holds across two replicas, with a lost Redis queue')
+  await checkComputerWaitReplicas(stack)
 } catch (error) {
   console.error(error)
   outcome.failed = true

@@ -130,7 +130,7 @@ export function Composer({
   const hero = variant === 'hero'
   const agentSendBlock = runtimeControlSendBlock(runtimeControl)
   const steersOnSend = useSteersOnSend(runtimeState)
-  const ownAgentMenu = useState(false) // the banner can open it
+  const ownAgentMenu = useState(false)
   const [agentMenuOpen, setAgentMenuOpen] = agentMenu ?? ownAgentMenu
   const switchAgent =
     newChat || (!runtimeControl?.statusOnly && shouldSwitchAgent(runtimeControl))
@@ -148,7 +148,7 @@ export function Composer({
     placeholder,
   })
 
-  useComposerDraft(state, readOnly ? undefined : draftKey)
+  const clearStoredDraft = useComposerDraft(state, readOnly ? undefined : draftKey)
   const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId)
   const mentions = useComposerMentions(state.ref, state.syncEmpty, mentionScope, credentialSelector)
   const slash = useComposerSlashCommands(
@@ -166,6 +166,7 @@ export function Composer({
     sendBlocked,
     readOnly,
     streaming,
+    clearStoredDraft,
     onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(send))),
     onSendWhenOnline: outbox?.queue,
     pendingSeed,
@@ -174,7 +175,6 @@ export function Composer({
     recall,
   })
   const { filePaths, isEmpty } = state
-
   const picker = modelSession ? modelControl : newConversationModelControl
   const sendDisabled = sendBlocked || (isEmpty && filePaths.length === 0) || readOnly
 

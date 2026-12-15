@@ -7022,6 +7022,7 @@
   "The step stopped twice without a result, even after one automatic retry.": "ขั้นตอนหยุดสองครั้งโดยไม่มีผลลัพธ์ แม้จะลองใหม่อัตโนมัติหนึ่งครั้งแล้ว",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "คำขอหยุดไปไม่ถึงเซิร์ฟเวอร์ ข้อความถัดไปของคุณอาจถูกปฏิเสธขณะที่รอบยังทำงานอยู่",
   "The subscription you assigned the role on.": "การสมัครใช้งานที่คุณกำหนดบทบาทไว้",
+  "The target computer has changed.": "คอมพิวเตอร์ปลายทางเปลี่ยนไปแล้ว",
   "The task could not be continued after running a local tool.": "ไม่สามารถทำงานนี้ต่อหลังจากรันเครื่องมือในเครื่อง",
   "The task could not be resumed.": "ไม่สามารถทำงานนี้ต่อได้",
   "The task includes the approved version, links and these instructions.": "งานจะมีข้อมูลเวอร์ชันที่อนุมัติ ลิงก์ และคำแนะนำนี้",

@@ -53,9 +53,9 @@ useConversationChatRoute({
 useBoxWake({ wakeOfflineBox: () => wake() })
 useDb({
   db: () => ({
-    collection: () => ({
-      // The fired Trigger still exists.
-      findOne: async () => ({ _id: TRIGGER_ID }),
+    collection: (name: string) => ({
+      // The fired Trigger still exists, with no held send ahead of it.
+      findOne: async () => (name === 'mexerica_computer_waits' ? null : { _id: TRIGGER_ID }),
       updateOne: write('updateOne'),
       findOneAndUpdate: write('findOneAndUpdate'),
     }),

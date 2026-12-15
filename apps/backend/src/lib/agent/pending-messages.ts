@@ -165,10 +165,13 @@ export async function removePendingUserMessage(
   userId: string,
   sessionId: string,
   messageId: string,
+  waitId?: string,
 ): Promise<boolean> {
   const key = pendingKey(userId, sessionId)
   const local = localQueues.get(key) ?? []
-  const localRemaining = local.filter((message) => message.id !== messageId)
+  const localRemaining = local.filter(
+    (message) => message.id !== messageId || message.computerWait?.waitId !== waitId,
+  )
   const removedLocal = localRemaining.length !== local.length
 
   if (localRemaining.length > 0) localQueues.set(key, localRemaining)
@@ -181,7 +184,9 @@ export async function removePendingUserMessage(
         local removed = 0
         for _, raw in ipairs(items) do
           local ok, item = pcall(cjson.decode, raw)
-          if ok and item.id == ARGV[1] then
+          local heldId = ok and type(item) == 'table' and type(item.computerWait) == 'table'
+            and item.computerWait.waitId or ''
+          if ok and type(item) == 'table' and item.id == ARGV[1] and heldId == ARGV[2] then
             removed = 1
           else
             redis.call('RPUSH', KEYS[1], raw)
@@ -192,6 +197,7 @@ export async function removePendingUserMessage(
       1,
       key,
       messageId,
+      waitId ?? '',
     ),
   )
 

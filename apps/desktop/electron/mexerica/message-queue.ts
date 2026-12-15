@@ -55,11 +55,16 @@ export const promoteQueuedMessage = (
   messageId: string,
   intentId: string,
   teamId?: string,
+  expectedRuntimeId?: string,
 ) =>
   callJson<{ status: string; waitId: string; expiresAt: string; serverNow: string }>(
     'POST',
     `/agent/conversations/${encodeURIComponent(sessionId)}/queue/${encodeURIComponent(messageId)}/computer-wait${teamQuery(teamId)}`,
-    { intentId, ...(teamId ? { teamId } : {}) },
+    {
+      intentId,
+      ...(teamId ? { teamId } : {}),
+      ...(expectedRuntimeId ? { expectedRuntimeId } : {}),
+    },
   )
 
 /** The queue's IPC channels, spread into the app's (agent-channels.ts). */

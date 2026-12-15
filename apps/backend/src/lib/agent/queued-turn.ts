@@ -7,14 +7,18 @@ import { conversationExecutionState } from '@/lib/claude-code-preview/session-ex
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
-import { runnableQueue } from '@/mexerica/computer-wait/queries'
 import { recoverQueuedCardReplies } from '@/mexerica/decision-cards/chat-reply'
 import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
 
 import { reportUndelivered, runTurn } from './conversation-turn'
 import { getConversationBySessionId } from './db'
 import { canReplyIn } from './devices/conversation-computer'
-import { listPendingUserMessages, queueHead, takePendingUserMessages } from './pending-queue'
+import {
+  listPendingUserMessages,
+  queueHead,
+  runnableQueue,
+  takePendingUserMessages,
+} from './pending-queue'
 import {
   queuedTurnSettled,
   requeueTurnQueue,
@@ -39,12 +43,10 @@ const runtimeAccepts = (state: SessionExecutionState) =>
  * (routes-chat-post.ts, admitQueueableChat). Keep those paths in step.
  */
 async function ready(userId: string, sessionId: string, target: AgentConversation | null) {
-  // The holder runs this again when it lets go.
   if (await turnRunner.hasActiveAgentRunForSession(userId, sessionId)) return false
   if (!target?.claudeCodePreview) return { detached: false }
   const state = await conversationExecutionState(target)
 
-  // Runtime-owned work (an automatic continuation) holds no backend claim.
   if (!runtimeAccepts(state)) {
     retryQueuedTurn(userId, sessionId)
 
@@ -149,10 +151,9 @@ export async function startQueuedTurn(
   let handedOff = false
 
   try {
-    const queue = await runnableQueue(userId, sessionId, target?.runtimeId)
+    const queue = await runnableQueue(userId, sessionId)
     const next = queueHead(queue, userId)
 
-    // Someone was asked to sign its agent in: their sign-in starts it (sign-in-settle).
     const ask = next[0]?.chat ? openSignInRequest(target) : null
 
     if (ask) {
@@ -166,8 +167,6 @@ export async function startQueuedTurn(
     if (await waitForBox(userId, sessionId, target, queue)) return
     const send = next[0]?.chat ? { ...next[0], chat: next[0].chat } : undefined
 
-    // A person's send stays in the queue, listed and able to be taken back, until
-    // its agent starts on it (queuedHandOff).
     if (send && target?.teamId) {
       if (runtime.detached) await holdForReattach(target, [send], true)
       else handedOff = await launchChat(target, send, release)

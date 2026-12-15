@@ -107,4 +107,13 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
     record()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filePaths, folderPaths, deferredPreviewPaths])
+
+  return () => {
+    const key = activeKey.current
+
+    if (!key) return
+    window.clearTimeout(timer.current)
+    pending.current = null
+    saveComposerDraft(key, { text: '', filePaths: [], folderPaths: [] })
+  }
 }

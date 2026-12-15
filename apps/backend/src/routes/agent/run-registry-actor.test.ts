@@ -1,3 +1,4 @@
+import { useDb } from '@/lib/test/doubles/db'
 import '@/routes/agent'
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
@@ -9,6 +10,8 @@ import {
 } from '@/lib/agent/pending-messages'
 
 import { agentRuns, claimAgentRunOrEnqueue, createAgentRun, registerAgentRun } from './run-registry'
+
+useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 
 const OWNER = 'conversation-owner'
 const ACTOR_A = 'actor-a'

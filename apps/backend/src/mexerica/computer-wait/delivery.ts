@@ -9,6 +9,7 @@ import {
   takeLaunched,
   takePendingUserMessages,
 } from '@/lib/agent/pending-queue'
+import { replacePendingEntry } from '@/lib/agent/pending-replace'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
@@ -149,10 +150,13 @@ async function refreshRetained(wait: ComputerWait, now: Date) {
  * that a turn has just taken (the gate marks it first) is never put back.
  */
 async function restoreLost(wait: ComputerWait, now: Date) {
-  if (!wait.item || (await queuedCopy(wait))) return
+  if (!wait.item) return
+  const copy = await queuedCopy(wait)
+
+  if (copy?.computerWait) return
   const current = await findComputerWait(wait._id)
 
-  if (current?.status !== 'waiting' || current.expiresAt <= now) return
+  if (current?.status !== 'waiting' || !current.item || current.expiresAt <= now) return
   const conversation = await getConversationBySessionId(wait.sessionId)
 
   if (conversation?.userId !== wait.ownerUserId || conversation.teamId !== wait.teamId) {
@@ -160,13 +164,12 @@ async function restoreLost(wait: ComputerWait, now: Date) {
 
     return
   }
-  if (
-    await enqueuePendingUserMessage(
-      wait.ownerUserId,
-      wait.sessionId,
-      stampComputerWait(wait.item, wait),
-    )
-  ) {
+  const ref = stampComputerWait(current.item, current)
+  const repaired = copy
+    ? current.promoted && (await replacePendingEntry(wait.ownerUserId, wait.sessionId, copy, ref))
+    : await enqueuePendingUserMessage(wait.ownerUserId, wait.sessionId, ref)
+
+  if (repaired) {
     logEvent('warn', 'agent.computer_wait.queue_repaired', fields(wait))
     sessionReleased(wait.ownerUserId, wait.sessionId, false)
   }

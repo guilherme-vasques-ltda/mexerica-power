@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { removePendingUserMessage } from '@/lib/agent/pending-messages'
+import { runnableQueue } from '@/lib/agent/pending-queue'
 import { steeringMessageId } from '@/lib/claude-code-preview/steering-receipt'
 import { AppError } from '@/lib/errors'
 import { computerWaitPinned } from '@/mexerica/computer-wait/rules'
@@ -33,7 +34,11 @@ export async function reserveForSteer(
   // Only a send made in the app joins a running turn; what came in any other way (a live call,
   // MCP) waits for a turn of its own.
   // Mexerica (MEP-796): a send held for its computer runs on its own turn, gated by its record.
-  if (waiting.computerWait) throw computerWaitPinned()
+  if (
+    waiting.computerWait ||
+    !(await runnableQueue(owner, sessionId)).some((item) => item.id === waiting.id)
+  )
+    throw computerWaitPinned()
   if (waiting.source !== 'app')
     throw new AppError(
       409,

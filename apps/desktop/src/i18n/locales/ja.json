@@ -7022,6 +7022,7 @@
   "The step stopped twice without a result, even after one automatic retry.": "自動で1回やり直しても、ステップは結果を返さないまま2回止まりました。",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "停止リクエストがサーバーに届きませんでした。ターンの実行中は、次のメッセージが拒否される場合があります。",
   "The subscription you assigned the role on.": "ロールを割り当てたサブスクリプション。",
+  "The target computer has changed.": "送信先のコンピューターが変わりました。",
   "The task could not be continued after running a local tool.": "ローカルツールの実行後、タスクを続行できませんでした。",
   "The task could not be resumed.": "タスクを再開できませんでした。",
   "The task includes the approved version, links and these instructions.": "タスクには承認済みの版の参照、リンクとこの指示が含まれます。",

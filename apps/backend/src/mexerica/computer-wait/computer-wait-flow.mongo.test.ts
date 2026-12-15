@@ -11,8 +11,13 @@ import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-prev
 import { useStorage } from '@/lib/test/doubles/storage'
 import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
-import { clearPendingUserMessages, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
-import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import {
+  clearPendingUserMessages,
+  enqueuePendingUserMessage,
+  removePendingUserMessage,
+} from '@/lib/agent/pending-messages'
+import { listPendingUserMessages, takePendingUserMessages } from '@/lib/agent/pending-queue'
+import { reorderPendingUserMessages } from '@/lib/agent/pending-reorder'
 import { turnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
@@ -23,7 +28,8 @@ import { releaseAttachments } from './attachments'
 import { sweepComputerWaits } from './delivery'
 import { authorizeComputerWaitPrompt } from './dispatch'
 import { promoteQueuedSend } from './promotion'
-import { beforeMissingComputerWait, computerWaitBarrier, heldMessageExists } from './queries'
+import { beforeMissingComputerWait, computerWaitBarrier } from './barrier'
+import { heldMessageExists, queuedComputerWaitInput } from './queries'
 import { configureComputerWaitReceipts, reconcileComputerWait } from './receipts'
 import { nextQueueSequence } from './sequence'
 import {
@@ -32,7 +38,11 @@ import {
   setupComputerWaitIndexes,
   stampComputerWait,
 } from './store'
-import { beginComputerWaitDispatch, findComputerWait } from './transitions'
+import {
+  beginComputerWaitDispatch,
+  findComputerWait,
+  markComputerWaitDispatched,
+} from './transitions'
 
 import type { ReceiptState } from './receipts'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -206,6 +216,93 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     expect(await queuedIds()).toEqual([a.id, heldItem.id, b.id, c.item!.id])
   })
 
+  test('repairs fifty lost held references in order, behind an expired head until it settles', async () => {
+    const head = await hold(sendOf())
+    const tail = await Promise.all(Array.from({ length: 50 }, () => hold(sendOf())))
+    const later = await ordinary()
+    const sorted = [...tail].sort((a, b) => a.queueSequence! - b.queueSequence!)
+    const now = new Date()
+
+    await computerWaits().updateOne({ _id: head._id }, { $set: { expiresAt: now } })
+    await clearPendingUserMessages(owner, sessionId)
+    await enqueuePendingUserMessage(owner, sessionId, later)
+    expect(await beforeMissingComputerWait(owner, sessionId, [later])).toEqual([])
+    await sweepComputerWaits(now)
+    expect((await findComputerWait(head._id))?.status).toBe('expired')
+    expect(await queuedIds()).toEqual([...sorted.map((wait) => wait.messageId), later.id])
+  })
+
+  test('a dispatching record blocks newer sends before a sweeper marks the missing acknowledgement', async () => {
+    const wait = await hold(sendOf())
+    const later = await ordinary()
+
+    await beginComputerWaitDispatch(wait._id)
+    expect(await beforeMissingComputerWait(owner, sessionId, [later])).toEqual([])
+    expect(
+      await beforeMissingComputerWait(
+        owner,
+        sessionId,
+        await listPendingUserMessages(owner, sessionId),
+      ),
+    ).toEqual([])
+  })
+
+  test('a stale unsent receipt cannot remove the queue reference of a newer attempt', async () => {
+    const wait = await hold(sendOf())
+    const first = await beginComputerWaitDispatch(wait._id)
+    const entered = Promise.withResolvers<void>()
+    const delayed = Promise.withResolvers<ReceiptState>()
+
+    configureComputerWaitReceipts({
+      ask: async () => {
+        entered.resolve()
+
+        return await delayed.promise
+      },
+    })
+    const stale = reconcileComputerWait(wait._id, { ending: true })
+
+    try {
+      await entered.promise
+      configureComputerWaitReceipts({ ask: async () => 'unsent' })
+      expect(await reconcileComputerWait(wait._id, { ending: true })).toBe('waiting')
+      const next = await beginComputerWaitDispatch(wait._id)
+
+      expect(next?.deliveryId).not.toBe(first?.deliveryId)
+      delayed.resolve('unsent')
+      expect(await stale).toBeNull()
+      expect(await queuedIds()).toContain(wait.messageId)
+      expect(await findComputerWait(wait._id)).toMatchObject({
+        status: 'dispatching',
+        deliveryId: next?.deliveryId,
+      })
+    } finally {
+      delayed.resolve('unsent')
+      await stale
+      configureComputerWaitReceipts({ ask: async () => answer })
+    }
+  })
+
+  test('acceptance survives a failed transcript write without asking or dispatching again', async () => {
+    const wait = await hold(sendOf())
+    const attempt = (await beginComputerWaitDispatch(wait._id))!
+
+    await expect(
+      markComputerWaitDispatched(wait._id, attempt.deliveryId!, new Date(), async () => {
+        throw new Error('transcript temporarily unavailable')
+      }),
+    ).rejects.toThrow('transcript temporarily unavailable')
+    expect(await findComputerWait(wait._id)).toMatchObject({
+      status: 'dispatching',
+      runtimeAcceptedAt: expect.any(Date),
+    })
+    // The runtime is offline by the time the next backend instance can resume persistence.
+    answer = null
+    expect(await reconcileComputerWait(wait._id, { ending: true })).toBe('dispatched')
+    expect(persisted).toContain(wait._id)
+    expect(await beginComputerWaitDispatch(wait._id)).toBeNull()
+  })
+
   test('a lost acknowledgement the runtime says never ran waits again, with a new delivery id', async () => {
     const before = await ordinary()
     const heldItem = sendOf()
@@ -266,6 +363,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     expect(await beginComputerWaitDispatch(wait._id)).toBeNull()
   })
 
+  test('an unreachable receipt becomes manual recovery at the original deadline', async () => {
+    const wait = await hold(sendOf())
+    const later = await ordinary()
+
+    await beginComputerWaitDispatch(wait._id)
+    answer = null
+    expect(
+      await reconcileComputerWait(wait._id, {
+        ending: true,
+        now: new Date(wait.expiresAt.getTime() - 1),
+      }),
+    ).toBe('pending')
+    expect(
+      await reconcileComputerWait(wait._id, {
+        ending: true,
+        now: wait.expiresAt,
+      }),
+    ).toBe('uncertain')
+    expect(await queuedIds()).toEqual([later.id])
+    expect(await beginComputerWaitDispatch(wait._id)).toBeNull()
+  })
+
   test('the gate hands the runtime this attempt’s delivery id, not the record id', async () => {
     const heldItem = sendOf()
     const wait = await hold(heldItem)
@@ -300,6 +419,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       intentId: `promote-${target.id}`,
       expectedRuntimeId: runtimeId,
     }
+
+    await expect(
+      promoteQueuedSend({ ...args, expectedRuntimeId: runtimeId + '-other' }),
+    ).rejects.toMatchObject({ code: 'computer_wait_not_eligible' })
     const promoted = await promoteQueuedSend(args)
     const queue = await listPendingUserMessages(owner, sessionId)
 
@@ -314,6 +437,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     // A retried request is the same promotion; a launch that read the old copy will not run it.
     expect((await promoteQueuedSend(args)).waitId).toBe(promoted.waitId)
     expect(await heldMessageExists(teamId, sessionId, target.id)).toBe(true)
+  })
+
+  test('promotion and repair keep the position the sender explicitly reordered', async () => {
+    const a = await ordinary()
+    const b = await ordinary()
+    const after = await ordinary()
+
+    expect(await reorderPendingUserMessages(owner, sessionId, [b.id, a.id])).toBeTrue()
+    const promoted = await promoteQueuedSend({
+      conversation: await conversation(),
+      userId: owner,
+      messageId: a.id,
+      intentId: `promote-${a.id}`,
+    })
+
+    expect((await findComputerWait(promoted.waitId))?.queueSequence).toBe(b.queueSequence)
+    const queue = await listPendingUserMessages(owner, sessionId)
+    const ref = queue[1]!
+
+    expect(await takePendingUserMessages(owner, sessionId, [ref])).toEqual([ref])
+    await expect(
+      reorderPendingUserMessages(owner, sessionId, [after.id, b.id]),
+    ).rejects.toMatchObject({
+      code: 'computer_wait_not_eligible',
+    })
+    await sweepComputerWaits()
+    expect(await queuedIds()).toEqual([b.id, a.id, after.id])
+  })
+
+  test('a stale take-back or drain cannot remove a promoted queue entry', async () => {
+    const target = await ordinary()
+    const promoted = await promoteQueuedSend({
+      conversation: await conversation(),
+      userId: owner,
+      messageId: target.id,
+      intentId: `promote-${target.id}`,
+    })
+
+    expect(await removePendingUserMessage(owner, sessionId, target.id)).toBeFalse()
+    expect(await takePendingUserMessages(owner, sessionId, [target])).toEqual([])
+    expect((await listPendingUserMessages(owner, sessionId))[0]?.computerWait?.waitId).toBe(
+      promoted.waitId,
+    )
   })
 
   test('promotion is refused while a turn holds the session, and for a teammate', async () => {
@@ -345,7 +511,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     } as UIMessage
     const request = {
       teamId,
-      body: { id: newSession, messages: [message], runtimeId, computerWait: { intentId: 'i1' } },
+      body: {
+        id: newSession,
+        messages: [message],
+        runtimeId,
+        computerWait: { intentId: 'i1' },
+        initialSessionConfig: { model: 'fixture-model' },
+      },
       conversation: null,
       runOwnerUserId: owner,
       userId: owner,
@@ -360,6 +532,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     expect(reply).toMatchObject({ status: 'queued', conversationCreated: true })
     expect(shell).toMatchObject({ userId: owner, teamId, runtimeId })
+    expect((await findComputerWait(reply.waitId))?.item?.chat?.initialSessionConfig).toEqual({
+      model: 'fixture-model',
+    })
     expect(await agentMessages().countDocuments({ sessionId: newSession })).toBe(0)
     expect((await listPendingUserMessages(owner, newSession))[0]?.computerWait?.waitId).toBe(
       reply.waitId,
@@ -375,6 +550,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
   })
 
   test('files: only the sender’s finished uploads are held, kept past their day, then released', async () => {
+    refreshed.length = 0
     const groupId = new ObjectId()
     const dayLeft = new Date(Date.now() + 24 * 60 * 60_000)
     const group = {
@@ -434,6 +610,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     await expect(
       admitComputerWait(`x-${message.id}`, { ...request, userId: other }),
     ).rejects.toMatchObject({ code: 'computer_wait_attachment_unavailable' })
+    // A failed second attachment rolls back the first binding and the new conversation.
+    const refusedSession = `refused-${message.id}`
+    const refused = {
+      ...message,
+      parts: [
+        ...message.parts,
+        { type: 'transfer-upload', groupId: new ObjectId().toHexString(), status: 'ready' },
+      ],
+    } as UIMessage
+
+    await expect(
+      admitComputerWait('refused', {
+        ...request,
+        teamId,
+        body: { ...request.body, id: refusedSession, messages: [refused] },
+        conversation: null,
+        clientView: [refused],
+      }),
+    ).rejects.toMatchObject({ code: 'computer_wait_attachment_unavailable' })
+    expect(await getConversationBySessionId(refusedSession)).toBeNull()
+    expect(await fileTransferGroups().findOne({ _id: groupId })).not.toHaveProperty('retainedBy')
+
     const reply = await admitComputerWait(`files-${message.id}`, request)
     const wait = await findComputerWait(reply.waitId)
     const kept = await fileTransferGroups().findOne({ _id: groupId })
@@ -448,8 +646,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     const parts = wait?.item?.chat?.message.parts as unknown as { type: string }[]
 
     expect(parts.map((part) => part.type)).toEqual(['text', 'transfer-upload'])
-    await sweepComputerWaits(new Date())
-    expect(refreshed).toContain(item.objectKey)
+    const refreshAt = new Date()
+
+    await sweepComputerWaits(refreshAt)
+    expect(refreshed).toEqual([item.objectKey])
+    await sweepComputerWaits(new Date(refreshAt.getTime() + 12 * 60 * 60_000 - 1))
+    expect(refreshed).toHaveLength(1)
+    await sweepComputerWaits(new Date(refreshAt.getTime() + 12 * 60 * 60_000))
+    expect(refreshed).toEqual([item.objectKey, item.objectKey])
+    await fileTransferItems().updateOne({ _id: item._id }, { $set: { expiresAt: new Date(0) } })
+    await expect(
+      queuedComputerWaitInput(
+        stampComputerWait(wait!.item!, wait!),
+        { userId: owner, runtimeId, sessionId, teamId },
+        owner,
+      ),
+    ).rejects.toMatchObject({ code: 'computer_wait_attachment_unavailable' })
     await releaseAttachments(wait!)
     const released = await fileTransferGroups().findOne({ _id: groupId })
 

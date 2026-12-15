@@ -7022,6 +7022,7 @@
   "The step stopped twice without a result, even after one automatic retry.": "L’étape s’est arrêtée deux fois sans donner de résultat, même après une nouvelle tentative automatique.",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "La demande d’arrêt n’a pas atteint le serveur. Votre prochain message risque d’être refusé tant que le tour est en cours.",
   "The subscription you assigned the role on.": "L’abonnement sur lequel vous avez attribué le rôle.",
+  "The target computer has changed.": "L’ordinateur de destination a changé.",
   "The task could not be continued after running a local tool.": "Impossible de poursuivre la tâche après l’exécution d’un outil local.",
   "The task could not be resumed.": "Impossible de reprendre la tâche.",
   "The task includes the approved version, links and these instructions.": "La tâche inclut la référence à la version approuvée, les liens et ces consignes.",

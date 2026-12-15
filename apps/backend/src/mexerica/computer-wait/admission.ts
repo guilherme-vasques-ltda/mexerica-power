@@ -1,7 +1,9 @@
 // MEP-796: admit signed-in, explicitly authorized sends to an offline computer. A first message
 // opens its conversation as an empty shell pinned to the chosen computer; files must be the
 // sender's finished uploads, which the wait then keeps (attachments.ts).
-import { agentMessages, getConversationBySessionId, upsertConversationShell } from '@/lib/agent/db'
+import { MongoServerError } from 'mongodb'
+
+import { agentConversations, agentMessages, upsertConversationShell } from '@/lib/agent/db'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import {
@@ -12,6 +14,7 @@ import {
 import { sessionReleased } from '@/lib/agent/session-released'
 import { openSignInRequest } from '@/lib/agent/sign-in-request'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
+import { mongo } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
@@ -30,6 +33,7 @@ import type { AgentConversation } from '@/lib/agent/db'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { QueueableChat } from '@/routes/agent/session-queue-turn'
 import type { UIMessage } from 'ai'
+import type { ClientSession } from 'mongodb'
 
 export const computerWaitNotEligible = () =>
   new AppError(409, 'computer_wait_not_eligible', 'This message cannot wait for its computer')
@@ -48,9 +52,11 @@ export function heldSendShape(args: WaitRequest): UIMessage | null {
     body.resumeReason ||
     body.continueAfterInterruption ||
     body.clientMessageId ||
+    body.workspace ||
     context.decisionReplyTo ||
     !message ||
     message.role !== 'user' ||
+    (message.metadata as { turnKind?: unknown } | undefined)?.turnKind === 'plan-approval' ||
     !/^[\w-]{1,128}$/.test(message.id) ||
     !Array.isArray(message.parts) ||
     message.parts.length === 0 ||
@@ -129,23 +135,27 @@ async function openShell(
   runtimeId: string,
   runtimeLabel: string | undefined,
   text: string,
+  session: ClientSession,
 ): Promise<AgentConversation> {
   const provider = parseLocalRuntimeId(runtimeId)!.provider as AgentConversation['agentRuntime']
 
-  await upsertConversationShell({
-    sessionId: args.body.id,
-    userId: args.userId,
-    teamId,
-    title: '',
-    firstMessage: text || 'New chat',
-    locale: args.context.locale,
-    provider,
-    source: 'app',
-    agentRuntime: provider,
-    runtimeId,
-    runtimeLabel,
-  })
-  const shell = await getConversationBySessionId(args.body.id)
+  await upsertConversationShell(
+    {
+      sessionId: args.body.id,
+      userId: args.userId,
+      teamId,
+      title: '',
+      firstMessage: text || 'New chat',
+      locale: args.context.locale,
+      provider,
+      source: 'app',
+      agentRuntime: provider,
+      runtimeId,
+      runtimeLabel,
+    },
+    session,
+  )
+  const shell = await agentConversations().findOne({ sessionId: args.body.id }, { session })
 
   if (shell?.userId !== args.userId || shell.teamId !== teamId || shell.runtimeId !== runtimeId)
     throw computerWaitNotEligible()
@@ -181,28 +191,7 @@ export async function admitComputerWait(intentId: string, args: WaitRequest) {
   const text = parts.map((part) => part.text).join('\n\n')
 
   if (!text.trim() && uploads.length === 0) throw computerWaitNotEligible()
-  const existing = await computerWaits().findOne(scope, { projection: { queueSequence: 1 } })
-  let runtimeLabel = args.conversation?.runtimeLabel
-  let retained: Awaited<ReturnType<typeof retainAttachments>> = []
-
-  if (!existing) {
-    await assertUnsent(ownerUserId, sessionId, message.id)
-    runtimeLabel = (await authorizedPlacement(args, teamId, runtimeId)) ?? runtimeLabel
-    if (!args.conversation) await openShell(args, teamId, runtimeId, runtimeLabel, text)
-    const until = new Date(Date.now() + COMPUTER_WAIT_MAX_MS + COMPUTER_WAIT_DRAFT_RETENTION_MS)
-
-    retained = await retainAttachments(
-      { teamId, sessionId, actorUserId: userId, messageId: message.id },
-      uploads,
-      until,
-    )
-  }
   const metadata = parseMessageMetadata(message.metadata)
-  const files = uploads.map((upload, index) => ({
-    ...upload,
-    status: 'ready' as const,
-    files: (retained[index]?.files ?? []).map((file) => ({ ...file, status: 'ready' })),
-  }))
   const item: PendingUserMessage = {
     ...buildPendingUserMessage({
       renderedText: text,
@@ -211,31 +200,79 @@ export async function admitComputerWait(intentId: string, args: WaitRequest) {
       metadata,
     }),
     id: message.id,
-    // Use current permissions at dispatch. Persist only the validated content and attribution.
     chat: {
       streamId,
-      // A `transfer-upload` part is the apps' own, outside the AI SDK's part union.
       message: {
         id: message.id,
         role: 'user',
-        parts: [...parts, ...files] as unknown as UIMessage['parts'],
+        parts: [...parts, ...uploads] as unknown as UIMessage['parts'],
         metadata,
       },
       locale: args.context.locale,
       localTools: false,
+      initialSessionConfig: args.body.initialSessionConfig,
     },
   }
-  const wait = await acceptComputerWait({
-    ...scope,
-    ownerUserId,
-    runtimeId,
-    runtimeLabel,
-    item,
-    // A retried request meets its own record on insert, and gets it back.
-    queueSequence:
-      existing?.queueSequence ?? (await nextQueueSequence(ownerUserId, sessionId, teamId)),
-    attachments: retained,
-  })
+  const existing = await computerWaits().findOne(scope, { projection: { queueSequence: 1 } })
+  const accepted = { ...scope, ownerUserId, runtimeId, item }
+
+  const wait = existing
+    ? await acceptComputerWait({ ...accepted, queueSequence: existing.queueSequence ?? 0 })
+    : await createWait().catch(async (error: unknown) => {
+        // The transaction is already rolled back. Reconcile a concurrent retry by its digest.
+        if (!(error instanceof MongoServerError) || error.code !== 11000) throw error
+        const prior = await computerWaits().findOne(scope, { projection: { queueSequence: 1 } })
+
+        if (!prior) throw computerWaitConflict()
+
+        return await acceptComputerWait({ ...accepted, queueSequence: prior.queueSequence ?? 0 })
+      })
+
+  async function createWait() {
+    await assertUnsent(ownerUserId, sessionId, item.id)
+    const runtimeLabel =
+      (await authorizedPlacement(args, teamId!, runtimeId!)) ?? args.conversation?.runtimeLabel
+    const until = new Date(Date.now() + COMPUTER_WAIT_MAX_MS + COMPUTER_WAIT_DRAFT_RETENTION_MS)
+
+    return await mongo.withSession((session) =>
+      session.withTransaction(async () => {
+        if (!args.conversation)
+          await openShell(args, teamId!, runtimeId!, runtimeLabel, text, session)
+        const attachments = await retainAttachments(
+          { ...scope, messageId: item.id },
+          uploads,
+          until,
+          session,
+        )
+        const files = uploads.map((upload, index) => ({
+          ...upload,
+          status: 'ready',
+          files: attachments[index]!.files.map((file) => ({ ...file, status: 'ready' })),
+        }))
+
+        return await acceptComputerWait(
+          {
+            ...accepted,
+            runtimeLabel,
+            item: {
+              ...item,
+              chat: {
+                ...item.chat!,
+                message: {
+                  ...item.chat!.message,
+                  parts: [...parts, ...files] as unknown as UIMessage['parts'],
+                },
+              },
+            },
+            attachments,
+            queueSequence: await nextQueueSequence(ownerUserId, sessionId, teamId, session),
+          },
+          new Date(),
+          session,
+        )
+      }),
+    )
+  }
 
   if (wait.status === 'waiting' && wait.item) {
     await enqueuePendingUserMessage(ownerUserId, sessionId, stampComputerWait(wait.item, wait))
@@ -246,7 +283,7 @@ export async function admitComputerWait(intentId: string, args: WaitRequest) {
     session_id: sessionId,
     runtime_id: runtimeId,
     first_message: !args.conversation,
-    attachments: retained.length,
+    attachments: wait.attachments?.length ?? 0,
   })
 
   return {
@@ -259,30 +296,4 @@ export async function admitComputerWait(intentId: string, args: WaitRequest) {
     serverNow: new Date().toISOString(),
     conversationCreated: !args.conversation,
   }
-}
-
-export async function queuedComputerWaitInput(
-  item: PendingUserMessage,
-  target: { teamId: string; sessionId: string; runtimeId?: string; userId: string },
-  actorUserId: string,
-) {
-  const waitId = item.computerWait?.waitId
-
-  if (!waitId) return undefined
-  const wait = await computerWaits().findOne({
-    _id: waitId,
-    teamId: target.teamId,
-    sessionId: target.sessionId,
-    ownerUserId: target.userId,
-    actorUserId,
-    messageId: item.id,
-    status: 'waiting',
-  })
-
-  if (!wait || !wait.item?.chat)
-    throw new AppError(409, 'computer_wait_closed', 'This message no longer waits')
-  if (wait.runtimeId !== target.runtimeId)
-    throw new AppError(409, 'computer_wait_target_changed', 'The target computer has changed')
-
-  return wait.item.chat
 }

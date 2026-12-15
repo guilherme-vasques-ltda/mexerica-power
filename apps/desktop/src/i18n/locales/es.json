@@ -7022,6 +7022,7 @@
   "The step stopped twice without a result, even after one automatic retry.": "El paso se detuvo dos veces sin dar un resultado, incluso después de un reintento automático.",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "La solicitud de detención no llegó al servidor. Es posible que tu próximo mensaje se rechace mientras el turno siga en curso.",
   "The subscription you assigned the role on.": "La suscripción en la que asignaste el rol.",
+  "The target computer has changed.": "El equipo de destino ha cambiado.",
   "The task could not be continued after running a local tool.": "No se pudo continuar la tarea después de ejecutar una herramienta local.",
   "The task could not be resumed.": "No se pudo reanudar la tarea.",
   "The task includes the approved version, links and these instructions.": "La tarea incluye la referencia a la versión aprobada, los enlaces y estas instrucciones.",

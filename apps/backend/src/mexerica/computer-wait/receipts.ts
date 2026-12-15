@@ -9,7 +9,7 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages, takePendingUserMessages } from '@/lib/agent/pending-queue'
-import { activeRunForSession } from '@/lib/agent/run-admission'
+import { claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { controlRegistry } from '@/lib/claude-code-preview/agent-chat-registry'
@@ -72,7 +72,7 @@ async function askRuntime(wait: ComputerWait): Promise<ReceiptState | null> {
 
 async function dropQueuedCopy(wait: ComputerWait) {
   const queued = (await listPendingUserMessages(wait.ownerUserId, wait.sessionId)).filter(
-    (message) => message.id === wait.messageId,
+    (message) => message.computerWait?.waitId === wait._id,
   )
 
   if (queued.length) await takePendingUserMessages(wait.ownerUserId, wait.sessionId, queued)
@@ -92,70 +92,100 @@ async function requeue(wait: ComputerWait) {
     )
 }
 
-async function settleAnswer(wait: ComputerWait, state: ReceiptState, now: Date) {
+async function settleAnswer(
+  wait: ComputerWait,
+  deliveryId: string,
+  state: ReceiptState,
+  now: Date,
+) {
   if (state === 'accepted') {
-    await markComputerWaitDispatched(wait._id, now, async () => {
+    const completed = await markComputerWaitDispatched(wait._id, deliveryId, now, async () => {
       await deps.persistAccepted?.(wait)
     })
+
+    if (!completed) return null
     await dropQueuedCopy(wait)
 
     return 'dispatched' as const
   }
   if (state === 'unsent') {
-    const back = await revertUnsentDispatch(wait._id, wait.deliveryId!, now)
+    const back = await revertUnsentDispatch(wait._id, deliveryId, now)
 
     if (back) {
       await requeue(back)
 
       return 'waiting' as const
     }
-    const expired = await settleComputerWait(wait._id, 'expired', 'computer_wait_deadline', now, [
-      'dispatching',
-    ])
-
-    await dropQueuedCopy(wait)
-    if (expired) await publishComputerWaitExpiry(expired)
-
-    return 'expired' as const
   }
-  await settleComputerWait(wait._id, 'failed', 'delivery_uncertain', now, ['dispatching'])
-  await dropQueuedCopy(wait)
+  const expired = state === 'unsent'
+  const settled = await settleComputerWait(
+    wait._id,
+    expired ? 'expired' : 'failed',
+    expired ? 'computer_wait_deadline' : 'delivery_uncertain',
+    now,
+    deliveryId,
+  )
 
-  return 'uncertain' as const
+  if (!settled) return null
+  await dropQueuedCopy(wait)
+  if (expired) await publishComputerWaitExpiry(settled)
+
+  return expired ? ('expired' as const) : ('uncertain' as const)
 }
 
-/**
- * Settles an attempt that started without an acknowledgement. `ending` is the turn that made
- * the attempt, finishing now; anyone else waits while a run holds the session.
- */
+/** Settles one attempt while its ending turn or the receipt reader holds the session. */
 export async function reconcileComputerWait(
   waitId: string,
   { ending = false, now = new Date() }: { ending?: boolean; now?: Date } = {},
 ): Promise<ReconcileOutcome | null> {
-  const wait = await findComputerWait(waitId)
+  const current = await findComputerWait(waitId)
 
-  if (wait?.status !== 'dispatching') return null
-  if (!ending && (await activeRunForSession(wait.ownerUserId, wait.sessionId))) return 'pending'
-  await markDeliveryUnconfirmed(wait._id, now)
-  const state = await (deps.ask ?? askRuntime)(wait)
+  if (current?.status !== 'dispatching' || !current.deliveryId) return null
+  const release = ending
+    ? undefined
+    : await claimAgentRunForSession(current.ownerUserId, current.sessionId)
 
-  if (!state) {
-    await markDeliveryUnconfirmed(wait._id, now, new Date(now.getTime() + RECEIPT_RETRY_MS))
-    logEvent('info', 'agent.computer_wait.receipt_unreachable', { wait_id: wait._id })
+  if (!ending && !release) return 'pending'
+  try {
+    // A different attempt may have won while this replica was claiming the session.
+    const wait = await findComputerWait(waitId)
+    const deliveryId = current.deliveryId
 
-    return 'pending'
+    if (wait?.status !== 'dispatching' || wait.deliveryId !== deliveryId) return null
+    if (!wait.runtimeAcceptedAt && !(await markDeliveryUnconfirmed(waitId, deliveryId, now)))
+      return null
+    const state = wait.runtimeAcceptedAt ? 'accepted' : await (deps.ask ?? askRuntime)(wait)
+
+    if (!state && now < wait.expiresAt) {
+      await markDeliveryUnconfirmed(
+        waitId,
+        deliveryId,
+        now,
+        new Date(now.getTime() + RECEIPT_RETRY_MS),
+      )
+      logEvent('info', 'agent.computer_wait.receipt_unreachable', { wait_id: waitId })
+
+      return 'pending'
+    }
+    // An absent runtime cannot hold the session past the original deadline. The
+    // prompt may already have run, so only explicit draft recovery is allowed.
+    const receipt = state ?? 'uncertain'
+    const outcome = await settleAnswer(wait, deliveryId, receipt, now)
+
+    if (outcome) {
+      logEvent(outcome === 'uncertain' ? 'warn' : 'info', 'agent.computer_wait.reconciled', {
+        wait_id: waitId,
+        session_id: wait.sessionId,
+        receipt,
+        outcome,
+      })
+      if (ending) sessionReleased(wait.ownerUserId, wait.sessionId)
+    }
+
+    return outcome
+  } finally {
+    release?.()
   }
-  const outcome = await settleAnswer(wait, state, now)
-
-  logEvent(outcome === 'uncertain' ? 'warn' : 'info', 'agent.computer_wait.reconciled', {
-    wait_id: wait._id,
-    session_id: wait.sessionId,
-    receipt: state,
-    outcome,
-  })
-  sessionReleased(wait.ownerUserId, wait.sessionId)
-
-  return outcome
 }
 
 /** The same, for a sweep or a reconnect: a failure is logged and asked about again later. */

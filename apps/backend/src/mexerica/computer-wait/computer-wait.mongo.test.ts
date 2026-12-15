@@ -138,8 +138,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline comput
     await expect(accept(conflicting)).rejects.toMatchObject({
       code: 'computer_wait_intent_conflict',
     })
-    await beginComputerWaitDispatch(results[0]!._id, T0)
-    await markComputerWaitDispatched(results[0]!._id)
+    const dispatched = (await beginComputerWaitDispatch(results[0]!._id, T0))!
+
+    await markComputerWaitDispatched(dispatched._id, dispatched.deliveryId!)
     expect(await accept(item)).toMatchObject({ _id: results[0]!._id, status: 'dispatched' })
   })
 
@@ -207,13 +208,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline comput
   test('a start the runtime refused after the deadline expires instead of waiting again', async () => {
     const wait = await accept(sendOf())
 
-    await beginComputerWaitDispatch(wait._id, at(1_000))
+    const attempt = await beginComputerWaitDispatch(wait._id, at(1_000))
+
     await settleComputerWait(
       wait._id,
       'expired',
       'computer_wait_deadline',
       at(COMPUTER_WAIT_MAX_MS + 5),
-      ['dispatching'],
+      attempt!.deliveryId,
     )
     expect((await findComputerWait(wait._id))?.status).toBe('expired')
   })
@@ -301,8 +303,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline comput
     const failed = sendOf()
     const failedWait = await accept(failed, new Date())
 
-    for (const wait of [okWait, failedWait]) await beginComputerWaitDispatch(wait._id)
-    await markComputerWaitDispatched(okWait._id)
+    const okAttempt = await beginComputerWaitDispatch(okWait._id)
+
+    await beginComputerWaitDispatch(failedWait._id)
+    await markComputerWaitDispatched(okWait._id, okAttempt!.deliveryId!)
     await queuedTurnEnded(owner, sessionId, stampComputerWait(ok, okWait))
     await queuedTurnEnded(owner, sessionId, stampComputerWait(failed, failedWait))
 

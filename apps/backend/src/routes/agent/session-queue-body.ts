@@ -11,12 +11,16 @@ export function queuedChatBody(
   sessionId: string,
   teamId: string,
   chat: QueuedChatTurn,
+  first = false,
 ): AgentChatBody {
   return {
     id: sessionId,
     teamId,
     messages: [chat.message],
     streamId: chat.streamId,
+    ...(first && chat.initialSessionConfig
+      ? { initialSessionConfig: chat.initialSessionConfig }
+      : {}),
     clientCapabilities: { localTools: chat.localTools, secretCard: chat.secretCard },
     ...(chat.decisionReplyTo ? { decisionReplyTo: chat.decisionReplyTo } : {}),
   }

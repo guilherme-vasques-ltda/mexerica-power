@@ -1,8 +1,5 @@
-import {
-  drainPendingUserMessages,
-  hasPendingUserMessage,
-  removePendingUserMessage,
-} from '@/lib/agent/pending-messages'
+import { hasPendingUserMessage, removePendingUserMessage } from '@/lib/agent/pending-messages'
+import { runnableQueue, takePendingUserMessages } from '@/lib/agent/pending-queue'
 import { agentRuns, claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { addRunChannels, startAgentRunOwnership } from '@/lib/agent/run-store'
 import { AppError } from '@/lib/errors'
@@ -198,22 +195,31 @@ export async function awaitQueuedTurn(
     const release = await claimAgentRunForSession(args.userId, args.sessionId)
 
     if (release) {
-      // A busy turn's step boundary may have taken it before the claim landed.
-      if (!(await hasPendingUserMessage(args.userId, args.sessionId, args.messageId))) {
-        release()
-        continue
-      }
-      const carried = await drainPendingUserMessages(
-        args.userId,
-        args.sessionId,
-        args.actorUserId ?? args.userId,
-      )
+      try {
+        const ready = await runnableQueue(args.userId, args.sessionId)
 
-      return {
-        mode: 'run',
-        release,
-        carried: carried.filter((entry) => entry.id !== args.messageId),
+        if (ready.some((entry) => entry.id === args.messageId)) {
+          const actor = args.actorUserId ?? args.userId
+          const carried = await takePendingUserMessages(
+            args.userId,
+            args.sessionId,
+            ready.filter(
+              (entry) => !entry.computerWait && (entry.actorUserId ?? args.userId) === actor,
+            ),
+          )
+
+          if (carried.some((entry) => entry.id === args.messageId))
+            return {
+              mode: 'run',
+              release,
+              carried: carried.filter((entry) => entry.id !== args.messageId),
+            }
+        }
+      } catch (error) {
+        release()
+        throw error
       }
+      release()
     }
     if (Date.now() >= deadline) {
       await removePendingUserMessage(args.userId, args.sessionId, args.messageId)

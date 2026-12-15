@@ -2,6 +2,7 @@
 import type { InputRequest } from './db/pending-decision'
 import type { AgentCredentialAccess } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
+import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { UIMessage } from 'ai'
 
 /** An app send the backend queued. It runs later as its sender's own chat turn,
@@ -11,6 +12,7 @@ export type QueuedChatTurn = {
   message: UIMessage
   locale: string
   localTools: boolean
+  initialSessionConfig?: RuntimeDefaults
   /** The sender's client draws the secure input card. */
   secretCard?: boolean
   /** The question this message answers, resolved when the queued turn is admitted. */

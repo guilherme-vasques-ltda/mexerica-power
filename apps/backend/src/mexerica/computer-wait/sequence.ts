@@ -4,6 +4,8 @@
 import { isLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { db } from '@/lib/db'
 
+import type { ClientSession } from 'mongodb'
+
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 type SessionSequence = { _id: string; seq: number; teamId?: string; updatedAt: Date }
@@ -15,6 +17,7 @@ export async function nextQueueSequence(
   ownerUserId: string,
   sessionId: string,
   teamId?: string,
+  session?: ClientSession,
 ): Promise<number> {
   const counter = await sequences().findOneAndUpdate(
     { _id: `${ownerUserId}:${sessionId}` },
@@ -23,7 +26,7 @@ export async function nextQueueSequence(
       $set: { updatedAt: new Date() },
       ...(teamId ? { $setOnInsert: { teamId } } : {}),
     },
-    { upsert: true, returnDocument: 'after' },
+    { session, upsert: true, returnDocument: 'after' },
   )
 
   if (typeof counter?.seq !== 'number') throw new Error('Could not order this queued message')

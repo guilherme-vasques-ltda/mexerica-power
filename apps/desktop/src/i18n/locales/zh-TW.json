@@ -7022,6 +7022,7 @@
   "The step stopped twice without a result, even after one automatic retry.": "該步驟兩次停止且沒有回傳結果，即使已自動重試一次。",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "停止請求未送達伺服器。在這一輪結束前，你的下一則訊息可能會遭到拒絕。",
   "The subscription you assigned the role on.": "你指派角色時所在的訂閱。",
+  "The target computer has changed.": "目標電腦已變更。",
   "The task could not be continued after running a local tool.": "執行本機工具後，無法繼續執行任務。",
   "The task could not be resumed.": "無法繼續此任務。",
   "The task includes the approved version, links and these instructions.": "任務包含已核准的版本資訊、連結和這些說明。",

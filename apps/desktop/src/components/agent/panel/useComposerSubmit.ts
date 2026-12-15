@@ -45,6 +45,7 @@ export function useComposerSubmit({
     const files = [...state.filePaths]
 
     if (!editor) return
+    pendingSubmit.current = true
     const started = onSend(v, files, undefined, {
       mode: 'computerWait',
       completeWait: (accepted) => {
@@ -54,14 +55,18 @@ export function useComposerSubmit({
     })
 
     if (typeof started === 'boolean') {
-      pendingSubmit.current = started
+      if (!started) pendingSubmit.current = false
 
       return
     }
-    pendingSubmit.current = true
-    void started.then((sent) => {
-      if (!sent) pendingSubmit.current = false
-    })
+    void started.then(
+      (sent) => {
+        if (!sent) pendingSubmit.current = false
+      },
+      () => {
+        pendingSubmit.current = false
+      },
+    )
   }
 
   function submit(mode?: ComposerSendMode, anyway = false) {

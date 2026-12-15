@@ -31,6 +31,7 @@ export async function promoteQueued(
       item.id,
       `promote-${item.id}`,
       teamId,
+      tab.runtimeId ?? undefined,
     )
     const { promotingComputerWait: _p, offlineSince: _o, ...rest } = item
 

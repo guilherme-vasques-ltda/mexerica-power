@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // One queue per session, in arrival order, for people's sends and agents' messages alike.
+import { beforeMissingComputerWait } from '@/mexerica/computer-wait/barrier'
 import { config } from '@/config'
 import { withRedis } from '@/lib/redis'
 import { answeringMessages } from '@/mexerica/chat-connect-reply'
@@ -66,13 +67,7 @@ const isTranscriptMessage = (message: PendingUserMessage) =>
 // An agent or a resource event speaks for no person: it never joins a person's turn.
 const AGENT_SOURCES: readonly string[] = ['agent.thread', 'agent.resource']
 
-/**
- * The messages the next turn answers: every waiting transcript message up to the
- * first app send, whoever sent it, so a backlog is answered in one turn. An app
- * send always runs alone, as its sender's own chat turn. A channel message stays
- * where it is, and so does an older client's steering message from a teammate:
- * only that teammate's own turn may answer it.
- */
+/** Keep transcript entries together until the next message that needs its own turn. */
 export function queueHead(
   queue: readonly PendingUserMessage[],
   ownerUserId: string,
@@ -89,12 +84,18 @@ export function queueHead(
   return chat === -1 ? waiting : waiting.slice(0, chat)
 }
 
-/** Whether a turn waits to start; a new message must queue behind it, not overtake it. */
 export async function hasQueuedTranscriptMessage(userId: string, sessionId: string) {
   return queueHead(await listPendingUserMessages(userId, sessionId), userId).length > 0
 }
 
-/** Whether this person sent a message that waits: only that supersedes their own turn's prompt. */
+export async function runnableQueue(userId: string, sessionId: string) {
+  return await beforeMissingComputerWait(
+    userId,
+    sessionId,
+    await listPendingUserMessages(userId, sessionId),
+  )
+}
+
 export async function hasWaitingMessageFrom(
   userId: string,
   sessionId: string,
@@ -107,6 +108,9 @@ export async function hasWaitingMessageFrom(
   )
 }
 
+const takeKey = (message: PendingUserMessage) =>
+  JSON.stringify([message.id, message.computerWait?.waitId])
+
 /**
  * Remove exactly these messages. Each stored entry is removed by its own value,
  * so of two drains racing for one message only one gets it.
@@ -118,21 +122,22 @@ export async function takePendingUserMessages(
 ): Promise<PendingUserMessage[]> {
   if (messages.length === 0) return []
   const key = pendingKey(userId, sessionId)
-  const ids = new Set(messages.map((message) => message.id))
+  const keys = new Set(messages.map(takeKey))
+  const matches = (message: PendingUserMessage) => keys.has(takeKey(message))
   const taken = new Set<string>()
   const local = localQueues.get(key) ?? []
-  const remaining = local.filter((message) => !ids.has(message.id))
+  const remaining = local.filter((message) => !matches(message))
 
-  for (const message of local) if (ids.has(message.id)) taken.add(message.id)
+  for (const message of local) if (matches(message)) taken.add(message.id)
   if (remaining.length > 0) localQueues.set(key, remaining)
   else localQueues.delete(key)
   const raw = await tryRedis((c) => c.lrange(key, 0, -1))
 
   for (const value of Array.isArray(raw) ? raw : []) {
-    const id = parse(value)?.id
+    const message = parse(value)
 
-    if (!id || !ids.has(id) || taken.has(id)) continue
-    if ((await tryRedis((c) => c.lrem(key, 1, value))) === 1) taken.add(id)
+    if (!message || !matches(message) || taken.has(message.id)) continue
+    if ((await tryRedis((c) => c.lrem(key, 1, value))) === 1) taken.add(message.id)
   }
 
   return messages.filter((message) => taken.has(message.id))
@@ -223,7 +228,7 @@ export async function takeTurnQueue(
   actorUserId: string,
   channelTurn?: boolean,
 ): Promise<PendingUserMessage[]> {
-  const queue = await listPendingUserMessages(userId, sessionId)
+  const queue = await runnableQueue(userId, sessionId)
   const heldAt = queue.findIndex((message) => message.computerWait)
   const own = (heldAt < 0 ? queue : queue.slice(0, heldAt)).filter(
     (message) =>
@@ -238,11 +243,6 @@ export async function takeTurnQueue(
 
 const PENDING_PREFIX = 'atlas:agentrun-pending:'
 
-/**
- * One batch of sessions whose queue has a message a turn would start, and the
- * cursor for the next batch. `shared` reads the index all replicas share; without
- * it only this process's in-memory queues are looked at.
- */
 export async function scanQueuedSessions(
   cursor: string,
   shared = true,

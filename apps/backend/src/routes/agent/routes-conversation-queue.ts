@@ -165,6 +165,7 @@ export async function takeOwnQueued(
     conversation.userId,
     conversation.sessionId,
     messageId,
+    message.computerWait?.waitId,
   )
 
   if (!removed && !message.computerWait)
@@ -201,6 +202,7 @@ agent.delete('/conversations/:sessionId/queue/:messageId', async (c) => {
           sessionId: conversation.sessionId,
           actorUserId: userId,
           messageId,
+          terminalReason: { $ne: 'promotion_conflict' },
         },
         { projection: { _id: 1 } },
       )
@@ -210,7 +212,7 @@ agent.delete('/conversations/:sessionId/queue/:messageId', async (c) => {
     if (!(await canReplyIn(conversation, userId)))
       throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
     await cancelHeld(wait._id, userId)
-    await removePendingUserMessage(conversation.userId, conversation.sessionId, messageId)
+    await removePendingUserMessage(conversation.userId, conversation.sessionId, messageId, wait._id)
     sessionReleased(conversation.userId, conversation.sessionId)
 
     return c.json({ ok: true, text: '' })

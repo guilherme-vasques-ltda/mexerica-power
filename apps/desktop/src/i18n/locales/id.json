@@ -7022,6 +7022,7 @@
   "The step stopped twice without a result, even after one automatic retry.": "Langkah berhenti dua kali tanpa hasil, bahkan setelah satu percobaan ulang otomatis.",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "Permintaan penghentian tidak sampai ke server. Pesan Anda berikutnya mungkin ditolak selama giliran masih berjalan.",
   "The subscription you assigned the role on.": "Langganan tempat Anda menetapkan peran.",
+  "The target computer has changed.": "Komputer tujuan telah berubah.",
   "The task could not be continued after running a local tool.": "Tugas tidak dapat dilanjutkan setelah menjalankan tool lokal.",
   "The task could not be resumed.": "Tugas tidak dapat dilanjutkan.",
   "The task includes the approved version, links and these instructions.": "Tugas mencakup referensi versi yang disetujui, tautan dan petunjuk ini.",

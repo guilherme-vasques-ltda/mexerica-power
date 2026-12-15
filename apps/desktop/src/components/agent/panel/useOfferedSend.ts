@@ -1,5 +1,8 @@
 // Mexerica (MEP-796): what the person does with a send refused because its computer went offline.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+
+import { t } from '../../../i18n'
+import { toast } from '../../ui/toast'
 
 import {
   declineComputerWaitOffer,
@@ -31,6 +34,7 @@ export function useOfferedSend(
   insert: ((text: string, filePaths?: string[]) => void) | undefined,
 ): OfferedSendActions | undefined {
   const [busy, setBusy] = useState(false)
+  const pending = useRef(false)
   const offered = tab?.computerWaitOffer
 
   if (!tab || !offered) return undefined
@@ -40,12 +44,29 @@ export function useOfferedSend(
     )
   const { text, filePaths, turnKind, mentions } = offered
 
+  function start() {
+    if (pending.current) return false
+    pending.current = true
+    setBusy(true)
+
+    return true
+  }
+
+  function done() {
+    pending.current = false
+    setBusy(false)
+  }
+
   return {
     computerName: offered.offer.computerName ?? tab.runtimeLabel,
     busy,
-    // The same text and files, held now; the card stays until the server accepts the hold.
     hold: () => {
-      setBusy(true)
+      if (tab.runtimeId !== offered.offer.runtimeId) {
+        toast.error(t('The target computer has changed.'))
+
+        return
+      }
+      if (!start()) return
       const taken = send(
         text,
         filePaths,
@@ -55,25 +76,32 @@ export function useOfferedSend(
         'computerWait',
         undefined,
         (ok) => {
-          setBusy(false)
+          done()
           if (ok) clear()
         },
       )
 
-      // A conversation in a worktree answers after checking it is still there (MEP-788).
+      // Worktree IPC can refuse before the send starts.
       void Promise.resolve(taken).then((took) => {
-        if (!took) setBusy(false)
-      })
+        if (!took) done()
+      }, done)
     },
     tryNormally: () => {
+      if (!start()) return
       declineComputerWaitOffer(tab.sessionId)
+      const refused = () => {
+        forgetDeclinedOffer(tab.sessionId)
+        done()
+      }
+
       void Promise.resolve(send(text, filePaths, turnKind, undefined, mentions)).then((took) => {
-        if (took) clear()
-        else forgetDeclinedOffer(tab.sessionId)
-      })
+        if (!took) return refused()
+        clear()
+        done()
+      }, refused)
     },
     keepEditing: () => {
-      if (!insert) return
+      if (!insert || pending.current) return
       insert(text, filePaths)
       clear()
     },

@@ -18,7 +18,7 @@ import { toast } from '../../ui/toast.ts'
 import { makeAttachmentTurn } from './attachments.ts'
 import { awaitListedAgent } from './awaitListedAgent.ts'
 import { runDispatchTurn } from './dispatchTurn.ts'
-import { openHeldConversation } from './heldConversation.ts'
+import { finishHeldConversation, openHeldConversation } from './heldConversation.ts'
 import { HOME_TAB_ID } from './model.ts'
 import { runtimeMayAcceptLater } from './queuedAutoSend.ts'
 import { canQueuePastApproval, routeSend } from './sendRouting.ts'
@@ -333,25 +333,31 @@ export function useTurnDispatch(acc: Acc) {
         return false
       }
       if (activeId === HOME_TAB_ID && mode === 'computerWait') {
-        // A first message held for its offline computer (MEP-796): its conversation opens empty
-        // and the server creates it when it accepts the hold.
-        const heldTab = completeWait
-          ? openHeldConversation(
-              {
-                credentialAccessRef,
-                newConversationCredentialAccess,
-                newConversationRuntime,
-                setActiveId,
-                setTabs,
-                tabsRef,
-                teamId,
-                uploadingTabsRef,
-              },
-              trimmed || filePaths.map(fileNameFromPath).join(', '),
-            )
-          : null
+        if (
+          !completeWait ||
+          !teamId ||
+          !newConversationRuntime ||
+          turnKind ||
+          questionId ||
+          nextTaskIntent(teamId)?.path
+        )
+          return false
+        const heldContext = {
+          credentialAccessRef,
+          newConversationCredentialAccess,
+          newConversationRuntime,
+          newConversationSessionConfig,
+          setTabs,
+          tabsRef,
+          teamId,
+          uploadingTabsRef,
+        }
+        const heldTab = openHeldConversation(
+          heldContext,
+          trimmed || filePaths.map(fileNameFromPath).join(', '),
+        )
 
-        if (!heldTab || turnKind || questionId) return false
+        if (!heldTab) return false
         void dispatchTurn(
           heldTab,
           trimmed,
@@ -360,7 +366,16 @@ export function useTurnDispatch(acc: Acc) {
           undefined,
           mentions,
           undefined,
-          completeWait,
+          (accepted) => {
+            completeWait(accepted)
+            const activate =
+              accepted && selectionCurrent(teamId, newConversationRuntime.id, currentUser)
+
+            // A different tab may have been opened while the request was pending.
+            if (!accepted || activate) finishHeldConversation(heldContext, heldTab, accepted)
+            if (activate) setActiveId(heldTab)
+            if (!accepted) toast.error(t('Could not send the message'))
+          },
         )
 
         return true
@@ -465,6 +480,8 @@ export function useTurnDispatch(acc: Acc) {
       teamId,
       currentUser,
       stillOnTab,
+      selectionCurrent,
+      newConversationSessionConfig,
       credentialAccessRef,
       newConversationCredentialAccess,
       newConversationRuntime,

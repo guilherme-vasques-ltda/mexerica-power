@@ -104,7 +104,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const steer = trackSteerCutOff(state.emit, toolLog)
   const handOff = queuedHandOff(args, state)
   const wait = args.queued?.computerWait
-  const receipt: { started?: boolean; accepted?: Promise<void> } = {}
+  const receipt: { deliveryId?: string; accepted?: Promise<void | boolean> } = {}
 
   appendAgentRunPhase(run, 'connecting-model')
   const [prepared, desktops] = await Promise.all([
@@ -188,16 +188,18 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
                 runtimeId: args.endpoint.runtimeId,
               })
 
-              receipt.started = true
+              receipt.deliveryId = delivery.id
 
               return delivery
             }
           : undefined,
       onPromptAccepted: wait
         ? () => {
+            if (!receipt.deliveryId) return
             appendAgentRunTurnStart(state.current(), args.messages)
             receipt.accepted = markComputerWaitDispatched(
               wait.waitId,
+              receipt.deliveryId,
               new Date(),
               args.onComputerWaitAccepted,
             ).catch((error: unknown) =>
@@ -311,10 +313,19 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   } catch (err) {
     pauses.abort()
     await receipt.accepted
-    if (wait && err instanceof OpenAbRpcError && err.code === COMPUTER_WAIT_EXPIRED_RPC)
-      await settleComputerWait(wait.waitId, 'expired', 'computer_wait_deadline', new Date(), [
-        'dispatching',
-      ])
+    if (
+      wait &&
+      receipt.deliveryId &&
+      err instanceof OpenAbRpcError &&
+      err.code === COMPUTER_WAIT_EXPIRED_RPC
+    )
+      await settleComputerWait(
+        wait.waitId,
+        'expired',
+        'computer_wait_deadline',
+        new Date(),
+        receipt.deliveryId,
+      )
     if (lostToReattach(err, state.signal)) {
       await persistHandedOffPreviewTurn({
         ...args,
@@ -335,7 +346,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     }
     await noteOutdated(err, args.endpoint.local)
     const resent =
-      !receipt.started &&
+      !receipt.deliveryId &&
       (Boolean(
         wait &&
         Date.now() < Date.parse(wait.expiresAt) &&

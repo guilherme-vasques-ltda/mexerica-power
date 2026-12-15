@@ -8,7 +8,6 @@ import { basename, extname, join } from 'node:path'
 import type { ComputerWaitDraft } from '../../src/mexerica/computer-wait/contract.ts'
 
 const GROUP_ID = /^[a-f\d]{24}$/i
-const SAFE_ID = /[^\w-]/g
 
 /** A name for `fileName` that no earlier file of this draft took, never a path. */
 export function freeName(taken: Set<string>, fileName: string) {
@@ -35,18 +34,13 @@ export async function withDraftFiles(
   const expected = (draft.attachments ?? []).reduce((sum, group) => sum + group.files.length, 0)
 
   if (!teamId || expected === 0) return draft
-  const dir = join(
-    tmpdir(),
-    'mexerica-held-drafts',
-    `${draft.sourceWaitId.replace(SAFE_ID, '')}-${String(Date.now())}`,
-  )
+  const dir = await fs.mkdtemp(join(tmpdir(), 'mexerica-held-draft-'))
   const taken = new Set<string>()
   const filePaths: string[] = []
 
   // Loaded only here: the transfer client pulls in the app's main-process modules.
   const { downloadTo, resolveDownloads } = await import('../fileTransfer/download')
 
-  await fs.mkdir(dir, { recursive: true })
   for (const group of groups) {
     try {
       // Team-scoped: its sender uploaded it, so it resolves whatever conversation it was for.

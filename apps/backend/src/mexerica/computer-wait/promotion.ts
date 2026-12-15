@@ -5,13 +5,16 @@
 // start the ordinary copy meanwhile; a launch that read it earlier finds the record and stops
 // (session-queue-turn.ts). If the swap loses, the record closes without a draft: the
 // message went its ordinary way.
-import { agentMessages } from '@/lib/agent/db'
+import { MongoServerError } from 'mongodb'
+
+import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { canReplyIn, usableConversationComputer } from '@/lib/agent/devices/conversation-computer'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { replacePendingEntry } from '@/lib/agent/pending-replace'
 import { openSignInRequest } from '@/lib/agent/sign-in-request'
 import { turnRunner } from '@/lib/agent/turn-runner'
+import { mongo } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
@@ -55,6 +58,8 @@ function promotable(item: PendingUserMessage | undefined, owner: string, userId:
     item.computerWait ||
     item.answers ||
     item.chat.decisionReplyTo ||
+    (item.chat.message.metadata as { turnKind?: unknown } | undefined)?.turnKind ===
+      'plan-approval' ||
     (item.actorUserId ?? owner) !== userId ||
     parts.length === 0 ||
     parts.some(({ type }: { type: string }) => type !== 'text' && type !== 'transfer-upload')
@@ -78,9 +83,18 @@ async function placeOf(
     .slice(queue.indexOf(item) + 1)
     .find((entry) => typeof entry.queueSequence === 'number')?.queueSequence
 
-  return typeof behind === 'number'
-    ? behind - 0.5
-    : await nextQueueSequence(scope.owner, scope.sessionId, scope.teamId)
+  if (typeof behind !== 'number')
+    return await nextQueueSequence(scope.owner, scope.sessionId, scope.teamId)
+  const previous = await computerWaits().findOne(
+    {
+      teamId: scope.teamId,
+      sessionId: scope.sessionId,
+      queueSequence: { $gt: behind - 1, $lt: behind },
+    },
+    { sort: { queueSequence: -1 }, projection: { queueSequence: 1 } },
+  )
+
+  return ((previous?.queueSequence ?? behind - 1) + behind) / 2
 }
 
 async function abandon(wait: ComputerWait) {
@@ -137,6 +151,10 @@ export async function promoteQueuedSend(args: {
       'The agent is busy with another message. Try again when it finishes.',
     )
   try {
+    const latest = await getConversationBySessionId(sessionId)
+
+    if (latest?.runtimeId !== runtimeId || latest.userId !== owner || latest.teamId !== teamId)
+      throw computerWaitNotEligible()
     const queue = await listPendingUserMessages(owner, sessionId)
     const item = promotable(
       queue.find((entry) => entry.id === messageId),
@@ -152,11 +170,6 @@ export async function promoteQueuedSend(args: {
     )
       throw alreadyStarted()
     const until = new Date(Date.now() + COMPUTER_WAIT_MAX_MS + COMPUTER_WAIT_DRAFT_RETENTION_MS)
-    const attachments = await retainAttachments(
-      { teamId, sessionId, actorUserId: userId, messageId },
-      uploadParts(item.chat.message.parts),
-      until,
-    )
     // The short grace's bookkeeping stays behind: the held send keeps its own deadline.
     const {
       offlineSince: _offline,
@@ -166,19 +179,47 @@ export async function promoteQueuedSend(args: {
       usageHold: _usage,
       ...rest
     } = item
-    const wait = await acceptComputerWait({
-      teamId,
-      sessionId,
-      ownerUserId: owner,
-      actorUserId: userId,
-      intentId,
-      runtimeId,
-      runtimeLabel: conversation.runtimeLabel,
-      item: { ...rest, chat: { ...item.chat, localTools: false } },
-      queueSequence: await placeOf(item, queue, { owner, sessionId, teamId }),
-      attachments,
-      promoted: true,
-    })
+    const queueSequence = await placeOf(item, queue, { owner, sessionId, teamId })
+    const wait = await mongo
+      .withSession((session) =>
+        session.withTransaction(
+          async () =>
+            await acceptComputerWait(
+              {
+                teamId,
+                sessionId,
+                ownerUserId: owner,
+                actorUserId: userId,
+                intentId,
+                runtimeId,
+                runtimeLabel: conversation.runtimeLabel,
+                item: {
+                  ...rest,
+                  chat: {
+                    streamId: item.chat.streamId,
+                    message: item.chat.message,
+                    locale: item.chat.locale,
+                    localTools: false,
+                  },
+                },
+                queueSequence,
+                attachments: await retainAttachments(
+                  { teamId, sessionId, actorUserId: userId, messageId },
+                  uploadParts(item.chat.message.parts),
+                  until,
+                  session,
+                ),
+                promoted: true,
+              },
+              new Date(),
+              session,
+            ),
+        ),
+      )
+      .catch((error: unknown) => {
+        if (error instanceof MongoServerError && error.code === 11000) throw computerWaitConflict()
+        throw error
+      })
 
     if (!(await replacePendingEntry(owner, sessionId, item, stampComputerWait(wait.item!, wait)))) {
       await abandon(wait)

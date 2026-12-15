@@ -17,5 +17,6 @@ export type ComputerWaitWindowApi = {
     messageId: string,
     intentId: string,
     teamId?: string,
+    expectedRuntimeId?: string,
   ): Promise<{ status: string; waitId: string; expiresAt: string; serverNow: string }>
 }

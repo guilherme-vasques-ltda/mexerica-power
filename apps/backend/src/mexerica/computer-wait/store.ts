@@ -12,6 +12,8 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { canonicalize } from '@/lib/journal/canonical'
 
+import type { ClientSession } from 'mongodb'
+
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 export const COMPUTER_WAIT_MAX_MS = 24 * 60 * 60_000
@@ -62,6 +64,8 @@ export type ComputerWait = {
   queueSequence?: number
   /** This attempt's delivery id: the runtime admits it once and answers for it (receipts.ts). */
   deliveryId?: string
+  /** The runtime accepted the prompt. Only transcript persistence remains. */
+  runtimeAcceptedAt?: Date
   /** An attempt whose acknowledgement was lost is asked about again no sooner than this. */
   reconcileAfter?: Date
   /** Uploaded files the send carries, kept downloadable while it can still run or be a draft. */
@@ -158,6 +162,7 @@ export async function acceptComputerWait(
     promoted?: true
   },
   now = new Date(),
+  session?: ClientSession,
 ): Promise<ComputerWait> {
   const device = parseLocalRuntimeId(args.runtimeId)
   const intentDigest = computerWaitDigest(args.runtimeId, args.item)
@@ -187,11 +192,11 @@ export async function acceptComputerWait(
   if (BSON.calculateObjectSize(wait) > 1024 * 1024)
     throw new AppError(413, 'message_too_large', 'This message is too large to hold')
   try {
-    await computerWaits().insertOne(wait)
+    await computerWaits().insertOne(wait, { session })
 
     return wait
   } catch (error) {
-    if (!(error instanceof MongoServerError) || error.code !== 11000) throw error
+    if (session || !(error instanceof MongoServerError) || error.code !== 11000) throw error
   }
   const existing = await computerWaits().findOne({
     teamId: args.teamId,
@@ -262,6 +267,9 @@ function computerWaitDigest(runtimeId: string, item: PendingUserMessage): string
         }),
         mentions: item.metadata?.mentions?.map((mention) => mention.id) ?? [],
         locale: item.chat?.locale ?? null,
+        ...(item.chat?.initialSessionConfig
+          ? { initialSessionConfig: item.chat.initialSessionConfig }
+          : {}),
       }),
     )
     .digest('hex')

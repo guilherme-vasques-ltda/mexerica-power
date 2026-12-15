@@ -11,6 +11,7 @@ export const computerWaitPreloadApi = {
     messageId: string,
     intentId: string,
     teamId?: string,
+    expectedRuntimeId?: string,
   ) =>
     ipcRenderer.invoke(
       'agent:mexericaPromoteQueuedMessage',
@@ -18,5 +19,6 @@ export const computerWaitPreloadApi = {
       messageId,
       intentId,
       teamId,
+      expectedRuntimeId,
     ),
 }

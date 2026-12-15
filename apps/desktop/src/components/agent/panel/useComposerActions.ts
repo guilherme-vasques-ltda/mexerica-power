@@ -32,6 +32,7 @@ export function useComposerActions(
   {
     readOnly,
     sendBlocked = false,
+    clearStoredDraft,
     streaming,
     onSend,
     onSendWhenOnline,
@@ -42,6 +43,7 @@ export function useComposerActions(
   }: {
     readOnly: boolean
     sendBlocked?: boolean
+    clearStoredDraft: () => void
     streaming: boolean
     onSend: ComposerSend
     onSendWhenOnline?: (text: string) => Promise<boolean>
@@ -64,6 +66,7 @@ export function useComposerActions(
     state.clearEditor()
     state.setFilePaths([])
     state.setFolderPaths(new Set())
+    clearStoredDraft()
   }
 
   function insertMention(url: string, opts?: { appendToEnd?: boolean }) {

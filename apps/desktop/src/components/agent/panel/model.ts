@@ -5,6 +5,7 @@ import { AGENT_PHASE_LABELS } from './agentPhase'
 import type { AgentPhase } from './agentPhase'
 import type { Part } from './parts'
 import type { AgentConversation, AgentCredentialSelection, AgentSlackThread } from '../../../api'
+import type { SessionConfigPick } from '../../../api/session-config-types'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type {
   ComputerWaitRecovery,
@@ -108,6 +109,7 @@ export type Tab = {
   /** The server has stored this session: a frame of its run arrived, or it was
    *  queued. Unlike `connected`, a turn's end does not clear it. */
   stored?: boolean
+  heldInitialSessionConfig?: SessionConfigPick
   /** Label of the agent this session is being moved to, until the move lands. */
   movingTo?: string
   runtimeState?: import('../../../lib/runtimeExecution').RuntimeExecution

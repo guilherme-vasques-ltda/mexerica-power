@@ -1,3 +1,4 @@
+import { useDb } from '@/lib/test/doubles/db'
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -21,6 +22,8 @@ import { installTurnRunner, resetTurnRunner } from './turn-runner'
 import type { AgentConversation, AgentCredentialAccess } from './db'
 import type { ThreadTurn } from './thread-bridge'
 import type { TurnRunner } from './turn-runner'
+
+useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 
 const data: ThreadTurn = {
   userId: 'owner',

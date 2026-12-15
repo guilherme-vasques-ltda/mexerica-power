@@ -134,14 +134,14 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
   const newConversationModelControl = modelRuntimeId ? modelControl : undefined
 
   // A first message may wait for its offline computer, when the server holds sends (MEP-796).
-  // Not one for a new worktree or attached workspace: only this computer, when online, makes it.
+  // A project task also needs this computer to open its workspace.
   const homeDelivery = {
     isOffline: false,
     computerWait:
       queueCapabilities.computerWait &&
       newConversationRuntime?.status === 'active' &&
       onLocalRuntime(newConversationRuntime.id) &&
-      !(intent?.path && intent.workspace && intent.workspace.mode !== 'folder'),
+      !intent?.path,
   }
   const homeSend: ComposerSend = (text, filePaths, mentions, options) =>
     sendInActive(
