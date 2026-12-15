@@ -76,7 +76,10 @@ export type ComputerWait = {
   purgeAt?: Date
 }
 
-export type RetainedAttachment = { groupId: string; files: { fileName: string; size: number | null }[] }
+export type RetainedAttachment = {
+  groupId: string
+  files: { fileName: string; size: number | null }[]
+}
 
 export const computerWaits = () => db().collection<ComputerWait>('mexerica_computer_waits')
 

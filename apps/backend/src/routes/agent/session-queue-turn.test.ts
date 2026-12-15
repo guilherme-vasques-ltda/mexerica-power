@@ -395,7 +395,10 @@ test('a capable client is offered the 24-hour wait before anything queues (MEP-7
       ...ask('blip', { offlineComputerPolicy: 'ask' }),
       snapshot: { state: 'disconnected' },
     } as never),
-  ).rejects.toMatchObject({ code: 'computer_wait_available', details: { reason: 'runtime_disconnected' } })
+  ).rejects.toMatchObject({
+    code: 'computer_wait_available',
+    details: { reason: 'runtime_disconnected' },
+  })
   expect(await listPendingUserMessages(OWNER, SESSION)).toEqual([])
   // Without the policy, or from a client that is not the signed-in app, it queues as before.
   expect(await queueForOfflineComputer(offline, ask('plain'))).toBeNull()

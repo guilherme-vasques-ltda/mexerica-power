@@ -31,7 +31,6 @@ export async function nextQueueSequence(
   return counter.seq
 }
 
-
 type Conversation = { userId: string; sessionId: string; teamId?: string; runtimeId?: string }
 
 /** Only a conversation on a computer can hold sends for it, so only it keeps a durable order. */

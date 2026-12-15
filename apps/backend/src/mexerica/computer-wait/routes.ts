@@ -72,11 +72,7 @@ export function createComputerWaitRoutes() {
 
   // An ordinary queued send, still waiting, held for its computer for up to 24 hours instead.
   app.post('/conversations/:sessionId/queue/:messageId/computer-wait', async (c) => {
-    const body = parseWithSchema(
-      promotion,
-      await c.req.json().catch(() => null),
-      'invalid_request',
-    )
+    const body = parseWithSchema(promotion, await c.req.json().catch(() => null), 'invalid_request')
     const userId = c.get('userId')
     const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
     const conversation = await getReadableConversation(
