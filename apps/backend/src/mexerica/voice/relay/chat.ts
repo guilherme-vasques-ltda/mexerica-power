@@ -20,6 +20,7 @@ import { logError } from '@/lib/observability'
 import { partsToText, persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { permissionCard } from './card-identity'
+import { takesVoice } from './engines'
 import { saidByVoice } from './origin'
 import { queuedRun } from './queued-run'
 
@@ -49,7 +50,7 @@ export type Waiting = { count: number; ids: string[]; card: CardFacts | null }
  * it is over, with the id the run of that turn stores its reply under, or null when no run is
  * known to have taken it. `queued` is a message that waits behind a turn already running.
  */
-export type Sent = { id: string; done?: Promise<string | null>; queued?: true }
+export type Sent = { id: string; done?: Promise<string | null>; queued?: true; closed?: true }
 
 export type ChatBridge = {
   working: () => Promise<boolean>
@@ -193,6 +194,9 @@ async function sendToBot(
   told = new Set<string>(),
 ): Promise<Sent | null> {
   const { userId, sessionId, teamId } = call
+
+  // Nothing is stored, queued or marked for a Bot whose engine takes no requests by voice.
+  if (!(await takesVoice(sessionId))) return { id: '', closed: true }
   const metadata = saidByVoice(await createMessageMetadata(userId, 'nuphos'), {
     provider: call.provider ?? 'unknown',
     proven: call.provider === 'openai',

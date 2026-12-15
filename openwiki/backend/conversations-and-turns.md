@@ -27,6 +27,10 @@ sources:
     resource: repo://apps/backend/src/lib/agent/task-reports.ts
   - id: openwiki-source-fe97bf5bfc000d1a398dc7f0
     resource: repo://apps/backend/src/lib/agent/tools-skilled/decision-secrets.ts
+  - id: openwiki-source-38745c2c8cc2527bd565289e
+    resource: repo://apps/backend/src/lib/agent/tools-skilled/decision-tools.ts
+  - id: openwiki-source-895d607db5af991985890d8e
+    resource: repo://apps/backend/src/lib/agent/tools-skilled/local-tools.ts
   - id: openwiki-source-4b1591a11c36afff76a7173c
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
   - id: openwiki-source-f5d3802b59beff600742c6b2
@@ -61,6 +65,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/chat.ts
   - id: openwiki-source-227e5dc63a74148971627593
     resource: repo://apps/backend/src/mexerica/voice/relay/consent.ts
+  - id: openwiki-source-a6a25c199813920a993d1233
+    resource: repo://apps/backend/src/mexerica/voice/relay/engine-list.ts
+  - id: openwiki-source-5e2c37b84991af53cac706eb
+    resource: repo://apps/backend/src/mexerica/voice/relay/engines.ts
   - id: openwiki-source-5244a61e60e54b1ff479b6a3
     resource: repo://apps/backend/src/mexerica/voice/relay/gemini-bot.ts
   - id: openwiki-source-ea89fdd3ad264a91b78c63aa
@@ -274,6 +282,12 @@ not apply settings without the person's choice.
 
 ## Auto Mode
 
+A command approval card can include a short justification of up to 200
+characters. Approval applies to one execution, not to a command prefix.
+Repeating a command requires a new answer. Elapsed time is not consent.
+For a sign-in or human check, the person completes the step in the service
+rather than sending credentials in chat.
+
 New conversations default to Auto Mode when no valid choice is saved. Desktop
 remembers the last composer choice. Auto Mode is not Full Access: commands
 requiring a decision can still prompt the person, including in a Bot chat.
@@ -289,6 +303,14 @@ entries older than 30 minutes during lookup.
 In a user-initiated turn, the person can ask again after a timeout.
 
 ## Live calls
+
+**Current availability:** the shipped list of eligible engines is empty.
+No spoken request starts a Bot turn, regardless of provider, consent or
+conversation settings. The caller is asked to type the request in the app.
+The check also applies to waiting, resumed and delegated voice work. A
+refused input is closed so it cannot join the next typed request.
+
+### Behavior with an eligible engine
 
 A live call ("Call the Bot" beside the composer) continues the open conversation
 with the same Bot. In a GPT-Live call the voice model is only the Bot's voice: it

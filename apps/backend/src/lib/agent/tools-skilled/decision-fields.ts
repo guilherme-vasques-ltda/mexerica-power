@@ -49,7 +49,7 @@ export const bodyField = z
 const options = z.array(z.string().trim().min(1).max(300)).min(2).max(5)
 
 export const optionsField = options.describe(
-  'Two to five concrete choices when the decision has a finite menu.',
+  'Two to five concrete choices when the decision has a finite menu. Put the recommended choice first, note tradeoffs briefly in `body`, and omit any "Other" option (the UI always accepts free text).',
 )
 export const multiSelectField = z
   .boolean()

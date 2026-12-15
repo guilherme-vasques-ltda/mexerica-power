@@ -16,6 +16,7 @@ import { logEvent } from '@/lib/observability'
 import { exclusive, listVaultDevices } from '@/lib/vault'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { proofs } from '@/mexerica/vault-approval/proof'
+import { checkRestartReaders } from '@/mexerica/vault-readers'
 
 import { eraseVaultFiles } from '../vault-entries/files'
 
@@ -78,8 +79,10 @@ export async function restartVault(
 
   await exclusive(userId, () =>
     withTransaction(async (session) => {
-      const now = new Date()
       const { generation, restartedAt } = await vaultGeneration(userId, session)
+
+      await checkRestartReaders(userId, session)
+      const now = new Date()
       const spent = await restarts().findOneAndUpdate(
         {
           kind: 'challenge',

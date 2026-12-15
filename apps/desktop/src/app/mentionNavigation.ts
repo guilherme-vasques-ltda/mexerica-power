@@ -273,8 +273,16 @@ export function navigationFromMentionTarget(target: MentionTarget): NavigationSn
     case 'design': {
       const section = target.type === 'map' ? 'architecture' : 'designs'
 
+      const params =
+        target.type === 'map'
+          ? target.focus
+          : target.approval
+            ? { approval: target.approval }
+            : undefined
+      const search = params ? `?${new URLSearchParams(params).toString()}` : ''
+
       return navigationFromAppPath(
-        `/teams/${pathSegment(target.teamId)}/${section}/${pathSegment(target.id)}`,
+        `/teams/${pathSegment(target.teamId)}/${section}/${pathSegment(target.id)}${search}`,
       )
     }
     case 'plan':

@@ -100,7 +100,9 @@ else if(/^javascript:/i.test(href)){event.preventDefault()}
 },true);
 document.addEventListener('click',function(event){
 var t=event.target;if(!t||!t.closest)return;
-var go=t.closest('[data-goto]');var c=go||t.closest('a,button,[role=button],[onclick],input,select,label,summary');
+var go=t.closest('[data-goto]');
+if(${nonce ? 'true' : 'false'}&&!go&&t.closest('textarea,select,label,summary,[contenteditable]:not([contenteditable=false]),input:not([type=button]):not([type=submit])'))return;
+var c=go||t.closest('a,button,[role=button],[onclick],input,select,label,summary');
 if(!c){for(var n=t,i=0;n&&n.nodeType===1&&i<8;i++,n=n.parentElement){if(getComputedStyle(n).cursor==='pointer'){c=n;break}}}
 var el=c||t;var text=(el.innerText||el.value||el.getAttribute('aria-label')||'').replace(/\\s+/g,' ').trim().slice(0,200);
 try{parent.postMessage({nuphosArtifact:channel,type:'click',message:JSON.stringify({goto:go?go.getAttribute('data-goto'):null,text:text,clickable:!!c,declared:!!document.querySelector('[data-goto]')})},'*')}catch(e){}

@@ -15,6 +15,7 @@ import { useRowLinkActions } from '../lib/workspaceRowLink'
 import { buildDesignColumns } from './designs/designColumns'
 import { useResetOnKey } from './useResetOnKey'
 import { useVisualProjects } from './useVisualProjects'
+import { ApprovalDialog } from './VisualLinks'
 import { screenStart } from './visualExamples'
 import { VisualStart } from './VisualStart'
 
@@ -28,14 +29,14 @@ type Props = {
   onCount?: (n: number) => void
   onLoading?: (loading: boolean) => void
   // Drill-down lives on the workspace tab so the global breadcrumb owns it.
+  approval?: string
   openDesignId?: string | null
   /** What the breadcrumb shows for it; a deep link only knows a placeholder. */
   openDesignName?: string | null
   onOpenDesign?: (id: string, name: string) => void
   onCloseDesign?: () => void
   onRenameDesign?: (name: string) => void
-  /** Open a fresh agent chat and auto-send the given prompt. */
-  onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
+  onOpenAgentChat?: (prompt: string, options?: { send?: boolean; draftTask?: boolean }) => void
 }
 
 export function DesignsView({
@@ -44,6 +45,7 @@ export function DesignsView({
   filter = '',
   onCount,
   onLoading,
+  approval,
   openDesignId = null,
   openDesignName = null,
   onOpenDesign,
@@ -195,14 +197,23 @@ export function DesignsView({
     }
 
     return (
-      <DesignCanvas
-        key={loaded.id}
-        teamId={teamId}
-        initial={loaded}
-        shownName={openDesignName}
-        onRename={(name) => onRenameDesign?.(name)}
-        onOpenAgentChat={onOpenAgentChat}
-      />
+      <>
+        {approval && isActive && (
+          <ApprovalDialog
+            close={() => onOpenDesign?.(loaded.id, openDesignName ?? loaded.name)}
+            design={loaded}
+            approval={approval}
+          />
+        )}
+        <DesignCanvas
+          key={loaded.id}
+          teamId={teamId}
+          initial={loaded}
+          shownName={openDesignName}
+          onRename={(name) => onRenameDesign?.(name)}
+          onOpenAgentChat={onOpenAgentChat}
+        />
+      </>
     )
   }
 
