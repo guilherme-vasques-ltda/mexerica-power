@@ -41,6 +41,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.mongo.test.ts
   - id: openwiki-source-9ba5038e13d1bd3cc22d24b6
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.ts
+  - id: openwiki-source-cda91bd42a6630c2249d1dad
+    resource: repo://apps/backend/src/mexerica/memory-control/unattended-guard.test.ts
+  - id: openwiki-source-a87992aed9777d538d9893df
+    resource: repo://apps/backend/src/mexerica/memory-control/unattended-guard.ts
   - id: openwiki-source-07f07d6636c971c647c485eb
     resource: repo://apps/backend/src/mexerica/notebooks/notebooks.mongo.test.ts
   - id: openwiki-source-64788ec899e05192ee042a7a
@@ -119,6 +123,11 @@ Three kinds of standing context reach an agent session:
 | **Instructions** | team, each member, the Bot itself               | MongoDB (`lib/instructions/`)       | system context block in the prompt                |
 
 ## Memory
+
+Only a verified live user turn counts as attended. A scheduled run, webhook,
+delegation or unknown origin may propose a memory but cannot save, replace
+or delete it directly. Even in an attended turn, Bot tools cannot change or
+delete entries written or approved by the owner.
 
 ### Provider registry
 

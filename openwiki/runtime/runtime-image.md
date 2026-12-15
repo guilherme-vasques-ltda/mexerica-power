@@ -7,30 +7,30 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-c72247bbaea673b3dd5dc93a
+    resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/connect.sh
+  - id: openwiki-source-100ef657b6302a1f5111814e
+    resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/disconnect.sh
+  - id: openwiki-source-8137a22433c7d53f68ce0557
+    resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/sock-path.sh
+  - id: openwiki-source-e824a34d7041338b89c22485
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
     resource: repo://apps/runtime/README.md
+  - id: openwiki-source-7c6b8427f7535b1794b3c276
+    resource: repo://apps/runtime/image/acp-shim.mjs
   - id: openwiki-source-ffb476bdd188f2d953211813
     resource: repo://apps/runtime/image/mcp-http-bridge.mjs
   - id: openwiki-source-f40ecd2ec35eccc3eaa7a000
     resource: repo://apps/runtime/image/mexerica/opencode-shell.mjs
+  - id: openwiki-source-a10f3ec99afbde7dffcd0b70
+    resource: repo://apps/runtime/image/opencode-session.mjs
   - id: openwiki-source-f83635332bef27f4c98e11f6
     resource: repo://apps/runtime/image/runtime-guard.sh
   - id: openwiki-source-5d7e554be7c108fda8ee2f53
     resource: repo://apps/runtime/image/session-home.mjs
   - id: openwiki-source-ee2234ff2c2d9c6c7fece3b5
     resource: repo://apps/runtime/test/mexerica-opencode-shell.test.mjs
-  - id: openwiki-source-8137a22433c7d53f68ce0557
-    resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/sock-path.sh
-  - id: openwiki-source-c72247bbaea673b3dd5dc93a
-    resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/connect.sh
-  - id: openwiki-source-100ef657b6302a1f5111814e
-    resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/disconnect.sh
-  - id: openwiki-source-a10f3ec99afbde7dffcd0b70
-    resource: repo://apps/runtime/image/opencode-session.mjs
-  - id: openwiki-source-7c6b8427f7535b1794b3c276
-    resource: repo://apps/runtime/image/acp-shim.mjs
-  - id: openwiki-source-e824a34d7041338b89c22485
-    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
