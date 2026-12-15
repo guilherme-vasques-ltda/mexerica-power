@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d3a1a70f7e2880904adc38ea5c2c267b83ef6f5a4ff9cc1da263dafa9a3f6f8f",
+  "pageVersion": "sha256:fa350f2f48e34ab3c1771aa072213fd22886ca29f2a340c2cb84798b37f9bb00",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -509,6 +509,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx",
           "version": "repo-file-v1:sha256:b97aa96a29cb8b59735c4e258b324e6758a61e4f9875afd160881814a98c9718"
+        }
+      ]
+    },
+    {
+      "id": "claim_8b329a9f69af1cf66e82c087bfe0efeb",
+      "statement": "Desktop separates message and session controls. Inbox replies do not create sessions and offline drafts with attachments stay local.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/Composer.test.tsx",
+          "version": "repo-file-v1:sha256:ad0b1d3a41a14a181285806f878b7e4377f33fed1860e1d426ad17e71d9f527f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
+          "version": "repo-file-v1:sha256:1d921f633429f86a93951d6ffffbab9c371fcd36a1fcd894b13351ec22b6c6ac"
         }
       ]
     }

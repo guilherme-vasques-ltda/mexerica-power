@@ -49,8 +49,12 @@ sources:
     resource: repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx
   - id: openwiki-source-bc58d051d1d0e4c07d4ad7a5
     resource: repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts
+  - id: openwiki-source-38cbfbd20ad0d9bc182e7a0f
+    resource: repo://apps/desktop/src/components/agent/panel/Composer.test.tsx
   - id: openwiki-source-7b287d1be44b132aa42c4b1d
     resource: repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts
+  - id: openwiki-source-5c733fa8f90c41ec2a39307b
+    resource: repo://apps/desktop/src/components/agent/panel/composerControls.tsx
   - id: openwiki-source-8bde6d9a51c7c757f584b6ce
     resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
   - id: openwiki-source-1f2be12cf9b77df83a2b362a
@@ -227,6 +231,13 @@ without progress. These states belong to the current stream. See the
 [runtime deadlines](../backend/acp-runtime-bridge.md#connecting).
 
 ## The conversation UI
+
+The composer keeps message controls inside the card and session choices
+below it. A callable conversation shows the call button beside dictation.
+Inbox replies keep dictation and submit together without creating a new
+session. A channel can show the active runtime without offering to move it.
+Offline, the person can explicitly queue text; a draft with attachments
+stays local.
 
 ### Voice messages and suspended Full Access
 

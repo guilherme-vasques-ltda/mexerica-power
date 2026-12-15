@@ -41,8 +41,8 @@
       "sourceFingerprint": "sha256:4394bb71cdd0ab53e4887b63268cdcfcedf3cee8f54a6d57698d764461ea3eb7"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
-      "pageVersion": "sha256:901c823d85ead92b5dd8789eb678925b6350c93bd67593f8d5976f2ddc587d02",
-      "gitHead": "df9a3b95337ca1096522fe929127c453c19953c5"
+      "gitHead": "35d7eab6511d2aa9282cd191964bcc6c893f9022",
+      "pageVersion": "sha256:a221455ea92bb1f3e96285e59a3709ac71d4e13f833680fe8e52274434a7a81c"
     },
     "/openwiki/backend/mcp-server.md": {
       "pageVersion": "sha256:0b4dff7da7f92c9841bcdf096512bfb49c9b6e84dcd791be0c6d6bd3cb1af4a6",
@@ -73,16 +73,16 @@
       "sourceFingerprint": "sha256:4394bb71cdd0ab53e4887b63268cdcfcedf3cee8f54a6d57698d764461ea3eb7"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
-      "pageVersion": "sha256:d3a1a70f7e2880904adc38ea5c2c267b83ef6f5a4ff9cc1da263dafa9a3f6f8f",
-      "gitHead": "43c7fb64c123a61120d426a939d53182341238b0"
+      "pageVersion": "sha256:fa350f2f48e34ab3c1771aa072213fd22886ca29f2a340c2cb84798b37f9bb00",
+      "gitHead": "35d7eab6511d2aa9282cd191964bcc6c893f9022"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "pageVersion": "sha256:262147b98c3f9f629c2e848fa818107e750b04e005e4e39d75a5a5d98a19e2a1",
       "sourceFingerprint": "sha256:4394bb71cdd0ab53e4887b63268cdcfcedf3cee8f54a6d57698d764461ea3eb7"
     },
     "/openwiki/desktop/electron-architecture.md": {
-      "pageVersion": "sha256:298219ab77a2b4f123d6107f0e58301ccdf01503eddc67f13b28b39671a5c40e",
-      "sourceFingerprint": "sha256:90f11bdaf2ed623a45a7a0b796cc9e1e4f2edc568822d82479de3ffd6defbc3d"
+      "pageVersion": "sha256:6ae5e85382b34577b09a06d3fee54c78f2389ad5278fb46fe4fdee88eafef3fa",
+      "gitHead": "4f47036aa42ef3f69c44b3f9f380e184eb3cb826"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
       "pageVersion": "sha256:5f67863308295126f8ba7b36b128feb25c7c03719d45e32c2d5999e6ec603aa8",
