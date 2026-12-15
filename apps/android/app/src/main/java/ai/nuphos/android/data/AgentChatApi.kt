@@ -201,7 +201,7 @@ object AgentChatApi {
     suspend fun bypass(token: String, sessionId: String): Boolean {
         val data = send("GET", "agent/auto-mode/bypass", token, listOf("sessionId" to sessionId))
         val json = JsonValue.parse(data) ?: return false
-        return json["bypass"]?.boolValue ?: false
+        return ai.nuphos.android.mexerica.voice.VoiceSuspension.switchOn(json)
     }
 
     suspend fun setBypass(token: String, sessionId: String, bypass: Boolean) {
