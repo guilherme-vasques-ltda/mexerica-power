@@ -220,6 +220,91 @@ export async function listBergaRequests(scope: BergaScope): Promise<BergaRequest
   return docs.map(requestView)
 }
 
+type ConversationScope = BergaScope & { sessionId: string }
+const OPEN_WORK_LIMIT = LIMITS.openRequests + LIMITS.parkedRequests
+
+function conversationWorkFilter({ userId, teamId, sessionId }: ConversationScope) {
+  return {
+    userId,
+    teamId,
+    $or: [
+      { originSessionId: sessionId },
+      {
+        $or: [
+          { originSessionId: '' },
+          { originSessionId: { $exists: false } },
+          { originSessionId: { $type: 'null' as const } },
+        ],
+        originChannelId: { $exists: false },
+      },
+    ],
+  }
+}
+
+export async function listBergaOpenWork(scope: ConversationScope) {
+  await assertMember(scope)
+  const docs = await bergaRequests()
+    .find(
+      { ...conversationWorkFilter(scope), status: 'running' },
+      {
+        projection: {
+          originSessionId: 1,
+          status: 1,
+          title: 1,
+          pausedAt: 1,
+          'steps.title': 1,
+          'steps.status': 1,
+        },
+      },
+    )
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(OPEN_WORK_LIMIT + 1)
+    .toArray()
+
+  return {
+    requests: docs.slice(0, OPEN_WORK_LIMIT).map((doc) => ({
+      id: doc._id,
+      originSessionId: doc.originSessionId,
+      title: doc.title,
+      status: doc.status,
+      paused: Boolean(doc.pausedAt),
+      steps: doc.steps.map(({ title, status }) => ({ title, status })),
+    })),
+    more: docs.length > OPEN_WORK_LIMIT,
+  }
+}
+
+export async function listBergaOverviewRequests(scope: ConversationScope) {
+  const open = await listBergaOpenWork(scope)
+  const recent = await listBergaRequests(scope)
+  const current = new Map(recent.map((request) => [request.id, request]))
+  const missing = open.requests.filter(({ id }) => !current.has(id)).map(({ id }) => id)
+
+  if (missing.length) {
+    const confirmed = await bergaRequests()
+      .find({ ...conversationWorkFilter(scope), _id: { $in: missing } })
+      .toArray()
+
+    if (confirmed.length !== missing.length) {
+      throw new AppError(
+        409,
+        'berga_overview_changed',
+        'Could not confirm the request list. Check it again before retrying any work.',
+      )
+    }
+    for (const doc of confirmed) current.set(doc._id, requestView(doc))
+  }
+  const candidates = open.requests.map(({ id }) => current.get(id)!)
+  const ordered = [
+    ...candidates.filter(({ status }) => status === 'running'),
+    ...candidates.filter(({ status }) => status !== 'running'),
+    ...recent,
+  ]
+  const requests = [...new Map(ordered.map((request) => [request.id, request])).values()]
+
+  return { requests, more: open.more }
+}
+
 /**
  * Called by the native report delivery once it has checked the report. A
  * BERGA step's report goes into its request, which answers the origin chat,
