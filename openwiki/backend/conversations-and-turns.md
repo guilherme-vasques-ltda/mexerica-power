@@ -87,6 +87,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/router.ts
   - id: openwiki-source-6ff0554fe167d48059379cc3
     resource: repo://apps/backend/src/mexerica/voice/relay/socket.test.ts
+  - id: openwiki-source-ca1b78911bdae2e6c04aa7bc
+    resource: repo://apps/backend/src/mexerica/voice/relay/tool-guard.test.ts
+  - id: openwiki-source-5637d777de68084934f6232e
+    resource: repo://apps/backend/src/mexerica/voice/relay/tool-guard.ts
   - id: openwiki-source-3611d22886b362c25373c6e0
     resource: repo://apps/backend/src/mexerica/voice/relay/turns.ts
   - id: openwiki-source-b02e261721d64654fb1453c9
@@ -327,6 +331,12 @@ follows queued, resumed and delegated work, including Bots and Tasks the
 turn opens. Ending the call or receiving a scheduled wake-up does not clear
 it. Only a verified typed request from the owner in that conversation can
 lift an existing hold; it cannot authorize a pending voice delivery.
+
+While the hold applies, server tools are limited to approved reads and
+replies to the owner in the verified one-to-one Bot chat. Group posts,
+actions and newly added tools outside the allowlist are refused. If the
+conversation or its status cannot be verified, the server still restricts
+actions. If it cannot identify the private chat, it does not post a reply.
 
 A Task report records its voice origin when the report is saved. Delivery
 to the parent conversation preserves that restriction even if the owner
