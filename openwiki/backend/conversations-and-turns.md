@@ -27,6 +27,10 @@ sources:
     resource: repo://apps/backend/src/lib/agent/task-reports.ts
   - id: openwiki-source-fe97bf5bfc000d1a398dc7f0
     resource: repo://apps/backend/src/lib/agent/tools-skilled/decision-secrets.ts
+  - id: openwiki-source-38745c2c8cc2527bd565289e
+    resource: repo://apps/backend/src/lib/agent/tools-skilled/decision-tools.ts
+  - id: openwiki-source-895d607db5af991985890d8e
+    resource: repo://apps/backend/src/lib/agent/tools-skilled/local-tools.ts
   - id: openwiki-source-4b1591a11c36afff76a7173c
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
   - id: openwiki-source-f5d3802b59beff600742c6b2
@@ -113,18 +117,6 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift
   - id: openwiki-source-c2136518ab15313b5e1a09d6
     resource: repo://apps/ios/nuphos-ios/Services/AgentStore.swift
-  - id: openwiki-source-ffdb1f729b669df23932e340
-    resource: repo://apps/backend/src/mexerica/chat-receipts/acceptance.ts
-  - id: openwiki-source-7d4a8f97bcf50db1cbdf5325
-    resource: repo://apps/backend/src/mexerica/chat-receipts/chat-gate.ts
-  - id: openwiki-source-e13d92f70c05a7e2a88f0535
-    resource: repo://apps/backend/src/mexerica/chat-receipts/delivery.ts
-  - id: openwiki-source-ec8b1e9dc7e29245ed20bf5e
-    resource: repo://apps/backend/src/mexerica/chat-receipts/transcript.ts
-  - id: openwiki-source-5a5de935eab0514b11efc2fc
-    resource: repo://apps/backend/src/mexerica/chat-receipts/upload-lab.ts
-  - id: openwiki-source-3f7c0cb32fbb101afbc9e144
-    resource: repo://apps/backend/src/mexerica/chat-receipts/upload-lab-store.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -239,19 +231,6 @@ Operations and conditional snapshots compete against the same revision.
 An older client can read a map but cannot overwrite it without that revision.
 See [Desktop negotiation](../desktop/agent-chat-ui.md#maps-and-screens).
 
-### Unadvertised delivery receipts
-
-A staged, unadvertised receipt path is separate from ordinary chat admission. A durable
-receipt binds an authenticated actor and conversation to an immutable intent; repeats
-can return that receipt before entering turn or permission logic. The transaction
-holds the ordinary message and one pending delivery. A worker may claim the delivery
-only once, and uncertainty after a launch attempt does not authorize a second launch.
-Old clients keep the existing chat path. This does not expose a new active offline
-delivery capability or promise atomicity of work done by external services.
-The transfer laboratory is an unmounted route factory that requires a simulated
-adapter. It reserves and verifies tickets against the existing group and part
-without production registration or a public capability announcement.
-
 ## Runs and streaming
 
 An `AgentRun` (`routes/agent/run-registry.ts`) is an in-memory record keyed by
@@ -302,6 +281,12 @@ Group chats cannot request private decisions, and a preference card does
 not apply settings without the person's choice.
 
 ## Auto Mode
+
+A command approval card can include a short justification of up to 200
+characters. Approval applies to one execution, not to a command prefix.
+Repeating a command requires a new answer. Elapsed time is not consent.
+For a sign-in or human check, the person completes the step in the service
+rather than sending credentials in chat.
 
 New conversations default to Auto Mode when no valid choice is saved. Desktop
 remembers the last composer choice. Auto Mode is not Full Access: commands

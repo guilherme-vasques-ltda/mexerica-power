@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d4b4a047bf7ffe6a4deb78731e971f406bce79199a146e58932160b95504ee4b",
+  "pageVersion": "sha256:fc319e83ef84bf2d9c09493ce24fa0ab7e40518e943204a1ae0c51571e332313",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -60,7 +60,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:b8148bb0ef5540dd360d24deae82a3e779c52cad9f4eb8b8182815503bc80f73"
+          "version": "repo-file-v1:sha256:e6977963ec2f6d097033ff3c381448d0ab2e58db1ecde4292a81ffea04772bc7"
         }
       ]
     },
@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:06a2cd49ae75149cfcfafa0b1a196d4046471f00e39d7e2ff71c3a639a041d43"
+          "version": "repo-file-v1:sha256:f4e9e5beda56b75cbef28d3612842a87fb66071786a16bfef88f309dd479aeb8"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -266,7 +266,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
-          "version": "repo-file-v1:sha256:90ced1702beff736dc9e6a901f31de5ce425eff254705b9f9b25a5c9ab858896"
+          "version": "repo-file-v1:sha256:f9d64bd4098922550d4efd76a6156ae05234de1a73ced61aefd95e00be0eb42d"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotAutoSection.tsx",
@@ -284,11 +284,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.ts",
-          "version": "repo-file-v1:sha256:4f67d96e939eb87b797323fefdbb87a1b9e429b9ba9a6d52ad4ae5e7df4cb5db"
+          "version": "repo-file-v1:sha256:bec76c50a4f999e6fd01eb8cc2f56e586133058be84d89625bd52e42917ea8a4"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
-          "version": "repo-file-v1:sha256:90ced1702beff736dc9e6a901f31de5ce425eff254705b9f9b25a5c9ab858896"
+          "version": "repo-file-v1:sha256:f9d64bd4098922550d4efd76a6156ae05234de1a73ced61aefd95e00be0eb42d"
         }
       ]
     },
@@ -467,10 +467,24 @@
           "version": "repo-file-v1:sha256:385981a84683f1dbd1593544b4e31b6f55d7904765f8b8eac3782e5c27701dee"
         }
       ]
+    },
+    {
+      "id": "claim_a5110bdd336ddf2cd63cf0ecd1e36208",
+      "statement": "Three consecutive automatic nudges with the same reason and last human message block further nudging until the condition changes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-block-threshold.ts",
+          "version": "repo-file-v1:sha256:e9acbcb892ff80b44445093a6fde317db4455e27cd73c6ed146cdcb38d48fc44"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
+          "version": "repo-file-v1:sha256:f9d64bd4098922550d4efd76a6156ae05234de1a73ced61aefd95e00be0eb42d"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T23:57:46.460Z"
+    "at": "2026-12-01T18:49:58.420Z"
   }
 }
