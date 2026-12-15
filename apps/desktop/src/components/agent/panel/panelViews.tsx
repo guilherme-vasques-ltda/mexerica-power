@@ -7,6 +7,7 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
+import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
 import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
 import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
 import { cardAsides } from '../../../views/inbox/dismissQuestion'
@@ -205,6 +206,10 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       }}
     />
   )
+  // Mexerica: why a Full Access switch that is on has no effect here (voice/VoiceSuspendedNotice).
+  const voiceHeld = shown && bypassControl && (
+    <VoiceSuspendedNotice sessionId={shown.sessionId} streaming={shown.streaming} />
+  )
   const queued = offline.items.length ? (
     <>
       <OfflineQueuedStrip
@@ -215,9 +220,13 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
         onDiscard={(id) => offline.discard(id)}
       />
       {serverQueue}
+      {voiceHeld}
     </>
   ) : (
-    serverQueue
+    <>
+      {serverQueue}
+      {voiceHeld}
+    </>
   )
 
   return (

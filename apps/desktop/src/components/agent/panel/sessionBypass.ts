@@ -4,6 +4,7 @@ import { api } from '../../../api'
 import { t } from '../../../i18n/index.ts'
 import { track } from '../../../lib/analytics'
 import { isBotRow } from '../../../lib/agentAvatarChoices'
+import { switchShown } from '../../../mexerica/voice/voice-mark'
 import { listedConversation } from '../../channels/channelShared'
 import { toast } from '../../ui/toast'
 
@@ -52,8 +53,8 @@ export function useBypassControl(sessionId: string | undefined) {
     let alive = true
     const load = () =>
       void api.agentGetAutoModeBypass(sessionId).then(
-        ({ bypass }) => {
-          if (alive) setActive({ sessionId, bypass })
+        (answer) => {
+          if (alive) setActive({ sessionId, bypass: switchShown(answer) })
         },
         () => {
           // Unreachable or not created yet: the control simply doesn't show.
