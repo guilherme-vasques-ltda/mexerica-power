@@ -158,3 +158,32 @@ describe('a computer card’s automatic updates switch', () => {
     ).toBeUndefined()
   })
 })
+
+test('advertised manual CLI status is optional, owner-only and never reported as a Desktop restart', async () => {
+  const { createMemoryPresenceStore } = await import('@/lib/agent/devices/local-runtime/presence')
+  const { localRuntimeStatusSchema } = await import('@/lib/agent/devices/local-runtime/protocol')
+  const { ownComputer } = await import('./session-desktops')
+  const presence = createMemoryPresenceStore()
+  const ref = { userId: 'owner', deviceId: 'personal' }
+  const older = { agents: {}, cliVersion: '0.33.0' }
+  const report = { ...older, cliUpdate: { mode: 'manual', version: '0.34.0' } }
+  const publish = async (value: unknown) =>
+    presence.claim(ref.userId, ref.deviceId, 'conn', {
+      conn: 'conn',
+      status: localRuntimeStatusSchema.parse(value),
+      seenAt: Date.now(),
+    })
+
+  expect(localRuntimeStatusSchema.omit({ cliUpdate: true }).parse(report)).toEqual(older)
+  await publish(older)
+  expect((await ownComputer(ref, 'owner', presence)).cliUpdate).toBeUndefined()
+  await publish(report)
+  expect(await ownComputer(ref, 'owner', presence)).toMatchObject({ cliUpdate: report.cliUpdate })
+  expect((await ownComputer(ref, 'owner', presence)).app).toBeUndefined()
+  expect((await ownComputer(ref, 'manager', presence)).cliUpdate).toBeUndefined()
+  expect((await ownComputer({ ...ref, box: {} }, 'owner', presence)).cliUpdate).toBeUndefined()
+  await publish({ ...older, cliUpdate: { ...report.cliUpdate, source: 'fixture' } })
+  expect((await ownComputer(ref, 'owner', presence)).cliUpdate).toBeUndefined()
+  await publish({ ...older, cliUpdate: { ...report.cliUpdate, version: older.cliVersion } })
+  expect((await ownComputer(ref, 'owner', presence)).cliUpdate).toBeUndefined()
+})

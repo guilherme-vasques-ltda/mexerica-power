@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db'
 import * as channelChat from '@/lib/agent/channel-chat'
 import * as entityRefs from '@/lib/agent/entity-refs'
@@ -13,6 +15,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { withPublicBotsOn } from '@/mexerica/public-bots-test-support'
+import { fileTransferGroups, fileTransferItems } from '@/models/diagrams'
 
 import * as executionState from '../session-execution-state'
 
@@ -881,6 +884,95 @@ test('a post can carry its question as a card, opened in the same call', async (
     kind: 'decision',
     id: self?.inputRequests?.[0]?.id,
   })
+})
+
+test('a channel post carries its admitted files into the owner card only when enabled and scoped', async () => {
+  const teamId = new ObjectId()
+  const valid = new ObjectId()
+  const foreign = new ObjectId()
+  const team = teamId.toHexString()
+  const enabled = config.mexericaDecisionFiles.enabled
+
+  await seed(OWNER_CHAT, { teamId: team, kind: 'channel', agentSessionIds: ['agent-a'] })
+  await agentConversations().updateOne({ sessionId: 'agent-a' }, { $set: { teamId: team } })
+  for (const [groupId, sessionId] of [
+    [valid, 'agent-a'],
+    [foreign, 'agent-b'],
+  ] as const) {
+    await fileTransferGroups().insertOne({
+      _id: groupId,
+      userId: 'owner',
+      teamId,
+      sessionId,
+      direction: 'download',
+      status: 'ready',
+      storageProvider: 'fixture',
+      createdAt: new Date(0),
+      expiresAt: new Date(Date.now() + 60_000),
+    })
+    await fileTransferItems().insertOne({
+      _id: new ObjectId(),
+      groupId,
+      teamId,
+      fileName: 'fixture.txt',
+      declaredSize: 1,
+      contentType: null,
+      storageProvider: 'fixture',
+      bucket: 'fixture',
+      region: 'fixture',
+      objectKey: 'fixture',
+      status: 'ready',
+      createdAt: new Date(0),
+      expiresAt: new Date(Date.now() + 60_000),
+    })
+  }
+  const post = (files: ObjectId[]) =>
+    channelToolModule()
+      .handlers({
+        userId: 'teammate',
+        conversationOwnerUserId: 'owner',
+        teamId: team,
+        sessionId: 'agent-a',
+        locale: 'en',
+      } as PreviewToolContext)
+      .channel_post?.({
+        label: 'Ask',
+        channelId: OWNER_CHAT,
+        text: 'The file is ready.',
+        files: files.map((id) => id.toHexString()),
+        decision: { category: 'preference', question: 'Ship it?', body: 'Please review.' },
+      })
+
+  try {
+    config.mexericaDecisionFiles.enabled = true
+    expect(await post([valid, valid])).toMatchObject({
+      structuredContent: { posted: true, decision: { files: [valid.toHexString()] } },
+    })
+    expect(appended[0]?.messages[0]?.parts.slice(1)).toMatchObject([
+      { type: 'transfer-download', groupId: valid.toHexString() },
+      { type: 'entity-ref', kind: 'decision' },
+    ])
+
+    expect(await post([valid, foreign])).toMatchObject({
+      structuredContent: {
+        posted: true,
+        decision: { error: 'Attachment not available for this question.' },
+      },
+    })
+    expect(appended[1]?.messages[0]?.parts.some((part) => part.type === 'entity-ref')).toBe(false)
+
+    config.mexericaDecisionFiles.enabled = false
+    expect(await post([valid])).toMatchObject({
+      structuredContent: { posted: true, decision: { status: 'awaiting_user_decision' } },
+    })
+    const self = await agentConversations().findOne({ sessionId: 'agent-a' })
+
+    expect(self?.inputRequests).toHaveLength(2)
+    expect(self?.inputRequests?.[0]?.files).toEqual([valid.toHexString()])
+    expect(self?.inputRequests?.[1]?.files).toBeUndefined()
+  } finally {
+    config.mexericaDecisionFiles.enabled = enabled
+  }
 })
 
 test('a post carries the objects it is about, up to ten with its card; a Slack post none', async () => {

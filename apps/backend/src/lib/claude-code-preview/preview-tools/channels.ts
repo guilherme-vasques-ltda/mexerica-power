@@ -239,7 +239,13 @@ export function channelToolModule(): PreviewToolModule {
             // The files are the ones this session pushed, whoever it speaks as.
             const parts = await agentFileParts(self, files)
             // Before the post, so it carries the card; the post goes out even if the card fails.
-            const asked = decision && (await askOwner(ctx, decision))
+            const asked =
+              decision &&
+              (await askOwner(
+                ctx,
+                decision,
+                channel.external ? [] : parts.map((part) => part.groupId),
+              ))
             const requestId = (asked as { requestId?: unknown } | undefined)?.requestId
             const cards =
               typeof requestId === 'string' ? [{ kind: 'decision' as const, id: requestId }] : []
