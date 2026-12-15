@@ -20,6 +20,7 @@ const KEY_ENVS = [
 const savedEnv = Object.fromEntries(KEY_ENVS.map((name) => [name, process.env[name]]))
 
 beforeAll(() => {
+  // Other suites in the same worker may have supplied their own provider keys.
   for (const name of KEY_ENVS) delete process.env[name]
   process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY = 'c'.repeat(64)
 })

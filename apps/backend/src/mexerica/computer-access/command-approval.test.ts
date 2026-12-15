@@ -45,6 +45,35 @@ test('agents that ask for each tool call keep their own approval', () => {
     expect(commandApproval(turn, runtime, deps(false, false))).toBeUndefined()
 })
 
+test('a reason is shown on one command only and each run needs its own answer', async () => {
+  const asked: string[] = []
+  const approve = commandApproval(turn, 'hermes', {
+    ...deps(false, false),
+    ask: async (_ctx, input) => {
+      asked.push(input.line)
+
+      return asked.length === 1 ? 'approved' : 'rejected'
+    },
+  })
+  const tools = gateComputerTools(
+    { local_exec: { execute: async () => 'ran' } },
+    () => [mac],
+    approve,
+  )
+  const exec = tools.local_exec as {
+    execute: (input: unknown, options: unknown) => Promise<unknown>
+  }
+
+  expect(
+    await exec.execute({ command: 'git status', justification: 'Check\n the\u202E tree' }, {}),
+  ).toBe('ran')
+  expect(await exec.execute({ command: 'git status' }, {})).toEqual({ error: NOT_APPROVED })
+  expect(asked).toEqual([
+    'Allow on Mac mini: git status — Check the tree',
+    'Allow on Mac mini: git status',
+  ])
+})
+
 test('Auto Mode asks before a risky command runs, and a no runs nothing', async () => {
   const asked: string[] = []
 

@@ -21,6 +21,7 @@ import { loadInstructionsBlock } from '@/lib/instructions/prompt'
 import { bergaInstructions } from '@/mexerica/berga/prompt'
 import { catalogPromptSection } from '@/mexerica/composio-catalog-prompt'
 import { enginePrompt } from '@/mexerica/engine/instructions'
+import { clientTimeBlockFor } from '@/mexerica/language-prompt'
 import { visualContext, visualWorkGuide } from '@/mexerica/visual-work'
 import {
   buildDiagramMessage,
@@ -37,6 +38,7 @@ import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 import { previewChannelPromptSection } from './preview-channels'
 import { channelsLine, channelsOf } from './preview-prompt-channels'
 import {
+  BACKGROUND_MONITOR_NOTE,
   CODEX_WORKSPACE_NOTE,
   CREDENTIAL_HANDLING_NOTE,
   MEMORY_SCOPE_NOTE,
@@ -69,7 +71,7 @@ const runtimeNote = (where: string) =>
     '- This is a conversation principal rather than a general user session, but it is accepted by the ordinary `/teams/...` APIs. The backend applies this conversation’s team and credential selection automatically. A 403 means that operation or resource is outside the conversation’s capabilities; do not test or search for another token.',
     '- `nuphos-credentials`: use `list_credentials` to refresh the live selection. Use `get_credential` only when a provider skill has no setup script; never put a returned secret on a command line. Selection is per conversation: a credential under `notSelected` is bound to the team but not enabled here. When a task needs one that is not selected or not connected, call `request_user_decision` with category `integration` and its provider in `providers` (for the member\'s own credential, provider `personal`, its (provider, id) pair in `credentials` instead, e.g. `{provider: "personal", id: "github"}`), rather than reporting it missing; in the Desktop app the user connects or selects it from a card below your message. Once it is selected, by the user or by a parent agent, the question is answered and a new message tells you to continue. Never ask in a free-text question to tick a credential in the picker.',
     '- `nuphos-tools`: host-control operations such as decisions, local Desktop actions, team-skill authoring, memory, charts, and channel replies. Nuphos Dashboards, architecture diagrams, triggers, one-shot schedules, databases, knowledge, and instructions use their native skills and canonical Nuphos REST APIs.',
-    '- When progress needs an answer only the user can provide, call `nuphos-tools.request_user_decision` with the question as one short line, its context in `body`, and optional choices. You need not end the turn: continue with work that does not depend on the answer, which arrives as a new message. This registers a question in the Needs your input panel, where the user can reply to each agent separately. A question written only in chat, a channel post or a thread reply is not registered there, so ask every choice, approval or missing piece of information with this tool, wherever you are talking, and say at most one short sentence pointing to the card. Use the same tool for every agent provider; do not ask for routine choices you can resolve yourself.',
+    '- When progress needs an answer only the user can provide, call `nuphos-tools.request_user_decision` with the question as one short line, its context in `body`, and optional choices (put the recommended choice first, summarize tradeoffs briefly in `body`, and never add an "Other" option since the UI always accepts free text). You need not end the turn: continue with work that does not depend on the answer, which arrives as a new message; elapsed time is never an answer or approval. This registers a question in the Needs your input panel, where the user can reply to each agent separately. A question written only in chat, a channel post or a thread reply is not registered there, so ask every choice, approval or missing piece of information with this tool, wherever you are talking, and say at most one short sentence pointing to the card. Use the same tool for every agent provider; do not ask for routine choices you can resolve yourself.',
     '',
     'Kubernetes: `~/.kube/config` starts empty. Before the first kubectl/helm/flux/argocd call, call `get_kubeconfig` (in `nuphos-tools`) and write the returned YAML to `~/.kube/config` with mode 0600. It holds one context per cluster the selected credentials reach — EKS, GKE, on-prem, and the other providers — and no current-context, so pass `--context <name>` (helm: `--kube-context`) on every call. Call it again and rewrite the file when kubectl reports an authentication error, a connection timeout, connection refused or no such host (the cluster’s API endpoint may have moved), or when a cluster the user just connected is missing. Re-fetch once; if the same error persists, report it instead of fetching again. Do not use `gcloud container clusters get-credentials`, other provider kubeconfig commands, or the kubectl skill’s `sync-clusters.sh`.',
   ].join('\n')
@@ -123,13 +125,6 @@ async function runtimeWhere(runtimeId: string | null | undefined): Promise<strin
 
 const DASHBOARDS_RUNTIME_NOTE =
   'For Nuphos Dashboards work (the Dashboards page of script-driven panels, not Grafana), use Claude Code’s native `nuphos-dashboards` skill FIRST, then build or update the dashboard through its API script exactly as that skill instructs.'
-
-const BACKGROUND_MONITOR_NOTE = [
-  '## Background monitoring',
-  '',
-  'Nothing you leave running inside this process survives it. The runtime process is replaced routinely — a rollout, a pod restart, an idle reap — and every background task, watcher, monitor and open shell goes with it. Nobody re-arms them and no wakeup arrives, so a turn that ends "I am watching this in the background" ends with nothing watching.',
-  'A terminal tool returning a running process/session ID or an external API accepting work (for example AWS returning CREATING) does not register a durable monitor or future wakeup. Do not use shell &, nohup, or disown as a substitute for runtime-managed work.',
-].join('\n')
 
 async function urlContextSection(currentUrl: string | null | undefined): Promise<string | null> {
   if (!currentUrl) return null
@@ -251,21 +246,24 @@ export async function withPageContext(
 export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise<string> {
   if (args.provider === 'mexerica-engine') return enginePrompt(args)
   if (args.coordinationOnly) {
-    const preferences = await loadInstructionsBlock(args.teamId, args.userId)
+    const [preferences, clientTime] = await Promise.all([
+      loadInstructionsBlock(args.teamId, args.userId),
+      clientTimeBlockFor(args.teamId, args.userId).catch(() => ''),
+    ])
 
-    return [preferences, bergaInstructions()].filter(Boolean).join('\n\n')
+    return [preferences, clientTime, bergaInstructions()].filter(Boolean).join('\n\n')
   }
-  const [base, cloudAccess, instructions, where, taskName, channels] = await Promise.all([
-    getSystemPrompt(args.locale),
-    credentialAndPermissionWallSections(args).catch(() => ({
-      credentials: '',
-      permissionWall: '',
-    })),
-    loadInstructionsBlock(args.teamId, args.userId, args.sessionId),
-    runtimeWhere(args.runtimeId).catch(() => 'inside the team sandbox'),
-    taskNameSection(args.sessionId).catch(() => null),
-    channelsSection(args.sessionId).catch(() => null),
-  ])
+  const noAccess = { credentials: '', permissionWall: '' }
+  const [base, cloudAccess, instructions, clientTime, where, taskName, channels] =
+    await Promise.all([
+      getSystemPrompt(args.locale),
+      credentialAndPermissionWallSections(args).catch(() => noAccess),
+      loadInstructionsBlock(args.teamId, args.userId, args.sessionId),
+      clientTimeBlockFor(args.teamId, args.userId).catch(() => ''),
+      runtimeWhere(args.runtimeId).catch(() => 'inside the team sandbox'),
+      taskNameSection(args.sessionId).catch(() => null),
+      channelsSection(args.sessionId).catch(() => null),
+    ])
 
   const nativeText = (text: string | null) => forProvider(args.provider, text)
 
@@ -291,6 +289,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
     channels,
     previewChannelPromptSection({ teamId: args.teamId, slackThread: args.slackThread }),
     nativeText(buildNuphosLinksMessage(args.teamId, { nativeClaudeSkills: true })),
+    clientTime,
     instructions,
   ]
     .filter((section): section is string => typeof section === 'string' && section.trim() !== '')

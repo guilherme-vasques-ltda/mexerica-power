@@ -21,6 +21,18 @@ sources:
     resource: repo://apps/backend/src/lib/agent/trigger-service/quota.ts
   - id: openwiki-source-0b6c3ec2c031dac55c762a1b
     resource: repo://apps/backend/src/lib/agent/trigger-service/shared.ts
+  - id: openwiki-source-5d5afb3868d4a73fe23f7878
+    resource: repo://apps/backend/src/mexerica/agenda/audience-guard.test.ts
+  - id: openwiki-source-bcc8ec62251fbd00d79ba8cc
+    resource: repo://apps/backend/src/mexerica/agenda/follow-task-state.test.ts
+  - id: openwiki-source-b293c0c429bbf93ddc2a4dac
+    resource: repo://apps/backend/src/mexerica/agenda/follow-task-state.ts
+  - id: openwiki-source-903f25bc099c1cb3d5472d17
+    resource: repo://apps/backend/src/mexerica/trigger-auto-pause-flow.test.ts
+  - id: openwiki-source-bae7fd7c4c05bbdb3df46296
+    resource: repo://apps/backend/src/mexerica/trigger-guard-agents.test.ts
+  - id: openwiki-source-d6b1dccb48f450231dc3dfc6
+    resource: repo://apps/backend/src/mexerica/trigger-guard.ts
   - id: openwiki-source-0d96eda75c288bb187ae7de4
     resource: repo://apps/backend/src/routes/webhooks.ts
   - id: openwiki-source-458457a97455a11661763fb9
@@ -57,9 +69,16 @@ it from then on. Webhook triggers carry a secret that can be rotated
 
 Service functions live in `lib/agent/trigger-service/` (create with validation,
 read, list filters, update with rollback, delete, quota); HTTP routes in
-`routes/agent-triggers/` under `/agent/triggers`. Agents create triggers with the
+`routes/agent-triggers/` under `/agent/triggers`. Agents draft triggers with the
 `triggers` built-in skill and the CLI has a `triggers` command (see
 [CLI](../clients/cli.md)).
+
+Bot-created automations start disabled. A Bot cannot enable or test-fire
+its draft, or change an automation already armed by a person. The owner
+can test and enable it. Five consecutive failed runs pause the automation
+and notify its owner once. Different failure causes count together, but
+the same run is not counted twice. Success or manual re-enabling resets
+the count. A paused automation does not restart itself.
 
 **Credentials**: a new trigger binds `selected` credentials when its caller names
 a scope, otherwise `all`, so it keeps following the team's connectors instead of
@@ -68,17 +87,19 @@ session's scope only when the user actually narrowed it (`trigger-service/quota.
 
 ### Scheduling and execution
 
-<!-- openwiki: mermaid parse failed and this diagram was converted to a text fence so it does not break rendering. Fix the diagram source and restore the mermaid fence. Parser error: Heuristic: an unescaped angle bracket inside a label breaks rendering; rephrase the label. -->
-
-```text
+```mermaid
 flowchart LR
-  C[cron schedule<br/>BullMQ repeatable] --> Q[(BullMQ queue<br/>on Redis)]
-  W[POST /webhooks/:triggerId<br/>X-Webhook-Secret] --> F{payload filters<br/>+ min interval}
-  F -->|held| H[held deliveries<br/>flushed later]
+  D[Bot draft] --> A{Owner enables}
+  A -->|Cron| C[Active schedule]
+  A -->|Webhook| W[Webhook delivery]
+  C --> Q[(BullMQ on Redis)]
+  W --> F{Filters and minimum interval}
+  F -->|held| H[Flush later]
   F -->|fire| Q
   H --> Q
   Q --> X[trigger executor]
-  X --> S[bound conversation<br/>start turn or park]
+  X --> S[Start turn or park]
+  S -->|Five consecutive failures| P[Pause and notify owner]
 ```
 
 - `initTriggerScheduler` (`lib/agent/trigger-scheduler.ts`) creates a **BullMQ**
@@ -117,6 +138,14 @@ static header was chosen over HMAC body signing so senders that cannot sign
 Outgoing team webhooks — for example `task.reported` when a Task reports to its
 parent — are a separate feature (`routes/team-webhooks.ts`, delivery loop started
 at boot).
+
+## Agenda rules
+
+The Agenda helpers compute changes without writing them. Completing a task
+closes open blocks through today and removes future ones. Cancelling skips
+open blocks. Reopening a completed task can restore only today's block
+closed by that completion. Personal tasks and routines cannot start Bot
+work without the owner; a missing audience defaults to personal.
 
 ## Reminders
 

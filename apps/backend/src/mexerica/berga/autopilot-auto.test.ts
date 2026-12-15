@@ -4,6 +4,10 @@ import { describe, expect, test } from 'bun:test'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { AppError } from '@/lib/errors'
 
+import {
+  CONSECUTIVE_BLOCK_THRESHOLD,
+  countConsecutiveReasonStreak,
+} from './autopilot-block-threshold'
 import { MAX_AUTO_SENDS_PER_TICK, runAutonomousNudges } from './autopilot-auto'
 import {
   AUTO_AUTHZ_TTL_MS,
@@ -130,6 +134,7 @@ const makeAutoNudgeHarness = (
     readBriefPrefs: () => Promise.resolve({ ...DEFAULT_PREFERENCES }),
     findProposal: (_s, id) => Promise.resolve(map.get(id) ?? null),
     hasRecentAutoSend: () => Promise.resolve(false),
+    consecutiveSameReasonCount: () => Promise.resolve(0),
     reserveAutoSlot: () => Promise.resolve(true),
     recordAutoSuccess: () => {
       stampedSuccess += 1
@@ -718,5 +723,85 @@ describe('untrusted classifier output and grant boundaries', () => {
     ).toThrow(AppError)
     consumeAutoAuthorization(grant, exact, daytime)
     expect(() => consumeAutoAuthorization({ ...grant }, exact, daytime)).toThrow(AppError)
+  })
+})
+
+describe('consecutive block threshold (3 turns)', () => {
+  test('counts only consecutive auto-nudges matching both reasonCode and lastHumanMessageId', () => {
+    expect(
+      countConsecutiveReasonStreak(
+        [
+          { reasonCode: 'transient_failure', lastHumanMessageId: 'h-1' },
+          { reasonCode: 'transient_failure', lastHumanMessageId: 'h-1' },
+          { reasonCode: 'transient_failure', lastHumanMessageId: 'h-1' },
+        ],
+        'transient_failure',
+        'h-1',
+      ),
+    ).toBe(3)
+
+    // A new human message breaks the streak (resumed task starts a fresh audit).
+    expect(
+      countConsecutiveReasonStreak(
+        [
+          { reasonCode: 'transient_failure', lastHumanMessageId: 'h-2' },
+          { reasonCode: 'transient_failure', lastHumanMessageId: 'h-1' },
+          { reasonCode: 'transient_failure', lastHumanMessageId: 'h-1' },
+        ],
+        'transient_failure',
+        'h-2',
+      ),
+    ).toBe(1)
+
+    // A different reasonCode breaks the streak.
+    expect(
+      countConsecutiveReasonStreak(
+        [
+          { reasonCode: 'transient_failure', lastHumanMessageId: 'h-1' },
+          { reasonCode: 'awaiting_confirmation', lastHumanMessageId: 'h-1' },
+          { reasonCode: 'transient_failure', lastHumanMessageId: 'h-1' },
+        ],
+        'transient_failure',
+        'h-1',
+      ),
+    ).toBe(1)
+  })
+
+  test('refuses autonomous nudge once the same condition repeated 3 consecutive times', async () => {
+    const proposal = proposalDoc({ reasonCode: 'transient_failure' })
+    let reserved = 0
+    const { deps, audits, delivered } = makeAutoNudgeHarness([proposal], {
+      consecutiveSameReasonCount: () => Promise.resolve(CONSECUTIVE_BLOCK_THRESHOLD),
+      reserveAutoSlot: () => {
+        reserved += 1
+
+        return Promise.resolve(true)
+      },
+    })
+
+    const result = await runAutonomousNudges(scope, [proposal._id], 'en', deps)
+
+    expect(result).toEqual({ sent: 0, refused: 1 })
+    expect(delivered).toHaveLength(0)
+    expect(reserved).toBe(0)
+    expect(audits).toEqual([
+      expect.objectContaining({
+        proposalId: proposal._id,
+        outcome: 'refused_policy',
+        detailCode: 'repeated_block_threshold',
+      }),
+    ])
+  })
+
+  test('still sends when the same condition has repeated fewer than 3 times', async () => {
+    const proposal = proposalDoc({ reasonCode: 'transient_failure' })
+    const { deps, delivered } = makeAutoNudgeHarness([proposal], {
+      consecutiveSameReasonCount: () => Promise.resolve(CONSECUTIVE_BLOCK_THRESHOLD - 1),
+    })
+
+    const result = await runAutonomousNudges(scope, [proposal._id], 'en', deps)
+
+    expect(result).toEqual({ sent: 1, refused: 0 })
+    expect(delivered).toHaveLength(1)
   })
 })
