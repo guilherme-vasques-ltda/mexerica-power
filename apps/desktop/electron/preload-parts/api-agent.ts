@@ -3,8 +3,11 @@ import { ipcRenderer } from 'electron'
 import { withTranscriptTail } from '../agent/transcript-window.ts'
 
 import type { AgentProvider } from '../../src/types/runtime'
+import type { catalogApproval } from '../mexerica/mcp-catalog.ts'
 
 export const agentApi = {
+  agentCatalogApproval: (...args: Parameters<typeof catalogApproval>) =>
+    ipcRenderer.invoke('agent:catalogApproval', ...args) as ReturnType<typeof catalogApproval>,
   agentResolveDecision: (
     sessionId: string,
     toolCallId: string,
