@@ -7,7 +7,7 @@
       "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L262-L271",
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L263-L272",
           "version": "repo-lines-v1:sha256:d54531051f2f61f1cf305f080f172a85b5b5ffb64c9b12ab50c3ab2887969d04:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMDZjYWE3MmNmYjlmZjJlMmFjMDFkOTZjODg0NzFiOWNjMWM5ZjIyYzRiN2Q0MjMxYTY1YWZlZTExMzdjZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwZTQ4YTFhNWZlZWQ5N2IyZjI0Y2E1OTVmZTUzMDU4NmM4ZDQ1N2U1NjBkYzMwOTRkNTcxOWZiOWFlY2Q0ODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0ZTg4ZjQwN2QwY2E1YTZjZTM2MWE3OTczNTE3MWQxMzQwNTVhOTRlNjY5MzZmMWQ5ZTM1YmVjOWJlN2U2YTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkYjExNDVhZWE0MWJmNTU0ZjI3NWIxZDI1NmUwOWYzMzUyMjMwMmI4OGQ0YzY0NjEwMDhkYTNjM2RhYTIwYjUifQ"
         }
       ]
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:1be9cd80b3bce64b959719c9dc7f9150732763f97a4776060784cad67e787a51"
+          "version": "repo-file-v1:sha256:2945c3ec40a7ac2116bee929addde02a3baec9ecde4347c96517ce720b0ac6f8"
         }
       ]
     },

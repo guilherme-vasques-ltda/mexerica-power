@@ -37,6 +37,7 @@ export type ConversationShellInput = {
   botOnboarding?: 'pending'
   bot?: {
     avatar: string
+    visualOnlyAvatar?: true
     background?: string
     public?: boolean
     change: ConversationTimelineEvent

@@ -210,7 +210,7 @@ export async function previewSkillPack(
   if (!read) throw new AppError(502, 'source_unavailable', 'The skill pack could not be read')
   const skills: SkillPackCandidate[] = preview.skills.map((skill) => ({
     ...skill,
-    executables: executablesIn(read.files, skill.path),
+    executables: skill.problem ? [] : executablesIn(read.files, skill.path),
   }))
 
   const reviewId = await deps.reviews.issue({
