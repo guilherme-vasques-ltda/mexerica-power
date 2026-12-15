@@ -4,8 +4,9 @@ O adaptador está desligado por padrão e não está ligado ao runtime. A API e 
 cartões existentes continuam avulsos. Não há rota de leitura ou gerenciamento
 nova, opção anunciada pelo servidor nem alteração em clientes antigos.
 
-O teste integrado exercita o adaptador com chamada, relógio, clique e banco
-simulados. A prévia Desktop, em `apps/desktop/src/mexerica/plan-status-approval/fixture`,
+Os testes do adaptador exercitam chamada, relógio, clique e banco simulados.
+Um teste separado verifica índices e transições em MongoDB local descartável.
+A prévia Desktop, em `apps/desktop/src/mexerica/plan-status-approval/fixture`,
 usa os componentes reais com dados fictícios. iOS e Android continuam usando
 as suas superfícies de aprovação avulsa e Ferramentas do Bot.
 
@@ -31,9 +32,12 @@ automação não participam.
 O `read` revalida o plano e a conexão antes de iniciar, aceita apenas o
 `planId` vinculado pelo servidor e devolve só estado e progresso das etapas.
 Uma regra guarda o escopo exato, incluindo versões do responsável, política,
-plano, conexão e permissão do Bot. Para cada uso autorizado o único resultado
-de permissão possível é `allow_once`. A lista só é consultável pelo responsável,
-e não exibe regras cuja autoridade ou escopo não são mais atuais.
+conexão e permissão do Bot. Só um plano já confirmado pode ter prazo; a
+regra é vinculada à sua estrutura confirmada, não à revisão mutável de
+progresso. Cada leitura ainda exige que o instantâneo e a revisão observada
+sejam atuais antes de entregar o resultado. Para cada uso autorizado o único
+resultado de permissão possível é `allow_once`. A lista só é consultável pelo
+responsável e não exibe regras cuja autoridade ou escopo não são mais atuais.
 
 ## Persistência e tempo
 
@@ -41,8 +45,10 @@ O recibo da espera e a concessão são o mesmo documento. Negar, cancelar,
 aprovar, iniciar, liberar e revogar comparam a revisão do documento. A
 revogação e o início disputam a mesma transição; uma revogação entre início e
 conclusão também impede a entrega. Índices únicos protegem a espera, a regra
-ativa de um escopo e o uso em documentos diferentes. O adaptador limita usos registrados por concessão;
-se o limite for alcançado, é necessário confirmar de novo.
+ativa de um escopo e o uso em documentos diferentes. Após o vencimento ou
+128 usos, uma nova confirmação por sete dias pode ocupar a vaga, sem apagar
+o histórico que impede repetição de uma chamada. O limite de usos não limita
+a lista de autorizações de planos distintos.
 
 Uma espera dura até dois minutos e sete dias são 168 horas desde a aprovação.
 O prazo é avaliado no uso, inclusive antes da entrega, sem depender do TTL.
@@ -53,7 +59,9 @@ são excluídos com a equipe ou a conta.
 
 ## Verificação local
 
-No backend: `bun test src/mexerica/plan-status-approval/ src/mexerica/team-data/registry.test.ts`.
+No backend: `bun test --no-env-file src/mexerica/plan-status-approval/ src/mexerica/team-data/registry.test.ts`.
+O teste Mongo requer `TEST_MONGODB_URI` de uma instância local descartável,
+sem credenciais; sem essa configuração, ele é pulado.
 
 No Desktop: `node --test src/mexerica/plan-status-approval/contract.test.ts`
 e `bun test src/components/channels/BotChatToolApproval.test.tsx`.

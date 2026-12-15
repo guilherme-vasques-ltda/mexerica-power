@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { digest, transition, validConsent, validWait } from './ledger'
+import { digest, MAX_CONSENT_USES, transition, validConsent, validWait } from './ledger'
 import { fromApp, ruleManagement } from './rules'
 import { checkedTarget, statusInput, statusOnly, verifiedAuthority } from './target'
 
@@ -10,7 +10,6 @@ import type { ReadPlan } from './target'
 
 const WEEK = 7 * 86_400_000
 const WAIT = 2 * 60_000
-const MAX_USES = 128
 const fallback = { kind: 'fallback' } as const
 const denied = { kind: 'denied' } as const
 const capability = 'plan-status-approval-v1' as const
@@ -36,7 +35,7 @@ function allows(row: Receipt, key: string, request: string, now: number) {
   return (
     row.scopeKey === key &&
     validConsent(row, now) &&
-    (row.answer === 'sevenDays' || row.requestKey === request)
+    (row.answer === 'sevenDays' ? row.activeKey === key : row.requestKey === request)
   )
 }
 
@@ -69,6 +68,7 @@ export function planStatusApproval<Proof>(deps: Deps<Proof>) {
       key: digest(Object.values(scope)),
       request: digest([teamId, userId, sessionId, botId, execution, call]),
       botName: safeBotName(botName),
+      revision: plan.revision,
     }
   }
 
@@ -82,7 +82,7 @@ export function planStatusApproval<Proof>(deps: Deps<Proof>) {
         const time = now()
         const [standing] = await ledger.standing({ ...scope, now: time, scopeKey: key })
 
-        if (standing && validConsent(standing, time) && standing.uses.length < MAX_USES)
+        if (standing && validConsent(standing, time) && standing.uses.length < MAX_CONSENT_USES)
           return { kind: 'reuse' as const, waitId: standing._id }
         const waitId = randomUUID()
         const inserted = await ledger.insert({
@@ -92,6 +92,7 @@ export function planStatusApproval<Proof>(deps: Deps<Proof>) {
           requestKey: request,
           version: 0,
           openedAt: time,
+          offeredRevision: current.revision,
           waitUntil: time + WAIT,
           deleteAt: new Date(time + WAIT + 2 * WEEK),
           uses: [],
@@ -105,6 +106,7 @@ export function planStatusApproval<Proof>(deps: Deps<Proof>) {
               planRef: scope.planId.slice(-8),
               botName,
               waitUntil: time + WAIT,
+              sevenDaysUntil: time + WEEK,
             }
           : denied
       } catch {
@@ -123,7 +125,12 @@ export function planStatusApproval<Proof>(deps: Deps<Proof>) {
 
         if (current?.scope.teamId !== auth.teamId || current.scope.userId !== auth.userId)
           return false
-        if (answer === 'sevenDays') await ledger.clearExpired(current.key, now())
+        if (answer === 'sevenDays') {
+          const waiting = await ledger.get(id)
+
+          if (!waiting || !pending(waiting, current.key, current.request, now())) return false
+          await ledger.clearInactive(current.key, now())
+        }
 
         return await transition(ledger, id, (row) => {
           const time = now()
@@ -177,12 +184,15 @@ export function planStatusApproval<Proof>(deps: Deps<Proof>) {
 
           if (
             !allows(row, key, request, time) ||
-            row.uses.length >= MAX_USES ||
+            row.uses.length >= MAX_CONSENT_USES ||
             row.uses.some((use) => use.key === request)
           )
             return
 
-          return { ...row, uses: [...row.uses, { key: request, startedAt: time }] }
+          return {
+            ...row,
+            uses: [...row.uses, { key: request, startedAt: time, planRevision: current.revision }],
+          }
         })
 
         if (!started) return denied
@@ -193,7 +203,7 @@ export function planStatusApproval<Proof>(deps: Deps<Proof>) {
           latest?.key !== key ||
           latest.request !== request ||
           plan.id !== scope.planId ||
-          plan.revision !== scope.planRevision ||
+          plan.revision !== latest.revision ||
           plan.botId !== scope.botId ||
           plan.sessionId !== scope.sessionId
         )
@@ -210,7 +220,11 @@ export function planStatusApproval<Proof>(deps: Deps<Proof>) {
 
           return {
             ...row,
-            uses: row.uses.map((use) => (use.key === request ? { ...use, releasedAt: time } : use)),
+            uses: row.uses.map((use) =>
+              use.key === request
+                ? { ...use, releasedAt: time, releasedRevision: plan.revision }
+                : use,
+            ),
           }
         })
 

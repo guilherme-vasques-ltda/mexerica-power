@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 import { permit } from '../plugins/contract'
 
+import { digest } from './ledger'
+
 import type { Scope } from './ledger'
 import type { Connection, RecordPlan } from '../plugins/contract'
 
@@ -37,6 +39,26 @@ export function verifiedAuthority(raw: unknown) {
 export type Authority = NonNullable<ReturnType<typeof verifiedAuthority>>
 type Audience = Pick<Scope, 'teamId' | 'userId' | 'botId' | 'sessionId'>
 
+function confirmedStructure(plan: RecordPlan) {
+  if (
+    plan.state === 'draft' ||
+    !Number.isSafeInteger(plan.approvedAt) ||
+    !Number.isFinite(Date.parse(plan.createdAt))
+  )
+    return
+
+  return digest([
+    plan.createdAt,
+    String(plan.approvedAt),
+    plan.action ?? '',
+    plan.source?.planId ?? '',
+    String(plan.source?.index ?? ''),
+    ...plan.steps.map(({ destination, result, after }) =>
+      JSON.stringify([destination, result, after]),
+    ),
+  ])
+}
+
 export function checkedTarget(
   authority: Pick<Authority, keyof Audience | 'ownerRevision' | 'policyRevision' | 'args'>,
   plan: RecordPlan,
@@ -45,8 +67,10 @@ export function checkedTarget(
   const { teamId, userId, botId, sessionId, ownerRevision, policyRevision } = authority
   const planId = authority.args.planId
   const destination = plan.steps[0]?.destination
+  const planStructure = confirmedStructure(plan)
 
   if (
+    !planStructure ||
     plan.id !== planId ||
     plan.botId !== botId ||
     plan.sessionId !== sessionId ||
@@ -79,7 +103,7 @@ export function checkedTarget(
     sessionId,
     action: 'plugin_status',
     planId,
-    planRevision: plan.revision,
+    planStructure,
     destination,
     connectionVersion: connection.version,
     permit: binding,

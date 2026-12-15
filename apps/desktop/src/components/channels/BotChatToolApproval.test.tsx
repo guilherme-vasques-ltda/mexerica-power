@@ -46,6 +46,7 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
   const timed: string[] = []
+  let acceptTimedDecision = false
   const render = (waitId: string, offer?: unknown) =>
     act(() =>
       root.render(
@@ -57,7 +58,11 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
             ? {
                 planStatus: {
                   offer,
-                  decide: async (answer) => timed.push(answer),
+                  decide: (answer) => {
+                    timed.push(answer)
+
+                    return Promise.resolve(acceptTimedDecision)
+                  },
                 },
               }
             : {}),
@@ -96,8 +101,11 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
       planRef: '00000027',
       botName: 'Example Bot',
       waitUntil: Date.UTC(2026, 0, 1),
+      sevenDaysUntil: Date.UTC(2026, 0, 8),
     })
     assert.match(container.textContent ?? '', /View progress for plan 00000027/)
+    assert.match(container.textContent ?? '', /Authorization required/)
+    assert.match(container.textContent ?? '', /This request expires at/)
     assert.doesNotMatch(container.textContent ?? '', /Bash|kubectl|Always/)
     assert.equal(
       container.querySelector('[role="radio"][aria-checked="true"]')?.textContent,
@@ -109,6 +117,20 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
         .click(),
     )
     assert.deepEqual(timed, ['once'])
+    assert.match(container.textContent ?? '', /View progress for plan 00000027/)
+    const seven = container.querySelector<HTMLElement>('[role="radio"]:not([aria-checked="true"])')
+
+    assert.ok(seven)
+    await act(async () => seven.click())
+    assert.match(container.textContent ?? '', /Expected expiry/)
+    acceptTimedDecision = true
+    await act(async () =>
+      buttons()
+        .find((button) => button.textContent === 'Confirm')!
+        .click(),
+    )
+    assert.deepEqual(timed, ['once', 'sevenDays'])
+    assert.equal(buttons().length, 0)
   } finally {
     await act(() => root.unmount())
     for (const [key, descriptor] of originals)

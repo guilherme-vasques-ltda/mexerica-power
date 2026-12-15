@@ -1,3 +1,5 @@
+import { MAX_CONSENT_USES } from './ledger'
+
 import type { Ledger, Receipt } from './ledger'
 
 export function memoryLedger() {
@@ -33,15 +35,19 @@ export function memoryLedger() {
               row.answer === 'sevenDays' &&
               (row.expiresAt ?? 0) > now &&
               row.revokedAt === undefined &&
-              (!scopeKey || scopeKey === row.scopeKey),
+              row.activeKey !== undefined &&
+              (!scopeKey || scopeKey === row.activeKey),
           )
           .sort((a, b) => (b.expiresAt ?? 0) - (a.expiresAt ?? 0)),
       )
     },
-    async clearExpired(scopeKey, now) {
+    async clearInactive(scopeKey, now) {
       check()
       for (const [id, row] of rows) {
-        if (row.activeKey !== scopeKey || row.expiresAt === undefined || row.expiresAt > now)
+        if (
+          row.activeKey !== scopeKey ||
+          (row.uses.length < MAX_CONSENT_USES && (row.expiresAt ?? Infinity) > now)
+        )
           continue
         const { activeKey: _activeKey, ...expired } = row
 

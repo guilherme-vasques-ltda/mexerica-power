@@ -1,5 +1,5 @@
 import { ShieldCheck } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { api } from '../../api'
 import { t } from '../../i18n'
@@ -7,7 +7,7 @@ import { statusOffer } from '../../mexerica/plan-status-approval/contract'
 import { localExpiration } from '../../mexerica/plan-status-approval/format'
 import { StatusControls } from '../../mexerica/plan-status-approval/StatusControls'
 import { Button } from '../ui/button'
-import { toast } from '../ui/toast'
+import { toast, toastManager } from '../ui/toast'
 
 import { ToolApprovalDetails } from './ToolApprovalDetails'
 
@@ -28,23 +28,30 @@ export function BotChatToolApproval({
   teamId: string
   botId: string
   approval: PendingToolApproval
-  planStatus?: { offer: unknown; decide: (answer: StatusAnswer) => Promise<unknown> }
+  planStatus?: { offer: unknown; decide: (answer: StatusAnswer) => Promise<boolean> }
 }) {
   const [sent, setSent] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [pending, setPending] = useState(false)
+  const failedPlanToast = useRef<string | undefined>(undefined)
 
   if (sent) return null
   const offer = statusOffer(planStatus?.offer)
   const title = approval.title
     ? t('Authorization required — {reason}', { reason: approval.title })
     : t('Authorization required')
-  const decidePlan = (answer: StatusAnswer) => {
-    if (!planStatus) return
-    setSent(true)
-    void planStatus.decide(answer).catch((error: unknown) => {
-      setSent(false)
-      toast.apiError(t('Could not send your answer'), error)
-    })
+  const decidePlan = async (answer: StatusAnswer) => {
+    if (!planStatus || pending) return
+    setPending(true)
+    if (failedPlanToast.current) toastManager.close(failedPlanToast.current)
+    try {
+      if (await planStatus.decide(answer)) setSent(true)
+      else failedPlanToast.current = toast.error(t('Could not send your answer'))
+    } catch (error: unknown) {
+      failedPlanToast.current = toast.apiError(t('Could not send your answer'), error)
+    } finally {
+      setPending(false)
+    }
   }
   const decide = (decision: 'allow' | 'reject') => {
     setSent(true)
@@ -63,17 +70,22 @@ export function BotChatToolApproval({
     >
       <div className="flex items-start gap-1.5 text-[12px] text-main">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-warning" strokeWidth={2} />
-        <span className="min-w-0 break-words">
-          {offer ? t('View progress for plan {number}', { number: offer.planRef }) : title}
-        </span>
+        <span className="min-w-0 break-words">{offer ? t('Authorization required') : title}</span>
       </div>
       {offer ? (
         <>
+          <p className="mt-1 text-xs text-main">
+            {t('View progress for plan {number}', { number: offer.planRef })}
+          </p>
           <p className="mt-1 text-xs text-secondary">
             {offer.botName && `${offer.botName} · `}
-            {t('Respond by {date}', { date: localExpiration(offer.waitUntil) })}
+            {t('This request expires at {date}', { date: localExpiration(offer.waitUntil) })}
           </p>
-          <StatusControls decide={decidePlan} />
+          <StatusControls
+            decide={decidePlan}
+            pending={pending}
+            sevenDaysUntil={offer.sevenDaysUntil}
+          />
         </>
       ) : (
         <ToolApprovalDetails description={approval.description} input={approval.input} />

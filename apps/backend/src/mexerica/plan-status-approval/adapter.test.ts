@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { planStatusApproval } from './adapter'
+import { MAX_CONSENT_USES } from './ledger'
 import { memoryLedger } from './test-ledger'
 
 import type { Connection, RecordPlan } from '../plugins/contract'
@@ -38,6 +39,7 @@ const plan: RecordPlan = {
     },
   ],
   createdAt: '2026-01-01T00:00:00.000Z',
+  approvedAt: Date.UTC(2026, 0, 1),
   versions: ['permit-v1'],
 }
 
@@ -85,9 +87,11 @@ function fixture(enabled = true) {
     manages: async () => ({ ownerRevision: state.revision, policyRevision: state.policy }),
     read: async () => {
       state.reads++
+      const snapshot = structuredClone(state.plan)
+
       await state.block?.()
 
-      return state.plan
+      return snapshot
     },
   })
   const opened = async (proof = 'call-1') => {
@@ -162,12 +166,75 @@ test('rejects changed scope, out-of-scope arguments and a stricter policy withou
   state.revision = 'owner-v3'
   expect(await adapter.read('call-1', { planId }, waitId)).toEqual({ kind: 'denied' })
   state.revision = 'owner-v1'
-  state.plan.revision = 'plan-v2'
+  state.plan.steps[0]!.result = false
   expect(await adapter.read('call-1', { planId }, waitId)).toEqual({ kind: 'denied' })
-  state.plan.revision = 'plan-v1'
+  state.plan.steps[0]!.result = true
   state.connection.version = 'connection-v2'
   expect(await adapter.read('call-1', { planId }, waitId)).toEqual({ kind: 'denied' })
   expect(state.reads).toBe(0)
+})
+
+test('progress revisions keep the authorization, but a stale read cannot be released', async () => {
+  const { adapter, state, opened } = fixture()
+
+  state.plan.steps[0]!.status = 'queued'
+  const { waitId } = await opened('queued')
+
+  expect(await adapter.decide(login, 'queued', waitId, 'sevenDays')).toBe(true)
+  expect(await adapter.read('queued', { planId }, waitId)).toMatchObject({
+    status: { steps: [{ status: 'queued' }] },
+  })
+  state.plan.revision = 'progress-v2'
+  state.plan.steps[0]!.status = 'running'
+  expect(await adapter.offer('running')).toEqual({ kind: 'reuse', waitId })
+  expect(await adapter.read('running', { planId }, waitId)).toMatchObject({
+    status: { steps: [{ status: 'running' }] },
+  })
+  state.block = async () => {
+    state.plan.revision = 'progress-v3'
+  }
+  expect(await adapter.read('racing', { planId }, waitId)).toEqual({ kind: 'denied' })
+  const otherPlanId = '10000000-0000-4000-8000-000000000003'
+
+  state.plan.id = otherPlanId
+  state.input = { planId: otherPlanId }
+  expect(await adapter.read('another-plan', { planId: otherPlanId }, waitId)).toEqual({
+    kind: 'denied',
+  })
+  expect((await adapter.offer('another-plan')).kind).toBe('ask')
+})
+
+test('an exhausted authorization remains visible and can be renewed explicitly', async () => {
+  const { adapter, opened, state } = fixture()
+  const { waitId } = await opened()
+
+  expect(await adapter.decide(login, 'call-1', waitId, 'sevenDays')).toBe(true)
+  for (let count = 0; count < MAX_CONSENT_USES - 1; count++) {
+    const result = await adapter.read(`repeat-${count}`, { planId }, waitId)
+
+    expect(result.kind).toBe('status')
+  }
+  const entered = Promise.withResolvers<void>()
+  const resume = Promise.withResolvers<void>()
+
+  state.block = () => {
+    entered.resolve()
+
+    return resume.promise
+  }
+  const last = adapter.read('last', { planId }, waitId)
+
+  await entered.promise
+  expect(await adapter.decide(login, 'renew', waitId, 'sevenDays')).toBe(false)
+  expect(await adapter.list(login, 'bot')).toMatchObject([{ id: waitId }])
+  const renewed = await opened('renew')
+
+  expect(await adapter.decide(login, 'renew', renewed.waitId, 'sevenDays')).toBe(true)
+  resume.resolve()
+  expect(await last).toEqual({ kind: 'denied' })
+  expect(await adapter.list(login, 'bot')).toMatchObject([{ id: renewed.waitId }])
+  expect(await adapter.read('renew', { planId }, renewed.waitId)).toMatchObject({ kind: 'status' })
+  expect(await adapter.read('last', { planId }, renewed.waitId)).toEqual({ kind: 'denied' })
 })
 
 test('all origin and target facts must be attested and single-connection', async () => {

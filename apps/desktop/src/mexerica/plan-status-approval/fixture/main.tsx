@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import type { StatusAnswer, StatusRule } from '../contract'
@@ -8,7 +8,8 @@ localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('nuphos.theme', 'dark')
 document.documentElement.classList.add('dark')
 
-const legacy = new URLSearchParams(location.search).has('avulso')
+const params = new URLSearchParams(location.search)
+const legacy = params.has('avulso')
 const localApi = {
   agentDecideToolApproval: () => Promise.resolve({ ok: true }),
 }
@@ -18,6 +19,7 @@ await import('../../../index.css')
 const { BotChatToolApproval } = await import('../../../components/channels/BotChatToolApproval')
 const { BotToolsSection } = await import('../../bot-tools/BotToolsSection')
 const { Button } = await import('../../../components/ui/button')
+const { ToastProvider } = await import('../../../components/ui/ToastProvider')
 const { queryClient } = await import('../../../lib/query/client')
 const { CurrentUserContext } = await import('../../../hooks/useCurrentUser')
 
@@ -30,12 +32,19 @@ export function Preview() {
   const [card, setCard] = useState(() => ({ id: 'initial', at: Date.now() }))
   const [answer, setAnswer] = useState<StatusAnswer | 'reused' | null>(null)
   const [rules, setRules] = useState<StatusRule[]>([])
+  const failDecision = useRef(params.has('recusar-decisao'))
+  const failRevoke = useRef(params.has('recusar-revogacao'))
 
   function decide(value: StatusAnswer) {
+    if (failDecision.current) {
+      failDecision.current = false
+
+      return Promise.resolve(false)
+    }
     if (value === 'sevenDays') setRules([{ id: 'rule-27', planRef, expiresAt: Date.now() + week }])
     setAnswer(value)
 
-    return Promise.resolve()
+    return Promise.resolve(true)
   }
 
   function askAgain() {
@@ -56,6 +65,7 @@ export function Preview() {
           planRef,
           botName,
           waitUntil: card.at + 120_000,
+          sevenDaysUntil: card.at + week,
         },
       }
 
@@ -109,9 +119,14 @@ export function Preview() {
                 planStatus={{
                   rules,
                   revoke: (id: string) => {
+                    if (failRevoke.current) {
+                      failRevoke.current = false
+
+                      return Promise.resolve(false)
+                    }
                     setRules((current) => current.filter((rule) => rule.id !== id))
 
-                    return Promise.resolve()
+                    return Promise.resolve(true)
                   },
                 }}
               />
@@ -129,7 +144,9 @@ if (!root) throw new Error('Missing preview root')
 createRoot(root).render(
   <QueryClientProvider client={queryClient}>
     <CurrentUserContext.Provider value={null}>
-      <Preview />
+      <ToastProvider>
+        <Preview />
+      </ToastProvider>
     </CurrentUserContext.Provider>
   </QueryClientProvider>,
 )

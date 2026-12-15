@@ -9,7 +9,7 @@ export type Scope = {
   sessionId: string
   action: 'plugin_status'
   planId: string
-  planRevision: string
+  planStructure: string
   destination: string
   connectionVersion: string
   permit: string
@@ -18,6 +18,7 @@ export type Scope = {
 }
 
 export type Answer = 'once' | 'sevenDays' | 'deny'
+export const MAX_CONSENT_USES = 128
 export type Receipt = {
   _id: string
   scopeKey: string
@@ -25,6 +26,7 @@ export type Receipt = {
   requestKey: string
   version: number
   openedAt: number
+  offeredRevision: string
   waitUntil: number
   deleteAt: Date
   answer?: Answer
@@ -33,7 +35,13 @@ export type Receipt = {
   activeKey?: string
   cancelledAt?: number
   revokedAt?: number
-  uses: { key: string; startedAt: number; releasedAt?: number }[]
+  uses: {
+    key: string
+    startedAt: number
+    planRevision: string
+    releasedAt?: number
+    releasedRevision?: string
+  }[]
 }
 
 export type Ledger = {
@@ -46,7 +54,7 @@ export type Ledger = {
     now: number
     scopeKey?: string
   }): Promise<Receipt[]>
-  clearExpired(scopeKey: string, now: number): Promise<void>
+  clearInactive(scopeKey: string, now: number): Promise<void>
   replace(before: Receipt, after: Receipt): Promise<boolean>
 }
 

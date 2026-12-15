@@ -2,6 +2,8 @@ import { MongoServerError } from 'mongodb'
 
 import { db } from '@/lib/db'
 
+import { MAX_CONSENT_USES } from './ledger'
+
 import type { Ledger, Receipt } from './ledger'
 import type { Collection } from 'mongodb'
 
@@ -48,10 +50,16 @@ export function mongoLedger(collection: Collection<Receipt> = planStatusReceipts
         throw error
       }
     },
-    async clearExpired(scopeKey, now) {
+    async clearInactive(scopeKey, now) {
       await indexes()
       const result = await collection.updateOne(
-        { activeKey: scopeKey, expiresAt: { $lte: now } },
+        {
+          activeKey: scopeKey,
+          $or: [
+            { expiresAt: { $lte: now } },
+            { [`uses.${String(MAX_CONSENT_USES - 1)}`]: { $exists: true } },
+          ],
+        },
         { $unset: { activeKey: '' }, $inc: { version: 1 } },
       )
 
@@ -73,10 +81,9 @@ export function mongoLedger(collection: Collection<Receipt> = planStatusReceipts
           answer: 'sevenDays',
           expiresAt: { $gt: now },
           revokedAt: { $exists: false },
-          ...(scopeKey === undefined ? {} : { scopeKey }),
+          activeKey: scopeKey ?? { $exists: true },
         })
         .sort({ expiresAt: -1, _id: 1 })
-        .limit(128)
         .toArray()
     },
     async replace(before, after) {
