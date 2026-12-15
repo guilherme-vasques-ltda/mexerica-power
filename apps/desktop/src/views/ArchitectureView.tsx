@@ -18,6 +18,7 @@ import { useRowLinkActions } from '../lib/workspaceRowLink'
 
 import { useResetOnKey } from './useResetOnKey'
 import { useVisualProjects } from './useVisualProjects'
+import { LinkedStepDialog } from './VisualLinks'
 import { mapStart } from './visualExamples'
 import { VisualStart } from './VisualStart'
 
@@ -30,15 +31,13 @@ type Props = {
   filter?: string
   onCount?: (n: number) => void
   onLoading?: (loading: boolean) => void
-  // Drill-down lives on the workspace tab so the global breadcrumb owns it.
+  focus?: { view: string; step: string }
   openDiagramId?: string | null
   onOpenDiagram?: (id: string, name: string) => void
   onCloseDiagram?: () => void
   onRenameDiagram?: (name: string) => void
-  // Open a node's link: nuphos.ai pages open in-app, everything else external.
   onOpenUrl?: (url: string) => void
-  /** Open a fresh agent chat and auto-send the given prompt. */
-  onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
+  onOpenAgentChat?: (prompt: string, options?: { send?: boolean; draftTask?: boolean }) => void
 }
 
 export function ArchitectureView({
@@ -47,6 +46,7 @@ export function ArchitectureView({
   filter = '',
   onCount,
   onLoading,
+  focus,
   openDiagramId = null,
   onOpenDiagram,
   onCloseDiagram,
@@ -54,7 +54,6 @@ export function ArchitectureView({
   onOpenUrl,
   onOpenAgentChat,
 }: Props) {
-  // The full diagram fetched for the open drill-down (the list only has summaries).
   const [loaded, setLoaded] = useState<Diagram | null>(null)
   const [creating, setCreating] = useState(false)
   const [menu, setMenu] = useState<{ row: DiagramSummary; x: number; y: number } | null>(null)
@@ -100,9 +99,6 @@ export function ArchitectureView({
     }
   }
 
-  // Publish "New diagram" to the shared toolbar CTA slot (nothing while drilled
-  // into a diagram, or while this is a keep-alive'd background tab). Creating and
-  // opening both live here now, not in App.
   useToolbarPrimaryAction(
     isActive && !openDiagramId && canWrite ? t('New diagram') : null,
     () => void createDiagram(),
@@ -174,23 +170,33 @@ export function ArchitectureView({
     }
 
     return (
-      <DiagramCanvas
-        key={loaded.id}
-        onAsk={
-          onOpenAgentChat
-            ? (request, send) =>
-                onOpenAgentChat(
-                  `${request}\n${WEB_BASE_URL}/teams/${teamId}/architecture/${loaded.id}`,
-                  { send },
-                )
-            : undefined
-        }
-        onCopy={creating ? undefined : (copy) => void createDiagram(false, copy)}
-        teamId={teamId}
-        initial={loaded}
-        onRename={(name) => onRenameDiagram?.(name)}
-        onOpenUrl={onOpenUrl}
-      />
+      <>
+        {focus && isActive && (
+          <LinkedStepDialog
+            close={() => onOpenDiagram?.(loaded.id, loaded.name)}
+            map={loaded}
+            focus={focus}
+          />
+        )}
+        <DiagramCanvas
+          task={onOpenAgentChat}
+          key={loaded.id}
+          onAsk={
+            onOpenAgentChat
+              ? (request, send) =>
+                  onOpenAgentChat(
+                    `${request}\n${WEB_BASE_URL}/teams/${teamId}/architecture/${loaded.id}`,
+                    { send },
+                  )
+              : undefined
+          }
+          onCopy={creating ? undefined : (copy) => void createDiagram(false, copy)}
+          teamId={teamId}
+          initial={loaded}
+          onRename={(name) => onRenameDiagram?.(name)}
+          onOpenUrl={onOpenUrl}
+        />
+      </>
     )
   }
 

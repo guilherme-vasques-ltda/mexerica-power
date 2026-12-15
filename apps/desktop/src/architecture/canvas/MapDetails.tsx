@@ -1,18 +1,30 @@
+import { useQuery } from '@tanstack/react-query'
 import { ArrowLeftRight, Eye, EyeOff, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
+import { api } from '../../api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
+import { reviewTarget } from '../../design/canvas/helpers'
+import { PlayMode } from '../../design/canvas/PlayMode'
+import { ReviewDialog } from '../../design/canvas/ReviewDialog'
+import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
+import { queryKeys } from '../../lib/query/keys'
 
 import { genId } from './helpers'
+import { StepPaths } from './StepPaths'
+import { StepScreens } from './StepScreens'
 
 import type { Diagram, DiagramEdge, DiagramView } from '../schema'
+import type { StepPlayback } from './StepScreens'
 import type { Dispatch, SetStateAction } from 'react'
 
 type Props = {
+  task?: (prompt: string, options?: { draftTask?: boolean }) => void
+  saved: boolean
   diagram: Diagram
   view: DiagramView
   editing: boolean
@@ -22,8 +34,26 @@ type Props = {
 }
 
 // Keyboard-accessible alternative to picking small handles on the canvas.
-export function MapDetails({ diagram, view, editing, record, setDiagram, select }: Props) {
+export function MapDetails({
+  task,
+  saved,
+  diagram,
+  view,
+  editing,
+  record,
+  setDiagram,
+  select,
+}: Props) {
   const [open, setOpen] = useState(false)
+  const [playing, play] = useState<StepPlayback | null>(null)
+  const [review, setReview] = useState<ReturnType<typeof reviewTarget>>(null)
+  const role = useTeamRole(diagram.teamId)
+  const screens = useQuery({
+    queryKey: queryKeys.visualDesigns(diagram.teamId),
+    queryFn: () => api.designsList(diagram.teamId),
+    enabled: open,
+    staleTime: 0,
+  })
   const [deleting, setDeleting] = useState(false)
   const [filter, setFilter] = useState('')
   const names = new Map(diagram.nodes.map((n) => [n.id, n.label]))
@@ -59,7 +89,19 @@ export function MapDetails({ diagram, view, editing, record, setDiagram, select 
       <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
         {t('Steps')} · {t('Connections')}
       </Button>
-      {open && (
+      {playing && (
+        <PlayMode
+          page={playing.page}
+          startId={playing.startId}
+          onReview={(id) => {
+            setReview(reviewTarget(playing.design, playing.page, id))
+            play(null)
+          }}
+          onClose={() => play(null)}
+        />
+      )}
+      {review && <ReviewDialog {...review} task={task} close={() => setReview(null)} />}
+      {open && !playing && !review && (
         <Modal
           open
           title={view.name}
@@ -79,7 +121,7 @@ export function MapDetails({ diagram, view, editing, record, setDiagram, select 
                   aria-label={t('Rename')}
                   key={view.id + view.name}
                   defaultValue={view.name}
-                  className={fieldClass}
+                  className={`${fieldClass} h-8`}
                   onBlur={(e) => {
                     const name = e.currentTarget.value.trim()
 
@@ -104,10 +146,11 @@ export function MapDetails({ diagram, view, editing, record, setDiagram, select 
               type="search"
               aria-label={t('Search')}
               placeholder={t('Search')}
-              className={fieldClass}
+              className={`${fieldClass} h-8`}
               value={filter}
               onChange={(e) => setFilter(e.currentTarget.value)}
             />
+            {screens.error && <p role="status">{t('Failed to load designs')}</p>}
             <h3 className="font-semibold">{t('Steps')}</h3>
             <ol className="list-decimal space-y-2 pl-5">
               {diagram.nodes.map((n) => {
@@ -116,7 +159,7 @@ export function MapDetails({ diagram, view, editing, record, setDiagram, select 
                 if ((hidden && !editing) || !matches(`${n.label} ${n.owner ?? ''}`)) return null
 
                 return (
-                  <li key={n.id}>
+                  <li key={n.id} className="border-b border-main pb-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="break-words">
                         {n.label}
@@ -143,6 +186,30 @@ export function MapDetails({ diagram, view, editing, record, setDiagram, select 
                         </Button>
                       )}
                     </div>
+                    {!hidden && !n.size && (
+                      <>
+                        <StepPaths
+                          view={view}
+                          nodes={diagram.nodes}
+                          source={n.id}
+                          add={
+                            editing
+                              ? (edge) => change((v) => ({ ...v, edges: [...v.edges, edge] }))
+                              : undefined
+                          }
+                        />
+                        <StepScreens
+                          diagram={diagram}
+                          viewId={view.id}
+                          nodeId={n.id}
+                          play={play}
+                          editing={
+                            editing && saved && (role === 'EDITOR' || role === 'ADMINISTRATOR')
+                          }
+                          designs={screens.error ? [] : (screens.data ?? [])}
+                        />
+                      </>
+                    )}
                   </li>
                 )
               })}
@@ -167,7 +234,7 @@ export function MapDetails({ diagram, view, editing, record, setDiagram, select 
                         key={edge.id + String(edge.label)}
                         aria-label={t('Link label')}
                         placeholder={t('Link label')}
-                        className={fieldClass}
+                        className={`${fieldClass} h-8`}
                         defaultValue={edge.label ?? ''}
                         onBlur={(e) => {
                           const label = e.currentTarget.value.trim()

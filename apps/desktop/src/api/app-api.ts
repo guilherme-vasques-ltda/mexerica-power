@@ -3,20 +3,9 @@
 
 import { teamConnectionApi } from '../mexerica/composio/team-api.ts'
 
-import type {
-  AgentChatDeepLinkPayload,
-  AgentChatSkillId,
-  AgentChatSkillTarget,
-  AgentFocusSessionPayload,
-  AppOpenDeepLinkPayload,
-  LocalSessionSource,
-  MacPermission,
-  PastedAttachmentPayload,
-} from './app-types.ts'
-import type { SkillScope } from './plan-types.ts'
 import type { MapPatch, MapContents } from '../architecture/schema'
 import type { DashboardViewRange } from '../dashboards/schema'
-import type { DesignOp, DesignPage } from '../design/schema.ts'
+import type { DesignOp, DesignPage, ReviewRequest } from '../design/schema.ts'
 import type { ChatConnectAnswer } from '../mexerica/chat-connect/contract'
 import type { CatalogConnectionResult, CatalogProject } from '../mexerica/composio/contract'
 import type { ConnectionNameTarget, ConnectionRenameChange } from '../mexerica/connection-names'
@@ -29,6 +18,17 @@ import type {
   SocialProvider,
   UpdaterState,
 } from '../types/team.ts'
+import type {
+  AgentChatDeepLinkPayload,
+  AgentChatSkillId,
+  AgentChatSkillTarget,
+  AgentFocusSessionPayload,
+  AppOpenDeepLinkPayload,
+  LocalSessionSource,
+  MacPermission,
+  PastedAttachmentPayload,
+} from './app-types.ts'
+import type { SkillScope } from './plan-types.ts'
 
 export const appApi = {
   authUpdateProfile: (input: {
@@ -186,6 +186,8 @@ export const appApi = {
     window.api.archDeleteDiagram(teamId, diagramId),
   designsList: (teamId: string) => window.api.designsList(teamId),
   designsStamp: (teamId: string, designId: string) => window.api.designsStamp(teamId, designId),
+  designsReview: (teamId: string, designId: string, input: ReviewRequest) =>
+    window.api.designsReview(teamId, designId, input),
   designsGet: (teamId: string, designId: string) => window.api.designsGet(teamId, designId),
   designsCreate: (teamId: string, input: { name?: string; pages?: DesignPage[] }) =>
     window.api.designsCreate(teamId, input),

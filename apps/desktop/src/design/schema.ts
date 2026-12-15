@@ -98,7 +98,39 @@ export type DesignPage = {
   links: DesignLink[]
 }
 
+export type LinkedStep = {
+  mapId: string
+  viewId: string
+  nodeId: string
+  label: string
+  owner: string
+  paths: string[][]
+}
+export type ScreenReview = {
+  validFor?: string
+  pageId: string
+  frameId: string
+  step?: LinkedStep
+  bindingId?: string
+  comments: { author: string; at: string; version: string; text: string }[]
+  history?: ScreenApproval[]
+  approved?: ScreenApproval
+}
+export type ScreenApproval = {
+  id: string
+  step?: LinkedStep
+  author: string
+  at: string
+  version: string
+  bindingId: string | null
+  frame: DesignFrame
+  destinations?: { id: string; title: string }[]
+  paths: { target: string; title: string; label: string }[]
+}
+
 export type Design = {
+  reviewId?: string
+  reviews?: ScreenReview[]
   id: string
   teamId: string
   name: string
@@ -108,7 +140,19 @@ export type Design = {
   updatedAt: string
 }
 
+export type ReviewAction =
+  | { kind: 'comment'; text: string }
+  | { kind: 'link'; mapId: string; viewId: string; nodeId: string; mapVersion: string }
+  | { kind: 'unlink' | 'approve' | 'check' }
+export type ReviewRequest = {
+  updatedAt: string
+  reviewId: string | null
+  pageId: string
+  frameId: string
+  action: ReviewAction
+}
 export type DesignSummary = {
+  linkedScreens?: { pageId: string; frameId: string; title: string; step: LinkedStep }[]
   id: string
   name: string
   pageCount: number

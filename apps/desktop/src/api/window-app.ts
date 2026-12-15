@@ -1,5 +1,32 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
+import type { MapPatch, MapContents, Diagram, MapList } from '../architecture/schema'
+import type { DashboardViewRange } from '../dashboards/schema'
+import type {
+  Design,
+  DesignOp,
+  DesignPage,
+  DesignSummary,
+  ReviewRequest,
+} from '../design/schema.ts'
+import type { EngineUpdatesWindowApi } from '../mexerica/engine-updates/contract'
+import type { MexericaWindowApi } from '../mexerica/window-api'
+import type { SocialOption } from '../types/app-misc.ts'
+import type {
+  AccountSummary,
+  AtlasTeam,
+  AuthStatus,
+  ChangelogState,
+  PersonalCredential,
+  PersonalCredentialDeepLinkPayload,
+  PersonalCredentialProvider,
+  MfaSetup,
+  MfaStatus,
+  SignInSession,
+  SocialProvider,
+  UpdaterState,
+  UserInfo,
+} from '../types/team.ts'
 import type {
   AgentChatDeepLinkPayload,
   AgentChatSkillId,
@@ -28,27 +55,6 @@ import type {
   TeamSkillObject,
   TeamSkillObjectDetail,
 } from './plan-types.ts'
-import type { MapPatch, MapContents, Diagram, MapList } from '../architecture/schema'
-import type { DashboardViewRange } from '../dashboards/schema'
-import type { Design, DesignOp, DesignPage, DesignSummary } from '../design/schema.ts'
-import type { EngineUpdatesWindowApi } from '../mexerica/engine-updates/contract'
-import type { MexericaWindowApi } from '../mexerica/window-api'
-import type { SocialOption } from '../types/app-misc.ts'
-import type {
-  AccountSummary,
-  AtlasTeam,
-  AuthStatus,
-  ChangelogState,
-  PersonalCredential,
-  PersonalCredentialDeepLinkPayload,
-  PersonalCredentialProvider,
-  MfaSetup,
-  MfaStatus,
-  SignInSession,
-  SocialProvider,
-  UpdaterState,
-  UserInfo,
-} from '../types/team.ts'
 
 /** Whether the OS opens Nuphos at login (macOS and Windows releases only). */
 export type LoginItemState = { supported: boolean; openAtLogin: boolean }
@@ -171,7 +177,11 @@ export type WindowAppApi = MexericaWindowApi &
     archSaveDiagram(teamId: string, diagramId: string, patch: MapPatch): Promise<Diagram>
     archDeleteDiagram(teamId: string, diagramId: string): Promise<void>
     designsList(teamId: string): Promise<DesignSummary[]>
-    designsStamp(teamId: string, designId: string): Promise<{ updatedAt: string }>
+    designsStamp(
+      teamId: string,
+      designId: string,
+    ): Promise<{ updatedAt: string; reviewId?: string }>
+    designsReview(teamId: string, designId: string, input: ReviewRequest): Promise<Design>
     designsGet(teamId: string, designId: string): Promise<Design>
     designsCreate(teamId: string, input: { name?: string; pages?: DesignPage[] }): Promise<Design>
     boardsCreate(teamId: string, input: { title: string; html: string }): Promise<{ id: string }>
