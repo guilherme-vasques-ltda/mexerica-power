@@ -13,13 +13,12 @@ import { newChatDraftKey } from './composerDrafts'
 import { currentModel } from './creditNotice'
 import { Welcome } from './homeAnimation'
 import { useLocalSessionImport } from './importLocalSession'
-import { ModelSelector } from './ModelSelector'
 import { noAgentToRun } from './runtimeControlSignOut'
 import { useAddAgent } from './useAddAgent'
 import { useRuntimeModelConfig } from './useRuntimeModelConfig'
 
-import type { PanelViewCtx } from './ctx'
 import type { RuntimeInstance } from '../../../types/runtime'
+import type { PanelViewCtx } from './ctx'
 
 export function PanelHomePage({ c }: { c: PanelViewCtx }) {
   const {
@@ -98,9 +97,7 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
     ...addAgent.control,
     onConnectAgent,
   }
-  const newConversationModelControl = modelRuntimeId && (
-    <ModelSelector control={modelControl} disabled={false} hero={variant === 'page'} inComposer />
-  )
+  const newConversationModelControl = modelRuntimeId ? modelControl : undefined
 
   const bypassControl = {
     active: defaultPermissionMode === 'bypass',
