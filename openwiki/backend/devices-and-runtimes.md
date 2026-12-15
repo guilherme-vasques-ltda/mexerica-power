@@ -27,6 +27,8 @@ sources:
     resource: repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts
   - id: openwiki-source-f931cc328f2205a6f589b045
     resource: repo://apps/backend/src/lib/agent/devices/local-runtime/presence.ts
+  - id: openwiki-source-e2ebddd17c878129b583db0d
+    resource: repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts
   - id: openwiki-source-9f53914c5a15c68e0c7027d7
     resource: repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts
   - id: openwiki-source-df54af088d01feee47194432
@@ -43,6 +45,10 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-desktop-stream.ts
   - id: openwiki-source-21a6508407c610b974ee4bfd
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-desktop.test.ts
+  - id: openwiki-source-586e71d3920a54c4befa6654
+    resource: repo://apps/backend/src/lib/claude-code-preview/session-desktops.test.ts
+  - id: openwiki-source-af17c672bdaa2870127a97e3
+    resource: repo://apps/backend/src/lib/claude-code-preview/session-desktops.ts
   - id: openwiki-source-d73489c75bd5e527874f682e
     resource: repo://apps/backend/src/lib/identity/agent-runtime.ts
   - id: openwiki-source-ecdeef3f6eef0d731f6aec37
@@ -53,12 +59,16 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts
   - id: openwiki-source-20f5ca016a4f8df01f94b562
     resource: repo://apps/backend/src/routes/agent/router.ts
+  - id: openwiki-source-a73c83ed952e0195951cb634
+    resource: repo://apps/desktop/electron/main/local-runtime/cli-auto-update.test.ts
   - id: openwiki-source-599fc2586a16fb3e92623e51
     resource: repo://apps/desktop/electron/main/local-runtime/tunnel-client.test.ts
   - id: openwiki-source-cf79eca242e2e1eb3c33868f
     resource: repo://apps/desktop/src/mexerica/computers/Computers.test.tsx
   - id: openwiki-source-744eec9fa8e971c6337936e0
     resource: repo://apps/desktop/src/mexerica/vault-readers.ts
+  - id: openwiki-source-bbbe45e700b30a58c336745b
+    resource: repo://apps/desktop/src/views/settings/computerOutdated.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -147,6 +157,11 @@ Local runtime ids look like `local_<userId>_<deviceId>[_<provider>[_<instanceId>
 (`local-runtime/address.ts`); Claude Code's predate the others and carry no
 provider suffix. Each provider a computer runs is its own agent in the team's
 runtime list, visible only to its owner unless shared.
+
+A personal CLI host can announce a newer release to its owner as a manual
+update. This is a status hint, separate from a downloaded Desktop update: the
+server does not install, restart or wake the host. Older hosts and clients
+keep the previous behavior.
 
 ## Sharing a computer
 

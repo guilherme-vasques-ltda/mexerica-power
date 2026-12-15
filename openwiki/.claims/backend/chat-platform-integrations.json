@@ -134,7 +134,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
-          "version": "repo-file-v1:sha256:aa806744548e9e0702a6b6d900794b0f060eb7f9f0941e0be7122230f047b28e"
+          "version": "repo-file-v1:sha256:db193e6f4914c13cb790d1d5debe0cdc333c54e11edcdad800a5fb8658bb6aa2"
         },
         {
           "resource": "repo://apps/backend/src/lib/slack/external-chat-post.ts",
