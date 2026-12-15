@@ -1,7 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ShieldCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
-
-import { api } from '../../api'
 import { t } from '../../i18n'
 import { statusOffer } from '../../mexerica/plan-status-approval/contract'
 import { localExpiration } from '../../mexerica/plan-status-approval/format'
@@ -9,6 +8,8 @@ import { StatusControls } from '../../mexerica/plan-status-approval/StatusContro
 import { Button } from '../ui/button'
 import { toast, toastManager } from '../ui/toast'
 
+import { ApprovalReplyStatus } from './ApprovalReplyStatus'
+import { useToolApproval } from './useToolApproval'
 import { ToolApprovalDetails } from './ToolApprovalDetails'
 
 import type { StatusAnswer } from '../../mexerica/plan-status-approval/contract'
@@ -30,16 +31,19 @@ export function BotChatToolApproval({
   approval: PendingToolApproval
   planStatus?: { offer: unknown; decide: (answer: StatusAnswer) => Promise<boolean> }
 }) {
+  const reply = useToolApproval(
+    botId,
+    approval.toolCallId,
+    teamId,
+    approval.persistent ? approval.waitId : undefined,
+  )
+
   const [sent, setSent] = useState(false)
-  const [failed, setFailed] = useState(false)
   const [pending, setPending] = useState(false)
   const failedPlanToast = useRef<string | undefined>(undefined)
-
-  if (sent) return null
   const offer = statusOffer(planStatus?.offer)
-  const title = approval.title
-    ? t('Authorization required — {reason}', { reason: approval.title })
-    : t('Authorization required')
+
+  if (sent || (reply.result?.ok && !reply.result.late)) return null
   const decidePlan = async (answer: StatusAnswer) => {
     if (!planStatus || pending) return
     setPending(true)
@@ -53,14 +57,6 @@ export function BotChatToolApproval({
       setPending(false)
     }
   }
-  const decide = (decision: 'allow' | 'reject') => {
-    setSent(true)
-    setFailed(false)
-    api.agentDecideToolApproval(botId, approval.toolCallId, teamId, decision).catch(() => {
-      setSent(false)
-      setFailed(true)
-    })
-  }
 
   return (
     <div
@@ -70,7 +66,11 @@ export function BotChatToolApproval({
     >
       <div className="flex items-start gap-1.5 text-[12px] text-main">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-warning" strokeWidth={2} />
-        <span className="min-w-0 break-words">{offer ? t('Authorization required') : title}</span>
+        <span className="min-w-0 break-words">
+          {!offer && approval.title
+            ? t('Authorization required — {reason}', { reason: approval.title })
+            : t('Authorization required')}
+        </span>
       </div>
       {offer ? (
         <>
@@ -88,24 +88,28 @@ export function BotChatToolApproval({
           />
         </>
       ) : (
-        <ToolApprovalDetails description={approval.description} input={approval.input} />
+        <>
+          <ToolApprovalDetails description={approval.description} input={approval.input} />
+          <ApprovalReplyStatus timedOut={approval.timedOut} {...reply} />
+        </>
       )}
-      {failed && (
-        <div className="mt-1.5 text-[12px] text-status-danger">
-          {t('Could not send your answer')}
-        </div>
-      )}
-      {!offer && (
+      {!offer && !reply.result?.ok && (
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          <Button size="sm" type="button" onClick={() => decide('allow')}>
-            {t('Approve once')}
+          <Button
+            size="sm"
+            type="button"
+            disabled={reply.sending}
+            onClick={() => void reply.decide('allow')}
+          >
+            {approval.timedOut ? t('Send approval') : t('Approve once')}
           </Button>
           <button
             type="button"
-            onClick={() => decide('reject')}
+            disabled={reply.sending}
+            onClick={() => void reply.decide('reject')}
             className="inline-flex h-8 items-center rounded-md px-3 text-[12px] font-medium text-tertiary transition-colors hover:text-status-danger"
           >
-            {t('Deny')}
+            {approval.timedOut ? t('Send denial') : t('Deny')}
           </button>
         </div>
       )}

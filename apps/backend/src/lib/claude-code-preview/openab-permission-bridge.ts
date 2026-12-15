@@ -2,7 +2,6 @@
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { logEvent } from '@/lib/observability'
-import { capture } from '@/lib/posthog'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { rememberPermissionCard } from '@/mexerica/voice/relay/card-identity'
@@ -13,8 +12,9 @@ import {
   registerPreviewWait,
   supersedePendingAgentPermissions,
 } from './decision-waiter'
-import { nuphosToolName } from './preview-agent-update'
+import { approvalCardOf, logSupersededPermission } from './openab-permission-card'
 import { askableInOwnerBotChat } from './owner-bot-chat'
+import { nuphosToolName } from './preview-agent-update'
 import { allowedUnattended, unattendedDeniedText, unattendedTurn } from './unattended-permission'
 
 import type { PreviewDecision, PreviewToolCall, PreviewWait } from './decision-waiter'
@@ -30,7 +30,8 @@ import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
 
 // Keep the human decision inside OpenAB's ACP prompt deadline.
 export const OPENAB_PERMISSION_DECISION_TIMEOUT_MS = 2 * 60_000
-export const PERMISSION_TIMED_OUT_TEXT = 'Permission request timed out'
+export const PERMISSION_TIMED_OUT_TEXT =
+  'Permission request timed out. Nothing ran. The person can still answer the card. Do not ask again in this turn.'
 const PERMISSION_CANCELLED_TEXT = 'Permission request was cancelled'
 const PERMISSION_SUPERSEDED_TEXT =
   'Not run: a new message cancelled the pending approval. Ask again if you still want it.'
@@ -45,6 +46,8 @@ type PermissionBridgeDeps = {
     kind: 'agent-permission'
     ref: string
     toolCall: PreviewToolCall
+    approvalCard?: NonNullable<PreviewWait['approvalCard']>
+    timeoutMs?: number
     nativeCuaSummary?: NonNullable<PreviewWait['nativeCuaSummary']>
   }) => Promise<PreviewWait>
   awaitDecision: (
@@ -203,6 +206,7 @@ export async function handleOpenAbPermissionRequest(
   if (read && args.signal?.aborted) return cancelled()
   if (read?.allowed === true)
     return allow('berga_autonomy', 'The owner authorized this internal read.')
+  const approvalCard = approvalCardOf(request.toolCall, args.knownTool, Boolean(read))
   const wait = await deps.registerWait({
     ...(read ? { waitId: read.waitId } : {}),
     userId: args.userId,
@@ -211,33 +215,28 @@ export async function handleOpenAbPermissionRequest(
     ref: toolCallId,
     toolCall: previewToolCall(request.toolCall.title, shownInput),
     ...(summary ? { nativeCuaSummary: summary } : {}),
+    approvalCard,
+    timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
   })
 
   rememberPermissionCard(wait.waitId, { ...request.toolCall, rawInput: shownInput })
   const conversationOwnerUserId = args.conversationOwnerUserId ?? args.userId
   const supersedePermissions = deps.supersedePermissions ?? supersedePendingAgentPermissions
 
-  if (await hasPendingMessages(conversationOwnerUserId, args.conversationId, args.userId)) {
+  // Only the person whose turn this is supersedes it; an agent's message waits its turn.
+  if (
+    approvalCard.chatClosable &&
+    (await hasPendingMessages(conversationOwnerUserId, args.conversationId, args.userId))
+  ) {
     const superseded = await supersedePermissions({
       userId: args.userId,
       sessionId: args.conversationId,
+      waitId: wait.waitId,
     })
 
-    const properties = {
-      session_id: args.conversationId,
-      conversation_owner_user_id: conversationOwnerUserId,
-      active_actor_user_id: args.userId,
-      tool_call_id: toolCallId,
-      superseded_count: superseded,
-      source: 'openab_permission_bridge',
-      race_order: 'message_before_permission',
-    }
+    if (!deps.supersedePermissions) await awaitPreviewDecision({ ...wait, timeoutMs: 0 })
 
-    logEvent('info', 'agent.permission.superseded_by_user_message', properties)
-    capture('agent_permission_superseded_by_user_message', {
-      distinctId: args.userId,
-      properties,
-    })
+    logSupersededPermission(wait, conversationOwnerUserId, superseded)
 
     return settleDenied(PERMISSION_SUPERSEDED_TEXT)
   }

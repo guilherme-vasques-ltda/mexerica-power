@@ -1474,10 +1474,9 @@ computer skipped while that stays off):
 - apps/android/app/src/main/java/ai/nuphos/android/ui/chat/SettingsChangeCardView.kt
 - apps/android/app/src/androidTest/java/ai/nuphos/android/BotWakeFixtureDeviceTest.kt
 
-Inherited file modified in the import of the work's releases up to v0.163.0
-that cannot carry a notice:
-
-- apps/ios/whats-new.txt
+The plain-text release notes at apps/ios/whats-new.txt were modified in the
+import of the work's releases up to v0.163.0. They cannot carry a notice
+because their contents go directly to the App Store.
 
 Modified paths for team projects with GitHub repositories, a branch each,
 instructions and who sees them, which tasks and Bots open in:
@@ -1744,6 +1743,55 @@ MCP tools and their development-only approval card:
 - apps/desktop/src/components/agent/panel/panelViews.tsx
 - apps/desktop/src/lib/query/keys.ts
 - docs/mcp.md
+
+Modified inherited paths for resilient decision cards and replies in chat (MEP-785):
+
+- apps/backend/src/lib/agent/db/closed-input-requests.ts
+- apps/backend/src/lib/agent/decision-expiry.ts
+- apps/backend/src/lib/agent/pending-message-types.ts
+- apps/backend/src/lib/agent/pending-queue.ts
+- apps/backend/src/lib/agent/session-queue.test.ts
+- apps/backend/src/lib/agent/undelivered-send.ts
+- apps/backend/src/lib/claude-code-preview/decision-waiter.ts
+- apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/decision-specs.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/decision-wait.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/decisions.test.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts
+- apps/backend/src/lib/claude-code-preview/tool-approval-decide.ts
+- apps/backend/src/lib/meetings/meeting-budget.test.ts
+- apps/backend/src/routes/agent/chat-preview-permission.test.ts
+- apps/backend/src/routes/agent/chat-preview-resume.test.ts
+- apps/backend/src/routes/agent/chat-preview-resume.ts
+- apps/backend/src/routes/agent/chat-preview-tool-presentation.test.ts
+- apps/backend/src/routes/agent/chat-preview-turn-handoff.test.ts
+- apps/backend/src/routes/agent/conversation-view.ts
+- apps/backend/src/routes/agent/routes-tool-approvals.ts
+- apps/backend/src/routes/agent/run-cancel.ts
+- apps/backend/src/routes/agent/session-queue-body.ts
+- apps/backend/src/routes/agent/session-queue-turn.ts
+- apps/backend/src/routes/agent/transcript.ts
+- apps/desktop/electron/agent/decisions.ts
+- apps/desktop/src/api/agent-api.ts
+- apps/desktop/src/api/agent-input-request.ts
+- apps/desktop/src/api/agent-types.ts
+- apps/desktop/src/components/agent/panel/ChoiceCard.tsx
+- apps/desktop/src/components/agent/panel/DecisionCardsProvider.tsx
+- apps/desktop/src/components/agent/panel/OpenQuestionCards.tsx
+- apps/desktop/src/components/agent/panel/ToolRunView.tsx
+- apps/desktop/src/components/agent/panel/authorizationDecide.ts
+- apps/desktop/src/components/agent/panel/decisionAnswers.ts
+- apps/desktop/src/components/agent/panel/openConversation.ts
+- apps/desktop/src/components/agent/panel/useConversationCatchUp.ts
+- apps/desktop/src/components/channels/BotChatToolApproval.test.tsx
+- apps/desktop/src/components/channels/BotChatToolApproval.tsx
+- apps/desktop/src/components/channels/botWork.ts
+- apps/desktop/src/components/channels/toolApprovalRows.tsx
+- apps/desktop/src/components/channels/toolApprovals.test.ts
+- apps/desktop/src/components/channels/toolApprovals.ts
+- apps/desktop/src/views/inbox/ToolApprovalCard.tsx
+- apps/desktop/src/views/inbox/inboxItems.ts
 
 Inherited files modified for Chrome profile and macOS keyboard control:
 

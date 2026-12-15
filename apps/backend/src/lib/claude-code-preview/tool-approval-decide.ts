@@ -31,21 +31,33 @@ export async function decideToolApproval(
     userId: string
     sessionId: string
     toolCallId: string
+    waitId?: string
     decision: ToolApprovalDecision
     appClick?: AppClick
   },
   deps: Deps = defaultDeps,
 ): Promise<'decided' | 'expired' | 'forbidden'> {
-  const byId = /^(?:openab:|nuphos-)/.test(args.toolCallId)
+  const nativeId = /^(?:openab:|nuphos-)/.test(args.toolCallId)
+    ? args.toolCallId.replace(/^openab:/, '')
+    : undefined
+  const waitId = args.waitId ?? nativeId
+  const byId = waitId
     ? await deps.findPendingWait({
         userId: args.userId,
         sessionId: args.sessionId,
-        waitId: args.toolCallId.replace(/^openab:/, ''),
+        waitId,
       })
     : null
-  const wait = byId?.nativeCuaSummary
-    ? byId
-    : await deps.findWait('agent-permission', args.toolCallId)
+  const nativeWait = byId?.nativeCuaSummary && byId.waitId === nativeId ? byId : null
+  const matchedWait =
+    byId &&
+    (byId.kind === 'agent-permission' || byId.kind === 'authorization-rule') &&
+    (byId.ref ?? byId.waitId) === args.toolCallId
+      ? byId
+      : null
+  const wait =
+    nativeWait ??
+    (args.waitId ? matchedWait : await deps.findWait('agent-permission', args.toolCallId))
 
   if (wait?.sessionId !== args.sessionId) return 'expired'
   if (wait.userId !== args.userId) return 'forbidden'

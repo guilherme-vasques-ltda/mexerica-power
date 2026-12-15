@@ -8,6 +8,8 @@ import {
   handleOpenAbPermissionRequest,
 } from './openab-permission-bridge'
 
+import { approvalCardOf } from './openab-permission-card'
+
 import type { KnownTool } from './unattended-permission'
 
 type BridgeDeps = NonNullable<Parameters<typeof handleOpenAbPermissionRequest>[1]>
@@ -24,6 +26,16 @@ const request = {
     { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' },
   ],
 }
+
+test('a connector with a command argument keeps its own approval policy', () => {
+  const tool = {
+    toolCallId: 'connector',
+    title: 'mcp__plugin__operation',
+    rawInput: { command: 'status' },
+  }
+
+  expect(approvalCardOf(tool, undefined, false).chatClosable).toBe(false)
+})
 
 describe('OpenAB permission bridge', () => {
   test('a request with no options cancels without emitting frames', async () => {
@@ -113,7 +125,9 @@ describe('OpenAB permission bridge', () => {
     )
 
     expect(awaited).toBe(false)
-    expect(superseded).toEqual([{ userId: 'actor-1', sessionId: 'conversation-1' }])
+    expect(superseded).toEqual([
+      { userId: 'actor-1', sessionId: 'conversation-1', waitId: 'permission-wait-1' },
+    ])
     expect(frames.some((frame) => frame.type === 'tool-approval-request')).toBe(false)
     expect(outcome).toEqual({ outcome: { outcome: 'cancelled' } })
   })
@@ -229,6 +243,8 @@ describe('OpenAB permission bridge', () => {
         sessionId: 'conversation-1',
         kind: 'agent-permission',
         ref: 'tool-dangerous',
+        approvalCard: { toolName: 'bash', chatClosable: true },
+        timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
         toolCall: {
           title: 'Patch MongoDBCommunity',
           input: { command: 'kubectl patch mongodbcommunity example' },
