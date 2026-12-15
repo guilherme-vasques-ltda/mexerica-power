@@ -60,7 +60,12 @@ except (OSError, ValueError):
 if status == "202" and isinstance(answer, dict) and answer.get("approvalId"):
     print("Aguardando revisão no Desktop: proposta %s criada (expira em %s). Nada foi enviado ainda: o dono revisa, pode editar o assunto e o corpo, e decide no painel da conversa." % (answer["approvalId"], answer.get("expiresAt", "?")))
     sys.exit(0)
-code = answer.get("code", "unknown") if isinstance(answer, dict) else "unknown"
+import re
+error = answer.get("error") if isinstance(answer, dict) else None
+code = error.get("code") if isinstance(error, dict) else None
+# Only a code the server could have written; never its free text.
+if not isinstance(code, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", code):
+    code = "unknown"
 print("A revisão não foi criada (HTTP %s, %s). Nada foi enviado. Não envie por outro caminho; para tentar de novo a mesma mensagem, use GMAIL_REVIEW_REQUEST_ID=%s." % (status, code, request_id), file=sys.stderr)
 sys.exit(1)
 ' "$status" "$answer" "$request_id"
