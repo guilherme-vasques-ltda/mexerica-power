@@ -343,8 +343,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('registered BERGA request readers
     let changed = false
     const probe = spyOn(Collection.prototype, 'find').mockImplementation(function (
       this: Collection,
-      filter,
-      options,
+      filter: Parameters<typeof find>[0] = {},
+      options?: Parameters<typeof find>[1],
     ) {
       const cursor = find.call(this, filter, options)
       const read = cursor.toArray.bind(cursor)
