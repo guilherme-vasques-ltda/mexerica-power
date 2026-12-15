@@ -63,6 +63,23 @@ export async function settleVoiceTurn(
   )
 }
 
+/**
+ * The inputs of the turn a resume takes up again: the last messages a person or another
+ * conversation sent, whatever was stored after them. A resume starts no new request, but it goes on
+ * with those, so one said in a live call makes the resumed turn a voice turn too, also when the
+ * conversation's own mark is not there (a refusal whose closing entry could not be written).
+ */
+export function resumedInputs<M extends { role: string }>(messages: readonly M[]): M[] {
+  let end = messages.length
+
+  while (end > 0 && messages[end - 1]?.role !== 'user') end -= 1
+  let start = end
+
+  while (start > 0 && messages[start - 1]?.role === 'user') start -= 1
+
+  return messages.slice(start, end)
+}
+
 type Turn = { sessionId: string; userId: string; streamId?: string }
 
 /**

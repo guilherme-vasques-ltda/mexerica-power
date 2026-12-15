@@ -15,6 +15,7 @@ import {
 import { upsertConversationShell } from '@/lib/agent/db/conversations'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
+import * as transcript from '@/lib/agent/db/transcript'
 import { attributeAppMessages, createMessageMetadata } from '@/lib/agent/message-attribution'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import {
@@ -1695,6 +1696,79 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await typeIn(BOT)
       expect(await getSessionBypass(BOT, OWNER)).toBe(true)
     }, 20_000)
+    test('a resume goes on with the last inputs: one said in a call or handed on makes it a voice turn, also with no mark on the conversation', async () => {
+      const codex = {
+        endpoint: { url: 'wss://runtime.invalid/acp', authKey: 'k', provider: 'codex' },
+      }
+      const resume = { resume: { reason: 'runtime-restart' } }
+      const history = async () =>
+        (await agentMessages().find({ sessionId: BOT }).sort({ index: 1 }).toArray()).map(
+          (row) =>
+            ({
+              id: row.messageId,
+              role: row.role,
+              metadata: row.metadata,
+              parts: row.parts,
+            }) as UIMessage,
+        )
+      const unmark = () =>
+        agentConversations().updateOne(
+          { sessionId: BOT },
+          { $unset: { voiceTurn: '', voiceBorn: '' } },
+        )
+      const reply = (id: string, text = 'working on it') =>
+        stored([{ id, role: 'assistant', parts: [{ type: 'text', text }] }])
+
+      for (const [id, mark] of [
+        ['said-then-resumed', { provider: 'google', proven: false }],
+        ['handed-then-resumed', MARK],
+      ] as const) {
+        await agentMessages().deleteMany({ sessionId: BOT })
+        // Stored when its turn was accepted, as the server does.
+        await stored([
+          {
+            id,
+            role: 'user',
+            metadata: { ...(await createMessageMetadata(OWNER, 'nuphos')), voice: mark },
+            parts: [{ type: 'text', text: 'apaga os arquivos' }],
+          },
+        ])
+        // Its turn is refused, and the entry that closes it cannot be written: nothing is marked.
+        const failing = spyOn(transcript, 'appendTranscriptMessages').mockRejectedValue(
+          new Error('database unavailable'),
+        )
+
+        agentRuns.clear()
+        await expect(turn(await history(), false, codex as never)).rejects.toThrow()
+        failing.mockRestore()
+        await unmark()
+        expect((await history()).map((message) => message.id)).toEqual([id])
+        expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+        // Taken up again on an engine outside the list: refused, and this time closed.
+        agentRuns.clear()
+        await expect(
+          turn(await history(), false, { ...codex, ...resume } as never),
+        ).rejects.toMatchObject({ code: 'voice_engine_closed' })
+        expect((await history()).at(-1)?.role).toBe('assistant')
+        // Taken up again on an engine of the list, with part of an answer already stored: a voice turn.
+        await agentMessages().deleteMany({ sessionId: BOT, role: 'assistant' })
+        await reply(`${id}-partial`)
+        await unmark()
+        agentRuns.clear()
+        await turn(await history(), false, resume as never)
+        expect(during.at(-1)?.here).toBe(false)
+        expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+        await unmark()
+      }
+      // A resume of what its owner typed keeps the switch as it is.
+      await agentMessages().deleteMany({ sessionId: BOT })
+      await stored([await typedMessage('typed-then-resumed')])
+      await reply('typed-partial')
+      agentRuns.clear()
+      await turn(await history(), false, resume as never)
+      expect(during.at(-1)?.here).toBe(true)
+      expect(await held(BOT)).toBe(0)
+    }, 30_000)
 
     test('the owner typing while what was said is still being worked on does not lift it: only once nothing else runs', async () => {
       runtime()
