@@ -8,6 +8,8 @@ import { useStableCallback } from '../../../hooks/useStableCallback'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
+import { suspendedControl } from '../../../mexerica/voice/suspended-control'
+import { useVoiceSuspension } from '../../../mexerica/voice/useVoiceSuspension'
 import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
 import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
 import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
@@ -181,10 +183,17 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   // for the teammates they mention.
   const inviteSessionId = activeTab?.foreign ? undefined : activeTab?.sessionId
   // Undefined until the task's own mode is known, never a default before it.
-  const bypassControl =
-    activeTab && ownsPermissionMode(activeTab)
-      ? { active: bypassBySession[activeTab.sessionId], onSelect: selectBypassMode }
-      : undefined
+  const ownMode = activeTab && ownsPermissionMode(activeTab) ? activeTab : undefined
+  // Mexerica: on but suspended by a voice request; only what is shown changes (voice/VoiceSuspendedNotice).
+  // Read for whoever looks at the conversation; the control below is only its owner's.
+  const voiceSuspension = useVoiceSuspension(activeTab?.sessionId, activeTab?.streaming ?? false)
+  const bypassControl = suspendedControl(
+    ownMode
+      ? { active: bypassBySession[ownMode.sessionId], onSelect: selectBypassMode }
+      : undefined,
+    ownMode?.sessionId,
+    ownMode ? voiceSuspension : undefined,
+  )
 
   const shown = activeTab && !switchingConversation ? activeTab : null
   const waiting = shown ? waitingMessages(shown) : []
@@ -207,10 +216,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       }}
     />
   )
-  // Mexerica: why a Full Access switch that is on has no effect here (voice/VoiceSuspendedNotice).
-  const voiceHeld = shown && bypassControl && (
-    <VoiceSuspendedNotice sessionId={shown.sessionId} streaming={shown.streaming} />
-  )
+  const voiceHeld = shown && <VoiceSuspendedNotice suspension={voiceSuspension} />
   const queued = offline.items.length ? (
     <>
       <OfflineQueuedStrip

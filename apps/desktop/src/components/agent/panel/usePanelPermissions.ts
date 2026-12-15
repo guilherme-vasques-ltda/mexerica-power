@@ -10,7 +10,6 @@ import { onSettingsChanged } from './sessionSettingsChanged'
 
 import type { PanelCtx } from './ctx'
 import type { PermissionMode } from '../../../lib/permissionMode'
-import { switchShown } from '../../../mexerica/voice/voice-mark'
 
 type Acc = Pick<PanelCtx, 'activeId' | 'setHistory' | 'setTabs' | 'tabs' | 'tabsRef' | 'teamId'>
 
@@ -67,10 +66,8 @@ export function usePanelPermissions(acc: Acc) {
     const load = () =>
       void api
         .agentGetAutoModeBypass(activeSessionId)
-        .then((answer) => {
+        .then(({ bypass }) => {
           if (!alive) return
-          const bypass = switchShown(answer)
-
           setBypassBySession((prev) =>
             prev[activeSessionId] === bypass ? prev : { ...prev, [activeSessionId]: bypass },
           )

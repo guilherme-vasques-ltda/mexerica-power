@@ -61,3 +61,13 @@ export function voiceSuspensionText(suspension: VoiceSuspension): string {
 export function switchShown(answer: { bypass: boolean }): boolean {
   return answer.bypass || voiceSuspensionOf(answer) !== undefined
 }
+
+/**
+ * A request said in a live call that the server did not run, by the code it names. A code this
+ * app does not know, or none, says nothing here and the stopped turn reads as it always did.
+ */
+export function voiceNotRunText(code: string | undefined): string | undefined {
+  return code === 'voice_engine_closed'
+    ? t('This voice request was not run. Type the request in the app.')
+    : undefined
+}

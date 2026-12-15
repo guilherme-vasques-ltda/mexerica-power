@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act } from 'react'
+import { act, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 
 const dom = new Window()
@@ -40,7 +40,13 @@ mock.module('../../api', () => ({
   },
 }))
 const { useBypassControl } = await import('../../components/agent/panel/sessionBypass')
+const { normalizeTurnInterruptedPart } =
+  await import('../../components/agent/panel/turnInterrupted')
+const { TurnInterruptedPartView } =
+  await import('../../components/agent/panel/TurnInterruptedPartView')
 const { VoiceMarkChip } = await import('./VoiceMarkChip')
+const { suspendedControl } = await import('./suspended-control')
+const { useVoiceSuspension } = await import('./useVoiceSuspension')
 const { VoiceSuspendedNotice } = await import('./VoiceSuspendedNotice')
 
 async function mount(node: React.ReactNode) {
@@ -85,11 +91,39 @@ test('the label: said by the person, handed on by another conversation, and noth
   assert.ok(!said.host.innerHTML.includes('google'))
 })
 
+/** Renders what a hook gives, and hands it to the test once it is on screen. */
+function Probe<T>({
+  use,
+  seen,
+  show,
+}: {
+  use: () => T
+  seen: (value: T) => void
+  show: (value: T) => React.ReactNode
+}) {
+  const value = use()
+
+  useEffect(() => seen(value))
+
+  return <>{show(value)}</>
+}
+
+/** What the panel keeps for the conversation: the mode in effect, off while suspended. */
+const picked: boolean[] = []
+const panel = { active: false, onSelect: (bypass: boolean) => picked.push(bypass) }
+const useComposerControl = () => suspendedControl(panel, 'bot', useVoiceSuspension('bot', false))
+const useBotControl = () => useBypassControl('bot')
+
+/** The notice as the panel shows it: what the server says of this conversation's switch. */
+function Notice() {
+  return <VoiceSuspendedNotice suspension={useVoiceSuspension('bot', false)} />
+}
+
 test('the notice: neutral unless the server says typing resumes it, and nothing when nothing suspends it', async () => {
   const shown = async (next: Record<string, unknown>) => {
     answer = next
 
-    return (await mount(<VoiceSuspendedNotice sessionId="bot" streaming={false} />)).text()
+    return (await mount(<Notice />)).text()
   }
 
   // An older server, a switch in effect, a switch that is off.
@@ -116,14 +150,58 @@ test('the notice: neutral unless the server says typing resumes it, and nothing 
   assert.equal(await shown({ bypass: false, suspended: { by: 'something else' } }), '')
 })
 
-test('the switch while suspended shows as the person set it, and turning it off really sends the change', async () => {
+test('the panel’s control while suspended: shown on, turning it off really sends the change, and the mode in effect is not touched', async () => {
+  picked.length = 0
+  let control: ReturnType<typeof suspendedControl>
+  const Composer = () => (
+    <Probe
+      use={useComposerControl}
+      seen={(value) => {
+        control = value
+      }}
+      show={(value) => (value?.active ? 'on' : 'off')}
+    />
+  )
+
+  answer = { enabled: true, bypass: false, suspended: { by: 'voice', waiting: true } }
+  sent.length = 0
+  const view = await mount(<Composer />)
+
+  assert.equal(view.text(), 'on')
+  assert.equal(panel.active, false)
+  // Choosing Full Access again changes nothing, and sends nothing.
+  await act(async () => {
+    control!.onSelect(true)
+  })
+  assert.deepEqual(sent, [])
+  await act(async () => {
+    control!.onSelect(false)
+  })
+  await act(async () => {
+    await Promise.resolve()
+  })
+  assert.deepEqual(sent, [['bot', false]])
+  // The server now says the switch is off: the panel's own control is back, as it was.
+  assert.equal(view.text(), 'off')
+  assert.equal(control, panel)
+  assert.deepEqual(picked, [])
+  // With nothing suspended, or no control at all, nothing is put in its place.
+  assert.equal(suspendedControl(panel, 'bot', undefined), panel)
+  assert.equal(suspendedControl(undefined, 'bot', { waiting: false, typing: false }), undefined)
+})
+
+test('a Bot’s own page: the switch while suspended shows as the person set it, and can be turned off', async () => {
   let control: ReturnType<typeof useBypassControl>
+  const Switch = () => (
+    <Probe
+      use={useBotControl}
+      seen={(value) => {
+        control = value
+      }}
+      show={(value) => (value ? (value.active ? 'on' : 'off') : 'unknown')}
+    />
+  )
 
-  function Switch() {
-    control = useBypassControl('bot')
-
-    return <span>{control ? (control.active ? 'on' : 'off') : 'unknown'}</span>
-  }
   answer = { enabled: true, bypass: false, suspended: { by: 'voice', waiting: false } }
   sent.length = 0
   const view = await mount(<Switch />)
@@ -138,4 +216,61 @@ test('the switch while suspended shows as the person set it, and turning it off 
   // A switch that is simply off, with nothing suspending it, shows as off as it always did.
   answer = { enabled: true, bypass: false }
   assert.equal((await mount(<Switch />)).text(), 'off')
+})
+
+test('a reader with no control of the mode is still told that it is suspended, and promised nothing', async () => {
+  // As the server answers someone who is not the owner: no way to resume.
+  answer = { enabled: true, bypass: false, suspended: { by: 'voice', waiting: false } }
+  const notice = await mount(<Notice />)
+
+  assert.equal(notice.text(), 'Acesso total suspenso por um pedido de voz.')
+  assert.equal(notice.host.querySelectorAll('button').length, 0)
+  // A Bot's own page keeps the reason beside the mode it shows.
+  let control: ReturnType<typeof useBypassControl>
+  const Page = () => (
+    <Probe
+      use={useBotControl}
+      seen={(value) => {
+        control = value
+      }}
+      show={(value) => <VoiceSuspendedNotice suspension={value?.suspension} />}
+    />
+  )
+  const page = await mount(<Page />)
+
+  assert.equal(page.text(), 'Acesso total suspenso por um pedido de voz.')
+  assert.deepEqual(control!.suspension, { waiting: false, typing: false })
+})
+
+test('a voice request that did not run is told by the code the server names, before any wording', async () => {
+  const part = (extra: Record<string, unknown>) =>
+    normalizeTurnInterruptedPart({
+      type: 'turn-interrupted',
+      id: 'p1',
+      reason: 'cancelled',
+      message: 'This request was not run. Type it in the app.',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      ...extra,
+    })!
+  const shown = async (extra: Record<string, unknown>) => {
+    const view = await mount(<TurnInterruptedPartView part={part(extra)} />)
+
+    return { text: view.text(), buttons: view.host.querySelectorAll('button').length }
+  }
+  const told = 'Este pedido de voz não foi executado. Digite o pedido no app.'
+
+  // The code, whatever the server's line says by then.
+  const coded = await shown({ code: 'voice_engine_closed', message: 'A line worded another way.' })
+
+  assert.ok(coded.text.includes(told))
+  assert.ok(!coded.text.includes('worded another way'))
+  // Nothing to press: a retry would send what was said as if it had been typed.
+  assert.equal(coded.buttons, 0)
+  // An older server, with its line and no code: the same text, by the line.
+  assert.ok((await shown({})).text.includes(told))
+  // A code this app does not know says nothing here: the turn reads as it always did.
+  const unknown = await shown({ code: 'something_newer', message: 'A line worded another way.' })
+
+  assert.ok(!unknown.text.includes(told))
+  assert.equal(part({ code: 7 }).code, undefined)
 })

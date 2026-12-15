@@ -219,6 +219,8 @@ export type TurnInterruptedPart = {
   cause?: 'usage_limit' | 'auth' | 'offline' | 'cli'
   /** Identical failed turns in a row this line stands for (display only). */
   repeats?: number
+  /** Mexerica: why it did not run, when the server names it (mexerica/voice/voice-mark.ts). */
+  code?: string
 }
 export type SteeringPart = {
   type: 'data-steering'
