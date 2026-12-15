@@ -5,7 +5,7 @@ import type { ScanFailure, SkillScan } from './scan'
 const COPY = {
   scan_blocked: 'This skill did not pass the check. Fix it at the source and try again.',
   scan_review: 'This skill needs changes. Fix it at the source and try again.',
-  scan_incomplete: 'This skill could not be checked. Try again later.',
+  scan_incomplete: 'This skill could not be checked and is unavailable. Try again later.',
 }
 
 function scanCode(outcome: ScanFailure['outcome']): keyof typeof COPY {
@@ -26,6 +26,10 @@ export function scanProblemError(problem: { code: string }) {
     return new AppError(409, problem.code, COPY[problem.code as keyof typeof COPY])
 
   return new AppError(409, 'skill_not_installable', 'This skill cannot be installed.')
+}
+
+export function isSkillScanRefusal(error: unknown): boolean {
+  return error instanceof AppError && Object.hasOwn(COPY, error.code)
 }
 
 export function requireSkillPass(

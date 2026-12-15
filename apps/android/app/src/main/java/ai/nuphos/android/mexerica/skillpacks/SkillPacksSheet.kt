@@ -25,7 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 /** One row the person can tick, with what it brings or why it cannot be picked. */
-private data class Choice(val name: String, val enabled: Boolean, val lines: List<String>)
+private data class Choice(val name: String, val enabled: Boolean, val lines: List<String>, val masked: Boolean = false)
 
 /** Choosing the skills to install, or the updates to apply, at the version shown. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,7 +53,7 @@ internal fun SkillPacksSheet(model: SkillPacksModel, onConfirm: () -> Unit) {
                             if (skill.problem == null) listOfNotNull(SkillPacksContract.category(skill.path), skill.description).joinToString(" · ").ifBlank { null } else null,
                             skill.executables.takeIf { skill.problem == null && it.isNotEmpty() }?.let { stringResource(R.string.mexerica_skill_packs_executables, it.joinToString(", ")) },
                             SkillPacksModel.reason(skill.problem)?.let { stringResource(it) },
-                        ))
+                        ), masked = skill.problem != null && skill.name.startsWith("#"))
                     }
                 }
                 is SkillPacksModel.Step.Updates -> {
@@ -61,7 +61,7 @@ internal fun SkillPacksSheet(model: SkillPacksModel, onConfirm: () -> Unit) {
                     if (step.updates.updates.all { it.status == "up_to_date" }) notes += stringResource(R.string.mexerica_skill_packs_up_to_date)
                     choices = step.updates.updates.map { update ->
                         Choice(update.name, update.updatable && (model.selected.size < SkillPacksContract.MAX_NAMES || update.name in model.selected), listOfNotNull(
-                            when (update.status) {
+                            if (update.problem != null) null else when (update.status) {
                                 "up_to_date" -> stringResource(R.string.mexerica_skill_packs_skill_up_to_date)
                                 "source_missing" -> stringResource(R.string.mexerica_skill_packs_source_missing)
                                 else -> stringResource(R.string.mexerica_skill_packs_changes, update.added.size, update.changed.size, update.removed.size)
@@ -80,7 +80,7 @@ internal fun SkillPacksSheet(model: SkillPacksModel, onConfirm: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("mexerica-skill-packs-choice-${choice.name}")) {
                         Checkbox(choice.enabled && choice.name in model.selected, { model.toggle(choice.name) }, enabled = choice.enabled && !model.busy)
                         Column(Modifier.weight(1f)) {
-                            Text(choice.name)
+                            Text(if (choice.masked) "${stringResource(R.string.mexerica_skill_packs_unavailable)} ${choice.name}" else choice.name)
                             choice.lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
                     }

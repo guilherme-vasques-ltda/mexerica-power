@@ -12,6 +12,7 @@ import {
 import { AppError } from '@/lib/errors'
 import { mapPool } from '@/lib/concurrency'
 import { pinnedFetch } from '@/lib/net/safe-outbound'
+import { findEmbeddedSecret } from '@/lib/secrets/scan'
 import { scanProblem, scanProblemError } from '@/mexerica/skill-validation/problem'
 import { scanSkill, SKILL_SCAN_LIMITS } from '@/mexerica/skill-validation/scan'
 
@@ -54,7 +55,9 @@ export type GithubSkillPreview = {
 export async function fetchRepoArchive(source: GithubSkillSource, ref: string | null) {
   const path = (ref ?? 'HEAD').split('/').map(encodeURIComponent).join('/')
   const url = `https://codeload.github.com/${source.owner}/${source.repo}/tar.gz/${path}`
-  const response = await pinnedFetch(url, { signal: AbortSignal.timeout(60_000) })
+  const response = await pinnedFetch(url, { signal: AbortSignal.timeout(60_000) }).catch(
+    sourceUnavailable,
+  )
 
   if (response.status === 404)
     throw new AppError(
@@ -62,9 +65,10 @@ export async function fetchRepoArchive(source: GithubSkillSource, ref: string | 
       'source_not_found',
       'Repository or ref not found, or the repository is not public',
     )
-  if (!response.ok)
-    throw new AppError(502, 'source_unavailable', `GitHub returned ${String(response.status)}`)
-  const body = await readBoundedBody(response, TARBALL_LIMITS.compressedBytes)
+  if (!response.ok) sourceUnavailable()
+  const body = await readBoundedBody(response, TARBALL_LIMITS.compressedBytes).catch(
+    sourceUnavailable,
+  )
 
   if (!body) throw new AppError(413, 'archive_too_large', 'Repository archive is too large')
   const archive = readRepoTarball(body)
@@ -73,6 +77,22 @@ export async function fetchRepoArchive(source: GithubSkillSource, ref: string | 
     throw new AppError(502, 'invalid_archive', 'Repository archive has no commit id')
 
   return archive as RepoArchive & { commitSha: string }
+}
+
+function sourceUnavailable(): never {
+  throw new AppError(502, 'source_unavailable', 'The skill source is unavailable')
+}
+
+async function safePreviewLabels(labels: string[]): Promise<boolean> {
+  if (labels.length === 0) return true
+  const text = labels.join('\n')
+
+  if (text.length > 32_000) return false
+  try {
+    return !(await findEmbeddedSecret(text, AbortSignal.timeout(250)))
+  } catch {
+    return false
+  }
 }
 
 const fail = (code: string, message: string) => ({ code, message })
@@ -91,8 +111,6 @@ export async function assess(
   } catch {
     return fail('invalid_name', 'Skill name is not valid')
   }
-  if (taken.builtin.has(skill.name)) return fail('reserved_name', 'A built-in skill uses this name')
-  if (taken.existing.has(skill.name)) return fail('exists', 'A skill with this name already exists')
   if (sizes.length > GITHUB_SKILL_LIMITS.files)
     return fail(
       'too_many_files',
@@ -112,9 +130,17 @@ export async function assess(
   }
   const result = await scanSkill(
     new Map([...skill.files].map(([path, data]) => [path, Buffer.from(data)])),
+    { sourcePath: skill.path },
   )
 
-  if (result.outcome === 'pass') return null
+  if (result.outcome === 'pass') {
+    if (taken.builtin.has(skill.name))
+      return fail('reserved_name', 'A built-in skill uses this name')
+    if (taken.existing.has(skill.name))
+      return fail('exists', 'A skill with this name already exists')
+
+    return null
+  }
   if (result.reason === 'secret') return fail('secret', 'Skill appears to contain a secret')
   if (result.reason === 'unsafe_path')
     return fail('unsafe_path', 'Skill has an unsupported file path')
@@ -137,17 +163,19 @@ async function candidates(scope: string, archive: RepoArchive, subpath: string |
   await mapPool([...listed.entries()], 4, async ([index, skill]) => {
     const prefix = skill.path ? `${skill.path}/` : ''
     const problem = await assess(skill, taken)
+    const skipped = problem
+      ? []
+      : archive.skipped
+          .filter((path) => path.startsWith(prefix))
+          .map((path) => path.slice(prefix.length))
+    const hideName = problem && problem.code !== 'exists' && problem.code !== 'reserved_name'
     const candidate: GithubSkillCandidate = {
-      name: skill.name,
+      name: hideName ? `#${String(index + 1)}` : skill.name,
       description: problem ? null : skill.description,
-      path: skill.path,
+      path: problem ? '' : skill.path,
       fileCount: skill.files.size,
       totalBytes: [...skill.files.values()].reduce((sum, data) => sum + data.byteLength, 0),
-      skipped: problem
-        ? []
-        : archive.skipped
-            .filter((path) => path.startsWith(prefix))
-            .map((path) => path.slice(prefix.length)),
+      skipped: (await safePreviewLabels(skipped)) ? skipped : [],
       problem,
     }
 
@@ -169,7 +197,7 @@ export async function previewGithubSkills(
   return {
     repo: githubSourceLabel(source),
     ref: source.ref,
-    subpath: source.subpath,
+    subpath: source.subpath && (await safePreviewLabels([source.subpath])) ? source.subpath : null,
     commitSha: archive.commitSha,
     skills: assessed.map((entry) => entry.candidate),
     truncated,
@@ -225,7 +253,7 @@ export async function installGithubSkills(
   const chosen = []
 
   for (const name of input.names) {
-    const entry = assessed.find((item) => item.candidate.name === name)
+    const entry = assessed.find((item) => item.skill.name === name || item.candidate.name === name)
 
     if (!entry) throw new AppError(404, 'skill_not_found', 'The skill is not in this source')
     const replay = await completedBefore(mutationOf(name))

@@ -2,18 +2,19 @@
 import { createHash } from 'node:crypto'
 
 import { config } from '@/config'
-import {
-  collectApprovedSkillFiles,
-  getBuiltinSkillsDirectory,
-} from '@/lib/agent/skill-store/inject'
-import { resolveSkillsDirectory } from '@/lib/agent/skill-store/merge'
+import { collectSkillFiles, getBuiltinSkillsDirectory } from '@/lib/agent/skill-store/inject'
+import { syncSharedSkills } from '@/lib/agent/skill-store/merge'
 import { personalSkillsScope } from '@/lib/agent/skill-store/service'
 import { isSkillsStoreConfigured, syncScope } from '@/lib/agent/skill-store/sync'
 import { byCodeUnit } from '@/lib/agent/sort-order'
 import { AppError } from '@/lib/errors'
 import { brandSkillFile } from '@/mexerica/model-brand-skills'
-import { approvedScopePackages, flattenSkillPackages } from '@/mexerica/skill-validation/delivery'
-import { SKILL_SCAN_POLICY } from '@/mexerica/skill-validation/scan'
+import {
+  approvedScopePackages,
+  flattenSkillPackages,
+  groupSkillFiles,
+} from '@/mexerica/skill-validation/delivery'
+import { skillPackageDigest, SKILL_SCAN_POLICY } from '@/mexerica/skill-validation/scan'
 import { offersSkillFile } from '@/mexerica/withheld-skills'
 
 export type NativeSkillFile = {
@@ -79,27 +80,49 @@ function bundleOf(checked: Parameters<typeof nativeSkillFiles>[0]): SkillBundle 
   return { revision: bundle.revision, read: () => Promise.resolve(bundle) }
 }
 
-let builtinBundle: Promise<SkillBundle> | undefined
+let builtin: Promise<ReturnType<typeof groupSkillFiles>> | undefined
+let recent: { fingerprint: string; bundle: SkillBundle } | undefined
+
+function builtinPackages() {
+  builtin ??= collectSkillFiles(getBuiltinSkillsDirectory())
+    .then(groupSkillFiles)
+    .catch((error: unknown) => {
+      builtin = undefined
+      throw error
+    })
+
+  return builtin
+}
 
 /**
  * The complete merged builtin/global/team skill tree for Claude Code's native
  * discovery, less the skills `nativeSkillFiles` omits.
  */
 export async function nativeSkillBundle(teamId: string): Promise<SkillBundle> {
-  const directory = await resolveSkillsDirectory(teamId)
+  await syncSharedSkills(teamId)
+  const [global, team, core] = await Promise.all([
+    approvedScopePackages('global'),
+    approvedScopePackages(`teams/${teamId}`),
+    builtinPackages(),
+  ])
+  const overlays = new Map([...global, ...team])
 
-  if (directory === getBuiltinSkillsDirectory()) {
-    builtinBundle ??= collectApprovedSkillFiles(directory)
-      .then(bundleOf)
-      .catch((error: unknown) => {
-        builtinBundle = undefined
-        throw error
-      })
+  for (const name of core.keys()) overlays.delete(name)
+  const fingerprint = JSON.stringify([
+    overlays.size ? teamId : null,
+    SKILL_SCAN_POLICY,
+    !!config.agent.ragApiKey,
+    [...overlays]
+      .sort(([a], [b]) => byCodeUnit(a, b))
+      .map(([name, files]) => [name, skillPackageDigest(files)]),
+  ])
 
-    return builtinBundle
-  }
+  if (recent?.fingerprint === fingerprint) return recent.bundle
+  const bundle = bundleOf(flattenSkillPackages(new Map([...core, ...overlays])))
 
-  return bundleOf(await collectApprovedSkillFiles(directory))
+  recent = { fingerprint, bundle }
+
+  return bundle
 }
 
 /**

@@ -222,7 +222,7 @@ async function removeOtherTrees(teamId: string | null | undefined, keep: string)
   }
 }
 
-export async function resolveSkillsDirectory(teamId?: string | null): Promise<string> {
+export async function syncSharedSkills(teamId?: string | null): Promise<void> {
   if (isSkillsStoreConfigured()) {
     try {
       await syncScope('global')
@@ -233,7 +233,10 @@ export async function resolveSkillsDirectory(teamId?: string | null): Promise<st
       // Fall through to last-cached revision or builtin skills when sync is transiently unavailable.
     }
   }
+}
 
+export async function resolveSkillsDirectory(teamId?: string | null): Promise<string> {
+  await syncSharedSkills(teamId)
   const globalRevision = await getScopeSyncRevision('global')
   const teamRevision = teamId ? await getScopeSyncRevision(`teams/${teamId}`) : null
 

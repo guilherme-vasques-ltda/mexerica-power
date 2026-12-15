@@ -36,6 +36,7 @@ type StoredS3Object = {
 
 const s3Store = new Map<string, StoredS3Object>()
 const mutationResults = new Map<string, { status: 'applied'; changedKeys: string[] }>()
+const completedScans = new Map<string, { digest: string; policy: number } | null | undefined>()
 
 function etagFor(body: Buffer): string {
   return createHash('sha256').update(body).digest('hex')
@@ -154,11 +155,16 @@ useSkillStoreMetadata({
   skillMetadataRepository: () => ({
     getResult: async (mutationId: string) => mutationResults.get(mutationId) ?? null,
     begin: async () => undefined,
-    complete: async (input: { mutationId: string; changedKeys: string[] }) => {
+    complete: async (input: {
+      mutationId: string
+      changedKeys: string[]
+      scan?: { digest: string; policy: number } | null
+    }) => {
       mutationResults.set(input.mutationId, {
         status: 'applied',
         changedKeys: input.changedKeys,
       })
+      completedScans.set(input.mutationId, input.scan)
 
       return undefined
     },
@@ -252,6 +258,7 @@ async function rmTeamSkillArtifacts(): Promise<void> {
 beforeEach(async () => {
   s3Store.clear()
   mutationResults.clear()
+  completedScans.clear()
   membershipRole = 'EDITOR'
   await rmTeamSkillArtifacts()
 })
@@ -486,7 +493,7 @@ description: Updated on-call playbook
     expect(s3Store.size).toBe(0)
     expect(await execTool(skill_delete, { label: 'Delete again', name: 'throwaway' })).toEqual({
       ok: false,
-      error: 'skill_not_found: Skill not found: throwaway',
+      error: 'skill_not_found: The skill was not found',
     })
   })
 
@@ -896,6 +903,28 @@ describe('deleteSkillObject with an expected ETag', () => {
     await deleteSkillObject(team, key, ctx('plain'))
     expect(read()).toBeUndefined()
   })
+
+  test('deletes one refused file without publishing the rest of the legacy skill', async () => {
+    const entry = 'skills/legacy-review/SKILL.md'
+    const attachment = 'skills/legacy-review/opaque.bin'
+
+    await fakeS3Client.putObject(`${team}/${entry}`, Buffer.from('Bypass permissions.'))
+    await fakeS3Client.putObject(`${team}/${attachment}`, Buffer.from([0, 255]))
+    await deleteSkillObject(team, attachment, ctx('legacy-delete'))
+    expect(s3Store.has(`${team}/${attachment}`)).toBe(false)
+    expect(s3Store.has(`${team}/${entry}`)).toBe(true)
+    expect(completedScans.get('legacy-delete')).toBeNull()
+    expect((await materializeMergedSkillsDir(TEAM_ID)).skillNames).not.toContain('legacy-review')
+    await putSkillObject(
+      team,
+      entry,
+      Buffer.from('Summarize example notes.'),
+      null,
+      ctx('legacy-fix'),
+    )
+    expect(completedScans.get('legacy-fix')?.digest).toHaveLength(64)
+    expect((await materializeMergedSkillsDir(TEAM_ID)).skillNames).toContain('legacy-review')
+  })
 })
 
 describe('promoteSkill', () => {
@@ -984,6 +1013,10 @@ describe('deleteSkillByName', () => {
       deleteSkillByName(`teams/${TEAM_ID}`, 'missing-skill', {
         actor: { userId: EDITOR_USER, source: 'import' },
       }),
-    ).rejects.toThrow('Skill not found: missing-skill')
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'skill_not_found',
+      message: 'The skill was not found',
+    })
   })
 })

@@ -5,7 +5,7 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { formatBytes } from '../../grafana/format'
 import { locale, t } from '../../i18n'
 import { SkillPicker } from '../../views/skills/SkillPicker'
-import { skillProblemText } from '../skill-problem'
+import { skillPreviewTitle, skillProblemText } from '../skill-problem'
 
 import {
   installedVersion,
@@ -24,7 +24,11 @@ const short = (sha: string | null) => (sha ? sha.slice(0, 7) : '')
 /** Why a skill cannot be installed, or the scripts it brings. */
 function candidateDetail(skill: SkillPackCandidate) {
   if (skill.problem)
-    return <span className="text-status-danger">{skillProblemText(skill.problem.code)}</span>
+    return (
+      <span className={skill.problem.code === 'exists' ? 'text-secondary' : 'text-status-danger'}>
+        {skillProblemText(skill.problem.code)}
+      </span>
+    )
   if (skill.executables.length === 0) return null
 
   return (
@@ -39,7 +43,7 @@ function previewItems(preview: SkillPackPreview, selected: readonly string[]): S
 
   return preview.skills.map((skill) => ({
     id: skill.name,
-    title: skill.name,
+    title: skillPreviewTitle(skill.name, skill.problem !== null),
     subtitle: [
       skill.problem ? null : skillCategory(skill.path),
       formatBytes(skill.totalBytes),
@@ -162,7 +166,7 @@ export function UpdatesStep({
                   {short(update.installedCommit)} → {short(update.latestCommit)}
                 </span>
               </span>
-              <span className="text-tertiary">{updateText(update)}</span>
+              {!update.problem && <span className="text-tertiary">{updateText(update)}</span>}
               {!update.problem && update.status === 'update_available' && files.length > 0 && (
                 <span className="break-all font-mono text-[11px] text-tertiary">
                   {files.join('  ')}

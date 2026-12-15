@@ -91,23 +91,35 @@ describe('Claude runtime skills route', () => {
     }
   })
 
-  test('304 confirms verified bytes but not a cache file changed after the last response', async () => {
+  test('304 rechecks external bytes without walking a merged tree and withholds opaque legacy content', async () => {
     // A cold pod: nothing of this team is cached, so the first request syncs it from the store.
     const teamId = `team-cold-${String(Date.now())}`
     const store = {
       listUnderPrefix: (prefix: string) =>
         Promise.resolve(
           prefix.startsWith('teams/')
-            ? [{ key: `${prefix}cold/SKILL.md`, etag: 'e1', size: 7, lastModified: new Date(0) }]
+            ? [
+                { key: `${prefix}cold/SKILL.md`, etag: 'e1', size: 7, lastModified: new Date(0) },
+                { key: `${prefix}opaque/SKILL.md`, etag: 'e2', size: 7, lastModified: new Date(0) },
+                {
+                  key: `${prefix}opaque/asset.bin`,
+                  etag: 'e3',
+                  size: 2,
+                  lastModified: new Date(0),
+                },
+              ]
             : [],
         ),
-      getObjectBody: () => Promise.resolve(Buffer.from('# cold\n')),
+      getObjectBody: (key: string) =>
+        Promise.resolve(key.endsWith('.bin') ? Buffer.from([0, 255]) : Buffer.from('# cold\n')),
     } as unknown as skillsS3.SkillsS3Client
     const spies = [
       spyOn(skillsS3, 'isSkillsS3Configured').mockReturnValue(true),
       spyOn(skillsS3, 'getSkillsStore').mockReturnValue(store),
     ]
     const headers = { Authorization: `Bearer ${mintRuntimeSkillsToken(teamId)}` }
+    const directoryReads = spyOn(inject, 'collectSkillFiles')
+    const fileOpens = spyOn(fs, 'open')
 
     try {
       const first = await app.request(`/skills/${teamId}`, { headers })
@@ -115,11 +127,18 @@ describe('Claude runtime skills route', () => {
       const paths = ((await first.json()) as { files: { path: string }[] }).files.map((f) => f.path)
 
       expect(paths).toContain('cold/SKILL.md')
+      expect(paths).not.toContain('opaque/SKILL.md')
+      directoryReads.mockClear()
+      fileOpens.mockClear()
       const held = await app.request(`/skills/${teamId}`, {
         headers: { ...headers, 'If-None-Match': etag },
       })
 
       expect(held.status).toBe(304)
+      expect(directoryReads).not.toHaveBeenCalled()
+      expect(
+        fileOpens.mock.calls.map(([filename]) => String(filename).split(path.sep).at(-2)),
+      ).toContain('cold')
       await fs.writeFile(
         path.join(getScopeCacheDir(`teams/${teamId}`), 'skills/cold/SKILL.md'),
         '# edit\n',
@@ -133,6 +152,8 @@ describe('Claude runtime skills route', () => {
       expect(corrupt.headers.get('ETag')).not.toBe(etag)
       expect(revised.files.map((file) => file.path)).not.toContain('cold/SKILL.md')
     } finally {
+      directoryReads.mockRestore()
+      fileOpens.mockRestore()
       for (const spy of spies) spy.mockRestore()
     }
   })

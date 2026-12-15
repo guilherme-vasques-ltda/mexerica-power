@@ -2,7 +2,13 @@
 import { Toast } from '@base-ui/react/toast'
 
 import { decideErrorToast } from '../../api'
-import { isAccountGone, isNetworkError, parseAtlasError } from '../../api/errors'
+import {
+  isAccountGone,
+  isNetworkError,
+  parseAtlasError,
+  safeApiErrorDescription,
+} from '../../api/errors'
+import { t } from '../../i18n'
 import { trackError } from '../../lib/analytics'
 import { localizedServerError } from '../../mexerica/serverErrors'
 
@@ -104,8 +110,15 @@ export const toast = {
       safeDescription?: (code: string | undefined) => string
     },
   ) => {
-    if (opts?.safeDescription)
-      return emit('error', title, opts.safeDescription(parseAtlasError(err).code), opts.action)
+    if (opts?.safeDescription) {
+      const description = safeApiErrorDescription(
+        err,
+        opts.safeDescription,
+        t('Check your connection and try again.'),
+      )
+
+      return description === undefined ? undefined : emit('error', title, description, opts.action)
+    }
     const decision = decideErrorToast(err)
 
     if (decision.action === 'show') {

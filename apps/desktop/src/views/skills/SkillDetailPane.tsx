@@ -181,11 +181,16 @@ export function SkillDetailPane({
                   </span>
                 </div>
                 {metadata.legacy && (
-                  <p className="text-[11px] leading-relaxed text-tertiary">
-                    {t(
-                      'This skill predates provenance tracking, so its original creator is not inferred.',
-                    )}
-                  </p>
+                  <>
+                    <p className="text-[11px] leading-relaxed text-tertiary">
+                      {t(
+                        'This skill predates provenance tracking, so its original creator is not inferred.',
+                      )}
+                    </p>
+                    <p className="text-[11px] leading-relaxed text-secondary">
+                      {t('Older skills are also unavailable if the check is incomplete.')}
+                    </p>
+                  </>
                 )}
               </section>
             )}

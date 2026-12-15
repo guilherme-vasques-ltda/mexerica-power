@@ -67,12 +67,11 @@ function UpdateRow({
             ? ` → ${update.latestCommit.slice(0, 7)}`
             : ''}
         </span>
-        <span
-          className="truncate text-[11px] text-secondary"
-          title={update.problem ? undefined : files.join('\n')}
-        >
-          {statusText(update)}
-        </span>
+        {!update.problem && (
+          <span className="truncate text-[11px] text-secondary" title={files.join('\n')}>
+            {statusText(update)}
+          </span>
+        )}
         {update.edited && (
           <span className="text-[11px] text-status-warning">{t('Edited in Nuphos')}</span>
         )}

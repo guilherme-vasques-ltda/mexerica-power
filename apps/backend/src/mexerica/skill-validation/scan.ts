@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { MAX_SKILL_UPLOAD_BYTES } from '@/lib/agent/skill-store/service/types'
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
 
-export const SKILL_SCAN_POLICY = 1
+export const SKILL_SCAN_POLICY = 2
 export const SKILL_SCAN_LIMITS = { files: 1_000, bytes: 25_000_000 }
 const SCAN_MS = 2_000
 
@@ -19,6 +19,7 @@ type ScanOptions = {
   now?: () => number
   deadline?: number
   allowMissingEntry?: boolean
+  sourcePath?: string
 }
 
 export function isSafeSkillPath(path: string): boolean {
@@ -128,6 +129,7 @@ async function inspectSkill(
     now,
     deadline,
     allowMissingEntry,
+    sourcePath,
   }: ScanOptions & { now: () => number; deadline: number },
   signal: AbortSignal,
 ): Promise<SkillScan> {
@@ -143,6 +145,7 @@ async function inspectSkill(
 
   if (
     paths.size !== files.size ||
+    (!!sourcePath && !isSafeSkillPath(sourcePath)) ||
     [...paths].some((path) => {
       if (!isSafeSkillPath(path)) return true
       const parts = path.split('/')
@@ -156,6 +159,14 @@ async function inspectSkill(
   let review: ScanFailure | undefined
   let incomplete = !files.has('SKILL.md') && !allowMissingEntry
 
+  try {
+    const labels = [...files.keys(), sourcePath ?? ''].join('\n')
+
+    if (await detectSecret(secret, labels, signal))
+      return result({ outcome: 'block', reason: 'secret' }, digest)
+  } catch {
+    return unreadable()
+  }
   for (const [path, bytes] of files) {
     if (now() > deadline) return result({ outcome: 'incomplete', reason: 'limit' }, digest)
     let text: string
@@ -166,7 +177,7 @@ async function inspectSkill(
       incomplete = true
       continue
     }
-    if (/[^\P{Cc}\t\r\n]/u.test(text)) incomplete = true
+    if (/[^\P{Cc}\t\r\n]/u.test(text) || /^(?:%PDF-\d|GIF8[79]a)/u.test(text)) incomplete = true
     if (path === 'SKILL.md' && !text.trim()) incomplete = true
     try {
       if (await detectSecret(secret, text, signal))

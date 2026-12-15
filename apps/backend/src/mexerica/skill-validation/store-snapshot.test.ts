@@ -43,6 +43,6 @@ test('a short read or reader error is incomplete without a diagnostic from the s
     }),
   ).rejects.toMatchObject({
     code: 'scan_incomplete',
-    message: 'This skill could not be checked. Try again later.',
+    message: 'This skill could not be checked and is unavailable. Try again later.',
   })
 })

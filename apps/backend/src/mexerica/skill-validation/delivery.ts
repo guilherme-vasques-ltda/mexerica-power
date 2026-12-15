@@ -49,7 +49,7 @@ async function approved(scope: string, name: string, files: Files, digest: strin
   const key = JSON.stringify([scope, name, SKILL_SCAN_POLICY, digest])
 
   if (verified.has(key)) return true
-  const result = await scanSkill(files)
+  const result = await scanSkill(files, { sourcePath: name })
 
   if (result.outcome !== 'pass' || result.digest !== digest) return false
   if (verified.size >= MAX_VERDICTS) verified.delete(verified.values().next().value!)

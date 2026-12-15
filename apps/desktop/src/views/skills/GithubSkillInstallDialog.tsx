@@ -9,7 +9,7 @@ import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { formatBytes } from '../../grafana/format'
 import { t } from '../../i18n'
-import { skillProblemText } from '../../mexerica/skill-problem'
+import { skillPreviewTitle, skillProblemText } from '../../mexerica/skill-problem'
 
 import { installableNames, MAX_INSTALL_NAMES, previewSourceLabel } from './githubSkillInstall'
 import { SkillImportResults } from './SkillImportResults'
@@ -22,7 +22,11 @@ import type { GithubSkillCandidate, GithubSkillPreview, SkillScope } from '../..
 /** Why a candidate cannot be installed, or which of its links stay behind. */
 function candidateDetail(skill: GithubSkillCandidate) {
   if (skill.problem)
-    return <span className="text-status-danger">{skillProblemText(skill.problem.code)}</span>
+    return (
+      <span className={skill.problem.code === 'exists' ? 'text-secondary' : 'text-status-danger'}>
+        {skillProblemText(skill.problem.code)}
+      </span>
+    )
   if (skill.skipped.length === 0) return null
 
   return <span>{t('Links not installed: {names}', { names: skill.skipped.join(', ') })}</span>
@@ -34,7 +38,7 @@ function pickerItems(preview: GithubSkillPreview, selected: readonly string[]): 
 
   return preview.skills.map((skill) => ({
     id: skill.name,
-    title: skill.name,
+    title: skillPreviewTitle(skill.name, skill.problem !== null),
     subtitle: [
       t('{count} files', { count: String(skill.fileCount) }),
       formatBytes(skill.totalBytes),

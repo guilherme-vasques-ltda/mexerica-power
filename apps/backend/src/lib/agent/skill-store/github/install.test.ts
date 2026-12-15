@@ -159,13 +159,59 @@ describe('GitHub skill install', () => {
     expect(refs).toEqual(['main'])
     expect(preview).toMatchObject({ repo: 'o/r', ref: 'main', subpath: 'skills', commitSha: sha })
     expect(preview.skills.map((s) => [s.name, s.problem?.code ?? null])).toEqual([
-      ['bad name', 'invalid_name'],
+      ['#1', 'invalid_name'],
       ['existing', 'exists'],
       ['kubectl', 'reserved_name'],
-      ['leaky', 'secret'],
+      ['#4', 'secret'],
       ['pdf', null],
     ])
     expect(preview.skills.at(-1)).toMatchObject({ fileCount: 2, skipped: ['link'] })
+  })
+
+  test('redacts external identifiers on refused rows without hiding a selectable neighbor', async () => {
+    const fixtureMarker = 'fixture-sensitive-marker'
+    const syntheticKey = 'AKIAIOSFODNN7EXAMPLF'
+    const entries = [
+      { path: `skills/${fixtureMarker}/SKILL.md`, content: skillMd(`bad name ${fixtureMarker}`) },
+      { path: `skills/${syntheticKey}/SKILL.md`, content: skillMd('otherwise-clean') },
+      { path: 'skills/clean-neighbor/SKILL.md', content: skillMd('clean-neighbor') },
+    ]
+    const load = async () =>
+      readRepoTarball(repoTarball(entries, { commitSha: sha })) as ReturnType<
+        typeof readRepoTarball
+      > & { commitSha: string }
+    const result = await previewGithubSkills(scope, 'o/r', load)
+    const serialized = JSON.stringify(result)
+
+    expect(serialized).not.toContain(fixtureMarker)
+    expect(serialized).not.toContain(syntheticKey)
+    expect(result.skills.filter((skill) => skill.problem).map((skill) => skill.path)).toEqual([
+      '',
+      '',
+    ])
+    expect(result.skills.filter((skill) => !skill.problem).map((skill) => skill.name)).toEqual([
+      'clean-neighbor',
+    ])
+    const blocked = result.skills.find((skill) => skill.problem?.code === 'secret')!
+
+    await expect(
+      installGithubSkills(
+        scope,
+        { source: 'o/r', commitSha: sha, names: [blocked.name] },
+        context,
+        load,
+      ),
+    ).rejects.toMatchObject({
+      code: 'skill_not_installable',
+      message: 'This skill cannot be installed.',
+    })
+    await installGithubSkills(
+      scope,
+      { source: 'o/r', commitSha: sha, names: ['clean-neighbor'] },
+      context,
+      load,
+    )
+    expect(writes).toHaveLength(1)
   })
 
   test('a skill with hundreds of files installs, and one past the limit says what the limit is', async () => {
@@ -183,7 +229,7 @@ describe('GitHub skill install', () => {
 
     expect(Object.fromEntries(preview.skills.map((skill) => [skill.name, skill.problem]))).toEqual({
       large: null,
-      huge: {
+      '#1': {
         code: 'too_many_files',
         message: 'Has 1,001 files; a skill can have at most 1,000',
       },

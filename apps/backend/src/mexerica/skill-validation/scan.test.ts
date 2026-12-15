@@ -51,6 +51,9 @@ describe('skill validation', () => {
       outcome: 'incomplete',
     })
     expect(
+      await scanSkill(files(['SKILL.md', 'Notes'], ['example.pdf', '%PDF-1.4\n%%EOF'])),
+    ).toMatchObject({ outcome: 'incomplete' })
+    expect(
       await scanSkill(files(['SKILL.md', 'Notes']), {
         secret: async () => {
           throw new Error('synthetic diagnostic must not escape')

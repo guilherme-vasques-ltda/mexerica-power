@@ -106,7 +106,7 @@ export async function checkStoredSkill(
     if (!key.startsWith(keyPrefix)) throw scanProblemError(scanProblem('incomplete'))
     content.set(key.slice(keyPrefix.length), body)
   }
-  const scan = await scanSkill(content, { allowMissingEntry })
+  const scan = await scanSkill(content, { allowMissingEntry, sourcePath: keyPrefix.split('/')[1] })
 
   requireSkillPass(scan)
 

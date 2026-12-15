@@ -101,6 +101,7 @@ async function inspect(
   const problem = unchanged ? null : await assess(upstream, empty)
   const report: GithubSkillUpdate = {
     ...base,
+    path: problem ? '' : base.path,
     status: unchanged ? 'up_to_date' : 'update_available',
     changes: problem ? NO_CHANGES : changesSince(origin, skillFileHashes(found.files)),
     problem,

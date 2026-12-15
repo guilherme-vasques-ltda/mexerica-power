@@ -95833,60 +95833,60 @@
         }
       }
     },
-    "This skill could not be checked. Try again later." : {
+    "This skill could not be checked and is unavailable. Try again later." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo revisar esta habilidad. Vuelve a intentarlo más tarde."
+            "value" : "No se pudo revisar esta habilidad y no está disponible. Vuelve a intentarlo más tarde."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de vérifier cette compétence. Réessayez plus tard."
+            "value" : "Impossible de vérifier cette compétence. Elle est indisponible. Réessayez plus tard."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skill ini tidak dapat diperiksa. Coba lagi nanti."
+            "value" : "Skill ini tidak dapat diperiksa dan tidak tersedia. Coba lagi nanti."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このスキルを確認できませんでした。後でもう一度お試しください。"
+            "value" : "このスキルは確認できなかったため利用できません。後でもう一度お試しください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 스킬을 검사할 수 없습니다. 나중에 다시 시도하세요."
+            "value" : "이 스킬은 검사를 완료하지 못해 사용할 수 없습니다. 나중에 다시 시도하세요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível conferir esta skill. Tente de novo mais tarde."
+            "value" : "Não foi possível conferir esta skill, e ela está indisponível. Tente de novo mais tarde."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ตรวจสอบสกิลนี้ไม่ได้ โปรดลองอีกครั้งในภายหลัง"
+            "value" : "ตรวจสอบสกิลนี้ไม่ได้และไม่สามารถใช้งานได้ โปรดลองอีกครั้งในภายหลัง"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法检查此技能。请稍后重试。"
+            "value" : "无法检查此技能，暂不可用。请稍后重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法檢查這項技能。請稍後再試。"
+            "value" : "無法檢查這項技能，暫時無法使用。請稍後再試。"
           }
         }
       }
@@ -116397,6 +116397,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已關閉。也請在手機的 WhatsApp > 已連結的裝置 中移除此裝置。"
+          }
+        }
+      }
+    },
+    "The new version could not be checked. The installed version is unchanged." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo revisar la versión nueva. La versión instalada no cambió."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de vérifier la nouvelle version. La version installée reste inchangée."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versi baru tidak dapat diperiksa. Versi terpasang tidak berubah."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいバージョンを確認できませんでした。インストール済みのバージョンは変更されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 버전을 검사할 수 없습니다. 설치된 버전은 변경되지 않았습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível conferir a nova versão. A versão instalada não mudou."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบเวอร์ชันใหม่ไม่ได้ เวอร์ชันที่ติดตั้งไว้ยังไม่เปลี่ยนแปลง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法检查新版本。已安装的版本没有更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法檢查新版本。已安裝的版本沒有變更。"
           }
         }
       }

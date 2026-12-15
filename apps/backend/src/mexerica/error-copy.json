@@ -28,16 +28,16 @@
     },
     "scan_incomplete": {
       "match": "exact",
-      "en": "This skill could not be checked. Try again later.",
-      "pt-BR": "Não foi possível conferir esta skill. Tente de novo mais tarde.",
-      "es": "No se pudo revisar esta habilidad. Vuelve a intentarlo más tarde.",
-      "fr": "Impossible de vérifier cette compétence. Réessayez plus tard.",
-      "id": "Skill ini tidak dapat diperiksa. Coba lagi nanti.",
-      "ja": "このスキルを確認できませんでした。後でもう一度お試しください。",
-      "ko": "이 스킬을 검사할 수 없습니다. 나중에 다시 시도하세요.",
-      "th": "ตรวจสอบสกิลนี้ไม่ได้ โปรดลองอีกครั้งในภายหลัง",
-      "zh-Hans": "无法检查此技能。请稍后重试。",
-      "zh-Hant": "無法檢查這項技能。請稍後再試。"
+      "en": "This skill could not be checked and is unavailable. Try again later.",
+      "pt-BR": "Não foi possível conferir esta skill, e ela está indisponível. Tente de novo mais tarde.",
+      "es": "No se pudo revisar esta habilidad y no está disponible. Vuelve a intentarlo más tarde.",
+      "fr": "Impossible de vérifier cette compétence. Elle est indisponible. Réessayez plus tard.",
+      "id": "Skill ini tidak dapat diperiksa dan tidak tersedia. Coba lagi nanti.",
+      "ja": "このスキルは確認できなかったため利用できません。後でもう一度お試しください。",
+      "ko": "이 스킬은 검사를 완료하지 못해 사용할 수 없습니다. 나중에 다시 시도하세요.",
+      "th": "ตรวจสอบสกิลนี้ไม่ได้และไม่สามารถใช้งานได้ โปรดลองอีกครั้งในภายหลัง",
+      "zh-Hans": "无法检查此技能，暂不可用。请稍后重试。",
+      "zh-Hant": "無法檢查這項技能，暫時無法使用。請稍後再試。"
     },
     "skill_not_installable": {
       "match": "exact",

@@ -106,6 +106,7 @@ internal class SkillPacksModel(private val api: SkillPacksApi, private val teamI
             }
             is Step.Updates -> run(R.string.mexerica_skill_packs_update_failed) {
                 val names = current.updates.updates.filter { it.updatable && it.name in selected }.map { it.name }
+                if (names.isEmpty()) return@run
                 finish(Done(R.string.mexerica_skill_packs_updated_count, api.update(teamId, current.pack.id, personal, current.updates, names)))
             }
         }
@@ -149,10 +150,15 @@ internal class SkillPacksModel(private val api: SkillPacksApi, private val teamI
                 else R.string.mexerica_skill_packs_scan_blocked
             "scan_review" -> if (updating) R.string.mexerica_skill_packs_scan_update
                 else R.string.mexerica_skill_packs_scan_review
-            "scan_incomplete" -> R.string.mexerica_skill_packs_scan_incomplete
+            "scan_incomplete" -> if (updating) R.string.mexerica_skill_packs_scan_incomplete_update
+                else R.string.mexerica_skill_packs_scan_incomplete
+            "exists" -> R.string.mexerica_skill_packs_already_installed
+            "too_large", "too_many_files" -> R.string.mexerica_skill_packs_skill_too_large
+            "invalid_name", "reserved_name" -> R.string.mexerica_skill_packs_invalid_name
+            "unsafe_path", "malformed" -> R.string.mexerica_skill_packs_unsafe_path
             "skill_pack_review_required" -> R.string.mexerica_skill_packs_review_again
             "skill_pack_busy" -> R.string.mexerica_skill_packs_busy
-            "skill_edited" -> R.string.mexerica_skill_packs_half_written
+            "skill_edited" -> R.string.mexerica_skill_packs_edited
             null -> null
             else -> R.string.mexerica_skill_packs_scan_generic
         }
