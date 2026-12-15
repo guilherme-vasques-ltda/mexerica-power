@@ -73,3 +73,26 @@ html.light[data-mexerica-style='classic'] {
   --mx-brand: var(--color-action-primary);
   --mx-brand-ink: var(--color-text-inverse);
 }
+
+/* Classic lines are quiet (1.4:1), so a control or a selection never relies on them
+   alone: unchecked boxes, off switches and fields get the focus line (3:1 or more),
+   and the selected row of the list a bar at its left edge. */
+html[data-mexerica-style='classic'] [role='checkbox']:not([data-checked]),
+html[data-mexerica-style='classic']
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='range']),
+    textarea,
+    select,
+    [role='combobox']
+  ) {
+  border-color: rgb(var(--color-line-focus));
+}
+html[data-mexerica-style='classic'] [role='switch'][aria-checked='false'] {
+  box-shadow: inset 0 0 0 1px rgb(var(--color-line-focus));
+}
+html[data-mexerica-style='classic'] [data-sidebar-row][data-selected-row],
+html[data-mexerica-style='classic']
+  [data-sidebar-row]:not([data-selected-row])
+  [aria-current='page'] {
+  box-shadow: inset 3px 0 0 rgb(var(--color-action-primary));
+}
