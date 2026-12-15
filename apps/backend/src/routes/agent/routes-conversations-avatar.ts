@@ -11,7 +11,7 @@ import {
 } from '@/lib/agent/bot-avatars'
 import { botInstructions } from '@/lib/agent/bot-instructions'
 import { startBotOnboarding } from '@/lib/agent/bot-onboarding'
-import { isMexeriquinha } from '@/lib/agent/mexeriquinhas'
+import { AVATAR_FEATURES, isMexeriquinha } from '@/lib/agent/mexeriquinhas'
 import { createBot } from '@/lib/agent/bots'
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { startConversationTurn } from '@/lib/agent/conversation-turn'
@@ -176,6 +176,7 @@ const createBotBody = z
     teamId: z.string().optional(),
     onboarding: z.boolean().optional(),
     starter: z.literal('coordinate').optional(),
+    visualOnlyAvatar: z.literal(true).optional(),
     locale: z.string().min(2).max(35).optional(),
     title: z.string().trim().min(1).max(120).optional(),
     // Exactly the names isBotAvatar takes; an enum, so the API schema lists them.
@@ -189,7 +190,7 @@ const createBotBody = z
   .strict()
 
 agent.get('/bots/capabilities', (c) =>
-  c.json({ roleAvatars: true, ...engineCapabilities(), ...replyFailureCapabilities() }),
+  c.json({ ...AVATAR_FEATURES, ...engineCapabilities(), ...replyFailureCapabilities() }),
 )
 
 agent.post('/bots/:sessionId/engine', changeBotEngine)
@@ -215,6 +216,7 @@ agent.post('/bots', async (c) => {
       source: { via: 'new_bot' },
       onboarding: body.data.onboarding,
       starter: body.data.starter,
+      visualOnlyAvatar: body.data.visualOnlyAvatar,
       locale: body.data.locale,
       title: body.data.title,
       avatar: body.data.avatar,
