@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6a2109895a4613e771bf164f962e4acf3c70daa4cd759a76508220f5c142af65",
+  "pageVersion": "sha256:a4e3cf4849e48e0947fd662311f63a5484b27fb851dd0678475bfdd0a738cac0",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -183,6 +183,20 @@
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.test.ts",
           "version": "repo-file-v1:sha256:88227b897fb1694323143f23a6ae6cf7078247097b2b6bf090afddfb5ee8fdf2"
+        }
+      ]
+    },
+    {
+      "id": "claim_1316274345e09b48e57348926a2c42dd",
+      "statement": "Human approval in held turns is one-use only. A permanent-only option cannot stand in for a single decision.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/once-only.ts",
+          "version": "repo-file-v1:sha256:36af8d8ef50cd829cb067aeca63ffd1616b83c985ae24a05163d4e42cf7491c8"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/turn-permission.test.ts",
+          "version": "repo-file-v1:sha256:e95b567763566fc8d30c9ed0c763103f10e47cd3e5b350f28724a1b12acd962e"
         }
       ]
     }

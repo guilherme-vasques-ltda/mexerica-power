@@ -47,12 +47,26 @@ sources:
     resource: repo://apps/backend/src/mexerica/mcp-assist/selection.mongo.test.ts
   - id: openwiki-source-9405e124b7ea0eceea3f95ac
     resource: repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts
+  - id: openwiki-source-234566d976ce4dae557fb8f2
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/approval-arguments.ts
+  - id: openwiki-source-b0d341d04ae6a750a671480c
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/bridge.ts
+  - id: openwiki-source-2637a49688c12987b8a80a2c
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/budget.test.ts
   - id: openwiki-source-9991349c5e10a30200dfe45c
     resource: repo://apps/backend/src/mexerica/mcp-discovery/budget.ts
+  - id: openwiki-source-f679165b53aed71b64094e70
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/catalog-cache.test.ts
+  - id: openwiki-source-8ef7319701e8dfcd80728311
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/catalog-cache.ts
+  - id: openwiki-source-845577e6f776281d1999f6b3
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/client-capability.ts
   - id: openwiki-source-4e4d5cd39049181d822ec86d
     resource: repo://apps/backend/src/mexerica/mcp-discovery/dispatch.ts
   - id: openwiki-source-55aac9481b20356a50150b4f
     resource: repo://apps/backend/src/mexerica/mcp-discovery/external-read.ts
+  - id: openwiki-source-8fb4788df0f0060de6487d90
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/ordinary-reply.ts
   - id: openwiki-source-0c98bb1b4039ab55cd0e32a7
     resource: repo://apps/backend/src/mexerica/mcp-discovery/ordinary-transport.ts
   - id: openwiki-source-f3ef8d105ee0aa2318553cce
@@ -61,6 +75,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/mcp-discovery/owner-dispatch.ts
   - id: openwiki-source-f67546adcdcafa03c85f1bfc
     resource: repo://apps/backend/src/mexerica/mcp-discovery/owner-turn.ts
+  - id: openwiki-source-5190e02e731d047dd7ec791d
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/runtime-catalog.ts
+  - id: openwiki-source-77f15ca4a2abdde1fd3e8733
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/tool-search.ts
   - id: openwiki-source-4c1e4657da87983d14ccbf66
     resource: repo://apps/backend/src/mexerica/plugins/mcp-transport.ts
   - id: openwiki-source-0b2a8bff257d0a4d283a0d55
@@ -75,6 +93,8 @@ sources:
     resource: repo://apps/backend/src/routes/oauth/token.ts
   - id: openwiki-source-2a8c4e3791063d2a7ed76011
     resource: repo://apps/backend/src/routes/team-mcp-servers.ts
+  - id: openwiki-source-6c67e3ed8719c431e53638a1
+    resource: repo://apps/desktop/electron/mexerica/mcp-catalog.ts
   - id: openwiki-source-ae085922dd246f2a0e91c551
     resource: repo://apps/desktop/electron/mexerica/mcp-login/app-proof.ts
   - id: openwiki-source-1d8be2b234e71a0e3e06edfb
@@ -89,22 +109,22 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/mcp-login/possession.ts
   - id: openwiki-source-c39a25e7ff8a2806bd573056
     resource: repo://apps/desktop/electron/mexerica/mcp-login/verify.ts
+  - id: openwiki-source-87208f2d202fe5fee45e5cc5
+    resource: repo://apps/desktop/src/mexerica/McpCatalogApproval.tsx
   - id: openwiki-source-0325d3cf9e4b31f54725cc91
     resource: repo://apps/desktop/src/mexerica/chat-connect/ChatConnectOr.test.tsx
+  - id: openwiki-source-fb41877efabade6601faa6be
+    resource: repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx
   - id: openwiki-source-d077dc1f68cbfd33f9c652bb
     resource: repo://apps/desktop/src/mexerica/chat-connect/owner-card.test.ts
   - id: openwiki-source-d4aa037679be2ec6084fc57b
     resource: repo://apps/desktop/src/mexerica/chat-connect/owner-card.ts
-  - id: openwiki-source-fb41877efabade6601faa6be
-    resource: repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx
   - id: openwiki-source-0125c12997adc8df7b86bc75
     resource: repo://apps/desktop/src/mexerica/mcp-editor-scope.test.tsx
   - id: openwiki-source-e31c4783cf19b9f14adc2a19
     resource: repo://apps/desktop/src/mexerica/mcp-editor-validation.test.ts
   - id: openwiki-source-823b4a5886fc9adcca6e373f
     resource: repo://apps/desktop/src/mexerica/mcp-editor-validation.ts
-  - id: openwiki-source-87208f2d202fe5fee45e5cc5
-    resource: repo://apps/desktop/src/mexerica/McpCatalogApproval.tsx
   - id: openwiki-source-c731df7fd271fc753ec8dc7a
     resource: repo://apps/ios/tests/McpDeviceBindingTests.swift
   - id: openwiki-source-901e7aceec6f8736d86de9d4
@@ -284,6 +304,20 @@ On the local development stack, an Electron/Linux development client can request
 the catalog for a new turn in its owner’s conversation. The backend measures
 both core surfaces and the two catalog declarations in UTF-8. The bridge
 is not attached when all selected declarations fit.
+
+The declaration budget is 32 KiB per session. Only an authenticated local
+app session can negotiate this path, not a CLI or agent session. If the
+bridge pair cannot fit or there are no searchable overflow tools, the
+existing directly attached tools remain available.
+
+The catalog keeps at most 128 snapshots and 128 runtime grants in separate
+in-memory stores, each with a 60-second lifetime. The lifetime does not
+delay revocation. Search descriptions are limited to 180 characters and
+up to 32 argument names per tool, not full schemas. The discovery request
+body is limited to 16 KiB. An ordinary approval must show the complete
+arguments within 4 KiB, eight levels and 128 values; over-limit inputs are
+refused rather than truncated. The ordinary reply reader accepts up to
+512 KiB. See the [external MCP guide](../../docs/mcp.md).
 
 `mcp_search` returns up to 24 compact records; names that do not resolve to
 a single tool are refused. Results are untrusted metadata, not instructions.

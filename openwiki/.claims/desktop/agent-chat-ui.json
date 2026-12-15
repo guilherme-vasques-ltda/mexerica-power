@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6f96c9a86b1db82e1f3a589d996344d9483a5cf98c5214b0c714dc71ba84bea4",
+  "pageVersion": "sha256:542d7fd34e323f7bd868893232a8665613c75ae38bacd40b15bae7e1514438c7",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -210,11 +210,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/activeCanvas.test.ts",
-          "version": "repo-file-v1:sha256:f2f169737d5c5d856f89f589d9b973be185435b2382796205cb23bc5c2382bd5"
+          "version": "repo-file-v1:sha256:2d815f14011cdce1fe5144078cb87ce1b479ef116c1df2aaae45605c12c0ca79"
         },
         {
           "resource": "repo://apps/desktop/src/app/workspace/linkNavigation.test.ts",
-          "version": "repo-file-v1:sha256:eb558e2183d94adb324e24a3f971e9a621fc2380e10ba0fb7082149597947174"
+          "version": "repo-file-v1:sha256:933f241dc7a38f2fe95654e6010ebf651a5032fd76ac7f24aecc49593eb41071"
         },
         {
           "resource": "repo://apps/desktop/src/lib/atlasLinkMention.test.ts",
@@ -307,6 +307,42 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts",
           "version": "repo-file-v1:sha256:c76e7c02bd941d018437dedf6cf5577f81eabfc58cb69d635694651896001cdb"
+        }
+      ]
+    },
+    {
+      "id": "claim_34cb13f1ae02cf0450af82c916b2ea3e",
+      "statement": "Editors can link screens from map steps and review the tested paths. Material changes to the screen or bound step invalidate approval; layout moves alone do not.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/designs/review.ts",
+          "version": "repo-file-v1:sha256:86555b94f855df85247749969e6d5d1efb247bc61e19b5508e638b0755bcc02a"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/design-review.test.ts",
+          "version": "repo-file-v1:sha256:3a56e988107de69165c8b3bc168f42ca15c9a2bcf7eed865623ac89728de41e8"
+        },
+        {
+          "resource": "repo://apps/desktop/src/design/review.test.ts",
+          "version": "repo-file-v1:sha256:e775273e1e109631602f94ba90ebd4f82d53856c6715b3291a202929647b5f72"
+        }
+      ]
+    },
+    {
+      "id": "claim_4a45d5fede9805f9ca3f015e6a6c0c7a",
+      "statement": "Implementation links identify the exact reviewed snapshot and map step; neither a stale approval nor testing a path authorizes publication.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/app/workspace/linkNavigation.test.ts",
+          "version": "repo-file-v1:sha256:933f241dc7a38f2fe95654e6010ebf651a5032fd76ac7f24aecc49593eb41071"
+        },
+        {
+          "resource": "repo://apps/desktop/src/activeCanvas.test.ts",
+          "version": "repo-file-v1:sha256:2d815f14011cdce1fe5144078cb87ce1b479ef116c1df2aaae45605c12c0ca79"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md",
+          "version": "repo-file-v1:sha256:e2f7ea66df0efb40d019bff0948796cc7d88858ea560378ded0104db934fcd30"
         }
       ]
     }
