@@ -105,6 +105,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx
   - id: openwiki-source-e16df3f78dc7a36d41a6aa0a
     resource: repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts
+  - id: openwiki-source-10856c8f2aa43c12e718f541
+    resource: repo://apps/desktop/src/mexerica/voice/BotAccessNotice.test.tsx
   - id: openwiki-source-515317a553e6d31d943bee36
     resource: repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx
   - id: openwiki-source-ffcc88d757ad3cd5e2437eea
@@ -187,6 +189,8 @@ The panel and Bot settings show the saved switch even while Full Access is
 so the owner can turn it off. Readers also see the notice. Desktop suggests
 typing only when the server says this will help. Copying or editing a
 suspended conversation uses the effective mode, Auto, not the saved switch.
+On the Bot page, a failed change restores both the previous switch position
+and the suspension notice. Readers see the explanation without a control.
 
 ### Conversation controls
 

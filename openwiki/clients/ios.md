@@ -37,6 +37,8 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultRestart/VaultRestartFlow.swift
   - id: openwiki-source-d0f5eeb6f56ae9ce27758915
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift
+  - id: openwiki-source-a6c4355c7ca2ad519a36be51
+    resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceMark.swift
   - id: openwiki-source-78f6d62c50ccc007d8366fc2
     resource: repo://apps/ios/nuphos-ios/Services/Analytics.swift
   - id: openwiki-source-4e06675929b53b1e2196c037
@@ -77,6 +79,10 @@ sources:
     resource: repo://apps/ios/tests/MexericaBergaTests.swift
   - id: openwiki-source-35f617ba1a543535833438af
     resource: repo://apps/ios/tests/MexericaChatConnectTests.swift
+  - id: openwiki-source-fef3ce4ae1b17c4c48fa0ad7
+    resource: repo://apps/ios/tests/VoiceMarkRowsTests.swift
+  - id: openwiki-source-e5f39e2fc02cb94167c4ade8
+    resource: repo://apps/ios/tests/VoiceMarkTests.swift
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -194,6 +200,13 @@ WebRTC restriction to child frames as well. Visualization frames also
 reject JavaScript URLs. See [Android](android.md#live-artifacts).
 
 ## Live calls
+
+The iPhone labels spoken and delegated messages separately, including
+instructions sent during a turn. Typed messages remain unmarked. A voice
+request that did not run is identified by its interruption code. While
+[Full Access is suspended](../backend/conversations-and-turns.md#explaining-a-suspended-switch),
+the selector shows the saved choice but sends use Auto Mode. The owner can
+turn the switch off even before the first message in a saved conversation.
 
 A live call with a Bot goes through the server's relay. Before a Gemini call,
 the app asks for Google's terms and then, once, whether the call may reach the

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cc2b3760e2ec69f5089288e115d32457675a8ed57ec4e58c36ebc12435a3a606",
+  "pageVersion": "sha256:9f5e437c06744989be836ab5592bf46578da98c1800c6bf4adbdc28a370a5049",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -366,7 +366,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx",
-          "version": "repo-file-v1:sha256:6dc7b7a946410c3c55c34932f4dafe720e19873938d1d06513830ce3b168ed1a"
+          "version": "repo-file-v1:sha256:616950ce4bb40fe6372b52b4261996c4cbcd93667c5d9769d059afa0909331dd"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts",
@@ -375,6 +375,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/suspended-control.ts",
           "version": "repo-file-v1:sha256:2100fa1ded4c8e3fb85488e5e50020679a5527840ced7acb7b02801ca876750b"
+        }
+      ]
+    },
+    {
+      "id": "claim_9ae5604b27073b534657249c290f1f94",
+      "statement": "A failed save restores both the Bot's switch and voice suspension notice. Readers see a notice without controls.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/BotAccessNotice.test.tsx",
+          "version": "repo-file-v1:sha256:878cedf59cfaa62ff7e9987d2555985344919572979794609c981d65d56fdbef"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx",
+          "version": "repo-file-v1:sha256:616950ce4bb40fe6372b52b4261996c4cbcd93667c5d9769d059afa0909331dd"
         }
       ]
     }
