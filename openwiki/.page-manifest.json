@@ -94,8 +94,8 @@
       "gitHead": "c7324768c00afb4d4381a19532ebec384178fc9f"
     },
     "/openwiki/operations/releases.md": {
-      "pageVersion": "sha256:b6f274f425ccfd0647e58daa2bceb9b09d75a971791d7936724bf4c02799ff2d",
-      "gitHead": "1e5fe481e1c6b42c5910983917b6a0e54e9ca90b"
+      "pageVersion": "sha256:69e34d82969833d3b4690756a719ffcd841fec0482c8f8ae4bbab5698dd31ac5",
+      "gitHead": "7294cbb25d174373716ebc4cd82448f1d84b83cb"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
       "pageVersion": "sha256:a6ceb2e676e1f0be539ca988e9c7b1349ce653ba8df246a46a53e1e91376a9a4",
@@ -115,7 +115,7 @@
     },
     "/openwiki/testing/testing-strategy.md": {
       "pageVersion": "sha256:de0fa865dd8223278b1a4c4f8b1750493ed1c882a7bb39c481a8f7280d3cf52c",
-      "gitHead": "c1e0c6f23f737678c59b737845a87fa70128295e"
+      "gitHead": "7294cbb25d174373716ebc4cd82448f1d84b83cb"
     }
   }
 }
