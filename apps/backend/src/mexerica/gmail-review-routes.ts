@@ -70,6 +70,20 @@ const SAFE_CODES = new Set([
   'provider_refused',
 ])
 
+/** Fixed texts: a refusal never echoes the request or a provider's words. */
+const OUTCOME_TEXT: Record<string, string> = {
+  invalid_request: 'The decision is not valid. Nothing was sent.',
+  payload_too_large: 'The decision is too large. Nothing was sent.',
+  invalid_field: 'A field is not accepted. Nothing was sent.',
+  not_found: 'Not found',
+  expired: 'This review expired. Nothing was sent. Ask for a new one.',
+  already_decided: 'This review was already decided.',
+  revision_mismatch: 'This review changed. Nothing was sent. Look at it again.',
+  stale: 'The account or the action changed. Nothing was sent. Ask for a new review.',
+  failed_before_send: 'The account could not be checked. Nothing was sent.',
+  decision_unconfirmed: 'The decision could not be confirmed. Nothing was sent by this request.',
+}
+
 const pendingView = (review: GmailReview) => ({
   approvalId: review._id,
   kind: review.kind,
@@ -164,10 +178,18 @@ export function createGmailReviewRoutes(deps: ReviewRouteDeps = liveDeps) {
     }
     const raw = await readCappedBody(c.req.raw, LIMITS.decisionBytes)
 
-    if (!raw) return c.json({ code: 'payload_too_large' }, 413)
+    if (!raw) throw new AppError(413, 'payload_too_large', OUTCOME_TEXT.payload_too_large)
     const result = await deps.service.decide(scope, id, raw)
 
-    return c.json(result.body, result.status)
+    if (result.status === 200) return c.json(result.body)
+    const { code, ...details } = result.body as { code: string } & Record<string, unknown>
+
+    throw new AppError(
+      result.status,
+      code,
+      OUTCOME_TEXT[code] ?? 'Nothing was sent.',
+      Object.keys(details).length ? details : undefined,
+    )
   })
 
   return routes

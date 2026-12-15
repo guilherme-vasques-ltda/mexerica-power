@@ -306,3 +306,53 @@ describe('deciding', () => {
     expect(sends).toHaveLength(0)
   })
 })
+
+describe('the error envelope the Desktop reads', () => {
+  test('a refusal comes in the standard envelope, with a fixed text and only safe details', async () => {
+    const { errorHandler } = await import('@/lib/errors')
+    const real = new Hono<{ Variables: AuthVariables }>()
+
+    real.onError(errorHandler)
+    real.use(async (c, next) => {
+      c.set('userId', 'owner')
+      c.set('sessionId', 'login-session')
+      await next()
+    })
+    real.route('/agent', createGmailReviewRoutes(deps()))
+    const { id, revision } = await propose()
+    const secret = 'CONTEUDO-SECRETO'
+    const res = await real.request(`${base}/${id}/decision`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        revision,
+        decision: 'edit_allow',
+        edit: { subject: `${secret}\n`, body: 'x' },
+      }),
+    })
+    const text = await res.text()
+
+    expect(res.status).toBe(422)
+    expect(JSON.parse(text)).toMatchObject({
+      error: {
+        code: 'invalid_field',
+        message: 'A field is not accepted. Nothing was sent.',
+        details: { field: 'subject', problem: 'forbidden_character' },
+      },
+    })
+    expect(text).not.toContain(secret)
+    await real.request(`${base}/${id}/decision`, {
+      method: 'POST',
+      body: JSON.stringify({ revision, decision: 'reject' }),
+    })
+    const again = await real.request(`${base}/${id}/decision`, {
+      method: 'POST',
+      body: JSON.stringify({ revision, decision: 'allow' }),
+    })
+
+    expect(again.status).toBe(409)
+    expect(await again.json()).toMatchObject({
+      error: { code: 'already_decided', details: { status: 'rejected' } },
+    })
+  })
+})
