@@ -3,7 +3,8 @@
 // call (scripts, captures, recordings, network logs, devtools) and a phone watching a browser
 // tab. Opening the window closes the ones already running, from any conversation, and refuses
 // new ones until the last setup window is gone. Every local stream passes through `guardStream`
-// (tunnel-streams.ts).
+// (tunnel-streams.ts); what outlives a stream, such as a tab's recording, ends through `onHold`
+// (browser-recording.ts).
 
 /** What this needs of a local stream. */
 type Stream = {
@@ -23,6 +24,12 @@ export const HELD_REASON = 'A Vault setup window is open on this computer'
 
 let held = 0
 const running = new Set<Stream>()
+const enders = new Set<() => void>()
+
+/** Runs `end` each time a setup window opens: it stops what the streams left running. */
+export function onHold(end: () => void): void {
+  enders.add(end)
+}
 
 /** Opens the stream for `purpose`, or refuses it with null while a setup window is open. */
 export function guardStream<T extends Stream>(
@@ -54,6 +61,7 @@ export function holdCapture(): () => void {
     running.delete(stream)
     stream.close(1008, HELD_REASON)
   }
+  for (const end of enders) end()
   let released = false
 
   return () => {

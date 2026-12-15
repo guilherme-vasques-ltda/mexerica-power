@@ -1,8 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+import { HELD_REASON, captureHeld, onHold } from '../../mexerica/vault-totp/capture-guard.ts'
+
+import { harEntry } from './browser-har.ts'
 import { snapshotOf, startVideo, stopVideo } from './browser-video.ts'
 
+import type { CdpResponse, CdpRequest, Entry, Headers } from './browser-har.ts'
 import type { OpenHelper, Video } from './browser-video.ts'
 
 /** Response bodies larger than this, or past the recording's total, are left out of the HAR. */
@@ -13,28 +18,6 @@ const KEEP_MS = 24 * 60 * 60 * 1000
 /** How many requests `record_stop` lists inline; the HAR file has them all. */
 const MAX_SUMMARY_LINES = 200
 
-type Headers = Record<string, string>
-type CdpRequest = { url: string; method: string; headers: Headers; postData?: string }
-type CdpResponse = {
-  url: string
-  status: number
-  statusText: string
-  protocol?: string
-  headers: Headers
-  mimeType: string
-}
-type Entry = {
-  started: number
-  wallTime: number
-  request: CdpRequest
-  response?: CdpResponse
-  ended?: number
-  size?: number
-  error?: string
-  /** Whether `request.headers` already came from the wire (ExtraInfo). */
-  wire?: boolean
-  body?: Promise<{ body: string; base64Encoded: boolean } | undefined>
-}
 type Recording = {
   entries: Map<string, Entry>
   done: Entry[]
@@ -66,12 +49,35 @@ export type RecordedTab = {
 export type HarOutput = { dir: string; creator: { name: string; version: string } }
 
 const recordings = new WeakMap<RecordedTab, Recording>()
+/** How to end each recording now or starting, at once: a Vault setup window opened (MEP-804). */
+const live = new Map<RecordedTab, () => void>()
+
+/** Drops a recording without writing anything: its listeners, video and debugger go. */
+function abandon(contents: RecordedTab, recording: Recording): void {
+  live.delete(contents)
+  recordings.delete(contents)
+  contents.debugger.off('message', recording.onMessage)
+  const { video } = recording
+
+  if (video) {
+    clearTimeout(video.expiry)
+    video.stopped = true
+    contents.debugger.off('message', video.onMessage)
+    video.helper.close()
+  }
+  if (contents.debugger.isAttached()) contents.debugger.detach()
+}
+
+onHold(() => {
+  for (const end of live.values()) end()
+})
 
 /**
  * Starts capturing a tab's network traffic over its own debugger, so the page keeps its session;
  * with `video`, also what it shows, encoded in the helper page that opens.
  */
 export async function startRecording(contents: RecordedTab, video?: OpenHelper): Promise<void> {
+  if (captureHeld()) throw new Error(HELD_REASON)
   if (recordings.has(contents)) throw new Error('This tab is already recording.')
   try {
     contents.debugger.attach('1.3')
@@ -88,10 +94,17 @@ export async function startRecording(contents: RecordedTab, video?: OpenHelper):
       onNetworkEvent(contents, recording, method, params)
     },
   }
+  const end = () => {
+    abandon(contents, recording)
+  }
+  // No longer live: a Vault setup window opened while this start awaited (MEP-804).
+  const ended = () => live.get(contents) !== end
 
   contents.debugger.on('message', recording.onMessage)
   recordings.set(contents, recording)
+  live.set(contents, end)
   await contents.debugger.sendCommand('Network.enable')
+  if (ended()) throw new Error(HELD_REASON)
   if (video)
     recording.video = await startVideo(
       contents.debugger,
@@ -100,11 +113,14 @@ export async function startRecording(contents: RecordedTab, video?: OpenHelper):
       snapshotOf(contents),
     ).catch((error: unknown) => {
       // Not recording after all, so record_start may be called again.
-      recordings.delete(contents)
-      contents.debugger.off('message', recording.onMessage)
-      contents.debugger.detach()
+      abandon(contents, recording)
       throw error
     })
+  // Ended while the video started: the video it brought goes too.
+  if (ended()) {
+    abandon(contents, recording)
+    throw new Error(HELD_REASON)
+  }
 }
 
 /** Stops the tab's recording and writes it as a HAR file; returns its path and a summary. */
@@ -113,6 +129,7 @@ export async function stopRecording(contents: RecordedTab, { dir, creator }: Har
 
   if (!recording) throw new Error('This tab is not recording; start with action "record_start".')
   recordings.delete(contents)
+  live.delete(contents)
   const entries = [...recording.done, ...recording.entries.values()].sort(
     (a, b) => a.started - b.started,
   )
@@ -232,68 +249,4 @@ function fetchBody(contents: RecordedTab, recording: Recording, id: string, entr
   entry.body = contents.debugger
     .sendCommand('Network.getResponseBody', { requestId: id })
     .catch(() => {}) as Entry['body']
-}
-
-const pairs = (headers: Headers = {}) =>
-  Object.entries(headers).map(([name, value]) => ({ name, value }))
-
-const header = (headers: Headers = {}, name: string) =>
-  Object.entries(headers).find(([key]) => key.toLowerCase() === name)?.[1] ?? ''
-
-function harRequest({ request, response }: Entry) {
-  const postData = request.postData ?? ''
-
-  return {
-    method: request.method,
-    url: request.url,
-    httpVersion: response?.protocol ?? '',
-    headers: pairs(request.headers),
-    queryString: [...new URL(request.url).searchParams].map(([name, value]) => ({ name, value })),
-    cookies: [],
-    headersSize: -1,
-    bodySize: postData.length,
-    ...(postData
-      ? { postData: { mimeType: header(request.headers, 'content-type'), text: postData } }
-      : {}),
-  }
-}
-
-async function harContent({ response, size = 0, body }: Entry) {
-  const content = await body
-
-  return {
-    size,
-    mimeType: response?.mimeType ?? '',
-    ...(content?.body === undefined ? {} : { text: content.body }),
-    ...(content?.base64Encoded ? { encoding: 'base64' } : {}),
-  }
-}
-
-async function harResponse(entry: Entry) {
-  const { response } = entry
-
-  return {
-    status: response?.status ?? 0,
-    statusText: response?.statusText ?? entry.error ?? '',
-    httpVersion: response?.protocol ?? '',
-    headers: pairs(response?.headers),
-    cookies: [],
-    content: await harContent(entry),
-    redirectURL: header(response?.headers, 'location'),
-    headersSize: -1,
-    bodySize: entry.size ?? 0,
-  }
-}
-
-async function harEntry(entry: Entry) {
-  const time = entry.ended === undefined ? -1 : (entry.ended - entry.started) * 1000
-
-  return {
-    startedDateTime: new Date(entry.wallTime * 1000).toISOString(),
-    time,
-    request: harRequest(entry),
-    response: await harResponse(entry),
-    cache: {},
-    timings: { send: 0, wait: Math.max(time, 0), receive: 0 },
-  }
 }
