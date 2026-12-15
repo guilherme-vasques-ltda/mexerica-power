@@ -128,7 +128,11 @@ test('each status reads as its own failure, never OpenRouter’s words', async (
     )
     const result = await readOpenRouterUsage(KEY, deps)
 
-    assert.deepEqual(result, { ok: false, reason }, String(status))
+    assert.deepEqual(
+      result,
+      { ok: false, reason, ...(status === 402 ? { discardPrevious: true } : {}) },
+      String(status),
+    )
     assert.equal(asked.length, 1, String(status))
   }
 })
@@ -149,7 +153,15 @@ test('Retry-After as seconds or a date, bounded, and ignored when it says nothin
   assert.equal(retryAfterMs('30', now), 30_000)
   assert.equal(retryAfterMs(new Date(now + 90_000).toUTCString(), now), 90_000)
   assert.equal(retryAfterMs('999999', now), OPENROUTER_MAX_RETRY_AFTER_MS)
-  for (const value of [null, '', 'soon', '-5', '0', new Date(now - 1000).toUTCString()])
+  for (const value of [
+    null,
+    '',
+    'soon',
+    '-5',
+    '0',
+    '2027-01-01',
+    new Date(now - 1000).toUTCString(),
+  ])
     assert.equal(retryAfterMs(value, now), undefined, String(value))
 })
 

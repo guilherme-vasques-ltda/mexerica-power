@@ -30,10 +30,8 @@ import { engineTransport } from '../mexerica/engine/transport.ts'
 import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
 import { engineOpenRouterSources } from '../mexerica/engine/openrouter-sources.ts'
 import { readOpenRouterUsage } from '../mexerica/openrouter-usage.ts'
-import {
-  createOpenRouterSampler,
-  openCodeOpenRouterSources,
-} from '../mexerica/openrouter-usage-sampler.ts'
+import { createOpenRouterSampler } from '../mexerica/openrouter-usage-sampler.ts'
+import { openCodeOpenRouterSources } from '../mexerica/opencode-openrouter-sources.ts'
 import { reserveEngine } from '../mexerica/engine/external.ts'
 import { engineKeyStore } from '../mexerica/engine/windows-store.ts'
 import { EngineHost } from '../mexerica/engine/host.ts'
@@ -101,7 +99,14 @@ const providerKeys: KeyStore = secureStorageEnabled()
       },
       delete: (account) => Promise.resolve(devKeys.delete(account)),
     }
-const providers = localProviders(dataDir, providerKeys, () => controller)
+const providers = localProviders(
+  dataDir,
+  providerKeys,
+  () => controller,
+  (provider) => {
+    if (provider === 'opencode') void openRouter.changed()
+  },
+)
 
 export const vision = createVisionService({
   connections: imageConnections,
@@ -154,8 +159,9 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   writeCliCache: (userId, cli) => writeCliCache(dataDir(), userId, cli),
   onChange: broadcastState,
   onInstanceRemoved: async (owner, instanceId) => {
-    if (owner === controller.state().userId) await refreshBorrowed(engineCatalog, instanceId)
+    if (owner !== controller.state().userId) return
     void openRouter.changed()
+    await refreshBorrowed(engineCatalog, instanceId)
   },
   prepareAgentHome,
   registerDevice: () => syncDeviceRegistration(),
@@ -285,8 +291,8 @@ export const engineCatalog =
         keys: engineKeys,
         identity: engineIdentity,
         notify: () => {
-          tunnel?.sendStatus()
           void openRouter.changed()
+          tunnel?.sendStatus()
         },
       })
     : undefined
@@ -313,6 +319,7 @@ const openRouter = createOpenRouterSampler({
         ? await engineOpenRouterSources({
             state: engineCatalog.current(),
             identity: engineIdentity,
+            revision: engineCatalog.revision,
             root: dataDir(),
             keys: engineKeys,
             cards,
@@ -407,12 +414,18 @@ export function initLocalRuntime(): void {
       cancelLocalClaudeLogin()
       cancelLocalCodexLogin()
     }
+    openRouter.stop()
     closeEngine()
     mexericaAi.follow(account.token ? account.userId : null)
     const ready = controller.setUser(userId)
 
     // Never in the way of the runtime starting: the first read waits for it.
-    void ready.then(() => openRouter.refresh()).catch(() => {})
+    if (userId)
+      void ready
+        .then(() => {
+          if (!account.signal.aborted) return openRouter.refresh()
+        })
+        .catch(() => undefined)
 
     if (MEXERICA_ENGINE_ENABLED && userId && account.token) {
       const signed = { ...account, token: account.token }
@@ -433,6 +446,7 @@ export function initLocalRuntime(): void {
   follow(authSession.context())
   if (devBuild()) watchDevBundle(bundleRoot(), () => void controller.refresh(true))
   powerMonitor.on('resume', () => {
+    void openRouter.refresh()
     broadcastState()
     controller.reconnect()
   })
@@ -483,7 +497,7 @@ export async function setLocalCustomProvider(
   } finally {
     if (provider === 'opencode') {
       await refreshBorrowed(engineCatalog, instanceId)
-      void openRouter.changed()
+      void openRouter.refresh()
     }
   }
 

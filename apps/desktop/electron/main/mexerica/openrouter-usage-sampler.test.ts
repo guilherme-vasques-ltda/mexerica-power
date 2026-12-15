@@ -6,12 +6,13 @@ import { test } from 'node:test'
 
 import { saveCustomProvider } from '../local-runtime/custom-provider.ts'
 
+import { openCodeOpenRouterSources } from './opencode-openrouter-sources.ts'
+
 import {
   OPENROUTER_MAX_CONCURRENT,
   OPENROUTER_MAX_STALE_MS,
   OPENROUTER_SUCCESS_TTL_MS,
   createOpenRouterSampler,
-  openCodeOpenRouterSources,
 } from './openrouter-usage-sampler.ts'
 
 import type { KeyStore } from './compatible-connection.ts'
@@ -216,6 +217,20 @@ test('a refused key drops its figures at once', async (t) => {
   ])
 })
 
+test('a 402 clears the old allowance without reporting exhaustion', async (t) => {
+  let answer: OpenRouterReadResult = ok()
+  const { sampler, clock } = harness([source('k1')], () => Promise.resolve(answer))
+
+  t.after(sampler.stop)
+  await sampler.refresh()
+  answer = { ok: false, reason: 'unavailable', discardPrevious: true }
+  clock.at += OPENROUTER_SUCCESS_TTL_MS
+  await sampler.refresh()
+  assert.deepEqual(sampler.report()?.readings, [
+    { provider: 'opencode', fetchedAt: new Date(clock.at).toISOString(), error: 'unavailable' },
+  ])
+})
+
 test('a 429 holds every read, even after a save, until OpenRouter’s wait is over', async (t) => {
   const { sampler, clock, reads } = harness([source('k1')], () =>
     Promise.resolve({ ok: false, reason: 'rate_limited', retryAfterMs: 10 * 60_000 }),
@@ -395,14 +410,60 @@ test('each OpenCode reads its own OpenRouter connection’s key, and only OpenRo
   assert.deepEqual(await Promise.all(sources.map((row) => row.key())), ['sk-own', 'sk-added'])
   // Another owner's directory has nothing.
   assert.deepEqual(openCodeOpenRouterSources(root, store, 'u2', []), [])
+  const waiting = deferred<void>()
+  const readStarted = deferred<void>()
+  const slowStore = {
+    ...store,
+    get: async (account: string) => {
+      const previous = await store.get(account)
+
+      readStarted.resolve()
+      await waiting.promise
+
+      return previous
+    },
+  }
+  const resolving = openCodeOpenRouterSources(root, slowStore, 'u1', [])[0]?.key()
+
+  await readStarted.promise
   // A key replaced meanwhile is not the one this connection was saved with.
   await saveCustomProvider(store, dir(), 'opencode', {
     ...openrouter,
     baseUrl: 'https://openrouter.ai/api/v1',
     apiKey: 'sk-rotated',
   })
+  waiting.resolve()
+  assert.equal(await resolving, null)
   assert.equal(await sources[0]?.key(), null)
   // Removed: nothing to read.
   await saveCustomProvider(store, dir(added), 'opencode', null)
   assert.equal(await sources[1]?.key(), null)
+})
+
+test('old figures disappear while a replacement key is still being read', async (t) => {
+  const pending = deferred<OpenRouterReadResult>()
+  const { sampler, state } = harness([source('old')], (key) =>
+    key === 'old' ? Promise.resolve(ok()) : pending.promise,
+  )
+
+  t.after(sampler.stop)
+  await sampler.refresh()
+  state.sources = [source('replacement')]
+  const refreshed = sampler.changed()
+
+  try {
+    assert.equal(sampler.report(), undefined)
+  } finally {
+    pending.resolve(ok())
+    await refreshed
+  }
+})
+
+test('a status frame cannot carry the previous owner’s figures before refresh', async (t) => {
+  const { sampler, state } = harness([source('old')])
+
+  t.after(sampler.stop)
+  await sampler.refresh()
+  state.owner = 'u2'
+  assert.equal(sampler.report(), undefined)
 })

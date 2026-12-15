@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test'
+import { Hono } from 'hono'
 
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { localRuntimeStatusSchema } from '@/lib/agent/devices/local-runtime/protocol'
+import { registerRuntimeQuotaRoutes } from '@/routes/teams/runtime-quota'
 
 import { listRuntimeQuotas } from './runtime-catalog'
 import { fetchRuntimeQuota } from './runtime-quota'
@@ -15,6 +18,7 @@ import { usedUp } from './runtime-quota-shape'
 import type { RuntimeInstance } from './runtime-instances'
 import type { OpenRouterSourceDeps } from './runtime-quota-openrouter-source'
 import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
+import type { TeamAuthVariables } from '@/middleware/auth'
 
 const now = Date.parse('2026-12-15T14:30:00.000Z')
 const fetchedAt = '2026-12-15T14:29:00.000Z'
@@ -190,7 +194,7 @@ test('the reading stands in for OpenCode and Engine, keeping their identity and 
   for (const instance of [own, engine]) {
     const quota = await fetchRuntimeQuota(instance, {
       record,
-      sourceReading: { fetchedAt, data: data as never },
+      sourceReading: { fetchedAt, data },
     })
 
     expect(quota).toMatchObject({
@@ -221,7 +225,7 @@ test('without a reading, OpenCode and Engine answer as before', async () => {
   // A reading is never applied to a provider with an account of its own.
   expect(
     await fetchRuntimeQuota(agent('local_u1_d1', 'claude-code'), {
-      sourceReading: { fetchedAt, data: data as never },
+      sourceReading: { fetchedAt, data },
     }),
   ).not.toHaveProperty('source')
 })
@@ -230,7 +234,7 @@ test('an OpenRouter reading is not shared with agents on the same CLI account', 
   const peer = agent('local_u1_d1_codex', 'codex', { accountKey: 'a'.repeat(20) })
   const quotas = await listRuntimeQuotas(
     [agent(own.id, 'opencode', { accountKey: 'a'.repeat(20) }), peer],
-    new Map([[own.id, { fetchedAt, data: data as never }]]),
+    new Map([[own.id, { fetchedAt, data }]]),
   )
 
   expect(quotas[0]).not.toHaveProperty('sharesQuotaWith')
@@ -250,4 +254,79 @@ test('a gifted Box keeps its free credit', async () => {
   )
 
   expect(quotas[0]?.windows.map((window) => window.id)).toEqual(['free_credit'])
+})
+
+test('a fetch just after UTC midnight does not show the previous day’s figures', async () => {
+  const lastNight = '2026-12-31T23:59:00.000Z'
+  const { value } = deps({
+    'u1/d1': status([readingOf('opencode', undefined, { fetchedAt: lastNight })]),
+  })
+
+  const readings = await openRouterReadings('u1', [own], {
+    ...value,
+    now: () => Date.parse('2027-01-01T00:00:00.000Z'),
+  })
+  const [quota] = await listRuntimeQuotas([own], readings)
+
+  expect(quota).toMatchObject({ available: false, source: 'openrouter', windows: [] })
+})
+
+test('the quota route opts into Engine and only returns personal quota to the owner', async () => {
+  const owner = 'openrouter-quota-owner'
+  const device = 'openrouter-quota-device'
+  const cli = agent(`local_${owner}_${device}_opencode`, 'opencode', {
+    ownerUserId: owner,
+    deviceId: device,
+  })
+  const embedded = agent(`local_${owner}_${device}_mexerica-engine_${profile}`, 'mexerica-engine', {
+    ownerUserId: owner,
+    deviceId: device,
+    instanceId: profile,
+  })
+  const at = Date.now()
+  const readingTime = { fetchedAt: new Date(at).toISOString() }
+  const presence = runtimePresenceStore()
+
+  await presence.claim(owner, device, 'openrouter-test', {
+    conn: 'openrouter-test',
+    seenAt: at,
+    status: status([
+      readingOf('opencode', undefined, readingTime),
+      readingOf('mexerica-engine', profile, readingTime),
+    ]),
+  })
+  const app = new Hono<{ Variables: TeamAuthVariables }>()
+
+  app.use('*', async (c, next) => {
+    c.set('teamId', 't1')
+    c.set('userId', c.req.header('viewer') ?? owner)
+    await next()
+  })
+  registerRuntimeQuotaRoutes(app, (_team, _user, includeEngine) =>
+    Promise.resolve(includeEngine ? [cli, embedded] : [cli]),
+  )
+
+  try {
+    const path = '/agent-runtimes/quota'
+    const regular = await app.request(path)
+
+    expect(regular.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(await regular.json()).toMatchObject({ quotas: [{ source: 'openrouter' }] })
+    const optedIn = await app.request(`${path}?mexericaEngine=1`)
+
+    expect(await optedIn.json()).toMatchObject({
+      quotas: [
+        { provider: 'opencode', source: 'openrouter' },
+        { provider: 'mexerica-engine', source: 'openrouter' },
+      ],
+    })
+    const teammate = await app.request(`${path}?mexericaEngine=1`, { headers: { viewer: 'u2' } })
+
+    expect(JSON.stringify(await teammate.json())).not.toContain('openrouter_budget')
+    expect(
+      JSON.stringify(await (await app.request(`${path}?mexericaEngine=0`)).json()),
+    ).not.toContain('mexerica-engine')
+  } finally {
+    await presence.clear(owner, device, 'openrouter-test')
+  }
 })

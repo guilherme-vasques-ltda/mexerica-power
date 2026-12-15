@@ -277,3 +277,21 @@ test('Claude keeps its general Weekly line while a model has a tighter one', asy
     await unmount()
   }
 })
+
+test('an OpenRouter runtime card shows a gauge for each allowance', async () => {
+  const q = {
+    ...windows(
+      ['openrouter_budget', 'Key budget', 25.5],
+      ['openrouter_free_daily', 'Free models · Daily', 24],
+    ),
+    source: 'openrouter' as const,
+  }
+  const { container, unmount } = await render(createElement(RuntimeUsageBar, { quota: q }))
+
+  try {
+    assert.equal(container.querySelectorAll('[role="progressbar"]').length, 2)
+    assert.match(container.textContent ?? '', /Budget.*Free\/day/u)
+  } finally {
+    await unmount()
+  }
+})

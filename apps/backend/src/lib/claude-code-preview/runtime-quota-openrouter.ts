@@ -51,33 +51,17 @@ const envelopeSchema = z.object({ data: openRouterUsageDataSchema })
 
 type Reset = NonNullable<OpenRouterUsageData['limit_reset']>
 
-/** The next 00:00 UTC strictly after `from`. */
-export function nextUtcMidnight(from: Date): Date {
-  return new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate() + 1))
-}
-
-/** The next Monday 00:00 UTC strictly after `from`. */
-export function nextUtcMonday(from: Date): Date {
-  const daysAhead = ((8 - from.getUTCDay()) % 7) + (from.getUTCDay() === 1 ? 7 : 0)
-
-  return new Date(
-    Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate() + daysAhead),
-  )
-}
-
-/** The first day of the next month, 00:00 UTC. */
-export function nextUtcMonth(from: Date): Date {
-  return new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 1))
-}
-
-/** When a period OpenRouter counts in UTC starts over, from the instant the key was read. */
+/** The next boundary of an OpenRouter spending period in UTC. */
 export function openRouterResetAt(reset: Reset | null | undefined, fetchedAt: string) {
-  const from = new Date(fetchedAt)
+  const next = new Date(fetchedAt)
 
-  if (Number.isNaN(from.getTime()) || !reset) return null
-  const next = { daily: nextUtcMidnight, weekly: nextUtcMonday, monthly: nextUtcMonth }[reset]
+  if (!reset || !Number.isFinite(next.getTime())) return null
+  next.setUTCHours(0, 0, 0, 0)
+  if (reset === 'monthly') next.setUTCMonth(next.getUTCMonth() + 1, 1)
+  else
+    next.setUTCDate(next.getUTCDate() + (reset === 'daily' ? 1 : 7 - ((next.getUTCDay() + 6) % 7)))
 
-  return next(from).toISOString()
+  return Number.isFinite(next.getTime()) ? next.toISOString() : null
 }
 
 const PERIOD_SPEND = {

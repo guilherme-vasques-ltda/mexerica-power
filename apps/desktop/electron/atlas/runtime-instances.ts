@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MEXERICA_ENGINE_ENABLED } from '../../src/mexerica/availability.ts'
 
-import { call } from './client'
+import { call } from './client.ts'
 
 import type { OpenAbRuntimeStatus } from './claude-code'
 import type { SessionConfigPick, SessionConfigState } from '../../src/api/session-config-types'

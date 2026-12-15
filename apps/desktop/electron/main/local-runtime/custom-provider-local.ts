@@ -31,6 +31,7 @@ export function localProviders(
   dataDir: () => string,
   store: KeyStore,
   controller: () => LocalRuntimeController,
+  onSaved?: (provider: unknown) => void,
 ) {
   const ownDir = (userId: string) => userDir(dataDir(), userId)
   const instanceDir = (userId: string, instanceId: string) =>
@@ -90,6 +91,7 @@ export function localProviders(
       const dir = dirOf(provider, instanceId)
 
       await saveCustomProvider(store, dir, provider, value).catch(notSaved)
+      onSaved?.(provider)
       if (!instanceId) {
         await controller().refresh(true, [provider as CustomProviderAgent])
 

@@ -1,7 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { SkeletonReveal } from '../../components/SkeletonReveal'
 import { t } from '../../i18n'
-import { quotaLeftPercent, quotaNote, quotaWindowTone } from '../../lib/runtimeQuota'
+import {
+  openRouterBalanceLine,
+  openRouterWindowName,
+  quotaLeftPercent,
+  quotaNote,
+  quotaWindowTone,
+} from '../../lib/runtimeQuota'
 
 import { PanelHeading, PanelStat } from './RuntimePanel'
 import { QuotaBar, ResetsIn } from './RuntimeUsageBar'
@@ -27,12 +33,15 @@ function QuotaStats({ quota }: { quota?: RuntimeQuota }) {
         quota.windows.map((window) => {
           const left = quotaLeftPercent(window)
           const tone = quotaWindowTone(window)
+          const balance = openRouterBalanceLine(window)
+          const label = openRouterWindowName(window) ?? window.label
 
           return (
-            <PanelStat key={window.id} label={window.label} className="col-span-2">
+            <PanelStat key={window.id} label={label} className="col-span-2">
               <span className={QUOTA_LABEL_CLASS[tone]}>
                 {tone === 'exhausted' ? t('Limit') : t('{percent}% left', { percent: left })}
               </span>
+              {balance && <span className="block text-xs text-tertiary">{balance}</span>}
               <div className="mt-2 flex items-center gap-3">
                 <QuotaBar
                   window={window}

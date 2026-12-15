@@ -70,6 +70,7 @@ test('Engine profiles read their own or a borrowed OpenRouter key; managed and V
   await add({ kind: 'vault', managed: false })
   await add(direct, { ready: false })
   await add({ ...direct, model: 'other' })
+  await add({ ...direct, revision: 'unpublished' })
   const asked: string[] = []
   const cards: EngineCards = {
     bind: () => {
@@ -89,6 +90,7 @@ test('Engine profiles read their own or a borrowed OpenRouter key; managed and V
   const sources = await engineOpenRouterSources({
     state: { build: '1.0.0', profiles },
     identity: () => identity,
+    revision: () => 'r1',
     root,
     keys,
     cards,
@@ -103,12 +105,18 @@ test('Engine profiles read their own or a borrowed OpenRouter key; managed and V
   )
   assert.deepEqual(await Promise.all(sources.map((row) => row.key())), ['sk-direct', 'sk-borrowed'])
   assert.deepEqual(asked, [`u1:${borrowedFrom}`])
+  await keys.set(
+    engineProfile(root, scope, own).account,
+    JSON.stringify({ ...direct, model: 'm', revision: 'next' }),
+  )
+  assert.equal(await sources[0]?.key(), null)
 
   // Signed out, or another owner since: nothing.
   assert.deepEqual(
     await engineOpenRouterSources({
       state: { build: '1.0.0', profiles },
       identity: () => null,
+      revision: () => 'r1',
       root,
       keys,
       cards,
@@ -121,6 +129,7 @@ test('Engine profiles read their own or a borrowed OpenRouter key; managed and V
     await engineOpenRouterSources({
       state: { build: '1.0.0', profiles },
       identity: () => (calls++ === 0 ? identity : { ...identity, owner: 'u2' }),
+      revision: () => 'r1',
       root,
       keys,
       cards,

@@ -1,5 +1,6 @@
 import { t } from '../../i18n/index.ts'
 import { isThisComputer } from '../../lib/agentName.ts'
+import { actionableQuota } from '../../lib/runtimeQuota.ts'
 import { agentProvider } from '../../types/runtime.ts'
 
 import type {
@@ -84,7 +85,7 @@ export function agentDisplayName(
  * could not reach. Whether it can be picked for a conversation is the catalog's `notReady`.
  */
 export function agentOffline(instance: RuntimeInstance, quota?: RuntimeQuota): boolean {
-  return instance.local?.online === false || quota?.offline === true
+  return instance.local?.online === false || actionableQuota(quota)?.offline === true
 }
 
 /** The computer a local agent runs on: its owner's, as one machine can hold several accounts. */

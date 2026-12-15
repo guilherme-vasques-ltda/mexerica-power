@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { t } from '../i18n/index.ts'
+import { locale, t } from '../i18n/index.ts'
 
 import type { RuntimeQuota, RuntimeQuotaWindow } from '../types/runtime'
 
@@ -10,17 +10,24 @@ export type QuotaTone = 'ok' | 'warning' | 'exhausted'
 export const OPENROUTER_BUDGET_WINDOW = 'openrouter_budget'
 export const OPENROUTER_FREE_DAILY_WINDOW = 'openrouter_free_daily'
 
+export function openRouterWindowName(window: RuntimeQuotaWindow): string | null {
+  if (window.id === OPENROUTER_BUDGET_WINDOW) return t('Budget')
+  if (window.id === OPENROUTER_FREE_DAILY_WINDOW) return t('Free/day')
+
+  return null
+}
+
 /** Dollars in the reader's own format; a positive balance under a cent never reads as nothing. */
 export function formatUsd(usd: number): string {
-  const format = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' })
+  const format = new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' })
 
   return usd > 0 && usd < 0.01 ? `<${format.format(0.01)}` : format.format(Math.max(0, usd))
 }
 
-const formatCount = (count: number) => new Intl.NumberFormat(undefined).format(Math.max(0, count))
+const formatCount = (count: number) => new Intl.NumberFormat(locale).format(count)
 
 /** The window's own figures, in dollars or requests, when it reports them. */
-function openRouterLine(window: RuntimeQuotaWindow): string | null {
+export function openRouterBalanceLine(window: RuntimeQuotaWindow): string | null {
   if (
     window.id === OPENROUTER_BUDGET_WINDOW &&
     window.remainingUsd !== undefined &&
@@ -104,10 +111,9 @@ export function quotaRows(quota: RuntimeQuota | undefined): QuotaRow[] {
   const freeDaily = quota.windows.find((window) => window.id === OPENROUTER_FREE_DAILY_WINDOW)
 
   if (budget || freeDaily)
-    return [
-      ...(budget ? [{ name: t('Budget'), window: budget }] : []),
-      ...(freeDaily ? [{ name: t('Free/day'), window: freeDaily }] : []),
-    ]
+    return [budget, freeDaily].flatMap((window) =>
+      window ? [{ name: openRouterWindowName(window) ?? window.label, window }] : [],
+    )
   const rolling = quota.windows.find((window) => window.label === 'Rolling window')
   const hourly = unscopedFirst(quota.windows.filter((window) => windowHours(window)))
   const shortest = Math.min(...hourly.map((window) => Number(windowHours(window))))
@@ -131,7 +137,12 @@ export function quotaRows(quota: RuntimeQuota | undefined): QuotaRow[] {
 }
 
 export function quotaWindowTone(window: RuntimeQuotaWindow): QuotaTone {
-  if (window.usedPercent >= 100) return 'exhausted'
+  if (
+    window.usedPercent >= 100 &&
+    !(window.id === OPENROUTER_BUDGET_WINDOW && (window.remainingUsd ?? 0) > 0) &&
+    !(window.id === OPENROUTER_FREE_DAILY_WINDOW && (window.remainingRequests ?? 0) > 0)
+  )
+    return 'exhausted'
 
   return window.usedPercent >= 80 ? 'warning' : 'ok'
 }
@@ -142,11 +153,28 @@ export function quotaTone(quota: RuntimeQuota | undefined): QuotaTone {
   return worst ? quotaWindowTone(worst) : 'ok'
 }
 
+/** Exclude display-only readings from runtime selection and sign-in or offline state. */
+export function actionableQuota(quota: RuntimeQuota | undefined): RuntimeQuota | undefined {
+  return quota?.source === 'openrouter' ? undefined : quota
+}
+
 /** With no figure to show, the agent's own reason is the whole answer. */
 export function quotaNote(quota: RuntimeQuota | undefined): string | null {
   if (!quota || quota.available) return null
 
-  return quota.reason ?? null
+  if (quota.source !== 'openrouter') return quota.reason ?? null
+  switch (quota.reason) {
+    case undefined:
+      return t('OpenRouter usage unavailable')
+    case 'OpenRouter key unavailable':
+      return t('OpenRouter key unavailable')
+    case 'OpenRouter access denied':
+      return t('OpenRouter access denied')
+    case 'OpenRouter usage request timed out':
+      return t('OpenRouter usage request timed out')
+    default:
+      return t('OpenRouter usage unavailable')
+  }
 }
 
 /** The usage probe found no sign-in on the agent (the Agents page shows it as the
@@ -154,7 +182,9 @@ export function quotaNote(quota: RuntimeQuota | undefined): string | null {
  *  signed in through `CLAUDE_CODE_OAUTH_TOKEN` reads the same, so this warns and
  *  never blocks. The reason is reported by the computer. */
 export function quotaSignedOut(quota: RuntimeQuota | undefined): boolean {
-  return quota?.available === false && quota.reason === 'Sign in required'
+  const live = actionableQuota(quota)
+
+  return live?.available === false && live.reason === 'Sign in required'
 }
 
 /** What is still unspent, floored so a nearly empty window never reads as more than it has. */
@@ -170,6 +200,8 @@ export function quotaSummary(quota: RuntimeQuota | undefined): string | null {
   const openRouter = (quota?.windows ?? []).flatMap((window) => openRouterSummary(window) ?? [])
 
   if (openRouter.length > 0) return openRouter.join(' · ')
+  if (quota?.source === 'openrouter')
+    return t('{name}: {percent}% left', { name: worst.label, percent: quotaLeftPercent(worst) })
 
   return t('{percent}% left', { percent: quotaLeftPercent(worst) })
 }
@@ -211,7 +243,7 @@ export function formatResetsIn(
 export function quotaWindowLine(window: RuntimeQuotaWindow, now: Date): string {
   const reset = formatResetsIn(window.resetsAt, now)
   const left =
-    openRouterLine(window) ??
+    openRouterBalanceLine(window) ??
     t('{name}: {percent}% left', {
       name: window.label,
       percent: quotaLeftPercent(window),

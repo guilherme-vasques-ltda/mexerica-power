@@ -7,7 +7,7 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { openRouterReadingFor } from '@/lib/agent/devices/local-runtime/usage-schema'
 import { ENGINE } from '@/mexerica/engine/report'
 
-import { normalizeOpenRouterUsage } from './runtime-quota-openrouter'
+import { normalizeOpenRouterUsage, openRouterResetAt } from './runtime-quota-openrouter'
 import { unavailable } from './runtime-quota-shape'
 
 import type { RuntimeInstance } from './runtime-instances'
@@ -28,7 +28,7 @@ const defaultDeps: OpenRouterSourceDeps = {
 }
 
 /** A computer reads every few minutes; older than this, it has stopped and the figure is not shown. */
-export const OPENROUTER_READING_MAX_AGE_MS = 15 * 60_000
+export const OPENROUTER_READING_MAX_AGE_MS = 5 * 60_000
 /** A computer's clock running a little ahead of ours is not a reason to drop its reading. */
 const CLOCK_SKEW_MS = 60_000
 
@@ -42,6 +42,7 @@ function ownAgent(instance: RuntimeInstance, userId: string) {
     !local ||
     !ref ||
     (instance.provider !== 'opencode' && instance.provider !== ENGINE) ||
+    !local.online ||
     local.box ||
     local.shared ||
     local.ownerUserId !== userId ||
@@ -93,9 +94,11 @@ export async function openRouterReadings(
         const fresh = Number.isFinite(at) && at <= now + CLOCK_SKEW_MS
 
         if (!fresh || now - at > OPENROUTER_READING_MAX_AGE_MS) continue
+        const fetchedAt = new Date(at).toISOString()
+
         readings.set(instance.id, {
-          fetchedAt: new Date(at).toISOString(),
-          ...(reading.data ? { data: reading.data } : {}),
+          fetchedAt,
+          ...(reading.data ? { data: currentData(reading.data, fetchedAt, now) } : {}),
           ...(reading.error ? { error: reading.error } : {}),
         })
       }
@@ -103,6 +106,18 @@ export async function openRouterReadings(
   )
 
   return readings
+}
+
+/** A reading can still be fresh as its provider's UTC spending period rolls over. */
+function currentData(data: NonNullable<OpenRouterReading['data']>, fetchedAt: string, now: number) {
+  const live = { ...data }
+  const budgetReset = openRouterResetAt(data.limit_reset, fetchedAt)
+  const freeReset = openRouterResetAt('daily', fetchedAt)
+
+  if (budgetReset && Date.parse(budgetReset) <= now) delete live.limit
+  if (freeReset && Date.parse(freeReset) <= now) delete live.free_model_daily_requests
+
+  return live
 }
 
 /** Fixed words for each failure; OpenRouter's own text never reaches the page. "Sign in

@@ -16,12 +16,14 @@ import type { Identity } from './profile.ts'
 export async function engineOpenRouterSources({
   state,
   identity,
+  revision,
   root,
   keys,
   cards,
 }: {
   state: LocalEngine | undefined
   identity: () => Identity | null
+  revision: (profile: LocalEngine['profiles'][number]) => string | undefined
   root: string
   keys: KeyStore
   cards?: EngineCards
@@ -43,17 +45,26 @@ export async function engineOpenRouterSources({
   for (const row of state.profiles) {
     if (!row.ready || row.kind !== 'card') continue
     try {
-      const binding = await readBinding(keys, engineProfile(root, scope, row.instanceId).account)
+      const { account } = engineProfile(root, scope, row.instanceId)
+      const binding = await readBinding(keys, account)
 
       if (!same()) return []
-      if (binding.model !== row.model) continue
+      if (binding.revision !== revision(row) || binding.model !== row.model) continue
+      const currentKey = (key: () => Promise<string | null>) => async () => {
+        if (!same()) return null
+        const value = await key()
+        const current = await readBinding(keys, account)
+
+        return same() && current.revision === binding.revision ? value : null
+      }
+
       if (!binding.kind && isOpenRouterUrl(binding.baseUrl)) {
         const { key } = binding
 
         sources.push({
           provider: 'mexerica-engine',
           instanceId: row.instanceId,
-          key: () => Promise.resolve(key),
+          key: currentKey(() => Promise.resolve(key)),
         })
       } else if (
         binding.kind === 'card' &&
@@ -66,7 +77,7 @@ export async function engineOpenRouterSources({
           sources.push({
             provider: 'mexerica-engine',
             instanceId: row.instanceId,
-            key: borrowed.key,
+            key: currentKey(borrowed.key),
           })
       }
     } catch {

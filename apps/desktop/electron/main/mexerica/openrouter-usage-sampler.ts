@@ -4,15 +4,7 @@
 // Keys are never kept here: a reading is cached under a keyed digest only this process can make.
 
 import { createHmac, randomBytes } from 'node:crypto'
-import path from 'node:path'
 
-import { userDir } from '../local-runtime/controller-types.ts'
-import { compatibleStore, readCustomProviders } from '../local-runtime/custom-provider.ts'
-
-import { credentialRef, isCompatibleConnection } from './compatible-connection.ts'
-import { isOpenRouterUrl } from './openrouter-usage.ts'
-
-import type { KeyStore } from './compatible-connection.ts'
 import type {
   OpenRouterReadError,
   OpenRouterReadResult,
@@ -26,6 +18,7 @@ export const OPENROUTER_MAX_STALE_MS = 300_000
 export const OPENROUTER_SAMPLE_MS = 180_000
 export const OPENROUTER_MAX_CONCURRENT = 4
 const MAX_ENTRIES = 256
+const MAX_READINGS = 201
 
 export type OpenRouterSourceProvider = 'opencode' | 'mexerica-engine'
 
@@ -76,15 +69,39 @@ function limiter(max: number) {
   const waiting: (() => void)[] = []
 
   return async <T>(task: () => Promise<T>): Promise<T> => {
-    if (running >= max) await new Promise<void>((resolve) => waiting.push(resolve))
-    running++
+    if (running < max) running++
+    else await new Promise<void>((resolve) => waiting.push(resolve))
     try {
       return await task()
     } finally {
-      running--
-      waiting.shift()?.()
+      const next = waiting.shift()
+
+      if (next) next()
+      else running--
     }
   }
+}
+
+function readingOf(source: Omit<OpenRouterSource, 'key'>, entry: Entry | undefined, at: number) {
+  const base = {
+    provider: source.provider,
+    ...(source.instanceId ? { instanceId: source.instanceId } : {}),
+  }
+  const good = entry?.good
+
+  // A passing failure keeps the last good figures, with the instant they were read, a while.
+  if (good && at - good.at <= OPENROUTER_MAX_STALE_MS)
+    return {
+      ...base,
+      fetchedAt: new Date(good.at).toISOString(),
+      data: current(good.data, good.at, at),
+    }
+  if (entry?.error)
+    return {
+      ...base,
+      fetchedAt: new Date(entry.error.at).toISOString(),
+      error: entry.error.reason,
+    }
 }
 
 export function createOpenRouterSampler(deps: {
@@ -103,7 +120,8 @@ export function createOpenRouterSampler(deps: {
   const limit = limiter(OPENROUTER_MAX_CONCURRENT)
   let generation = 0
   let owner: string | null = null
-  let report: OpenRouterQuotaReport | undefined
+  let active: { source: Omit<OpenRouterSource, 'key'>; id: string }[] = []
+  let activeKeys = new Set<string>()
   let published = 'null'
   let timer: ReturnType<typeof setInterval> | undefined
 
@@ -114,10 +132,21 @@ export function createOpenRouterSampler(deps: {
       .update(key)
       .digest('base64url')
 
-  function publish(next: OpenRouterQuotaReport | undefined) {
-    const text = JSON.stringify(next ?? null)
+  function report(): OpenRouterQuotaReport | undefined {
+    if (!owner || deps.owner() !== owner) return undefined
+    const at = now()
+    const readings = active.flatMap(({ source, id }) => {
+      const reading = readingOf(source, cache.get(id), at)
 
-    report = next
+      return reading ? [reading] : []
+    })
+
+    return readings.length ? { version: 1, readings } : undefined
+  }
+
+  function publish() {
+    const text = JSON.stringify(report() ?? null)
+
     if (text === published) return
     published = text
     deps.notify()
@@ -126,7 +155,9 @@ export function createOpenRouterSampler(deps: {
   function clear() {
     generation++
     cache.clear()
-    publish(undefined)
+    active = []
+    activeKeys.clear()
+    publish()
   }
 
   /** Reads the key unless a fresh answer, or a read already on its way, covers it. */
@@ -136,57 +167,41 @@ export function createOpenRouterSampler(deps: {
     if (held?.inFlight) return held.inFlight
     if (held && held.until > now()) return Promise.resolve()
     const entry: Entry = held ?? { until: 0 }
+    const startedFor = owner
 
     cache.set(id, entry)
-    entry.inFlight = limit(() => deps.read(key))
-      .catch((): OpenRouterReadResult => ({ ok: false, reason: 'network' }))
-      .then((result) => {
-        const at = now()
+    entry.inFlight = limit(async () => {
+      if (deps.owner() !== startedFor || cache.get(id) !== entry || !activeKeys.has(id)) return
+      const at = now()
+      const result: OpenRouterReadResult = await deps.read(key).catch(() => ({
+        ok: false,
+        reason: 'network',
+      }))
+      const completedAt = now()
 
-        entry.inFlight = undefined
-        // Cleared meanwhile (signed out, another owner): the answer belongs to nobody now.
-        if (cache.get(id) !== entry) return
-        if (result.ok) {
-          entry.good = { data: result.data, at }
-          entry.error = undefined
-          entry.until = at + OPENROUTER_SUCCESS_TTL_MS
-        } else {
-          if (refused(result.reason)) entry.good = undefined
-          entry.error = { reason: result.reason, at }
-          entry.until = at + Math.max(OPENROUTER_FAILURE_TTL_MS, result.retryAfterMs ?? 0)
-        }
-      })
+      if (cache.get(id) !== entry) return
+      if (result.ok) {
+        entry.good = { data: result.data, at }
+        entry.error = undefined
+        entry.until = completedAt + OPENROUTER_SUCCESS_TTL_MS
+      } else {
+        const discard = result.discardPrevious || refused(result.reason)
+
+        if (discard) entry.good = undefined
+        entry.error = { reason: result.reason, at: completedAt }
+        entry.until = completedAt + Math.max(OPENROUTER_FAILURE_TTL_MS, result.retryAfterMs ?? 0)
+        if (discard) publish()
+      }
+    }).finally(() => {
+      entry.inFlight = undefined
+    })
 
     return entry.inFlight
   }
 
-  function readingOf(source: OpenRouterSource, entry: Entry | undefined, at: number) {
-    const base = {
-      provider: source.provider,
-      ...(source.instanceId ? { instanceId: source.instanceId } : {}),
-    }
-    const good = entry?.good
-
-    // A passing failure keeps the last good figures, with the instant they were read, a while.
-    if (good && at - good.at <= OPENROUTER_MAX_STALE_MS)
-      return {
-        ...base,
-        fetchedAt: new Date(good.at).toISOString(),
-        data: current(good.data, good.at, at),
-      }
-    if (entry?.error)
-      return {
-        ...base,
-        fetchedAt: new Date(entry.error.at).toISOString(),
-        error: entry.error.reason,
-      }
-
-    return undefined
-  }
-
   async function refresh(): Promise<void> {
     timer ??= setInterval(() => void refresh(), deps.sampleMs ?? OPENROUTER_SAMPLE_MS)
-    timer.unref?.()
+    timer.unref()
     const nextOwner = deps.owner()
 
     if (nextOwner !== owner) {
@@ -195,51 +210,50 @@ export function createOpenRouterSampler(deps: {
     }
     if (!owner) return
     const started = generation
+    const isCurrent = () => started === generation && deps.owner() === owner
     const sources = await deps.sources().catch(() => [])
+
+    if (!isCurrent()) return
     const keyed = await Promise.all(
-      sources.map(async (source) => {
-        const key = await source.key().catch(() => null)
-
-        if (!key || started !== generation) return { source, id: undefined }
-        const id = digest(key)
-
-        await ensure(id, key)
-
-        return { source, id }
-      }),
+      sources
+        .slice(0, MAX_READINGS)
+        .map(async (source) => ({ source, key: await source.key().catch(() => null) })),
     )
 
-    // A save, a removal or another owner since this pass began: that pass reports instead.
-    if (started !== generation || deps.owner() !== owner) return
-    const at = now()
-    const used = new Set(keyed.flatMap(({ id }) => (id ? [id] : [])))
-
-    for (const [id, entry] of cache)
-      if (!used.has(id) && !entry.inFlight && (entry.until <= at || cache.size > MAX_ENTRIES))
-        cache.delete(id)
-    const readings = keyed
-      .flatMap(({ source, id }) => {
-        const reading = id ? readingOf(source, cache.get(id), at) : undefined
-
-        return reading ? [reading] : []
-      })
+    if (!isCurrent()) return
+    const bound = keyed
+      .flatMap(({ source, key }) => (key ? [{ source, key, id: digest(key) }] : []))
       .sort((a, b) =>
-        `${a.provider}:${a.instanceId ?? ''}`.localeCompare(`${b.provider}:${b.instanceId ?? ''}`),
+        `${a.source.provider}:${a.source.instanceId ?? ''}`.localeCompare(
+          `${b.source.provider}:${b.source.instanceId ?? ''}`,
+        ),
       )
 
-    publish(readings.length ? { version: 1, readings } : undefined)
+    active = bound.map(({ source: { provider, instanceId }, id }) => ({
+      source: { provider, instanceId },
+      id,
+    }))
+    activeKeys = new Set(active.map(({ id }) => id))
+    const at = now()
+
+    for (const [id, entry] of cache)
+      if (!activeKeys.has(id) && (entry.until <= at || cache.size > MAX_ENTRIES - activeKeys.size))
+        cache.delete(id)
+    publish()
+    await Promise.all(bound.map(({ key, id }) => ensure(id, key)))
+    if (isCurrent()) publish()
   }
 
   return {
     refresh,
     /** What the tunnel status carries now; undefined without an OpenRouter connection. */
-    report: () => report,
+    report,
     /** A key saved, replaced or removed: read again now rather than at the next tick. */
     changed: () => {
       generation++
-      // OpenRouter's own wait still holds: a save is no reason to ask a key it slowed down.
-      for (const entry of cache.values())
-        if (entry.error?.reason !== 'rate_limited') entry.until = 0
+      active = []
+      activeKeys.clear()
+      publish()
 
       return refresh()
     },
@@ -252,48 +266,4 @@ export function createOpenRouterSampler(deps: {
     /** For tests: the cache's keys, which must never be a key itself. */
     cacheKeys: () => [...cache.keys()],
   }
-}
-
-/**
- * This owner's OpenCode connections to OpenRouter: the computer's own OpenCode and each added
- * one, each through its own saved credential binding, never a key shared between them.
- */
-export function openCodeOpenRouterSources(
-  dataDir: string,
-  keys: KeyStore,
-  userId: string,
-  instances: readonly { instanceId: string; provider: string; state?: string }[],
-): OpenRouterSource[] {
-  const runtimes: { dir: string; instanceId?: string }[] = [
-    { dir: userDir(dataDir, userId) },
-    ...instances
-      .filter((instance) => instance.provider === 'opencode' && instance.state !== 'pending')
-      .map(({ instanceId }) => ({
-        instanceId,
-        dir: userDir(path.join(dataDir, 'instances', instanceId), userId),
-      })),
-  ]
-
-  return runtimes.flatMap(({ dir, instanceId }): OpenRouterSource[] => {
-    try {
-      const saved = readCustomProviders(dir).opencode
-
-      if (
-        !isCompatibleConnection(saved) ||
-        !saved[credentialRef] ||
-        !isOpenRouterUrl(saved.baseUrl)
-      )
-        return []
-
-      return [
-        {
-          provider: 'opencode',
-          ...(instanceId ? { instanceId } : {}),
-          key: () => compatibleStore(keys, dir).read(saved),
-        },
-      ]
-    } catch {
-      return []
-    }
-  })
 }

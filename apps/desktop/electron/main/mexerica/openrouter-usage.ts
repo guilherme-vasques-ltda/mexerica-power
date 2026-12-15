@@ -51,7 +51,7 @@ export type OpenRouterReadError =
 
 export type OpenRouterReadResult =
   | { ok: true; data: OpenRouterUsageData }
-  | { ok: false; reason: OpenRouterReadError; retryAfterMs?: number }
+  | { ok: false; reason: OpenRouterReadError; retryAfterMs?: number; discardPrevious?: true }
 
 export type OpenRouterUsageDeps = { fetchImpl: typeof fetch; now: () => number }
 
@@ -122,11 +122,13 @@ export function retryAfterMs(header: string | null, now: number): number | undef
   const value = header?.trim()
 
   if (!value) return undefined
-  const ms = /^\d+$/u.test(value) ? Number(value) * 1000 : Date.parse(value) - now
+  let delay: number
 
-  if (!Number.isFinite(ms) || ms <= 0) return undefined
+  if (/^\d+$/u.test(value)) delay = Number(value) * 1000
+  else if (/^[a-z]{3,9}[, ]/iu.test(value)) delay = Date.parse(value) - now
+  else return undefined
 
-  return Math.min(ms, OPENROUTER_MAX_RETRY_AFTER_MS)
+  return delay > 0 ? Math.min(delay, OPENROUTER_MAX_RETRY_AFTER_MS) : undefined
 }
 
 /** The body as text, or undefined once it grows past the limit. */
@@ -191,11 +193,12 @@ export async function readOpenRouterUsage(
   if (response.status !== 200) {
     void response.body?.cancel().catch(() => {})
     if (response.status === 401) return failed('unauthorized')
+    if (response.status === 402) return { ok: false, reason: 'unavailable', discardPrevious: true }
     if (response.status === 403) return failed('forbidden')
     if (response.status === 429)
       return failed('rate_limited', retryAfterMs(response.headers.get('retry-after'), deps.now()))
 
-    // A redirect (never followed), 402, 204, 5xx: nothing to read this time.
+    // A redirect (never followed), 204, 5xx: nothing to read this time.
     return failed('unavailable')
   }
   try {

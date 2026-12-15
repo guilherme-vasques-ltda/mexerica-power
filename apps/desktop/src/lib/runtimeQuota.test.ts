@@ -7,6 +7,7 @@ import { quotaCredit } from '../components/agent/panel/creditNotice.ts'
 import {
   OPENROUTER_BUDGET_WINDOW,
   OPENROUTER_FREE_DAILY_WINDOW,
+  actionableQuota,
   formatResetsDuration,
   formatResetsIn,
   formatUsd,
@@ -217,9 +218,33 @@ test('an OpenRouter window without its figures falls back to the percentage', ()
   assert.deepEqual(quotaDetailLines(openRouter([bare]), now), [
     'Key budget: 74% left · resets in 15d 11h',
   ])
-  assert.equal(quotaSummary(openRouter([bare])), '74% left')
+  assert.equal(quotaSummary(openRouter([bare])), 'Key budget: 74% left')
 })
 
 test('an OpenRouter budget is never a Box’s free credit', () => {
   assert.equal(quotaCredit(openRouter([budgetWindow, freeWindow])), null)
+})
+
+test('OpenRouter figures never rank a runtime or prompt for CLI sign-in', () => {
+  const openRouterQuota = openRouter([{ ...budgetWindow, usedPercent: 100 }])
+
+  assert.equal(actionableQuota(openRouterQuota), undefined)
+  assert.equal(
+    quotaSignedOut({ ...openRouterQuota, available: false, reason: 'Sign in required' }),
+    false,
+  )
+  const subscription = quota([{ ...budgetWindow, id: 'seven_day' }])
+
+  assert.equal(actionableQuota(subscription), subscription)
+})
+
+test('rounding to 100% does not exhaust a positive allowance', () => {
+  assert.equal(
+    quotaTone(openRouter([{ ...budgetWindow, usedPercent: 100, remainingUsd: 0.004 }])),
+    'warning',
+  )
+  assert.equal(
+    quotaTone(openRouter([{ ...freeWindow, usedPercent: 100, remainingRequests: 1 }])),
+    'warning',
+  )
 })

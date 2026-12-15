@@ -23,7 +23,7 @@ export function weeklyWindow(
   quota: RuntimeQuota | undefined,
   nowMs: number,
 ): RuntimeQuotaWindow | null {
-  if (!quota?.available) return null
+  if (!quota?.available || quota.source === 'openrouter') return null
 
   // A reading whose reset has passed is of a week that is over.
   return (

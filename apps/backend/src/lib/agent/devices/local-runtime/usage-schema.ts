@@ -183,9 +183,5 @@ export function openRouterReadingFor(
   provider: string,
   instanceId: string | undefined,
 ): OpenRouterReading | undefined {
-  return report?.readings.find(
-    (row) =>
-      readingKey(row) ===
-      readingKey({ provider: provider as OpenRouterReading['provider'], instanceId }),
-  )
+  return report?.readings.find((row) => row.provider === provider && row.instanceId === instanceId)
 }

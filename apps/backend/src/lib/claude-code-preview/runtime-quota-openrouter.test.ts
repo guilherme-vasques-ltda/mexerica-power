@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
-  nextUtcMidnight,
-  nextUtcMonday,
-  nextUtcMonth,
   normalizeOpenRouterUsage,
   OPENROUTER_BUDGET_WINDOW,
   OPENROUTER_FREE_DAILY_WINDOW,
@@ -318,11 +315,7 @@ describe('reset calendar', () => {
     expect(openRouterResetAt('daily', 'garbage')).toBeNull()
   })
 
-  test('each helper moves strictly forward', () => {
-    const at = new Date('2026-12-14T00:00:00Z')
-
-    expect(nextUtcMidnight(at).toISOString()).toBe('2026-12-15T00:00:00.000Z')
-    expect(nextUtcMonday(at).toISOString()).toBe('2026-12-21T00:00:00.000Z')
-    expect(nextUtcMonth(at).toISOString()).toBe('2027-01-01T00:00:00.000Z')
+  test('an unrepresentable reset never throws', () => {
+    expect(openRouterResetAt('daily', '+275760-09-13T00:00:00.000Z')).toBeNull()
   })
 })
