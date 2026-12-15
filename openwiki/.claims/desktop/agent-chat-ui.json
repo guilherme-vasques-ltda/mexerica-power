@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:d3b4ffad035c6a4dfd44fb6eca498b6d0e5d6b85cc0ba3136e6abfb753283ac2"
+          "version": "repo-file-v1:sha256:591c7d04c1e19e4ef4892a10f8ab7f6a430d2308cc0aa090c5ccc17c4d98aacb"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload-parts/api-agent.ts#L278-L288",
-          "version": "repo-lines-v1:sha256:27c3121e1de44bba45962a61c7817873708d3a37b91a6e51a3c7e8bd088a678d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NDA5YzBiMmJiOGY1MTVkM2RkYTY2NjhiMmIwMzg3ZDRiMjEwMGQzYWE1MWQ1ZmU5M2I3ZWE4NTBlNDQyNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:a3ce072fbaf29d1469ca9fa71d1b993ed16c9c9344f938d7b43d887d3d5b6f3f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NzhlMjUwM2I4Y2YzN2EwNmY3ZDZmMGEzYTZiNmZlMzU2OTFmYmNhYjUwYjg3NzVjYWI2ZmFiYzcxYzU5MmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlMDg4M2ZkYmZkZTM3NzIwY2ZkZjY4Njc4MWU0ZGFmM2UzNjc0MmRlZjRkMjMzMzhmODVkMmQ5NjdhMTM4NmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhMzE5YzE5ZmQ3ZmJiZGZiNGIzOTg2MWRiNTY4NTJlNDFlMzcxZDg0NWU3MzA0MjQyY2FiZWZmYjI2YjBhZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3MDlmZTY4NjdiYmZmM2ZmODU5M2FiNWEwYmRiZjNjMDU0YTY4YjJmZGQ4Mjk2ZTU0ZDg3OGIyMDM5NDEwYjYifQ"
         }
       ]
     },

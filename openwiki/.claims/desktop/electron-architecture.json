@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:361f2f2c4618acc8aa4ab2b13e9b76f049f58c160775c261451a80547784fb77"
+          "version": "repo-file-v1:sha256:c090aae3104840986d3fef12d1770712fef825f438584d2acee1c5120bb84c04"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
-          "version": "repo-file-v1:sha256:fbeeeffda1a587fac7adf958eb89e9ba78cbc105ff1d6893647b57e39fad4279"
+          "version": "repo-file-v1:sha256:972ce076f78b0dbe488579032624e06a64b7c1abc963c275d904b4b873aab5fa"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:08c6ac4cc18d43832a11799e358523dd722a9fc035cdd808e7d42b77c59d2508"
+          "version": "repo-file-v1:sha256:920b9d838610271ae10b0e7f1709cb1d7f2370913f14e3fc426977b00d5382b9"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:08c6ac4cc18d43832a11799e358523dd722a9fc035cdd808e7d42b77c59d2508"
+          "version": "repo-file-v1:sha256:920b9d838610271ae10b0e7f1709cb1d7f2370913f14e3fc426977b00d5382b9"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:08c6ac4cc18d43832a11799e358523dd722a9fc035cdd808e7d42b77c59d2508"
+          "version": "repo-file-v1:sha256:920b9d838610271ae10b0e7f1709cb1d7f2370913f14e3fc426977b00d5382b9"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:08c6ac4cc18d43832a11799e358523dd722a9fc035cdd808e7d42b77c59d2508"
+          "version": "repo-file-v1:sha256:920b9d838610271ae10b0e7f1709cb1d7f2370913f14e3fc426977b00d5382b9"
         }
       ]
     },

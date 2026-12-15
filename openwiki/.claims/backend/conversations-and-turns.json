@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts",
-          "version": "repo-file-v1:sha256:c30b8643aea4c54b320b6830272a51b59ba18e1f8a4318cb824d3586c2b89ab5"
+          "version": "repo-file-v1:sha256:a67c714d9338949bac4e8e26c0ac7bb6cca53a98bdc4d72319265414ca1e383b"
         }
       ]
     },
