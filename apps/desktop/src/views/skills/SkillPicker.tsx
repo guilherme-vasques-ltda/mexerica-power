@@ -50,7 +50,7 @@ export function SkillPicker({
         </Checkbox>
         <span>{t('Select all')}</span>
         <span className="ml-auto text-tertiary">
-          {t('{count} selected', { count: String(count) })}
+          {count === 1 ? t('One selected') : t('{count} selected', { count: String(count) })}
         </span>
       </label>
       <ul className="min-h-0 flex-1 overflow-auto scrollbar-thin py-1">
@@ -59,9 +59,7 @@ export function SkillPicker({
             <label
               className={clsx(
                 'flex items-start gap-2 rounded-md px-1 py-1.5',
-                item.disabled
-                  ? 'cursor-not-allowed opacity-60'
-                  : 'cursor-pointer hover:bg-state-hover',
+                item.disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-state-hover',
               )}
             >
               <Checkbox
@@ -82,7 +80,7 @@ export function SkillPicker({
                   <span className="truncate text-[11px] text-tertiary">{item.subtitle}</span>
                 )}
                 {item.detail && (
-                  <span className="break-all text-[11px] text-tertiary">{item.detail}</span>
+                  <span className="break-words text-[11px] text-tertiary">{item.detail}</span>
                 )}
               </span>
             </label>

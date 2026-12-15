@@ -21,7 +21,7 @@ before(async () => {
       requireMainProcessConsent: () => Promise.resolve(false),
     },
   })
-  mock.module('./channels-local-terminal.ts', {
+  mock.module('./local-ipc-owner.ts', {
     namedExports: {
       owner: (event: IpcMainInvokeEvent) => {
         if (!event.senderFrame) throw new Error('Invalid origin')

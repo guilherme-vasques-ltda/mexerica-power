@@ -36,6 +36,17 @@ export class JsonStore<T> {
     return this.load().data
   }
 
+  readIntact() {
+    const { data, corrupt } = this.load()
+
+    if (corrupt !== undefined)
+      throw new Error(
+        'Project settings are damaged. Authorize the project folder again to recover.',
+      )
+
+    return data
+  }
+
   private load(): { data: T; corrupt?: string } {
     let source: string
 

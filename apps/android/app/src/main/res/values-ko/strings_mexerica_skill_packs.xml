@@ -38,4 +38,15 @@
     <string name="mexerica_skill_packs_review_again">스킬 팩이 변경되었거나 검토가 만료되었습니다. 다시 검토하세요.</string>
     <string name="mexerica_skill_packs_busy">이 스킬은 변경 중입니다. 몇 분 후에 다시 시도하세요.</string>
     <string name="mexerica_skill_packs_half_written">스킬 팩이 스킬을 쓰다 만 상태로 남겼습니다. 삭제한 뒤 다시 설치하세요.</string>
+    <string name="mexerica_skill_packs_scan_blocked">이 스킬은 검사를 통과하지 못했습니다. 원본에서 수정한 후 다시 시도하세요.</string>
+    <string name="mexerica_skill_packs_scan_review">이 스킬은 수정이 필요합니다. 원본에서 수정한 후 다시 시도하세요.</string>
+    <string name="mexerica_skill_packs_scan_incomplete">이 스킬은 검사를 완료하지 못해 사용할 수 없습니다. 파일이 텍스트 형식인지 확인하세요.</string>
+    <string name="mexerica_skill_packs_scan_update">새 버전이 검사를 통과하지 못했습니다. 설치된 버전은 계속 사용할 수 있습니다.</string>
+    <string name="mexerica_skill_packs_scan_generic">이 스킬을 사용할 수 없습니다. 원본을 확인한 후 다시 시도하세요.</string>
+    <string name="mexerica_skill_packs_already_installed">설치됨</string>
+    <string name="mexerica_skill_packs_skill_too_large">너무 커서 설치할 수 없습니다.</string>
+    <string name="mexerica_skill_packs_invalid_name">이 스킬의 이름은 사용할 수 없습니다.</string>
+    <string name="mexerica_skill_packs_unsafe_path">이 스킬의 파일을 안전하게 읽을 수 없습니다.</string>
+    <string name="mexerica_skill_packs_unavailable">사용할 수 없음</string>
+    <string name="mexerica_skill_packs_scan_incomplete_update">새 버전을 검사할 수 없습니다. 파일이 텍스트 형식인지 확인하세요. 설치된 버전은 변경되지 않았습니다.</string>
 </resources>

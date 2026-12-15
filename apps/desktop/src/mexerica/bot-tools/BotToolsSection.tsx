@@ -1,10 +1,12 @@
 import { SummarySection } from '../../components/agent/summary/SummarySection'
+import { StatusRulesList } from '../plan-status-approval/StatusControls'
 import { ReadFailed } from '../whatsapp/ReadFailed'
 import { SwitchRow } from '../whatsapp/WhatsappTranscription'
 
 import { botToolsText } from './texts'
 import { useBotTools, useBotToolsChange, useBotToolsOffer } from './use-bot-tools'
 
+import type { StatusRules } from '../plan-status-approval/StatusControls'
 import type { BotTools } from './client'
 
 /**
@@ -15,22 +17,27 @@ export function BotToolsSection({
   teamId,
   bot,
   owned,
+  planStatus,
 }: {
   teamId: string
   bot: string
   owned: boolean
+  planStatus?: StatusRules
 }) {
   const offer = useBotToolsOffer(owned)
   const read = useBotTools(teamId, bot, owned && offer !== null)
   const change = useBotToolsChange(teamId, bot)
   const tools = read.data
 
-  if (!owned || !offer || (!tools && !read.isError)) return null
+  if (!owned || (!planStatus && (!offer || (!tools && !read.isError)))) return null
   const save = (next: Partial<BotTools>) => tools && change.mutate({ ...tools, ...next })
+  const failed = offer && read.isError && (
+    <ReadFailed text={botToolsText.readFailed()} onRetry={() => void read.refetch()} />
+  )
 
   return (
     <SummarySection title={botToolsText.title()}>
-      {tools ? (
+      {offer && tools ? (
         <div className="space-y-3">
           <p className="text-xs text-secondary">{botToolsText.whoPays()}</p>
           <SwitchRow
@@ -49,8 +56,9 @@ export function BotToolsSection({
           )}
         </div>
       ) : (
-        <ReadFailed text={botToolsText.readFailed()} onRetry={() => void read.refetch()} />
+        failed
       )}
+      {planStatus && <StatusRulesList {...planStatus} />}
     </SummarySection>
   )
 }

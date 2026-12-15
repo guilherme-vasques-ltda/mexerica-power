@@ -27,6 +27,7 @@ import type { Registry, StoredWorktree } from './registry.ts'
 
 const repositoryLocks = new Serial()
 const sessionLocks = new Serial()
+const emptyRegistry = (): Registry => ({ version: 1, projects: [], worktrees: [], bindings: [] })
 
 export class Worktrees {
   private readonly registry: JsonStore<Registry>
@@ -38,8 +39,9 @@ export class Worktrees {
     this.directory = directory
     this.registry = new JsonStore(
       path.join(directory, 'registry.json'),
-      () => ({ version: 1, projects: [], worktrees: [], bindings: [] }),
+      emptyRegistry,
       validRegistry,
+      emptyRegistry,
     )
   }
 
@@ -52,7 +54,7 @@ export class Worktrees {
   }
 
   binding(sessionId: string) {
-    return conversationBinding(this.registry.read(), sessionId)
+    return conversationBinding(this.registry.readIntact(), sessionId)
   }
 
   authorize(picked: string, guard: () => void) {

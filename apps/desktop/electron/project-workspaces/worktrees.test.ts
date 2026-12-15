@@ -2,7 +2,16 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, mkdir, realpath, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import {
+  mkdtemp,
+  mkdir,
+  realpath,
+  readFile,
+  readdir,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -299,6 +308,56 @@ test('removes only the selected stale Git registration from a missing checkout',
     await worktreeAction(store, completed.id, 'delete-branch', yes, guard, proceed),
     true,
   )
+})
+
+test('discards a stale registration when the managed repository directory is gone', async (t) => {
+  const { root, create, store } = await fixture(t)
+  const record = await create()
+  const parent = path.dirname(record.worktreeRoot)
+
+  await rm(parent, { recursive: true })
+  if (process.platform !== 'win32') {
+    await symlink(root, parent)
+    await assert.rejects(
+      worktreeAction(store, record.id, 'discard', yes, guard, proceed),
+      /storage identity changed/,
+    )
+    await rm(parent)
+  }
+  assert.equal(await worktreeAction(store, record.id, 'discard', yes, guard, proceed), true)
+  assert.equal(store.get(record.id).state, 'closed')
+  assert.doesNotMatch(git(root, 'worktree', 'list', '--porcelain'), new RegExp(record.id))
+  assert.equal(git(root, 'branch', '--show-current'), 'main')
+})
+
+test('opens a corrupt registry for browsing and preserves it when a folder is reauthorized', async (t) => {
+  const { create, store, projectPath, directory } = await fixture(t)
+  const previous = await create()
+  const damaged = '{"projects":['
+
+  await writeFile(path.join(directory, 'registry.json'), damaged)
+  assert.deepEqual(store.listForUi(), [])
+  assert.throws(() => store.binding(previous.sessionId!), /settings are damaged/)
+  await assert.rejects(create(), /authorization expired/)
+  const fresh = await store.authorize(projectPath, guard)
+  const archive = (await readdir(directory)).find((file) =>
+    file.startsWith('registry.json.corrupt-'),
+  )
+
+  assert.ok(archive)
+  assert.equal(await readFile(path.join(directory, archive), 'utf8'), damaged)
+  const current = await store.create(
+    {
+      projectId: fresh.id,
+      sessionId: randomUUID(),
+      runtimeId: 'local-runtime',
+      branchSlug: 'recovered',
+    },
+    guard,
+  )
+
+  assert.equal(store.get(current.id).state, 'ready')
+  assert.equal(await readFile(path.join(previous.workspacePath, 'readme.txt'), 'utf8'), 'base\n')
 })
 
 test('failed creation clears its reservation and removes a checkout created before authorization expired', async (t) => {

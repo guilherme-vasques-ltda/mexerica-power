@@ -6,7 +6,7 @@ import { onPageGone } from '../page-owner.ts'
 import { projectScope, verifyTeam, worktreesFor } from '../project-workspaces/service.ts'
 import { object } from '../project-workspaces/store.ts'
 
-import { owner } from './channels-local-terminal.ts'
+import { owner } from './local-ipc-owner.ts'
 
 import type {
   WorkspaceChannel,

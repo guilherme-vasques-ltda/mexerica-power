@@ -1,5 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type {
+  LocalDiagnosticsEvent,
+  LocalDiagnosticsState,
+  LocalPortsSnapshot,
+  LocalProcessActionRequest,
+  ProcessActionResult,
+} from './local-diagnostics-types'
+import type {
   DesktopTarget,
   DockTerminalRequest,
   LocalTerminalEvent,
@@ -70,6 +77,10 @@ export type WindowShellApi = {
   takeWindowPage?(): Promise<string | null>
   acceptDockTerminal(id: string): Promise<boolean>
   onDockTerminalRequest(callback: (request: DockTerminalRequest) => void): () => void
+  localDiagnosticsGetState(): Promise<LocalDiagnosticsState>
+  localDiagnosticsListPorts(fresh?: boolean): Promise<LocalPortsSnapshot>
+  localDiagnosticsAction(request: LocalProcessActionRequest): Promise<ProcessActionResult>
+  onLocalDiagnosticsEvent(callback: (event: LocalDiagnosticsEvent) => void): () => void
   localTerminalProcesses(): Promise<{ id: string; name: string }[]>
   localTerminalStart(
     id: string,

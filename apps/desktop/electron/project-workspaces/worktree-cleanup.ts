@@ -10,6 +10,23 @@ import { checkoutStatus } from './worktree-status.ts'
 import type { StoredWorktree } from './registry.ts'
 import type { Worktrees } from './worktrees.ts'
 
+async function verifyStorageParents(directory: string, repositoryId: string) {
+  for (const parent of [
+    directory,
+    path.join(directory, 'worktrees'),
+    path.join(directory, 'worktrees', repositoryId),
+  ]) {
+    const physical = await lstat(parent).catch((error: unknown) => {
+      if (missingFile(error) && parent !== directory) return null
+      throw error
+    })
+
+    if (!physical) return
+    if (!physical.isDirectory() || (await realpath(parent)) !== parent)
+      throw new Error('Worktree storage identity changed')
+  }
+}
+
 async function registration(store: Worktrees, record: StoredWorktree) {
   const target = managedWorktreePath(store.directory, record.repositoryId, record.id)
   const project = await store.project(record.projectId)
@@ -19,10 +36,10 @@ async function registration(store: Worktrees, record: StoredWorktree) {
     target !== record.worktreeRoot ||
     project.path !== record.sourceRoot ||
     project.projectKey !== record.projectKey ||
-    git?.repositoryId !== record.repositoryId ||
-    (await realpath(path.dirname(target))) !== path.dirname(target)
+    git?.repositoryId !== record.repositoryId
   )
     throw new Error('Worktree identity changed')
+  await verifyStorageParents(store.directory, record.repositoryId)
   const registered = (await registeredWorktrees(git.root)).find((entry) => entry.root === target)
 
   if (registered && (registered.locked || registered.branch !== record.branch))

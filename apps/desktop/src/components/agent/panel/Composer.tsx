@@ -8,17 +8,16 @@ import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
 
 import { AttachmentChips } from './composerAttachments'
-import { ComposerEditor, ComposerSendControls, ComposerTools } from './composerControls'
+import { ComposerEditor, ComposerSendControls, ComposerSecondaryControls } from './composerControls'
 import { editorEvents } from './composerEditorEvents'
-import { BypassControlMenu, ComposerAttachmentMenu } from './composerMenus'
+import { ComposerAttachmentMenu } from './composerMenus'
 import { ComposerOverlays } from './ComposerOverlays'
-import { CredentialSelectorButton } from './CredentialSelectorButton'
+import { ComposerPlan } from './ComposerPlan'
 import { ModelSelector } from './ModelSelector'
 import { OfflineComposeAction } from './offlineCompose'
 import { runtimeSendRefusal } from './queuedAutoSend'
 import { ReadOnlyConversationNotice } from './ReadOnlyNotice'
 import { runtimeControlSendBlock, shouldSwitchAgent } from './runtimeControlSignOut'
-import { RuntimeSelector } from './RuntimeSelector'
 import { useComposerActions } from './useComposerActions'
 import { useComposerDraft } from './useComposerDraft'
 import { useComposerMentions } from './useComposerMentions'
@@ -32,6 +31,7 @@ import type { ComposerSend } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { CredentialSelectorControl } from './credentialSections'
 import type { AgentPromptSeed } from './model'
+import type { ModelControl } from './ModelSelector'
 import type { RuntimeControl } from './RuntimeSelector'
 import type { OfflineComposer } from './useOfflineSubmit'
 import type { ModelSession } from './useSessionConfig'
@@ -90,7 +90,7 @@ export function Composer({
   runtimeControl?: RuntimeControl
   modelSession?: ModelSession
   /** Model settings for a conversation that does not exist yet. */
-  newConversationModelControl?: ReactNode
+  newConversationModelControl?: ModelControl
   /** Auto Mode ↔ Bypass Permissions picker; absent while the conversation has no session. */
   bypassControl?: { active: boolean | undefined; onSelect: (bypass: boolean) => void }
   pendingSeed?: AgentPromptSeed | null
@@ -173,13 +173,15 @@ export function Composer({
   })
   const { filePaths, isEmpty } = state
 
-  const sendDisabled = sendBlocked || (isEmpty && filePaths.length === 0) || streaming || readOnly
+  const picker = modelSession ? modelControl : newConversationModelControl
+  const sendDisabled = sendBlocked || (isEmpty && filePaths.length === 0) || readOnly
 
   return (
     <div
       className={clsx(
-        // The docked bottom gap matches the content card; the hero reserves room for status.
-        hero ? 'pt-5' : sidebar ? 'pb-2' : 'pb-3',
+        // The hero clears the status banner. Docked, match the main pane's bottom gap.
+        hero && 'pt-5',
+        !hero && (sidebar ? 'pb-2' : 'pb-3'),
       )}
     >
       <div className="relative w-full">
@@ -193,20 +195,9 @@ export function Composer({
         />
         <div
           className={clsx(
-            'relative',
-            // Both variants use an opaque input surface; compact keeps the in-conversation spacing.
-            'surface-raised composer-surface bg-composer',
-            hero
-              ? 'rounded-[24px] px-5 pt-4 pb-3'
-              : clsx(
-                  'px-3 pt-2.5 pb-2',
-                  // Docked, it reads as part of the same surface as the content card beside it, so
-                  // it takes that card's corner exactly: `rounded-lg`, and the plain round shape
-                  // too. `surface-raised` would otherwise curve it as a squircle, which at the same
-                  // radius starts bending further from the corner and reads as the larger of the
-                  // two. Page mode sits between that and the hero.
-                  sidebar ? 'rounded-lg [corner-shape:round]' : 'rounded-[14px]',
-                ),
+            'relative surface-raised composer-surface bg-composer',
+            hero ? 'rounded-[18px] py-2.5 pl-4 pr-2.5' : 'py-2 pl-3 pr-2',
+            !hero && (sidebar ? 'rounded-lg [corner-shape:round]' : 'rounded-[14px]'),
           )}
         >
           {workspaceControl}
@@ -223,27 +214,27 @@ export function Composer({
               onRemove={state.removeAttachment}
             />
           )}
-          {readOnly ? (
-            <ReadOnlyConversationNotice
-              activitySource={activitySource}
-              slackThread={slackThread}
-              action={readOnlyNotice?.action}
-              secondary={readOnlyNotice?.secondary}
-            />
-          ) : (
-            <ComposerEditor
-              hero={hero}
-              streaming={streaming}
-              hasEditorContent={state.hasEditorContent}
-              canCompleteSuggestion={state.canCompleteSuggestion}
-              displayedPlaceholder={state.displayedPlaceholder}
-              placeholderRef={state.placeholderRef}
-              editorRef={state.ref}
-              {...editorEvents(state, mentions, slash, actions)}
-            />
-          )}
-          <div className="@container flex items-start gap-1 mt-1 min-w-0 @[320px]:gap-2">
-            <ComposerTools>
+          <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
+            {readOnly ? (
+              <ReadOnlyConversationNotice
+                activitySource={activitySource}
+                slackThread={slackThread}
+                action={readOnlyNotice?.action}
+                secondary={readOnlyNotice?.secondary}
+              />
+            ) : (
+              <ComposerEditor
+                hero={hero}
+                streaming={streaming}
+                hasEditorContent={state.hasEditorContent}
+                canCompleteSuggestion={state.canCompleteSuggestion}
+                displayedPlaceholder={state.displayedPlaceholder}
+                placeholderRef={state.placeholderRef}
+                editorRef={state.ref}
+                {...editorEvents(state, mentions, slash, actions)}
+              />
+            )}
+            <div className="ml-auto flex shrink-0 items-center gap-1">
               <ComposerAttachmentMenu
                 extraItems={sources.items}
                 open={state.attachmentMenuOpen}
@@ -257,40 +248,46 @@ export function Composer({
                 onSelectAttachment={actions.selectAttachment}
                 onSelectFolderAttachment={actions.selectFolderAttachment}
               />
-              {credentialSelector && (
-                <CredentialSelectorButton {...credentialSelector} hero={hero} personalIdentity />
-              )}
-              {bypassControl && <BypassControlMenu bypassControl={bypassControl} hero={hero} />}
-              {runtimeControl && !runtimeControl.statusOnly && (
-                <RuntimeSelector
-                  {...runtimeControl}
-                  menuOpen={agentMenuOpen}
-                  onMenuOpenChange={setAgentMenuOpen}
-                  hero={hero}
-                />
-              )}
-            </ComposerTools>
-            {modelSession ? (
-              <ModelSelector control={modelControl} disabled={readOnly} hero={hero} inComposer />
-            ) : (
-              newConversationModelControl
-            )}
-            <ComposerSendControls
-              runtimeCanCancel={runtimeCanCancel}
-              canSteer={steersOnSend}
-              {...{ executing, hero, readOnly, slackThread }}
-              hasQueueablePayload={!(isEmpty && filePaths.length === 0)}
-              sendDisabled={sendDisabled}
-              sendBlockedReason={agentSendBlock ?? runtimeSendBlock}
-              onConnectAgent={runtimeControl?.onConnectAgent}
-              onSubmit={() => actions.submit()}
-              onQueue={() => actions.submit('queue')}
-              onStop={onStop}
-              voice={{ editor: state.ref, teamId: mentionScope?.teamId }}
-            />
+              <ComposerSendControls
+                runtimeCanCancel={runtimeCanCancel}
+                canSteer={steersOnSend}
+                {...{ executing, hero, readOnly, slackThread }}
+                hasQueueablePayload={!(isEmpty && filePaths.length === 0)}
+                sendDisabled={sendDisabled}
+                sendBlockedReason={agentSendBlock ?? runtimeSendBlock}
+                onConnectAgent={runtimeControl?.onConnectAgent}
+                onSubmit={() => actions.submit()}
+                onQueue={() => actions.submit('queue')}
+                onStop={onStop}
+                voice={{ editor: state.ref, teamId: mentionScope?.teamId }}
+              />
+            </div>
           </div>
         </div>
-        {modelSession && sources.enabled && <ComposerContext {...{ runtimeState, modelControl }} />}
+        <div className="@container flex min-w-0 items-center gap-1 px-1 pt-1 text-xs text-secondary empty:hidden">
+          {picker && (
+            <ModelSelector
+              control={picker}
+              provider={runtimeControl?.value?.provider}
+              disabled={readOnly}
+              inComposer
+            />
+          )}
+          {runtimeControl && (
+            <ComposerPlan
+              control={runtimeControl}
+              picker={picker}
+              open={agentMenuOpen}
+              onOpen={() => setAgentMenuOpen(true)}
+            />
+          )}
+          <ComposerSecondaryControls
+            {...{ credentialSelector, bypassControl, runtimeControl }}
+            agentMenuOpen={agentMenuOpen}
+            setAgentMenuOpen={setAgentMenuOpen}
+          />
+          {modelSession && !readOnly && <ComposerContext {...{ runtimeState, modelControl }} />}
+        </div>
         {actions.secretDialog}
       </div>
     </div>

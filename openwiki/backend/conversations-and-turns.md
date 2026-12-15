@@ -43,6 +43,14 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
   - id: openwiki-source-f5d3802b59beff600742c6b2
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts
+  - id: openwiki-source-99ead5c12a50c1227d2b134b
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.test.ts
+  - id: openwiki-source-d296e57467c69e4eb24726d0
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts
+  - id: openwiki-source-186ff8cb3c63510b8c221d7c
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/decision-requests.ts
+  - id: openwiki-source-ff86b31b2770eacdbaf36b5f
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/decisions.test.ts
   - id: openwiki-source-ae7832303c0729b15549c1c2
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts
   - id: openwiki-source-c0acfd7bc4302c11bad5a1a9
@@ -307,6 +315,12 @@ the answer arrives as a new message. Routes for answering are in
 
 A lease or recheck job recovers only a previously claimed answer. If a failed
 turn released the claim, its answer waits for a normal delivery trigger.
+
+When decision attachments are enabled, an internal channel post can put its
+admitted files on the owner's card. The card checks the owner, team, source
+session and finished transfer before showing any file. Expired, delivered or
+unavailable files are refused; sharing and downloading still use the existing
+access checks.
 
 ## Other conversation routes
 

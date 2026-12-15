@@ -55,6 +55,7 @@ const FIELDS = {
   teamId: 1,
   title: 1,
   avatar: 1,
+  visualOnlyAvatar: 1,
   kind: 1,
   metadata: 1,
   public: 1,
@@ -99,7 +100,7 @@ export function connectionFamilies(bot: Partial<AgentConversation>): string[] {
 }
 
 function roleOf(bot: Partial<AgentConversation>, locale: RouteLocale) {
-  const role = mexeriquinhaRole(bot.avatar)
+  const role = bot.visualOnlyAvatar ? undefined : mexeriquinhaRole(bot.avatar)
 
   if (!role) return { summary: routeText(locale).specialist, tags: [] }
 

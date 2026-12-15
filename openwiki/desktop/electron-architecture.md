@@ -13,6 +13,16 @@ sources:
     resource: repo://apps/desktop/electron/crash-reporter.test.ts
   - id: openwiki-source-05ac5031e5ccadb8bfe1541c
     resource: repo://apps/desktop/electron/crash-reporter.ts
+  - id: openwiki-source-d2a9867ccc1417fd80a2b113
+    resource: repo://apps/desktop/electron/local-diagnostics/port-inspector.ts
+  - id: openwiki-source-94a4cbad9670972e25c54e98
+    resource: repo://apps/desktop/electron/local-diagnostics/pressure.test.ts
+  - id: openwiki-source-2486473471e11193dd656d8b
+    resource: repo://apps/desktop/electron/local-diagnostics/process-actions.test.ts
+  - id: openwiki-source-eafeed1669df7adc42f8b0ae
+    resource: repo://apps/desktop/electron/local-diagnostics/process-actions.ts
+  - id: openwiki-source-f507b8f94c2eb7fb0b4b19aa
+    resource: repo://apps/desktop/electron/local-diagnostics/service.test.ts
   - id: openwiki-source-234b0115ee4a03e0d6dce57b
     resource: repo://apps/desktop/electron/main.ts
   - id: openwiki-source-4b70f331f2e90d5ca23cc156
@@ -55,6 +65,8 @@ sources:
     resource: repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx
   - id: openwiki-source-bc58d051d1d0e4c07d4ad7a5
     resource: repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts
+  - id: openwiki-source-e86445afa7333f1ff556d440
+    resource: repo://apps/desktop/src/mexerica/computers/LocalPressureNotice.test.tsx
   - id: openwiki-source-9357cb173aab298bc6da6c64
     resource: repo://apps/desktop/src/mexerica/startup-chunk.test.ts
   - id: openwiki-source-1be69a3e0436f2e6efcdd7dc
@@ -65,10 +77,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/vault-restart/VaultRestart.test.tsx
   - id: openwiki-source-3350d0470a129247b686a2a8
     resource: repo://apps/desktop/src/mexerica/vaultRemoval.test.ts
-  - id: openwiki-source-6b9c49130acd8879080804e1
-    resource: repo://apps/desktop/src/mexerica/voice/live-call/audio.test.ts
   - id: openwiki-source-b8e95c100d4d13ef58f16370
     resource: repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.test.tsx
+  - id: openwiki-source-6b9c49130acd8879080804e1
+    resource: repo://apps/desktop/src/mexerica/voice/live-call/audio.test.ts
   - id: openwiki-source-db7e277ba9d2d01491d94af8
     resource: repo://apps/desktop/src/mexerica/voice/relay-contract.test.ts
   - id: openwiki-source-540f89b2e13706ed5c4d9ed4
@@ -240,6 +252,20 @@ Change the choice under **Settings → Voice**. The microphone uses echo
 cancellation, but can still pick up other people nearby. See also
 [Android](../clients/android.md#gemini-calls-and-the-bot) and
 [iOS](../clients/ios.md#live-calls).
+
+## Local port and resource diagnostics
+
+The Electron main process tracks port conflicts from local commands and
+terminals. A conflict opens an inspector for the process listening on that
+port. Partial results remain visible; an unavailable inspection is not
+reported as an empty port. Stopping a process requires confirmation and
+a fresh check that the same process still occupies the port.
+
+Sustained CPU pressure and thermal events can raise a local notice. Desktop
+offers controls only for eligible processes it tracks. Pause and resume
+are unavailable on Windows. Dismissing the notice does not lose the resume
+control: reopen it from the indicator. This local monitoring is separate
+from uploading diagnostic reports.
 
 ## Diagnostics and usage
 
