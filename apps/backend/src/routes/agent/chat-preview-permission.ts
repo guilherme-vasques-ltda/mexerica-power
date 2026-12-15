@@ -2,6 +2,7 @@
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { privateRun, readPermissions } from '@/mexerica/berga/autonomy-read'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
+import { readOnlyPermission } from '@/mexerica/trigger-read-only'
 
 import type { PreviewChatTurnArgs, PreviewRunState, createPreviewToolLog } from './chat-preview-run'
 import type {
@@ -110,6 +111,7 @@ export function turnPermissions(
   toolLog: ReturnType<typeof createPreviewToolLog>,
   callbacks: Pick<Bridge, 'handleTool' | 'onDecision'>,
 ): OpenAbPermissionHandler {
+  if (args.readOnly) return readOnlyPermission
   const turn = ownerReadTurn(args, servers, state)
   const reads = turn && readPermissions(turn)
 

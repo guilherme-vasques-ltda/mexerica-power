@@ -26,7 +26,7 @@ const released = () => Promise.resolve()
 
 useAgentRunStore({
   getActiveAgentRunForSession: () => Promise.resolve(null),
-  reserveActiveAgentRunForSession: () => Promise.resolve(released),
+  reserveSessionRun: () => Promise.resolve({ mode: 'acquired' as const, release: released }),
 })
 useRunCancel({ stopConversationTurn: () => Promise.resolve('requested' as const) })
 usePendingQueue({ hasQueuedTranscriptMessage: () => Promise.resolve(false) })

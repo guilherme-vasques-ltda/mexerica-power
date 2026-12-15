@@ -1,10 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { requeueTurnQueue } from '@/lib/agent/session-released'
-import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
+import { previewMcpBaseUrl, previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
+import { mintTriggerReadOnlyToken } from '@/lib/claude-code-preview/trigger-read-only-token'
+import { AppError } from '@/lib/errors'
 import { beginMexericaAiTurn, withMexericaAiTurn } from '@/mexerica/ai-gateway-turn'
 import { bindHumanTurn } from '@/mexerica/device-apps/human-turn'
 import { catalogCoreBytes } from '@/mexerica/mcp-discovery/core-budget'
 import { ownerCatalogTurn } from '@/mexerica/mcp-discovery/owner-turn'
+import { READ_ONLY_TURN_SERVER } from '@/mexerica/trigger-read-only'
 
 import type { PreparedPreviewTurn } from './chat-preview-prepare'
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
@@ -24,6 +27,29 @@ export async function previewTurnAccess(
   const { sessionId, teamId, userId } = args
 
   try {
+    if (args.readOnly) {
+      const base = previewMcpBaseUrl(true, args.endpoint.backendUrl)
+
+      if (!turnKey || !base?.startsWith('https://'))
+        throw new AppError(
+          409,
+          'trigger_read_only_mcp_unavailable',
+          'Read-only trigger tools require a secure backend URL.',
+        )
+      const token = await mintTriggerReadOnlyToken({ userId, sessionId, teamId, turnKey })
+
+      return {
+        mcpServers: [
+          {
+            type: 'http' as const,
+            name: READ_ONLY_TURN_SERVER,
+            url: `${base.replace(/\/$/u, '')}/agent-sessions/${sessionId}/teams/${teamId}/trigger-read-only-mcp`,
+            headers: [{ name: 'Authorization', value: `Bearer ${token}` }],
+          },
+        ],
+        notices: [],
+      }
+    }
     if (turnKey) {
       executions.set(prepared, {
         turnKey,
@@ -32,7 +58,7 @@ export async function previewTurnAccess(
     }
     const turn = ownerCatalogTurn(args, turnKey)
     const coreBytes = turn
-      ? await catalogCoreBytes({ sessionId, teamId, userId }).catch(() => undefined)
+      ? await catalogCoreBytes({ sessionId, teamId, userId }).catch(() => {})
       : undefined
 
     const access = await previewSessionAccess(

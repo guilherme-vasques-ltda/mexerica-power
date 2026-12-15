@@ -51,3 +51,18 @@ export function NextRuns({ trigger }: { trigger: AgentTrigger }) {
     </div>
   )
 }
+
+export function TriggerPolicyLabels({ trigger }: { trigger: AgentTrigger }) {
+  if (!trigger.readOnly && trigger.overlapPolicy !== 'skip') return null
+
+  return (
+    <ul className="flex flex-wrap gap-1 text-xs text-secondary">
+      {trigger.overlapPolicy === 'skip' && (
+        <li className="rounded bg-surface-sunken px-1.5 py-0.5">{t('Skip when busy')}</li>
+      )}
+      {trigger.readOnly && (
+        <li className="rounded bg-surface-sunken px-1.5 py-0.5">{t('Read-only execution')}</li>
+      )}
+    </ul>
+  )
+}

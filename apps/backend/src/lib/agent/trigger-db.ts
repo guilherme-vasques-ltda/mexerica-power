@@ -15,6 +15,7 @@ export type {
   TriggerSource,
   TriggerSourceContext,
   TriggerType,
+  TriggerOverlapPolicy,
 } from './trigger-db-types'
 export { TRIGGER_TYPES } from './trigger-db-types'
 

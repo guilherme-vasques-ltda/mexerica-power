@@ -5,17 +5,17 @@ import { assertConversationRuntimeAvailable } from '@/lib/claude-code-preview/ru
 import { AppError } from '@/lib/errors'
 import { redisEnabled } from '@/lib/redis'
 
-import {
-  getActiveAgentRunForSession,
-  readRunChannels,
-  reserveActiveAgentRunForSession,
-} from './run-store'
+import { getActiveAgentRunForSession, readRunChannels, reserveSessionRun } from './run-store'
 import { sessionReleased } from './session-released'
 
+import type { RunReservation } from './run-store/reservation'
 import type { AgentRun } from '@/routes/agent/types'
 
 export const agentRuns = new Map<string, AgentRun>()
-const agentRunSessionReservations = new Map<string, string>()
+const agentRunSessionReservations = new Map<
+  string,
+  { token: string; claim: Promise<RunReservation> }
+>()
 
 function agentRunSessionReservationKey(userId: string, sessionId: string): string {
   return `${userId}:${sessionId}`
@@ -92,11 +92,25 @@ export async function hasActiveAgentRunForSession(
   return (await activeRunForSession(userId, sessionId)) !== null
 }
 
+export type SessionClaim =
+  | { mode: 'acquired'; release: () => void }
+  | { mode: 'busy' | 'maintenance' | 'coordination_unavailable' }
+
 export async function claimAgentRunForSession(
   userId: string,
   sessionId: string,
   runtimeOperation = false,
 ): Promise<(() => void) | null> {
+  const claim = await claimSessionRun(userId, sessionId, runtimeOperation)
+
+  return claim.mode === 'acquired' ? claim.release : null
+}
+
+export async function claimSessionRun(
+  userId: string,
+  sessionId: string,
+  runtimeOperation = false,
+): Promise<SessionClaim> {
   // Redis is what keeps two backend replicas from moving or deleting the same
   // conversation at once. Development runs a single replica — and the local dev
   // stack has no Redis at all — so the in-process reservation below is already
@@ -108,24 +122,35 @@ export async function claimAgentRunForSession(
       'Agent moves and deletion require shared run coordination. Please contact your administrator.',
     )
   }
-  if (await hasActiveAgentRunForSession(userId, sessionId)) return null
+  if (await hasActiveAgentRunForSession(userId, sessionId)) return { mode: 'busy' }
 
   const key = agentRunSessionReservationKey(userId, sessionId)
 
-  if (agentRunSessionReservations.has(key)) return null
-  const token = randomUUID()
+  const local = agentRunSessionReservations.get(key)
 
-  agentRunSessionReservations.set(key, token)
+  if (local) {
+    const reservation = await local.claim
 
-  const releaseRemoteReservation = await reserveActiveAgentRunForSession(userId, sessionId, token)
+    if (reservation.mode !== 'acquired') return reservation
 
-  if (!releaseRemoteReservation) {
-    if (agentRunSessionReservations.get(key) === token) {
+    return { mode: local.token.startsWith('operation:') ? 'maintenance' : 'busy' }
+  }
+  const token = runtimeOperation ? `operation:${randomUUID()}` : randomUUID()
+  const claim = reserveSessionRun(userId, sessionId, token)
+
+  agentRunSessionReservations.set(key, { token, claim })
+
+  const remote = await claim
+
+  if (remote.mode !== 'acquired') {
+    if (agentRunSessionReservations.get(key)?.token === token) {
       agentRunSessionReservations.delete(key)
     }
 
-    return null
+    return remote
   }
+
+  const releaseRemoteReservation = remote.release
 
   try {
     if (!runtimeOperation) await assertConversationRuntimeAvailable(sessionId)
@@ -136,10 +161,10 @@ export async function claimAgentRunForSession(
   }
   let released = false
 
-  return () => {
+  const release = () => {
     if (released) return
     released = true
-    if (agentRunSessionReservations.get(key) === token) {
+    if (agentRunSessionReservations.get(key)?.token === token) {
       agentRunSessionReservations.delete(key)
     }
     // Only once the reservation is gone can the next turn claim the session.
@@ -147,4 +172,6 @@ export async function claimAgentRunForSession(
       sessionReleased(userId, sessionId)
     })
   }
+
+  return { mode: 'acquired', release }
 }

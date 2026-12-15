@@ -28,16 +28,16 @@ on non-2xx responses. Put request bodies in files.
 
 All paths start with `/teams/{teamId}/agent-triggers`.
 
-| Action | Method and suffix |
-|---|---|
-| List a conversation's triggers | `GET /?targetSessionId={sessionId}` |
-| List your own triggers | `GET /` |
-| Create | `POST /` |
-| Read | `GET /{triggerId}` |
-| Update | `PATCH /{triggerId}` |
-| Delete | `DELETE /{triggerId}` |
-| Test once | `POST /{triggerId}/test-fire` with optional `{ "payload": {...} }` |
-| New webhook secret | `POST /{triggerId}/rotate-secret` |
+| Action                         | Method and suffix                                                  |
+| ------------------------------ | ------------------------------------------------------------------ |
+| List a conversation's triggers | `GET /?targetSessionId={sessionId}`                                |
+| List your own triggers         | `GET /`                                                            |
+| Create                         | `POST /`                                                           |
+| Read                           | `GET /{triggerId}`                                                 |
+| Update                         | `PATCH /{triggerId}`                                               |
+| Delete                         | `DELETE /{triggerId}`                                              |
+| Test once                      | `POST /{triggerId}/test-fire` with optional `{ "payload": {...} }` |
+| New webhook secret             | `POST /{triggerId}/rotate-secret`                                  |
 
 Create body:
 
@@ -50,6 +50,8 @@ Create body:
   "targetSessionId": "<sessionId>"
 }
 ```
+
+Any trigger draft accepts `overlapPolicy` (`queue` by default or `skip` when its Task already has an active turn) and `readOnly` (a boolean, default `false`). Read-only requires a compatible Claude Code runtime and a Task target. An overlap skip appears in execution history. For channel targets, overlap checks the bound session. Participants keep their independent delivery behavior.
 
 For a webhook trigger, `triggerType` is `webhook`. Optional fields are
 `expiresAt`, `dedupeKey`, and `minIntervalSeconds`. The create response returns
@@ -111,13 +113,13 @@ does not have email and calendar Triggers set up.
 }
 ```
 
-| `composio.event` | `config` | Payload ids | Extra filter paths |
-|---|---|---|---|
-| `gmail.new_message` | `query` (Gmail search), `labelIds` | `message_id`, `thread_id` | `sender_email` |
-| `google-calendar.event_starting_soon` | `calendarId`, `minutesBeforeStart` (1-1440) | `event_id`, `calendar_id` | `organizer_email` |
-| `google-calendar.event_created` | `calendarId` | `event_id`, `calendar_id` | `organizer_email` |
-| `google-calendar.event_updated` | `calendarId` | `event_id`, `calendar_id` | `change_type` |
-| `google-calendar.event_canceled` | `calendarId` | `event_id` | none |
+| `composio.event`                      | `config`                                    | Payload ids               | Extra filter paths |
+| ------------------------------------- | ------------------------------------------- | ------------------------- | ------------------ |
+| `gmail.new_message`                   | `query` (Gmail search), `labelIds`          | `message_id`, `thread_id` | `sender_email`     |
+| `google-calendar.event_starting_soon` | `calendarId`, `minutesBeforeStart` (1-1440) | `event_id`, `calendar_id` | `organizer_email`  |
+| `google-calendar.event_created`       | `calendarId`                                | `event_id`, `calendar_id` | `organizer_email`  |
+| `google-calendar.event_updated`       | `calendarId`                                | `event_id`, `calendar_id` | `change_type`      |
+| `google-calendar.event_canceled`      | `calendarId`                                | `event_id`                | none               |
 
 - Leave `query` out of `gmail.new_message` unless your owner asks for one: with
   a search set, new mail can go unreported. Let the Bot open each email and
@@ -135,7 +137,7 @@ does not have email and calendar Triggers set up.
   itself. Read it with your Gmail or Calendar tools when the turn runs.
 - `payloadFilters` work as for webhooks, but only on `event`, the ids and the
   extra filter paths, e.g. `{ "path": "sender_email", "notIn":
-  ["noreply@github.com"] }`.
+["noreply@github.com"] }`.
 - Fires are coalesced to at most one turn a minute by default
   (`minIntervalSeconds`); a burst arrives as `payload.deliveries`.
 - To pause or resume, PATCH `{ "enabled": false }` or `true`. A Trigger whose

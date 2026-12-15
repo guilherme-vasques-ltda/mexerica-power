@@ -9,6 +9,7 @@ import { recordRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { registry } from '@/lib/claude-code-preview/agent-chat-registry'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { fallBackBeforeTurn } from '@/lib/claude-code-preview/runtime-fallback'
+import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 
@@ -48,11 +49,10 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   const streamId = randomUUID()
   const isPotentialNewConversation = messages.length === 1 && messages[0]?.role === 'user'
   // Callers hold the session's run claim before an existing conversation runs.
-  const existingConversation = await fallBackBeforeTurn(
-    await getConversationBySessionId(sessionId),
-    userId,
-    true,
-  )
+  const current = await getConversationBySessionId(sessionId)
+  const existingConversation = params.readOnly
+    ? current
+    : await fallBackBeforeTurn(current, userId, true)
   const chatRuntime = await resolveConversationChatRuntime(teamId, existingConversation, {
     userId,
     ownerUserId: conversationOwnerUserId,
@@ -63,6 +63,12 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   const runtimeProvider = chatRuntime.runtime
   const runtimeModelId = chatRuntime.runtime
 
+  if (params.readOnly && existingConversation?.archivedAt)
+    throw new AppError(
+      409,
+      'trigger_target_session_archived',
+      'The Task was archived before the trigger could run.',
+    )
   await restoreArchivedForTurn(existingConversation, params)
   // A conversation opened over MCP starts with the app's default selection, as a
   // new chat does; a Task under a Bot uses the Bot's instead.
@@ -124,54 +130,63 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   try {
     if (fullAccessDefault) await initializeSessionBypass(sessionId, userId, true)
     appendAgentRunPhase(run, 'saving-turn')
-    const isNewConversationPromise = persistAcceptedConversationTurn({
-      sessionId,
-      userId: conversationOwnerUserId,
-      teamId,
-      messages,
-      firstMessage,
-      locale,
-      credentialAccess: conversationOwnerUserId === userId ? params.credentialAccess : undefined,
-      source,
-      trigger: params.trigger,
-      client: params.client,
-      agentRuntime: chatRuntime.runtime,
-      runtimeId: chatRuntime.runtimeId,
-      runtimeLabel: chatRuntime.runtimeLabel,
-      ...(params.parentSessionId ? { parentSessionId: params.parentSessionId } : {}),
-      ...(params.webhookId ? { webhookId: params.webhookId } : {}),
-    })
-      .then((acceptedTurn) => acceptedTurn?.isNew ?? isPotentialNewConversation)
-      .catch((err: unknown) => {
-        logError('agent.trigger.accepted_turn_persist.error', err, {
-          request_id: requestId,
-          user_id: userId,
-          session_id: sessionId,
-          team_id: teamId,
-          stream_id: streamId,
-          source,
-        })
-        throw err
+    const persistConversation = () =>
+      persistAcceptedConversationTurn({
+        sessionId,
+        userId: conversationOwnerUserId,
+        teamId,
+        messages,
+        firstMessage,
+        locale,
+        credentialAccess: conversationOwnerUserId === userId ? params.credentialAccess : undefined,
+        source,
+        trigger: params.trigger,
+        client: params.client,
+        agentRuntime: chatRuntime.runtime,
+        runtimeId: chatRuntime.runtimeId,
+        runtimeLabel: chatRuntime.runtimeLabel,
+        ...(params.parentSessionId ? { parentSessionId: params.parentSessionId } : {}),
+        ...(params.webhookId ? { webhookId: params.webhookId } : {}),
       })
+        .then((acceptedTurn) => acceptedTurn?.isNew ?? isPotentialNewConversation)
+        .catch((err: unknown) => {
+          logError('agent.trigger.accepted_turn_persist.error', err, {
+            request_id: requestId,
+            user_id: userId,
+            session_id: sessionId,
+            team_id: teamId,
+            stream_id: streamId,
+            source,
+          })
+          throw err
+        })
+
+    // A skip-policy delivery to an existing Task writes its input only after
+    // the native runtime has accepted the prompt. A late busy refusal is still a skip.
+    const isNewConversationPromise = params.onAdmission
+      ? Promise.resolve(false)
+      : persistConversation()
 
     if (!teamId) throw new Error('An agent conversation is missing its Team scope.')
     const [, , slackThread] = await Promise.all([
       // The accepted-turn write stays authoritative: the preflight below is best-effort,
       // but a failed durable Claude conversation must still prevent the runtime prompt.
       isNewConversationPromise,
-      ensurePreviewChannelCredentialsSafe({
-        selectAllCredentials: channelDefaults,
-        appDefaults: mcpFirstTurn,
-        channelOriginated:
-          channelDefaults || mcpFirstTurn || Boolean(params.slackReply ?? params.larkReply),
-        sessionId,
-        teamId,
-        actorUserId: userId,
-        conversationOwnerUserId,
-        acceptedTurn: isNewConversationPromise,
-        requestId,
-        source,
-      }),
+      params.readOnly || params.onAdmission
+        ? undefined
+        : ensurePreviewChannelCredentialsSafe({
+            selectAllCredentials: channelDefaults,
+            appDefaults: mcpFirstTurn,
+            channelOriginated:
+              channelDefaults || mcpFirstTurn || Boolean(params.slackReply ?? params.larkReply),
+            sessionId,
+            teamId,
+            actorUserId: userId,
+            conversationOwnerUserId,
+            acceptedTurn: isNewConversationPromise,
+            requestId,
+            source,
+          }),
       getSlackAgentThreadBySessionId(sessionId).catch(() => null),
     ])
 
@@ -190,6 +205,15 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       actorUserId: userId,
       origin: params.origin ?? 'user',
       scheduledTriggerId: params.scheduledTriggerId,
+      ...(params.readOnly ? { readOnly: true } : {}),
+      ...(params.onAdmission
+        ? {
+            persistOnAdmission: async () => {
+              await params.onAdmission?.()
+              await persistConversation()
+            },
+          }
+        : {}),
       // Only bridges whose actor is the verified human sender act as that sender;
       // triggers, agent threads and resource events act as the session owner.
       humanTurn: HUMAN_SENDER_SOURCES.has(source),

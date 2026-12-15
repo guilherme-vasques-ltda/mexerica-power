@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import './chat-preview-autonomous-runs'
 
+import { clearConversationPreviewTurn } from '@/lib/agent/db/conversations-runtime'
 import { recordLocalRuntimeTurn } from '@/lib/agent/devices/local-runtime/activity'
 import { takeSteerSender } from '@/lib/agent/steer-senders'
 import {
@@ -17,12 +18,20 @@ import {
 } from '@/lib/claude-code-preview/preview-transcript'
 import { watchPreviewTurnPauses } from '@/lib/claude-code-preview/preview-turn-pause'
 import { projectGrantForTurn } from '@/lib/claude-code-preview/private-task'
+import { runReadOnlyTriggerPrompt } from '@/lib/claude-code-preview/read-only-trigger-prompt'
 import { fallBackAfterFailure } from '@/lib/claude-code-preview/runtime-fallback'
-import { noteOutdated, queuedRefusal, resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
+import {
+  activeTurnRefusal,
+  noteOutdated,
+  queuedRefusal,
+  resentAfter,
+} from '@/lib/claude-code-preview/runtime-refusal'
 import { steeringReceipt } from '@/lib/claude-code-preview/steering-receipt'
 import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostics'
+import { AppError } from '@/lib/errors'
 import { RunHandoff } from '@/lib/lifecycle'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import { logError } from '@/lib/observability'
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
 
@@ -49,14 +58,34 @@ import { turnSnapshots } from './turn-snapshots'
 
 import type { PreviewChatTurnArgs, TurnEnd } from './chat-preview-run'
 import type { PreviewDecision } from '@/lib/claude-code-preview/decision-waiter'
+import type {
+  PreviewAgentUpdate,
+  PreviewTextMetadata,
+} from '@/lib/claude-code-preview/preview-agent-update'
 import type { UIMessage } from 'ai'
 
 export type { PreviewChatTurnArgs } from './chat-preview-run'
 
 export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): Promise<TurnEnd> {
+  const requestId = args.run.trace?.requestId ?? randomUUID()
+
+  try {
+    return await runPreviewTurn(args, requestId)
+  } finally {
+    if (args.readOnly)
+      await clearConversationPreviewTurn(args.sessionId, args.teamId, requestId).catch(
+        (error: unknown) => {
+          logError('agent.chat.preview_active_turn_clear.error', error, {
+            session_id: args.sessionId,
+          })
+        },
+      )
+  }
+}
+
+async function runPreviewTurn(args: PreviewChatTurnArgs, requestId: string): Promise<TurnEnd> {
   const { run, sessionId, teamId, userId } = args
   const actorUserId = args.actorUserId ?? userId
-  const requestId = run.trace?.requestId ?? randomUUID()
   const startedAt = Date.now()
   const acc = { text: '', reasoning: '' }
   const orderedParts = createPreviewAssistantPartAccumulator()
@@ -86,7 +115,14 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   installPreviewFrameConsumer(state, toolLog, prepared.memory)
 
-  const access = await previewTurnAccess(args, prepared, () => state.unbind(), requestId)
+  const access = await previewTurnAccess(
+    args,
+    prepared,
+    () => {
+      state.unbind()
+    },
+    requestId,
+  )
 
   if (args.endpoint.local)
     void recordLocalRuntimeTurn({
@@ -125,80 +161,95 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     brandSystemPrompt(prepared.systemPrompt),
     access.notices,
   )
-  const promptOnce = () =>
-    runClaudeCodePreviewPrompt({
-      teamId,
-      conversationId: sessionId,
-      userId: actorUserId,
-      conversationOwnerUserId: userId,
-      locale: args.locale,
-      message: prepared.message,
-      text: prepared.text,
-      personalMemory: prepared.personalMemory,
-      projectMemory: projectGrantForTurn(args, requestId, prepared.carried.length),
-      attachments: prepared.attachments,
-      freshSessionMessage: prepared.freshSessionMessage,
-      endpoint: args.endpoint,
-      mcpServers: access.mcpServers,
-      runtime: { provider: args.endpoint.provider ?? 'claude-code', env: access.runtimeEnv },
-      renewRuntimeEnv: renewPreviewTurnEnv(args, prepared),
-      ...(systemPrompt ? { systemPrompt } : {}),
-      signal: state.signal,
-      onTextDelta: (delta, metadata) => {
-        diagnostic.progress()
-        handOff.take()
-        steer.observe()
-        acc.text += delta
-        if (orderedParts.appendText(delta, metadata)) {
-          state.emit({ type: 'text-start', messageId: metadata?.messageId, phase: metadata?.phase })
-        }
-        state.emit({ type: 'text-delta', delta })
-      },
-      onAgentUpdate: (update) => {
-        if (update.kind === 'turn-quiet') {
-          // A paused turn's stream already ended; its card owns the wait.
-          if (!state.current().done) state.emit(turnQuietFrame(update))
+  let accepted: Promise<void> | undefined
+  const onAccepted = () => {
+    accepted ??= args.persistOnAdmission?.() ?? Promise.resolve()
+    void accepted.catch(() => {})
+  }
+  const promptArgs = {
+    teamId,
+    conversationId: sessionId,
+    userId: actorUserId,
+    conversationOwnerUserId: userId,
+    locale: args.locale,
+    message: prepared.message,
+    text: prepared.text,
+    personalMemory: prepared.personalMemory,
+    projectMemory: projectGrantForTurn(args, requestId, prepared.carried.length),
+    attachments: prepared.attachments,
+    freshSessionMessage: prepared.freshSessionMessage,
+    endpoint: args.endpoint,
+    mcpServers: access.mcpServers,
+    runtime: { provider: args.endpoint.provider ?? 'claude-code', env: access.runtimeEnv },
+    renewRuntimeEnv: args.readOnly ? undefined : renewPreviewTurnEnv(args, prepared),
+    onAccepted,
+    ...(systemPrompt ? { systemPrompt } : {}),
+    signal: state.signal,
+    onTextDelta: (delta: string, metadata?: PreviewTextMetadata) => {
+      diagnostic.progress()
+      handOff.take()
+      steer.observe()
+      acc.text += delta
+      if (orderedParts.appendText(delta, metadata)) {
+        state.emit({ type: 'text-start', messageId: metadata?.messageId, phase: metadata?.phase })
+      }
+      state.emit({ type: 'text-delta', delta })
+    },
+    onAgentUpdate: (update: PreviewAgentUpdate) => {
+      if (update.kind === 'turn-quiet') {
+        // A paused turn's stream already ended; its card owns the wait.
+        if (!state.current().done) state.emit(turnQuietFrame(update))
 
-          return
-        }
-        if (update.kind === 'runtime-state') {
-          diagnostic.observe()
-          state.emit({ type: 'runtime-state', snapshot: desktops.with(update.snapshot) })
+        return
+      }
+      if (update.kind === 'runtime-state') {
+        diagnostic.observe()
+        state.emit({ type: 'runtime-state', snapshot: desktops.with(update.snapshot) })
 
-          return
-        }
-        if (!consumeTurnUsage(update, args.onTurnUsage)) return
-        steer.observe(update)
-        if (update.kind === 'steering') {
-          // Placed in order now, attributed once its sender is read back by id.
-          const placed = steeringReceipt(update.id, update.text)
+        return
+      }
+      if (!consumeTurnUsage(update, args.onTurnUsage)) return
+      steer.observe(update)
+      if (update.kind === 'steering') {
+        // Placed in order now, attributed once its sender is read back by id.
+        const placed = steeringReceipt(update.id, update.text)
 
-          orderedParts.appendSteering(placed)
-          void takeSteerSender(sessionId, update.id).then((metadata) => {
-            const receipt = { ...placed, ...(metadata ? { metadata } : {}) }
+        orderedParts.appendSteering(placed)
+        void takeSteerSender(sessionId, update.id).then((metadata) => {
+          const receipt = { ...placed, ...(metadata ? { metadata } : {}) }
 
-            orderedParts.appendSteering(receipt)
-            state.emit({ type: 'data-steering', data: receipt })
-          })
+          orderedParts.appendSteering(receipt)
+          state.emit({ type: 'data-steering', data: receipt })
+        })
 
-          return
-        }
-        diagnostic.progress()
-        handOff.take()
-        if (update.kind === 'thought') {
-          acc.reasoning += update.text
-          orderedParts.appendReasoning(update.text)
-          state.emit({ type: 'reasoning-delta', delta: update.text })
+        return
+      }
+      diagnostic.progress()
+      handOff.take()
+      if (update.kind === 'thought') {
+        acc.reasoning += update.text
+        orderedParts.appendReasoning(update.text)
+        state.emit({ type: 'reasoning-delta', delta: update.text })
 
-          return
-        }
-        handleTool(update)
-      },
-      onPermissionRequest: turnPermissions(args, state, access.mcpServers, toolLog, {
-        handleTool,
-        onDecision: adopt,
-      }),
-    })
+        return
+      }
+      handleTool(update)
+    },
+    onPermissionRequest: turnPermissions(args, state, access.mcpServers, toolLog, {
+      handleTool,
+      onDecision: adopt,
+    }),
+  }
+  const promptOnce = async () => {
+    const result = args.readOnly
+      ? await runReadOnlyTriggerPrompt({ ...promptArgs, lead: prepared.freshSessionMessage() })
+      : await runClaudeCodePreviewPrompt(promptArgs)
+
+    if (!result.unsent) onAccepted()
+    await accepted
+
+    return result
+  }
 
   const persistInterrupted = async (error: unknown) =>
     persistInterruptedPreviewTurn({
@@ -226,6 +277,14 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       pauses.abort()
       state.unbind()
       // The turn runs on here until shutdown hands it on with this replica's connection.
+      if (args.readOnly) {
+        await prompt.catch(() => {})
+        throw new AppError(
+          503,
+          'read_only_turn_interrupted',
+          'The isolated trigger turn was interrupted.',
+        )
+      }
       prompt.catch(() => {})
       await persistHandedOffPreviewTurn({
         ...args,
@@ -242,7 +301,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     }
   } catch (err) {
     pauses.abort()
-    if (lostToReattach(err, state.signal)) {
+    if (args.persistOnAdmission && !accepted && activeTurnRefusal(err)) {
+      state.unbind()
+      await clearActiveTurn()
+      throw new AppError(409, 'trigger_overlap_active_turn', 'The Task is already running.')
+    }
+    if (!args.readOnly && lostToReattach(err, state.signal)) {
       await persistHandedOffPreviewTurn({
         ...args,
         onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
@@ -268,7 +332,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
     state.unbind()
     await clearActiveTurn()
-    if (!state.handedOff()) await fallBackAfterFailure(sessionId, err, actorUserId)
+    if (!args.readOnly && !args.persistOnAdmission && !state.handedOff())
+      await fallBackAfterFailure(sessionId, err, actorUserId)
     // Handoff errors belong to the continuation; the original run is closed.
     if (!state.handedOff()) throw queuedRefusal(err, requeued)
     appendAgentRunError(state.current(), queuedRefusal(err, requeued))

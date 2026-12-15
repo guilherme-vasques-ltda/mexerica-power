@@ -78,7 +78,7 @@ useDb({
 useRedis({ redisEnabled: () => true })
 useAgentRunStore({
   getActiveAgentRunForSession: async () => (busy ? { streamId: 'active' } : null),
-  reserveActiveAgentRunForSession: async () => async () => {},
+  reserveSessionRun: async () => ({ mode: 'acquired', release: async () => {} }),
 })
 // The turn ends once Stop reaches it, which lets the move claim the session.
 useRunCancel({

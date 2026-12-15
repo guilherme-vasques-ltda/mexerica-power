@@ -12,7 +12,7 @@ import { toast } from '../../ui/toast'
 import { ChatLink } from '../MessageResponse'
 import { SessionLinkLabel } from '../SessionLinkLabel'
 
-import { NextRuns } from './TriggerCardBody'
+import { NextRuns, TriggerPolicyLabels } from './TriggerCardBody'
 import { triggerCardInfo } from './triggerCards'
 import { useTrigger } from './useTrigger'
 
@@ -135,8 +135,9 @@ export function TriggerCard({
         }}
         onClose={() => setSwitching(null)}
       />
-      <div className="border-t border-line-control px-3.5 py-2.5">
+      <div className="space-y-2 border-t border-line-control px-3.5 py-2.5">
         <NextRuns trigger={trigger} />
+        <TriggerPolicyLabels trigger={trigger} />
       </div>
       {teamId && trigger.targetSessionId && trigger.targetSessionId !== sessionId && (
         <footer className="flex items-center justify-end gap-1 border-t border-line-control px-2 py-1.5">

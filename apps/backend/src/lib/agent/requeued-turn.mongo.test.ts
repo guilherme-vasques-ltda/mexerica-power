@@ -8,6 +8,7 @@ import { ObjectId } from 'mongodb'
 
 import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { closeDb, connectDb } from '@/lib/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { setupAgentIndexes } from './db/events'
 import { agentConversations, agentMessages } from './db/shared'
@@ -62,6 +63,9 @@ const fire = () =>
   })
 
 const lastRunAt = async () => (await agentTriggers().findOne({ _id: TRIGGER }))?.lastRunAt
+
+// A queued fire rechecks its Trigger's authorization before it runs.
+const identity = useIdentity({ getTeamMembership: async () => ({ role: 'ADMINISTRATOR' }) })
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a fire the runtime refused', () => {
   beforeAll(async () => {
@@ -169,6 +173,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a fire the runtime refused', () 
 
     expect(turns).toEqual([[message.id]])
     expect(await lastRunAt()).toEqual(ranAt)
+    expect(await hasPendingUserMessages(OWNER, SESSION)).toBe(false)
+  })
+
+  test('a fire whose owner left the team is dropped alone; the rest of its batch runs', async () => {
+    const message = fire()
+    const resource = buildPendingUserMessage({
+      renderedText: 'deploy finished',
+      source: 'agent.resource',
+      actorUserId: OWNER,
+      metadata: systemSender('github', 'GitHub'),
+    })
+
+    identity({ getTeamMembership: async () => null })
+    await enqueuePendingUserMessage(OWNER, SESSION, message)
+    await enqueuePendingUserMessage(OWNER, SESSION, resource)
+    await startQueuedTurn(OWNER, SESSION)
+
+    expect(turns).toEqual([[resource.id]])
+    expect((await agentTriggers().findOne({ _id: TRIGGER }))?.enabled).toBe(false)
     expect(await hasPendingUserMessages(OWNER, SESSION)).toBe(false)
   })
 })

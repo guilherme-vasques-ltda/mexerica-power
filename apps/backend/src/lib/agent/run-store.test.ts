@@ -189,7 +189,7 @@ class FakeRedis {
     return Promise.resolve(['0', [...(this.sets.get(key) ?? [])]])
   }
 
-  eval(script: string, numKeys: number, ...args: string[]): Promise<number> {
+  eval(script: string, numKeys: number, ...args: string[]): Promise<number | string> {
     const keys = args.slice(0, numKeys)
     const argv = args.slice(numKeys)
     const key = keys[0]!
@@ -198,6 +198,14 @@ class FakeRedis {
 
     if (script.startsWith("if redis.call('EXISTS'")) {
       return this.live(key) ? Promise.resolve(0) : this.srem(keys[1]!, argv[0]!)
+    }
+
+    if (script.includes('local holder =')) {
+      const holder = this.live(key)
+
+      if (holder?.type === 'string') return Promise.resolve(holder.value)
+
+      return this.set(key, argv[0]!, 'EX', argv[1]!, 'NX').then(() => '')
     }
 
     // The run release: owner (if still ours), cancel key and guard, in one script.

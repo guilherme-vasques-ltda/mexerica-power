@@ -6,9 +6,12 @@ import { AppError } from '@/lib/errors'
 import { getConversationBySessionId } from '../db'
 import { entityLink } from '../entity-link'
 import { agentTriggers, isRetiredTriggerShape } from '../trigger-db'
+import { triggerExecutionPolicy } from '../trigger-policy'
 
+import type { AgentConversation } from '../db'
 import type { TriggerActorContext } from '../trigger-access'
 import type { AgentTrigger, TriggerSource, TriggerSourceContext, TriggerType } from '../trigger-db'
+import type { TriggerPolicy } from '../trigger-policy'
 
 /** Who is performing a trigger mutation, and on whose behalf. */
 export type TriggerCallerContext = {
@@ -16,7 +19,7 @@ export type TriggerCallerContext = {
   sourceContext?: TriggerSourceContext
 } & TriggerActorContext
 
-export type CreateTriggerInput = {
+export type CreateTriggerInput = TriggerPolicy & {
   name: string
   triggerType: TriggerType
   cronExpression?: string
@@ -37,7 +40,7 @@ export type CreateTriggerInput = {
   composio?: unknown
 }
 
-export type UpdateTriggerPatch = {
+export type UpdateTriggerPatch = TriggerPolicy & {
   name?: string
   messageTemplate?: string
   enabled?: boolean
@@ -57,7 +60,7 @@ export async function assertBindableSession(
   sessionId: string,
   teamId: string | undefined,
   ownerUserId: string,
-): Promise<void> {
+): Promise<AgentConversation> {
   const target = await getConversationBySessionId(sessionId)
 
   if (
@@ -73,6 +76,8 @@ export async function assertBindableSession(
       'targetSessionId must be a Task you own in this team',
     )
   }
+
+  return target
 }
 
 export function validateExpiresAt(expiresAt: Date): void {
@@ -130,6 +135,10 @@ export function serializeTrigger(trigger: AgentTrigger, exposeSecret = false) {
     webhookSecret,
     dedupeKey: _dedupeKey,
     archiveEpoch: _archiveEpoch,
+    lastWindowClaimAt: _lastWindowClaimAt,
+    claimedDelivery: _claimedDelivery,
+    heldDeliveries: _heldDeliveries,
+    heldDeliveryIds: _heldDeliveryIds,
     executionCredentialAccess: _executionCredentialAccess,
     ...rest
   } = trigger
@@ -147,6 +156,7 @@ export function serializeTrigger(trigger: AgentTrigger, exposeSecret = false) {
     id: _id?.toString(),
     ...(_id ? entityLink('trigger', _id.toString()) : {}),
     ...rest,
+    ...triggerExecutionPolicy(trigger),
     ...(composio ? { composio } : {}),
     ...(exposeSecret && webhookSecret ? { webhookSecret } : {}),
   }

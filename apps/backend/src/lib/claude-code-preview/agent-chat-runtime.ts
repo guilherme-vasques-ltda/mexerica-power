@@ -18,6 +18,7 @@ import { redactedPromptUpdates } from './redacted-prompt-updates'
 import { retractedPrompt } from './retracted-notice'
 import { materializeRuntimeAttachments } from './runtime-attachments'
 import { noteTurnSignIn } from './runtime-auth-refusal'
+import { runtimeTurnActive } from './runtime-execution-snapshot'
 import { assertConversationRuntimeAvailable } from './runtime-portability-store'
 import { refusal } from './runtime-refusal'
 import { settledTurn } from './session-config-record'
@@ -95,13 +96,13 @@ async function promptTurn(args: {
   /** History preamble, resolved lazily when creating a fresh inner session. */
   freshSessionMessage?: (uncertain?: boolean) => string
   signal: AbortSignal
+  onAccepted?: () => void
   onTextDelta: (
     text: string,
     metadata?: import('./preview-agent-update').PreviewTextMetadata,
   ) => void
   onAgentUpdate?: (update: PreviewAgentUpdate) => void
   onPermissionRequest?: OpenAbPermissionHandler
-  /** Mints this turn's runtime env again; the running session gets it every 10 minutes. */
   renewRuntimeEnv?: Parameters<typeof renewTurnCredentials>[0]['mint']
 }): Promise<{ stopReason: string; unsent?: true }> {
   if (args.conversationId.length > MAX_PREVIEW_CONVERSATION_ID_LENGTH) {
@@ -162,7 +163,10 @@ async function promptTurn(args: {
       typeof observed.label === 'string' ? observed.label : 'Agent is not accepting messages',
     )
   if (!observed.actions?.send)
-    throw refusal(observed.label ?? 'The agent cannot accept a message yet')
+    throw refusal(
+      observed.label ?? 'The agent cannot accept a message yet',
+      runtimeTurnActive(observed),
+    )
 
   const session = await open()
   const principalChanged = previewSessionPrincipalChanged(session, args.userId, args.runtime)
@@ -191,15 +195,12 @@ async function promptTurn(args: {
 
   args.signal.addEventListener('abort', onAbort, { once: true })
   try {
-    // Later turns stay on the runtime the conversation was placed on, even if
-    // the team's resolved runtime set has changed since.
     const client = await registry.acquire(session.teamId, session.endpoint)
 
     activeTurn.client = client
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     nextContext.runtime.defaults = await pendingTurnDefaults(client, session, currentAttachment)
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    // Even on the same transport a different actor needs fresh credentials and context.
     const rebind = session.client !== client || principalChanged
 
     if (rebind || sessionContextStale(session, Date.now())) {
@@ -214,7 +215,6 @@ async function promptTurn(args: {
       session.contextDeliveredAt = Date.now()
       if (!alive) fresh = await markBackgroundWorkLost(session, 'session_lost')
       if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-      // Transport routing only; runtime admission owns execution.
       if (rebind) {
         session.client = client
         observeSession(session)
@@ -229,7 +229,6 @@ async function promptTurn(args: {
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     const update = await instructionsUpdate(args.teamId, args.userId, args.conversationId, fresh)
-    // The lead ends with the current message's header, nearest its words.
     const lead = [
       attachments.length
         ? 'Attached files are already on this runtime. Use your native image/file reading tools to inspect them before answering.'
@@ -276,6 +275,7 @@ async function promptTurn(args: {
           Object.assign(session, nextContext)
           void update.given()
           session.activeTurn = activeTurn
+          args.onAccepted?.()
           if (activeTurn.cancelled) client.cancel(session.openabSessionId)
         },
         { ...nextContext, instructionsUpdate: update.text, projectMemory },

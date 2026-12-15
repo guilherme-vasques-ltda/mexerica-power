@@ -209,7 +209,7 @@ async function sendToBot(
   })
   const claim = await turnRunner.claimAgentRunOrEnqueue({ userId, sessionId, message: pending })
 
-  if (claim.mode === 'dropped') return null
+  if (claim.mode === 'skipped' || claim.mode === 'dropped') return null
   if (claim.mode === 'queued') {
     const taken = async (runId: string) => {
       const ids = (await history(REPLY_TAIL)).map(
@@ -278,7 +278,7 @@ async function sendToBot(
           frame: () => {
             runId ??= getLocalActiveAgentRun(userId, sessionId)?.streamId ?? null
           },
-          done: () => undefined,
+          done: () => {},
         },
       })
       .then(

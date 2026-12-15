@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { pauseTrigger } from '@/lib/agent/trigger-executor-authorization'
+import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
 
@@ -105,6 +106,11 @@ export async function countingTriggerFailures<T>(
   try {
     return await fire()
   } catch (error) {
+    if (
+      error instanceof AppError &&
+      ['trigger_skip_not_recorded', 'trigger_admission_pending'].includes(error.code)
+    )
+      throw error
     if (!(error instanceof Object && counted.has(error)))
       await recordTriggerFailures([triggerId], undefined, deps)
     throw error

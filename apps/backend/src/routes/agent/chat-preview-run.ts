@@ -38,6 +38,8 @@ export type PreviewChatTurnArgs = {
   actorUserId?: string
   origin: AgentSessionOrigin
   scheduledTriggerId?: string
+  readOnly?: boolean
+  persistOnAdmission?: () => Promise<void>
   /** The actor sent this turn's message themselves, so their Personal Credentials apply. */
   humanTurn?: boolean
   /** An authenticated sign-in initiated this send. CLI or agent tokens do not qualify. */

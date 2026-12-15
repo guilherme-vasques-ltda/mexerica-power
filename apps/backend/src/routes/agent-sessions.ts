@@ -8,7 +8,7 @@ import {
   CREDENTIALS_MCP_SURFACE,
   credentialsMcpTools,
 } from '@/lib/claude-code-preview/credentials-mcp'
-import { scopedPathAllowed, verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
+import { verifyTriggerReadOnlyToken } from '@/lib/claude-code-preview/trigger-read-only-token'
 import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import {
   dashboardPanelAgent,
@@ -16,13 +16,10 @@ import {
   verifyDashboardPanelToken,
 } from '@/lib/dashboards/panel-principal'
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
-import { isTokenRevoked } from '@/lib/internal-token/revocation'
-import { answerMcp } from '@/lib/mcp/http-answer'
-import { calledToolName, fail, handleMcpHttpPayload } from '@/lib/mcp/protocol'
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { chatTools } from '@/mexerica/engine/chat'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
-import { requireAuth, requireTeamMember } from '@/middleware/auth'
+import { requireTeamMember } from '@/middleware/auth'
 import { accountScoped } from '@/routes/agent-sessions/aws'
 import { betterStackScoped } from '@/routes/agent-sessions/betterstack'
 import {
@@ -33,21 +30,23 @@ import {
 import { cnCloudScoped } from '@/routes/agent-sessions/cn-clouds'
 import { projectScoped } from '@/routes/agent-sessions/gcp'
 import { asanaScoped, jiraScoped, linearScoped } from '@/routes/agent-sessions/issue-trackers'
+import { serveMcp, sseUnsupported } from '@/routes/agent-sessions/mcp'
+import { bearerOf, previewMcpOrSessionAuth } from '@/routes/agent-sessions/session-auth'
 import { requireCloudCredentialRole } from '@/routes/agent-sessions/shared'
 import { tailscaleScoped } from '@/routes/agent-sessions/tailscale'
 import { sessionScopedConnectors } from '@/routes/agent-sessions/token-connectors'
+import { readOnlyTriggerMcp } from '@/routes/agent-sessions/trigger-read-only'
 import { uptimeKumaScoped } from '@/routes/agent-sessions/uptime-kuma'
 import { zeaburScoped } from '@/routes/agent-sessions/zeabur'
 import { fileTransfersRoutes, readerDownloads } from '@/routes/file-transfers'
 import { conversationTeamApiPathAllowed } from '@/routes/teams/conversation-api-routes'
 
 import type { AgentRef } from '@/lib/agents/identity'
-import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
 import type { ChatAuth } from '@/mexerica/engine/chat'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { AgentVars } from '@/routes/agent-sessions/shared'
 import type { FileTransferVariables } from '@/routes/file-transfers'
-import type { Context, MiddlewareHandler } from 'hono'
+import type { MiddlewareHandler } from 'hono'
 
 /**
  * Agent-side routes — called from inside the sandbox using NUPHOS_TOKEN. The
@@ -61,33 +60,6 @@ export const agentSessions = new Hono<{ Variables: AgentVars }>()
 // errors as the root app instead of Hono's plain-text 500 fallback.
 agentSessions.notFound(notFoundHandler)
 agentSessions.onError(errorHandler)
-
-function bearerOf(header: string | undefined): string | undefined {
-  return header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : undefined
-}
-
-// Accept normal session tokens or runtime MCP tokens. A runtime bearer must match
-// this path's session/team and pass the conversation-capability gates; never fall
-// through into general access or expose a general token to configurable runtimes.
-const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: ChatAuth }> = async (c, next) => {
-  const bearer = bearerOf(c.req.header('Authorization'))
-
-  if (bearer && verifyDashboardPanelToken(bearer)) return next()
-  const claims = bearer ? verifyPreviewMcpToken(bearer, c.req.path) : null
-
-  if (!claims) return requireAuth(c, next)
-  if (await isTokenRevoked(claims)) {
-    throw new AppError(401, 'token_revoked', 'This conversation token has been revoked')
-  }
-  if (!scopedPathAllowed(c.req.path, claims)) {
-    throw new AppError(403, 'forbidden', 'This token is not valid for this path')
-  }
-  c.set('userId', claims.sub)
-  c.set('previewConversationOwnerUserId', claims.own)
-  if (claims.engine) c.set('engineGrant', claims.engine)
-  if (claims.lim) c.set('previewCredentialLimit', claims.lim)
-  await next()
-}
 
 /** A dashboard panel token vends only the credential routes, read-only. */
 const dashboardPanelSessionAuth: MiddlewareHandler<{ Variables: AgentVars }> = async (c, next) => {
@@ -122,6 +94,16 @@ agentSessions.use('/:sessionId/*', async (c, next) => {
   const ref = await verifyAgentForActor(userId, conversationOwnerUserId, sessionId)
 
   if (!ref) throw new AppError(403, 'forbidden', 'Session not found or not owned by caller')
+  if (ref.turnReadOnly) {
+    const token = bearerOf(c.req.header('Authorization'))
+
+    if (!token || !verifyTriggerReadOnlyToken(token, c.req.path))
+      throw new AppError(
+        403,
+        'trigger_read_only',
+        'Only the current read-only turn can use this session.',
+      )
+  }
   const credentialLimit = c.get('previewCredentialLimit')
 
   c.set('agent', credentialLimit ? { ...ref, credentialLimit } : ref)
@@ -186,30 +168,11 @@ teamScoped.post('/mcp-tools', (c) =>
   }),
 )
 
-async function serveMcp(
-  c: Context<{ Variables: AgentVars & TeamAuthVariables }>,
-  load: (payload: unknown) => Promise<{ surface: McpSurface; tools: Record<string, ToolHandler> }>,
-) {
-  let payload: unknown
-
-  try {
-    payload = await c.req.json()
-  } catch {
-    return c.json(fail(null, -32700, 'Parse error'), 400)
-  }
-  // Every tool is called on the same path, so the access log needs its name.
-  c.set('toolName', calledToolName(payload))
-  const { surface, tools } = await load(payload)
-
-  return answerMcp(c, handleMcpHttpPayload(payload, tools, surface))
-}
-
-// No server->client SSE stream; JSON-response mode only.
-const sseUnsupported = (c: Context) =>
-  c.json(fail(null, -32000, 'SSE stream not supported; use POST.'), 405)
+teamScoped.post('/trigger-read-only-mcp', readOnlyTriggerMcp)
 
 teamScoped.get('/mcp', sseUnsupported)
 teamScoped.get('/mcp-tools', sseUnsupported)
+teamScoped.get('/trigger-read-only-mcp', sseUnsupported)
 
 const teamMcpProxy = createTeamMcpProxyHandler({ discovery: runtimeMcpCatalog.open })
 

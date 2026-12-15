@@ -27,7 +27,6 @@ import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-pre
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
-import { personsOwnTurn } from '@/mexerica/turn-human'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
@@ -35,8 +34,9 @@ import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-conne
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
-import { resumedInputs, settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
+import { personsOwnTurn } from '@/mexerica/turn-human'
+import { resumedInputs, settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
 import { resolvePreviewTurnMemory } from './chat-preview-memory'
@@ -208,6 +208,7 @@ export async function persistPreviewTurnContext(
         ? { pluginWake: { streamId: args.run.streamId, messageId: incoming[0]!.id } }
         : {}),
       activeTurnKey: requestId,
+      ...(args.readOnly ? { activeTurnReadOnly: true as const } : {}),
       activeTurnOrigin: args.origin,
       ...(personsOwnTurn(
         args,
@@ -227,6 +228,7 @@ export async function persistPreviewTurnContext(
     return
   } catch (err: unknown) {
     traceAgentChatError('agent.chat.preview_context.error', err, args.run.trace, {})
+    if (args.readOnly) throw err
   }
   // A stale `true` left by an earlier turn is this turn's own answer anyway.
   if (args.localToolsEnabled) return
@@ -267,16 +269,18 @@ export async function preparePreviewTurn(
   const coordinationOnly = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
   const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
-      resolvePreviewTurnMemory({
-        sessionId,
-        userId: actorUserId,
-        teamId,
-        requestId,
-      }).catch((err: unknown): PreviewTurnMemory | null => {
-        traceAgentChatError('agent.chat.preview_memory.error', err, args.run.trace, {})
+      args.readOnly
+        ? Promise.resolve(null)
+        : resolvePreviewTurnMemory({
+            sessionId,
+            userId: actorUserId,
+            teamId,
+            requestId,
+          }).catch((err: unknown): PreviewTurnMemory | null => {
+            traceAgentChatError('agent.chat.preview_memory.error', err, args.run.trace, {})
 
-        return null
-      }),
+            return null
+          }),
       buildPreviewSystemPrompt({
         ...(coordinationOnly ? { coordinationOnly } : {}),
         provider: args.endpoint.provider,
@@ -293,13 +297,17 @@ export async function preparePreviewTurn(
         return undefined
       }),
       previewCompactionSummary(sessionId, userId),
-      turnQueue(args, actorUserId).then(reply(requestId, args)),
-      nuphosToolsVersion({
-        userId: actorUserId,
-        conversationOwnerUserId: userId,
-        teamId,
-        sessionId,
-      }),
+      args.persistOnAdmission
+        ? Promise.resolve([])
+        : turnQueue(args, actorUserId).then(reply(requestId, args)),
+      args.readOnly
+        ? Promise.resolve(undefined)
+        : nuphosToolsVersion({
+            userId: actorUserId,
+            conversationOwnerUserId: userId,
+            teamId,
+            sessionId,
+          }),
       turnLanguage(sessionId, userTexts, args.locale),
     ])
   // A channel that syncs its thread into the transcript may already hold a queued message.
@@ -342,12 +350,13 @@ export async function preparePreviewTurn(
     teamId,
     prior: messages.slice(0, messages.length - inputCount),
   })
-  const attachments = args.resume
-    ? []
-    : await runtimeAttachments(
-        inputs.flatMap((m) => m.parts),
-        { teamId, userId: actorUserId, sessionId },
-      )
+  const attachments =
+    args.resume || args.readOnly
+      ? []
+      : await runtimeAttachments(
+          inputs.flatMap((m) => m.parts),
+          { teamId, userId: actorUserId, sessionId },
+        )
   // Mexerica: BERGA never reads a question's internal id, which it would repeat to the person.
   const forModel = (value: string) => (coordinationOnly ? withoutQuestionIds(value) : value)
   const { lead, text } = turnPrompt({
@@ -414,9 +423,11 @@ export async function preparePreviewTurn(
       })
     },
     openPromptSuggestion: () =>
-      openConversationPromptSuggestion(sessionId, teamId, requestId).catch((err: unknown) => {
-        traceAgentChatError('agent.chat.prompt_suggestion_open.error', err, args.run.trace, {})
-      }),
+      args.readOnly
+        ? Promise.resolve()
+        : openConversationPromptSuggestion(sessionId, teamId, requestId).catch((err: unknown) => {
+            traceAgentChatError('agent.chat.prompt_suggestion_open.error', err, args.run.trace, {})
+          }),
   }
 }
 

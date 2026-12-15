@@ -16,12 +16,30 @@ export async function holdDelivery(
   trigger: AgentTrigger,
   payload: unknown,
   waitSeconds: number,
+  deliveryId?: string,
 ): Promise<boolean> {
   const before = await agentTriggers().findOneAndUpdate(
-    { _id: trigger._id },
-    { $push: { heldDeliveries: { $each: [payload], $slice: -HELD_DELIVERIES_MAX } } },
+    {
+      _id: trigger._id,
+      ...(deliveryId
+        ? {
+            heldDeliveryIds: { $ne: deliveryId },
+            'claimedDelivery.deliveryIds': { $ne: deliveryId },
+          }
+        : {}),
+    },
+    {
+      $push: {
+        heldDeliveries: { $each: [payload], $slice: -HELD_DELIVERIES_MAX },
+        ...(deliveryId
+          ? { heldDeliveryIds: { $each: [deliveryId], $slice: -HELD_DELIVERIES_MAX } }
+          : {}),
+      },
+    },
     { returnDocument: 'before', projection: { heldDeliveries: 1 } },
   )
+
+  if (!before && deliveryId) return true
   const heldBefore = before?.heldDeliveries?.length ?? 0
 
   if (heldBefore >= HELD_DELIVERIES_MAX) {
@@ -30,7 +48,10 @@ export async function holdDelivery(
   if (heldBefore > 0) return true
   if (await enqueueHeldFlush(String(trigger._id), waitSeconds * 1000)) return true
   // Nothing will fire it: take it back and let the sender retry.
-  await agentTriggers().updateOne({ _id: trigger._id }, { $pop: { heldDeliveries: 1 } })
+  await agentTriggers().updateOne(
+    { _id: trigger._id },
+    { $pop: { heldDeliveries: 1, ...(deliveryId ? { heldDeliveryIds: 1 } : {}) } },
+  )
 
   return false
 }

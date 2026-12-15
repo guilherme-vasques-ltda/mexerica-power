@@ -1,38 +1,38 @@
 import { callJson, teamQuery } from './http'
 
-export type AgentTriggerType = 'cron' | 'webhook' | 'composio'
+import type {
+  AgentTrigger,
+  DeleteAgentTriggerResult,
+  TriggerExecutionPage,
+  TriggerExecutionQuery,
+  UpdateAgentTriggerInput,
+} from '../../src/api/agent-trigger-types'
 
-export type AgentTrigger = {
-  id: string
-  userId: string
-  createdByUserId?: string
-  executionPrincipalUserId?: string
-  executionAuthorizationStatus?: 'unchecked' | 'valid' | 'invalid'
-  executionAuthorizationCheckedAt?: string
-  executionAuthorizationError?: string
-  teamId?: string
-  name: string
-  triggerType: AgentTriggerType
-  cronExpression?: string
-  messageTemplate: string
-  enabled: boolean
-  lastRunAt?: string
-  createdAt: string
-  updatedAt: string
-  // Only populated on the single-trigger GET and the create POST. Stripped
-  // from list responses to avoid shipping 100 secrets on every refresh.
-  webhookSecret?: string
+export type {
+  AgentTrigger,
+  AgentTriggerType,
+  DeleteAgentTriggerResult,
+  TriggerExecutionQuery,
+  UpdateAgentTriggerInput,
+} from '../../src/api/agent-trigger-types'
+
+export async function listAgentTriggerExecutions(
+  triggerId: string,
+  options?: TriggerExecutionQuery,
+  teamId?: string,
+): Promise<TriggerExecutionPage> {
+  const query = new URLSearchParams()
+
+  if (teamId) query.set('teamId', teamId)
+  if (options?.limit !== undefined) query.set('limit', String(options.limit))
+  if (options?.cursor) query.set('cursor', options.cursor)
+  if (options?.status) query.set('status', options.status)
+
+  return callJson<TriggerExecutionPage>(
+    'GET',
+    `/agent/triggers/${encodeURIComponent(triggerId)}/executions?${query}`,
+  )
 }
-
-export type UpdateAgentTriggerInput = {
-  name?: string
-  messageTemplate?: string
-  cronExpression?: string
-  targetSessionId?: string
-  enabled?: boolean
-}
-
-export type DeleteAgentTriggerResult = { ok: true; deleted: true }
 
 export async function listAgentTriggers(
   teamId?: string,

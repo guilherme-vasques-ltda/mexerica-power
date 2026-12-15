@@ -23,31 +23,51 @@ useDb({
   db: () => ({
     collection: () => ({
       findOne: () => Promise.resolve(stored),
-      updateOne: () => {
-        held.pop()
+      updateOne: (_filter: unknown, update: { $pop?: unknown }) => {
+        if (update.$pop) held.pop()
 
         return Promise.resolve({})
       },
       // The cooldown claim, as Mongo runs it: it wins only once its window has passed.
       findOneAndUpdate: (
-        filter: { $or?: [unknown, { lastRunAt: { $lte: Date } }] },
-        update: { $push?: { heldDeliveries: { $each: unknown[] } } },
+        filter: { $expr?: { $lte: [unknown, Date] } },
+        update:
+          | { $push?: { heldDeliveries: { $each: unknown[] } } }
+          | [
+              {
+                $set: {
+                  claimedDelivery: {
+                    fireId: { $literal: string }
+                    deliveries: { $concatArrays: [unknown, { $literal: unknown[] }] }
+                  }
+                }
+              },
+            ],
       ) => {
         // The hold: pushes a delivery and returns the Trigger as it was before.
-        if (update.$push) {
+        if (!Array.isArray(update) && update.$push) {
           const before = [...held]
 
           held.push(...update.$push.heldDeliveries.$each)
 
           return Promise.resolve({ heldDeliveries: before })
         }
-        const cutoff = filter.$or![1].lastRunAt.$lte
+        const cutoff = filter.$expr!.$lte[1]
 
         if (lastRunAt && lastRunAt > cutoff) return Promise.resolve(null)
         lastRunAt = new Date()
 
         // Taking the window takes what was held with it.
-        return Promise.resolve({ ...stored, heldDeliveries: held.splice(0) })
+        if (!Array.isArray(update)) throw new Error('Expected a claim pipeline')
+        const batch = update[0].$set.claimedDelivery
+
+        return Promise.resolve({
+          ...stored,
+          claimedDelivery: {
+            fireId: batch.fireId.$literal,
+            deliveries: [...held.splice(0), ...batch.deliveries.$concatArrays[1].$literal],
+          },
+        })
       },
     }),
   }),
@@ -63,12 +83,16 @@ function fired(trigger: AgentTrigger, payload: unknown, options: Record<string, 
   if (refusal) return Promise.reject(refusal)
   fires.push({ trigger, payload, options })
 
-  return Promise.resolve({ sessionId: 'session', run: Promise.race([]) })
+  return Promise.resolve({
+    status: 'started' as const,
+    sessionId: 'session',
+    fireId: 'test-fire',
+    run: Promise.race([]),
+  })
 }
 useTriggerExecutor({
   fireTrigger: fired,
-  executeTrigger: (trigger, payload, options) =>
-    fired(trigger, payload, options).then(({ sessionId }) => sessionId),
+  executeTrigger: fired,
 })
 const { webhooksRoutes } = await import('./webhooks')
 const app = new Hono().onError(errorHandler).route('/', webhooksRoutes)

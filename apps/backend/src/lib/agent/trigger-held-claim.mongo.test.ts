@@ -6,7 +6,7 @@ import { ObjectId } from 'mongodb'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { agentTriggers } from './trigger-db'
-import { claimWindow } from './trigger-held-claim'
+import { claimWindow, finishWindowClaim } from './trigger-held-claim'
 
 import type { AgentTrigger } from './trigger-db'
 
@@ -25,7 +25,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('trigger held deliveries', () => 
   })
 
   test('the first delivery opens the window and fires as it came', async () => {
-    expect(await claimWindow(trigger, { n: 1 })).toEqual({ payload: { n: 1 } })
+    const claim = await claimWindow(trigger, { n: 1 }, 'window-1')
+
+    expect(claim).toEqual({ fireId: 'window-1', deliveries: [{ n: 1 }] })
+    expect(await held()).toMatchObject({
+      lastWindowClaimAt: expect.any(Date),
+      claimedDelivery: claim,
+    })
+    expect((await held())?.lastRunAt).toBeUndefined()
+    await finishWindowClaim(trigger, 'window-1')
   })
 
   test('a delivery inside the window waits for what is left of it', async () => {
@@ -37,12 +45,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('trigger held deliveries', () => 
   test('the delivery that opens the next window takes what was held, once', async () => {
     await agentTriggers().updateOne(
       { _id },
-      { $set: { lastRunAt: new Date(Date.now() - 61_000), heldDeliveries: [{ n: 2 }, { n: 3 }] } },
+      {
+        $set: {
+          lastWindowClaimAt: new Date(Date.now() - 61_000),
+          heldDeliveries: [{ n: 2 }, { n: 3 }],
+        },
+      },
     )
 
-    expect(await claimWindow(trigger, { n: 4 })).toEqual({
-      payload: { coalesced: 3, deliveries: [{ n: 2 }, { n: 3 }, { n: 4 }] },
-    })
+    const [claim, later] = await Promise.all([
+      claimWindow(trigger, { n: 4 }, 'window-2'),
+      claimWindow(trigger, { n: 4 }, 'window-2'),
+    ])
+    const winner = 'fireId' in claim ? claim : later
+
+    expect(winner).toEqual({ fireId: 'window-2', deliveries: [{ n: 2 }, { n: 3 }, { n: 4 }] })
+    expect(await held()).toMatchObject({ claimedDelivery: winner })
+    expect('waitSeconds' in claim || 'waitSeconds' in later).toBe(true)
+    await finishWindowClaim(trigger, 'older-window')
+    expect((await held())?.claimedDelivery).toMatchObject({ fireId: 'window-2' })
+    await finishWindowClaim(trigger, 'window-2')
     expect((await held())!.heldDeliveries).toBeUndefined()
   })
 })

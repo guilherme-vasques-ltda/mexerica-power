@@ -3,6 +3,11 @@
 // chat seam. Tool handlers run on the backend (any replica) while the turn's
 // run lives on the replica serving the SSE stream; frames reach it through
 // the run-frame bridge.
+import { agentConversations } from '@/lib/agent/db/shared'
+import { toolError } from '@/lib/mcp/protocol'
+import { logEvent } from '@/lib/observability'
+import { approvedReadTool } from '@/mexerica/trigger-read-only'
+
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { ToolHandler } from '@/lib/mcp/protocol'
 
@@ -16,6 +21,7 @@ export type PreviewToolContext = {
   sessionId: string
   /** Active chat request id, read from the durable conversation context. */
   turnKey?: string
+  turnReadOnly?: boolean
   ownerRequestId?: string
   bergaRole?: 'leader' | 'specialist'
   /** Who started the active turn: a live user, or a trigger/automation/alert. */
@@ -51,7 +57,32 @@ export function mergeToolHandlers(
   for (const module of modules) {
     for (const [name, handler] of Object.entries(module.handlers(ctx))) {
       if (name in merged) throw new Error(`Duplicate preview tool name: ${name}`)
-      merged[name] = handler
+      merged[name] = ctx.turnReadOnly
+        ? async (input) => {
+            const current =
+              ctx.turnKey &&
+              approvedReadTool(name) &&
+              (await agentConversations().findOne(
+                {
+                  sessionId: ctx.sessionId,
+                  teamId: ctx.teamId,
+                  userId: ctx.conversationOwnerUserId ?? ctx.userId,
+                  'claudeCodePreviewContext.activeTurnKey': ctx.turnKey,
+                  'claudeCodePreviewContext.activeTurnReadOnly': true,
+                  archivedAt: { $exists: false },
+                },
+                { projection: { _id: 1 } },
+              ))
+
+            if (current) return handler(input)
+            logEvent('info', 'agent.trigger.read_only_denied', {
+              session_id: ctx.sessionId,
+              reason: 'tool_invocation',
+            })
+
+            return toolError('This tool is unavailable in the read-only trigger turn.')
+          }
+        : handler
     }
   }
 

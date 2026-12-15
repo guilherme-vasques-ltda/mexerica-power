@@ -2,13 +2,15 @@
 import { parseComposioTriggerConfig } from '@/lib/composio-triggers'
 import { CRON_TIME_ZONE, isValidCronExpression, isValidTimeZone } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
-
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
+import { assertReadOnlyTriggerAvailable } from '@/mexerica/trigger-read-only'
 
+import { getConversationBySessionId } from '../db'
 import { assertTriggerAccess } from '../trigger-access'
 import { agentTriggers, triggerConfigRevisionFilter } from '../trigger-db'
 import { changedBy, writeTrigger } from '../trigger-history'
 import { parsePayloadFilters } from '../trigger-payload-filter'
+import { triggerPolicyChanges } from '../trigger-policy'
 import { scheduleCronTrigger, unscheduleCronTrigger } from '../trigger-scheduler'
 
 import { assertComposioBindingCurrent, startComposioInstance } from './composio'
@@ -53,6 +55,7 @@ export async function updateTrigger(
 
   await assertTriggerAccess(trigger, actor, 'manage')
   assertAgentMayArm(actor, patch)
+  const policy = triggerPolicyChanges(trigger, patch)
 
   const nextName =
     typeof patch.name === 'string' && patch.name.trim()
@@ -64,13 +67,23 @@ export async function updateTrigger(
       : trigger.messageTemplate
   const nextEnabled = typeof patch.enabled === 'boolean' ? patch.enabled : trigger.enabled
 
-  // A row stored before Triggers needed a Task has nowhere to run; it stays off.
   if (nextEnabled && !trigger.targetSessionId) {
     throw new AppError(
       400,
       'trigger_target_session_required',
       'This Trigger has no Task to run in; create a new one in a Task instead',
     )
+  }
+
+  if (
+    nextEnabled &&
+    (policy.readOnly ?? trigger.readOnly) &&
+    (!trigger.enabled || policy.readOnly) &&
+    trigger.targetSessionId
+  ) {
+    const target = await getConversationBySessionId(trigger.targetSessionId)
+
+    assertReadOnlyTriggerAvailable(target?.kind)
   }
 
   // Turning a Trigger back on takes a quota slot back, the same as creating one.
@@ -121,6 +134,7 @@ export async function updateTrigger(
   const expiresAtChanged =
     patch.expiresAt !== undefined && patch.expiresAt?.getTime() !== trigger.expiresAt?.getTime()
   const substantiveChanged =
+    Object.keys(policy).length > 0 ||
     messageTemplateChanged ||
     cronChanged ||
     timeZoneChanged ||
@@ -159,6 +173,7 @@ export async function updateTrigger(
     const composioChanged = JSON.stringify(nextComposio) !== JSON.stringify(trigger.composio)
     const $set: Partial<AgentTrigger> & { updatedAt: Date } = {
       updatedAt: new Date(),
+      ...policy,
       ...(nameChanged ? { name: nextName } : {}),
       ...(messageTemplateChanged ? { messageTemplate: nextMessageTemplate } : {}),
       ...(enabledChanged ? { enabled: nextEnabled } : {}),
@@ -195,6 +210,8 @@ export async function updateTrigger(
     if (Object.keys($unset).length > 0) {
       update.$unset = $unset
     }
+    Object.assign(updated, armed.$set)
+    for (const field of Object.keys($unset)) delete updated[field as keyof AgentTrigger]
     update.$inc = { configRevision: 1 }
     const written = await writeTrigger(
       { before: trigger, after: updated, by: changedBy(actor) },
@@ -248,7 +265,12 @@ export async function updateTrigger(
       // If the row was deleted or changed while BullMQ was updating, the
       // other write wins: remove any schedule this call may just have created.
       const stillCurrent = await agentTriggers().findOne(
-        { _id, ...triggerConfigRevisionFilter(currentConfigRevision + 1) },
+        {
+          _id,
+          enabled: updated.enabled,
+          cronExpression: updated.cronExpression,
+          timeZone: updated.timeZone ?? { $exists: false },
+        },
         { projection: { _id: 1 } },
       )
 

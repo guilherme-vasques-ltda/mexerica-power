@@ -8,7 +8,7 @@ import { receiveSubAgents } from '../lib/subAgentIds.ts'
 
 import type { AgentAuditListArgs, AgentMemoryScope } from './agent-audit-types.ts'
 import type { DecisionAnswer } from './agent-chat-types.ts'
-import type { UpdateAgentTriggerInput } from './agent-trigger-types.ts'
+import type { TriggerExecutionQuery, UpdateAgentTriggerInput } from './agent-trigger-types.ts'
 import type {
   AgentCredentialSelection,
   AgentPersistedMessage,
@@ -270,6 +270,11 @@ export const agentApi = {
     window.api.agentListTriggers(teamId, targetSessionId),
   agentGetTrigger: (triggerId: string, teamId?: string) =>
     window.api.agentGetTrigger(triggerId, teamId),
+  agentListTriggerExecutions: (
+    triggerId: string,
+    options?: TriggerExecutionQuery,
+    teamId?: string,
+  ) => window.api.agentListTriggerExecutions(triggerId, options, teamId),
   agentUpdateTrigger: (triggerId: string, patch: UpdateAgentTriggerInput, teamId?: string) =>
     window.api.agentUpdateTrigger(triggerId, patch, teamId),
   agentDeleteTrigger: (triggerId: string, teamId?: string) =>

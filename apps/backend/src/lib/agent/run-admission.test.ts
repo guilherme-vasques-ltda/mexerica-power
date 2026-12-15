@@ -14,7 +14,7 @@ const nodeEnv = config.nodeEnv
 useRedis({ redisEnabled: () => false })
 useAgentRunStore({
   getActiveAgentRunForSession: async () => null,
-  reserveActiveAgentRunForSession: async () => async () => {},
+  reserveSessionRun: async () => ({ mode: 'acquired', release: async () => {} }),
 })
 
 function setNodeEnv(value: string) {

@@ -4,8 +4,13 @@ import {
   TRANSCRIPT_SOURCES,
 } from '@/lib/agent/pending-messages'
 import { hasQueuedTranscriptMessage } from '@/lib/agent/pending-queue'
-import { activeRunForSession, claimAgentRunForSession } from '@/lib/agent/run-admission'
+import {
+  activeRunForSession,
+  claimAgentRunForSession,
+  claimSessionRun,
+} from '@/lib/agent/run-admission'
 import { sessionReleased } from '@/lib/agent/session-released'
+import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
@@ -22,12 +27,37 @@ export async function claimAgentRunOrEnqueue(
 ): Promise<ClaimOrEnqueueResult> {
   // A transcript message never overtakes one already waiting in the queue.
   const fifo = (TRANSCRIPT_SOURCES as readonly string[]).includes(args.message.source)
-  const claim =
-    fifo && (await hasQueuedTranscriptMessage(args.userId, args.sessionId))
-      ? null
-      : await claimAgentRunForSession(args.userId, args.sessionId)
+  const backlog = fifo && (await hasQueuedTranscriptMessage(args.userId, args.sessionId))
 
-  if (claim) return { mode: 'run', release: claim, carried: [] }
+  if (args.overlapPolicy === 'skip') {
+    const claim = await claimSessionRun(args.userId, args.sessionId)
+
+    if (claim.mode === 'busy') return { mode: 'skipped', reason: 'active_turn' }
+    if (claim.mode === 'coordination_unavailable')
+      throw new AppError(
+        503,
+        'trigger_admission_unavailable',
+        'Shared turn admission is unavailable.',
+      )
+    if (claim.mode === 'acquired') {
+      let keep = false
+
+      try {
+        if (await args.runtimeBusy?.()) return { mode: 'skipped', reason: 'active_turn' }
+        if (!backlog) {
+          keep = true
+
+          return { mode: 'run', release: claim.release, carried: [] }
+        }
+      } finally {
+        if (!keep) claim.release()
+      }
+    }
+  } else if (!backlog) {
+    const claim = await claimAgentRunForSession(args.userId, args.sessionId)
+
+    if (claim) return { mode: 'run', release: claim, carried: [] }
+  }
   const queuedMessage: PendingUserMessage = {
     ...args.message,
     actorUserId: args.message.actorUserId ?? args.actorUserId ?? args.userId,

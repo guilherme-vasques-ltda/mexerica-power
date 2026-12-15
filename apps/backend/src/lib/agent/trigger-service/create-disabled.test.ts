@@ -53,11 +53,13 @@ test('an imported disabled Trigger is stored without registering any cron job', 
       cronExpression: '0 9 * * *',
       timeZone: 'Europe/Warsaw',
       enabled: false,
+      overlapPolicy: 'skip',
+      readOnly: true,
     },
     { userId, teamId, source: 'user', credentialMode: 'all' },
   )
 
-  expect(created.enabled).toBe(false)
+  expect(created).toMatchObject({ enabled: false, readOnly: true, overlapPolicy: 'skip' })
   expect(created.timeZone).toBe('Europe/Warsaw')
   expect(documents).toHaveLength(1)
   expect(scheduled).toEqual([])

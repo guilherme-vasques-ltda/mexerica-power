@@ -1,3 +1,5 @@
+import { listTriggerExecutions } from '@/lib/agent/trigger-executions'
+import { parseTriggerPolicy } from '@/lib/agent/trigger-policy'
 import {
   createTrigger,
   deleteTrigger,
@@ -7,6 +9,7 @@ import {
   updateTrigger,
 } from '@/lib/agent/trigger-service'
 import { getTriggerUsage } from '@/lib/agent/trigger-usage'
+import { triggerExecutionQuerySchema } from '@/lib/api/trigger-executions'
 import { CRON_TIME_ZONE, nextCronRuns } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 import {
@@ -41,6 +44,18 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
     return c.json(await getTriggerUsage(triggerId, actor.teamId))
   })
 
+  agentTriggersRoutes.get('/:triggerId/executions', async (c) => {
+    const { triggerId } = c.req.param()
+    const actor = await triggerActor(c, c.req.query('teamId'))
+    const query = triggerExecutionQuerySchema.safeParse(c.req.query())
+
+    if (!query.success)
+      throw new AppError(400, 'invalid_request', 'Invalid execution history query')
+    const trigger = await getTrigger(triggerId, actor)
+
+    return c.json(await listTriggerExecutions(triggerId, trigger.teamId, query.data))
+  })
+
   // Create trigger
   agentTriggersRoutes.post('/', async (c) => {
     const body = await jsonObjectBody(c)
@@ -58,6 +73,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
     const actor = withClient(c, await triggerActor(c, body.teamId))
     const created = await createTrigger(
       {
+        ...parseTriggerPolicy(body),
         targetSessionId: body.targetSessionId,
         name: body.name,
         triggerType: body.triggerType as TriggerType,
@@ -117,6 +133,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       throw new AppError(400, 'invalid_request', 'expiresAt must be an ISO timestamp or null')
     }
     const updated = await updateTrigger(triggerId, actor, {
+      ...parseTriggerPolicy(body),
       ...(typeof body.name === 'string' ? { name: body.name } : {}),
       ...(typeof body.messageTemplate === 'string'
         ? { messageTemplate: body.messageTemplate }
@@ -192,6 +209,10 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       body.payload && typeof body.payload === 'object' ? body.payload : undefined,
     )
 
-    return c.json({ ok: true, fired: result.name })
+    return c.json({
+      ok: true,
+      fired: result.name,
+      ...(result.skipped ? { skipped: true, reason: result.reason } : {}),
+    })
   })
 }

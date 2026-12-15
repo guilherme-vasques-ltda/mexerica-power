@@ -32,7 +32,12 @@ export async function promptFailure(
   session: Pick<TeamSession, 'conversationId' | 'teamId' | 'openabSessionId'>,
   defaults?: RuntimeDefaults,
 ): Promise<unknown> {
-  if (error instanceof OpenAbRpcError && error.code === -32001) return refusal(error.message)
+  if (error instanceof OpenAbRpcError && error.code === -32001)
+    return refusal(
+      error.message,
+      error.message.includes('Session busy: a prompt is already in progress') ||
+        error.message.includes('Runtime session has an active turn'),
+    )
   // A failed write must not replace the agent's error; the next message forgets it again.
   if (agentLostSession(error))
     await forgetConversationPreviewSession(

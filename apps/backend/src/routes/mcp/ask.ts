@@ -183,7 +183,7 @@ export async function nuphosAsk(
   })
   const claim = await claimAgentRunOrEnqueue({ userId: ownerUserId, sessionId, message: own })
 
-  if (claim.mode === 'dropped') {
+  if (claim.mode === 'skipped' || claim.mode === 'dropped') {
     return toolResult({
       status: 'failed',
       session_id: sessionId,

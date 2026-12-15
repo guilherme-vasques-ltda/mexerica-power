@@ -14,32 +14,31 @@ const triggerId = new ObjectId()
 let stored: Record<string, unknown> = {}
 const fired: unknown[] = []
 
-useIdentity({ getTeamMembership: async () => ({ role: 'ADMINISTRATOR' }) as never })
+useIdentity({ getTeamMembership: async () => ({ role: 'ADMINISTRATOR' }) })
 useTriggerExecutor({
-  executeTrigger: async (trigger) => {
+  fireTrigger: async (trigger) => {
     fired.push(trigger)
 
-    return 'queued' as never
+    return { status: 'queued', sessionId: 'task', fireId: 'manual', run: Promise.resolve() }
   },
 })
 useDb({
-  db: () =>
-    ({
-      collection: (name: string) => ({
-        findOne: async () =>
-          name === 'agent_triggers'
-            ? stored
-            : name === 'teams'
-              ? {
-                  _id: new ObjectId(TEAM),
-                  ownerID: new ObjectId(OWNER),
-                  members: [{ userId: new ObjectId(OWNER), role: 'ADMINISTRATOR' }],
-                }
-              : name === 'agent_conversations'
-                ? { userId: OWNER, teamId: TEAM }
-                : null,
-      }),
-    }) as never,
+  db: () => ({
+    collection: (name: string) => ({
+      findOne: async () =>
+        name === 'agent_triggers'
+          ? stored
+          : name === 'teams'
+            ? {
+                _id: new ObjectId(TEAM),
+                ownerID: new ObjectId(OWNER),
+                members: [{ userId: new ObjectId(OWNER), role: 'ADMINISTRATOR' }],
+              }
+            : name === 'agent_conversations'
+              ? { userId: OWNER, teamId: TEAM }
+              : null,
+    }),
+  }),
 })
 
 const { testFireTrigger } = await import('@/lib/agent/trigger-service/test-fire')
@@ -92,7 +91,7 @@ describe('a Bot never fires an automation, not even its own draft', () => {
 describe('an agent token or a task’s run counts as a Bot too', () => {
   const context = (vars: Record<string, unknown>) => ({
     get: (key: string) => (key === 'userId' ? OWNER : vars[key]),
-    req: { header: () => undefined },
+    req: { header: () => {} },
   })
 
   test('a task run, an agent token and a Bot token are Bots; the person’s own session and CLI token are not', async () => {

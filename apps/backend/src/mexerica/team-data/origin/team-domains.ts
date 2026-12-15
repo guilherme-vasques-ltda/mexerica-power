@@ -68,6 +68,7 @@ const CONTENT: [string, 'oid' | 'string'][] = [
   ['memory_runtime_scores', 'string'],
   ['agent_todos', 'string'],
   ['agent_task_reports', 'string'],
+  ['agent_trigger_executions', 'string'],
   ['runtime_auth_refusals', 'string'],
   ['runtime_image_change_events', 'string'],
 ]

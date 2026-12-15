@@ -1,20 +1,26 @@
 import { createHash, randomUUID } from 'node:crypto'
 
+import { runtimeTurnActive } from '@/lib/claude-code-preview/runtime-execution-snapshot'
+import { conversationExecutionState } from '@/lib/claude-code-preview/session-execution-state'
+import { AppError } from '@/lib/errors'
 import { withRedisLogContext } from '@/lib/redis-op-log'
+import { assertReadOnlyTriggerAvailable } from '@/mexerica/trigger-read-only'
 
 import { postChannelMessage } from './channel-chat'
-import { buildTriggerRunStamp } from './conversation-trigger-run'
 import { startConversationTurn } from './conversation-turn'
 import { systemSender } from './message-metadata'
+import { claimSessionRun } from './run-admission'
 import { isRetiredTriggerShape } from './trigger-db'
+import { beginTriggerExecution, setTriggerExecution } from './trigger-executions'
 import { resolveExecutionAuthorization } from './trigger-executor-authorization'
 import { readReportedStatus, resolveMessageTemplate } from './trigger-executor-context'
 import { TRIGGER_SENDER_PREFIX, recordTriggerRan } from './trigger-missed-runs'
 
-import type { ConversationTriggerRun, ConversationTriggerRunKind } from './conversation-trigger-run'
+import type { ConversationTriggerRunKind } from './conversation-trigger-run'
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
 import type { AgentTrigger } from './trigger-db'
+import type { TriggerTurnContext } from './trigger-executions'
 
 export { resolveMessageTemplate } from './trigger-executor-context'
 
@@ -29,54 +35,94 @@ type TriggerFireOptions = {
   deliveryId?: string
   /** Stable per fire (the BullMQ job id), so a redelivered fire is not delivered twice. */
   fireId?: string
+  deliveryCount?: number
+  deliveryIds?: string[]
 }
+
+export type TriggerFireResult = {
+  sessionId: string
+  fireId: string
+} & (
+  | { status: 'started' | 'queued'; run: Promise<unknown> }
+  | { status: 'skipped'; reason: 'active_turn' }
+)
 
 export async function executeTrigger(
   trigger: AgentTrigger,
   webhookPayload: unknown,
   options: TriggerFireOptions,
-): Promise<string> {
-  const { sessionId, run } = await fireTrigger(trigger, webhookPayload, options)
+): Promise<TriggerFireResult> {
+  const result = await fireTrigger(trigger, webhookPayload, options)
 
-  await run
+  if (result.status !== 'skipped') await result.run
 
-  return sessionId
+  return result
 }
 
-/**
- * Hands the fire to its bound conversation and resolves once it is accepted: started, or parked
- * behind the turn running there. `run` settles when its turn has run.
- */
+/** Resolves after admission. An accepted turn can still be waiting in the FIFO. */
 export async function fireTrigger(
   trigger: AgentTrigger,
   webhookPayload: unknown,
   options: TriggerFireOptions,
-): Promise<{ sessionId: string; run: Promise<unknown> }> {
+): Promise<TriggerFireResult> {
   if (!trigger._id) throw new Error('Cannot execute a trigger without an id')
   if (isRetiredTriggerShape(trigger)) {
     throw new Error(`Trigger ${trigger._id.toHexString()} is a retired database alert`)
   }
   const triggerId = trigger._id.toHexString()
   const { target } = await resolveExecutionAuthorization(trigger)
-  const reportedStatus = readReportedStatus(webhookPayload)
-  const context = templateContext(trigger, triggerId, webhookPayload, options, reportedStatus)
-  // The same stamp a new conversation is filed under. A bound session is not
-  // re-stamped, so the turn itself has to carry it for usage attribution.
-  const runStamp = buildTriggerRunStamp({
-    triggerId,
-    runKind: options.runKind,
-    ...(options.fireId ? { fireId: options.fireId } : {}),
+  const fireId = options.fireId ?? randomUUID()
+  const sessionId = target.sessionId
+  const identity = { sessionId, fireId }
+  const skipped = { ...identity, status: 'skipped', reason: 'active_turn' } as const
+  const stamp: TriggerTurnContext = {
+    id: triggerId,
+    kind: options.runKind,
+    fireId,
+    configRevision: trigger.configRevision ?? 0,
+    readOnly: trigger.readOnly === true,
+    ...(options.runKind === 'manual' && !trigger.enabled ? { allowDisabled: true as const } : {}),
+  }
+  const previous = await beginTriggerExecution(trigger, sessionId, stamp, {
+    count: options.deliveryCount,
+    ids: options.deliveryIds,
   })
 
-  // Unbound Triggers never get here: authorization pauses them.
-  const { run } = await deliverToTargetSession(
-    trigger,
-    target,
-    resolveMessageTemplate(trigger.messageTemplate, context),
-    { fireId: options.fireId, trigger: runStamp },
-  )
+  if (previous === 'skipped') return skipped
+  if (previous !== 'new')
+    return {
+      ...identity,
+      status: previous === 'queued' ? 'queued' : 'started',
+      run: Promise.resolve(),
+    }
 
-  return { sessionId: target.sessionId, run }
+  const reportedStatus = readReportedStatus(webhookPayload)
+  const context = templateContext(trigger, triggerId, webhookPayload, options, reportedStatus)
+  let result: Awaited<ReturnType<typeof deliverToTargetSession>>
+
+  try {
+    if (stamp.readOnly) assertReadOnlyTriggerAvailable(target.kind)
+    result = await deliverToTargetSession(
+      trigger,
+      target,
+      resolveMessageTemplate(trigger.messageTemplate, context),
+      stamp,
+    )
+  } catch (error) {
+    await setTriggerExecution(stamp, 'failed', {
+      errorCode: error instanceof AppError ? error.code : 'delivery_failed',
+    })
+    throw error
+  }
+
+  if (result.status === 'skipped') {
+    await setTriggerExecution(stamp, 'skipped')
+
+    return skipped
+  }
+  if (result.status === 'queued') await setTriggerExecution(stamp, 'queued')
+
+  return { ...identity, ...result }
 }
 
 /** A fire is the Trigger speaking, never the owner: shown and attributed as such. */
@@ -98,20 +144,33 @@ async function deliverToTargetSession(
   trigger: AgentTrigger,
   target: AgentConversation,
   text: string,
-  delivery: { fireId?: string; trigger: ConversationTriggerRun },
-): Promise<{ run: Promise<unknown> }> {
+  stamp: TriggerTurnContext,
+): ReturnType<typeof startConversationTurn> {
   const triggerId = trigger._id!.toHexString()
   const { sessionId } = target
 
-  const messageId = delivery.fireId
-    ? createHash('sha256').update(`${triggerId}:${delivery.fireId}`).digest('hex')
-    : randomUUID()
+  const messageId = createHash('sha256').update(`${triggerId}:${stamp.fireId}`).digest('hex')
 
   if (target.kind === 'channel') {
-    await postChannelMessage(target, { id: messageId, text, metadata: triggerMetadata(trigger) })
-    await recordTriggerRan(triggerId)
+    const claim =
+      trigger.overlapPolicy === 'skip' ? await claimSessionRun(target.userId, sessionId) : null
 
-    return { run: Promise.resolve() }
+    if (claim?.mode === 'busy') return { status: 'skipped', run: Promise.resolve(undefined) }
+    if (claim?.mode === 'coordination_unavailable')
+      throw new AppError(
+        503,
+        'trigger_admission_unavailable',
+        'Shared turn admission is unavailable.',
+      )
+    try {
+      await postChannelMessage(target, { id: messageId, text, metadata: triggerMetadata(trigger) })
+      await recordTriggerRan(triggerId)
+      await setTriggerExecution(stamp, 'completed')
+
+      return { status: 'started', run: Promise.resolve(undefined) }
+    } finally {
+      if (claim?.mode === 'acquired') claim.release()
+    }
   }
 
   // The turn records the run once it has run (runTurn), which may be later, from the queue.
@@ -125,7 +184,12 @@ async function deliverToTargetSession(
         targetSessionId: sessionId,
         messageId,
         locale: target.metadata?.locale ?? 'en-US',
-        trigger: delivery.trigger,
+        trigger: stamp,
+        overlapPolicy: trigger.overlapPolicy,
+        runtimeBusy: () =>
+          target.claudeCodePreview
+            ? conversationExecutionState(target).then(runtimeTurnActive)
+            : Promise.resolve(false),
       },
       target,
       text,

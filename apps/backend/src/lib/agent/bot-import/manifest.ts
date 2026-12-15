@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
+import { triggerPolicySchema } from '@/lib/agent/trigger-policy'
+
 export const BUNDLE_LIMITS = {
   uploadBytes: 100_000_000,
   expandedBytes: 500 * 1024 * 1024,
@@ -56,6 +58,7 @@ const schedule = z
     name,
     prompt: instruction.min(1),
     requestedEnabled: z.boolean().default(false),
+    ...triggerPolicySchema.shape,
     timeZone,
     schedule: z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('cron'), expression: z.string().min(1).max(200) }).strict(),

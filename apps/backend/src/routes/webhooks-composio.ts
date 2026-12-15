@@ -1,9 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { createHash } from 'node:crypto'
+
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { findTriggerExecutionStatus } from '@/lib/agent/trigger-executions'
 import { matchesPayloadFilters } from '@/lib/agent/trigger-payload-filter'
 import { pauseComposioTriggersForAccount } from '@/lib/agent/trigger-service/composio'
 import {
@@ -131,6 +134,7 @@ composioWebhookRoutes.post('/', async (c) => {
 
     return c.json({ ok: true, skipped: true, reason: 'unknown_trigger' }, 200)
   }
+  const fireId = `composio-${createHash('sha256').update(webhookId).digest('hex')}`
   const outcomes: DeliveryOutcome[] = []
   let replayed = 0
 
@@ -140,13 +144,26 @@ composioWebhookRoutes.post('/', async (c) => {
     const claim = `${webhookId}:${String(trigger._id)}`
 
     if (!(await claimDelivery(claim))) {
-      replayed++
+      if (
+        trigger.overlapPolicy === 'skip' &&
+        (await findTriggerExecutionStatus(String(trigger._id), fireId)) === 'skipped'
+      ) {
+        const previous = await deliverEvent(
+          trigger,
+          { accountId, slug, data: envelope.data },
+          fireId,
+        )
+
+        if (previous) outcomes.push(previous)
+      } else {
+        replayed++
+      }
       continue
     }
     let outcome: DeliveryOutcome | null
 
     try {
-      outcome = await deliverEvent(trigger, { accountId, slug, data: envelope.data })
+      outcome = await deliverEvent(trigger, { accountId, slug, data: envelope.data }, fireId)
     } catch (error) {
       // A 5xx is retried by Composio; for this Trigger and the ones after it, that is no replay.
       await releaseDelivery(claim)
@@ -182,6 +199,7 @@ composioWebhookRoutes.post('/', async (c) => {
 async function deliverEvent(
   trigger: AgentTrigger,
   event: { accountId: string; slug: string; data: unknown },
+  fireId: string,
 ): Promise<DeliveryOutcome | null> {
   const binding = trigger.composio
   const triggerId = String(trigger._id)
@@ -223,5 +241,5 @@ async function deliverEvent(
   // Mexerica: the owner's private brief keeps the ids of an event that passed every check above.
   await noteBergaComposioEvent(trigger, payload)
 
-  return deliverToTrigger(trigger, payload)
+  return deliverToTrigger(trigger, payload, fireId)
 }

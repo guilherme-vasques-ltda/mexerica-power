@@ -20,13 +20,14 @@ import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
-import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
 import { pluginTools } from '@/mexerica/plugins/tools'
+import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
+import { approvedReadTool } from '@/mexerica/trigger-read-only'
 import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
 
@@ -221,6 +222,18 @@ export function toolModulesForRuntime(
 }
 
 export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
+  if (ctx.turnReadOnly) {
+    const sessionTools = createSessionTools(ctx.userId, ctx.sessionId, ctx.teamId)
+    const module = toolModuleFromAiSdkTools(
+      Object.fromEntries(Object.entries(sessionTools).filter(([name]) => approvedReadTool(name))),
+    )
+    const modules =
+      ctx.bergaRole === 'leader'
+        ? []
+        : [module, onlyTool(sessionResourceToolModule(), 'list_session_resources')]
+
+    return toolModulesForRuntime(guardProjectReads(modules, ctx), ctx.agentRuntime)
+  }
   if (ctx.bergaRole === 'leader') {
     return toolModulesForRuntime(
       heldBrandModules(ctx, [

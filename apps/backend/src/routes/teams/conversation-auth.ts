@@ -88,6 +88,8 @@ export const requireUserOrConversationAuth: MiddlewareHandler<{
   if (!agent) {
     throw new AppError(403, 'forbidden', 'Conversation not found or not owned by caller')
   }
+  if (agent.turnReadOnly)
+    throw new AppError(403, 'trigger_read_only', 'This session is running a read-only trigger.')
   c.set('userId', claims.sub)
   c.set('authToken', token)
   c.set('conversationAgent', claims.lim ? { ...agent, credentialLimit: claims.lim } : agent)

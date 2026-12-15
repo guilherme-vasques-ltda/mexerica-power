@@ -16,12 +16,16 @@ export const WHATSAPP_TURN_SERVER = 'mexerica-whatsapp'
 export const GUEST_TURN_ENV = 'MEXERICA_GUEST_TURN'
 export const GUEST_TURN_SERVER = 'mexerica-guest'
 export const TOOLLESS_TURN_ENV = 'MEXERICA_TOOLLESS_TURN'
+export const READ_ONLY_TURN_ENV = 'MEXERICA_READ_ONLY_TURN'
+export const READ_ONLY_TURN_SERVER = 'mexerica-trigger-read-only'
+const READ_ONLY_TOOLS = ['list_session_resources', 'list_recent_conversations', 'read_conversation']
 
 /** Each turn the profile runs, by the session env that asks for it, with its one MCP server (or null for none). */
 const TURN_SERVERS = {
   [WHATSAPP_TURN_ENV]: WHATSAPP_TURN_SERVER,
   [GUEST_TURN_ENV]: GUEST_TURN_SERVER,
   [TOOLLESS_TURN_ENV]: null,
+  [READ_ONLY_TURN_ENV]: READ_ONLY_TURN_SERVER,
 }
 
 /** Sessions opened with the profile, by the env that asked, so none is reopened even without the flag. */
@@ -50,7 +54,8 @@ export function mexericaWhatsappTurnParams(params) {
   if (!asked) return params
   const defaults = params._meta['ai.nuphos/runtimeDefaults']
   const append =
-    TURN_SERVERS[asked] === null && typeof params._meta?.systemPrompt?.append === 'string'
+    (TURN_SERVERS[asked] === null || asked === READ_ONLY_TURN_ENV) &&
+    typeof params._meta?.systemPrompt?.append === 'string'
       ? params._meta.systemPrompt.append
       : undefined
 
@@ -116,7 +121,10 @@ export function mexericaWhatsappTurnProfile(options, params, sessionId) {
     mexericaWhatsappTurnSessions.set(sessionId, asked)
     options.mcpServers = { [name]: server }
     params.mcpServers = params.mcpServers.filter((entry) => entry.name === name)
-    options.systemPrompt = { type: 'preset', preset: 'claude_code' }
+    options.systemPrompt =
+      asked === READ_ONLY_TURN_ENV
+        ? (params._meta?.systemPrompt?.append ?? '')
+        : { type: 'preset', preset: 'claude_code' }
   }
   options.tools = []
   options.allowedTools = []
@@ -136,6 +144,16 @@ export function mexericaWhatsappTurnProfile(options, params, sessionId) {
   options.extraArgs = { 'replay-user-messages': '' }
   options.persistSession = false
   options.env = { ...options.env, ENABLE_TOOL_SEARCH: 'false' }
+  if (asked === READ_ONLY_TURN_ENV) {
+    delete options.hooks
+    const relay = options.canUseTool
+
+    options.canUseTool = (name, ...args) =>
+      READ_ONLY_TOOLS.some((tool) => name === `mcp__${READ_ONLY_TURN_SERVER}__${tool}`) &&
+      typeof relay === 'function'
+        ? relay(name, ...args)
+        : Promise.resolve({ behavior: 'deny', message: 'This trigger execution is read-only.' })
+  }
   delete options.onElicitation
   delete options.onUserDialog
   delete options.supportedDialogKinds
@@ -226,6 +244,9 @@ export function patchClaudeWhatsappTurnProfile(source) {
     `const WHATSAPP_TURN_ENV = ${JSON.stringify(WHATSAPP_TURN_ENV)};`,
     `const WHATSAPP_TURN_SERVER = ${JSON.stringify(WHATSAPP_TURN_SERVER)};`,
     `const TOOLLESS_TURN_ENV = ${JSON.stringify(TOOLLESS_TURN_ENV)};`,
+    `const READ_ONLY_TURN_ENV = ${JSON.stringify(READ_ONLY_TURN_ENV)};`,
+    `const READ_ONLY_TURN_SERVER = ${JSON.stringify(READ_ONLY_TURN_SERVER)};`,
+    `const READ_ONLY_TOOLS = ${JSON.stringify(READ_ONLY_TOOLS)};`,
     `const TURN_SERVERS = ${JSON.stringify(TURN_SERVERS)};`,
     'const mexericaWhatsappTurnSessions = (globalThis.mexericaWhatsappTurnSessions ??= new Map());',
     patched,

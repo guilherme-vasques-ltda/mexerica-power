@@ -1,5 +1,6 @@
 import { providerCostUsd } from './model-pricing'
 import { agentTokenUsage } from './token-usage-db'
+import { triggerExecutionCounts } from './trigger-executions'
 import { KIND_TOKEN_SUMS } from './usage-aggregation'
 
 import type { UsageTokenRow } from './usage-aggregation'
@@ -25,6 +26,7 @@ export type TriggerUsageTotal = {
 }
 
 export type TriggerUsage = {
+  executionCounts: Awaited<ReturnType<typeof triggerExecutionCounts>>
   since: string
   totals: TriggerUsageTotal
   /**
@@ -196,6 +198,7 @@ export async function getTriggerUsage(
 
   return {
     since: since.toISOString(),
+    executionCounts: await triggerExecutionCounts(triggerId, teamId, since),
     totals: finish(totals),
     sessions: [...sessions.entries()]
       .map(([sessionId, acc]) => ({ sessionId, ...finish(acc) }))

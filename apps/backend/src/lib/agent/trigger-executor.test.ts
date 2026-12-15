@@ -3,8 +3,10 @@
 import '@/routes/agent'
 
 import { describe, expect, test } from 'bun:test'
-import { ObjectId } from 'mongodb'
+import { MongoServerError, ObjectId } from 'mongodb'
 
+import { config } from '@/config'
+import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useDb } from '@/lib/test/doubles/db'
@@ -53,6 +55,9 @@ const options = {
 
 const runs: TriggerRunParams[] = []
 let heldTurn: Promise<void> | undefined
+let liveReadOnly = false
+let lateBusy = false
+let observeTurn: ((params: TriggerRunParams) => void) | undefined
 let conversation: {
   sessionId: string
   teamId: string
@@ -63,6 +68,8 @@ let conversation: {
 } | null = null
 const channelPosts: { sessionId: string; messages: { id: string }[] }[] = []
 const triggerWrites: { $set?: Record<string, unknown> }[] = []
+const executions = new Map<string, Record<string, unknown>>()
+const keyOf = (row: { triggerId?: string; fireId?: string }) => `${row.triggerId}:${row.fireId}`
 
 useAgentDb({
   appendConversationMessages: async (data) => {
@@ -78,24 +85,47 @@ const history = [
 useDb({
   db: () => ({
     collection: (name: string) => ({
-      updateOne: (_filter: unknown, update: { $set?: Record<string, unknown> }) => {
-        if (name === 'agent_triggers') triggerWrites.push(update)
+      insertOne: async (doc: Record<string, unknown>) => {
+        if (name !== 'agent_trigger_executions') return {}
+        const key = keyOf(doc)
 
-        return Promise.resolve({})
+        if (executions.has(key))
+          throw new MongoServerError({ code: 11000, message: 'duplicate fire' })
+        executions.set(key, doc)
+
+        return {}
+      },
+      updateOne: (
+        filter: { triggerId?: string; fireId?: string; status?: { $in: string[] } },
+        update: { $set?: Record<string, unknown> },
+      ) => {
+        const event = executions.get(keyOf(filter))
+
+        if (name === 'agent_triggers') triggerWrites.push(update)
+        if (
+          name === 'agent_trigger_executions' &&
+          event &&
+          filter.status?.$in.includes(String(event.status))
+        )
+          Object.assign(event, update.$set)
+
+        return Promise.resolve({ matchedCount: 1, modifiedCount: 1 })
       },
       updateMany: () => Promise.resolve({}),
-      findOne: (filter: { messageId?: string }) =>
+      findOne: (filter: { messageId?: string; fireId?: string; triggerId?: string }) =>
         Promise.resolve(
           name === 'agent_conversations'
             ? conversation
-            : name === 'agent_triggers'
-              ? {}
-              : name === 'agent_messages' &&
-                  channelPosts.some((post) =>
-                    post.messages.some((message) => message.id === filter.messageId),
-                  )
-                ? {}
-                : null,
+            : name === 'agent_trigger_executions'
+              ? executions.get(keyOf(filter))
+              : name === 'agent_triggers'
+                ? { readOnly: liveReadOnly }
+                : name === 'agent_messages' &&
+                    channelPosts.some((post) =>
+                      post.messages.some((message) => message.id === filter.messageId),
+                    )
+                  ? {}
+                  : null,
         ),
       // The turn reads its recent window: sorted newest first and limited. Its
       // fires, read by id, are not stored yet.
@@ -113,7 +143,11 @@ useIdentity({ getTeamMembership: () => Promise.resolve({ role: 'ADMINISTRATOR' }
 useCredentialOptions({ getAgentCredentialOptions: () => Promise.resolve(options) })
 useTriggerRunExecute({
   executeAgentForTrigger: async (params) => {
+    if (lateBusy)
+      throw new AppError(409, 'trigger_overlap_active_turn', 'The Task is already running.')
     runs.push(params)
+    await params.onAdmission?.()
+    observeTurn?.(params)
     await heldTurn
 
     return { status: 'completed', finishReason: 'stop' }
@@ -191,9 +225,9 @@ describe('a Trigger bound to an existing session', () => {
     runs.length = 0
     conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }
     try {
-      expect(await executeTrigger(bound, undefined, { runKind: 'scheduled', fireId: 'f1' })).toBe(
-        sessionId,
-      )
+      expect(
+        await executeTrigger(bound, undefined, { runKind: 'scheduled', fireId: 'f1' }),
+      ).toMatchObject({ sessionId, status: 'started' })
     } finally {
       conversation = null
     }
@@ -267,8 +301,11 @@ describe('a Trigger bound to an existing session', () => {
       expect(texts(0)).toContain('alert firing')
       heldTurn = undefined
       finish()
-      await started.run
-      await Promise.all([queued.run, joined.run])
+      expect(started.status).toBe('started')
+      expect(queued.status).toBe('queued')
+      expect(joined.status).toBe('queued')
+      for (const result of [started, queued, joined])
+        if (result.status !== 'skipped') await result.run
       for (let i = 0; i < 100 && runs.length < 2; i++)
         await new Promise((resolve) => setTimeout(resolve, 1))
       expect(runs).toHaveLength(2)
@@ -278,6 +315,100 @@ describe('a Trigger bound to an existing session', () => {
       conversation = null
     }
   })
+
+  test('skips an occupied Task once without creating pending work or clearing previous failures', async () => {
+    runs.length = 0
+    triggerWrites.length = 0
+    conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }
+    const { claimAgentRunForSession } = await import('./run-admission')
+    const { listPendingUserMessages } = await import('./pending-queue')
+    const release = await claimAgentRunForSession(PRINCIPAL_ID, sessionId)
+
+    try {
+      const policy = { ...bound, overlapPolicy: 'skip' as const }
+      const options = { runKind: 'webhook' as const, fireId: 'busy-fire' }
+      const result = await fireTrigger(policy, {}, options)
+
+      expect(result).toEqual({
+        sessionId,
+        fireId: 'busy-fire',
+        status: 'skipped',
+        reason: 'active_turn',
+      })
+      expect(await listPendingUserMessages(PRINCIPAL_ID, sessionId)).toEqual([])
+      expect(runs).toHaveLength(0)
+      expect(triggerWrites.some((write) => write.$set?.lastRunAt)).toBe(false)
+      release?.()
+      expect(await fireTrigger(policy, {}, options)).toEqual(result)
+      expect(
+        executions.get(keyOf({ triggerId: String(bound._id), fireId: 'busy-fire' })),
+      ).toMatchObject({
+        status: 'skipped',
+        reason: 'active_turn',
+        finishedAt: expect.any(Date),
+      })
+    } finally {
+      release?.()
+      conversation = null
+    }
+  })
+
+  test('a native busy refusal before prompt acceptance becomes a skip', async () => {
+    conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }
+    lateBusy = true
+    const { listPendingUserMessages } = await import('./pending-queue')
+
+    try {
+      const result = await fireTrigger({ ...bound, overlapPolicy: 'skip' }, undefined, {
+        runKind: 'scheduled',
+        fireId: 'late-busy',
+      })
+
+      expect(result).toMatchObject({ status: 'skipped', reason: 'active_turn' })
+      expect(await listPendingUserMessages(PRINCIPAL_ID, sessionId)).toEqual([])
+    } finally {
+      lateBusy = false
+      conversation = null
+    }
+  })
+
+  test.each([
+    [true, false],
+    [false, true],
+  ])(
+    'a queued trigger stays restricted with accepted policy %s and current policy %s',
+    async (accepted, current) => {
+      conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }
+      const previousFlag = config.triggerReadOnlyEnabled
+      const next = Promise.withResolvers<TriggerRunParams>()
+      const { claimAgentRunForSession } = await import('./run-admission')
+      const release = await claimAgentRunForSession(PRINCIPAL_ID, sessionId)
+
+      config.triggerReadOnlyEnabled = true
+      observeTurn = next.resolve
+      try {
+        expect(release).not.toBeNull()
+        const result = await fireTrigger({ ...bound, readOnly: accepted }, undefined, {
+          runKind: 'manual',
+          fireId: `restriction-${String(accepted)}`,
+        })
+
+        expect(result.status).toBe('queued')
+        liveReadOnly = current
+        release?.()
+        expect(await next.promise).toMatchObject({
+          readOnly: true,
+          trigger: { kind: 'manual', fireId: `restriction-${String(accepted)}` },
+        })
+      } finally {
+        release?.()
+        observeTurn = undefined
+        liveReadOnly = false
+        config.triggerReadOnlyEnabled = previousFlag
+        conversation = null
+      }
+    },
+  )
 
   test('records the finished run without moving updatedAt, which means "configuration changed"', async () => {
     triggerWrites.length = 0

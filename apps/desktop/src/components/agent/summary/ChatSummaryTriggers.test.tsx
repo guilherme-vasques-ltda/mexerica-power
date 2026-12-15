@@ -4,7 +4,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { AgentTrigger } from '../../../api/agent-trigger-types'
+import type { AgentTrigger, UpdateAgentTriggerInput } from '../../../api/agent-trigger-types'
 
 const trigger: AgentTrigger = {
   id: 'trg-1',
@@ -24,12 +24,32 @@ const trigger: AgentTrigger = {
 let listed: AgentTrigger[] = [trigger]
 const updates: { id: string; patch: unknown }[] = []
 const edits: string[] = []
+const historyRequests: string[] = []
+let rejectUpdate = false
 
 mock.module('../../../api', () => ({
   api: {
     agentListTriggers: async () => listed,
-    agentUpdateTrigger: async (id: string, patch: { enabled: boolean }) => {
+    agentListTriggerExecutions: async (id: string) => {
+      historyRequests.push(id)
+
+      return {
+        executions: [
+          {
+            fireId: 'first',
+            kind: 'webhook',
+            status: 'skipped',
+            reason: 'active_turn',
+            receivedAt: '2026-11-01T12:00:00Z',
+            readOnly: true,
+          },
+        ],
+        nextCursor: null,
+      }
+    },
+    agentUpdateTrigger: async (id: string, patch: UpdateAgentTriggerInput) => {
       updates.push({ id, patch })
+      if (rejectUpdate) throw new Error('Update failed')
 
       return { ...trigger, ...patch }
     },
@@ -137,6 +157,59 @@ test('a Trigger row opens its details, and its switch does not', async () => {
   await act(async () => toggle.click())
   assert.deepEqual(updates, [{ id: 'trg-1', patch: { enabled: false } }])
   assert.equal(row.getAttribute('aria-expanded'), 'false', 'the switch leaves the row closed')
+})
+
+test('execution policies update only after confirmation and execution history loads on expansion', async () => {
+  listed = [{ ...trigger, overlapPolicy: 'skip', readOnly: true }]
+  const container = await mount()
+  const row = container.querySelector<HTMLButtonElement>('button[aria-expanded]')
+
+  assert.ok(row)
+  assert.deepEqual(historyRequests, [])
+  await act(async () => row.click())
+  assert.deepEqual(historyRequests, ['trg-1'])
+  assert.match(container.textContent ?? '', /Skipped.*Task already running/s)
+  assert.equal(container.querySelector('a[href*="first"]'), null)
+
+  const readOnly = container.querySelector<HTMLButtonElement>('[aria-label="Read-only execution"]')
+  const skip = container.querySelector<HTMLButtonElement>('[aria-label="Skip when busy"]')
+
+  assert.ok(readOnly && skip)
+  assert.equal(readOnly.getAttribute('aria-checked'), 'true')
+  assert.equal(skip.getAttribute('aria-checked'), 'true')
+  await act(async () => readOnly.click())
+  assert.deepEqual(updates.at(-1)?.patch, { readOnly: false })
+  assert.equal(readOnly.getAttribute('aria-checked'), 'false')
+
+  rejectUpdate = true
+  try {
+    await act(async () => skip.click())
+    assert.deepEqual(updates.at(-1)?.patch, { overlapPolicy: 'queue' })
+    assert.equal(skip.getAttribute('aria-checked'), 'true')
+    assert.ok(container.querySelector('[role="alert"]'))
+  } finally {
+    rejectUpdate = false
+    listed = [trigger]
+  }
+})
+
+test('legacy policies default to off and viewers cannot edit them', async () => {
+  listed = [{ ...trigger, canManage: false }]
+  try {
+    const container = await mount()
+
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('button[aria-expanded]')?.click(),
+    )
+    for (const label of ['Read-only execution', 'Skip when busy']) {
+      const control = container.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)
+
+      assert.ok(control?.disabled)
+      assert.equal(control.getAttribute('aria-checked'), 'false')
+    }
+  } finally {
+    listed = [trigger]
+  }
 })
 
 test('paused sidebar rows show their rule without upcoming dates', async () => {
