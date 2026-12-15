@@ -152,3 +152,147 @@ test('the screens show the same fields, in the same order and visibility, as the
       })),
     )
 })
+
+const { EntryDetail } = await import('./EntryDetail')
+const api = (dom as unknown as { api: Record<string, unknown> }).api
+
+/** A saved login and its one-time code state, as main answers them (MEP-804). */
+function loginApi(state: () => unknown) {
+  const totp: unknown[][] = []
+
+  Object.assign(api, {
+    vaultEntryOpen: async (id: string) => ({
+      id,
+      revision: 5,
+      deviceIds: ['d1'],
+      type: 'login',
+      title: 'Conta',
+      shown: { username: 'ana' },
+      masked: ['password'],
+    }),
+    vaultTotpState: async (id: string) => {
+      totp.push(['state', id])
+
+      return state()
+    },
+    vaultTotpSetup: async (...args: unknown[]) => {
+      totp.push(['setup', ...args])
+
+      return { ok: true }
+    },
+    vaultTotpConfirm: async (...args: unknown[]) => {
+      totp.push(['confirm', ...args])
+
+      return { ok: true }
+    },
+    vaultTotpRemove: async (...args: unknown[]) => {
+      totp.push(['remove', ...args])
+
+      return { ok: true }
+    },
+  })
+
+  return totp
+}
+
+const buttons = (root: { querySelectorAll: (s: string) => ArrayLike<unknown> }) =>
+  Array.from(root.querySelectorAll('button')) as unknown as HTMLButtonElement[]
+const named = (label: string) => buttons(document.body).find((b) => b.textContent === label)
+
+async function click(button: HTMLButtonElement | undefined) {
+  assert.ok(button)
+  await act(async () => {
+    button.dispatchEvent(new dom.MouseEvent('click', { bubbles: true }) as never)
+    await new Promise((r) => setTimeout(r, 20))
+  })
+}
+
+const detail = () =>
+  render(
+    createElement(EntryDetail, { id: 'e9', revision: 5, onEdit: () => {}, onRemoved: () => {} }),
+  )
+
+test('a saved login without a code offers to set one up on this computer, for its revision', async () => {
+  let state: unknown = { state: 'absent' }
+  const totp = loginApi(() => state)
+  const { host, root } = await detail()
+
+  assert.ok(host.textContent?.includes('Not set up on this computer.'))
+  assert.ok(
+    host.textContent?.includes('Kept on this computer only. Other devices and Bots never get it.'),
+  )
+  state = { state: 'configured', origins: ['https://login.example.com'], revision: 5 }
+  await click(named('Set up…'))
+  expect(totp.filter(([c]) => c === 'setup')).toEqual([['setup', 'e9', 5]])
+  // Asked again after the window closed: the new state shows.
+  assert.ok(host.textContent?.includes('Set up on this computer for https://login.example.com.'))
+  assert.ok(!host.textContent?.includes('otpauth'))
+  await act(async () => root.unmount())
+})
+
+test('a code set up shows its sites and can be changed or removed after a confirmation', async () => {
+  const totp = loginApi(() => ({
+    state: 'configured',
+    origins: ['https://login.example.com', 'https://example.com:8443'],
+    revision: 5,
+  }))
+  const { host, root } = await detail()
+
+  assert.ok(
+    host.textContent?.includes(
+      'Set up on this computer for https://login.example.com, https://example.com:8443.',
+    ),
+  )
+  assert.ok(named('Change…'))
+  await click(named('Remove'))
+  expect(totp.filter(([c]) => c === 'remove')).toEqual([])
+  const confirm = buttons(document.body)
+    .filter((b) => b.textContent === 'Remove')
+    .at(-1)
+
+  await click(confirm)
+  expect(totp.filter(([c]) => c === 'remove')).toEqual([['remove', 'e9']])
+  await act(async () => root.unmount())
+})
+
+test('after the login changed, the code waits for the person to confirm it', async () => {
+  const totp = loginApi(() => ({ state: 'needs_confirmation', origins: ['https://a.example.com'] }))
+  const { host, root } = await detail()
+
+  assert.ok(
+    host.textContent?.includes(
+      'This login changed. Confirm that the one-time code still belongs to it.',
+    ),
+  )
+  assert.equal(named('Change…'), undefined)
+  await click(named('Confirm'))
+  expect(totp.filter(([c]) => c === 'confirm')).toEqual([['confirm', 'e9', 5]])
+  await act(async () => root.unmount())
+})
+
+test('without a secure store there is nothing to set up; other types have no code at all', async () => {
+  loginApi(() => ({ state: 'unavailable' }))
+  const { host, root } = await detail()
+
+  assert.ok(host.textContent?.includes('One-time codes cannot be kept on this computer.'))
+  assert.equal(named('Set up…'), undefined)
+  await act(async () => root.unmount())
+  const totp = loginApi(() => ({ state: 'absent' }))
+
+  api.vaultEntryOpen = async () => ({ ...editing, id: 'e9' })
+  const site = await detail()
+
+  assert.ok(!site.host.textContent?.includes('One-time code'))
+  expect(totp).toEqual([])
+  await act(async () => site.root.unmount())
+})
+
+test('the login form never asks for a one-time code: it is set up after saving', async () => {
+  const { host, root } = await render(
+    createElement(EntryForm, { type: 'login', onSaved: () => {}, onCancel: () => {} }),
+  )
+
+  assert.ok(!host.textContent?.includes('One-time code'))
+  assert.ok(!host.textContent?.includes('otpauth'))
+  await act(async () => root.unmount())
+})

@@ -30,6 +30,7 @@ import { privateRoomChannels } from './private-room-channels'
 import { vaultEntryChannels } from './vault-entries/channels'
 import { vaultRestartChannels } from './vault-restart'
 import { vaultFileChannels } from './vault-entries/file-channels'
+import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
 import { projectChannels } from './projects'
 import { voiceChannels } from './voice-realtime'
@@ -56,6 +57,7 @@ export const mexericaAppChannels = {
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),
   ...vaultFileChannels(),
+  ...vaultTotpChannels(),
   ...vaultTrustChannels,
   ...engineUpdatesChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
