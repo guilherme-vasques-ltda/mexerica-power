@@ -92,6 +92,17 @@ describe('flushHeldDeliveries', () => {
     expect(fires).toEqual([])
   })
 
+  test('a recovered claim fires as it was claimed, then flushes what was held behind it', async () => {
+    stored = {
+      ...held([{ n: 2 }]),
+      claimedDelivery: { fireId: 'stale-fire', deliveries: [{ n: 1 }] },
+    }
+    await flushHeldDeliveries(String(stored._id), enqueue)
+
+    expect(fires).toEqual([{ n: 1 }])
+    expect(reflushes).toEqual([0])
+  })
+
   test('waits again if the window has not opened', async () => {
     stored = { ...held([{ n: 1 }]), lastRunAt: new Date() }
     windowOpen = false

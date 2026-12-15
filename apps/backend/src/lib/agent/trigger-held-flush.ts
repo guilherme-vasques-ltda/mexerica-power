@@ -47,6 +47,8 @@ export async function flushHeldDeliveries(
   })
 
   await finishWindowClaim(trigger, claim.fireId)
+  // A recovered claim blocked new windows, so deliveries held behind it still need their own fire.
+  if (trigger.claimedDelivery && trigger.heldDeliveries?.length) await waitAgain(0)
   if (!result || result.status === 'skipped') return
   void result.run.catch((err: unknown) => {
     logError('webhook.trigger_execution_failed', err, { trigger_id: triggerId })

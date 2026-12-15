@@ -1,12 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
 import { getConversationBySessionId } from './db'
 import { agentTriggers } from './trigger-db'
 import { setTriggerExecutions } from './trigger-executions'
-import { resolveExecutionAuthorization } from './trigger-executor-authorization'
+import { resolveExecutionAuthorization, TRIGGER_PAUSED } from './trigger-executor-authorization'
 import { triggerIdOf } from './trigger-missed-runs'
 
 import type { PendingUserMessage } from './pending-messages'
@@ -70,7 +71,7 @@ export async function liveTriggerMessages(
   return kept
 }
 
-type TriggerAuthorization = Awaited<ReturnType<typeof loadLiveTrigger>>
+type TriggerAuthorization = { trigger: Awaited<ReturnType<typeof loadLiveTrigger>>; error?: string }
 
 async function loadLiveTrigger(id: string, sessionId: string, allowDisabled: boolean) {
   return agentTriggers().findOne({
@@ -78,6 +79,30 @@ async function loadLiveTrigger(id: string, sessionId: string, allowDisabled: boo
     targetSessionId: sessionId,
     ...(allowDisabled ? {} : { enabled: true }),
   })
+}
+
+/** A fire whose Trigger was just paused is dropped alone; the rest of its batch still runs. */
+async function authorizedTrigger(
+  sessionId: string,
+  id: string,
+  allowDisabled: boolean,
+): Promise<TriggerAuthorization> {
+  const trigger = await loadLiveTrigger(id, sessionId, allowDisabled)
+
+  try {
+    if (trigger?.teamId) await resolveExecutionAuthorization(trigger)
+  } catch (error) {
+    if (!(error instanceof AppError) || !TRIGGER_PAUSED.has(error.code)) throw error
+    logEvent('info', 'agent.trigger_fire.dropped', {
+      session_id: sessionId,
+      trigger_id: id,
+      reason: error.code,
+    })
+
+    return { trigger: null, error: error.code }
+  }
+
+  return { trigger }
 }
 
 /** Recheck queued snapshots against live authorization and preserve the strictest restriction. */
@@ -96,16 +121,11 @@ export async function refreshTriggerPolicies(sessionId: string, messages: Pendin
       message.triggerContexts?.every((stamp) => stamp.allowDisabled === true) ?? false
     const key = `${id}:${String(allowDisabled)}`
 
-    if (!current.has(key)) {
-      const trigger = await loadLiveTrigger(id, sessionId, allowDisabled)
-
-      if (trigger?.teamId) await resolveExecutionAuthorization(trigger)
-      current.set(key, trigger)
-    }
-    const trigger = current.get(key)
+    if (!current.has(key)) current.set(key, await authorizedTrigger(sessionId, id, allowDisabled))
+    const { trigger, error } = current.get(key) ?? { trigger: null }
 
     if (!trigger) {
-      await setTriggerExecutions([message], 'cancelled')
+      await setTriggerExecutions([message], 'cancelled', error ? { errorCode: error } : undefined)
       continue
     }
     const readOnly =
