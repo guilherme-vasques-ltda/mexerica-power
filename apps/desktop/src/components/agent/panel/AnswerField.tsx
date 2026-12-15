@@ -25,6 +25,7 @@ export function AnswerField({
   onClose,
   label = t('Your answer'),
   action = t('Send'),
+  showEnterHint = false,
   optional = false,
   maxLength,
   voiceTeamId,
@@ -38,6 +39,7 @@ export function AnswerField({
   label?: string
   /** What the button does; null for none, where Return alone sends. */
   action?: string | null
+  showEnterHint?: boolean
   /** It may be sent empty. */
   optional?: boolean
   /** The most characters it takes, where the server takes no more. */
@@ -119,6 +121,11 @@ export function AnswerField({
           disabled={!optional && !text.trim()}
         >
           {action}
+          {showEnterHint && (
+            <kbd aria-hidden className="rounded bg-current/15 px-1 text-[11px] font-normal">
+              ↵
+            </kbd>
+          )}
         </Button>
       )}
     </form>
