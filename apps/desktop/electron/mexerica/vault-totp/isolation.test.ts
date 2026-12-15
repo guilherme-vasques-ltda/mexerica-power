@@ -320,3 +320,57 @@ test('a window that fails to set up is destroyed and releases the hold', async (
   }
   assert.equal(captureHeld(), false)
 })
+
+test('a sign-out while the link is checked closes the window and releases the hold at once', async () => {
+  const { touched, keychain } = watchedKeychain()
+  const session = new AbortController()
+  const target = { ...TARGET, signal: session.signal }
+  let answerLogin: (() => void) | undefined
+  const store = createTotpStore({
+    secure: () => true,
+    keychain,
+    who: async () => ({ ...SESSION, signal: session.signal }),
+    // The validation: the login, as the server has it, takes its time.
+    login: () =>
+      new Promise((resolve) => {
+        answerLogin = () => resolve({ revision: 3, type: 'login' })
+      }),
+    listIds: async () => ['e1'],
+  })
+  const setups = createSetups({ store })
+  let outcome: string | undefined
+  const opened = openSetupWindow(setups, null, { target, title: 'Example', origins: [] }).then(
+    (how) => {
+      outcome = how
+    },
+  )
+  const window = windows.at(-1)!
+
+  await flush()
+  const frame = { url: window.webContents.url }
+  const saving = setups.save(
+    { sender: { id: window.webContents.id, mainFrame: frame }, senderFrame: frame },
+    window.options.webPreferences.additionalArguments
+      ? String(window.options.webPreferences.additionalArguments).split('=')[1]
+      : '',
+    {
+      totpUri: 'otpauth://totp/a?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+      allowedDomains: ['https://a.example.com'],
+    },
+  )
+
+  await flush()
+  assert.ok(answerLogin, 'the validation is running')
+  session.abort()
+  // Before the validation answers: the window is gone and the agent may see the screen again.
+  assert.equal(window.destroyed, true)
+  assert.equal(captureHeld(), false)
+  answerLogin()
+  assert.deepEqual(await saving, { ok: false, code: 'denied' })
+  await opened
+  assert.equal(outcome, 'cancelled')
+  assert.deepEqual(
+    touched.filter((call) => !call.startsWith('get')),
+    [],
+  )
+})

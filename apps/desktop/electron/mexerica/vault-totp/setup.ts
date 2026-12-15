@@ -27,6 +27,8 @@ type Pending = {
   stopping: boolean
   closed: boolean
   finish: (how: 'saved' | 'cancelled') => void
+  /** Takes the window down at once; `finish` still reports how the save in flight turns out. */
+  dismiss: () => void
 }
 export type SetupAnswer =
   | { ok: true }
@@ -75,6 +77,11 @@ export function createSetups(d: SetupDeps) {
     if (found.busy) found.stopping = true
     else close(found, 'cancelled')
   }
+  /** A sign-out: the window goes now, even while its save is checked; that save never commits. */
+  const signedOut = (found: Pending) => {
+    stop(found)
+    if (found.busy) found.dismiss()
+  }
 
   return {
     /** Registers the window `contentsId` for `target`, with the nonce its preload was given. */
@@ -83,6 +90,7 @@ export function createSetups(d: SetupDeps) {
       target: TotpTarget,
       finish: Pending['finish'],
       nonce: string = newSetupNonce(),
+      dismiss: Pending['dismiss'] = () => {},
     ): string {
       const found: Pending = {
         target: { ...target },
@@ -92,11 +100,12 @@ export function createSetups(d: SetupDeps) {
         stopping: false,
         closed: false,
         finish,
+        dismiss,
       }
 
       pending.set(contentsId, found)
       if (target.signal.aborted) close(found, 'cancelled')
-      else target.signal.addEventListener('abort', () => stop(found), { once: true })
+      else target.signal.addEventListener('abort', () => signedOut(found), { once: true })
 
       return nonce
     },

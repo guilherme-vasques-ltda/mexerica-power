@@ -78,9 +78,12 @@ export function openSetupWindow(
     const window = openWindow(parent, nonce, release)
     const contents = window.webContents
     const contentsId = contents.id
+    const dismiss = () => {
+      if (!window.isDestroyed()) window.destroy()
+    }
     const finish = (how: 'saved' | 'cancelled') => {
       resolve(how)
-      if (!window.isDestroyed()) window.destroy()
+      dismiss()
     }
 
     // First: however the setup ends, the window's end releases the hold. The outcome comes from
@@ -90,7 +93,7 @@ export function openSetupWindow(
       setups.end(contentsId)
     })
     try {
-      setups.begin(contentsId, at.target, finish, nonce)
+      setups.begin(contentsId, at.target, finish, nonce, dismiss)
       lockDown(window)
       void contents.loadURL(setupPage(at.title, at.origins)).catch(() => finish('cancelled'))
     } catch {
