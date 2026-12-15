@@ -101,6 +101,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/router.ts
   - id: openwiki-source-6ff0554fe167d48059379cc3
     resource: repo://apps/backend/src/mexerica/voice/relay/socket.test.ts
+  - id: openwiki-source-87666b7d29a6fd909ed26b6d
+    resource: repo://apps/backend/src/mexerica/voice/relay/suspension.ts
   - id: openwiki-source-ca1b78911bdae2e6c04aa7bc
     resource: repo://apps/backend/src/mexerica/voice/relay/tool-guard.test.ts
   - id: openwiki-source-5637d777de68084934f6232e
@@ -115,6 +117,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts
   - id: openwiki-source-a03f5011296e00e09f3609c3
     resource: repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts
+  - id: openwiki-source-639da5eadccc172dbaf1e7c4
+    resource: repo://apps/backend/src/routes/agent/routes-auto-mode.test.ts
+  - id: openwiki-source-d10fdd4aaf35cbabf90f65b0
+    resource: repo://apps/backend/src/routes/agent/routes-auto-mode.ts
   - id: openwiki-source-1fe322301741ed55626dacc9
     resource: repo://apps/backend/src/routes/agent/routes-chat-post.ts
   - id: openwiki-source-0afb4a13a5b102a92aea9a63
@@ -340,6 +346,18 @@ No spoken request starts a Bot turn, regardless of provider, consent or
 conversation settings. The caller is asked to type the request in the app.
 The check also applies to waiting, resumed and delegated voice work. A
 refused input is closed so it cannot join the next typed request.
+The interruption code `voice_engine_closed` lets clients localize the
+reason; older clients can display the supplied explanation.
+
+### Explaining a suspended switch
+
+When Full Access is saved as on but a voice hold prevents it from applying,
+the server can return `suspended` with `by: 'voice'`. This explains the
+effective state without changing permissions. `waiting` indicates running
+or queued work. Only `resume: 'type'` tells the owner that a new typed
+request here can restore the setting once that work clears. Without this
+hint, clients must not promise that typing will help: the hold may belong
+to a parent conversation or the mode may be unavailable for this Task.
 
 ### Behavior with an eligible engine
 

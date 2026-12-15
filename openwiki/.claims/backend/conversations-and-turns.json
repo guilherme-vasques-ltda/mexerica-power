@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:89b9f8c1030d7377bd2e104c826c1141ba30f887064fc6532914943b6718d402",
+  "pageVersion": "sha256:89bf682b4ea224649e6929f1d3905483519d2260b285a6068bb871675df5d023",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -428,7 +428,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:fe2d9031c7811c35cd88770752bd1f87939fc3ab491892dfc90797f406ce7d13"
+          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
         }
       ]
     },
@@ -438,11 +438,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts",
-          "version": "repo-file-v1:sha256:b87a317cfdbcd148f32dd2411b500181c9b2598d0aac8148832021dbb2b336ea"
+          "version": "repo-file-v1:sha256:b1a39e07505b2af71ed8bb25775c79fbb35f428c855c6ef50f2421ff8dca4b47"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:fe2d9031c7811c35cd88770752bd1f87939fc3ab491892dfc90797f406ce7d13"
+          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
         }
       ]
     },
@@ -457,6 +457,28 @@
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts",
           "version": "repo-file-v1:sha256:6ff272bcd0716d2af0d7797c6586aff73af3f10ad2af2a2d44f2bb608a2f7f13"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf30ddd56acba527ae62edc239e90917",
+      "statement": "The server distinguishes stored Full Access from a voice suspension, reports outstanding work and supplies an owner-only typing hint when applicable. Refused turns carry a localization code.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/suspension.ts",
+          "version": "repo-file-v1:sha256:ac207c26f0931588a056078b95462b505ee720d7818b5fb6b91b51f08ed43685"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/engines.ts",
+          "version": "repo-file-v1:sha256:42b9c36c5ffd6d9a30219217ead3bf2c9962e6e11c2d882304320f76a3041fe3"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-auto-mode.test.ts",
+          "version": "repo-file-v1:sha256:523b3c4a1f37f1a4ef638b682c2a3b9f5997555a889cae4c0ba09cfa9b085c06"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-auto-mode.ts",
+          "version": "repo-file-v1:sha256:cd56564d74c912b9ab6b0940bcdac15e1fca14494b1917632c0de71d34fcc62e"
         }
       ]
     }
