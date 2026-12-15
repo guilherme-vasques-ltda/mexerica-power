@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Blocking requests and decisions live in OpenAB. Redis contains only the
-// ref-to-runtime routing index, never a pending/done flag or decision payload.
+// OpenAB owns requests and decisions. Redis stores routes and approval summary receipts.
 import { randomUUID } from 'node:crypto'
 
+import { requireNativeCuaSummary } from './native-cua-summary-receipt'
 import { runtimeRequestStore } from './runtime-request-store'
 
 import { withRedis } from '@/lib/redis'
+
+import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
 
 export type PreviewWaitKind =
   | 'permission-grant'
@@ -25,6 +27,7 @@ export type PreviewWait = {
   clientTool?: PreviewClientToolCall
   /** The call an agent asks to run, so a list of waits can show what is being approved. */
   toolCall?: PreviewToolCall
+  nativeCuaSummary?: NativeCuaApprovalSummary
   createdAt: number
 }
 
@@ -78,6 +81,7 @@ export async function registerPreviewWait(args: {
   waitId?: string
   clientTool?: PreviewClientToolCall
   toolCall?: PreviewToolCall
+  nativeCuaSummary?: NativeCuaApprovalSummary
 }): Promise<PreviewWait> {
   let wait: PreviewWait = { ...args, waitId: args.waitId ?? randomUUID(), createdAt: Date.now() }
   const registered = await runtimeRequestStore(args.sessionId, {
@@ -121,10 +125,16 @@ export async function findPreviewWaitByRef(
   const raw = await withRedis((redis) => redis.get(key))
   const address = raw ? (JSON.parse(raw) as WaitAddress) : localRoutes.get(key)
 
-  if (!address) return null
-  const current = await readRequest(address)
+  return address ? findPendingPreviewWait(address) : null
+}
 
-  return current.decision ? null : current.wait
+export async function findPendingPreviewWait(address: WaitAddress): Promise<PreviewWait | null> {
+  const { wait, decision } = await readRequest(address)
+
+  if (decision || wait?.userId !== address.userId || wait.sessionId !== address.sessionId)
+    return null
+
+  return wait.waitId === address.waitId ? wait : null
 }
 
 export async function listPendingPreviewWaits(
@@ -143,6 +153,12 @@ export async function resolvePreviewDecision(args: {
   payload: Record<string, unknown>
   streamId?: string
 }): Promise<boolean> {
+  if (args.payload.decision === 'approved') {
+    const wait = await findPendingPreviewWait(args)
+
+    if (!wait) return false
+    await requireNativeCuaSummary(wait)
+  }
   const result = await runtimeRequestStore(args.sessionId, {
     operation: 'resolve',
     userId: args.userId,

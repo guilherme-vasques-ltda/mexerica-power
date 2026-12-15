@@ -2,15 +2,43 @@
 import { z } from 'zod'
 
 import { getReadableConversation } from '@/lib/agent/db'
+import { findPendingPreviewWait } from '@/lib/claude-code-preview/decision-waiter'
+import { recordNativeCuaSummaryRead } from '@/lib/claude-code-preview/native-cua-summary-receipt'
 import { decideToolApproval } from '@/lib/claude-code-preview/tool-approval-decide'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 
 import { agent } from './router'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
+import {
+  assertConversationSendable,
+  readTeamIdCandidate,
+  resolveVerifiedTeamId,
+} from './team-scope'
 
 const body = z.object({ decision: z.enum(['allow', 'reject']) }).strict()
+
+/** Reads the acting user's pending approval details without recording them in the run frames. */
+agent.get('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {
+  if (c.req.method !== 'GET')
+    throw new AppError(405, 'method_not_allowed', 'Use GET to read the approval details')
+  const userId = c.get('userId')
+  const sessionId = c.req.param('sessionId')
+  const waitId = c.req.param('toolCallId').replace(/^openab:/, '')
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+
+  if (!(await assertConversationSendable(sessionId, userId, teamId)))
+    throw new AppError(404, 'not_found', 'Conversation not found')
+  if (!waitId || waitId.length > 200)
+    throw new AppError(400, 'invalid_request', 'A tool call id is required')
+  const wait = await findPendingPreviewWait({ userId, sessionId, waitId })
+
+  if (!wait?.nativeCuaSummary) throw new AppError(404, 'not_found', 'No pending approval summary')
+  await recordNativeCuaSummaryRead(wait)
+  c.header('Cache-Control', 'no-store')
+
+  return c.json({ summary: wait.nativeCuaSummary })
+})
 
 /** The owner allows or rejects a tool call their conversation's turn is waiting on. */
 agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {

@@ -162,6 +162,7 @@ export function ToolPartView({
       {part.state === 'approval-requested' && (
         <AuthorizationApprovalActions
           toolCallId={part.toolCallId}
+          nativeApprovalId={part.approval?.hasNativeCuaSummary ? part.approval.id : undefined}
           reason={part.authorization?.reason}
         />
       )}

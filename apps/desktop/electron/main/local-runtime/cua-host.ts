@@ -9,13 +9,13 @@ import { brandText } from '../../../src/mexerica/brand.ts'
 import { CUA_CLIENT } from './agent-home.ts'
 import { BrowserAccessHost } from './cua-browser-access.ts'
 
+import type { CuaPolicyCall } from '../../mexerica/cua-policy.ts'
+
 /** What one `local_cua` call asks of this computer: Codex JavaScript, or one Cua Driver tool. */
-export type CuaCall = {
+export type CuaCall = CuaPolicyCall & {
   session: string
   turn: string
-  code?: string
-  tool?: string
-  arguments?: Record<string, unknown>
+  team?: string
   title?: string
   timeoutMs?: number
   /** The standing-access kind the server classified this call as (MEP-393). */

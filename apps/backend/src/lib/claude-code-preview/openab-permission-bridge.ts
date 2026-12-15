@@ -4,6 +4,7 @@ import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { logEvent } from '@/lib/observability'
 import { capture } from '@/lib/posthog'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { rememberPermissionCard } from '@/mexerica/voice/relay/card-identity'
 
 import {
@@ -12,6 +13,7 @@ import {
   registerPreviewWait,
   supersedePendingAgentPermissions,
 } from './decision-waiter'
+import { nuphosToolName } from './preview-agent-update'
 import { askableInOwnerBotChat } from './owner-bot-chat'
 import { allowedUnattended, unattendedDeniedText, unattendedTurn } from './unattended-permission'
 
@@ -26,10 +28,7 @@ import type { PreviewAgentUpdate } from './preview-agent-update'
 import type { KnownTool, UnattendedRun } from './unattended-permission'
 import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
 
-// OpenAB's ACP gateway currently gives a prompt roughly three minutes to
-// finish. Keep the human decision inside that envelope so a missed approval
-// fails closed and returns control to the model instead of surfacing the
-// misleading "Timed out waiting for agent backend" transport error first.
+// Keep the human decision inside OpenAB's ACP prompt deadline.
 export const OPENAB_PERMISSION_DECISION_TIMEOUT_MS = 2 * 60_000
 export const PERMISSION_TIMED_OUT_TEXT = 'Permission request timed out'
 const PERMISSION_CANCELLED_TEXT = 'Permission request was cancelled'
@@ -46,6 +45,7 @@ type PermissionBridgeDeps = {
     kind: 'agent-permission'
     ref: string
     toolCall: PreviewToolCall
+    nativeCuaSummary?: NonNullable<PreviewWait['nativeCuaSummary']>
   }) => Promise<PreviewWait>
   awaitDecision: (
     args: Parameters<typeof awaitPreviewDecision>[0] & { timeoutMs: number },
@@ -149,14 +149,18 @@ export async function handleOpenAbPermissionRequest(
     args.conversationOwnerUserId ?? args.userId,
   )
 
-  // Reveal the normally hidden MCP card only when an approval needs somewhere to attach.
+  const revealedTool = args.knownTool?.mcpToolName ?? nuphosToolName(request.toolCall.title)
+  const rawInput = request.toolCall.rawInput ?? args.knownTool?.input
+  const shownInput = shownCuaInput(revealedTool, request.toolCall.rawInput)
+  const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(rawInput) : undefined
+
   args.handleTool({
     kind: 'tool',
     toolCallId,
     title: request.toolCall.title,
     status: 'pending',
     ...(bypass ? {} : { revealed: true }),
-    ...(request.toolCall.rawInput === undefined ? {} : { rawInput: request.toolCall.rawInput }),
+    ...(request.toolCall.rawInput === undefined ? {} : { rawInput: shownInput }),
   })
 
   const allow = (layer: string, reason: string): OpenAbPermissionOutcome => {
@@ -188,8 +192,7 @@ export async function handleOpenAbPermissionRequest(
   )
     return allow('unattended', 'An automatic turn may read, and reply where it was called.')
 
-  // Nobody is there to answer, so asking would only time out; a reject lets the turn reply.
-  // The owner's own Bot chat, and a sub-Task's sidebar, still ask.
+  // Headless turns can only ask in the owner's Bot chat.
   if (unattended.failFast && !(await askableInOwnerBotChat(args, deps.inOwnerBotChat)))
     return settleDenied(unattendedDeniedText(request.toolCall.title), 'reject')
 
@@ -206,15 +209,14 @@ export async function handleOpenAbPermissionRequest(
     sessionId: args.conversationId,
     kind: 'agent-permission',
     ref: toolCallId,
-    toolCall: previewToolCall(request.toolCall.title, request.toolCall.rawInput),
+    toolCall: previewToolCall(request.toolCall.title, shownInput),
+    ...(summary ? { nativeCuaSummary: summary } : {}),
   })
 
-  rememberPermissionCard(wait.waitId, request.toolCall)
-  // Close both sides of the race. Earlier messages resolve this wait here, later ones on enqueue.
+  rememberPermissionCard(wait.waitId, { ...request.toolCall, rawInput: shownInput })
   const conversationOwnerUserId = args.conversationOwnerUserId ?? args.userId
   const supersedePermissions = deps.supersedePermissions ?? supersedePendingAgentPermissions
 
-  // Only the person whose turn this is supersedes it; an agent's message waits its turn.
   if (await hasPendingMessages(conversationOwnerUserId, args.conversationId, args.userId)) {
     const superseded = await supersedePermissions({
       userId: args.userId,
@@ -251,6 +253,7 @@ export async function handleOpenAbPermissionRequest(
     toolCallId,
     approvalId: `openab:${wait.waitId}`,
     source: 'openab',
+    ...(summary ? { hasNativeCuaSummary: true } : {}),
     options: request.options,
   })
 

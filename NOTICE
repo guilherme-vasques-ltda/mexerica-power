@@ -1745,6 +1745,24 @@ MCP tools and their development-only approval card:
 - apps/desktop/src/lib/query/keys.ts
 - docs/mcp.md
 
+Inherited files modified for Chrome profile and macOS keyboard control:
+
+- apps/backend/src/lib/agent/browser-hand-back.ts
+- apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/device-tool.ts
+- apps/backend/src/routes/agent/chat-preview-tool-update.ts
+- apps/backend/src/routes/agent/routes-conversation-browser.test.ts
+- apps/backend/src/routes/agent/routes-conversation-browser.ts
+- apps/backend/src/routes/agent/routes-tool-approvals.test.ts
+- apps/desktop/electron/agent/decisions.ts
+- apps/desktop/electron/main/local-runtime/browser-hand-back.ts
+- apps/desktop/electron/main/local-runtime/mac-screen-app.ts
+- apps/desktop/electron/main/local-runtime/tunnel-client.test.ts
+- apps/desktop/src/api/device-api.ts
+- apps/desktop/src/components/agent/panel/applyEvent.ts
+- apps/desktop/src/components/agent/panel/useAuthorizationFlows.ts
+- apps/desktop/tsconfig.json
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
