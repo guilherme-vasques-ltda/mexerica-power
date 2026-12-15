@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { callJson, teamQuery } from '../../agent/http.ts'
 
 /**

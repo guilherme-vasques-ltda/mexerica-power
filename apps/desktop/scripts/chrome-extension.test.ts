@@ -265,3 +265,46 @@ test('nested frames must match parent document IDs and each authorized origin', 
     false,
   )
 })
+
+test('localized credential labels block input while short OTP values preserve ordinary page text', async (t) => {
+  const window = new Window()
+  const globals = [
+    'document',
+    'HTMLElement',
+    'HTMLInputElement',
+    'HTMLButtonElement',
+    'HTMLTextAreaElement',
+    'HTMLSelectElement',
+    'HTMLLabelElement',
+    'InputEvent',
+    'NodeFilter',
+  ] as const
+
+  for (const key of globals) replaceGlobal(t, key, window[key])
+  Object.defineProperty(window.Element.prototype, 'checkVisibility', { value: () => true })
+  window.document.body.innerHTML = `
+    <input id="local-pw" aria-label="Senha" value="LOCAL_PW">
+    <input aria-label="Código de verificação" value="3">
+    <input placeholder="Contraseña" value="PASSWORD_ES">
+    <input name="clave_de_acceso" value="KEY_ES">
+    <input id="access_token" value="TOKEN_VALUE">
+    <p>3 contas</p>
+    <p>Copied TOKEN_VALUE</p>
+  `
+  const { readDocument, typeInto } = await import('../chrome-extension/content-dom.ts')
+  const entries = readDocument(new Map(), 20, () => false)
+  const serialized = JSON.stringify(entries)
+  const input = window.document.querySelector('#local-pw') as unknown as Element
+
+  assert.equal(entries.filter((entry) => entry.sensitive).length, 5)
+  assert.ok(serialized.includes('3 contas'))
+  for (const value of ['LOCAL_PW', 'PASSWORD_ES', 'KEY_ES', 'TOKEN_VALUE'])
+    assert.ok(!serialized.includes(value))
+  assert.deepEqual(
+    typeInto(input, {
+      element: { tab: 'tab', frame: 'frame', document: 'document', revision: 1, ref: 'ref' },
+      text: 'blocked',
+    }),
+    { ok: false, code: 'SENSITIVE_FIELD' },
+  )
+})

@@ -22,7 +22,6 @@ const DEADLINE_MS = 8000
 type Lease = {
   id: string
   session: string
-  turn?: string
   team?: string
   expiresAt: number
   gate: () => boolean
@@ -66,7 +65,12 @@ export class ChromeSession {
   }
 
   prune(): void {
-    if (this.lease && (this.lease.expiresAt <= Date.now() || !this.lease.gate())) this.release()
+    const lease = this.lease
+
+    if (!lease) return
+    const deadline = lease.handBack ? this.pairing.expiresAt : lease.expiresAt
+
+    if (deadline <= Date.now() || !lease.gate()) this.release()
   }
 
   async poll(signal: AbortSignal): Promise<Poll | undefined> {
@@ -122,24 +126,18 @@ export class ChromeSession {
     )
       return error('ACCESS_DENIED')
     this.prune()
-    if (
-      this.pending ||
-      (this.lease &&
-        (this.lease.session !== call.session ||
-          (this.lease.turn !== undefined && this.lease.turn !== call.turn)))
-    )
-      return error('PROFILE_BUSY')
+    if (this.lease && this.lease.session !== call.session) return error('PROFILE_BUSY')
+    if (this.pending) return error('COMMAND_IN_PROGRESS')
     if (this.lease?.handBack) return error('FOCUS_REQUIRED')
+    // Keep this conversation's tab handles when a new turn renews control.
     const lease = this.lease ?? {
       id: randomUUID(),
       session: call.session,
-      turn: call.turn,
       team: call.team,
       expiresAt: 0,
       gate,
     }
 
-    lease.turn = call.turn
     lease.gate = gate
     lease.expiresAt = Date.now() + CONTROL_IDLE_MS
     this.lease = lease
@@ -206,6 +204,7 @@ export class ChromeSession {
 
       return true
     }
+    this.prune()
     const lease = this.lease
 
     if (
@@ -213,14 +212,12 @@ export class ChromeSession {
       !lease ||
       raw.leaseId !== lease.id ||
       !lease.handBack ||
-      raw.tab !== lease.handBack ||
-      lease.expiresAt <= Date.now()
+      raw.tab !== lease.handBack
     )
       return false
     const tab = lease.handBack
 
     lease.handBack = undefined
-    lease.turn = undefined
     lease.expiresAt = Date.now() + CONTROL_IDLE_MS
     this.wake(lease, tab)
 

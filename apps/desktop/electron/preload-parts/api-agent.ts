@@ -18,6 +18,8 @@ export const agentApi = {
     reason?: string,
   ) =>
     ipcRenderer.invoke('agent:resolveDecision', sessionId, toolCallId, teamId, resolution, reason),
+  agentNativeCuaSummary: (sessionId: string, approvalId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:nativeCuaSummary', sessionId, approvalId, teamId),
   agentDecideToolApproval: (
     sessionId: string,
     toolCallId: string,

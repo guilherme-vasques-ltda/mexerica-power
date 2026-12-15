@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A device tool sends one call frame down the owner's device tunnel and waits
 // for its result frame, answering any approval prompt the device raises on the
 // way. `local_cua` and `local_browser` are the two; each only names its stream

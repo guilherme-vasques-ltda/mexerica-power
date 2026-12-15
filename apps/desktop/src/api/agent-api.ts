@@ -26,6 +26,8 @@ export const agentApi = {
     resolution?: 'answered' | 'dismissed',
     reason?: string,
   ) => window.api.agentResolveDecision(sessionId, toolCallId, teamId, resolution, reason),
+  agentNativeCuaSummary: (sessionId: string, approvalId: string, teamId?: string) =>
+    window.api.agentNativeCuaSummary(sessionId, approvalId, teamId),
   agentDecideToolApproval: (
     sessionId: string,
     toolCallId: string,

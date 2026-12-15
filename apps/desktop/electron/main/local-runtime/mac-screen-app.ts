@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // This computer's own screen (mac-screen.ts) as the app wires it: the tunnel's deps
 // and the notice shown while a phone has control.
 
@@ -79,6 +80,7 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
       status: () => ({
         ...tunnel.status(),
         computerAccess: readComputerAccess(dataDir),
+        ...(process.platform === 'linux' ? { localCua: Boolean(chromeBridge.session) } : {}),
         chromeProfileV1: Boolean(chromeBridge.session),
         macPidInputV1: mac.available(),
       }),

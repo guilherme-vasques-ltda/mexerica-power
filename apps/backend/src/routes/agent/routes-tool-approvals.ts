@@ -2,15 +2,39 @@
 import { z } from 'zod'
 
 import { getReadableConversation } from '@/lib/agent/db'
+import { pendingNativeCuaSummary } from '@/lib/claude-code-preview/decision-waiter'
 import { decideToolApproval } from '@/lib/claude-code-preview/tool-approval-decide'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 
 import { agent } from './router'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
+import {
+  assertConversationSendable,
+  readTeamIdCandidate,
+  resolveVerifiedTeamId,
+} from './team-scope'
 
 const body = z.object({ decision: z.enum(['allow', 'reject']) }).strict()
+
+/** Reads the acting user's pending approval details without recording them in the run frames. */
+agent.get('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {
+  const userId = c.get('userId')
+  const sessionId = c.req.param('sessionId')
+  const waitId = c.req.param('toolCallId').replace(/^openab:/, '')
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+
+  if (!(await assertConversationSendable(sessionId, userId, teamId)))
+    throw new AppError(404, 'not_found', 'Conversation not found')
+  if (!waitId || waitId.length > 200)
+    throw new AppError(400, 'invalid_request', 'A tool call id is required')
+  const summary = await pendingNativeCuaSummary({ userId, sessionId, waitId })
+
+  if (!summary) throw new AppError(404, 'not_found', 'No pending approval summary')
+  c.header('Cache-Control', 'no-store')
+
+  return c.json({ summary })
+})
 
 /** The owner allows or rejects a tool call their conversation's turn is waiting on. */
 agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {

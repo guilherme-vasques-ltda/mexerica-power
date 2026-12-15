@@ -2,13 +2,20 @@ const PROTECTED = [
   /password|passcode|passphrase|one.?time|verification.?code|security.?code|auth(?:entication)?.?code/i,
   /\botp\b|\bmfa\b|\b2fa\b|\bpin\b|secret/i,
   /cc[-_ ]|credit.?card|debit.?card|card.?number|card.?exp|expiration/i,
+  /\btoken\b|senha|contrase[ñn]a|\bclave\b/i,
+  /\bc[oó]digo\b|verifica(?:ç[aã]o|ci[oó]n)|segredo|secreto/i,
+  /(?:n[uú]mero|validade).{0,8}(?:cart[aã]o|tarjeta)|(?:chave|llave).?privad[ao]/i,
   /\bcvv\b|\bcvc\b|\bcsc\b|private.?key|api.?key|(?:api|access|auth|refresh).?token/i,
 ]
 
-const isProtected = (text: string): boolean => PROTECTED.some((pattern) => pattern.test(text))
+const isProtected = (text: string): boolean =>
+  PROTECTED.some((pattern) =>
+    pattern.test(text.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replaceAll('_', ' ')),
+  )
 const HTML_FIELDS =
   'input, textarea, select, [contenteditable], [role="textbox"], [role="spinbutton"]'
 const GROUPS = '[role="group"], fieldset, [data-otp], [data-input-otp]'
+const characters = new Intl.Segmenter()
 
 export const REDACTED = '[REDACTED]'
 
@@ -97,6 +104,16 @@ export function unsafeTarget(element: Element): boolean {
   return Array.from(root.querySelectorAll(HTML_FIELDS)).some(sensitive)
 }
 
+function longEnoughToMatch(value: string): boolean {
+  let count = 0
+
+  for (const _ of characters.segment(value)) {
+    if (++count === 4) return true
+  }
+
+  return false
+}
+
 /** Mask repetitions of protected values in ordinary labels and text as well. */
 export function redactor(root: Document): (value: string) => string {
   const secrets = new Set<string>()
@@ -112,7 +129,7 @@ export function redactor(root: Document): (value: string) => string {
         ? field.value
         : field.textContent
 
-    if (value) secrets.add(value)
+    if (value && longEnoughToMatch(value)) secrets.add(value)
   }
   const sorted = [...secrets].sort((a, b) => b.length - a.length)
 

@@ -7,6 +7,8 @@ import { runtimeRequestStore } from './runtime-request-store'
 
 import { withRedis } from '@/lib/redis'
 
+import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
+
 export type PreviewWaitKind =
   | 'permission-grant'
   | 'client-tool'
@@ -25,6 +27,7 @@ export type PreviewWait = {
   clientTool?: PreviewClientToolCall
   /** The call an agent asks to run, so a list of waits can show what is being approved. */
   toolCall?: PreviewToolCall
+  nativeCuaSummary?: NativeCuaApprovalSummary
   createdAt: number
 }
 
@@ -78,6 +81,7 @@ export async function registerPreviewWait(args: {
   waitId?: string
   clientTool?: PreviewClientToolCall
   toolCall?: PreviewToolCall
+  nativeCuaSummary?: NativeCuaApprovalSummary
 }): Promise<PreviewWait> {
   let wait: PreviewWait = { ...args, waitId: args.waitId ?? randomUUID(), createdAt: Date.now() }
   const registered = await runtimeRequestStore(args.sessionId, {
@@ -125,6 +129,15 @@ export async function findPreviewWaitByRef(
   const current = await readRequest(address)
 
   return current.decision ? null : current.wait
+}
+
+export async function pendingNativeCuaSummary(address: WaitAddress) {
+  const { wait, decision } = await readRequest(address)
+
+  if (decision || wait?.userId !== address.userId || wait.sessionId !== address.sessionId)
+    return undefined
+
+  return wait.nativeCuaSummary
 }
 
 export async function listPendingPreviewWaits(

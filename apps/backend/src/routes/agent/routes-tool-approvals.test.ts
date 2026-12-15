@@ -5,6 +5,12 @@ import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import {
+  registerPreviewWait,
+  resolvePreviewDecision,
+} from '@/lib/claude-code-preview/decision-waiter'
+import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
+import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useToolApprovalDecide } from '@/lib/test/doubles/tool-approval-decide'
 
@@ -30,7 +36,10 @@ useIdentity({
   authenticateToken: async () => ({ user: { id: viewer } }),
   getTeamMembership: async () => ({ role: 'MEMBER' }) as never,
 })
+useFakeRuntimeRequests()
+useConversationComputer({ canReplyIn: async () => true })
 useAgentDb({
+  getConversationBySessionId: async (id) => (id === 'bot' ? conversation : null),
   getReadableConversation: async (id, _viewer, team) =>
     id === 'bot' && team === TEAM ? conversation : null,
 })
@@ -87,4 +96,33 @@ test('a request that waits for someone else, or has expired, says so', async () 
   expect((await decide({ decision: 'reject' })).status).toBe(403)
   result = 'expired'
   expect((await decide({ decision: 'reject' })).status).toBe(409)
+})
+
+test('native approval details are private to the pending decider and disappear after the decision', async () => {
+  const summary = { tool: 'mac_type_text', pid: 43, characters: 2 } as const
+  const wait = await registerPreviewWait({
+    userId: OWNER,
+    sessionId: 'bot',
+    kind: 'authorization-rule',
+    nativeCuaSummary: summary,
+  })
+  const fetchSummary = () =>
+    app.request(`/agent/conversations/bot/tool-approvals/${wait.waitId}?teamId=${TEAM}`, {
+      headers: { authorization: 'Bearer test-token' },
+    })
+  const response = await fetchSummary()
+
+  expect(response.status).toBe(200)
+  expect(response.headers.get('Cache-Control')).toBe('no-store')
+  expect(await response.json()).toEqual({ summary })
+  viewer = TEAMMATE
+  expect((await fetchSummary()).status).toBe(404)
+  viewer = OWNER
+  await resolvePreviewDecision({
+    userId: OWNER,
+    sessionId: 'bot',
+    waitId: wait.waitId,
+    payload: { decision: 'approved' },
+  })
+  expect((await fetchSummary()).status).toBe(404)
 })

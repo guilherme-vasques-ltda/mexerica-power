@@ -939,7 +939,6 @@ private struct PidRequest: Decodable {
     let action: Action?
     let mode: String?
     let allowActivation: Bool?
-    let directed: Bool?
     let restoreFocus: Bool?
 }
 
@@ -1026,9 +1025,13 @@ private func pidSensitive(_ target: PidTarget) -> Bool {
     ]
     let bundle = target.bundleId.lowercased()
     if protected.contains(bundle) { return true }
-    let browsers = ["chrome", "chromium", "safari", "firefox", "edge", "brave", "vivaldi", "opera", "zen.browser", "orion", "nuphos", "mexerica"]
+    let browsers = [
+        "chrome", "chromium", "safari", "firefox", "edge", "brave", "vivaldi", "opera",
+        "zen.browser", "zen-browser", "orion", "nuphos", "mexerica", "duckduckgo",
+        "torbrowser", "tor browser", "librewolf", "waterfox", "comet", "thebrowser.dia",
+    ]
     let name = (target.name ?? "").lowercased()
-    if bundle == "company.thebrowser.browser" || name == "arc" { return true }
+    if bundle == "company.thebrowser.browser" || ["arc", "dia", "tor"].contains(name) { return true }
     return browsers.contains { bundle.contains($0) || name.contains($0) }
 }
 
@@ -1227,8 +1230,6 @@ private func pidDeliver(_ request: PidRequest, _ target: PidTarget, _ response: 
     guard let mode = request.mode, ["background", "foreground"].contains(mode),
           let action = request.action, let batches = PidKeyboard().batches(action) else { return "UNSUPPORTED_KEY" }
     let background = mode == "background"
-    let directed = background || request.directed == true
-    let destination: KeyboardDestination = directed ? .process(target.pid) : .global
     let ax = AXUIElementCreateApplication(target.pid)
     AXUIElementSetMessagingTimeout(ax, 0.1)
     let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
@@ -1249,20 +1250,29 @@ private func pidDeliver(_ request: PidRequest, _ target: PidTarget, _ response: 
     }
     for (index, events) in batches.enumerated() {
         if let error = pidInterrupted(request) { return response.posted ? "DELIVERY_UNVERIFIED" : error }
-        if let error = pidFocusSafety(ax, target.pid) {
-            return response.posted ? "DELIVERY_UNVERIFIED" : error
+        // AX checks can require several round trips to the target. Recheck at
+        // bounded intervals, and verify process identity before every event.
+        if index.isMultiple(of: 16) {
+            if let error = pidFocusSafety(ax, target.pid) {
+                return response.posted ? "DELIVERY_UNVERIFIED" : error
+            }
+            if let window = request.windowId, let error = pidValidateWindow(window, target, ax) {
+                return response.posted ? "DELIVERY_UNVERIFIED" : error
+            }
         }
-        if index == 0, let window = request.windowId, let error = pidValidateWindow(window, target, ax) { return error }
         guard target.valid() else { return "PROCESS_CHANGED" }
         if !background && (!target.isFrontmost() || focus?.clean() == false) { return "USER_INTERRUPTED" }
         // Each batch is balanced before checking for cancellation again. A PID
         // change invalidates even the releases to avoid typing into its replacement.
         for event in events {
             guard target.valid() else { return "PROCESS_CHANGED" }
-            if !directed && !target.isFrontmost() { return "USER_INTERRUPTED" }
-            destination.deliver(event)
+            event.postToPid(target.pid)
             response.posted = true
         }
+    }
+    if batches.count > 1 {
+        if let error = pidInterrupted(request) { return response.posted ? "DELIVERY_UNVERIFIED" : error }
+        if pidFocusSafety(ax, target.pid) != nil { return "DELIVERY_UNVERIFIED" }
     }
     response.delivery = background ? "posted_to_pid" : "foreground_posted"
     return nil

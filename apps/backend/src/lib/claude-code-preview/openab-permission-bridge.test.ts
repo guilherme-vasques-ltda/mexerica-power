@@ -812,3 +812,46 @@ describe('OpenAB permission bridge in an automatic turn nobody is watching', () 
     })
   })
 })
+
+test('OpenAB computer-use approval keeps the safe summary only in the pending request', async () => {
+  const frames: unknown[] = []
+  const tools: unknown[] = []
+  const waits: unknown[] = []
+  const input = {
+    tool: 'chrome_open',
+    arguments: { url: 'https://example.test/PRIVATE_PATH?token=PRIVATE_QUERY' },
+  }
+  const result = await handleOpenAbPermissionRequest(
+    {
+      userId: 'user-1',
+      conversationId: 'conversation-1',
+      request: { ...request, toolCall: { ...request.toolCall, rawInput: input } },
+      knownTool: { mcpToolName: 'local_cua', input },
+      emit: (frame) => frames.push(frame),
+      handleTool: (update) => tools.push(update),
+    },
+    {
+      getSessionBypass: async () => false,
+      hasPendingMessages: async () => false,
+      registerWait: async (wait) => {
+        waits.push(wait)
+
+        return { ...wait, createdAt: 1, waitId: 'wait-1' }
+      },
+      awaitDecision: async () => ({
+        timedOut: false,
+        decision: { payload: { decision: 'approved' }, resolvedAt: 2 },
+      }),
+    },
+  )
+
+  expect(result).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
+  expect(waits[0]).toMatchObject({
+    nativeCuaSummary: { tool: 'chrome_open', origin: 'https://example.test' },
+    toolCall: { input: { tool: 'chrome_open', arguments: '[REDACTED]' } },
+  })
+  expect(frames.at(-1)).toMatchObject({ type: 'tool-approval-request', hasNativeCuaSummary: true })
+  expect(tools[0]).toMatchObject({ rawInput: { tool: 'chrome_open', arguments: '[REDACTED]' } })
+  expect(JSON.stringify({ frames, tools })).not.toContain('example.test')
+  expect(JSON.stringify({ frames, tools, waits })).not.toContain('PRIVATE_')
+})

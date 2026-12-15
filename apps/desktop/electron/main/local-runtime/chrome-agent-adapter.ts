@@ -28,7 +28,8 @@ export async function runChromeTool(
     return failed('Chrome profile unavailable. Connect the Mexerica Chrome extension locally.')
   const result = await session.command(call.tool, call, signal, gate)
 
-  return result.ok
-    ? { content: [{ type: 'text', text: JSON.stringify(result.data ?? { ok: true }) }] }
-    : failed(`Chrome profile: ${result.code}`)
+  if (!result.ok) return failed(`Chrome profile: ${result.code}`)
+  const data = call.tool === 'chrome_read' ? { untrustedWebContent: result.data } : result.data
+
+  return { content: [{ type: 'text', text: JSON.stringify(data ?? { ok: true }) }] }
 }

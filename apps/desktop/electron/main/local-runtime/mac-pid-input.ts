@@ -17,6 +17,7 @@ import type { MacInputArgs } from '../../../src/mexerica/chrome-agent/arguments.
 
 const OUTPUT_MAX = 8192
 const DEADLINE_MS = 6000
+const MAX_INPUT_MS = 30_000
 const errors: ReadonlySet<string> = new Set([
   'INVALID_PID',
   'PROCESS_NOT_FOUND',
@@ -32,23 +33,27 @@ const errors: ReadonlySet<string> = new Set([
   'CANCELLED',
   'DELIVERY_UNVERIFIED',
 ])
-const BROWSERS =
-  /chrome|chromium|safari|firefox|edge|brave|vivaldi|opera|\barc\b|zen\.browser|orion|nuphos|mexerica/i
+const BROWSERS = [
+  /chrome|chromium|safari|firefox|edge|brave|vivaldi|opera|\barc\b|orion|nuphos|mexerica/i,
+  /duckduckgo|torbrowser|\btor browser\b|thebrowser\.dia|\bdia\b|\bcomet\b|librewolf|waterfox|zen[.-]browser/i,
+]
 
 type Identity = { pid: number; bundleId: string; launchTime: number; name?: string; path?: string }
 type Reply = Record<string, unknown>
-type Helper = (binary: string, request: Reply, signal: AbortSignal) => Promise<Reply>
+type Helper = (
+  binary: string,
+  request: Reply & { deadline: number },
+  signal: AbortSignal,
+) => Promise<Reply>
 
 export function macPidBinary(root: string, platform = process.platform): string | undefined {
-  return platform === 'darwin'
-    ? (availableRuntimeProgram(root, 'mac-screen-host') ?? undefined)
-    : undefined
+  return platform === 'darwin' ? availableRuntimeProgram(root, 'mac-screen-host') : undefined
 }
 
-async function helper(binary: string, request: Reply, signal: AbortSignal): Promise<Reply> {
+const helper: Helper = async (binary, request, signal) => {
   if (signal.aborted) return { ok: false, code: 'CANCELLED' }
 
-  return await new Promise((resolve) => {
+  return new Promise((resolve) => {
     const child = spawn(binary, ['--pid-input'], {
       stdio: ['pipe', 'pipe', 'ignore'],
       env: { PATH: '/usr/bin:/bin' },
@@ -59,7 +64,7 @@ async function helper(binary: string, request: Reply, signal: AbortSignal): Prom
       child.stdin.end('\n')
       forced ??= setTimeout(() => child.kill('SIGKILL'), 1500)
     }
-    const timer = setTimeout(cancel, DEADLINE_MS)
+    const timer = setTimeout(cancel, Math.max(0, request.deadline - Date.now()))
     const finish = (result: Reply) => {
       clearTimeout(timer)
       clearTimeout(forced)
@@ -199,9 +204,10 @@ export class MacPidInput {
     if (!gate() || signal.aborted) return failure({ code: 'CANCELLED' })
     const background = args.background ?? args.pid !== undefined
     const activation = () => args.allowForegroundFallback === true && this.canActivate()
+    const budget = Math.min(MAX_INPUT_MS, DEADLINE_MS + (args.text?.length ?? 0) * 8)
     const request = {
       operation: 'input',
-      directed: args.pid !== undefined,
+      directed: true, // Legacy v1 helpers need this even for foreground input.
       pid: target.pid,
       expectedBundleId: target.bundleId,
       expectedLaunchTime: target.launchTime,
@@ -220,6 +226,7 @@ export class MacPidInput {
         allowActivation: !background && activation(),
       },
       signal,
+      budget,
     )
 
     if (
@@ -231,15 +238,13 @@ export class MacPidInput {
       !signal.aborted &&
       this.authorize(call, target).allow
     ) {
-      result = await this.request(
-        binary,
-        { ...request, mode: 'foreground', allowActivation: true },
-        signal,
-      )
+      const fallback = { ...request, mode: 'foreground', allowActivation: true }
+
+      result = await this.request(binary, fallback, signal, budget)
     }
     if (
       result.ok !== true ||
-      !['posted_to_pid', 'foreground_posted'].some((mode) => mode === result.delivery)
+      (result.delivery !== 'posted_to_pid' && result.delivery !== 'foreground_posted')
     )
       return failure(result)
 
@@ -260,7 +265,7 @@ export class MacPidInput {
   private authorize(call: CuaCall, target: Identity) {
     if (
       [target.bundleId, target.name, appNameFromPath(target.path ?? '')].some((value) =>
-        BROWSERS.test(value ?? ''),
+        BROWSERS.some((pattern) => pattern.test(value ?? '')),
       )
     )
       return {
@@ -275,14 +280,19 @@ export class MacPidInput {
     })
   }
 
-  private request(binary: string, body: Reply, signal: AbortSignal): Promise<Reply> {
+  private request(
+    binary: string,
+    body: Reply,
+    signal: AbortSignal,
+    budget = DEADLINE_MS,
+  ): Promise<Reply> {
     return this.runHelper(
       binary,
       {
         ...body,
         version: 1,
         id: randomUUID(),
-        deadline: Date.now() + DEADLINE_MS,
+        deadline: Date.now() + budget,
       },
       signal,
     )

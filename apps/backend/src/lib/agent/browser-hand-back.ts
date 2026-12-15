@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A person leaves or closes a browser tab an agent put on their screen (local_browser
 // show): they hand the browser back, and the agent is woken to carry on, as an
 // answer to its question wakes it. It reads the page itself to see how far they got.

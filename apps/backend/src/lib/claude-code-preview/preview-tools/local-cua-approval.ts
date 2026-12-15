@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { getLocalActiveAgentRun, runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
-import { safeCuaInput } from '@/mexerica/computer-use/native-cua'
+import { nativeCuaApprovalSummary, safeCuaInput } from '@/mexerica/computer-use/native-cua'
 import { toolError } from '@/lib/mcp/protocol'
 
 import { registerPreviewWait } from '../decision-waiter'
@@ -21,6 +21,7 @@ import { unattendedDeniedText } from '../unattended-permission'
 import { awaitDecisionOnce } from './decision-wait'
 
 import type { PreviewToolContext, PreviewToolModule } from '../preview-tool-context'
+import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
 import type { OpenAbProvider } from '../runtime-provider'
 
 export type AppApprovalDeps = {
@@ -62,14 +63,19 @@ function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps) {
   const publish = (frame: Record<string, unknown>) =>
     deps.publish(ctx, { toolCallId, ...frame }).catch(() => {})
 
-  const ask = async (): Promise<boolean> => {
+  const ask = async (summary?: NativeCuaApprovalSummary): Promise<boolean> => {
     await deps.register({
       userId: ctx.userId,
       sessionId: ctx.sessionId,
       waitId: toolCallId,
       kind: 'authorization-rule',
+      ...(summary ? { nativeCuaSummary: summary } : {}),
     })
-    await publish({ type: 'tool-approval-request', approvalId: toolCallId })
+    await publish({
+      type: 'tool-approval-request',
+      approvalId: toolCallId,
+      ...(summary ? { hasNativeCuaSummary: true } : {}),
+    })
     const outcome = await deps.await({
       userId: ctx.userId,
       sessionId: ctx.sessionId,
@@ -156,7 +162,9 @@ async function refusal(
     input: name === 'local_cua' ? safeCuaInput(args) : args,
   })
 
-  return (await card.ask()) ? undefined : `Not run: ${title} was not approved.`
+  const summary = name === 'local_cua' ? nativeCuaApprovalSummary(args) : undefined
+
+  return (await card.ask(summary)) ? undefined : `Not run: ${title} was not approved.`
 }
 
 /**

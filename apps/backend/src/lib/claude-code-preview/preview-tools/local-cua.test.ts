@@ -436,7 +436,8 @@ test('native text is transmitted to the device and masked in the tool frames and
   expect(JSON.stringify(result)).toContain(output)
   expect(JSON.stringify({ frames, audits })).not.toContain(text)
   expect(JSON.stringify({ frames, audits })).not.toContain(output)
-  expect(JSON.stringify({ frames, audits })).toContain('[REDACTED]')
+  expect(frames[0]).toMatchObject({ input: { tool: 'mac_type_text', arguments: '[REDACTED]' } })
+  expect(audits[0]).toMatchObject({ command: '[computer-use] mac_type_text [REDACTED]' })
 })
 
 test('native capabilities and strict arguments fail before opening the device tunnel', async () => {

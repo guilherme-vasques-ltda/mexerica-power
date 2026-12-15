@@ -6,7 +6,7 @@
 4. Open the Mexerica popup and add the exact origins you want to use. Chrome asks for host access at this step.
 5. Copy a pairing invitation in Desktop. In the popup, focus **Paste invitation from Desktop** and paste within 60 seconds. Confirm the list of origins in Desktop.
 
-Pairing lasts up to 15 minutes. A conversation's tab control expires after 60 seconds of inactivity. Changing the allowed sites requires a fresh pairing. Stop is available on managed pages and in the popup. Disconnect in Desktop also revokes the pairing. Pages remain open when control ends.
+Pairing lasts up to 15 minutes. A conversation's tab control expires after 60 seconds of inactivity. A tab handed to the person for manual interaction stays available for hand-back until the pairing ends. Changing the allowed sites requires a fresh pairing. Stop is available on managed pages and in the popup. Disconnect in Desktop also revokes the pairing. Pages remain open when control ends.
 
 Only tabs created by the extension are available to the agent. Chrome uses the sign-in already present in the selected profile. Exact-origin checks apply to the top document and every ancestor of a frame before the extension can read or interact. The extension releases control after a prohibited top-level navigation. Chrome may load that destination before the extension observes it. Browser default actions that require trusted events can require hand-back. Use the popup to return control after manual interaction.
 

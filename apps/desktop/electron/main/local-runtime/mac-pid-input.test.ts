@@ -84,6 +84,13 @@ test('unknown, sensitive, restricted and browser targets never reach input', asy
     { ...identity, pid: 43 },
     { ...identity, bundleId: 'com.apple.Passwords' },
     { ...identity, bundleId: 'com.google.Chrome' },
+    { ...identity, bundleId: 'com.duckduckgo.macos.browser' },
+    { ...identity, bundleId: 'org.torproject.torbrowser' },
+    { ...identity, bundleId: 'company.thebrowser.dia' },
+    { ...identity, bundleId: 'ai.perplexity.comet' },
+    { ...identity, bundleId: 'org.librewolf.librewolf' },
+    { ...identity, bundleId: 'net.waterfox.waterfox' },
+    { ...identity, bundleId: 'app.zen-browser.zen' },
   ]) {
     const { device, inputs } = adapter({ target })
 
@@ -158,4 +165,40 @@ test('a replaced PID, bad window, missing access or cancellation is never retrie
     assert.equal(inputs().length, 1)
     assert.equal(inputs()[0].windowId, 17)
   }
+})
+
+test('foreground text still goes to the PID found by identify', async () => {
+  const { device, inputs, requests } = adapter()
+
+  const result = await device.run(
+    { ...call, arguments: { text: 'foreground text' } },
+    signal(),
+    () => true,
+  )
+
+  assert.equal(result.isError, undefined)
+  assert.equal(requests.find((request) => request.operation === 'identify')?.pid, undefined)
+  assert.equal(inputs()[0].pid, identity.pid)
+  assert.equal(inputs()[0].mode, 'foreground')
+  assert.equal(inputs()[0].directed, true)
+})
+
+test('long text receives a bounded delivery budget and keeps the short handshake deadline', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 100 })
+  const { device, inputs, requests } = adapter()
+
+  assert.equal((await device.run(call, signal(), () => true)).isError, undefined)
+  assert.equal(
+    (
+      await device.run(
+        { ...call, arguments: { pid: 42, text: 'x'.repeat(4096) } },
+        signal(),
+        () => true,
+      )
+    ).isError,
+    undefined,
+  )
+  assert.equal(requests.find((request) => request.operation === 'identify')?.deadline, 6100)
+  assert.ok(Number(inputs()[0].deadline) > 6100)
+  assert.equal(inputs()[1].deadline, 30100)
 })
