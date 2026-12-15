@@ -36,7 +36,7 @@ export function stableJson(value: unknown): string {
   return value === undefined ? 'null' : JSON.stringify(value)
 }
 
-function hasRealArguments(value: unknown): boolean {
+export function hasRealArguments(value: unknown): boolean {
   if (value === undefined || value === null) return false
   if (typeof value === 'string') return value.trim().length > 0
   if (Array.isArray(value)) return value.some(hasRealArguments)
