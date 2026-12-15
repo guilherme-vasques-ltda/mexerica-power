@@ -20,7 +20,7 @@ export const reviewEnabledWith = (flag: boolean, sealer: Pick<ContentSealer, 'av
 
 /** Off: no new proposal or decision; receipts can still be read and data still expires. */
 export const gmailReviewEnabled = () =>
-  reviewEnabledWith(config.byos.mexericaGmailReview, gmailReviewSealer)
+  reviewEnabledWith(config.mexericaGmailReview.enabled, gmailReviewSealer)
 
 export const liveGmailReviewService = createGmailReviewService({
   store: gmailReviewStore,

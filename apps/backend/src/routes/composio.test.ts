@@ -976,7 +976,7 @@ describe('agents running Microsoft tools through Composio', () => {
 
 // MEP-805: the reviewed send sits beside /execute and never reaches Composio by itself.
 describe('Gmail review proposals', () => {
-  const previousReview = config.byos.mexericaGmailReview
+  const previousReview = config.mexericaGmailReview.enabled
   // The review is on only with a key to seal pending messages with.
   const previousKey = process.env.LINODE_BYOK_ENCRYPTION_KEY
 
@@ -984,7 +984,7 @@ describe('Gmail review proposals', () => {
     process.env.LINODE_BYOK_ENCRYPTION_KEY = 'cd'.repeat(32)
   })
   afterAll(() => {
-    config.byos.mexericaGmailReview = previousReview
+    config.mexericaGmailReview.enabled = previousReview
     if (previousKey === undefined) delete process.env.LINODE_BYOK_ENCRYPTION_KEY
     else process.env.LINODE_BYOK_ENCRYPTION_KEY = previousKey
   })
@@ -1003,7 +1003,7 @@ describe('Gmail review proposals', () => {
   })
 
   test('is off by default and calls nothing', async () => {
-    config.byos.mexericaGmailReview = false
+    config.mexericaGmailReview.enabled = false
     const res = await propose(await turn('owner', true), valid)
 
     expect(res.status).toBe(404)
@@ -1012,7 +1012,7 @@ describe('Gmail review proposals', () => {
   })
 
   test('refuses a malformed proposal before any check, and never falls back to execute', async () => {
-    config.byos.mexericaGmailReview = true
+    config.mexericaGmailReview.enabled = true
     const token = await turn('owner', true)
 
     for (const body of ['{', `${valid.slice(0, -1)},"tool":"GMAIL_SEND_EMAIL"}`]) {
@@ -1022,7 +1022,7 @@ describe('Gmail review proposals', () => {
   })
 
   test('a token that is not a conversation token proposes nothing', async () => {
-    config.byos.mexericaGmailReview = true
+    config.mexericaGmailReview.enabled = true
     const res = await propose('not-a-token', valid)
 
     expect(res.status).toBe(403)

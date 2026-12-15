@@ -9,7 +9,6 @@ export function byosIntegrationsConfig() {
     mexericaConnectionNames: bool('MEXERICA_CONNECTION_NAMES', false),
     mexericaGmailAccounts: bool('MEXERICA_GMAIL_ACCOUNTS', false),
     mexericaGmailGeneric: bool('MEXERICA_GMAIL_GENERIC', false),
-    mexericaGmailReview: bool('MEXERICA_GMAIL_REVIEW', false),
     mexericaGoogleDirectOAuth: bool('MEXERICA_GOOGLE_DIRECT_OAUTH', false),
     mexericaComposioCatalog: bool('MEXERICA_COMPOSIO_CATALOG', false),
     mexericaComposioCatalogGoogledrive: bool('MEXERICA_COMPOSIO_CATALOG_GOOGLEDRIVE', false),
