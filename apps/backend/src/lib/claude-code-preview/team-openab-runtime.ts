@@ -37,7 +37,7 @@ export type TeamPreviewClient = Pick<
   | 'onSessionUpdate'
   | 'onSessionPermission'
 > &
-  Partial<Pick<OpenAbAcpClient, 'supportsComputerWait'>>
+  Partial<Pick<OpenAbAcpClient, 'supportsComputerWait' | 'computerWaitReceipt'>>
 
 export type TeamRuntimeEndpoint = {
   runtimeId?: string

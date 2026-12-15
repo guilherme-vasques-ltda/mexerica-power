@@ -83,7 +83,16 @@ test('capabilities are additive and absent by default, so an old app sees nothin
   })
   flags = { queueFirst: false, reorder: false }
   expect(await (await call('/mexerica-queue/capabilities')).json()).toEqual({
-    computerWait: { version: 2, maxWaitSeconds: 86_400, cancel: true, prepareDraft: true },
+    computerWait: {
+      version: 3,
+      maxWaitSeconds: 86_400,
+      cancel: true,
+      prepareDraft: true,
+      firstMessage: true,
+      attachments: true,
+      promote: true,
+      offer: true,
+    },
   })
   expect((await call('/mexerica-queue/capabilities', 'GET', undefined, real)).status).toBe(200)
 })

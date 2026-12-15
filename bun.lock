@@ -1,5 +1,6 @@
 {
   "lockfileVersion": 1,
+  "configVersion": 0,
   "workspaces": {
     "": {
       "name": "nuphos",
@@ -22,6 +23,7 @@
       },
     },
   },
+  "trustedDependencies": [],
   "overrides": {
     "cross-spawn": "^7.1.2",
   },

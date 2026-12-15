@@ -53,6 +53,7 @@ export async function admitComputerWaitRequest(
     teamId,
   )
   const reply = await admitComputerWait(intentId, {
+    ...(teamId ? { teamId } : {}),
     body,
     conversation,
     userId,

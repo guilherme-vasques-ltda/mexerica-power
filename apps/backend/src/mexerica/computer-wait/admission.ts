@@ -1,5 +1,7 @@
-// MEP-796: admit signed-in, explicitly authorized text sends through /agent/chat.
-import { agentMessages } from '@/lib/agent/db'
+// MEP-796: admit signed-in, explicitly authorized sends to an offline computer. A first message
+// opens its conversation as an empty shell pinned to the chosen computer; files must be the
+// sender's finished uploads, which the wait then keeps (attachments.ts).
+import { agentMessages, getConversationBySessionId, upsertConversationShell } from '@/lib/agent/db'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import {
@@ -13,73 +15,195 @@ import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
-import { acceptComputerWait, computerWaitConflict, computerWaits, stampComputerWait } from './store'
+import { retainAttachments, uploadParts } from './attachments'
+import { nextQueueSequence } from './sequence'
+import {
+  COMPUTER_WAIT_DRAFT_RETENTION_MS,
+  COMPUTER_WAIT_MAX_MS,
+  acceptComputerWait,
+  computerWaitConflict,
+  computerWaits,
+  stampComputerWait,
+} from './store'
 
+import type { AgentConversation } from '@/lib/agent/db'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { QueueableChat } from '@/routes/agent/session-queue-turn'
+import type { UIMessage } from 'ai'
 
-const notEligible = () =>
+export const computerWaitNotEligible = () =>
   new AppError(409, 'computer_wait_not_eligible', 'This message cannot wait for its computer')
 
-export async function admitComputerWait(
-  intentId: string,
-  args: Omit<QueueableChat, 'snapshot' | 'runtimeOffline'>,
-) {
-  const { body, context, conversation, userId, streamId } = args
-  const runtimeId = conversation?.runtimeId
+type WaitRequest = Omit<QueueableChat, 'snapshot' | 'runtimeOffline'> & { teamId?: string }
+
+/** A fresh send of text and finished uploads, nothing the runtime already holds. */
+export function heldSendShape(args: WaitRequest): UIMessage | null {
+  const { body, context } = args
   const message = args.clientView.at(-1)
 
   if (
     !context.signedIn ||
-    !conversation?.teamId ||
-    !runtimeId ||
-    !parseLocalRuntimeId(runtimeId) ||
-    body.runtimeId !== runtimeId ||
+    args.readOnlyResume ||
     body.resume ||
     body.resumeReason ||
     body.continueAfterInterruption ||
     body.clientMessageId ||
     context.decisionReplyTo ||
-    openSignInRequest(conversation) ||
     !message ||
     message.role !== 'user' ||
     !/^[\w-]{1,128}$/.test(message.id) ||
     !Array.isArray(message.parts) ||
     message.parts.length === 0 ||
-    message.parts.some((part) => part?.type !== 'text' || typeof part.text !== 'string')
+    message.parts.some(
+      (part) =>
+        !(part?.type === 'text' && typeof part.text === 'string') &&
+        (part as { type?: unknown })?.type !== 'transfer-upload',
+    )
   )
-    throw notEligible()
+    return null
 
-  const { teamId, sessionId, userId: ownerUserId, runtimeLabel } = conversation
+  return message
+}
+
+/** The runtime a held send would pin: the conversation's, or the one a first message chose. */
+function pinnedRuntime(args: WaitRequest): string | null {
+  const runtimeId = args.conversation?.runtimeId ?? args.body.runtimeId
+
+  if (!runtimeId || args.body.runtimeId !== runtimeId || !parseLocalRuntimeId(runtimeId))
+    return null
+  if (args.conversation && openSignInRequest(args.conversation)) return null
+
+  return runtimeId
+}
+
+/**
+ * Asked before an ordinary send queues for an offline computer (`offlineComputerPolicy: 'ask'`,
+ * §7.2 B): nothing is queued, and the sender chooses between the usual short wait and 24 hours.
+ */
+export function offerComputerWait(
+  args: WaitRequest,
+  reason: 'computer_offline' | 'runtime_disconnected',
+  runtimeLabel?: string,
+): void {
+  if (args.body.offlineComputerPolicy !== 'ask' || args.body.computerWait) return
+  const runtimeId = pinnedRuntime(args)
+
+  if (!runtimeId || !heldSendShape(args)) return
+  throw new AppError(409, 'computer_wait_available', 'The computer running this agent is offline', {
+    reason,
+    runtimeId,
+    ...((runtimeLabel ?? args.conversation?.runtimeLabel)
+      ? { computerName: runtimeLabel ?? args.conversation?.runtimeLabel }
+      : {}),
+    maxWaitSeconds: COMPUTER_WAIT_MAX_MS / 1000,
+    accepted: false,
+  })
+}
+
+/** The pinned runtime, checked as the sender may use it now; online or offline. */
+async function authorizedPlacement(args: WaitRequest, teamId: string, runtimeId: string) {
+  const resolved = await resolveConversationChatRuntime(teamId, args.conversation, {
+    userId: args.userId,
+    sessionId: args.body.id,
+    runtimeId,
+    ...(args.body.agentRuntime ? { runtime: args.body.agentRuntime } : {}),
+  }).catch((error: unknown) => {
+    if (!(error instanceof AppError) || error.code !== 'runtime_offline') throw error
+    const details = error.details as { runtimeId?: unknown; runtimeLabel?: unknown } | undefined
+
+    if (details?.runtimeId !== runtimeId) throw computerWaitNotEligible()
+
+    return { runtimeLabel: typeof details.runtimeLabel === 'string' ? details.runtimeLabel : '' }
+  })
+
+  if ('endpoint' in resolved && resolved.endpoint.runtimeId !== runtimeId)
+    throw computerWaitNotEligible()
+
+  return resolved.runtimeLabel || undefined
+}
+
+/** A first message's conversation: an empty shell on the chosen computer, nothing to run. */
+async function openShell(
+  args: WaitRequest,
+  teamId: string,
+  runtimeId: string,
+  runtimeLabel: string | undefined,
+  text: string,
+): Promise<AgentConversation> {
+  const provider = parseLocalRuntimeId(runtimeId)!.provider as AgentConversation['agentRuntime']
+
+  await upsertConversationShell({
+    sessionId: args.body.id,
+    userId: args.userId,
+    teamId,
+    title: '',
+    firstMessage: text || 'New chat',
+    locale: args.context.locale,
+    provider,
+    source: 'app',
+    agentRuntime: provider,
+    runtimeId,
+    runtimeLabel,
+  })
+  const shell = await getConversationBySessionId(args.body.id)
+
+  if (shell?.userId !== args.userId || shell.teamId !== teamId || shell.runtimeId !== runtimeId)
+    throw computerWaitNotEligible()
+
+  return shell
+}
+
+async function assertUnsent(ownerUserId: string, sessionId: string, messageId: string) {
+  if (await hasPendingUserMessage(ownerUserId, sessionId, messageId)) throw computerWaitConflict()
+  if (
+    await agentMessages().findOne(
+      { sessionId, userId: ownerUserId, messageId },
+      { projection: { _id: 1 } },
+    )
+  )
+    throw computerWaitConflict()
+}
+
+export async function admitComputerWait(intentId: string, args: WaitRequest) {
+  const message = heldSendShape(args)
+  const runtimeId = pinnedRuntime(args)
+  const teamId = args.conversation?.teamId ?? args.teamId
+
+  if (!message || !runtimeId || !teamId) throw computerWaitNotEligible()
+  const { userId, streamId } = args
+  const sessionId = args.body.id
+  const ownerUserId = args.conversation?.userId ?? userId
   const scope = { teamId, sessionId, actorUserId: userId, intentId }
-  const existing = await computerWaits().findOne(scope, { projection: { _id: 1 } })
-
-  if (!existing) {
-    if (await hasPendingUserMessage(ownerUserId, sessionId, message.id))
-      throw computerWaitConflict()
-    if (
-      await agentMessages().findOne(
-        { sessionId, userId: ownerUserId, messageId: message.id },
-        { projection: { _id: 1 } },
-      )
-    )
-      throw computerWaitConflict()
-    const resolved = await resolveConversationChatRuntime(teamId, conversation, { userId }).catch(
-      (error: unknown) => {
-        if (error instanceof AppError && error.code === 'runtime_offline') return null
-        throw error
-      },
-    )
-
-    if (resolved && resolved.endpoint.runtimeId !== runtimeId) throw notEligible()
-  }
   const parts = message.parts.flatMap((part) =>
     part.type === 'text' ? [{ type: 'text' as const, text: part.text }] : [],
   )
+  const uploads = uploadParts(message.parts)
   const text = parts.map((part) => part.text).join('\n\n')
 
-  if (!text.trim()) throw notEligible()
+  if (!text.trim() && uploads.length === 0) throw computerWaitNotEligible()
+  const existing = await computerWaits().findOne(scope, { projection: { queueSequence: 1 } })
+  let conversation = args.conversation
+  let runtimeLabel = conversation?.runtimeLabel
+  let retained: Awaited<ReturnType<typeof retainAttachments>> = []
+
+  if (!existing) {
+    await assertUnsent(ownerUserId, sessionId, message.id)
+    runtimeLabel = (await authorizedPlacement(args, teamId, runtimeId)) ?? runtimeLabel
+    conversation ??= await openShell(args, teamId, runtimeId, runtimeLabel, text)
+    const until = new Date(Date.now() + COMPUTER_WAIT_MAX_MS + COMPUTER_WAIT_DRAFT_RETENTION_MS)
+
+    retained = await retainAttachments(
+      { teamId, sessionId, actorUserId: userId, messageId: message.id },
+      uploads,
+      until,
+    )
+  }
   const metadata = parseMessageMetadata(message.metadata)
+  const files = uploads.map((upload, index) => ({
+    ...upload,
+    status: 'ready' as const,
+    files: (retained[index]?.files ?? []).map((file) => ({ ...file, status: 'ready' })),
+  }))
   const item: PendingUserMessage = {
     ...buildPendingUserMessage({
       renderedText: text,
@@ -88,11 +212,17 @@ export async function admitComputerWait(
       metadata,
     }),
     id: message.id,
-    // Use current permissions at dispatch. Persist only the validated text and attribution.
+    // Use current permissions at dispatch. Persist only the validated content and attribution.
     chat: {
       streamId,
-      message: { id: message.id, role: 'user', parts, metadata },
-      locale: context.locale,
+      // A `transfer-upload` part is the apps' own, outside the AI SDK's part union.
+      message: {
+        id: message.id,
+        role: 'user',
+        parts: [...parts, ...files] as unknown as UIMessage['parts'],
+        metadata,
+      },
+      locale: args.context.locale,
       localTools: false,
     },
   }
@@ -102,6 +232,9 @@ export async function admitComputerWait(
     runtimeId,
     runtimeLabel,
     item,
+    // A retried request meets its own record on insert, and gets it back.
+    queueSequence: existing?.queueSequence ?? (await nextQueueSequence(ownerUserId, sessionId, teamId)),
+    attachments: retained,
   })
 
   if (wait.status === 'waiting' && wait.item) {
@@ -112,9 +245,20 @@ export async function admitComputerWait(
     wait_id: wait._id,
     session_id: sessionId,
     runtime_id: runtimeId,
+    first_message: !args.conversation,
+    attachments: retained.length,
   })
 
-  return { status: 'queued' as const, streamId }
+  return {
+    status: 'queued' as const,
+    streamId,
+    waitId: wait._id,
+    intentId: wait.intentId,
+    messageId: wait.messageId,
+    expiresAt: wait.expiresAt.toISOString(),
+    serverNow: new Date().toISOString(),
+    conversationCreated: !args.conversation,
+  }
 }
 
 export async function queuedComputerWaitInput(

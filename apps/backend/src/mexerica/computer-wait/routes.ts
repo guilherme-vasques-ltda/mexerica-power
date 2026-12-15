@@ -1,14 +1,17 @@
 // MEP-796: a held send that did not run comes back to its sender as a draft. Reading it
 // never sends it: the sender reviews it in the composer and sends it again, as a new message.
 import { Hono } from 'hono'
+import { z } from 'zod'
 
 import { getReadableConversation } from '@/lib/agent/db'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { parseWithSchema } from '@/routes/agent/api-route'
 import { admitComputerWaitRequest } from '@/routes/agent/chat-computer-wait'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
+import { promoteQueuedSend } from './promotion'
 import { dismissComputerWaitDraft, recoverableComputerWait } from './queries'
 import { COMPUTER_WAIT_MAX_MS, computerWaits } from './store'
 
@@ -18,11 +21,21 @@ import type { Context } from 'hono'
 
 /** What /agent/mexerica-queue/capabilities says about held sends. */
 export const COMPUTER_WAIT_CAPABILITY = {
-  version: 2,
+  version: 3,
   maxWaitSeconds: COMPUTER_WAIT_MAX_MS / 1000,
   cancel: true,
   prepareDraft: true,
+  firstMessage: true,
+  attachments: true,
+  promote: true,
+  offer: true,
 } as const
+
+const promotion = z.object({
+  intentId: z.string().regex(/^[\w-]{1,128}$/),
+  expectedRuntimeId: z.string().min(1).optional(),
+  teamId: z.string().optional(),
+})
 
 /** The sender's scope in a conversation they can still send in. */
 async function senderScope(c: Context<{ Variables: AuthVariables }>) {
@@ -54,6 +67,36 @@ export function createComputerWaitRoutes() {
       body,
       teamId,
       c.req.header('X-Atlas-Locale') ?? 'en-US',
+    )
+  })
+
+  // An ordinary queued send, still waiting, held for its computer for up to 24 hours instead.
+  app.post('/conversations/:sessionId/queue/:messageId/computer-wait', async (c) => {
+    const body = parseWithSchema(
+      promotion,
+      await c.req.json().catch(() => null),
+      'invalid_request',
+    )
+    const userId = c.get('userId')
+    const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
+    const conversation = await getReadableConversation(
+      c.req.param('sessionId') ?? '',
+      userId,
+      teamId,
+    )
+
+    if (!conversation?.teamId) throw new AppError(404, 'not_found', 'Conversation not found')
+    c.header('Cache-Control', 'no-store')
+
+    return c.json(
+      await promoteQueuedSend({
+        conversation,
+        userId,
+        messageId: c.req.param('messageId'),
+        intentId: body.intentId,
+        ...(body.expectedRuntimeId ? { expectedRuntimeId: body.expectedRuntimeId } : {}),
+      }),
+      202,
     )
   })
 
@@ -96,6 +139,12 @@ export function createComputerWaitRoutes() {
       text: message.parts
         .flatMap((part) => (part.type === 'text' && part.text ? [part.text] : []))
         .join('\n\n'),
+      // Already uploaded and kept for the draft: the composer attaches them as they are.
+      attachments: (wait.attachments ?? []).map((attachment) => ({
+        groupId: attachment.groupId,
+        files: attachment.files,
+      })),
+      ...(wait.item?.metadata?.mentions?.length ? { mentions: wait.item.metadata.mentions } : {}),
       automaticSend: false,
     })
   })

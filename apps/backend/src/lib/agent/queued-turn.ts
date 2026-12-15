@@ -12,6 +12,7 @@ import { beforeMissingComputerWait } from '@/mexerica/computer-wait/queries'
 import { reportUndelivered, runTurn } from './conversation-turn'
 import { getConversationBySessionId } from './db'
 import { canReplyIn } from './devices/conversation-computer'
+import { isLocalRuntimeId } from './devices/local-runtime/address'
 import { listPendingUserMessages, queueHead, takePendingUserMessages } from './pending-queue'
 import {
   queuedTurnSettled,
@@ -145,8 +146,11 @@ export async function startQueuedTurn(
 
   try {
     const queue = await listPendingUserMessages(userId, sessionId)
+    // Only a conversation on a computer can hold sends for it (MEP-796).
     const next = queueHead(
-      target ? await beforeMissingComputerWait(userId, sessionId, queue) : queue,
+      isLocalRuntimeId(target?.runtimeId)
+        ? await beforeMissingComputerWait(userId, sessionId, queue)
+        : queue,
       userId,
     )
 

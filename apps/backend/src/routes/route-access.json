@@ -1392,5 +1392,6 @@
   "POST /agent/conversations/:sessionId/computer-waits": "user",
   "GET /agent/conversations/:sessionId/computer-waits/by-intent/:intentId": "user",
   "GET /agent/conversations/:sessionId/computer-waits/:waitId/draft": "user",
-  "DELETE /agent/conversations/:sessionId/computer-waits/:waitId/draft": "user"
+  "DELETE /agent/conversations/:sessionId/computer-waits/:waitId/draft": "user",
+  "POST /agent/conversations/:sessionId/queue/:messageId/computer-wait": "user"
 }

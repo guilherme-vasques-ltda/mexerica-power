@@ -1,4 +1,5 @@
 // MEP-796: the reads that find held sends: due, stuck, lost, on a computer, or recoverable.
+import { ATTACHMENT_REFRESH_MS, releaseAttachments } from './attachments'
 import { COMPUTER_WAIT_STALE_DISPATCH_MS, RECOVERABLE, computerWaits } from './store'
 
 import type { ComputerWait } from './store'
@@ -13,12 +14,34 @@ export async function overdueComputerWaits(now: Date, limit: number): Promise<Co
     .toArray()
 }
 
-/** Starts that neither handed the send over nor put it back in time. */
+/** Starts that neither handed the send over nor put it back in time, or are due a receipt. */
 export async function staleComputerWaitDispatches(now: Date, limit: number) {
   return await computerWaits()
     .find({
       status: 'dispatching',
-      dispatchStartedAt: { $lte: new Date(now.getTime() - COMPUTER_WAIT_STALE_DISPATCH_MS) },
+      $or: [
+        { reconcileAfter: { $lte: now } },
+        {
+          reconcileAfter: { $exists: false },
+          dispatchStartedAt: { $lte: new Date(now.getTime() - COMPUTER_WAIT_STALE_DISPATCH_MS) },
+        },
+      ],
+    })
+    .limit(limit)
+    .toArray()
+}
+
+/** Held sends whose files the bucket rule would reach before they are done with them. */
+export async function retainedAttachmentsDue(now: Date, limit: number) {
+  return await computerWaits()
+    .find({
+      'attachments.0': { $exists: true },
+      item: { $exists: true },
+      status: { $in: ['waiting', 'dispatching', ...RECOVERABLE] },
+      $or: [
+        { attachmentsRefreshedAt: { $exists: false } },
+        { attachmentsRefreshedAt: { $lte: new Date(now.getTime() - ATTACHMENT_REFRESH_MS) } },
+      ],
     })
     .limit(limit)
     .toArray()
@@ -37,17 +60,17 @@ export async function waitingComputerWaits(now: Date, limit: number): Promise<Co
 export async function computerWaitsOnDevice(
   deviceOwnerUserId: string,
   deviceId: string,
-): Promise<Pick<ComputerWait, 'ownerUserId' | 'sessionId'>[]> {
+): Promise<Pick<ComputerWait, '_id' | 'ownerUserId' | 'sessionId' | 'status'>[]> {
   return await computerWaits()
     .find(
-      { deviceOwnerUserId, deviceId, status: 'waiting' },
-      { projection: { ownerUserId: 1, sessionId: 1 } },
+      { deviceOwnerUserId, deviceId, status: { $in: ['waiting', 'dispatching'] } },
+      { projection: { ownerUserId: 1, sessionId: 1, status: 1 } },
     )
     .limit(500)
     .toArray()
 }
 
-/** The sender's sends here that did not run and can still become a draft. */
+/** The sender's sends here that did not run and can still become a draft, or are being checked. */
 export async function recoverableComputerWaits(
   scope: { teamId: string; sessionId: string; actorUserId: string },
   now = new Date(),
@@ -55,10 +78,13 @@ export async function recoverableComputerWaits(
   return await computerWaits()
     .find({
       ...scope,
-      status: { $in: [...RECOVERABLE] },
       item: { $exists: true },
       draftDismissedAt: { $exists: false },
-      purgeAt: { $gt: now },
+      $or: [
+        { status: { $in: [...RECOVERABLE] }, purgeAt: { $gt: now } },
+        // Its runtime is being asked whether it ran (receipts.ts): shown, never recoverable yet.
+        { status: 'dispatching', reconcileAfter: { $exists: true } },
+      ],
     })
     .sort({ terminalAt: -1 })
     .limit(20)
@@ -85,42 +111,84 @@ export async function dismissComputerWaitDraft(
   waitId: string,
   now = new Date(),
 ): Promise<boolean> {
-  const result = await computerWaits().updateOne(
+  const dismissed = await computerWaits().findOneAndUpdate(
     { ...scope, _id: waitId, status: { $in: [...RECOVERABLE] } },
     { $set: { draftDismissedAt: now, updatedAt: now }, $unset: { item: '' } },
   )
 
-  return result.matchedCount > 0
+  if (dismissed) await releaseAttachments(dismissed, now)
+
+  return Boolean(dismissed)
 }
 
-/** A durable reservation remains a barrier while its Redis reference is being repaired. */
-export async function waitingComputerWaitHead(ownerUserId: string, sessionId: string) {
+/**
+ * The earliest held send this session has not resolved: waiting, or started without a known
+ * outcome. Its record is the barrier, whatever any queue still lists (MEP-796 §8.2).
+ */
+export async function computerWaitBarrier(ownerUserId: string, sessionId: string) {
   return await computerWaits().findOne(
-    { ownerUserId, sessionId, status: 'waiting', expiresAt: { $gt: new Date() } },
-    { sort: { acceptedAt: 1, _id: 1 }, projection: { _id: 1, 'item.receivedAt': 1 } },
+    {
+      ownerUserId,
+      sessionId,
+      $or: [
+        { status: 'waiting', expiresAt: { $gt: new Date() } },
+        { status: 'dispatching', reconcileAfter: { $exists: true } },
+      ],
+    },
+    {
+      sort: { queueSequence: 1, acceptedAt: 1, _id: 1 },
+      projection: { _id: 1, queueSequence: 1, 'item.receivedAt': 1 },
+    },
   )
 }
 
+/** Whether `entry` was admitted before the held send `barrier`, so it may run first. */
+function admittedBefore(
+  entry: PendingUserMessage,
+  barrier: { queueSequence?: number; receivedAt?: string },
+): boolean {
+  if (typeof barrier.queueSequence === 'number' && typeof entry.queueSequence === 'number')
+    return entry.queueSequence < barrier.queueSequence
+  // Unsequenced entries predate sequencing; a legacy record falls back to arrival time.
+  if (typeof entry.queueSequence !== 'number') return true
+
+  return Boolean(barrier.receivedAt && entry.receivedAt < barrier.receivedAt)
+}
+
+/**
+ * The part of the queue that may run while the earliest unresolved held send is missing from
+ * it (a lost Redis entry, an in-memory queue after a restart, a lost acknowledgement under
+ * reconciliation): only what was admitted before it. The sweep puts it back in its place.
+ */
 export async function beforeMissingComputerWait(
   ownerUserId: string,
   sessionId: string,
   queue: PendingUserMessage[],
 ): Promise<PendingUserMessage[]> {
-  const reservation = await waitingComputerWaitHead(ownerUserId, sessionId)
-  const receivedAt = reservation?.item?.receivedAt
+  const barrier = await computerWaitBarrier(ownerUserId, sessionId)
 
-  if (!receivedAt || queue.some((entry) => entry.computerWait?.waitId === reservation._id))
-    return queue
-  const firstLater = queue.findIndex((entry) => entry.receivedAt >= receivedAt)
+  if (!barrier || queue.some((entry) => entry.computerWait?.waitId === barrier._id)) return queue
+  const at = { queueSequence: barrier.queueSequence, receivedAt: barrier.item?.receivedAt }
+  const firstLater = queue.findIndex((entry) => !admittedBefore(entry, at))
 
   return firstLater < 0 ? queue : queue.slice(0, firstLater)
 }
 
-/** Retire expired payloads while retaining their terminal intent IDs and digests. */
-export async function purgeComputerWaitPayloads(now: Date, limit: number): Promise<void> {
+/** Whether this message became a held send (promotion.ts): its ordinary copy must not run. */
+export async function heldMessageExists(teamId: string, sessionId: string, messageId: string) {
+  return Boolean(
+    await computerWaits().findOne({ teamId, sessionId, messageId }, { projection: { _id: 1 } }),
+  )
+}
+
+/**
+ * Retire expired payloads while retaining their terminal intent IDs and digests. Returns the
+ * records whose payload went, so their files are released too.
+ */
+export async function purgeComputerWaitPayloads(now: Date, limit: number) {
   const due = { purgeAt: { $lte: now }, item: { $exists: true } }
   const waits = await computerWaits()
-    .find(due, { projection: { _id: 1 } })
+    .find(due, { projection: { item: 0 } })
     .sort({ purgeAt: 1 })
     .limit(limit)
     .toArray()
@@ -130,4 +198,6 @@ export async function purgeComputerWaitPayloads(now: Date, limit: number): Promi
       { ...due, _id: { $in: waits.map((wait) => wait._id) } },
       { $unset: { item: '' } },
     )
+
+  return waits
 }

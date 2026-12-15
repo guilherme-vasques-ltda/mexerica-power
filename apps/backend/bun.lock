@@ -94,6 +94,7 @@
       },
     },
   },
+  "trustedDependencies": [],
   "overrides": {
     "axios": "^0.34.0",
     "cross-spawn": "^7.1.2",

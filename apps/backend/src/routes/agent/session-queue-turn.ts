@@ -4,15 +4,20 @@ import { randomUUID } from 'node:crypto'
 import { agentMessages } from '@/lib/agent/db'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { buildPendingUserMessage, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
-import { hasQueuedTranscriptMessage, takePendingUserMessages } from '@/lib/agent/pending-queue'
+import {
+  hasQueuedTranscriptMessage,
+  takeLaunched,
+  takePendingUserMessages,
+} from '@/lib/agent/pending-queue'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { startTraceSpan } from '@/lib/agent/tracing'
 import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
-import { queuedComputerWaitInput } from '@/mexerica/computer-wait/admission'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
-import { waitingComputerWaitHead } from '@/mexerica/computer-wait/queries'
+import { offerComputerWait, queuedComputerWaitInput } from '@/mexerica/computer-wait/admission'
+import { computerWaitBarrier, heldMessageExists } from '@/mexerica/computer-wait/queries'
+import { inDurableOrder, keepsDurableOrder } from '@/mexerica/computer-wait/sequence'
 
 import { launchAcceptedChatTurn } from './chat-post-run'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
@@ -121,9 +126,12 @@ export async function admitQueueableChat(
     await assertDecisionUnanswered(conversation, args.context.decisionReplyTo, message.id)
   const owner = args.runOwnerUserId
   const sessionId = args.body.id
+
+  // Mexerica (MEP-796): asked before queueing for a computer whose status read went unanswered.
+  if (waits && args.runtimeOffline !== true) offerComputerWait(args, 'runtime_disconnected')
   const release =
     (await hasQueuedTranscriptMessage(owner, sessionId)) ||
-    (conversation && (await waitingComputerWaitHead(owner, sessionId)))
+    (keepsDurableOrder(conversation) && (await computerWaitBarrier(owner, sessionId)))
       ? null
       : await claimAgentRunForSession(owner, sessionId)
   // Runtime-owned work (an automatic continuation) holds no backend claim.
@@ -145,12 +153,16 @@ export async function admitQueueableChat(
     },
   }
 
-  // Run now; a runtime refusal mid-start puts it at the head of the queue. A
-  // conversation not stored yet always runs now: its first turn stores it before
-  // the runtime can refuse, so nothing ever waits for a conversation that may never exist.
+  // Run now; a refusal mid-start puts it at the queue's head. A conversation not stored yet
+  // always runs now: its first turn stores it before the runtime can refuse.
   if (!conversation || (release && !runtimeBusy))
     return { mode: 'run', release: release ?? (() => {}), item }
-  const queued = await enqueuePendingUserMessage(owner, sessionId, item)
+  // Mexerica (MEP-796): its durable place, so a held send restored later keeps the order.
+  const queued = await enqueuePendingUserMessage(
+    owner,
+    sessionId,
+    await inDurableOrder(item, conversation),
+  )
 
   // Letting go of the claim starts the queue; otherwise nudge it ourselves.
   if (release) release()
@@ -172,23 +184,7 @@ export async function admitQueueableChat(
   return { mode: 'queued' }
 }
 
-/**
- * Every reply to a send that waits in the queue: behind a busy session, an
- * offline Box, or an owner's approval. iOS and Android up to their current
- * releases read only an event stream: it ends this send cleanly, and their
- * idle poll follows the queued turn when it starts. Delete the stream once
- * both declare serverQueue.
- */
-export function queuedChatReply(
-  body: AgentChatBody,
-  reply: { status: 'queued'; streamId: string },
-): Response {
-  if (body.clientCapabilities?.serverQueue === true) return Response.json(reply, { status: 202 })
-
-  return new Response(`data: ${JSON.stringify({ type: 'atlas-stream-done' })}\n\n`, {
-    headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache' },
-  })
-}
+export { queuedChatReply } from './session-queue-body'
 
 /** Runs a queued app send as its sender and passes the session claim to the turn. */
 export async function launchQueuedChatTurn(
@@ -212,6 +208,12 @@ export async function launchQueuedChatTurn(
     ))
   ) {
     await takePendingUserMessages(conversation.userId, sessionId, [item]).finally(releaseClaim)
+
+    return
+  }
+  // Promoted to a held send (MEP-796): only its record may run it, never this ordinary copy.
+  if (!item.computerWait && (await heldMessageExists(teamId, sessionId, item.id))) {
+    await takeLaunched(conversation.userId, sessionId, item).finally(releaseClaim)
 
     return
   }

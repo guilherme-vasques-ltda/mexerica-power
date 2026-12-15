@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Zeabur-owned S3 implementation of StorageProvider. Uses a dedicated static
 // credential pair scoped to the transfer bucket — NOT the BYOS connector role
 // (that assumes customer roles for customer buckets).
 
 import {
+  CopyObjectCommand,
   PutObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
@@ -140,6 +142,24 @@ export class S3StorageProvider implements StorageProvider {
 
   async deleteObject(ref: StorageObjectRef): Promise<void> {
     await this.client.send(new DeleteObjectCommand({ Bucket: ref.bucket, Key: ref.key }))
+  }
+
+  // Mexerica (MEP-796): copies the object onto itself, so the bucket lifecycle rule counts its
+  // age from now. Content and type are kept; only the stored date changes.
+  async refreshObject(ref: StorageObjectRef): Promise<void> {
+    const head = await this.headObject(ref)
+
+    if (!head) throw new AppError(410, 'transfer_expired', 'File transfer has expired')
+    await this.client.send(
+      new CopyObjectCommand({
+        Bucket: ref.bucket,
+        Key: ref.key,
+        CopySource: `${ref.bucket}/${encodeURIComponent(ref.key).replace(/%2F/g, '/')}`,
+        MetadataDirective: 'REPLACE',
+        ...(head.contentType ? { ContentType: head.contentType } : {}),
+        Metadata: { 'mexerica-retained-at': new Date().toISOString() },
+      }),
+    )
   }
 }
 

@@ -58,12 +58,25 @@ export type ComputerWait = {
   terminalAt?: Date
   noticedAt?: Date
   terminalReason?: string
+  /** Its place in the session's durable queue order (sequence.ts); kept through repairs. */
+  queueSequence?: number
+  /** This attempt's delivery id: the runtime admits it once and answers for it (receipts.ts). */
+  deliveryId?: string
+  /** An attempt whose acknowledgement was lost is asked about again no sooner than this. */
+  reconcileAfter?: Date
+  /** Uploaded files the send carries, kept downloadable while it can still run or be a draft. */
+  attachments?: RetainedAttachment[]
+  attachmentsRefreshedAt?: Date
+  /** It was an ordinary queued send its sender chose to hold (promotion.ts). */
+  promoted?: true
   /** The queued send in full; dropped once it ran or its draft was discarded. */
   item?: PendingUserMessage
   draftDismissedAt?: Date
   /** The draft payload can be erased after this. Keep the compact delivery record. */
   purgeAt?: Date
 }
+
+export type RetainedAttachment = { groupId: string; files: { fileName: string; size: number | null }[] }
 
 export const computerWaits = () => db().collection<ComputerWait>('mexerica_computer_waits')
 
@@ -88,6 +101,18 @@ export async function setupComputerWaitIndexes(): Promise<void> {
   await computerWaits().createIndex(
     { ownerUserId: 1, sessionId: 1, status: 1, expiresAt: 1 },
     { name: 'computer_wait_session' },
+  )
+  await computerWaits().createIndex(
+    { teamId: 1, sessionId: 1, queueSequence: 1 },
+    {
+      unique: true,
+      name: 'computer_wait_sequence_unique',
+      partialFilterExpression: { queueSequence: { $exists: true } },
+    },
+  )
+  await computerWaits().createIndex(
+    { status: 1, reconcileAfter: 1 },
+    { name: 'computer_wait_reconcile', partialFilterExpression: { status: 'dispatching' } },
   )
   await computerWaits().createIndex(
     { status: 1, lastQueueCheckAt: 1, expiresAt: 1 },
@@ -125,6 +150,9 @@ export async function acceptComputerWait(
     runtimeId: string
     runtimeLabel?: string
     item: PendingUserMessage
+    queueSequence: number
+    attachments?: RetainedAttachment[]
+    promoted?: true
   },
   now = new Date(),
 ): Promise<ComputerWait> {
@@ -147,7 +175,10 @@ export async function acceptComputerWait(
     expiresAt: new Date(now.getTime() + COMPUTER_WAIT_MAX_MS),
     updatedAt: now,
     attempts: 0,
-    item: args.item,
+    queueSequence: args.queueSequence,
+    ...(args.attachments?.length ? { attachments: args.attachments } : {}),
+    ...(args.promoted ? { promoted: true as const } : {}),
+    item: { ...args.item, queueSequence: args.queueSequence },
   }
 
   if (BSON.calculateObjectSize(wait) > 1024 * 1024)
@@ -180,7 +211,7 @@ export async function acceptComputerWait(
 /** The queue entry's pointer to its record: the record, not the entry, decides whether it runs. */
 export function stampComputerWait(
   item: PendingUserMessage,
-  wait: Pick<ComputerWait, '_id' | 'expiresAt' | 'runtimeLabel'>,
+  wait: Pick<ComputerWait, '_id' | 'expiresAt' | 'runtimeLabel' | 'queueSequence'>,
 ): PendingUserMessage {
   return {
     id: item.id,
@@ -188,6 +219,7 @@ export function stampComputerWait(
     actorUserId: item.actorUserId,
     renderedText: '',
     receivedAt: item.receivedAt,
+    ...(typeof wait.queueSequence === 'number' ? { queueSequence: wait.queueSequence } : {}),
     ...(item.chat
       ? {
           chat: {
@@ -213,11 +245,18 @@ function computerWaitDigest(runtimeId: string, item: PendingUserMessage): string
     throw new AppError(503, 'computer_wait_storage_unavailable', 'Computer waits are unavailable')
 
   return createHmac('sha256', key)
-    .update('mep796/intent/v2\0')
+    .update('mep796/intent/v3\0')
     .update(
       canonicalize({
         runtimeId,
-        parts: item.chat?.message.parts ?? [],
+        // Files by group only: what the store reports about them is not part of the intent.
+        parts: (item.chat?.message.parts ?? []).map((part) => {
+          const upload = part as { type: string; groupId?: unknown }
+
+          return upload.type === 'transfer-upload'
+            ? { type: upload.type, groupId: upload.groupId }
+            : part
+        }),
         mentions: item.metadata?.mentions?.map((mention) => mention.id) ?? [],
         locale: item.chat?.locale ?? null,
       }),

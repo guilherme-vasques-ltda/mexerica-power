@@ -1,0 +1,455 @@
+// MEP-796 against a real MongoDB (and Redis, when the suite runs with it): the durable queue
+// order shared by every replica, the runtime's answer for an attempt whose acknowledgement was
+// lost, promotion of an ordinary queued send, files kept for a held send, and a first message
+// that opens its conversation by waiting. Runs when TEST_MONGODB_URI is set.
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
+import { useIdentity } from '@/lib/test/doubles/identity'
+import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
+import { useStorage } from '@/lib/test/doubles/storage'
+import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
+import { agentConversations } from '@/lib/agent/db/shared'
+import { clearPendingUserMessages, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
+import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { turnRunner } from '@/lib/agent/turn-runner'
+import { closeDb, connectDb } from '@/lib/db'
+import { AppError } from '@/lib/errors'
+import { fileTransferGroups, fileTransferItems } from '@/models'
+
+import { admitComputerWait } from './admission'
+import { releaseAttachments } from './attachments'
+import { sweepComputerWaits } from './delivery'
+import { authorizeComputerWaitPrompt } from './dispatch'
+import { promoteQueuedSend } from './promotion'
+import { beforeMissingComputerWait, computerWaitBarrier, heldMessageExists } from './queries'
+import { configureComputerWaitReceipts, reconcileComputerWait } from './receipts'
+import { nextQueueSequence } from './sequence'
+import { acceptComputerWait, computerWaits, setupComputerWaitIndexes, stampComputerWait } from './store'
+import { beginComputerWaitDispatch, findComputerWait } from './transitions'
+
+import type { ReceiptState } from './receipts'
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+import type { AgentConversation } from '@/lib/agent/db'
+import type { UIMessage } from 'ai'
+
+const owner = new ObjectId().toHexString()
+const other = new ObjectId().toHexString()
+const teamId = new ObjectId().toHexString()
+const runtimeId = `local_${owner}_mac-2`
+const sessionId = `computer-wait-flow-${teamId}`
+const refreshed: string[] = []
+
+useConversationComputer({
+  canReplyIn: async () => true,
+  usableConversationComputer: async () => ({}) as never,
+})
+useIdentity({ getTeamMembership: async () => ({ role: 'member' }) as never })
+useStorage({
+  getStorageProvider: () =>
+    ({
+      refreshObject: async (ref: { key: string }) => {
+        refreshed.push(ref.key)
+      },
+    }) as never,
+})
+useClaudeCodePreviewRuntime({
+  // The computer is offline: placement authorized, nothing reachable.
+  resolveConversationChatRuntime: async () => {
+    throw new AppError(409, 'runtime_offline', 'offline', {
+      runtimeId,
+      runtimeLabel: 'Claude Code in MacBook',
+    })
+  },
+})
+
+let n = 0
+const sendOf = (text = 'Revise o projeto.', extra: Partial<PendingUserMessage> = {}) => {
+  const id = `flow-${++n}-${new ObjectId().toHexString()}`
+
+  return {
+    id,
+    source: 'app',
+    actorUserId: owner,
+    renderedText: text,
+    receivedAt: new Date().toISOString(),
+    chat: {
+      streamId: `stream-${id}`,
+      locale: 'pt-BR',
+      localTools: false,
+      message: { id, role: 'user', parts: [{ type: 'text', text }] },
+    },
+    ...extra,
+  } satisfies PendingUserMessage as PendingUserMessage
+}
+const hold = async (item: PendingUserMessage) => {
+  const wait = await acceptComputerWait({
+    teamId,
+    sessionId,
+    ownerUserId: owner,
+    actorUserId: owner,
+    intentId: `intent-${item.id}`,
+    runtimeId,
+    item,
+    queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+  })
+
+  await enqueuePendingUserMessage(owner, sessionId, stampComputerWait(wait.item!, wait))
+
+  return wait
+}
+const ordinary = async () => {
+  const item = { ...sendOf(), queueSequence: await nextQueueSequence(owner, sessionId) }
+
+  await enqueuePendingUserMessage(owner, sessionId, item)
+
+  return item
+}
+const queuedIds = async () => (await listPendingUserMessages(owner, sessionId)).map((m) => m.id)
+const conversation = async () => (await getConversationBySessionId(sessionId)) as AgentConversation
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, promotion', () => {
+  let answer: ReceiptState | null = 'unsent'
+  const persisted: string[] = []
+
+  beforeAll(async () => {
+    await connectDb()
+    await setupComputerWaitIndexes()
+    configureComputerWaitReceipts({
+      ask: async () => answer,
+      persistAccepted: async (wait) => {
+        persisted.push(wait._id)
+      },
+    })
+    await agentConversations().insertOne({
+      sessionId,
+      teamId,
+      userId: owner,
+      runtimeId,
+      runtimeLabel: 'Claude Code in MacBook',
+      title: 'flow',
+      firstMessage: 'hi',
+      messageCount: 0,
+      createdAt: new Date(),
+      lastActiveAt: new Date(),
+    } as never)
+  })
+
+  beforeEach(async () => {
+    await computerWaits().deleteMany({ teamId })
+    await clearPendingUserMessages(owner, sessionId)
+    answer = 'unsent'
+  })
+
+  afterAll(async () => {
+    await computerWaits().deleteMany({ teamId })
+    await agentConversations().deleteMany({ teamId })
+    await agentMessages().deleteMany({ sessionId })
+    await closeDb()
+  })
+
+  test('replicas taking positions at once each get their own, in one increasing order', async () => {
+    const taken = await Promise.all(
+      Array.from({ length: 25 }, () => nextQueueSequence(owner, sessionId, teamId)),
+    )
+    const sorted = [...taken].sort((a, b) => a - b)
+
+    expect(new Set(taken).size).toBe(25)
+    expect(sorted.at(-1)! - sorted[0]!).toBe(24)
+  })
+
+  test('held and ordinary sends keep their admission order, whatever order they reach the queue', async () => {
+    const a = { ...sendOf(), queueSequence: await nextQueueSequence(owner, sessionId) }
+    const heldItem = sendOf()
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `intent-${heldItem.id}`,
+      runtimeId,
+      item: heldItem,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+    })
+    const b = { ...sendOf(), queueSequence: await nextQueueSequence(owner, sessionId) }
+
+    // Another replica stored B first, then A; the held reference arrives last.
+    await enqueuePendingUserMessage(owner, sessionId, b)
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    await enqueuePendingUserMessage(owner, sessionId, stampComputerWait(wait.item!, wait))
+    expect(await queuedIds()).toEqual([a.id, heldItem.id, b.id])
+  })
+
+  test('a held send the queue lost blocks what came after it, and goes back in its place', async () => {
+    const a = await ordinary()
+    const heldItem = sendOf()
+    const wait = await hold(heldItem)
+    const b = await ordinary()
+    const c = await hold(sendOf())
+
+    // A replica restarted with an empty in-memory queue, or Redis lost the list.
+    await clearPendingUserMessages(owner, sessionId)
+    await enqueuePendingUserMessage(owner, sessionId, b)
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect((await computerWaitBarrier(owner, sessionId))?._id).toBe(wait._id)
+    expect(
+      (await beforeMissingComputerWait(owner, sessionId, queue)).map((entry) => entry.id),
+    ).toEqual([a.id])
+    await sweepComputerWaits(new Date())
+    expect(await queuedIds()).toEqual([a.id, heldItem.id, b.id, c.item!.id])
+  })
+
+  test('a lost acknowledgement the runtime says never ran waits again, with a new delivery id', async () => {
+    const before = await ordinary()
+    const heldItem = sendOf()
+    const wait = await hold(heldItem)
+    const after = await ordinary()
+    const first = await beginComputerWaitDispatch(wait._id)
+
+    // The turn ended without the acknowledgement; its queue entry is gone.
+    await clearPendingUserMessages(owner, sessionId)
+    await enqueuePendingUserMessage(owner, sessionId, after)
+    await enqueuePendingUserMessage(owner, sessionId, before)
+    answer = null
+    expect(await reconcileComputerWait(wait._id, { ending: true })).toBe('pending')
+    // Unresolved, it still holds back what was sent after it.
+    expect(
+      (
+        await beforeMissingComputerWait(
+          owner,
+          sessionId,
+          await listPendingUserMessages(owner, sessionId),
+        )
+      ).map((entry) => entry.id),
+    ).toEqual([before.id])
+    answer = 'unsent'
+    expect(await reconcileComputerWait(wait._id, { ending: true })).toBe('waiting')
+    expect(await queuedIds()).toEqual([before.id, heldItem.id, after.id])
+    const second = await beginComputerWaitDispatch(wait._id)
+
+    expect(second?.deliveryId).toBeDefined()
+    expect(second?.deliveryId).not.toBe(first?.deliveryId)
+  })
+
+  test('a lost acknowledgement the runtime accepted is delivered once, never sent again', async () => {
+    const heldItem = sendOf()
+    const wait = await hold(heldItem)
+
+    await beginComputerWaitDispatch(wait._id)
+    answer = 'accepted'
+    expect(await reconcileComputerWait(wait._id, { ending: true })).toBe('dispatched')
+    expect(persisted).toContain(wait._id)
+    expect(await findComputerWait(wait._id)).toMatchObject({ status: 'dispatched' })
+    expect(await queuedIds()).not.toContain(heldItem.id)
+    expect(await beginComputerWaitDispatch(wait._id)).toBeNull()
+    // A second reconnect asking again changes nothing.
+    expect(await reconcileComputerWait(wait._id)).toBeNull()
+  })
+
+  test('an attempt the runtime cannot account for becomes manual recovery, never a replay', async () => {
+    const wait = await hold(sendOf())
+
+    await beginComputerWaitDispatch(wait._id)
+    answer = 'uncertain'
+    expect(await reconcileComputerWait(wait._id, { ending: true })).toBe('uncertain')
+    expect(await findComputerWait(wait._id)).toMatchObject({
+      status: 'failed',
+      terminalReason: 'delivery_uncertain',
+    })
+    expect(await beginComputerWaitDispatch(wait._id)).toBeNull()
+  })
+
+  test('the gate hands the runtime this attempt’s delivery id, not the record id', async () => {
+    const heldItem = sendOf()
+    const wait = await hold(heldItem)
+    const stamped = stampComputerWait(wait.item!, wait)
+    const delivery = await authorizeComputerWaitPrompt(stamped, {
+      sessionId,
+      ownerUserId: owner,
+      teamId,
+      actorUserId: owner,
+      runtimeId,
+    })
+
+    expect(delivery.id).not.toBe(wait._id)
+    expect((await findComputerWait(wait._id))?.deliveryId).toBe(delivery.id)
+  })
+
+  test('a queued send in its short grace becomes a held send in its own place', async () => {
+    const a = await ordinary()
+    const target = {
+      ...sendOf('Envie quando voltar'),
+      queueSequence: await nextQueueSequence(owner, sessionId),
+      offlineSince: new Date().toISOString(),
+      attempts: 1,
+    }
+    const b = await ordinary()
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const args = {
+      conversation: await conversation(),
+      userId: owner,
+      messageId: target.id,
+      intentId: `promote-${target.id}`,
+      expectedRuntimeId: runtimeId,
+    }
+    const promoted = await promoteQueuedSend(args)
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(queue.map((entry) => entry.id)).toEqual([a.id, target.id, b.id])
+    expect(queue[1]?.computerWait?.waitId).toBe(promoted.waitId)
+    expect(queue[1]?.queueSequence).toBe(target.queueSequence)
+    const wait = await findComputerWait(promoted.waitId)
+
+    expect(wait).toMatchObject({ status: 'waiting', promoted: true })
+    expect(wait?.queueSequence).toBe(target.queueSequence)
+    expect(wait?.item?.offlineSince).toBeUndefined()
+    // A retried request is the same promotion; a launch that read the old copy will not run it.
+    expect((await promoteQueuedSend(args)).waitId).toBe(promoted.waitId)
+    expect(await heldMessageExists(teamId, sessionId, target.id)).toBe(true)
+  })
+
+  test('promotion is refused while a turn holds the session, and for a teammate', async () => {
+    const target = await ordinary()
+    const release = await turnRunner.claimAgentRunForSession(owner, sessionId)
+    const args = {
+      conversation: await conversation(),
+      userId: owner,
+      messageId: target.id,
+      intentId: `busy-${target.id}`,
+    }
+
+    await expect(promoteQueuedSend(args)).rejects.toMatchObject({
+      code: 'computer_wait_session_busy',
+    })
+    release?.()
+    await expect(
+      promoteQueuedSend({ ...args, userId: other, intentId: `other-${target.id}` }),
+    ).rejects.toMatchObject({ code: 'computer_wait_not_eligible' })
+    expect(await computerWaits().countDocuments({ messageId: target.id })).toBe(0)
+  })
+
+  test('a first message opens its conversation as a shell pinned to the chosen computer', async () => {
+    const newSession = `first-${new ObjectId().toHexString()}`
+    const message = {
+      id: `first-${new ObjectId().toHexString()}`,
+      role: 'user',
+      parts: [{ type: 'text', text: 'Primeira mensagem' }],
+    } as UIMessage
+    const request = {
+      teamId,
+      body: { id: newSession, messages: [message], runtimeId, computerWait: { intentId: 'i1' } },
+      conversation: null,
+      runOwnerUserId: owner,
+      userId: owner,
+      streamId: 'stream-first',
+      readOnlyResume: false,
+      clientView: [message],
+      context: { locale: 'pt-BR', localTools: false, signedIn: true as const },
+      credentialAccess: undefined,
+    }
+    const reply = await admitComputerWait('i1', request)
+    const shell = await getConversationBySessionId(newSession)
+
+    expect(reply).toMatchObject({ status: 'queued', conversationCreated: true })
+    expect(shell).toMatchObject({ userId: owner, teamId, runtimeId })
+    expect(await agentMessages().countDocuments({ sessionId: newSession })).toBe(0)
+    expect((await listPendingUserMessages(owner, newSession))[0]?.computerWait?.waitId).toBe(
+      reply.waitId,
+    )
+    // The same request again, now that the shell exists, is the same wait.
+    const again = await admitComputerWait('i1', {
+      ...request,
+      conversation: shell,
+    })
+
+    expect(again.waitId).toBe(reply.waitId)
+    await clearPendingUserMessages(owner, newSession)
+  })
+
+  test('files: only the sender’s finished uploads are held, kept past their day, then released', async () => {
+    const groupId = new ObjectId()
+    const dayLeft = new Date(Date.now() + 24 * 60 * 60_000)
+    const group = {
+      _id: groupId,
+      teamId: new ObjectId(teamId),
+      userId: owner,
+      direction: 'upload',
+      status: 'ready',
+      storageProvider: 's3',
+      createdAt: new Date(),
+      expiresAt: dayLeft,
+    }
+    const item = {
+      _id: new ObjectId(),
+      groupId,
+      teamId: new ObjectId(teamId),
+      fileName: 'plano.pdf',
+      declaredSize: 10,
+      contentType: 'application/pdf',
+      storageProvider: 's3',
+      bucket: 'b',
+      region: 'r',
+      objectKey: `transfers/${teamId}/plano`,
+      status: 'ready',
+      createdAt: new Date(),
+      expiresAt: dayLeft,
+    }
+
+    await fileTransferGroups().insertOne(group as never)
+    await fileTransferItems().insertOne(item as never)
+    const message = {
+      id: `files-${new ObjectId().toHexString()}`,
+      role: 'user',
+      parts: [
+        { type: 'text', text: 'Veja o anexo' },
+        { type: 'transfer-upload', groupId: groupId.toHexString(), status: 'ready', files: [] },
+      ],
+    } as unknown as UIMessage
+    const request = {
+      body: {
+        id: sessionId,
+        messages: [message],
+        runtimeId,
+        computerWait: { intentId: `files-${message.id}` },
+      },
+      conversation: await conversation(),
+      runOwnerUserId: owner,
+      userId: owner,
+      streamId: 'stream-files',
+      readOnlyResume: false,
+      clientView: [message],
+      context: { locale: 'pt-BR', localTools: false, signedIn: true as const },
+      credentialAccess: undefined,
+    }
+
+    // A teammate cannot hold someone else's upload.
+    await expect(
+      admitComputerWait(`x-${message.id}`, { ...request, userId: other }),
+    ).rejects.toMatchObject({ code: 'computer_wait_attachment_unavailable' })
+    const reply = await admitComputerWait(`files-${message.id}`, request)
+    const wait = await findComputerWait(reply.waitId)
+    const kept = await fileTransferGroups().findOne({ _id: groupId })
+
+    expect(wait?.attachments).toEqual([
+      { groupId: groupId.toHexString(), files: [{ fileName: 'plano.pdf', size: 10 }] },
+    ])
+    expect(kept!.expiresAt.getTime()).toBeGreaterThan(dayLeft.getTime() + 24 * 60 * 60_000)
+    expect(kept!.retainedBy).toHaveLength(1)
+    const parts = wait?.item?.chat?.message.parts as unknown as { type: string }[]
+
+    expect(parts.map((part) => part.type)).toEqual(['text', 'transfer-upload'])
+    await sweepComputerWaits(new Date())
+    expect(refreshed).toContain(item.objectKey)
+    await releaseAttachments(wait!)
+    const released = await fileTransferGroups().findOne({ _id: groupId })
+
+    expect(released!.retainedBy).toEqual([])
+    expect(released!.expiresAt.getTime()).toBeLessThan(dayLeft.getTime())
+    await fileTransferGroups().deleteOne({ _id: groupId })
+    await fileTransferItems().deleteMany({ groupId })
+  })
+})

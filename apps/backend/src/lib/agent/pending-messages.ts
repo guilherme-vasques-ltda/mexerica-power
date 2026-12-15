@@ -74,6 +74,18 @@ export function buildPendingUserMessage(args: {
   }
 }
 
+/**
+ * Whether `entry` was admitted after `message`, which then goes before it. A message with a
+ * durable sequence (MEP-796) goes before the first entry with a higher one; entries without
+ * one predate sequencing. A held send from before sequences falls back to its arrival time.
+ */
+function queuedAfter(entry: PendingUserMessage, message: PendingUserMessage): boolean {
+  if (typeof message.queueSequence === 'number')
+    return typeof entry.queueSequence === 'number' && entry.queueSequence > message.queueSequence
+
+  return Boolean(message.computerWait) && entry.receivedAt > message.receivedAt
+}
+
 /** False when the message could not be parked anywhere — the caller must not
  *  report it as queued. */
 export async function enqueuePendingUserMessage(
@@ -91,9 +103,7 @@ export async function enqueuePendingUserMessage(
     const queue = localQueues.get(key) ?? []
 
     if (wakeUp && queue.some((parked) => wakeUpKey(parked) === wakeUp)) return true
-    const later = message.computerWait
-      ? queue.findIndex((entry) => entry.receivedAt > message.receivedAt)
-      : -1
+    const later = queue.findIndex((entry) => queuedAfter(entry, message))
 
     if (later < 0) queue.push(message)
     else queue.splice(later, 0, message)
@@ -106,16 +116,21 @@ export async function enqueuePendingUserMessage(
       `
         redis.call('SADD', KEYS[2], ARGV[3])
         local later = nil
-        for _, raw in ipairs(ARGV[2] ~= '' and redis.call('LRANGE', KEYS[1], 0, -1) or {}) do
+        local seq = tonumber(ARGV[4])
+        local scan = ARGV[2] ~= '' or seq ~= nil or ARGV[5] ~= ''
+        for _, raw in ipairs(scan and redis.call('LRANGE', KEYS[1], 0, -1) or {}) do
           local ok, item = pcall(cjson.decode, raw)
           if ok and type(item) == 'table' and ((item.source == 'app' or item.computerWait) and 'app ' .. tostring(item.id)
             or item.source == 'agent.resource' and type(item.metadata) == 'table'
             and tostring(item.metadata.resourceUrl) .. ' ' .. tostring(item.renderedText)) == ARGV[2] then
             return 1
           end
-          if not later and ARGV[4] ~= '' and ok and type(item) == 'table'
-            and type(item.receivedAt) == 'string' and item.receivedAt > ARGV[4] then
-            later = raw
+          if not later and ok and type(item) == 'table' then
+            if seq ~= nil then
+              if type(item.queueSequence) == 'number' and item.queueSequence > seq then later = raw end
+            elseif ARGV[5] ~= '' and type(item.receivedAt) == 'string' and item.receivedAt > ARGV[5] then
+              later = raw
+            end
           end
         end
         if later then redis.call('LINSERT', KEYS[1], 'BEFORE', later, ARGV[1])
@@ -128,7 +143,8 @@ export async function enqueuePendingUserMessage(
       JSON.stringify(message),
       wakeUp,
       queuedSession(userId, sessionId),
-      message.computerWait ? message.receivedAt : '',
+      typeof message.queueSequence === 'number' ? String(message.queueSequence) : '',
+      message.computerWait && typeof message.queueSequence !== 'number' ? message.receivedAt : '',
     ),
   )
 

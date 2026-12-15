@@ -57,6 +57,12 @@ export type PendingUserMessage = {
    * Its record (mexerica/computer-wait) decides whether it may still run.
    */
   computerWait?: { waitId: string; expiresAt: string; runtimeLabel?: string }
+  /**
+   * Mexerica (MEP-796): its place in the session's durable order, shared by every replica. A
+   * sequenced message is inserted before any entry with a higher one, so a held send restored
+   * from its record never lands behind messages admitted after it.
+   */
+  queueSequence?: number
 }
 
 // A resource wake-up is only "<event> on <PR>"; the session reads the PR itself.

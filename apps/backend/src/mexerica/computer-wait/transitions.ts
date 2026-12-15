@@ -1,4 +1,7 @@
 // MEP-796: each step of a held send's record, taken only from the state it may follow.
+import { randomUUID } from 'node:crypto'
+
+import { releaseAttachments } from './attachments'
 import { COMPUTER_WAIT_RECHECK_MS, computerWaits, settled } from './store'
 
 import type { ComputerWait, ComputerWaitStatus } from './store'
@@ -15,7 +18,14 @@ export async function beginComputerWaitDispatch(
   return await computerWaits().findOneAndUpdate(
     { _id: waitId, status: 'waiting', expiresAt: { $gt: now } },
     {
-      $set: { status: 'dispatching', dispatchStartedAt: now, updatedAt: now },
+      // A fresh delivery id per attempt: one the runtime was told is unsent stays revoked.
+      $set: {
+        status: 'dispatching',
+        dispatchStartedAt: now,
+        updatedAt: now,
+        deliveryId: randomUUID(),
+      },
+      $unset: { reconcileAfter: '' },
       $inc: { attempts: 1 },
     },
     { returnDocument: 'after' },
@@ -38,17 +48,52 @@ export async function markComputerWaitDispatched(
   now = new Date(),
   persist?: () => Promise<void>,
 ): Promise<void> {
-  const claimed = await computerWaits().updateOne(
+  const claimed = await computerWaits().findOneAndUpdate(
     { _id: waitId, status: 'dispatching' },
     {
       $set: { status: 'dispatched', ...settled(now) },
-      $unset: { dispatchStartedAt: '' },
+      $unset: { dispatchStartedAt: '', reconcileAfter: '' },
     },
   )
 
-  if (claimed.matchedCount === 0) return
+  if (!claimed) return
   await persist?.()
   await computerWaits().updateOne({ _id: waitId, status: 'dispatched' }, { $unset: { item: '' } })
+  // The runtime fetched its files with fresh links; the store keeps them no longer than usual.
+  await releaseAttachments(claimed, now)
+}
+
+/** The attempt's acknowledgement was lost: ask the runtime about it before anything else. */
+export async function markDeliveryUnconfirmed(
+  waitId: string,
+  now = new Date(),
+  after = now,
+): Promise<boolean> {
+  const marked = await computerWaits().updateOne(
+    { _id: waitId, status: 'dispatching' },
+    { $set: { reconcileAfter: after, updatedAt: now } },
+  )
+
+  return marked.matchedCount > 0
+}
+
+/**
+ * The runtime answered that this attempt never ran and never will: the send waits again under
+ * its original deadline, or expires if that passed. Only the attempt asked about moves.
+ */
+export async function revertUnsentDispatch(
+  waitId: string,
+  deliveryId: string,
+  now = new Date(),
+): Promise<ComputerWait | null> {
+  return await computerWaits().findOneAndUpdate(
+    { _id: waitId, status: 'dispatching', deliveryId, expiresAt: { $gt: now } },
+    {
+      $set: { status: 'waiting', updatedAt: now },
+      $unset: { dispatchStartedAt: '', reconcileAfter: '', deliveryId: '' },
+    },
+    { returnDocument: 'after' },
+  )
 }
 
 /** Moves a record that has not run to a final state; null when another outcome came first. */
@@ -69,7 +114,7 @@ export async function settleComputerWait(
     },
     {
       $set: { status, terminalReason: reason, ...settled(now) },
-      $unset: { dispatchStartedAt: '' },
+      $unset: { dispatchStartedAt: '', reconcileAfter: '' },
     },
     { returnDocument: 'after' },
   )

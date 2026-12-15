@@ -17,6 +17,8 @@ import { closeDb, connectDb } from '@/lib/db'
 
 import { queuedTurnEnded, sweepComputerWaits } from './delivery'
 import { dismissComputerWaitDraft, recoverableComputerWaits } from './queries'
+import { configureComputerWaitReceipts } from './receipts'
+import { nextQueueSequence } from './sequence'
 import {
   COMPUTER_WAIT_MAX_MS,
   acceptComputerWait,
@@ -62,9 +64,18 @@ const sendOf = (text = 'Revise as alterações do projeto.'): PendingUserMessage
     },
   }
 }
-const accept = (item: PendingUserMessage, now = T0, intentId = `intent-${item.id}`) =>
+const accept = async (item: PendingUserMessage, now = T0, intentId = `intent-${item.id}`) =>
   acceptComputerWait(
-    { teamId, sessionId, ownerUserId: owner, actorUserId: owner, intentId, runtimeId, item },
+    {
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId,
+      runtimeId,
+      item,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+    },
     now,
   )
 const queuedIds = async () => (await listPendingUserMessages(owner, sessionId)).map((m) => m.id)
@@ -73,6 +84,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline comput
   beforeAll(async () => {
     await connectDb()
     await setupComputerWaitIndexes()
+    // A runtime that cannot say whether it took a lost attempt: it is never sent again.
+    configureComputerWaitReceipts({ ask: async () => 'uncertain' })
     await agentConversations().insertOne({
       sessionId,
       teamId,
@@ -252,10 +265,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline comput
   })
 
   test('queue drains leave the wait and any later messages in order', async () => {
-    const earlier = { ...sendOf(), receivedAt: at(1).toISOString() }
-    const held = { ...sendOf(), receivedAt: at(2).toISOString() }
-    const later = { ...sendOf(), receivedAt: at(3).toISOString() }
+    const earlier = { ...sendOf(), queueSequence: await nextQueueSequence(owner, sessionId) }
+    const held = sendOf()
     const wait = await accept(held, new Date())
+    const later = { ...sendOf(), queueSequence: await nextQueueSequence(owner, sessionId) }
 
     await enqueuePendingUserMessage(owner, sessionId, earlier)
     await enqueuePendingUserMessage(owner, sessionId, later)

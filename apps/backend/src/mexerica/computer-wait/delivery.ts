@@ -9,20 +9,22 @@ import {
   takeLaunched,
   takePendingUserMessages,
 } from '@/lib/agent/pending-queue'
-import { activeRunForSession } from '@/lib/agent/run-admission'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
 
+import { refreshAttachments, releaseAttachments } from './attachments'
 import { publishComputerWaitExpiry } from './notice'
 import {
   computerWaitsOnDevice,
   overdueComputerWaits,
   purgeComputerWaitPayloads,
+  retainedAttachmentsDue,
   staleComputerWaitDispatches,
   waitingComputerWaits,
 } from './queries'
+import { reconcileQuietly } from './receipts'
 import { computerWaits, stampComputerWait } from './store'
 import { findComputerWait, settleComputerWait } from './transitions'
 
@@ -47,9 +49,9 @@ async function concludeComputerWaitRun(
   if (!waitId) return
   const wait = await findComputerWait(waitId)
 
+  // Started without an acknowledgement: the runtime answers for that attempt (receipts.ts).
   if (wait?.status === 'dispatching') {
-    await settleComputerWait(waitId, 'failed', 'delivery_uncertain', new Date(), ['dispatching'])
-    logEvent('warn', 'agent.computer_wait.delivery_uncertain', { wait_id: waitId })
+    await reconcileQuietly(waitId, true)
 
     return
   }
@@ -90,6 +92,8 @@ export async function wakeComputerWaits(deviceOwnerUserId: string, deviceId: str
     const waits = await computerWaitsOnDevice(deviceOwnerUserId, deviceId)
     const sessions = new Set<string>()
 
+    // The computer can answer for an attempt whose acknowledgement was lost.
+    for (const wait of waits) if (wait.status === 'dispatching') await reconcileQuietly(wait._id)
     for (const wait of waits) {
       const key = `${wait.ownerUserId}:${wait.sessionId}`
 
@@ -128,19 +132,15 @@ async function expireOverdue(wait: ComputerWait, now: Date) {
   sessionReleased(wait.ownerUserId, wait.sessionId)
 }
 
-/** Once submitted, a stale attempt with no authoritative receipt stays uncertain. */
+/** A start left behind (a restart mid-dispatch, a lost acknowledgement): the runtime answers. */
 async function recoverStaleDispatch(wait: ComputerWait) {
-  if (await activeRunForSession(wait.ownerUserId, wait.sessionId)) return
+  await reconcileQuietly(wait._id)
+}
 
-  if (
-    await settleComputerWait(wait._id, 'failed', 'delivery_uncertain', new Date(), ['dispatching'])
-  ) {
-    logEvent('warn', 'agent.computer_wait.delivery_uncertain', fields(wait))
-    const queued = await queuedCopy(wait)
-
-    if (queued) await takePendingUserMessages(wait.ownerUserId, wait.sessionId, [queued])
-    sessionReleased(wait.ownerUserId, wait.sessionId)
-  }
+/** Keeps a held send's files in the bucket while it may still run or become a draft. */
+async function refreshRetained(wait: ComputerWait, now: Date) {
+  await refreshAttachments(wait.teamId, wait.attachments ?? [])
+  await computerWaits().updateOne({ _id: wait._id }, { $set: { attachmentsRefreshedAt: now } })
 }
 
 /**
@@ -185,6 +185,7 @@ async function each(waits: ComputerWait[], run: (wait: ComputerWait) => Promise<
 export async function sweepComputerWaits(now = new Date()): Promise<void> {
   await each(await overdueComputerWaits(now, BATCH), (wait) => expireOverdue(wait, now))
   await each(await staleComputerWaitDispatches(now, BATCH), recoverStaleDispatch)
+  await each(await retainedAttachmentsDue(now, BATCH), (wait) => refreshRetained(wait, now))
   await each(
     await computerWaits()
       .find({ status: 'expired', noticedAt: { $exists: false } })
@@ -192,7 +193,7 @@ export async function sweepComputerWaits(now = new Date()): Promise<void> {
       .toArray(),
     publishComputerWaitExpiry,
   )
-  await purgeComputerWaitPayloads(now, BATCH)
+  await each(await purgeComputerWaitPayloads(now, BATCH), (wait) => releaseAttachments(wait, now))
   await each(await waitingComputerWaits(now, BATCH), async (wait) => {
     await computerWaits().updateOne({ _id: wait._id }, { $set: { lastQueueCheckAt: now } })
     await restoreLost(wait, now)

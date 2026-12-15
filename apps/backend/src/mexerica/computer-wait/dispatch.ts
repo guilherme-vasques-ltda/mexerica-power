@@ -64,5 +64,5 @@ export async function authorizeComputerWaitPrompt(
     throw new AppError(409, 'computer_wait_closed', 'This message no longer waits')
   }
 
-  return { id: waitId, expiresAtMs: claimed.expiresAt.getTime() }
+  return { id: claimed.deliveryId!, expiresAtMs: claimed.expiresAt.getTime() }
 }

@@ -2418,6 +2418,7 @@ async fn handle_acp_connection(
                     | "_openab/runtime/job"
                     | "_openab/runtime/job/cancel"
                     | "_openab/session/requests"
+                    | computer_wait::RECEIPT_METHOD
             )
         {
             debug!(method = %req.method, "ACP request-only method sent without id (notification) — ignored");
@@ -2799,6 +2800,19 @@ async fn handle_acp_connection(
                     )
                 } else {
                     JsonRpcResponse::error(id, -32601, "Runtime inventory unavailable")
+                };
+                let _ = out_tx.send(serde_json::to_string(&response).unwrap());
+            }
+            computer_wait::RECEIPT_METHOD => {
+                let response = if !runtime_control {
+                    JsonRpcResponse::error(id, -32003, "Runtime operator credential required")
+                } else if !initialized {
+                    JsonRpcResponse::error(id, -32002, "Not initialized")
+                } else {
+                    match computer_wait::receipt(req.params.as_ref()) {
+                        Ok(state) => JsonRpcResponse::success(id, json!({ "state": state })),
+                        Err(error) => JsonRpcResponse::error(id, -32602, error),
+                    }
                 };
                 let _ = out_tx.send(serde_json::to_string(&response).unwrap());
             }
@@ -4323,10 +4337,14 @@ async fn handle_session_prompt(
             admitted = true;
             state.acp_session_requests.open(&channel_id);
             state.acp_session_operations.accepted(&channel_id);
-            state
+            let sent = state
                 .event_tx
                 .send(payload)
-                .map_err(|_| "No agent backend connected".to_string())?;
+                .map_err(|_| "No agent backend connected".to_string());
+            if let Some(delivery) = &delivery {
+                delivery.settle(sent.is_ok());
+            }
+            sent?;
             if params.and_then(|p| p.pointer("/_meta/ai.nuphos~1acknowledgePrompt")).and_then(Value::as_bool) == Some(true) {
                 let _ = out_tx.send(json!({"jsonrpc":"2.0","method":"_openab/session/prompt_accepted","params":{"sessionId":session_id,"requestId":id}}).to_string());
             }

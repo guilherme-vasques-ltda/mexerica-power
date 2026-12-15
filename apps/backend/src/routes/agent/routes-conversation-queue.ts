@@ -118,6 +118,10 @@ agent.get('/conversations/:sessionId/queue', async (c) => {
           ...(wait && message.computerWait
             ? { computerWait: { ...message.computerWait, sending: wait.status === 'dispatching' } }
             : {}),
+          // Mexerica (MEP-796): held in its short grace for an offline computer; may wait 24h.
+          ...(!message.computerWait && message.offlineSince
+            ? { offlineSince: message.offlineSince }
+            : {}),
         },
       ]
     }),

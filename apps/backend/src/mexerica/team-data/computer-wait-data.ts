@@ -1,3 +1,4 @@
+import { sequences } from '../computer-wait/sequence'
 import { computerWaits } from '../computer-wait/store'
 
 import type { TeamDataEntry } from './registry'
@@ -16,5 +17,15 @@ export const COMPUTER_WAIT_TEAM_DATA: TeamDataEntry[] = [
       computerWaits().deleteMany({
         $or: [{ ownerUserId: userId }, { actorUserId: userId }, { deviceOwnerUserId: userId }],
       }),
+  },
+  {
+    collection: 'mexerica_session_queue_sequences',
+    holds: 'The last queue position handed out in each conversation (MEP-796)',
+    exported: false,
+    why: 'A counter that orders queued messages; it means nothing on another server',
+    expiresWithin: 'Kept until team or account erasure',
+    eraseTeam: (teamId) => sequences().deleteMany({ teamId }),
+    eraseAccount: (userId) =>
+      sequences().deleteMany({ _id: { $regex: `^${userId.replace(/\W/g, '\\$&')}:` } }),
   },
 ]

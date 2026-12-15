@@ -106,6 +106,8 @@ export type FileTransferGroup = {
   deliveredAt?: Date
   // Items the consumer confirmed, one by one (MEP-392): only these temporary objects are deleted.
   deliveredItemIds?: string[]
+  // Mexerica (MEP-796): the held sends that keep this group past its usual lifetime.
+  retainedBy?: string[]
   createdAt: Date
   expiresAt: Date
 }
