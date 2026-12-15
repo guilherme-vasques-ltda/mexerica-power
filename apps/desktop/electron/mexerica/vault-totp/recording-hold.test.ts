@@ -9,7 +9,11 @@ import { test } from 'node:test'
 import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
 
-import { startRecording, stopRecording } from '../../main/local-runtime/browser-recording.ts'
+import {
+  discardRecording,
+  startRecording,
+  stopRecording,
+} from '../../main/local-runtime/browser-recording.ts'
 
 import { captureHeld, holdCapture, onHold } from './capture-guard.ts'
 
@@ -261,4 +265,47 @@ test('a tab destroyed while it records is not kept alive by the recorder', async
   assert.equal(gone.deref(), undefined)
   // A setup window opening later finds nothing left to end.
   holdCapture()()
+})
+
+test('a tab destroyed while it records video lets its helper, timer and tab go at once', async () => {
+  setFlagsFromString('--expose-gc')
+  const gc = runInNewContext('gc') as () => void
+  let closed = 0
+  const gone = await (async () => {
+    const { contents, debug, answer } = tab()
+
+    Object.assign(contents, {
+      capturePage: async () => ({ isEmpty: () => true, toJPEG: () => Buffer.alloc(0) }),
+    })
+    const helper = {
+      evaluate: async () => '',
+      close: () => {
+        closed += 1
+      },
+    }
+    const starting = startRecording(contents, async () => helper)
+
+    for (let i = 0; i < 5; i++) {
+      answer()
+      await flush()
+    }
+    await starting
+    assert.equal(listeners(debug), 2)
+    discardRecording(contents)
+    assert.equal(closed, 1)
+    assert.equal(listeners(debug), 0)
+    assert.equal(debug.attached, false)
+    // Gone already: a second discard does nothing.
+    discardRecording(contents)
+    assert.equal(closed, 1)
+
+    return new WeakRef(contents)
+  })()
+
+  // No timer, helper or listener keeps it: collected without waiting for the video's expiry.
+  for (let i = 0; i < 10 && gone.deref(); i++) {
+    await flush()
+    gc()
+  }
+  assert.equal(gone.deref(), undefined)
 })

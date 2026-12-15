@@ -46,6 +46,16 @@ export function disown(tab: object, owner: object): boolean {
   return true
 }
 
+/**
+ * Ends the tab's recording, if any, at once, as browser-recording.ts's `discardRecording`: the tab
+ * is closed or destroyed, and its listeners, video helper and timer go now, keeping it no more.
+ */
+export function endOwner(tab: object): void {
+  const found = owners.get(tab)
+
+  if (found) quietly(found.end)
+}
+
 /** The debugger as `owner` may use it: once it no longer holds the tab, nothing reaches the tab. */
 export function ownedDebugger(tab: object, owner: object, debug: Debugger): Debugger {
   const still = () => owns(tab, owner)

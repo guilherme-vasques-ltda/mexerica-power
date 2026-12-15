@@ -11,6 +11,9 @@ import { snapshotOf, startVideo, stopVideo } from './browser-video.ts'
 import type { CdpResponse, CdpRequest, Entry, Headers } from './browser-har.ts'
 import type { OpenHelper, Video } from './browser-video.ts'
 
+/** Drops a closed or destroyed tab's recording at once, writing nothing (MEP-804). */
+export { endOwner as discardRecording } from '../../mexerica/vault-totp/recording-owners.ts'
+
 /** Response bodies larger than this, or past the recording's total, are left out of the HAR. */
 const MAX_BODY_BYTES = 1024 * 1024
 const MAX_TOTAL_BODY_BYTES = 64 * 1024 * 1024
