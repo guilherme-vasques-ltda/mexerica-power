@@ -146,12 +146,12 @@ async function directory({ scope, actor }: Input) {
     }))
 }
 
-async function overview({ scope }: Input) {
-  const { towerPage, catalogBerga, listBergaRequests, bergaBrief } = berga()
-  const [page, bots, requests, brief] = await Promise.all([
+async function overview({ scope, actor }: Input) {
+  const { towerPage, catalogBerga, listBergaOverviewRequests, bergaBrief } = berga()
+  const [page, bots, { requests, more }, brief] = await Promise.all([
     towerPage(scope, undefined, true),
     catalogBerga(scope),
-    listBergaRequests(scope),
+    listBergaOverviewRequests({ ...scope, sessionId: actor.sessionId }),
     bergaBrief(scope),
   ])
 
@@ -166,7 +166,7 @@ async function overview({ scope }: Input) {
       botName,
       updatedAt,
     })),
-    more: Boolean(page.nextCursor) || page.items.length > 16 || requests.length > 12,
+    more: more || Boolean(page.nextCursor) || page.items.length > 16 || requests.length > 12,
     brief: brief.items.slice(0, 5),
   }
 }
