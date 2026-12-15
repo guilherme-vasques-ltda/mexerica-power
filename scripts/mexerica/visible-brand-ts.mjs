@@ -11,8 +11,9 @@ import {
   record,
 } from './visible-brand-ts-values.mjs'
 
-const copyCalls =
-  /^(?:alert|confirm|notify|showErrorBox|showMessageBox|showOpenDialog|showSaveDialog|Notification|sendEmail|sendMail|html|text|json|Response|postMessage|postEphemeral|updateMessage|sendNotification|setTitle|setTooltip|setLabel)$/
+const copyCallNames =
+  'alert confirm notify showErrorBox showMessageBox showOpenDialog showSaveDialog Notification sendEmail sendMail html text json Response postMessage postEphemeral updateMessage sendNotification setTitle setTooltip setToolTip setLabel setError toast'
+const copyCalls = new Set(copyCallNames.split(' '))
 const destinationCalls =
   /^(?:openExternal|openUrl|openURL|openLink|loadURL|loadUrl|navigate|redirect|fetch|Image|URL)$/
 const explicitFields =
@@ -103,6 +104,13 @@ function payload(expression, context, state, flags, depth = 0) {
     }
   } else if (node && ts.isArrayLiteralExpression(node)) {
     for (const child of node.elements) payload(child, `${context}.item`, state, flags, depth + 1)
+  } else if (
+    node &&
+    ts.isBinaryExpression(node) &&
+    /^(?:&&|\|\||\?\?)$/.test(node.operatorToken.getText())
+  ) {
+    if (node.operatorToken.getText() !== '&&') payload(node.left, context, state, flags, depth + 1)
+    payload(node.right, context, state, flags, depth + 1)
   } else if (node && ts.isConditionalExpression(node)) {
     payload(node.whenTrue, context, state, flags, depth + 1)
     payload(node.whenFalse, context, state, flags, depth + 1)
@@ -111,8 +119,13 @@ function payload(expression, context, state, flags, depth = 0) {
   }
 }
 
+const toastMethod = (node) =>
+  ts.isPropertyAccessExpression(node) &&
+  ts.isIdentifier(node.expression) &&
+  node.expression.text === 'toast'
+
 function inspectCall(node, state) {
-  const name = callName(node.expression)
+  const name = toastMethod(node.expression) ? 'toast' : callName(node.expression)
   const args = node.arguments ?? []
   const wrapper = state.reader.helper(node.expression)
   const applyBrand = state.reader.transform(wrapper)
@@ -165,7 +178,7 @@ function inspectCall(node, state) {
     record(args[2], 'AppError.argument[2]', state, { copy: true, destination: true, transform })
   } else if ((name === 't' || name === 'brandText') && !state.backend && args[0]) {
     record(args[0], `${name}.argument[0]`, state, { copy: true, destination: true })
-  } else if (copyCalls.test(name)) {
+  } else if (copyCalls.has(name)) {
     if (args[0]) payload(args[0], `${name}.argument[0]`, state, { copy: true, destination: true })
     if (
       args[1] &&

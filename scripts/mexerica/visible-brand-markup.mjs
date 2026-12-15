@@ -130,13 +130,14 @@ function collectText(raw, index, stack, xml, candidates) {
   const tag = current?.tag ?? 'document'
 
   if (tag === 'style') candidates.push(...cssCandidates(value, index, 'style.url'))
-  if (!value.trim() || tag === 'style' || tag === 'key') return
+  if (!value.trim() || tag === 'style') return
   if (xml && current) {
     current.text += value
     current.offset ??= index
 
     return
   }
+  if (tag === 'key') return
   if (
     !stack.some(({ tag }) => invisible.test(tag) && tag !== 'head') &&
     (!stack.some(({ tag }) => tag === 'head') || tag === 'title')

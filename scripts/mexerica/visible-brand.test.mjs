@@ -198,6 +198,30 @@ test('iOS preserves keychain IDs, parses localization and checks SwiftUI', () =>
     ),
     ['VB001'],
   )
+  const plist = extractMarkup(
+    '<plist><dict><key>NSCameraUsageDescription</key><string>Nuphos scans codes</string></dict></plist>',
+    'Info.plist',
+    { xml: true },
+  )
+
+  assert.deepEqual(
+    plist.map(({ context }) => context),
+    ['string.NSCameraUsageDescription'],
+  )
+})
+
+test('Desktop toasts, error state and short-circuit JSX are presentation sinks', () => {
+  const code = [
+    "toast('Open Nuphos')",
+    "toast.error('Restart Nuphos')",
+    "setError('Nuphos is offline')",
+    "const a = <p>{ready && 'Open Nuphos'}</p>",
+    "const b = <p>{name ?? 'Nuphos'}</p>",
+    "const c = <p>{'nuphos.locale' && 'Open Mexerica'}</p>",
+    "logger.error('nuphos.runtime failed')",
+  ].join('\n')
+
+  assert.deepEqual(typescript(desktop, code), Array(5).fill('VB001'))
 })
 
 test('Android scans effective resources, with exact generator scope', () => {
