@@ -21,6 +21,7 @@ let memory = portabilityDb()
 let woken: string[] = []
 
 const installDb = useDb({ db: () => memory })
+
 useAgentDb({
   appendConversationMessages: async ({ sessionId, userId, messages }) => {
     const stored = await agentMessages().countDocuments({ sessionId, userId })
