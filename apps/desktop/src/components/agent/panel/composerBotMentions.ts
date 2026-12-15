@@ -67,6 +67,7 @@ export function botMentionChip(
   chip.setAttribute(BOT_MENTION_NAME_ATTR, displayName)
   chip.setAttribute('role', 'button')
   chip.setAttribute('aria-haspopup', 'menu')
+  chip.setAttribute('aria-expanded', 'false')
   chip.tabIndex = 0
   chip.append(document.createTextNode(`@${displayName}`))
   setBotMentionMode(chip, mode)
@@ -94,11 +95,6 @@ export function botChipAt(editor: HTMLElement, target: EventTarget | null): HTML
     target instanceof Element ? target.closest<HTMLElement>(`[${BOT_MENTION_ATTR}]`) : null
 
   return chip && editor.contains(chip) ? chip : null
-}
-
-/** Every Bot chip in the editor. */
-export function botChipsIn(editor: HTMLElement | null): HTMLElement[] {
-  return [...(editor?.querySelectorAll<HTMLElement>(`[${BOT_MENTION_ATTR}]`) ?? [])]
 }
 
 /**
@@ -132,14 +128,14 @@ export function validBotMentions(
 
 /**
  * The occurrences as sent: the editor's text with its offsets, against the text a send carries.
- * That is the editor's, trimmed; anything else (a seed sent outright, say) is not the editor's
- * message, so its chips are not either: `[]`. Null when a chip no longer reads as itself.
+ * Null when the sent text differs or a chip no longer reads as itself.
  */
 export function sentBotMentions(
   content: { text: string; botMentions: ChannelBotMention[] },
   sent: string,
 ): ChannelBotMention[] | null {
-  if (content.botMentions.length === 0 || content.text.trim() !== sent) return []
+  if (content.text.trim() !== sent) return null
+  if (content.botMentions.length === 0) return []
   const leading = content.text.length - content.text.trimStart().length
   const shifted = content.botMentions.map((mention) => ({
     ...mention,

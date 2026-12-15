@@ -14,12 +14,6 @@ const invalid = (message: string) => new AppError(400, 'invalid_request', messag
 export const botMentionName = (bot: Pick<AgentConversation, 'sessionId' | 'title'>) =>
   bot.title?.trim() || bot.sessionId
 
-/** Bot chips are a person's way to say who wakes; a Bot token's post wakes as any Bot's does. */
-export function refuseBotTokenMentions(claimed: unknown): void {
-  if (Array.isArray(claimed) && claimed.length > 0)
-    throw invalid('A Bot token cannot post Bot mentions')
-}
-
 type Claim = { id: string; start: number; end: number; mode: BotMentionMode }
 
 function readClaim(item: unknown, length: number): Claim {
@@ -54,7 +48,7 @@ export async function resolveChannelBotMentions(
   text: string,
   claimed: unknown,
 ): Promise<ChannelBotMention[]> {
-  if (claimed === undefined || claimed === null) return []
+  if (claimed === undefined) return []
   if (!Array.isArray(claimed)) throw invalid('botMentions must be a list')
   if (claimed.length === 0) return []
   if (claimed.length > MAX_BOT_MENTIONS)

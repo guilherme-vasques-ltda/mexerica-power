@@ -8,6 +8,8 @@ import { withoutToolOutputs } from './transcript-tool-output'
 
 import type { AgentMessage } from './shared'
 import type { ConversationTranscriptSync } from './transcript-types'
+import type { ChannelBotMention } from '@/lib/agent/channel-bot-mention-types'
+import type { RedactionObserver } from '@/lib/secrets/scan'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 
 /** Every field a message write sets, read back to compare against it. */
@@ -51,6 +53,53 @@ async function redacted(parts: unknown[]): Promise<unknown[]> {
 
   // Per string, so a match can never span two JSON values.
   return (await mapStrings(JSON.parse(clean), redactTokenShapes)) as unknown[]
+}
+
+type TextEdit = { start: number; end: number; length: number }
+
+function afterEdits(chips: ChannelBotMention[], edits: TextEdit[]) {
+  return chips.flatMap((chip) => {
+    let offset = 0
+
+    for (const edit of edits) {
+      if (edit.start >= chip.end) break
+      if (edit.end > chip.start) return []
+      offset += edit.length - (edit.end - edit.start)
+    }
+
+    return [{ ...chip, start: chip.start + offset, end: chip.end + offset }]
+  })
+}
+
+const collectEdits =
+  (edits: TextEdit[]): RedactionObserver =>
+  (start, end, length) =>
+    edits.push({ start, end, length })
+
+/** Stored chips are indexed against redacted text; an edited label must never retain the secret. */
+async function redactedMentionMetadata(
+  metadata: MessageMetadata | undefined,
+  original: unknown[],
+  stored: unknown[],
+): Promise<MessageMetadata | undefined> {
+  if (!metadata?.botMentions?.length || original === stored) return metadata
+  const text = (original[0] as { text?: unknown } | undefined)?.text
+  const cleaned = (stored[0] as { text?: unknown } | undefined)?.text
+
+  if (text === cleaned) return metadata
+  const { botMentions, ...rest } = metadata
+
+  if (typeof text !== 'string' || typeof cleaned !== 'string') return rest
+  const signed: TextEdit[] = []
+  const skills: TextEdit[] = []
+  const tokens: TextEdit[] = []
+  const withoutSigned = redactSignedTokens(text, collectEdits(signed), collectEdits(skills))
+  const redacted = await redactTokenShapes(withoutSigned, collectEdits(tokens))
+
+  if (redacted !== cleaned) return rest
+  const chips = afterEdits(afterEdits(afterEdits(botMentions, signed), skills), tokens)
+
+  return chips.length ? { ...rest, botMentions: chips } : rest
 }
 
 async function mapStrings(
@@ -99,22 +148,24 @@ export async function messageWrites(
 
   for (const [position, message] of data.messages.entries()) {
     const index = offset + position
-    const fields = {
-      ...(attribution.get(message.id) || message.metadata
-        ? { metadata: attribution.get(message.id)?.metadata ?? message.metadata }
-        : {}),
-      messageId: message.id,
-      role: attribution.get(message.id)?.role ?? message.role,
-      parts: await redacted(
-        withoutToolOutputs(
-          preserveRuntimeToolResults(
-            attribution.get(message.id)?.role === 'user'
-              ? attribution.get(message.id)!.parts
-              : message.parts,
-            results,
-          ),
-        ),
+    const previous = attribution.get(message.id)
+    const original = withoutToolOutputs(
+      preserveRuntimeToolResults(
+        previous?.role === 'user' ? previous.parts : message.parts,
+        results,
       ),
+    )
+    const parts = await redacted(original)
+    const metadata = await redactedMentionMetadata(
+      previous?.metadata ?? message.metadata,
+      original,
+      parts,
+    )
+    const fields = {
+      ...(metadata ? { metadata } : {}),
+      messageId: message.id,
+      role: previous?.role ?? message.role,
+      parts,
       // Only ever set, never unset: a re-sync that rebuilt history
       // without the bridge context must not erase where the message
       // originally came from.

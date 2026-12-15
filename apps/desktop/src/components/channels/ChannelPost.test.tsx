@@ -204,6 +204,24 @@ test('a Bot the post only cited links as a citation, the one it woke as that age
   assert.match(markup, /href="#mention:agent-reference%3Abot-2"/)
 })
 
+test('structured chips preserve links, code, literal markers and repeated names', () => {
+  const text = '@Ana [@Ana](https://example.test/) `@Ana` \uE0000:99\uE001 @Ana\n\n```\n@Ana\n```'
+  const mentions = Array.from(text.matchAll(/@Ana/g), (match, index) => ({
+    id: 'ana',
+    displayName: 'Ana',
+    start: match.index,
+    end: match.index + 4,
+    mode: index === 3 ? 'wake' : 'reference',
+  }))
+  const markup = mentioning(text, undefined, mentions)
+
+  assert.equal(markup.match(/href="#mention:agent-reference%3Aana"/g)?.length, 1)
+  assert.equal(markup.match(/href="#mention:agent%3Aana"/g)?.length, 1)
+  assert.match(markup, /href="https:\/\/example.test\/"[^>]*>@Ana<\/a>/)
+  assert.match(markup, /<code[^>]*>@Ana<\/code>/)
+  assert.match(markup, /\uE0000:99\uE001/)
+})
+
 test('a post shows its reactions under the bubble, apart from any answer', () => {
   const markup = renderToStaticMarkup(
     <ChannelMessage

@@ -65,7 +65,6 @@ const resolve = (claimed: unknown, text = TEXT, channel = CHANNEL) =>
 describe('resolving the Bot chips a person posted', () => {
   test('nothing claimed is nothing, with no query', async () => {
     expect(await resolve(undefined)).toEqual([])
-    expect(await resolve(null)).toEqual([])
     expect(await resolve([])).toEqual([])
     expect(finds).toBe(0)
   })
@@ -110,6 +109,7 @@ describe('resolving the Bot chips a person posted', () => {
 
   test.each([
     ['not a list', { id: 'berga' }],
+    ['a null list', null],
     ['an entry that is no object', ['berga']],
     ['no id', [{ start: 0, end: 6 }]],
     ['an unknown mode', [{ id: 'berga', start: 0, end: 6, mode: 'silent' }]],

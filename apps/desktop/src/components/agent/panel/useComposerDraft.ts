@@ -17,7 +17,6 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
     filePaths,
     deferredPreviewPaths,
     folderPaths,
-    readText,
     ref,
     restoreAttachments,
     setFolderPaths,
@@ -44,13 +43,14 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
     if (!key || !ref.current) return
     const attachments = restoredAttachments.current ?? { filePaths, deferredPreviewPaths }
     // The Bot chips' places are in the draft's text, before a send trims it.
-    const { botMentions } = readEditorContent(ref.current)
+    const { text, botMentions, memberMentions } = readEditorContent(ref.current)
 
     pending.current = {
       key,
       draft: {
-        text: readText(),
+        text,
         ...(botMentions.length > 0 && { botMentions }),
+        ...(memberMentions.length > 0 && { memberMentions }),
         filePaths: attachments.filePaths,
         folderPaths: [...folderPaths],
         ...(attachments.deferredPreviewPaths?.length && {
@@ -81,6 +81,7 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
         draft?.text ?? '',
         draft?.filePaths.filter(isImageAttachmentPath).length,
         draft?.botMentions,
+        draft?.memberMentions,
       )
       const restored = {
         filePaths: draft?.filePaths ?? [],

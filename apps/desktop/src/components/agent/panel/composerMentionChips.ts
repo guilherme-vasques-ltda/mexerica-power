@@ -11,6 +11,8 @@ import type { BotMentionMode, ChannelBotMention } from '../../../api/mention-typ
 import type { MentionSession } from './composerMention'
 import type { TeamMember } from '../../../types'
 
+export type ComposerMemberMention = AgentMessageMention & { start: number; end: number }
+
 export const MENTION_ATTR = 'data-mention-user-id'
 
 /** What a send carries besides its text: the teammates its chips mention.
@@ -22,6 +24,8 @@ export type ComposerSend = (
   mentions?: AgentMessageMention[],
   options?: {
     mode?: 'queue'
+    fromEditor?: true
+    memberMentions?: ComposerMemberMention[]
     imageThumbs?: Readonly<Record<string, string>>
     handoff?: CloudSetupHandoffPart
     /** The chat's Bot chips in `text`: each wakes its Bot or only cites it (MEP-792). */
@@ -50,7 +54,7 @@ export type MentionOption =
   | { kind: 'session'; session: MentionSession }
 
 /** A chip that sends as its `@Name` text; a teammate's also carries their id. */
-function nameChip(name: string, userId?: string): HTMLElement {
+export function nameChip(name: string, userId?: string): HTMLElement {
   const chip = document.createElement('span')
 
   chip.contentEditable = 'false'

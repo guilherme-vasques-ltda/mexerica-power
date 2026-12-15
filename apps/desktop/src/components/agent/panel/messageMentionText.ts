@@ -14,15 +14,19 @@ export function parseBotMentions(value: unknown): ChannelBotMention[] | undefine
     typeof item?.id === 'string' &&
     item.id &&
     typeof item.displayName === 'string' &&
+    typeof item.start === 'number' &&
+    typeof item.end === 'number' &&
     Number.isSafeInteger(item.start) &&
     Number.isSafeInteger(item.end) &&
+    item.start >= 0 &&
+    item.end > item.start &&
     (item.mode === undefined || item.mode === 'wake' || item.mode === 'reference')
       ? [
           {
             id: item.id,
             displayName: item.displayName,
-            start: item.start!,
-            end: item.end!,
+            start: item.start,
+            end: item.end,
             mode: item.mode ?? 'wake',
           },
         ]
@@ -106,46 +110,93 @@ export function linkMentions(text: string, mentions: AgentMessageMention[] | und
   )
 }
 
-// Stands in for a Bot chip while the rest of the text is linked: no name, link or fence matches
-// it. Private-use characters, which a typed message does not carry.
-const placeholder = (index: number) => `\uE000${String(index)}\uE001`
-const PLACEHOLDER = /\uE000(\d+)\uE001/g
+type HtmlNode = {
+  type: string
+  tagName?: string
+  value?: string
+  properties?: Record<string, unknown>
+  children?: HtmlNode[]
+}
 
-/**
- * `linkMentions` for a channel post, after `link` (its entity refs, say) runs on the text. Each
- * of its Bot chips becomes a link to that Bot by the id and mode stored with it, wherever its
- * name appears and whatever the Bot is called now; the rest of the text links names as before.
- * A chip inside a fenced code block stays as written.
- */
+const textNode = (value: string): HtmlNode => ({ type: 'text', value })
+
+/** Link structured occurrences after Markdown parses, so links and code keep their original text. */
 export function linkChannelMentions(
   text: string,
   botMentions: readonly ChannelBotMention[] | undefined,
   mentions: AgentMessageMention[] | undefined,
   link: (text: string) => string = (same) => same,
-): string {
+) {
   const chips = validChips(text, botMentions)
 
-  if (chips.length === 0) return linkMentions(link(text), mentions)
+  if (chips.length === 0) return { markdown: linkMentions(link(text), mentions) }
+  // Keep markers distinct from both typed and entity-encoded private-use characters.
+  const visible = text.replace(/&#(?:0*57344|x0*e000);?/gi, '\uE000')
+  const used = new Set([...visible.matchAll(/\uE000(\d+):/g)].map((match) => match[1]))
+  let sequence = 0
+
+  while (used.has(String(sequence))) sequence++
+  const prefix = `\uE000${String(sequence)}:`
+  const pattern = new RegExp(`${prefix}(\\d+)\uE001`, 'g')
+  const restore = (value: string) =>
+    value.replace(pattern, (token, index: string) => {
+      const chip = chips[Number(index)]
+
+      return chip ? `@${chip.displayName}` : token
+    })
   let held = ''
   let from = 0
 
   for (const [index, chip] of chips.entries()) {
-    held += text.slice(from, chip.start) + placeholder(index)
+    held += text.slice(from, chip.start) + `${prefix}${String(index)}\uE001`
     from = chip.end
   }
   held += text.slice(from)
-  const linked = outsideFences(linkMentions(link(held), mentions), (prose) =>
-    prose.replace(PLACEHOLDER, (_, index: string) => {
-      const chip = chips[Number(index)]!
+
+  function linkChips(value: string): HtmlNode[] {
+    const nodes: HtmlNode[] = []
+    let offset = 0
+
+    for (const match of value.matchAll(pattern)) {
+      const chip = chips[Number(match[1])]
+
+      if (!chip) continue
       const kind = chip.mode === 'reference' ? AGENT_REFERENCE : AGENT_MENTION
-      const label = escapeLabel('@' + chip.displayName)
+      const href = MENTION_HREF + encodeURIComponent(kind + chip.id)
 
-      return `[${label}](${MENTION_HREF}${encodeURIComponent(kind + chip.id)})`
-    }),
-  )
+      nodes.push(textNode(value.slice(offset, match.index)), {
+        type: 'element',
+        tagName: 'a',
+        properties: { href },
+        children: [textNode(`@${chip.displayName}`)],
+      })
+      offset = match.index + match[0].length
+    }
+    nodes.push(textNode(value.slice(offset)))
 
-  // What is left was in a fence: its words, as written.
-  return linked.replace(PLACEHOLDER, (_, index: string) => `@${chips[Number(index)]!.displayName}`)
+    return nodes
+  }
+
+  function transform(node: HtmlNode, inLiteral = false): void {
+    const literal = inLiteral || ['a', 'pre', 'code'].includes(node.tagName ?? '')
+
+    for (const [key, value] of Object.entries(node.properties ?? {})) {
+      if (typeof value !== 'string') continue
+      node.properties![key] = restore(value)
+    }
+    node.children = node.children?.flatMap((child) => {
+      if (child.type === 'text' && child.value)
+        return literal ? [textNode(restore(child.value))] : linkChips(child.value)
+      transform(child, literal)
+
+      return [child]
+    })
+  }
+
+  return {
+    markdown: linkMentions(link(held), mentions),
+    mentionLinks: () => (tree: HtmlNode) => transform(tree),
+  }
 }
 
 function validChips(text: string, chips: readonly ChannelBotMention[] | undefined) {

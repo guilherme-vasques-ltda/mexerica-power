@@ -215,7 +215,7 @@ test('Alt+Enter cites the group’s Bot, and the send carries it as a citation',
         sent.push(args[3])
 
         return true
-      })('@Pesquisa', [], undefined, { mode: 'queue' })
+      })('@Pesquisa', [], undefined, { mode: 'queue', fromEditor: true })
       assert.deepEqual(sent, [
         {
           mode: 'queue',
@@ -241,17 +241,37 @@ test('a citation is held back from a server that would wake the Bot, and a stale
 
       toasts.length = 0
       editor.replaceChildren(botMentionChip('b1', 'Pesquisa', 'reference'), ' ok')
-      assert.equal(send('@Pesquisa ok', [], undefined, {}), false)
+      assert.equal(send('@Pesquisa ok', [], undefined, { fromEditor: true }), false)
       assert.deepEqual(toasts, ['Update the server to send context-only mentions.'])
       // A wake still goes, as the `@Name` an older server reads it by.
       editor.replaceChildren(botMentionChip('b1', 'Pesquisa'), ' ok')
-      assert.equal(send('@Pesquisa ok', [], undefined, {}), true)
+      assert.equal(send('@Pesquisa ok', [], undefined, { fromEditor: true }), true)
       assert.deepEqual(calls, [{}])
       // A Bot no longer in the group cannot be sent as a chip.
       toasts.length = 0
       editor.replaceChildren(botMentionChip('gone', 'Gone'), ' ok')
-      assert.equal(send('@Gone ok', [], undefined, {}), false)
+      assert.equal(send('@Gone ok', [], undefined, { fromEditor: true }), false)
       assert.deepEqual(toasts, ['This Bot mention is no longer valid. Select the Bot again.'])
+    },
+  )
+})
+
+test('a seed with identical text does not inherit the editor’s citation', async () => {
+  const { botMentionChip } = await import('./composerBotMentions')
+
+  await inComposer(
+    {
+      teamId: 'team',
+      sessionId: 'group',
+      only: { agents: bots, selfId: 'u1', botMentionModes: true },
+    },
+    async (_type, { editor, mentions }) => {
+      editor.replaceChildren(botMentionChip('b1', 'Pesquisa', 'reference'))
+      mentions().wrapSend((_text, _paths, _people, options) => {
+        assert.equal(options?.botMentions, undefined)
+
+        return true
+      })('@Pesquisa', [])
     },
   )
 })

@@ -96,6 +96,13 @@ export const ChannelMessage = memo(function ChannelMessage({
   // A live visualization takes the column's full width, as wide as the longest
   // text bubble, instead of shrinking the bubble to its words.
   const wide = Boolean(agentId) && hasVisualizeFence(text)
+  // People last, so a person keeps a name an agent shares.
+  const { markdown, mentionLinks } = linkChannelMentions(
+    text,
+    metadata.botMentions,
+    [...(links.agentMentions ?? []), ...(metadata.mentions ?? [])],
+    linkEntityRefs,
+  )
   const body = (
     <MessageResponse
       teamId={teamId}
@@ -104,14 +111,9 @@ export const ChannelMessage = memo(function ChannelMessage({
       visualize={Boolean(agentId)}
       renderLink={links.renderLink}
       onLinkClick={links.onLinkClick}
+      mentionLinks={mentionLinks}
     >
-      {/* People last, so a person keeps a name an agent shares. A Bot chip is its own. */}
-      {linkChannelMentions(
-        text,
-        metadata.botMentions,
-        [...(links.agentMentions ?? []), ...(metadata.mentions ?? [])],
-        linkEntityRefs,
-      )}
+      {markdown}
     </MessageResponse>
   )
 

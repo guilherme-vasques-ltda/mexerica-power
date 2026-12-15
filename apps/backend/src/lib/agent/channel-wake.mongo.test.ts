@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
 
+import { postChannelMessage } from './channel-chat'
 import { channelNoticeSender, withChannelPosts } from './channel-wake'
 import { channelNotice } from './db/channel-notes'
 import { readChannelMessages } from './db/channels'
@@ -112,6 +113,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(
         (await readChannelMessages(channel, bot, owner, false, { before: 2, limit: 1 })).messages,
       ).toMatchObject([{ uploads: ['screenshot'] }])
+    })
+    test('an overlapping retry stores one silent post, which a later legitimate wake can still read', async () => {
+      const channel = (await agentConversations().findOne({ sessionId: channelId }))!
+      const message = {
+        id: 'reference',
+        text: '@Pesquisa has the numbers',
+        metadata: {
+          version: 1 as const,
+          source: 'nuphos' as const,
+          sender: { type: 'user' as const, id: owner, displayName: 'Person' },
+          sentAt: new Date().toISOString(),
+          botMentions: [
+            { id: bot, displayName: 'Pesquisa', start: 0, end: 9, mode: 'reference' as const },
+          ],
+        },
+      }
+
+      const results = await Promise.all([
+        postChannelMessage(channel, message),
+        postChannelMessage(channel, message),
+      ])
+      const posts = await agentMessages()
+        .find({ sessionId: channelId, messageId: message.id })
+        .toArray()
+
+      expect(results.filter(Boolean)).toHaveLength(1)
+      expect(posts).toHaveLength(1)
+      expect(posts[0]?.metadata?.channelWakeAgentIds).toEqual([])
+      expect(await wake()).toContain(message.text)
     })
   },
 )

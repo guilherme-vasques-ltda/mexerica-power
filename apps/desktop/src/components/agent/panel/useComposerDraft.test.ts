@@ -19,7 +19,11 @@ mock.module('react', {
 mock.module('./composerSerialize.ts', {
   namedExports: {
     restoreEditorText: () => {},
-    readEditorContent: () => ({ text: '', botMentions: [] }),
+    readEditorContent: (el: { textContent: string }) => ({
+      text: el.textContent,
+      botMentions: [],
+      memberMentions: [],
+    }),
   },
 })
 mock.module('./attachments.ts', { namedExports: { isImageAttachmentPath: () => false } })
@@ -41,15 +45,14 @@ const { claimComposerDrafts, loadComposerDraft } = await import('./composerDraft
 const { useComposerDraft } = await import('./useComposerDraft.ts')
 
 test('a reload right after an edit keeps that edit, not the draft saved before it', () => {
-  let text = ''
+  const editor = { textContent: '' }
   const editListenerRef: { current: (() => void) | null } = { current: null }
   const state = {
     editListenerRef,
     filePaths: [],
     deferredPreviewPaths: [],
     folderPaths: new Set<string>(),
-    readText: () => text,
-    ref: { current: {} },
+    ref: { current: editor },
     restoreAttachments: () => {},
     setFolderPaths: () => {},
     syncEmpty: () => {},
@@ -57,13 +60,13 @@ test('a reload right after an edit keeps that edit, not the draft saved before i
 
   claimComposerDrafts('user')
   useComposerDraft(state, 'team:session')
-  text = '/e2e'
+  editor.textContent = '/e2e'
   editListenerRef.current!()
   window.dispatchEvent(new Event('pagehide'))
   assert.equal(loadComposerDraft('team:session')?.text, '/e2e')
 
   // Cleared, then the page goes away before the save delay is up.
-  text = ''
+  editor.textContent = ''
   editListenerRef.current!()
   window.dispatchEvent(new Event('pagehide'))
   assert.equal(loadComposerDraft('team:session'), null)

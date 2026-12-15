@@ -12,14 +12,15 @@ import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
-import type * as dbActual from '@/lib/db'
+
+import { addressedAgents } from './channel-router'
 
 const TEAM = 'team'
 const BOTS = ['ana', 'ana-maria', 'rui']
 let memory = portabilityDb()
 let woken: string[] = []
 
-useDb({ db: () => memory })
+const installDb = useDb({ db: () => memory })
 useAgentDb({
   appendConversationMessages: async ({ sessionId, userId, messages }) => {
     const stored = await agentMessages().countDocuments({ sessionId, userId })
@@ -322,6 +323,39 @@ describe('Bot chips that wake or only cite (MEP-792)', () => {
     expect(await say(other, withChips(other, [['ana', 'Ana', 'reference']], reply))).toEqual([
       'rui',
     ])
+  })
+
+  test('a failed reply lookup preserves explicit and raw wakes without falling back', async () => {
+    const channel = (await agentConversations().findOne({ sessionId: 'channel' }))!
+    const reply = { ...person, replyTo: { id: 'from-rui', authorName: 'Rui', text: 'Done' } }
+    const text = '@Ana Maria, ask @Ana what @Rui said'
+
+    installDb({
+      db: () => ({
+        ...memory,
+        collection: () => ({
+          find: memory.collection('agent_conversations').find,
+          findOne: () => Promise.reject(new Error('Reply lookup unavailable')),
+        }),
+      }),
+    })
+    try {
+      expect(
+        await addressedAgents(channel, BOTS, {
+          text,
+          metadata: withChips(
+            text,
+            [
+              ['ana-maria', 'Ana Maria'],
+              ['rui', 'Rui', 'reference'],
+            ],
+            reply,
+          ),
+        }),
+      ).toEqual(['ana', 'ana-maria'])
+    } finally {
+      installDb()
+    }
   })
 
   test('the decision stored with the post is the one later wakes follow', async () => {

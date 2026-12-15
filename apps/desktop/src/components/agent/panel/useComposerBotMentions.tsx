@@ -8,14 +8,12 @@ import { toast } from '../../ui/toast'
 
 import {
   botChipAt,
-  botChipOf,
-  botChipsIn,
   botMentionName,
   sentBotMentions,
   setBotMentionMode,
 } from './composerBotMentions'
 import { ComposerBotMentionMenu } from './ComposerBotMentionMenu'
-import { readEditorContent } from './composerSerialize'
+import type { Serialized } from './composerSerializeText'
 
 import type { ChannelAgent } from '../../../api/agent-types'
 import type { BotMentionMode } from '../../../api/mention-types'
@@ -51,7 +49,13 @@ export function useComposerBotMentions(
       setModeChip({ chip, scope })
     }
     const onKey = (event: KeyboardEvent) => {
-      if ((event.key === 'Enter' || event.key === ' ') && !event.isComposing) open(event)
+      if (
+        (event.key === 'Enter' || event.key === ' ') &&
+        !event.shiftKey &&
+        !event.isComposing &&
+        event.keyCode !== 229
+      )
+        open(event)
     }
 
     editor.addEventListener('click', open)
@@ -62,24 +66,53 @@ export function useComposerBotMentions(
       editor.removeEventListener('keydown', onKey)
     }
   }, [editorRef, modes, scope])
-  // Another chat, or a chip that went away, closes the menu.
-  const openChip = modeChip?.scope === scope && modeChip.chip.isConnected ? modeChip.chip : null
+  const openChip = modes && modeChip?.scope === scope ? modeChip.chip : null
 
-  function pickMode(chip: HTMLElement, mode: BotMentionMode) {
-    setModeChip(null)
+  useEffect(() => {
+    if (!modeChip) return
     const editor = editorRef.current
 
-    if (!editor?.contains(chip)) return
-    setBotMentionMode(chip, mode)
-    // The words are the same: this saves the draft with the new mode.
-    onEdited()
+    if (!modes || modeChip.scope !== scope || !editor?.contains(modeChip.chip)) {
+      setModeChip(null)
+
+      return
+    }
+    const { chip } = modeChip
+    const observer = new MutationObserver(() => {
+      if (!editor.contains(chip)) setModeChip(null)
+    })
+
+    observer.observe(editor, { childList: true, subtree: true })
+    chip.setAttribute('aria-expanded', 'true')
+
+    return () => {
+      observer.disconnect()
+      chip.setAttribute('aria-expanded', 'false')
+    }
+  }, [editorRef, modeChip, modes, scope])
+
+  function closeMenu(restoreCaret: boolean) {
+    setModeChip(null)
+    if (!restoreCaret || !openChip) return
+    const editor = editorRef.current
+
+    if (!editor?.contains(openChip) || !editor.isContentEditable) return
     const caret = document.createRange()
 
     editor.focus({ preventScroll: true })
-    caret.setStartAfter(chip)
+    caret.setStartAfter(openChip)
     caret.collapse(true)
     window.getSelection()?.removeAllRanges()
     window.getSelection()?.addRange(caret)
+  }
+
+  function pickMode(chip: HTMLElement, mode: BotMentionMode) {
+    const editor = editorRef.current
+
+    if (!modes || chip !== openChip || !editor?.isContentEditable || !editor.contains(chip)) return
+    setBotMentionMode(chip, mode)
+    onEdited()
+    closeMenu(true)
   }
 
   /**
@@ -87,17 +120,12 @@ export function useComposerBotMentions(
    * of a Bot no longer here (or renamed) would send words that no longer name it, and a server
    * that cannot tell a citation from a wake would wake a Bot the person only cited.
    */
-  function toSend(text: string) {
-    const editor = editorRef.current
-    const content = readEditorContent(editor)
+  function toSend(content: Serialized, text: string) {
+    if (content.botMentions.length === 0) return undefined
+    const stale = content.botMentions.some((bot) => {
+      const agent = only?.agents.find((one) => one.sessionId === bot.id)
 
-    // A seed sent outright is not the editor's message, nor are the editor's chips its.
-    if (content.botMentions.length === 0 || content.text.trim() !== text) return undefined
-    const stale = botChipsIn(editor).some((chip) => {
-      const bot = botChipOf(chip)
-      const agent = only?.agents.find((one) => one.sessionId === bot?.id)
-
-      return !agent || botMentionName(agent) !== bot?.displayName
+      return !agent || botMentionName(agent) !== bot.displayName
     })
     const sent = stale ? null : sentBotMentions(content, text)
 
@@ -117,9 +145,7 @@ export function useComposerBotMentions(
     return undefined
   }
 
-  const menu = (
-    <ComposerBotMentionMenu chip={openChip} onPick={pickMode} onClose={() => setModeChip(null)} />
-  )
+  const menu = <ComposerBotMentionMenu chip={openChip} onPick={pickMode} onClose={closeMenu} />
 
   return { modes, chatAgentIds, isChatBot, toSend, menu }
 }

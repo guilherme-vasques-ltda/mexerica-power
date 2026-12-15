@@ -7,7 +7,7 @@ import { BotChatFailure } from './BotChatFailure'
 import { runtimeFailureReason } from './reason'
 import { unansweredPost } from './unansweredPost'
 
-import type { AgentPersistedMessage } from '../../api'
+import type { AgentMessageMetadata, AgentPersistedMessage } from '../../api'
 import type { TimelineRow } from '../../components/channels/ChannelMessages'
 import type { RuntimeExecution } from '../../lib/runtimeExecution'
 
@@ -22,7 +22,7 @@ export function useBotChatFailure(
   botState: RuntimeExecution | undefined,
   messages: AgentPersistedMessage[],
   viewerId: string,
-  send: ((text: string) => void) | undefined,
+  send: ((text: string, metadata: AgentMessageMetadata) => void) | undefined,
 ): TimelineRow[] {
   const reason = runtimeFailureReason(botState)
   const post = useMemo(() => unansweredPost(messages, viewerId), [messages, viewerId])
@@ -33,7 +33,7 @@ export function useBotChatFailure(
 
   if (seen.failure !== failure) setSeen({ failure, postId: post?.id })
   const retry = useStableCallback(() => {
-    if (post?.resend) send?.(post.resend)
+    if (post?.resend) send?.(post.resend, post.metadata)
   })
   const shown = reason && post && (!failure || seen.postId === post.id) ? post : undefined
   const canRetry = Boolean(send && shown?.resend)

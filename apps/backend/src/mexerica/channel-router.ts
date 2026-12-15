@@ -24,7 +24,7 @@ export async function addressedAgents(
   const decided = post.metadata.channelWakeAgentIds
 
   // Decided as it was stored: only those Bots, and none for a post that only cites.
-  if (decided) return recipients.filter((id) => decided.includes(id))
+  if (decided) return [...new Set(recipients)].filter((id) => decided.includes(id))
   if (post.metadata.botMentions?.length) return chipAddressedAgents(channel, recipients, post)
   if (recipients.length < 2) return recipients
   try {
@@ -49,11 +49,12 @@ export async function addressedAgents(
  * and the replied-to Bot unless the post only cites it. Nobody is a final answer here, with no
  * Jev and no everyone: the person said who. A failed lookup only loses what it looked up.
  */
-export async function chipAddressedAgents(
+async function chipAddressedAgents(
   channel: Pick<AgentConversation, 'sessionId' | 'userId'>,
   recipients: string[],
   post: Addressing,
 ): Promise<string[]> {
+  if (recipients.length === 0) return []
   const mentions = post.metadata.botMentions ?? []
   const { wake, referenceOnly } = botMentionIntent(mentions)
   const failed = (error: unknown): string[] => {
@@ -115,7 +116,7 @@ async function namedAgents(recipients: string[], text: string): Promise<string[]
     .find({ sessionId: { $in: recipients } }, { projection: { sessionId: 1, title: 1 } })
     .toArray()
   const named = bots
-    .flatMap(({ sessionId, title }) => (title.trim() ? [{ sessionId, name: title.trim() }] : []))
+    .flatMap(({ sessionId, title }) => (title?.trim() ? [{ sessionId, name: title.trim() }] : []))
     .sort((a, b) => b.name.length - a.name.length)
   let rest = text.toLocaleLowerCase()
   const found: string[] = []

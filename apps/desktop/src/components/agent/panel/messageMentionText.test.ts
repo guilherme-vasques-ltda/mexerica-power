@@ -74,44 +74,15 @@ test('text around fences keeps every line, and an unclosed fence stays code', ()
   )
 })
 
-test('a post’s Bot chips link by their stored id and mode, apart from names typed (MEP-792)', () => {
-  const text = '@Berga, revise o que o @Pesquisa respondeu; @Pesquisa?'
-  const linked = linkChannelMentions(
-    text,
-    [
-      { id: 'berga', displayName: 'Berga', start: 0, end: 6, mode: 'wake' },
-      { id: 'pesquisa', displayName: 'Pesquisa', start: 23, end: 32, mode: 'reference' },
-    ],
-    [{ id: 'agent:pesquisa-now', displayName: 'Pesquisa' }],
+test('a malformed or missing occurrence falls back to matching the visible name', () => {
+  const { markdown, mentionLinks } = linkChannelMentions(
+    'hi @Ana',
+    [{ id: 'x', displayName: 'Bob', start: 3, end: 7, mode: 'reference' }],
+    [{ id: 'u-ana', displayName: 'Ana' }],
   )
 
-  assert.equal(
-    linked,
-    '[@Berga](#mention:agent%3Aberga), revise o que o ' +
-      '[@Pesquisa](#mention:agent-reference%3Apesquisa) respondeu; ' +
-      '[@Pesquisa](#mention:agent%3Apesquisa-now)?',
-  )
-})
-
-test('a chip that no longer reads in the text, or one in a fence, stays words', () => {
-  const fenced = 'see\n```\n@Pesquisa\n```'
-
-  assert.equal(
-    linkChannelMentions(
-      fenced,
-      [{ id: 'pesquisa', displayName: 'Pesquisa', start: 8, end: 17, mode: 'reference' }],
-      [],
-    ),
-    fenced,
-  )
-  assert.equal(
-    linkChannelMentions(
-      'hi @Ana',
-      [{ id: 'x', displayName: 'Bob', start: 3, end: 7, mode: 'reference' }],
-      [{ id: 'u-ana', displayName: 'Ana' }],
-    ),
-    'hi [@Ana](#mention:u-ana)',
-  )
+  assert.equal(markdown, 'hi [@Ana](#mention:u-ana)')
+  assert.equal(mentionLinks, undefined)
 })
 
 test('stored Bot chips parse with an absent mode a wake, and malformed ones dropped', () => {

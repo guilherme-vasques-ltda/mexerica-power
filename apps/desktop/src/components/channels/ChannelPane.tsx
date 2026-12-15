@@ -28,7 +28,13 @@ import { BotDetailsPanel } from './BotDetails'
 import { ChannelEmptyState } from './ChannelEmptyState'
 import { ChannelMessages } from './ChannelMessages'
 import { ReplyingBanner } from './channelParts'
-import { consumeChannelSeed, useChannelSeed } from './channelSeed'
+import {
+  consumeChannelSeed,
+  consumeFailedChannelPost,
+  restoreFailedChannelPost,
+  useChannelSeed,
+  useFailedChannelPost,
+} from './channelSeed'
 import { ChannelTitlebar } from './ChannelTitlebar'
 import { GroupBotDetails } from './GroupBotDetails'
 import { OnboardingConnectorActions } from './OnboardingConnectorActions'
@@ -47,7 +53,6 @@ import type { TimelineRow } from './ChannelMessages'
 import type { AgentMessageReply, AgentPersistedMessage, AgentTimelineEvent } from '../../api'
 import type { UserInfo } from '../../types'
 import type { ComposerSend } from '../agent/panel/composerMentionChips'
-import type { AgentPromptSeed } from '../agent/panel/model'
 import type { ReactNode } from 'react'
 
 const EMPTY_MESSAGES: AgentPersistedMessage[] = []
@@ -85,8 +90,10 @@ export function ChannelPane({
   const { detail, chat, agents, botMentionModes, refresh } = useChannel(teamId, channelId)
 
   useConversationRead(channelId, visible)
-  const [restore, setRestore] = useState<AgentPromptSeed | null>(null)
-  const unsent = useRef<{ key: string; id: string } | null>(null)
+  const scope = JSON.stringify([user.id, teamId, channelId])
+  const failedDraft = useFailedChannelPost(scope)
+  const [triggerEdit, setTriggerEdit] = useState<{ text: string; nonce: number } | null>(null)
+  const unsent = useRef(new Map<string, { id: string; pending: boolean }>())
   const [sending, setSending] = useState<AgentPersistedMessage[]>([])
   const [replying, setReplying] = useState<AgentMessageReply | null>(null)
   const [composer, setComposer] = useState<HTMLDivElement | null>(null)
@@ -105,8 +112,20 @@ export function ChannelPane({
   // So does a page that opens this chat to ask something, such as a dashboard panel.
   const asked = useChannelSeed(channelId)
   const prompt = useLocalPromptSeed(
-    restore ?? asked,
-    () => (restore ? setRestore(null) : consumeChannelSeed(channelId)),
+    failedDraft?.seed ?? triggerEdit ?? asked,
+    () => {
+      if (!failedDraft) {
+        if (triggerEdit) setTriggerEdit(null)
+        else consumeChannelSeed(channelId)
+
+        return
+      }
+      const { key, id, reply } = failedDraft
+
+      if (!unsent.current.has(key)) unsent.current.set(key, { id, pending: false })
+      if (reply) setReplying((current) => current ?? reply)
+      consumeFailedChannelPost(scope)
+    },
     Boolean(detail && !detail.readOnly),
     JSON.stringify([teamId, channelId]),
   )
@@ -152,25 +171,30 @@ export function ChannelPane({
     focusComposer()
   })
   const send: ComposerSend = (text, filePaths, mentions, options) => {
-    void postDraft(text, filePaths, mentions, options)
+    void postDraft([text, filePaths, mentions, options], replying ?? undefined)
 
     return true
   }
 
-  async function postDraft(...[text, paths, mentions, options]: Parameters<ComposerSend>) {
+  async function postDraft(
+    [text, paths, mentions, options]: Parameters<ComposerSend>,
+    reply?: AgentMessageReply,
+  ) {
     if (!text.trim() && paths.length === 0) return
-    const reply = replying ?? undefined
     const botMentions = options?.botMentions
     // The same words with a chip in another mode are another message, never a resend of it.
     const key = sendKey(text, paths, reply, mentions, botMentions)
-    const id = unsent.current?.key === key ? unsent.current.id : crypto.randomUUID()
+    const previous = unsent.current.get(key)
+
+    if (previous?.pending) return
+    const id = previous?.id ?? crypto.randomUUID()
     const files = paths.length
       ? makeAttachmentTurn(text, paths, teamId, { previews: options?.imageThumbs })
       : null
 
-    unsent.current = { key, id }
+    unsent.current.set(key, { id, pending: true })
     stickToBottom()
-    setReplying(null)
+    if (reply) setReplying((current) => (current?.id === reply.id ? null : current))
     setSending((posts) => [
       ...posts,
       sendingPost(id, text, user, files?.optimisticPart(), mentions, reply, botMentions),
@@ -191,17 +215,17 @@ export function ChannelPane({
     } catch (error) {
       setSending((posts) => posts.filter((post) => post.id !== id))
       toast.apiError(t('Could not send the message'), error)
-      setRestore({
-        text,
-        filePaths: paths,
-        nonce: Date.now(),
-        ...(botMentions?.length ? { botMentions } : {}),
+      unsent.current.set(key, { id, pending: false })
+      restoreFailedChannelPost(scope, {
+        key,
+        id,
+        reply,
+        seed: { text, filePaths: paths, botMentions, memberMentions: options?.memberMentions },
       })
-      setReplying(reply ?? null)
 
       return
     }
-    unsent.current = null
+    unsent.current.delete(key)
     refresh()
   }
 
@@ -210,7 +234,19 @@ export function ChannelPane({
     botState,
     messages,
     user.id,
-    detail && !detail.readOnly ? (text) => void postDraft(text, []) : undefined,
+    detail && !detail.readOnly
+      ? (text, metadata) => {
+          if (metadata.botMentions?.length && !botMentionModes) {
+            toast.error(t('Update the server to send context-only mentions.'))
+
+            return
+          }
+          void postDraft(
+            [text, [], metadata.mentions, { botMentions: metadata.botMentions }],
+            metadata.replyTo,
+          )
+        }
+      : undefined,
   )
   // Mexerica: a sent plugin plan is a line of the chat; one waiting for confirmation stays below.
   const pluginPlans = useChannelPluginPlans(
@@ -347,7 +383,7 @@ export function ChannelPane({
             onEdited={refresh}
             onOpenSession={onOpenSession}
             onOpenLink={onOpenNuphosLink}
-            onEditTrigger={(text) => setRestore({ text, nonce: Date.now() })}
+            onEditTrigger={(text) => setTriggerEdit({ text, nonce: Date.now() })}
             credentials={questions.credentials}
             runtime={controls.runtime}
           />

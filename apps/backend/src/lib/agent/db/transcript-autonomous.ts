@@ -33,6 +33,7 @@ export async function appendConversationMessages(data: {
   locale?: string
   provider?: string
   requireConversation?: Filter<AgentConversation>
+  requireNewMessage?: boolean
 }): Promise<boolean> {
   const conversation = await agentConversations().findOne(
     withTeamScope({ sessionId: data.sessionId, userId: data.userId }, data.teamId),
@@ -51,10 +52,9 @@ export async function appendConversationMessages(data: {
     preserveTitle: true,
   }
 
-  if (data.requireConversation) {
-    return Boolean(await appendTranscriptMessages(transcript, data.requireConversation))
-  }
-  await appendTranscriptMessages(transcript)
+  const appended = await appendTranscriptMessages(transcript, data.requireConversation)
 
-  return true
+  if (!appended) return false
+
+  return !data.requireNewMessage || appended.addedCount > 0
 }

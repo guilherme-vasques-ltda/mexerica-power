@@ -39,11 +39,7 @@ type Post = {
   signedIn?: boolean
 }
 
-/**
- * Records a message, with its `files` parts. A person's post wakes the channel's
- * agents now; an agent's (`authorSessionId`) waits for its turn to end, so all
- * it said that turn wakes the others once. A resent id is stored and announced once.
- */
+/** Records a post once. A person wakes Bots now; a Bot waits until its turn ends. */
 export async function postChannelMessage(
   channel: AgentConversation,
   sent: Post,
@@ -54,10 +50,12 @@ export async function postChannelMessage(
   if (!teamId || (await hasChannelPost(channel.sessionId, channel.userId, sent.id))) return false
   const post = authorSessionId ? sent : await withChipWakes(channel, sent)
 
-  await appendConversationMessages({
+  const appended = await appendConversationMessages({
     sessionId: channel.sessionId,
     userId: channel.userId,
     teamId,
+    requireNewMessage: true,
+    ...(post.metadata.botMentions?.length ? { requireConversation: { kind: 'channel' } } : {}),
     messages: [
       {
         id: post.id,
@@ -67,6 +65,8 @@ export async function postChannelMessage(
       },
     ],
   })
+
+  if (!appended) return false
   await stampSignedInPost(channel, post, authorSessionId)
   await bumpConversationActivity(channel.sessionId, channel.userId)
   await notePost({ ...channel, teamId }, post, authorSessionId !== undefined)

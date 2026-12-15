@@ -44,7 +44,13 @@ export function renderMemberMentionLink(
   teamId?: string,
 ): ReactNode | null {
   if (!href.startsWith(MENTION_HREF)) return null
-  const userId = decodeURIComponent(href.slice(MENTION_HREF.length))
+  let userId: string
+
+  try {
+    userId = decodeURIComponent(href.slice(MENTION_HREF.length))
+  } catch {
+    return null
+  }
 
   if (!userId) return null
   if (userId.startsWith(AGENT_REFERENCE)) {

@@ -9,7 +9,7 @@ import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handof
 
 type InsertInto = (
   text: string,
-  opts?: { appendToEnd?: boolean; botMentions?: AgentPromptSeed['botMentions'] },
+  opts?: Pick<AgentPromptSeed, 'botMentions' | 'memberMentions'> & { appendToEnd?: boolean },
 ) => void
 
 /** Seeds the editor when a row link is "Open in chat"'d, or sends the seed outright. */
@@ -78,7 +78,10 @@ export function useComposerSeed(
         } else {
           insertText(pendingSeed.text, {
             appendToEnd: true,
-            ...(pendingSeed.botMentions?.length ? { botMentions: pendingSeed.botMentions } : {}),
+            ...(pendingSeed.botMentions?.length && { botMentions: pendingSeed.botMentions }),
+            ...(pendingSeed.memberMentions?.length && {
+              memberMentions: pendingSeed.memberMentions,
+            }),
           })
         }
       }

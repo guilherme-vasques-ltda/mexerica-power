@@ -11,6 +11,7 @@ import { ComputerUseConfirm } from '../ComputerUseConfirm'
 
 import { matchDevices, matchMembers, matchSessions, mentionQuery } from './composerMention'
 import { mentionedMembers, optionChip } from './composerMentionChips'
+import { readEditorContent, shiftMentions } from './composerSerializeText'
 import { MentionPicker } from './composerMentionOptions'
 import { announceTimelineChange } from './timelineEvents'
 import { useComposerBotMentions } from './useComposerBotMentions'
@@ -58,6 +59,7 @@ export function useComposerMentions(
     }
   },
   credentials?: Pick<CredentialSelectorControl, 'options' | 'value' | 'onChange'>,
+  draftKey?: string,
 ) {
   const [query, setQuery] = useState<string | null>(null)
   const [active, setActive] = useState(0)
@@ -98,7 +100,7 @@ export function useComposerMentions(
   const bots = useComposerBotMentions(
     editorRef,
     onEdited,
-    `${teamId}:${scope?.sessionId ?? ''}`,
+    `${teamId}:${scope?.sessionId ?? ''}:${draftKey ?? ''}`,
     only,
   )
   const matches: MentionOption[] =
@@ -206,14 +208,23 @@ export function useComposerMentions(
   /** Read the mentions before the composer clears; ask about them once sent. */
   function wrapSend(send: ComposerSend): ComposerSend {
     return (text, filePaths, _mentions, options) => {
-      const botMentions = bots.toSend(text)
+      const { fromEditor, ...sentOptions } = options ?? {}
+      const content = fromEditor ? readEditorContent(editorRef.current) : undefined
+      const botMentions = content && bots.toSend(content, text)
 
       if (botMentions === null) return false
-      const mentions = mentionedMembers(editorRef.current)
+      const memberMentions = content?.memberMentions.length
+        ? shiftMentions(
+            content.memberMentions,
+            content.text.trimStart().length - content.text.length,
+          )
+        : undefined
+      const mentions = fromEditor ? mentionedMembers(editorRef.current) : (_mentions ?? [])
       const ids = mentions.map((mention) => mention.id)
       const accepted = send(text, filePaths, mentions, {
-        ...options,
+        ...sentOptions,
         ...(botMentions ? { botMentions } : {}),
+        ...(memberMentions ? { memberMentions } : {}),
       })
 
       setQuery(null)

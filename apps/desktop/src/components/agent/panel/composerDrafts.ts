@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { ComposerMemberMention } from './composerMentionChips'
 import type { ChannelBotMention } from '../../../api/mention-types'
 
 export type ComposerDraft = {
@@ -8,6 +9,7 @@ export type ComposerDraft = {
   deferredPreviewPaths?: string[]
   /** A channel Bot's chips in `text`, each with its mode (MEP-792). */
   botMentions?: ChannelBotMention[]
+  memberMentions?: ComposerMemberMention[]
 }
 
 type StoredDraft = ComposerDraft & { updatedAt: number }
@@ -38,15 +40,18 @@ function strings(value: unknown): string[] {
 }
 
 /** The stored chips that are well formed; whether each still reads in the text is the restore's call. */
-function botMentions(value: unknown): ChannelBotMention[] {
+function mentionRanges(value: unknown): ComposerMemberMention[] {
   return Array.isArray(value)
     ? value.filter(
-        (item: Partial<ChannelBotMention> | null): item is ChannelBotMention =>
+        (item: Partial<ComposerMemberMention> | null): item is ComposerMemberMention =>
           typeof item?.id === 'string' &&
           typeof item.displayName === 'string' &&
           typeof item.start === 'number' &&
+          Number.isSafeInteger(item.start) &&
+          item.start >= 0 &&
           typeof item.end === 'number' &&
-          (item.mode === 'wake' || item.mode === 'reference'),
+          Number.isSafeInteger(item.end) &&
+          item.end > item.start,
       )
     : []
 }
@@ -68,7 +73,11 @@ function decodeDraft(value: SerializedDraft | null): StoredDraft | null {
     deferred.push(path)
   }
 
-  const bots = botMentions(value.botMentions)
+  const bots = mentionRanges(value.botMentions).filter(
+    (item): item is ChannelBotMention =>
+      'mode' in item && (item.mode === 'wake' || item.mode === 'reference'),
+  )
+  const members = mentionRanges(value.memberMentions)
 
   return {
     text: value.text,
@@ -76,6 +85,7 @@ function decodeDraft(value: SerializedDraft | null): StoredDraft | null {
     folderPaths: strings(value.folderPaths),
     ...(deferred.length > 0 && { deferredPreviewPaths: deferred }),
     ...(bots.length > 0 && { botMentions: bots }),
+    ...(members.length > 0 && { memberMentions: members }),
     updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : 0,
   }
 }
@@ -179,6 +189,7 @@ export function loadComposerDraft(key: string, storage = defaultStorage()): Comp
           deferredPreviewPaths: draft.deferredPreviewPaths,
         }),
         ...(draft.botMentions?.length && { botMentions: draft.botMentions }),
+        ...(draft.memberMentions?.length && { memberMentions: draft.memberMentions }),
       }
     : null
 }

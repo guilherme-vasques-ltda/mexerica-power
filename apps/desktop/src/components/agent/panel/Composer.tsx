@@ -106,8 +106,7 @@ export function Composer({
    *  the new-conversation composer has one; elsewhere the session list keeps
    *  attaching the log as a file. */
   onImportSession?: (session: LocalAgentSessionInfo, withChildren?: boolean) => void
-  /** Turns on @teammate mentions; with a session, mentioned outsiders get an
-   *  invite prompt after sending. */
+  /** Turns on @teammate mentions and invites mentioned outsiders after sending. */
   mentionScope?: Parameters<typeof useComposerMentions>[2]
   placeholder?: string
   promptSuggestion?: string | null
@@ -146,7 +145,13 @@ export function Composer({
 
   useComposerDraft(state, readOnly ? undefined : draftKey)
   const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId)
-  const mentions = useComposerMentions(state.ref, state.syncEmpty, mentionScope, credentialSelector)
+  const mentions = useComposerMentions(
+    state.ref,
+    state.syncEmpty,
+    readOnly ? undefined : mentionScope,
+    credentialSelector,
+    draftKey,
+  )
   const slash = useComposerSlashCommands(
     state.ref,
     state.composingRef,

@@ -93,7 +93,7 @@ test('a send carries chips against the trimmed text, and only the editor’s own
     { id: 'pesquisa', displayName: 'Pesquisa', mode: 'reference', start: 0, end: 9 },
   ])
   // A seed sent outright is another message: the editor's chips are not its.
-  assert.deepEqual(sentBotMentions(content, 'something else'), [])
+  assert.equal(sentBotMentions(content, 'something else'), null)
   assert.deepEqual(sentBotMentions(readEditorContent(editor('plain')), 'plain'), [])
 })
 
@@ -118,7 +118,11 @@ test('a draft restores each chip in its mode and place, around links and plain w
     ],
   )
   restoreEditorText(el, 'no chips here', 0)
-  assert.deepEqual(readEditorContent(el), { text: 'no chips here', botMentions: [] })
+  assert.deepEqual(readEditorContent(el), {
+    text: 'no chips here',
+    botMentions: [],
+    memberMentions: [],
+  })
 })
 
 test('a failed post comes back into the editor with its chips', () => {
@@ -135,4 +139,20 @@ test('a failed post comes back into the editor with its chips', () => {
     content.botMentions.map(({ start, end, mode }) => [start, end, mode]),
     [[13, 22, 'reference']],
   )
+})
+
+test('a mixed failed post restores human chips and keeps Bot modes at their new offsets', () => {
+  const el = editor('new draft')
+
+  insertTextIntoEditor(el, '@Ana and @Pesquisa', {
+    appendToEnd: true,
+    memberMentions: [{ id: 'u1', displayName: 'Ana', start: 0, end: 4 }],
+    botMentions: [{ id: 'b1', displayName: 'Pesquisa', start: 9, end: 18, mode: 'reference' }],
+  })
+  assert.deepEqual(mentionedMembers(el), [{ id: 'u1', displayName: 'Ana' }])
+  assert.deepEqual(readEditorContent(el), {
+    text: 'new draft @Ana and @Pesquisa',
+    memberMentions: [{ id: 'u1', displayName: 'Ana', start: 10, end: 14 }],
+    botMentions: [{ id: 'b1', displayName: 'Pesquisa', start: 19, end: 28, mode: 'reference' }],
+  })
 })

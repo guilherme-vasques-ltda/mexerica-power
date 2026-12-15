@@ -21,7 +21,7 @@ import {
 import { addConversationParticipants } from '@/lib/agent/db/participants'
 import { channelUploadPart, resolveChannelFiles } from '@/lib/agent/channel-attachments'
 import { greetFromTask } from '@/lib/agent/bot-onboarding'
-import { refuseBotTokenMentions, resolveChannelBotMentions } from '@/lib/agent/channel-bot-mentions'
+import { resolveChannelBotMentions } from '@/lib/agent/channel-bot-mentions'
 import { withPresence } from '@/lib/agent/channel-agent-presence'
 import { channelFacesField } from '@/lib/agent/channel-faces'
 import { postChannelMessage } from '@/lib/agent/channel-chat'
@@ -248,7 +248,8 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
     const text = requireText(body.text, 'text', MAX_MESSAGE_LENGTH)
     const replyTo = typeof body.replyTo === 'number' ? body.replyTo : undefined
 
-    refuseBotTokenMentions(body.botMentions)
+    if (body.botMentions !== undefined)
+      throw new AppError(400, 'invalid_request', 'A Bot token cannot post Bot mentions')
 
     return c.json(await postAsBot(c, token.botSessionId, text, replyTo), 201)
   }

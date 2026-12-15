@@ -2,6 +2,7 @@
 
 import { AGENT_PHASE_LABELS } from './agentPhase'
 
+import type { ComposerMemberMention } from './composerMentionChips'
 import type { AgentPhase } from './agentPhase'
 import type { Part } from './parts'
 import type { AgentConversation, AgentCredentialSelection, AgentSlackThread } from '../../../api'
@@ -47,6 +48,7 @@ export type AgentPromptSeed = {
   // A channel Bot's chips in `text`, each to wake it or only cite it: a failed post comes back
   // with them, so a citation never returns as a plain `@Name` that would wake (MEP-792).
   botMentions?: ChannelBotMention[]
+  memberMentions?: ComposerMemberMention[]
 }
 
 export { AGENT_PHASE_LABELS }

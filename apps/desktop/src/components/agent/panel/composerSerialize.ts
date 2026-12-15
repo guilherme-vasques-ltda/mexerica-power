@@ -4,18 +4,17 @@ import { isAtlasUrl, renderMentionChip } from '../../../lib/atlasLinkMention'
 import { pastesAsChip, splitPastedText } from '../../../lib/pastedText'
 
 import { attachmentDragPaths } from './attachmentDrag'
-import { botMentionChip, validBotMentions } from './composerBotMentions'
+import { botMentionChip, isBotMentionMode, validBotMentions } from './composerBotMentions'
+import { nameChip } from './composerMentionChips'
 import { pastePieces } from './composerPaste'
 import { pastedTextChip } from './composerPastedText'
 import { isImageAttachmentPath } from './attachments'
 import { readEditorText } from './composerSerializeText'
 
+import type { ComposerMemberMention } from './composerMentionChips'
 import type { ChannelBotMention } from '../../../api/mention-types'
 
-// ------------------------------------------------------------------------
-// Image references: an "Image #N" chip marks where the Nth attached image
-// belongs in the message, and sends as the plain token `[Image #N]`.
-// ------------------------------------------------------------------------
+// An image chip sends as the plain token `[Image #N]`.
 const IMAGE_REF = /\[Image #(\d+)\]/
 
 export function imageRefChip(n: number): HTMLElement {
@@ -58,11 +57,6 @@ export function renumberImageRefs(el: HTMLElement, removed: number) {
 // Serialization lives in composerSerializeText; re-exported for the composer's callers.
 export { readEditorContent, readEditorText, serializeNode } from './composerSerializeText'
 
-/**
- * Rebuild the editor from serialized text, turning Nuphos links back into
- * chips. `[Image #N]` becomes a chip only when the caller restores the same
- * images (a draft); a recalled message has none, so it stays plain text.
- */
 /** Focus the editor with the caret after its last character. */
 export function focusAtEnd(el: HTMLElement) {
   el.focus({ preventScroll: true })
@@ -88,10 +82,11 @@ export function restoreEditorText(el: HTMLDivElement, ...args: Parameters<typeof
 }
 
 /** The nodes `text` restores to: its chips back, a channel Bot's at each place it was. */
-export function restoredNodes(
+function restoredNodes(
   text: string,
   images = 0,
   botMentions?: readonly ChannelBotMention[],
+  memberMentions?: readonly ComposerMemberMention[],
 ): Node[] {
   const nodes: Node[] = []
   let from = 0
@@ -102,9 +97,22 @@ export function restoredNodes(
     }
   }
 
-  for (const mention of validBotMentions(text, botMentions)) {
+  const mentions = [...validBotMentions(text, botMentions), ...(memberMentions ?? [])].sort(
+    (a, b) => a.start - b.start,
+  )
+
+  for (const mention of mentions) {
+    if (
+      mention.start < from ||
+      text.slice(mention.start, mention.end) !== `@${mention.displayName}`
+    )
+      continue
     restore(text.slice(from, mention.start))
-    nodes.push(botMentionChip(mention.id, mention.displayName, mention.mode))
+    nodes.push(
+      'mode' in mention && isBotMentionMode(mention.mode)
+        ? botMentionChip(mention.id, mention.displayName, mention.mode)
+        : nameChip(mention.displayName, mention.id),
+    )
     from = mention.end
   }
   restore(text.slice(from))
@@ -134,15 +142,7 @@ function restoreLines(nodes: Node[], text: string, images: number) {
   })
 }
 
-// ------------------------------------------------------------------------
-// Mention chip insertion. The chip's icon + label are produced by
-// renderMentionChip, which parses the URL into a typed target, picks an
-// icon, and asynchronously refines the label by fetching the resource.
-//
-// `appendToEnd` forces the insertion to land at the editor tail even if the
-// user's caret was parked mid-draft. The seeded "Open in chat" flow uses
-// this so seeds never split an in-progress message.
-// ------------------------------------------------------------------------
+/** A seeded link goes at the end so it never splits an in-progress draft. */
 export function insertMentionIntoEditor(
   el: HTMLDivElement,
   url: string,
@@ -168,8 +168,7 @@ export function insertChipIntoEditor(
     range.selectNodeContents(el)
     range.collapse(false)
   }
-  // Pad with a leading space if the previous character isn't whitespace, so
-  // multiple chips don't visually fuse together.
+  // Pad the chip so it does not fuse with the preceding word.
   const before = readEditorText(el)
 
   if (before && !/\s$/.test(before)) {
@@ -191,8 +190,11 @@ export function insertChipIntoEditor(
 export function insertTextIntoEditor(
   el: HTMLDivElement,
   text: string,
-  /** `botMentions`: a channel Bot's chips back in `text`, as a failed send had them (MEP-792). */
-  opts?: { appendToEnd?: boolean; botMentions?: readonly ChannelBotMention[] },
+  opts?: {
+    appendToEnd?: boolean
+    botMentions?: readonly ChannelBotMention[]
+    memberMentions?: readonly ComposerMemberMention[]
+  },
 ) {
   el.focus()
   const sel = window.getSelection()
@@ -214,9 +216,10 @@ export function insertTextIntoEditor(
     range.insertNode(document.createTextNode(block ? '\n' : ' '))
     range.collapse(false)
   }
-  const nodes = opts?.botMentions?.length
-    ? restoredNodes(text, 0, opts.botMentions)
-    : [document.createTextNode(text)]
+  const nodes =
+    opts?.botMentions?.length || opts?.memberMentions?.length
+      ? restoredNodes(text, 0, opts.botMentions, opts.memberMentions)
+      : [document.createTextNode(text)]
   const fragment = document.createDocumentFragment()
 
   fragment.append(...nodes)

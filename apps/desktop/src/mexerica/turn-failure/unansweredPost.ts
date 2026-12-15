@@ -1,13 +1,20 @@
 import { parseMessageMetadata } from '../../components/agent/panel/messageMetadata.ts'
 import { textOf } from '../../components/channels/channelReply.ts'
 
-import type { AgentPersistedMessage } from '../../api'
+import type { AgentMessageMetadata, AgentPersistedMessage } from '../../api'
 
 /** The post a Bot's failed run left unanswered: the chat's latest, when a person wrote it. */
 export function unansweredPost(
   messages: AgentPersistedMessage[],
   viewerId: string,
-): { id: string; at: number; resend?: string } | undefined {
+):
+  | {
+      id: string
+      at: number
+      resend?: string
+      metadata: AgentMessageMetadata
+    }
+  | undefined {
   const last = messages.at(-1)
   const metadata = last && parseMessageMetadata(last.metadata)
 
@@ -20,6 +27,7 @@ export function unansweredPost(
 
   return {
     id: last.id,
+    metadata,
     at: Date.parse(metadata.sentAt) || 0,
     ...(own && text ? { resend: text } : {}),
   }

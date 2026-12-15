@@ -18,15 +18,16 @@ export function ComposerBotMentionMenu({
 }: {
   chip: HTMLElement | null
   onPick: (chip: HTMLElement, mode: BotMentionMode) => void
-  onClose: () => void
+  onClose: (restoreCaret: boolean) => void
 }) {
   const current = botChipOf(chip)?.mode
 
   return (
     <Menu
       open={Boolean(chip && current)}
-      onOpenChange={(open) => {
-        if (!open) onClose()
+      modal={false}
+      onOpenChange={(open, details) => {
+        if (!open) onClose(details.reason === 'escape-key')
       }}
     >
       {chip && current && (

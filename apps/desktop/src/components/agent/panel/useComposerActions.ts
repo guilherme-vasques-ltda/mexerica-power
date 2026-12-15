@@ -112,7 +112,7 @@ export function useComposerActions(
     if (!anyway && secretGuard.hold(v, () => submit(mode, true))) return
     // A send that reports false refused the draft before it went anywhere, so
     // the text, its attachments and its folder chips stay for another try.
-    if (!onSend(v, state.filePaths, undefined, { mode })) return
+    if (!onSend(v, state.filePaths, undefined, { mode, fromEditor: true })) return
     clearDraft()
   }
 
