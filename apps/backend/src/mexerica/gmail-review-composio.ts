@@ -153,8 +153,30 @@ export async function readRemoteState(
 
 export type SendOutcome = 'sent' | 'refused' | 'unknown'
 
+const GMAIL_ID = /^[A-Za-z0-9_-]{6,128}$/u
+
 /**
- * Sends the fingerprinted bytes once. Only an unambiguous success is `sent`; a
+ * Gmail's own receipt for messages.send: the new message's id and thread, and, when
+ * labels come back, SENT among them. The pinned tool answers it under `data`, or
+ * under `data.response_data`; anything less is not proof the message went out.
+ */
+function gmailReceipt(data: unknown): boolean {
+  const inner = isRecord(data) && isRecord(data.response_data) ? data.response_data : data
+
+  if (!isRecord(inner)) return false
+  const { id, threadId, labelIds } = inner
+
+  return (
+    typeof id === 'string' &&
+    GMAIL_ID.test(id) &&
+    typeof threadId === 'string' &&
+    GMAIL_ID.test(threadId) &&
+    (labelIds === undefined || (Array.isArray(labelIds) && labelIds.includes('SENT')))
+  )
+}
+
+/**
+ * Sends the fingerprinted bytes once. Only a success carrying Gmail's receipt is `sent`; a
  * refusal before execution is `refused`; a timeout, a lost or unreadable answer,
  * a gateway error or a reported failure is `unknown`, since the mail may have gone.
  */
@@ -173,7 +195,10 @@ export async function sendOnce(
   const { status, json } = result
 
   if (status >= 200 && status < 300) {
-    return isRecord(json) && json.successful === true && (json.error ?? null) === null
+    return isRecord(json) &&
+      json.successful === true &&
+      (json.error ?? null) === null &&
+      gmailReceipt(json.data)
       ? 'sent'
       : 'unknown'
   }

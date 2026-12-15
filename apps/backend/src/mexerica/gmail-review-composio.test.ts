@@ -163,6 +163,28 @@ describe('readRemoteState', () => {
 
 describe('sendOnce', () => {
   const answer = (status: number, json?: unknown) => async () => ({ status, json })
+  // What Gmail's messages.send answers, as the pinned send tool passes it on.
+  const receipt = { id: '18c2f0a1b2c3d4e5', threadId: '18c2f0a1b2c3d4e5', labelIds: ['SENT'] }
+
+  test('success without a concrete Gmail receipt is not "sent"', async () => {
+    for (const data of [
+      {},
+      undefined,
+      null,
+      { id: '' },
+      { id: 42, threadId: 'x' },
+      { id: '18c2f0a1b2c3d4e5' },
+      { threadId: '18c2f0a1b2c3d4e5' },
+      { id: 'has spaces in it', threadId: '18c2f0a1b2c3d4e5' },
+      { ...receipt, labelIds: ['DRAFT'] },
+      { response_data: {} },
+      'sent',
+    ]) {
+      expect(await sendOnce('{}', 1, answer(200, { successful: true, data, error: null }))).toBe(
+        'unknown',
+      )
+    }
+  })
 
   test('sends the given bytes once to the send tool, with the given timeout', async () => {
     const calls: [string, string, number][] = []
@@ -170,15 +192,18 @@ describe('sendOnce', () => {
     await sendOnce('{"x":1}', 1234, async (path, body, timeoutMs) => {
       calls.push([path, body, timeoutMs])
 
-      return { status: 200, json: { successful: true, data: {}, error: null } }
+      return { status: 200, json: { successful: true, data: receipt, error: null } }
     })
     expect(calls).toEqual([['/tools/execute/GMAIL_SEND_EMAIL', '{"x":1}', 1234]])
   })
 
   test('only an unambiguous success is sent', async () => {
-    expect(await sendOnce('{}', 1, answer(200, { successful: true, data: {}, error: null }))).toBe(
-      'sent',
-    )
+    expect(
+      await sendOnce('{}', 1, answer(200, { successful: true, data: receipt, error: null })),
+    ).toBe('sent')
+    expect(
+      await sendOnce('{}', 1, answer(200, { successful: true, data: { response_data: receipt } })),
+    ).toBe('sent')
     expect(await sendOnce('{}', 1, answer(200, { successful: false, error: 'x' }))).toBe('unknown')
     expect(await sendOnce('{}', 1, answer(200, { successful: true, error: 'x' }))).toBe('unknown')
     expect(await sendOnce('{}', 1, answer(200))).toBe('unknown')
