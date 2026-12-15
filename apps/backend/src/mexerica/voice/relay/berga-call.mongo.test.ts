@@ -247,6 +247,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
     expect(await agentMessages().countDocuments({ sessionId: mike })).toBe(0)
   })
 
+  // KNOWN LIMITATION, not the intended end state: the last part of this case records a gap that has
+  // to be closed before live calls are switched on (a turn that really read marked content should
+  // have the server's own tools held too). When that lands, the last two expectations flip.
   test('a step that really reads what a held step wrote: its native calls are asked, and the server’s own tools are not held', async () => {
     const key = (index: number) => `berga:${'a'.repeat(16)}:${'b'.repeat(24)}:${String(index)}`
     const ana = randomUUID()
