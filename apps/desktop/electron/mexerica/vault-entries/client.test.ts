@@ -471,3 +471,32 @@ test('a compared key listed under another id gets no new entry key', async () =>
   )
   assert.deepEqual(trust.waiting, [`phone-again entry:${saved.id}`])
 })
+
+test('a login never carries a one-time code to the server, and stays v2 for every reader (MEP-804)', async () => {
+  const client = clientAs(laptop)
+  const login = {
+    v: 2,
+    type: 'login',
+    title: 'Conta',
+    fields: { username: 'ana', password: 'pw-1' },
+  }
+  const marker = 'otpauth://totp/MARKER?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
+
+  for (const extra of [
+    { fields: { ...login.fields, totpUri: marker } },
+    { fields: { ...login.fields, totpSecret: 'GEZDGNBVGY3TQOJQ' } },
+    { fields: { ...login.fields, allowedDomains: 'https://login.example.com' } },
+    { totpUri: marker },
+    { allowedDomains: ['https://login.example.com'] },
+  ])
+    await assert.rejects(client.save({ ...login, ...extra }), InvalidEntry)
+  assert.deepEqual(server.calls, [])
+  // The same login, saved and read back, is the v2 body every client already reads.
+  const saved = await client.save(login, { deviceIds: [phone.id] })
+  const read = await client.read(saved.id)
+
+  assert.deepEqual(read.entry, login)
+  assert.ok(!JSON.stringify([...server.entries.values()]).includes('MARKER'))
+  // The phone, another device of the same person, opens it unchanged.
+  assert.deepEqual((await clientAs(phone).read(saved.id)).entry, login)
+})
