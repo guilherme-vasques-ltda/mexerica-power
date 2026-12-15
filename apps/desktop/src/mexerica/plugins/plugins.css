@@ -1,4 +1,5 @@
 /* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
+@import '../theme/states.css';
 .plugins-page {
   max-width: 1040px;
   width: 100%;
@@ -54,8 +55,8 @@
   font-weight: 600;
 }
 .plugin-button.primary {
-  background: #f58b16;
-  color: #201509;
+  background: rgb(var(--mx-brand));
+  color: rgb(var(--mx-brand-ink));
   border-color: transparent;
 }
 .plugin-button:disabled {
@@ -107,15 +108,15 @@
   text-align: left;
 }
 .plugin-plan-summary:focus-visible {
-  outline: 2px solid #f58b16;
+  outline: 2px solid rgb(var(--mx-brand));
   outline-offset: 2px;
 }
 .plugin-warning {
-  border: 1px solid #f58b16;
+  border: 1px solid rgb(var(--mx-brand));
   color: rgb(var(--color-text-base));
 }
 .plugin-link-mark {
-  background: rgb(245 139 22 / 0.25);
+  background: rgb(var(--mx-brand) / 0.25);
   color: inherit;
   border-radius: 4px;
   padding: 0 4px;
