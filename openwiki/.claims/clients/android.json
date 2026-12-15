@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bd5ed9b18829fc9efef7ed85a14919f315a8cadd9b4c88dd49e329c1cf0126b1",
+  "pageVersion": "sha256:f90323d5b0b82edd00273523eec8aa19ad566bc5b39262c4d7f913b3b6ed21ee",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -281,6 +281,24 @@
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt",
           "version": "repo-file-v1:sha256:f48dba99c2258b467175f068a001dc55d7844c7279bf559cf10883ad23f07c81"
+        }
+      ]
+    },
+    {
+      "id": "claim_ad8a0f1c07d1010794e0a05481d76849",
+      "statement": "Android distinguishes spoken and forwarded work. A suspended Full Access switch displays the saved choice, while messages use Auto Mode and only the owner can turn it off.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSwitch.kt",
+          "version": "repo-file-v1:sha256:97426a26f590a94eb12c66e683b4ecfc405098a4bc11420ceba9bb9584a32904"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceMarkTest.kt",
+          "version": "repo-file-v1:sha256:fad517dffa298b147788d24ca106618e279a8d18a14d1174d80078ed8f7cd9e3"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceSuspendedSwitchTest.kt",
+          "version": "repo-file-v1:sha256:ac99efd09f1e872a8f768377a341f54d7dbae58c7c1be7f18c668ec132dc1ceb"
         }
       ]
     }
