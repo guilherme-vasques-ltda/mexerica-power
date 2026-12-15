@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// An artifact's page under the same rules as the inline visualization and Desktop's artifact frame:
@@ -25,7 +26,7 @@ enum ArtifactPage {
             + "<meta http-equiv=\"Content-Security-Policy\" content=\"\(csp)\">"
             + "<meta charset=\"utf-8\">\(viewport)<base target=\"_top\">"
             + "<script>\(Visualize.trustedTypesDefault)\(noWebRTC)\(trustedLinksOnly)</script></head>"
-            + html
+            + Visualize.stripResourceHints(html)
     }
 
     /// What the web view loads: a shell with no script whose only content is `page` in a sandboxed frame,
