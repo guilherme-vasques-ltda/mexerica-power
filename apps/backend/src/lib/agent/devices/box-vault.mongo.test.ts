@@ -7,6 +7,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { closeDb, connectDb, withTransaction } from '@/lib/db'
+import { deleteTeam } from '@/lib/identity/team-removal'
 import { useBoxInstaboxAccount } from '@/lib/test/doubles/box-instabox-account'
 import { useBoxInstaboxLimit } from '@/lib/test/doubles/box-instabox-limit'
 import { useInstaboxMachines } from '@/lib/test/doubles/instabox-machines'
@@ -17,6 +18,7 @@ import {
   devices,
   exclusive,
   getVaultItem,
+  items,
   linkVaultDevice,
   listVaultDevices,
   putVaultItem,
@@ -26,8 +28,11 @@ import {
   departureId,
   killDepartedBox,
 } from '@/mexerica/team-data/origin/box-departures'
+import { ids, seedTeam } from '@/mexerica/team-data/origin/fixtures'
 import { boxesDomain } from '@/mexerica/team-data/origin/machines'
-import { getVaultEntry, putVaultEntry } from '@/mexerica/vault-entries/store'
+import { tieAddedDevice } from '@/mexerica/vault-approval/approval'
+import { MARKS_BEGAN, vaultAccount } from '@/mexerica/vault-restart/test-account'
+import { entries, getVaultEntry, putVaultEntry } from '@/mexerica/vault-entries/store'
 
 import { createBox, destroyBox, killBox } from './box-instabox'
 import { getAgentDevice, insertBoxAgentDevice } from './store'
@@ -58,27 +63,29 @@ async function shareBox(userId: string, deviceId: string, soleReader?: 'classic'
   const entry = randomUUID()
   const desktop = await addVaultDevice(userId, 'Desktop', publicKey)
   const pending = await addVaultDevice(userId, 'Box', publicKey, computer)
-  const box = await approveVaultDevice(userId, pending.id)
+  const sessionId = randomUUID()
 
-  await putVaultItem(
-    userId,
-    'classic',
-    'ciphertext',
-    keysFor(box.id, ...(soleReader === 'classic' ? [] : [desktop.id])),
-    null,
-  )
+  await tieAddedDevice(userId, desktop.id, sessionId)
+  const box = await approveVaultDevice(userId, pending.id, { sessionId })
+
+  await putVaultItem(userId, 'classic', 'ciphertext', keysFor(box.id, desktop.id), null)
   await putVaultEntry(userId, entry, {
     summary: 'summary',
     body: 'body',
-    keys: keysFor(box.id, ...(soleReader === 'typed' ? [] : [desktop.id])),
+    keys: keysFor(box.id, desktop.id),
     revision: null,
   })
+
+  if (soleReader === 'classic')
+    await items().updateOne({ userId }, { $set: { keys: keysFor(box.id) } })
+  if (soleReader === 'typed')
+    await entries().updateOne({ userId }, { $set: { keys: keysFor(box.id) } })
 
   return { userId, deviceId, desktop, box, entry }
 }
 
 async function fixture(soleReader?: 'classic' | 'typed', teamId = new ObjectId().toHexString()) {
-  const userId = randomUUID()
+  const userId = await vaultAccount()
   const deviceId = randomUUID()
 
   await insertBoxAgentDevice(userId, {
@@ -91,6 +98,7 @@ async function fixture(soleReader?: 'classic' | 'typed', teamId = new ObjectId()
       teamId,
       sandboxId: 'fake-machine',
       accountId: 'test',
+      credentialScope: 'engine-restricted',
     },
   })
 
@@ -99,10 +107,50 @@ async function fixture(soleReader?: 'classic' | 'typed', teamId = new ObjectId()
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Box destruction and the real Vault', () => {
   beforeAll(async () => {
+    process.env.MEXERICA_VAULT_HISTORY_SINCE ??= MARKS_BEGAN
     await connectDb()
   })
   afterAll(async () => {
     await closeDb()
+  })
+
+  test('team removal rolls back a prior isolated detachment if another Box is still needed', async () => {
+    const owner = ids()
+    const team = await seedTeam(owner.oid)
+    const teamId = team.toHexString()
+    const first = await fixture(undefined, teamId)
+    const second = await fixture('typed', teamId)
+    const kill = spyOn(Sandbox, 'kill').mockResolvedValue(true)
+
+    try {
+      await expect(deleteTeam(teamId, owner.hex)).rejects.toMatchObject({
+        code: 'vault_box_in_use',
+      })
+      expect(kill).not.toHaveBeenCalled()
+      for (const { userId, deviceId, box, entry } of [first, second]) {
+        expect(await getAgentDevice(userId, deviceId)).not.toBeNull()
+        expect((await getVaultItem(userId, 'classic')).keys).toContainEqual(keysFor(box.id)[0]!)
+        expect((await getVaultEntry(userId, entry)).keys).toContainEqual(keysFor(box.id)[0]!)
+        expect(await devices().findOne({ _id: box.id, userId })).not.toBeNull()
+      }
+      await putVaultEntry(second.userId, second.entry, {
+        summary: 'summary',
+        body: 'body',
+        revision: 1,
+        keys: keysFor(second.desktop.id, second.box.id),
+      })
+      expect(await deleteTeam(teamId, owner.hex)).toBe('deleted')
+      for (const { userId, box, desktop, entry } of [first, second]) {
+        expect(await devices().findOne({ _id: box.id, userId })).toBeNull()
+        expect(await getVaultEntry(userId, entry)).toMatchObject({
+          keys: keysFor(desktop.id),
+          rekey: true,
+        })
+      }
+      expect(kill).not.toHaveBeenCalled()
+    } finally {
+      kill.mockRestore()
+    }
   })
 
   test('classic and typed wraps disappear before the provider is called', async () => {
@@ -136,7 +184,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box destruction and the real Vau
 
     try {
       await expect(destroyBox(userId, deviceId)).rejects.toMatchObject({
-        code: 'vault_last_device',
+        code: 'vault_box_in_use',
       })
       expect(kill).not.toHaveBeenCalled()
       expect(await getAgentDevice(userId, deviceId)).not.toBeNull()
@@ -168,10 +216,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box destruction and the real Vau
       await expect(
         addVaultDevice(userId, 'Box', publicKey, { userId, deviceId }),
       ).rejects.toMatchObject({
-        code: 'vault_computer_retired',
+        code: 'vault_devices_changed',
       })
       await expect(linkVaultDevice(userId, desktop.id, deviceId)).rejects.toMatchObject({
-        code: 'vault_computer_retired',
+        code: 'vault_devices_changed',
       })
       finishKill.resolve(undefined)
       expect(await destroying).toBe(false)
@@ -202,7 +250,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box destruction and the real Vau
     const writing = exclusive(userId, async () => {
       holding.resolve(undefined)
       await release.promise
-    }).then(() => putVaultItem(userId, 'classic', item.ciphertext, keysFor(box.id), item.updatedAt))
+    }).then(async () => {
+      await expect(
+        putVaultItem(userId, 'classic', item.ciphertext, keysFor(box.id), item.updatedAt),
+      ).rejects.toMatchObject({ code: 'vault_personal_reader_required' })
+      await items().updateOne({ userId }, { $set: { keys: keysFor(box.id) } })
+
+      return getVaultItem(userId, 'classic')
+    })
 
     try {
       await Promise.race([holding.promise, writing])
@@ -211,7 +266,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box destruction and the real Vau
       release.resolve(undefined)
       const changed = await writing
 
-      await expect(killBox(userId, deviceId)).rejects.toMatchObject({ code: 'vault_last_device' })
+      await expect(killBox(userId, deviceId)).rejects.toMatchObject({ code: 'vault_box_in_use' })
       await putVaultItem(
         userId,
         'classic',
@@ -232,21 +287,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box destruction and the real Vau
 
   test('a legacy link in another Vault keeps both Vaults intact if it is the last reader', async () => {
     const { userId, deviceId, box, desktop } = await fixture()
-    const guest = randomUUID()
+    const guest = await vaultAccount()
     const other = await addVaultDevice(guest, 'Desktop', publicKey)
     const linked = await addVaultDevice(guest, 'Legacy Box', publicKey)
 
-    await approveVaultDevice(guest, linked.id)
+    const sessionId = randomUUID()
+
+    await tieAddedDevice(guest, other.id, sessionId)
+    await approveVaultDevice(guest, linked.id, { sessionId })
+    const only = await putVaultItem(guest, 'legacy', 'ciphertext', keysFor(linked.id), null)
+
     await devices().updateOne(
       { _id: linked.id, userId: guest },
       { $set: { computer: { userId, deviceId } } },
     )
-    const only = await putVaultItem(guest, 'legacy', 'ciphertext', keysFor(linked.id), null)
     const kill = spyOn(Sandbox, 'kill').mockResolvedValue(true)
 
     try {
       await expect(destroyBox(userId, deviceId)).rejects.toMatchObject({
-        code: 'vault_last_device',
+        code: 'vault_box_in_use',
       })
       expect(kill).not.toHaveBeenCalled()
       expect(await getVaultItem(userId, 'classic')).toMatchObject({
@@ -284,7 +343,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box destruction and the real Vau
         await domain.block!(target, manifest, session)
       })
 
-    await expect(block()).rejects.toMatchObject({ code: 'vault_last_device' })
+    await expect(block()).rejects.toMatchObject({ code: 'vault_box_in_use' })
     expect(await getAgentDevice(userId, deviceId)).not.toBeNull()
     await putVaultEntry(userId, entry, {
       summary: 'summary',
@@ -313,7 +372,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box destruction and the real Vau
   })
 
   test('an interrupted order unlinks by computer id before looking for a machine', async () => {
-    const userId = randomUUID()
+    const userId = await vaultAccount()
+    const image = config.box.isolatedImage
     const previous = config.box.instabox
     const previousUrl = config.agent.publicBackendUrl
     let shared: Awaited<ReturnType<typeof shareBox>> | undefined
@@ -329,6 +389,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box destruction and the real Vau
     const kill = spyOn(Sandbox, 'kill').mockRejectedValue(new Error('fake provider is down'))
 
     config.box.instabox = { apiKey: 'test' }
+    config.box.isolatedImage = {
+      template: 'test',
+      artifacts: { worker: 'x', engineHost: 'x', piChild: 'x', confinement: 'x' },
+    }
     config.agent.publicBackendUrl = 'https://api.example.test'
     installMachines({
       listMachines: async (_conn, metadata) => {
@@ -339,7 +403,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box destruction and the real Vau
     })
     try {
       await expect(
-        createBox(userId, randomUUID(), 'Box', { accountId: 'test' }),
+        createBox(userId, (await seedTeam(ids().oid)).toHexString(), 'Box', { isolated: true }),
       ).rejects.toMatchObject({
         code: 'box_unavailable',
       })
@@ -355,10 +419,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box destruction and the real Vau
       })
       expect(await getAgentDevice(userId, deviceId)).toBeNull()
       expect(await boxDepartures().findOne({ _id: departureId(userId, deviceId) })).toMatchObject({
-        box: { accountId: 'test' },
+        box: { credentialScope: 'engine-restricted' },
       })
     } finally {
       installMachines({})
+      config.box.isolatedImage = image
       config.box.instabox = previous
       config.agent.publicBackendUrl = previousUrl
       create.mockRestore()

@@ -184,11 +184,23 @@ const request = (path: string, token = RESTRICTED, method = 'GET') =>
   mounted.request(path, { method, headers: { Authorization: `Bearer ${token}` } })
 const item = `/vault/computer/items/mexerica-engine?user=${OWNER}`
 
+test('neither Box credential enters the Vault restart flow', async () => {
+  for (const token of [RESTRICTED, HOST]) {
+    for (const path of ['/notice', '/challenge', '/challenge/answer', '/challenge/email-code', ''])
+      expect(
+        (await request(`/vault/restart${path}`, token, path === '/notice' ? 'GET' : 'POST')).status,
+      ).toBe(403)
+  }
+  expect(calls).toEqual([])
+})
+
 test('a restricted Box cannot access the mounted classic Vault account routes', async () => {
   for (const [method, path] of [
     ['GET', '/vault/devices'],
     ['POST', '/vault/devices'],
     ['POST', `/vault/devices/${ENTRY}/approve`],
+    ['POST', `/vault/devices/${ENTRY}/challenge`],
+    ['POST', '/vault/devices/proof'],
     ['PUT', `/vault/devices/${ENTRY}/computer`],
     ['DELETE', `/vault/devices/${ENTRY}`],
     ['GET', '/vault/items'],
@@ -275,6 +287,8 @@ test('the valid engine host bearer has no other Vault access or enrollment', asy
     ['PUT', '/vault/items/mexerica-engine'],
     ['DELETE', '/vault/items/mexerica-engine'],
     ['POST', '/vault/devices'],
+    ['POST', `/vault/devices/${ENTRY}/challenge`],
+    ['POST', '/vault/devices/proof'],
     ['PUT', `/vault/devices/${ENTRY}/computer`],
     ['DELETE', `/vault/devices/${ENTRY}`],
     ['GET', '/mexerica-vault/capabilities'],

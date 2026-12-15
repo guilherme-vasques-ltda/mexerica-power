@@ -2,10 +2,20 @@ import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { exclusive } from '@/lib/vault-lock'
 
+import { approvalEnabled } from './vault-approval/approval'
+import { dropEntryKeys } from './vault-entries/legacy-link'
+import { markVaultUsed } from './vault-restart/generation'
+
 import type { Computer } from '@/lib/vault'
 import type { ClientSession } from 'mongodb'
 
-type Reader = { _id: string; userId: string; computer?: Computer; desktop?: true }
+type Reader = {
+  _id: string
+  userId: string
+  computer?: Computer
+  desktop?: true
+  sessionId?: string
+}
 type Wrap = { deviceId: string }
 const readers = () => db().collection<Reader & { state: string }>('vault_devices')
 const retired = () =>
@@ -125,15 +135,42 @@ export async function checkComputerLink(computer: Computer) {
     throw new AppError(409, 'vault_devices_changed', 'This computer is no longer available.')
 }
 
-async function protect(computer: Computer, session: ClientSession) {
+async function detachIsolated(userId: string, ids: string[], session: ClientSession) {
+  for (const deviceId of ids) {
+    await db()
+      .collection<{ userId: string; keys: Wrap[] }>('vault_items')
+      .updateMany(
+        { userId, 'keys.deviceId': deviceId },
+        { $pull: { keys: { deviceId } } },
+        { session },
+      )
+    await dropEntryKeys(userId, deviceId, session)
+    const removed = await readers().deleteOne(
+      { userId, _id: deviceId, state: { $ne: 'retired' }, vaultOwner: { $exists: false } },
+      { session },
+    )
+
+    if (!removed.deletedCount) throw blocked()
+    await markVaultUsed(userId, session)
+  }
+}
+
+async function protect(computer: Computer, session: ClientSession, isolated: boolean) {
   const { userId, deviceId } = computer
 
   await exclusive(
     userId,
     async () => {
-      if (await retired().findOne({ userId, deviceId, vaultRetired: true }, { session })) return
+      if (
+        !isolated &&
+        (await retired().findOne({ userId, deviceId, vaultRetired: true }, { session }))
+      )
+        return
       const linked = await readers()
-        .find(link(computer), { session, projection: { _id: 1, userId: 1 } })
+        .find(link(computer), {
+          session,
+          projection: { _id: 1, userId: 1, sessionId: 1, state: 1, vaultOwner: 1 },
+        })
         .toArray()
 
       for (const [owner, group] of Map.groupBy(linked, (d) => d.userId)) {
@@ -147,6 +184,18 @@ async function protect(computer: Computer, session: ClientSession) {
             .toArray()
 
           await requireRemainingReader(owner, ids, remaining, session, true)
+          if (
+            isolated &&
+            group.every((device) => device.state !== 'retired' && !('vaultOwner' in device))
+          ) {
+            if (
+              approvalEnabled() &&
+              (group.some((device) => device.sessionId) ||
+                (!remaining.length && group.some((device) => device.state === 'enrolled')))
+            )
+              throw blocked()
+            await detachIsolated(owner, ids, session)
+          }
         }
 
         if (owner === userId) await check()
@@ -162,10 +211,17 @@ async function protect(computer: Computer, session: ClientSession) {
   )
 }
 
-export function protectBox(userId: string, deviceId: string, session?: ClientSession) {
+export function protectBox(
+  userId: string,
+  deviceId: string,
+  session?: ClientSession,
+  isolated = false,
+) {
   const computer = { userId, deviceId }
 
-  return session ? protect(computer, session) : withTransaction((tx) => protect(computer, tx))
+  return session
+    ? protect(computer, session, isolated)
+    : withTransaction((tx) => protect(computer, tx, isolated))
 }
 
 export async function protectTeamBoxes(
@@ -174,10 +230,10 @@ export async function protectTeamBoxes(
   listed?: Computer[],
 ) {
   const boxes = await db()
-    .collection<Computer>('agent_devices')
+    .collection<Computer & { box: { credentialScope?: string } }>('agent_devices')
     .find(
       { 'box.teamId': teamId, 'box.provider': { $ne: 'k8s' } },
-      { projection: { userId: 1, deviceId: 1 }, session },
+      { projection: { userId: 1, deviceId: 1, 'box.credentialScope': 1 }, session },
     )
     .toArray()
 
@@ -189,5 +245,11 @@ export async function protectTeamBoxes(
       ))
   )
     throw new AppError(409, 'box_busy', 'The computer list changed. Try again.')
-  for (const box of boxes) await protectBox(box.userId, box.deviceId, session)
+  for (const box of boxes)
+    await protectBox(
+      box.userId,
+      box.deviceId,
+      session,
+      box.box?.credentialScope === 'engine-restricted',
+    )
 }
