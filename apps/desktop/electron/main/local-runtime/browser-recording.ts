@@ -30,6 +30,8 @@ type Recording = {
   bodyBytes: number
   bodiesOmitted: number
   onMessage: Listener
+  /** The tab's debugger, read once while the tab lives: a destroyed WebContents throws on it. */
+  debug: RecordedTab['debugger']
   /** What the tab shows, when record_start asked for it (browser-video.ts). */
   video?: Video
 }
@@ -62,19 +64,18 @@ function abandon(contents: RecordedTab, recording: Recording): void {
   const mine = disown(contents, recording)
 
   if (recordings.get(contents) === recording) recordings.delete(contents)
-  // Step by step: a destroyed tab throws, and the rest still goes.
-  const debug = contents.debugger
-  const { video } = recording
+  // Step by step, on the debugger read at the start: a destroyed tab throws, the rest still goes.
+  const { debug, video } = recording
 
-  quietly(() => debug.off('message', recording.onMessage))
   if (video) {
     clearTimeout(video.expiry)
     video.stopped = true
-    quietly(() => debug.off('message', video.onMessage))
     quietly(() => {
       video.helper.close()
     })
+    quietly(() => debug.off('message', video.onMessage))
   }
+  quietly(() => debug.off('message', recording.onMessage))
   if (mine)
     quietly(() => {
       if (debug.isAttached()) debug.detach()
@@ -89,8 +90,10 @@ export async function startRecording(contents: RecordedTab, video?: OpenHelper):
   if (captureHeld()) throw new Error(HELD_REASON)
   // Owned too: a record_stop still finishing holds the debugger.
   if (recordings.has(contents) || owns(contents)) throw new Error('This tab is already recording.')
+  const debug = contents.debugger
+
   try {
-    contents.debugger.attach('1.3')
+    debug.attach('1.3')
   } catch {
     throw new Error('The tab is already being debugged (close its DevTools) and cannot record.')
   }
@@ -101,24 +104,25 @@ export async function startRecording(contents: RecordedTab, video?: OpenHelper):
     bodyBytes: 0,
     bodiesOmitted: 0,
     onMessage: (_event, method, params) => {
-      onNetworkEvent(contents, recording, method, params)
+      onNetworkEvent(recording, method, params)
     },
+    debug,
   }
   // Ended: a Vault setup window opened while this start awaited (MEP-804).
   const ended = () => !owns(contents, recording)
   const snapshot = snapshotOf(contents)
 
-  contents.debugger.on('message', recording.onMessage)
+  debug.on('message', recording.onMessage)
   recordings.set(contents, recording)
   own(contents, recording, () => {
     abandon(contents, recording)
   })
-  await contents.debugger.sendCommand('Network.enable')
+  await debug.sendCommand('Network.enable')
   if (ended()) throw new Error(HELD_REASON)
   if (video)
     // Through the owned debugger: once ended, the video it starts reaches the tab no more.
     recording.video = await startVideo(
-      ownedDebugger(contents, recording, contents.debugger),
+      ownedDebugger(contents, recording, debug),
       video,
       undefined,
       () => (ended() ? Promise.reject(new Error(HELD_REASON)) : snapshot()),
@@ -154,8 +158,8 @@ async function letGo<T>(
   }
   if (ended()) throw new Error(HELD_REASON)
   disown(contents, recording)
-  contents.debugger.off('message', recording.onMessage)
-  if (contents.debugger.isAttached()) contents.debugger.detach()
+  recording.debug.off('message', recording.onMessage)
+  if (recording.debug.isAttached()) recording.debug.detach()
 
   return done
 }
@@ -228,7 +232,6 @@ async function prune(dir: string): Promise<void> {
 }
 
 function onNetworkEvent(
-  contents: RecordedTab,
   recording: Recording,
   method: string,
   params: Record<string, unknown>,
@@ -271,7 +274,7 @@ function onNetworkEvent(
   } else if (method === 'Network.loadingFinished') {
     entry.ended = params.timestamp as number
     entry.size = params.encodedDataLength as number
-    fetchBody(contents, recording, id, entry)
+    fetchBody(recording, id, entry)
   } else if (method === 'Network.loadingFailed') {
     entry.ended = params.timestamp as number
     entry.error = params.errorText as string
@@ -279,7 +282,7 @@ function onNetworkEvent(
 }
 
 /** Fetches a finished response's body now, before Chromium may evict it, within the size caps. */
-function fetchBody(contents: RecordedTab, recording: Recording, id: string, entry: Entry): void {
+function fetchBody(recording: Recording, id: string, entry: Entry): void {
   const size = entry.size ?? 0
 
   if (size > MAX_BODY_BYTES || recording.bodyBytes + size > MAX_TOTAL_BODY_BYTES) {
@@ -288,7 +291,7 @@ function fetchBody(contents: RecordedTab, recording: Recording, id: string, entr
     return
   }
   recording.bodyBytes += size
-  entry.body = contents.debugger
+  entry.body = recording.debug
     .sendCommand('Network.getResponseBody', { requestId: id })
     .catch(() => {}) as Entry['body']
 }

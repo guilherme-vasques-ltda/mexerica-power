@@ -309,3 +309,77 @@ test('a tab destroyed while it records video lets its helper, timer and tab go a
   }
   assert.equal(gone.deref(), undefined)
 })
+
+test('a tab whose wrapper is gone before destroyed still lets its video, timer and listeners go', async () => {
+  setFlagsFromString('--expose-gc')
+  const gc = runInNewContext('gc') as () => void
+  let closed = 0
+  let cleared = 0
+  const gone = await (async () => {
+    const { contents: live, debug, answer } = tab()
+    let destroyed = false
+    const destroyedError = () => new Error('Object has been destroyed')
+    // As Electron does: the WebContents and its debugger's native side throw once destroyed.
+    const contents = {
+      id: live.id,
+      get debugger() {
+        if (destroyed) throw destroyedError()
+
+        return live.debugger
+      },
+      capturePage: async () => ({ isEmpty: () => true, toJPEG: () => Buffer.alloc(0) }),
+    } as RecordedTab
+    const native = { isAttached: debug.isAttached, detach: debug.detach.bind(debug) }
+
+    Object.assign(debug, {
+      isAttached: () => {
+        if (destroyed) throw destroyedError()
+
+        return native.isAttached()
+      },
+      detach: () => {
+        if (destroyed) throw destroyedError()
+        native.detach()
+      },
+    })
+    const helper = {
+      evaluate: async () => '',
+      close: () => {
+        closed += 1
+      },
+    }
+    const starting = startRecording(contents, async () => helper)
+
+    for (let i = 0; i < 5; i++) {
+      answer()
+      await flush()
+    }
+    await starting
+    assert.equal(listeners(debug), 2)
+    destroyed = true
+    const clear = globalThis.clearTimeout
+
+    globalThis.clearTimeout = ((timer?: Parameters<typeof clear>[0]) => {
+      cleared += 1
+      clear(timer)
+    }) as typeof clear
+    try {
+      discardRecording(contents)
+    } finally {
+      globalThis.clearTimeout = clear
+    }
+    assert.equal(closed, 1)
+    assert.ok(cleared >= 1)
+    assert.equal(listeners(debug), 0)
+    discardRecording(contents)
+    assert.equal(closed, 1)
+
+    return new WeakRef(contents)
+  })()
+
+  for (let i = 0; i < 10 && gone.deref(); i++) {
+    await flush()
+    gc()
+  }
+  assert.equal(gone.deref(), undefined)
+})
