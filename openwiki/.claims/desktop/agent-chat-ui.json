@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f0097e9f298f2f4744b5cd06d0d9e7146c9eb1ca54ea607ad502aa69430de1d6",
+  "pageVersion": "sha256:6f96c9a86b1db82e1f3a589d996344d9483a5cf98c5214b0c714dc71ba84bea4",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
       "statement": "The renderer starts a chat through the `agent:start` IPC channel, which calls startChat in the main process and, on failure, sends an error event followed by an end event on `agent:event` unless the window is destroyed.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/channels-agent.ts#L17-L57",
-          "version": "repo-lines-v1:sha256:bd70faae79882fa1d34f6a3748ea3bdc68fc83d01713b76c8dad1f37f5d4200c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTliYzFkNjU2NjkyNjNkYjYyNDA1MDM1OGY2NzU2N2M0MmQwZDUxMWFiMjY4YTFhZmJkYjY5N2E3ZjIxYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YmFjMGIxOGEwNjJhMzhjZDBmMmIxN2FlYjViOTRlMWIwYTMwZjA1MzE0ZDc0NGVlMTdjMjFkNWRhNzRhOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExNDZiOTAzMzc3YmYzZDBlZDFiOGM3YzY4ZjMxM2EyNzEyMWIwZTFhNDE3YzYwMzA4OWVmODI5ODg2YTgzMjgifQ"
+          "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
+          "version": "repo-file-v1:sha256:f2df235180576ae7a76bfb10a0dcfb8780d87b026f7f7526f92e7492c47704b3"
         }
       ]
     },
@@ -271,10 +271,48 @@
           "version": "repo-file-v1:sha256:0cb15392184df11ed5199dbb3a78f139c9dfeb839fd6fefadf9b7a1fd02e600b"
         }
       ]
+    },
+    {
+      "id": "claim_43377deb424540da8495e41aa7943d30",
+      "statement": "In an existing conversation, a per-file upload streams progress and shows a distinct confirmation phase. Cancelling or retrying one file does not transfer an already confirmed, unexpired sibling again. The local offline queue is separate from the server queue, stores text drafts with operating-system encryption, and scopes them to the hub, signed-in account, team and conversation on the device. Delivery starts with the saved message id. If the receipt is uncertain, the app checks server history and the server queue instead of sending a fresh copy. A separate laboratory projects the same file and queue cards into a simulated flow for first messages and reloads. It checks an uncertain attachment rather than issuing fresh writes, and reselects an expired attachment only before admission and for the same content. The lab is not mounted by the app.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts",
+          "version": "repo-file-v1:sha256:e4e746e2c4d8b776fd3e81b3f723d74cd05b17d7020852166869126892399087"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/fileTransfer/upload-progress.ts",
+          "version": "repo-file-v1:sha256:f3bfbdf8fa010a1fbd8d8e5717e2a56f0a9a4eba041f08da9857c41c7d5d61dc"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
+          "version": "repo-file-v1:sha256:eea592449988a1c38cbaa9652ce6b54f4c09d1de4b8a3a64517965c268f98d6e"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox.ts",
+          "version": "repo-file-v1:sha256:7063e52f59f6c3332d009cdeb57de74ef13c78b78f52b74aec8f16d6381792aa"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
+          "version": "repo-file-v1:sha256:7699162d0eb6938b93c4d21726b4856636712a9f7a4da5852ef7e99957860b9b"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/agent/chat.ts",
+          "version": "repo-file-v1:sha256:291db7da28656b6b18d7398a52b9e83299631206d0328686ebc9111e9fcf3c3c"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",
+          "version": "repo-file-v1:sha256:ea13b19bf111f135997f5b8291e4ce49dfc420b628ab2811a2a05b00f43858b5"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts",
+          "version": "repo-file-v1:sha256:c76e7c02bd941d018437dedf6cf5577f81eabfc58cb69d635694651896001cdb"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2026-12-15T00:20:20.714Z"
   }
 }
