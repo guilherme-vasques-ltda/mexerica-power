@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e93ff885e38c32243e49995e4039e8b94745ef4e03f7e71456b4db352771dcbf",
+  "pageVersion": "sha256:370cccceb3551b34b9c7522b474ff33ff92debeea17e471ecef4e4878512ec81",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -429,6 +429,28 @@
         {
           "resource": "repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx",
           "version": "repo-file-v1:sha256:c3c01559475b26682152f4cbde04776a9feee55ce5ea3c717bb42d10a0061844"
+        }
+      ]
+    },
+    {
+      "id": "claim_aadbb4b67cbf6c51dcecac71d0d98926",
+      "statement": "State labels use separate contrast-tested colors from graphics. Local provider monograms are decorative beside a service name.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/states.test.ts",
+          "version": "repo-file-v1:sha256:25f81abb643e88bf44e41b67658319df77ffb7ca69928ef45b261bfe1e9a9ce6"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/states.css",
+          "version": "repo-file-v1:sha256:8cc2ac9d8eb2c963e21f216733d668b298bd18e3f16901524dbddec7bdbb1ef9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/ProviderMark.tsx",
+          "version": "repo-file-v1:sha256:fe3707f7e0e77d3268e73485ced9afdb82012ebf0539a8d14f66116eefcaf0a5"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx#L48-L54",
+          "version": "repo-lines-v1:sha256:b253c819a3275c02ea01b614ad8aef592311ae77b8b13e9e8dd0b1c1dd522009:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI4MTY5YzQwNjAwMTkyMzdkNzEzMWE0Yzk0NDVlYTVhNzlhZTIwMDQ1ZWU3MDVlNDI0ZDY4MDdiNzQyYWNmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNmNDk1Y2FiOWEwYzZjMzE2OTMzMDg3YjIwZGViYzAwOTk4ZTM3ODhhYThiZWUwYmU4NTA3NmVjOGZiZDY1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMzMDJmYjk0MTFjNTg0ZWUwZTAwMDcwOWE3NjMwNjM1OTQzZGY4YTFjMzgyNjMwYWQ2MjUzOThhMDI0YmM5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmM2ZDFhYzc0YjhiYWI0MmQwMTdkMDIwNzJjMzUzYmRmNTc0ZDQ5ZmFhN2RjNDUwODNmYjU1MjhmZWQyOWNiNyJ9"
         }
       ]
     },
