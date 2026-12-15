@@ -8290,6 +8290,7 @@
   "{badge}, show all": "{badge}; mostrar todos",
   "{bot} asks to use {app} on {device}: {operation}.": "{bot} pide usar {app} en {device}: {operation}.",
   "{bot} created {triggers}": "{bot} creó {triggers}",
+  "{bot} moved to {place}": "{bot} se movió a {place}",
   "{box} is offline.": "{box} está sin conexión.",
   "{box} is paused. It resumes when you send.": "{box} está en pausa. Se reanudará cuando envíes un mensaje.",
   "{box}’s disk is almost full ({percent}%).": "El disco de {box} está casi lleno ({percent} %).",
