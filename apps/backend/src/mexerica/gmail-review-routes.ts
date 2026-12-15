@@ -71,7 +71,7 @@ const SAFE_CODES = new Set([
 ])
 
 /** Fixed texts: a refusal never echoes the request or a provider's words. */
-const OUTCOME_TEXT: Record<string, string> = {
+const OUTCOME_TEXT = {
   invalid_request: 'The decision is not valid. Nothing was sent.',
   payload_too_large: 'The decision is too large. Nothing was sent.',
   invalid_field: 'A field is not accepted. Nothing was sent.',
@@ -82,7 +82,11 @@ const OUTCOME_TEXT: Record<string, string> = {
   stale: 'The account or the action changed. Nothing was sent. Ask for a new review.',
   failed_before_send: 'The account could not be checked. Nothing was sent.',
   decision_unconfirmed: 'The decision could not be confirmed. Nothing was sent by this request.',
-}
+} satisfies Record<string, string>
+const outcomeText = (code: string) =>
+  Object.hasOwn(OUTCOME_TEXT, code)
+    ? OUTCOME_TEXT[code as keyof typeof OUTCOME_TEXT]
+    : 'Nothing was sent.'
 
 const pendingView = (review: GmailReview) => ({
   approvalId: review._id,
@@ -187,7 +191,7 @@ export function createGmailReviewRoutes(deps: ReviewRouteDeps = liveDeps) {
     throw new AppError(
       result.status,
       code,
-      OUTCOME_TEXT[code] ?? 'Nothing was sent.',
+      outcomeText(code),
       Object.keys(details).length ? details : undefined,
     )
   })
