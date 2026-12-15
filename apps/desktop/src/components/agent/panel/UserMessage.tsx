@@ -6,6 +6,7 @@ import { t } from '../../../i18n'
 import { parseAtlasLink } from '../../../lib/atlasLinkMention'
 import { trustedAvatarURL } from '../../../lib/avatarUrl'
 import { pastedTextLabel, splitPastedText } from '../../../lib/pastedText'
+import { VoiceMarkChip } from '../../../mexerica/voice/VoiceMarkChip'
 import { Avatar } from '../../Avatar'
 import { AddReactionButton, ReactionChips } from '../../reactions/MessageReactions'
 import { MessageResponse } from '../MessageResponse'
@@ -136,6 +137,7 @@ export const UserMessage = memo(
                   Slack
                 </span>
               )}
+              <VoiceMarkChip metadata={message.metadata} />
               {message.metadata.unattested && (
                 <span
                   className="shrink-0 rounded bg-surface-muted px-1.5 py-0.5 text-[10px] text-tertiary"

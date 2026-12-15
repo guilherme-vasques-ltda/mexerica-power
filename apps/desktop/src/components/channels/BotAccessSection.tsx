@@ -12,7 +12,9 @@ import { BypassControlMenu } from '../agent/panel/composerMenus'
 import { CredentialSelectorButton } from '../agent/panel/CredentialSelectorButton'
 import { countSelectedCredentials } from '../agent/panel/credentialSelectorButtonCounts'
 import { SummaryRow, SummarySection } from '../agent/summary/ChatSummaryRows'
+import { VoiceSuspendedNotice } from '../../mexerica/voice/VoiceSuspendedNotice'
 
+import type { VoiceSuspension } from '../../mexerica/voice/voice-mark'
 import type { CredentialSelectorControl } from '../agent/panel/credentialSections'
 
 /**
@@ -29,7 +31,11 @@ export function BotAccessSection({
   /** Undefined until the Bot's selection loads. */
   credentials: CredentialSelectorControl | undefined
   /** Undefined until the Bot's mode loads. */
-  bypassControl?: { active: boolean | undefined; onSelect: (bypass: boolean) => void }
+  bypassControl?: {
+    active: boolean | undefined
+    onSelect: (bypass: boolean) => void
+    suspension?: VoiceSuspension
+  }
   owned: boolean
   teamId?: string
   botId?: string
@@ -121,6 +127,7 @@ export function BotAccessSection({
               label={bypassControl.active ? t('Full Access') : t('Auto Mode')}
             />
           )}
+          <VoiceSuspendedNotice suspension={bypassControl?.suspension} />
         </>
       )}
     </SummarySection>
