@@ -3,6 +3,7 @@ export type McpToolDeclaration = {
   name: string
   description?: string
   inputSchema?: unknown
+  outputSchema?: unknown
 }
 
 /**

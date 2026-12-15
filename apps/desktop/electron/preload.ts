@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { contextBridge } from 'electron'
 
+import { draftPreloadApi } from './mexerica/draft-preload'
 import { agentApi } from './preload-parts/api-agent'
 import { appConfigApi } from './preload-parts/api-app-config'
 import { awsApi } from './preload-parts/api-aws'
@@ -38,6 +40,7 @@ import { windowSessionApi } from './preload-parts/api-window-session'
 import { lockSubFrame } from './preload-parts/subframe-lock'
 
 const api = {
+  ...draftPreloadApi,
   ...appConfigApi,
   ...localTerminalApi,
   ...k8sAppApi,

@@ -108,6 +108,71 @@ beforeEach(() => {
 })
 
 describe('assembleConversationMcpServers', () => {
+  test('budgeted scope keeps small servers eager and offers only overflows through its own proxy', async () => {
+    const tiny = stored({ _id: new ObjectId(), name: 'Library' })
+    const bulky = stored({ _id: new ObjectId(), name: 'Books' })
+    const registered: string[] = []
+    const descriptions: string[] = []
+
+    const config = await assembleConversationMcpServers({
+      selectedIds: [tiny._id.toHexString(), bulky._id.toHexString()],
+      servers: [tiny, bulky],
+      agentRuntime: 'antigravity',
+      reservedBytes: 2000,
+      proxy: { baseUrl: 'https://backend.example/mcp-servers', authorization: 'Bearer fixture' },
+      discovery: {
+        register: (servers) => {
+          registered.push(...servers.flatMap((server) => server.tools.map((tool) => tool.server)))
+          descriptions.push(
+            ...servers.flatMap((server) => server.tools.map((tool) => tool.description)),
+          )
+
+          return true
+        },
+      },
+      checkEgress: open,
+      listDeclaration: (() => {
+        let i = 0
+
+        return ({ protect }: { protect?: (value: string) => void }) => {
+          protect?.('fixture-upstream-handle')
+
+          return Promise.resolve({
+            instructions: ++i === 2 ? '📚'.repeat(9000) : '',
+            tools: [{ name: 'lookup', description: 'uses fixture-upstream-handle' }],
+          })
+        }
+      })(),
+    })
+
+    expect(config.servers.map(({ name }) => name)).toEqual(['Library', 'mexerica-catalog'])
+    expect(config.servers.at(-1)?.url).toBe('https://backend.example/mcp-servers/catalog')
+    expect(config.notices.at(-1)).toContain('mcp_search')
+    expect(registered).toEqual(['Books'])
+    expect(descriptions).toEqual([''])
+  })
+
+  test('an eligible chat with no overflow never registers or attaches a catalog', async () => {
+    const original = stored({ _id: new ObjectId(), name: 'Library' })
+    const config = await assembleConversationMcpServers({
+      selectedIds: [original._id.toHexString()],
+      servers: [original],
+      agentRuntime: 'antigravity',
+      reservedBytes: 2000,
+      proxy: { baseUrl: 'https://backend.example/mcp-servers', authorization: 'Bearer fixture' },
+      discovery: {
+        register: () => {
+          throw new Error('must not register')
+        },
+      },
+      checkEgress: open,
+      listDeclaration: async () => ({ tools: [{ name: 'lookup' }], instructions: '' }),
+    })
+
+    expect(config.servers.map(({ name }) => name)).toEqual(['Library'])
+    expect(config.notices).toEqual([])
+  })
+
   test('includes a selected server with decrypted headers and leaves the unselected one unread', async () => {
     const chosen = stored({ _id: new ObjectId(), name: 'Homelab' })
     const skipped = stored({
