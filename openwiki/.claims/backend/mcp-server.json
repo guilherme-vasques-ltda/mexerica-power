@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f8004deb8acd8ec1376f92d7f50ed45f9fd24aaa7ce45862bf5862c4d7e112a4",
+  "pageVersion": "sha256:506995bcb753789c96c700aa7a7caa1f5d754e78f7ae3ce8f8a709aa6ce0a85f",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
-          "version": "repo-file-v1:sha256:511c5f29ed218cb0aa7b3a2470304b8c2fb585736f22b1f74c7faccc68ad56c0"
+          "version": "repo-file-v1:sha256:07e15ede30aa58e7d6a6536613c16a36b6a6db49f6f9315953792175b912db6f"
         }
       ]
     },
@@ -320,7 +320,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
-          "version": "repo-file-v1:sha256:511c5f29ed218cb0aa7b3a2470304b8c2fb585736f22b1f74c7faccc68ad56c0"
+          "version": "repo-file-v1:sha256:07e15ede30aa58e7d6a6536613c16a36b6a6db49f6f9315953792175b912db6f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
@@ -455,6 +455,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-discovery/ordinary-reply.ts",
           "version": "repo-file-v1:sha256:d704468423eef11bfc57393c8f26326774df7977f043cce61eb19c5cca94e514"
+        }
+      ]
+    },
+    {
+      "id": "claim_a0afd9fa027b5348d857778d3447205f",
+      "statement": "Creating or editing a team MCP server needs a human administrator session and the existing recent-verification check for MFA accounts. Read and invocation permissions are unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts",
+          "version": "repo-file-v1:sha256:bf787344e4a8a06ee046411e232127e506f39931a16d67b064124d1ad6f5bcc6"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
+          "version": "repo-file-v1:sha256:07e15ede30aa58e7d6a6536613c16a36b6a6db49f6f9315953792175b912db6f"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/team-mcp-step-up.test.ts",
+          "version": "repo-file-v1:sha256:5a75e5cdb016323a0a8f14c4593b5815e570749dc1eb03a3890dac11c65adb62"
         }
       ]
     }

@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { File } from 'node:buffer'
+
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 
@@ -19,7 +22,7 @@ type Quota = Promise<DownloadHandoffRateLimitResult>
 type Dependencies = {
   consumeIp(ip: string): Quota
   consumeDevice(device: string): Quota
-  save(dump: Uint8Array, metadata: CrashReportMetadata): Promise<{ id: string }>
+  save(sizeBytes: number, metadata: CrashReportMetadata): Promise<{ id: string }>
 }
 
 const DEVICE = /^[a-f0-9]{32}$/
@@ -58,19 +61,21 @@ export function createCrashReportRoutes(dependencies: Dependencies) {
         return c.json({ error: 'invalid_request' }, 400)
       }
       const file = fields.upload_file_minidump
-      const dump = file instanceof File ? new Uint8Array(await file.arrayBuffer()) : null
 
-      if (!dump || !isMinidump(dump)) return c.json({ error: 'invalid_request' }, 400)
-      // The user turned crash reports off after this app launched: Crashpad
-      // only reads that setting at launch, so the app flags the crash and we
-      // drop it here without storing anything.
-      if (fields.upload_off === '1') return c.text('discarded')
+      if (!(file instanceof File)) return c.json({ error: 'invalid_request' }, 400)
+
+      const signature = new Uint8Array(await file.slice(0, 4).arrayBuffer())
+
+      if (!isMinidump(signature)) return c.json({ error: 'invalid_request' }, 400)
+      const uploadOff = fields.upload_off
+
+      if (uploadOff === '1') return c.text('discarded')
       const device =
         typeof fields.device === 'string' && DEVICE.test(fields.device) ? fields.device : 'unknown'
       const limited = quotaError(c, await dependencies.consumeDevice(device))
 
       if (limited) return limited
-      const { id } = await dependencies.save(dump, crashReportMetadata(fields))
+      const { id } = await dependencies.save(file.size, crashReportMetadata(fields))
 
       // Crashpad records the response body as the server-side report id.
       return c.text(id)

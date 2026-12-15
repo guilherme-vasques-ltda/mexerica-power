@@ -15,6 +15,8 @@ sources:
     resource: repo://apps/backend/src/lib/byos/aws-sts.ts
   - id: openwiki-source-d6dc553c161c9b91849ba9c4
     resource: repo://apps/backend/src/lib/byos/gcp-wif.ts
+  - id: openwiki-source-da1a70c74cec6681c2a304da
+    resource: repo://apps/backend/src/lib/byos/redact-url.ts
   - id: openwiki-source-6aa932d8006423be2f77ecbc
     resource: repo://apps/backend/src/lib/claude-code-preview/credentials-mcp.ts
   - id: openwiki-source-a518731495b4908999c18ca6
@@ -25,8 +27,6 @@ sources:
     resource: repo://apps/backend/src/lib/slack/external-chats.ts
   - id: openwiki-source-474db89add113588d9c7d0bc
     resource: repo://apps/backend/src/mexerica/owner-typed.mongo.test.ts
-  - id: openwiki-source-d5c45bc60dd8407bf05f6212
-    resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-1d65ef14163e6c296c856800
     resource: repo://apps/backend/src/mexerica/plugins/audience.mongo.test.ts
   - id: openwiki-source-8dc5efd6c7640c72302422cc
@@ -55,6 +55,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/read-cache.test.ts
   - id: openwiki-source-c74d7d4e8ce2ba1df1f38c0f
     resource: repo://apps/backend/src/mexerica/plugins/read-cache.ts
+  - id: openwiki-source-d5c45bc60dd8407bf05f6212
+    resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-f981f4a942e25de80c6f64a4
     resource: repo://apps/backend/src/mexerica/plugins/rest-capy-captains.ts
   - id: openwiki-source-64d39b7663559559d3449feb
@@ -83,10 +85,16 @@ sources:
     resource: repo://apps/backend/src/middleware/auth/binding-access.ts
   - id: openwiki-source-f4f224046b0368af21311859
     resource: repo://apps/backend/src/routes/agent/credential-access.ts
+  - id: openwiki-source-92a206ca13b2858accaa75e8
+    resource: repo://apps/backend/src/routes/agent/credential-prompt-sections.test.ts
   - id: openwiki-source-5512777c05a6973a255671c8
     resource: repo://apps/backend/src/routes/agent/credential-resolve.test.ts
   - id: openwiki-source-f53b838bcf5f73754734f015
     resource: repo://apps/backend/src/routes/agent/credential-resolve.ts
+  - id: openwiki-source-fe2f417829d598d88690fc6c
+    resource: repo://apps/backend/src/routes/agent/routes-suggestions.test.ts
+  - id: openwiki-source-c178a85fe33e26512e962dc4
+    resource: repo://apps/backend/src/routes/agent/routes-suggestions.ts
   - id: openwiki-source-b78eb51927461706d72972ff
     resource: repo://apps/desktop/src/components/agent/panel/allSelection.ts
   - id: openwiki-source-d43d0a55319081301228bfcb
@@ -95,10 +103,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
   - id: openwiki-source-ae812e0b59bfa56901bc6079
     resource: repo://apps/desktop/src/mexerica/plugins/ReadOverviewNotice.tsx
-  - id: openwiki-source-5c90e60fc033b4816531d713
-    resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
   - id: openwiki-source-8610e506189ab735deae1007
     resource: repo://apps/desktop/src/mexerica/plugins/save-error.test.ts
+  - id: openwiki-source-5c90e60fc033b4816531d713
+    resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -145,6 +153,10 @@ Each conversation stores a **credential access selection**
 account ids, on-prem cluster ids, integration ids and so on, plus "all" flags.
 
 - `getAgentCredentialOptions` lists what the user is allowed to use in the team.
+  The options response shows automated readers only the origin of a connector
+  URL (scheme, host and port). Model prompts also use origins: paths, user info,
+  queries and fragments are omitted. Human editors still see the configured
+  address, and proxy requests keep using the stored connection and permissions.
 - `resolveAgentCredentialAccess` (`routes/agent/credential-resolve.ts`) merges
   the client's selection with the stored one (a key an older client omits keeps
   its stored value; an explicit `[]` clears it) and **drops** ids that are not

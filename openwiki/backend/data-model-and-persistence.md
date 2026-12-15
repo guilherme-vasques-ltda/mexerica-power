@@ -23,6 +23,8 @@ sources:
     resource: repo://apps/backend/src/lib/agent/tools-skilled/local-vault.ts
   - id: openwiki-source-5edf7f27b2b8b8bdf7233266
     resource: repo://apps/backend/src/lib/byos/secrets/shared.ts
+  - id: openwiki-source-7d48a5b8f1263f15e01c0f17
+    resource: repo://apps/backend/src/lib/crash-reports.mongo.test.ts
   - id: openwiki-source-cd49cc7b99557275c31ef232
     resource: repo://apps/backend/src/lib/crash-reports.ts
   - id: openwiki-source-1fc4bd76a4498fc72719c86a
@@ -41,6 +43,8 @@ sources:
     resource: repo://apps/backend/src/lib/vault.ts
   - id: openwiki-source-f8980085c6b9d49f9c424456
     resource: repo://apps/backend/src/mexerica/mcp-assist/grants.ts
+  - id: openwiki-source-d35ae3c2219e5edecbc6c208
+    resource: repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts
   - id: openwiki-source-5c2642f10c0a5dfe148ee994
     resource: repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts
   - id: openwiki-source-ca24400660f760fb1a429385
@@ -208,11 +212,15 @@ The local development stack runs a single replica without Redis; code paths
 that need cross-replica guarantees refuse to run without it outside
 development.
 
-## Object storage
+## Desktop crash metadata
 
-Desktop crash reports produce a JSON metadata record under `crash-reports/`.
-The backend measures the uploaded dump but does not store its raw contents,
-regardless of the process type. Only allowlisted metadata is retained.
+For new uploads the backend validates the minidump signature and records only
+its size, receipt time, report ID and recognized diagnostic annotations. There
+is no retained dump or duplicate native-crash analytics event. MongoDB expires
+metadata after seven days, with asynchronous physical deletion. Previously
+written objects and events are not moved or cleaned up by this policy.
+
+## Object storage
 
 `getStorageProvider()` (`lib/storage/index.ts`) returns the S3 provider
 configured by `NUPHOS_FILE_TRANSFER_*` (`config/storage.ts`): bucket, region,
