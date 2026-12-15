@@ -49,8 +49,8 @@
       "sourceFingerprint": "sha256:cd4cac66b963c0c71bdb2236ad5ebf7c2f3ca27dcdc7b2ff4685fa31776f8fb5"
     },
     "/openwiki/backend/memory-and-skills.md": {
-      "pageVersion": "sha256:c55a9069b8ace4a4008d2e7b0c5966ecf93676133712ea464991828fdfd9491e",
-      "gitHead": "da392782704ffdc17555ef597a86464036f9b333"
+      "pageVersion": "sha256:54f57c2ed032457e50bb3b2213f9b39bba8857bd180f99cd6e4814da6c19ec2c",
+      "gitHead": "56b09f471df7b16d9df8ed02e0195e84b1ed2790"
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
       "pageVersion": "sha256:de1b49424a21c609a3112330844ff04712967971cc549de2e003ab44eaa8a9bb",
@@ -73,9 +73,8 @@
       "sourceFingerprint": "sha256:4394bb71cdd0ab53e4887b63268cdcfcedf3cee8f54a6d57698d764461ea3eb7"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
-      "pageVersion": "sha256:370cccceb3551b34b9c7522b474ff33ff92debeea17e471ecef4e4878512ec81",
-      "gitHead": "df9a3b95337ca1096522fe929127c453c19953c5",
-      "sourceFingerprint": "sha256:8e6ddcfd6c61a2aaffe7d7a24bf7d767f188b286600899bf1b11f6b4ac372732"
+      "pageVersion": "sha256:d3a1a70f7e2880904adc38ea5c2c267b83ef6f5a4ff9cc1da263dafa9a3f6f8f",
+      "gitHead": "43c7fb64c123a61120d426a939d53182341238b0"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "pageVersion": "sha256:262147b98c3f9f629c2e848fa818107e750b04e005e4e39d75a5a5d98a19e2a1",

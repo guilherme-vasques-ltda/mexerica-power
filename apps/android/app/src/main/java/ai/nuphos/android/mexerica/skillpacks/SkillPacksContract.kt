@@ -147,7 +147,8 @@ object SkillPacksContract {
 
     fun installBody(preview: PackPreview, names: List<String>) = JsonValue.obj(
         "commitSha" to JsonValue.Str(preview.commitSha),
-        "names" to JsonValue.Arr(names.take(MAX_NAMES).map(JsonValue::Str)),
+        "names" to JsonValue.Arr(preview.skills.filter { it.problem == null && it.name in names }
+            .take(MAX_NAMES).map { JsonValue.Str(it.name) }),
         "reviewId" to JsonValue.Str(preview.reviewId),
     )
 
@@ -166,7 +167,7 @@ object SkillPacksContract {
     /** The server sends `{ code, message }` or null; any other non-null value is a problem too. */
     private fun problem(value: JsonValue?): String? = when (value) {
         null, JsonValue.Null -> null
-        else -> value.stringValue ?: value["message"]?.stringValue ?: value["code"]?.stringValue ?: ""
+        else -> value["code"]?.stringValue ?: value.stringValue ?: ""
     }
 
     private fun strings(value: JsonValue?) = value?.arrayValue.orEmpty().mapNotNull { it.stringValue }

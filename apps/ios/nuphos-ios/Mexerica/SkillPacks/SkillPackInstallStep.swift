@@ -41,33 +41,36 @@ struct SkillPackInstallStep: View {
 
             Section("Choose skills") {
                 ForEach(preview.skills) { skill in
-                    let isOn = selected.contains(skill.name)
-                    Toggle(isOn: Binding(get: { isOn }, set: { on in
-                        selected = SkillPacks.toggled(selected, skill.name, on: on)
-                    })) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(skill.name)
-                                .font(.system(size: 15))
-                                .foregroundStyle(Theme.heading)
-                            if let description = skill.description, !description.isEmpty {
-                                Text(description)
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(Theme.muted)
-                                    .lineLimit(3)
-                            }
-                            if let problem = skill.problem {
-                                Text(SkillPacksAPI.reason(problem, otherwise: String(localized: "This skill can't be installed.")))
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(Theme.attention)
-                            }
-                            if !skill.executables.isEmpty {
-                                Text("Executable files: \(skill.executables.joined(separator: ", "))")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(Theme.attention)
+                    let isOn = skill.problem == nil && selected.contains(skill.name)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle(isOn: Binding(get: { isOn }, set: { on in
+                            selected = SkillPacks.toggled(selected, skill.name, on: on)
+                        })) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(skill.problem != nil && skill.name.hasPrefix("#")
+                                     ? "\(String(localized: "Unavailable")) \(skill.name)" : skill.name)
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(Theme.heading)
+                                if skill.problem == nil, let description = skill.description, !description.isEmpty {
+                                    Text(description)
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(Theme.muted)
+                                        .lineLimit(3)
+                                }
+                                if skill.problem == nil, !skill.executables.isEmpty {
+                                    Text("Executable files: \(skill.executables.joined(separator: ", "))")
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(Theme.attention)
+                                }
                             }
                         }
+                        .disabled(skill.problem != nil || (!isOn && selected.count >= SkillPacks.maxNames))
+                        if let problem = skill.problem {
+                            Text(SkillPacksAPI.reason(problem, otherwise: String(localized: "This skill can't be installed.")))
+                                .font(.system(size: 12))
+                                .foregroundStyle(Theme.heading)
+                        }
                     }
-                    .disabled(skill.problem != nil || (!isOn && selected.count >= SkillPacks.maxNames))
                 }
             }
             .listRowBackground(Theme.surface)
