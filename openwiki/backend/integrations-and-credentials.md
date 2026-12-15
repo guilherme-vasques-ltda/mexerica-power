@@ -27,6 +27,8 @@ sources:
     resource: repo://apps/backend/src/lib/slack/external-chats.ts
   - id: openwiki-source-474db89add113588d9c7d0bc
     resource: repo://apps/backend/src/mexerica/owner-typed.mongo.test.ts
+  - id: openwiki-source-d5c45bc60dd8407bf05f6212
+    resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-1d65ef14163e6c296c856800
     resource: repo://apps/backend/src/mexerica/plugins/audience.mongo.test.ts
   - id: openwiki-source-8dc5efd6c7640c72302422cc
@@ -55,8 +57,6 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/read-cache.test.ts
   - id: openwiki-source-c74d7d4e8ce2ba1df1f38c0f
     resource: repo://apps/backend/src/mexerica/plugins/read-cache.ts
-  - id: openwiki-source-d5c45bc60dd8407bf05f6212
-    resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-f981f4a942e25de80c6f64a4
     resource: repo://apps/backend/src/mexerica/plugins/rest-capy-captains.ts
   - id: openwiki-source-64d39b7663559559d3449feb
@@ -103,10 +103,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
   - id: openwiki-source-ae812e0b59bfa56901bc6079
     resource: repo://apps/desktop/src/mexerica/plugins/ReadOverviewNotice.tsx
-  - id: openwiki-source-8610e506189ab735deae1007
-    resource: repo://apps/desktop/src/mexerica/plugins/save-error.test.ts
   - id: openwiki-source-5c90e60fc033b4816531d713
     resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
+  - id: openwiki-source-8610e506189ab735deae1007
+    resource: repo://apps/desktop/src/mexerica/plugins/save-error.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
