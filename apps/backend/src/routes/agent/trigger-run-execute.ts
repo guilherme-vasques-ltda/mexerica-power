@@ -2,9 +2,9 @@
 import { randomUUID } from 'node:crypto'
 
 import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
+import { isAutomationInput } from '@/lib/agent/automation-input'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { keepFirstSessionPick } from '@/lib/agent/db/conversations-runtime'
-import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { startTraceSpan } from '@/lib/agent/tracing'
 import { recordRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { registry } from '@/lib/claude-code-preview/agent-chat-registry'
@@ -37,9 +37,13 @@ const UNATTENDED_SOURCES = new Set(['agent.trigger', 'agent.resource', 'agent.th
 
 function observeRepeatedFailures(source: string, params: TriggerRunParams): boolean {
   if (!UNATTENDED_SOURCES.has(source) || params.channelIds?.length) return false
+  const inputs = turnInputMessages(params.messages)
+  const scheduledTriggerId =
+    source === 'agent.resource' && inputs.length === 1 ? params.scheduledTriggerId : undefined
 
-  return !turnInputMessages(params.messages).some(
-    (message) => parseMessageMetadata(message.metadata)?.sender.type === 'user',
+  return (
+    inputs.length > 0 &&
+    inputs.every((message) => isAutomationInput(message.metadata, scheduledTriggerId))
   )
 }
 

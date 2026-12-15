@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import './chat-preview-autonomous-runs'
 
+import { isAutomationQueueEntry } from '@/lib/agent/automation-input'
 import { recordLocalRuntimeTurn } from '@/lib/agent/devices/local-runtime/activity'
 import { takeSteerSender } from '@/lib/agent/steer-senders'
 import {
@@ -94,6 +95,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     tracking,
   ])
   const clearActiveTurn = () => prepared.clearActiveTurn()
+
+  if (args.observeRepeatedFailures && !prepared.carried.every(isAutomationQueueEntry))
+    repeats.stopFailures()
 
   installPreviewFrameConsumer(state, toolLog, prepared.memory)
 

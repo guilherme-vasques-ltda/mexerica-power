@@ -21,11 +21,52 @@ type Call = {
   input?: string
   parent?: string
   streamedResult?: true
+  bashTerminal?: true
+  terminalOutputDigest?: string | null
 }
 type Failure = { tool: string; input: string; result: string; parent?: string }
 
 const FAILURE_THRESHOLD = 3
 const MAX_RESULT_LENGTH = 64 * 1024
+const MAX_JSON_DEPTH = 32
+
+/** Bound the walk before sorting keys or serializing results for this observer. */
+function fitsEvidenceBudget(value: unknown): boolean {
+  let remaining = MAX_RESULT_LENGTH
+
+  function visit(item: unknown, depth: number): boolean {
+    if (--remaining < 0 || depth > MAX_JSON_DEPTH) return false
+    if (typeof item === 'string') {
+      remaining -= item.length
+
+      return remaining >= 0
+    }
+    if (Array.isArray(item)) {
+      if (item.length > remaining) return false
+
+      for (const entry of item) {
+        if (!visit(entry, depth + 1)) return false
+      }
+
+      return true
+    }
+    if (item && typeof item === 'object') {
+      const fields = item as Record<string, unknown>
+
+      for (const key in fields) {
+        if (!Object.hasOwn(fields, key)) continue
+        remaining -= key.length
+        if (!visit(fields[key], depth + 1)) return false
+      }
+
+      return true
+    }
+
+    return item == null || typeof item === 'number' || typeof item === 'boolean'
+  }
+
+  return visit(value, 0)
+}
 
 function record(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -33,7 +74,21 @@ function record(value: unknown): Record<string, unknown> | undefined {
     : undefined
 }
 
-function failureSignature(update: FailureToolUpdate, tool: string): string | undefined {
+function failureSignature(update: FailureToolUpdate, call: Call, tool: string): string | undefined {
+  if (tool !== 'Bash') return rawFailureSignature(update, tool)
+  const code = update.acpCall?.bashTerminal?.exitCode
+
+  if (
+    update.status === 'failed' &&
+    call.bashTerminal &&
+    call.terminalOutputDigest &&
+    code &&
+    update.rawOutput == null
+  )
+    return `${String(code)}:${call.terminalOutputDigest}`
+}
+
+function rawFailureSignature(update: FailureToolUpdate, tool: string): string | undefined {
   const { status, rawOutput } = update
   const output = record(rawOutput)
   const mcp = record(output?.result) ?? output
@@ -43,14 +98,10 @@ function failureSignature(update: FailureToolUpdate, tool: string): string | und
   if (!mcpFailure && status !== 'failed') return
   const evidence = mcpFailure ? (mcp.structuredContent ?? mcp.content) : rawOutput
 
-  try {
-    if (!hasRealArguments(evidence)) return
-    const json = stableJson(rawOutput)
+  if (!fitsEvidenceBudget(rawOutput) || !hasRealArguments(evidence)) return
+  const json = stableJson(rawOutput)
 
-    if (json.length <= MAX_RESULT_LENGTH) return createHash('sha256').update(json).digest('hex')
-  } catch {
-    // An unusually deep adapter payload is outside the observer's coverage.
-  }
+  if (json.length <= MAX_RESULT_LENGTH) return createHash('sha256').update(json).digest('hex')
 }
 
 function terminal(status: string | undefined): boolean {
@@ -63,6 +114,17 @@ function sameFailure(previous: Failure | undefined, current: Failure): boolean {
     previous.parent === current.parent &&
     previous.result === current.result
   )
+}
+
+function trackBashTerminal(
+  call: Call,
+  evidence: NonNullable<FailureToolUpdate['acpCall']>,
+  started: boolean,
+) {
+  if (started && evidence.tool === 'Bash' && evidence.bashTerminal?.started)
+    call.bashTerminal = true
+  if (call.bashTerminal && evidence.bashTerminal?.outputDigest !== undefined)
+    call.terminalOutputDigest = evidence.bashTerminal.outputDigest
 }
 
 /** Observe serial, completed calls. Keep the report and all evidence local to this turn. */
@@ -89,12 +151,17 @@ export function createRepeatedFailureDetector() {
     const call = pending.get(id) ?? { started: false }
 
     const ended = terminal(update.status)
+    const started = acp.started && !ended
 
     // A terminal-only event gives no evidence that the start preceded other calls.
-    call.started ||= acp.started && !ended
+    call.started ||= started
     call.tool = acp.tool ?? call.tool
     call.parent = update.parentToolUseId ?? call.parent
-    if (call.tool) call.input = callSignature(call.tool, update.rawInput) ?? call.input
+    if (call.tool && update.rawInput !== undefined)
+      call.input = fitsEvidenceBudget(update.rawInput)
+        ? (callSignature(call.tool, update.rawInput) ?? undefined)
+        : undefined
+    trackBashTerminal(call, acp, started)
     if (!ended && update.rawOutput != null) call.streamedResult = true
     pending.set(id, call)
     if (pending.size > 1) overlapping = true
@@ -110,7 +177,7 @@ export function createRepeatedFailureDetector() {
     if (pending.size === 0) overlapping = false
     if (inBatch || !call.started || !call.tool || !call.input || call.streamedResult) return
     if (update.status === 'cancelled' || update.acpCall?.didNotRun) return
-    const result = failureSignature(update, call.tool)
+    const result = failureSignature(update, call, call.tool)
 
     if (result) return { tool: call.tool, input: call.input, parent: call.parent, result }
   }

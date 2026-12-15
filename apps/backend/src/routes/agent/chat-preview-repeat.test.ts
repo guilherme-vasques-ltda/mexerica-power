@@ -3,6 +3,7 @@ import '@/routes/agent'
 
 import { expect, test } from 'bun:test'
 
+import { systemSender } from '@/lib/agent/message-metadata'
 import { publishPreviewFrame } from '@/lib/claude-code-preview/run-frame-bridge'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentTranscript } from '@/lib/test/doubles/agent-transcript'
@@ -12,6 +13,8 @@ import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-prev
 import { useDb } from '@/lib/test/doubles/db'
 import { connect, promptId, update } from '@/mexerica/turn-guards/scripted-runtime'
 
+import type { MessageMetadata } from '@/lib/agent/message-metadata'
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { ScriptedSocket } from '@/mexerica/turn-guards/scripted-runtime'
 import type { UIMessage } from 'ai'
 
@@ -24,10 +27,35 @@ const endpoint = { url: 'wss://runtime.invalid/acp', authKey: 'fixture-key' }
 const messages: UIMessage[] = [
   { id: 'm1', role: 'user', parts: [{ type: 'text', text: 'Check the records' }] },
 ]
+const triggerId = '69773aa32f17620179315398'
+const routine = {
+  ...messages[0]!,
+  metadata: systemSender(
+    `trigger:${triggerId}`,
+    'Record check',
+    `/teams/${teamId}/triggers/${triggerId}`,
+  ),
+}
+const delegation = {
+  ...messages[0]!,
+  metadata: {
+    version: 1,
+    source: 'agent.thread',
+    sender: { type: 'agent', id: 'sender-session', displayName: 'Dispatch' },
+    sourceSessionId: 'sender-session',
+    sentAt: '2026-12-15T00:00:00Z',
+  } satisfies MessageMetadata,
+}
+const decision = {
+  ...messages[0]!,
+  id: 'decision-1',
+  metadata: { ...systemSender('nuphos:decision', 'Nuphos'), answeredCard: { options: [['Yes']] } },
+}
 const failure = 'A stable failure containing private fixture data.'
 const done = () => Promise.resolve()
 let script: Script
 let sent: ScriptedSocket['sent']
+let carried: PendingUserMessage[] = []
 
 useDb({
   db: () => ({ collection: () => ({ updateOne: done, findOne: () => Promise.resolve(null) }) }),
@@ -41,11 +69,10 @@ useChatPreviewPrepare({
       systemPrompt: undefined,
       message: 'Check the records',
       freshSessionMessage: () => 'Check the records',
-      carried: [],
+      carried,
       openPromptSuggestion: done,
       clearActiveTurn: done,
     }),
-  carriedUserMessages: () => [],
 })
 useChatPreviewFinish({
   finishPreviewTurn: ({ onRuntimeComplete }) => {
@@ -91,8 +118,14 @@ function framesFrom(raw: string[]) {
   return raw.map((line) => JSON.parse(line.slice('data: '.length)) as Record<string, unknown>)
 }
 
-async function headless(source: string, updates: Script, input = messages) {
+async function headless(
+  source: string,
+  updates: Script,
+  input: UIMessage[] = [source === 'agent.thread' ? delegation : routine],
+  queued: PendingUserMessage[] = [],
+) {
   script = updates
+  carried = queued
   const frames: string[] = []
   let closed = false
   const outcome = await runAgentForTrigger({
@@ -259,19 +292,115 @@ test('an interactive prompt keeps only the original identical-input warning', as
   expect(notices(framesFrom(run.frames))).toEqual([{ ...warning(10), count: 3 }])
 })
 
-test('Claude Code uses the execution name even when every native card title differs', async () => {
+// claude-agent-acp 0.74.0 with OpenAB's terminal_output capability.
+const bashContent = (i: number) => [{ type: 'terminal', terminalId: `call-${String(i)}` }]
+const bashStart = (i: number) => ({
+  ...start(i, { command: `check record-${String(i)}` }),
+  title: `check record-${String(i)}`,
+  kind: 'execute',
+  content: bashContent(i),
+  _meta: { claudeCode: { toolName: 'Bash' }, terminal_info: { terminal_id: `call-${String(i)}` } },
+})
+const bashOutput = (i: number, data = failure) => ({
+  sessionUpdate: 'tool_call_update',
+  toolCallId: `call-${String(i)}`,
+  _meta: { terminal_output: { terminal_id: `call-${String(i)}`, data } },
+})
+const bashExit = (i: number, code = 1, status = 'failed') => ({
+  sessionUpdate: 'tool_call_update',
+  toolCallId: `call-${String(i)}`,
+  content: bashContent(i),
+  status,
+  _meta: {
+    claudeCode: { toolName: 'Bash' },
+    terminal_exit: { terminal_id: `call-${String(i)}`, exit_code: code, signal: null },
+  },
+})
+
+test('five distinct Claude Code Bash calls emit one warning on the third terminal failure', async () => {
   const frames = await headless('agent.resource', (send) => {
-    for (let i = 1; i <= 3; i++) {
-      send({
-        ...start(i, { command: `check record-${String(i)}` }),
-        title: `check record-${String(i)}`,
-        _meta: { claudeCode: { toolName: 'Bash' } },
-      })
-      send(result(i))
+    for (let i = 1; i <= 5; i++) {
+      send(bashStart(i))
+      send(bashOutput(i))
+      send(bashExit(i))
+      send(bashExit(i))
     }
   })
 
   expect(notices(frames)).toEqual([warning(3)])
+  expect(JSON.stringify(frames)).not.toContain(failure)
+  expect(JSON.stringify(frames)).not.toContain('outputDigest')
+  expect(JSON.stringify(frames)).not.toContain('bashTerminal')
+})
+
+test('Bash needs matching exit codes and complete terminal output', async () => {
+  const frames = await headless('agent.resource', (send) => {
+    const phases: ((i: number) => void)[] = [
+      (i) => {
+        send(bashOutput(i))
+        send(bashExit(i, i))
+      },
+      (i) => {
+        send(bashOutput(i, `Poll ${String(i)}`))
+        send(bashExit(i))
+      },
+      (i) => {
+        send(bashOutput(i))
+        send(bashExit(i, 0, 'completed'))
+      },
+      (i) => {
+        send(
+          bashOutput(
+            i,
+            `${failure}\n[Output truncated (70000 bytes total): full output saved to /tmp/log]`,
+          ),
+        )
+        send(bashExit(i))
+      },
+      (i) => {
+        send(bashOutput(i, failure.repeat(4096)))
+        send(bashExit(i))
+      },
+      (i) => {
+        send(bashOutput(i))
+        send({
+          sessionUpdate: 'tool_call_update',
+          toolCallId: `call-${String(i)}`,
+          _meta: { terminal_output_delta: { terminal_id: `call-${String(i)}`, data: failure } },
+        })
+        send(bashExit(i))
+      },
+      (i) => {
+        send({
+          ...bashOutput(i),
+          _meta: { terminal_output: { terminal_id: 'other-terminal', data: failure } },
+        })
+        send(bashExit(i))
+      },
+      (i) => {
+        // The text fallback without terminal evidence is outside Bash coverage.
+        send(result(i))
+      },
+    ]
+
+    for (const [phase, finish] of phases.entries()) {
+      for (let offset = 1; offset <= 3; offset++) {
+        const i = phase * 3 + offset
+
+        send(bashStart(i))
+        finish(i)
+      }
+    }
+
+    // Three equally failing terminals in flight together are siblings.
+    for (const i of [25, 26, 27]) send(bashStart(i))
+    for (const i of [25, 26, 27]) {
+      send(bashOutput(i))
+      send(bashExit(i))
+    }
+  })
+
+  expect(notices(frames)).toEqual([])
 })
 
 test('Codex MCP keeps one identity and treats explicit MCP errors as failed calls', async () => {
@@ -352,7 +481,7 @@ test('interactive channel input and user steering stay outside unattended detect
     },
   ]
   const mixed = await headless('agent.thread', (send) => sequence(send, 7), [
-    ...messages,
+    delegation,
     ...humanInput,
   ])
   const steered = await headless('agent.resource', (send) => {
@@ -362,6 +491,83 @@ test('interactive channel input and user steering stay outside unattended detect
 
   expect(notices(mixed)).toEqual([])
   expect(notices(steered)).toEqual([])
+})
+
+test('decision answers and unproven resource input keep only the original warning', async () => {
+  const assisted = { ...messages[0]!, metadata: systemSender('berga-autopilot:assisted', 'Berga') }
+
+  for (const input of [[decision], [routine, decision], messages, [assisted]]) {
+    const frames = await headless(
+      'agent.resource',
+      (send) => {
+        sequence(send, 5)
+        for (let i = 6; i <= 8; i++) send(start(i, { query: 'identical' }))
+      },
+      input,
+    )
+
+    expect(notices(frames)).toEqual([{ ...warning(8), count: 3 }])
+  }
+})
+
+test('scheduled reminders and automatic deliveries qualify as unattended turns', async () => {
+  for (const sender of [`scheduled-work:${triggerId}`, 'berga-autopilot:auto']) {
+    const input = { ...messages[0]!, metadata: systemSender(sender, 'Scheduled work') }
+    const frames = await headless('agent.resource', (send) => sequence(send, 5), [input])
+
+    expect(notices(frames)).toEqual([warning(3)])
+  }
+})
+
+test('a human decision drained into a routine prompt keeps observation off', async () => {
+  const frames = await headless(
+    'agent.resource',
+    (send) => sequence(send, 5),
+    [routine],
+    [
+      {
+        id: decision.id,
+        source: 'agent.resource',
+        metadata: decision.metadata,
+        renderedText: 'The person answered Yes.',
+        receivedAt: decision.metadata.sentAt,
+      },
+    ],
+  )
+
+  expect(notices(frames)).toEqual([])
+})
+
+test('the queued batch keeps observation when a trigger picks up a delegation', async () => {
+  const frames = await headless(
+    'agent.resource',
+    (send) => sequence(send, 5),
+    [routine],
+    [
+      {
+        id: 'queued-delegation',
+        source: 'agent.thread',
+        metadata: delegation.metadata,
+        renderedText: 'Check the records on behalf of Dispatch.',
+        receivedAt: delegation.metadata.sentAt,
+      },
+    ],
+  )
+
+  expect(notices(frames)).toEqual([warning(3)])
+})
+
+test('large raw MCP results are outside repeated-failure observation', async () => {
+  const frames = await headless('agent.resource', (send) => {
+    const raw = { error: { text: failure.repeat(4096) } }
+
+    for (let i = 1; i <= 3; i++) {
+      send(start(i))
+      send(result(i, raw))
+    }
+  })
+
+  expect(notices(frames)).toEqual([])
 })
 
 test('two completed turns on the same conversation cannot share a failure streak', async () => {

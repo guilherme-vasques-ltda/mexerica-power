@@ -1,5 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { bashTerminalEvidence } from './bash-terminal-evidence'
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
+
+import type { BashTerminalEvidence } from './bash-terminal-evidence'
 
 export type PreviewTextMetadata = {
   messageId?: string
@@ -177,20 +180,29 @@ function claudeCodeMeta(payload: Record<string, unknown>): Record<string, unknow
   return claudeCode && typeof claudeCode === 'object' ? (claudeCode as Record<string, unknown>) : {}
 }
 
-type AcpCall = { started: boolean; tool?: string; didNotRun?: true }
+type AcpCall = {
+  started: boolean
+  tool?: string
+  didNotRun?: true
+  bashTerminal?: BashTerminalEvidence
+}
 
 function acpCallIdentity(
   sessionUpdate: unknown,
   mcpToolId: string | undefined,
   meta: Record<string, unknown>,
+  bashTerminal: BashTerminalEvidence | undefined,
 ): AcpCall | undefined {
   if (sessionUpdate !== 'tool_call' && sessionUpdate !== 'tool_call_update') return
-  const tool = mcpToolId ?? (typeof meta.toolName === 'string' ? meta.toolName : undefined)
+  const nativeName = typeof meta.toolName === 'string' ? meta.toolName : undefined
+  // A Bash card title is its command, which can look like an MCP tool name.
+  const tool = nativeName === 'Bash' ? nativeName : (mcpToolId ?? nativeName)
 
   return {
     started: sessionUpdate === 'tool_call',
     ...(tool ? { tool } : {}),
     ...(typeof meta.nonExecutionKind === 'string' ? { didNotRun: true as const } : {}),
+    ...(bashTerminal ? { bashTerminal } : {}),
   }
 }
 
@@ -209,7 +221,12 @@ export function parseToolUpdate(
       : undefined
 
   const mcpToolId = rawTitle.startsWith('mcp__') ? rawTitle : undefined
-  const acpCall = acpCallIdentity(updatePayload.sessionUpdate, mcpToolId, meta)
+  const acpCall = acpCallIdentity(
+    updatePayload.sessionUpdate,
+    mcpToolId,
+    meta,
+    bashTerminalEvidence(updatePayload._meta, toolCallId, terminalId),
+  )
 
   return {
     kind: 'tool',
