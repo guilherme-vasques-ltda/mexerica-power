@@ -60,6 +60,9 @@ export async function startStorage(port: number): Promise<Record<string, string>
     NUPHOS_FILE_TRANSFER_S3_ACCESS_KEY_ID: ACCESS_KEY,
     NUPHOS_FILE_TRANSFER_S3_SECRET_ACCESS_KEY: SECRET_KEY,
     NUPHOS_FILE_TRANSFER_S3_ENDPOINT: endpoint,
+    // Every client in a run (the app, the computers) reaches the store at this same loopback
+    // address, which s3-provider.ts counts as internal unless it is also named public.
+    NUPHOS_FILE_TRANSFER_S3_PUBLIC_ENDPOINT: endpoint,
     ATLAS_SKILLS_BUCKET: SKILLS_BUCKET,
     ATLAS_SKILLS_S3_ACCESS_KEY_ID: ACCESS_KEY,
     ATLAS_SKILLS_S3_SECRET_ACCESS_KEY: SECRET_KEY,
