@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn } from 'node:child_process'
 
+import { localDiagnostics } from '../local-diagnostics/service.ts'
 import { localExecShell } from '../localExecShell.ts'
-import { maskVaultValues } from '../mexerica/vault-masks.ts'
 import { taskkillTree } from '../main/local-runtime/process-tree.ts'
+import { maskVaultValues } from '../mexerica/vault-masks.ts'
 import { resolveShellEnv } from '../shell-env.ts'
 
 import type { ChildProcess } from 'node:child_process'
@@ -64,6 +65,8 @@ export function runLocalCommand(
   let stdout = ''
   let stderr = ''
   let settled = false
+  let diagnostics: ReturnType<typeof localDiagnostics.register>
+  let killTimer: ReturnType<typeof setTimeout> | undefined
   let exitNote = ''
   let unregister = () => {}
   let forceSettleTimer: ReturnType<typeof setTimeout> | undefined
@@ -75,6 +78,8 @@ export function runLocalCommand(
     // The tree died inside the force-settle window; don't leave the timer
     // pending just because its guard would have no-opped.
     if (forceSettleTimer) clearTimeout(forceSettleTimer)
+    clearTimeout(killTimer)
+    diagnostics?.dispose()
     unregister()
     // Tear down our read ends of the pipes: when a backgrounded grandchild
     // keeps them inherited, `close` never fires and the handles would leak
@@ -112,10 +117,10 @@ export function runLocalCommand(
   }
 
   const killWithNote = (note: string) => {
-    if (settled) return
+    if (settled || forceSettleTimer) return
     if (!exitNote) exitNote = note
     killTree('SIGTERM')
-    setTimeout(() => {
+    killTimer = setTimeout(() => {
       if (!settled) killTree('SIGKILL')
     }, 2_000).unref()
     // Deliberately not unref'd: this timer IS the answer when the tree refuses
@@ -174,20 +179,40 @@ export function runLocalCommand(
     // A Stop or the deadline already answered while the probe ran.
     if (settled) return
 
-    child = spawn(shell, [flag, command], {
-      env,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      // Own process group on POSIX so kills reach the whole tree, not just the
-      // shell. Windows has no process groups; killTree uses `taskkill /T`.
-      detached: process.platform !== 'win32',
-    })
+    try {
+      child = spawn(shell, [flag, command], {
+        env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        // Own process group on POSIX so kills reach the whole tree, not just the
+        // shell. Windows has no process groups; killTree uses `taskkill /T`.
+        detached: process.platform !== 'win32',
+      })
+    } catch (error) {
+      exitNote = normalizeToolError(error)
+      settle(1)
+
+      return
+    }
     onAbort = () => killWithNote('Command stopped by user')
+    if (child.pid !== undefined) {
+      diagnostics = localDiagnostics.register({
+        pid: child.pid,
+        source: 'exec',
+        sessionId,
+      })
+    }
 
     child.stdout?.on('data', (chunk: Buffer) => {
-      if (stdout.length < LOCAL_EXEC_OUTPUT_CAP) stdout += chunk.toString()
+      const text = chunk.toString()
+
+      diagnostics?.output(text, 'stdout')
+      if (stdout.length < LOCAL_EXEC_OUTPUT_CAP) stdout += text
     })
     child.stderr?.on('data', (chunk: Buffer) => {
-      if (stderr.length < LOCAL_EXEC_OUTPUT_CAP) stderr += chunk.toString()
+      const text = chunk.toString()
+
+      diagnostics?.output(text, 'stderr')
+      if (stderr.length < LOCAL_EXEC_OUTPUT_CAP) stderr += text
     })
     child.on('error', (err) => {
       if (!exitNote) exitNote = err.message
@@ -198,6 +223,8 @@ export function runLocalCommand(
     // in "running". Give the pipes a moment to flush trailing output, then
     // resolve with whatever arrived.
     child.on('exit', (code, signal) => {
+      diagnostics?.invalidate()
+      clearTimeout(killTimer)
       const exitCode = typeof code === 'number' ? code : signal ? 124 : 1
       const grace = setTimeout(() => settle(exitCode), 1_000)
 

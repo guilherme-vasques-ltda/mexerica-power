@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { EventEmitter, on } from 'node:events'
 import { test } from 'node:test'
@@ -256,5 +257,51 @@ test(
 
     sessions.input(owner, 'user-tab', 'exit\r')
     await exited
+  },
+)
+
+test(
+  'a local PTY reports a split bind error only to the page that owns it',
+  {
+    timeout: 20_000,
+    skip: process.platform === 'win32',
+  },
+  async (t) => {
+    const { localDiagnostics } = await import('./local-diagnostics/service.ts')
+    const { diagnosticPage } = await import('./main/local-diagnostics-page.ts')
+    const sessions = new LocalTerminalSessions()
+    const first = renderer()
+    const other = renderer()
+    const page = diagnosticPage(first.owner)
+    const foreign = diagnosticPage(other.owner)
+    const id = 'local-conflict'
+
+    t.after(() => {
+      sessions.closeAll()
+      first.emitter.emit('destroyed')
+      other.emitter.emit('destroyed')
+    })
+    sessions.start(first.owner, id, 80, 24)
+    const ready = waitForOutput(first.emitter, 'REDY_DIAG')
+    let detected!: (port: number | undefined) => void
+    const conflict = new Promise<number | undefined>((resolve) => {
+      detected = resolve
+    })
+    const stop = localDiagnostics.subscribe(page, ({ type, state }) => {
+      if (type === 'port-conflict') detected(state.conflict?.port)
+    })
+
+    t.after(stop)
+    sessions.input(first.owner, id, "printf '%s%s\\n' REDY_ DIAG\r")
+    await ready
+    sessions.input(
+      first.owner,
+      id,
+      "printf '%s' 'listen EADDR'; printf '%s\\n' 'INUSE: address already in use 127.0.0.1:53079'\r",
+    )
+    assert.equal(await conflict, 53079)
+    assert.equal(localDiagnostics.state(foreign).conflict, null)
+    first.emitter.emit('render-process-gone')
+    assert.equal(localDiagnostics.state(page).conflict, null)
   },
 )

@@ -104,7 +104,7 @@ function layoutControls(row: HTMLDivElement, activeControl: HTMLElement | null):
 }
 
 /**
- * The toolbar's left controls on one row. A control that does not fit wraps whole onto a second
+ * The footer's secondary controls on one row. A control that does not fit wraps whole onto a second
  * line the row never shows, is made inert there so keyboard focus cannot land on it, and is
  * surfaced in a `⋯` overflow menu so narrow split panes never lose tools silently. A `data-keep`
  * control outranks those before it: they leave, nearest first, until it fits.
@@ -228,7 +228,7 @@ export function ComposerTools({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-w-16 flex-auto items-center gap-0.5">
+    <div className="flex min-w-[4.25rem] flex-1 items-center gap-0.5">
       <div
         ref={rowRef}
         className="-my-3 flex h-14 min-w-0 flex-1 flex-wrap content-start items-center gap-x-0.5 gap-y-6 overflow-hidden py-3 @[320px]:gap-x-1"

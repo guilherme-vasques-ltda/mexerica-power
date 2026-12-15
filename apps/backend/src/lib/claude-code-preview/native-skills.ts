@@ -2,19 +2,19 @@
 import { createHash } from 'node:crypto'
 
 import { config } from '@/config'
-import { collectSkillFiles } from '@/lib/agent/skill-store/inject'
-import { mergedSkillsFingerprint, resolveSkillsDirectory } from '@/lib/agent/skill-store/merge'
-import { safeJoinUnder } from '@/lib/agent/skill-store/safe-path'
+import { collectSkillFiles, getBuiltinSkillsDirectory } from '@/lib/agent/skill-store/inject'
+import { syncSharedSkills } from '@/lib/agent/skill-store/merge'
 import { personalSkillsScope } from '@/lib/agent/skill-store/service'
-import {
-  getScopeCacheDir,
-  getScopeSyncRevision,
-  isSkillsStoreConfigured,
-  syncScope,
-} from '@/lib/agent/skill-store/sync'
+import { isSkillsStoreConfigured, syncScope } from '@/lib/agent/skill-store/sync'
 import { byCodeUnit } from '@/lib/agent/sort-order'
 import { AppError } from '@/lib/errors'
 import { brandSkillFile } from '@/mexerica/model-brand-skills'
+import {
+  approvedScopePackages,
+  flattenSkillPackages,
+  groupSkillFiles,
+} from '@/mexerica/skill-validation/delivery'
+import { skillPackageDigest, SKILL_SCAN_POLICY } from '@/mexerica/skill-validation/scan'
 import { offersSkillFile } from '@/mexerica/withheld-skills'
 
 export type NativeSkillFile = {
@@ -58,6 +58,7 @@ export function nativeSkillFiles(files: { relPath: string; content: Buffer }[]):
 function revisionOf(files: NativeSkillFile[]): string {
   const hash = createHash('sha256')
 
+  hash.update(`${SKILL_SCAN_POLICY}\0`)
   for (const file of files) {
     hash.update(file.path)
     hash.update('\0')
@@ -70,33 +71,27 @@ function revisionOf(files: NativeSkillFile[]): string {
 
 export type NativeSkillBundle = { revision: string; files: NativeSkillFile[] }
 
-/**
- * A bundle's revision, and its contents on demand. Reading and hashing a tree
- * takes seconds while a runtime already holds it almost every time, so the
- * revision is remembered against the sync state of the tree's inputs and a
- * runtime that holds it is answered without reading a file.
- */
 export type SkillBundle = { revision: string; read: () => Promise<NativeSkillBundle> }
 
-const revisions = new Map<string, { inputs: string; revision: string }>()
-
-async function bundleOf(key: string, inputs: string, directory: string): Promise<SkillBundle> {
-  const read = async () => {
-    const files = nativeSkillFiles(await collectSkillFiles(directory)).toSorted((a, b) =>
-      byCodeUnit(a.path, b.path),
-    )
-    const bundle = { revision: revisionOf(files), files }
-
-    revisions.set(key, { inputs, revision: bundle.revision })
-
-    return bundle
-  }
-  const known = revisions.get(key)
-
-  if (known?.inputs === inputs) return { revision: known.revision, read }
-  const bundle = await read()
+function bundleOf(checked: Parameters<typeof nativeSkillFiles>[0]): SkillBundle {
+  const files = nativeSkillFiles(checked).toSorted((a, b) => byCodeUnit(a.path, b.path))
+  const bundle = { revision: revisionOf(files), files }
 
   return { revision: bundle.revision, read: () => Promise.resolve(bundle) }
+}
+
+let builtin: Promise<ReturnType<typeof groupSkillFiles>> | undefined
+let recent: { fingerprint: string; bundle: SkillBundle } | undefined
+
+function builtinPackages() {
+  builtin ??= collectSkillFiles(getBuiltinSkillsDirectory())
+    .then(groupSkillFiles)
+    .catch((error: unknown) => {
+      builtin = undefined
+      throw error
+    })
+
+  return builtin
 }
 
 /**
@@ -104,14 +99,30 @@ async function bundleOf(key: string, inputs: string, directory: string): Promise
  * discovery, less the skills `nativeSkillFiles` omits.
  */
 export async function nativeSkillBundle(teamId: string): Promise<SkillBundle> {
-  const directory = await resolveSkillsDirectory(teamId)
-  // The fingerprint the tree on disk records, taken before its files are read: a rebuild
-  // that lands in between makes the next request read again instead of freezing old
-  // content. Taking it before the sync instead keyed a freshly synced tree by the inputs
-  // it replaced, so the next request read the whole tree again.
-  const inputs = await mergedSkillsFingerprint(directory)
+  await syncSharedSkills(teamId)
+  const [global, team, core] = await Promise.all([
+    approvedScopePackages('global'),
+    approvedScopePackages(`teams/${teamId}`),
+    builtinPackages(),
+  ])
+  const overlays = new Map([...global, ...team])
 
-  return bundleOf(`team:${teamId}`, inputs, directory)
+  for (const name of core.keys()) overlays.delete(name)
+  const fingerprint = JSON.stringify([
+    overlays.size ? teamId : null,
+    SKILL_SCAN_POLICY,
+    !!config.agent.ragApiKey,
+    [...overlays]
+      .sort(([a], [b]) => byCodeUnit(a, b))
+      .map(([name, files]) => [name, skillPackageDigest(files)]),
+  ])
+
+  if (recent?.fingerprint === fingerprint) return recent.bundle
+  const bundle = bundleOf(flattenSkillPackages(new Map([...core, ...overlays])))
+
+  recent = { fingerprint, bundle }
+
+  return bundle
 }
 
 /**
@@ -130,9 +141,5 @@ export async function personalSkillBundle(teamId: string, userId: string): Promi
     }
   }
 
-  return bundleOf(
-    `personal:${scope}`,
-    String(await getScopeSyncRevision(scope)),
-    safeJoinUnder(getScopeCacheDir(scope), 'skills'),
-  )
+  return bundleOf(flattenSkillPackages(await approvedScopePackages(scope)))
 }

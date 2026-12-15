@@ -24,6 +24,7 @@ export type NewBot = {
   instructions?: string
   onboarding?: boolean
   starter?: 'coordinate'
+  visualOnlyAvatar?: true
   locale?: string
   title?: string
   /** A face from either catalog (see isBotAvatar); left out, the one its id selects. */
@@ -87,6 +88,7 @@ export async function createBot(
     ...(credentialAccess ? { credentialAccess } : {}),
     bot: {
       avatar,
+      ...(bot.visualOnlyAvatar ? { visualOnlyAvatar: true } : {}),
       ...(background ? { background } : {}),
       ...(isPublic ? { public: true } : {}),
       change: botChange({ actorId: userId, ...source }, avatar),
