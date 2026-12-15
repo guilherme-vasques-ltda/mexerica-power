@@ -5,7 +5,12 @@ import { notifyNudge } from '@/lib/push/notify-entry'
 
 import { agentTriggers, liveTriggerShapeFilter, triggerConfigRevisionFilter } from './trigger-db'
 import { alertMissedRun } from './trigger-missed-alert'
-import { anomalyOutcome, recordDroppedFireOnce, writeRunAnomaly } from './trigger-anomaly-write'
+import {
+  anomalyOutcome,
+  recordDroppedFireOnce,
+  writeRunAnomaly,
+  writeRunSettled,
+} from './trigger-anomaly-write'
 import {
   droppedFireOf,
   latestOccurrenceAtOrBefore,
@@ -138,25 +143,21 @@ export type TriggerRunDeps = {
 export const runDeps = (): TriggerRunDeps => ({ triggers: agentTriggers(), notify: notifyNudge })
 
 /**
- * A fire's turn ran: the Trigger ran, and any outage or run of failures it was in is over. A
- * scheduled fire's own slot (`dueAt`) did start, so a sweep's "did not run" for it goes; a
- * cut-off there, earlier slots and Run now entries stay.
+ * A fire's turn ran: the Trigger ran and a run of failures is over. Apart from that, its slot
+ * and outage are settled (writeRunSettled): an outage ends unless it began after the fire
+ * arrived (`startedAt`). Each write stands alone, so either may fail without the other.
  */
 export async function recordTriggerRan(
   triggerId: string,
   deps = runDeps(),
   dueAt?: Date,
+  startedAt = new Date(),
 ): Promise<void> {
   await deps.triggers.updateOne(
     { _id: new ObjectId(triggerId) },
-    {
-      $set: { lastRunAt: new Date() },
-      $unset: { missedRunAt: '', failedRunCount: '' },
-      ...(dueAt
-        ? { $pull: { runAnomalies: { id: scheduledAnomalyId(dueAt), reason: 'did-not-run' } } }
-        : {}),
-    },
+    { $set: { lastRunAt: new Date() }, $unset: { failedRunCount: '' } },
   )
+  await writeRunSettled(deps.triggers, triggerId, startedAt, dueAt)
 }
 
 /**
@@ -227,16 +228,22 @@ export async function sweepMissedTriggerRuns(
 
 export type Delivered = { source?: string; metadata?: MessageMetadata } & FireMessage
 
-/** The fires among the messages of a turn that ran, each with its slot when it had one. */
+/** The fires among the messages of a turn that ran, each with its slot and when it arrived. */
 export async function recordFiresRan(messages: readonly Delivered[]): Promise<void> {
-  const ran = new Map<string, Date | undefined>()
+  const ran = new Map<string, { id: string; dueAt?: Date; startedAt: Date }>()
 
   for (const message of messages) {
     const id = triggerIdOf(message)
 
-    if (id) ran.set(`${id} ${message.scheduledFor ?? ''}`, droppedFireOf(id, message).dueAt)
+    if (!id) continue
+    const { dueAt, firedAt } = droppedFireOf(id, message)
+    const key = `${id} ${message.scheduledFor ?? ''}`
+    const startedAt = new Date(Math.max(firedAt.getTime(), ran.get(key)?.startedAt.getTime() ?? 0))
+
+    ran.set(key, { id, startedAt, ...(dueAt ? { dueAt } : {}) })
   }
-  for (const [key, dueAt] of ran) await recordTriggerRan(key.split(' ')[0]!, runDeps(), dueAt)
+  for (const { id, dueAt, startedAt } of ran.values())
+    await recordTriggerRan(id, runDeps(), dueAt, startedAt)
 }
 
 /**

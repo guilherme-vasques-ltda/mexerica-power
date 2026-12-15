@@ -309,17 +309,16 @@ describe('a Trigger bound to an existing session', () => {
         conversation = null
       }
 
-      return (triggerWrites as Record<string, unknown>[]).filter((write) => '$pull' in write)
+      // The history's settling write (writeRunSettled): which slot's "did not run" it drops.
+      return (triggerWrites as unknown[])
+        .filter((write) => Array.isArray(write))
+        .map((write) => /"\$eq":\["\$\$a\.id",("[^"]*"|null)\]/.exec(JSON.stringify(write))?.[1])
     }
 
     expect(await slotWrites('scheduled', 'slot-0900')).toEqual([
-      expect.objectContaining({
-        $pull: {
-          runAnomalies: { id: 'scheduled:2026-12-14T09:00:00.000Z', reason: 'did-not-run' },
-        },
-      }),
+      '"scheduled:2026-12-14T09:00:00.000Z"',
     ])
-    expect(await slotWrites('manual', 'run-now')).toEqual([])
+    expect(await slotWrites('manual', 'run-now')).toEqual(['null'])
   })
 
   test('does not wake or restore an archived session', async () => {

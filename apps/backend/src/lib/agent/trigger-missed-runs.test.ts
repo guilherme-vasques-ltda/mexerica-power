@@ -353,6 +353,15 @@ describe('a fire its offline computer dropped', () => {
           _filter: unknown,
           update: { $set?: Partial<AgentTrigger>; $unset?: Record<string, ''> },
         ) => {
+          if (Array.isArray(update)) {
+            // The settling write ends an outage that began no later than the run's fire arrived.
+            const startedAt = /"\$lte":\["\$missedRunAt","([^"]+)"\]/.exec(JSON.stringify(update))
+            const { missedRunAt, ...rest } = state.row
+
+            if (startedAt && missedRunAt && missedRunAt <= new Date(startedAt[1]!)) state.row = rest
+
+            return Promise.resolve({ modifiedCount: 0 })
+          }
           const row: Record<string, unknown> = { ...state.row, ...update.$set }
 
           for (const field of Object.keys(update.$unset ?? {})) Reflect.deleteProperty(row, field)

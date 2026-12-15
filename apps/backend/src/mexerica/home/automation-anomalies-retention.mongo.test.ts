@@ -342,4 +342,42 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: one write decides each 
       ['10:30', undefined],
     ])
   })
+
+  test('a run settles only an outage that began by the time its fire arrived', async () => {
+    // A late proof that 09:00 ran, its fire having arrived at 09:16, racing a 10:00 loss.
+    for (let round = 0; round < 10; round++) {
+      const id = await routine({ cronExpression: '0 * * * *' })
+
+      await sweepMissedTriggerRuns(T('00:00:00'), T('09:16:00'), deps())
+      notify.mockClear()
+      const proof = () => recordTriggerRan(id, deps(), T('09:00:00'), T('09:16:30'))
+      const loss = () => recordDroppedFire(id, scheduled(id, T('10:00:00'), T('10:25:00')), deps())
+
+      await (round % 2 ? Promise.all([proof(), loss()]) : loss().then(proof))
+      const after = await row(id)
+
+      expect(await ids(id)).toEqual(['scheduled:2026-12-14T10:00:00.000Z'])
+      expect(after.missedRunAt).toEqual(T('10:25:00'))
+      expect(markerPlaced(after)).toBe(true)
+      // 11:00 in the same outage: told once already.
+      await recordDroppedFire(id, scheduled(id, T('11:00:00'), T('11:00:30')), deps())
+      expect(notify).toHaveBeenCalledTimes(0)
+    }
+
+    // A marker that named only the entry the run drops goes with it, however late it is.
+    const linked = await routine()
+
+    await recordDroppedFire(linked, scheduled(linked, T('09:00:00'), T('09:40:00')), deps())
+    await recordTriggerRan(linked, deps(), T('09:00:00'), T('09:16:30'))
+    expect((await row(linked)).missedRunAt).toBeUndefined()
+    expect(await ids(linked)).toEqual([])
+
+    // A legacy marker: ended by a run whose fire came after it, kept by one that came before.
+    const legacy = await routine({ missedRunAt: T('10:30:00') })
+
+    await recordTriggerRan(legacy, deps(), undefined, T('10:00:00'))
+    expect((await row(legacy)).missedRunAt).toEqual(T('10:30:00'))
+    await recordTriggerRan(legacy, deps(), undefined, T('10:45:00'))
+    expect((await row(legacy)).missedRunAt).toBeUndefined()
+  })
 })

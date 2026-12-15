@@ -6,7 +6,7 @@ import { logError } from '@/lib/observability'
 import { requeueTurnQueue } from './session-released'
 import { agentTriggers } from './trigger-db'
 import { recordFiresRan, triggerIdOf } from './trigger-missed-runs'
-import { LOST_TURN, requeuedAfter, runtimeRestarted } from './undelivered-send'
+import { LOST_TURN, lostTurnFate, requeuedAfter } from './undelivered-send'
 
 import type { PendingUserMessage } from './pending-messages'
 
@@ -38,8 +38,9 @@ async function recordFiresStarted(messages: readonly PendingUserMessage[]): Prom
  * A turn whose runtime connection dropped. Its Triggers' fires are settled only once a restart
  * is ruled in or out, never before (MEP-781): a runtime that kept the turn ran them; a restart
  * after a tool cut them off (requeuedAfter records it on the entry a sweep may already hold);
- * one before any tool sends them again, and their run records them later. Until then a sweep's
- * "did not run" and the marker stay, so no window loses the occurrence or alerts it twice.
+ * one before any tool sends them again, and their run records them later. When the runtime
+ * proves neither (lostTurnFate), they only started. Until a proof a sweep's "did not run" and
+ * the marker stay, so no window loses the occurrence or alerts it twice.
  */
 export async function reportIfRestarted(
   data: Parameters<Report>[0],
@@ -51,20 +52,23 @@ export async function reportIfRestarted(
   const failed = (error: unknown) => {
     logError('agent.thread.lost_turn_check_failed', error, { session_id: data.targetSessionId })
   }
-  let restarted: boolean
+  let fate: Awaited<ReturnType<typeof lostTurnFate>>
 
   try {
-    restarted = await runtimeRestarted(data)
+    fate = await lostTurnFate(data)
   } catch (error) {
     failed(error)
-    // Whether the turn went on is unknown: its fires started, but none is reconciled as run.
-    await recordFiresStarted(messages)
-
-    return
+    fate = 'unknown'
   }
   try {
-    if (!restarted) {
+    if (fate === 'kept') {
       await recordFiresRan(messages)
+
+      return
+    }
+    // Whether the turn went on is unknown: its fires started, but none is reconciled as run.
+    if (fate === 'unknown') {
+      await recordFiresStarted(messages)
 
       return
     }

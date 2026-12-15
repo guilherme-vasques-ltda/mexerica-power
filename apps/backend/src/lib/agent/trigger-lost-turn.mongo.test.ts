@@ -6,7 +6,7 @@
 import '@/routes/agent'
 
 import { afterAll, afterEach, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
-import { MongoClient, ObjectId } from 'mongodb'
+import { Collection, ObjectId } from 'mongodb'
 
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import { OpenAbConnectionLostError } from '@/lib/claude-code-preview/openab-acp-errors'
@@ -23,14 +23,20 @@ import { systemSender } from './message-metadata'
 import { clearPendingUserMessages } from './pending-messages'
 import { listPendingUserMessages } from './pending-queue'
 import { agentTriggers } from './trigger-db'
-import { sweepMissedTriggerRuns } from './trigger-missed-runs'
+import { recordDroppedFire, sweepMissedTriggerRuns } from './trigger-missed-runs'
 
 import type { AgentConversation, AgentCredentialAccess } from './db'
 import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
 const TEAM = new ObjectId().toHexString()
-const SLOT = new Date('2026-12-14T09:00:00Z')
+const HOUR = 3_600_000
+// The "09:00" slot is this hour, so its late fire arrives (now) before the next slot, "10:00".
+const SLOT = new Date(Math.floor(Date.now() / HOUR) * HOUR)
 const SLOT_ID = `scheduled:${SLOT.toISOString()}`
+const hour = (n: number) => new Date(SLOT.getTime() + n * HOUR)
+/** The sweep that runs 16 minutes after slot `n`: its grace has passed. */
+const sweepAfter = (n: number) =>
+  sweepMissedTriggerRuns(new Date(0), new Date(hour(n).getTime() + 16 * 60_000))
 const conversation = {
   sessionId: 'task',
   userId: 'owner',
@@ -92,16 +98,34 @@ useClaudeCodePreviewRuntime({
   },
 })
 
-/** How the runtime comes back: restarted (idle, no outcome), still on the turn, or unknown. */
-function reattach(back: 'restarted' | 'kept' | 'unknown') {
+/** How the runtime answers once the connection drops. */
+const RUNTIME = {
+  // Back on the air, idle with no outcome: it restarted under the turn.
+  restarted: { reattached: true, state: { state: 'idle' } },
+  // Back on the air and still running the turn, or holding its outcome: it went on.
+  running: { reattached: true, state: { state: 'active' } },
+  finished: { reattached: true, state: { state: 'idle', lastOutcome: { stopReason: 'end_turn' } } },
+  // Nothing proves either way.
+  'no reattach': { reattached: undefined, state: undefined },
+  superseded: { reattached: false, state: undefined },
+  disconnected: { reattached: true, state: { state: 'disconnected' } },
+  'state unknown': { reattached: true, state: { state: 'unknown' } },
+  unreadable: { reattached: true, state: undefined },
+} as const
+
+function reattach(back: keyof typeof RUNTIME, pending?: Promise<unknown>) {
+  const { reattached, state } = RUNTIME[back]
+
   sessionsByConversation.set(`${TEAM}:task`, {
     openabSessionId: 'sess-1',
-    reattached: Promise.resolve(true),
+    ...(reattached === undefined
+      ? {}
+      : { reattached: (pending ?? Promise.resolve()).then(() => reattached) }),
     client: {
       getSessionExecutionState: async () => {
-        if (back === 'unknown') throw new Error('runtime state unreadable')
+        if (!state) throw new Error('runtime state unreadable')
 
-        return back === 'restarted' ? { state: 'idle' } : { state: 'active' }
+        return state
       },
     },
   } as unknown as TeamSession)
@@ -122,14 +146,14 @@ async function missedRoutine(): Promise<string> {
     messageTemplate: 'Nightly check',
     enabled: true,
     configRevision: 1,
-    lastFiredAt: new Date('2026-12-14T08:00:04Z'),
+    lastFiredAt: new Date(hour(-1).getTime() + 4_000),
     failedRunCount: 1,
     createdAt: new Date('2026-12-01T00:00:00Z'),
     updatedAt: new Date('2026-12-01T00:00:00Z'),
   })
 
   nudges.length = 0
-  await sweepMissedTriggerRuns(new Date(0), new Date('2026-12-14T09:16:00Z'))
+  await sweepAfter(0)
 
   return insertedId.toHexString()
 }
@@ -164,7 +188,19 @@ async function lateFire(triggerId: string) {
     systemSender(`trigger:${triggerId}`, 'Nightly'),
   )
   const finishReason = await run
-  // The restart check runs after the turn settles: wait until the Trigger stops changing.
+
+  await settled(triggerId)
+
+  return finishReason
+}
+
+/** Polls the Trigger until `done` holds, for up to 5s; the assertions that follow decide. */
+async function until(triggerId: string, done: (now: Awaited<ReturnType<typeof state>>) => boolean) {
+  for (let tries = 0; tries < 50 && !done(await state(triggerId)); tries++) await Bun.sleep(100)
+}
+
+/** The restart check runs after the turn settles: wait until the Trigger stops changing. */
+async function settled(triggerId: string) {
   let last = ''
 
   for (let tries = 0; tries < 40; tries++) {
@@ -174,18 +210,53 @@ async function lateFire(triggerId: string) {
     if (now === last && tries > 4) break
     last = now
   }
+}
 
-  return finishReason
+/**
+ * Makes the one history write that records `triggerId`'s fire as cut off fail, once, with no
+ * server command: every other call, to any collection or Trigger, reaches the real database.
+ * The caller restores it in `finally`, before any other test runs.
+ */
+function failCutOffWrite(triggerId: string) {
+  const proto = Collection.prototype
+  const descriptor = Object.getOwnPropertyDescriptor(proto, 'findOneAndUpdate')!
+  const original = descriptor.value as (this: Collection, ...args: unknown[]) => unknown
+  const failed: string[] = []
+
+  proto.findOneAndUpdate = function (
+    this: Collection,
+    filter: { _id?: unknown },
+    update: unknown,
+    ...rest: unknown[]
+  ) {
+    const cutOff =
+      this.collectionName === agentTriggers().collectionName &&
+      String(filter._id) === triggerId &&
+      Array.isArray(update) &&
+      JSON.stringify(update).includes('"reason":"cut-off-after-tools"')
+
+    if (cutOff && failed.length === 0) {
+      failed.push(triggerId)
+
+      return Promise.reject(new Error('injected write failure'))
+    }
+
+    return original.call(this, filter, update, ...rest)
+  } as typeof proto.findOneAndUpdate
+
+  return {
+    failed,
+    restore: () => {
+      Object.defineProperty(proto, 'findOneAndUpdate', descriptor)
+    },
+  }
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: a lost turn settles its slot', () => {
   setDefaultTimeout(30_000)
 
-  let admin: MongoClient
-
   beforeAll(async () => {
     await connectDb()
-    admin = await MongoClient.connect(process.env.TEST_MONGODB_URI!)
   })
   afterEach(async () => {
     sessionsByConversation.delete(`${TEAM}:task`)
@@ -193,7 +264,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: a lost turn settles its
   })
   afterAll(async () => {
     await agentTriggers().deleteMany({ teamId: TEAM })
-    await admin.close()
     await closeDb()
   })
 
@@ -215,46 +285,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: a lost turn settles its
 
   test('a failed cut-off write still leaves the slot’s loss in the history', async () => {
     const id = await missedRoutine()
-    const namespace = `${agentTriggers().dbName}.${agentTriggers().collectionName}`
-    const failPoint = (mode: unknown) =>
-      admin.db('admin').command({
-        configureFailPoint: 'failCommand',
-        mode,
-        data: { failCommands: ['findAndModify'], errorCode: 2, namespace },
-      })
+    const injected = failCutOffWrite(id)
 
     ranTool = true
     reattach('restarted')
-    await failPoint({ times: 1 })
     try {
       await lateFire(id)
     } finally {
-      await failPoint('off')
+      injected.restore()
     }
-    expect(await state(id)).toMatchObject({
+    // The cut-off write was tried, and failed: nothing else stood in for it.
+    expect(injected.failed).toEqual([id])
+    expect(await state(id)).toEqual({
       history: [[SLOT_ID, 'did-not-run', false]],
       marker: SLOT.toISOString(),
+      ran: true,
+      failures: undefined,
       queued: [],
     })
     expect(nudges).toEqual(['Trigger missed a run'])
   })
 
-  test('a runtime that kept the turn ran its slot, with or without tools', async () => {
-    for (const tools of [true, false]) {
-      const id = await missedRoutine()
+  test('a runtime that proves it kept the turn ran its slot, with or without tools', async () => {
+    for (const back of ['running', 'finished'] as const)
+      for (const tools of [true, false]) {
+        const id = await missedRoutine()
 
-      ranTool = tools
-      reattach('kept')
-      await lateFire(id)
-      expect(await state(id)).toEqual({
-        history: [],
-        marker: undefined,
-        ran: true,
-        failures: undefined,
-        queued: [],
-      })
-      expect(nudges).toEqual(['Trigger missed a run'])
-    }
+        ranTool = tools
+        reattach(back)
+        await lateFire(id)
+        expect({ back, tools, ...(await state(id)) }).toEqual({
+          back,
+          tools,
+          history: [],
+          marker: undefined,
+          ran: true,
+          failures: undefined,
+          queued: [],
+        })
+        expect(nudges).toEqual(['Trigger missed a run'])
+      }
   })
 
   test('a restart before any tool sends the fire again and keeps its slot’s loss', async () => {
@@ -273,19 +343,87 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: a lost turn settles its
     expect(nudges).toEqual(['Trigger missed a run'])
   })
 
-  test('a restart that cannot be told keeps the loss, though the fire started', async () => {
-    const id = await missedRoutine()
+  test('a reconnection that proves nothing keeps the loss, though the fire started', async () => {
+    const inconclusive = [
+      'no reattach',
+      'superseded',
+      'disconnected',
+      'state unknown',
+      'unreadable',
+    ]
 
-    ranTool = true
-    reattach('unknown')
-    await lateFire(id)
-    expect(await state(id)).toEqual({
-      history: [[SLOT_ID, 'did-not-run', false]],
-      marker: SLOT.toISOString(),
-      ran: true,
-      failures: undefined,
-      queued: [],
-    })
-    expect(nudges).toEqual(['Trigger missed a run'])
+    for (const back of inconclusive as (keyof typeof RUNTIME)[])
+      for (const tools of [true, false]) {
+        const id = await missedRoutine()
+
+        ranTool = tools
+        reattach(back)
+        await lateFire(id)
+        expect({ back, tools, ...(await state(id)) }).toEqual({
+          back,
+          tools,
+          history: [[SLOT_ID, 'did-not-run', false]],
+          marker: SLOT.toISOString(),
+          ran: true,
+          failures: undefined,
+          queued: [],
+        })
+        expect(nudges).toEqual(['Trigger missed a run'])
+      }
+  })
+
+  test('a late proof for 09:00 never ends the outage of a later loss, in either order', async () => {
+    const lossAt10 = (id: string) =>
+      recordDroppedFire(id, {
+        firedAt: new Date(hour(1).getTime() + 25 * 60_000),
+        scheduled: true,
+        dueAt: hour(1),
+      })
+    const at = (n: number) => `scheduled:${hour(n).toISOString()}`
+
+    for (const order of ['10:00 lost first', '09:00 proven first'] as const) {
+      const id = await missedRoutine()
+      let release = () => {}
+      const reconnected = new Promise<void>((resolve) => {
+        release = resolve
+      })
+
+      ranTool = true
+      // 09:00's turn loses its connection; the runtime proves later it went on.
+      reattach('running', reconnected)
+      await lateFire(id)
+      // The proof lands once the 09:00 entry is gone; under the old code it never is.
+      const proven = () => until(id, (now) => !now.history.some(([slot]) => slot === at(0)))
+
+      if (order === '10:00 lost first') {
+        await lossAt10(id)
+        release()
+        await proven()
+      } else {
+        release()
+        await proven()
+        await lossAt10(id)
+      }
+      await settled(id)
+      const after = await state(id)
+
+      // 09:00 ran; 10:00's loss and its marker stand.
+      expect({ order, history: after.history, marker: after.marker }).toEqual({
+        order,
+        history: [[at(1), 'did-not-run', true]],
+        // The latest loss's marker, 10:25, whether written before or after the proof.
+        marker: new Date(hour(1).getTime() + 25 * 60_000).toISOString(),
+      })
+      // 11:00, in the same outage: no second alert.
+      await sweepAfter(2)
+      expect((await state(id)).history.map(([slot]) => slot)).toEqual([at(1), at(2)])
+      expect({ order, nudges }).toEqual({
+        order,
+        nudges:
+          order === '10:00 lost first'
+            ? ['Trigger missed a run']
+            : ['Trigger missed a run', 'Trigger missed a run'],
+      })
+    }
   })
 })

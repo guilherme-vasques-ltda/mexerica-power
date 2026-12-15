@@ -4,7 +4,7 @@
 // write (a sweep, a success, another replica) can land between the decision and the change.
 import { ObjectId } from 'mongodb'
 
-import { MAX_RUN_ANOMALIES, droppedFireAnomaly } from './trigger-run-anomalies'
+import { MAX_RUN_ANOMALIES, droppedFireAnomaly, scheduledAnomalyId } from './trigger-run-anomalies'
 
 import type { AgentTrigger, TriggerRunAnomaly, TriggerRunAnomalyReason } from './trigger-db-types'
 import type { DroppedFire } from './trigger-run-anomalies'
@@ -172,6 +172,58 @@ export function writeRunAnomaly(
     ],
     { returnDocument: 'before', ...(projection ? { projection } : {}) },
   )
+}
+
+/**
+ * What a fire's run settles in the history, in one update: the sweep's "did not run" of the
+ * fire's own slot (`dueAt`) goes; a cut-off there, earlier slots and Run now entries stay. The
+ * outage marker goes only if it is no later than when the run's fire arrived (`startedAt`, not
+ * when this is written: a late proof never ends a loss recorded after it began) or it named the
+ * entry this drops and no other.
+ */
+export function writeRunSettled(
+  triggers: Pick<Collection<AgentTrigger>, 'updateOne'>,
+  triggerId: string,
+  startedAt: Date,
+  dueAt?: Date,
+) {
+  const slot = dueAt ? scheduledAnomalyId(dueAt) : null
+
+  return triggers.updateOne({ _id: new ObjectId(triggerId) }, [
+    {
+      $set: {
+        __left: {
+          $filter: {
+            input: LIST,
+            as: 'a',
+            cond: {
+              $not: [{ $and: [{ $eq: ['$$a.id', slot] }, { $eq: ['$$a.reason', 'did-not-run'] }] }],
+            },
+          },
+        },
+      },
+    },
+    {
+      $set: {
+        runAnomalies: { $cond: [{ $isArray: '$runAnomalies' }, '$__left', '$$REMOVE'] },
+        missedRunAt: {
+          $cond: [
+            {
+              $or: [
+                { $lte: ['$missedRunAt', startedAt] },
+                {
+                  $and: [names('$missedRunAt', LIST), { $not: [names('$missedRunAt', '$__left')] }],
+                },
+              ],
+            },
+            '$$REMOVE',
+            '$missedRunAt',
+          ],
+        },
+      },
+    },
+    { $unset: ['__left'] },
+  ])
 }
 
 /**
