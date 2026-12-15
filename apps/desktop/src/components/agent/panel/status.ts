@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
-import { failureOf, runtimeAllows, runtimeStateLabel } from '../../../lib/runtimeExecution.ts'
+import { runtimeAllows, runtimeStateLabel } from '../../../lib/runtimeExecution.ts'
 
 import { AGENT_PHASE_LABELS } from './agentPhase.ts'
 import { isAgentMemoryIngestEventItem } from './memoryIngestEvent.ts'
+import { observeHeldOutcome } from './queuedAutoSend.ts'
 import { shellsFromRuntimeState } from './shells.ts'
 
 import type { AgentPhase } from './agentPhase.ts'
@@ -94,7 +96,7 @@ function failedTurnExplained(tab: Tab, lastMsg: Message | undefined): boolean {
     ['interrupted', 'failed'].includes(snapshot?.phase ?? '') &&
     runtimeAllows(snapshot, 'send') &&
     (Boolean(tab.queueHeld) ||
-      (tab.withdrawnFailure !== undefined && tab.withdrawnFailure === failureOf(snapshot)) ||
+      observeHeldOutcome(tab.heldOutcome, snapshot)?.refusal === true ||
       (lastMsg?.role === 'assistant' &&
         lastMsg.parts.some((part) => part.type === 'turn-interrupted')))
   )

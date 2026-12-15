@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ac95c42fcb0f0b0230250a9182a97c2987a311b790f577bbea7b70ccbd073a48",
+  "pageVersion": "sha256:bcb14ab8133f7bf57af8a6c737c212bdacc849de8c67b75ed4836c81aef9cde7",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -527,6 +527,24 @@
       ]
     },
     {
+      "id": "claim_57a3069aabe1319e57716861bcd2855c",
+      "statement": "A pending queue refusal is reconciled with the runtime outcome without hiding unrelated failures or those from a different runtime epoch.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/queuedAutoSend.ts",
+          "version": "repo-file-v1:sha256:182b4b03a1ca284ea5f1f426d16121be4d0d5f42a003b1e4f78dd9c19622419c"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/status.ts",
+          "version": "repo-file-v1:sha256:571fe3492013e2ba3bfa9d4a404a871738ce063043515a1106b17df825a355c6"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/status.test.ts",
+          "version": "repo-file-v1:sha256:43980d43cb0faea760ac479628526c1802b2e9e7883a8e28558ccb62710718e2"
+        }
+      ]
+    },
+    {
       "id": "claim_ab97c8ab152042498aac491d80136907",
       "statement": "A turn with server-attributed routine or delegation inputs emits the existing repeat notice once after three serial calls to the same tool with distinct inputs and identical complete failure evidence. Claude Code Bash uses its full terminal output and reported nonzero exit code. The notice omits failure evidence and the turn continues. A human response in the inputs or carried queue disables this observation.",
       "evidence": [
@@ -552,7 +570,7 @@
         },
         {
           "resource": "repo://apps/runtime/image/claude-agent-acp/package.json",
-          "version": "repo-file-v1:sha256:05e11d580ed8fc96db8a3fc78c1a94ceef53d0c5433ff5b33bc0788f550fff03"
+          "version": "repo-file-v1:sha256:98e47ff45a0b9a70e1a9f562c71f799d53e1b01e4aefb6aaf17c35ed1b5a0671"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/repeated-failures.ts",
@@ -571,6 +589,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-15T20:01:53.809Z"
+    "at": "2026-12-15T20:07:54.784Z"
   }
 }

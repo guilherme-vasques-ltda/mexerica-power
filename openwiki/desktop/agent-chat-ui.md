@@ -5,7 +5,7 @@ description: How Desktop runs a conversation — the renderer asks the main proc
 tags: [desktop, chat, renderer, ipc, react, tanstack-query]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-15T20:01:53.809Z
+    at: 2026-12-15T20:07:54.784Z
 sources:
   - id: openwiki-source-a0cc7a866c10df99385f11dc
     resource: repo://apps/backend/src/lib/agent/automation-input.ts
@@ -73,6 +73,12 @@ sources:
     resource: repo://apps/desktop/src/components/agent/panel/composerControls.tsx
   - id: openwiki-source-8bde6d9a51c7c757f584b6ce
     resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
+  - id: openwiki-source-99785e457e01832f6783d504
+    resource: repo://apps/desktop/src/components/agent/panel/queuedAutoSend.ts
+  - id: openwiki-source-a137d01ceced21b456197a55
+    resource: repo://apps/desktop/src/components/agent/panel/status.test.ts
+  - id: openwiki-source-9d0825b858db43e482b08e2a
+    resource: repo://apps/desktop/src/components/agent/panel/status.ts
   - id: openwiki-source-1f2be12cf9b77df83a2b362a
     resource: repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts
   - id: openwiki-source-6625c22620720f98eeb6ee55
@@ -386,6 +392,10 @@ projects the same file and queue cards into a simulated flow for first messages 
 reloads. It checks an uncertain attachment rather than issuing fresh writes, and
 reselects an expired attachment only before admission and for the same content. The
 lab is not mounted by the app.
+
+Taking back a message held by a usage limit does not show that refusal as a
+new failure, even if the runtime reports it after the queue changes. A different
+failure or runtime epoch is evaluated normally.
 
 ## Live cards in channel posts
 
