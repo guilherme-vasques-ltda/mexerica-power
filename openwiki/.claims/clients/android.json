@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ea46d7c856568e0ad4c269b24767085f895e1c37e35808bdc37ccdf5d27a32d8",
+  "pageVersion": "sha256:a47d4897885f6f865c876f3334bf846eb6b8181ca80effada773d2d85cd470ee",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -313,6 +313,20 @@
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceSuspendedSwitchTest.kt",
           "version": "repo-file-v1:sha256:5b301e91e998dacb042a552adc40eb7584452b5ac78ec8e139087fb24a071f46"
+        }
+      ]
+    },
+    {
+      "id": "claim_61827f6669956ab1a0059127f5b61a10",
+      "statement": "Android negotiates pushed RFB updates and answers fences while retaining polling when the host does not offer continuous updates.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/desktop/RfbProtocol.kt",
+          "version": "repo-file-v1:sha256:c39376dd5029fe97618513f2096f6e851adb72025adb70f1aee9f15dc8ab9d20"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/desktop/RfbProtocolTest.kt",
+          "version": "repo-file-v1:sha256:0504d0d7bc9a39128e7c8709a07276b22e459434b232d137c4b85e6523b9aa6d"
         }
       ]
     }

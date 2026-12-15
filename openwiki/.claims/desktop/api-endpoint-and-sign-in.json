@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b654ba3119cfe22fed55a6245c4ac20c67ee6996402ddf6a924851784a7ab51f",
+  "pageVersion": "sha256:3df0341c9b8898de99005dab28a93daaffac938f85d58583d9f656bfe5389be0",
   "claims": [
     {
       "id": "claim_5639d1e52b1947158cb66996c081f246",
@@ -100,7 +100,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/backend-socket.ts",
-          "version": "repo-file-v1:sha256:a3aa9924dcdc9836f235b7557a12ac678cd28ad83cd127c79b071bc46e32ecd6"
+          "version": "repo-file-v1:sha256:9e32f206a4cb3d26efea6afbaeeaafc26774db02d03ced7271d45014de0f7763"
         }
       ]
     },

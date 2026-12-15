@@ -19,6 +19,8 @@ sources:
     resource: repo://apps/backend/src/lib/mcp/proxy.ts
   - id: openwiki-source-65d4d4c448ad6c3546e9b5a6
     resource: repo://apps/backend/src/lib/mcp/remote-declaration.ts
+  - id: openwiki-source-f611fbe62d333e1c3d020074
+    resource: repo://apps/backend/src/lib/mcp/session-servers.test.ts
   - id: openwiki-source-17c0714df2ac0c7d6d07d46c
     resource: repo://apps/backend/src/lib/mcp/session-servers.ts
   - id: openwiki-source-670e8031318a0098d64afee2
@@ -303,7 +305,11 @@ Antigravity keeps one byte budget per session for every MCP server's tool
 declarations and silently drops tools past it. `declaration-budget.ts` reserves a
 ceiling for Mexerica's own servers (under a 32 KiB guard) and a custom server is
 only attached directly if its declaration fits in what remains; a test fails if
-Mexerica's own declaration grows past the ceiling.
+Mexerica's own declaration grows past the ceiling. If a selected server's
+list cannot be read, the notice distinguishes supported failure categories,
+such as an HTTP 405 on a legacy SSE endpoint. It does not include response
+bodies, headers or arbitrary error codes. This does not change which MCP
+servers are selected or the declaration budget.
 
 ### Local catalog and directed approval
 

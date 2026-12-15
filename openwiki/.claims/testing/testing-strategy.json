@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:128b0f0b93de30c52401cb76072354ac575ec4bfcaa8d0a8c5d3393368e6a685"
+          "version": "repo-file-v1:sha256:14f5d3f2ec34eab844d294dfe46a4f28c7d01438b3d5f0b3775738985d6dc066"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",

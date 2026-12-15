@@ -21,12 +21,18 @@ sources:
     resource: repo://apps/backend/src/lib/agent/devices/join-tokens.ts
   - id: openwiki-source-bece2c5fa6bcb5d4b6ab3830
     resource: repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts
+  - id: openwiki-source-922cfdce572ed11d35207218
+    resource: repo://apps/backend/src/lib/agent/devices/local-runtime/bus.ts
   - id: openwiki-source-ad38b3049b1079c930fc4c7a
     resource: repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts
   - id: openwiki-source-f931cc328f2205a6f589b045
     resource: repo://apps/backend/src/lib/agent/devices/local-runtime/presence.ts
   - id: openwiki-source-9f53914c5a15c68e0c7027d7
     resource: repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts
+  - id: openwiki-source-df54af088d01feee47194432
+    resource: repo://apps/backend/src/lib/agent/devices/local-runtime/stream-relay.ts
+  - id: openwiki-source-0326b641e20c8a92c3feaedc
+    resource: repo://apps/backend/src/lib/agent/devices/local-runtime/tunnel.test.ts
   - id: openwiki-source-71928bfbcf8cb7f231f7e161
     resource: repo://apps/backend/src/lib/agent/devices/store.ts
   - id: openwiki-source-1f511c706447f73366cfa5c2
@@ -117,6 +123,9 @@ sequenceDiagram
   reached. Streams opened from **any** replica arrive on the device's holder
   channel, and frames return on the stream's own channel, so the replica running
   the conversation never needs to reach the computer.
+- Once both ends are on the same replica, stream data is forwarded locally
+  rather than serialized through Redis. The existing pub/sub path still carries
+  frames between replicas and establishes the streams.
 - `local-runtime/socket.ts` exposes a stream as a WebSocket-shaped ACP socket,
   which is what `openab-acp-connect.ts` uses for `nuphos-device:` URLs.
 - `local-runtime/presence.ts`: presence exists exactly while a tunnel socket is

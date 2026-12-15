@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:551e197ed19c51358add989fb110762f1058874643570c03a45d233688712080",
+  "pageVersion": "sha256:faefbc84fa45eeb2a170812efea3020a13ee1c871ec632faa26cd903ecc7aac7",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
@@ -311,6 +311,20 @@
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceMark.swift",
           "version": "repo-file-v1:sha256:ce9c18ecbd5d77b0fda038b3639c26bf5c859889f41ed2c8146376221ff6e7a9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ee350c92389d6bb2844286d744504a4",
+      "statement": "iOS negotiates continuous RFB updates and answers fences; otherwise it keeps requesting incremental updates.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/Desktop/RFBClient.swift",
+          "version": "repo-file-v1:sha256:7ee14b07376c6869b127fb9783d51ac7286ef01846f599d2a91860aed3c1dc60"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/DesktopTests.swift",
+          "version": "repo-file-v1:sha256:cf750c7d1838de27126f66b53690115a506287e54150daf460daec768668e13c"
         }
       ]
     }

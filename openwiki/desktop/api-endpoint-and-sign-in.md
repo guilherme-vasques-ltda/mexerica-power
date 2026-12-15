@@ -41,10 +41,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-4ab74900f610e475da666cac
     resource: repo://apps/desktop/src/views/settings/PasskeyList.tsx
-  - id: openwiki-source-8dc77ec8eaa95c3f4a4ba2e7
-    resource: repo://apps/desktop/src/views/settings/TwoFactorSection.tsx
   - id: openwiki-source-45d9b3c65a343567ea171ac0
     resource: repo://apps/desktop/src/views/settings/twoFactorAvailability.ts
+  - id: openwiki-source-8dc77ec8eaa95c3f4a4ba2e7
+    resource: repo://apps/desktop/src/views/settings/TwoFactorSection.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f21d6b80e5afdb3a368ccda108a222fee38c456782ff6d9d5ea6c0f6df2b3848",
+  "pageVersion": "sha256:649fd58dfd627ea2a279c400c6ed8bccd6110365b683f912916dc287faf0caef",
   "claims": [
     {
       "id": "claim_a223af2d5c0443e2a982a5dfb2443bcd",
@@ -47,7 +47,7 @@
       "statement": "A device's reverse tunnel is held on whichever replica it reached; streams from any replica arrive on the device's holder channel and frames return on each stream's own channel.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts#L29-L34",
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts#L30-L35",
           "version": "repo-lines-v1:sha256:e8d8d1fb761f14b087c4b7b8a84a8b47f1902b266e7148736914887e8b59a14f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTUzOGRkNWFiMDcwY2Q3ZDRiN2MyYzVkY2ZlMzg3NzJjYTBlYTJmNzYyN2RiNWI0OGQ1OGIwZTA2ZTU4YWE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y3YjFhZmZmOGI4MGVhMTU2MjY5ZTVmODhhMTU3ZjAxMjQzNzkwNmY2ZjI0MzFlYzBlNjY0YmQxNzc0MjU5NyJ9"
         },
         {
@@ -161,6 +161,32 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-readers.ts",
           "version": "repo-file-v1:sha256:5c7e186f6aec06a04d26a2a7c9fe53fe37c5612bf38dd2ac3dc9b55aefcf58a1"
+        }
+      ]
+    },
+    {
+      "id": "claim_2fce9b7cb0536bf537e98a4ca023e775",
+      "statement": "Tunnel stream data stays in process when both ends are on the same replica; otherwise it uses the existing Redis pub/sub route.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/bus.ts",
+          "version": "repo-file-v1:sha256:169f209046886acef0cf3dcd59d6fbda5ef2c8add35877e1c970c8e2d0a15f50"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts",
+          "version": "repo-file-v1:sha256:294404966ca368fbcdb202a5d3d58567c5b36f6b5a67a1ee10607cb461923527"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts",
+          "version": "repo-file-v1:sha256:06408c958c0bfe5077ce9cea0ee752f331f24008c8dbf710d55ef7be3b932300"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/stream-relay.ts",
+          "version": "repo-file-v1:sha256:4197b3580fc872ded2ae08e540b4c79a3734483f8bbf1bc4f35f6a26537d3f1d"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/tunnel.test.ts",
+          "version": "repo-file-v1:sha256:38cff1bc1d29486b87981e5108185cba3e01cb785e207ab113d850eaadd14455"
         }
       ]
     }

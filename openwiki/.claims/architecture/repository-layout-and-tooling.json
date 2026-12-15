@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ca0bbba1436faabbb336519a300960a6c9fc166d5b576000459a1b74576d30ec",
+  "pageVersion": "sha256:ab64e480a956e8883bff1f94b9db6e3c35a10ff10c98de55edab23a640f368b3",
   "claims": [
     {
       "id": "claim_953c0587974640a08f45ae4116e1c43f",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:897c9bee03888dcea2ae5212e1353a974311762f48d83d4e7749d9d2a58cdbf2"
+          "version": "repo-file-v1:sha256:d32f919fd3fb5e050973a2494a345d76257feb33b2cf2bc41c1f1a9109032433"
         }
       ]
     },
