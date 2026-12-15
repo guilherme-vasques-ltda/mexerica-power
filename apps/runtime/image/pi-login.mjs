@@ -18,7 +18,7 @@ import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 
-import { cmdShell } from './cmd-shell.mjs'
+import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
 import { MODEL_SETTINGS, readJson, writeJson } from './pi-session.mjs'
 import { networkEnv } from './network-env.mjs'
 
@@ -100,17 +100,16 @@ const piEnv = (agentDir) => ({
 
 /** Runs a Pi command in the agent's home and resolves with what it printed. */
 export function runPi(args, agentDir) {
-  const command = cmdShell(PI, args)
-
   return new Promise((resolve, reject) => {
+    const command = cmdShell(PI, args)
+
     execFile(
       command.file,
       command.args,
       {
-        env: piEnv(agentDir),
+        ...cmdLaunchOptions(command, piEnv(agentDir)),
         timeout: 60_000,
         windowsHide: true,
-        shell: command.shell,
       },
       (error, stdout) => (error ? reject(new LoginError('pi failed')) : resolve(stdout)),
     )
