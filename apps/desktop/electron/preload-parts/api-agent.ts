@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { ipcRenderer } from 'electron'
 
 import { withTranscriptTail } from '../agent/transcript-window.ts'

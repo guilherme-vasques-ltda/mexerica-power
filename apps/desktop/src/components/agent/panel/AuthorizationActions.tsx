@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { ShieldCheck } from 'lucide-react'
 import { useContext, useRef } from 'react'
 
