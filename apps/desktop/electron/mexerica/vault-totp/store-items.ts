@@ -98,13 +98,18 @@ export const storedFor = (target: TotpTarget, slot: string, secret: TotpKey, ori
 export const writeIndexOf = (keychain: TokenStore, who: Who, index: Index) =>
   keychain.set(accountOf(who, 'index'), JSON.stringify(index))
 
-/** Deletes the trash; an item the store refuses to delete stays listed for the next time. */
-export async function tidyIn(keychain: TokenStore, who: Who) {
+/**
+ * Deletes the trash; an item the store refuses to delete stays listed for the next time.
+ * `stillOn` throws once the session it runs for ended: checked after each await, before each write.
+ */
+export async function tidyIn(keychain: TokenStore, who: Who, stillOn: () => void = () => {}) {
   const index = await readIndexOf(keychain, who)
   const left: string[] = []
 
   for (const item of index.trash) {
     const account = accountOf(who, item)
+
+    stillOn()
     const gone = await keychain.delete(account).then(
       () => true,
       async () => (await keychain.get(account).catch(() => '')) === null,
@@ -112,6 +117,7 @@ export async function tidyIn(keychain: TokenStore, who: Who) {
 
     if (!gone) left.push(item)
   }
+  stillOn()
   if (left.length !== index.trash.length)
     await writeIndexOf(keychain, who, { ...index, trash: left })
 }

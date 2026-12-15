@@ -31,7 +31,7 @@ import {
 
 import type { TokenStore } from '../../auth/token-store.ts'
 import type { TotpKey } from '../../vault/totp.ts'
-import type { Index, Session, TotpTarget, Who } from './store-items.ts'
+import type { Index, Session, TotpTarget } from './store-items.ts'
 
 export type { Session, TotpTarget, Who } from './store-items.ts'
 export { isLoginId } from './store-items.ts'
@@ -82,15 +82,30 @@ function oneAtATime() {
 
 export function createTotpStore<S extends Session = Session>(d: TotpStoreDeps<S>) {
   const locked = oneAtATime()
-  const readIndex = (who: Who) => readIndexOf(d.keychain, who)
-  const writeIndex = (who: Who, index: Index) => writeIndexOf(d.keychain, who, index)
-  const read = async (who: Who, id: string) => {
-    const item = itemOf(await readIndex(who), id)
-
-    return item ? storedOf(await d.keychain.get(accountOf(who, item)), who, item) : null
+  const ended = (session: Session) => session.signal.aborted
+  /** Throws once `session` ended: checked after each read and before each write or delete. */
+  const stillOn = (session: Session) => {
+    if (ended(session)) throw new Error('Signed out.')
   }
-  const tidy = (who: Who) => tidyIn(d.keychain, who)
-  const tidyQuietly = (who: Who) => tidy(who).catch(() => null)
+  const readIndex = async (session: Session) => {
+    const index = await readIndexOf(d.keychain, session)
+
+    stillOn(session)
+
+    return index
+  }
+  const writeIndex = (session: Session, index: Index) => {
+    stillOn(session)
+
+    return writeIndexOf(d.keychain, session, index)
+  }
+  const read = async (session: Session, id: string) => {
+    const item = itemOf(await readIndex(session), id)
+
+    return item ? storedOf(await d.keychain.get(accountOf(session, item)), session, item) : null
+  }
+  const tidy = (session: Session) => tidyIn(d.keychain, session, () => stillOn(session))
+  const tidyQuietly = (session: Session) => tidy(session).catch(() => null)
   /** The login now, or a refusal: not readable, not a login, or another revision. */
   const loginAt = async (id: string, revision: number): Promise<TotpSaveError | null> => {
     const login = await d.login(id).catch(() => null)
@@ -100,22 +115,21 @@ export function createTotpStore<S extends Session = Session>(d: TotpStoreDeps<S>
 
     return login.revision === revision ? null : 'revision_changed'
   }
-  const ended = (session: Session) => session.signal.aborted
   /** Whether work for `session` may go on: not signed out since, and its window still open. */
   const current = async (session: Session, open: () => boolean = () => true) =>
     !ended(session) && sameWho(await d.who(), session) && !ended(session) && open()
   /** Drops `id` from the index first: from then on its key is never read, deleted or not. */
-  const forget = async (who: Who, id: string) => {
-    const index = await readIndex(who)
+  const forget = async (session: Session, id: string) => {
+    const index = await readIndex(session)
     const item = itemOf(index, id)
 
     if (!item) return
-    await writeIndex(who, {
+    await writeIndex(session, {
       v: VERSION,
       items: index.items.filter((known) => known !== item),
       trash: [...index.trash, item],
     })
-    await tidyQuietly(who)
+    await tidyQuietly(session)
   }
   const commit = async (
     target: TotpTarget,
@@ -130,6 +144,7 @@ export function createTotpStore<S extends Session = Session>(d: TotpStoreDeps<S>
 
     // Listed as trash before it exists: a failure from here on leaves nothing new in use.
     await writeIndex(target, { ...index, trash: [...index.trash, item] })
+    stillOn(target)
     await d.keychain.set(
       accountOf(target, item),
       JSON.stringify(storedFor(target, slot, secret, origins)),
@@ -212,6 +227,7 @@ export function createTotpStore<S extends Session = Session>(d: TotpStoreDeps<S>
           const refused = await loginAt(id, revision)
 
           if (refused) return fail(refused)
+          stillOn(who)
           // One write of the same item: on a failure it stays at the earlier revision.
           await d.keychain.set(
             accountOf(who, `${id}#${stored.slot}`),

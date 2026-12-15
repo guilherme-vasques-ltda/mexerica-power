@@ -452,3 +452,40 @@ test('a save stops when its session ends, even when the same account signs in ag
   assert.deepEqual(await saving, { ok: false, code: 'cancelled' })
   assert.deepEqual(keyItems(keychain.items), [])
 })
+
+test('a sign-out while forget reads the index deletes nothing', async () => {
+  const { store, keychain, target, signIn, deps } = setup()
+
+  await store.save(target('e1', 3), URI, DOMAINS, open)
+  const get = keychain.get.bind(keychain)
+  let indexReads = 0
+
+  // The list was right for u1 (e1 deleted elsewhere); u1 signs out during forget's own read.
+  keychain.get = async (name: string) => {
+    if (name === INDEX && ++indexReads === 2) signIn()
+
+    return get(name)
+  }
+  await createTotpStore({ ...deps, listIds: async () => [] }).reconcile()
+  keychain.get = get
+  assert.deepEqual(await store.state('e1'), { state: 'configured', origins: DOMAINS, revision: 3 })
+  assert.equal(keyItems(keychain.items).length, 1)
+  assert.deepEqual(indexOf(keychain.items).trash, [])
+})
+
+test('a sign-out during a removal or a cleanup stops before any write or delete', async () => {
+  const { store, keychain, target, signIn } = setup()
+
+  await store.save(target('e1', 3), URI, DOMAINS, open)
+  const get = keychain.get.bind(keychain)
+
+  keychain.get = async (name: string) => {
+    if (name === INDEX) signIn()
+
+    return get(name)
+  }
+  assert.deepEqual(await store.remove('e1'), { ok: false, code: 'unavailable' })
+  keychain.get = get
+  assert.equal((await store.state('e1')).state, 'configured')
+  assert.equal(keyItems(keychain.items).length, 1)
+})
