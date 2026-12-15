@@ -1,81 +1,25 @@
 // One document per Gmail review (MEP-805). The message text lives here only while
-// the proposal is pending; every way out of pending removes it. Leaving pending is
+// the proposal is pending, and only sealed; every way out of pending removes it. Leaving pending is
 // one conditional write, so of any number of racing decisions on any number of
 // servers exactly one wins, and nothing ever moves a review back to pending.
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
-import type { GMAIL_SEND_KIND, MailContent } from './approval-edit'
-import type { ReviewSnapshot } from './gmail-review-snapshot'
+import { gmailReviewSealer, openContent, sealContent } from './gmail-review-sealing'
+
+import type { ContentSealer } from './gmail-review-sealing'
+import type { ClaimArgs, GmailReview, ReviewScope, ReviewStatus } from './gmail-review-types'
 import type { Collection } from 'mongodb'
 
 export const GMAIL_REVIEWS = 'mexerica_gmail_reviews'
 
-export type ReviewStatus =
-  | 'pending'
-  | 'executing'
-  | 'sent'
-  | 'rejected'
-  | 'stale'
-  | 'expired'
-  | 'failed_before_send'
-  | 'unknown'
-
-export type ReviewScope = { teamId: string; ownerId: string; sessionId: string }
-
-/** The verified conversation token that proposed the message; never the bearer itself. */
-export type OriginBinding = {
-  sub: string
-  own: string
-  sid: string
-  tid: string
-  hum: boolean
-  jti: string
-  iat: number
-  exp: number
-  ori: string
-}
-
-export type GmailReview = ReviewScope & {
-  _id: string
-  kind: typeof GMAIL_SEND_KIND
-  requestId: string
-  /** Fingerprint of the creation request, to tell a replay from a reused id. */
-  requestHash: string
-  status: ReviewStatus
-  revision: string
-  proposalDigest: string
-  /** The account and tool state the proposal was checked against, with no message text. */
-  snapshot: ReviewSnapshot
-  snapshotHash: string
-  origin: OriginBinding
-  /** The verified sender address. */
-  from: string
-  /** The account selection the agent asked for, checked again on approval. */
-  selection: string | null
-  /** Only while pending. */
-  content?: MailContent
-  createdAt: Date
-  expiresAt: Date
-  /** The receipt goes then, by TTL. */
-  purgeAt: Date
-  decidedAt?: Date
-  attemptId?: string
-  finalDigest?: string
-  finishedAt?: Date
-  /** A fixed code; never provider text. */
-  reason?: string
-}
-
-export type ClaimArgs = {
-  scope: ReviewScope
-  id: string
-  revision: string
-  proposalDigest: string
-  to: 'executing' | 'rejected'
-  attemptId: string
-  finalDigest?: string
-}
+export type {
+  ClaimArgs,
+  GmailReview,
+  OriginBinding,
+  ReviewScope,
+  ReviewStatus,
+} from './gmail-review-types'
 
 const MAJORITY = { w: 'majority' as const }
 const PAGE_MAX = 50
@@ -111,34 +55,41 @@ const scopeFilter = ({ teamId, ownerId, sessionId }: ReviewScope) => ({
   sessionId,
 })
 
-export function createGmailReviewStore(collection: () => Collection<GmailReview>) {
-  let indexes: Promise<unknown> | undefined
+const reviewIndexes = (collection: () => Collection<GmailReview>) =>
+  Promise.all([
+    collection().createIndex(
+      { teamId: 1, ownerId: 1, sessionId: 1, requestId: 1 },
+      { unique: true, name: 'mexerica_gmail_reviews_request' },
+    ),
+    collection().createIndex(
+      { teamId: 1, ownerId: 1, sessionId: 1, status: 1, createdAt: 1, _id: 1 },
+      { name: 'mexerica_gmail_reviews_scope' },
+    ),
+    collection().createIndex({ status: 1, expiresAt: 1 }, { name: 'mexerica_gmail_reviews_sweep' }),
+    collection().createIndex(
+      { purgeAt: 1 },
+      { expireAfterSeconds: 0, name: 'mexerica_gmail_reviews_purge' },
+    ),
+  ])
 
+/** Leaving pending drops the content, in clear or sealed. */
+const DROP_CONTENT = { content: '', sealed: '' } as const
+const DROP_CONTENT_PROJECTION = { content: 0, sealed: 0 } as const
+
+export function createGmailReviewStore(
+  collection: () => Collection<GmailReview>,
+  sealer: ContentSealer = gmailReviewSealer,
+) {
+  let indexes: Promise<unknown> | undefined
   const ensureIndexes = () => {
-    indexes ??= Promise.all([
-      collection().createIndex(
-        { teamId: 1, ownerId: 1, sessionId: 1, requestId: 1 },
-        { unique: true, name: 'mexerica_gmail_reviews_request' },
-      ),
-      collection().createIndex(
-        { teamId: 1, ownerId: 1, sessionId: 1, status: 1, createdAt: 1, _id: 1 },
-        { name: 'mexerica_gmail_reviews_scope' },
-      ),
-      collection().createIndex(
-        { status: 1, expiresAt: 1 },
-        { name: 'mexerica_gmail_reviews_sweep' },
-      ),
-      collection().createIndex(
-        { purgeAt: 1 },
-        { expireAfterSeconds: 0, name: 'mexerica_gmail_reviews_purge' },
-      ),
-    ]).catch((error: unknown) => {
+    indexes ??= reviewIndexes(collection).catch((error: unknown) => {
       indexes = undefined
       throw error
     })
 
     return indexes
   }
+  const open = (doc: GmailReview | null) => (doc ? openContent(doc, sealer) : null)
 
   return {
     ensureIndexes,
@@ -147,16 +98,15 @@ export function createGmailReviewStore(collection: () => Collection<GmailReview>
     async create(review: GmailReview): Promise<{ replayed: boolean; review: GmailReview }> {
       await ensureIndexes()
       try {
-        await collection().insertOne(review, { writeConcern: MAJORITY })
+        await collection().insertOne(sealContent(review, sealer), { writeConcern: MAJORITY })
 
         return { replayed: false, review }
       } catch (error) {
         if (!isDuplicateKey(error)) throw error
       }
-      const existing = await collection().findOne({
-        ...scopeFilter(review),
-        requestId: review.requestId,
-      })
+      const existing = open(
+        await collection().findOne({ ...scopeFilter(review), requestId: review.requestId }),
+      )
 
       if (!existing || existing.requestHash !== review.requestHash) {
         throw new AppError(
@@ -170,11 +120,11 @@ export function createGmailReviewStore(collection: () => Collection<GmailReview>
     },
 
     /** The proposal made under this request id in this scope, if any. */
-    findRequest: (scope: ReviewScope, requestId: string) =>
-      collection().findOne({ ...scopeFilter(scope), requestId }),
+    findRequest: async (scope: ReviewScope, requestId: string) =>
+      open(await collection().findOne({ ...scopeFilter(scope), requestId })),
 
-    get: (scope: ReviewScope, id: string) =>
-      collection().findOne({ _id: id, ...scopeFilter(scope) }),
+    get: async (scope: ReviewScope, id: string) =>
+      open(await collection().findOne({ _id: id, ...scopeFilter(scope) })),
 
     async listPending(scope: ReviewScope, page: { limit: number; cursor?: string }) {
       const after = page.cursor === undefined ? undefined : decodeCursor(page.cursor)
@@ -197,7 +147,7 @@ export function createGmailReviewStore(collection: () => Collection<GmailReview>
         .limit(limit + 1)
         .toArray()
       const more = items.length > limit
-      const shown = items.slice(0, limit)
+      const shown = items.slice(0, limit).map((doc) => openContent(doc, sealer))
 
       return { items: shown, nextCursor: more ? encodeCursor(shown.at(-1)!) : null }
     },
@@ -205,7 +155,10 @@ export function createGmailReviewStore(collection: () => Collection<GmailReview>
     /** Recent outcomes, newest first, with no message text. */
     listReceipts: (scope: ReviewScope, limit: number) =>
       collection()
-        .find({ ...scopeFilter(scope), status: { $ne: 'pending' } }, { projection: { content: 0 } })
+        .find(
+          { ...scopeFilter(scope), status: { $ne: 'pending' } },
+          { projection: DROP_CONTENT_PROJECTION },
+        )
         .sort({ createdAt: -1, _id: -1 })
         .limit(Math.min(Math.max(limit, 1), PAGE_MAX))
         .toArray(),
@@ -214,31 +167,33 @@ export function createGmailReviewStore(collection: () => Collection<GmailReview>
      * Moves a pending review out of pending, once: by the database clock its deadline
      * must still be ahead. Returns the review as it was, or null when this claim lost.
      */
-    claim: (args: ClaimArgs) =>
-      collection().findOneAndUpdate(
-        {
-          _id: args.id,
-          ...scopeFilter(args.scope),
-          kind: 'gmail.send.v1',
-          revision: args.revision,
-          proposalDigest: args.proposalDigest,
-          status: 'pending',
-          $expr: { $gt: ['$expiresAt', '$$NOW'] },
-        },
-        {
-          $set: {
-            status: args.to,
-            attemptId: args.attemptId,
-            ...(args.finalDigest ? { finalDigest: args.finalDigest } : {}),
-            ...(args.to === 'rejected' ? { reason: 'rejected' } : {}),
+    claim: async (args: ClaimArgs) =>
+      open(
+        await collection().findOneAndUpdate(
+          {
+            _id: args.id,
+            ...scopeFilter(args.scope),
+            kind: 'gmail.send.v1',
+            revision: args.revision,
+            proposalDigest: args.proposalDigest,
+            status: 'pending',
+            $expr: { $gt: ['$expiresAt', '$$NOW'] },
           },
-          $unset: { content: '' },
-          $currentDate: {
-            decidedAt: true,
-            ...(args.to === 'rejected' ? { finishedAt: true } : {}),
+          {
+            $set: {
+              status: args.to,
+              attemptId: args.attemptId,
+              ...(args.finalDigest ? { finalDigest: args.finalDigest } : {}),
+              ...(args.to === 'rejected' ? { reason: 'rejected' } : {}),
+            },
+            $unset: DROP_CONTENT,
+            $currentDate: {
+              decidedAt: true,
+              ...(args.to === 'rejected' ? { finishedAt: true } : {}),
+            },
           },
-        },
-        { returnDocument: 'before', writeConcern: MAJORITY },
+          { returnDocument: 'before', writeConcern: MAJORITY },
+        ),
       ),
 
     /** Records the outcome of the attempt that won, if it still holds the review. */
@@ -266,7 +221,7 @@ export function createGmailReviewStore(collection: () => Collection<GmailReview>
         { status: 'pending', $expr: { $lte: ['$expiresAt', '$$NOW'] } },
         {
           $set: { status: 'expired', reason: 'expired' },
-          $unset: { content: '' },
+          $unset: DROP_CONTENT,
           $currentDate: { finishedAt: true },
         },
         { writeConcern: MAJORITY },

@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { MongoClient } from 'mongodb'
 
+import { testReviewSealer } from '@/lib/test/gmail-review-test-sealer'
+
 import { GMAIL_SEND_KIND } from './approval-edit'
 import { GMAIL_REVIEWS, createGmailReviewStore } from './gmail-review-store'
 
@@ -14,7 +16,10 @@ const dbName = `gmail_review_${String(process.pid)}`
 let first: MongoClient
 let second: MongoClient
 const storeOf = (client: () => MongoClient) =>
-  createGmailReviewStore(() => client().db(dbName).collection<GmailReview>(GMAIL_REVIEWS))
+  createGmailReviewStore(
+    () => client().db(dbName).collection<GmailReview>(GMAIL_REVIEWS),
+    testReviewSealer,
+  )
 const a = storeOf(() => first)
 const b = storeOf(() => second)
 

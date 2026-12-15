@@ -9,10 +9,18 @@ import { logError } from '@/lib/observability'
 import { readRemoteState, sendOnce } from './gmail-review-composio'
 import { liveLocalState } from './gmail-review-local'
 import { STUCK_AFTER_MS, createGmailReviewService } from './gmail-review-service'
+import { gmailReviewSealer } from './gmail-review-sealing'
 import { gmailReviewStore } from './gmail-review-store'
 
+import type { ContentSealer } from './gmail-review-sealing'
+
+/** On with the flag and a key to seal pending messages with; never stored in clear. */
+export const reviewEnabledWith = (flag: boolean, sealer: Pick<ContentSealer, 'available'>) =>
+  flag && sealer.available()
+
 /** Off: no new proposal or decision; receipts can still be read and data still expires. */
-export const gmailReviewEnabled = () => config.byos.mexericaGmailReview
+export const gmailReviewEnabled = () =>
+  reviewEnabledWith(config.byos.mexericaGmailReview, gmailReviewSealer)
 
 export const liveGmailReviewService = createGmailReviewService({
   store: gmailReviewStore,

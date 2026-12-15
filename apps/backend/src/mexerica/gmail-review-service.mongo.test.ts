@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { MongoClient } from 'mongodb'
 
+import { testReviewSealer } from '@/lib/test/gmail-review-test-sealer'
+
 import { createGmailReviewService } from './gmail-review-service'
 import { GMAIL_REVIEWS, createGmailReviewStore } from './gmail-review-store'
 
@@ -53,7 +55,10 @@ let ids = 0
 
 const serviceOn = (client: () => MongoClient) =>
   createGmailReviewService({
-    store: createGmailReviewStore(() => client().db(dbName).collection<GmailReview>(GMAIL_REVIEWS)),
+    store: createGmailReviewStore(
+      () => client().db(dbName).collection<GmailReview>(GMAIL_REVIEWS),
+      testReviewSealer,
+    ),
     local: async () => structuredClone(local),
     // A remote read that yields, so racing requests interleave for real.
     remote: async () => {
@@ -208,7 +213,7 @@ describe.skipIf(!uri)('Gmail review decisions racing on MongoDB', () => {
     ] as Decision[]) {
       expect((await restarted.decide(scope, id, json(bodyOf(d, revision)))).status).toBe(409)
     }
-    await createGmailReviewStore(collection).giveUpStuck(0)
+    await createGmailReviewStore(collection, testReviewSealer).giveUpStuck(0)
     expect(await collection().findOne({ _id: id })).toMatchObject({
       status: 'unknown',
       reason: 'execution_deadline',
