@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e9966ae4956c2c6835e1c13d8c71d835d4ef7e3fa0e6e878ce5d9b60e7e9a232",
+  "pageVersion": "sha256:298219ab77a2b4f123d6107f0e58301ccdf01503eddc67f13b28b39671a5c40e",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -88,27 +88,19 @@
     },
     {
       "id": "claim_44ccb7826fc01f0d6e90ae527c3d5995",
-      "statement": "Desktop defaults to no diagnostics or usage reporting, stops analytics immediately on opt-out and requires a restart for the crash reporter setting.",
+      "statement": "Desktop defaults to no diagnostics or usage reporting, stops analytics and crash uploads on opt-out and requires a restart to enable crash uploads again. An older client can flag an upload for discard.",
       "evidence": [
         {
+          "resource": "repo://apps/backend/src/routes/desktop-crash-reports.ts",
+          "version": "repo-file-v1:sha256:501115f20f982310bacc92dc7b088650b799d4e6c1e6a00cbcf91fb936245b8e"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/crash-reporter.ts",
+          "version": "repo-file-v1:sha256:c53f8880b185f12251c8c2269b012c9b69cf91abff3dd16ffcf9bc0f9742fb2c"
+        },
+        {
           "resource": "repo://apps/desktop/electron/crash-reporter.test.ts",
-          "version": "repo-file-v1:sha256:4bbb3b0b65615c7deb43d7a7bb76e9ee519c09614ef6e85445162ae6d668cbc7"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/analytics.ts",
-          "version": "repo-file-v1:sha256:097554ec07203bd07410b085cc1317787e511cb5fbc3adedad01d9016c5c391f"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/preload-parts/boot-config.ts",
-          "version": "repo-file-v1:sha256:bf6dd9c94ce9c45130fbc6806263f8159f2cc85c6892f4ed0855cb6b6ee4f5c8"
-        },
-        {
-          "resource": "repo://apps/desktop/src/views/settings/PrivacySection.tsx",
-          "version": "repo-file-v1:sha256:a026ff94c781ba2aae4b24e46ee106df03ed290216f71150c30ce36fe70a9270"
-        },
-        {
-          "resource": "repo://apps/desktop/src/lib/analytics.test.tsx",
-          "version": "repo-file-v1:sha256:c87b1100603ce600cfed6e4ec881fcf88f77ce3fb4de4661a0808c714f99c199"
+          "version": "repo-file-v1:sha256:3b7017af3f0096dcf64efbc09a7697e5c39917c22e26a10032d2e54b54707209"
         }
       ]
     },

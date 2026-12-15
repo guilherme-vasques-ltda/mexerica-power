@@ -81,6 +81,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/mcp-discovery/tool-search.ts
   - id: openwiki-source-4c1e4657da87983d14ccbf66
     resource: repo://apps/backend/src/mexerica/plugins/mcp-transport.ts
+  - id: openwiki-source-a3cbd27cf204cb9444a6377d
+    resource: repo://apps/backend/src/middleware/auth/core.ts
   - id: openwiki-source-0b2a8bff257d0a4d283a0d55
     resource: repo://apps/backend/src/routes/mcp.ts
   - id: openwiki-source-0e2c552a227e0a98b2b63a5d
@@ -93,6 +95,8 @@ sources:
     resource: repo://apps/backend/src/routes/oauth/token.ts
   - id: openwiki-source-2a8c4e3791063d2a7ed76011
     resource: repo://apps/backend/src/routes/team-mcp-servers.ts
+  - id: openwiki-source-bfdf74320e03fc39967e0cbc
+    resource: repo://apps/backend/src/routes/team-mcp-step-up.test.ts
   - id: openwiki-source-6c67e3ed8719c431e53638a1
     resource: repo://apps/desktop/electron/mexerica/mcp-catalog.ts
   - id: openwiki-source-ae085922dd246f2a0e91c551
@@ -109,22 +113,22 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/mcp-login/possession.ts
   - id: openwiki-source-c39a25e7ff8a2806bd573056
     resource: repo://apps/desktop/electron/mexerica/mcp-login/verify.ts
-  - id: openwiki-source-87208f2d202fe5fee45e5cc5
-    resource: repo://apps/desktop/src/mexerica/McpCatalogApproval.tsx
   - id: openwiki-source-0325d3cf9e4b31f54725cc91
     resource: repo://apps/desktop/src/mexerica/chat-connect/ChatConnectOr.test.tsx
-  - id: openwiki-source-fb41877efabade6601faa6be
-    resource: repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx
   - id: openwiki-source-d077dc1f68cbfd33f9c652bb
     resource: repo://apps/desktop/src/mexerica/chat-connect/owner-card.test.ts
   - id: openwiki-source-d4aa037679be2ec6084fc57b
     resource: repo://apps/desktop/src/mexerica/chat-connect/owner-card.ts
+  - id: openwiki-source-fb41877efabade6601faa6be
+    resource: repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx
   - id: openwiki-source-0125c12997adc8df7b86bc75
     resource: repo://apps/desktop/src/mexerica/mcp-editor-scope.test.tsx
   - id: openwiki-source-e31c4783cf19b9f14adc2a19
     resource: repo://apps/desktop/src/mexerica/mcp-editor-validation.test.ts
   - id: openwiki-source-823b4a5886fc9adcca6e373f
     resource: repo://apps/desktop/src/mexerica/mcp-editor-validation.ts
+  - id: openwiki-source-87208f2d202fe5fee45e5cc5
+    resource: repo://apps/desktop/src/mexerica/McpCatalogApproval.tsx
   - id: openwiki-source-c731df7fd271fc753ec8dc7a
     resource: repo://apps/ios/tests/McpDeviceBindingTests.swift
   - id: openwiki-source-901e7aceec6f8736d86de9d4
@@ -224,7 +228,10 @@ The conversation keeps its explicit list through session assembly and proxy
 access; other available servers are not added automatically.
 
 A team can register remote MCP servers (`lib/mcp/team-servers.ts`,
-`routes/team-mcp-servers.ts`, collection `team_mcp_servers`):
+`routes/team-mcp-servers.ts`, collection `team_mcp_servers`). Creating or
+editing a server requires a signed-in administrator; if the account uses MFA,
+it follows the existing [step-up check](auth-and-identity.md#what-requireauth-checks).
+Reading and invoking an already authorized server retain their existing permissions:
 
 - URL must be `https://` with no query or fragment; `http://` is allowed only for
   a private host when the deployment allows private hosts.
