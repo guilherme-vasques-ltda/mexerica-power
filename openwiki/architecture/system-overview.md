@@ -5,7 +5,7 @@ description: How the Mexerica backend, Desktop, agent runtimes, mobile apps and 
 tags: [architecture, overview, agent-turn, acp]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-15T15:31:48.188Z
 sources:
   - id: openwiki-source-59df317e89c1892d57549540
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt
@@ -67,6 +67,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/dispatch-store.ts
   - id: openwiki-source-b3a555d1e473cc8fd4d6771f
     resource: repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts
+  - id: openwiki-source-f758b852e3a069948e130fab
+    resource: repo://apps/backend/src/mexerica/berga/dispatch.ts
+  - id: openwiki-source-587d93e89e4273f87ac57d8f
+    resource: repo://apps/backend/src/mexerica/berga/history.mongo.test.ts
+  - id: openwiki-source-b8de45cb8f9308ed9c00f657
+    resource: repo://apps/backend/src/mexerica/berga/history.ts
   - id: openwiki-source-d080a23112d3402e41653ac6
     resource: repo://apps/backend/src/mexerica/berga/identity.mongo.test.ts
   - id: openwiki-source-3c19740d0bb6c815a88e1c4e
@@ -79,6 +85,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/routes.ts
   - id: openwiki-source-5c4e8d71471a2e1766ced4f2
     resource: repo://apps/backend/src/mexerica/berga/run-crash.mongo.test.ts
+  - id: openwiki-source-09a724b345604678783c7503
+    resource: repo://apps/backend/src/mexerica/berga/tools.ts
   - id: openwiki-source-2a4f0f6c66e18bbd9e8a8d71
     resource: repo://apps/backend/src/mexerica/drive/access.ts
   - id: openwiki-source-59d66e6315250f88e44a91b6
@@ -119,19 +127,19 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx
   - id: openwiki-source-8c0e8b085faa7196700e8985
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx
+  - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
+    resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-a8bd2bf9ec943f3f69a6d905
     resource: repo://apps/desktop/src/mexerica/berga/RequestActions.tsx
   - id: openwiki-source-a3643c9835646026eb0a5199
     resource: repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx
-  - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
-    resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
     resource: repo://apps/runtime/README.md
   - id: openwiki-source-e0b7c93db4c6cce84aa6f856
     resource: repo://deploy/mexerica/producao.md
   - id: openwiki-source-ab73246066bbd4ccb1990a80
     resource: repo://docs/mexerica/berga.md
-generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "openwiki", at: "2026-12-15T15:31:48.188Z" }
 ---
 
 # System overview
@@ -317,6 +325,8 @@ counts for idle Bots. An unexpected run failure marks the step failed rather
 than leaving it in progress. The request stays open for recovery until its
 deadline. Restarting the Task puts the step back in progress. Cancellation,
 pause and stop are not crashes.
+
+On a new or lost runtime session, Berga selects the original conversation’s active and paused requests before applying its limit. The recovery prompt retains complete request references, distinguishes a failed lookup from no pending requests, and does not grant permission to resume paused work. In a private owner turn, `berga_overview` puts those requests ahead of the usual recent history and uses the state returned by the later read; the Tower’s general list is unchanged.
 
 ### Pausing Berga dispatch
 
