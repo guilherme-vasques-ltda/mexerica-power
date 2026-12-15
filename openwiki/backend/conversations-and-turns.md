@@ -61,6 +61,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/chat.ts
   - id: openwiki-source-227e5dc63a74148971627593
     resource: repo://apps/backend/src/mexerica/voice/relay/consent.ts
+  - id: openwiki-source-a6a25c199813920a993d1233
+    resource: repo://apps/backend/src/mexerica/voice/relay/engine-list.ts
+  - id: openwiki-source-5e2c37b84991af53cac706eb
+    resource: repo://apps/backend/src/mexerica/voice/relay/engines.ts
   - id: openwiki-source-5244a61e60e54b1ff479b6a3
     resource: repo://apps/backend/src/mexerica/voice/relay/gemini-bot.ts
   - id: openwiki-source-ea89fdd3ad264a91b78c63aa
@@ -289,6 +293,14 @@ entries older than 30 minutes during lookup.
 In a user-initiated turn, the person can ask again after a timeout.
 
 ## Live calls
+
+**Current availability:** the shipped list of eligible engines is empty.
+No spoken request starts a Bot turn, regardless of provider, consent or
+conversation settings. The caller is asked to type the request in the app.
+The check also applies to waiting, resumed and delegated voice work. A
+refused input is closed so it cannot join the next typed request.
+
+### Behavior with an eligible engine
 
 A live call ("Call the Bot" beside the composer) continues the open conversation
 with the same Bot. In a GPT-Live call the voice model is only the Bot's voice: it

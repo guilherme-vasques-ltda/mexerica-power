@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:51f2ff53554ddbd5155d52291221f98c7224c2596fb5b410e4f8deed4a43e8b6",
+  "pageVersion": "sha256:248459606e0d19c9f03d3a69a52a72fd27dc3e74e2929d6e036a2da0f96813f5",
   "claims": [
     {
       "id": "claim_ed8e2b40ad894d2d9f3080bf649860b2",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:79374a5267217ff64fca6803dcbc5b9dd91a3226dc3a564a976f6bd81a1cdeb5"
+          "version": "repo-file-v1:sha256:3fad4efa0c5820819fb10116e725372186274dc34bf725f67d348b2167a0bc8a"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
-          "version": "repo-file-v1:sha256:e6c66d44e7200598cf3983a603d1627a5a8adb13ad8b77373e3e38a22d252a9e"
+          "version": "repo-file-v1:sha256:f5c281d696152fdf26d7df5b311a23607b543524767fe7587baa6180820c7f32"
         }
       ]
     },
@@ -93,6 +93,42 @@
         {
           "resource": "repo://docs/reminders.md#L52-L71",
           "version": "repo-lines-v1:sha256:98f6d34d702ed9839659aa55c395e0774fc513622991a83ffd249145c7df6a48:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzNDQ0NmM0NmY4YWQ5NDkwMjMwNjQ1ZWNkYTNkNmE4ZDRjOGM5NWFhNDA1ZDE4YTMzMzlkODZmNTRhMDZmNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzZmVkYmI5NDMwY2RmNWM1ODVlYjQ1NTY4ZDRkM2YzZWM2MGRmNWEzNjZhNjBkOTdmNWVkODI1NjcxODdkZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzZjkxZGFkMDY2ZTY4MzU2ZmJlZDU2ZTFmMTY2YWQzNTg4MzJlZmM0ZGY2NDMxM2Q1MzNkMzM2YjNlNzc2MmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c5d16d94fbe593dcfa0bb991909c2c7e",
+      "statement": "Bot-created triggers are disabled drafts. Five consecutive failed runs pause an automation and notify the owner once; success or manual reactivation resets the count.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/trigger-guard.ts",
+          "version": "repo-file-v1:sha256:7c3ab0bd19e8ce05acd21565d7b567898e767f0b1ac3e82f57170906378ec60b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/trigger-auto-pause-flow.test.ts",
+          "version": "repo-file-v1:sha256:b2626a1d76157646b2b7b3aa2dfceab9e0d00480a309c4785d351b7528066403"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/trigger-guard-agents.test.ts",
+          "version": "repo-file-v1:sha256:1104704405275ef7f975d4f50bf8df8406b3d13c350e9a56a7d43d353b4e4734"
+        }
+      ]
+    },
+    {
+      "id": "claim_4be697d898ff9ebac1b76a5da20e93e5",
+      "statement": "Agenda helpers compute block transitions without persistence and require the owner before personal tasks or routines can become Bot work.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agenda/follow-task-state.ts",
+          "version": "repo-file-v1:sha256:1ae88a49f146ada0dd18fe55508be5e4e408a3aac2f19f43a72edfe3c8b555f8"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agenda/follow-task-state.test.ts",
+          "version": "repo-file-v1:sha256:78d4914811151ccbb6da760aa3f5130f0d207f21fcbbcb85d52342061a1fa4e1"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agenda/audience-guard.test.ts",
+          "version": "repo-file-v1:sha256:deec3a9a5ee9dfe43742d773544c4c9c3e127295e42d231bff88c32fba4d2cca"
         }
       ]
     }
