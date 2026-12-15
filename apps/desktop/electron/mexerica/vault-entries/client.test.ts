@@ -500,3 +500,25 @@ test('a login never carries a one-time code to the server, and stays v2 for ever
   // The phone, another device of the same person, opens it unchanged.
   assert.deepEqual((await clientAs(phone).read(saved.id)).entry, login)
 })
+
+test('a list for one sign-in goes out as that account only, bound to its user (MEP-804)', async () => {
+  const saved = await clientAs(laptop).save(bank)
+  const seen: unknown[] = []
+  const account = { userId: 'u1', api: 'https://api.example', token: 't1', epoch: 3 } as never
+  const client = createEntryClient({
+    call: (async (method: string, url: string, body?: never, opts?: unknown) => {
+      seen.push(opts)
+
+      return route(method, url, body)
+    }) as never,
+    // Whoever is signed in by now is someone else: the list must not ask.
+    userId: async () => 'u2',
+    mine: async () => ({ deviceId: laptop.id, privateKey: laptop.privateKey }),
+  })
+  const listed = await client.list(account)
+
+  assert.deepEqual(seen, [{ account }])
+  assert.equal(listed[0]?.id, saved.id)
+  // Opened as u1: under u2 the summary would not open.
+  assert.equal(listed[0]?.shown?.title, 'Banco X')
+})

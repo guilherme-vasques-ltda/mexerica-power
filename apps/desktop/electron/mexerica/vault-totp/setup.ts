@@ -2,8 +2,10 @@
 // window opened for that login may save, from its own main frame on its internal page, with the
 // nonce it holds now. Each attempt spends the nonce before anything is awaited, so one attempt
 // runs at a time; a refused one hands the window a new nonce for the next. The account, device,
-// login and revision are fixed when the window opens, never taken from the page, and the save
-// stops when the window closes or another account signs in. Answers are a fixed code only.
+// login and revision are fixed when the window opens, never taken from the page. Any sign-out,
+// the same account signing in again included, ends the setup at once. A save in flight stops
+// before its commit; one past it finishes, and the window reports what is actually kept: never
+// "cancelled" for a code that was saved. Answers are a fixed code only.
 import { randomBytes } from 'node:crypto'
 
 import type { TotpResult, TotpStore, TotpTarget } from './store.ts'
@@ -21,6 +23,8 @@ type Pending = {
   nonce: string
   spent: string | null
   busy: boolean
+  /** Asked to end while a save ran: it ends as that save turns out. */
+  stopping: boolean
   closed: boolean
   finish: (how: 'saved' | 'cancelled') => void
 }
@@ -56,7 +60,8 @@ export function createSetups(d: SetupDeps) {
     const found = pending.get(event.sender.id)
     const frame = event.senderFrame
 
-    if (!found || found.closed || !frame || frame !== event.sender.mainFrame) return null
+    if (!found || found.closed || found.stopping || !frame || frame !== event.sender.mainFrame)
+      return null
 
     return frame.url.startsWith(SETUP_PAGE_PREFIX) ? found : null
   }
@@ -64,6 +69,11 @@ export function createSetups(d: SetupDeps) {
     if (found.closed) return
     found.closed = true
     found.finish(how)
+  }
+  /** Ends the setup now, or once its save in flight is settled. */
+  const stop = (found: Pending) => {
+    if (found.busy) found.stopping = true
+    else close(found, 'cancelled')
   }
 
   return {
@@ -74,14 +84,19 @@ export function createSetups(d: SetupDeps) {
       finish: Pending['finish'],
       nonce: string = newSetupNonce(),
     ): string {
-      pending.set(contentsId, {
+      const found: Pending = {
         target: { ...target },
         nonce,
         spent: null,
         busy: false,
+        stopping: false,
         closed: false,
         finish,
-      })
+      }
+
+      pending.set(contentsId, found)
+      if (target.signal.aborted) close(found, 'cancelled')
+      else target.signal.addEventListener('abort', () => stop(found), { once: true })
 
       return nonce
     },
@@ -96,13 +111,18 @@ export function createSetups(d: SetupDeps) {
       found.spent = found.nonce
       found.nonce = newSetupNonce()
       const result = await d.store
-        .save(found.target, form.totpUri, form.allowedDomains, () => !found.closed)
+        .save(
+          found.target,
+          form.totpUri,
+          form.allowedDomains,
+          () => !found.closed && !found.stopping,
+        )
         .catch((): TotpResult => ({ ok: false, code: 'unavailable' }))
 
       Object.assign(found, { busy: false, spent: null })
+      // What the store says is what happened: saved stays saved, even in a closing window.
       if (result.ok) close(found, 'saved')
-      // Another account signed in or the window closed: this setup is over.
-      if (!result.ok && result.code === 'cancelled') close(found, 'cancelled')
+      if (!result.ok && (found.stopping || result.code === 'cancelled')) close(found, 'cancelled')
       if (found.closed) return result.ok ? { ok: true } : refused
 
       return result.ok ? { ok: true } : { ok: false, code: result.code, nonce: found.nonce }
@@ -112,17 +132,17 @@ export function createSetups(d: SetupDeps) {
       const found = windowOf(event)
 
       if (!found || (nonce !== found.nonce && nonce !== found.spent)) return false
-      close(found, 'cancelled')
+      stop(found)
 
       return true
     },
 
-    /** The window closed or was destroyed: its setup is over, a save in flight included. */
+    /** The window closed or was destroyed: its setup ends, as its save in flight turns out. */
     end(contentsId: number): void {
       const found = pending.get(contentsId)
 
       pending.delete(contentsId)
-      if (found) close(found, 'cancelled')
+      if (found) stop(found)
     },
   }
 }

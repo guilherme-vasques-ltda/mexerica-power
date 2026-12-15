@@ -188,14 +188,20 @@ function watchedKeychain() {
   }
 }
 
-const TARGET = { userId: 'u1', api: 'https://api.example', deviceId: 'd1', id: 'e1', revision: 3 }
+const SESSION = {
+  userId: 'u1',
+  api: 'https://api.example',
+  deviceId: 'd1',
+  signal: new AbortController().signal,
+}
+const TARGET = { ...SESSION, id: 'e1', revision: 3 }
 
 function openWindow() {
   const { touched, keychain } = watchedKeychain()
   const store = createTotpStore({
     secure: () => true,
     keychain,
-    who: async () => ({ userId: 'u1', api: 'https://api.example', deviceId: 'd1' }),
+    who: async () => ({ ...SESSION }),
     login: async () => ({ revision: 3, type: 'login' }),
     listIds: async () => ['e1'],
   })

@@ -1,7 +1,7 @@
 // The live wiring of one-time codes for logins (MEP-804): the OS credential store, the signed-in
 // account, this device's Vault id and the typed-entry client. Tests use the factories instead.
 import { credentialServices } from '../../../../../brand/credential-services.ts'
-import { signedIn } from '../../account-request.ts'
+import { signedIn, stillCurrent } from '../../account-request.ts'
 import { keychainFor } from '../../auth/token-store.ts'
 import { fail, loadDevice } from '../../vault/vault.ts'
 import { createEntryClient } from '../vault-entries/client.ts'
@@ -15,14 +15,25 @@ export const TOTP_SERVICE = `${credentialServices.vault}.totp`
 
 export const entryClient = createEntryClient()
 
-/** The signed-in account and this device's id in the Vault. */
+/**
+ * One sign-in, as the store and setups use it from start to end: the account, its backend and
+ * signal, and this device's Vault id read while that account stayed signed in.
+ */
 export async function totpWho() {
-  const { api, userId } = await signedIn()
+  const account = await signedIn()
   const device = await loadDevice()
 
-  if (!userId || !device) throw fail('Sign in and add this device to the Vault first.')
+  if (!account.userId || !device) throw fail('Sign in and add this device to the Vault first.')
+  // The device read after another account signed in may be that account's.
+  stillCurrent(account)
 
-  return { userId, api, deviceId: device.deviceId }
+  return {
+    userId: account.userId,
+    api: account.api,
+    deviceId: device.deviceId,
+    signal: account.signal,
+    account,
+  }
 }
 
 /** The login as this device opens it now; throws when it cannot. */
@@ -37,7 +48,8 @@ export const totpStore = createTotpStore({
   keychain: keychainFor(TOTP_SERVICE),
   who: totpWho,
   login: totpLogin,
-  listIds: async () => (await entryClient.list()).map((entry) => entry.id),
+  // The list goes out as the session's own account, never whoever is signed in by then.
+  listIds: async (session) => (await entryClient.list(session.account)).map((entry) => entry.id),
 })
 
 export const totpSetups = createSetups({ store: totpStore })

@@ -31,9 +31,9 @@ import {
 
 import type { TokenStore } from '../../auth/token-store.ts'
 import type { TotpKey } from '../../vault/totp.ts'
-import type { Index, TotpTarget, Who } from './store-items.ts'
+import type { Index, Session, TotpTarget, Who } from './store-items.ts'
 
-export type { TotpTarget, Who } from './store-items.ts'
+export type { Session, TotpTarget, Who } from './store-items.ts'
 export { isLoginId } from './store-items.ts'
 
 export type TotpState =
@@ -55,16 +55,16 @@ export type TotpResult = { ok: true } | { ok: false; code: TotpSaveError }
 const fail = (code: TotpSaveError): TotpResult => ({ ok: false, code })
 const done: TotpResult = { ok: true }
 
-export type TotpStoreDeps = {
+export type TotpStoreDeps<S extends Session = Session> = {
   /** Whether codes may be kept here: the packaged app on a supported system (platform.ts). */
   secure: () => boolean
   keychain: TokenStore
-  /** The signed-in account and this device's id in the Vault; throws when there is none. */
-  who: () => Promise<Who>
+  /** The session now: the signed-in account and this device's Vault id; throws without one. */
+  who: () => Promise<S>
   /** The login as the server has it now, opened on this device; throws when it cannot. */
   login: (id: string) => Promise<{ revision: number; type: string }>
-  /** The ids of the entries this device lists now, or null when the list could not be read. */
-  listIds: () => Promise<string[] | null>
+  /** The ids of the entries `session` lists, read as that session only; throws once it ended. */
+  listIds: (session: S) => Promise<string[] | null>
 }
 
 /** Runs each piece of work alone, after every earlier one. */
@@ -80,7 +80,7 @@ function oneAtATime() {
   }
 }
 
-export function createTotpStore(d: TotpStoreDeps) {
+export function createTotpStore<S extends Session = Session>(d: TotpStoreDeps<S>) {
   const locked = oneAtATime()
   const readIndex = (who: Who) => readIndexOf(d.keychain, who)
   const writeIndex = (who: Who, index: Index) => writeIndexOf(d.keychain, who, index)
@@ -100,9 +100,10 @@ export function createTotpStore(d: TotpStoreDeps) {
 
     return login.revision === revision ? null : 'revision_changed'
   }
-  /** Whether a save may still go on: its window is open and the same account is signed in. */
-  const current = async (target: TotpTarget, open: () => boolean) =>
-    sameWho(await d.who(), target) && open()
+  const ended = (session: Session) => session.signal.aborted
+  /** Whether work for `session` may go on: not signed out since, and its window still open. */
+  const current = async (session: Session, open: () => boolean = () => true) =>
+    !ended(session) && sameWho(await d.who(), session) && !ended(session) && open()
   /** Drops `id` from the index first: from then on its key is never read, deleted or not. */
   const forget = async (who: Who, id: string) => {
     const index = await readIndex(who)
@@ -242,16 +243,19 @@ export function createTotpStore(d: TotpStoreDeps) {
     async reconcile(): Promise<void> {
       await locked(async () => {
         if (!d.secure()) return
-        const who = await d.who()
-        const listed = await d.listIds().catch(() => null)
+        // One session from the list to the last delete: a list read as anyone else forgets nothing.
+        const session = await d.who()
+        const listed = await d.listIds(session).catch(() => null)
 
-        if (listed) {
-          const index = await readIndex(who)
+        if (listed && (await current(session))) {
+          const index = await readIndex(session)
 
-          for (const id of index.items.map(idOf).filter((known) => !listed.includes(known)))
-            await forget(who, id)
+          for (const id of index.items.map(idOf).filter((known) => !listed.includes(known))) {
+            if (!(await current(session))) return
+            await forget(session, id)
+          }
         }
-        await tidy(who)
+        if (await current(session)) await tidy(session)
       }).catch(() => null)
     },
   }

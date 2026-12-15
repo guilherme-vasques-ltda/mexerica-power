@@ -7,10 +7,14 @@ import type { TokenStore } from '../../auth/token-store.ts'
 import type { TotpAlgorithm, TotpKey } from '../../vault/totp.ts'
 
 export type Who = { userId: string; api: string; deviceId: string }
-/** What a save is for: the account, device, login and revision its window was opened for. */
-export type TotpTarget = Who & { id: string; revision: number }
+/** One sign-in of `Who`: its signal aborts at a sign-out or another account, same one included. */
+export type Session = Who & { signal: AbortSignal }
+/** What a save is for: the session, login and revision its window was opened for. */
+export type TotpTarget = Session & { id: string; revision: number }
 
-export type Stored = TotpTarget & {
+export type Stored = Who & {
+  id: string
+  revision: number
   v: 1
   slot: string
   algorithm: TotpAlgorithm

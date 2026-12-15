@@ -83,11 +83,11 @@ export function openSetupWindow(
       if (!window.isDestroyed()) window.destroy()
     }
 
-    // First: however the setup ends, the window's end releases the hold.
+    // First: however the setup ends, the window's end releases the hold. The outcome comes from
+    // setups, so a save already past its commit still reports saved.
     window.on('closed', () => {
-      setups.end(contentsId)
       release()
-      resolve('cancelled')
+      setups.end(contentsId)
     })
     try {
       setups.begin(contentsId, at.target, finish, nonce)

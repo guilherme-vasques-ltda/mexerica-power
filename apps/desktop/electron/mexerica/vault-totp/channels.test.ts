@@ -26,7 +26,12 @@ const { createSetups } = await import('./setup.ts')
 
 type Deps = NonNullable<Parameters<typeof vaultTotpChannels>[0]>
 
-const WHO = { userId: 'u1', api: 'https://api.example', deviceId: 'd1' }
+const WHO = {
+  userId: 'u1',
+  api: 'https://api.example',
+  deviceId: 'd1',
+  signal: new AbortController().signal,
+}
 /** Other senders: another window, a webview or subframe, a page the app window navigated to. */
 const FOREIGN = [
   { sender: { id: 9 } },

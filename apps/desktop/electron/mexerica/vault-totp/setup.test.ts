@@ -8,7 +8,10 @@ import type { TotpResult, TotpTarget } from './store.ts'
 
 const URI = 'otpauth://totp/Example:ana?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
 const FORM = { totpUri: URI, allowedDomains: ['https://login.example.com'] }
+/** A session nobody signs out of. */
+const STAYS = new AbortController().signal
 const TARGET: TotpTarget = {
+  signal: STAYS,
   userId: 'u1',
   api: 'https://api.example',
   deviceId: 'd1',
@@ -179,7 +182,7 @@ function realStore() {
         items.delete(name)
       },
     },
-    who: async () => ({ ...who }),
+    who: async () => ({ ...who, signal: STAYS }),
     login: async () => {
       await tick()
 
@@ -237,4 +240,98 @@ test('the same nonce many times at once, with the real store, writes one code', 
   assert.equal(answers.filter((answer) => answer.ok).length, 1)
   assert.equal(writes, 1)
   assert.equal([...items.keys()].filter((name) => !name.endsWith('#index')).length, 1)
+})
+
+// With the real store and a session that signs out: the window outcome is always the truth.
+function realSession() {
+  const items = new Map<string, string>()
+  const who = { userId: 'u1', api: 'https://api.example', deviceId: 'd1' }
+  const session = { controller: new AbortController() }
+  /** Runs once, inside the write of the index that commits the save. */
+  const during: { commit?: () => void } = {}
+  let indexWrites = 0
+  const store = createTotpStore({
+    secure: () => true,
+    keychain: {
+      get: async (name) => {
+        await tick()
+
+        return items.get(name) ?? null
+      },
+      set: async (name, value) => {
+        if (name.endsWith('#index') && ++indexWrites === 2) during.commit?.()
+        await tick()
+        items.set(name, value)
+      },
+      delete: async (name) => {
+        await tick()
+        items.delete(name)
+      },
+    },
+    who: async () => ({ ...who, signal: session.controller.signal }),
+    login: async () => {
+      await tick()
+
+      return { revision: 3, type: 'login' }
+    },
+    listIds: async () => ['e1'],
+  })
+  const signIn = (to: Partial<typeof who> = {}) => {
+    session.controller.abort()
+    session.controller = new AbortController()
+    Object.assign(who, to)
+  }
+  const target = () => ({ ...who, signal: session.controller.signal, id: 'e1', revision: 3 })
+
+  return { store, items, who, signIn, target, during }
+}
+
+test('closed with another account signing in during the commit, the window says saved, as it is', async () => {
+  const { store, items, signIn, target, during, who } = realSession()
+  const finished: string[] = []
+  const setups = createSetups({ store })
+  const frame = { url: `${SETUP_PAGE_PREFIX}x` }
+  const event = { sender: { id: 5, mainFrame: frame }, senderFrame: frame }
+  const nonce = setups.begin(5, target(), (how) => finished.push(how))
+
+  during.commit = () => {
+    setups.end(5)
+    signIn({ userId: 'u2', deviceId: 'd2' })
+  }
+  const answer = await setups.save(event, nonce, FORM)
+
+  signIn({ userId: 'u1', deviceId: 'd1' })
+  assert.equal(who.userId, 'u1')
+  const state = await store.state('e1')
+
+  // Never "cancelled" while the code is kept: either both say saved, or neither does.
+  assert.equal(state.state, 'configured')
+  assert.deepEqual(answer, { ok: true })
+  assert.deepEqual(finished, ['saved'])
+  assert.ok(![...items.keys()].some((name) => name.startsWith('u2@')))
+})
+
+test('a sign-out ends the setup at once, even when the same account signs in again', async () => {
+  const { store, items, signIn, target } = realSession()
+  const finished: string[] = []
+  const setups = createSetups({ store })
+  const frame = { url: `${SETUP_PAGE_PREFIX}x` }
+  const event = { sender: { id: 6, mainFrame: frame }, senderFrame: frame }
+  const nonce = setups.begin(6, target(), (how) => finished.push(how))
+  const saving = setups.save(event, nonce, FORM)
+
+  await tick()
+  signIn()
+  assert.deepEqual(await saving, denied)
+  assert.deepEqual(finished, ['cancelled'])
+  assert.deepEqual(
+    [...items.keys()].filter((name) => !name.endsWith('#index')),
+    [],
+  )
+  // An idle window closes on the sign-out too.
+  const idle: string[] = []
+
+  setups.begin(7, target(), (how) => idle.push(how))
+  signIn()
+  assert.deepEqual(idle, ['cancelled'])
 })

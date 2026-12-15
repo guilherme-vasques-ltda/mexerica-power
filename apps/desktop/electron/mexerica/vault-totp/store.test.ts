@@ -54,10 +54,12 @@ function setup(over: Partial<TotpStoreDeps> = {}) {
     ['s1', { revision: 1, type: 'site' }],
   ])
   const account = { userId: 'u1', api: API, deviceId: 'd1' }
+  /** The session's sign-out: aborted, and a new one, each time the account changes. */
+  const session = { controller: new AbortController() }
   const deps: TotpStoreDeps = {
     secure: () => true,
     keychain,
-    who: async () => ({ ...account }),
+    who: async () => ({ ...account, signal: session.controller.signal }),
     login: async (id) => {
       await tick()
       const found = logins.get(id)
@@ -69,11 +71,22 @@ function setup(over: Partial<TotpStoreDeps> = {}) {
     listIds: async () => [...logins.keys()],
     ...over,
   }
-  const target = (id: string, revision: number): TotpTarget => ({ ...account, id, revision })
+  const target = (id: string, revision: number): TotpTarget => ({
+    ...account,
+    signal: session.controller.signal,
+    id,
+    revision,
+  })
+  /** Another sign-in, of `to` or of the same account again: the old session's signal aborts. */
+  const signIn = (to: Partial<typeof account> = {}) => {
+    session.controller.abort()
+    session.controller = new AbortController()
+    Object.assign(account, to)
+  }
   /** The same store after the app restarts: nothing kept in memory. */
   const restart = () => createTotpStore(deps)
 
-  return { store: createTotpStore(deps), keychain, logins, account, target, restart }
+  return { store: createTotpStore(deps), keychain, logins, account, target, restart, signIn, deps }
 }
 
 /** The items holding a key, by account name: everything but the index. */
@@ -384,4 +397,58 @@ test('reconcile forgets the codes of logins deleted elsewhere, only when the lis
   assert.deepEqual(await store.state('e1'), { state: 'absent' })
   assert.equal((await store.state('e2')).state, 'configured')
   assert.equal(keyItems(keychain.items).length, 1)
+})
+
+test("reconcile never forgets one account's codes from a list read as another", async () => {
+  const { store, keychain, target, signIn, deps, account } = setup()
+
+  await store.save(target('e1', 3), URI, DOMAINS, open)
+  // The list goes out as u1, and another account signs in before it answers: the live client
+  // would answer for the new session, where u1's logins do not exist.
+  const reconciling = createTotpStore({
+    ...deps,
+    listIds: async (session?: { signal?: AbortSignal }) => {
+      signIn({ userId: 'u2', deviceId: 'd2' })
+      if (session?.signal?.aborted) throw new Error('The account changed.')
+
+      return []
+    },
+  })
+
+  await reconciling.reconcile()
+  signIn({ userId: 'u1', deviceId: 'd1' })
+  assert.equal(account.userId, 'u1')
+  assert.deepEqual(await store.state('e1'), { state: 'configured', origins: DOMAINS, revision: 3 })
+  assert.equal(keyItems(keychain.items).length, 1)
+})
+
+test('reconcile stops when the account changes after the list was read', async () => {
+  const { store, keychain, target, signIn, deps } = setup()
+
+  await store.save(target('e1', 3), URI, DOMAINS, open)
+  await store.save(target('e2', 1), URI, DOMAINS, open)
+  const reconciling = createTotpStore({
+    ...deps,
+    listIds: async () => {
+      // The list was right for u1; u1 signs out and in again before anything is forgotten.
+      queueMicrotask(() => signIn())
+
+      return []
+    },
+  })
+
+  await reconciling.reconcile()
+  assert.equal((await store.state('e1')).state, 'configured')
+  assert.equal((await store.state('e2')).state, 'configured')
+  assert.equal(keyItems(keychain.items).length, 2)
+})
+
+test('a save stops when its session ends, even when the same account signs in again', async () => {
+  const { store, keychain, target, signIn } = setup()
+  const saving = store.save(target('e1', 3), URI, DOMAINS, open)
+
+  await tick()
+  signIn()
+  assert.deepEqual(await saving, { ok: false, code: 'cancelled' })
+  assert.deepEqual(keyItems(keychain.items), [])
 })

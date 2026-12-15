@@ -12,7 +12,7 @@ import { openSetupWindow } from './setup-window.ts'
 import { isLoginId } from './store-items.ts'
 
 import type { SetupEvent, Setups } from './setup.ts'
-import type { TotpStore, Who } from './store.ts'
+import type { Session, TotpStore } from './store.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 export type TotpChannelDeps = {
@@ -20,8 +20,8 @@ export type TotpChannelDeps = {
   setups: Setups
   /** The login as this device opens it now. */
   login: (id: string) => Promise<{ title: string; type: string; revision: number }>
-  /** The signed-in account and this device; throws when there is none. */
-  who: () => Promise<Who>
+  /** The session now: account, device and its signal; throws when there is none. */
+  who: () => Promise<Session>
   /** The app window that asked, or null for any other sender. */
   parent: (event: IpcMainInvokeEvent) => BrowserWindow | null | undefined
   open: typeof openSetupWindow
