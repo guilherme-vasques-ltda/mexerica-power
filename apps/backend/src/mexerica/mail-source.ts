@@ -42,6 +42,30 @@ const MAILBOXES = new Set([
   'imap',
   'resend',
 ])
+// Explicit provider metadata actions. Message and thread label mutations can
+// return messages and continue through the mail projection.
+const NON_MESSAGE_GMAIL = new Set([
+  'GMAIL_GET_PROFILE',
+  'GMAIL_WHO_AM_I',
+  'GMAIL_LIST_LABELS',
+  'GMAIL_GET_LABEL',
+  'GMAIL_CREATE_LABEL',
+  'GMAIL_PATCH_LABEL',
+  'GMAIL_UPDATE_LABEL',
+  'GMAIL_DELETE_LABEL',
+  'GMAIL_GET_CONTACTS',
+  'GMAIL_GET_PEOPLE',
+  'GMAIL_SEARCH_PEOPLE',
+  'GMAIL_UPDATE_CONTACT',
+  'GMAIL_LIST_FILTERS',
+  'GMAIL_GET_FILTER',
+  'GMAIL_CREATE_FILTER',
+  'GMAIL_DELETE_FILTER',
+  'GMAIL_LIST_SEND_AS',
+  'GMAIL_SETTINGS_SEND_AS_GET',
+  'GMAIL_PATCH_SEND_AS',
+  'GMAIL_UPDATE_SEND_AS',
+])
 const NON_MESSAGE_OUTLOOK = new Set([
   'OUTLOOK_CREATE_CONTACT',
   'OUTLOOK_GET_CONTACT',
@@ -71,6 +95,7 @@ export const downloadsAttachment = (action: string): boolean =>
 export type MailSelection = 'mail' | 'other' | 'inspect'
 
 export function mailSelection({ toolkit, action, channel }: MailSource): MailSelection {
+  if (toolkit === 'gmail' && NON_MESSAGE_GMAIL.has(action)) return 'other'
   if (
     toolkit === 'outlook-calendar' ||
     (toolkit === 'outlook' &&

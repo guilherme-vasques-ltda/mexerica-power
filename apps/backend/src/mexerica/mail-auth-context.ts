@@ -1,9 +1,10 @@
 const STRONG = [
-  /\bcodigo (?:de |para )?(?:verificacao|acesso|seguranca|autenticacao|login|entrar)\b/u,
+  /\bcodigo (?:de |para )?(?:verificacao|confirmacao|acesso|seguranca|autenticacao|login|entrar)\b/u,
   /\b(?:senha (?:temporaria|de uso unico)|seguranca (?:de|do) (?:login|acesso))\b/u,
-  /\b(?:verification|security|access|authentication) (?:code|passcode)\b/u,
+  /\b(?:verification|confirmation|security|access|authentication) (?:code|passcode)\b/u,
   /\b(?:sign[ -]?in|log[ -]?in) (?:code|passcode|security)\b/u,
   /\bone[ -]time (?:pass[ -]?code|password|code|pin)\b/u,
+  /\btemporary password\b/u,
   /\b(?:otp|2fa|mfa|(?:two|multi)[ -]factor authentication)\b/u,
 ]
 const ACTIONS = new Set(['use', 'utilize', 'digite', 'insira', 'enter', 'type'])
@@ -52,6 +53,8 @@ const NUMBER_LABEL = new Set([
   'code',
   'codigo',
 ])
+const WEAK = /\b(?:seu codigo|your code)\b/u
+const TEMP_PASSWORD = /\b(?:senha temporaria|temporary password|one[ -]time password)\b/gu
 const GAP_WORDS = new Set(['is', 'e', 'your', 'seu', 'o', 'the'])
 const TIME = /^(?:segundos?|seconds?|secs?|minutos?|minutes?|mins?)$/u
 const OTHER_UNIT = /^(?:horas?|hours?|dias?|days?|reais|dollars?|euros?)$/u
@@ -61,10 +64,11 @@ export const hasAccessContext = (value: string) => STRONG.some((phrase) => phras
 
 function trailingWords(value: string): string[] {
   return value
-    .trimEnd()
+    .trim()
     .replace(/[:#=.-]$/u, '')
     .trimEnd()
     .split(/\s+/u)
+    .filter(Boolean)
 }
 
 export function transactionNumber(before: string): boolean {
@@ -88,20 +92,114 @@ export function useToEnter(before: string, after: string): boolean {
   return ACTIONS.has(action) && USE_AFTER.some((phrase) => phrase.test(after.trimStart()))
 }
 
-export function adjacentAccessContext(value: string, side: 'before' | 'after'): boolean {
-  return STRONG.some((rule) => {
-    const match = rule.exec(value)
+function adjacentLabel(rule: RegExp, value: string, side: 'before' | 'after'): boolean {
+  const match = rule.exec(value)
 
-    if (!match) return false
-    const gap =
-      side === 'before' ? value.slice(match.index + match[0].length) : value.slice(0, match.index)
-    const words = trailingWords(gap)
+  if (!match) return false
+  const gap =
+    side === 'before' ? value.slice(match.index + match[0].length) : value.slice(0, match.index)
+  const words = trailingWords(gap)
 
-    return (
-      (words.length === 1 && !words[0]) ||
-      (words.length <= 3 && words.every((word) => GAP_WORDS.has(word)))
-    )
-  })
+  return words.length <= 3 && words.every((word) => GAP_WORDS.has(word))
+}
+
+export const adjacentAccessContext = (value: string, side: 'before' | 'after') =>
+  STRONG.some((rule) => adjacentLabel(rule, value, side))
+
+export const adjacentWeakContext = (value: string, side: 'before' | 'after') =>
+  adjacentLabel(WEAK, value, side)
+
+export function* temporaryPasswordTokens(text: string) {
+  for (const label of text.matchAll(TEMP_PASSWORD)) {
+    const end = label.index + label[0].length
+    const window = text.slice(end, end + 96)
+    const next = window
+      .trimStart()
+      .replace(/^(?:is|e)(?=[ :=-])/u, '')
+      .trimStart()
+      .replace(/^(?:[:=]|[-—](?= ))/u, '')
+      .trimStart()
+    const value = /^\S{1,32}(?!\S)/u.exec(next)?.[0]
+
+    if (!value || next.startsWith('[codigo protegido]')) continue
+    // The bounded slice must include the token's real end.
+    const start = end + window.length - next.length
+
+    if (start + value.length === end + 96 && /\S/u.test(text[start + value.length] ?? '')) continue
+    yield { start, end: start + value.length, value }
+  }
+}
+
+type CodeContext = {
+  subjectAuth: boolean
+  messageAuth: boolean
+  shortLived: boolean
+  html: boolean
+}
+
+function isolatedCode(text: string, start: number, end: number): boolean {
+  const before = text.slice(Math.max(0, start - 64), start)
+  const after = text.slice(end, end + 64)
+
+  return (
+    (start <= 64 || before.includes('\n')) &&
+    (end + 64 >= text.length || after.includes('\n')) &&
+    /^[\s|:=-]*$/u.test(before.split('\n').at(-1) ?? '') &&
+    /^[\s|:=-]*$/u.test(after.split('\n', 1)[0] ?? '')
+  )
+}
+
+function precedingBlockHasAccess(text: string, start: number): boolean {
+  const before = text.slice(Math.max(0, start - 256), start)
+  const boundary = before.lastIndexOf('\n')
+
+  if (boundary < 0) return false
+  const previous = before.slice(0, boundary).trimEnd().split('\n').at(-1) ?? ''
+
+  return hasAccessContext(previous)
+}
+
+function locallyLabeledCode(before: string, after: string, messageAuth: boolean): boolean {
+  if (adjacentAccessContext(before, 'before') || adjacentAccessContext(after, 'after')) return true
+
+  return (
+    messageAuth && (adjacentWeakContext(before, 'before') || adjacentWeakContext(after, 'after'))
+  )
+}
+
+function isolatedAccessCode(
+  text: string,
+  start: number,
+  end: number,
+  context: CodeContext,
+): boolean {
+  return (
+    isolatedCode(text, start, end) &&
+    (context.subjectAuth || (context.html && precedingBlockHasAccess(text, start)))
+  )
+}
+
+export function boundToAccess(
+  text: string,
+  { start, end, numeric }: { start: number; end: number; numeric: boolean },
+  context: CodeContext,
+): boolean {
+  const before =
+    text
+      .slice(Math.max(0, start - 64), start)
+      .split(/[.!?;\n]/u)
+      .at(-1) ?? ''
+  const after = text.slice(end, end + 64).split(/[.!?;\n]/u, 1)[0] ?? ''
+
+  if (transactionNumber(before) || hasNumberUnit(after)) return false
+  if (locallyLabeledCode(before, after, context.messageAuth)) return true
+  if (!numeric) return false
+  if (useToEnter(before, after)) return true
+  if (/^\d{5}-\d{3}$/u.test(text.slice(start, end))) return false
+  if (hasAccessContext(before) || hasAccessContext(after)) return true
+  if (context.shortLived && (WEAK.test(before) || WEAK.test(after))) return true
+
+  return isolatedAccessCode(text, start, end, context)
 }
 
 export function shortValidity(text: string): boolean {

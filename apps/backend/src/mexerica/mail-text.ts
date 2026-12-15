@@ -1,6 +1,7 @@
 import { automatedMail, mailAuthentication, normalizeMailText } from './mail-auth'
 import { LINK_PROTECTED, MAIL_FIELD_BYTES, OMITTED } from './mail-budget'
 import { mailHtml } from './mail-html'
+import { privateMailLabel } from './mail-link-auth'
 import { mailLinks, mailUrlMatchesCode } from './mail-links'
 
 import type { MailBudget } from './mail-budget'
@@ -121,11 +122,20 @@ export function projectMailText(
     parts,
     [...subjects].flatMap((index) => text[index] ?? []),
     automated,
+    new Set(text.flatMap((group, index) => (fields[index]?.kind === 'html' ? group : []))),
+  )
+  const accessLinks = groups
+    .flat()
+    .flatMap((part) => (typeof part !== 'string' && part.requiresAccessContext ? [part.url] : []))
+  const privateLinks = new Set(
+    accessLinks.length && (auth.messageAuth || parts.some(privateMailLabel)) ? accessLinks : [],
   )
   const values = groups.map((group, index) => {
     const cleaned = group
       .map((part) => {
         if (typeof part === 'string') return auth.redact(part)
+
+        if (privateLinks.has(part.url)) return LINK_PROTECTED
 
         return mailUrlMatchesCode(part.url, (value) => auth.contains(value))
           ? LINK_PROTECTED

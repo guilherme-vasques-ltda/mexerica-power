@@ -542,3 +542,53 @@ test('a known code copied into an opaque metadata field is discarded within that
     ],
   })
 })
+
+test.each([
+  ['GMAIL_LIST_LABELS', { labels: [{ id: 'label1', name: 'Invoices' }] }],
+  [
+    'GMAIL_GET_PROFILE',
+    { emailAddress: 'alice@example.test', messagesTotal: 42, threadsTotal: 17 },
+  ],
+  ['GMAIL_GET_CONTACTS', { connections: [{ names: [{ displayName: 'Alice' }] }] }],
+  ['GMAIL_SEARCH_PEOPLE', { results: [{ person: { resourceName: 'people/a1' } }] }],
+  ['GMAIL_LIST_FILTERS', { filter: [{ criteria: { from: 'alice@example.test' } }] }],
+  ['GMAIL_LIST_SEND_AS', { sendAs: [{ sendAsEmail: 'alias@example.test' }] }],
+  ['GMAIL_SETTINGS_SEND_AS_GET', { sendAsEmail: 'alias@example.test' }],
+  ['GMAIL_PATCH_SEND_AS', { sendAsEmail: 'alias@example.test', displayName: 'Alice' }],
+  ['GMAIL_CREATE_LABEL', { id: 'label1', name: 'Receipts' }],
+  ['GMAIL_PATCH_LABEL', { id: 'label1', name: 'Invoices' }],
+])('preserves the %s non-message response in both channels', (action, data) => {
+  const result = { successful: true, data, error: null }
+
+  expect(sanitizeMailResult({ ...gmail, action }, result)).toBe(result)
+  expect(sanitizeMailResult({ ...gmail, action, channel: 'catalog' }, result)).toBe(result)
+})
+
+// Catalog classification boundary. An unfamiliar toolkit needs message evidence.
+// A new Outlook calendar action with an unrecognized slug uses the Outlook fallback.
+test.each([
+  ['agentmail', 'AGENTMAIL_LIST_MESSAGES', { messages: [{ text: 'example' }] }],
+  ['hubspot', 'HUBSPOT_GET_EMAIL', { properties: { subject: 'example', body: 'example' } }],
+])('catalog does not infer mail from the %s/%s envelope alone', (toolkit, action, data) => {
+  const result = { successful: true, data, error: null }
+
+  expect(sanitizeMailResult({ channel: 'catalog', toolkit, action }, result)).toBe(result)
+})
+
+test('an unclassified Outlook calendar action takes the conservative fallback', () => {
+  const result = {
+    successful: true,
+    data: { subject: 'Meeting', location: { displayName: 'Room' } },
+  }
+
+  expect(
+    sanitizeMailResult(
+      {
+        channel: 'catalog',
+        toolkit: 'outlook',
+        action: 'OUTLOOK_GET_CALENDAR_GROUPS',
+      },
+      result,
+    ),
+  ).toEqual({ successful: true, data: { subject: 'Meeting' }, error: null })
+})

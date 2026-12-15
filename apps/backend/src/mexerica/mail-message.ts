@@ -1,4 +1,4 @@
-import { MAIL_FIELD_BYTES, OMITTED, mailRecord } from './mail-budget'
+import { OMITTED, mailRecord } from './mail-budget'
 import { looksLikeMailHtml } from './mail-html'
 import { projectMailMetadata } from './mail-metadata'
 import { embeddedMail, encodedMail } from './mail-mime'

@@ -1,3 +1,26 @@
+import { shannonEntropy } from '@/lib/secrets/nuphos-rule'
+import { redactTokenShapesSync } from '@/lib/secrets/scan'
+
+const AUTH_PATH =
+  /(?:^|\/)(?:oauth2?|oidc|sso|authorize|callback|login|signin|sign-in|verify-email)(?:\/|$)/iu
+const SESSION_PATH = /(?:^|\/)(?:auth|magic|session)(?:\/|$)/iu
+const OPAQUE_SEGMENT = /^[a-z\d+_.~/-]{16,}={0,2}$/iu
+
+export const mailAuthPath = (path: string) => AUTH_PATH.test(path) || SESSION_PATH.test(path)
+export const opaqueMailSegment = (value: string) => OPAQUE_SEGMENT.test(value)
+
+export function opaqueMailDestination(route: string, query: URLSearchParams): boolean {
+  const segments = route.split(/[/#?&=]/u)
+
+  for (const value of query.values()) segments.push(value)
+
+  return segments.some(
+    (value) =>
+      opaqueMailSegment(value) ||
+      (/^[a-z\d_-]{8,}$/iu.test(value) && /[a-z]/iu.test(value) && /\d/u.test(value)),
+  )
+}
+
 const PRIVATE_KEYS = new Set([
   'accesstoken',
   'auth',
@@ -108,6 +131,8 @@ const ACCESS_LABEL = [
   'confirm your email',
   'verify your identity',
   'verify your account',
+  'verifique sua conta',
+  'verifique seu email',
   'verify your email',
   'magic link',
   'redefinir senha',
@@ -126,6 +151,34 @@ const ACCESS_LABEL = [
   'entrar sem senha',
   'link magico',
 ]
+
+const SHORT_ACCESS_LABELS = new Set([
+  'sign in',
+  'log in',
+  'entrar',
+  'acessar',
+  'verify email',
+  'verify email address',
+  'confirmar',
+])
+
+export function shortMailAccessLabel(value: string): boolean {
+  return SHORT_ACCESS_LABELS.has(
+    fold(value)
+      .replace(/[^a-z0-9]+/gu, ' ')
+      .trim(),
+  )
+}
+
+export function mailTokenShape(value: string): boolean {
+  if (redactTokenShapesSync(value) !== value) return true
+
+  return [...value.matchAll(/[a-z\d+/_-]{24,}/giu)].some(([token]) => {
+    const hex = /^[a-f\d]+$/iu.test(token)
+
+    return shannonEntropy(token) >= (hex ? 3.15 : 3.8)
+  })
+}
 
 function hasAccessPhrase(value: string, phrases: readonly string[]): boolean {
   const words = ` ${fold(value)
@@ -148,3 +201,12 @@ export const privateMailLabel = (value: string) => hasAccessPhrase(value, ACCESS
 export const privateMailPath = (value: string) => hasAccessPhrase(value, ACCESS_PATH)
 export const redirectMailKey = (key: string) =>
   REDIRECT_KEYS.has(key.toLowerCase().replace(/[_-]/gu, ''))
+
+export function internalMailHost(host: string): boolean {
+  return (
+    /(?:^|\.)(?:localhost|local|internal)\.?$/iu.test(host) ||
+    /^(?:0|10|127|169\.254|172\.(?:1[6-9]|2\d|3[01])|192\.168)\./u.test(host) ||
+    /^\[(?:::|f[cd]|fe[89ab])/iu.test(host) ||
+    !host.includes('.')
+  )
+}

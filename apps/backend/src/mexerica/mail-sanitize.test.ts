@@ -265,3 +265,165 @@ test('recognizes credential URLs split by invisible characters', () => {
     }).values,
   ).toEqual(['Abra [link protegido]'])
 })
+
+test.each([
+  ['Seu código: 481926', 'Seu código: [código protegido]'],
+  [
+    'Olá! Seu código é 481926. Expira em 10 minutos.',
+    'Olá! Seu código é [código protegido]. Expira em 10 minutos.',
+  ],
+])('protects a code with a generic label from a human sender: %s', (value, expected) => {
+  const result = sanitizeMail({
+    sender: 'Alice <alice@empresa.test>',
+    subject: 'Seu código de acesso',
+    fields: [{ kind: 'text', value }],
+  })
+
+  expect(result.automated).toBe(false)
+  expect(result.values).toEqual([expected])
+})
+
+test('uses access context in another representation without classifying a purchase as access', () => {
+  const fields = [
+    { kind: 'text', value: 'Segurança de login' },
+    { kind: 'preview', value: 'Seu código: 481926' },
+    { kind: 'text', value: 'Pedido: 638291' },
+  ] as const
+
+  expect(sanitizeMail({ fields }).values).toEqual([
+    'Segurança de login',
+    'Seu código: [código protegido]',
+    'Pedido: 638291',
+  ])
+  expect(project('Seu código: 481926', 'Cupom de compra')).toBe('Seu código: 481926')
+})
+
+test.each([
+  ['Your verification code is AB12CD', 'Your verification code is [código protegido]'],
+  ['Seu código de verificação é AB12CD', 'Seu código de verificação é [código protegido]'],
+  ['Your login code is X7K2P9', 'Your login code is [código protegido]'],
+  ['AB12CD is your verification code', '[código protegido] is your verification code'],
+  ['Your Slack confirmation code: 123-456', 'Your Slack confirmation code: [código protegido]'],
+  ['Código de confirmação: 789-321', 'Código de confirmação: [código protegido]'],
+  ['Sua senha temporária é: Xy7#kL9q', 'Sua senha temporária é: [código protegido]'],
+  ['Temporary password: hunter2Z!', 'Temporary password: [código protegido]'],
+  ['Temporary password — We7#bN4q', 'Temporary password — [código protegido]'],
+  ['One-time password: SoftFork$', 'One-time password: [código protegido]'],
+])('protects the complete credential in %s', (value, expected) => {
+  expect(project(value)).toBe(expected)
+  expect(project(expected)).toBe(expected)
+})
+
+test('protects copies of a temporary password in other message fields', () => {
+  expect(
+    sanitizeMail({
+      fields: [
+        { kind: 'text', value: 'Senha temporária: Xy7#kL9q' },
+        { kind: 'preview', value: 'Credencial Xy7#kL9q' },
+      ],
+    }).values,
+  ).toEqual(['Senha temporária: [código protegido]', 'Credencial [código protegido]'])
+})
+
+test.each([
+  [
+    '<p>Seu c&oacute;digo de verifica&ccedil;&atilde;o &eacute; 551122</p>',
+    'Seu código de verificação é [código protegido]',
+  ],
+  [
+    '<p>&Aacute; &Oacute; &Ccedil; &Atilde; &auml; &oslash; &yuml; &ordm; &ordf; &euro; &reg; &copy;</p>',
+    'Á Ó Ç Ã ä ø ÿ º ª € ® ©',
+  ],
+  [
+    '<table><tr><td>Código de verificação</td><td>481926</td></tr></table>',
+    'Código de verificação\n[código protegido]',
+  ],
+  ['<p>Verification code</p><h1>481926</h1>', 'Verification code\n[código protegido]'],
+  [
+    '<p>Verification code</p><p>Order summary</p><h1>638291</h1>',
+    'Verification code\nOrder summary\n638291',
+  ],
+])('projects text across HTML entities and blocks: %s', (value, expected) => {
+  expect(sanitizeMail({ fields: [{ kind: 'html', value }] }).values).toEqual([expected])
+})
+
+const jwt = ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiJzeW50aGV0aWMifQ', 'c2lnbmF0dXJl'].join('.')
+
+test.each([
+  `https://app.example.com/auth/magic?t=${jwt}`,
+  'https://app.example.com/login/Mqr7FNbnTpc55eeN',
+  'https://app.example.com/session/Q2lP0+mxaXxFgS7Z==',
+  'https://app.example.com/view#76de14a30bcf9e512685ab97',
+  'https://app.example.com/view?ref=76de14a30bcf9e512685ab97',
+  'https://app.example.com/view/abRDMc7980xFuDiQH16ZtNqW',
+  `https://app.example.com/view#route/v/${jwt}`,
+])('protects token-shaped destinations: %s', (url) => {
+  expect(project(url)).toBe('[link protegido]')
+})
+
+test.each([
+  ['Verify your email', 'Verify email address', `https://app.example.com/e/c/${jwt}`],
+  ['Sign in to your account', 'Sign in', 'https://app.example.com/session/YXk0R0x6KzBHYWhW'],
+  ['Verifique sua conta', 'Confirmar', 'https://app.example.com/e/c/r7Dk2M8s'],
+  ['Verify your email', 'Verify email', 'https://app.example.com/e/c/r7Dk2M8s'],
+])('an access message protects the opaque destination of %s / %s', (subject, label, url) => {
+  const result = sanitizeMail({
+    subject,
+    fields: [
+      { kind: 'html', value: `<a href="${url}">${label}</a>` },
+      { kind: 'text', value: `[${label}](${url})` },
+    ],
+  })
+
+  expect(result.values).toEqual([`${label} [link protegido]`, `[${label}]([link protegido])`])
+})
+
+test('a short login label needs corroboration when the destination is opaque', () => {
+  const url = 'https://app.example.com/e/c/r7Dk2M8s'
+
+  expect(project(`[Sign in](${url})`, 'August newsletter')).toBe(`[Sign in](${url})`)
+  expect(project('[Sign in](https://app.example.com/login)', 'Verify your email')).toBe(
+    '[Sign in](https://app.example.com/login)',
+  )
+})
+
+test('protects a URL containing a bare query token', () => {
+  expect(project(`https://app.example.com/view?${jwt}`)).toBe('[link protegido]')
+})
+
+test('protects a verification code across a pair of HTML cells without a table wrapper', () => {
+  expect(
+    sanitizeMail({
+      fields: [{ kind: 'html', value: '<td>Código de verificação</td><td>481926</td>' }],
+    }).values,
+  ).toEqual(['Código de verificação\n[código protegido]'])
+})
+
+// Coverage boundary for verification codes. A dedicated password label can still
+// protect a password made only of letters.
+test.each(['QRTZPF', '123456789'])('keeps unsupported verification code shape %s', (code) => {
+  const value = `Verification code: ${code}`
+
+  expect(project(value)).toBe(value)
+})
+
+test('an access link identified by its label is protected in unlabeled copies', () => {
+  const url = 'https://app.example.com/e/c/r7Dk2M8s'
+
+  expect(
+    sanitizeMail({
+      subject: 'Verify your email',
+      fields: [
+        { kind: 'text', value: `[Verify email](${url}?utm_source=email)` },
+        { kind: 'url', value: url },
+      ],
+    }).values,
+  ).toEqual(['[Verify email]([link protegido])', '[link protegido]'])
+})
+
+test('keeps OAuth path context when the authorization code is in a bare fragment', () => {
+  expect(project('https://app.example.com/oauth/callback#code=ab123')).toBe('[link protegido]')
+  expect(project('https://app.example.com/pagamento#code=ab123')).toBe(
+    'https://app.example.com/pagamento#code=ab123',
+  )
+})

@@ -1,18 +1,28 @@
 import { normalizeMailText } from './mail-auth'
 import { LINK_PROTECTED } from './mail-budget'
 import { decodeMailEntities } from './mail-html'
-import { isPrivateKey, privateMailLabel, privateMailPath, redirectMailKey } from './mail-link-auth'
+import {
+  internalMailHost,
+  isPrivateKey,
+  mailAuthPath,
+  mailTokenShape,
+  opaqueMailDestination,
+  opaqueMailSegment,
+  privateMailLabel,
+  privateMailPath,
+  redirectMailKey,
+  shortMailAccessLabel,
+} from './mail-link-auth'
 
 import type { MailBudget } from './mail-budget'
 
-export type MailSegment = string | { url: string }
+type MailLink = { url: string; requiresAccessContext?: boolean }
+export type MailSegment = string | MailLink
 const MAX_URL = 4096
 const MAX_URLS = 256
 const BLOCKED = { url: LINK_PROTECTED }
 const TRACKING = /^(?:utm_[\s\S]*|gclid|fbclid|msclkid|mc_cid|mc_eid)$/iu
 const REDIRECT_PATH = /(?:^|\/)(?:redirect(?:or)?|out|click|url|go|r)(?:\/|$)/iu
-const AUTH_PATH =
-  /(?:^|\/)(?:oauth2?|oidc|sso|authorize|callback|login|signin|sign-in|verify-email)(?:\/|$)/iu
 const FILE_SHARE =
   /(?:^|\/)(?:private|share|sharing|download|invite|invitation|grant-access)(?:\/|$)/iu
 const UNSAFE_URL = /[\p{White_Space}\p{Cf}\p{Cc}\\<>"`]|&(?:#|[a-z][a-z\d]*;)/iu
@@ -31,6 +41,45 @@ function decode(component: string): string | undefined {
   return /%[\da-f]{2}/iu.test(value) ? undefined : value
 }
 
+function privateDestination(path: string, authRoute: boolean): boolean {
+  return (
+    privateMailPath(path) ||
+    path.split('/').some((part) => {
+      const decoded = decode(part)
+
+      return (
+        decoded === undefined ||
+        mailTokenShape(decoded) ||
+        (authRoute && opaqueMailSegment(decoded))
+      )
+    })
+  )
+}
+
+function resolveRedirect(value: string, origin: string, depth: number): boolean {
+  if (depth >= 2) return false
+  let absolute = value
+
+  if (value.startsWith('//')) absolute = `https:${value}`
+  else if (value.startsWith('/')) absolute = origin + value
+  const resolved = classify(absolute, depth + 1)
+
+  return (
+    resolved !== undefined && (resolved.origin === origin || !internalMailHost(resolved.hostname))
+  )
+}
+
+function privateParameter(key: string, value: string, path: string): boolean {
+  return (
+    isPrivateKey(key) ||
+    mailTokenShape(key) ||
+    mailTokenShape(value) ||
+    privateMailPath(value) ||
+    (mailAuthPath(path) && opaqueMailSegment(value)) ||
+    (/^(?:code|state)$/iu.test(key) && (mailAuthPath(path) || FILE_SHARE.test(path)))
+  )
+}
+
 function privateParams(
   query: string,
   path: string,
@@ -43,37 +92,31 @@ function privateParams(
   for (const pair of query.split(/[&;]/u)) {
     const i = pair.indexOf('=')
 
-    if (i < 0) continue
-    const key = decode(pair.slice(0, i))?.normalize('NFKC')
-    const value = decode(pair.slice(i + 1))
+    const key = decode(i < 0 ? pair : pair.slice(0, i))?.normalize('NFKC')
+    const value = i < 0 ? '' : decode(pair.slice(i + 1))
 
     if (key === undefined || value === undefined || /[\p{Cc}\p{Cf}]/u.test(key + value)) return true
-    if (isPrivateKey(key) || privateMailPath(value)) return true
-    if (/^(?:code|state)$/iu.test(key) && (AUTH_PATH.test(path) || FILE_SHARE.test(path)))
-      return true
+    if (privateParameter(key, value, path)) return true
     if (!redirectMailKey(key) && !/^https?:\/\//iu.test(value)) continue
-    if (!value || depth >= 2 || !(value.startsWith('/') || /^https?:\/\//iu.test(value)))
-      return true
+    if (!resolveRedirect(value, origin, depth)) return true
     destination = true
-    const target = value.startsWith('//')
-      ? `https:${value}`
-      : value.startsWith('/')
-        ? origin + value
-        : value
-    const resolved = classify(target, depth + 1)
-
-    if (!resolved || (resolved.origin !== origin && internalHost(resolved.hostname))) return true
   }
 
   return redirect && REDIRECT_PATH.test(path) && !destination
 }
 
-function internalHost(host: string): boolean {
+function privateFragment(fragment: string, path: string, origin: string, depth: number): boolean {
+  const authRoute = mailAuthPath(path)
+  const question = fragment.indexOf('?')
+  const route = question < 0 ? fragment : fragment.slice(0, question)
+  const params = question < 0 ? fragment : fragment.slice(question + 1)
+  const fragmentAuth = authRoute || mailAuthPath(route)
+  const parameterPath = question < 0 || authRoute ? path : route || path
+
   return (
-    /(?:^|\.)(?:localhost|local|internal)\.?$/iu.test(host) ||
-    /^(?:0|10|127|169\.254|172\.(?:1[6-9]|2\d|3[01])|192\.168)\./u.test(host) ||
-    /^\[(?:::|f[cd]|fe[89ab])/iu.test(host) ||
-    !host.includes('.')
+    privateDestination(route, fragmentAuth) ||
+    mailTokenShape(fragment) ||
+    privateParams(params, parameterPath, origin, depth)
   )
 }
 
@@ -87,14 +130,13 @@ function classify(value: string, depth: number): URL | undefined {
   const path = decode(url.pathname)
   const fragment = decode(url.hash.slice(1))
 
-  if (path === undefined || fragment === undefined || privateMailPath(`${path}#${fragment}`))
-    return undefined
-  if (privateParams(url.search.slice(1), path, url.origin, depth, true)) return undefined
-  const question = fragment.indexOf('?')
-  const route = question < 0 ? '' : fragment.slice(0, question)
-  const params = question < 0 ? fragment : fragment.slice(question + 1)
+  if (path === undefined || fragment === undefined) return undefined
+  const authRoute = mailAuthPath(path)
 
-  if (privateParams(params, route || path, url.origin, depth)) return undefined
+  if (privateDestination(url.pathname, authRoute) || privateMailPath(path)) return undefined
+  if (privateParams(url.search.slice(1), path, url.origin, depth, true)) return undefined
+
+  if (privateFragment(fragment, path, url.origin, depth)) return undefined
 
   return url
 }
@@ -109,14 +151,15 @@ function withoutTracking(value: string): string {
   if (query < 0) return value
   const pairs = base.slice(query + 1).split('&')
   const kept = pairs.filter((pair) => {
-    const key = pair.split('=', 1)[0]!
+    const key = pair.split('=', 1)[0] ?? ''
 
     return !TRACKING.test(decode(key) ?? key)
   })
 
-  return kept.length === pairs.length
-    ? value
-    : base.slice(0, query) + (kept.some(Boolean) ? `?${kept.join('&')}` : '') + fragment
+  if (kept.length === pairs.length) return value
+  const queryString = kept.some(Boolean) ? `?${kept.join('&')}` : ''
+
+  return base.slice(0, query) + queryString + fragment
 }
 
 function punctuation(value: string): [url: string, suffix: string] {
@@ -131,7 +174,7 @@ function punctuation(value: string): [url: string, suffix: string] {
   let end = value.length
 
   while (end > 0) {
-    const last = value[end - 1]!
+    const last = value[end - 1] ?? ''
 
     if (last === ')' && closes > opens) closes--
     else if (!/[.,;!\]}]/u.test(last)) break
@@ -141,14 +184,39 @@ function punctuation(value: string): [url: string, suffix: string] {
   return [value.slice(0, end), value.slice(end)]
 }
 
+function linkEnd(text: string, start: number, markdown: boolean): number {
+  let end = start
+  let parens = 0
+
+  while (end < text.length) {
+    const character = text[end] ?? ''
+
+    if (/[\s<>"`]/u.test(character) || (markdown && character === ')' && parens === 0)) break
+    if (character === '(') parens++
+    if (character === ')') parens--
+    end++
+  }
+
+  return end
+}
+
 /** A single counter covers plain URLs, Markdown destinations, hrefs and URL fields. */
 export function mailLinks(budget: MailBudget) {
   let count = 0
 
-  const link = (value: string, label = '', forced = false): { url: string } => {
+  const link = (value: string, label = '', forced = false): MailLink => {
     if (++count > MAX_URLS || forced || privateMailLabel(label)) return BLOCKED
 
-    return classify(value, 0) ? { url: withoutTracking(value) } : BLOCKED
+    const parsed = classify(value, 0)
+
+    return parsed
+      ? {
+          url: withoutTracking(value),
+          requiresAccessContext:
+            shortMailAccessLabel(label) &&
+            opaqueMailDestination(decode(parsed.pathname + parsed.hash) ?? '', parsed.searchParams),
+        }
+      : BLOCKED
   }
 
   function split(value: string, forced = false, htmlDecoded = false): MailSegment[] {
@@ -165,15 +233,7 @@ export function mailLinks(budget: MailBudget) {
       if (text.startsWith(LINK_PROTECTED, start + match[0].length)) continue
       const markdownLabel = match[1]
       const urlStart = markdownLabel === undefined ? start : start + match[0].length
-      let end = urlStart
-      let parens = 0
-
-      while (end < text.length && !/[\s<>"`]/u.test(text[end]!)) {
-        if (markdownLabel !== undefined && text[end] === ')' && parens === 0) break
-        if (text[end] === '(') parens++
-        if (text[end] === ')') parens--
-        end++
-      }
+      const end = linkEnd(text, urlStart, markdownLabel !== undefined)
       const [url, suffix] =
         markdownLabel === undefined
           ? punctuation(text.slice(urlStart, end))

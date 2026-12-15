@@ -142,6 +142,22 @@ function graphPaging(value: string, toolkit: string): boolean {
   )
 }
 
+const MESSAGE_ID_KEYS = new Set(['internetMessageId', 'internet_message_id'])
+const MAIL_STATE_KEYS = new Set(['importance', 'flagStatus'])
+const GRAPH_PAGE_KEYS = new Set(['@odata.nextLink', 'nextLink', 'next_link'])
+const MIME_KEYS = new Set(['mimeType', 'mime_type', 'mimetype', 'contentType', 'content_type'])
+
+function projectMailString(key: string, value: string, toolkit: string, budget: MailBudget) {
+  if (MESSAGE_ID_KEYS.has(key))
+    return value.length <= 512 && MESSAGE_IDS.test(value) ? value : undefined
+  if (MAIL_STATE_KEYS.has(key))
+    return /^(?:low|normal|high|notFlagged|complete|flagged)$/u.test(value) ? value : undefined
+  if (GRAPH_PAGE_KEYS.has(key)) return graphPaging(value, toolkit) ? value : undefined
+  if (MIME_KEYS.has(key)) return mimeType(value) ? value : undefined
+  if (IDS.has(key)) return opaqueId(value) ? budget.text(value) : undefined
+  if (TOKENS.has(key)) return PAGE.test(value) ? budget.text(value) : undefined
+}
+
 export function projectMailMetadata(
   key: string,
   value: unknown,
@@ -149,54 +165,31 @@ export function projectMailMetadata(
   budget: MailBudget,
   depth: number,
 ): unknown {
-  if (key === 'internetMessageId' || key === 'internet_message_id') {
-    return typeof value === 'string' && value.length <= 512 && MESSAGE_IDS.test(value)
-      ? value
-      : undefined
+  const date = DATES.has(key)
+
+  if (typeof value === 'string') {
+    if (date) return validMailDate(value) ? value : undefined
+
+    return projectMailString(key, value, toolkit, budget)
   }
-  if (key === 'importance' || key === 'flagStatus') {
-    return typeof value === 'string' &&
-      /^(?:low|normal|high|notFlagged|complete|flagged)$/u.test(value)
-      ? value
-      : undefined
-  }
-  if (IDS.has(key)) return opaqueId(value) ? budget.text(value) : undefined
-  if (TOKENS.has(key))
-    return typeof value === 'string' && PAGE.test(value) ? budget.text(value) : undefined
-  if (FLAGS.has(key) && typeof value === 'boolean') return value
+  if (typeof value === 'boolean') return FLAGS.has(key) ? value : undefined
   if (
-    (COUNTERS.has(key) || DATES.has(key) || key === 'ok') &&
     typeof value === 'number' &&
     Number.isSafeInteger(value) &&
-    value >= 0
+    value >= 0 &&
+    (COUNTERS.has(key) || date || key === 'ok')
   )
     return value
-  if (DATES.has(key) && typeof value === 'string' && validMailDate(value)) return value
-  if (
-    (key === '@odata.nextLink' || key === 'nextLink' || key === 'next_link') &&
-    typeof value === 'string' &&
-    graphPaging(value, toolkit)
-  )
-    return value
-  if ((key === 'labelIds' || key === 'label_ids') && Array.isArray(value)) {
-    return value.filter((id: unknown) => {
-      budget.visit(depth + 1)
+  if ((key !== 'labelIds' && key !== 'label_ids') || !Array.isArray(value)) return undefined
 
-      if (!opaqueId(id)) return false
-      budget.text(id)
+  return value.filter((id: unknown) => {
+    budget.visit(depth + 1)
 
-      return true
-    })
-  }
-  if (
-    key === 'mimeType' ||
-    key === 'mime_type' ||
-    key === 'mimetype' ||
-    key === 'contentType' ||
-    key === 'content_type'
-  ) {
-    return mimeType(value) ? value : undefined
-  }
+    if (!opaqueId(id)) return false
+    budget.text(id)
+
+    return true
+  })
 }
 
 export const MESSAGE_IDS =

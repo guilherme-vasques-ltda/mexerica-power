@@ -103,6 +103,7 @@ const request = <T>(method: string, path: string, body?: unknown): Promise<T> =>
 const store = mongoConnectionPolicyStore
 let clock = Date.now()
 const actions = createCatalogActions({ request, store, now: () => clock })
+const gmailActions = createCatalogActions({ request, store, now: () => clock, migrated: ['gmail'] })
 const catalog = {
   listActions: (slug: string) =>
     Promise.resolve({
@@ -123,11 +124,11 @@ const flags = {
 }
 let resolved: CatalogBot = bot
 
-function appFor(teamId = team) {
+function appFor(teamId = team, catalogActions = actions) {
   const app = new Hono()
   const routes = createComposioActionRoutes(flags, {
     resolveBot: () => Promise.resolve(resolved),
-    actions,
+    actions: catalogActions,
     catalog,
   })
 
@@ -316,7 +317,7 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       successful: true,
       data: { messages: [{ subject: '2FA', snippet: '381462', id: 'a1' }] },
     }
-    const response = await appFor().request(
+    const response = await appFor(team, gmailActions).request(
       '/execute',
       post({ connection: row._id.toHexString(), action, arguments: args }),
     )
@@ -349,7 +350,7 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       upstreamStatus: 400,
       echo: 'CANARY-MONGO',
     })
-    const response = await appFor().request(
+    const response = await appFor(team, gmailActions).request(
       '/execute',
       post({ connection: row._id.toHexString(), action }),
     )

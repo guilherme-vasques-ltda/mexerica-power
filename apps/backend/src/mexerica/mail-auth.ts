@@ -1,13 +1,11 @@
 import { redactTokenShapesSync } from '@/lib/secrets/scan'
 
 import {
-  adjacentAccessContext,
+  boundToAccess,
   hasAccessContext,
-  hasNumberUnit,
   reservedMailNumbers,
   shortValidity,
-  transactionNumber,
-  useToEnter,
+  temporaryPasswordTokens,
 } from './mail-auth-context'
 import { CODE_PROTECTED, LINK_PROTECTED, OMITTED } from './mail-budget'
 
@@ -15,9 +13,7 @@ type Span = { start: number; end: number }
 type Candidate = Span & { value: string; numeric: boolean }
 type CharacterMap = { text: string; starts?: number[]; ends?: number[] }
 
-const WEAK = /\b(?:seu codigo|your code)\b/u
 const MARKERS = /\[(?:código protegido|link protegido|conteúdo omitido|REDACTED:[\w-]+)\]/gu
-const ZIP = /^\d{5}-\d{3}$/u
 
 export function normalizeMailText(text: string): string {
   return text
@@ -58,26 +54,6 @@ function view(value: string): CharacterMap {
   return { text: chunks.join(''), starts, ends }
 }
 
-function context(text: string, { start, end }: Span) {
-  const before = text.slice(Math.max(0, start - 64), start)
-  const after = text.slice(end, end + 64)
-
-  return {
-    before: before.slice(
-      Math.max(
-        before.lastIndexOf('.'),
-        before.lastIndexOf('!'),
-        before.lastIndexOf('?'),
-        before.lastIndexOf(';'),
-        before.lastIndexOf('\n'),
-      ) + 1,
-    ),
-    after: after.split(/[.!?;\n]/u, 1)[0]!,
-    boundaryBefore: start <= 64 || before.includes('\n'),
-    boundaryAfter: end + 64 >= text.length || after.includes('\n'),
-  }
-}
-
 function candidates(text: string): Candidate[] {
   const found: Candidate[] = []
   let pending: (Span & { digits: number }) | undefined
@@ -98,19 +74,19 @@ function candidates(text: string): Candidate[] {
 
     if (/^\d+$/u.test(token)) {
       const gap = pending ? start - pending.end : 0
-      const join =
+
+      if (
         pending &&
         pending.digits + token.length <= 8 &&
         gap > 0 &&
         gap <= 8 &&
         /^[ \n-]+$/u.test(text.slice(pending.end, start))
-
-      if (!join) {
+      ) {
+        pending.end = end
+        pending.digits += token.length
+      } else {
         flush()
         pending = { start, end, digits: token.length }
-      } else {
-        pending!.end = end
-        pending!.digits += token.length
       }
       continue
     }
@@ -124,48 +100,6 @@ function candidates(text: string): Candidate[] {
   return found
 }
 
-function boundToAccess(
-  candidate: Candidate,
-  { text }: CharacterMap,
-  subjectAuth: boolean,
-  shortLived: boolean,
-): boolean {
-  const { before, after, boundaryBefore, boundaryAfter } = context(text, candidate)
-  const { start, end, numeric } = candidate
-
-  if (
-    transactionNumber(before) ||
-    hasNumberUnit(after) ||
-    text[start - 1] === '_' ||
-    text[end] === '_'
-  )
-    return false
-  if (!numeric)
-    return adjacentAccessContext(before, 'before') || adjacentAccessContext(after, 'after')
-  if (
-    adjacentAccessContext(before, 'before') ||
-    adjacentAccessContext(after, 'after') ||
-    useToEnter(before, after)
-  )
-    return true
-  if (ZIP.test(text.slice(start, end))) return false
-  if (hasAccessContext(before) || hasAccessContext(after)) return true
-  if (shortLived && (WEAK.test(before) || WEAK.test(after))) return true
-
-  return (
-    subjectAuth &&
-    boundaryBefore &&
-    boundaryAfter &&
-    /^[\s|:=-]*$/u.test(
-      text
-        .slice(Math.max(0, start - 64), start)
-        .split('\n')
-        .at(-1)!,
-    ) &&
-    /^[\s|:=-]*$/u.test(text.slice(end, end + 64).split('\n', 1)[0]!)
-  )
-}
-
 function reserved(text: string): Span[] {
   return [...reservedMailNumbers(text), ...text.matchAll(MARKERS)]
     .map((match) => ({ start: match.index, end: match.index + match[0].length }))
@@ -177,56 +111,82 @@ function available(text: string, items: Candidate[]): Candidate[] {
   let range = 0
 
   return items.filter(({ start, end }) => {
-    while (keep[range] && keep[range]!.end <= start) range++
+    while ((keep[range]?.end ?? Infinity) <= start) range++
 
-    return keep[range] === undefined || keep[range]!.start >= end
+    return (keep[range]?.start ?? Infinity) >= end
   })
+}
+
+function redactSpans(part: string, reading: CharacterMap, spans: Span[]): string {
+  const chunks: string[] = []
+  let copied = 0
+
+  for (const { start, end } of spans.toSorted((a, b) => a.start - b.start || b.end - a.end)) {
+    const from = reading.starts?.[start] ?? start
+    const until = reading.ends?.[end - 1] ?? end
+
+    if (until <= copied) continue
+    if (from >= copied) chunks.push(scanFreeText(part.slice(copied, from)), CODE_PROTECTED)
+    copied = until
+  }
+  chunks.push(scanFreeText(part.slice(copied)))
+
+  return chunks.join('')
 }
 
 export function mailAuthentication(
   parts: readonly string[],
   subjects: readonly string[],
   automated: boolean,
+  htmlParts: ReadonlySet<string>,
 ) {
   const subjectAuth = subjects.some((subject) => hasAccessContext(folded(subject)))
-  const shortLived = automated && parts.some((part) => shortValidity(folded(part)))
-  const fields = new Map<string, { view: CharacterMap; codes: Candidate[] }>()
-  const protectedValues = new Set<string>()
+  const fields = new Map([...new Set(parts)].map((part) => [part, view(part)] as const))
+  const readings = [...fields.values()]
+  const messageAuth = subjectAuth || readings.some(({ text }) => hasAccessContext(text))
+  const shortLived = automated && readings.some(({ text }) => shortValidity(text))
+  const codes = new Set<string>()
+  const passwords = new Set<string>()
+  const indexed = new Map<string, Candidate[]>()
 
-  for (const part of parts) {
-    if (fields.has(part)) continue
-    const reading = view(part)
-    const codes = candidates(reading.text)
+  for (const [part, reading] of fields) {
+    const items = candidates(reading.text)
+    const context = { subjectAuth, messageAuth, shortLived, html: htmlParts.has(part) }
 
-    fields.set(part, { view: reading, codes })
-    for (const code of available(reading.text, codes)) {
-      if (boundToAccess(code, reading, subjectAuth, shortLived)) protectedValues.add(code.value)
+    indexed.set(part, items)
+    for (const code of available(reading.text, items)) {
+      if (boundToAccess(reading.text, code, context)) codes.add(code.value)
     }
+    for (const password of temporaryPasswordTokens(reading.text)) passwords.add(password.value)
   }
 
+  const passwordCopies = (text: string) =>
+    passwords.size === 0
+      ? []
+      : [...text.matchAll(/\S+/gu)].filter((match) => passwords.has(match[0]))
+
   return {
+    messageAuth,
     contains(value: string) {
+      if (codes.size === 0 && passwords.size === 0) return false
+      const text = folded(value)
+
       return (
-        protectedValues.size > 0 &&
-        candidates(folded(value)).some((item) => protectedValues.has(item.value))
+        passwordCopies(text).length > 0 || candidates(text).some((item) => codes.has(item.value))
       )
     },
     redact(part: string): string {
-      const field = fields.get(part)
+      const reading = fields.get(part)
 
-      if (!field) return part
-      const { starts, ends } = field.view
-      const chunks: string[] = []
-      let copied = 0
+      if (!reading) return part
+      const spans: Span[] = (indexed.get(part) ?? []).filter(({ value }) => codes.has(value))
 
-      for (const { value, start, end } of field.codes) {
-        if (!protectedValues.has(value)) continue
-        chunks.push(scanFreeText(part.slice(copied, starts?.[start] ?? start)), CODE_PROTECTED)
-        copied = ends?.[end - 1] ?? end
+      spans.push(...temporaryPasswordTokens(reading.text))
+      for (const match of passwordCopies(reading.text)) {
+        spans.push({ start: match.index, end: match.index + match[0].length })
       }
-      chunks.push(scanFreeText(part.slice(copied)))
 
-      return chunks.join('')
+      return redactSpans(part, reading, spans)
     },
   }
 }
