@@ -31,6 +31,15 @@ export function onHold(end: () => void): void {
   enders.add(end)
 }
 
+/** Runs `work`, ignoring what it throws: cleanup of something that may be gone already. */
+export function quietly(work: () => void): void {
+  try {
+    work()
+  } catch {
+    // Gone already: nothing left to end.
+  }
+}
+
 /** Opens the stream for `purpose`, or refuses it with null while a setup window is open. */
 export function guardStream<T extends Stream>(
   purpose: string,
@@ -57,11 +66,15 @@ export const captureHeld = () => held > 0
  */
 export function holdCapture(): () => void {
   held += 1
+  // Each one on its own: a stream or tab that throws (destroyed already) never stops the rest,
+  // nor keeps the hold from coming back to the caller to be released.
   for (const stream of running) {
     running.delete(stream)
-    stream.close(1008, HELD_REASON)
+    quietly(() => {
+      stream.close(1008, HELD_REASON)
+    })
   }
-  for (const end of enders) end()
+  for (const end of enders) quietly(end)
   let released = false
 
   return () => {

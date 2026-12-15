@@ -2,7 +2,12 @@
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { HELD_REASON, captureHeld, onHold } from '../../mexerica/vault-totp/capture-guard.ts'
+import {
+  HELD_REASON,
+  captureHeld,
+  onHold,
+  quietly,
+} from '../../mexerica/vault-totp/capture-guard.ts'
 
 import { harEntry } from './browser-har.ts'
 import { snapshotOf, startVideo, stopVideo } from './browser-video.ts'
@@ -56,20 +61,26 @@ const live = new Map<RecordedTab, () => void>()
 function abandon(contents: RecordedTab, recording: Recording): void {
   live.delete(contents)
   recordings.delete(contents)
-  contents.debugger.off('message', recording.onMessage)
+  // Step by step: a destroyed tab throws, and the rest still goes.
+  const debug = contents.debugger
   const { video } = recording
 
+  quietly(() => debug.off('message', recording.onMessage))
   if (video) {
     clearTimeout(video.expiry)
     video.stopped = true
-    contents.debugger.off('message', video.onMessage)
-    video.helper.close()
+    quietly(() => debug.off('message', video.onMessage))
+    quietly(() => {
+      video.helper.close()
+    })
   }
-  if (contents.debugger.isAttached()) contents.debugger.detach()
+  quietly(() => {
+    if (debug.isAttached()) debug.detach()
+  })
 }
 
 onHold(() => {
-  for (const end of live.values()) end()
+  for (const end of live.values()) quietly(end)
 })
 
 /**
@@ -78,7 +89,9 @@ onHold(() => {
  */
 export async function startRecording(contents: RecordedTab, video?: OpenHelper): Promise<void> {
   if (captureHeld()) throw new Error(HELD_REASON)
-  if (recordings.has(contents)) throw new Error('This tab is already recording.')
+  // `live` too: a record_stop still finishing holds the debugger.
+  if (recordings.has(contents) || live.has(contents))
+    throw new Error('This tab is already recording.')
   try {
     contents.debugger.attach('1.3')
   } catch {
@@ -123,31 +136,66 @@ export async function startRecording(contents: RecordedTab, video?: OpenHelper):
   }
 }
 
+/**
+ * Runs what record_stop still needs the debugger for, then lets the debugger go. Any failure lets
+ * it go too, so the tab can record again; a setup window opening meanwhile ends it unwritten.
+ */
+async function letGo<T>(
+  contents: RecordedTab,
+  recording: Recording,
+  ended: () => boolean,
+  work: () => Promise<T>,
+): Promise<T> {
+  let done: T
+
+  try {
+    done = await work()
+  } catch (error) {
+    if (!ended()) abandon(contents, recording)
+    throw error
+  }
+  if (ended()) throw new Error(HELD_REASON)
+  live.delete(contents)
+  contents.debugger.off('message', recording.onMessage)
+  if (contents.debugger.isAttached()) contents.debugger.detach()
+
+  return done
+}
+
 /** Stops the tab's recording and writes it as a HAR file; returns its path and a summary. */
 export async function stopRecording(contents: RecordedTab, { dir, creator }: HarOutput) {
   const recording = recordings.get(contents)
 
   if (!recording) throw new Error('This tab is not recording; start with action "record_start".')
   recordings.delete(contents)
-  live.delete(contents)
+  // Live until its debugger is let go: a Vault setup window opening meanwhile ends it, unwritten.
+  const end = () => {
+    abandon(contents, recording)
+  }
+  const ended = () => live.get(contents) !== end
+
+  live.set(contents, end)
   const entries = [...recording.done, ...recording.entries.values()].sort(
     (a, b) => a.started - b.started,
   )
-  const har = await Promise.all(entries.map(harEntry))
   const name = join(dir, `tab-${String(contents.id)}-${String(Date.now())}`)
   const file = `${name}.har`
+  const { har, video } = await letGo(contents, recording, ended, async () => {
+    const built = await Promise.all(entries.map(harEntry))
 
-  await mkdir(dir, { recursive: true, mode: 0o700 })
-  // Before the debugger detaches: the video stops its screencast through it.
-  // A video that fails to finish is reported as failed, and the HAR is still written.
-  const video =
-    recording.video &&
-    (await stopVideo(recording.video, `${name}.webm`).catch((error: unknown) => ({
-      failed: error instanceof Error ? error.message : String(error),
-    })))
+    if (ended()) throw new Error(HELD_REASON)
+    await mkdir(dir, { recursive: true, mode: 0o700 })
+    // Before the debugger detaches: the video stops its screencast through it.
+    // A video that fails to finish is reported as failed, and the HAR is still written.
+    const stopped =
+      recording.video &&
+      (await stopVideo(recording.video, `${name}.webm`).catch((error: unknown) => ({
+        failed: error instanceof Error ? error.message : String(error),
+      })))
 
-  contents.debugger.off('message', recording.onMessage)
-  if (contents.debugger.isAttached()) contents.debugger.detach()
+    return { har: built, video: stopped }
+  })
+
   // Best effort: a concurrent record_stop may delete the same files.
   await prune(dir).catch(() => {})
   await writeFile(
