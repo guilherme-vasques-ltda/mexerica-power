@@ -19,14 +19,22 @@ sources:
     resource: repo://apps/backend/src/lib/agent/channel-chat.ts
   - id: openwiki-source-779d95bf27794d7fa3275966
     resource: repo://apps/backend/src/lib/agent/channel-wake.ts
+  - id: openwiki-source-2cc180a3af469fef04a4b32a
+    resource: repo://apps/backend/src/lib/agent/db/conversations.ts
   - id: openwiki-source-311e957350ac3ba0c2bd6d50
     resource: repo://apps/backend/src/lib/agent/entity-link.ts
   - id: openwiki-source-c7d219a7b78f5c232eddbcd7
     resource: repo://apps/backend/src/lib/agent/entity-refs.ts
   - id: openwiki-source-fb958706942973dd95d8671a
     resource: repo://apps/backend/src/lib/agent/mentions.ts
+  - id: openwiki-source-9c155e54bedd07e1c54a39f7
+    resource: repo://apps/backend/src/lib/agent/mexeriquinhas.ts
   - id: openwiki-source-d296e57467c69e4eb24726d0
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts
+  - id: openwiki-source-4071569e1bc1b8fabc8b2c1e
+    resource: repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts
+  - id: openwiki-source-311f4eee15f663a3a5e3cd7e
+    resource: repo://apps/backend/src/mexerica/berga/routing-catalog.ts
   - id: openwiki-source-c17568425f77cb1ecee29ff2
     resource: repo://apps/backend/src/mexerica/engine/recovery.test.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
@@ -39,8 +47,16 @@ sources:
     resource: repo://apps/backend/src/mexerica/home/sections-store.ts
   - id: openwiki-source-1248c1df8c151cb4771d2ce2
     resource: repo://apps/backend/src/mexerica/home/sections.ts
+  - id: openwiki-source-fdde486056ddce8635cc6a5e
+    resource: repo://apps/backend/src/routes/agent/routes-conversations-avatar.ts
+  - id: openwiki-source-408efa2c75bc9cd7f1415ee2
+    resource: repo://apps/desktop/electron/agent/channels.ts
   - id: openwiki-source-37f00a6007c5953a79399e47
     resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
+  - id: openwiki-source-37e8e78ceda4765e41f343ab
+    resource: repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx
+  - id: openwiki-source-ad67b02301aa719d3f4df798
+    resource: repo://apps/desktop/src/components/sidebar/NewChatButton.tsx
   - id: openwiki-source-70d0d92d5c9005b3c8aca5f1
     resource: repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx
   - id: openwiki-source-b7264d1be0efe5fc16411e1c
@@ -92,6 +108,21 @@ the role even when the legacy face differs from the default, and rejects the
 write if the face changes between its read and write. The old editor cannot
 replace a stored role with a legacy face. See the
 [self-hosted upgrade and rollback guide](../../docs/releases.md#updating-and-rolling-back-bot-avatars).
+
+### Mascots in New Bot
+
+Desktop filters mascots by name or role. Choosing a mascot does not apply a
+job description or template instructions. When the server advertises
+`visualOnlyAvatar`, Desktop sends that flag on creation with a catalog
+avatar and onboarding. The conversation stores it on insert. Berga then
+ignores the avatar when deriving the Bot's summary and capabilities, keeping
+explicit routing preferences and connection signals. Older clients and
+servers retain their existing behavior; no existing record is migrated.
+
+Mexerica Engine uses its own onboarding instructions instead of the
+coordination starter. Desktop disables that option for a known Engine target.
+If the final binding reveals an Engine after coordination was requested,
+creation pauses for the user to continue without coordination.
 
 ### Starters and onboarding
 

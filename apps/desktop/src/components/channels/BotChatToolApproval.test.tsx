@@ -10,6 +10,7 @@ let refuse = false
 mock.module('../../api', () => ({
   isNetworkError: () => false,
   isSessionRejected: () => false,
+  decideErrorToast: () => null,
   api: {
     agentDecideToolApproval: (...args: unknown[]) => {
       decided.push(args)
@@ -29,6 +30,8 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
     HTMLElement: dom.HTMLElement,
     Element: dom.Element,
     Node: dom.Node,
+    MutationObserver: dom.MutationObserver,
+    ResizeObserver: dom.ResizeObserver,
     IS_REACT_ACT_ENVIRONMENT: true,
   }
   const originals = Object.keys(values).map(
@@ -42,13 +45,27 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
 
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
-  const render = (waitId: string) =>
+  const timed: string[] = []
+  let acceptTimedDecision = false
+  const render = (waitId: string, offer?: unknown) =>
     act(() =>
       root.render(
         createElement(BotChatToolApproval, {
           key: waitId,
           teamId: 'team',
           botId: 'bot',
+          ...(offer
+            ? {
+                planStatus: {
+                  offer,
+                  decide: (answer) => {
+                    timed.push(answer)
+
+                    return Promise.resolve(acceptTimedDecision)
+                  },
+                },
+              }
+            : {}),
           approval: {
             waitId,
             toolCallId: 'call-1',
@@ -78,6 +95,42 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
     assert.deepEqual(decided.at(-1), ['bot', 'call-1', 'team', 'reject'])
     // Refused, it comes back to be answered again.
     assert.equal(buttons().length, 2)
+
+    await render('w3', {
+      capability: 'plan-status-approval-v1',
+      planRef: '00000027',
+      botName: 'Example Bot',
+      waitUntil: Date.UTC(2026, 0, 1),
+      sevenDaysUntil: Date.UTC(2026, 0, 8),
+    })
+    assert.match(container.textContent ?? '', /View progress for plan 00000027/)
+    assert.match(container.textContent ?? '', /Authorization required/)
+    assert.match(container.textContent ?? '', /This request expires at/)
+    assert.doesNotMatch(container.textContent ?? '', /Bash|kubectl|Always/)
+    assert.equal(
+      container.querySelector('[role="radio"][aria-checked="true"]')?.textContent,
+      'Only this time',
+    )
+    await act(async () =>
+      buttons()
+        .find((button) => button.textContent === 'Confirm')!
+        .click(),
+    )
+    assert.deepEqual(timed, ['once'])
+    assert.match(container.textContent ?? '', /View progress for plan 00000027/)
+    const seven = container.querySelector<HTMLElement>('[role="radio"]:not([aria-checked="true"])')
+
+    assert.ok(seven)
+    await act(async () => seven.click())
+    assert.match(container.textContent ?? '', /Expected expiry/)
+    acceptTimedDecision = true
+    await act(async () =>
+      buttons()
+        .find((button) => button.textContent === 'Confirm')!
+        .click(),
+    )
+    assert.deepEqual(timed, ['once', 'sevenDays'])
+    assert.equal(buttons().length, 0)
   } finally {
     await act(() => root.unmount())
     for (const [key, descriptor] of originals)
