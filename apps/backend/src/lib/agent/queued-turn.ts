@@ -7,12 +7,11 @@ import { conversationExecutionState } from '@/lib/claude-code-preview/session-ex
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
-import { beforeMissingComputerWait } from '@/mexerica/computer-wait/queries'
+import { runnableQueue } from '@/mexerica/computer-wait/queries'
 
 import { reportUndelivered, runTurn } from './conversation-turn'
 import { getConversationBySessionId } from './db'
 import { canReplyIn } from './devices/conversation-computer'
-import { isLocalRuntimeId } from './devices/local-runtime/address'
 import { listPendingUserMessages, queueHead, takePendingUserMessages } from './pending-queue'
 import {
   queuedTurnSettled,
@@ -125,13 +124,17 @@ async function waitForBox(
 }
 
 /**
- * Starts the session queue's next turn when the previous one releases its claim.
+ * Starts the next turn from the session queue. Called whenever the session is
+ * released, so whatever arrived first, a person's message or an agent's, runs
+ * next, and a message accepted for a turn that ended without reading it does
+ * not wait for one that may never come.
  */
 export async function startQueuedTurn(
   userId: string,
   sessionId: string,
   released = false,
 ): Promise<void> {
+  // Before the claim, whose release would start the queue again.
   const waiting = queueHead(await listPendingUserMessages(userId, sessionId), userId)[0]
 
   if (waitingOutRefusal(waiting, released)) return
@@ -145,14 +148,8 @@ export async function startQueuedTurn(
   let handedOff = false
 
   try {
-    const queue = await listPendingUserMessages(userId, sessionId)
-    // Only a conversation on a computer can hold sends for it (MEP-796).
-    const next = queueHead(
-      isLocalRuntimeId(target?.runtimeId)
-        ? await beforeMissingComputerWait(userId, sessionId, queue)
-        : queue,
-      userId,
-    )
+    const queue = await runnableQueue(userId, sessionId, target?.runtimeId)
+    const next = queueHead(queue, userId)
 
     // Someone was asked to sign its agent in: their sign-in starts it (sign-in-settle).
     const ask = next[0]?.chat ? openSignInRequest(target) : null

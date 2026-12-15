@@ -84,7 +84,7 @@ export async function retainAttachments(
     // A first message's files upload before its conversation exists: the hold binds them to it,
     // as the turn that runs it reads them through the conversation. Bound elsewhere meanwhile: gone.
     const bound = await fileTransferGroups().updateOne(
-      { _id, sessionId: { $in: [scope.sessionId, null] } },
+      { _id, $or: [{ sessionId: scope.sessionId }, { sessionId: { $exists: false } }] },
       {
         $set: { sessionId: scope.sessionId },
         $max: { expiresAt: until },
@@ -120,7 +120,11 @@ export async function refreshAttachments(
       .toArray()
 
     for (const item of items)
-      await provider.refreshObject({ bucket: item.bucket, region: item.region, key: item.objectKey })
+      await provider.refreshObject({
+        bucket: item.bucket,
+        region: item.region,
+        key: item.objectKey,
+      })
   }
 }
 
@@ -129,7 +133,12 @@ export async function refreshAttachments(
  * a group nothing else retains goes back to a short life and the bucket rule.
  */
 export async function releaseAttachments(
-  wait: { teamId: string; sessionId: string; messageId: string; attachments?: RetainedAttachment[] },
+  wait: {
+    teamId: string
+    sessionId: string
+    messageId: string
+    attachments?: RetainedAttachment[]
+  },
   now = new Date(),
 ): Promise<void> {
   const key = retentionKey(wait.teamId, wait.sessionId, wait.messageId)

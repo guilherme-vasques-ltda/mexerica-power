@@ -26,12 +26,16 @@ import { promoteQueuedSend } from './promotion'
 import { beforeMissingComputerWait, computerWaitBarrier, heldMessageExists } from './queries'
 import { configureComputerWaitReceipts, reconcileComputerWait } from './receipts'
 import { nextQueueSequence } from './sequence'
-import { acceptComputerWait, computerWaits, setupComputerWaitIndexes, stampComputerWait } from './store'
+import {
+  acceptComputerWait,
+  computerWaits,
+  setupComputerWaitIndexes,
+  stampComputerWait,
+} from './store'
 import { beginComputerWaitDispatch, findComputerWait } from './transitions'
 
 import type { ReceiptState } from './receipts'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
-import type { AgentConversation } from '@/lib/agent/db'
 import type { UIMessage } from 'ai'
 
 const owner = new ObjectId().toHexString()
@@ -107,7 +111,7 @@ const ordinary = async () => {
   return item
 }
 const queuedIds = async () => (await listPendingUserMessages(owner, sessionId)).map((m) => m.id)
-const conversation = async () => (await getConversationBySessionId(sessionId)) as AgentConversation
+const conversation = async () => (await getConversationBySessionId(sessionId))!
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, promotion', () => {
   let answer: ReceiptState | null = 'unsent'

@@ -182,14 +182,13 @@ export async function admitComputerWait(intentId: string, args: WaitRequest) {
 
   if (!text.trim() && uploads.length === 0) throw computerWaitNotEligible()
   const existing = await computerWaits().findOne(scope, { projection: { queueSequence: 1 } })
-  let conversation = args.conversation
-  let runtimeLabel = conversation?.runtimeLabel
+  let runtimeLabel = args.conversation?.runtimeLabel
   let retained: Awaited<ReturnType<typeof retainAttachments>> = []
 
   if (!existing) {
     await assertUnsent(ownerUserId, sessionId, message.id)
     runtimeLabel = (await authorizedPlacement(args, teamId, runtimeId)) ?? runtimeLabel
-    conversation ??= await openShell(args, teamId, runtimeId, runtimeLabel, text)
+    if (!args.conversation) await openShell(args, teamId, runtimeId, runtimeLabel, text)
     const until = new Date(Date.now() + COMPUTER_WAIT_MAX_MS + COMPUTER_WAIT_DRAFT_RETENTION_MS)
 
     retained = await retainAttachments(
@@ -233,7 +232,8 @@ export async function admitComputerWait(intentId: string, args: WaitRequest) {
     runtimeLabel,
     item,
     // A retried request meets its own record on insert, and gets it back.
-    queueSequence: existing?.queueSequence ?? (await nextQueueSequence(ownerUserId, sessionId, teamId)),
+    queueSequence:
+      existing?.queueSequence ?? (await nextQueueSequence(ownerUserId, sessionId, teamId)),
     attachments: retained,
   })
 

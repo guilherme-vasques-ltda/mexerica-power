@@ -1,4 +1,7 @@
 // MEP-796: the reads that find held sends: due, stuck, lost, on a computer, or recoverable.
+import { isLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+
 import { ATTACHMENT_REFRESH_MS, releaseAttachments } from './attachments'
 import { COMPUTER_WAIT_STALE_DISPATCH_MS, RECOVERABLE, computerWaits } from './store'
 
@@ -172,6 +175,15 @@ export async function beforeMissingComputerWait(
   const firstLater = queue.findIndex((entry) => !admittedBefore(entry, at))
 
   return firstLater < 0 ? queue : queue.slice(0, firstLater)
+}
+
+/** The queue a session's next turn starts from: only a conversation on a computer holds sends. */
+export async function runnableQueue(ownerUserId: string, sessionId: string, runtimeId?: string) {
+  const queue = await listPendingUserMessages(ownerUserId, sessionId)
+
+  return isLocalRuntimeId(runtimeId)
+    ? await beforeMissingComputerWait(ownerUserId, sessionId, queue)
+    : queue
 }
 
 /** Whether this message became a held send (promotion.ts): its ordinary copy must not run. */
