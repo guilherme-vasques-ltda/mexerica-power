@@ -216,25 +216,32 @@ final class ChatSession {
     func setPermissionMode(_ mode: PermissionMode) {
         guard canManage else { return }
         let previous = permissionMode
-        permissionMode = mode
-        guard !isNew, previous != mode else { return }
+        // Mexerica: held by a voice request the switch is drawn on while Auto Mode stays in effect; only turning it off is sent.
+        let held = voiceSuspension
+        let sent = MexericaVoiceSwitch.sent(picking: mode == .bypass, bypass: previous == .bypass, suspended: held != nil)
+        if held == nil { permissionMode = mode }
+        guard !isNew, let sent else { return }
         voiceSuspension = nil
         Task {
             do {
-                try await AgentChatAPI.setBypass(token: token, sessionId: sessionId, bypass: mode == .bypass)
+                try await AgentChatAPI.setBypass(token: token, sessionId: sessionId, bypass: sent)
             } catch {
                 permissionMode = previous
+                voiceSuspension = held
                 self.error = error.localizedDescription
             }
         }
     }
 
-    /// Reads the mode the server keeps, and what suspends it (Mexerica).
+    /// Reads the mode in effect, for who manages the chat, and what suspends it, for anyone reading it (Mexerica).
     func readPermissionMode() async {
-        guard canManage, let read = try? await AgentChatAPI.voiceSwitch(token: token, sessionId: sessionId) else { return }
-        permissionMode = read.on ? .bypass : .auto
+        guard loaded, let read = try? await AgentChatAPI.voiceSwitch(token: token, sessionId: sessionId) else { return }
+        if canManage { permissionMode = read.bypass ? .bypass : .auto }
         voiceSuspension = read.suspension
     }
+
+    /// Mexerica: what the selector draws, never what is sent: a held switch is on, so it can be turned off.
+    var shownPermissionMode: PermissionMode { voiceSuspension == nil ? permissionMode : .bypass }
 
     /// The picker's selection. An existing conversation's owner saves it at once, as the desktop's
     /// panel does, so an integration question it now covers is answered without another message;

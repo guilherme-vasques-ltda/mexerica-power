@@ -483,13 +483,14 @@ struct ConversationView: View {
                         get: { (session.credentialAccess ?? CredentialSelection()).reaching(store.credentialCatalog) },
                         set: { session.setCredentials($0) }
                     ),
-                    mode: Binding(get: { session.permissionMode }, set: { session.setPermissionMode($0) }),
+                    mode: Binding(get: { session.shownPermissionMode }, set: { session.setPermissionMode($0) }),
                     session: session,
                     switchRuntime: { showRuntimes = true }
                 ) }
             }
             .mexericaLiveCall(session)
         }
+        .mexericaVoiceSuspension(session)
     }
 
     /// Takes a queued message back; its text, unless its turn already started.

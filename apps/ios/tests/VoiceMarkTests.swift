@@ -40,17 +40,18 @@ enum VoiceMarkTests {
 
         // The Full Access switch: an older server's answer reads as it always did.
         func read(_ text: String) -> MexericaVoiceSwitch? { try? MexericaVoiceSwitch.parse(Data(text.utf8)) }
-        check(read(#"{"enabled":true,"bypass":true}"#) == MexericaVoiceSwitch(on: true, suspension: nil), "on, as before")
-        check(read(#"{"enabled":true,"bypass":false}"#) == MexericaVoiceSwitch(on: false, suspension: nil), "off, as before")
-        check(read(#"{"enabled":true}"#) == MexericaVoiceSwitch(on: false, suspension: nil), "no bypass is off, as before")
+        check(read(#"{"enabled":true,"bypass":true}"#) == MexericaVoiceSwitch(bypass: true, suspension: nil), "on, as before")
+        check(read(#"{"enabled":true,"bypass":false}"#) == MexericaVoiceSwitch(bypass: false, suspension: nil), "off, as before")
+        check(read(#"{"enabled":true}"#) == MexericaVoiceSwitch(bypass: false, suspension: nil), "no bypass is off, as before")
         check(read("not json") == nil, "an answer that is not JSON is no answer, as before")
         // A new server: the switch is on and held. Only resume says that typing lifts it.
         func held(_ suspended: String) -> MexericaVoiceSwitch? { read("{\"enabled\":true,\"bypass\":false,\"suspended\":\(suspended)}") }
         let type = "Full Access is suspended by a voice request. Type a new request to resume."
         let afterTask = "Full Access is suspended by a voice request. When the task finishes, type a new request to resume."
         let neutral = "Full Access is suspended by a voice request."
-        check(held(#"{"by":"voice","waiting":false,"resume":"type"}"#) == MexericaVoiceSwitch(on: true, suspension: MexericaVoiceSuspension(resume: .type)),
-              "suspended: the switch is on and held")
+        let suspended = held(#"{"by":"voice","waiting":false,"resume":"type"}"#)
+        check(suspended == MexericaVoiceSwitch(bypass: false, suspension: MexericaVoiceSuspension(resume: .type)), "suspended: held, and not in effect")
+        check(suspended?.shown == true && suspended?.bypass == false, "a held switch is drawn on, and what a first message or a copy reads stays Auto Mode")
         check(held(#"{"by":"voice","waiting":false,"resume":"type"}"#)?.suspension?.notice == type, "typing resumes: the line says so")
         check(held(#"{"by":"voice","waiting":true,"resume":"type","since":"2026-12-14"}"#)?.suspension?.notice == afterTask,
               "typing resumes after the work: the line says so, and an unknown field is ignored")
@@ -62,7 +63,7 @@ enum VoiceMarkTests {
                         #"{"by":"voice","waiting":false,"resume":["type"]}"#, #"{"by":"voice","waiting":"no","resume":"type"}"#,
                         #"{"by":"voice","waiting":0,"resume":"type"}"#, #"{"by":"voice","waiting":null,"resume":"type"}"#] {
             let read = held(unknown)
-            check(read == MexericaVoiceSwitch(on: true, suspension: MexericaVoiceSuspension(resume: .unknown)), "held, nothing promised: \(unknown)")
+            check(read == MexericaVoiceSwitch(bypass: false, suspension: MexericaVoiceSuspension(resume: .unknown)) && read?.shown == true, "held, nothing promised: \(unknown)")
             check(read?.suspension?.notice == neutral, "the neutral line: \(unknown)")
         }
         check(!neutral.lowercased().contains("type") && !neutral.lowercased().contains("resume"), "the neutral line tells nothing to do")
@@ -70,11 +71,22 @@ enum VoiceMarkTests {
         for ignored in [#""suspended":{"by":"schedule","waiting":false,"resume":"type"}"#, #""suspended":{"waiting":false,"resume":"type"}"#,
                         #""suspended":{"by":7,"resume":"type"}"#, #""suspended":true"#, #""suspended":null"#, #""suspended":"voice""#,
                         #""suspended":[{"by":"voice","waiting":false,"resume":"type"}]"#, #""paused":{"by":"voice","waiting":false,"resume":"type"}"#] {
-            check(read("{\"enabled\":true,\"bypass\":false,\(ignored)}") == MexericaVoiceSwitch(on: false, suspension: nil), "ignored: \(ignored)")
-            check(read("{\"enabled\":true,\"bypass\":true,\(ignored)}") == MexericaVoiceSwitch(on: true, suspension: nil), "ignored with the switch in effect: \(ignored)")
+            check(read("{\"enabled\":true,\"bypass\":false,\(ignored)}") == MexericaVoiceSwitch(bypass: false, suspension: nil), "ignored: \(ignored)")
+            check(read("{\"enabled\":true,\"bypass\":true,\(ignored)}") == MexericaVoiceSwitch(bypass: true, suspension: nil), "ignored with the switch in effect: \(ignored)")
         }
-        check(read(#"{"enabled":true,"bypass":true,"suspended":{"by":"voice","waiting":false,"resume":"type"}}"#) == MexericaVoiceSwitch(on: true, suspension: nil),
+        check(read(#"{"enabled":true,"bypass":true,"suspended":{"by":"voice","waiting":false,"resume":"type"}}"#) == MexericaVoiceSwitch(bypass: true, suspension: nil),
               "Full Access in effect is not called suspended")
+
+        // Drawn is not in effect: without a suspension the two are the same, as before.
+        check(read(#"{"enabled":true,"bypass":true}"#)?.shown == true && read(#"{"enabled":true,"bypass":false}"#)?.shown == false, "not held: drawn as in effect")
+        check(read(#"{"enabled":true,"bypass":false,"suspended":{"by":"schedule"}}"#)?.shown == false, "an unknown hold draws nothing on")
+        // The selector: a held switch can be turned off and never turned "on"; not held, only a change is sent, as before.
+        check(MexericaVoiceSwitch.sent(picking: false, bypass: false, suspended: true) == false, "held: picking Auto Mode sends the switch off")
+        check(MexericaVoiceSwitch.sent(picking: true, bypass: false, suspended: true) == nil, "held: picking Full Access sends nothing")
+        check(MexericaVoiceSwitch.sent(picking: true, bypass: false, suspended: false) == true && MexericaVoiceSwitch.sent(picking: false, bypass: true, suspended: false) == false,
+              "not held: a change is sent, as before")
+        check(MexericaVoiceSwitch.sent(picking: true, bypass: true, suspended: false) == nil && MexericaVoiceSwitch.sent(picking: false, bypass: false, suspended: false) == nil,
+              "not held: the same mode sends nothing, as before")
 
         // A voice request that did not run: only the code this app knows changes the line.
         check(MexericaVoiceRefusal.text(code: "voice_engine_closed") == "This voice request was not run. Type the request in the app.", "the known code has its line")

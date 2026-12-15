@@ -65,19 +65,29 @@ struct MexericaVoiceSuspension: Equatable, Sendable {
     }
 }
 
-/// The Full Access switch as the server answers it.
+/// The Full Access switch as the server answers it: what is in effect, apart from what is drawn.
 struct MexericaVoiceSwitch: Equatable, Sendable {
-    /// The switch is on: in effect, or on and suspended.
-    var on: Bool
+    /// Full Access in effect. The only value a decision or a send may read: a first message, a copy.
+    var bypass: Bool
     var suspension: MexericaVoiceSuspension?
+
+    /// What the selector draws: a held switch is on, so the person can turn it off. Never sent.
+    var shown: Bool { bypass || suspension != nil }
 
     /// `{ enabled, bypass }` reads as it always did. A suspension counts only while Full Access
     /// is not in effect; without one the app says nothing new and promises no resuming.
     static func parse(_ data: Data) throws -> MexericaVoiceSwitch {
         let json = try JSONDecoder().decode(JSONValue.self, from: data)
         let bypass = json["bypass"]?.boolValue ?? false
-        let suspension = bypass ? nil : MexericaVoiceSuspension(json["suspended"])
-        return MexericaVoiceSwitch(on: bypass || suspension != nil, suspension: suspension)
+        return MexericaVoiceSwitch(bypass: bypass, suspension: bypass ? nil : MexericaVoiceSuspension(json["suspended"]))
+    }
+
+    /// What picking a mode in the selector sends to `PUT /agent/auto-mode/bypass`; nil sends nothing.
+    /// Held, the switch is already on: picking Full Access sends nothing and puts nothing in effect,
+    /// and picking Auto Mode turns it off for good. Not held, only a change is sent, as before.
+    static func sent(picking on: Bool, bypass: Bool, suspended: Bool) -> Bool? {
+        if suspended { return on ? nil : false }
+        return on == bypass ? nil : on
     }
 }
 

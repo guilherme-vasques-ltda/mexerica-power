@@ -193,9 +193,6 @@ struct ComposerControls: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Permission mode")
         .sheet(isPresented: $showModes) { PermissionModeSheet(mode: $mode, suspension: session?.voiceSuspension) }
-        .onChange(of: session?.isStreaming) { _, _ in
-            if let session, !session.isNew { Task { await session.readPermissionMode() } }
-        }
         #if DEBUG
         .onAppear { if ProcessInfo.processInfo.arguments.contains("-show-modes") { showModes = true } }
         #endif
