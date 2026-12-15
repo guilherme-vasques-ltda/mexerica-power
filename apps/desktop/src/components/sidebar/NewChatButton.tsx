@@ -260,6 +260,7 @@ function NewBotForm({
   const [name, setName] = useState(() => peekFirstBotDraft()?.name ?? '')
   const [busy, setBusy] = useState(false)
   const [coordinate, setCoordinate] = useState(false)
+  const [linkedEngine, setLinkedEngine] = useState<{ id: string; model?: string }>()
   // A new Bot is private until its maker makes it public.
   const [isPublic, setIsPublic] = useState(false)
   const [createdBot, setCreatedBot] = useState<{
@@ -281,6 +282,12 @@ function NewBotForm({
   const vps = useBotVps(engineEnabled ? runtimeInstances : [], current, busy || Boolean(createdBot))
   const runtime = vps.selected ?? current
   const model = vps.selected ? vps.selected.local?.engine?.model : pick.model
+  const engine =
+    runtime?.provider === 'mexerica-engine' ||
+    (engineEnabled &&
+      linkedEngine &&
+      linkedEngine.id === runtime?.id &&
+      linkedEngine.model === model)
 
   const resume = useStableCallback(() => void create())
   const resumed = useRef(0)
@@ -289,8 +296,9 @@ function NewBotForm({
   useEffect(() => {
     if (resumed.current === connected || !runtime || !usable(runtime) || runtime.deletion) return
     resumed.current = connected
+    if (engine && coordinate) return
     resume()
-  }, [connected, runtime, resume])
+  }, [connected, runtime, resume, engine, coordinate])
 
   async function create() {
     const title = name.trim()
@@ -310,20 +318,31 @@ function NewBotForm({
     setBusy(true)
     try {
       const startedAt = Date.now()
-      const bot =
-        createdBot ??
-        (await api.agentCreateBot(teamId, {
+      let bot = createdBot
+
+      if (!bot) {
+        const target = engineEnabled
+          ? await newBotBinding(teamId, runtime, botComputer, model)
+          : binding(runtime)
+
+        if (coordinate && !engine && target.agentRuntime === 'mexerica-engine') {
+          setLinkedEngine({ id: runtime.id, model })
+          setCoordinate(false)
+          setBusy(false)
+
+          return
+        }
+        bot = await api.agentCreateBot(teamId, {
           onboarding: true,
           locale,
-          ...(coordinate ? { starter: 'coordinate' as const } : {}),
+          ...(coordinate && !engine ? { starter: 'coordinate' as const } : {}),
           title,
           public: isPublic,
           avatar,
           ...(background === 'none' ? {} : { background }),
-          ...(engineEnabled
-            ? await newBotBinding(teamId, runtime, botComputer, model)
-            : binding(runtime)),
-        }))
+          ...target,
+        })
+      }
 
       setCreatedBot(bot)
       clearFirstBotDraft()
@@ -364,18 +383,25 @@ function NewBotForm({
         <div className="space-y-1.5">
           <label className="flex w-fit cursor-pointer items-center gap-2 text-[13px] text-secondary">
             <Checkbox
-              checked={coordinate}
+              checked={!engine && coordinate}
               onCheckedChange={(checked) => setCoordinate(checked)}
-              disabled={busy || Boolean(createdBot)}
+              disabled={busy || Boolean(createdBot) || Boolean(engine)}
               aria-describedby="bot-coordination-description"
             />
             {t('Help me coordinate work')}
           </label>
           <p
             id="bot-coordination-description"
-            className="pl-6 text-[12px] leading-relaxed text-tertiary"
+            aria-live="polite"
+            className="pl-6 text-[12px] leading-4 text-secondary"
           >
-            {t('Break down work, delegate tasks, and follow up on results.')}
+            {engine
+              ? t(
+                  'Coordination setup is unavailable with Mexerica Engine. You can create the Bot without it.',
+                )
+              : t(
+                  'If checked, the Bot asks what to coordinate and gets instructions to delegate and follow up. Otherwise, it asks how it can help.',
+                )}
           </p>
         </div>
         {PUBLIC_BOTS_ENABLED && (
@@ -385,6 +411,14 @@ function NewBotForm({
             disabled={busy || Boolean(createdBot)}
           />
         )}
+        <div className="space-y-1">
+          <h2 className="text-[13px] font-medium text-main">{t('Choose your mascot')}</h2>
+          <p className="text-[12px] leading-4 text-secondary">
+            {t(
+              'The mascot sets the look. For a ready-made role and instructions, choose “Start from a template”.',
+            )}
+          </p>
+        </div>
       </BotIdentityFields>
     </form>
   )

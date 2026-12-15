@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0a5f3828571f35c7affaf431db463d5c241ec7b5cd4d2f5990c21c79fb8712db",
+  "pageVersion": "sha256:3bc7bde01cff75b8ca6ac571ac43979b9be1c6b1d9867a695c03d357bc948fa8",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
       "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L262-L271",
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L263-L272",
           "version": "repo-lines-v1:sha256:d54531051f2f61f1cf305f080f172a85b5b5ffb64c9b12ab50c3ab2887969d04:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMDZjYWE3MmNmYjlmZjJlMmFjMDFkOTZjODg0NzFiOWNjMWM5ZjIyYzRiN2Q0MjMxYTY1YWZlZTExMzdjZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwZTQ4YTFhNWZlZWQ5N2IyZjI0Y2E1OTVmZTUzMDU4NmM4ZDQ1N2U1NjBkYzMwOTRkNTcxOWZiOWFlY2Q0ODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0ZTg4ZjQwN2QwY2E1YTZjZTM2MWE3OTczNTE3MWQxMzQwNTVhOTRlNjY5MzZmMWQ5ZTM1YmVjOWJlN2U2YTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkYjExNDVhZWE0MWJmNTU0ZjI3NWIxZDI1NmUwOWYzMzUyMjMwMmI4OGQ0YzY0NjEwMDhkYTNjM2RhYTIwYjUifQ"
         }
       ]
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:1be9cd80b3bce64b959719c9dc7f9150732763f97a4776060784cad67e787a51"
+          "version": "repo-file-v1:sha256:2945c3ec40a7ac2116bee929addde02a3baec9ecde4347c96517ce720b0ac6f8"
         }
       ]
     },
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/AgentStore.swift",
-          "version": "repo-file-v1:sha256:6ee02f71cdfb33d950ef1bc73d7b2efe1c9c7851df02f0eb99d39f0cdaebfdba"
+          "version": "repo-file-v1:sha256:0cbbe7e981b236564eb50b3a2af6a0cc3aa80d5f35780ecb1609a6b26cb9ff32"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/tools-skilled/decision-secrets.ts",
@@ -507,6 +507,28 @@
         {
           "resource": "repo://apps/backend/src/lib/agent/waiting-answers.mongo.test.ts",
           "version": "repo-file-v1:sha256:3ee3b7d0cd6786bbc4da47b92b611a589513e1851dfda9b782b4cdd12362830a"
+        }
+      ]
+    },
+    {
+      "id": "claim_4112e7f3a61a75aa2017f9dc70054a20",
+      "statement": "Decision cards only show live finished transfers belonging to the owner and source session, and channel posts pass only their admitted attachments.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
+          "version": "repo-file-v1:sha256:db193e6f4914c13cb790d1d5debe0cdc333c54e11edcdad800a5fb8658bb6aa2"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/decision-requests.ts",
+          "version": "repo-file-v1:sha256:373051863380ac818617c631fd9f06d842065f67ce98593657089f3f3d9956bd"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/decisions.test.ts",
+          "version": "repo-file-v1:sha256:cad6487da6450cf657e57ad872a8b7a3b47f65f111f8c126e90f4e1a31d0aa1e"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.test.ts",
+          "version": "repo-file-v1:sha256:e76384eade4da3ea1eaedf7b66c1ece0425df2887e84a33485c7def99fc63113"
         }
       ]
     }

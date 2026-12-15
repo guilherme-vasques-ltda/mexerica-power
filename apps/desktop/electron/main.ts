@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Must stay first: it sets userData before any other module reads it.
 // eslint-disable-next-line import-x/order -- the order is the point
-import { userDataDir } from './main/app-paths'
+import { isPackagedSmoke, userDataDir } from './main/app-paths'
 import path from 'node:path'
 
 import { app, BrowserWindow, ipcMain, nativeTheme, net, session } from 'electron'
@@ -48,6 +48,7 @@ import { gitChannels } from './main/channels-git'
 import { instructionsChannels } from './main/channels-instructions'
 import { integrationsChannels } from './main/channels-integrations'
 import { k8sChannels } from './main/channels-k8s'
+import { localDiagnosticsChannels } from './main/channels-local-diagnostics'
 import { localTerminalChannels } from './main/channels-local-terminal'
 import { monitoringChannels } from './main/channels-monitoring'
 import { posthogChannels } from './main/channels-posthog'
@@ -69,6 +70,7 @@ import {
   setFirstLaunchPending,
 } from './main/first-launch'
 import './main/account-leave'
+import { initLocalDiagnostics, stopLocalDiagnostics } from './main/local-diagnostics-electron'
 import { initLocalRuntime, stopLocalRuntime } from './main/local-runtime'
 import { resumeLocalSetupSync } from './main/local-setup-watch'
 import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
@@ -127,12 +129,14 @@ registerAppScheme()
 // Custom URL scheme used by app links and OAuth callbacks.
 // Dev Electron identifies as com.github.electron, so do not steal the
 // production handler unless a local deep-link test explicitly opts in.
-if (!isDev) {
-  app.setAsDefaultProtocolClient(publicScheme)
-} else if (process.env.ATLAS_REGISTER_NUPHOS_PROTOCOL === '1' && process.argv.length >= 2) {
-  app.setAsDefaultProtocolClient(publicScheme, process.execPath, [
-    path.resolve(process.argv[1] ?? ''),
-  ])
+if (!isPackagedSmoke) {
+  if (!isDev) {
+    app.setAsDefaultProtocolClient(publicScheme)
+  } else if (process.env.ATLAS_REGISTER_NUPHOS_PROTOCOL === '1' && process.argv.length >= 2) {
+    app.setAsDefaultProtocolClient(publicScheme, process.execPath, [
+      path.resolve(process.argv[1] ?? ''),
+    ])
+  }
 }
 
 // Single-instance lock: required so deep-link relaunches on Windows / Linux are
@@ -179,6 +183,7 @@ function clearDeferredStartupTimer() {
 }
 
 function startDeferredStartup() {
+  initLocalDiagnostics()
   startBrowserExtensions()
   // Warm the shell env cache so the first local exec skips the shell probe.
   void resolveShellEnv().catch(() => {})
@@ -207,13 +212,15 @@ function startDeferredStartup() {
       installApplicationMenu()
       onMainLocaleChange(installApplicationMenu)
     })
-  void initAutoUpdaterEvents()
-    .then(() => {
-      if (!quitting) startUpdatePolling()
-    })
-    .catch((err: unknown) => {
-      console.error('[updater]', err)
-    })
+  if (!isPackagedSmoke) {
+    void initAutoUpdaterEvents()
+      .then(() => {
+        if (!quitting) startUpdatePolling()
+      })
+      .catch((err: unknown) => {
+        console.error('[updater]', err)
+      })
+  }
   startChangelogPolling()
   resumeLocalSetupSync()
 }
@@ -230,6 +237,7 @@ function runDeferredStartupOnce() {
 teardownOnQuit(app, () => {
   quitting = true
   clearDeferredStartupTimer()
+  stopLocalDiagnostics()
   captureMain('app_quit')
   closeLocalEncoder()
   githubInstall.cancelAllPending()
@@ -317,6 +325,7 @@ const channels = {
   ...appChannels,
   ...mexericaChannels,
   ...mexericaAgentChannels,
+  ...localDiagnosticsChannels,
   ...localTerminalChannels,
   ...teamChannels,
   ...accountsChannels,

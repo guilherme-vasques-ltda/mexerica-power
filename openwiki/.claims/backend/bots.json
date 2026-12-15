@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7829931f542177d19006943e436d47d45fd1635784bce8740112a461de013974",
+  "pageVersion": "sha256:f1eb0905685034a1f1ad53d6a9716b925afd0ca8178bfb1c2cea173296fccc99",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/bots.ts",
-          "version": "repo-file-v1:sha256:72d151fcb1a076569992fedec90372ed5abf7562d844c9fe69a4abbf2d7bc2cf"
+          "version": "repo-file-v1:sha256:d30a66e7dd8beee18dd6c05cc2b6bf567439bbd25bbca393364f4200bd715464"
         }
       ]
     },
@@ -114,7 +114,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
-          "version": "repo-file-v1:sha256:e15ef3614a34884690d7351127676ffbbdd18a0fe3020b14e38491e58e2082e0"
+          "version": "repo-file-v1:sha256:e952173b288397ca365083d48e619c312dfcf514ebf431d3070d2f0d1541fc1b"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/recovery.test.ts",
@@ -140,7 +140,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
-          "version": "repo-file-v1:sha256:aa806744548e9e0702a6b6d900794b0f060eb7f9f0941e0be7122230f047b28e"
+          "version": "repo-file-v1:sha256:db193e6f4914c13cb790d1d5debe0cdc333c54e11edcdad800a5fb8658bb6aa2"
         }
       ]
     },
@@ -181,6 +181,48 @@
         {
           "resource": "repo://apps/desktop/src/components/sidebar/useBotPinDrag.ts",
           "version": "repo-file-v1:sha256:c2dfb8ff1322d6706fa22c305c44ce2a4e53f2036458b30af7c32355f9b6e4e8"
+        }
+      ]
+    },
+    {
+      "id": "claim_687819ad5b2d56e7a477e6a0b790c0d3",
+      "statement": "On supporting versions, New Bot marks the mascot visual-only so Berga ignores its role while keeping explicit routing signals. Desktop does not apply the coordination starter to Mexerica Engine.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.ts",
+          "version": "repo-file-v1:sha256:50b1b32c8b684efc94be1345440caef2cc9cdf7a745c5df5b2550817b30e351b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts",
+          "version": "repo-file-v1:sha256:dee17174cf94d29d345e43019c5b9925468217326dbe6835df838df7f924c7ec"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/db/conversations.ts",
+          "version": "repo-file-v1:sha256:78babd2ba05d8216f278237607f0132dd8f2f9d499e9ddf689f7fa5e3ca2f519"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/bots.ts",
+          "version": "repo-file-v1:sha256:d30a66e7dd8beee18dd6c05cc2b6bf567439bbd25bbca393364f4200bd715464"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/mexeriquinhas.ts",
+          "version": "repo-file-v1:sha256:ed6fab871cd3d0a6e132fd4b58d1b0e8e00708a9615a3b80fb601ebbf118a470"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-conversations-avatar.ts",
+          "version": "repo-file-v1:sha256:d25ba9640de149a89ab0f68f2b6bd5710e565416ca63cd19d4c984f477872484"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/agent/channels.ts",
+          "version": "repo-file-v1:sha256:90b8c16ed509d3d494351cb97c530b4f7ab015d31c704c90d64d1127abed805e"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.tsx",
+          "version": "repo-file-v1:sha256:f78342ba38b3035970d2878b0abf8f9c7ab601a203a901850afca317c588bf95"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
+          "version": "repo-file-v1:sha256:6684ccff44fc16cbaf62ca82d5779ddb0309f1b079cda3fd8e152ee67fbca9ca"
         }
       ]
     }

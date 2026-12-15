@@ -98,6 +98,8 @@ export function BotIdentityFields({
       {children}
       <fieldset disabled={busy || identityLocked} className="m-0 min-w-0 border-0 p-0">
         <MexeriquinhaPicker
+          baseLabel={t('Original mascot')}
+          listClassName="h-[clamp(136px,calc(80vh-460px),290px)]"
           value={avatar}
           onPick={onAvatarChange}
           onPreview={setPreview}

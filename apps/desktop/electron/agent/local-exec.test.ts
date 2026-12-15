@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import childProcess from 'node:child_process'
 import { EventEmitter } from 'node:events'
@@ -63,3 +64,48 @@ test('on Windows, a timed-out command ends its tree through taskkillTree', async
   assert.equal(exitCode, 1)
   assert.match(stderr, /timed out/)
 })
+
+test('an invalid spawn settles as an error and releases its diagnostic registration', async () => {
+  const result = await runLocalCommand('bad\u0000command')
+
+  assert.equal(result.exitCode, 1)
+  assert.match(result.stderr, /null bytes/)
+})
+
+test(
+  'abort stops only the commands for that session and clears their diagnostic grants',
+  {
+    skip: process.platform === 'win32',
+    timeout: 10_000,
+  },
+  async () => {
+    const { abortClientTools } = await import('./local-exec.ts')
+    const { localDiagnostics } = await import('../local-diagnostics/service.ts')
+    const owner = {}
+    let ran!: () => void
+    const didRun = new Promise<void>((resolve) => {
+      ran = resolve
+    })
+    const stop = localDiagnostics.subscribe(owner, ({ type, state }) => {
+      if (type === 'port-conflict' && state.conflict?.port === 53081) ran()
+    })
+
+    try {
+      const running = runLocalCommand(
+        "printf '%s\\n' 'listen EADDRINUSE: address already in use 127.0.0.1:53081' >&2; sleep 5",
+        {
+          sessionId: 'stop-test',
+        },
+      )
+      const separate = runLocalCommand("printf '%s' other", { sessionId: 'other-test' })
+
+      await didRun
+      abortClientTools('stop-test')
+      assert.match((await running).stderr, /stopped by user/)
+      assert.equal((await separate).stdout, 'other')
+    } finally {
+      stop()
+      localDiagnostics.pageGone(owner)
+    }
+  },
+)

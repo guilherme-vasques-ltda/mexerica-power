@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e0b3206c6f45bf6080c04d39d39bab22b9add4f6f50eced40a52208cd1559652",
+  "pageVersion": "sha256:fa350f2f48e34ab3c1771aa072213fd22886ca29f2a340c2cb84798b37f9bb00",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -442,7 +442,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/theme/states.css",
-          "version": "repo-file-v1:sha256:8cc2ac9d8eb2c963e21f216733d668b298bd18e3f16901524dbddec7bdbb1ef9"
+          "version": "repo-file-v1:sha256:9872993bd9817a22b5656a266ced3cffdbbbcebefecc875d6d774fcc5b35effe"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/ProviderMark.tsx",
@@ -451,6 +451,78 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx#L48-L54",
           "version": "repo-lines-v1:sha256:b253c819a3275c02ea01b614ad8aef592311ae77b8b13e9e8dd0b1c1dd522009:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI4MTY5YzQwNjAwMTkyMzdkNzEzMWE0Yzk0NDVlYTVhNzlhZTIwMDQ1ZWU3MDVlNDI0ZDY4MDdiNzQyYWNmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNmNDk1Y2FiOWEwYzZjMzE2OTMzMDg3YjIwZGViYzAwOTk4ZTM3ODhhYThiZWUwYmU4NTA3NmVjOGZiZDY1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMzMDJmYjk0MTFjNTg0ZWUwZTAwMDcwOWE3NjMwNjM1OTQzZGY4YTFjMzgyNjMwYWQ2MjUzOThhMDI0YmM5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmM2ZDFhYzc0YjhiYWI0MmQwMTdkMDIwNzJjMzUzYmRmNTc0ZDQ5ZmFhN2RjNDUwODNmYjU1MjhmZWQyOWNiNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_672ac7605c6da22681f68711f6ff7c9a",
+      "statement": "Channel renders and resizes preserve an upward scroll before its event while still following live posts at the bottom.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.ts",
+          "version": "repo-file-v1:sha256:427312b49ab7b2c30f55f8d3a795a7e7eb7c48b9773d96cc90712b064fb4b719"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx",
+          "version": "repo-file-v1:sha256:0b9e1bcb0e982b1fd5ea0496475a3b17952cc789ca25f4eb5c84375799190024"
+        }
+      ]
+    },
+    {
+      "id": "claim_20b35c3eb923a3e76756e8c974d56633",
+      "statement": "Desktop batches text within a 16 ms tick, holds incomplete trailing links and emoji, preserves event order and bypasses the timer when hidden.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/useTextStreaming.ts",
+          "version": "repo-file-v1:sha256:1f565305e812266ae8fa5038a835ddcc9df70ec316ccd6c2efc087ba163b1e27"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/streamPacing.ts",
+          "version": "repo-file-v1:sha256:11f90c504e356f95d35d2e258ccea625b8711c3fad5372f62598be526567098a"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts",
+          "version": "repo-file-v1:sha256:8eef9a773981e2d195aa85a7a51854e9fa062b11a52ba1294c82d9fc818d1dbf"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/textStreaming.test.tsx",
+          "version": "repo-file-v1:sha256:863578c97c08b7c1d529efa4d317f66d85226c6d68a48e879b4efe0f0c57fce1"
+        }
+      ]
+    },
+    {
+      "id": "claim_805c5452d9553ba962ee3186172c57d7",
+      "statement": "Classic is independent of the color mode and uses Porcelain in light mode and Graphite in dark mode. Mexerica remains the default. A failed preference write does not undo the visible change.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/style.ts",
+          "version": "repo-file-v1:sha256:0fe1779d028970268e368c8766231b0442c116f7c5d7459457620fd4838f46ed"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/style.test.ts",
+          "version": "repo-file-v1:sha256:3a35220bb66f50474de7dc5549e3809d0fb29ba74f6a3654c7bace0df423ebd0"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/classic.test.ts",
+          "version": "repo-file-v1:sha256:6624d935b240e9364e1015e8ee4f1110acd12e407d79afd1c3eecda2ec157312"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx",
+          "version": "repo-file-v1:sha256:b97aa96a29cb8b59735c4e258b324e6758a61e4f9875afd160881814a98c9718"
+        }
+      ]
+    },
+    {
+      "id": "claim_8b329a9f69af1cf66e82c087bfe0efeb",
+      "statement": "Desktop separates message and session controls. Inbox replies do not create sessions and offline drafts with attachments stay local.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/Composer.test.tsx",
+          "version": "repo-file-v1:sha256:ad0b1d3a41a14a181285806f878b7e4377f33fed1860e1d426ad17e71d9f527f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
+          "version": "repo-file-v1:sha256:1d921f633429f86a93951d6ffffbab9c371fcd36a1fcd894b13351ec22b6c6ac"
         }
       ]
     }

@@ -49,12 +49,18 @@ sources:
     resource: repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx
   - id: openwiki-source-bc58d051d1d0e4c07d4ad7a5
     resource: repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts
+  - id: openwiki-source-38cbfbd20ad0d9bc182e7a0f
+    resource: repo://apps/desktop/src/components/agent/panel/Composer.test.tsx
   - id: openwiki-source-7b287d1be44b132aa42c4b1d
     resource: repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts
+  - id: openwiki-source-5c733fa8f90c41ec2a39307b
+    resource: repo://apps/desktop/src/components/agent/panel/composerControls.tsx
   - id: openwiki-source-8bde6d9a51c7c757f584b6ce
     resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
   - id: openwiki-source-1f2be12cf9b77df83a2b362a
     resource: repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts
+  - id: openwiki-source-6625c22620720f98eeb6ee55
+    resource: repo://apps/desktop/src/components/agent/panel/useTextStreaming.ts
   - id: openwiki-source-0ef1148b4fdd1da08743eccc
     resource: repo://apps/desktop/src/components/channels/botEarlierChat.test.ts
   - id: openwiki-source-411dd5ea06287295527493df
@@ -67,6 +73,10 @@ sources:
     resource: repo://apps/desktop/src/components/channels/useBotComposerControls.test.tsx
   - id: openwiki-source-79aebb0b389f7a51cb0cae3e
     resource: repo://apps/desktop/src/components/channels/useBotTaskEntry.ts
+  - id: openwiki-source-80a28c48a400c19df88af21e
+    resource: repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx
+  - id: openwiki-source-b0f25b3a3fddf128142efc97
+    resource: repo://apps/desktop/src/components/channels/useStickToBottom.ts
   - id: openwiki-source-37f00a6007c5953a79399e47
     resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
   - id: openwiki-source-579c5c517780070532c9cf2d
@@ -77,6 +87,12 @@ sources:
     resource: repo://apps/desktop/src/lib/atlasLinkMention.test.ts
   - id: openwiki-source-14a4a8533bd8089ff8a3a8f8
     resource: repo://apps/desktop/src/lib/query/client.ts
+  - id: openwiki-source-49615844b2f6d189d3083808
+    resource: repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts
+  - id: openwiki-source-33a82ce2e31e232e9c89f3bb
+    resource: repo://apps/desktop/src/mexerica/chat/streamPacing.ts
+  - id: openwiki-source-2eb23066d029cc30c456377d
+    resource: repo://apps/desktop/src/mexerica/chat/textStreaming.test.tsx
   - id: openwiki-source-59dabadd2d214f52b944d88c
     resource: repo://apps/desktop/src/mexerica/entity-refs/EntityList.tsx
   - id: openwiki-source-327745052834d3f4243d3da4
@@ -117,10 +133,18 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/useCaptainChat.ts
   - id: openwiki-source-d4274d7dc6ede9a83e047558
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
+  - id: openwiki-source-83f10d9cc679e95585934406
+    resource: repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx
+  - id: openwiki-source-4da64b1a648b2c18b9943db2
+    resource: repo://apps/desktop/src/mexerica/theme/classic.test.ts
   - id: openwiki-source-b539a1687a4003ae1bf84043
     resource: repo://apps/desktop/src/mexerica/theme/states.css
   - id: openwiki-source-6bdc5ccc5bd2e58e34159f21
     resource: repo://apps/desktop/src/mexerica/theme/states.test.ts
+  - id: openwiki-source-b3c72cb113bf556cbe698c3c
+    resource: repo://apps/desktop/src/mexerica/theme/style.test.ts
+  - id: openwiki-source-ae64397b7390479a85425427
+    resource: repo://apps/desktop/src/mexerica/theme/style.ts
   - id: openwiki-source-4395f0e7b0fd1805254f3bfd
     resource: repo://apps/desktop/src/mexerica/turn-failure/interruption.test.ts
   - id: openwiki-source-aad2dce1948e5a576278302b
@@ -189,6 +213,15 @@ sequenceDiagram
 Stream tracing (`traceStream`) pairs renderer and main-process events so a turn
 swallowed by the IPC hop can be told apart from a backend failure.
 
+### Text streaming
+
+Desktop batches incoming text for one 16 ms render tick rather than animating
+each character. An unfinished trailing Markdown link or emoji can wait for
+the next chunk. Ending a turn flushes all remaining text within one tick.
+Stopping, pausing or hiding the window flushes immediately. Hidden windows
+bypass the timer. Concurrent streams stay separate and tool events keep
+their position relative to the text.
+
 ### Repeated and quiet tool calls
 
 Desktop shows a notice next to **Stop** when a tool repeats the same
@@ -198,6 +231,13 @@ without progress. These states belong to the current stream. See the
 [runtime deadlines](../backend/acp-runtime-bridge.md#connecting).
 
 ## The conversation UI
+
+The composer keeps message controls inside the card and session choices
+below it. A callable conversation shows the call button beside dictation.
+Inbox replies keep dictation and submit together without creating a new
+session. A channel can show the active runtime without offering to move it.
+Offline, the person can explicitly queue text; a draft with attachments
+stays local.
 
 ### Voice messages and suspended Full Access
 
@@ -236,6 +276,12 @@ sessions, the built-in browser and the infrastructure views (see
 per account (`workspacePersistence.ts`).
 
 ## Renderer conventions
+
+**Appearance** lets the person choose a style independently of light or dark
+mode. Mexerica is the default. Classic uses Porcelain in light mode and
+Graphite in dark mode. Desktop applies the saved choice before first paint.
+If storage refuses a change, the window still applies it and warns that it
+could not be saved.
 
 Projects and Plugins use separate theme colors for state labels and graphics.
 Contrast tests check task text across resting, hovered and selected states
@@ -329,6 +375,10 @@ into a Bot: a naming turn no longer hides the existing history.
 The Bot chat can explain why the last reply failed without blocking the next
 message. The owner of an internal group chat can open the same photo picker
 from the chat row or the header.
+
+The channel scroller reads the current position before following live posts:
+a reader who already scrolled up stays there even if the scroll event has
+not been delivered yet.
 
 ## Bot sub-tasks
 
