@@ -136,14 +136,14 @@ function SearchResults({
   if (!found.length)
     return (
       <p role="status" className="px-2 py-6 text-center text-[12.5px] text-tertiary">
-        {t('No role matches “{query}”', { query: wanted })}
+        {t('No mascot matches “{query}”', { query: wanted })}
       </p>
     )
 
   return (
     <>
       <p role="status" className="sr-only">
-        {found.length === 1 ? t('1 role') : t('{count} roles', { count: found.length })}
+        {found.length === 1 ? t('1 mascot') : t('{count} mascots', { count: found.length })}
       </p>
       <div className={grid}>{found.map(choice)}</div>
     </>
@@ -156,12 +156,14 @@ function SearchResults({
  * an unknown one or none presses no choice. The list scrolls inside its own box.
  */
 export function MexeriquinhaPicker({
+  baseLabel = t('No role'),
   value,
   onPick,
   onPreview,
   autoFocus = true,
   listClassName = 'max-h-[min(340px,45vh)]',
 }: {
+  baseLabel?: string
   value?: string | null
   onPick: (id: string) => void
   /** The art under the pointer, or null once it leaves the list. */
@@ -227,8 +229,8 @@ export function MexeriquinhaPicker({
               list.current?.querySelector<HTMLElement>('[data-mexeriquinha-choice]')?.focus()
             }
           }}
-          placeholder={t('Search roles')}
-          aria-label={t('Search roles')}
+          placeholder={t('Search by mascot or role')}
+          aria-label={t('Search by mascot or role')}
           className="text-main placeholder:text-tertiary"
         />
       </InputGroup>
@@ -254,7 +256,7 @@ export function MexeriquinhaPicker({
             <div className={grid}>
               <Choice
                 art={MEXERIQUINHA_BASE}
-                name={t('No role')}
+                name={baseLabel}
                 notice={false}
                 pressed={value === MEXERIQUINHA_BASE}
                 onPick={() => onPick(MEXERIQUINHA_BASE)}
