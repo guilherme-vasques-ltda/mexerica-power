@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_mark_spoken">Dikirim lewat suara</string>
+    <string name="mexerica_voice_mark_delegated">Asal: panggilan</string>
+    <string name="mexerica_voice_suspended">Akses Penuh ditangguhkan oleh permintaan suara.</string>
+    <string name="mexerica_voice_suspended_type">Akses Penuh ditangguhkan oleh permintaan suara. Ketik permintaan baru untuk melanjutkan.</string>
+    <string name="mexerica_voice_suspended_type_waiting">Akses Penuh ditangguhkan oleh permintaan suara. Setelah tugas selesai, ketik permintaan baru untuk melanjutkan.</string>
+    <string name="mexerica_voice_not_run">Permintaan suara ini tidak dijalankan. Ketik permintaan di aplikasi.</string>
+</resources>

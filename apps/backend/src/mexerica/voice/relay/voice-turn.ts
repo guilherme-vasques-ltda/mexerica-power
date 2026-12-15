@@ -89,7 +89,7 @@ type Turn = { sessionId: string; userId: string; streamId?: string }
  * told from one with nothing in it. Not answered is "not known", and the marks stay. Without that
  * store there is one process, and what it holds is all there is.
  */
-async function nothingElseHere(turn: Turn): Promise<boolean> {
+export async function nothingElseHere(turn: Turn): Promise<boolean> {
   for (const run of agentRuns.values())
     if (run.sessionId === turn.sessionId && !run.done && run.streamId !== turn.streamId)
       return false

@@ -11,6 +11,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt
   - id: openwiki-source-ad9a5e8e7ac24e3ffdc375be
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
+  - id: openwiki-source-6359e4d1369cdc6cf659dac2
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt
   - id: openwiki-source-5720fba4e1e5a5d795875fb9
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt
   - id: openwiki-source-5c50c21499d0860103899d70
@@ -21,6 +23,8 @@ sources:
     resource: repo://apps/backend/src/lib/agent/tools-skilled/local-vault.ts
   - id: openwiki-source-5edf7f27b2b8b8bdf7233266
     resource: repo://apps/backend/src/lib/byos/secrets/shared.ts
+  - id: openwiki-source-7d48a5b8f1263f15e01c0f17
+    resource: repo://apps/backend/src/lib/crash-reports.mongo.test.ts
   - id: openwiki-source-cd49cc7b99557275c31ef232
     resource: repo://apps/backend/src/lib/crash-reports.ts
   - id: openwiki-source-1fc4bd76a4498fc72719c86a
@@ -39,6 +43,8 @@ sources:
     resource: repo://apps/backend/src/lib/vault.ts
   - id: openwiki-source-f8980085c6b9d49f9c424456
     resource: repo://apps/backend/src/mexerica/mcp-assist/grants.ts
+  - id: openwiki-source-d35ae3c2219e5edecbc6c208
+    resource: repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts
   - id: openwiki-source-5c2642f10c0a5dfe148ee994
     resource: repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts
   - id: openwiki-source-ca24400660f760fb1a429385
@@ -75,6 +81,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts
   - id: openwiki-source-cc89c150478e8fc24016d256
     resource: repo://apps/backend/src/mexerica/vault-readers.ts
+  - id: openwiki-source-9ed017661698329b1dab8833
+    resource: repo://apps/backend/src/mexerica/vault-restart/client-contract.json
   - id: openwiki-source-31707471c43ab84072495583
     resource: repo://apps/backend/src/mexerica/vault-restart/generation.ts
   - id: openwiki-source-2fd44a7e8be1c645dfa3cad9
@@ -93,6 +101,8 @@ sources:
     resource: repo://apps/backend/src/routes/desktop-crash-reports.test.ts
   - id: openwiki-source-160a462999028916587f64b0
     resource: repo://apps/cli/src/mexerica/vault_approval.rs
+  - id: openwiki-source-6d5974d44cd327aedddc49a9
+    resource: repo://apps/cli/src/mexerica/vault_restart.rs
   - id: openwiki-source-430b64bffadde9227a0d74f2
     resource: repo://apps/cli/src/mexerica/vault_trust.rs
   - id: openwiki-source-8daf9b927e135f7c046db150
@@ -101,6 +111,8 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts
   - id: openwiki-source-e95bcfa39dc9a155502cc6ef
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.ts
+  - id: openwiki-source-8c8862a71b62475a4b268c60
+    resource: repo://apps/desktop/electron/mexerica/vault-restart.test.ts
   - id: openwiki-source-a31046ae94231a18c59e31c6
     resource: repo://apps/desktop/electron/mexerica/vault-trust.ts
   - id: openwiki-source-4bf2cdfcb69a75cac2001b4c
@@ -115,6 +127,8 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift
   - id: openwiki-source-f4e6f54f94e6f485388da32b
     resource: repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift
+  - id: openwiki-source-0a4a70071bd875b1b58a290e
+    resource: repo://apps/ios/nuphos-iosTests/VaultRestartTests.swift
   - id: openwiki-source-36597486147fc55737e4e59a
     resource: repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift
   - id: openwiki-source-7c6b8427f7535b1794b3c276
@@ -198,11 +212,15 @@ The local development stack runs a single replica without Redis; code paths
 that need cross-replica guarantees refuse to run without it outside
 development.
 
-## Object storage
+## Desktop crash metadata
 
-Desktop crash reports produce a JSON metadata record under `crash-reports/`.
-The backend measures the uploaded dump but does not store its raw contents,
-regardless of the process type. Only allowlisted metadata is retained.
+For new uploads the backend validates the minidump signature and records only
+its size, receipt time, report ID and recognized diagnostic annotations. There
+is no retained dump or duplicate native-crash analytics event. MongoDB expires
+metadata after seven days, with asynchronous physical deletion. Previously
+written objects and events are not moved or cleaned up by this policy.
+
+## Object storage
 
 `getStorageProvider()` (`lib/storage/index.ts`) returns the S3 provider
 configured by `NUPHOS_FILE_TRANSFER_*` (`config/storage.ts`): bucket, region,
@@ -278,6 +296,13 @@ is not removed. Failed or partial reads do not clear trust. Desktop does
 not add a recipient just because the server lists it during rotation.
 
 ### Starting the Vault again
+
+Desktop, Android, iOS and the CLI use the same versioned restart contract.
+The user acknowledges the loss of access and verifies identity using a
+method offered by the server. An explicit refusal keeps the old local key.
+If the final response is lost, the client keeps the pending key separate
+and checks for an enrolled device with that exact public key before
+promoting it. A missing response alone is not proof of success.
 
 If every enrolled device is lost, a server advertising `vaultRestart: 1`
 can start an empty Vault after fresh identity verification. This is not

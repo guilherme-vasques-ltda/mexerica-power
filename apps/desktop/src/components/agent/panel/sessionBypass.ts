@@ -4,6 +4,9 @@ import { api } from '../../../api'
 import { t } from '../../../i18n/index.ts'
 import { track } from '../../../lib/analytics'
 import { isBotRow } from '../../../lib/agentAvatarChoices'
+import { switchShown, voiceSuspensionOf } from '../../../mexerica/voice/voice-mark'
+
+import type { VoiceSuspension } from '../../../mexerica/voice/voice-mark'
 import { listedConversation } from '../../channels/channelShared'
 import { toast } from '../../ui/toast'
 
@@ -45,15 +48,25 @@ export function remembersDefaultMode(teamId: string | undefined, sessionId: stri
 
 /** The permission mode control for one conversation, as the composer takes it. */
 export function useBypassControl(sessionId: string | undefined) {
-  const [active, setActive] = useState<{ sessionId: string; bypass: boolean }>()
+  const [active, setActive] = useState<{
+    sessionId: string
+    bypass: boolean
+    suspension?: VoiceSuspension
+  }>()
 
   useEffect(() => {
     if (!sessionId) return
     let alive = true
     const load = () =>
       void api.agentGetAutoModeBypass(sessionId).then(
-        ({ bypass }) => {
-          if (alive) setActive({ sessionId, bypass })
+        (answer) => {
+          // Mexerica: shown as the person set it while a voice request suspends it (voice-mark.ts).
+          if (alive)
+            setActive({
+              sessionId,
+              bypass: switchShown(answer),
+              suspension: voiceSuspensionOf(answer),
+            })
         },
         () => {
           // Unreachable or not created yet: the control simply doesn't show.
@@ -73,10 +86,14 @@ export function useBypassControl(sessionId: string | undefined) {
 
   return {
     active: bypass,
+    suspension: active.suspension,
     onSelect: (next: boolean) => {
       if (next === bypass) return
       setActive({ sessionId, bypass: next })
-      saveBypass(sessionId, next, { failed: () => setActive({ sessionId, bypass }) })
+      // Not saved: back to what the server last said, with what suspends it.
+      saveBypass(sessionId, next, {
+        failed: () => setActive({ sessionId, bypass, suspension: active.suspension }),
+      })
     },
   }
 }

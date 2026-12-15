@@ -4,11 +4,10 @@ import { InstanceStreams } from './instance-streams.ts'
 import { reportMetrics } from './metrics-report.ts'
 import { projectTransport, promptEcho } from './project-transport.ts'
 import { agentsInTurn } from './runtime-turn.ts'
-import { parseFrame } from './tunnel-protocol.ts'
+import { binaryFrame, parseFrame } from './tunnel-protocol.ts'
 import { connectLocalStream } from './tunnel-streams.ts'
 
-import type { LocalAgentProvider } from './agent-cli.ts'
-import type { BackendFrame, StreamPurpose, TunnelDrop } from './tunnel-protocol.ts'
+import type { BackendFrame, OpenFrame, TunnelDrop } from './tunnel-protocol.ts'
 import type { SocketLike, TunnelClientDeps } from './tunnel-streams.ts'
 
 export type { SocketEvent, SocketLike } from './tunnel-streams.ts'
@@ -147,8 +146,10 @@ export class RuntimeTunnelClient {
     }
   }
 
+  /** A frame, or a binary frame's bytes as they are. */
   private send(frame: object): void {
-    if (this.live?.socket.readyState === OPEN) this.live.socket.send(JSON.stringify(frame))
+    if (this.live?.socket.readyState === OPEN)
+      this.live.socket.send(frame instanceof Uint8Array ? frame : JSON.stringify(frame))
   }
 
   /** Silence counts from the last thing the open socket received, its opening included. */
@@ -241,7 +242,7 @@ export class RuntimeTunnelClient {
 
         return
       case 'open':
-        this.open(frame.s, frame.purpose, frame.provider ?? 'claude-code', frame.instanceId)
+        this.open(frame)
 
         return
       case 'data': {
@@ -261,12 +262,7 @@ export class RuntimeTunnelClient {
     }
   }
 
-  private open(
-    s: string,
-    purpose: StreamPurpose,
-    provider: LocalAgentProvider,
-    instanceId?: string,
-  ): void {
+  private open({ s, purpose, provider = 'claude-code', instanceId, binary }: OpenFrame): void {
     if (this.streams.has(s) || this.instanceStreams.has(s)) return
     const embedded =
       (provider as string) === 'mexerica-engine' ||
@@ -312,10 +308,16 @@ export class RuntimeTunnelClient {
     })
     runtime.addEventListener('message', (event) => {
       if (this.streams.get(s) !== stream) return
-      if (typeof event.data === 'string') {
-        transport?.acknowledge(event.data)
-        if (purpose === 'transport' && this.deps.projectMemory && promptEcho(event.data)) return
-        this.send({ t: 'data', s, d: event.data })
+      const { data } = event
+
+      if (typeof data === 'string') {
+        transport?.acknowledge(data)
+        if (purpose === 'transport' && this.deps.projectMemory && promptEcho(data)) return
+        this.send({ t: 'data', s, d: data })
+      } else if (Buffer.isBuffer(data)) {
+        const negotiated = binary === true && (purpose === 'vnc' || purpose === 'browserView')
+
+        this.send(negotiated ? binaryFrame(s, data) : { t: 'data', s, d: data.toString('base64') })
       }
     })
     runtime.addEventListener('close', () => {

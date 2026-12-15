@@ -277,6 +277,44 @@ test('fork loads source permission mode from the server when not yet cached loca
   assert.equal(bypassBySession[created.sessionId], true)
 })
 
+// Mexerica: a switch that is on but suspended by a request said in a live call is not in effect,
+// and a copy or an edit of that conversation starts in the mode that is in effect.
+test('a copy of a conversation whose Full Access is suspended starts in Auto when the server is asked', async () => {
+  sourceDetail = {
+    isOwner: true,
+    workspace: { kind: 'folder', path: '/Users/dev/project', runtimeId: 'source-runtime' },
+  }
+  // What is in effect counts, not the reason beside it.
+  sourceBypassFetch = async () => ({
+    enabled: true,
+    bypass: false,
+    suspended: { by: 'voice', waiting: true },
+  })
+
+  await fork('source')
+  const created = uploads[0]
+
+  assert.ok(created)
+  assert.equal(bypassFetchCount, 1)
+  assert.equal(created.permissionMode, 'auto')
+  assert.equal(bypassBySession[created.sessionId], false)
+})
+
+test('a copy or an edit of a suspended conversation starts in Auto from what the panel keeps, which is the mode in effect', async () => {
+  sourceDetail = {
+    isOwner: true,
+    workspace: { kind: 'folder', path: '/Users/dev/project', runtimeId: 'source-runtime' },
+  }
+  // The panel keeps what is in effect while the conversation is open, never the switch as shown.
+  bypassBySession.source = false
+
+  await fork('source')
+  await fork('source', { messageId: 'u1', text: 'Edited prompt' })
+  assert.equal(bypassFetchCount, 0)
+  assert.equal(uploads[0]?.permissionMode, 'auto')
+  assert.equal(uploads[1]?.permissionMode, 'auto')
+})
+
 test('forking a teammate conversation does not inherit their workspace or Full Access', async () => {
   sourceDetail = {
     isOwner: false,

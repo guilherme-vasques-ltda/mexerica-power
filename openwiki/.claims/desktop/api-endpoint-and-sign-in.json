@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b654ba3119cfe22fed55a6245c4ac20c67ee6996402ddf6a924851784a7ab51f",
+  "pageVersion": "sha256:262147b98c3f9f629c2e848fa818107e750b04e005e4e39d75a5a5d98a19e2a1",
   "claims": [
     {
       "id": "claim_5639d1e52b1947158cb66996c081f246",
@@ -100,7 +100,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/backend-socket.ts",
-          "version": "repo-file-v1:sha256:a3aa9924dcdc9836f235b7557a12ac678cd28ad83cd127c79b071bc46e32ecd6"
+          "version": "repo-file-v1:sha256:9e32f206a4cb3d26efea6afbaeeaafc26774db02d03ced7271d45014de0f7763"
         }
       ]
     },
@@ -169,6 +169,24 @@
         {
           "resource": "repo://apps/desktop/electron/auth/passkey-ceremony.ts",
           "version": "repo-file-v1:sha256:15923cd8d0109bbef10c3a36f8057b2d554b5433cb6005556ac761d8c12a50e0"
+        }
+      ]
+    },
+    {
+      "id": "claim_57315facab902417c03a573195a59572",
+      "statement": "Desktop keeps sidebar page state scoped to the account and opens Bots after an account change without changing sign-in.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/app/startupAuth.ts",
+          "version": "repo-file-v1:sha256:c69a25cc96101e51adbb210db5a1567bb6688ceb6b411814ac9d05b560a74a16"
+        },
+        {
+          "resource": "repo://apps/desktop/src/app/startupAuth.test.tsx",
+          "version": "repo-file-v1:sha256:145c7fda3add684a25d1036643e2ec960e97c3c08a55d53df60d2a66ae3f6fd9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/sidebarModeStore.test.ts",
+          "version": "repo-file-v1:sha256:8b69826b95d92a946b08f3807997a6ebcef49b67d5b1fa537a654e4d6143e59f"
         }
       ]
     }
