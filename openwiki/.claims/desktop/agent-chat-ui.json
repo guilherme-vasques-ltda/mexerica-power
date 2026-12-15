@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bcb14ab8133f7bf57af8a6c737c212bdacc849de8c67b75ed4836c81aef9cde7",
+  "pageVersion": "sha256:54f8ea95ae82ae04591777a768e0f2814649c8b502e9ebe6720e6db1d71b52e5",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx",
-          "version": "repo-file-v1:sha256:35cb6893e4d5f3a9edc32c604ed6a6d670e5a83a5ea1a4ff95310770a46ff7e1"
+          "version": "repo-file-v1:sha256:63a8d36c8bac78cb3b1b9e22a013701f5b7113af8801ee0ddf1fb814d6c6891d"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.test.tsx",
@@ -298,7 +298,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:291db7da28656b6b18d7398a52b9e83299631206d0328686ebc9111e9fcf3c3c"
+          "version": "repo-file-v1:sha256:48fe63c00568b0d8c9658eb84da442aed96af91f5b356fc12d72cf65ea5f67df"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",
@@ -370,7 +370,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts",
-          "version": "repo-file-v1:sha256:e41336d3d6a1662fda4e45aa08f065e374d60858c3cb3034c77c88aac795f341"
+          "version": "repo-file-v1:sha256:0d932af6634b94ee141c46c610f104f431ffc5f3d313232ba9894248171e6235"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/suspended-control.ts",
@@ -583,6 +583,60 @@
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
           "version": "repo-file-v1:sha256:ee5af0587ac7eae62f8224cceca887a8d14131d77428df8ab9178579e39ceebb"
+        }
+      ]
+    },
+    {
+      "id": "claim_1428d22eff56c218bd1d8393937bda87",
+      "statement": "Projects hides zero counts, lets a person filter waiting tasks and preserves accessible state labels in status columns.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/next-action.test.tsx",
+          "version": "repo-file-v1:sha256:6b89e4c63afb5639e2e2774b3aa9fe10fe967232a6efa1eafae0d84dbe40df4c"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx",
+          "version": "repo-file-v1:sha256:61c30042eae8e704c85ac06c5addaf7788eea833e2814ff1222f9cb33ba392e7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/view-state.ts",
+          "version": "repo-file-v1:sha256:7e63243366fd464d9f7ca3c41ac05e9239f12b0d66a32ad1a16e47e203352c03"
+        }
+      ]
+    },
+    {
+      "id": "claim_0093a8306d2a540b797daa5284c84e30",
+      "statement": "An unsent plan preview explains missing recipients, prevents duplicate confirmation and keeps long identifiers under Details.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/plan-preview.test.tsx",
+          "version": "repo-file-v1:sha256:691d718b50273b5b4cb6a8a17a57ce422027b444d9dd028e8d802e0742850ea2"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx",
+          "version": "repo-file-v1:sha256:7bcfec66d045e35418fdaa05e14e3366e66f33b7dd813cc9f12e4f0e7a472f3a"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx",
+          "version": "repo-file-v1:sha256:63a8d36c8bac78cb3b1b9e22a013701f5b7113af8801ee0ddf1fb814d6c6891d"
+        }
+      ]
+    },
+    {
+      "id": "claim_85fd703b11a608fdd34f2059ddb794a4",
+      "statement": "Local conversations can choose a new branch or unbound worktree. Unfinished rebases block integration and removal; changed files invalidate discard confirmation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/project-workspaces/worktrees.test.ts",
+          "version": "repo-file-v1:sha256:7e57b1965ee2a493396bc88aa78beb778675bca529bd4a1eee6d516cd7ef777e"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeSelector.test.tsx",
+          "version": "repo-file-v1:sha256:ba39ee7c5f50a934c6e2be316b274a5ce3e19e1f8c1133e15b7af342b09b80e3"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeActions.test.tsx",
+          "version": "repo-file-v1:sha256:17681dd7f372b0e95feecbc5c5a701535d4439635f62c1fa23e9bab001931136"
         }
       ]
     }

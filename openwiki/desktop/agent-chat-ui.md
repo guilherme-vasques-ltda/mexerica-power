@@ -53,6 +53,8 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/offline-outbox.ts
   - id: openwiki-source-8842a36f34d98d0d2d7c6b8d
     resource: repo://apps/desktop/electron/preload-parts/api-agent.ts
+  - id: openwiki-source-d29463659da4d45f58bf006d
+    resource: repo://apps/desktop/electron/project-workspaces/worktrees.test.ts
   - id: openwiki-source-2244d0526570d160ca63aa56
     resource: repo://apps/desktop/src/activeCanvas.test.ts
   - id: openwiki-source-24e3fa90942cb1ec3cd8ae68
@@ -129,6 +131,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/home/BotSubtasks.tsx
   - id: openwiki-source-dd6f2b08d79c334963afc0eb
     resource: repo://apps/desktop/src/mexerica/home/bot-subtasks.ts
+  - id: openwiki-source-6101838c3e872aef439928ec
+    resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
   - id: openwiki-source-f8c74cd7c8b521a1dd88f197
     resource: repo://apps/desktop/src/mexerica/plugins/PlanRow.test.tsx
   - id: openwiki-source-7fb3aefe76cff2d719b6cc49
@@ -139,20 +143,32 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
   - id: openwiki-source-8e955e5a9f48b5da23e7e3f4
     resource: repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx
+  - id: openwiki-source-f11179956271d8fe43cad94e
+    resource: repo://apps/desktop/src/mexerica/plugins/plan-preview.test.tsx
+  - id: openwiki-source-a964fc11b058b2fa27e54d42
+    resource: repo://apps/desktop/src/mexerica/project-workspaces/WorktreeActions.test.tsx
+  - id: openwiki-source-fb0c10dcf560a105b4dd2acc
+    resource: repo://apps/desktop/src/mexerica/project-workspaces/WorktreeSelector.test.tsx
   - id: openwiki-source-48200ac08cfda0a8a7cd12ba
     resource: repo://apps/desktop/src/mexerica/projects-area/CaptainChat.tsx
   - id: openwiki-source-3535b3f61e35d1a994405de7
     resource: repo://apps/desktop/src/mexerica/projects-area/CapyTaskActions.tsx
+  - id: openwiki-source-a936648ad6683fc84964913e
+    resource: repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
   - id: openwiki-source-e79436c675fcf85fafbd4110
     resource: repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx
   - id: openwiki-source-af0c6467c506629b79b52ad5
     resource: repo://apps/desktop/src/mexerica/projects-area/group-ask.test.tsx
+  - id: openwiki-source-9b234857182d6200dfad9cc8
+    resource: repo://apps/desktop/src/mexerica/projects-area/next-action.test.tsx
   - id: openwiki-source-fb1f61926d940dc7c54af373
     resource: repo://apps/desktop/src/mexerica/projects-area/task-actions.test.tsx
   - id: openwiki-source-92f58db82a5341b9a41b52aa
     resource: repo://apps/desktop/src/mexerica/projects-area/useCaptainChat.ts
+  - id: openwiki-source-64678db908c22a994d4dc73a
+    resource: repo://apps/desktop/src/mexerica/projects-area/view-state.ts
   - id: openwiki-source-d4274d7dc6ede9a83e047558
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
   - id: openwiki-source-83f10d9cc679e95585934406
@@ -309,6 +325,16 @@ sessions, the built-in browser and the infrastructure views (see
 [Infrastructure panes](infrastructure-panes.md)). Workspace layout is persisted
 per account (`workspacePersistence.ts`).
 
+### Conversation worktrees
+
+For a local project, choose the current folder, a new branch or an unbound
+worktree. Remote selection is unavailable. The badge shows the branch,
+distance from the base and local changes. An incomplete rebase shows
+conflicting paths and blocks integration and removal. A clean integration
+fast-forwards the verified base. Review pending changes, including ignored
+files, before discarding; a changed file invalidates the confirmation.
+See [project commands](electron-architecture.md#project-commands).
+
 ## Renderer conventions
 
 **Appearance** lets the person choose a style independently of light or dark
@@ -428,6 +454,12 @@ create another task.
 
 ## Project task actions
 
+The project list hides zero counts. In a group, select the waiting count
+to show only work needing your attention. Clearing the filter restores all
+tasks. The filter reflects live changes and reports when nothing is left;
+groups with no waiting tasks do not offer it. On the status board each
+card keeps its accessible state without repeating the column heading.
+
 Projects appears above waiting and recent tasks. A request started from a
 [project group](../backend/memory-and-skills.md#personal-project-groups) sends
 both the project and group identifiers. Open your own running task to give
@@ -456,6 +488,11 @@ is hidden. The stop action is available while the Captain works on the
 latest message, even before the status catches up.
 
 ## Development plans in Bot chat
+
+A draft explicitly says nothing has been sent. If a step has no authorized
+recipient, the field and confirmation area explain what is missing. Repeated
+clicks or Enter presses submit only once. Long identifiers appear under
+**Details** rather than in the collapsed row.
 
 In the private chat of a Bot the person owns, only a draft waiting for
 confirmation stays above the composer. Sent, completed and cancelled plans

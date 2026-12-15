@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:32b7f4afb9dbde4003245e53f16cf1ad5d43a237d3891dd2e09b0abf7d55bc67",
+  "pageVersion": "sha256:5d3aed00b6bd7f3158e8461329dcd9674d1bceaa426134485a27e5bfbc00a587",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -431,6 +431,16 @@
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt",
           "version": "repo-file-v1:sha256:71c3ac747b6fc0009dc856a5bbdfd5b057f66853903c5bb36ed4ee2b350212e5"
+        }
+      ]
+    },
+    {
+      "id": "claim_1a9a345302d55564ef7001b653a84f04",
+      "statement": "The Android Vault sharing label names the recipient devices in every supported locale.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/VaultStringsTest.kt",
+          "version": "repo-file-v1:sha256:54ffa546d279aa458a2862cfce8a2442659cd3372f5e2688368678f40ef4e10e"
         }
       ]
     }

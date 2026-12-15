@@ -105,12 +105,18 @@ sources:
     resource: repo://apps/desktop/src/components/agent/panel/allSelection.ts
   - id: openwiki-source-d43d0a55319081301228bfcb
     resource: repo://apps/desktop/src/components/agent/panel/mcpServerSelection.test.ts
+  - id: openwiki-source-3b1c504e05cd7f43ac1a8060
+    resource: repo://apps/desktop/src/mexerica/plugins/ConnectForm.tsx
+  - id: openwiki-source-edbf9466714cd29479061c77
+    resource: repo://apps/desktop/src/mexerica/plugins/DiscardPrompt.tsx
   - id: openwiki-source-6101838c3e872aef439928ec
     resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
   - id: openwiki-source-ae812e0b59bfa56901bc6079
     resource: repo://apps/desktop/src/mexerica/plugins/ReadOverviewNotice.tsx
   - id: openwiki-source-5c90e60fc033b4816531d713
     resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
+  - id: openwiki-source-4657c2a69f09817d768babb7
+    resource: repo://apps/desktop/src/mexerica/plugins/connect-form.test.tsx
   - id: openwiki-source-8610e506189ab735deae1007
     resource: repo://apps/desktop/src/mexerica/plugins/save-error.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -308,6 +314,12 @@ the policy layer checks which connections a conversation may use. See
 `composio-connection-routes.ts` and `connection-policy-scope.ts`.
 
 ### Development plugins
+
+Desktop guides setup in three steps, focusing the first field and keeping
+optional fields collapsed. Cancelling an edited form asks before discarding
+it. Repeated submits start one connection attempt. A failed attempt keeps
+the form open for retry without persisting the credential in local storage.
+Closing returns focus to the button that opened the form.
 
 In Desktop, use **Plugins** to connect a service and verify the destination.
 Verification does not start work. Connections are personal within a team;

@@ -149,10 +149,10 @@ sources:
     resource: repo://apps/cli/src/config.rs
   - id: openwiki-source-d26b7de94cbdcf2f9a8d3c45
     resource: repo://apps/desktop/src/lib/permissionMode.ts
-  - id: openwiki-source-c89c8b6897eda28cca06a756
-    resource: repo://apps/desktop/src/mexerica/voice/call-answers-notice.test.ts
   - id: openwiki-source-b8a54e626b933fdede103bb7
     resource: repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx
+  - id: openwiki-source-c89c8b6897eda28cca06a756
+    resource: repo://apps/desktop/src/mexerica/voice/call-answers-notice.test.ts
   - id: openwiki-source-51c53a78fd11084f9e9532b5
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift
   - id: openwiki-source-c2136518ab15313b5e1a09d6
