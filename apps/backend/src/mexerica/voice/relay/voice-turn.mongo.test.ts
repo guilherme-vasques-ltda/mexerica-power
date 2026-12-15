@@ -1779,7 +1779,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await voiceSuspension(BOT, OWNER)).toBeUndefined()
       await say()
       expect(await getSessionBypass(BOT, OWNER)).toBe(false)
-      expect(await voiceSuspension(BOT, OWNER)).toEqual({ by: 'voice', waiting: false })
+      // Its own mark, read by its owner: typing a new request there brings it back.
+      expect(await voiceSuspension(BOT, OWNER)).toEqual({
+        by: 'voice',
+        waiting: false,
+        resume: 'type',
+      })
+      // Read by anyone else, typing is not theirs to do: suspended, and nothing promised.
+      expect(await voiceSuspension(BOT, OWNER, new ObjectId().toHexString())).toEqual({
+        by: 'voice',
+        waiting: false,
+      })
+      // A Task under it, with no mark of its own: typing in the Task does not lift the mark above.
+      const [under, own, step] = [1, 2, 3].map(() => new ObjectId().toHexString())
+
+      await newTask(under)
+      await agentConversations().updateOne({ sessionId: under }, { $unset: { voiceBorn: '' } })
+      expect(await voiceSuspension(under, OWNER)).toEqual({ by: 'voice', waiting: false })
       // Work from the call waits in the queue: typing now would not lift it yet.
       const waiting = buildPendingUserMessage({
         renderedText: 'do the work',
@@ -1789,8 +1805,38 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       })
 
       await enqueuePendingUserMessage(OWNER, BOT, waiting)
-      expect(await voiceSuspension(BOT, OWNER)).toEqual({ by: 'voice', waiting: true })
+      expect(await voiceSuspension(BOT, OWNER)).toEqual({
+        by: 'voice',
+        waiting: true,
+        resume: 'type',
+      })
       await clearPendingUserMessages(OWNER, BOT)
+      // Its owner types in the Bot: the Bot is free, and the Tasks below keep only their own marks.
+      await typeIn(BOT)
+      expect(await voiceSuspension(under, OWNER)).toBeUndefined()
+      // A Task with a mark of its own under a Bot that is free: typing in the Task brings it back.
+      await newTask(own)
+      await agentConversations().updateOne({ sessionId: own }, { $set: { voiceBorn: true } })
+      expect(await voiceSuspension(own, OWNER)).toEqual({
+        by: 'voice',
+        waiting: false,
+        resume: 'type',
+      })
+      // A Berga step never runs in Full Access, held or not: nothing to bring back by typing.
+      await newTask(step)
+      await agentConversations().updateOne({ sessionId: step }, {
+        $set: {
+          voiceBorn: true,
+          delegation: {
+            requestId: `berga:${'a'.repeat(16)}:${'b'.repeat(24)}:0`,
+            promptHash: 'h',
+            ready: true,
+          },
+        },
+      } as never)
+      expect(await voiceSuspension(step, OWNER)).toEqual({ by: 'voice', waiting: false })
+      await agentConversations().deleteMany({ sessionId: { $in: [under, own, step] } })
+      await say()
       // The switch is off: held or not, there is nothing to resume.
       await setSessionBypass(BOT, OWNER, false)
       expect(await voiceSuspension(BOT, OWNER)).toBeUndefined()

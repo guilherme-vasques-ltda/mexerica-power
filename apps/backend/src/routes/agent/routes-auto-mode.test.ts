@@ -6,8 +6,7 @@ import { Hono } from 'hono'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
 import { useIdentity } from '@/lib/test/doubles/identity'
-import * as voiceOrigin from '@/mexerica/voice/relay/origin'
-import * as voiceTurn from '@/mexerica/voice/relay/voice-turn'
+import * as suspension from '@/mexerica/voice/relay/suspension'
 
 import { agent } from './router'
 
@@ -22,7 +21,6 @@ let inTeam = true
 let readable = true
 const bypassBy = new Map([[owner, true]])
 const sets: [string, string, boolean][] = []
-let heldOn = false
 
 useIdentity({
   authenticateToken: async () => ({ user: { id: caller } }),
@@ -39,8 +37,6 @@ useAgentDb({
 })
 useAutoModeStore({
   getSessionBypass: async (_sessionId, userId) => bypassBy.get(userId) === true,
-  // The switch as stored: on for the owner, and held or not as each test says (suspension.ts).
-  sessionSwitchOn: async (_sessionId, userId) => bypassBy.get(userId) === true || heldOn,
   setSessionBypass: (sessionId, userId, bypass) => {
     sets.push([sessionId, userId, bypass])
 
@@ -53,7 +49,6 @@ app.onError((error, c) =>
   c.json({ error: error.message }, (error as { status?: 400 | 404 }).status ?? 500),
 )
 beforeEach(() => {
-  heldOn = false
   caller = member
   inTeam = true
   readable = true
@@ -97,35 +92,36 @@ test('the owner reads their own mode', async () => {
   expect(await (await read()).json()).toEqual({ enabled: true, bypass: true })
 })
 
-test('a switch that is on and suspended by a request said in a call says so; one that is off says nothing', async () => {
-  const held = spyOn(voiceOrigin, 'heldByVoice').mockResolvedValue(true)
-  const idle = spyOn(voiceTurn, 'nothingElseHere').mockResolvedValue(true)
+test('a switch that is not in effect carries the reason the server gives for it, for whoever reads it; one in effect carries none', async () => {
+  const reason = spyOn(suspension, 'voiceSuspension').mockResolvedValue(undefined)
 
   try {
     caller = owner
-    // In effect: the answer is as it always was.
+    // In effect: the answer is as it always was, and no reason is looked for.
     expect(await (await read()).json()).toEqual({ enabled: true, bypass: true })
-    // On, and held: not in effect, with the reason. Nothing else runs, so typing resumes it.
+    expect(reason).not.toHaveBeenCalled()
+    // Not in effect, and nothing suspends it (off, or held by nothing): as it always was too.
     bypassBy.set(owner, false)
-    heldOn = true
+    expect(await (await read()).json()).toEqual({ enabled: true, bypass: false })
+    expect(reason).toHaveBeenLastCalledWith('bot', owner, owner)
+    // Suspended: the reason goes out as the server made it.
+    reason.mockResolvedValue({ by: 'voice', waiting: true, resume: 'type' })
+    expect(await (await read()).json()).toEqual({
+      enabled: true,
+      bypass: false,
+      suspended: { by: 'voice', waiting: true, resume: 'type' },
+    })
+    // A teammate reading the owner's conversation is asked for as themselves.
+    caller = member
+    reason.mockResolvedValue({ by: 'voice', waiting: false })
     expect(await (await read()).json()).toEqual({
       enabled: true,
       bypass: false,
       suspended: { by: 'voice', waiting: false },
     })
-    // Work from the call still runs or waits there.
-    idle.mockResolvedValue(false)
-    expect(await (await read()).json()).toMatchObject({ suspended: { by: 'voice', waiting: true } })
-    // Off: there is nothing to resume, held or not.
-    heldOn = false
-    expect(await (await read()).json()).toEqual({ enabled: true, bypass: false })
-    // On, not in effect for another reason (not held): no reason is made up.
-    heldOn = true
-    held.mockResolvedValue(false)
-    expect(await (await read()).json()).toEqual({ enabled: true, bypass: false })
+    expect(reason).toHaveBeenLastCalledWith('bot', owner, member)
   } finally {
     bypassBy.set(owner, true)
-    held.mockRestore()
-    idle.mockRestore()
+    reason.mockRestore()
   }
 })

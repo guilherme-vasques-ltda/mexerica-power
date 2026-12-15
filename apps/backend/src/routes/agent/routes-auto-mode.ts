@@ -55,7 +55,7 @@ agent.get('/auto-mode/bypass', async (c) => {
   const owner = await modeOwner(c, sessionId)
   const bypass = await getSessionBypass(sessionId, owner)
   // Mexerica: why a switch that is on has no effect, for the apps to say so (additive).
-  const suspended = bypass ? undefined : await voiceSuspension(sessionId, owner)
+  const suspended = bypass ? undefined : await voiceSuspension(sessionId, owner, c.get('userId'))
 
   return c.json({ enabled: true, bypass, ...(suspended ? { suspended } : {}) })
 })
