@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { LocalRuntimeState } from '../api/device-types'
 import type { AdminOp } from './admin/contract'
 import type { BergaOperation, BergaResponse } from './berga/contract'
