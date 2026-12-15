@@ -5,6 +5,7 @@ import type {
   AwsS3Detail,
   CloudflareResourceDetailRef,
   LinearNavState,
+  NavigationSnapshot,
   NuphosDashboardRef,
   RepoProvider,
 } from '../../lib/appRoutes'
@@ -55,10 +56,10 @@ export type ScopeContentProps = {
   setTarget: (t: DetailTarget | null) => void
   s3Detail: AwsS3Detail | null
   setS3Detail: (d: AwsS3Detail | null) => void
-  architectureDetail: { diagramId: string; diagramName: string } | null
-  setArchitectureDetail: (d: { diagramId: string; diagramName: string } | null) => void
-  designDetail: { designId: string; designName: string } | null
-  setDesignDetail: (d: { designId: string; designName: string } | null) => void
+  architectureDetail: NonNullable<NavigationSnapshot['architectureDetail']> | null
+  setArchitectureDetail: (d: NonNullable<NavigationSnapshot['architectureDetail']> | null) => void
+  designDetail: NonNullable<NavigationSnapshot['designDetail']> | null
+  setDesignDetail: (d: NonNullable<NavigationSnapshot['designDetail']> | null) => void
   nuphosDashboard: NuphosDashboardRef | null
   setNuphosDashboard: (d: NuphosDashboardRef | null) => void
   nuphosDashboards: { id: string; name: string }[] | undefined

@@ -36,8 +36,10 @@ import * as identity from '@/lib/identity'
 import * as redis from '@/lib/redis'
 import { real as shipped, useVoiceEngineList } from '@/lib/test/doubles/voice-engine-list'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
+import { previewToolModules } from '@/lib/claude-code-preview/preview-tools'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
+import { AFTER_READ } from '@/mexerica/plugins/turn-guard'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { persistAcceptedConversationTurn, uiMessagesToTranscript } from '@/routes/agent/transcript'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
@@ -1363,6 +1365,128 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         turn([...(await history()), await typedMessage('typed-mixed')], true, codex as never),
       ).rejects.toMatchObject({ code: 'voice_engine_closed' })
       await typedNext('typed-alone', 'said-loose')
+    }, 30_000)
+
+    test('the server’s own tools in a held conversation: through the modules a turn really gets, only reads pass; a Task under a held Bot and an unreadable mark are held too', async () => {
+      const toolsOf = async (sessionId: string) => {
+        const modules = await previewToolModules({
+          userId: OWNER,
+          teamId: TEAM,
+          sessionId,
+          turnKey: 'turn',
+          turnOrigin: 'user',
+          locale: 'en',
+          agentRuntime: 'claude-code',
+        } as never)
+
+        return Object.assign(
+          {},
+          ...modules.map((module) => module.handlers({} as never)),
+        ) as Record<
+          string,
+          (args: Record<string, unknown>) => Promise<{ isError?: boolean; content: unknown }>
+        >
+      }
+      const refused = async (sessionId: string, name: string, args = {}) => {
+        const result = await (await toolsOf(sessionId))[name]!(args)
+
+        return Boolean(result.isError) && JSON.stringify(result.content).includes('live call')
+      }
+      const tools = await toolsOf(BOT)
+
+      // The tools this is about exist under these names in the real modules.
+      for (const name of ['create_thread', 'create_bot', 'list_tasks'])
+        expect(Object.keys(tools)).toContain(name)
+      // Not held: nothing is refused by this guard.
+      expect(await refused(BOT, 'list_tasks')).toBe(false)
+      expect(await refused(BOT, 'create_thread', {})).toBe(false)
+      // Held: what acts is refused before it runs, what reads is not.
+      await say()
+      const before = await agentConversations().countDocuments({ teamId: TEAM })
+
+      expect(await refused(BOT, 'create_thread', { title: 'x', prompt: 'do it' })).toBe(true)
+      expect(await refused(BOT, 'create_bot', { name: 'x' })).toBe(true)
+      expect(await refused(BOT, 'list_tasks')).toBe(false)
+      expect(await agentConversations().countDocuments({ teamId: TEAM })).toBe(before)
+      // Every tool the real modules bring that is not on the read list is refused, whoever added it.
+      const all = await toolsOf(BOT)
+      const acting = Object.keys(all).filter((name) => !Object.hasOwn(AFTER_READ, name))
+
+      expect(acting.length).toBeGreaterThan(20)
+      for (const name of acting) {
+        const result = await all[name]!({})
+
+        expect([
+          name,
+          Boolean(result.isError),
+          JSON.stringify(result.content).includes('live call'),
+        ]).toEqual([name, true, true])
+      }
+      // The reply in the owner's private chat: only the 1:1 with this Bot, never a chat started as a group.
+      const chat = (sessionId: string, group: boolean) =>
+        agentConversations().insertOne({
+          sessionId,
+          ...scope,
+          kind: 'channel',
+          ...(group ? { group: true } : {}),
+          agentSessionIds: [BOT],
+          generalAccess: 'none',
+          title: 'Chat',
+          firstMessage: '',
+          messageCount: 0,
+          createdAt: new Date(),
+          lastActiveAt: new Date(),
+        } as never)
+      const [alone, direct] = [new ObjectId().toHexString(), new ObjectId().toHexString()]
+
+      await chat(alone, true)
+      // A group with only the owner and the Bot in it, and no other chat between them.
+      expect(await refused(BOT, 'channel_post', { channelId: alone, text: 'oi' })).toBe(true)
+      await agentConversations().deleteOne({ sessionId: alone })
+      await chat(direct, false)
+      expect(await refused(BOT, 'channel_post', { channelId: direct, text: 'oi' })).toBe(false)
+      expect(await refused(BOT, 'channel_post', { channelId: alone, text: 'oi' })).toBe(true)
+      await agentConversations().deleteOne({ sessionId: direct })
+      // A conversation that is gone by the time its tool is called is not "one with no mark".
+      const gone = new ObjectId().toHexString()
+
+      await agentConversations().insertOne({
+        sessionId: gone,
+        ...scope,
+        title: 'Gone',
+        avatar: 'bot',
+        agentRuntime: 'claude-code',
+        firstMessage: '',
+        messageCount: 0,
+        createdAt: new Date(),
+        lastActiveAt: new Date(),
+      } as never)
+      const late = await toolsOf(gone)
+
+      expect(JSON.stringify((await late.create_thread!({})).content)).not.toContain('live call')
+      await agentConversations().deleteOne({ sessionId: gone })
+      const result = await late.create_thread!({ title: 'x', prompt: 'do it' })
+
+      expect(result.isError).toBe(true)
+      expect(JSON.stringify(result.content)).toContain('live call')
+      // A Task under the held Bot, with no mark of its own.
+      const task = new ObjectId().toHexString()
+
+      await newTask(task)
+      await agentConversations().updateOne({ sessionId: task }, { $unset: { voiceBorn: '' } })
+      expect(await refused(task, 'create_thread', { title: 'x', prompt: 'do it' })).toBe(true)
+      await agentConversations().deleteOne({ sessionId: task })
+      // Its owner types: the tools are back.
+      await typeIn(BOT)
+      expect(await refused(BOT, 'create_thread', {})).toBe(false)
+      // The mark cannot be read: what acts is refused.
+      const restore = markUnreadable()
+
+      try {
+        expect(await refused(BOT, 'create_thread', { title: 'x', prompt: 'do it' })).toBe(true)
+      } finally {
+        restore()
+      }
     }, 30_000)
 
     test('the owner typing while what was said is still being worked on does not lift it: only once nothing else runs', async () => {

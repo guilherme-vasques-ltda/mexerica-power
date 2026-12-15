@@ -44,19 +44,26 @@ test('example maps send only the edited step', () => {
   assert.deepEqual(mapEdits(before, { ...before }), [])
   assert.equal(mapStart(false).nodes.length, 0)
 })
-test('the example is a closed two-screen journey', () => {
+test('both pickup paths reach confirmation and can restart', () => {
   const page = screenStart(true)[0]!
   const frames = page.objects as DesignFrame[]
+  const paths = Object.fromEntries(
+    frames.map((frame) => [
+      frame.id,
+      Array.from(frame.html.matchAll(/data-goto="([^"]+)"/g), ([, goto]) =>
+        playTarget(
+          { goto, text: '', clickable: true, declared: true },
+          page.links.filter((l) => l.source === frame.id),
+          frames,
+        ),
+      ),
+    ]),
+  )
 
-  assert.equal(frames.length, 2)
-  for (const frame of frames) {
-    const goto = /data-goto="([^"]+)"/.exec(frame.html)?.[1] ?? null
-    const target = playTarget(
-      { goto, text: '', clickable: true, declared: true },
-      page.links.filter((l) => l.source === frame.id),
-      frames,
-    )
-
-    assert.equal(target, frames.find((f) => f.id !== frame.id)?.id)
-  }
+  assert.deepEqual(paths, {
+    order: ['done', 'unavailable'],
+    unavailable: ['alternate'],
+    alternate: ['done'],
+    done: ['order'],
+  })
 })

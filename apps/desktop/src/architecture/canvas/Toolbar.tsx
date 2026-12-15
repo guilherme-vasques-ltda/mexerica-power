@@ -189,6 +189,8 @@ export function Toolbar({
 }
 
 type ViewTabsProps = {
+  task?: (prompt: string, options?: { draftTask?: boolean }) => void
+  saved: boolean
   diagram: Diagram
   view: DiagramView | undefined
   record: () => void
@@ -199,6 +201,8 @@ type ViewTabsProps = {
 }
 
 export function ViewTabs({
+  task,
+  saved,
   diagram,
   view,
   record,
@@ -216,6 +220,8 @@ export function ViewTabs({
     >
       {view && (
         <MapDetails
+          task={task}
+          saved={saved}
           diagram={diagram}
           view={view}
           record={record}
