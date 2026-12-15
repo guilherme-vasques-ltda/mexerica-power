@@ -273,7 +273,7 @@ export function LiveCallButton({
         inCall
           ? 'text-error hover:bg-state-hover'
           : blocked
-            ? 'bg-action-primary/30 text-inverse hover:bg-action-primary/60'
+            ? 'text-secondary hover:bg-state-hover hover:text-main'
             : 'bg-action-primary text-inverse hover:bg-action-primary/90',
       )}
       title={inCall ? t('Hang up') : blocked ? t('Live voice') : t('Call the Bot')}

@@ -136,7 +136,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
-          "version": "repo-file-v1:sha256:e15ef3614a34884690d7351127676ffbbdd18a0fe3020b14e38491e58e2082e0"
+          "version": "repo-file-v1:sha256:e952173b288397ca365083d48e619c312dfcf514ebf431d3070d2f0d1541fc1b"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/recovery.test.ts",

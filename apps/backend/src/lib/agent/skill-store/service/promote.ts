@@ -1,4 +1,11 @@
 import { AppError } from '@/lib/errors'
+import { scanProblem, scanProblemError } from '@/mexerica/skill-validation/problem'
+import { exceedsSkillScanLimits } from '@/mexerica/skill-validation/scan'
+import {
+  readSkillSnapshotObject,
+  sameSkillEtags,
+  skillSnapshotChanged,
+} from '@/mexerica/skill-validation/store-snapshot'
 
 import { claimSkillNames } from '../github/claims'
 import { normalizeSkillScope } from '../scope'
@@ -6,6 +13,7 @@ import { normalizeSkillScope } from '../scope'
 import { deleteSkillByName } from './delete'
 import { putSkillObjects } from './put'
 import {
+  etagsByRelativeKey,
   listSkillPackageObjects,
   requireSkillsStore,
   scopeRelativeKey,
@@ -36,6 +44,7 @@ export async function promoteSkill(
     throw new AppError(404, 'skill_not_found', `Skill not found: ${skillName}`)
   }
   const to = normalizeSkillScope(toScope)
+  const sourceEtags = etagsByRelativeKey(from, objects)
   // Each half is its own mutation in the history, under an id derived from the request's.
   const step = (suffix: string): SkillMutationContext => ({
     ...context,
@@ -49,18 +58,29 @@ export async function promoteSkill(
     if ((await listSkillPackageObjects(s3, to, skillName)).length > 0) {
       throw new AppError(409, 'skill_exists', `A skill named ${skillName} already exists there`)
     }
-    const writes = await Promise.all(
-      objects.map(async (object) => ({
-        key: scopeRelativeKey(from, object.key),
-        body: await s3.getObjectBody(object.key),
-      })),
-    )
+    if (exceedsSkillScanLimits(objects.map((object) => object.size)))
+      throw scanProblemError(scanProblem('incomplete'))
+    const writes = []
 
-    saved = await putSkillObjects(to, writes, step('promote'))
+    for (const object of objects) {
+      writes.push({
+        key: scopeRelativeKey(from, object.key),
+        body: await readSkillSnapshotObject(object, s3.getObjectBody.bind(s3)),
+      })
+    }
+    if (
+      !sameSkillEtags(
+        sourceEtags,
+        etagsByRelativeKey(from, await listSkillPackageObjects(s3, from, skillName)),
+      )
+    )
+      throw skillSnapshotChanged()
+
+    saved = await putSkillObjects(to, writes, step('promote'), { expectedEtags: {} })
   } finally {
     await release()
   }
-  await deleteSkillByName(from, skillName, step('promote-cleanup'))
+  await deleteSkillByName(from, skillName, step('promote-cleanup'), { expectedEtags: sourceEtags })
 
   return saved
 }

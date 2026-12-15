@@ -182,6 +182,8 @@ test('connect before creating, preserving the name and avatar when returning to 
   try {
     await render()
     await pick('New Bot')
+    assert.match(container.textContent ?? '', /Choose your mascot/)
+    assert.match(container.textContent ?? '', /ready-made role and instructions/)
     // A new Bot starts on a Mexeriquinha the server could have derived, never a legacy face.
     assert.ok(MEXERIQUINHA_DEFAULTS.includes(offered[0] ?? ''), `offered ${String(offered[0])}`)
     const input = container.querySelector('input')!
@@ -255,10 +257,16 @@ test('an AI connected from the form goes on to make the Bot, without pressing Cr
 test('without Engine support a new Bot keeps the selected OpenCode card', () =>
   createConnectedBot(false))
 
-async function createConnectedBot(enabled: boolean) {
+test('a linked Engine stops creation rather than silently dropping coordination', () =>
+  createConnectedBot(true, true))
+test('a regular runtime keeps the coordination starter independently of the mascot', () =>
+  createConnectedBot(false, true))
+
+async function createConnectedBot(enabled: boolean, coordinate = false) {
   engineEnabled = enabled
   const dom = new Window()
   const values = {
+    MutationObserver: dom.MutationObserver,
     window: dom,
     document: dom.document,
     HTMLElement: dom.HTMLElement,
@@ -298,6 +306,16 @@ async function createConnectedBot(enabled: boolean) {
     await act(() => item.click())
     const input = container.querySelector('input')!
 
+    if (coordinate) {
+      const checkbox = container.querySelector('input[type="checkbox"]')
+
+      assert.ok(checkbox)
+      await act(() => checkbox.click())
+      assert.equal(
+        container.querySelector('[role="checkbox"]')?.getAttribute('aria-checked'),
+        'true',
+      )
+    }
     await act(() => {
       Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(
         input,
@@ -354,8 +372,23 @@ async function createConnectedBot(enabled: boolean) {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
-    assert.equal(created.length, 1, 'the Bot is made without pressing Create again')
     assert.deepEqual(calls, enabled ? [['team', runtime.id, 'nuphos-custom/chosen']] : [])
+    if (coordinate && enabled) {
+      assert.equal(created.length, 0)
+      assert.match(container.textContent ?? '', /unavailable with Mexerica Engine/)
+      assert.equal(
+        container.querySelector('[role="checkbox"]')?.getAttribute('aria-checked'),
+        'false',
+      )
+      assert.equal(input.value, 'Helper')
+
+      return
+    }
+    assert.equal(created.length, 1, 'the Bot is made without pressing Create again')
+    assert.equal(
+      (created[0] as { starter?: string }).starter,
+      coordinate ? 'coordinate' : undefined,
+    )
     assert.equal(
       (created[0] as { runtimeId: string }).runtimeId,
       enabled ? 'local_owner_computer_mexerica-engine_profile' : runtime.id,
@@ -514,6 +547,11 @@ test('a VPS must be picked for this Bot and a changed model cannot silently repl
 
       assert.ok(choice)
       await act(() => choice.click())
+      assert.match(container.textContent ?? '', /unavailable with Mexerica Engine/)
+      assert.equal(
+        container.querySelector('[role="checkbox"]')?.getAttribute('aria-disabled'),
+        'true',
+      )
     }
 
     await selectServer()
