@@ -15,6 +15,7 @@ import { runtimeBackendUrl } from './runtime-backend-url'
 import { skillSyncEnv } from './runtime-skills-token'
 
 import type { PreviewSessionAccess } from '@/lib/mcp/session-servers'
+import type { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
 
 export {
   CREDENTIALS_MCP_SURFACE,
@@ -131,6 +132,7 @@ export type PreviewSessionAccessOptions = {
   bot?: boolean
   agentRuntime?: string // Antigravity is held to the tool-declaration budget
   includeCustomMcp?: boolean
+  catalog?: { turn: Parameters<typeof runtimeMcpCatalog.prepare>[2]; coreBytes: number }
 }
 
 export async function previewSessionAccess(
@@ -212,6 +214,21 @@ export async function previewSessionAccess(
           .then(({ codingProviders }) => codingProviders({ teamId, userId }, conversationId))
           .catch(() => [])
       : []
+  const catalogTurn = options?.catalog
+  const catalog =
+    catalogTurn && options?.agentRuntime === 'antigravity'
+      ? await import('@/mexerica/mcp-discovery/runtime-catalog')
+          .then(({ runtimeMcpCatalog }) => {
+            const discovery = runtimeMcpCatalog.prepare(
+              token,
+              new URL(`${mount}/mcp-servers/catalog`).pathname,
+              catalogTurn.turn,
+            )
+
+            if (discovery) return { discovery, reservedBytes: catalogTurn.coreBytes }
+          })
+          .catch(() => undefined)
+      : undefined
   const custom =
     options?.includeCustomMcp === false
       ? { servers: [], notices: [] }
@@ -223,6 +240,7 @@ export async function previewSessionAccess(
             baseUrl: `${mount}/mcp-servers`,
             authorization: `Bearer ${token}`,
           },
+          ...catalog,
         })
 
   return {

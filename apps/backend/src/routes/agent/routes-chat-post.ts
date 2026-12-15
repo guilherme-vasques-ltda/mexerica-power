@@ -11,7 +11,7 @@ import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { fromSignedInApp, isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
-
+import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { resolveChatConversation } from './chat-conversation'
 import { shouldInitializePermissionMode } from './chat-permission-mode'
 import { launchAcceptedChatTurn, persistAppTurn } from './chat-post-run'
@@ -30,7 +30,6 @@ import { admitQueueableChat, queuedChatContext, queuedChatReply } from './sessio
 import { readTeamIdCandidate, resolveVerifiedTeamId, sanitizeKubeContextHeader } from './team-scope'
 import { getFirstUserMessage } from './transcript'
 import { acceptAgentRun } from './turn-start-frame'
-
 import type { AgentChatBody, AgentRunTrace, InternalChatCtx } from './types'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 
@@ -240,6 +239,7 @@ agent.post('/chat', async (c) => {
       agentOrigin: 'user',
       client: requestClient(header),
       signedIn: fromSignedInApp(c),
+      catalogSignInId: catalogSignIn(c.var, header('X-Mexerica-Mcp-Approval') === '1'),
     }
 
     logEvent('info', 'agent.chat.start', {
