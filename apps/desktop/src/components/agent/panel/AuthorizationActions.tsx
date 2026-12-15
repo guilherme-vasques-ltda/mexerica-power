@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { ShieldCheck } from 'lucide-react'
-import { useContext, useRef } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { comboText } from '../../../lib/platform'
@@ -10,12 +11,16 @@ import { Button } from '../../ui/button'
 import { AuthorizationActionContext } from './parts'
 import { useDecisionKeys } from './useDecisionKeys'
 
+import type { NativeCuaApprovalSummary } from '../../../api/agent-chat-types'
+
 export function AuthorizationApprovalActions({
   toolCallId,
   reason,
+  nativeApprovalId,
 }: {
   toolCallId: string
   reason?: string
+  nativeApprovalId?: string
 }) {
   const ctx = useContext(AuthorizationActionContext)
   const cardRef = useRef<HTMLDivElement | null>(null)
@@ -23,9 +28,28 @@ export function AuthorizationApprovalActions({
   // unresolved authorization shows buttons; a superseded earlier block renders
   // nothing (the newer attempt's card owns the prompt).
   const live = Boolean(ctx && !ctx.readOnly && ctx.activeToolCallId === toolCallId)
+  const loadSummary = ctx?.loadNativeCuaSummary
+  const [details, setDetails] = useState<{ id: string; summary?: NativeCuaApprovalSummary }>()
+  const summary = details?.id === nativeApprovalId ? details?.summary : undefined
+  const ready = !nativeApprovalId || Boolean(summary)
+
+  useEffect(() => {
+    if (!live || !nativeApprovalId || !loadSummary) return
+    let current = true
+    const update = (summary?: NativeCuaApprovalSummary) => {
+      if (current) setDetails({ id: nativeApprovalId, summary })
+    }
+
+    void loadSummary(nativeApprovalId).then(update, () => update())
+
+    return () => {
+      current = false
+    }
+  }, [live, loadSummary, nativeApprovalId])
+
   const decide = (decision: 'once' | 'deny') => ctx?.decide(toolCallId, decision)
   const act = useDecisionKeys(cardRef, live, (key) => {
-    if (key.kind === 'option') return false
+    if (key.kind === 'option' || (key.kind === 'approve' && !ready)) return false
     decide(key.kind === 'approve' ? 'once' : 'deny')
 
     return true
@@ -54,9 +78,36 @@ export function AuthorizationApprovalActions({
                 : t('Authorization required')}
         </span>
       </div>
+      {nativeApprovalId && (
+        <div className="mt-2 space-y-1 break-words text-[12px] text-main">
+          {summary ? (
+            <>
+              <div>{summary.tool}</div>
+              {summary.pid && <div>{t('Target PID {pid}', { pid: summary.pid })}</div>}
+              {summary.frontmost && <div>{t('Target is the foreground application')}</div>}
+              {summary.origin && <div>{t('Origin {origin}', { origin: summary.origin })}</div>}
+              {summary.characters !== undefined && (
+                <div>{t('Text length {count} characters', { count: summary.characters })}</div>
+              )}
+              {summary.key && (
+                <div>
+                  {t('Keyboard shortcut {shortcut}', {
+                    shortcut: [...(summary.modifiers ?? []), summary.key].join(' + '),
+                  })}
+                </div>
+              )}
+            </>
+          ) : details?.id === nativeApprovalId || !loadSummary ? (
+            t('Could not load approval details')
+          ) : (
+            t('Loading…')
+          )}
+        </div>
+      )}
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <Button
           size="sm"
+          disabled={!ready}
           type="button"
           title={t('Approve once ({shortcut})', { shortcut: comboText('mod+enter') })}
           onClick={() => act(() => decide('once'))}

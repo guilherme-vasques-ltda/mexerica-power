@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { ToolApprovalIdentity } from '../../src/api/agent-chat-types'
-
 import { ipcRenderer } from 'electron'
+
+import type { ToolApprovalIdentity } from '../../src/api/agent-chat-types'
 
 import { withTranscriptTail } from '../agent/transcript-window.ts'
 
@@ -19,6 +19,8 @@ export const agentApi = {
     reason?: string,
   ) =>
     ipcRenderer.invoke('agent:resolveDecision', sessionId, toolCallId, teamId, resolution, reason),
+  agentNativeCuaSummary: (sessionId: string, approvalId: string, teamId?: string) =>
+    ipcRenderer.invoke('agent:nativeCuaSummary', sessionId, approvalId, teamId),
   agentDecideToolApproval: (
     sessionId: string,
     toolCallId: string,

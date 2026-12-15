@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:262147b98c3f9f629c2e848fa818107e750b04e005e4e39d75a5a5d98a19e2a1",
+  "pageVersion": "sha256:1c621e17933cab3481e29db9979f0353a07528c23ceb0943b32e522031057e23",
   "claims": [
     {
       "id": "claim_5639d1e52b1947158cb66996c081f246",
@@ -187,6 +187,20 @@
         {
           "resource": "repo://apps/desktop/src/components/sidebar/sidebarModeStore.test.ts",
           "version": "repo-file-v1:sha256:8b69826b95d92a946b08f3807997a6ebcef49b67d5b1fa537a654e4d6143e59f"
+        }
+      ]
+    },
+    {
+      "id": "claim_9695b576c31788a97cb390745caad035",
+      "statement": "Desktop records each distinct dial failure once until success, including alternating proxy failures.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/backend-socket.ts#L179-L198",
+          "version": "repo-lines-v1:sha256:6560b246bd5da877e328291366e9aeaf72649a71aa070c5cc6521074864f0e12:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTE2NWQzOGEzZTM5NTFmMzBmMDlmOWExN2RjOGFkNjI4ZGYyYzFjNzBhMjRhOTgzYjgzMmM4OTY5OTU3OWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmZDQxMGFkNDIwMjc4MmJkMmMyNmI4OThjY2YwZWNkY2YwYWFhZjQ3YmZkMzkyMjZhMjkyYjRkYTZmZDYwNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEyMzdjMDAyZTgzYTNhY2U3ZmY2N2RiZGJkYzc1OGU2OTY3MGJmZmEyMjliMzg3NzE3MTI5MjBiZGM3ODVjNjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0YWZkMWI4MGU0ODc1MTIxMTE0MGQ2ZWI0ZGNkM2VkN2M5YzM5NjdiMjYzYzUyNjNmOWIxOTZkNDcwNDAzOGEifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/backend-socket.test.ts",
+          "version": "repo-file-v1:sha256:2a16e773bb3f9fb4770c7d341ce63c9b8a475fb9dc47cf70f720ffd07d242e9a"
         }
       ]
     }

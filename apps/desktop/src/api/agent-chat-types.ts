@@ -47,7 +47,22 @@ export type AgentStartArgs = {
   mexericaProjectGroupId?: string
 }
 
+export type NativeCuaApprovalSummary = {
+  tool: string
+  pid?: number
+  frontmost?: true
+  origin?: string
+  characters?: number
+  key?: string
+  modifiers?: ('command' | 'control' | 'option' | 'shift')[]
+}
+
 export type AgentDecisionApi = {
+  agentNativeCuaSummary(
+    sessionId: string,
+    approvalId: string,
+    teamId?: string,
+  ): Promise<{ summary: NativeCuaApprovalSummary }>
   agentCatalogApproval(
     sessionId: string,
     teamId: string,

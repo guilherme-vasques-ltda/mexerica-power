@@ -1,7 +1,22 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { ToolApprovalIdentity, ToolApprovalResult } from '../../src/api/agent-chat-types'
-
 import { callJson, teamQuery } from './http.ts'
+
+import type {
+  NativeCuaApprovalSummary,
+  ToolApprovalIdentity,
+  ToolApprovalResult,
+} from '../../src/api/agent-chat-types.ts'
+
+export function nativeCuaSummary(
+  sessionId: string,
+  approvalId: string,
+  teamId?: string,
+): Promise<{ summary: NativeCuaApprovalSummary }> {
+  return callJson(
+    'GET',
+    `/agent/conversations/${encodeURIComponent(sessionId)}/tool-approvals/${encodeURIComponent(approvalId)}${teamQuery(teamId)}`,
+  )
+}
 
 export function resolveDecision(
   sessionId: string,

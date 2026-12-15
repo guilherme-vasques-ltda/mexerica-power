@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import { forgetLocalRoute, lookupPreviewRoute, storePreviewRoute } from './decision-routes'
 import { waitForPreviewDecision } from './decision-wait-loop'
+import { requireNativeCuaSummary } from './native-cua-summary-receipt'
 import { runtimeRequestStore } from './runtime-request-store'
 
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
@@ -10,6 +11,8 @@ import { finishApprovalWait, registerApprovalCard } from '@/mexerica/decision-ca
 
 import type { WaitAddress } from './decision-routes'
 import type { PreviewDecisionWait } from './decision-wait-loop'
+
+import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
 
 export type PreviewWaitKind =
   | 'permission-grant'
@@ -29,6 +32,7 @@ export type PreviewWait = {
   clientTool?: PreviewClientToolCall
   /** The call an agent asks to run, so a list of waits can show what is being approved. */
   toolCall?: PreviewToolCall
+  nativeCuaSummary?: NativeCuaApprovalSummary
   createdAt: number
   /** Server-owned metadata. Never contains the command or its inputs. */
   approvalCard?: { toolName: string; chatClosable: boolean }
@@ -76,6 +80,7 @@ export async function registerPreviewWait(args: {
   toolCall?: PreviewToolCall
   approvalCard?: NonNullable<PreviewWait['approvalCard']>
   timeoutMs?: number
+  nativeCuaSummary?: NativeCuaApprovalSummary
 }): Promise<PreviewWait> {
   const { timeoutMs, ...request } = args
   const createdAt = Date.now()
@@ -139,10 +144,16 @@ export async function findPreviewWaitByRef(
 ): Promise<PreviewWait | null> {
   const address = await lookupPreviewRoute(kind, ref)
 
-  if (!address) return null
-  const current = await readPreviewRequest(address)
+  return address ? findPendingPreviewWait(address) : null
+}
 
-  return current.decision ? null : current.wait
+export async function findPendingPreviewWait(address: WaitAddress): Promise<PreviewWait | null> {
+  const { wait, decision } = await readPreviewRequest(address)
+
+  if (decision || wait?.userId !== address.userId || wait.sessionId !== address.sessionId)
+    return null
+
+  return wait.waitId === address.waitId ? wait : null
 }
 
 export async function listPendingPreviewWaits(
@@ -154,10 +165,7 @@ export async function listPendingPreviewWaits(
   return (result.waits as PreviewWait[]).sort((a, b) => a.createdAt - b.createdAt)
 }
 
-type ResolveDecision = {
-  userId: string
-  sessionId: string
-  waitId: string
+type ResolveDecision = WaitAddress & {
   payload: Record<string, unknown>
   streamId?: string
 }
@@ -166,14 +174,13 @@ export async function resolvePreviewDecision(args: ResolveDecision): Promise<boo
   const { decision, reason } = args.payload
 
   if (decision === 'approved' || (decision === 'rejected' && reason === undefined)) {
-    const current = await readPreviewRequest(args)
+    const wait = await findPendingPreviewWait(args)
 
-    if (!current.wait || current.decision) return false
-    if (current.wait.deadlineAt !== undefined && Date.now() >= current.wait.deadlineAt) {
-      if (
-        (await settlePreviewDecision({ ...args, payload: {} }, true)) &&
-        current.wait.approvalCard
-      )
+    if (!wait) return false
+    if (decision === 'approved' && Date.now() < (wait.deadlineAt ?? Infinity))
+      await requireNativeCuaSummary(wait)
+    if (wait.deadlineAt !== undefined && Date.now() >= wait.deadlineAt) {
+      if ((await settlePreviewDecision({ ...args, payload: {} }, true)) && wait.approvalCard)
         await finishApprovalWait(args, 'timed_out')
 
       return false
@@ -210,14 +217,7 @@ export async function resolvePreviewDecisionByRef(args: {
 }): Promise<boolean> {
   const wait = await findPreviewWaitByRef(args.kind, args.ref)
 
-  return wait
-    ? resolvePreviewDecision({
-        userId: wait.userId,
-        sessionId: wait.sessionId,
-        waitId: wait.waitId,
-        payload: args.payload,
-      })
-    : false
+  return wait ? resolvePreviewDecision({ ...wait, payload: args.payload }) : false
 }
 
 export async function expirePreviewWait(args: WaitAddress): Promise<void> {

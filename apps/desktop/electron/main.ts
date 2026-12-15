@@ -76,6 +76,7 @@ import { initBrowserSessionGuards, startBrowserExtensions } from './main/browser
 import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
 import { initLocalDiagnostics, stopLocalDiagnostics } from './main/local-diagnostics-electron'
 import { initLocalRuntime, stopLocalRuntime } from './main/local-runtime'
+import { chromeAgentChannels } from './main/mexerica/chrome-agent/channels'
 import { resumeLocalSetupSync } from './main/local-setup-watch'
 import { installApplicationMenu } from './main/menu'
 import { installTray } from './main/mexerica/tray.ts'
@@ -355,6 +356,7 @@ const channels = {
   ...webhooksChannels,
   ...mcpServersChannels,
   ...deviceChannels,
+  ...chromeAgentChannels,
   ...boxChannels,
   ...vaultChannels,
 } as const

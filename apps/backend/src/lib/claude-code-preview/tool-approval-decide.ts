@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
+  findPendingPreviewWait,
   findPreviewWaitByRef,
-  listPendingPreviewWaits,
   resolvePreviewDecision,
 } from './decision-waiter'
 
@@ -11,14 +11,14 @@ export type ToolApprovalDecision = 'allow' | 'reject'
 
 type Deps = {
   findWait: typeof findPreviewWaitByRef
+  findPendingWait: typeof findPendingPreviewWait
   resolve: typeof resolvePreviewDecision
-  list?: typeof listPendingPreviewWaits
 }
 
 const defaultDeps: Deps = {
   findWait: findPreviewWaitByRef,
+  findPendingWait: findPendingPreviewWait,
   resolve: resolvePreviewDecision,
-  list: listPendingPreviewWaits,
 }
 
 /**
@@ -37,14 +37,27 @@ export async function decideToolApproval(
   },
   deps: Deps = defaultDeps,
 ): Promise<'decided' | 'expired' | 'forbidden'> {
-  const wait = args.waitId
-    ? (await deps.list?.(args.userId, args.sessionId))?.find(
-        (candidate) =>
-          candidate.waitId === args.waitId &&
-          (candidate.ref ?? candidate.waitId) === args.toolCallId &&
-          (candidate.kind === 'agent-permission' || candidate.kind === 'authorization-rule'),
-      )
-    : await deps.findWait('agent-permission', args.toolCallId)
+  const nativeId = /^(?:openab:|nuphos-)/.test(args.toolCallId)
+    ? args.toolCallId.replace(/^openab:/, '')
+    : undefined
+  const waitId = args.waitId ?? nativeId
+  const byId = waitId
+    ? await deps.findPendingWait({
+        userId: args.userId,
+        sessionId: args.sessionId,
+        waitId,
+      })
+    : null
+  const nativeWait = byId?.nativeCuaSummary && byId.waitId === nativeId ? byId : null
+  const matchedWait =
+    byId &&
+    (byId.kind === 'agent-permission' || byId.kind === 'authorization-rule') &&
+    (byId.ref ?? byId.waitId) === args.toolCallId
+      ? byId
+      : null
+  const wait =
+    nativeWait ??
+    (args.waitId ? matchedWait : await deps.findWait('agent-permission', args.toolCallId))
 
   if (wait?.sessionId !== args.sessionId) return 'expired'
   if (wait.userId !== args.userId) return 'forbidden'
