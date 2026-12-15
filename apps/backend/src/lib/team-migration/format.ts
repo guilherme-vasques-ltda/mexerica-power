@@ -160,7 +160,7 @@ export const portableSchemas = {
         .string()
         .refine((value) => normalizeChannelGuide(value) === value)
         .optional(),
-      guideRevision: z.number().int().nonnegative().optional(),
+      guideRevision: z.number().int().nonnegative().safe().optional(),
       agentSessionIds: texts.optional(),
       leadAgentSessionId: id.optional(),
     })
