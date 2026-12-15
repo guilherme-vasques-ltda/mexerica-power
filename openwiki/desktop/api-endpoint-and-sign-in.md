@@ -33,8 +33,14 @@ sources:
     resource: repo://apps/desktop/electron/main/channels-app.ts
   - id: openwiki-source-d29b84f856b689584bae4416
     resource: repo://apps/desktop/electron/mexerica/availability.test.ts
+  - id: openwiki-source-4e1fb56bd3114568658fce44
+    resource: repo://apps/desktop/src/app/startupAuth.test.tsx
+  - id: openwiki-source-9451bc17a801d505d2e2a182
+    resource: repo://apps/desktop/src/app/startupAuth.ts
   - id: openwiki-source-db43bb25e29503a7eb7d5310
     resource: repo://apps/desktop/src/components/MfaCodeForm.tsx
+  - id: openwiki-source-7ef176dcc7fa594e3b0d55ec
+    resource: repo://apps/desktop/src/components/sidebar/sidebarModeStore.test.ts
   - id: openwiki-source-2b4c09481fa7167b54404e13
     resource: repo://apps/desktop/src/lib/passkeyFailure.ts
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
@@ -132,6 +138,10 @@ This is why every backend call in the main process (for example the chat stream
 in `agent/chat-attempt.ts`) reads `account.api` from the context rather than a
 global URL. The mobile apps apply the same per-token origin pinning
 ([iOS](../clients/ios.md#backend-endpoint), [Android](../clients/android.md#choosing-the-backend)).
+
+The sidebar keeps its page selection per account. Changing accounts opens
+Bots in the current window instead of restoring another account's Tasks;
+reloading with the same account keeps the selected page.
 
 ## Signing in
 

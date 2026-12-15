@@ -5,7 +5,7 @@ description: How Desktop runs a conversation — the renderer asks the main proc
 tags: [desktop, chat, renderer, ipc, react, tanstack-query]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-15T18:42:36.800Z
+    at: 2026-12-15T19:09:09.834Z
 sources:
   - id: openwiki-source-31ef6b168a6071e2ae9aa0ce
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md
@@ -75,6 +75,10 @@ sources:
     resource: repo://apps/desktop/src/components/channels/useBotComposerControls.test.tsx
   - id: openwiki-source-79aebb0b389f7a51cb0cae3e
     resource: repo://apps/desktop/src/components/channels/useBotTaskEntry.ts
+  - id: openwiki-source-80a28c48a400c19df88af21e
+    resource: repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx
+  - id: openwiki-source-b0f25b3a3fddf128142efc97
+    resource: repo://apps/desktop/src/components/channels/useStickToBottom.ts
   - id: openwiki-source-37f00a6007c5953a79399e47
     resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
   - id: openwiki-source-579c5c517780070532c9cf2d
@@ -339,6 +343,10 @@ into a Bot: a naming turn no longer hides the existing history.
 The Bot chat can explain why the last reply failed without blocking the next
 message. The owner of an internal group chat can open the same photo picker
 from the chat row or the header.
+
+The channel scroller reads the current position before following live posts:
+a reader who already scrolled up stays there even if the scroll event has
+not been delivered yet.
 
 ## Bot sub-tasks
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8a3f34698ea7bf929c7cd0f6d7691251726a7f65947d386476cf3578a4f2a39e",
+  "pageVersion": "sha256:4d4241279075aa045e1b4d6f93193ccfcfe2874ab4e845cf944c3c9030115322",
   "claims": [
     {
       "id": "claim_a223af2d5c0443e2a982a5dfb2443bcd",
@@ -213,6 +213,32 @@
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.test.ts",
           "version": "repo-file-v1:sha256:637aa4efcb54ec1a287d5b5bbc7e0cd669f7ccf7b3140f8b8ee5554cff63d374"
+        }
+      ]
+    },
+    {
+      "id": "claim_2b5e85096b66f6625b10d7b93a1486f7",
+      "statement": "A personal CLI may advertise a read-only local update hint; neither the cloud path nor the existing Desktop restart contract is changed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts",
+          "version": "repo-file-v1:sha256:f3a341e9e3586a2ce0a06846ad17a0642be77466e09a6c34d2f372a8c868cf44"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.ts",
+          "version": "repo-file-v1:sha256:c362e47f63d8bfdd93d1486b440bc72dd251f1972192223483d27687b5b2ce20"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.test.ts",
+          "version": "repo-file-v1:sha256:d4fbf14743053734df02231da9c48b11d899f2f3044cc10a8833dc9a2a7ff291"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/cli-auto-update.test.ts",
+          "version": "repo-file-v1:sha256:d559d9578df5b1b5ad6dc13bdbad7a28586910ae5ce4afd5c7232b9d3ae970ff"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/settings/computerOutdated.test.ts",
+          "version": "repo-file-v1:sha256:d88d86b05a1aac1c33538cac0825f1c62c58b23b7e715002a2b2a9d63579acc7"
         }
       ]
     }

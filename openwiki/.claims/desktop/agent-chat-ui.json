@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e5ffc0e740a96f2d294815c0f988a090af5e4ed0eaf05c9a6c0d2aa829bcf36f",
+  "pageVersion": "sha256:25985a489862556478df86f5a97370e57f6de335e63b84e19d14802d954c2863",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -442,7 +442,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/theme/states.css",
-          "version": "repo-file-v1:sha256:8cc2ac9d8eb2c963e21f216733d668b298bd18e3f16901524dbddec7bdbb1ef9"
+          "version": "repo-file-v1:sha256:9872993bd9817a22b5656a266ced3cffdbbbcebefecc875d6d774fcc5b35effe"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/ProviderMark.tsx",
@@ -451,6 +451,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx#L48-L54",
           "version": "repo-lines-v1:sha256:b253c819a3275c02ea01b614ad8aef592311ae77b8b13e9e8dd0b1c1dd522009:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI4MTY5YzQwNjAwMTkyMzdkNzEzMWE0Yzk0NDVlYTVhNzlhZTIwMDQ1ZWU3MDVlNDI0ZDY4MDdiNzQyYWNmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNmNDk1Y2FiOWEwYzZjMzE2OTMzMDg3YjIwZGViYzAwOTk4ZTM3ODhhYThiZWUwYmU4NTA3NmVjOGZiZDY1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMzMDJmYjk0MTFjNTg0ZWUwZTAwMDcwOWE3NjMwNjM1OTQzZGY4YTFjMzgyNjMwYWQ2MjUzOThhMDI0YmM5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmM2ZDFhYzc0YjhiYWI0MmQwMTdkMDIwNzJjMzUzYmRmNTc0ZDQ5ZmFhN2RjNDUwODNmYjU1MjhmZWQyOWNiNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_672ac7605c6da22681f68711f6ff7c9a",
+      "statement": "Channel renders and resizes preserve an upward scroll before its event while still following live posts at the bottom.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.ts",
+          "version": "repo-file-v1:sha256:427312b49ab7b2c30f55f8d3a795a7e7eb7c48b9773d96cc90712b064fb4b719"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx",
+          "version": "repo-file-v1:sha256:0b9e1bcb0e982b1fd5ea0496475a3b17952cc789ca25f4eb5c84375799190024"
         }
       ]
     },
@@ -479,6 +493,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-15T18:42:36.800Z"
+    "at": "2026-12-15T19:09:09.834Z"
   }
 }
