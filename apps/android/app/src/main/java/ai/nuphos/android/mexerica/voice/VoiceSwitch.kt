@@ -22,6 +22,12 @@ object VoiceSwitch {
         if (suspension == null) held.remove(sessionId) else held[sessionId] = suspension
     }
 
+    /** Reads the switch again and keeps what suspends it; an answer that does not tell leaves what was kept. */
+    internal suspend fun refresh(sessionId: String, token: String, read: suspend (String, String) -> VoiceSwitchAnswer = { t, id -> readVoiceSwitch(t, id) }) {
+        val now = try { read(token, sessionId) } catch (e: CancellationException) { throw e } catch (_: Exception) { return }
+        note(sessionId, now.suspension)
+    }
+
     /** The mode the selector draws: on while suspended, else the one in effect. */
     fun shown(session: ChatSession): PermissionMode =
         if (held[session.sessionId] != null) PermissionMode.Bypass else session.permissionMode
@@ -32,8 +38,10 @@ object VoiceSwitch {
      * Access then changes nothing, as it is already on and nothing here can lift the suspension.
      *
      * What is kept here may be older than the server, so the switch is read again first. A suspension
-     * that is gone no longer holds the pick: the session takes the mode now in effect and the pick goes
-     * through it, as for any conversation. One that cannot be read counts as still there.
+     * that is gone no longer holds the pick: the session takes the mode now in effect, and a pick that
+     * differs is written from here, since the answer shows the server has the conversation even when
+     * it has no message yet, where the session would send nothing. One that cannot be read, or whose
+     * answer does not tell, counts as still there.
      */
     suspend fun choose(
         session: ChatSession,
@@ -46,17 +54,18 @@ object VoiceSwitch {
         if (token == null || !session.canManage) return
         val now = try { read(token, session.sessionId) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
         if (now != null) note(session.sessionId, now.suspension)
-        if (now != null && now.suspension == null) {
-            session.presetPermissionMode(if (now.inEffect) PermissionMode.Bypass else PermissionMode.Auto)
-            return session.updatePermissionMode(mode)
-        }
-        if (mode != PermissionMode.Auto) return
+        val lifted = now != null && now.suspension == null
+        if (lifted) {
+            val inEffect = if (now.inEffect) PermissionMode.Bypass else PermissionMode.Auto
+            session.presetPermissionMode(inEffect)
+            if (mode == inEffect) return
+        } else if (mode != PermissionMode.Auto) return
         try {
-            write(token, session.sessionId, false)
+            write(token, session.sessionId, mode == PermissionMode.Bypass)
             held.remove(session.sessionId)
-            session.updatePermissionMode(PermissionMode.Auto)
+            session.presetPermissionMode(mode)
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
-            // Still on at the server, so it stays drawn on, with the error any failed change of mode shows.
+            // The server keeps what it had, so what is drawn stays, with the error any failed change of mode shows.
             session.mexericaShowError(e)
         }
     }
