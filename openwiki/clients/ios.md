@@ -13,10 +13,6 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/EntrySchema.kt
   - id: openwiki-source-a3bf6397ebf82117e7d4f82d
     resource: repo://apps/desktop/electron/mexerica/vault-entries/vectors.json
-  - id: openwiki-source-af57edfde5ffcf1fb188015a
-    resource: repo://apps/ios/README.md
-  - id: openwiki-source-95e7c37543691f7c73ecac17
-    resource: repo://apps/ios/UITests/BergaRowUITests.swift
   - id: openwiki-source-39b423f24079baab8de5f501
     resource: repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift
   - id: openwiki-source-99935eee399715137349f749
@@ -39,16 +35,24 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift
   - id: openwiki-source-a6c4355c7ca2ad519a36be51
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceMark.swift
+  - id: openwiki-source-9b702e1cc6f99ad8f0e49435
+    resource: repo://apps/ios/nuphos-ios/Models/TeamRoleCapabilities.swift
   - id: openwiki-source-78f6d62c50ccc007d8366fc2
     resource: repo://apps/ios/nuphos-ios/Services/Analytics.swift
   - id: openwiki-source-4e06675929b53b1e2196c037
     resource: repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift
   - id: openwiki-source-9c8ee526195be26e2b171b72
     resource: repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift
+  - id: openwiki-source-abfa57569e58188c6eb9d985
+    resource: repo://apps/ios/nuphos-ios/Services/Desktop/DesktopSession.swift
+  - id: openwiki-source-3a9f010e4e420cc06a6216f0
+    resource: repo://apps/ios/nuphos-ios/Services/Desktop/RFBClient.swift
   - id: openwiki-source-d1ee0b48aac7571302ab6a88
     resource: repo://apps/ios/nuphos-ios/Services/Keychain.swift
   - id: openwiki-source-80c9ae5095d9bc2add18467f
     resource: repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
+  - id: openwiki-source-00af8ff663695ac3b47dab63
+    resource: repo://apps/ios/nuphos-ios/Services/SavedAccounts.swift
   - id: openwiki-source-491e51382be6c6d6589ddc27
     resource: repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift
   - id: openwiki-source-dde109f2397b3412c9d87a8d
@@ -61,6 +65,8 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Views/TwoFactorView.swift
   - id: openwiki-source-e0d1be43bda3b7e37ebdf639
     resource: repo://apps/ios/nuphos-iosTests/BoxUpdateTests.swift
+  - id: openwiki-source-616da28058810e6afda8ffb3
+    resource: repo://apps/ios/nuphos-iosTests/DesktopTests.swift
   - id: openwiki-source-48955eb8de03bd31714fe77e
     resource: repo://apps/ios/nuphos-iosTests/VaultApprovalTests.swift
   - id: openwiki-source-23428d2cdd0224980dacb4fb
@@ -71,6 +77,8 @@ sources:
     resource: repo://apps/ios/nuphos-iosTests/VaultRestartTests.swift
   - id: openwiki-source-36597486147fc55737e4e59a
     resource: repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift
+  - id: openwiki-source-af57edfde5ffcf1fb188015a
+    resource: repo://apps/ios/README.md
   - id: openwiki-source-0a85fa798e38e69d666985d8
     resource: repo://apps/ios/tests/ArtifactPageTests.swift
   - id: openwiki-source-3fff2a02beb10148a2a814e5
@@ -79,10 +87,14 @@ sources:
     resource: repo://apps/ios/tests/MexericaBergaTests.swift
   - id: openwiki-source-35f617ba1a543535833438af
     resource: repo://apps/ios/tests/MexericaChatConnectTests.swift
+  - id: openwiki-source-70f33ebf16d2e30172b411a8
+    resource: repo://apps/ios/tests/SavedAccountsTests.swift
   - id: openwiki-source-fef3ce4ae1b17c4c48fa0ad7
     resource: repo://apps/ios/tests/VoiceMarkRowsTests.swift
   - id: openwiki-source-e5f39e2fc02cb94167c4ade8
     resource: repo://apps/ios/tests/VoiceMarkTests.swift
+  - id: openwiki-source-95e7c37543691f7c73ecac17
+    resource: repo://apps/ios/UITests/BergaRowUITests.swift
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -124,6 +136,14 @@ away from the desk.
   `Services/Terminal/` provides a terminal.
 - `Analytics` (PostHog), `VoiceDictation`, `LaunchCache`, `PreviewTransport` for
   offline fixtures.
+
+The remote desktop viewer accepts continuous RFB updates only when the host
+offers them and uses incremental requests otherwise. Fence responses pace
+pushed updates.
+
+The desktop viewer requests binary frames and still accepts base64 from older
+servers. Existing team roles are explained in the member and invitation UI;
+a failed Keychain read does not allow replacing the saved accounts registry.
 
 ## Backend endpoint
 

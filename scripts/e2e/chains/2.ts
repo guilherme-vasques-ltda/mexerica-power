@@ -7,6 +7,7 @@ import { computerCardScenarios } from '../computer-card-scenarios.ts'
 import { computerScenarios } from '../computer-scenarios.ts'
 import { computerSettingsScenarios } from '../computer-settings-scenarios.ts'
 import { computerUpdateScenarios } from '../computer-update-scenarios.ts'
+import { desktopRefusalScenario } from '../desktop-refusal-scenario.ts'
 import { desktopScreenScenarios } from '../desktop-screen-scenarios.ts'
 import { mcpArchiveScenarios } from '../mcp-archive-scenarios.ts'
 import { mcpFileScenarios } from '../mcp-file-scenarios.ts'
@@ -29,6 +30,7 @@ chain('2', [
   ...mcpFileScenarios,
   ...mcpArchiveScenarios,
   ...desktopScreenScenarios,
+  desktopRefusalScenario,
   ...computerCardScenarios,
   computerCardSameScreenScenario,
   ...commandScenarios,

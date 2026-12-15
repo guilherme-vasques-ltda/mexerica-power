@@ -9,6 +9,8 @@ verified:
 sources:
   - id: openwiki-source-b834431503595edd8e94dcba
     resource: repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts
+  - id: openwiki-source-f7feb925d0b1730ce7f4520f
+    resource: repo://apps/backend/src/lib/claude-code-preview/local-runtime-catalog.test.ts
   - id: openwiki-source-2e44992d495c2fdcd10c4ab0
     resource: repo://apps/backend/src/lib/claude-code-preview/local-runtime-catalog.ts
   - id: openwiki-source-330621ff5e16cf0a1f076297
@@ -29,6 +31,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts
   - id: openwiki-source-a8e45670913cbdbfd8b232bb
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts
+  - id: openwiki-source-3a3b0691cab6d4c386dbfc63
+    resource: repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
@@ -186,6 +190,10 @@ control use the conversation’s approval settings before running.
 to the caller through `local-runtime-catalog.ts`. A server joins as a computer;
 there is no separate team registry of remote URLs and keys. See
 [Devices and Boxes](devices-and-runtimes.md).
+
+A missing or no-longer-authorized runtime still returns the same not-found
+response. The backend records the refusal category and runtime kind without
+including the team or runtime ID in that diagnostic.
 
 ## Moving a conversation to another runtime
 

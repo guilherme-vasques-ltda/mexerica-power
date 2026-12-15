@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
@@ -48,8 +49,10 @@ uptimeKumaInstancesRoutes.get('/', async (c) => {
   )
 
   return c.json({
-    instances: uptimeKumaInstancesView(doc?.uptimeKumaInstances, (access) =>
-      canRequestUseBinding(c, access),
+    instances: uptimeKumaInstancesView(
+      doc?.uptimeKumaInstances,
+      (access) => canRequestUseBinding(c, access),
+      c,
     ),
   })
 })

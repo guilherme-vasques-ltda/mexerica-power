@@ -18,7 +18,7 @@ import {
   customDeclarationFits,
   declarationBytes,
 } from './declaration-budget'
-import { listRemoteMcpDeclaration } from './remote-declaration'
+import { listRemoteMcpDeclaration, mcpListFailure } from './remote-declaration'
 import { mcpServerUrlReason, reservedMcpServerName, teamMcpServers } from './team-servers'
 
 import type { McpToolDeclaration } from './declaration-budget'
@@ -127,10 +127,10 @@ function sizeNotice(name: string, bytes: number): string {
   )
 }
 
-function unreadNotice(name: string): string {
+function unreadNotice(name: string, err: unknown): string {
   return (
-    `${name} was not added: its tool list could not be read. Antigravity drops tools that do not ` +
-    'fit its budget, with no error, so an unread server is left out.'
+    `${name} was not added: its tool list could not be read: ${mcpListFailure(err)}. ` +
+    'Antigravity drops tools that do not fit its budget, with no error, so an unread server is left out.'
   )
 }
 
@@ -179,8 +179,8 @@ async function antigravityRoom(
       headers,
       maxBytes: Math.max(0, ANTIGRAVITY_NUPHOS_RESERVE - used),
     })
-  } catch {
-    return { used, notice: unreadNotice(server.name) }
+  } catch (err) {
+    return { used, notice: unreadNotice(server.name, err) }
   }
   const bytes = declarationBytes(declared.tools, declared.instructions)
 
@@ -260,8 +260,8 @@ export async function assembleConversationMcpServers(
         })
 
         candidates.push(handoffCandidate(server, entry, declared, protectedValues))
-      } catch {
-        notices.push(unreadNotice(server.name))
+      } catch (err) {
+        notices.push(unreadNotice(server.name, err))
       }
     } else if (antigravity) {
       const room = await antigravityRoom(server, headers, used ?? 0, load ?? listDeclaration)

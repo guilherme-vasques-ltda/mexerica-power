@@ -55,6 +55,20 @@ sources:
     resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
   - id: openwiki-source-1f2be12cf9b77df83a2b362a
     resource: repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts
+  - id: openwiki-source-0ef1148b4fdd1da08743eccc
+    resource: repo://apps/desktop/src/components/channels/botEarlierChat.test.ts
+  - id: openwiki-source-411dd5ea06287295527493df
+    resource: repo://apps/desktop/src/components/channels/botEarlierChat.ts
+  - id: openwiki-source-e3f516267864c67e7cd970a0
+    resource: repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts
+  - id: openwiki-source-53e300431cbbb78a0982feaa
+    resource: repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts
+  - id: openwiki-source-0193b9c5bf62da40c7280a6b
+    resource: repo://apps/desktop/src/components/channels/useBotComposerControls.test.tsx
+  - id: openwiki-source-79aebb0b389f7a51cb0cae3e
+    resource: repo://apps/desktop/src/components/channels/useBotTaskEntry.ts
+  - id: openwiki-source-37f00a6007c5953a79399e47
+    resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
   - id: openwiki-source-579c5c517780070532c9cf2d
     resource: repo://apps/desktop/src/design/review.test.ts
   - id: openwiki-source-2ce3b09b769a6052440469e7
@@ -67,32 +81,32 @@ sources:
     resource: repo://apps/desktop/src/mexerica/entity-refs/EntityList.tsx
   - id: openwiki-source-327745052834d3f4243d3da4
     resource: repo://apps/desktop/src/mexerica/entity-refs/order.ts
-  - id: openwiki-source-3ec237ab8ea9df6fb559f51e
-    resource: repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx
   - id: openwiki-source-ce2552a03ece598d29d2f3b8
     resource: repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts
+  - id: openwiki-source-3ec237ab8ea9df6fb559f51e
+    resource: repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx
+  - id: openwiki-source-dd6f2b08d79c334963afc0eb
+    resource: repo://apps/desktop/src/mexerica/home/bot-subtasks.ts
   - id: openwiki-source-5b131a204a77be458902b4d0
     resource: repo://apps/desktop/src/mexerica/home/BotSubtasks.test.tsx
   - id: openwiki-source-6b94c9e11d4ec3b07c214121
     resource: repo://apps/desktop/src/mexerica/home/BotSubtasks.tsx
-  - id: openwiki-source-dd6f2b08d79c334963afc0eb
-    resource: repo://apps/desktop/src/mexerica/home/bot-subtasks.ts
+  - id: openwiki-source-8e955e5a9f48b5da23e7e3f4
+    resource: repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx
   - id: openwiki-source-f8c74cd7c8b521a1dd88f197
     resource: repo://apps/desktop/src/mexerica/plugins/PlanRow.test.tsx
   - id: openwiki-source-7fb3aefe76cff2d719b6cc49
     resource: repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx
-  - id: openwiki-source-8e955e5a9f48b5da23e7e3f4
-    resource: repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx
+  - id: openwiki-source-e79436c675fcf85fafbd4110
+    resource: repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx
   - id: openwiki-source-48200ac08cfda0a8a7cd12ba
     resource: repo://apps/desktop/src/mexerica/projects-area/CaptainChat.tsx
   - id: openwiki-source-3535b3f61e35d1a994405de7
     resource: repo://apps/desktop/src/mexerica/projects-area/CapyTaskActions.tsx
-  - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
-    resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
-  - id: openwiki-source-e79436c675fcf85fafbd4110
-    resource: repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx
   - id: openwiki-source-af0c6467c506629b79b52ad5
     resource: repo://apps/desktop/src/mexerica/projects-area/group-ask.test.tsx
+  - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
+    resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
   - id: openwiki-source-fb1f61926d940dc7c54af373
     resource: repo://apps/desktop/src/mexerica/projects-area/task-actions.test.tsx
   - id: openwiki-source-92f58db82a5341b9a41b52aa
@@ -107,14 +121,14 @@ sources:
     resource: repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts
   - id: openwiki-source-10856c8f2aa43c12e718f541
     resource: repo://apps/desktop/src/mexerica/voice/BotAccessNotice.test.tsx
-  - id: openwiki-source-515317a553e6d31d943bee36
-    resource: repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx
   - id: openwiki-source-ffcc88d757ad3cd5e2437eea
     resource: repo://apps/desktop/src/mexerica/voice/suspended-control.ts
   - id: openwiki-source-0da79354c2a8ddaf872a4f2c
     resource: repo://apps/desktop/src/mexerica/voice/voice-mark.test.ts
   - id: openwiki-source-4566505ad5c623987e7729ad
     resource: repo://apps/desktop/src/mexerica/voice/voice-mark.ts
+  - id: openwiki-source-515317a553e6d31d943bee36
+    resource: repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -292,6 +306,16 @@ A post may reference several objects. Desktop lists pending questions accessible
 to the viewer first, then overdue tasks, then the rest in their original order.
 Three are visible before expansion. Changes to referenced objects refresh their
 state without requiring the author to post a new message.
+
+## Previous history in a Bot chat
+
+When a Bot chat is empty and the viewer may open the Bot's task, Desktop
+can link to messages already in that task. This also covers a task made
+into a Bot: a naming turn no longer hides the existing history.
+
+The Bot chat can explain why the last reply failed without blocking the next
+message. The owner of an internal group chat can open the same photo picker
+from the chat row or the header.
 
 ## Bot sub-tasks
 

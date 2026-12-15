@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts",
-          "version": "repo-file-v1:sha256:3b8c795eb64028ccd2a12c3cc1f6847a21f4065a51e85d4ee89a5bd51bf10341"
+          "version": "repo-file-v1:sha256:e5a7d39d22a6aa437943014396312cf3ff836413bfe26b69245a75869c475986"
         }
       ]
     },
@@ -140,7 +140,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
-          "version": "repo-file-v1:sha256:310386916b4c484f67c1b2828702e19490054a9c461686b3f037c6d4e9cc4712"
+          "version": "repo-file-v1:sha256:aa806744548e9e0702a6b6d900794b0f060eb7f9f0941e0be7122230f047b28e"
         }
       ]
     },
@@ -154,7 +154,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx",
-          "version": "repo-file-v1:sha256:93f2e1b298785a5a0fa72a249ed328fe1689be75e9f4ef13b0b5923c942e43db"
+          "version": "repo-file-v1:sha256:c3c01559475b26682152f4cbde04776a9feee55ce5ea3c717bb42d10a0061844"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx",

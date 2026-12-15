@@ -91,7 +91,15 @@ test('native pick to local ACP prompt, isolated from other folders, stale Wiki a
   assert.equal(requests.length, 0)
   const outgoing = await new Promise<string>((resolve) => {
     const send = projectTransport(
-      { readyState: 1, send: resolve, close: () => {}, addEventListener: () => {} },
+      {
+        readyState: 1,
+        send: (data) => {
+          if (typeof data !== 'string') throw new TypeError('Expected text transport')
+          resolve(data)
+        },
+        close: () => {},
+        addEventListener: () => {},
+      },
       () => true,
       { userId: () => account.userId, read: projectPromptMemory },
     )

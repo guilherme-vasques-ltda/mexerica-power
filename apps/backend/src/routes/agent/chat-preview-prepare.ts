@@ -338,7 +338,7 @@ export async function preparePreviewTurn(
   )
   // Mexerica: BERGA's intent, open requests and done actions survive a provider change.
   const continuity = await loadBergaContinuity({
-    conversation,
+    conversation: conversation?.userId === actorUserId ? conversation : null,
     teamId,
     prior: messages.slice(0, messages.length - inputCount),
   })

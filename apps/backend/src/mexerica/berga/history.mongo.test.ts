@@ -1,13 +1,23 @@
 // BERGA's continuity through the real turn preparation: what a fresh session on
 // each provider reads after a move, built from the database.
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { ObjectId } from 'mongodb'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { Collection, ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
+import { teams } from '@/lib/identity/shared'
+import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
+import { useMemoryAudience } from '@/lib/test/doubles/memory-audience'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { createAgentRun } from '@/routes/agent/run-registry'
 
+import { listBergaRequests } from './dispatch'
+import { bergaRequests, setupBergaDispatch } from './dispatch-store'
+import { registerBergaOpenWork } from './history'
+import { registerBerga } from './routes'
+import { leaderTools } from './tools'
+
+import type { BergaRequestDoc } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 import type { UIMessage } from 'ai'
@@ -17,6 +27,8 @@ const OTHER_TEAM = new ObjectId().toHexString()
 const OWNER = new ObjectId().toHexString()
 const BERGA = `berga-${new ObjectId().toHexString()}`
 const PLAIN = `plain-${new ObjectId().toHexString()}`
+
+useMemoryAudience({ memoryAudience: async () => 'private' })
 
 const filler = (index: number): UIMessage => ({
   id: `f${String(index)}`,
@@ -159,5 +171,249 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA continuity on a fresh sess
     const forged = await preparePreviewTurn(turnArgs(BERGA, 'codex', OTHER_TEAM), 'request-forged')
 
     expect(forged.freshSessionMessage(false)).not.toContain('Slides or a document?')
+  })
+})
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('registered BERGA request readers', () => {
+  const day = new Date('2026-01-01T00:00:00Z')
+  const scope = { userId: OWNER, teamId: TEAM }
+  const make = (label: string, extra: Partial<BergaRequestDoc> = {}): BergaRequestDoc => ({
+    _id: `${BERGA}-${label}`,
+    ...scope,
+    originSessionId: BERGA,
+    turnKey: label,
+    stepsHash: label,
+    locale: 'en',
+    title: label,
+    status: 'running',
+    steps: [],
+    createdAt: day,
+    updatedAt: day,
+    deadlineAt: day,
+    ...extra,
+  })
+  const active = make('original')
+  const completed = Array.from({ length: 51 }, (_, index) =>
+    make(`closed-${String(index)}`, {
+      createdAt: new Date(day.getTime() + 1),
+      status: index % 2 === 0 ? 'done' : 'failed',
+    }),
+  )
+  const room = new ObjectId(TEAM)
+  const owner = new ObjectId(OWNER)
+  const overview = () =>
+    mergeToolHandlers(leaderTools(), {
+      ...scope,
+      sessionId: BERGA,
+      locale: 'en',
+      turnKey: 'turn',
+      turnOrigin: 'user',
+      bergaRole: 'leader',
+    }).berga_overview!({})
+
+  beforeAll(async () => {
+    await connectDb()
+    await setupBergaDispatch()
+    registerBerga()
+    await teams().insertOne({
+      _id: room,
+      name: 'Synthetic team',
+      avatarUrl: '',
+      ownerID: owner,
+      contactEmails: [],
+      createdAt: day,
+      updatedAt: day,
+      members: [{ userId: owner, role: 'EDITOR', joinedAt: day }],
+    })
+    await agentConversations().insertOne(
+      conversation(BERGA, { metadata: { source: 'agent.berga' } }),
+    )
+  })
+
+  afterAll(async () => {
+    registerBergaOpenWork(null)
+    await bergaRequests().deleteMany({ _id: { $regex: `^${BERGA}-` } })
+    await teams().deleteOne({ _id: room })
+    await agentConversations().deleteOne({ sessionId: BERGA })
+    await closeDb()
+  })
+
+  test.each([49, 50, 51])('finds older open work behind %i finished requests', async (count) => {
+    await bergaRequests().deleteMany(scope)
+    await bergaRequests().insertMany([active, ...completed.slice(0, count)])
+    const before = await bergaRequests().find(scope).sort({ _id: 1 }).toArray()
+
+    for (const provider of ['claude-code', 'codex'] as const) {
+      const turn = await preparePreviewTurn(turnArgs(BERGA, provider), `request-${provider}`)
+
+      expect(turn.message).not.toContain(active._id)
+      expect(turn.freshSessionMessage(false)).toContain(`(request ${active._id})`)
+      expect(turn.freshSessionMessage(true)).toContain(`(request ${active._id})`)
+    }
+    const result = await overview()
+    const payload = result.structuredContent as { requests: { id: string }[]; more: boolean }
+
+    expect(result.isError).toBeFalsy()
+    expect(payload.requests).toHaveLength(12)
+    expect(payload.requests[0]?.id).toBe(active._id)
+    expect(payload.requests.filter(({ id }) => id === active._id)).toHaveLength(1)
+    expect(payload.more).toBe(true)
+    const recent = await listBergaRequests(scope)
+
+    expect(recent).toHaveLength(50)
+    expect(recent.some(({ id }) => id === active._id)).toBe(count === 49)
+    expect(await bergaRequests().find(scope).sort({ _id: 1 }).toArray()).toEqual(before)
+  })
+
+  test('limits continuity to the owner and conversation, including old origin formats', async () => {
+    await bergaRequests().deleteMany({ _id: { $regex: `^${BERGA}-` } })
+    const noOrigin = make('missing-origin')
+    const paused = make('paused', { pausedAt: day })
+    const foreign = make('foreign-session', { originSessionId: PLAIN })
+    const foreignChannel = make('foreign-channel', { originSessionId: '', originChannelId: PLAIN })
+    const outsider = make('another-owner', { userId: new ObjectId().toHexString() })
+    const anotherTeam = make('another-team', { teamId: OTHER_TEAM })
+    const blank = make('blank-origin', { originSessionId: '' })
+    const nil = make('null-origin', { originSessionId: null as never })
+    const stopped = make('already-stopped', { status: 'stopped' })
+
+    await bergaRequests().insertMany([
+      noOrigin,
+      paused,
+      foreign,
+      foreignChannel,
+      outsider,
+      anotherTeam,
+      blank,
+      nil,
+      stopped,
+    ])
+    await bergaRequests().updateOne({ _id: noOrigin._id }, { $unset: { originSessionId: '' } })
+
+    const turn = await preparePreviewTurn(turnArgs(BERGA, 'codex'), 'same-turn')
+    const text = turn.freshSessionMessage(true)
+    const allowed = [paused, nil, noOrigin, blank]
+
+    expect(text).toContain(`paused; do not resume without the owner] (request ${paused._id})`)
+    for (const request of allowed) expect(text).toContain(`(request ${request._id})`)
+    for (const request of [foreign, foreignChannel, outsider, anotherTeam, stopped])
+      expect(text).not.toContain(request._id)
+    expect(allowed.map(({ _id }) => text.indexOf(_id))).toEqual(
+      allowed.map(({ _id }) => text.indexOf(_id)).sort((a, b) => a - b),
+    )
+    const shared = await preparePreviewTurn(
+      { ...turnArgs(BERGA, 'codex'), actorUserId: outsider.userId },
+      'shared-turn',
+    )
+
+    expect(shared.freshSessionMessage(true)).not.toContain(noOrigin._id)
+    const result = await overview()
+    const payload = result.structuredContent as { requests: { id: string }[] }
+
+    expect(payload.requests.slice(0, allowed.length).map(({ id }) => id)).toEqual(
+      allowed.map(({ _id }) => _id),
+    )
+    expect(payload.requests.some(({ id }) => id === outsider._id || id === anotherTeam._id)).toBe(
+      false,
+    )
+  })
+
+  test('reports a revoked membership as unknown rather than an empty list', async () => {
+    await bergaRequests().deleteMany({ _id: { $regex: `^${BERGA}-` } })
+    const empty = await preparePreviewTurn(turnArgs(BERGA, 'codex'), 'empty')
+
+    expect(empty.freshSessionMessage(true)).not.toContain('could not be listed')
+    expect((await overview()).structuredContent).toMatchObject({ requests: [] })
+
+    await teams().updateOne({ _id: room }, { $set: { 'members.0.deletedAt': day } })
+    try {
+      const revoked = await preparePreviewTurn(turnArgs(BERGA, 'codex'), 'revoked')
+
+      expect(revoked.freshSessionMessage(true)).toContain('could not be listed just now')
+      expect((await overview()).isError).toBe(true)
+    } finally {
+      await teams().updateOne({ _id: room }, { $unset: { 'members.0.deletedAt': '' } })
+    }
+  })
+
+  test('overview reports the state confirmed after selection even outside the recent 50', async () => {
+    await bergaRequests().deleteMany({ _id: { $regex: `^${BERGA}-` } })
+    await bergaRequests().insertMany([active, ...completed])
+    const find = Object.getOwnPropertyDescriptor(Collection.prototype, 'find')
+      ?.value as typeof Collection.prototype.find
+    let changed = false
+    const probe = spyOn(Collection.prototype, 'find').mockImplementation(function (
+      this: Collection,
+      filter: Parameters<typeof find>[0] = {},
+      options?: Parameters<typeof find>[1],
+    ) {
+      const cursor = find.call(this, filter, options)
+      const read = cursor.toArray.bind(cursor)
+
+      if (
+        this.collectionName === bergaRequests().collectionName &&
+        filter?.status === 'running' &&
+        filter.$or
+      ) {
+        cursor.toArray = async () => {
+          const selected = await read()
+
+          changed = selected.some(({ _id }) => _id === active._id)
+          await bergaRequests().updateOne({ _id: active._id }, { $set: { status: 'done' } })
+
+          return selected
+        }
+      }
+
+      return cursor
+    })
+
+    try {
+      const result = await overview()
+
+      expect(changed).toBe(true)
+      expect(result.isError).toBeFalsy()
+      expect(result.structuredContent).toMatchObject({
+        requests: expect.arrayContaining([
+          expect.objectContaining({ id: active._id, status: 'done', canStop: false }),
+        ]),
+      })
+    } finally {
+      probe.mockRestore()
+    }
+  })
+
+  test('indicates more work without using the extra row or exposing step input', async () => {
+    await bergaRequests().deleteMany({ _id: { $regex: `^${BERGA}-` } })
+    const activeRows = Array.from({ length: 13 }, (_, index) =>
+      make(`open-${String(index).padStart(2, '0')}`, {
+        steps: [
+          {
+            botId: 'synthetic',
+            title: 'A step',
+            prompt: 'fixture-private-step-input',
+            dependsOn: [],
+            index: 0,
+            key: 'fixture-private-step-key',
+            sessionId: 'synthetic-child',
+            status: 'pending',
+          },
+        ],
+      }),
+    )
+
+    await bergaRequests().insertMany([...activeRows, ...completed])
+
+    const turn = await preparePreviewTurn(turnArgs(BERGA, 'codex'), 'overflow')
+    const text = turn.freshSessionMessage(true)
+
+    expect(text).toContain('There are more requests.')
+    for (const request of activeRows.slice(3)) expect(text).toContain(`(request ${request._id})`)
+    for (const request of activeRows.slice(0, 3)) expect(text).not.toContain(request._id)
+    expect(text).not.toContain('fixture-private-step-')
+    const result = await overview()
+
+    expect(result.structuredContent).toMatchObject({ more: true })
+    expect(JSON.stringify(result.structuredContent)).not.toContain('fixture-private-step-')
   })
 })

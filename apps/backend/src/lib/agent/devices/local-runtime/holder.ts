@@ -6,11 +6,12 @@ import { logEvent } from '@/lib/observability'
 
 import { reportedAgentsKey } from '../agent-registry'
 
+import { hear } from './bus'
 import { heldTunnels } from './held-tunnels'
 import { RUNTIME_PRESENCE_HEARTBEAT_MS, publishAtOnce } from './presence'
-import { desktopFrameSchema, holderChannel, parseJson, revokeAckChannel } from './protocol'
+import { desktopFrameSchema, holderChannel, revokeAckChannel } from './protocol'
 import { signInCheck } from './sign-in-check'
-import { streamRelay } from './stream-relay'
+import { parseFrame, streamRelay } from './stream-relay'
 
 import type { RuntimeTunnel, TunnelConnection, TunnelHolderDeps } from './holder-types'
 import type { BoxMetrics } from '../metrics-schema'
@@ -172,12 +173,11 @@ export async function attachRuntimeTunnel(
       purpose: message.purpose,
       provider: message.provider,
       ...(message.instanceId ? { instanceId: message.instanceId } : {}),
+      ...(message.purpose === 'vnc' || message.purpose === 'browserView' ? { binary: true } : {}),
     })
   }
 
-  const onHolderMessage = (raw: string) => {
-    const message = parseJson<HolderMessage>(raw)
-
+  const onHolderMessage = (message: HolderMessage | undefined) => {
     if (!message || ended) return
     switch (message.t) {
       case 'supersede':
@@ -277,7 +277,7 @@ export async function attachRuntimeTunnel(
     }
   }
 
-  unsubscribe = await deps.bus.subscribe(channel, onHolderMessage)
+  unsubscribe = await hear(deps.bus, channel, conn, onHolderMessage)
   // The computer is pinged directly, so a slow Redis never reads as a dead computer. The bus
   // ping only checks this replica's subscription, which carries every stream, with a long window.
   heartbeat = setInterval(() => {
@@ -308,7 +308,7 @@ export async function attachRuntimeTunnel(
   return {
     receive(raw) {
       if (ended) return
-      const parsed = desktopFrameSchema.safeParse(parseJson(raw))
+      const parsed = desktopFrameSchema.safeParse(parseFrame(raw))
 
       if (!parsed.success) {
         // Paths only: the frame is the computer's own data.
@@ -364,7 +364,15 @@ export async function attachRuntimeTunnel(
           if (streams.has(frame.s)) void toStream(frame.s, { t: 'opened' })
           break
         case 'data':
-          if (streams.has(frame.s)) void toStream(frame.s, { t: 'data', d: frame.d })
+          {
+            const purpose = streams.get(frame.s)?.purpose
+
+            if (
+              purpose &&
+              (typeof frame.d === 'string' || purpose === 'vnc' || purpose === 'browserView')
+            )
+              void toStream(frame.s, { t: 'data', d: frame.d })
+          }
           break
         case 'close':
           if (streams.delete(frame.s))
