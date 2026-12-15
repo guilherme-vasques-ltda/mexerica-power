@@ -17,10 +17,10 @@ sources:
     resource: repo://eslint-rules/index.js
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
-  - id: openwiki-source-7dda10e62926520527d54d91
-    resource: repo://packages/design-tokens/README.md
   - id: openwiki-source-2362c7e86cbf9065b63f202a
     resource: repo://packages/design-tokens/package.json
+  - id: openwiki-source-7dda10e62926520527d54d91
+    resource: repo://packages/design-tokens/README.md
   - id: openwiki-source-2c8499057673ffb3d0d7b372
     resource: repo://scripts/check-dco.sh
   - id: openwiki-source-62942015c49aeaddfcbf3d9b

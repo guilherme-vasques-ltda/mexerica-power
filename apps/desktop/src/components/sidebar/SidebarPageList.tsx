@@ -5,7 +5,7 @@ import { useRef } from 'react'
 
 import { t } from '../../i18n'
 import { botSubtasksOf } from '../../mexerica/home/bot-subtasks'
-import { BotSessionGroups } from '../../mexerica/home/BotSessionGroups'
+import { BotSessionGroups, NewSessionButton } from '../../mexerica/home/BotSessionGroups'
 import { BotSubtasks } from '../../mexerica/home/BotSubtasks'
 import { useBotSections } from '../../mexerica/home/useBotSections'
 import { SkeletonReveal } from '../SkeletonReveal'
@@ -57,6 +57,8 @@ export function SidebarPageList({
       }),
     }))
   const loading = source.some((section) => section.loading)
+  const hasItems = source.some((section) => section.items.length > 0)
+  const showSessions = page === 0 && sessions.ready && !loading && hasItems
   const subtasks = page === 1 ? botSubtasksOf(sections) : []
   // Bots drops its title to hide its heading, so its row folds take back the Bots scope.
   const scoped = (fold: Pick<Section, 'title' | 'defaultCollapsed'>) =>
@@ -72,21 +74,20 @@ export function SidebarPageList({
     toggleGroup: (section: Pick<Section, 'title' | 'defaultCollapsed'>) =>
       listProps.toggleGroup(scoped(section)),
   }
-  const list =
-    page === 0 && sessions.ready && !loading ? (
-      <BotSessionGroups
-        teamId={listProps.scope.teamId}
-        sections={visible}
-        listProps={props}
-        sessions={sessions}
-        pinned={{
-          items: source.flatMap((section) => section.items).filter(pinned),
-          unpin: listProps.toggleFavorite,
-        }}
-      />
-    ) : (
-      <SidebarSectionList {...props} sections={visible} />
-    )
+  const list = showSessions ? (
+    <BotSessionGroups
+      teamId={listProps.scope.teamId}
+      sections={visible}
+      listProps={props}
+      sessions={sessions}
+      pinned={{
+        items: source.flatMap((section) => section.items).filter(pinned),
+        unpin: listProps.toggleFavorite,
+      }}
+    />
+  ) : (
+    <SidebarSectionList {...props} sections={visible} />
+  )
   // The skeleton pulses until the first listing arrives, then cross-fades to the rows or the
   // empty message, so loading never reads as "nothing here".
   const content = (message: string, filled: boolean) => (
@@ -109,6 +110,9 @@ export function SidebarPageList({
     <div className="sidebar-page-layout flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center px-2.5 pb-1">
         <SidebarSectionHeading section={heading} collapsed={false} toggle={() => {}} />
+        {showSessions && (
+          <NewSessionButton teamId={listProps.scope.teamId} count={sessions.sections.length} />
+        )}
         {page === 0 ? (
           source[0]?.action
         ) : (
@@ -145,10 +149,7 @@ export function SidebarPageList({
             onSelect={listProps.onSelect}
             teamId={listProps.scope.teamId}
           >
-            {content(
-              t('No Bots yet'),
-              source.some((section) => section.items.length > 0),
-            )}
+            {content(t('No Bots yet'), hasItems)}
           </SidebarBotPins>
         ) : (
           <div className="shrink-0">

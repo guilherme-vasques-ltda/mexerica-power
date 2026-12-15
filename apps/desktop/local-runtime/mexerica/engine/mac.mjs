@@ -56,7 +56,9 @@ export function checkDesktopEngine(resources, platform) {
     const target = path.join(dir, file)
     const stat = lstatSync(target, { throwIfNoEntry: false })
 
-    if (!stat?.isFile() || stat.nlink !== 1 || (stat.mode & 0o333) !== 0)
+    const macResource = platform === 'darwin' && (stat?.mode & 0o7777) === 0o644
+
+    if (!stat?.isFile() || stat.nlink !== 1 || (!macResource && (stat.mode & 0o333) !== 0))
       throw new Error('Expected a standalone read-only engine resource')
     if (platform === 'linux' && (stat.mode & 0o444) !== 0o444)
       throw new Error('Installed Linux engine resources must be readable by all users.')

@@ -155,6 +155,8 @@ class ChatSession(
         private set
     private var serverMetadataObserved = false
     val outgoingCreationBinding get() = creationRuntimeBinding.takeUnless { serverMetadataObserved }
+    internal val mexericaServerKnown get() = serverMetadataObserved
+    internal fun mexericaShowError(e: Exception) = showError(e)
     var title by mutableStateOf(title)
         private set
     internal fun applyConfirmedTitle(value: String) { title = value }

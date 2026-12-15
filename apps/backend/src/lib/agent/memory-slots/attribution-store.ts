@@ -171,32 +171,31 @@ export async function filterOwnedMemoryIds(
 ): Promise<string[]> {
   if (memoryIds.length === 0) return []
   const objIds = memoryIds.map((s) => new ObjectId(s))
-  const [ownRecords, ownPlaybooks] = await Promise.all([
-    agentMemories()
-      .find(
-        {
-          _id: { $in: objIds },
-          ...memoryRecordAccessFilter(userId, teamId),
-          ...LIVE_RECORD_FILTER,
-          restrictedToSessionId: { $exists: false },
-          $and: [await availableTo(userId, teamId)],
-        },
-        { projection: { _id: 1 } },
-      )
-      .toArray(),
-    teamId
-      ? teamMemories()
-          .find(
-            {
-              _id: { $in: objIds },
-              ...(await playbookScope(teamId, { userId })),
-              status: { $in: ['active', 'needs_review'] },
-            },
-            { projection: { _id: 1 } },
-          )
-          .toArray()
-      : Promise.resolve([]),
-  ])
+  const ownRecordsQuery = agentMemories()
+    .find(
+      {
+        _id: { $in: objIds },
+        ...memoryRecordAccessFilter(userId, teamId),
+        ...LIVE_RECORD_FILTER,
+        restrictedToSessionId: { $exists: false },
+        $and: [await availableTo(userId, teamId)],
+      },
+      { projection: { _id: 1 } },
+    )
+    .toArray()
+  const ownPlaybooksQuery = teamId
+    ? teamMemories()
+        .find(
+          {
+            _id: { $in: objIds },
+            ...(await playbookScope(teamId, { userId })),
+            status: { $in: ['active', 'needs_review'] },
+          },
+          { projection: { _id: 1 } },
+        )
+        .toArray()
+    : Promise.resolve([])
+  const [ownRecords, ownPlaybooks] = await Promise.all([ownRecordsQuery, ownPlaybooksQuery])
   const allowed = new Set([...ownRecords, ...ownPlaybooks].map((d) => d._id.toHexString()))
 
   return memoryIds.filter((id) => allowed.has(id))

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2d57159e1893edec9f3ebb6c78274deb1ffcdd80090f59497a0edd2b1f148233",
+  "pageVersion": "sha256:7829931f542177d19006943e436d47d45fd1635784bce8740112a461de013974",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts",
-          "version": "repo-file-v1:sha256:3b8c795eb64028ccd2a12c3cc1f6847a21f4065a51e85d4ee89a5bd51bf10341"
+          "version": "repo-file-v1:sha256:e5a7d39d22a6aa437943014396312cf3ff836413bfe26b69245a75869c475986"
         }
       ]
     },
@@ -104,7 +104,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:a48c4259605cb8e82c0b668e6a3cc5e36577ad7d47f5e699bb04545d0f39a33a"
+          "version": "repo-file-v1:sha256:5623f8f3d92eaf7580b0e555c83b0b9ac7740f8e103ac202d6bb83ea05baecd5"
         }
       ]
     },
@@ -140,7 +140,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
-          "version": "repo-file-v1:sha256:310386916b4c484f67c1b2828702e19490054a9c461686b3f037c6d4e9cc4712"
+          "version": "repo-file-v1:sha256:db193e6f4914c13cb790d1d5debe0cdc333c54e11edcdad800a5fb8658bb6aa2"
         }
       ]
     },
@@ -150,15 +150,37 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/sidebar/useBotPinDrag.session.test.ts",
-          "version": "repo-file-v1:sha256:0bcef119ff1bfb34ce249199342da32b75208c2dea40c53fbff9009d5d3af502"
+          "version": "repo-file-v1:sha256:30e249c0523b859a07e654c0e6c57945b4fecb658a6704df5c69ddb1d704914b"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx",
-          "version": "repo-file-v1:sha256:93f2e1b298785a5a0fa72a249ed328fe1689be75e9f4ef13b0b5923c942e43db"
+          "version": "repo-file-v1:sha256:c3c01559475b26682152f4cbde04776a9feee55ce5ea3c717bb42d10a0061844"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx",
-          "version": "repo-file-v1:sha256:15aecffba35950df7d19bf39ef28bd1f4edfa9a88e72b5a8ccd1504ae067b641"
+          "version": "repo-file-v1:sha256:f8eb41dae81164aabb0aaf4a418ad83f3916379dd274df5bed2f3694d7962fa3"
+        }
+      ]
+    },
+    {
+      "id": "claim_028512b585f040d6ae2e02830da21d16",
+      "statement": "On Desktop, New Session sits beside the creation menu in the Bots heading. An empty Session shows only its heading and count. Drag a Bot over the heading to highlight the destination, then release to move it.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx",
+          "version": "repo-file-v1:sha256:0e4ff6a4ce16719d03b37085ce9540bb0afb276da3a864f7d64508ac1d9958cc"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
+          "version": "repo-file-v1:sha256:5623f8f3d92eaf7580b0e555c83b0b9ac7740f8e103ac202d6bb83ea05baecd5"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/home/SessionDropTarget.tsx",
+          "version": "repo-file-v1:sha256:cd181737563df47de22ce6bfd1cd92f62894e312655951f7196a9c435e61b3c4"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/useBotPinDrag.ts",
+          "version": "repo-file-v1:sha256:c2dfb8ff1322d6706fa22c305c44ce2a4e53f2036458b30af7c32355f9b6e4e8"
         }
       ]
     }

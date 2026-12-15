@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
+import { urlForReader } from '@/lib/byos/redact-url'
 import { decryptUptimeKumaSecret, encryptUptimeKumaSecret } from '@/lib/byos/secrets'
 import {
   UptimeKumaApiError,
@@ -10,6 +12,7 @@ import { AppError } from '@/lib/errors'
 
 import type { UptimeKumaAuthHandle } from '@/lib/byos/uptime-kuma'
 import type { BindingAccess, UptimeKumaInstanceBinding } from '@/models'
+import type { Context } from 'hono'
 
 export const baseUrlSchema = z
   .string()
@@ -22,11 +25,11 @@ export const baseUrlSchema = z
     if (reason) ctx.addIssue({ code: z.ZodIssueCode.custom, message: reason })
   })
 
-export function publicView(binding: UptimeKumaInstanceBinding) {
+export function publicView(binding: UptimeKumaInstanceBinding, c?: Context) {
   return {
     id: binding.id.toHexString(),
     label: binding.label,
-    baseUrl: binding.baseUrl,
+    baseUrl: urlForReader(c, binding.baseUrl),
     username: binding.username ?? null,
     authType: binding.encryptedAuthToken ? 'token' : 'password',
     createdAt: binding.createdAt,
@@ -38,8 +41,11 @@ export function publicView(binding: UptimeKumaInstanceBinding) {
 export function uptimeKumaInstancesView(
   bindings: UptimeKumaInstanceBinding[] | undefined,
   canUse: (access: BindingAccess | undefined) => boolean,
+  c?: Context,
 ) {
-  return (bindings ?? []).filter((binding) => canUse(binding.access)).map(publicView)
+  return (bindings ?? [])
+    .filter((binding) => canUse(binding.access))
+    .map((binding) => publicView(binding, c))
 }
 
 export function uptimeKumaError(err: unknown, fallback: string): AppError {

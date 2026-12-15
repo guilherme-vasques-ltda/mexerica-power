@@ -61,7 +61,10 @@ const ids = [visibleId, ignoredId, temporaryId]
 function lookup(input: { query: string } | { memoryId: string }, conversationId = 'current') {
   const tool = createMemoryGetTool({ userId, teamId, conversationId })
 
-  return tool.execute!({ label: 'lookup', ...input }, { toolCallId: 'test', messages: [] })
+  return tool.execute!(
+    { label: 'lookup', ...input },
+    { toolCallId: 'test', messages: [], context: {} },
+  )
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Playbook source privacy', () => {

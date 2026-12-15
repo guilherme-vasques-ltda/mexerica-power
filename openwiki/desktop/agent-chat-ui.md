@@ -7,20 +7,34 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-15T00:20:19.777Z
 sources:
+  - id: openwiki-source-31ef6b168a6071e2ae9aa0ce
+    resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md
+  - id: openwiki-source-fd2c024880ad9cff8e6249a5
+    resource: repo://apps/backend/src/lib/designs/review.ts
   - id: openwiki-source-90b58fe5937b1359cf5ddafd
     resource: repo://apps/backend/src/mexerica/entity-ref-changes.ts
   - id: openwiki-source-ac132517b8e3af2ca7208a2e
     resource: repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts
   - id: openwiki-source-838650e62104cee8d5d4401d
     resource: repo://apps/backend/src/routes/architecture-diagrams.test.ts
+  - id: openwiki-source-80e4ec3e11b72bce1609c491
+    resource: repo://apps/backend/src/routes/design-review.test.ts
   - id: openwiki-source-2bbf672b11231c15df4bf505
     resource: repo://apps/desktop/CLAUDE.md
   - id: openwiki-source-aad65489ec34dc1148da15ec
     resource: repo://apps/desktop/electron/agent/chat-attempt.ts
   - id: openwiki-source-d658417c9bfeb5508054d015
     resource: repo://apps/desktop/electron/agent/chat-shared.ts
+  - id: openwiki-source-de5aa7c01a99e6d09156d218
+    resource: repo://apps/desktop/electron/agent/chat.ts
+  - id: openwiki-source-18b01fa2b9eddf1d6ca6b164
+    resource: repo://apps/desktop/electron/fileTransfer/upload-progress.ts
   - id: openwiki-source-34f138ecaa481b82efb1ced9
     resource: repo://apps/desktop/electron/main/channels-agent.ts
+  - id: openwiki-source-83f837cd4d5c72d87bca21e9
+    resource: repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts
+  - id: openwiki-source-48ef052efdd9ed0de5b61772
+    resource: repo://apps/desktop/electron/mexerica/offline-outbox.ts
   - id: openwiki-source-8842a36f34d98d0d2d7c6b8d
     resource: repo://apps/desktop/electron/preload-parts/api-agent.ts
   - id: openwiki-source-2244d0526570d160ca63aa56
@@ -35,16 +49,54 @@ sources:
     resource: repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx
   - id: openwiki-source-bc58d051d1d0e4c07d4ad7a5
     resource: repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts
+  - id: openwiki-source-7b287d1be44b132aa42c4b1d
+    resource: repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts
+  - id: openwiki-source-8bde6d9a51c7c757f584b6ce
+    resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
+  - id: openwiki-source-1f2be12cf9b77df83a2b362a
+    resource: repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts
+  - id: openwiki-source-6625c22620720f98eeb6ee55
+    resource: repo://apps/desktop/src/components/agent/panel/useTextStreaming.ts
+  - id: openwiki-source-0ef1148b4fdd1da08743eccc
+    resource: repo://apps/desktop/src/components/channels/botEarlierChat.test.ts
+  - id: openwiki-source-411dd5ea06287295527493df
+    resource: repo://apps/desktop/src/components/channels/botEarlierChat.ts
+  - id: openwiki-source-e3f516267864c67e7cd970a0
+    resource: repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts
+  - id: openwiki-source-53e300431cbbb78a0982feaa
+    resource: repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts
+  - id: openwiki-source-0193b9c5bf62da40c7280a6b
+    resource: repo://apps/desktop/src/components/channels/useBotComposerControls.test.tsx
+  - id: openwiki-source-79aebb0b389f7a51cb0cae3e
+    resource: repo://apps/desktop/src/components/channels/useBotTaskEntry.ts
+  - id: openwiki-source-80a28c48a400c19df88af21e
+    resource: repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx
+  - id: openwiki-source-b0f25b3a3fddf128142efc97
+    resource: repo://apps/desktop/src/components/channels/useStickToBottom.ts
+  - id: openwiki-source-37f00a6007c5953a79399e47
+    resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
+  - id: openwiki-source-579c5c517780070532c9cf2d
+    resource: repo://apps/desktop/src/design/review.test.ts
   - id: openwiki-source-2ce3b09b769a6052440469e7
     resource: repo://apps/desktop/src/i18n/languages.ts
   - id: openwiki-source-a488f0fd6bbd628af202fee4
     resource: repo://apps/desktop/src/lib/atlasLinkMention.test.ts
   - id: openwiki-source-14a4a8533bd8089ff8a3a8f8
     resource: repo://apps/desktop/src/lib/query/client.ts
+  - id: openwiki-source-49615844b2f6d189d3083808
+    resource: repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts
+  - id: openwiki-source-33a82ce2e31e232e9c89f3bb
+    resource: repo://apps/desktop/src/mexerica/chat/streamPacing.ts
+  - id: openwiki-source-2eb23066d029cc30c456377d
+    resource: repo://apps/desktop/src/mexerica/chat/textStreaming.test.tsx
   - id: openwiki-source-59dabadd2d214f52b944d88c
     resource: repo://apps/desktop/src/mexerica/entity-refs/EntityList.tsx
   - id: openwiki-source-327745052834d3f4243d3da4
     resource: repo://apps/desktop/src/mexerica/entity-refs/order.ts
+  - id: openwiki-source-3ec237ab8ea9df6fb559f51e
+    resource: repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx
+  - id: openwiki-source-ce2552a03ece598d29d2f3b8
+    resource: repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts
   - id: openwiki-source-5b131a204a77be458902b4d0
     resource: repo://apps/desktop/src/mexerica/home/BotSubtasks.test.tsx
   - id: openwiki-source-6b94c9e11d4ec3b07c214121
@@ -55,6 +107,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/PlanRow.test.tsx
   - id: openwiki-source-7fb3aefe76cff2d719b6cc49
     resource: repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx
+  - id: openwiki-source-de84ca652a24a64e2dffe08c
+    resource: repo://apps/desktop/src/mexerica/plugins/ProviderMark.tsx
+  - id: openwiki-source-5c90e60fc033b4816531d713
+    resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
   - id: openwiki-source-8e955e5a9f48b5da23e7e3f4
     resource: repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx
   - id: openwiki-source-48200ac08cfda0a8a7cd12ba
@@ -73,28 +129,34 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/useCaptainChat.ts
   - id: openwiki-source-d4274d7dc6ede9a83e047558
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
+  - id: openwiki-source-83f10d9cc679e95585934406
+    resource: repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx
+  - id: openwiki-source-4da64b1a648b2c18b9943db2
+    resource: repo://apps/desktop/src/mexerica/theme/classic.test.ts
+  - id: openwiki-source-b539a1687a4003ae1bf84043
+    resource: repo://apps/desktop/src/mexerica/theme/states.css
+  - id: openwiki-source-6bdc5ccc5bd2e58e34159f21
+    resource: repo://apps/desktop/src/mexerica/theme/states.test.ts
+  - id: openwiki-source-b3c72cb113bf556cbe698c3c
+    resource: repo://apps/desktop/src/mexerica/theme/style.test.ts
+  - id: openwiki-source-ae64397b7390479a85425427
+    resource: repo://apps/desktop/src/mexerica/theme/style.ts
   - id: openwiki-source-4395f0e7b0fd1805254f3bfd
     resource: repo://apps/desktop/src/mexerica/turn-failure/interruption.test.ts
   - id: openwiki-source-aad2dce1948e5a576278302b
     resource: repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx
   - id: openwiki-source-e16df3f78dc7a36d41a6aa0a
     resource: repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts
-  - id: openwiki-source-7b287d1be44b132aa42c4b1d
-    resource: repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts
-  - id: openwiki-source-18b01fa2b9eddf1d6ca6b164
-    resource: repo://apps/desktop/electron/fileTransfer/upload-progress.ts
-  - id: openwiki-source-83f837cd4d5c72d87bca21e9
-    resource: repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts
-  - id: openwiki-source-48ef052efdd9ed0de5b61772
-    resource: repo://apps/desktop/electron/mexerica/offline-outbox.ts
-  - id: openwiki-source-8bde6d9a51c7c757f584b6ce
-    resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
-  - id: openwiki-source-de5aa7c01a99e6d09156d218
-    resource: repo://apps/desktop/electron/agent/chat.ts
-  - id: openwiki-source-3ec237ab8ea9df6fb559f51e
-    resource: repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx
-  - id: openwiki-source-ce2552a03ece598d29d2f3b8
-    resource: repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts
+  - id: openwiki-source-10856c8f2aa43c12e718f541
+    resource: repo://apps/desktop/src/mexerica/voice/BotAccessNotice.test.tsx
+  - id: openwiki-source-515317a553e6d31d943bee36
+    resource: repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx
+  - id: openwiki-source-ffcc88d757ad3cd5e2437eea
+    resource: repo://apps/desktop/src/mexerica/voice/suspended-control.ts
+  - id: openwiki-source-0da79354c2a8ddaf872a4f2c
+    resource: repo://apps/desktop/src/mexerica/voice/voice-mark.test.ts
+  - id: openwiki-source-4566505ad5c623987e7729ad
+    resource: repo://apps/desktop/src/mexerica/voice/voice-mark.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -147,6 +209,15 @@ sequenceDiagram
 Stream tracing (`traceStream`) pairs renderer and main-process events so a turn
 swallowed by the IPC hop can be told apart from a backend failure.
 
+### Text streaming
+
+Desktop batches incoming text for one 16 ms render tick rather than animating
+each character. An unfinished trailing Markdown link or emoji can wait for
+the next chunk. Ending a turn flushes all remaining text within one tick.
+Stopping, pausing or hiding the window flushes immediately. Hidden windows
+bypass the timer. Concurrent streams stay separate and tool events keep
+their position relative to the text.
+
 ### Repeated and quiet tool calls
 
 Desktop shows a notice next to **Stop** when a tool repeats the same
@@ -156,6 +227,23 @@ without progress. These states belong to the current stream. See the
 [runtime deadlines](../backend/acp-runtime-bridge.md#connecting).
 
 ## The conversation UI
+
+### Voice messages and suspended Full Access
+
+Desktop distinguishes a spoken message from work handed over by another
+conversation. Missing or incomplete server marks produce no label. For a
+request that did not run, the interruption code takes precedence over the
+server's wording.
+
+The panel and Bot settings show the saved switch even while Full Access is
+[suspended](../backend/conversations-and-turns.md#explaining-a-suspended-switch),
+so the owner can turn it off. Readers also see the notice. Desktop suggests
+typing only when the server says this will help. Copying or editing a
+suspended conversation uses the effective mode, Auto, not the saved switch.
+On the Bot page, a failed change restores both the previous switch position
+and the suspension notice. Readers see the explanation without a control.
+
+### Conversation controls
 
 `src/components/agent/panel/` holds the chat surface: `Conversation`,
 `ChatColumn`, `AssistantMessage` (text, reasoning and tool-call cards),
@@ -177,6 +265,17 @@ sessions, the built-in browser and the infrastructure views (see
 per account (`workspacePersistence.ts`).
 
 ## Renderer conventions
+
+**Appearance** lets the person choose a style independently of light or dark
+mode. Mexerica is the default. Classic uses Porcelain in light mode and
+Graphite in dark mode. Desktop applies the saved choice before first paint.
+If storage refuses a change, the window still applies it and warns that it
+could not be saved.
+
+Projects and Plugins use separate theme colors for state labels and graphics.
+Contrast tests check task text across resting, hovered and selected states
+at 4.5:1 and drop target outlines at 3:1. Plugin cards use local provider
+monograms, marked decorative when the service name is already shown.
 
 `apps/desktop/CLAUDE.md` sets rules that tests enforce:
 
@@ -221,7 +320,21 @@ Screen simulations handle clicks locally. They do not open browser tabs,
 submit real orders or activate services. These restrictions apply to
 simulations, not to every [live artifact](electron-architecture.md#live-artifacts).
 
-### Desktop uploads and offline messages
+### Testing and approving a step
+
+In a map's **Steps** list, link a screen and test each labeled path,
+including failure and recovery. Typing in a field does not advance the
+simulation. **Review screen** lets a signed-in team editor compare the
+last approved version, comment and edit text or buttons. Changing the
+screen, destinations, step owner or outcomes requires review again.
+Moving a node without changing the process does not.
+
+An implementation request references the exact approval, step and acceptance
+criterion. Reopening an old task must not substitute a newer approval.
+If the approval or linked step is stale, request review again. Approval
+does not authorize publishing or starting an automation.
+
+## Desktop uploads and offline messages
 
 In an existing conversation, a per-file upload streams progress and shows a distinct
 confirmation phase. Cancelling or retrying one file does not transfer an already
@@ -241,6 +354,20 @@ A post may reference several objects. Desktop lists pending questions accessible
 to the viewer first, then overdue tasks, then the rest in their original order.
 Three are visible before expansion. Changes to referenced objects refresh their
 state without requiring the author to post a new message.
+
+## Previous history in a Bot chat
+
+When a Bot chat is empty and the viewer may open the Bot's task, Desktop
+can link to messages already in that task. This also covers a task made
+into a Bot: a naming turn no longer hides the existing history.
+
+The Bot chat can explain why the last reply failed without blocking the next
+message. The owner of an internal group chat can open the same photo picker
+from the chat row or the header.
+
+The channel scroller reads the current position before following live posts:
+a reader who already scrolled up stays there even if the scroll event has
+not been delivered yet.
 
 ## Bot sub-tasks
 

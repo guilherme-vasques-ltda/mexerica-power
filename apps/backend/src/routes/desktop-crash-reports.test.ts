@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
-import { crashReportMetadata, crashReportObjects, ipQuotaKey } from '@/lib/crash-reports'
+import { crashReportMetadata, ipQuotaKey } from '@/lib/crash-reports'
 import { peerEnv } from '@/lib/test/client-peer'
 import { createCrashReportRoutes } from '@/routes/desktop-crash-reports'
 
@@ -13,7 +14,7 @@ function setup(
   deviceResult: 'allowed' | 'limited' | 'unavailable' = 'allowed',
 ) {
   const consumed: string[] = []
-  const saved: { dump: Uint8Array; metadata: CrashReportMetadata }[] = []
+  const saved: { sizeBytes: number; metadata: CrashReportMetadata }[] = []
   const routes = createCrashReportRoutes({
     consumeIp: (ip) => {
       consumed.push(`ip:${ip}`)
@@ -25,8 +26,8 @@ function setup(
 
       return Promise.resolve(deviceResult)
     },
-    save: (dump, metadata) => {
-      saved.push({ dump, metadata })
+    save: (sizeBytes, metadata) => {
+      saved.push({ sizeBytes, metadata })
 
       return Promise.resolve({ id: 'report-1' })
     },
@@ -65,12 +66,12 @@ const post = (
 ) => routes.request('/', { method: 'POST', body, headers }, peer ? peerEnv(peer) : {})
 
 describe('POST /desktop/crash-reports', () => {
-  test('stores the minidump with allowlisted metadata and returns the report id', async () => {
+  test('passes only the dump size and allowlisted metadata to storage and returns the report id', async () => {
     const { routes, consumed, saved } = setup()
     // The header is the caller's; the connection is what the limit keys on.
     const res = await post(
       routes,
-      crashForm(),
+      crashForm(new Uint8Array([0x4d, 0x44, 0x4d, 0x50, 0xff, 0xee])),
       { 'X-Forwarded-For': '203.0.113.9' },
       '198.51.100.7',
     )
@@ -78,17 +79,18 @@ describe('POST /desktop/crash-reports', () => {
     expect(res.status).toBe(200)
     expect(await res.text()).toBe('report-1')
     expect(consumed).toEqual(['ip:198.51.100.7', `device:${DEVICE}`])
-    expect([...saved[0]!.dump]).toEqual([0x4d, 0x44, 0x4d, 0x50])
-    expect(saved[0]!.metadata).toEqual({
-      electronVersion: '43.8.3',
-      appVersion: '0.91.1',
-      platform: 'darwin',
-      arch: 'arm64',
-      processType: 'browser',
-      heapUsedMb: 3970,
-      heapLimitMb: 4096,
-      uptimeSeconds: 1293,
-    })
+    expect(saved).toEqual([
+      {
+        sizeBytes: 6,
+        metadata: {
+          electronVersion: '43.8.3',
+          appVersion: '0.91.1',
+          platform: 'darwin',
+          arch: 'arm64',
+          processType: 'browser',
+        },
+      },
+    ])
   })
 
   test('rejects a body over the size cap before storing anything', async () => {
@@ -106,6 +108,18 @@ describe('POST /desktop/crash-reports', () => {
     form.delete('upload_file_minidump')
     expect((await post(routes, form)).status).toBe(400)
     expect(saved).toHaveLength(0)
+  })
+
+  test('accepts a client that omits diagnostic annotations', async () => {
+    const { routes, saved } = setup()
+    const form = new FormData()
+
+    form.set('upload_file_minidump', new File(['MDMP'], 'minidump.dmp'))
+    const response = await post(routes, form)
+
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe('report-1')
+    expect(saved).toEqual([{ sizeBytes: 4, metadata: {} }])
   })
 
   test('a spent IP or global quota answers before the body is read', async () => {
@@ -162,7 +176,10 @@ test('metadata drops unsafe or unknown values', () => {
   expect(
     crashReportMetadata({
       ver: '43.8.3; rm -rf',
+      _version: '1.2.3-fictitious',
       platform: 'darwin',
+      arch: 'x64\n',
+      process_type: 'not-a-process-type',
       heap_used_mb: '-1',
       uptime_s: '12.5',
       guid: 'abc',
@@ -170,22 +187,26 @@ test('metadata drops unsafe or unknown values', () => {
   ).toEqual({ platform: 'darwin' })
 })
 
-test('never stores the raw dump, for any process type', () => {
-  const dump = new Uint8Array([0x4d, 0x44, 0x4d, 0x50, 0xff, 0xee])
-  const at = '2026-10-26T03:00:00.000Z'
+test.each(['browser', 'renderer', 'gpu-process'])(
+  'never sends %s dump contents to storage',
+  async (processType) => {
+    const { routes, saved } = setup()
+    const form = crashForm(new Uint8Array([0x4d, 0x44, 0x4d, 0x50, 0xff, 0xee]))
 
-  for (const processType of ['browser', 'renderer', 'gpu-process']) {
-    const objects = crashReportObjects('id-1', at, dump, { processType })
-
-    expect(objects.map((object) => object.key)).toEqual(['crash-reports/2026-10-26/id-1.json'])
-    expect(objects.every((object) => typeof object.body === 'string')).toBe(true)
-    expect(JSON.parse(objects[0]!.body as string)).toMatchObject({
-      id: 'id-1',
-      sizeBytes: dump.byteLength,
-      processType,
+    form.set('process_type', processType)
+    expect((await post(routes, form)).status).toBe(200)
+    expect(saved[0]).toStrictEqual({
+      sizeBytes: 6,
+      metadata: {
+        electronVersion: '43.8.3',
+        appVersion: '0.91.1',
+        platform: 'darwin',
+        arch: 'arm64',
+        processType,
+      },
     })
-  }
-})
+  },
+)
 
 test('IPv6 addresses share a quota per /64', () => {
   expect(ipQuotaKey('203.0.113.9')).toBe('203.0.113.9')

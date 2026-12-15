@@ -21,6 +21,10 @@ sources:
     resource: repo://apps/backend/src/lib/agent/trigger-service/quota.ts
   - id: openwiki-source-0b6c3ec2c031dac55c762a1b
     resource: repo://apps/backend/src/lib/agent/trigger-service/shared.ts
+  - id: openwiki-source-a9f7d10210fe516a2443f24d
+    resource: repo://apps/backend/src/lib/cron-v4.test.ts
+  - id: openwiki-source-3a5a2c0b7b9bc7faa77bbfd9
+    resource: repo://apps/backend/src/lib/cron.ts
   - id: openwiki-source-5d5afb3868d4a73fe23f7878
     resource: repo://apps/backend/src/mexerica/agenda/audience-guard.test.ts
   - id: openwiki-source-bcc8ec62251fbd00d79ba8cc
@@ -35,6 +39,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/trigger-guard.ts
   - id: openwiki-source-0d96eda75c288bb187ae7de4
     resource: repo://apps/backend/src/routes/webhooks.ts
+  - id: openwiki-source-fb87bce9ece0be0366a7a6ed
+    resource: repo://apps/desktop/src/views/triggers/calendar/cron-v4.test.ts
+  - id: openwiki-source-17ee0e9ba6111e8bd5fc705a
+    resource: repo://apps/desktop/src/views/triggers/calendar/occurrences.ts
   - id: openwiki-source-458457a97455a11661763fb9
     resource: repo://docs/reminders.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -107,6 +115,9 @@ flowchart LR
   logged), so cron triggers do not fire in Redis-less setups. The same worker
   also runs other deferred jobs: task-report delivery and recovery,
   resource-session turns, answer delivery and held-delivery flushes.
+- The backend validator and Desktop calendar preserve cron-parser 4.9
+  behavior after moving to newer libraries. This keeps previews and missed-run
+  checks aligned with the rules the BullMQ scheduler still uses.
 - Stale cron schedules whose trigger is gone or no longer an enabled cron are
   dropped. A job whose runtime is gone fails at once instead of retrying.
 - The executor (`trigger-executor.ts`) hands the fire to the bound conversation

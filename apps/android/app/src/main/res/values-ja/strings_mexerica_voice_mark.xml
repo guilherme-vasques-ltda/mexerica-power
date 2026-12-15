@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_mark_spoken">音声で送信</string>
+    <string name="mexerica_voice_mark_delegated">発信元: 通話</string>
+    <string name="mexerica_voice_suspended">音声リクエストによりフルアクセスは一時停止中です。</string>
+    <string name="mexerica_voice_suspended_type">音声リクエストによりフルアクセスは一時停止中です。再開するには新しいリクエストを入力してください。</string>
+    <string name="mexerica_voice_suspended_type_waiting">音声リクエストによりフルアクセスは一時停止中です。タスクが終わったら、新しいリクエストを入力して再開してください。</string>
+    <string name="mexerica_voice_not_run">この音声リクエストは実行されませんでした。アプリでリクエストを入力してください。</string>
+</resources>
