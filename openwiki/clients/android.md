@@ -33,6 +33,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt
   - id: openwiki-source-70834fc3f3079b3b22599df1
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/GeminiBot.kt
+  - id: openwiki-source-d0071c30dcc9add3a900b7fc
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSwitch.kt
   - id: openwiki-source-67080315f82d688eb5312c01
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt
   - id: openwiki-source-2cecf11cb74eaefc9359b843
@@ -45,6 +47,10 @@ sources:
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/chats/ChannelTest.kt
   - id: openwiki-source-a4e3f09791f9f94c68c563dd
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/LiveCallGeminiBotTest.kt
+  - id: openwiki-source-8fe4d4bce7fba5be727c70e6
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceMarkTest.kt
+  - id: openwiki-source-bf73033cfef796ad850ae503
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceSuspendedSwitchTest.kt
   - id: openwiki-source-65c3d1a3f5b22516818518a0
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt
   - id: openwiki-source-3c1450a37b8c71a74c401911
@@ -216,6 +222,13 @@ the saved copy is readable outside the Vault, including on a cloud drive.
 Cancelling the warning leaves the picker closed.
 
 ## Gemini calls and the Bot
+
+Android labels a spoken request separately from work forwarded by another
+conversation. It shows no label for a missing or malformed mark. When
+[Full Access is suspended](../backend/conversations-and-turns.md#explaining-a-suspended-switch),
+the switch still shows the saved preference but sends use Auto Mode.
+The owner can turn the switch off; readers cannot. The app explains when a
+voice request did not run and suggests typing only if the server says it helps.
 
 When the server announces `voice.relay.geminiBot` in the version the app shows,
 a Gemini call asks once, after Google's terms, whether it may reach the
