@@ -2389,8 +2389,6 @@
   "Draft pull requests cannot be merged until they are marked ready for review.": "在 PR 标记为可供审阅之前，草稿拉取请求无法合并。",
   "Draft, approve and run database changes": "起草、批准和执行数据库变更",
   "Drafted replies to 3 emails": "已起草 3 封回信",
-  "Drag Bots here": "将 Bot 拖到这里",
-  "Drag a Bot onto a Session. Click a Session's name to open or close it.": "把 Bot 拖到某个分组。点击分组名称可展开或收起。",
   "Drag a task to change its group.": "拖动任务以更改其分组。",
   "Drag the handle or use the arrow keys to reorder sections.": "拖动手柄或使用方向键调整区块顺序。",
   "Drag to move this pane": "拖动以移动此窗格",
