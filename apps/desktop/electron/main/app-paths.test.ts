@@ -24,6 +24,7 @@ before(async () => {
   // This test is the packaged build, whatever the shell running it has set.
   delete process.env.VITE_DEV_SERVER_URL
   delete process.env.NUPHOS_E2E
+  delete process.env.MEXERICA_SMOKE_HOME
   mock.method(console, 'log', (...args: unknown[]) => {
     logged.push(args.map(String).join(' '))
   })
@@ -96,9 +97,97 @@ test('under the e2e harness, the data directory is logged for it to find', async
     // A second copy of the module, loaded fresh with the variable set.
     const fresh = './app-paths.ts?e2e'
 
-    await import(fresh)
+    const e2e = await import(fresh)
+
+    assert.equal(e2e.isPackagedSmoke, false)
+    assert.equal(e2e.userDataDir, userDataDir)
   } finally {
     delete process.env.NUPHOS_E2E
   }
   assert.ok(logged.some((line) => line === `[user-data] using ${userDataDir}`))
+})
+
+test('the smoke directory alone does not change the normal profile', async () => {
+  process.env.MEXERICA_SMOKE_HOME = 'ignored-without-e2e'
+  try {
+    const fresh = './app-paths.ts?smoke-home-only'
+    const isolated = await import(fresh)
+
+    assert.equal(isolated.userDataDir, userDataDir)
+    assert.equal(isolated.isPackagedSmoke, false)
+  } finally {
+    delete process.env.MEXERICA_SMOKE_HOME
+  }
+})
+
+test('an explicit smoke profile sets home, appData, userData and sessionData before any reads', async () => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(appData, 'mexerica-smoke-')))
+  const paths = {
+    home: path.join(root, 'home'),
+    appData: path.join(root, 'app-data'),
+    userData: path.join(root, 'app-data', 'Mexerica'),
+    sessionData: path.join(root, 'session-data'),
+  }
+
+  for (const directory of Object.values(paths)) fs.mkdirSync(directory, { recursive: true })
+  const reads = pathReads.length
+
+  process.env.NUPHOS_E2E = '1'
+  process.env.MEXERICA_SMOKE_HOME = root
+  try {
+    const fresh = './app-paths.ts?smoke'
+    const isolated = await import(fresh)
+
+    assert.equal(isolated.isPackagedSmoke, true)
+    assert.equal(isolated.userDataDir, paths.userData)
+    assert.deepEqual(set.paths, paths)
+    assert.equal(pathReads.length, reads)
+    assert.ok(logged.includes(`[user-data] using ${paths.userData}`))
+    assert.ok(logged.includes('[user-data] smoke isolation active'))
+    for (const name of oldProfiles) {
+      assert.equal(
+        fs.readFileSync(path.join(appData, name, 'Local Storage', 'leveldb', 'CURRENT'), 'utf8'),
+        '',
+      )
+    }
+  } finally {
+    delete process.env.NUPHOS_E2E
+    delete process.env.MEXERICA_SMOKE_HOME
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('invalid and redirected smoke paths fail before reading appData', async () => {
+  const root = fs.mkdtempSync(path.join(appData, 'mexerica-smoke-'))
+  const validRoot = fs.realpathSync(root)
+
+  fs.mkdirSync(path.join(root, 'home'))
+  fs.mkdirSync(path.join(root, 'session-data'))
+  fs.symlinkSync(appData, path.join(root, 'app-data'), 'junction')
+  fs.mkdirSync(path.join(appData, 'Mexerica'))
+  const reads = pathReads.length
+  const paths = { ...set.paths }
+
+  process.env.NUPHOS_E2E = '1'
+  try {
+    for (const [index, invalid] of [
+      '',
+      'relative',
+      path.parse(appData).root,
+      appData,
+      path.join(root, 'mexerica-smoke-missing'),
+      validRoot,
+    ].entries()) {
+      process.env.MEXERICA_SMOKE_HOME = invalid
+      const fresh = `./app-paths.ts?invalid-smoke-${index}`
+
+      await assert.rejects(import(fresh), /Invalid packaged smoke|ENOENT/u)
+    }
+    assert.equal(pathReads.length, reads)
+    assert.deepEqual(set.paths, paths)
+  } finally {
+    delete process.env.NUPHOS_E2E
+    delete process.env.MEXERICA_SMOKE_HOME
+    fs.rmSync(root, { recursive: true, force: true })
+  }
 })
