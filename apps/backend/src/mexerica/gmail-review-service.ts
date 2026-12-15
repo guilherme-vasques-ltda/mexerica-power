@@ -33,7 +33,10 @@ const RECEIPT_MS = 24 * 3_600_000
 export const STUCK_AFTER_MS = 60_000
 
 export type ReviewDeps = {
-  store: Pick<GmailReviewStore, 'create' | 'get' | 'claim' | 'finish' | 'expirePending'>
+  store: Pick<
+    GmailReviewStore,
+    'create' | 'findRequest' | 'get' | 'claim' | 'finish' | 'expirePending'
+  >
   local: (origin: OriginBinding, selection: string | null) => Promise<LocalState>
   remote: (local: LocalState) => Promise<RemoteState>
   send: (body: string, timeoutMs: number) => Promise<SendOutcome>
@@ -47,6 +50,13 @@ const changedState = (reason: string) =>
     'gmail_review_unavailable',
     'This Gmail account cannot be reviewed here now. Nothing was sent.',
     { reason },
+  )
+
+const requestReused = () =>
+  new AppError(
+    409,
+    'request_id_reused',
+    'This request id was already used for another message. Make a new request.',
   )
 
 export function createGmailReviewService(deps: ReviewDeps) {
@@ -67,6 +77,20 @@ export function createGmailReviewService(deps: ReviewDeps) {
         problem: checked.problem,
       })
     }
+    const mail = checked.value
+    const requestHash = digestOf([GMAIL_SEND_KIND, 'request', selection, mail])
+    // A replay is answered from the record, before any account read: the same
+    // request gets the first proposal back, another message under its id a 409.
+    const earlier = await deps.store.findRequest(
+      { teamId: origin.tid, ownerId: origin.own, sessionId: origin.sid },
+      input.requestId,
+    )
+
+    if (earlier) {
+      if (earlier.requestHash !== requestHash) throw requestReused()
+
+      return { approvalId: earlier._id, status: earlier.status, expiresAt: earlier.expiresAt }
+    }
     const now = deps.now()
     const expiresAt = new Date(Math.min(now + REVIEW_TTL_MS, origin.exp * 1000))
 
@@ -84,7 +108,6 @@ export function createGmailReviewService(deps: ReviewDeps) {
     const unusable = unusableReason(read.snapshot)
 
     if (unusable) throw changedState(unusable)
-    const mail = checked.value
     const approvalId = deps.newId()
     const snapshotHash = snapshotHashOf(read.snapshot)
     const proposalDigest = digestOf([GMAIL_SEND_KIND, 'proposal', mail])
@@ -95,7 +118,7 @@ export function createGmailReviewService(deps: ReviewDeps) {
       ownerId: origin.own,
       sessionId: origin.sid,
       requestId: input.requestId,
-      requestHash: digestOf([GMAIL_SEND_KIND, 'request', selection, mail]),
+      requestHash,
       status: 'pending',
       revision: revisionOf({ approvalId, snapshotHash, expiresAt, proposalDigest }),
       proposalDigest,

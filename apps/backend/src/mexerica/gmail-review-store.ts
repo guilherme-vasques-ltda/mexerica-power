@@ -169,6 +169,10 @@ export function createGmailReviewStore(collection: () => Collection<GmailReview>
       return { replayed: true, review: existing }
     },
 
+    /** The proposal made under this request id in this scope, if any. */
+    findRequest: (scope: ReviewScope, requestId: string) =>
+      collection().findOne({ ...scopeFilter(scope), requestId }),
+
     get: (scope: ReviewScope, id: string) =>
       collection().findOne({ _id: id, ...scopeFilter(scope) }),
 

@@ -41,6 +41,11 @@ export function memoryReviewStore(now: () => number) {
 
       return { replayed: true, review: structuredClone(existing) }
     },
+    async findRequest(scope: ReviewScope, requestId: string) {
+      return copy(
+        [...rows.values()].find((doc) => inScope(doc, scope) && doc.requestId === requestId),
+      )
+    },
     async get(scope: ReviewScope, id: string) {
       const doc = rows.get(id)
 

@@ -171,6 +171,43 @@ describe('proposing', () => {
     ).rejects.toMatchObject({ status: 409, code: 'request_id_reused' })
   })
 
+  test('a replay is answered from the record before any remote read', async () => {
+    const first = await propose()
+
+    reads = []
+    remoteFailure = new ReviewUnavailable('remote_down')
+    localFailure = new ReviewUnavailable('local_down')
+    const again = await propose()
+
+    expect(again).toEqual(first)
+    await expect(
+      service().propose({
+        origin,
+        selection: null,
+        requestId: 'req-1',
+        mail: { ...mail, subject: 'Outro' },
+      }),
+    ).rejects.toMatchObject({ status: 409, code: 'request_id_reused' })
+    await expect(
+      service().propose({ origin, selection: 'cred-2', requestId: 'req-1', mail }),
+    ).rejects.toMatchObject({ status: 409, code: 'request_id_reused' })
+    expect(reads).toEqual([])
+  })
+
+  test('a replay is scoped to its own conversation and owner', async () => {
+    await propose()
+    reads = []
+    const other = await service().propose({
+      origin: { ...origin, sid: 'session-2' },
+      selection: null,
+      requestId: 'req-1',
+      mail,
+    })
+
+    expect(other.approvalId).toBe('id-2')
+    expect(reads).toEqual(['local', 'remote'])
+  })
+
   test('refuses an invalid field with 422, naming only the field', async () => {
     await expect(
       service().propose({
