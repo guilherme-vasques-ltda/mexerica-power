@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:54f8ea95ae82ae04591777a768e0f2814649c8b502e9ebe6720e6db1d71b52e5",
+  "pageVersion": "sha256:1c4f16e7f77f70d9fc92b314e8619ff8d8190a521805332978e03ece144fd480",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:d3b4ffad035c6a4dfd44fb6eca498b6d0e5d6b85cc0ba3136e6abfb753283ac2"
+          "version": "repo-file-v1:sha256:591c7d04c1e19e4ef4892a10f8ab7f6a430d2308cc0aa090c5ccc17c4d98aacb"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload-parts/api-agent.ts#L278-L288",
-          "version": "repo-lines-v1:sha256:27c3121e1de44bba45962a61c7817873708d3a37b91a6e51a3c7e8bd088a678d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NDA5YzBiMmJiOGY1MTVkM2RkYTY2NjhiMmIwMzg3ZDRiMjEwMGQzYWE1MWQ1ZmU5M2I3ZWE4NTBlNDQyNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:5c3fd96be14b8f2f2578d9aafb8f5b7e39ad444e79f63dd3926a763add6d49ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMjhiYWQ5ZGJjYjA4NDRjYWY1NjEwNTg5MzRiNTExZjBhNTAxMTkzMjhiOTIwZWM1NDRlMzE2MjEyYzQxYTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5NTFmOGQxYmFhZmUxOTMwOTRmMTRiNDcxNTYxYmE0MjYxNzBlOThlYzY1OGE3MmFlYjEwMTBkYTY0NGFlYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwZWQ0ZGFkMjFlNWUxYzhmZGY3MjZjNDMwNDhkNmFkZDc5MzdhNjc5ZWY1NTMyMjQ5ODVjODg4NDU1ZTJmNDcifQ"
         }
       ]
     },
@@ -86,7 +86,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/entity-ref-changes.ts",
-          "version": "repo-file-v1:sha256:0695248511c59bf0141007db96a1c6cb497cd8ebf614db4d4e26c9bf74bac30d"
+          "version": "repo-file-v1:sha256:6972ff395e561744d99141c09e5ee165d532697c727cf77402fd5f228be22489"
         }
       ]
     },
@@ -294,7 +294,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:7699162d0eb6938b93c4d21726b4856636712a9f7a4da5852ef7e99957860b9b"
+          "version": "repo-file-v1:sha256:f3f5411bb31345fd2a0f34f646208205ae0a5bd378b4a6cb10fade30022cdc82"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
@@ -637,6 +637,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeActions.test.tsx",
           "version": "repo-file-v1:sha256:17681dd7f372b0e95feecbc5c5a701535d4439635f62c1fa23e9bab001931136"
+        }
+      ]
+    },
+    {
+      "id": "claim_52cd76fcf0227af19a56fbabb43f1cb0",
+      "statement": "Desktop uses persisted card state after a timeout and leaves closure on send to the server.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/toolApprovals.test.ts",
+          "version": "repo-file-v1:sha256:91a7e3cbb15ecf0b42067c7e575e2e02e22522f8e3ab1fe82ccb4daf40c269ed"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.test.ts",
+          "version": "repo-file-v1:sha256:8761c228aedc20856db4627764309a99df9e5e0a10bfea5023ce53e320f48990"
         }
       ]
     }

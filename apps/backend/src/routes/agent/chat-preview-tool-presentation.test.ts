@@ -1,7 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
-import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
+import {
+  handleOpenAbPermissionRequest,
+  PERMISSION_TIMED_OUT_TEXT,
+} from '@/lib/claude-code-preview/openab-permission-bridge'
 import { parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import {
   TOOL_PRESENTATION,
@@ -490,7 +494,7 @@ describe('approval lifecycle with one runtime card', () => {
         })
         expect(h.log.list()[0]?.errorText).toBe(
           mode === 'timeout'
-            ? 'Permission request timed out'
+            ? PERMISSION_TIMED_OUT_TEXT
             : mode === 'denied'
               ? 'Permission denied'
               : 'Permission request was cancelled',

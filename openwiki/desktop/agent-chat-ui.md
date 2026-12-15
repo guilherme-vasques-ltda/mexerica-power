@@ -73,6 +73,8 @@ sources:
     resource: repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts
   - id: openwiki-source-5c733fa8f90c41ec2a39307b
     resource: repo://apps/desktop/src/components/agent/panel/composerControls.tsx
+  - id: openwiki-source-e11cbb4396f31adc1ab2c07a
+    resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.test.ts
   - id: openwiki-source-8bde6d9a51c7c757f584b6ce
     resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
   - id: openwiki-source-99785e457e01832f6783d504
@@ -93,6 +95,8 @@ sources:
     resource: repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts
   - id: openwiki-source-53e300431cbbb78a0982feaa
     resource: repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts
+  - id: openwiki-source-cdde052e214c623ba6cdba59
+    resource: repo://apps/desktop/src/components/channels/toolApprovals.test.ts
   - id: openwiki-source-0193b9c5bf62da40c7280a6b
     resource: repo://apps/desktop/src/components/channels/useBotComposerControls.test.tsx
   - id: openwiki-source-79aebb0b389f7a51cb0cae3e
@@ -281,6 +285,10 @@ belong to the current stream. See the
 [runtime deadlines](../backend/acp-runtime-bridge.md#connecting).
 
 ## The conversation UI
+
+The chat can show a [saved approval card](../backend/conversations-and-turns.md#decisions-and-approvals)
+after the live tool wait ends. A final card state takes precedence over
+an older runtime event. Sending text leaves card closure to the server.
 
 The composer keeps message controls inside the card and session choices
 below it. A callable conversation shows the call button beside dictation.

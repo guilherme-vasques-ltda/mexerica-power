@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e78457de12321532850a6c92ad9b5a9ee1678f49a0e31dfb04b900d1259d86cb",
+  "pageVersion": "sha256:324f3357a409fed2bf9b685fd934e6f1e14ec6687bebe5a1f1588ad55099500c",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -48,15 +48,15 @@
     },
     {
       "id": "claim_91cb9b34cad84a8cbfbad01f8752a021",
-      "statement": "Outside the plugin read guard, permission requests are auto-allowed under Full Access, may be auto-allowed for safe headless unattended turns, are rejected for fail-fast unattended turns with nobody to ask, and otherwise wait up to two minutes for a human decision; a new message from the conversation owner supersedes pending approvals.",
+      "statement": "Outside guarded turns, permission requests can be allowed under Full Access or for safe unattended operations. The live wait is bounded; an admitted message supersedes only eligible approvals for its sender.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts",
-          "version": "repo-file-v1:sha256:8ddc6249ccef1c253ed74e82fb2254cc055b0b091481f5461c3399fd0ef3188c"
+          "version": "repo-file-v1:sha256:5efdd2496e80f4577749af1944d7574b75254f19448da998e679f9e799a3d7e0"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L28-L37",
-          "version": "repo-lines-v1:sha256:923c755306f6e7b1dbcdd73683fe64b03fb2d91c955bdd7b6cef748d1dcc861d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlZjI1ZGZkZDg1ZjY2NjI3MTc3MjA0NzY3ZDEzYjc1M2ZmMDczNjc0ZWEzYTc1ZWYxZWQzOWI5MDQwYWJlNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2NjAzYWRjZTFmYjE1MWFhNTk3ZWQ1MTRjZTVmZTIxNmM3OTY0MDhmMzQ4ZTEyYTQ2YjczYjhkOGI0MDRjYTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiNGM3ZmNkOGM5NDFlNTAwZWQzYWU3Mzc5MWM0N2VjNTlhOTE5MTdmNTY0ZjA4OTBjN2JiNjAwMmY5YzAwMWQifQ"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L147-L177",
+          "version": "repo-lines-v1:sha256:37571b91fe0bbdf733736a4e2a46af3fdacee70aefd254c3b273bf29d690c83f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MzM1ZmM4ZjNmMWU1Mjc4YzkxNDQxZDZjYmIyMTA5N2YwMTQzYzMwNmI3YWJkNWU4NjJkYTVhNzI0YTI3NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiYzUwZjA2ODQ5ZmZjYTc2M2NiYWJmZTBhNWEzNzVmNmQ2MmMyYTg1YWVmZWU2MWFhM2UxYWNmM2Y1MjViMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiMTkyYTFmOGNjODFhM2I0M2M3NjNjYjAyZTViNzhlNjgyOWEwZjkxYjQ3MDAyYjdiMjUzNGU4MmM5ZGE3M2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlZmRmZjU0MGZlNTE4ZTM3NjkxYzFmNmVlNGYzMGRlZWY2Nzk3MmU1MzVhMDEzY2I0NjRiOWE2ODc0NWVlOWYifQ"
         }
       ]
     },
@@ -76,7 +76,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:79ed2df539a3184ce6eeb90ec1da301f6b1445e4b84bb3f2734a8c77c3459db1"
+          "version": "repo-file-v1:sha256:99aa69146464be1a394eef38886675f3623c71fa857e262b7a8d23dfb14a59a9"
         }
       ]
     },
@@ -146,11 +146,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
-          "version": "repo-file-v1:sha256:0c92ac68d2d7d5271e1ef8e0d3c238239fba3b31b1b2127c97fecf9f033787e4"
+          "version": "repo-file-v1:sha256:0366d52f5e475f4ea774ef4b8e0c3cca2e7a4cf1ceb3b733998f6aadb3fcdc6a"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
-          "version": "repo-file-v1:sha256:ffa83dab9f21d85a9dc6e60d82b35326ee2a66e0f04ebd2dc6547cf18913e65e"
+          "version": "repo-file-v1:sha256:36d6e7dd8b3287febba767e0f71af362a4a74cd48e3ee4b2cd4d2c32c08da4d5"
         }
       ]
     },
@@ -219,6 +219,20 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts",
           "version": "repo-file-v1:sha256:994c5d2492d7dbcbab83773d2b71170c73b4e93dc8852a6a9d041a6c36c11501"
+        }
+      ]
+    },
+    {
+      "id": "claim_f202476a206f232f359309bdb22cbc8a",
+      "statement": "Native computer-use approval keeps a safe summary in the pending decision and publishes redacted input.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts",
+          "version": "repo-file-v1:sha256:031d8d5e08a560660e51f60d2ef36e347353508c794dc1171c7f0188b1a42f1b"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts",
+          "version": "repo-file-v1:sha256:53f93e6e5d25235218512e537595450122ae6076f8ed67ba8c1db81167df845a"
         }
       ]
     }

@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { getLocalActiveAgentRun, runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
+import { nativeCuaApprovalSummary, safeCuaInput } from '@/mexerica/computer-use/native-cua'
 import { toolError } from '@/lib/mcp/protocol'
 
 import { registerPreviewWait } from '../decision-waiter'
@@ -20,6 +21,7 @@ import { unattendedDeniedText } from '../unattended-permission'
 import { awaitDecisionOnce } from './decision-wait'
 
 import type { PreviewToolContext, PreviewToolModule } from '../preview-tool-context'
+import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
 import type { OpenAbProvider } from '../runtime-provider'
 
 export type AppApprovalDeps = {
@@ -56,19 +58,26 @@ const defaultDeps: AppApprovalDeps = {
 }
 
 /** A card of its own, and the wait that parks the turn until someone answers it. */
-function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps) {
+function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps, toolName: string) {
   const toolCallId = `nuphos-${randomUUID()}`
   const publish = (frame: Record<string, unknown>) =>
     deps.publish(ctx, { toolCallId, ...frame }).catch(() => {})
 
-  const ask = async (): Promise<boolean> => {
+  const ask = async (summary?: NativeCuaApprovalSummary): Promise<boolean> => {
     await deps.register({
       userId: ctx.userId,
       sessionId: ctx.sessionId,
       waitId: toolCallId,
       kind: 'authorization-rule',
+      approvalCard: { toolName, chatClosable: true },
+      timeoutMs: deps.timeoutMs,
+      ...(summary ? { nativeCuaSummary: summary } : {}),
     })
-    await publish({ type: 'tool-approval-request', approvalId: toolCallId })
+    await publish({
+      type: 'tool-approval-request',
+      approvalId: toolCallId,
+      ...(summary ? { hasNativeCuaSummary: true } : {}),
+    })
     const outcome = await deps.await({
       userId: ctx.userId,
       sessionId: ctx.sessionId,
@@ -82,7 +91,10 @@ function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps) {
     await publish(
       approved
         ? { type: 'tool-output-available', output: { approved } }
-        : { type: 'tool-output-error', errorText: 'Not approved' },
+        : {
+            type: 'tool-output-error',
+            errorText: outcome.status === 'unanswered' ? outcome.cardText : 'Not approved',
+          },
     )
 
     return approved
@@ -100,7 +112,7 @@ export async function approveAppForComputerUse(
   deps: AppApprovalDeps = defaultDeps,
 ): Promise<boolean> {
   // Its own card: one call can ask for several apps, and each answer resumes the turn.
-  const card = approvalCard(ctx, deps)
+  const card = approvalCard(ctx, deps, 'local_cua')
 
   await card.publish({
     type: 'tool-input-available',
@@ -140,17 +152,24 @@ async function refusal(
   args: Record<string, unknown>,
   deps: AppApprovalDeps,
 ): Promise<string | undefined> {
+  if (name === 'local_cua' && args.tool === 'chrome_stop') return undefined
   if (await fullAccess(ctx, deps)) return undefined
   const title = APPROVAL_TITLES[name] ?? 'This action'
 
   // Nobody is there to answer an automatic turn's card, except in the owner's own Bot chat.
   if (ctx.turnOrigin === 'trigger' && !(await deps.ownerBotChat(ctx)))
     return unattendedDeniedText(title)
-  const card = approvalCard(ctx, deps)
+  const card = approvalCard(ctx, deps, name)
 
-  await card.publish({ type: 'tool-input-available', toolName: name, input: args })
+  await card.publish({
+    type: 'tool-input-available',
+    toolName: name,
+    input: name === 'local_cua' ? safeCuaInput(args) : args,
+  })
 
-  return (await card.ask()) ? undefined : `Not run: ${title} was not approved.`
+  const summary = name === 'local_cua' ? nativeCuaApprovalSummary(args) : undefined
+
+  return (await card.ask(summary)) ? undefined : `Not run: ${title} was not approved.`
 }
 
 /**

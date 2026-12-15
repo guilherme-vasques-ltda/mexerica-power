@@ -1,11 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Blocking requests and decisions live in OpenAB. Redis contains only the
-// ref-to-runtime routing index, never a pending/done flag or decision payload.
 import { randomUUID } from 'node:crypto'
 
+import { forgetLocalRoute, lookupPreviewRoute, storePreviewRoute } from './decision-routes'
+import { waitForPreviewDecision } from './decision-wait-loop'
+import { requireNativeCuaSummary } from './native-cua-summary-receipt'
 import { runtimeRequestStore } from './runtime-request-store'
 
-import { withRedis } from '@/lib/redis'
+import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { finishApprovalWait, registerApprovalCard } from '@/mexerica/decision-cards/store'
+
+import type { WaitAddress } from './decision-routes'
+import type { PreviewDecisionWait } from './decision-wait-loop'
+
+import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
 
 export type PreviewWaitKind =
   | 'permission-grant'
@@ -25,7 +32,11 @@ export type PreviewWait = {
   clientTool?: PreviewClientToolCall
   /** The call an agent asks to run, so a list of waits can show what is being approved. */
   toolCall?: PreviewToolCall
+  nativeCuaSummary?: NativeCuaApprovalSummary
   createdAt: number
+  /** Server-owned metadata. Never contains the command or its inputs. */
+  approvalCard?: { toolName: string; chatClosable: boolean }
+  deadlineAt?: number
 }
 
 export type PreviewToolCall = { title: string; input?: unknown }
@@ -52,22 +63,11 @@ export type PreviewClientToolCall = {
 
 export type PreviewDecision = {
   payload: Record<string, unknown>
-  /** Copied from the wait at resolution, since the wait record is deleted then. */
   kind?: PreviewWaitKind
-  /** Stream the desktop opened to watch the continuation, when it opened one. */
   streamId?: string
   resolvedAt: number
-}
-
-type WaitAddress = Pick<PreviewWait, 'userId' | 'sessionId' | 'waitId'>
-const localRoutes = new Map<string, WaitAddress>()
-const refKey = (kind: PreviewWaitKind, ref: string) => `openab:request-route:${kind}:${ref}`
-
-/** Mexerica: a decided or dropped wait keeps no route here; the Redis copy expires on its own. */
-function forgetLocalRoute(address: WaitAddress): void {
-  for (const [key, route] of localRoutes)
-    if (route.sessionId === address.sessionId && route.waitId === address.waitId)
-      localRoutes.delete(key)
+  /** Only set by the backend deadline, at the same arbitration point as a click. */
+  timedOut?: true
 }
 
 export async function registerPreviewWait(args: {
@@ -78,8 +78,18 @@ export async function registerPreviewWait(args: {
   waitId?: string
   clientTool?: PreviewClientToolCall
   toolCall?: PreviewToolCall
+  approvalCard?: NonNullable<PreviewWait['approvalCard']>
+  timeoutMs?: number
+  nativeCuaSummary?: NativeCuaApprovalSummary
 }): Promise<PreviewWait> {
-  let wait: PreviewWait = { ...args, waitId: args.waitId ?? randomUUID(), createdAt: Date.now() }
+  const { timeoutMs, ...request } = args
+  const createdAt = Date.now()
+  let wait: PreviewWait = {
+    ...request,
+    waitId: args.waitId ?? randomUUID(),
+    createdAt,
+    ...(timeoutMs !== undefined && { deadlineAt: createdAt + timeoutMs }),
+  }
   const registered = await runtimeRequestStore(args.sessionId, {
     operation: 'register',
     userId: args.userId,
@@ -88,22 +98,37 @@ export async function registerPreviewWait(args: {
   })
 
   wait = registered.wait as PreviewWait
-  if (wait.ref) {
-    const address: WaitAddress = {
-      userId: wait.userId,
-      sessionId: wait.sessionId,
-      waitId: wait.waitId,
-    }
-    const key = refKey(wait.kind, wait.ref)
+  try {
+    const owner = await registerApprovalCard(wait)
 
-    localRoutes.set(key, address)
-    await withRedis((redis) => redis.set(key, JSON.stringify(address), 'EX', 6 * 60 * 60))
+    // A send may join the queue just before the runtime registers this wait.
+    if (owner && wait.approvalCard?.chatClosable) {
+      const queued = await listPendingUserMessages(owner, wait.sessionId)
+
+      const send = queued.find(
+        (message) => message.actorUserId === wait.userId && message.chat?.composer,
+      )
+
+      if (send)
+        await resolvePreviewDecision({
+          ...wait,
+          payload: {
+            decision: 'rejected',
+            reason: 'superseded_by_user_message',
+            messageId: send.id,
+          },
+        })
+    }
+  } catch (error) {
+    await expirePreviewWait(wait).catch(() => undefined)
+    throw error
   }
+  await storePreviewRoute(wait)
 
   return wait
 }
 
-async function readRequest(
+export async function readPreviewRequest(
   address: WaitAddress,
 ): Promise<{ wait: PreviewWait | null; decision: PreviewDecision | null }> {
   return (await runtimeRequestStore(address.sessionId, {
@@ -117,14 +142,18 @@ export async function findPreviewWaitByRef(
   kind: PreviewWaitKind,
   ref: string,
 ): Promise<PreviewWait | null> {
-  const key = refKey(kind, ref)
-  const raw = await withRedis((redis) => redis.get(key))
-  const address = raw ? (JSON.parse(raw) as WaitAddress) : localRoutes.get(key)
+  const address = await lookupPreviewRoute(kind, ref)
 
-  if (!address) return null
-  const current = await readRequest(address)
+  return address ? findPendingPreviewWait(address) : null
+}
 
-  return current.decision ? null : current.wait
+export async function findPendingPreviewWait(address: WaitAddress): Promise<PreviewWait | null> {
+  const { wait, decision } = await readPreviewRequest(address)
+
+  if (decision || wait?.userId !== address.userId || wait.sessionId !== address.sessionId)
+    return null
+
+  return wait.waitId === address.waitId ? wait : null
 }
 
 export async function listPendingPreviewWaits(
@@ -136,18 +165,44 @@ export async function listPendingPreviewWaits(
   return (result.waits as PreviewWait[]).sort((a, b) => a.createdAt - b.createdAt)
 }
 
-export async function resolvePreviewDecision(args: {
-  userId: string
-  sessionId: string
-  waitId: string
+type ResolveDecision = WaitAddress & {
   payload: Record<string, unknown>
   streamId?: string
-}): Promise<boolean> {
+}
+
+export async function resolvePreviewDecision(args: ResolveDecision): Promise<boolean> {
+  const { decision, reason } = args.payload
+
+  if (decision === 'approved' || (decision === 'rejected' && reason === undefined)) {
+    const wait = await findPendingPreviewWait(args)
+
+    if (!wait) return false
+    if (decision === 'approved' && Date.now() < (wait.deadlineAt ?? Infinity))
+      await requireNativeCuaSummary(wait)
+    if (wait.deadlineAt !== undefined && Date.now() >= wait.deadlineAt) {
+      if ((await settlePreviewDecision({ ...args, payload: {} }, true)) && wait.approvalCard)
+        await finishApprovalWait(args, 'timed_out')
+
+      return false
+    }
+  }
+
+  return settlePreviewDecision(args)
+}
+
+export async function settlePreviewDecision(
+  args: ResolveDecision,
+  timedOut?: true,
+): Promise<boolean> {
   const result = await runtimeRequestStore(args.sessionId, {
     operation: 'resolve',
     userId: args.userId,
     waitId: args.waitId,
-    decision: { payload: args.payload, ...(args.streamId ? { streamId: args.streamId } : {}) },
+    decision: {
+      payload: args.payload,
+      ...(args.streamId ? { streamId: args.streamId } : {}),
+      ...(timedOut && { timedOut }),
+    },
   })
 
   if (result.resolved === true) forgetLocalRoute(args)
@@ -162,17 +217,9 @@ export async function resolvePreviewDecisionByRef(args: {
 }): Promise<boolean> {
   const wait = await findPreviewWaitByRef(args.kind, args.ref)
 
-  return wait
-    ? resolvePreviewDecision({
-        userId: wait.userId,
-        sessionId: wait.sessionId,
-        waitId: wait.waitId,
-        payload: args.payload,
-      })
-    : false
+  return wait ? resolvePreviewDecision({ ...wait, payload: args.payload }) : false
 }
 
-/** Drop a wait nobody will answer, so the runtime stops listing it as pending. */
 export async function expirePreviewWait(args: WaitAddress): Promise<void> {
   await runtimeRequestStore(args.sessionId, {
     operation: 'expire',
@@ -193,9 +240,12 @@ export async function abandonPendingPreviewWaits(args: {
   kinds?: PreviewWaitKind[]
   reason: string
   supersededByUserId?: string
+  waitId?: string
 }): Promise<number> {
   const waits = (await listPendingPreviewWaits(args.userId, args.sessionId)).filter(
-    (wait) => !args.kinds || args.kinds.includes(wait.kind),
+    (wait) =>
+      (!args.waitId || args.waitId === wait.waitId) &&
+      (!args.kinds || args.kinds.includes(wait.kind)),
   )
   let abandoned = 0
 
@@ -221,6 +271,7 @@ export async function supersedePendingAgentPermissions(args: {
   userId: string
   sessionId: string
   supersededByUserId?: string
+  waitId?: string
 }): Promise<number> {
   return abandonPendingPreviewWaits({
     ...args,
@@ -229,40 +280,12 @@ export async function supersedePendingAgentPermissions(args: {
   })
 }
 
-export async function awaitPreviewDecision(args: {
-  userId: string
-  sessionId: string
-  waitId: string
-  timeoutMs?: number
-  pollMs?: number
-  keepOnTimeout?: boolean
-  signal?: AbortSignal
-}): Promise<
-  | { timedOut: false; decision: PreviewDecision }
-  | { timedOut: true; reason: 'timeout' | 'vanished' | 'aborted' }
-> {
-  const deadline = Date.now() + (args.timeoutMs ?? 30 * 60_000)
-
-  for (;;) {
-    const current = await readRequest(args)
-
-    // Checked after the read: a stop wins over any decision that raced it.
-    if (args.signal?.aborted) {
-      await expirePreviewWait(args).catch(() => undefined)
-
-      return { timedOut: true, reason: 'aborted' }
-    }
-    if (current.decision) return { timedOut: false, decision: current.decision }
-    // A restarted runtime has no native request to answer. Never resurrect it
-    // from a backend cache or submit the old decision into a new process.
-    if (!current.wait) return { timedOut: true, reason: 'vanished' }
-    if (Date.now() >= deadline) {
-      if (!args.keepOnTimeout) await expirePreviewWait(args)
-
-      return { timedOut: true, reason: 'timeout' }
-    }
-    await new Promise((resolve) => setTimeout(resolve, args.pollMs ?? 500))
-  }
+export function awaitPreviewDecision(args: PreviewDecisionWait) {
+  return waitForPreviewDecision(args, {
+    read: readPreviewRequest,
+    settle: settlePreviewDecision,
+    expire: expirePreviewWait,
+  })
 }
 
 export async function takePreviewDecision(
@@ -270,15 +293,7 @@ export async function takePreviewDecision(
   sessionId: string,
   waitId: string,
 ): Promise<PreviewDecision | null> {
-  return (await readRequest({ userId, sessionId, waitId })).decision
+  return (await readPreviewRequest({ userId, sessionId, waitId })).decision
 }
 
-/** Reset routing metadata only. This cannot clear or change runtime state. */
-export function resetLocalPreviewWaits(): void {
-  localRoutes.clear()
-}
-
-/** Mexerica: how many routes this replica holds, for tests. */
-export function localPreviewRouteCount(): number {
-  return localRoutes.size
-}
+export { localPreviewRouteCount, resetLocalPreviewWaits } from './decision-routes'

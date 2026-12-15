@@ -19,10 +19,14 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts
   - id: openwiki-source-e30d1356c65fd22bd34092ab
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-timers.ts
+  - id: openwiki-source-6bb1d0392fb1208e27db26a2
+    resource: repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts
   - id: openwiki-source-3162dbde573470f88ac4b489
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts
   - id: openwiki-source-a42479162e4d737adea1dbcc
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-browser.ts
+  - id: openwiki-source-38fc81c83546f1bb9879183e
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts
   - id: openwiki-source-e5369ad460c69ff24412dd72
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts
   - id: openwiki-source-e824a34d7041338b89c22485
@@ -139,6 +143,10 @@ rather than killing other conversations sharing it. `runClaudeCodePreviewPrompt`
 
 ## Permission requests
 
+Native computer-control requests keep the action summary with the pending
+decision rather than publishing raw input in the transcript. The approval
+belongs to the conversation. See [Desktop controls](../desktop/local-runtime.md#computer-use-permissions).
+
 After a [plugin read](integrations-and-credentials.md#project-progress-in-capy),
 `permissionAfterPluginRead` requires a human decision for native and MCP
 calls even under Full Access. This also applies to scheduled wake-ups and
@@ -161,11 +169,12 @@ agent's ordinary tool-permission request is answered outside that exception:
 3. A fail-fast unattended turn with nobody to ask is rejected (so the agent can
    reply with the refusal) unless it runs in its owner's own Bot chat.
 4. Otherwise a wait of kind `agent-permission` is registered and the tool card
-   is revealed for anyone in the conversation to answer. The wait lasts at most
+   is revealed for the authorized person to answer. The live wait lasts at most
    two minutes (`OPENAB_PERMISSION_DECISION_TIMEOUT_MS`), inside OpenAB's prompt
    window, so a missed approval fails closed.
-5. If the conversation owner sends a new message while an approval is pending,
-   pending approvals are superseded and the tool is not run.
+5. A new admitted message can supersede eligible approvals for its sender.
+   A [late card answer](conversations-and-turns.md#decisions-and-approvals)
+   is delivered separately and cannot run the expired call.
 
 A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
 

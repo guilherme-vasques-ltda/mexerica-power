@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
+import { canQueuePastApproval } from './sendRouting'
 import { useMemo, useState } from 'react'
 
 import { api } from '../../../api'
@@ -323,6 +324,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         onStop={stopActive}
                         autoFocus={focusComposerOnOpen}
                         runtimeState={shown.runtimeState}
+                        queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}
                         executing={runtimeIsExecuting(shown.runtimeState)}
                         readOnly={shown.readOnly}
                         readOnlyNotice={readOnlyNotice}
@@ -357,6 +359,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       }
                       autoFocus={focusComposerOnOpen}
                       runtimeState={shown.runtimeState}
+                      queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}
                       canStop={canStopTurn(shown)}
                       readOnly={shown.readOnly}
                       readOnlyNotice={readOnlyNotice}
