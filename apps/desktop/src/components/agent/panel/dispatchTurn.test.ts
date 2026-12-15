@@ -22,6 +22,7 @@ let startGate: Promise<void> = Promise.resolve()
 // Holds the import open until a test lets it finish.
 let importGate: Promise<void> | null = null
 const toasts: string[] = []
+let legacyApprovalUpdates = 0
 
 before(async () => {
   mock.module('../../../activeCanvas.ts', {
@@ -61,7 +62,11 @@ before(async () => {
   mock.module('./clientTools.ts', {
     namedExports: {
       finalizeIncompleteTools: (messages: Message[]) => messages,
-      supersedePendingApprovals: (messages: Message[]) => messages,
+      supersedePendingApprovals: (messages: Message[]) => {
+        legacyApprovalUpdates++
+
+        return messages
+      },
     },
   })
   mock.module('./queuedAutoSend.ts', {
@@ -276,6 +281,23 @@ test('an answer to a busy agent leaves the badge at once, without a toast', asyn
   // The server holds the question for the queued answer, so its listing agrees.
   publish([{ sessionId: 'fork' } as AgentConversation])
   assert.equal(count(), 0)
+})
+
+test('composer sends leave server-managed approvals for the server to close', async () => {
+  const before = legacyApprovalUpdates
+
+  startGate = Promise.resolve()
+  await runDispatchTurn(context({ claudeCodeRuntimeAttached: true }).ctx, 'tab', 'Attached', [])
+  await runDispatchTurn(
+    context({ runtimeState: { state: 'active', schemaVersion: 2 } }).ctx,
+    'tab',
+    'Runtime v2',
+    [],
+  )
+  assert.equal(legacyApprovalUpdates, before)
+
+  await runDispatchTurn(context({}).ctx, 'tab', 'Legacy', [])
+  assert.equal(legacyApprovalUpdates, before + 1)
 })
 
 test('a failed import does not start the turn and surfaces the error', async () => {

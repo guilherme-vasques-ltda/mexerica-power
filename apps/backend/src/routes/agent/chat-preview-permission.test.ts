@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { beforeEach, describe, expect, test } from 'bun:test'
@@ -5,9 +6,20 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import type { AgentRun } from './types'
 import type { OpenAbPermissionOutcome } from '@/lib/claude-code-preview/openab-acp-session'
 
+import { useDb } from '@/lib/test/doubles/db'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 
+useDb({
+  db: () =>
+    ({
+      collection: () => ({
+        findOneAndUpdate: async () => null,
+        findOne: async () => null,
+        updateOne: async () => ({}),
+      }),
+    }) as never,
+})
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 const runtime = useFakeRuntimeRequests()
 

@@ -58,7 +58,7 @@ const defaultDeps: AppApprovalDeps = {
 }
 
 /** A card of its own, and the wait that parks the turn until someone answers it. */
-function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps) {
+function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps, toolName: string) {
   const toolCallId = `nuphos-${randomUUID()}`
   const publish = (frame: Record<string, unknown>) =>
     deps.publish(ctx, { toolCallId, ...frame }).catch(() => {})
@@ -69,6 +69,8 @@ function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps) {
       sessionId: ctx.sessionId,
       waitId: toolCallId,
       kind: 'authorization-rule',
+      approvalCard: { toolName, chatClosable: true },
+      timeoutMs: deps.timeoutMs,
       ...(summary ? { nativeCuaSummary: summary } : {}),
     })
     await publish({
@@ -89,7 +91,10 @@ function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps) {
     await publish(
       approved
         ? { type: 'tool-output-available', output: { approved } }
-        : { type: 'tool-output-error', errorText: 'Not approved' },
+        : {
+            type: 'tool-output-error',
+            errorText: outcome.status === 'unanswered' ? outcome.cardText : 'Not approved',
+          },
     )
 
     return approved
@@ -107,7 +112,7 @@ export async function approveAppForComputerUse(
   deps: AppApprovalDeps = defaultDeps,
 ): Promise<boolean> {
   // Its own card: one call can ask for several apps, and each answer resumes the turn.
-  const card = approvalCard(ctx, deps)
+  const card = approvalCard(ctx, deps, 'local_cua')
 
   await card.publish({
     type: 'tool-input-available',
@@ -154,7 +159,7 @@ async function refusal(
   // Nobody is there to answer an automatic turn's card, except in the owner's own Bot chat.
   if (ctx.turnOrigin === 'trigger' && !(await deps.ownerBotChat(ctx)))
     return unattendedDeniedText(title)
-  const card = approvalCard(ctx, deps)
+  const card = approvalCard(ctx, deps, name)
 
   await card.publish({
     type: 'tool-input-available',

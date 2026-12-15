@@ -271,6 +271,7 @@ export function DecisionToolPart({
     const plain = (
       <ChoiceCard
         {...transcriptChoice(choice)}
+        requestId={requestId}
         toolCallId={part.toolCallId}
         state={answer}
         // An integration naming what this app cannot connect: never words the server refuses.
