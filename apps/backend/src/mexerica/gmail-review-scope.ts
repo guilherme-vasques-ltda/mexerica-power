@@ -32,6 +32,10 @@ export async function conversationScopeWith(
   userId: string,
   sessionId: string,
 ): Promise<ReviewScope | null> {
+  // A teamId given in the query counts even empty or blank: it never reads as none.
+  const given = c.req.query('teamId')
+
+  if (given !== undefined && !given.trim()) return null
   const asked = readTeamIdCandidate(c)
   const teamId = await lookups.verifiedTeam(c, asked)
 

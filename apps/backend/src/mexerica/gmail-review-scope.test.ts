@@ -50,4 +50,9 @@ describe('Gmail review conversation scope', () => {
   test("another team of the caller's is not this conversation's", async () => {
     expect(await scopeFor(`?teamId=${OTHER}`)).toBeNull()
   })
+
+  test('a team asked for but left empty or blank is not found either', async () => {
+    expect(await scopeFor('?teamId=')).toBeNull()
+    expect(await scopeFor('?teamId=%20%20%20')).toBeNull()
+  })
 })
