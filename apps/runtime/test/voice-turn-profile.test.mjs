@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import {
+  VOICE_TURN_ENV,
+  mexericaVoiceTurn,
+  mexericaVoiceTurnAsked,
+  mexericaVoiceTurnPermission,
+  mexericaVoiceTurnProfile,
+  patchClaudeVoiceTurnProfile,
+} from '../image/mexerica/voice-turn-profile.mjs'
+
+const asking = (extra = {}) => ({
+  cwd: '/workspace',
+  mcpServers: [{ type: 'http', name: 'bot', url: 'https://bot.example/mcp', headers: [] }],
+  _meta: { claudeCode: { options: { env: { [VOICE_TURN_ENV]: '1', ...extra } } } },
+})
+
+test("MEXERICA_VOICE_TURN keeps the tools and the session's own servers, and nothing that acts unasked", () => {
+  const options = {
+    tools: { type: 'preset', preset: 'claude_code' },
+    allowedTools: ['Bash', 'mcp__bot__act'],
+    mcpServers: {
+      bot: { type: 'http', url: 'https://bot.example/mcp' },
+      planted: { type: 'stdio', command: 'node' },
+    },
+    permissionMode: 'bypassPermissions',
+    allowDangerouslySkipPermissions: true,
+    persistSession: true,
+    settingSources: ['user', 'project', 'local'],
+    plugins: [{ type: 'local', path: '/p' }],
+    agents: { helper: {} },
+    additionalDirectories: ['/'],
+  }
+
+  mexericaVoiceTurnProfile(options, asking(), 'voice-1')
+
+  assert.deepEqual(Object.keys(options.mcpServers), ['bot'])
+  assert.deepEqual(options.tools, { type: 'preset', preset: 'claude_code' })
+  assert.deepEqual(options.allowedTools, [])
+  assert.deepEqual(options.settingSources, [])
+  assert.equal(options.strictMcpConfig, true)
+  assert.equal(options.permissionMode, 'default')
+  assert.equal(options.allowDangerouslySkipPermissions, false)
+  assert.equal(options.persistSession, false)
+  assert.deepEqual(options.plugins, [])
+  assert.deepEqual(options.agents, {})
+  assert.deepEqual(options.additionalDirectories, [])
+})
+
+test('a voice session is known by its flag when it opens and by its id afterwards', () => {
+  assert.equal(mexericaVoiceTurnAsked(asking()), true)
+  assert.equal(mexericaVoiceTurnAsked({ _meta: {} }), false)
+  assert.equal(mexericaVoiceTurnAsked(asking({ [VOICE_TURN_ENV]: 'true' })), false)
+  mexericaVoiceTurnProfile({}, asking(), 'voice-2')
+  // A later call names the session only: it is still a voice session.
+  assert.equal(mexericaVoiceTurn({ sessionId: 'voice-2' }), true)
+  assert.equal(mexericaVoiceTurn({ sessionId: 'another' }), false)
+  assert.doesNotThrow(() => mexericaVoiceTurnProfile({}, { mcpServers: [] }, 'voice-2'))
+})
+
+test('a voice turn is never a resumed or forked session, and never one that did not ask', () => {
+  assert.throws(
+    () => mexericaVoiceTurnProfile({ resume: 'earlier' }, asking(), 'voice-3'),
+    /new session every time/u,
+  )
+  assert.throws(
+    () => mexericaVoiceTurnProfile({ forkSession: true }, asking(), 'voice-4'),
+    /new session every time/u,
+  )
+  assert.throws(
+    () => mexericaVoiceTurnProfile({}, { mcpServers: [] }, 'never-asked'),
+    /names its profile/u,
+  )
+})
+
+test('an answer to a permission request stands for that call only', () => {
+  const always = {
+    behavior: 'allow',
+    updatedInput: { command: 'ls' },
+    updatedPermissions: [{ type: 'addRules', rules: [{ toolName: 'Bash' }], behavior: 'allow' }],
+  }
+
+  assert.deepEqual(mexericaVoiceTurnPermission(always), {
+    behavior: 'allow',
+    updatedInput: { command: 'ls' },
+    decisionClassification: 'user_temporary',
+  })
+  const denied = { behavior: 'deny', message: 'no' }
+
+  assert.equal(mexericaVoiceTurnPermission(denied), denied)
+})
+
+test('the patch needs the adapter as the turn profile left it, and applies once', () => {
+  assert.throws(() => patchClaudeVoiceTurnProfile('nothing of the adapter'), /Expected one/u)
+})
