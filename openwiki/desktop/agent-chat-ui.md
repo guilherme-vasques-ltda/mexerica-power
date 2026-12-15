@@ -37,6 +37,8 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/offline-outbox.ts
   - id: openwiki-source-8842a36f34d98d0d2d7c6b8d
     resource: repo://apps/desktop/electron/preload-parts/api-agent.ts
+  - id: openwiki-source-d29463659da4d45f58bf006d
+    resource: repo://apps/desktop/electron/project-workspaces/worktrees.test.ts
   - id: openwiki-source-2244d0526570d160ca63aa56
     resource: repo://apps/desktop/src/activeCanvas.test.ts
   - id: openwiki-source-24e3fa90942cb1ec3cd8ae68
@@ -127,6 +129,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx
   - id: openwiki-source-f11179956271d8fe43cad94e
     resource: repo://apps/desktop/src/mexerica/plugins/plan-preview.test.tsx
+  - id: openwiki-source-a964fc11b058b2fa27e54d42
+    resource: repo://apps/desktop/src/mexerica/project-workspaces/WorktreeActions.test.tsx
+  - id: openwiki-source-fb0c10dcf560a105b4dd2acc
+    resource: repo://apps/desktop/src/mexerica/project-workspaces/WorktreeSelector.test.tsx
   - id: openwiki-source-48200ac08cfda0a8a7cd12ba
     resource: repo://apps/desktop/src/mexerica/projects-area/CaptainChat.tsx
   - id: openwiki-source-3535b3f61e35d1a994405de7
@@ -290,6 +296,16 @@ dragged from the sidebar onto a pane edge opens there. Pane types include agent
 sessions, the built-in browser and the infrastructure views (see
 [Infrastructure panes](infrastructure-panes.md)). Workspace layout is persisted
 per account (`workspacePersistence.ts`).
+
+### Conversation worktrees
+
+For a local project, choose the current folder, a new branch or an unbound
+worktree. Remote selection is unavailable. The badge shows the branch,
+distance from the base and local changes. An incomplete rebase shows
+conflicting paths and blocks integration and removal. A clean integration
+fast-forwards the verified base. Review pending changes, including ignored
+files, before discarding; a changed file invalidates the confirmation.
+See [project commands](electron-architecture.md#project-commands).
 
 ## Renderer conventions
 

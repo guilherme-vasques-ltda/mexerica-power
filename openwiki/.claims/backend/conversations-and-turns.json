@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3bc7bde01cff75b8ca6ac571ac43979b9be1c6b1d9867a695c03d357bc948fa8",
+  "pageVersion": "sha256:a243804cd7a06bdb3c1f3f4943d8ec91e842f6594c29359bc603c81c71f28db9",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -528,7 +528,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.test.ts",
-          "version": "repo-file-v1:sha256:e76384eade4da3ea1eaedf7b66c1ece0425df2887e84a33485c7def99fc63113"
+          "version": "repo-file-v1:sha256:96ea1fe01c0b533c99de6ae31c11c3fab28483295f7c0d63faf95a6a7a2bac0f"
         }
       ]
     }

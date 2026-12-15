@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:93ade870ec18cb58d4b02760c74d8bb0e491363433b7989424fd63274273b73d",
+  "pageVersion": "sha256:3556c97a1192c14963ab7b18f964bebc839dc3235b5d780aff6bf459d1821bc5",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -298,7 +298,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:291db7da28656b6b18d7398a52b9e83299631206d0328686ebc9111e9fcf3c3c"
+          "version": "repo-file-v1:sha256:48fe63c00568b0d8c9658eb84da442aed96af91f5b356fc12d72cf65ea5f67df"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",
@@ -370,7 +370,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts",
-          "version": "repo-file-v1:sha256:e41336d3d6a1662fda4e45aa08f065e374d60858c3cb3034c77c88aac795f341"
+          "version": "repo-file-v1:sha256:0d932af6634b94ee141c46c610f104f431ffc5f3d313232ba9894248171e6235"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/suspended-control.ts",
@@ -577,6 +577,24 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx",
           "version": "repo-file-v1:sha256:63a8d36c8bac78cb3b1b9e22a013701f5b7113af8801ee0ddf1fb814d6c6891d"
+        }
+      ]
+    },
+    {
+      "id": "claim_85fd703b11a608fdd34f2059ddb794a4",
+      "statement": "Local conversations can choose a new branch or unbound worktree. Unfinished rebases block integration and removal; changed files invalidate discard confirmation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/project-workspaces/worktrees.test.ts",
+          "version": "repo-file-v1:sha256:7e57b1965ee2a493396bc88aa78beb778675bca529bd4a1eee6d516cd7ef777e"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeSelector.test.tsx",
+          "version": "repo-file-v1:sha256:ba39ee7c5f50a934c6e2be316b274a5ce3e19e1f8c1133e15b7af342b09b80e3"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeActions.test.tsx",
+          "version": "repo-file-v1:sha256:17681dd7f372b0e95feecbc5c5a701535d4439635f62c1fa23e9bab001931136"
         }
       ]
     }

@@ -29,6 +29,8 @@ sources:
     resource: repo://apps/backend/src/lib/agent/mentions.ts
   - id: openwiki-source-9c155e54bedd07e1c54a39f7
     resource: repo://apps/backend/src/lib/agent/mexeriquinhas.ts
+  - id: openwiki-source-b8c20fb2ed6b167cc13ce723
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channel-invites.ts
   - id: openwiki-source-d296e57467c69e4eb24726d0
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts
   - id: openwiki-source-4071569e1bc1b8fabc8b2c1e
@@ -47,6 +49,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/home/sections-store.ts
   - id: openwiki-source-1248c1df8c151cb4771d2ce2
     resource: repo://apps/backend/src/mexerica/home/sections.ts
+  - id: openwiki-source-7859c0e4c24f1b1ca543aedf
+    resource: repo://apps/backend/src/routes/agent/routes-channels.test.ts
   - id: openwiki-source-fdde486056ddce8635cc6a5e
     resource: repo://apps/backend/src/routes/agent/routes-conversations-avatar.ts
   - id: openwiki-source-408efa2c75bc9cd7f1415ee2
@@ -75,6 +79,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/home/moveToItems.ts
   - id: openwiki-source-30235e7950c333bd644a7581
     resource: repo://docs/bot-starters.md
+  - id: openwiki-source-704b8cd6dd156984eeec0e6a
+    resource: repo://scripts/e2e/channel/dm-invite-refused.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -223,8 +229,11 @@ checked for each viewer; a link does not grant access.
   they speak in that conversation (people who cannot reply there get the push only).
 - `notePost` pushes a channel post to its mentions and, for an agent's post, to
   people watching the channel.
-- `inviteToConversation` brings teammates into a conversation on someone's
-  behalf, with an entry so their Desktop announces the invite.
+- `inviteToConversation` brings teammates into a shareable conversation on
+  someone's behalf, with an entry so their Desktop announces the invite.
+- A one-to-one Bot chat stays private. `channel_invite` cannot add people or
+  Bots there, and the membership route refuses another Bot. Use `channel_create`
+  for a separate group chat; the original conversation remains unchanged.
 
 ## Sessions and scheduled runs
 

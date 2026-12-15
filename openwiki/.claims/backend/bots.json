@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e1ec2bafad63a655836b82cdcd263fc8198320167142e54f63ff85564dcd03e0",
+  "pageVersion": "sha256:3d97f00220869cb322f1a22881e6677d218b5fd7322dceaa8b5e7753c88b34a4",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -237,6 +237,24 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/home/moveToItems.test.tsx",
           "version": "repo-file-v1:sha256:8e654696f6f286af1d54714ee85edc17cdfcac711e929ce467bfebea58210bbe"
+        }
+      ]
+    },
+    {
+      "id": "claim_9b5092568578ec144b349c70a28319fc",
+      "statement": "A one-to-one Bot chat cannot take invitations or another Bot. Group work uses a new group chat.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channel-invites.ts",
+          "version": "repo-file-v1:sha256:f336c3d1076ba219e903d329f739953f2a39a4e7482ab60c855dbcb595255559"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-channels.test.ts",
+          "version": "repo-file-v1:sha256:162b5d79da59da5c78512f9dfebe37f98457a5ca2fce4c91fe0d95ef946f0472"
+        },
+        {
+          "resource": "repo://scripts/e2e/channel/dm-invite-refused.ts",
+          "version": "repo-file-v1:sha256:68ad3649fd44bd06aea67a03953209c4b45f6187349fefa5e7caebb6318f9381"
         }
       ]
     }

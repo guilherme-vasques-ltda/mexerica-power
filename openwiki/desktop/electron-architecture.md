@@ -33,6 +33,8 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/engine/image-cards.test.ts
   - id: openwiki-source-8ac59ced2fc93e1661bde732
     resource: repo://apps/desktop/electron/main/mexerica/vision/service.test.ts
+  - id: openwiki-source-f9ad4c44326314597b837ecb
+    resource: repo://apps/desktop/electron/main/project-workspace-ipc.test.ts
   - id: openwiki-source-f064cc99c66ff705d2a3d9d2
     resource: repo://apps/desktop/electron/main/updater.test.ts
   - id: openwiki-source-4dc1f0e04b7ba7c1b387551b
@@ -61,6 +63,10 @@ sources:
     resource: repo://apps/desktop/electron/preload-parts/subframe-lock.test.ts
   - id: openwiki-source-ecfa3ecbcd2377c4bfab181b
     resource: repo://apps/desktop/electron/preload.ts
+  - id: openwiki-source-1412fd6416e5d0fcbaddb243
+    resource: repo://apps/desktop/electron/project-workspaces/process-manager.test.ts
+  - id: openwiki-source-b9e2f874377cb9c9dc57bf3a
+    resource: repo://apps/desktop/electron/project-workspaces/restart-policy.test.ts
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
   - id: openwiki-source-e2c679277ca2dfd665874b17
@@ -71,6 +77,8 @@ sources:
     resource: repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts
   - id: openwiki-source-e86445afa7333f1ff556d440
     resource: repo://apps/desktop/src/mexerica/computers/LocalPressureNotice.test.tsx
+  - id: openwiki-source-dadb387e6623cd7f1ae760c2
+    resource: repo://apps/desktop/src/mexerica/project-workspaces/CommandOutput.test.tsx
   - id: openwiki-source-9357cb173aab298bc6da6c64
     resource: repo://apps/desktop/src/mexerica/startup-chunk.test.ts
   - id: openwiki-source-1be69a3e0436f2e6efcdd7dc
@@ -261,6 +269,15 @@ Change the choice under **Settings → Voice**. The microphone uses echo
 cancellation, but can still pick up other people nearby. See also
 [Android](../clients/android.md#gemini-calls-and-the-bot) and
 [iOS](../clients/ios.md#live-calls).
+
+## Project commands
+
+The command editor shows the effective folder and submits the executable
+and arguments separately. Each worktree has its own running instance.
+Repeated starts are deduplicated. After three restarts within a minute,
+another exit blocks automatic restarts until a manual reset. Stopping during
+the wait cancels the retry. Reopening the output panel replays text.
+The main process checks the originating window and team before dispatch.
 
 ## Local port and resource diagnostics
 

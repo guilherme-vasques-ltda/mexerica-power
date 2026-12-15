@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1a57a643aa1595d5d6438462afc14121d625a65dd38a83ee4de0f36c3fb57afe",
+  "pageVersion": "sha256:9bb16fdda0d50682ddb5e002476b483552d9650aaed39a52d27718d89f4d4777",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:e1dd73cd8646ad8c6450cb59e0fcf2020b73b967485b238a352c6f842e4c05fa"
+          "version": "repo-file-v1:sha256:12594030e0167d297e11f4012dd50de3a3ae82ef8402b030bf6601153c490b29"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:841949148b5f1758560e7bb25491f9e77de35eca7fa8494c67aef6b40ba591e0"
+          "version": "repo-file-v1:sha256:08c6ac4cc18d43832a11799e358523dd722a9fc035cdd808e7d42b77c59d2508"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:841949148b5f1758560e7bb25491f9e77de35eca7fa8494c67aef6b40ba591e0"
+          "version": "repo-file-v1:sha256:08c6ac4cc18d43832a11799e358523dd722a9fc035cdd808e7d42b77c59d2508"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:841949148b5f1758560e7bb25491f9e77de35eca7fa8494c67aef6b40ba591e0"
+          "version": "repo-file-v1:sha256:08c6ac4cc18d43832a11799e358523dd722a9fc035cdd808e7d42b77c59d2508"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:841949148b5f1758560e7bb25491f9e77de35eca7fa8494c67aef6b40ba591e0"
+          "version": "repo-file-v1:sha256:08c6ac4cc18d43832a11799e358523dd722a9fc035cdd808e7d42b77c59d2508"
         }
       ]
     },
@@ -242,7 +242,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:e1dd73cd8646ad8c6450cb59e0fcf2020b73b967485b238a352c6f842e4c05fa"
+          "version": "repo-file-v1:sha256:12594030e0167d297e11f4012dd50de3a3ae82ef8402b030bf6601153c490b29"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",
@@ -319,6 +319,28 @@
         {
           "resource": "repo://apps/desktop/electron/main/updater.ts",
           "version": "repo-file-v1:sha256:57cd82e7ad50dd6ec305c5f414f17f82a7cb180be63940b96e5b75b81a07ce43"
+        }
+      ]
+    },
+    {
+      "id": "claim_114953146e09720e3d12028fac075ae9",
+      "statement": "Project commands are isolated per worktree, deduplicate starts, limit automatic restarts and replay output on reopening.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/project-workspaces/process-manager.test.ts",
+          "version": "repo-file-v1:sha256:2621ade79b5a4b4fa4b6d90d0f3d6a8fdcb3a6a9d84c17b7e63d0060abea9b44"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/project-workspaces/restart-policy.test.ts",
+          "version": "repo-file-v1:sha256:94ddc61148e9f1e182c067598278034e6551f9058a69a882de88865870dc64a2"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/project-workspaces/CommandOutput.test.tsx",
+          "version": "repo-file-v1:sha256:c6704c9174293905db5f705178c01fa6dedbc38531e84d4e1e97d7256cdf2f8c"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/project-workspace-ipc.test.ts",
+          "version": "repo-file-v1:sha256:752960d846c9250d1d1157cff0b324df5c7cac43d9846aff9f94b3a56d2012a6"
         }
       ]
     }
