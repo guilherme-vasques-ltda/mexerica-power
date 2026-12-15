@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
+import { skillProblemText } from '../../mexerica/skill-problem'
 import { t } from '../../i18n'
 
 import type { LoadState } from './skillsShared'
@@ -162,7 +163,7 @@ export function useSkillActions(args: ActionsArgs) {
         await reloadWithSkeleton()
         if (selectedName) await reloadDetailForName(selectedName)
       } catch (err) {
-        toast.apiError(t('Delete failed'), err)
+        toast.apiError(t('Delete failed'), err, { safeDescription: skillProblemText })
       }
     },
     [canDelete, reloadDetailForName, reloadWithSkeleton, scope, selectedName, teamId],
@@ -247,7 +248,7 @@ export function useSkillActions(args: ActionsArgs) {
         await reloadWithSkeleton()
         if (selectedName) await reloadDetailForName(selectedName)
       } catch (err) {
-        toast.apiError(t('Upload failed'), err)
+        toast.apiError(t('Upload failed'), err, { safeDescription: skillProblemText })
       } finally {
         setUploading(false)
         if (fileInputRef.current) fileInputRef.current.value = ''
