@@ -8,6 +8,7 @@ import { mongoConnectionPolicyStore } from '@/mexerica/connection-policy-store'
 import { queryMcpDeclaration, queryServerBoundary } from '@/mexerica/mcp-query-profile'
 import { mongoStore } from '@/mexerica/plugins/store'
 import { pluginTurnRead } from '@/mexerica/plugins/turn-guard'
+import { heldByVoice } from '@/mexerica/voice/relay/origin'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
 import { externalReadRevision } from './external-read'
@@ -79,6 +80,8 @@ async function profileGrant(
 
 export async function checkedOwnerCall(audience: DiscoveryAudience, target: CatalogTarget) {
   const { teamId, actorId, sessionId, turnId } = audience
+
+  if (await heldByVoice(sessionId).catch(() => true)) return
   const access = await getAgentCredentialAccess(agentOf(audience), teamId)
   const selected = (id: string) => id.toLowerCase() === target.serverId
 
@@ -142,11 +145,13 @@ export type CheckedOwnerCall = NonNullable<Awaited<ReturnType<typeof checkedOwne
 
 export async function catalogAuthorizedRevisions(audience: DiscoveryAudience) {
   const { teamId, sessionId, actorId } = audience
+  const authorized = new Map<string, string>()
+
+  if (await heldByVoice(sessionId).catch(() => true)) return authorized
   const [access, source] = await Promise.all([
     getAgentCredentialAccess(agentOf(audience), teamId),
     credentialSourceOf(sessionId),
   ])
-  const authorized = new Map<string, string>()
 
   if (source?.teamId !== teamId) return authorized
   const rows = await teamMcpServers()

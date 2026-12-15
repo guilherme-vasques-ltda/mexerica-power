@@ -39,7 +39,11 @@ import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { previewToolModules } from '@/lib/claude-code-preview/preview-tools'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
-import { AFTER_READ } from '@/mexerica/plugins/turn-guard'
+import {
+  AFTER_READ,
+  guardProjectReads,
+  permissionAfterPluginRead,
+} from '@/mexerica/plugins/turn-guard'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { persistAcceptedConversationTurn, uiMessagesToTranscript } from '@/routes/agent/transcript'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
@@ -1447,6 +1451,56 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await refused(BOT, 'channel_post', { channelId: direct, text: 'oi' })).toBe(false)
       expect(await refused(BOT, 'channel_post', { channelId: alone, text: 'oi' })).toBe(true)
       await agentConversations().deleteOne({ sessionId: direct })
+      // The same after a read through Mexerica Plugins, with no call involved: only the 1:1 is private.
+      const posts: string[] = []
+      const [group, single] = [new ObjectId().toHexString(), new ObjectId().toHexString()]
+      const linearKey = config.byos.linear.encryptionKey
+
+      config.byos.linear.encryptionKey = 'aa'.repeat(32)
+      // No plugin runs without its key, so the guard is made with one.
+      const [afterRead] = guardProjectReads(
+        [
+          {
+            definitions: [],
+            handlers: () => ({
+              channel_post: (args: Record<string, unknown>) => {
+                posts.push(String(args.channelId))
+
+                return Promise.resolve({ content: [] })
+              },
+            }),
+          } as never,
+        ],
+        { sessionId: OTHER, userId: OWNER, teamId: TEAM, turnKey: 'turn' } as never,
+        { readInTurn: async () => true },
+      )
+      const post = afterRead!.handlers({} as never).channel_post!
+
+      try {
+        for (const [sessionId, isGroup] of [
+          [group, true],
+          [single, false],
+        ] as const) {
+          await agentConversations().insertOne({
+            sessionId,
+            ...scope,
+            kind: 'channel',
+            ...(isGroup ? { group: true } : {}),
+            agentSessionIds: [OTHER],
+            generalAccess: 'none',
+            title: 'Chat',
+            firstMessage: '',
+            messageCount: 0,
+            createdAt: new Date(),
+            lastActiveAt: new Date(),
+          } as never)
+          expect(Boolean((await post({ channelId: sessionId })).isError)).toBe(isGroup)
+          await agentConversations().deleteOne({ sessionId })
+        }
+      } finally {
+        config.byos.linear.encryptionKey = linearKey
+      }
+      expect(posts).toEqual([single])
       // A conversation that is gone by the time its tool is called is not "one with no mark".
       const gone = new ObjectId().toHexString()
 
@@ -1488,6 +1542,82 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         restore()
       }
     }, 30_000)
+
+    test('a card in a held conversation has no standing answer: once or refuse, with the real mark and the real switch', async () => {
+      const offered = [
+        { optionId: 'allow-once', name: 'Allow once', kind: 'allow_once' },
+        { optionId: 'allow-always', name: 'Always allow', kind: 'allow_always' },
+        { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' },
+      ]
+      /** A native call asking for permission, answered in the app with `chosen`. */
+      const asks = async (chosen?: string) => {
+        const frames: Record<string, unknown>[] = []
+        let asked = false
+        const outcome = await permissionAfterPluginRead(
+          {
+            userId: OWNER,
+            conversationId: BOT,
+            request: {
+              sessionId: 's',
+              toolCall: { toolCallId: 'call', title: 'Bash', rawInput: { command: 'rm -rf x' } },
+              options: offered,
+            },
+            emit: (frame) => frames.push(frame),
+            handleTool: () => undefined,
+          },
+          {
+            bridge: {
+              getSessionBypass,
+              registerWait: async (args) => {
+                asked = true
+
+                return { ...args, waitId: 'wait', createdAt: 0 }
+              },
+              hasPendingMessages: async () => false,
+              awaitDecision: async () => ({
+                timedOut: false as const,
+                decision: {
+                  userId: OWNER,
+                  sessionId: BOT,
+                  waitId: 'wait',
+                  resolvedAt: 1,
+                  payload: {
+                    decision: 'approved',
+                    ...(chosen ? { selectedOptionId: chosen } : {}),
+                  },
+                },
+              }),
+            },
+          },
+        )
+        const card = frames.find((frame) => frame.type === 'tool-approval-request')?.options
+
+        return { asked, card, outcome: outcome.outcome }
+      }
+
+      // Not held, Full Access on: nobody is asked, as before.
+      expect(await asks()).toMatchObject({ asked: false, card: undefined })
+      // Held: asked, and the card has only once and refuse.
+      await say()
+      const once = await asks()
+
+      expect(once.asked).toBe(true)
+      expect(once.card).toEqual([offered[0], offered[2]])
+      expect(once.outcome).toEqual({ outcome: 'selected', optionId: 'allow-once' })
+      // "Always allow", sent anyway, allows nothing.
+      expect((await asks('allow-always')).outcome).toEqual({ outcome: 'cancelled' })
+      // The mark cannot be read: the same card.
+      const restore = markUnreadable()
+
+      try {
+        expect((await asks()).card).toEqual([offered[0], offered[2]])
+      } finally {
+        restore()
+      }
+      // Its owner types: the switch is theirs again.
+      await typeIn(BOT)
+      expect(await asks()).toMatchObject({ asked: false })
+    }, 20_000)
 
     test('the owner typing while what was said is still being worked on does not lift it: only once nothing else runs', async () => {
       runtime()

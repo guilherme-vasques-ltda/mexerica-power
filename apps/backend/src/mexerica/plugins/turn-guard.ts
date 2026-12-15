@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
-import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
+import { oneToOneChat } from '@/mexerica/one-to-one-chat'
 import { nuphosToolName, parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import {
   awaitPreviewDecision,
@@ -12,6 +12,8 @@ import { toolError } from '@/lib/mcp/protocol'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { externalReadRevision } from '@/mexerica/mcp-discovery/external-read'
 import { ownerTypedSince } from '@/mexerica/owner-typed'
+import { onceOnly } from '@/mexerica/turn-guards/once-only'
+import { heldByVoice } from '@/mexerica/voice/relay/origin'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 
 import { mongoStore } from './store'
@@ -108,7 +110,7 @@ export function guardProjectReads(
               const allowed = Object.hasOwn(AFTER_READ, name) ? AFTER_READ[name] : undefined
               const chat =
                 name === 'channel_post'
-                  ? await ownerBotChat(ctx.sessionId, ctx.userId).catch(() => undefined)
+                  ? await oneToOneChat(ctx.sessionId, ctx.userId).catch(() => undefined)
                   : undefined
 
               if (!allowed?.(args, chat)) return toolError(external ? EXTERNAL_REFUSAL : REFUSAL)
@@ -163,52 +165,63 @@ const bridgeDeps: PermissionDeps = {
   awaitDecision: awaitPreviewDecision,
 }
 
+async function readExternalData(sessionId: string) {
+  if (!config.localStack) return false
+  const conversation = await getConversationBySessionId(sessionId)
+
+  if (!conversation?.teamId) return false
+
+  return Boolean(
+    await externalReadRevision(
+      { teamId: conversation.teamId, actorId: conversation.userId, sessionId },
+      conversation.claudeCodePreviewContext?.activeTurnKey,
+    ),
+  )
+}
+
 /**
- * The permission bridge, except that after a plugin read the person decides every native or MCP
- * call in any access mode, with the reason on the card. Mexerica tools keep their own allowlist.
+ * The permission bridge, except where the person decides every call themselves, in any access mode:
+ * after a plugin read (native and MCP calls, with the reason on the card; Mexerica tools keep their
+ * own allowlist), and in a conversation held as started from a live call (every call). There the
+ * card offers no standing answer: allow once, or refuse (turn-guards/once-only.ts), and neither does a
+ * card for a Mexerica tool after a read. A conversation
+ * that cannot be told to be held or not is held, and a held one is always asked: the rule that lets
+ * an automatic turn read and answer where it was called does not apply to it.
  */
 export async function permissionAfterPluginRead(
   input: PermissionInput,
-  deps: { turnRead?: (conversationId: string) => Promise<boolean>; bridge?: PermissionDeps } = {},
+  deps: {
+    turnRead?: (conversationId: string) => Promise<boolean>
+    held?: (conversationId: string) => Promise<boolean>
+    bridge?: PermissionDeps
+  } = {},
 ) {
   const turnRead = deps.turnRead ?? pluginTurnRead
-  const externalCall = !mexericaToolCall(input.request.toolCall, input.knownTool)
-  const external =
-    externalCall &&
-    config.localStack &&
-    (await getConversationBySessionId(input.conversationId)
-      .then((conversation) =>
-        conversation?.teamId
-          ? externalReadRevision(
-              {
-                teamId: conversation.teamId,
-                actorId: conversation.userId,
-                sessionId: input.conversationId,
-              },
-              conversation.claudeCodePreviewContext?.activeTurnKey,
-            )
-          : '',
-      )
-      .catch(() => 'unavailable'))
-  const read =
-    external || (externalCall && (await turnRead(input.conversationId).catch(() => true)))
-
+  const external = await readExternalData(input.conversationId).catch(() => true)
+  const afterRead = (await turnRead(input.conversationId).catch(() => true)) || external
+  // A Mexerica tool is decided by the allowlist above, so the access mode still answers for it.
+  const read = afterRead && !mexericaToolCall(input.request.toolCall, input.knownTool)
+  const held = await (deps.held ?? heldByVoice)(input.conversationId).catch(() => true)
   const bridge = deps.bridge ?? bridgeDeps
 
-  if (!read) return handleOpenAbPermissionRequest(input, bridge)
-  const { reads: _reads, ...rest } = input
+  if (!afterRead && !held) return handleOpenAbPermissionRequest(input, bridge)
+  const { reads: _reads, ...asked } = input
+  // A held conversation is never an automatic turn that may act where it was called: it asks.
+  const { run: _run, ...attended } = asked
+  const rest = held ? attended : asked
 
   return handleOpenAbPermissionRequest(
     {
       ...rest,
+      request: { ...input.request, options: onceOnly(input.request.options) },
       emit: (frame) =>
         input.emit(
-          frame.type === 'authorization-decision' && frame.decision === 'require_auth'
+          read && frame.type === 'authorization-decision' && frame.decision === 'require_auth'
             ? { ...frame, reason: external ? 'after_external_read' : 'after_plugin_read' }
             : frame,
         ),
     },
     // Full Access does not skip this question.
-    { ...bridge, getSessionBypass: async () => false },
+    read || held ? { ...bridge, getSessionBypass: async () => false } : bridge,
   )
 }

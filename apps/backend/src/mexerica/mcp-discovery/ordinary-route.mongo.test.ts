@@ -493,5 +493,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         reflectRemoteSession = false
       }
     })
+
+    test('a voice hold spends a pending catalog receipt without opening a socket', async () => {
+      const before = upstreamCalls.length
+      const pending = call()
+      const card = await pendingCard()
+
+      await agentConversations().updateOne({ sessionId }, { $set: { voiceBorn: true } })
+      try {
+        const response = await answer(card)
+        const failed = await pending
+
+        expect(response.status).toBe(409)
+        expect(failed.isError).toBe(true)
+        expect(upstreamCalls).toHaveLength(before)
+        expect((await rpc('mcp_search')).structuredContent).toMatchObject({ hits: [] })
+      } finally {
+        await agentConversations().updateOne({ sessionId }, { $unset: { voiceBorn: '' } })
+      }
+      expect((await answer(card)).status).toBe(409)
+    })
   },
 )
