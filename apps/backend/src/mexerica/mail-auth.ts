@@ -117,21 +117,36 @@ function available(text: string, items: Candidate[]): Candidate[] {
   })
 }
 
-function redactSpans(part: string, reading: CharacterMap, spans: Span[]): string {
+function redactSpans(part: string, spans: Span[]): string {
   const chunks: string[] = []
   let copied = 0
 
   for (const { start, end } of spans.toSorted((a, b) => a.start - b.start || b.end - a.end)) {
-    const from = reading.starts?.[start] ?? start
-    const until = reading.ends?.[end - 1] ?? end
-
-    if (until <= copied) continue
-    if (from >= copied) chunks.push(scanFreeText(part.slice(copied, from)), CODE_PROTECTED)
-    copied = until
+    if (end <= copied) continue
+    if (start >= copied) chunks.push(scanFreeText(part.slice(copied, start)), CODE_PROTECTED)
+    copied = end
   }
   chunks.push(scanFreeText(part.slice(copied)))
 
   return chunks.join('')
+}
+
+function* passwordCopies(text: string, passwords: ReadonlySet<string>): Generator<Span> {
+  if (passwords.size === 0) return
+  for (const match of text.matchAll(/\S+/gu)) {
+    const token = match[0]
+    let size = token.length
+
+    // Match the exact original spelling. A separator after a copy belongs to the prose.
+    while (size >= Math.max(6, token.length - 4)) {
+      if (passwords.has(token.slice(0, size))) {
+        yield { start: match.index, end: match.index + size }
+        break
+      }
+      if (!/[.,;:!?)\]}]/u.test(token[size - 1] ?? '')) break
+      size--
+    }
+  }
 }
 
 export function mailAuthentication(
@@ -148,6 +163,7 @@ export function mailAuthentication(
   const codes = new Set<string>()
   const passwords = new Set<string>()
   const indexed = new Map<string, Candidate[]>()
+  const labeledPasswords = new Map<string, Span[]>()
 
   for (const [part, reading] of fields) {
     const items = candidates(reading.text)
@@ -157,13 +173,11 @@ export function mailAuthentication(
     for (const code of available(reading.text, items)) {
       if (boundToAccess(reading.text, code, context)) codes.add(code.value)
     }
-    for (const password of temporaryPasswordTokens(reading.text)) passwords.add(password.value)
-  }
+    const direct = [...temporaryPasswordTokens(part)]
 
-  const passwordCopies = (text: string) =>
-    passwords.size === 0
-      ? []
-      : [...text.matchAll(/\S+/gu)].filter((match) => passwords.has(match[0]))
+    if (direct.length) labeledPasswords.set(part, direct)
+    for (const password of direct) passwords.add(password.value)
+  }
 
   return {
     messageAuth,
@@ -172,21 +186,24 @@ export function mailAuthentication(
       const text = folded(value)
 
       return (
-        passwordCopies(text).length > 0 || candidates(text).some((item) => codes.has(item.value))
+        !passwordCopies(value, passwords).next().done ||
+        candidates(text).some((item) => codes.has(item.value))
       )
     },
     redact(part: string): string {
       const reading = fields.get(part)
 
       if (!reading) return part
-      const spans: Span[] = (indexed.get(part) ?? []).filter(({ value }) => codes.has(value))
+      const spans = (indexed.get(part) ?? [])
+        .filter(({ value }) => codes.has(value))
+        .map(({ start, end }) => ({
+          start: reading.starts?.[start] ?? start,
+          end: reading.ends?.[end - 1] ?? end,
+        }))
 
-      spans.push(...temporaryPasswordTokens(reading.text))
-      for (const match of passwordCopies(reading.text)) {
-        spans.push({ start: match.index, end: match.index + match[0].length })
-      }
+      spans.push(...(labeledPasswords.get(part) ?? []), ...passwordCopies(part, passwords))
 
-      return redactSpans(part, reading, spans)
+      return redactSpans(part, spans)
     },
   }
 }

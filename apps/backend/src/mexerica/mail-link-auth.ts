@@ -5,9 +5,14 @@ const AUTH_PATH =
   /(?:^|\/)(?:oauth2?|oidc|sso|authorize|callback|login|signin|sign-in|verify-email)(?:\/|$)/iu
 const SESSION_PATH = /(?:^|\/)(?:auth|magic|session)(?:\/|$)/iu
 const OPAQUE_SEGMENT = /^[a-z\d+_.~/-]{16,}={0,2}$/iu
+const PUBLIC_SLUG = /^[a-z]+(?:-[a-z]+){2,}$/iu
 
 export const mailAuthPath = (path: string) => AUTH_PATH.test(path) || SESSION_PATH.test(path)
-export const opaqueMailSegment = (value: string) => OPAQUE_SEGMENT.test(value)
+// A bare /verify is also used for commercial codes. Only token entropy extends to it.
+export const mailEntropyPath = (path: string) =>
+  mailAuthPath(path) || /(?:^|\/)verify(?:\/|$)/iu.test(path)
+export const opaqueMailSegment = (value: string) =>
+  OPAQUE_SEGMENT.test(value) && !PUBLIC_SLUG.test(value)
 
 export function opaqueMailDestination(route: string, query: URLSearchParams): boolean {
   const segments = route.split(/[/#?&=]/u)
@@ -170,10 +175,12 @@ export function shortMailAccessLabel(value: string): boolean {
   )
 }
 
-export function mailTokenShape(value: string): boolean {
+export function mailTokenShape(value: string, contextual = false): boolean {
   if (redactTokenShapesSync(value) !== value) return true
+  if (!contextual) return false
 
   return [...value.matchAll(/[a-z\d+/_-]{24,}/giu)].some(([token]) => {
+    if (PUBLIC_SLUG.test(token)) return false
     const hex = /^[a-f\d]+$/iu.test(token)
 
     return shannonEntropy(token) >= (hex ? 3.15 : 3.8)

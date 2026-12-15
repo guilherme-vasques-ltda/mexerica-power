@@ -54,7 +54,8 @@ const NUMBER_LABEL = new Set([
   'codigo',
 ])
 const WEAK = /\b(?:seu codigo|your code)\b/u
-const TEMP_PASSWORD = /\b(?:senha temporaria|temporary password|one[ -]time password)\b/gu
+const TEMP_PASSWORD = /\b(?:senha tempor[áa]ria|temporary password|one[ -]time password)\b/giu
+const PASSWORD_SEPARATOR = /^(?:[:=]|(?:is|[ée])(?=[\s:=]|$)\s*[:=]?)/iu
 const GAP_WORDS = new Set(['is', 'e', 'your', 'seu', 'o', 'the'])
 const TIME = /^(?:segundos?|seconds?|secs?|minutos?|minutes?|mins?)$/u
 const OTHER_UNIT = /^(?:horas?|hours?|dias?|days?|reais|dollars?|euros?)$/u
@@ -109,19 +110,27 @@ export const adjacentAccessContext = (value: string, side: 'before' | 'after') =
 export const adjacentWeakContext = (value: string, side: 'before' | 'after') =>
   adjacentLabel(WEAK, value, side)
 
+function credentialShape(value: string): boolean {
+  const token = value.replace(/[.,;:]$/u, '')
+
+  return (
+    /^\S{6}/u.test(value) &&
+    (/[\p{N}\p{P}\p{S}]/u.test(token) || (/\p{Lu}/u.test(token) && /\p{Ll}/u.test(token)))
+  )
+}
+
 export function* temporaryPasswordTokens(text: string) {
   for (const label of text.matchAll(TEMP_PASSWORD)) {
     const end = label.index + label[0].length
     const window = text.slice(end, end + 96)
-    const next = window
-      .trimStart()
-      .replace(/^(?:is|e)(?=[ :=-])/u, '')
-      .trimStart()
-      .replace(/^(?:[:=]|[-—](?= ))/u, '')
-      .trimStart()
+    const suffix = window.trimStart()
+    const separator = PASSWORD_SEPARATOR.exec(suffix)?.[0]
+
+    if (!separator) continue
+    const next = suffix.slice(separator.length).trimStart()
     const value = /^\S{1,32}(?!\S)/u.exec(next)?.[0]
 
-    if (!value || next.startsWith('[codigo protegido]')) continue
+    if (!value || next.startsWith('[código protegido]') || !credentialShape(value)) continue
     // The bounded slice must include the token's real end.
     const start = end + window.length - next.length
 
@@ -167,18 +176,6 @@ function locallyLabeledCode(before: string, after: string, messageAuth: boolean)
   )
 }
 
-function isolatedAccessCode(
-  text: string,
-  start: number,
-  end: number,
-  context: CodeContext,
-): boolean {
-  return (
-    isolatedCode(text, start, end) &&
-    (context.subjectAuth || (context.html && precedingBlockHasAccess(text, start)))
-  )
-}
-
 export function boundToAccess(
   text: string,
   { start, end, numeric }: { start: number; end: number; numeric: boolean },
@@ -187,6 +184,7 @@ export function boundToAccess(
   const before =
     text
       .slice(Math.max(0, start - 64), start)
+      .replace(/\b(n|no|nr|num)\.(?=[ :#=-]*$)/u, '$1')
       .split(/[.!?;\n]/u)
       .at(-1) ?? ''
   const after = text.slice(end, end + 64).split(/[.!?;\n]/u, 1)[0] ?? ''
@@ -196,15 +194,18 @@ export function boundToAccess(
   if (!numeric) return false
   if (useToEnter(before, after)) return true
   if (/^\d{5}-\d{3}$/u.test(text.slice(start, end))) return false
-  if (hasAccessContext(before) || hasAccessContext(after)) return true
-  if (context.shortLived && (WEAK.test(before) || WEAK.test(after))) return true
+  if (context.subjectAuth) return true
+  const surrounding = [before, after]
 
-  return isolatedAccessCode(text, start, end, context)
+  if (surrounding.some(hasAccessContext)) return true
+  if (context.shortLived && surrounding.some((clause) => WEAK.test(clause))) return true
+
+  return context.html && isolatedCode(text, start, end) && precedingBlockHasAccess(text, start)
 }
 
 export function shortValidity(text: string): boolean {
   for (const match of text.matchAll(/\b(\d{1,3}) ([a-z]+)\b/gu)) {
-    const unit = match[2]!
+    const unit = match[2] ?? ''
     const amount = Number(match[1])
 
     if (
@@ -232,7 +233,7 @@ export function reservedMailNumbers(text: string) {
   const dates = [
     ...text.matchAll(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})\b/gu),
     ...Array.from(text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/gu), (match) => {
-      ;[match[1], match[3]] = [match[3]!, match[1]!]
+      ;[match[1], match[3]] = [match[3] ?? '', match[1] ?? '']
 
       return match
     }),

@@ -307,7 +307,7 @@ test.each([
   ['Código de confirmação: 789-321', 'Código de confirmação: [código protegido]'],
   ['Sua senha temporária é: Xy7#kL9q', 'Sua senha temporária é: [código protegido]'],
   ['Temporary password: hunter2Z!', 'Temporary password: [código protegido]'],
-  ['Temporary password — We7#bN4q', 'Temporary password — [código protegido]'],
+  ['Temporary password: Ab12d.', 'Temporary password: [código protegido]'],
   ['One-time password: SoftFork$', 'One-time password: [código protegido]'],
 ])('protects the complete credential in %s', (value, expected) => {
   expect(project(value)).toBe(expected)
@@ -353,12 +353,27 @@ test.each([
   `https://app.example.com/auth/magic?t=${jwt}`,
   'https://app.example.com/login/Mqr7FNbnTpc55eeN',
   'https://app.example.com/session/Q2lP0+mxaXxFgS7Z==',
-  'https://app.example.com/view#76de14a30bcf9e512685ab97',
-  'https://app.example.com/view?ref=76de14a30bcf9e512685ab97',
-  'https://app.example.com/view/abRDMc7980xFuDiQH16ZtNqW',
   `https://app.example.com/view#route/v/${jwt}`,
 ])('protects token-shaped destinations: %s', (url) => {
   expect(project(url)).toBe('[link protegido]')
+})
+
+test.each([
+  'https://app.example.com/view#76de14a30bcf9e512685ab97',
+  'https://app.example.com/view?ref=76de14a30bcf9e512685ab97',
+  'https://app.example.com/view/abRDMc7980xFuDiQH16ZtNqW',
+])('generic token entropy applies in access context: %s', (url) => {
+  expect(project(url)).toBe(url)
+  expect(project(url, 'Verify your email')).toBe('[link protegido]')
+})
+
+test('recognizes a generic token on a verify route and before stripping tracking', () => {
+  const token = '76de14a30bcf9e512685ab97'
+  const article = 'https://news.example.com/articles'
+
+  expect(project(`https://app.example.com/verify/${token}`)).toBe('[link protegido]')
+  expect(project(`${article}?utm_source=${token}`, 'Código de acesso')).toBe('[link protegido]')
+  expect(project(`${article}?utm_source=${token}`)).toBe(article)
 })
 
 test.each([
@@ -426,4 +441,82 @@ test('keeps OAuth path context when the authorization code is in a bare fragment
   expect(project('https://app.example.com/pagamento#code=ab123')).toBe(
     'https://app.example.com/pagamento#code=ab123',
   )
+})
+
+test.each([
+  ['Digite 4819 26 no app', 'Digite [código protegido] no app'],
+  ['Use 481926.', 'Use [código protegido].'],
+  ['Use 481926 to continue.', 'Use [código protegido] to continue.'],
+  ['Enter 481926 in the app', 'Enter [código protegido] in the app'],
+  ['Hi Ana, here it is: 481926', 'Hi Ana, here it is: [código protegido]'],
+  [
+    'Olá Ana, aqui está: 481926. Não compartilhe.',
+    'Olá Ana, aqui está: [código protegido]. Não compartilhe.',
+  ],
+])('an access subject protects an unlabeled OTP in %s', (value, expected) => {
+  expect(project(value, 'Código de acesso Nubank')).toBe(expected)
+})
+
+test('an access subject preserves reservation spans and qualified commercial numbers', () => {
+  const value =
+    'Preço R$ 1.234,56, vence 15/12/2026 às 14:30. CEP 01310-100. Ligue (11) 3456-7890. Pedido n. 735104; fatura #734107. Aguarde 1200 segundos.'
+
+  expect(project(value, 'Código de acesso Nubank')).toBe(value)
+})
+
+test.each([
+  'Nunca compartilhe sua senha temporária com ninguém. Fale com a gente em 2 dias.',
+  'A senha temporária expira em 1 hora.',
+  'Temporary password: will be sent separately. You will receive it soon.',
+  'Temporary password: lowercase is an example. The word lowercase is left intact.',
+  'Temporary password: separate. The word separate is left intact.',
+  'Temporary password — We7#bN4q',
+  'Temporary password is strong enough. Strong words can be useful.',
+])('preserves ordinary words following a temporary password label: %s', (value) => {
+  expect(project(value)).toBe(value)
+})
+
+test('checks the original case of a temporary password and only propagates the exact token', () => {
+  expect(
+    sanitizeMail({
+      fields: [
+        { kind: 'text', value: 'Temporary password is: BlueRiver' },
+        { kind: 'preview', value: 'Copy BlueRiver, keep blueriver.' },
+      ],
+    }).values,
+  ).toEqual([
+    'Temporary password is: [código protegido]',
+    'Copy [código protegido], keep blueriver.',
+  ])
+})
+
+test.each([
+  'https://news.example.com/2026/12/15/brazil-economy-grows-faster-than-expected',
+  'https://docs.google.com/document/d/1bQsR626DvM5aUHNPNOL8QW29WsJ3KcdGSvzcH6p5J50/edit',
+])('preserves public URLs with slug or document ID: %s', (url) => {
+  expect(project(url)).toBe(url)
+})
+
+test('preserves public slugs alongside an access message and its redirect', () => {
+  const url = 'https://news.example.com/2026/12/15/brazil-economy-grows-faster-than-expected'
+  const redirect = `https://news.example.com/redirect?url=${encodeURIComponent(url)}`
+
+  expect(project(url, 'Código de acesso')).toBe(url)
+  expect(project(redirect, 'Código de acesso')).toBe(redirect)
+})
+
+test('known JWT shapes still protect a public-path URL in ordinary mail', () => {
+  expect(project(`https://news.example.com/articles?ref=${jwt}`)).toBe('[link protegido]')
+})
+
+// A generic code from an automated sender needs access context or short validity.
+test('preserves a generic automated code when both access context and short validity are absent', () => {
+  const value = 'Your code: 481926'
+
+  expect(
+    sanitizeMail({
+      sender: 'no-reply@example.test',
+      fields: [{ kind: 'text', value }],
+    }).values,
+  ).toEqual([value])
 })

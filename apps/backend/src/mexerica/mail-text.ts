@@ -3,6 +3,7 @@ import { LINK_PROTECTED, MAIL_FIELD_BYTES, OMITTED } from './mail-budget'
 import { mailHtml } from './mail-html'
 import { privateMailLabel } from './mail-link-auth'
 import { mailLinks, mailUrlMatchesCode } from './mail-links'
+import { classifyMailUrl } from './mail-url-policy'
 
 import type { MailBudget } from './mail-budget'
 import type { MailSegment } from './mail-links'
@@ -124,12 +125,17 @@ export function projectMailText(
     automated,
     new Set(text.flatMap((group, index) => (fields[index]?.kind === 'html' ? group : []))),
   )
-  const accessLinks = groups
-    .flat()
-    .flatMap((part) => (typeof part !== 'string' && part.requiresAccessContext ? [part.url] : []))
-  const privateLinks = new Set(
-    accessLinks.length && (auth.messageAuth || parts.some(privateMailLabel)) ? accessLinks : [],
-  )
+  const privateLinks = new Set<string>()
+
+  const destinations = groups.flat().filter((part) => typeof part !== 'string')
+
+  if (destinations.length > 0 && (auth.messageAuth || parts.some(privateMailLabel))) {
+    for (const part of destinations) {
+      if (part.url === LINK_PROTECTED || privateLinks.has(part.url)) continue
+      if (part.requiresAccessContext || !classifyMailUrl(part.original ?? part.url, true))
+        privateLinks.add(part.url)
+    }
+  }
   const values = groups.map((group, index) => {
     const cleaned = group
       .map((part) => {
