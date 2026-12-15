@@ -999,7 +999,7 @@ test('the contract names every code the restart answers with, each in every lang
     for (const [, code] of readFileSync(new URL(file, import.meta.url), 'utf8').matchAll(
       /'(vault_restart_[a-z_]+|vault_restarted)'/g,
     ))
-      thrown.add(code)
+      if (code) thrown.add(code)
   for (const code of thrown) expect(CONTRACT.errors).toContain(code)
   for (const code of CONTRACT.errors) expect(Object.keys(ERROR_COPY.codes)).toContain(code)
   expect(CONTRACT.methods).toEqual(['password', 'google', 'apple', 'oidc'])
