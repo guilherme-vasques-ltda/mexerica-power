@@ -127,9 +127,10 @@ export function BotAccessSection({
               label={bypassControl.active ? t('Full Access') : t('Auto Mode')}
             />
           )}
-          <VoiceSuspendedNotice suspension={bypassControl?.suspension} />
         </>
       )}
+      {/* Mexerica: for the owner and for a reader alike, with no control of its own. */}
+      <VoiceSuspendedNotice suspension={bypassControl?.suspension} />
     </SummarySection>
   )
 }
