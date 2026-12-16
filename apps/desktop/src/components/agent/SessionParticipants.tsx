@@ -41,7 +41,6 @@ import type { TeamMember } from '../../types'
 export function SessionParticipants({
   sessionId,
   teamId,
-  title,
   currentUserId,
   canManage,
   compact,
@@ -50,11 +49,10 @@ export function SessionParticipants({
 }: {
   sessionId: string
   teamId: string
-  title: string
   currentUserId: string
   /** The viewer owns this session, so they decide who has access. */
   canManage: boolean
-  /** A narrow pane header: one avatar and no "Share" label. */
+  /** A narrow pane header: one avatar and no text label. */
   compact?: boolean
   /** A channel: its agents are listed, picked and removed here like any teammate. */
   channel?: { agents: ChannelAgent[]; ownerId: string; onAgentsChange: () => void }
@@ -205,6 +203,7 @@ export function SessionParticipants({
   const everyone = [...participants, ...agentPeople(agents, currentUserId, channel?.ownerId ?? '')]
   // Anyone in a group chat invites people; a Task's owner alone does.
   const canInvite = canManage || channel !== undefined
+  const label = channel ? t('Members') : t('Add people')
   const invitable: Pickable[] = [
     ...(canInvite ? (members ?? []).filter((m) => !participants.some((p) => p.id === m.id)) : []),
     ...addable,
@@ -219,9 +218,10 @@ export function SessionParticipants({
           'text-[12px] font-medium text-secondary transition-colors',
           'data-[popup-open]:bg-state-selected data-[popup-open]:text-main hover:bg-state-hover hover:text-main',
         )}
-        title={t('Share with a teammate')}
+        title={label}
+        aria-label={label}
       >
-        <ShareButtonFace participants={everyone} compact={compact} />
+        <ShareButtonFace participants={everyone} compact={compact} label={label} />
       </Popover.Trigger>
       <Popover.Portal>
         <TitlebarDragSuspender />
@@ -247,7 +247,7 @@ export function SessionParticipants({
               <div className="t-share-in flex flex-col gap-3 p-3">
                 <div className="flex items-center gap-2 px-1">
                   <Popover.Title className="min-w-0 flex-1 truncate text-[13px] font-medium text-main">
-                    {t('Share “{title}”', { title })}
+                    {label}
                   </Popover.Title>
                   <Popover.Close
                     className="rounded p-0.5 text-tertiary hover:bg-state-hover hover:text-main"

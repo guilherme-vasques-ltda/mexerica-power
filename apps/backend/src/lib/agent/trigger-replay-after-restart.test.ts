@@ -39,8 +39,8 @@ const conversation = {
 /** Whether the runtime's prompt writes a file before its connection drops. */
 let ranTool = true
 let prompts = 0
-/** The fires the Trigger shows as missed. */
-const missed: Date[] = []
+/** The fires the Trigger shows as missed, as its run history records them. */
+const missed: { reason?: string }[] = []
 /** What the Trigger's owner was told. */
 const nudges: { userIds: string[]; title?: string; body?: string }[] = []
 /** What the turn stored in the transcript. */
@@ -66,9 +66,12 @@ useDb({
       findOne: async () => (name === 'agent_triggers' ? { _id: TRIGGER } : null),
       find: () => cursor(),
       updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }),
-      findOneAndUpdate: async (_filter: unknown, update: { $set?: { missedRunAt?: Date } }) => {
-        if (!update.$set?.missedRunAt) return null
-        missed.push(update.$set.missedRunAt)
+      // The run history's one write (trigger-anomaly-write.ts): a pipeline that adds the entry.
+      findOneAndUpdate: async (_filter: unknown, update: unknown) => {
+        const entry = /"\$literal":(\{[^}]*\})/.exec(JSON.stringify(update))?.[1]
+
+        if (!Array.isArray(update) || !entry) return null
+        missed.push(JSON.parse(entry) as { reason?: string })
 
         // The Trigger as it was before the write: no earlier missed run, so its owner is told.
         return {
@@ -173,7 +176,7 @@ test('a Trigger fire whose turn already wrote a file is not queued again after a
   // Running it again would write the file a second time.
   expect(await queued()).toEqual([])
   // The Trigger shows it as missed, so its owner hears of it and the next good run clears it.
-  expect(missed).toHaveLength(1)
+  expect(missed).toEqual([expect.objectContaining({ reason: 'cut-off-after-tools' })])
   // Its tools ran, so the owner is told it was cut off, not that it did not run.
   expect(nudges).toEqual([
     {

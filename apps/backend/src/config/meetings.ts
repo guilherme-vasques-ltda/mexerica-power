@@ -1,18 +1,51 @@
-import { boundedInt, optional } from './env'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { boundedInt, optional, optionalList } from './env'
+
+export const RECALL_REGIONS = ['us-west-2', 'us-east-1', 'eu-central-1', 'ap-northeast-1'] as const
+export type RecallRegion = (typeof RECALL_REGIONS)[number]
+
+export const DEFAULT_WAITING_ROOM_TIMEOUT_SECONDS = 300
+export const DEFAULT_NOONE_JOINED_TIMEOUT_SECONDS = 300
+export const DEFAULT_MAX_DURATION_SECONDS = 7_200
+export const DEFAULT_MAX_CONCURRENT_BOTS_PER_TEAM = 1
 
 /** Bots joining meetings through Recall.ai; unset turns meeting_join off. */
+export type RecallMeetingsConfig = {
+  apiKey: string
+  /** Recall region host prefix, e.g. us-west-2. */
+  region: RecallRegion
+  /** Workspace verification secret (whsec_…) that signs Recall's webhooks. */
+  webhookSecret: string
+  /** Recall's `transcript.provider` as given, e.g. Soniox for Chinese; unset is English only. */
+  transcriptProvider?: object
+  /**
+   * Teams allowed to use the server's global Recall.ai account. Empty allows nobody (fail-closed);
+   * `*` allows every team (e.g. single-tenant self-host).
+   */
+  allowedTeams: string[]
+  /** Bots one team may send into calls in any 24 hours. */
+  botsPerTeamPerDay: number
+  /** Active meeting bots one team may keep in calls at the same time. */
+  maxConcurrentBotsPerTeam: number
+  /** Seconds Recall waits in a waiting room before leaving (default 5 min). */
+  waitingRoomTimeoutSeconds: number
+  /** Seconds Recall waits in an empty call before leaving (default 5 min). */
+  nooneJoinedTimeoutSeconds: number
+  /** Hard cap on how long a bot may stay in one call (default 2 hours). */
+  maxDurationSeconds: number
+}
+
 export type MeetingsConfig = {
-  recall?: {
-    apiKey: string
-    /** Recall region host prefix, e.g. us-west-2. */
-    region: string
-    /** Workspace verification secret (whsec_…) that signs Recall's webhooks. */
-    webhookSecret: string
-    /** Recall's `transcript.provider` as given, e.g. Soniox for Chinese; unset is English only. */
-    transcriptProvider?: object
-    /** Bots one team may send into calls in any 24 hours. */
-    botsPerTeamPerDay: number
-  }
+  recall?: RecallMeetingsConfig
+}
+
+export function isTeamAllowedGlobalRecall(
+  teamId: string,
+  recall: Pick<RecallMeetingsConfig, 'allowedTeams'> | undefined,
+): boolean {
+  if (!recall) return false
+
+  return recall.allowedTeams.includes('*') || recall.allowedTeams.includes(teamId)
 }
 
 export function meetingsConfig(): MeetingsConfig {
@@ -24,15 +57,43 @@ export function meetingsConfig(): MeetingsConfig {
   return {
     recall: {
       apiKey,
-      region: optional('RECALL_REGION')?.trim() || 'us-west-2',
+      region: parseRecallRegion(optional('RECALL_REGION')?.trim()),
       webhookSecret,
       transcriptProvider: providerJson(optional('RECALL_TRANSCRIPT_PROVIDER')?.trim()),
+      allowedTeams: optionalList('RECALL_ALLOWED_TEAMS'),
       botsPerTeamPerDay: boundedInt('RECALL_MAX_BOTS_PER_TEAM_PER_DAY', 20, {
         min: 1,
         max: 10_000,
       }),
+      maxConcurrentBotsPerTeam: boundedInt(
+        'RECALL_MAX_CONCURRENT_BOTS_PER_TEAM',
+        DEFAULT_MAX_CONCURRENT_BOTS_PER_TEAM,
+        { min: 1, max: 100 },
+      ),
+      waitingRoomTimeoutSeconds: boundedInt(
+        'RECALL_WAITING_ROOM_TIMEOUT_SECONDS',
+        DEFAULT_WAITING_ROOM_TIMEOUT_SECONDS,
+        { min: 30, max: 1_800 },
+      ),
+      nooneJoinedTimeoutSeconds: boundedInt(
+        'RECALL_NOONE_JOINED_TIMEOUT_SECONDS',
+        DEFAULT_NOONE_JOINED_TIMEOUT_SECONDS,
+        { min: 30, max: 1_800 },
+      ),
+      maxDurationSeconds: boundedInt('RECALL_MAX_DURATION_SECONDS', DEFAULT_MAX_DURATION_SECONDS, {
+        min: 60,
+        max: 28_800,
+      }),
     },
   }
+}
+
+function parseRecallRegion(raw: string | undefined): RecallRegion {
+  if (!raw) return 'us-west-2'
+  if ((RECALL_REGIONS as readonly string[]).includes(raw)) return raw as RecallRegion
+  throw new TypeError(
+    `RECALL_REGION must be one of ${RECALL_REGIONS.join(', ')} (got: ${JSON.stringify(raw)})`,
+  )
 }
 
 function providerJson(raw: string | undefined): object | undefined {

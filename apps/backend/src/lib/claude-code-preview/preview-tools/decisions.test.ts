@@ -1082,7 +1082,7 @@ describe('decision tool module', () => {
       timeoutMs: 10_000,
     }).handlers(ctx)
 
-    void tools.port_forward_stop!({ id: 'pf-1' })
+    const running = tools.port_forward_stop!({ id: 'pf-1' })
     const wait = await pendingWait()
 
     // Even with the stream frame lost, the runtime's request list alone is
@@ -1092,6 +1092,8 @@ describe('decision tool module', () => {
       input: { id: 'pf-1' },
       streamId: 'stream-owner',
     })
+    await resolvePreviewDecision({ ...wait, payload: { output: {} } })
+    await running
   })
 
   test('an oversized client tool input stays off the durable request', async () => {
@@ -1101,10 +1103,12 @@ describe('decision tool module', () => {
       timeoutMs: 10_000,
     }).handlers(ctx)
 
-    void tools.port_forward_stop!({ id: 'x'.repeat(40_000) })
+    const running = tools.port_forward_stop!({ id: 'x'.repeat(40_000) })
     const wait = await pendingWait()
 
     expect(wait.clientTool).toEqual({ toolName: 'port_forward_stop' })
+    await resolvePreviewDecision({ ...wait, payload: { output: {} } })
+    await running
   })
 
   test('a client tool nobody runs ends the wait and says the desktop did not run it', async () => {

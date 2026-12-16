@@ -1,0 +1,79 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { ipcMain } from 'electron'
+import { raiseWindow } from '../../../window-raise.ts'
+import { HOST_IPC, isPanelRequest, isVoiceUpdate } from './host-wire.ts'
+import { frameOf } from './ipc.ts'
+import { matches } from './session-link.ts'
+import { SETTINGS_IPC, fields } from './settings-wire.ts'
+import type { PanelState, createDesktopSession } from './desktop-session.ts'
+import type { TrustedFrame } from './ipc.ts'
+import type { WebContents } from 'electron'
+
+export function registerPanelHost(
+  state: PanelState,
+  { active, controller, stop, crops }: NonNullable<ReturnType<typeof createDesktopSession>>,
+  trusted: (sender: WebContents) => TrustedFrame | undefined,
+) {
+  // Only the two current main frames can exchange these messages. The isolated HUD
+  // has no account API, microphone permission, or way to target another conversation.
+  ipcMain.handle(HOST_IPC, (event, request: unknown, sessionId?: unknown) => {
+    const { sender, senderFrame } = event
+
+    if (!state.hud || !state.source || !frameOf(sender, senderFrame, trusted(sender))) return null
+    const context = active()
+    const grant = controller.grant()
+
+    if (!context || !grant || !matches(grant, context)) return null
+    if (sender === state.source.webContents) {
+      if (isPanelRequest(request) && request.type === 'cropAck') {
+        crops.ack(request.id, request.accepted)
+
+        return null
+      }
+      if (sessionId === grant.sessionId && isVoiceUpdate(request) && !state.hud.win.isDestroyed())
+        state.hud.win.webContents.mainFrame.send(HOST_IPC, request)
+
+      return null
+    }
+    if (
+      sender !== state.hud.win.webContents ||
+      !isPanelRequest(request) ||
+      request.type === 'cropAck'
+    )
+      return null
+    if (request.type === 'context') return context.conversationId
+    if (request.type === 'close') return stop()
+    if (request.type === 'releaseFocus') return state.hud.setFocus('passive')
+    if (request.type === 'settings') raiseWindow(state.source)
+    const { teamId, conversationId } = context
+
+    state.source.webContents.mainFrame.send(HOST_IPC, {
+      teamId,
+      conversationId,
+      sessionId: grant.sessionId,
+      request,
+    })
+
+    return null
+  })
+  ipcMain.handle(SETTINGS_IPC.resize, (event, size: unknown) => {
+    if (
+      state.hud?.win.webContents !== event.sender ||
+      !frameOf(event.sender, event.senderFrame, trusted(event.sender)) ||
+      !fields(size, ['width', 'height']) ||
+      typeof size.width !== 'number' ||
+      typeof size.height !== 'number'
+    )
+      return
+    if (![size.width, size.height].every((n) => Number.isFinite(n) && n > 0)) return
+    state.hud.resizeContent({ width: size.width, height: size.height })
+    state.measured = true
+    if (state.binding)
+      state.hud.setClickThrough(controller.snapshot(state.binding)?.state === 'pointing')
+  })
+
+  return () => {
+    ipcMain.removeHandler(HOST_IPC)
+    ipcMain.removeHandler(SETTINGS_IPC.resize)
+  }
+}

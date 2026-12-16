@@ -5,6 +5,7 @@ import { logError, logEvent } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
 
 import { systemSender } from './message-metadata'
+import { SCHEDULED_WORK_SENDER } from './message-system-sender'
 import { describeDueAt } from './reminder-time'
 import { PermanentFailure } from './reminder-transcript'
 import { getReminder, ownConversation, reminders } from './reminders'
@@ -15,7 +16,6 @@ import type { Reminder, ReminderScope } from './reminders'
 export const CONFIRM_WAIT_MS = 15 * 60 * 1000
 
 export const taskMessageId = (reminder: Reminder) => `reminder-task-${reminder._id.toHexString()}`
-export const SCHEDULED_WORK_SENDER = 'scheduled-work:'
 
 export function taskPrompt(reminder: Reminder): string {
   const id = reminder._id.toHexString()

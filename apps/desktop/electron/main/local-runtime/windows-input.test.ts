@@ -37,6 +37,15 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', (l
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+function stopFakeDriver(driver: string) {
+  if (!existsSync(driver + '.pid')) return
+  try {
+    process.kill(Number(readFileSync(driver + '.pid', 'utf8')), 'SIGKILL')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error
+  }
+}
+
 test('the viewer leaving calls off the event in flight and sends none of the rest', async () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'cua-driver-'))
   const driver = path.join(dir, 'cua-driver.exe')
@@ -52,16 +61,18 @@ test('the viewer leaving calls off the event in flight and sends none of the res
     // Not a fixed wait: a driver slow to start would be stopped before it heard anything.
     for (let i = 0; i < 500 && !existsSync(`${driver}.log`); i++) await wait(10)
     input.close()
-    // Longer than the driver takes to answer the first event, so the queue would have moved on.
+    // A direct driver is reaped on interruption, even if it ignores a graceful shutdown.
+    const pid = Number(readFileSync(driver + '.pid', 'utf8'))
+
     await wait(1_000)
-    assert.deepEqual(told(), ['press_key', 'cancelled'])
+    assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' })
+    assert.deepEqual(told(), ['press_key'])
     // And nothing a viewer does after it left starts a driver of its own.
     input.key(true, 0xff0d)
     await wait(300)
-    assert.deepEqual(told(), ['press_key', 'cancelled'])
+    assert.deepEqual(told(), ['press_key'])
   } finally {
-    // This one only pretended not to hear its host stop it.
-    process.kill(Number(readFileSync(`${driver}.pid`, 'utf8')), 'SIGKILL')
+    stopFakeDriver(driver)
   }
 })
 
@@ -85,7 +96,7 @@ test('a moving pointer goes on at once, and only its newest position waits for t
     assert.deepEqual(told(), ['move_cursor 1', 'move_cursor 3'])
   } finally {
     input.close()
-    process.kill(Number(readFileSync(`${driver}.pid`, 'utf8')), 'SIGKILL')
+    stopFakeDriver(driver)
   }
 })
 
@@ -111,6 +122,6 @@ test('a click drops the move still waiting, so it never lands at a stale positio
     assert.deepEqual(told(), ['move_cursor 1', 'click'])
   } finally {
     input.close()
-    process.kill(Number(readFileSync(`${driver}.pid`, 'utf8')), 'SIGKILL')
+    stopFakeDriver(driver)
   }
 })

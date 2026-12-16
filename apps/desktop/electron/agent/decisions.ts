@@ -1,4 +1,22 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { callJson, teamQuery } from './http.ts'
+
+import type {
+  NativeCuaApprovalSummary,
+  ToolApprovalIdentity,
+  ToolApprovalResult,
+} from '../../src/api/agent-chat-types.ts'
+
+export function nativeCuaSummary(
+  sessionId: string,
+  approvalId: string,
+  teamId?: string,
+): Promise<{ summary: NativeCuaApprovalSummary }> {
+  return callJson(
+    'GET',
+    `/agent/conversations/${encodeURIComponent(sessionId)}/tool-approvals/${encodeURIComponent(approvalId)}${teamQuery(teamId)}`,
+  )
+}
 
 export function resolveDecision(
   sessionId: string,
@@ -20,11 +38,12 @@ export function decideToolApproval(
   toolCallId: string,
   teamId: string | undefined,
   decision: 'allow' | 'reject',
-): Promise<{ ok: boolean }> {
+  identity?: ToolApprovalIdentity,
+): Promise<ToolApprovalResult> {
   return callJson(
     'POST',
     `/agent/conversations/${encodeURIComponent(sessionId)}/tool-approvals/${encodeURIComponent(toolCallId)}${teamQuery(teamId)}`,
-    { decision },
+    { decision, ...identity },
   )
 }
 

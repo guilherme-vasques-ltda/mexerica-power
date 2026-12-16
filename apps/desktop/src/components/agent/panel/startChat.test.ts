@@ -3,11 +3,11 @@ import { before, mock, test } from 'node:test'
 
 import { AGENT_PROVIDERS } from '../../../types/runtime.ts'
 
+import type { WindowAgentApi } from '../../../api/window-agent'
+import type { AgentProvider } from '../../../types/runtime.ts'
 import type { Tab } from './model'
 import type { TransferUploadPart } from './parts'
 import type { StartChatCtx } from './startChat.ts'
-import type { WindowAgentApi } from '../../../api/window-agent'
-import type { AgentProvider } from '../../../types/runtime.ts'
 
 let runStartChatWith: typeof import('./startChat.ts').runStartChatWith
 const requests: Parameters<WindowAgentApi['agentStart']>[0][] = []
@@ -191,4 +191,35 @@ test('the first message carries the model settings picked before the session exi
   state.ctx.newConversationSessionConfig = { model: 'gpt-6.1', effort: 'high' }
   runStartChatWith(state.ctx, 'hello')
   assert.deepEqual(requests.at(-1)?.initialSessionConfig, { model: 'gpt-6.1', effort: 'high' })
+})
+
+test('the first transcript and turn use the session reserved for the prepared worktree', () => {
+  requests.length = 0
+  const state = context('codex')
+  const sessionId = crypto.randomUUID()
+  const directory = '/worktrees/fix/apps/site'
+
+  assert.equal(
+    runStartChatWith(state.ctx, 'fix the site', undefined, undefined, {
+      id: crypto.randomUUID(),
+      sessionId,
+      runtimeId: 'instance-codex',
+      projectId: crypto.randomUUID(),
+      projectKey: 'key',
+      repositoryId: 'repo',
+      sourceRoot: '/source/apps/site',
+      relativeProjectPath: 'apps/site',
+      worktreeRoot: '/worktrees/fix',
+      workspacePath: directory,
+      branch: 'mep/fix-a13f82c4',
+      baseBranch: 'main',
+      baseCommit: 'deadbeef',
+      createdAt: 0,
+      state: 'ready',
+    }),
+    true,
+  )
+  assert.equal(state.synced[0].sessionId, sessionId)
+  assert.equal(requests[0]?.sessionId, sessionId)
+  assert.deepEqual(requests[0]?.workspace, { kind: 'folder', path: directory })
 })

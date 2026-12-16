@@ -1,0 +1,148 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+export type WorktreeForkRequest = { sessionId: string; isolated: true }
+
+export type WorkspaceSelection =
+  | { mode: 'folder' }
+  | { mode: 'worktree'; branchSlug: string }
+  | { mode: 'existing'; worktreeId: string }
+
+export type WorktreeRecord = {
+  id: string
+  sessionId: string | null
+  sessionHistory?: string[]
+  runtimeId: string
+  projectId: string
+  projectKey: string
+  repositoryId: string
+  sourceRoot: string
+  relativeProjectPath: string
+  worktreeRoot: string
+  workspacePath: string
+  branch: string
+  baseBranch: string
+  baseCommit: string
+  createdAt: number
+  state: 'creating' | 'ready' | 'missing' | 'closed'
+}
+
+export type WorktreeStatus = {
+  id: string
+  branch: string | null
+  head: string | null
+  dirty: boolean
+  staged: number
+  modified: number
+  untracked: number
+  ignored: number
+  ahead: number | null
+  behind: number | null
+  conflicts: string[]
+  operation: 'rebase' | 'other' | null
+  locked: boolean
+  missing: boolean
+}
+
+export type CommandDraft = {
+  name: string
+  executable: string
+  args: string[]
+  cwd: string
+  autoStart: boolean
+  keepRunning: boolean
+}
+
+export type ProjectCommand = CommandDraft & { id: string; createdAt: number; updatedAt: number }
+
+export type CommandState =
+  | 'stopped'
+  | 'starting'
+  | 'running'
+  | 'stopping'
+  | 'restarting'
+  | 'exited'
+  | 'failed'
+  | 'circuit-open'
+
+export type CommandSnapshot = {
+  state: CommandState
+  pid?: number
+  startedAt?: number
+  code?: number | null
+  signal?: string | null
+  restarts: number
+  retryAt?: number
+}
+
+export type OutputChunk = { cursor: number; stream: 'stdout' | 'stderr'; text: string }
+export type CommandContext = { projectId: string; workspaceId?: string }
+export type ProjectWorkspace = {
+  id: string
+  projectKey: string
+  path: string
+  baseBranch: string | null
+}
+export type WorktreeAction =
+  | 'rebase'
+  | 'continue'
+  | 'abort'
+  | 'merge'
+  | 'close'
+  | 'complete'
+  | 'discard'
+  | 'folder'
+  | 'delete-branch'
+
+export type WorkspaceRequests = {
+  'project-workspaces:authorize': { input: { path: string }; result: ProjectWorkspace | null }
+  'project-workspaces:project': { input: { path: string }; result: ProjectWorkspace | null }
+  'project-workspaces:list': { input: null; result: WorktreeRecord[] }
+  'project-workspaces:create': {
+    input: { projectId: string; sessionId: string; runtimeId: string; branchSlug: string }
+    result: WorktreeRecord
+  }
+  'project-workspaces:fork': {
+    input: { sourceSessionId: string; sessionId: string; runtimeId: string }
+    result: WorktreeRecord | null
+  }
+  'project-workspaces:attach': {
+    input: { projectId: string; sessionId: string; runtimeId: string; id: string }
+    result: WorktreeRecord
+  }
+  'project-workspaces:release': { input: { id: string; sessionId: string }; result: boolean }
+  'project-workspaces:terminal': { input: { id: string; tabId: string }; result: boolean }
+  'project-workspaces:can-send': {
+    input: { sessionId: string; runtimeId?: string }
+    result: boolean
+  }
+  'project-workspaces:status': { input: { id: string; recover?: boolean }; result: WorktreeStatus }
+  'project-workspaces:action': { input: { id: string; action: WorktreeAction }; result: boolean }
+  'project-commands:subscribe': { input: Record<string, never>; result: boolean }
+  'project-commands:list': {
+    input: CommandContext
+    result: { cwd: string; commands: (ProjectCommand & { run: CommandSnapshot })[] }
+  }
+  'project-commands:save': {
+    input: CommandContext & { id?: string; draft: CommandDraft }
+    result: boolean
+  }
+  'project-commands:delete': { input: CommandContext & { id: string }; result: boolean }
+  'project-commands:revoke': { input: CommandContext; result: boolean }
+  'project-commands:activate': { input: CommandContext; result: boolean }
+  'project-commands:start': { input: CommandContext & { id: string }; result: boolean }
+  'project-commands:stop': { input: CommandContext & { id: string }; result: boolean }
+  'project-commands:restart': { input: CommandContext & { id: string }; result: boolean }
+  'project-commands:output': {
+    input: CommandContext & { id: string; cursor: number }
+    result: OutputChunk[]
+  }
+}
+export type WorkspaceChannel = keyof WorkspaceRequests
+
+export type WindowProjectWorkspacesApi = {
+  onProjectCommandsChanged(listener: (teamId: string) => void): () => void
+  projectWorkspace<K extends WorkspaceChannel>(
+    channel: K,
+    teamId: string,
+    input: WorkspaceRequests[K]['input'],
+  ): Promise<WorkspaceRequests[K]['result']>
+}

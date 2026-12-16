@@ -19,6 +19,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-secret-card.ts
   - id: openwiki-source-43cf441ea9f589da72bc88b5
     resource: repo://apps/backend/src/mexerica/visual-work.ts
+  - id: openwiki-source-8a5dfc06a14bbd0d90a78922
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
   - id: openwiki-source-7823bdf9a19b658ecd583028
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx
   - id: openwiki-source-8e9d383c7d0e6cd3f0a8d1b8
@@ -29,6 +31,8 @@ sources:
     resource: repo://docs/mexerica/engine-desktop.md
   - id: openwiki-source-c1f096ce20d76084096af459
     resource: repo://docs/mexerica/engine-vps.md
+  - id: openwiki-source-f6bdc63133f5484c3eb22ed9
+    resource: repo://packages/skyberga/README.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -98,6 +102,10 @@ For refreshes and evidence checks see [Maintaining the code wiki](../docs/mexeri
   cites the files behind each statement.
 
 ## Mexerica feature map
+
+For Mac guidance, approvals, Point and Ask or live assistance, start at
+[Skyberga on macOS](desktop/local-runtime.md#skyberga-on-macos). For meeting
+participation and usage records, see [meeting Bots](backend/acp-runtime-bridge.md#meeting-participation).
 
 Use [Maps and Screens](desktop/agent-chat-ui.md#maps-and-screens) to
 describe a process or try a simulated journey directly from chat.

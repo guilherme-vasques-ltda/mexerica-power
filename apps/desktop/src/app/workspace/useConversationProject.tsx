@@ -1,0 +1,171 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useCallback, useEffect, useState } from 'react'
+
+import { MenuItem } from '../../components/ui/menu'
+import { useThisComputer } from '../../hooks/useThisComputer.ts'
+import { t } from '../../i18n/index.ts'
+import { agentTier } from '../../lib/agentName.ts'
+import { useOpenedConversation } from '../../lib/openedConversation'
+import { startNextTaskIn } from '../../lib/taskProjects.ts'
+import { openProjectCommands } from '../../mexerica/project-workspaces/commands-dock.ts'
+import { ConversationWorktree } from '../../mexerica/project-workspaces/ConversationWorktree.tsx'
+import { useProjectWorkspaces } from '../../mexerica/project-workspaces/useProjectWorkspaces.ts'
+import { workspaceRequest } from '../../mexerica/project-workspaces/projectWorkspaceClient.ts'
+import { createWorkspaceTab } from '../workspaceTabFactory.ts'
+
+import type {
+  CommandContext,
+  ProjectWorkspace,
+} from '../../mexerica/project-workspaces/contract.ts'
+import type { WorkspaceController } from './useWorkspaceController'
+
+export function useConversationProject({
+  ws,
+  teamId,
+  paneInFront,
+}: {
+  ws: WorkspaceController
+  teamId: string
+  paneInFront: boolean
+}) {
+  const {
+    selectedSessionId,
+    selectedSessionReadOnly,
+    workspaceActions,
+    setAgentSidebarPendingFork,
+  } = ws
+  const opened = useOpenedConversation(selectedSessionId ?? '')
+  const computer = useThisComputer()
+  const records = useProjectWorkspaces(teamId)
+  const [managing, setManaging] = useState<string | null>(null)
+  const [authorized, setAuthorized] = useState<ProjectWorkspace | null>(null)
+  const worktree = selectedSessionReadOnly
+    ? undefined
+    : (records.find((item) => item.sessionId === selectedSessionId && selectedSessionId !== null) ??
+      records.find((item) => item.workspacePath === opened?.workspace?.path))
+  const projectPath = worktree?.sourceRoot ?? opened?.workspace?.path
+  const localProject = Boolean(
+    worktree ||
+    (opened?.isOwner === true &&
+      opened.runtimeId &&
+      opened.workspace?.runtimeId === opened.runtimeId &&
+      agentTier(
+        {
+          id: opened.runtimeId,
+          label: opened.runtimeLabel ?? '',
+        },
+        computer,
+      ) === 'local'),
+  )
+  const launchCommands = useCallback(
+    (context: CommandContext) => {
+      openProjectCommands(workspaceActions, teamId, context)
+    },
+    [workspaceActions, teamId],
+  )
+
+  useEffect(() => {
+    if (!projectPath || !localProject || !window.api?.projectWorkspace) return
+    let current = true
+
+    void workspaceRequest('project-workspaces:project', teamId, { path: projectPath })
+      .then((project) => {
+        if (current) setAuthorized(project)
+      })
+      .catch(() => {})
+
+    return () => {
+      current = false
+    }
+  }, [teamId, projectPath, localProject])
+  const projectId =
+    worktree?.projectId ?? (authorized?.path === projectPath ? authorized?.id : undefined)
+  const openWorkspaceId =
+    worktree?.state === 'ready' && worktree.sessionId === selectedSessionId
+      ? worktree.id
+      : undefined
+
+  useEffect(() => {
+    if (!paneInFront || !projectId || !localProject || (worktree && !openWorkspaceId)) return
+    void workspaceRequest('project-commands:activate', teamId, {
+      projectId,
+      workspaceId: openWorkspaceId,
+    }).catch(() => {})
+  }, [paneInFront, teamId, projectId, localProject, worktree, openWorkspaceId])
+
+  const startIsolated = () => {
+    if (!projectPath) return
+    workspaceActions.selectSession(null, { teamId })
+    startNextTaskIn(teamId, projectPath, undefined, undefined, undefined, {
+      mode: 'worktree',
+      branchSlug: 'task',
+    })
+    setManaging(null)
+  }
+  const openWorktreeTerminal = async () => {
+    if (!worktree || !selectedSessionId) return
+    const tab = createWorkspaceTab(teamId)
+
+    if (
+      await workspaceRequest('project-workspaces:terminal', teamId, {
+        id: worktree.id,
+        tabId: tab.id,
+      })
+    )
+      workspaceActions.openTabInSession(
+        selectedSessionId,
+        { ...tab, active: 'team.terminal' },
+        { openDock: true },
+      )
+  }
+
+  const badge = worktree && (
+    <ConversationWorktree
+      key={worktree.id}
+      record={worktree}
+      teamId={teamId}
+      visible={paneInFront}
+      managing={managing === worktree.id}
+      onManage={(open) => setManaging(open ? worktree.id : null)}
+      onNew={startIsolated}
+      onTerminal={openWorktreeTerminal}
+    />
+  )
+  const canIsolate =
+    selectedSessionId &&
+    localProject &&
+    !selectedSessionReadOnly &&
+    Boolean(worktree || authorized?.baseBranch)
+  const menu = (
+    <>
+      {canIsolate && (
+        <MenuItem onClick={startIsolated}>{t('New conversation in worktree')}</MenuItem>
+      )}
+      {canIsolate && (
+        <MenuItem
+          onClick={() =>
+            setAgentSidebarPendingFork({ sessionId: selectedSessionId, isolated: true })
+          }
+        >
+          {t('Fork into an isolated worktree')}
+        </MenuItem>
+      )}
+      {worktree && (
+        <MenuItem onClick={() => setManaging(worktree.id)}>{t('Manage worktree')}</MenuItem>
+      )}
+      {projectId && localProject && (!worktree || openWorkspaceId) && (
+        <MenuItem onClick={() => launchCommands({ projectId, workspaceId: openWorkspaceId })}>
+          {t('Project commands')}
+        </MenuItem>
+      )}
+    </>
+  )
+
+  return {
+    berga: opened?.berga,
+    badge,
+    menu,
+    managed: Boolean(worktree),
+    openCommands: launchCommands,
+  }
+}

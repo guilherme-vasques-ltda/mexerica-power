@@ -14,12 +14,13 @@ import { buildPendingUserMessage, hasPendingUserMessage, speaksInOf } from './pe
 import { noteIfComputerDropped, noteReplyFailed, usageResetsAtOf } from './reply-failed'
 import { requeueTurnQueue } from './session-released'
 import { recordFailedFires } from './trigger-failed-runs'
-import { recordFiresRan } from './trigger-missed-runs'
+import { recordFiresRan, scheduledFireStamp } from './trigger-missed-runs'
 import { liveTriggerMessages, scheduledTriggerOf } from './trigger-pending'
 import { readTurnHistory } from './turn-history'
 import { reconnecting, undeliveredLead } from './turn-offline'
 import { turnRunner } from './turn-runner'
-import { keepUndelivered, LOST_TURN, runtimeRestarted, requeuedAfter } from './undelivered-send'
+import { recordFiresStarted, reportIfRestarted } from './turn-lost-fires'
+import { keepUndelivered } from './undelivered-send'
 import { failureLine, keepAnswersThatWait } from './waiting-answers'
 
 import type { ConversationTriggerRun } from './conversation-trigger-run'
@@ -37,7 +38,7 @@ type ConversationTurn = {
   /** The Trigger fire this turn answers, when it came from one. */
   trigger?: ConversationTriggerRun
   // `answers`: the question this message answers, when it carries a person's answer to one.
-} & Pick<PendingUserMessage, 'answers' | 'speaksIn'>
+} & Pick<PendingUserMessage, 'answers' | 'speaksIn' | 'scheduledFor'>
 
 type TurnArgs = [
   data: ConversationTurn,
@@ -72,7 +73,7 @@ export async function startConversationTurn(
   const message = {
     ...buildPendingUserMessage({ renderedText, metadata, source, actorUserId: data.userId }),
     id: data.messageId,
-    ...(data.trigger?.kind === 'scheduled' ? { scheduledTriggerId: data.trigger.id } : {}),
+    ...scheduledFireStamp(data.trigger, data.scheduledFor),
     ...(data.answers ? { answers: data.answers } : {}),
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
   }
@@ -195,10 +196,15 @@ export async function runTurn(
     await noteIfComputerDropped(outcome.finishReason, fresh.map(channelIdOf), target.sessionId)
     if (outcome.status === 'failed')
       throw new Error('Thread run failed; inspect the target conversation.')
-    await recordFiresRan(fresh)
+    const lost = outcome.finishReason?.startsWith('connection-lost')
+
+    // A lost turn's fires started now; their slots wait for the restart check (reportIfRestarted).
+    await (lost ? recordFiresStarted(fresh) : recordFiresRan(fresh))
     await remindUnanswered(target, fresh, outcome.finishReason, startConversationTurn)
-    if (outcome.finishReason?.startsWith('connection-lost'))
-      void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost')
+    if (lost)
+      void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost', {
+        reportUndelivered,
+      })
 
     return outcome.finishReason
   } catch (error) {
@@ -210,29 +216,6 @@ export async function runTurn(
       error,
     )
     throw error
-  }
-}
-
-async function reportIfRestarted(
-  data: DeliveredTo,
-  messages: PendingUserMessage[],
-  unmarkRead: ((cutOff?: PendingUserMessage[]) => Promise<PendingUserMessage[]>) | undefined,
-  ranTools: boolean,
-): Promise<void> {
-  try {
-    if (!(await runtimeRestarted(data))) return
-    const again = await requeuedAfter(data, messages, ranTools)
-    const [head, ...rest] = ((await unmarkRead?.(messages)) ?? messages).filter(again)
-
-    await requeueTurnQueue(data.userId, data.targetSessionId, rest, head)
-    // An answer in it was read: requeuedAfter said the cut, and it stays answered (#5109).
-    await reportUndelivered(
-      data,
-      messages.filter((m) => !again(m)),
-      LOST_TURN,
-    )
-  } catch (error) {
-    logError('agent.thread.lost_turn_check_failed', error, { session_id: data.targetSessionId })
   }
 }
 
