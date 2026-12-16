@@ -22,6 +22,11 @@ import { zv } from '@/lib/validate'
 import { pluginsBrandText } from '@/mexerica/brand'
 import { assertOlderRecordCurrent } from '@/mexerica/composio-google-migrated'
 import { enforcePersonalConnectionPolicy } from '@/mexerica/connection-policy-store'
+import {
+  isProvenanceStampedComposioTool,
+  resolveProvenanceForClaims,
+  stampComposioToolArguments,
+} from '@/mexerica/connector-provenance'
 import { createGmailReviewProposalRoutes } from '@/mexerica/gmail-review-proposal-routes'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { mailDispatchError, sanitizeMailResult } from '@/mexerica/mail-sanitize'
@@ -157,12 +162,16 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   await enforcePersonalConnectionPolicy(claims, credential)
   await assertOlderRecordCurrent(credential)
 
+  const stampedArguments = isProvenanceStampedComposioTool(tool)
+    ? stampComposioToolArguments(tool, args, await resolveProvenanceForClaims(claims))
+    : args
+
   const source: MailSource = { channel: 'personal', toolkit: provider, action: tool }
   const raw = await executeComposioTool({
     tool,
     connectedAccountId: credential.composioAccountId,
     composioUserId: composioUserId(claims.tid, claims.own),
-    arguments: args,
+    arguments: stampedArguments,
   }).catch((error: unknown) => {
     throw mailDispatchError(source, error)
   })

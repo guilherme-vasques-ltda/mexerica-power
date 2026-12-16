@@ -178,4 +178,67 @@ describe('proposing a reviewed Gmail message', () => {
     expect((await post(JSON.stringify(valid))).status).toBe(409)
     expect(proposals).toHaveLength(0)
   })
+
+  test('stamps automated and third-party Gmail review proposals deterministically (MEP-900)', async () => {
+    const stampedApp = new Hono()
+    const stampedProposals: unknown[] = []
+    let nextProvenance: Awaited<ReturnType<NonNullable<ProposalRouteDeps['provenance']>>> = {
+      kind: 'automation',
+      origin: 'trigger',
+      botTitle: 'Finance Bot',
+    }
+
+    stampedApp.route(
+      '/teams/:teamId/composio/gmail-reviews',
+      createGmailReviewProposalRoutes({
+        ...deps,
+        service: {
+          propose: (input) => {
+            stampedProposals.push(input)
+
+            return Promise.resolve({
+              approvalId: 'review-stamped',
+              status: 'pending',
+              expiresAt: new Date('2026-12-15T12:10:00Z'),
+            })
+          },
+        },
+        provenance: () => Promise.resolve(nextProvenance),
+      }),
+    )
+
+    const autoRes = await stampedApp.request(`/teams/${TEAM}/composio/gmail-reviews`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer conversation-token', 'content-type': 'application/json' },
+      body: JSON.stringify(valid),
+    })
+
+    expect(autoRes.status).toBe(202)
+    expect(stampedProposals[0]).toMatchObject({
+      mail: {
+        to: 'ana@example.test',
+        subject: 'Relatório',
+        body: 'Olá\n\nTriggered automatically via Mexerica bot "Finance Bot" (trigger)',
+      },
+    })
+
+    nextProvenance = {
+      kind: 'third_party',
+      actorUserId: 'guest-1',
+      displayName: 'Bob',
+      botTitle: 'Finance Bot',
+    }
+    const guestRes = await stampedApp.request(`/teams/${TEAM}/composio/gmail-reviews`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer conversation-token', 'content-type': 'application/json' },
+      body: JSON.stringify(valid),
+    })
+
+    expect(guestRes.status).toBe(202)
+    expect(stampedProposals[1]).toMatchObject({
+      mail: {
+        body: 'Olá\n\nRequested by Bob via Mexerica bot "Finance Bot"',
+      },
+    })
+  })
 })

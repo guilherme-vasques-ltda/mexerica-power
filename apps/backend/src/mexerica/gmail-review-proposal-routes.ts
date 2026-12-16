@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 
 import { LIMITS } from './approval-edit'
+import { appendProvenanceStamp, resolveProvenanceForClaims } from './connector-provenance'
 import { gmailReviewEnabled, liveGmailReviewService } from './gmail-review-live'
 import { ownerClaims } from './personal-owner-access'
 import { readCappedBody, readStrictJsonObject } from './strict-json'
@@ -27,12 +28,14 @@ export type ProposalRouteDeps = {
   claims: typeof ownerClaims
   service: Pick<GmailReviewService, 'propose'>
   enabled: () => boolean
+  provenance?: typeof resolveProvenanceForClaims
 }
 
 const liveDeps: ProposalRouteDeps = {
   claims: ownerClaims,
   service: liveGmailReviewService,
   enabled: gmailReviewEnabled,
+  provenance: resolveProvenanceForClaims,
 }
 
 export function createGmailReviewProposalRoutes(deps: ProposalRouteDeps = liveDeps) {
@@ -63,6 +66,10 @@ export function createGmailReviewProposalRoutes(deps: ProposalRouteDeps = liveDe
       throw new AppError(404, 'not_found', 'Not found')
     }
     if (!claims.jti) throw new AppError(403, 'forbidden', 'This token cannot propose a review')
+    const provenance = await (deps.provenance ?? resolveProvenanceForClaims)(claims)
+    const body = input.body.trim()
+      ? appendProvenanceStamp(input.body, provenance, { format: 'text' })
+      : input.body
     const created = await deps.service.propose({
       origin: {
         sub: claims.sub,
@@ -77,7 +84,7 @@ export function createGmailReviewProposalRoutes(deps: ProposalRouteDeps = liveDe
       },
       selection: input.connectionId ?? null,
       requestId: input.requestId,
-      mail: { to: input.recipient_email, subject: input.subject, body: input.body },
+      mail: { to: input.recipient_email, subject: input.subject, body },
     })
 
     return c.json(
