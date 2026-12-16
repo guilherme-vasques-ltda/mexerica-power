@@ -22,6 +22,8 @@ import { useEngineUpdates } from '../engine-updates/use-engine-updates'
 import { StoragePlace } from '../files/StoragePlace'
 import { StorageUsageBar } from '../files/StorageUsageBar'
 import { useStorageCapabilities, useStorageQuota } from '../files/use-bot-files'
+import { SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
+import { DesktopSettings } from '../skyberga/DesktopSettings'
 
 import {
   APPROVALS_SECTION,
@@ -259,6 +261,7 @@ export function MexericaSettingsSection({
 }: SectionContext & { section: string; fallback: ReactNode }) {
   const { teamId } = context
 
+  if (section === SKYBERGA_SECTION) return <DesktopSettings />
   if (section === HELP_SECTION) return <HelpSection {...context} />
   if (section === ENGINES_SECTION) return <EnginesSection />
   if (section === 'device.updates') return <UpdatesWithEngines {...context} />

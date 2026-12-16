@@ -48,7 +48,15 @@ for (const file of readdirSync(new URL('../lib/test/doubles', import.meta.url)))
 
 const { app } = await import('@/index-app')
 
-const table = declared as Record<string, Access>
+const { skybergaEnabled } = await import('@/mexerica/skyberga/legacy')
+const table = { ...declared } as Record<string, Access>
+
+if (!skybergaEnabled()) {
+  delete table['GET /teams/:teamId/skyberga/status']
+  delete table['POST /teams/:teamId/skyberga/decide']
+  delete table['POST /teams/:teamId/skyberga/live/session']
+}
+
 const endpoints = [
   ...new Set(app.routes.filter((r) => r.method !== 'ALL').map((r) => `${r.method} ${r.path}`)),
 ].sort((a, b) => a.localeCompare(b))

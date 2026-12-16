@@ -29,6 +29,8 @@ sources:
     resource: repo://apps/backend/src/lib/agent/mentions.ts
   - id: openwiki-source-9c155e54bedd07e1c54a39f7
     resource: repo://apps/backend/src/lib/agent/mexeriquinhas.ts
+  - id: openwiki-source-b8c20fb2ed6b167cc13ce723
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channel-invites.ts
   - id: openwiki-source-d296e57467c69e4eb24726d0
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts
   - id: openwiki-source-4071569e1bc1b8fabc8b2c1e
@@ -47,18 +49,20 @@ sources:
     resource: repo://apps/backend/src/mexerica/home/sections-store.ts
   - id: openwiki-source-1248c1df8c151cb4771d2ce2
     resource: repo://apps/backend/src/mexerica/home/sections.ts
+  - id: openwiki-source-7859c0e4c24f1b1ca543aedf
+    resource: repo://apps/backend/src/routes/agent/routes-channels.test.ts
   - id: openwiki-source-fdde486056ddce8635cc6a5e
     resource: repo://apps/backend/src/routes/agent/routes-conversations-avatar.ts
   - id: openwiki-source-408efa2c75bc9cd7f1415ee2
     resource: repo://apps/desktop/electron/agent/channels.ts
-  - id: openwiki-source-37f00a6007c5953a79399e47
-    resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
   - id: openwiki-source-37e8e78ceda4765e41f343ab
     resource: repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx
   - id: openwiki-source-ad67b02301aa719d3f4df798
     resource: repo://apps/desktop/src/components/sidebar/NewChatButton.tsx
   - id: openwiki-source-70d0d92d5c9005b3c8aca5f1
     resource: repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx
+  - id: openwiki-source-37f00a6007c5953a79399e47
+    resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
   - id: openwiki-source-b7264d1be0efe5fc16411e1c
     resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.session.test.ts
   - id: openwiki-source-0d6b34dbae8b03562813a4d6
@@ -69,8 +73,14 @@ sources:
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx
   - id: openwiki-source-a5d824f4c17a2fae7cdda9ec
     resource: repo://apps/desktop/src/mexerica/home/SessionDropTarget.tsx
+  - id: openwiki-source-4de85e20d47b4d20d51dea43
+    resource: repo://apps/desktop/src/mexerica/home/moveToItems.test.tsx
+  - id: openwiki-source-01086d93e3991de3c04de29f
+    resource: repo://apps/desktop/src/mexerica/home/moveToItems.ts
   - id: openwiki-source-30235e7950c333bd644a7581
     resource: repo://docs/bot-starters.md
+  - id: openwiki-source-704b8cd6dd156984eeec0e6a
+    resource: repo://scripts/e2e/channel/dm-invite-refused.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -219,8 +229,11 @@ checked for each viewer; a link does not grant access.
   they speak in that conversation (people who cannot reply there get the push only).
 - `notePost` pushes a channel post to its mentions and, for an agent's post, to
   people watching the channel.
-- `inviteToConversation` brings teammates into a conversation on someone's
-  behalf, with an entry so their Desktop announces the invite.
+- `inviteToConversation` brings teammates into a shareable conversation on
+  someone's behalf, with an entry so their Desktop announces the invite.
+- A one-to-one Bot chat stays private. `channel_invite` cannot add people or
+  Bots there, and the membership route refuses another Bot. Use `channel_create`
+  for a separate group chat; the original conversation remains unchanged.
 
 ## Sessions and scheduled runs
 
@@ -231,6 +244,8 @@ to highlight the destination, then release to move it.
 Drag a pinned Bot onto a Session or use **Move to**. Both paths
 unpin the Bot so it appears in the destination. Dropping it on **No session**
 also unpins it and removes its group assignment.
+After **Move to** succeeds, the screen reader announces the Bot and its
+destination once. A failed move shows an error instead of announcing success.
 Desktop sends a revision with layout changes; refresh before retrying a conflict.
 The agenda reads automation runs separately. Moving a session between groups
 is not the same operation as rescheduling its trigger.

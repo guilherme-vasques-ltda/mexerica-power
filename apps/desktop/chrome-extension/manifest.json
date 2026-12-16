@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Mexerica",
+  "version": "1.0.0",
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqH0ZRStA+cIgNwSHIVAlpam5JrHOsdbUay1MGtxWkRM8pIQ7ZWxO4Tyjh8c+lkWrj9MoG2MWkYYxnZC/FatdLbx9p1ryXIGjMy31MZjbibHWVvK4V/QF3oHl2YvWCENOKLmcYgHfnjTmO6AKNDE6ER1o8J9O+GAumgU8iG3jfI+VQwMDv6GployXC6oTOW0BIsVy3Tc1RLewvPEUFG7Pr0Y8Uzf/GGJ9nZMCCE4lgYOhJjfuPGCn9JMzyqt/JAC2sM5rS1sMikJVa4XCGihnlJsdVMBzJaTSDl2KeUP/y6wmgfHnknsy50gUxle/Cb54Yb5FIarUHXrAFIMLxnodvQIDAQAB",
+  "permissions": ["tabs", "tabGroups", "scripting", "storage", "webNavigation", "alarms"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "icons": {
+    "128": "icons/mexerica.png"
+  }
+}

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import Redis from 'ioredis'
 
@@ -138,7 +139,7 @@ function chatTurn(text: string): QueuedChatTurn {
 function human(text: string, actorUserId = OWNER): PendingUserMessage {
   return {
     ...buildPendingUserMessage({ renderedText: text, source: 'app', actorUserId }),
-    chat: chatTurn(text),
+    chat: { ...chatTurn(text), composer: true },
   }
 }
 

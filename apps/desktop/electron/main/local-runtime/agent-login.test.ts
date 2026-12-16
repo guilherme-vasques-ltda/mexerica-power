@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
@@ -71,6 +72,19 @@ test('duplicate starts share one process; completion requires a verified login',
   assert.equal(login.state().state, 'checking')
   await new Promise((resolve) => setImmediate(resolve))
   assert.deepEqual(login.state(), { state: 'connected' })
+})
+
+test('a rejected launcher leaves sign-in in a retryable failed state', () => {
+  const { login, calls } = harness()
+
+  assert.deepEqual(login.start('', {}), {
+    state: 'failed',
+    error: 'Could not start Claude sign-in. Please try again.',
+  })
+  assert.equal(calls.length, 0)
+  assert.equal(login.start('/bin/claude', {}).state, 'waiting')
+  assert.equal(calls.length, 1)
+  login.cancel()
 })
 
 test('cancel ignores late output and exit from the old process, and allows retry', () => {

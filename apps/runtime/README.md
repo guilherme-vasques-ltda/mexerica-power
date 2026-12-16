@@ -40,6 +40,9 @@ file in `RUNTIME_SOURCES` is missing. They also fail if a staged bundle lacks
 `runtime-guard.sh`, or an adapter lacks the inlined `session-home.mjs` (and,
 for Codex, `session-config.mjs`).
 
+For local Desktop deep-link tests, set `ATLAS_REGISTER_NUPHOS_PROTOCOL=1` to
+register the development executable as the `nuphos://` protocol handler.
+
 ## What is in the image
 
 Three things, in layers:

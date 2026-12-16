@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -170,6 +171,74 @@ test('the next failed request shows even after an earlier one was taken back', (
 
   assert.equal(
     computeStatus({ ...takenBack(), runtimeState: next }, message)?.label,
+    'Request failed',
+  )
+})
+const completed = { ...refused, phase: 'completed', lastOutcome: { result: 'ok', error: null } }
+const lateRefusal = {
+  ...refused,
+  revision: 4,
+  lastOutcome: { result: null, error: { message: "Internal error: You've hit your usage limit" } },
+}
+const unrelated = {
+  ...refused,
+  revision: 5,
+  lastOutcome: { result: null, error: { message: '500' } },
+}
+
+function takenBackBeforeRefusal(): Tab {
+  const held = syncQueued(tab('unused'), [], {}, completed)
+  const released = syncQueued(held, [], undefined, { ...completed, revision: 2 })
+
+  return syncQueued(released, [], undefined, { ...completed, lastOutcome: null, revision: 3 })
+}
+
+test('a late usage refusal after take-back is silent before and after queue polling', () => {
+  const released = takenBackBeforeRefusal()
+
+  assert.equal(computeStatus({ ...released, runtimeState: lateRefusal }, message), null)
+  const confirmed = syncQueued(released, [], undefined, lateRefusal)
+
+  assert.equal(computeStatus({ ...confirmed, runtimeState: lateRefusal }, message), null)
+  assert.equal(
+    computeStatus({ ...confirmed, runtimeState: unrelated }, message)?.label,
+    'Request failed',
+  )
+})
+
+test('a pending refusal cannot hide an unrelated failure or cross a runtime epoch', () => {
+  const released = takenBackBeforeRefusal()
+  const restarted = { ...lateRefusal, epoch: 'new' }
+
+  assert.equal(
+    computeStatus({ ...released, runtimeState: unrelated }, message)?.label,
+    'Request failed',
+  )
+  assert.equal(
+    computeStatus({ ...released, runtimeState: restarted }, message)?.label,
+    'Request failed',
+  )
+})
+
+test('a new completed outcome retires the pending refusal', () => {
+  const released = takenBackBeforeRefusal()
+  const later = syncQueued(released, [], undefined, {
+    ...completed,
+    lastOutcome: { result: 'different success', error: null },
+  })
+
+  assert.equal(
+    computeStatus({ ...later, runtimeState: lateRefusal }, message)?.label,
+    'Request failed',
+  )
+})
+
+test('an older unrelated failure is never mistaken for a withdrawn refusal', () => {
+  const held = syncQueued(tab('unused'), [], {}, unrelated)
+  const released = syncQueued(held, [], undefined, unrelated)
+
+  assert.equal(
+    computeStatus({ ...released, runtimeState: unrelated }, message)?.label,
     'Request failed',
   )
 })

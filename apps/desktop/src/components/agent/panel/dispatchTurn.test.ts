@@ -6,6 +6,7 @@ import { before, mock, test } from 'node:test'
 import { inboxCount } from '../../../views/inbox/inboxItems.ts'
 
 import type { DispatchTurnCtx } from './dispatchTurn.ts'
+import type { TransferUploadPart } from './parts'
 import type { Message, Tab } from './model'
 import type { AgentConversation } from '../../../api/agent-types'
 import type { WindowAgentApi } from '../../../api/window-agent'
@@ -22,6 +23,7 @@ let startGate: Promise<void> = Promise.resolve()
 // Holds the import open until a test lets it finish.
 let importGate: Promise<void> | null = null
 const toasts: string[] = []
+let legacyApprovalUpdates = 0
 
 before(async () => {
   mock.module('../../../activeCanvas.ts', {
@@ -49,10 +51,10 @@ before(async () => {
       ) => ({
         messageId: options?.draftMessageId ?? text,
         optimisticPart: () => null,
-        buildUserMsg: (): Message => ({
+        buildUserMsg: (part?: TransferUploadPart): Message => ({
           id: options?.draftMessageId ?? text,
           role: 'user',
-          parts: [{ type: 'text', text }],
+          parts: part ? [part] : [{ type: 'text', text }],
         }),
         runUpload: () => Promise.resolve(null),
       }),
@@ -61,7 +63,11 @@ before(async () => {
   mock.module('./clientTools.ts', {
     namedExports: {
       finalizeIncompleteTools: (messages: Message[]) => messages,
-      supersedePendingApprovals: (messages: Message[]) => messages,
+      supersedePendingApprovals: (messages: Message[]) => {
+        legacyApprovalUpdates++
+
+        return messages
+      },
     },
   })
   mock.module('./queuedAutoSend.ts', {
@@ -191,6 +197,43 @@ test('a saved chat sends without an import', async () => {
   assert.equal((calls[0][1] as StartArgs).decisionReplyTo, undefined)
 })
 
+test('a confirmed Skyberga crop reaches only a saved, writable conversation as one ready attachment', async () => {
+  calls.length = 0
+  const part: TransferUploadPart = {
+    type: 'transfer-upload',
+    status: 'ready',
+    groupId: '0123456789abcdef01234567',
+    files: [{ fileName: 'Skyberga.png', size: 128, status: 'ready' }],
+  }
+  let accepted = 0
+  const confirmedCrop = {
+    chat: 'fork',
+    part,
+    accepted: () => {
+      accepted++
+    },
+  }
+
+  for (const tab of [
+    { sessionId: 'other' },
+    { foreign: true },
+    { readOnly: true },
+    { streaming: true },
+    { unsaved: true },
+    {},
+  ]) {
+    const { ctx } = context(tab)
+
+    await runDispatchTurn({ ...ctx, confirmedCrop }, 'tab', '', [])
+  }
+  assert.equal(accepted, 1)
+  assert.equal(calls.length, 1)
+  const turn = calls[0][1] as StartArgs
+
+  assert.equal(turn.sessionId, 'fork')
+  assert.deepEqual(turn.messages.at(-1)?.parts, [{ type: 'data-attachment', data: part }])
+})
+
 test('a local outbox sends the original message id without creating its own delivery receipt', async () => {
   calls.length = 0
   const state = context({ unsaved: false, agentRuntime: 'codex' })
@@ -276,6 +319,23 @@ test('an answer to a busy agent leaves the badge at once, without a toast', asyn
   // The server holds the question for the queued answer, so its listing agrees.
   publish([{ sessionId: 'fork' } as AgentConversation])
   assert.equal(count(), 0)
+})
+
+test('composer sends leave server-managed approvals for the server to close', async () => {
+  const before = legacyApprovalUpdates
+
+  startGate = Promise.resolve()
+  await runDispatchTurn(context({ claudeCodeRuntimeAttached: true }).ctx, 'tab', 'Attached', [])
+  await runDispatchTurn(
+    context({ runtimeState: { state: 'active', schemaVersion: 2 } }).ctx,
+    'tab',
+    'Runtime v2',
+    [],
+  )
+  assert.equal(legacyApprovalUpdates, before)
+
+  await runDispatchTurn(context({}).ctx, 'tab', 'Legacy', [])
+  assert.equal(legacyApprovalUpdates, before + 1)
 })
 
 test('a failed import does not start the turn and surfaces the error', async () => {

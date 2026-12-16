@@ -7,8 +7,8 @@
 // Encoder on this Mac and reads the SPS it writes for a keyframe.
 
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -299,5 +299,127 @@ test(
       message:
         'mac-screen-host: Allow Screen Recording for mac-screen-host in System Settings > Privacy & Security > Screen & System Audio Recording.',
     })
+  },
+)
+
+test(
+  'the whole mac-screen-host compiles and accepts the private PID protocol',
+  { skip: process.platform !== 'darwin' && 'the host is macOS only', timeout: 120_000 },
+  () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'mac-pid-input-'))
+    const binary = path.join(dir, 'mac-screen-host')
+
+    try {
+      execFileSync(
+        'xcrun',
+        [
+          'swiftc',
+          '-O',
+          '-target',
+          `${process.arch === 'arm64' ? 'arm64' : 'x86_64'}-apple-macosx14.0`,
+          path.join(import.meta.dirname, 'mac-screen-host.swift'),
+          '-o',
+          binary,
+        ],
+        { stdio: 'inherit' },
+      )
+      const call = (operation, fields = {}) => {
+        const child = spawn(binary, ['--pid-input'], { stdio: ['pipe', 'pipe', 'ignore'] })
+        const response = new Promise((resolve, reject) => {
+          let output = ''
+
+          child.stdout.setEncoding('utf8').on('data', (chunk) => {
+            output += chunk
+          })
+          child.on('error', reject)
+          child.on('close', (code) => {
+            if (code !== 0) reject(new Error(`mac-screen-host exited ${code}`))
+            else resolve(JSON.parse(output))
+          })
+        })
+
+        child.stdin.write(
+          `${JSON.stringify({ version: 1, id: 'test', operation, deadline: Date.now() + 10000, ...fields })}\n`,
+        )
+
+        return response
+      }
+
+      return Promise.all([
+        call('version').then((response) => assert.equal(response.ok, true)),
+        call('identify', { pid: -1 }).then((response) =>
+          assert.equal(response.code, 'INVALID_PID'),
+        ),
+        call('identify', { pid: 2147483647 }).then((response) =>
+          assert.equal(response.code, 'PROCESS_NOT_FOUND'),
+        ),
+      ]).finally(() => rmSync(dir, { recursive: true, force: true }))
+    } catch (error) {
+      rmSync(dir, { recursive: true, force: true })
+      throw error
+    }
+  },
+)
+
+test(
+  'the shared keyboard event destinations keep balanced events and directional modifiers',
+  { skip: process.platform !== 'darwin' && 'CoreGraphics is macOS only', timeout: 120_000 },
+  () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'mac-keyboard-'))
+    const program = path.join(dir, 'main.swift')
+    const binary = path.join(dir, 'check')
+
+    try {
+      writeFileSync(
+        program,
+        [
+          'import AppKit',
+          source.slice(
+            source.indexOf('// MARK: - Input'),
+            source.indexOf('// MARK: - A fitted window'),
+          ),
+          source.slice(
+            source.indexOf('private struct PidRequest:'),
+            source.indexOf('private struct PidTarget:'),
+          ),
+          source.slice(
+            source.indexOf('private struct PidKeyboard'),
+            source.indexOf('private final class PidFocus'),
+          ),
+          `
+        func check() {
+            let keyboard = PidKeyboard()
+            let flags = ["command", "control", "option", "shift"]
+            let shortcut = keyboard.shortcut("a", flags)!
+            precondition(shortcut.map { $0.type } == [
+                .flagsChanged, .flagsChanged, .flagsChanged, .flagsChanged,
+                .keyDown, .keyUp, .flagsChanged, .flagsChanged, .flagsChanged, .flagsChanged,
+            ])
+            let all: CGEventFlags = [.maskCommand, .maskControl, .maskAlternate, .maskShift]
+            precondition(shortcut[4].flags == all && shortcut[5].flags == all)
+            precondition(shortcut.last!.flags.isEmpty)
+            let unicode = keyboard.pair(0, text: "e\\u{301}")!
+            precondition(unicode.map { $0.type } == [.keyDown, .keyUp])
+            let text = PidRequest.Action(kind: "text", text: "a \\t\\n\\r\\u{7}\\u{a0}b", key: nil, modifiers: nil)
+            let batches = keyboard.batches(text)!
+            precondition(batches.map { $0.recheckFocus } == [false, true, true, true, true, true, true, false])
+            precondition(batches.allSatisfy { $0.events.map { $0.type } == [.keyDown, .keyUp] })
+            var pids: [pid_t?] = []
+            for event in shortcut + unicode {
+                KeyboardDestination.process(42).deliver(event) { _, pid in pids.append(pid) }
+            }
+            precondition(pids.count == 12 && pids.allSatisfy { $0 == 42 })
+            KeyboardDestination.global.deliver(unicode[0]) { _, pid in precondition(pid == nil) }
+            precondition(keyboard.shortcut("unknown", flags) == nil)
+        }
+        check()
+        `,
+        ].join('\n'),
+      )
+      execFileSync('xcrun', ['swiftc', '-o', binary, program], { stdio: 'inherit' })
+      execFileSync(binary, { stdio: 'inherit' })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   },
 )

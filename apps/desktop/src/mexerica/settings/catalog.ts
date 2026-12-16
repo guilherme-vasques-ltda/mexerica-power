@@ -1,7 +1,17 @@
-import { Bell, Bot, FolderOpen, LifeBuoy, Plug, ShieldCheck, Wrench } from 'lucide-react'
+import {
+  Accessibility,
+  Bell,
+  Bot,
+  FolderOpen,
+  LifeBuoy,
+  Plug,
+  ShieldCheck,
+  Wrench,
+} from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
 import { BERGA_NAME } from '../berga/name.ts'
+import { desktopBridge, SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 
 import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/settingsNav'
 
@@ -49,7 +59,10 @@ const LAYOUT: { title: string; keys: string[] }[] = [
   },
   { title: t('Bots'), keys: [BOTS_SECTION, APPROVALS_SECTION] },
   { title: t('AI and engines'), keys: ['device.connectAi', ENGINES_SECTION, 'account.voice'] },
-  { title: t('Computers'), keys: ['device.localExec', 'device.deviceApps', 'workspace.computers'] },
+  {
+    title: t('Computers'),
+    keys: ['device.localExec', 'device.deviceApps', SKYBERGA_SECTION, 'workspace.computers'],
+  },
   {
     title: t('Connections'),
     keys: [CONNECTORS_SECTION, 'workspace.webhooks'],
@@ -124,6 +137,7 @@ function withoutAccents(words: string[]): string[] {
 /** The sections only Mexerica has, each shown when there is something behind it. */
 function ownItems(offers: SettingsOffers): SettingsNavItem[] {
   return [
+    ...(desktopBridge() ? [{ key: SKYBERGA_SECTION, label: 'Skyberga', icon: Accessibility }] : []),
     ...(offers.berga
       ? [
           { key: NOTICES_SECTION, label: t('Notices and focus'), icon: Bell },

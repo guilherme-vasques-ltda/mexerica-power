@@ -3,12 +3,8 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { config } from '@/config'
-import { credentialSource, getConversationBySessionId } from '@/lib/agent/db'
-import { isBot } from '@/lib/agent/db/read-state'
-import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
-import { getNuphosUserById, getTeamMembership } from '@/lib/identity'
-import { isTokenRevoked } from '@/lib/internal-token/revocation'
+import { getNuphosUserById } from '@/lib/identity'
 import {
   teamCredentialFor,
   personalGoogleTokenOf,
@@ -23,16 +19,15 @@ import { NAMES } from '@/lib/personal-credentials/exchange'
 import { isGoogleProvider, teamGoogleClient } from '@/lib/personal-credentials/google'
 import { isTeamScoped } from '@/lib/personal-credentials/team-scoped'
 import { zv } from '@/lib/validate'
-import { effectiveCredentialAccess } from '@/routes/agent/credential-access'
 import { pluginsBrandText } from '@/mexerica/brand'
 import { assertOlderRecordCurrent } from '@/mexerica/composio-google-migrated'
 import { enforcePersonalConnectionPolicy } from '@/mexerica/connection-policy-store'
-import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
-import { genericGmailAccount, gmailGenericEnabled } from '@/mexerica/gmail-generic'
-import { gmailAccountId, legacyGmailId, requireGmailAccount } from '@/mexerica/gmail-policy'
+import { createGmailReviewProposalRoutes } from '@/mexerica/gmail-review-proposal-routes'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
+import { mailDispatchError, sanitizeMailResult } from '@/mexerica/mail-sanitize'
+import { ownerClaims } from '@/mexerica/personal-owner-access'
 
-import type { PersonalCredentialProvider } from '@/models'
+import type { MailSource } from '@/mexerica/mail-sanitize'
 
 // The handouts of a member's own grants to an agent conversation. They check the
 // conversation token themselves and import no auth middleware, so mounting them in
@@ -46,81 +41,6 @@ import type { PersonalCredentialProvider } from '@/models'
 // also issued by this team's OAuth client (or Composio), GitHub and Linear need
 // no team binding.
 export const personalCredentialTokenRoutes = new Hono()
-
-/** The conversation token's claims, when its owner is asking and selected `provider`. */
-async function ownerClaims(
-  authorization: string,
-  provider: PersonalCredentialProvider,
-  requested?: string,
-) {
-  const what = `Your own ${NAMES[provider]} credential`
-  const claims = authorization.startsWith('Bearer ')
-    ? verifyPreviewMcpToken(authorization.slice('Bearer '.length))
-    : null
-
-  if (!claims || (await isTokenRevoked(claims))) {
-    throw new AppError(403, 'forbidden', 'Only an agent conversation can use this handout')
-  }
-  // An exchanged token vends only the credentials it names; a member's own grants are not among them.
-  if (claims.lim) {
-    throw new AppError(403, 'forbidden', 'This token is limited to other credentials')
-  }
-  if (claims.hum && claims.sub !== claims.own) {
-    throw new AppError(
-      403,
-      'personal_credential_owner_only',
-      `${what} is only available in conversations you own`,
-    )
-  }
-  const conversation = await getConversationBySessionId(claims.sid)
-  const source = conversation && (await credentialSource(conversation))
-  const access = conversation && (await effectiveCredentialAccess(conversation))
-  const ids = access?.personalCredentialIds
-  const allowed = !ids || ids.includes(provider)
-
-  if (provider === 'gmail' && conversation?.userId === claims.own) {
-    const grant = source?.mexericaGmailGrant
-    const legacy = grant ? undefined : await legacyGmailAccount(claims.own, claims.tid)
-
-    if (grant || legacy) {
-      if (
-        conversation.archivedAt ||
-        source?.archivedAt ||
-        source?.userId !== claims.own ||
-        conversation.teamId !== claims.tid ||
-        source.teamId !== claims.tid ||
-        !(await getTeamMembership(claims.own, claims.tid))
-      ) {
-        throw new AppError(403, 'forbidden', 'Gmail requires a conversation in your team')
-      }
-
-      const legacyId = legacyGmailId(legacy, isBot(source) ? source?.createdAt : undefined)
-
-      return {
-        ...claims,
-        botId: source.sessionId,
-        connectionId: gmailGenericEnabled()
-          ? await genericGmailAccount(
-              { teamId: claims.tid, botId: source.sessionId, userId: claims.own },
-              gmailAccountId(grant, allowed, legacyId),
-              requested,
-            )
-          : requireGmailAccount(grant, allowed, legacyId, requested),
-      }
-    }
-  }
-
-  // As for connectors, a conversation with no list keeps its reach.
-  if (conversation?.userId !== claims.own || !allowed) {
-    throw new AppError(
-      403,
-      'personal_credential_not_selected',
-      `${what} is not selected for this conversation`,
-    )
-  }
-
-  return { ...claims, botId: source?.sessionId ?? claims.sid, connectionId: requested }
-}
 
 const notConnected = (name: string) =>
   new AppError(
@@ -237,15 +157,22 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   await enforcePersonalConnectionPolicy(claims, credential)
   await assertOlderRecordCurrent(credential)
 
-  const result = await executeComposioTool({
+  const source: MailSource = { channel: 'personal', toolkit: provider, action: tool }
+  const raw = await executeComposioTool({
     tool,
     connectedAccountId: credential.composioAccountId,
     composioUserId: composioUserId(claims.tid, claims.own),
     arguments: args,
+  }).catch((error: unknown) => {
+    throw mailDispatchError(source, error)
   })
+  const result = sanitizeMailResult(source, raw)
 
   return c.json({
     ...result,
     error: typeof result.error === 'string' ? pluginsBrandText(result.error) : result.error,
   })
 })
+
+// A new Gmail message the owner reviews, edits and sends from the conversation panel (MEP-805).
+composioRoutes.route('/gmail-reviews', createGmailReviewProposalRoutes())

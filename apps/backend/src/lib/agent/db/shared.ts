@@ -2,6 +2,8 @@
 import { db } from '@/lib/db'
 import { tokenTeamFilter } from '@/lib/identity/token-team-scope'
 
+import type { ComposerSend } from '@/mexerica/decision-cards/chat-reply'
+import type { ApprovalCard } from '@/mexerica/decision-cards/store'
 import type { SessionResource } from '../session-resources'
 import type { GeneralAccess } from './access'
 import type { ArchiveChange } from './archive-log'
@@ -75,6 +77,8 @@ export type AgentConversation = ConversationTaskState & {
   sessionId: string // Frontend-generated UUID
   userId: string // Nuphos user id
   teamId?: string
+  approvalCards?: ApprovalCard[]
+  composerCardReceipts?: (ComposerSend & { done?: true })[]
   resourceLinkRevision?: number
   linkedResources?: SessionResource[]
   titleManuallySet?: boolean

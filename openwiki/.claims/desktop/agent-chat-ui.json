@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d3a1a70f7e2880904adc38ea5c2c267b83ef6f5a4ff9cc1da263dafa9a3f6f8f",
+  "pageVersion": "sha256:8f5434941da53a8c10b1d653f083eb898ec2dc2a0b13481cf4ab75b7b1bdad45",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:d3b4ffad035c6a4dfd44fb6eca498b6d0e5d6b85cc0ba3136e6abfb753283ac2"
+          "version": "repo-file-v1:sha256:591c7d04c1e19e4ef4892a10f8ab7f6a430d2308cc0aa090c5ccc17c4d98aacb"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload-parts/api-agent.ts#L278-L288",
-          "version": "repo-lines-v1:sha256:27c3121e1de44bba45962a61c7817873708d3a37b91a6e51a3c7e8bd088a678d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NDA5YzBiMmJiOGY1MTVkM2RkYTY2NjhiMmIwMzg3ZDRiMjEwMGQzYWE1MWQ1ZmU5M2I3ZWE4NTBlNDQyNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:5c3fd96be14b8f2f2578d9aafb8f5b7e39ad444e79f63dd3926a763add6d49ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMjhiYWQ5ZGJjYjA4NDRjYWY1NjEwNTg5MzRiNTExZjBhNTAxMTkzMjhiOTIwZWM1NDRlMzE2MjEyYzQxYTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5NTFmOGQxYmFhZmUxOTMwOTRmMTRiNDcxNTYxYmE0MjYxNzBlOThlYzY1OGE3MmFlYjEwMTBkYTY0NGFlYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwZWQ0ZGFkMjFlNWUxYzhmZGY3MjZjNDMwNDhkNmFkZDc5MzdhNjc5ZWY1NTMyMjQ5ODVjODg4NDU1ZTJmNDcifQ"
         }
       ]
     },
@@ -86,7 +86,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/entity-ref-changes.ts",
-          "version": "repo-file-v1:sha256:0695248511c59bf0141007db96a1c6cb497cd8ebf614db4d4e26c9bf74bac30d"
+          "version": "repo-file-v1:sha256:6972ff395e561744d99141c09e5ee165d532697c727cf77402fd5f228be22489"
         }
       ]
     },
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx",
-          "version": "repo-file-v1:sha256:35cb6893e4d5f3a9edc32c604ed6a6d670e5a83a5ea1a4ff95310770a46ff7e1"
+          "version": "repo-file-v1:sha256:63a8d36c8bac78cb3b1b9e22a013701f5b7113af8801ee0ddf1fb814d6c6891d"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.test.tsx",
@@ -242,7 +242,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts",
-          "version": "repo-file-v1:sha256:2c2690b2625eaa5098c47130b77c723c44790bffd906bee79d3a9b40dd33dfed"
+          "version": "repo-file-v1:sha256:c2270c3fdda55909e143062af7d5d04d6c4804e24606e60b2e6c8f6c8bc6ffb9"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx",
@@ -294,11 +294,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:7699162d0eb6938b93c4d21726b4856636712a9f7a4da5852ef7e99957860b9b"
+          "version": "repo-file-v1:sha256:aae51256f2b678d0e5ba2e962497a737041bccb03eab04faba2d0308e1f40641"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:291db7da28656b6b18d7398a52b9e83299631206d0328686ebc9111e9fcf3c3c"
+          "version": "repo-file-v1:sha256:48fe63c00568b0d8c9658eb84da442aed96af91f5b356fc12d72cf65ea5f67df"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",
@@ -370,7 +370,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/useConversationOpen.test.ts",
-          "version": "repo-file-v1:sha256:e41336d3d6a1662fda4e45aa08f065e374d60858c3cb3034c77c88aac795f341"
+          "version": "repo-file-v1:sha256:0d932af6634b94ee141c46c610f104f431ffc5f3d313232ba9894248171e6235"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/suspended-control.ts",
@@ -511,10 +511,166 @@
           "version": "repo-file-v1:sha256:b97aa96a29cb8b59735c4e258b324e6758a61e4f9875afd160881814a98c9718"
         }
       ]
+    },
+    {
+      "id": "claim_8b329a9f69af1cf66e82c087bfe0efeb",
+      "statement": "Desktop separates message and session controls. Inbox replies do not create sessions and offline drafts with attachments stay local.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/Composer.test.tsx",
+          "version": "repo-file-v1:sha256:ad0b1d3a41a14a181285806f878b7e4377f33fed1860e1d426ad17e71d9f527f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
+          "version": "repo-file-v1:sha256:1d921f633429f86a93951d6ffffbab9c371fcd36a1fcd894b13351ec22b6c6ac"
+        }
+      ]
+    },
+    {
+      "id": "claim_57a3069aabe1319e57716861bcd2855c",
+      "statement": "A pending queue refusal is reconciled with the runtime outcome without hiding unrelated failures or those from a different runtime epoch.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/queuedAutoSend.ts",
+          "version": "repo-file-v1:sha256:182b4b03a1ca284ea5f1f426d16121be4d0d5f42a003b1e4f78dd9c19622419c"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/status.ts",
+          "version": "repo-file-v1:sha256:571fe3492013e2ba3bfa9d4a404a871738ce063043515a1106b17df825a355c6"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/status.test.ts",
+          "version": "repo-file-v1:sha256:43980d43cb0faea760ac479628526c1802b2e9e7883a8e28558ccb62710718e2"
+        }
+      ]
+    },
+    {
+      "id": "claim_ab97c8ab152042498aac491d80136907",
+      "statement": "A turn with server-attributed routine or delegation inputs emits the existing repeat notice once after three serial calls to the same tool with distinct inputs and identical complete failure evidence. Claude Code Bash uses its full terminal output and reported nonzero exit code. The notice omits failure evidence and the turn continues. A human response in the inputs or carried queue disables this observation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
+          "version": "repo-file-v1:sha256:3ae6385cb6c838d9025b043c37192a89f71982f3455f07d01bfa96cc21eb88a3"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
+          "version": "repo-file-v1:sha256:b5aeab78de5637f0543bcfc31cbe9fa1a3ae331ba880689ef2d3fac2f4eb0d15"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
+          "version": "repo-file-v1:sha256:21604418f64aafdfac7eed80b72530aa39720f760667471d13d2cad6505e5e80"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts",
+          "version": "repo-file-v1:sha256:052859c9de455577d35a39577a150cdf50eea0d8278e13083df0b24aaff3c085"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts",
+          "version": "repo-file-v1:sha256:2b284c6bc57bbd6dbea858450341b259ab9c30445cdaae1fb98ff43f0544c57d"
+        },
+        {
+          "resource": "repo://apps/runtime/image/claude-agent-acp/package.json",
+          "version": "repo-file-v1:sha256:98e47ff45a0b9a70e1a9f562c71f799d53e1b01e4aefb6aaf17c35ed1b5a0671"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/repeated-failures.ts",
+          "version": "repo-file-v1:sha256:2ab6e4c7a79062f873035df688c7557ccc170e4478305d2879c71875126cd53e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/frames.ts",
+          "version": "repo-file-v1:sha256:cf6500c2cbfed3d94af44adfd609dbb7f1d72c848b09921a1ac955b91cb5e762"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
+          "version": "repo-file-v1:sha256:ee5af0587ac7eae62f8224cceca887a8d14131d77428df8ab9178579e39ceebb"
+        }
+      ]
+    },
+    {
+      "id": "claim_1428d22eff56c218bd1d8393937bda87",
+      "statement": "Projects hides zero counts, lets a person filter waiting tasks and preserves accessible state labels in status columns.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/next-action.test.tsx",
+          "version": "repo-file-v1:sha256:6b89e4c63afb5639e2e2774b3aa9fe10fe967232a6efa1eafae0d84dbe40df4c"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx",
+          "version": "repo-file-v1:sha256:61c30042eae8e704c85ac06c5addaf7788eea833e2814ff1222f9cb33ba392e7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/view-state.ts",
+          "version": "repo-file-v1:sha256:7e63243366fd464d9f7ca3c41ac05e9239f12b0d66a32ad1a16e47e203352c03"
+        }
+      ]
+    },
+    {
+      "id": "claim_0093a8306d2a540b797daa5284c84e30",
+      "statement": "An unsent plan preview explains missing recipients, prevents duplicate confirmation and keeps long identifiers under Details.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/plan-preview.test.tsx",
+          "version": "repo-file-v1:sha256:691d718b50273b5b4cb6a8a17a57ce422027b444d9dd028e8d802e0742850ea2"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx",
+          "version": "repo-file-v1:sha256:7bcfec66d045e35418fdaa05e14e3366e66f33b7dd813cc9f12e4f0e7a472f3a"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx",
+          "version": "repo-file-v1:sha256:63a8d36c8bac78cb3b1b9e22a013701f5b7113af8801ee0ddf1fb814d6c6891d"
+        }
+      ]
+    },
+    {
+      "id": "claim_85fd703b11a608fdd34f2059ddb794a4",
+      "statement": "Local conversations can choose a new branch or unbound worktree. Unfinished rebases block integration and removal; changed files invalidate discard confirmation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/project-workspaces/worktrees.test.ts",
+          "version": "repo-file-v1:sha256:7e57b1965ee2a493396bc88aa78beb778675bca529bd4a1eee6d516cd7ef777e"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeSelector.test.tsx",
+          "version": "repo-file-v1:sha256:ba39ee7c5f50a934c6e2be316b274a5ce3e19e1f8c1133e15b7af342b09b80e3"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeActions.test.tsx",
+          "version": "repo-file-v1:sha256:17681dd7f372b0e95feecbc5c5a701535d4439635f62c1fa23e9bab001931136"
+        }
+      ]
+    },
+    {
+      "id": "claim_52cd76fcf0227af19a56fbabb43f1cb0",
+      "statement": "Desktop uses persisted card state after a timeout and leaves closure on send to the server.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/toolApprovals.test.ts",
+          "version": "repo-file-v1:sha256:91a7e3cbb15ecf0b42067c7e575e2e02e22522f8e3ab1fe82ccb4daf40c269ed"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.test.ts",
+          "version": "repo-file-v1:sha256:de175cf12805c3ab9c95ee79257e4ba738b5ff62f924367d77cadf9c82b69153"
+        }
+      ]
+    },
+    {
+      "id": "claim_fe74146bc069286536ef9de3d67fa6a9",
+      "statement": "Desktop shows Gmail review decisions and the latest receipt. Only subject and body can be edited; the recipient remains fixed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/gmail-review/GmailReviewCard.test.tsx",
+          "version": "repo-file-v1:sha256:aef68624c77b9cdc824723ef044c477adc5844b0101e52f963b3c2a238aed333"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/approval-edit.test.ts",
+          "version": "repo-file-v1:sha256:d211df349d84d8934b7f70c495e945334bd1515cee1001bdb8ddc0fc2e59b780"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-15T00:20:20.714Z"
+    "at": "2026-12-15T20:07:54.784Z"
   }
 }

@@ -14,7 +14,32 @@ import {
 } from '@/lib/claude-code-preview/runtime-routing'
 import { sessionConfigPickSchema } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
+import { fromSignedInApp } from '@/mexerica/berga/guard'
 import { appReceiptReplay } from '@/mexerica/chat-receipts/chat-gate'
+import { hasComposerText } from '@/mexerica/decision-cards/chat-reply'
+
+export type IncomingChatBody =
+  AgentChatBody | (Omit<AgentChatBody, 'resumeReason'> & { resumeReason: 'runtime-reply' })
+
+/** Android labels a fresh composer send on a parked session as a runtime reply. */
+export function normalizeIncomingChat(
+  c: Context<{ Variables: AuthVariables }>,
+  body: IncomingChatBody,
+): AgentChatBody {
+  if (body.resumeReason !== 'runtime-reply') return body
+  if (
+    !fromSignedInApp(c) ||
+    body.resume ||
+    body.continueAfterInterruption ||
+    body.decisionReplyTo !== undefined ||
+    !Array.isArray(body.messages) ||
+    !hasComposerText(body.messages.at(-1))
+  )
+    throw new AppError(400, 'invalid_request', 'A runtime reply must be a new user message')
+  const { resumeReason: _reason, ...send } = body
+
+  return send
+}
 
 // POSIX or Windows absolute; the runtime checks the folder itself when it spawns.
 export function isFolderWorkspace(value: unknown): value is { kind: 'folder'; path: string } {

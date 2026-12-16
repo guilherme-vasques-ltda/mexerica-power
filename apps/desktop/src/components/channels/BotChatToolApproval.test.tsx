@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -6,6 +7,7 @@ import { act, createElement } from 'react'
 
 const decided: unknown[][] = []
 let refuse = false
+let delivery: 'pending' | 'failed' = 'pending'
 
 mock.module('../../api', () => ({
   isNetworkError: () => false,
@@ -15,7 +17,9 @@ mock.module('../../api', () => ({
     agentDecideToolApproval: (...args: unknown[]) => {
       decided.push(args)
 
-      return refuse ? Promise.reject(new Error('request_expired')) : Promise.resolve({ ok: true })
+      if (refuse) return Promise.reject(new Error('request_expired'))
+
+      return Promise.resolve(args[4] ? { ok: true, late: true, delivery } : { ok: true })
     },
   },
 }))
@@ -47,7 +51,10 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
   const root = createRoot(container as unknown as HTMLElement)
   const timed: string[] = []
   let acceptTimedDecision = false
-  const render = (waitId: string, offer?: unknown) =>
+  const render = (
+    waitId: string,
+    { late = false, offer }: { late?: boolean; offer?: unknown } = {},
+  ) =>
     act(() =>
       root.render(
         createElement(BotChatToolApproval, {
@@ -73,6 +80,7 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
             description: 'Remove the web pod',
             input: { command: 'kubectl delete pod web' },
             at: 1,
+            ...(late && { persistent: true as const, timedOut: true as const }),
           },
         }),
       ),
@@ -96,12 +104,36 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
     // Refused, it comes back to be answered again.
     assert.equal(buttons().length, 2)
 
-    await render('w3', {
-      capability: 'plan-status-approval-v1',
-      planRef: '00000027',
-      botName: 'Example Bot',
-      waitUntil: Date.UTC(2026, 0, 1),
-      sevenDaysUntil: Date.UTC(2026, 0, 8),
+    refuse = false
+    await render('w3', { late: true })
+    assert.match(container.textContent ?? '', /The tool stopped waiting. Nothing was run./)
+    const approve = buttons()[0]!
+    const before = decided.length
+
+    await act(async () => {
+      approve.click()
+      approve.click()
+    })
+    assert.equal(decided.length, before + 1)
+    assert.deepEqual(decided.at(-1)?.slice(0, 4), ['bot', 'call-1', 'team', 'allow'])
+    assert.equal((decided.at(-1)?.[4] as { waitId: string }).waitId, 'w3')
+    assert.match(container.textContent ?? '', /Answered after the timeout/)
+    assert.equal(buttons().length, 0)
+
+    delivery = 'failed'
+    await render('w4', { late: true })
+    await act(async () => buttons()[0]!.click())
+    assert.match(container.textContent ?? '', /Could not send your answer/)
+    assert.equal(buttons().length, 0)
+
+    await render('w5', {
+      offer: {
+        capability: 'plan-status-approval-v1',
+        planRef: '00000027',
+        botName: 'Example Bot',
+        waitUntil: Date.UTC(2026, 0, 1),
+        sevenDaysUntil: Date.UTC(2026, 0, 8),
+      },
     })
     assert.match(container.textContent ?? '', /View progress for plan 00000027/)
     assert.match(container.textContent ?? '', /Authorization required/)

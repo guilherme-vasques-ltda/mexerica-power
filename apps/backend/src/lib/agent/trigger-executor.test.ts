@@ -293,6 +293,34 @@ describe('a Trigger bound to an existing session', () => {
     expect(lastRunWrite?.$set).not.toHaveProperty('updatedAt')
   })
 
+  // MEP-781: the scheduler's slot rides on the queued message, so the turn that runs it, however
+  // late, clears that slot's "did not run" and nothing else; a Run now carries no slot.
+  test('a scheduled fire carries its slot to the run that clears it', async () => {
+    const slotWrites = async (runKind: 'scheduled' | 'manual', fireId: string) => {
+      triggerWrites.length = 0
+      conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }
+      try {
+        await executeTrigger(bound, undefined, {
+          runKind,
+          fireId,
+          scheduledFor: new Date('2026-12-14T09:00:00Z'),
+        })
+      } finally {
+        conversation = null
+      }
+
+      // The history's settling write (writeRunSettled): which slot's "did not run" it drops.
+      return (triggerWrites as unknown[])
+        .filter((write) => Array.isArray(write))
+        .map((write) => /"\$eq":\["\$\$a\.id",("[^"]*"|null)\]/.exec(JSON.stringify(write))?.[1])
+    }
+
+    expect(await slotWrites('scheduled', 'slot-0900')).toEqual([
+      '"scheduled:2026-12-14T09:00:00.000Z"',
+    ])
+    expect(await slotWrites('manual', 'run-now')).toEqual(['null'])
+  })
+
   test('does not wake or restore an archived session', async () => {
     runs.length = 0
     conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1', archivedAt: new Date() }

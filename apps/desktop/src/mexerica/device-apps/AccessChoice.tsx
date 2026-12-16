@@ -2,29 +2,32 @@ import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import clsx from 'clsx'
 
-import type { DeviceAppAccess } from './contract'
-
-/** What the Bot may do in one app, as buttons side by side: the choice made is the one lit. */
-export function AccessChoice({
+/** What a Bot may do, as buttons side by side: the choice made is the one lit. */
+export function AccessChoice<V extends string>({
   value,
   choices,
   disabled,
   ariaLabel,
   onChange,
+  className,
 }: {
-  value: DeviceAppAccess
-  choices: { value: DeviceAppAccess; label: string }[]
+  value: V
+  choices: { value: V; label: string }[]
   disabled: boolean
   ariaLabel: string
-  onChange: (access: DeviceAppAccess) => void
+  onChange: (access: V) => void
+  className?: string
 }) {
   return (
     <RadioGroup
       value={value}
-      onValueChange={(next: string) => onChange(next as DeviceAppAccess)}
+      onValueChange={(next: string) => onChange(next as V)}
       disabled={disabled}
       aria-label={ariaLabel}
-      className="inline-flex shrink-0 rounded-lg border border-line-control bg-surface-sheet p-0.5"
+      className={clsx(
+        'inline-flex shrink-0 rounded-lg border border-line-control bg-surface-sheet p-0.5',
+        className,
+      )}
     >
       {choices.map((choice) => (
         <Radio.Root

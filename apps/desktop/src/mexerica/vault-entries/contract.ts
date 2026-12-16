@@ -44,6 +44,17 @@ export type EntryError = { field: string; code: string }
 export type EntrySaved =
   { ok: true; id: string; revision: number } | { ok: false; errors: EntryError[] }
 
+/**
+ * A login's one-time code on this computer (MEP-804), as the window sees it: its state and the
+ * sites it may be entered on. The setup link, the key and a code never reach the window.
+ */
+export type TotpView =
+  | { state: 'unavailable' }
+  | { state: 'absent' }
+  | { state: 'needs_confirmation'; origins: string[] }
+  | { state: 'configured'; origins: string[]; revision: number }
+export type TotpAnswer = { ok: true } | { ok: false; code: string }
+
 /** The typed-entry part of window.api (electron/mexerica/vault-entries/preload.ts). */
 export type VaultEntriesWindowApi = {
   vaultEntriesAvailable(): Promise<boolean>
@@ -62,6 +73,11 @@ export type VaultEntriesWindowApi = {
   vaultEntriesRotate(): Promise<number>
   vaultEntryPickFile(): Promise<PickedFile | { refused: 'too_large' | 'unsupported' } | null>
   vaultEntrySaveFileCopy(id: string): Promise<boolean>
+  vaultTotpState(id: string): Promise<TotpView>
+  /** Opens the setup window for this login at the revision shown; resolves when it closes. */
+  vaultTotpSetup(id: string, revision: number): Promise<TotpAnswer>
+  vaultTotpConfirm(id: string, revision: number): Promise<TotpAnswer>
+  vaultTotpRemove(id: string): Promise<TotpAnswer>
 }
 
 /** A file chosen for a document, sealed and uploaded already; the token names it to the save. */

@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Skyberga · Configurações</title>
+    <link rel="stylesheet" href="skyberga.css" />
+    <style>
+      body {
+        width: 1560px;
+      }
+      .mac {
+        width: 1560px;
+        padding: 56px 60px 64px;
+        font-family: 'Nunito Variable', sans-serif;
+        letter-spacing: -0.005em;
+      }
+      .mac > * {
+        position: relative;
+      }
+      .mac > .menubar {
+        position: absolute;
+        font-family: -apple-system, 'Inter Variable', sans-serif;
+        letter-spacing: 0;
+      }
+      /* A janela do Mexerica, no tema claro. */
+      .app {
+        display: flex;
+        flex-direction: column;
+        width: 1440px;
+        background: rgb(var(--surface-canvas));
+        color: rgb(var(--text-primary));
+      }
+      .topbar {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 44px;
+        padding: 0 14px;
+        border-bottom: 1.5px solid rgb(var(--line-brand));
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .topbar .team {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin-left: 8px;
+      }
+      .topbar .team .ic {
+        width: 14px;
+        height: 14px;
+        color: rgb(var(--text-secondary));
+      }
+      .topbar img {
+        position: absolute;
+        left: 50%;
+        top: 9px;
+        height: 24px;
+        transform: translateX(-50%);
+      }
+      .shell {
+        display: flex;
+      }
+      .rail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        width: 52px;
+        padding: 12px 0;
+        color: rgb(var(--text-secondary));
+      }
+      .rail span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+      }
+      .rail span.on {
+        background: var(--state-selected);
+        color: rgb(var(--text-primary));
+      }
+      .rail .ic {
+        width: 18px;
+        height: 18px;
+      }
+      .rail .grow {
+        flex: 1;
+      }
+      .nav {
+        width: 236px;
+        padding: 12px 8px 12px 4px;
+      }
+      .nav .find {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        margin-bottom: 12px;
+        border: 1px solid rgb(var(--line-control));
+        border-radius: 10px;
+        background: rgb(var(--surface-sheet));
+        padding: 0 10px;
+        color: rgb(var(--text-tertiary));
+      }
+      .nav .find .ic {
+        width: 14px;
+        height: 14px;
+      }
+      .nav h5 {
+        margin: 14px 10px 4px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: rgb(var(--text-tertiary));
+      }
+      .nav a {
+        display: flex;
+        align-items: center;
+        height: 30px;
+        border-radius: 8px;
+        padding: 0 10px;
+        color: rgb(var(--text-secondary));
+      }
+      .nav a.on {
+        background: var(--state-selected);
+        font-weight: 700;
+        color: rgb(var(--text-primary));
+      }
+      .sheet {
+        flex: 1;
+        margin: 8px 8px 8px 0;
+        border-radius: 14px;
+        background: rgb(var(--surface-sheet));
+        box-shadow:
+          0 0 0 1px rgba(42, 28, 20, 0.06),
+          0 1px 2px rgba(42, 28, 20, 0.04),
+          0 3px 8px -3px rgba(42, 28, 20, 0.1);
+        padding: 30px 0 44px;
+      }
+      .content {
+        width: 760px;
+        margin: 0 auto;
+      }
+      .content > header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .content > header .hud-avatar {
+        width: 52px;
+        height: 52px;
+      }
+      .content > header .hud-avatar img {
+        left: 3px;
+        top: 2px;
+        width: 46px;
+        height: 46px;
+      }
+      .content h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        line-height: 26px;
+      }
+      .content .lede {
+        margin: 2px 0 0;
+        font-size: 13px;
+        line-height: 19px;
+        color: rgb(var(--text-secondary));
+      }
+      .group {
+        margin-top: 28px;
+      }
+      .group > h2 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .group > .foot {
+        margin: 8px 0 0;
+        font-size: 12px;
+        line-height: 17px;
+        color: rgb(var(--text-tertiary));
+      }
+      .setcard {
+        border: 1px solid rgba(var(--line-control), 0.9);
+        border-radius: 12px;
+        background: rgba(var(--surface-raised), 0.55);
+      }
+      .setcard > * + * {
+        border-top: 1px solid rgba(var(--line-control), 0.75);
+      }
+      .srow {
+        padding: 12px 16px;
+      }
+      .srow > .line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .srow .label {
+        font-size: 13px;
+        line-height: 18px;
+      }
+      .srow .desc {
+        margin-top: 2px;
+        font-size: 12px;
+        line-height: 17px;
+        color: rgb(var(--text-tertiary));
+      }
+      .srow .ctl {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 8px;
+      }
+      .recorder {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        border: 1px solid rgb(var(--line-control));
+        border-radius: 10px;
+        background: rgb(var(--surface-raised));
+        padding: 0 10px 0 8px;
+        font-size: 12px;
+        color: rgb(var(--text-secondary));
+      }
+      .recorder .kbd {
+        min-width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: rgb(var(--surface-sheet));
+        font-size: 11.5px;
+        line-height: 20px;
+        color: rgb(var(--text-primary));
+      }
+      .recorder .ic {
+        width: 13px;
+        height: 13px;
+      }
+      .sub {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        font-weight: 700;
+        color: rgb(var(--text-secondary));
+      }
+      .sub .ic {
+        width: 13px;
+        height: 13px;
+      }
+      .sub small {
+        font-size: 12px;
+        font-weight: 400;
+        color: rgb(var(--text-tertiary));
+      }
+      .locked {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .locked > div,
+      .mine > div {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 44px;
+        border-radius: 10px;
+        padding: 0 10px;
+      }
+      .locked > div {
+        background: rgb(var(--surface-sunken));
+      }
+      .appicon {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 7.5px;
+        color: #fff;
+        box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4);
+      }
+      .appicon .ic {
+        width: 15px;
+        height: 15px;
+      }
+      .locked b,
+      .mine b {
+        flex: 1;
+        min-width: 0;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .locked .lock {
+        width: 13px;
+        height: 13px;
+        color: rgb(var(--text-tertiary));
+      }
+      .mine {
+        display: grid;
+        gap: 2px;
+        margin-top: 8px;
+      }
+      .mine > div {
+        padding: 0 4px 0 10px;
+      }
+      .mine small {
+        font-size: 12px;
+        color: rgb(var(--text-tertiary));
+      }
+      .mine .icon-btn {
+        color: rgb(var(--text-tertiary));
+      }
+      .mine .icon-btn .ic {
+        width: 15px;
+        height: 15px;
+      }
+      .radio {
+        display: flex;
+        gap: 12px;
+        padding: 14px 16px;
+      }
+      .radio > i {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        margin-top: 1px;
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 1.5px rgb(var(--line-focus));
+      }
+      .radio.on > i {
+        box-shadow: inset 0 0 0 5px rgb(var(--action-primary));
+      }
+      .radio.on {
+        background: var(--state-selected);
+      }
+      .radio:first-child {
+        border-radius: 11px 11px 0 0;
+      }
+      .radio .body {
+        flex: 1;
+        min-width: 0;
+      }
+      .radio .label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 18px;
+      }
+      .radio .label .ic {
+        width: 14px;
+        height: 14px;
+        color: rgb(var(--text-secondary));
+      }
+      .radio .desc {
+        margin-top: 2px;
+        font-size: 12px;
+        line-height: 17px;
+        color: rgb(var(--text-secondary));
+      }
+      .meter {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 8px;
+        font-size: 12px;
+        color: rgb(var(--text-secondary));
+      }
+      .meter .track {
+        width: 180px;
+        height: 4px;
+        border-radius: 4px;
+        background: var(--surface-muted);
+      }
+      .meter .track i {
+        display: block;
+        width: 17%;
+        height: 100%;
+        border-radius: 4px;
+        background: rgb(var(--text-tertiary));
+      }
+      .keyline {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .keyfield {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        border: 1px solid rgb(var(--line-control));
+        border-radius: 10px;
+        background: rgb(var(--surface-raised));
+        padding: 0 10px;
+        font-size: 12px;
+        color: rgb(var(--text-primary));
+      }
+      .keyfield .ic {
+        width: 13px;
+        height: 13px;
+        color: rgb(var(--text-tertiary));
+      }
+      .keyfield small {
+        margin-left: auto;
+        font-family: 'Nunito Variable', sans-serif;
+        font-size: 11.5px;
+        color: rgb(var(--text-tertiary));
+      }
+      .tested {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        color: rgb(var(--status-success));
+      }
+      .tested .ic {
+        width: 14px;
+        height: 14px;
+      }
+      .tested span {
+        font-weight: 400;
+        color: rgb(var(--text-secondary));
+      }
+      .warn {
+        display: flex;
+        gap: 10px;
+        padding: 12px 16px;
+        font-size: 12px;
+        line-height: 17px;
+        color: rgb(var(--text-secondary));
+      }
+      .warn .ic {
+        width: 15px;
+        height: 15px;
+        margin-top: 1px;
+        color: rgb(var(--status-warning));
+      }
+      .warn b {
+        font-weight: 700;
+        color: rgb(var(--text-primary));
+      }
+      .link {
+        color: rgb(var(--text-link));
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body class="still">
+    <div class="mac" id="mac"></div>
+    <script src="icons.js"></script>
+    <script src="proto.js"></script>
+    <script>
+      const LOGO = '../../../../../../brand/assets/logo/02-logo-plana/svg/mexerica-logo-claro.svg'
+      const row = (label, desc, ctl, extra = '') =>
+        `<div class="srow"><div class="line"><div><div class="label">${label}</div><div class="desc">${desc}</div></div><div class="ctl">${ctl}</div></div>${extra}</div>`
+      const app = (bg, icon) => `<span class="appicon" style="background:${bg}">${ic(icon)}</span>`
+      const locked = (bg, icon, name) =>
+        `<div>${app(bg, icon)}<b>${name}</b>${ic('lock', '').replace('class="ic"', 'class="ic lock"')}</div>`
+      const mine = (bg, icon, name, hint) =>
+        `<div>${app(bg, icon)}<b>${name} <small>· ${hint}</small></b><span class="icon-btn" title="Tirar ${name} da lista">${ic('x')}</span></div>`
+      const navGroup = (title, items) =>
+        `<h5>${title}</h5>${items.map((item) => `<a class="${item === 'Skyberga' ? 'on' : ''}">${item}</a>`).join('')}`
+
+      document.getElementById('mac').innerHTML = `
+        ${menubar('Mexerica', ['Arquivo', 'Editar', 'Visualizar', 'Conversa', 'Janela', 'Ajuda'])}
+        <div class="win app theme-light">
+          <div class="topbar">
+            <span class="lights"><i></i><i></i><i></i></span>
+            <span class="team">${ic('user')}Mexerica Engineering${ic('chevron-down')}</span>
+            <img src="${LOGO}" alt="Mexerica" />
+          </div>
+          <div class="shell">
+            <div class="rail">
+              <span>${ic('message-square')}</span><span>${ic('bot')}</span><span>${ic('folder-open')}</span><span>${ic('chart-column')}</span>
+              <span class="grow"></span>
+              <span>${ic('plug')}</span><span class="on">${ic('settings')}</span>
+            </div>
+            <div class="nav">
+              <div class="find">${ic('search')}Buscar nas configurações</div>
+              ${navGroup('Você', ['Perfil', 'Aparência', 'Avisos', 'Arquivos'])}
+              ${navGroup('Bots', ['Seus Bots', 'Aprovações automáticas'])}
+              ${navGroup('IA e motores', ['Conectar IA', 'Motores', 'Voz'])}
+              ${navGroup('Computadores', ['Este computador', 'Apps do dispositivo', 'Skyberga', 'Computadores e runtimes'])}
+              ${navGroup('Conexões', ['Conectores', 'Webhooks'])}
+              ${navGroup('Privacidade e segurança', ['Autenticação', 'Dispositivos', 'Cofre', 'Privacidade'])}
+              ${navGroup('Atualizações', ['Atualizações'])}
+            </div>
+            <div class="sheet">
+              <div class="content">
+                <header>
+                  <span class="hud-avatar"><img src="${BERGA}livre-1.webp" alt="" /></span>
+                  <div>
+                    <h1>Skyberga</h1>
+                    <p class="lede">Mostra na sua tela onde clicar e, se você deixar, age por você neste Mac. O controle é sempre seu.</p>
+                  </div>
+                </header>
+
+                <section class="group">
+                  <div class="setcard">
+                    ${row('Usar o Skyberga neste Mac', 'Liga o painel flutuante e o atalho de apontar.', '<span class="switch on" role="switch" aria-checked="true"></span>')}
+                    ${row('Permitir o modo Agir', 'Desligado, o Skyberga só mostra. Ligado, você ainda escolhe Agir em cada sessão: toda sessão começa em Mostre-me.', '<span class="switch on" role="switch" aria-checked="true"></span>')}
+                    ${row('Ouvir enquanto você aponta', 'Com o atalho pressionado, o que você fala vira o texto da pergunta. Nada é enviado antes de você conferir.', '<span class="switch on" role="switch" aria-checked="true"></span>')}
+                  </div>
+                </section>
+
+                <section class="group">
+                  <h2>Atalhos</h2>
+                  <div class="setcard">
+                    ${row('Apontar e Pedir', 'Segure, aponte para qualquer coisa na tela e solte para perguntar.', `<span class="recorder">${kbd('⌃', '⇧')}segurar</span><span class="btn secondary">Alterar</span>`)}
+                    ${row('Trazer o foco para o Skyberga', 'Leva o teclado ao painel. Se houver uma aprovação esperando, vai direto para ela.', `<span class="recorder">${kbd('⌃', '⇧', 'Espaço')}</span><span class="btn secondary">Alterar</span>`)}
+                    ${row('Parar tudo', 'Fixo, para funcionar sempre e em qualquer app.', `<span class="recorder">${kbd('esc', 'esc')}${ic('lock')}</span>`)}
+                  </div>
+                  <p class="foot">Combinações com Control + Option não são aceitas: elas pertencem ao VoiceOver.</p>
+                </section>
+
+                <section class="group">
+                  <h2>Apps protegidos</h2>
+                  <div class="setcard">
+                    <div class="srow">
+                      <div class="sub">${ic('lock')}Sempre protegidos <small>· vêm com o Mexerica e não podem ser removidos</small></div>
+                      <div class="locked">
+                        ${locked('linear-gradient(160deg,#8e9199,#4b4e56)', 'key-round', 'Senhas')}
+                        ${locked('linear-gradient(160deg,#b9bcc4,#7d818b)', 'lock', 'Acesso às Chaves')}
+                        ${locked('linear-gradient(160deg,#3b82f6,#1d4ed8)', 'shield', '1Password')}
+                        ${locked('linear-gradient(160deg,#2f6fdd,#1b3f9c)', 'shield-check', 'Bitwarden')}
+                        ${locked('linear-gradient(160deg,#9aa0aa,#5b606a)', 'settings', 'Ajustes do Sistema')}
+                        ${locked('linear-gradient(160deg,#34b27b,#14795a)', 'credit-card', 'Apps de banco')}
+                      </div>
+                      <div class="desc" style="margin-top:10px">Também vale para qualquer campo de senha, em qualquer app. <span class="link">Ver os 17 apps</span></div>
+                    </div>
+                    <div class="srow">
+                      <div class="line"><div class="sub">${ic('plus-circle')}Protegidos por você</div><div class="ctl"><span class="btn secondary">${ic('plus')}Adicionar app</span></div></div>
+                      <div class="mine">
+                        ${mine('linear-gradient(160deg,#4ade80,#16a34a)', 'message-square', 'WhatsApp', 'conversas pessoais')}
+                        ${mine('linear-gradient(160deg,#fde047,#eab308)', 'pencil-line', 'Notas', 'adicionado em 2 de dezembro')}
+                        ${mine('linear-gradient(160deg,#60a5fa,#2563eb)', 'folder-open', 'Documentos fiscais', 'pasta no Finder')}
+                      </div>
+                    </div>
+                  </div>
+                  <p class="foot">Nesses apps o Skyberga não lê a tela, não aponta e não age, nem no modo Agir.</p>
+                </section>
+
+                <section class="group">
+                  <h2>Decisões rápidas (Jev)</h2>
+                  <div class="setcard">
+                    <div class="radio" role="radio" aria-checked="false">
+                      <i></i>
+                      <div class="body">
+                        <div class="label">${ic('cloud')}Mexerica Cloud</div>
+                        <div class="desc">Incluído no seu plano, com teto de gasto por pessoa.</div>
+                        <div class="meter"><span class="track"><i></i></span><span class="tnum">R$ 3,40 de R$ 20,00 neste mês</span></div>
+                      </div>
+                    </div>
+                    <div class="radio on" role="radio" aria-checked="true">
+                      <i></i>
+                      <div class="body">
+                        <div class="label">${ic('key-round')}Chave própria</div>
+                        <div class="desc">A sua chave da TypeSafe, guardada nas Chaves do macOS. A TypeSafe cobra de você, e a chave nunca chega aos Bots nem ao chat.</div>
+                        <div class="keyline">
+                          <span class="keyfield mono">${ic('key-round')}TYPESAFE_API_KEY<small>Salva nas Chaves do macOS</small></span>
+                          <span class="btn secondary">Trocar</span>
+                          <span class="btn secondary">${ic('refresh-cw')}Testar conexão</span>
+                        </div>
+                        <div class="tested">${ic('circle-check')}Conexão funcionando <span>· jev-1.14.0 respondeu em 212 ms, agora há pouco</span></div>
+                      </div>
+                    </div>
+                    <div class="warn">${ic('triangle-alert')}<div><b>Sem troca silenciosa.</b> Se a origem escolhida falhar, o Skyberga avisa no painel e segue sem o Jev, parando quando ficar em dúvida. Ele nunca usa a outra origem por conta própria.</div></div>
+                    ${row('Enviar rótulos da tela ao Jev', 'Só nomes de botões e campos, com dados pessoais e segredos cobertos antes de sair deste Mac. Nunca o que você digitou. Vale para as duas origens. <span class="link">Ver um exemplo do que é enviado</span>', '<span class="switch on" role="switch" aria-checked="true"></span>')}
+                  </div>
+                  <p class="foot">O Jev só desempata entre alvos parecidos. Ele pode pedir mais cuidado ou se abster, mas nunca liberar o que é proibido. Sem a sua permissão acima, o Skyberga decide só com o que resolve neste Mac.</p>
+                </section>
+              </div>
+            </div>
+          </div>
+        </div>`
+    </script>
+  </body>
+</html>
