@@ -27,7 +27,7 @@
       "statement": "Middleware order is trailing-slash trim, compression outermost, request id, OpenTelemetry, request log, CORS, analytics and JSON ETag innermost, so spans record uncompressed size and logs see the actual 304.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L88-L120",
+          "resource": "repo://apps/backend/src/index-app.ts#L89-L121",
           "version": "repo-lines-v1:sha256:71a921320cee9b8634e2b8dade68ed3e3c4dc72e2835c6c4a474efdce4c1c1a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4ZWU4N2Y4OWMzYjNkOTg0ZGQ5NjdiM2JkYTNhYzEwNGNhNGUxYTk1NzI5NDZhNDU1YzAwZTg2NWZkOTgxNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyZTZmY2RkNGQ3Mjc0ODdlOGI4ZDdhNDM3N2YwNjJjZDFiY2U1OTQ0NGQ2ZDczYWE4OGNhNTg0OGY5NGI0ZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5MWIyNTA1OTg3NjA3YjdjOGRiZTg4NmQ5MmVjMTk5MGEyNWU1MmJlYTBlMWUwNTFiNGY2MmQ1M2FhODcxZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2ZGNlZTBiZTc1MzNhMDliZmJiY2U3ODA0ZWYzMmM1NmNmZDBhNGY2MTQ5ZmFhYjRmOTY3MmE0NGMyODgxYjUifQ"
         }
       ]

@@ -111,10 +111,14 @@ sources:
     resource: repo://deploy/railway/README.md
   - id: openwiki-source-67805057d6901175c74f9b78
     resource: repo://docs/mexerica/engine-desktop.md
+  - id: openwiki-source-e073780f6d66e3d719abfb70
+    resource: repo://scripts/mexerica/backend-image-smoke.sh
   - id: openwiki-source-3d8df34d26d91e1495ed0d20
     resource: repo://scripts/mexerica/pr-checks.test.sh
   - id: openwiki-source-95cfeea9cbda7d8e0c657428
     resource: repo://scripts/mexerica/receita-flags.sh
+  - id: openwiki-source-6c28bebb92691ea8c8a3a2b7
+    resource: repo://scripts/release-workflows.test.mjs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -179,6 +183,13 @@ stay private and stable across redeploys. Smoke tests are in `smoke.py` and
 
 ## First user and team
 
+Build the backend image from the repository root with `apps/backend/Dockerfile`.
+The final image needs `packages/skyberga/src` even when Skyberga is disabled:
+the server loads the shared contract before deciding which routes to register.
+Run `bash scripts/mexerica/backend-image-smoke.sh LOCAL_IMAGE` against a local
+build to check startup imports and status route registration with the feature
+off and on. This offline check does not exercise a live deployment.
+
 The backend image ships the `mexerica-admin` operator tool
 (`apps/backend/bin/mexerica-admin` → `scripts/nuphos-admin.ts`):
 
@@ -241,9 +252,12 @@ See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-sep
 
 The Compose overlay forwards the meeting configuration to the backend,
 including region, team access, duration and concurrency limits, transcription
-and speech output. The example leaves these settings blank. The recipe check
-flags missing entries and prefilled defaults so forwarding them does not
-enable meetings on an unconfigured installation.
+and speech output. The recipe check requires blank examples for these
+options but makes one exception: the overlay and example default
+`MEETING_NEW_JOINS_PAUSED` to `true`. Set it to `false` to allow new joins
+subject to the usual account and workspace checks. Without the overlay,
+the backend treats an unset or blank value, `false` or `0` as unpaused.
+Other nonempty values pause new joins, including typos.
 
 Without `MEXERICA_BILLING_URL`, self-hosted deployments make no tool-credit
 requests and Desktop hides the balance card. When configured, **Settings →

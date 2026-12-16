@@ -19,6 +19,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-secret-card.ts
   - id: openwiki-source-43cf441ea9f589da72bc88b5
     resource: repo://apps/backend/src/mexerica/visual-work.ts
+  - id: openwiki-source-b5dfc47688ca693992bb8349
+    resource: repo://apps/desktop/chrome-extension/README.md
   - id: openwiki-source-8a5dfc06a14bbd0d90a78922
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
   - id: openwiki-source-7823bdf9a19b658ecd583028
@@ -27,6 +29,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/PluginsPage.tsx
   - id: openwiki-source-6045635ee2a0db2f265eb9cd
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.tsx
+  - id: openwiki-source-d333aedc67e10982de271e9f
+    resource: repo://apps/extension/README.md
   - id: openwiki-source-67805057d6901175c74f9b78
     resource: repo://docs/mexerica/engine-desktop.md
   - id: openwiki-source-c1f096ce20d76084096af459
@@ -102,6 +106,11 @@ For refreshes and evidence checks see [Maintaining the code wiki](../docs/mexeri
   cites the files behind each statement.
 
 ## Mexerica feature map
+
+For the standalone [Chrome side panel](architecture/system-overview.md#chrome-side-panel),
+see [extension build and tests](testing/testing-strategy.md#chrome-extension).
+The [Desktop Chrome profile](desktop/local-runtime.md#chrome-profile) is a
+separate integration.
 
 For Mac guidance, approvals, Point and Ask or live assistance, start at
 [Skyberga on macOS](desktop/local-runtime.md#skyberga-on-macos). For meeting

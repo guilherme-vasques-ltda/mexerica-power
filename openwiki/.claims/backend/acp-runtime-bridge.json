@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c84228aec2e22823df45ced59556260e6314bdf5a6fb6ee97c5470e519a30a40",
+  "pageVersion": "sha256:eff29349918f0e40cf68b6a9731a7e2e7f1711092d68d355636709a12c27ac05",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -260,7 +260,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:f3d61ee75a61a27f0abea4b9b0bb35daa040210c2f022316694597cf2a95a26e"
+          "version": "repo-file-v1:sha256:c3b59485ce533fa2a008cf6fe49805e0cf44da3aec92ea9513430e5ed0a8cd62"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
@@ -268,7 +268,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.test.ts",
-          "version": "repo-file-v1:sha256:f26d268a329917d5f4644601b963adf09bbedecf2cb33c90cbc5de6668fbd4a2"
+          "version": "repo-file-v1:sha256:b1555aba8d303a6ab37881344c40cfb68df704a83343d729b9595811081e19df"
         }
       ]
     },
@@ -286,7 +286,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:f3d61ee75a61a27f0abea4b9b0bb35daa040210c2f022316694597cf2a95a26e"
+          "version": "repo-file-v1:sha256:c3b59485ce533fa2a008cf6fe49805e0cf44da3aec92ea9513430e5ed0a8cd62"
         }
       ]
     },
@@ -314,7 +314,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
-          "version": "repo-file-v1:sha256:bb2580c4072a986e57f8378f04173493a36c564d5ad4ec9bf703d78de0b5fd8d"
+          "version": "repo-file-v1:sha256:a7d130cc10a0defd9dff7b7c5516724a2e7cf3e70cc1642cd451abe242b7b573"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/webhook-auth.ts",
@@ -336,7 +336,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts",
-          "version": "repo-file-v1:sha256:fcfaa454705874f2f5339045dcf440488173c010c8eafad16c7d43709380c1e5"
+          "version": "repo-file-v1:sha256:5fa8ba187697cf95a86acf81f18d6306b846143f149333b57251a319d6c873bf"
         }
       ]
     },
@@ -355,6 +355,24 @@
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
           "version": "repo-file-v1:sha256:ee0a51c01e916f4876ff425fd4e9c350590f37d98627d3d1485bfc23e767c7d5"
+        }
+      ]
+    },
+    {
+      "id": "claim_997427578de76594e8b6e4bf5c038f0c",
+      "statement": "Maintenance hides the join tool and rejects new joins for both account types while preserving leave and reconciliation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
+          "version": "repo-file-v1:sha256:a7d130cc10a0defd9dff7b7c5516724a2e7cf3e70cc1642cd451abe242b7b573"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.test.ts",
+          "version": "repo-file-v1:sha256:b1555aba8d303a6ab37881344c40cfb68df704a83343d729b9595811081e19df"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/meeting-maintenance.ts",
+          "version": "repo-file-v1:sha256:4f2db934009b3b0da236efd8f4c74571dd6b27f73668f46773c664dad8b45661"
         }
       ]
     }
