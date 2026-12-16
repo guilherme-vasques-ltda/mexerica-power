@@ -25,6 +25,12 @@ sources:
     resource: repo://apps/backend/src/lib/personal-credentials/index.ts
   - id: openwiki-source-56edacab63e847f0b1517cfa
     resource: repo://apps/backend/src/lib/slack/external-chats.ts
+  - id: openwiki-source-6e7d06ba79f71810755708fa
+    resource: repo://apps/backend/src/mexerica/composio-actions.mongo.test.ts
+  - id: openwiki-source-2e541e56921d9ff43f3d6ca3
+    resource: repo://apps/backend/src/mexerica/mail-result.test.ts
+  - id: openwiki-source-9d19dc22b9a3b7261b093e16
+    resource: repo://apps/backend/src/mexerica/mail-sanitize.test.ts
   - id: openwiki-source-474db89add113588d9c7d0bc
     resource: repo://apps/backend/src/mexerica/owner-typed.mongo.test.ts
   - id: openwiki-source-dcfcc6e08e2ce36b03cf2a9b
@@ -312,6 +318,12 @@ Bots still use connection IDs, and an ambiguous Google action still requires
 an explicit account.
 
 ### Mexerica Plugins
+
+For Gmail and Outlook reads, the backend prepares a bounded, readable
+representation before returning mail to the agent. It removes markup and
+filters sensitive codes and links while preserving ordinary references and
+amounts. If the message cannot be interpreted safely, it does not fall back
+to the raw provider response. Mail content is not copied into the action audit.
 
 The server supplies connector categories and the catalog. A listing is not
 permission to execute an action. Connection routes handle setup and revocation;

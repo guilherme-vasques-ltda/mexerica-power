@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fb804f97949b705dea7b498e7436b6eae01e3f8c89a1f265c6133f5341209723",
+  "pageVersion": "sha256:e51e1ed937cded73e40739726dbfe8be3633f977caf290eac3747455ddb772b5",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
-          "version": "repo-file-v1:sha256:972ce076f78b0dbe488579032624e06a64b7c1abc963c275d904b4b873aab5fa"
+          "version": "repo-file-v1:sha256:e8e6e3205dd0fec8fc43b5c6f7a28ec99564745cfb6b4732f7f54264b36975d4"
         }
       ]
     },
@@ -114,11 +114,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx",
-          "version": "repo-file-v1:sha256:e17d6d684f55cbd73c2c00785968b7eb1ffb3aa32dc9ce27f8d936d3b2aa578c"
+          "version": "repo-file-v1:sha256:a0de389c7d612f779b75e2211c269cb81ea0ccdb1c6eb74fe8d8c663cc650ad1"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/channels.test.ts",
-          "version": "repo-file-v1:sha256:9ba97d41800fc59f456dc6a3172768cb659bc790783c2fe92fa49a96492de1fa"
+          "version": "repo-file-v1:sha256:171497639b308cfe98eb89bbca2a6038048469e4593e58dfe8a7fb5d50683836"
         }
       ]
     },
@@ -381,6 +381,28 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-data/StorageActions.tsx",
           "version": "repo-file-v1:sha256:074d462457a35ac14bd00ae278feef4fa9a9d43947d82dc2e24d1dd6f16bcae3"
+        }
+      ]
+    },
+    {
+      "id": "claim_ba3a4b440338388addf0fae963948057",
+      "statement": "Device-local code setup requires an opted-in packaged supported Windows build and secure storage. It binds to the login revision and prevents capture while active.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/platform.test.ts",
+          "version": "repo-file-v1:sha256:f174fdabe1b46258c904376432fb17da71391b966fa44b4a049e42cff577abd3"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/store.test.ts",
+          "version": "repo-file-v1:sha256:6bb7514272c9040918284176c8d27c37ff109ac13041d8ca2447b29f10e848bc"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/capture-guard.test.ts",
+          "version": "repo-file-v1:sha256:7309715451185c53615c7e86d19c4f84b0723428e9be63906aafbbc713d37d46"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/channels.test.ts",
+          "version": "repo-file-v1:sha256:cd58b7fad124d4aff388515dddfd702c5043c62ed8ec9fd8ca7dc8098c56d1b2"
         }
       ]
     }
