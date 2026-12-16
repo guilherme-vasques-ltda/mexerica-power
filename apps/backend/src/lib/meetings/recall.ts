@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHmac, timingSafeEqual } from 'node:crypto'
-
 import { config } from '@/config'
-import { buildRecallTranscriptProvider, DEFAULT_SEPARATE_STREAMS } from '@/config/meetings'
+import {
+  buildRecallTranscriptProvider,
+  DEFAULT_SEPARATE_STREAMS,
+  RECALL_REGIONS,
+} from '@/config/meetings'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
@@ -23,7 +25,7 @@ export const OUT_OF_CALL_CODES = new Set([
   'media_expired',
 ])
 
-const MAX_SKEW_SECONDS = 5 * 60
+export { verifyRecallSignature } from './webhook-auth'
 
 export function recallConfig(): Recall {
   const recall = config.meetings.recall
@@ -72,6 +74,15 @@ export function logMeetingBotFailure(
   })
 }
 
+/** Extracts the upstream Recall.ai HTTP status from a `recall_error` AppError, if present. */
+export function recallErrorStatus(error: unknown): number | undefined {
+  if (!(error instanceof AppError) || !error.details || typeof error.details !== 'object')
+    return undefined
+  const status = (error.details as { recallStatus?: unknown }).recallStatus
+
+  return typeof status === 'number' ? status : undefined
+}
+
 /** A GET without `body`. `done` names the Recall error code that means it is already done. */
 async function recallFetch(
   path: string,
@@ -80,6 +91,14 @@ async function recallFetch(
   creds?: RecallCredentials,
 ): Promise<unknown> {
   const target = creds ?? recallConfig()
+
+  if (!(RECALL_REGIONS as readonly string[]).includes(target.region)) {
+    throw new AppError(
+      400,
+      'invalid_recall_region',
+      `Recall.ai region must be one of: ${RECALL_REGIONS.join(', ')}`,
+    )
+  }
   const response = await fetch(`https://${target.region}.recall.ai/api/v1${path}`, {
     method: body ? 'POST' : 'GET',
     headers: { Authorization: target.apiKey, 'Content-Type': 'application/json' },
@@ -94,10 +113,40 @@ async function recallFetch(
 
     if (done && code === done) return
     logMeetingBotFailure('request_failed', { path, status: response.status, code })
-    throw new AppError(502, 'recall_error', `Recall.ai ${path} failed: ${text}`)
+    throw new AppError(502, 'recall_error', `Recall.ai ${path} failed: ${text}`, {
+      recallStatus: response.status,
+      ...(code ? { recallCode: code } : {}),
+    })
   }
 
   return response.json()
+}
+
+/** Validates a Recall.ai API key + region with a lightweight read (`GET /api/v1/bot/?limit=1`). */
+export async function testRecallCredentials(creds: RecallCredentials): Promise<{ ok: true }> {
+  try {
+    await recallFetch('/bot/?limit=1', undefined, undefined, creds)
+
+    return { ok: true }
+  } catch (error) {
+    const status = recallErrorStatus(error)
+
+    if (status === 401 || status === 403) {
+      throw new AppError(
+        400,
+        'recall_key_invalid',
+        'Recall.ai rejected this API key for the selected region.',
+      )
+    }
+    if (status === 402) {
+      throw new AppError(
+        402,
+        'recall_account_out_of_credit',
+        'This Recall.ai account has no remaining credits.',
+      )
+    }
+    throw error
+  }
 }
 
 /** Sends a bot into the meeting; its transcript and chat arrive at `webhookUrl`. */
@@ -235,29 +284,4 @@ export async function meetingBotStatus(botId: string, creds?: RecallCredentials)
   const { joined, last } = await meetingBotDetails(botId, creds)
 
   return { joined, last }
-}
-
-/** Recall signs `id.timestamp.body` with the workspace secret (Standard Webhooks). */
-export function verifyRecallSignature(
-  secret: string,
-  headers: { id?: string; timestamp?: string; signature?: string },
-  body: string,
-  now = Date.now(),
-): boolean {
-  const { id, timestamp, signature } = headers
-
-  if (!id || !timestamp || !signature || !secret.startsWith('whsec_')) return false
-  const skew = Math.abs(now / 1000 - Number(timestamp))
-
-  if (!Number.isFinite(skew) || skew > MAX_SKEW_SECONDS) return false
-  const expected = createHmac('sha256', Buffer.from(secret.slice('whsec_'.length), 'base64'))
-    .update(`${id}.${timestamp}.${body}`)
-    .digest()
-
-  return signature.split(' ').some((versioned) => {
-    const [version, value] = versioned.split(',')
-    const given = Buffer.from(value ?? '', 'base64')
-
-    return version === 'v1' && given.length === expected.length && timingSafeEqual(given, expected)
-  })
 }

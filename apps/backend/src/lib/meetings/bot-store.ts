@@ -52,6 +52,8 @@ export type MeetingBotRecord = {
   settledAt?: Date
   /** Drive document id created in `/transcriptions` when the meeting ended. */
   driveDocumentId?: string
+  /** SHA-256 hex hash of the per-bot webhook token used by BYOK (`accountKind === 'own'`) bots. */
+  webhookTokenHash?: string
 }
 
 /** Matches mexerica_usage_events retention (13 months). */
@@ -103,6 +105,7 @@ export async function createPendingMeetingBot(input: {
   region: RecallRegion
   capSeconds: number
   createdAt?: Date
+  webhookTokenHash?: string
 }): Promise<MeetingBotRecord> {
   await ensureMeetingBotIndexes()
   const record: MeetingBotRecord = {
@@ -122,6 +125,7 @@ export async function createPendingMeetingBot(input: {
     capSeconds: input.capSeconds,
     settlementStatus: 'not_applicable',
     settlementAttempts: 0,
+    ...(input.webhookTokenHash ? { webhookTokenHash: input.webhookTokenHash } : {}),
   }
 
   await meetingBots().insertOne(record)
