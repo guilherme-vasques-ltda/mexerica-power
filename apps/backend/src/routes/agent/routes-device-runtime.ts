@@ -29,6 +29,7 @@ import { AppError } from '@/lib/errors'
 import { requestOrigin } from '@/lib/request-origin'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
+import { wakeComputerWaits } from '@/mexerica/computer-wait/delivery'
 import { SESSION_TUNNEL_CLOSE_REVOKED, guardSessionTunnel } from '@/mexerica/session-tunnels'
 import { zv } from '@/lib/validate'
 
@@ -107,12 +108,18 @@ export function defaultDependencies(): DeviceRuntimeRouteDependencies {
       connectionChanged: (userId, deviceId, online) => {
         void noteBoxPresence(userId, deviceId, getAgentDevice)
         void presenceChanged(userId, deviceId, online).catch(() => undefined)
-        if (online) void deliverWaitingAnswersOn(onDevice(userId, deviceId))
-        else void noteBoxEviction(userId, deviceId, getAgentDevice)
+        if (online) {
+          void deliverWaitingAnswersOn(onDevice(userId, deviceId))
+          // Mexerica (MEP-796): sends held for this computer look at their queue again.
+          void wakeComputerWaits(userId, deviceId)
+        } else void noteBoxEviction(userId, deviceId, getAgentDevice)
       },
       // The computer stayed connected: every agent on it can run again. Not on connect, since a
       // sleeping computer's dark wake drops again before its agents could answer.
-      connectionSteady: (userId, deviceId) => void wakeMissedPosts(onDevice(userId, deviceId)),
+      connectionSteady: (userId, deviceId) => {
+        void wakeMissedPosts(onDevice(userId, deviceId))
+        void wakeComputerWaits(userId, deviceId)
+      },
       recordMetrics: recordDeviceMetricSample,
     },
     listActivity: listLocalRuntimeActivity,

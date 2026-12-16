@@ -11,6 +11,7 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
+import { COMPUTER_WAIT_CAPABILITY } from './computer-wait/routes'
 import { reorderOwnQueued } from './message-queue-store'
 
 import type { AuthVariables } from '@/middleware/auth'
@@ -82,7 +83,10 @@ export function createMessageQueueRoutes(
 ) {
   const app = new Hono<{ Variables: AuthVariables }>()
 
-  app.get('/mexerica-queue/capabilities', (c) => c.json(messageQueueCapabilities(flags())))
+  // Held sends for an offline computer (MEP-796) need no flag: an app that never asks keeps the short grace.
+  app.get('/mexerica-queue/capabilities', (c) =>
+    c.json({ ...messageQueueCapabilities(flags()), computerWait: COMPUTER_WAIT_CAPABILITY }),
+  )
 
   app.post('/conversations/:sessionId/mexerica-queue/order', async (c) => {
     if (!flags().reorder) unavailable()

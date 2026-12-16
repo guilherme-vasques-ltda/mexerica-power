@@ -3,7 +3,7 @@ import { t } from '../main/i18n.ts'
 import { attachmentScope } from '../mexerica/draft-scope'
 import { beginWorkspaceTurn } from '../project-workspaces/turns.ts'
 
-import { postChatAttempt } from './chat-attempt'
+import { postChatAttempt, recoverHeldReceipt } from './chat-attempt'
 import { handleChatHttpFailure } from './chat-http-failure'
 import { resolveStreamOutcome } from './chat-outcome'
 import { consumeChatStream } from './chat-read'
@@ -164,9 +164,10 @@ export async function startChat(args: StartChatArgs): Promise<void> {
 
       try {
         const shouldResume =
-          (args.noFreshReplay === true && attempted) ||
-          (!state.forceFreshStart &&
-            (explicitResume || state.reconnectAttempts > 0 || state.resumeFrom > 0))
+          !args.computerWait &&
+          ((args.noFreshReplay === true && attempted) ||
+            (!state.forceFreshStart &&
+              (explicitResume || state.reconnectAttempts > 0 || state.resumeFrom > 0)))
 
         state.forceFreshStart = false
         attempted = true
@@ -219,6 +220,7 @@ export async function startChat(args: StartChatArgs): Promise<void> {
           'warn',
         )
         if (state.reconnectAttempts > CHAT_STREAM_RECONNECT_MAX_ATTEMPTS) {
+          if (await recoverHeldReceipt(ctx, args, account)) return
           const rawMessage = e instanceof Error ? e.message : String(e)
           const msg = rawMessage.includes('context=')
             ? rawMessage

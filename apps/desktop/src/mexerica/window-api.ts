@@ -1,5 +1,6 @@
 import type { LocalRuntimeState } from '../api/device-types'
 import type { AdminOp } from './admin/contract'
+import type { ComputerWaitWindowApi } from './computer-wait/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
@@ -71,6 +72,7 @@ export type MexericaWindowApi = SealedWindowApi &
   StorageWindowApi &
   DraftWindowApi &
   CatalogWindowApi &
+  ComputerWaitWindowApi &
   GmailReviewWindowApi &
   MexericaBridge
 

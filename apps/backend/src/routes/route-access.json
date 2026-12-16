@@ -1407,5 +1407,10 @@
   "GET /agent/conversations/:sessionId/guest-chats/:chatId": "user",
   "GET /agent/team-directory": "user",
   "PATCH /agent/conversations/:sessionId/visibility": "user",
-  "PUT /teams/:teamId/computers/:deviceId/computer-access": "member"
+  "PUT /teams/:teamId/computers/:deviceId/computer-access": "member",
+  "POST /agent/conversations/:sessionId/computer-waits": "user",
+  "GET /agent/conversations/:sessionId/computer-waits/by-intent/:intentId": "user",
+  "GET /agent/conversations/:sessionId/computer-waits/:waitId/draft": "user",
+  "DELETE /agent/conversations/:sessionId/computer-waits/:waitId/draft": "user",
+  "POST /agent/conversations/:sessionId/queue/:messageId/computer-wait": "user"
 }

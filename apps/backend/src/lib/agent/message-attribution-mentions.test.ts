@@ -8,6 +8,7 @@ import { agentConversations, agentMessages } from './db'
 import { listChannelMentions } from './db/channels'
 import { localRuntimeId } from './devices/local-runtime/address'
 import { attributeAppMessages } from './message-attribution'
+import { resolveMentions } from './mentions'
 
 import type * as dbActual from '@/lib/db'
 import type { UIMessage } from 'ai'
@@ -199,4 +200,24 @@ test('a member who posts, or is mentioned, has the Task back; the others keep it
   await send(said('I am back'), 'amy')
 
   expect(await archivedFor()).toEqual([])
+})
+
+test('resolveMentions preserves occurrence order, duplicates, and valid offsets with canonical names', async () => {
+  const ordered = await resolveMentions(
+    TEAM,
+    [
+      { id: 'outsider', displayName: 'Fake', offset: 6 },
+      { id: 'daniel', displayName: 'Other', offset: 17 },
+      { id: 'outsider', displayName: 'Fake', offset: 37 },
+      'unknown',
+      'owner',
+    ],
+    'owner',
+  )
+
+  expect(ordered).toEqual([
+    { id: 'outsider', displayName: 'Outsider', offset: 6 },
+    { id: 'daniel', displayName: 'daniel@example.com', offset: 17 },
+    { id: 'outsider', displayName: 'Outsider', offset: 37 },
+  ])
 })

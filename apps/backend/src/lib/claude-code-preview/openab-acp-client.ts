@@ -42,6 +42,7 @@ type SocketEvent = { code?: number; data?: unknown; message?: string; reason?: s
 type JsonRpcResult = Record<string, unknown>
 export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   private nextId = 1
+  supportsComputerWait = false
   private readonly pending = new Map<number, PendingCall>()
   private readonly sessionUpdateHandlers = new Map<
     string,
@@ -71,8 +72,19 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   static async connect(options: OpenAbAcpClientOptions): Promise<OpenAbAcpClient> {
     return new OpenAbAcpClient(await connectOpenAbAcpSocket(options))
   }
-  initialize(): Promise<JsonRpcResult> {
-    return this.call('initialize', ACP_INITIALIZE_PARAMS, {}, this.callTimeoutMs, true)
+  async initialize(): Promise<JsonRpcResult> {
+    const result = await this.call(
+      'initialize',
+      ACP_INITIALIZE_PARAMS,
+      {},
+      this.callTimeoutMs,
+      true,
+    )
+    const capabilities = result.agentCapabilities as { _meta?: Record<string, unknown> } | undefined
+
+    this.supportsComputerWait = capabilities?._meta?.['ai.mexerica/computerWait'] === 1
+
+    return result
   }
   /**
    * Creates the session. Its settings come up once the agent's own session

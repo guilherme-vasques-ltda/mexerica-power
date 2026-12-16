@@ -53,6 +53,8 @@ export function serializeTimelineEvents(
       }
     const actor = person(event.actorId)
 
+    if (event.kind === 'computer_wait_expired')
+      return { kind: event.kind, at, text: 'The 24-hour wait has expired' }
     if (event.kind === 'runtime_moved') {
       const from: Runtime | undefined = event.fromLabel
         ? {
