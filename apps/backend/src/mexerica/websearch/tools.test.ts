@@ -54,7 +54,9 @@ describe('webSearchToolModule', () => {
         }),
       meter: () => Promise.resolve(),
       fetchFn: (url) => {
-        if (url.includes('hn.algolia.com')) {
+        const host = new URL(url).hostname
+
+        if (host === 'hn.algolia.com') {
           return Promise.resolve(
             new Response(
               JSON.stringify({
@@ -70,7 +72,7 @@ describe('webSearchToolModule', () => {
             ),
           )
         }
-        if (url.includes('mcp.exa.ai')) {
+        if (host === 'mcp.exa.ai') {
           return Promise.resolve(
             new Response(
               JSON.stringify({

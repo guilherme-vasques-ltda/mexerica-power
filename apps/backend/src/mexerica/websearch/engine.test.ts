@@ -107,10 +107,12 @@ describe('websearch engine', () => {
         return Promise.resolve()
       },
       fetchFn: (url) => {
+        const host = new URL(url).hostname
+
         calledUrls.push(url)
-        if (url.includes('mcp.exa.ai'))
+        if (host === 'mcp.exa.ai')
           return Promise.resolve(new Response('rate limited', { status: 429 }))
-        if (url.includes('duckduckgo.com')) {
+        if (host === 'html.duckduckgo.com') {
           return Promise.resolve(
             new Response('<form id="challenge-form"><script src="/anomaly.js"></script></form>', {
               status: 200,
@@ -170,7 +172,11 @@ describe('websearch engine', () => {
     })
 
     await expect(engine.search({ query: 'anything' }, SCOPE)).rejects.toBeInstanceOf(WebSearchError)
-    expect(calledUrls.some((u) => u.includes('brave.com') || u.includes('tavily.com'))).toBe(false)
+    const calledHosts = calledUrls.map((u) => new URL(u).hostname)
+
+    expect(
+      calledHosts.some((host) => host === 'api.search.brave.com' || host === 'api.tavily.com'),
+    ).toBe(false)
   })
 
   test('fetchPage blocks blocklisted domains before any network call', async () => {
