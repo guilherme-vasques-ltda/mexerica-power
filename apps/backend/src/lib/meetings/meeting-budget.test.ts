@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 
@@ -32,6 +33,10 @@ const others = (count: number) =>
   )
 
 const status = spyOn(recall, 'meetingBotStatus')
+
+afterAll(() => {
+  status.mockRestore()
+})
 
 beforeEach(() => {
   recent = []

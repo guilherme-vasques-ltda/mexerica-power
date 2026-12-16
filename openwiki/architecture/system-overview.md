@@ -105,6 +105,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/private-rooms/routes.ts
   - id: openwiki-source-0d796455088d9502c92133a5
     resource: repo://apps/backend/src/mexerica/team-data/registry.ts
+  - id: openwiki-source-6029c2798a2e2ad2dbb14f74
+    resource: repo://apps/backend/src/routes/agent/chat-post-admission.ts
   - id: openwiki-source-104487670d1f73c0bce87ea8
     resource: repo://apps/backend/src/routes/agent/claim-or-enqueue.ts
   - id: openwiki-source-1fe322301741ed55626dacc9

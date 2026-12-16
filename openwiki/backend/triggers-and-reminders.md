@@ -13,8 +13,12 @@ sources:
     resource: repo://apps/backend/src/lib/agent/trigger-executor.ts
   - id: openwiki-source-24726300cd63b484732673fd
     resource: repo://apps/backend/src/lib/agent/trigger-held-claim.ts
+  - id: openwiki-source-eb081751bd60686fe15ee137
+    resource: repo://apps/backend/src/lib/agent/trigger-lost-turn.mongo.test.ts
   - id: openwiki-source-8ddc55fbb474f11ba5576d62
     resource: repo://apps/backend/src/lib/agent/trigger-payload-filter.ts
+  - id: openwiki-source-755abfc7591117d494a25ec7
+    resource: repo://apps/backend/src/lib/agent/trigger-run-anomalies.ts
   - id: openwiki-source-c874c06985c39aa0960e9038
     resource: repo://apps/backend/src/lib/agent/trigger-scheduler.ts
   - id: openwiki-source-bb814dc84ccb4ce5e15eb68b
@@ -31,6 +35,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/agenda/follow-task-state.test.ts
   - id: openwiki-source-b293c0c429bbf93ddc2a4dac
     resource: repo://apps/backend/src/mexerica/agenda/follow-task-state.ts
+  - id: openwiki-source-de04f15e80f4be0f07366b9d
+    resource: repo://apps/backend/src/mexerica/home/automation-anomalies-retention.mongo.test.ts
+  - id: openwiki-source-ad9cfdb20ab5555f5268f0cd
+    resource: repo://apps/backend/src/mexerica/home/automation-anomalies.mongo.test.ts
   - id: openwiki-source-903f25bc099c1cb3d5472d17
     resource: repo://apps/backend/src/mexerica/trigger-auto-pause-flow.test.ts
   - id: openwiki-source-bae7fd7c4c05bbdb3df46296
@@ -39,6 +47,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/trigger-guard.ts
   - id: openwiki-source-0d96eda75c288bb187ae7de4
     resource: repo://apps/backend/src/routes/webhooks.ts
+  - id: openwiki-source-1587d71f4a0019d0e773dd3e
+    resource: repo://apps/desktop/src/mexerica/calendar/OccurrenceDetails.tsx
+  - id: openwiki-source-f4d01eb617a93a40ebe7a69d
+    resource: repo://apps/desktop/src/mexerica/calendar/calendarData.test.ts
   - id: openwiki-source-fb87bce9ece0be0366a7a6ed
     resource: repo://apps/desktop/src/views/triggers/calendar/cron-v4.test.ts
   - id: openwiki-source-17ee0e9ba6111e8bd5fc705a
@@ -130,6 +142,19 @@ flowchart LR
 - **Missed runs** (`trigger-missed-runs.ts`): a scheduled occurrence that is
   overdue beyond a threshold and never fired is claimed once and reported, so a
   backend outage is visible in the trigger's history (`trigger-history.ts`).
+
+### Agenda history
+
+Each routine keeps its 20 most recent abnormal runs by due time. The owner
+can distinguish a missed start from an interruption after tools ran, even
+after a later success. A scheduled run keeps its original slot across retries;
+**Run now** has its own entry. A delayed confirmation clears only a suspected
+miss for its own slot. It does not erase a confirmed interruption or a later
+outage. An inconclusive reconnect is not proof of completion.
+
+Desktop uses recorded events, not reconstructed calendar dates. Older
+servers can report a single missed run without a reason. When both the
+legacy marker and the history describe the same occurrence, it appears once.
 
 ### Webhooks
 
