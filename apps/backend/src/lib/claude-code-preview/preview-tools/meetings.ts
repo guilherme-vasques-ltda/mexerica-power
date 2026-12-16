@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { config } from '@/config'
 import { isTeamAllowedGlobalRecall } from '@/config/meetings'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { hasTeamRecallByok } from '@/lib/meetings/byok-store'
 import {
   chatInMeeting,
   joinMeeting,
@@ -68,11 +69,14 @@ function answer(tool: string, work: Promise<unknown>) {
   })
 }
 
-/** Off unless this server has Recall.ai set up and (when scoped to a team) the workspace is allowed. */
-export function meetingToolModule(ctx?: Pick<PreviewToolContext, 'teamId'>): PreviewToolModule {
+/** Off unless this server has Recall.ai set up (and allowed for the team) or BYOK is enabled. */
+export function meetingToolModule(
+  ctx?: Pick<PreviewToolContext, 'teamId'>,
+  options?: { forceEnable?: boolean },
+): PreviewToolModule {
   const recall = config.meetings.recall
 
-  if (!recall || (ctx && !isTeamAllowedGlobalRecall(ctx.teamId, recall)))
+  if (!options?.forceEnable && (!recall || (ctx && !isTeamAllowedGlobalRecall(ctx.teamId, recall))))
     return { definitions: [], handlers: () => ({}) }
 
   return approvedFirst(
@@ -160,4 +164,16 @@ export function meetingToolModule(ctx?: Pick<PreviewToolContext, 'teamId'>): Pre
     },
     ['meeting_join'],
   )
+}
+
+/** Async resolver that also enables meeting tools when the workspace configured Recall.ai BYOK. */
+export async function resolveMeetingToolModule(
+  ctx: Pick<PreviewToolContext, 'teamId'>,
+): Promise<PreviewToolModule> {
+  const globalMod = meetingToolModule(ctx)
+
+  if (globalMod.definitions.length > 0) return globalMod
+  if (await hasTeamRecallByok(ctx.teamId)) return meetingToolModule(ctx, { forceEnable: true })
+
+  return globalMod
 }

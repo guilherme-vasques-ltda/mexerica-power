@@ -8,6 +8,10 @@ import { skillChannels } from './channels-skills'
 import { migrationChannels } from './channels-team-migration'
 
 import type {
+  SaveTeamRecallAccountInput,
+  TestTeamRecallAccountInput,
+} from '../../src/mexerica/meetings/recall-byok-types'
+import type {
   AgentProvider,
   RuntimeQuotaHistoryRange,
   UpdateRuntimeInput,
@@ -24,6 +28,16 @@ export const teamChannels = {
   ) => atlas.setTeamGoogleClient(teamId, clientId, clientSecret),
   'atlas:deleteTeamGoogleClient': (_e: unknown, teamId: string) =>
     atlas.deleteTeamGoogleClient(teamId),
+  'atlas:getTeamRecallAccount': (_e: unknown, teamId: string) => atlas.getTeamRecallAccount(teamId),
+  'atlas:setTeamRecallAccount': (_e: unknown, teamId: string, input: SaveTeamRecallAccountInput) =>
+    atlas.setTeamRecallAccount(teamId, input),
+  'atlas:testTeamRecallAccount': (
+    _e: unknown,
+    teamId: string,
+    input?: TestTeamRecallAccountInput,
+  ) => atlas.testTeamRecallAccount(teamId, input),
+  'atlas:deleteTeamRecallAccount': (_e: unknown, teamId: string) =>
+    atlas.deleteTeamRecallAccount(teamId),
   'atlas:startRuntimeLogin': (_e: unknown, teamId: string, runtimeId: string) =>
     atlas.startRuntimeLogin(teamId, runtimeId),
   'atlas:getRuntimeLogin': (_e: unknown, teamId: string, runtimeId: string) =>

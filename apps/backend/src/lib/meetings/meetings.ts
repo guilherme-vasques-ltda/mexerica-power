@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 
 import { config } from '@/config'
 import {
+  buildRecallTranscriptProvider,
   DEFAULT_MAX_CONCURRENT_BOTS_PER_TEAM,
   DEFAULT_MAX_DURATION_SECONDS,
   isTeamAllowedGlobalRecall,
@@ -16,6 +17,7 @@ import { systemSender } from '@/lib/agent/message-metadata'
 import { MEXERIQUINHA_BASE, mexeriquinhaRole } from '@/lib/agent/mexeriquinhas'
 import { stripTrailingSlashes } from '@/lib/agent/text-scan'
 import { authorizeThreadActor, createAgentThread } from '@/lib/agent/thread-bridge'
+import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
 import {
@@ -34,6 +36,12 @@ import {
   recordMeetingBotStatusEvent,
   resolveMeetingBotCredentials,
 } from './bot-store'
+import {
+  clearTeamRecallByokRejected,
+  decryptTeamRecallCredentials,
+  findTeamRecallByok,
+  markTeamRecallByokRejected,
+} from './byok-store'
 import { logJoinOutcome, meetingPlatform } from './join-outcomes'
 import {
   createMeetingBot,
@@ -42,6 +50,7 @@ import {
   meetingBotStatus,
   OUT_OF_CALL_CODES,
   recallConfig,
+  recallErrorStatus,
   sendMeetingChat,
 } from './recall'
 import { finalizeMeetingBot } from './reconciler'
@@ -52,6 +61,7 @@ import {
   saveMeetingTranscriptToDrive,
 } from './transcript-store'
 import { isBotWakeUtterance, speechWakeLimiter } from './wake-detector'
+import { generateBotWebhookToken } from './webhook-auth'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
@@ -219,21 +229,34 @@ export async function joinMeeting(
   const url = new URL(meetingUrl)
 
   if (url.protocol !== 'https:') throw new Error('A meeting link starts with https://')
-  const recall = recallConfig()
+  const byok = await findTeamRecallByok(actor.teamId)
+  const recall = byok ? config.meetings.recall : recallConfig()
 
-  if (!isTeamAllowedGlobalRecall(actor.teamId, recall))
+  if (!byok && !isTeamAllowedGlobalRecall(actor.teamId, recall))
     throw new Error('Meetings are not enabled for this workspace.')
   // The call carries a Bot's name, so a Task joins as the Bot above it.
   const bot = await speakingBot(await authorizeThreadActor(actor))
+  const botsPerDay = recall?.botsPerTeamPerDay ?? 20
+  const maxConcurrent = recall?.maxConcurrentBotsPerTeam ?? DEFAULT_MAX_CONCURRENT_BOTS_PER_TEAM
+  const capSeconds = recall?.maxDurationSeconds ?? DEFAULT_MAX_DURATION_SECONDS
 
-  await assertCanJoin(
-    actor.teamId,
-    url,
-    recall.botsPerTeamPerDay,
-    Date.now(),
-    recall.maxConcurrentBotsPerTeam,
-  )
+  await assertCanJoin(actor.teamId, url, botsPerDay, Date.now(), maxConcurrent)
   const botName = bot.title || 'Mexerica agent'
+  const byokCreds = byok ? decryptTeamRecallCredentials(byok) : undefined
+  const byokToken = byok ? generateBotWebhookToken() : undefined
+  const targetWebhook =
+    byok && byokToken
+      ? `${webhookUrl()}?bindingId=${encodeURIComponent(byok._id)}&botToken=${encodeURIComponent(byokToken.token)}`
+      : webhookUrl()
+  const byokTranscriptProvider = byok
+    ? ((byok.transcriptProvider ??
+        (byok.sttProvider
+          ? buildRecallTranscriptProvider({
+              sttProvider: byok.sttProvider,
+              language: options?.language,
+            })
+          : undefined)) as Record<string, unknown> | undefined)
+    : undefined
   const record = await createPendingMeetingBot({
     teamId: actor.teamId,
     userId: actor.userId,
@@ -241,25 +264,51 @@ export async function joinMeeting(
     botName,
     meetingUrl: url.href,
     platform: meetingPlatform(url.href),
-    accountKind: 'ours',
-    bindingId: null,
-    region: recall.region ?? 'us-west-2',
-    capSeconds: recall.maxDurationSeconds ?? DEFAULT_MAX_DURATION_SECONDS,
+    accountKind: byok ? 'own' : 'ours',
+    bindingId: byok ? byok._id : null,
+    region: byokCreds?.region ?? recall?.region ?? 'us-west-2',
+    capSeconds,
+    ...(byokToken ? { webhookTokenHash: byokToken.tokenHash } : {}),
   })
   let botId: string
 
   try {
-    botId = await createMeetingBot({
+    const createInput = {
       meetingUrl: url.href,
       botName,
       face: await faceJpeg(bot),
-      webhookUrl: webhookUrl(),
+      webhookUrl: targetWebhook,
       locale: actor.locale,
+      ...(byokTranscriptProvider ? { transcriptProvider: byokTranscriptProvider } : {}),
       ...(options?.language ? { sttLanguage: options.language } : {}),
-    })
+    }
+
+    botId = byokCreds
+      ? await createMeetingBot(createInput, byokCreds)
+      : await createMeetingBot(createInput)
     await attachCreatedMeetingBot(record._id, botId)
+    if (byok?.keyRejectedAt) await clearTeamRecallByokRejected(byok._id).catch(() => undefined)
   } catch (error) {
     await markMeetingBotCreateFailed(record._id).catch(() => undefined)
+    if (byok) {
+      const upstreamStatus = recallErrorStatus(error)
+
+      if (upstreamStatus === 401 || upstreamStatus === 403 || upstreamStatus === 402) {
+        const reason =
+          upstreamStatus === 402
+            ? 'Recall.ai account has no remaining credits'
+            : 'Recall.ai rejected the workspace API key'
+
+        await markTeamRecallByokRejected(byok._id, reason).catch(() => undefined)
+        throw new AppError(
+          upstreamStatus === 402 ? 402 : 400,
+          upstreamStatus === 402 ? 'recall_byok_out_of_credit' : 'recall_byok_key_rejected',
+          upstreamStatus === 402
+            ? 'Your workspace Recall.ai account is out of credits. Top up Recall.ai or remove BYOK in Workspace Settings.'
+            : 'Your workspace Recall.ai API key was rejected. Update it in Workspace Settings.',
+        )
+      }
+    }
     throw error
   }
 

@@ -12,4 +12,12 @@ export const teamDataApi = {
     ipcRenderer.invoke('atlas:resendTeamInvitation', teamId, invitationId),
   atlasUpdateTeam: (teamId: string, input: { name: string }) =>
     ipcRenderer.invoke('atlas:updateTeam', teamId, input),
+  atlasGetTeamRecallAccount: (teamId: string) =>
+    ipcRenderer.invoke('atlas:getTeamRecallAccount', teamId),
+  atlasSetTeamRecallAccount: (teamId: string, input: unknown) =>
+    ipcRenderer.invoke('atlas:setTeamRecallAccount', teamId, input),
+  atlasTestTeamRecallAccount: (teamId: string, input?: unknown) =>
+    ipcRenderer.invoke('atlas:testTeamRecallAccount', teamId, input),
+  atlasDeleteTeamRecallAccount: (teamId: string) =>
+    ipcRenderer.invoke('atlas:deleteTeamRecallAccount', teamId),
 }
