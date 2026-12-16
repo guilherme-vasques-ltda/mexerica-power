@@ -3134,6 +3134,7 @@
   "Heartbeat": "心跳",
   "Heavy builds": "大型构建",
   "Held (minimum interval)": "已暂缓（最小间隔）",
+  "Held (minimum interval, invalid JSON)": "已暂缓（最小间隔，JSON 无效）",
   "Held by focus": "因专注暂缓",
   "Held by quiet hours": "因免打扰时段暂缓",
   "Held for review": "保留待确认",

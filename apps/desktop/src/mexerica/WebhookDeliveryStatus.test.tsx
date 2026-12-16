@@ -53,6 +53,7 @@ test('webhookDeliverySummary formats every status and reason cleanly', () => {
     [{ status: 'filtered', reason: 'value_mismatch', at: AT }, 'Filtered: value mismatch'],
     [{ status: 'filtered', at: AT }, 'Filtered'],
     [{ status: 'held', at: AT }, 'Held (minimum interval)'],
+    [{ status: 'held', reason: 'invalid_json', at: AT }, 'Held (minimum interval, invalid JSON)'],
     [{ status: 'paused', reason: 'trigger_disabled', at: AT }, 'Disabled'],
     [{ status: 'paused', reason: 'paused', at: AT }, 'Paused'],
     [{ status: 'failed', reason: 'invalid_secret', at: AT }, 'Invalid secret'],

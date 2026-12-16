@@ -3134,6 +3134,7 @@
   "Heartbeat": "Heartbeat",
   "Heavy builds": "Build berat",
   "Held (minimum interval)": "Ditahan (interval minimum)",
+  "Held (minimum interval, invalid JSON)": "Ditahan (interval minimum, JSON tidak valid)",
   "Held by focus": "Ditahan oleh fokus",
   "Held by quiet hours": "Ditahan oleh jam tenang",
   "Held for review": "Ditahan untuk ditinjau",

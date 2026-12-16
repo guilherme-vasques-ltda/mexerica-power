@@ -3134,6 +3134,7 @@
   "Heartbeat": "하트비트",
   "Heavy builds": "대규모 빌드",
   "Held (minimum interval)": "대기 중 (최소 간격)",
+  "Held (minimum interval, invalid JSON)": "대기 중 (최소 간격, 잘못된 JSON)",
   "Held by focus": "집중 모드로 보류됨",
   "Held by quiet hours": "방해 금지 시간으로 보류됨",
   "Held for review": "검토를 위해 보류됨",

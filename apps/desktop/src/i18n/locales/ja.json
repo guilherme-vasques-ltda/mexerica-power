@@ -3134,6 +3134,7 @@
   "Heartbeat": "ハートビート",
   "Heavy builds": "重いビルド",
   "Held (minimum interval)": "保留中 (最小間隔)",
+  "Held (minimum interval, invalid JSON)": "保留中 (最小間隔・無効なJSON)",
   "Held by focus": "集中モードで保留中",
   "Held by quiet hours": "おやすみ時間で保留中",
   "Held for review": "確認待ちとして保留",

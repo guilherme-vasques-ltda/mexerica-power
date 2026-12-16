@@ -3134,6 +3134,7 @@
   "Heartbeat": "Heartbeat",
   "Heavy builds": "Builds lourds",
   "Held (minimum interval)": "En attente (intervalle minimal)",
+  "Held (minimum interval, invalid JSON)": "En attente (intervalle minimal, JSON invalide)",
   "Held by focus": "Retenu par la concentration",
   "Held by quiet hours": "Retenu par les heures calmes",
   "Held for review": "Retenu pour validation",

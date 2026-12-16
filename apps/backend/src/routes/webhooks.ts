@@ -59,10 +59,10 @@ webhooksRoutes.post('/:triggerId', async (c) => {
     !provided ||
     !verifyWebhookSecret(provided, trigger.webhookSecret)
   ) {
-    await recordWebhookDelivery(trigger._id, { status: 'failed', reason: 'invalid_secret' })
     throw new AppError(401, 'invalid_secret', 'Webhook secret missing or incorrect')
   }
 
+  const receivedAt = new Date()
   const rawBody = await c.req.text()
   let payload: unknown
   let invalidJson = false
@@ -113,6 +113,7 @@ webhooksRoutes.post('/:triggerId', async (c) => {
       await recordWebhookDelivery(trigger._id, {
         status: 'failed',
         reason: invalidJson ? 'invalid_json' : 'unavailable',
+        at: receivedAt,
       })
       if (isAwsSnsValidationError(error)) {
         throw new AppError(401, 'invalid_sns_message', 'AWS SNS message verification failed')
@@ -129,7 +130,11 @@ webhooksRoutes.post('/:triggerId', async (c) => {
   }
 
   if (!trigger.enabled) {
-    await recordWebhookDelivery(trigger._id, { status: 'paused', reason: 'trigger_disabled' })
+    await recordWebhookDelivery(trigger._id, {
+      status: 'paused',
+      reason: 'trigger_disabled',
+      at: receivedAt,
+    })
 
     return c.json({ ok: false, reason: 'trigger_disabled' }, 200)
   }
@@ -140,8 +145,13 @@ webhooksRoutes.post('/:triggerId', async (c) => {
     await recordWebhookDelivery(
       trigger._id,
       invalidJson
-        ? { status: 'failed', reason: 'invalid_json' }
-        : { status: 'filtered', reason: filterResult.reason, filterPath: filterResult.path },
+        ? { status: 'failed', reason: 'invalid_json', at: receivedAt }
+        : {
+            status: 'filtered',
+            reason: filterResult.reason,
+            filterPath: filterResult.path,
+            at: receivedAt,
+          },
     )
 
     return c.json({ ok: true, skipped: true, reason: 'filtered' }, 200)
@@ -150,11 +160,18 @@ webhooksRoutes.post('/:triggerId', async (c) => {
   try {
     const outcome = await deliverToTrigger(trigger, payload)
 
-    await recordWebhookDelivery(trigger._id, deliveryOutcomeStatus(outcome, { invalidJson }))
+    await recordWebhookDelivery(
+      trigger._id,
+      deliveryOutcomeStatus(outcome, { invalidJson, at: receivedAt }),
+    )
 
     return deliveryResponse(c, outcome)
   } catch (error) {
-    await recordWebhookDelivery(trigger._id, { status: 'failed', reason: 'unavailable' })
+    await recordWebhookDelivery(trigger._id, {
+      status: 'failed',
+      reason: 'unavailable',
+      at: receivedAt,
+    })
     throw error
   }
 })

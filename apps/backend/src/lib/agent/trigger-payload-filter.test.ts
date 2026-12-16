@@ -92,6 +92,19 @@ describe('evaluatePayloadFilters', () => {
       ]),
     ).toEqual({ matched: false, reason: 'value_mismatch', path: 'sender.login' })
   })
+
+  test('skips sparse array holes identically to Array.prototype.every', () => {
+    const sparse = new Array<{ path: string; in?: string[]; notIn?: string[] }>(2)
+
+    sparse[1] = { path: 'action', in: ['opened'] }
+
+    expect(evaluatePayloadFilters({ action: 'opened' }, sparse)).toEqual({ matched: true })
+    expect(evaluatePayloadFilters({ action: 'closed' }, sparse)).toEqual({
+      matched: false,
+      reason: 'value_mismatch',
+      path: 'action',
+    })
+  })
 })
 
 describe('matchesPayloadFilters own properties', () => {

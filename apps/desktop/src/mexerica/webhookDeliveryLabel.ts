@@ -41,7 +41,9 @@ export function webhookDeliverySummary(delivery: AgentTriggerWebhookDelivery): s
     case 'filtered':
       return filteredSummary(delivery.reason, path)
     case 'held':
-      return t('Held (minimum interval)')
+      return delivery.reason === 'invalid_json'
+        ? t('Held (minimum interval, invalid JSON)')
+        : t('Held (minimum interval)')
     case 'paused':
       return delivery.reason === 'trigger_disabled' ? t('Disabled') : t('Paused')
     case 'failed':

@@ -94,22 +94,34 @@ export function evaluatePayloadFilters(
   payload: unknown,
   filters: PayloadFilter[] = [],
 ): PayloadFilterResult {
-  for (const rule of filters) {
+  let failure: PayloadFilterResult | undefined
+
+  filters.every((rule) => {
     const found = valueAt(payload, rule.path)
     const text = typeof found === 'string' ? found : undefined
 
     if (rule.in) {
-      if (found === undefined) return { matched: false, reason: 'field_missing', path: rule.path }
+      if (found === undefined) {
+        failure = { matched: false, reason: 'field_missing', path: rule.path }
+
+        return false
+      }
       if (text === undefined || !rule.in.includes(text)) {
-        return { matched: false, reason: 'value_mismatch', path: rule.path }
+        failure = { matched: false, reason: 'value_mismatch', path: rule.path }
+
+        return false
       }
     }
     if (rule.notIn && text !== undefined && rule.notIn.includes(text)) {
-      return { matched: false, reason: 'value_mismatch', path: rule.path }
-    }
-  }
+      failure = { matched: false, reason: 'value_mismatch', path: rule.path }
 
-  return { matched: true }
+      return false
+    }
+
+    return true
+  })
+
+  return failure ?? { matched: true }
 }
 
 /** A missing or non-string value never matches `in` and always passes `notIn`. */

@@ -35,12 +35,18 @@ export type LastWebhookDeliveryInput = {
   status: WebhookDeliveryStatus
   reason?: WebhookDeliveryReason
   filterPath?: string
+  /** Arrival timestamp captured when the authenticated webhook entered the route. */
+  at?: Date
 }
 
 export type WebhookDeliveryDeps = {
   triggers: Pick<Collection<AgentTrigger>, 'updateOne'>
   now: () => Date
+  /** Maximum time to wait for Mongo before returning the webhook response. */
+  timeoutMs?: number
 }
+
+export const DEFAULT_RECORD_TIMEOUT_MS = 200
 
 const MAX_FILTER_PATH_LENGTH = 128
 const VALID_STATUSES = new Set<string>(WEBHOOK_DELIVERY_STATUSES)
@@ -57,7 +63,7 @@ const defaultDeps = (): WebhookDeliveryDeps => ({
  */
 export function buildLastWebhookDelivery(
   input: LastWebhookDeliveryInput,
-  at: Date = new Date(),
+  at: Date = input.at ?? new Date(),
 ): LastWebhookDelivery {
   const status: WebhookDeliveryStatus = VALID_STATUSES.has(input.status) ? input.status : 'failed'
   const reason =
@@ -78,28 +84,35 @@ export function buildLastWebhookDelivery(
 /** Maps a `deliverToTrigger` outcome into the compact diagnostic fields. */
 export function deliveryOutcomeStatus(
   outcome: DeliveryOutcome,
-  options?: { invalidJson?: boolean },
+  options?: { invalidJson?: boolean; at?: Date },
 ): LastWebhookDeliveryInput {
+  const at = options?.at ? { at: options.at } : {}
+
   switch (outcome.kind) {
     case 'fired':
       return options?.invalidJson
-        ? { status: 'fired', reason: 'invalid_json' }
-        : { status: 'fired' }
+        ? { status: 'fired', reason: 'invalid_json', ...at }
+        : { status: 'fired', ...at }
     case 'held':
-      return options?.invalidJson ? { status: 'held', reason: 'invalid_json' } : { status: 'held' }
+      return options?.invalidJson
+        ? { status: 'held', reason: 'invalid_json', ...at }
+        : { status: 'held', ...at }
     case 'paused':
-      return { status: 'paused', reason: 'paused' }
+      return { status: 'paused', reason: 'paused', ...at }
     case 'retry':
       return {
         status: 'failed',
         reason: outcome.reason === 'rate_limited' ? 'rate_limited' : 'unavailable',
+        ...at,
       }
   }
 }
 
 /**
  * Records the latest webhook delivery diagnostic on the Trigger document.
- * Best-effort: storage failures are logged and never disrupt the HTTP answer.
+ * Monotonic by `at` (delayed writes never overwrite a newer delivery), bounded
+ * by a short cancelable deadline so slow storage cannot delay HTTP responses,
+ * and best-effort so failures are logged without unhandled rejections.
  */
 export async function recordWebhookDelivery(
   triggerId: ObjectId | undefined,
@@ -107,11 +120,44 @@ export async function recordWebhookDelivery(
   deps: WebhookDeliveryDeps = defaultDeps(),
 ): Promise<void> {
   if (!triggerId) return
-  const lastWebhookDelivery = buildLastWebhookDelivery(input, deps.now())
+  const at = input.at ?? deps.now()
+  const lastWebhookDelivery = buildLastWebhookDelivery(input, at)
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_RECORD_TIMEOUT_MS
+
+  const writePromise = Promise.resolve()
+    .then(() =>
+      deps.triggers.updateOne(
+        {
+          _id: triggerId,
+          $or: [
+            { 'lastWebhookDelivery.at': { $exists: false } },
+            { 'lastWebhookDelivery.at': { $lte: at } },
+          ],
+        },
+        { $set: { lastWebhookDelivery } },
+      ),
+    )
+    .then(
+      () => undefined,
+      (error: unknown) => {
+        logError('webhook.delivery_status_write_failed', error, { trigger_id: String(triggerId) })
+      },
+    )
+
+  if (timeoutMs <= 0) {
+    await writePromise
+
+    return
+  }
+
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, timeoutMs)
+  })
 
   try {
-    await deps.triggers.updateOne({ _id: triggerId }, { $set: { lastWebhookDelivery } })
-  } catch (error) {
-    logError('webhook.delivery_status_write_failed', error, { trigger_id: String(triggerId) })
+    await Promise.race([writePromise, deadline])
+  } finally {
+    if (timer !== undefined) clearTimeout(timer)
   }
 }

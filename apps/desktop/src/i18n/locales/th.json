@@ -3134,6 +3134,7 @@
   "Heartbeat": "ฮาร์ตบีต",
   "Heavy builds": "บิลด์งานหนัก",
   "Held (minimum interval)": "พักไว้ชั่วคราว (ช่วงเวลาขั้นต่ำ)",
+  "Held (minimum interval, invalid JSON)": "พักไว้ชั่วคราว (ช่วงเวลาขั้นต่ำ, JSON ไม่ถูกต้อง)",
   "Held by focus": "ถูกพักไว้เพราะโฟกัส",
   "Held by quiet hours": "ถูกพักไว้เพราะช่วงเวลาเงียบ",
   "Held for review": "พักไว้เพื่อตรวจสอบ",

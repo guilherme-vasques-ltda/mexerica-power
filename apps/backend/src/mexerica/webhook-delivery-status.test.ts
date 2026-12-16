@@ -22,6 +22,7 @@ let stored: AgentTrigger | null = null
 let lastRunAt: Date | undefined
 let refusal: Error | undefined
 let queueUp = true
+let updateOneOverride: (() => Promise<unknown>) | undefined
 const held: unknown[] = []
 const recordedUpdates: { filter: unknown; update: unknown }[] = []
 
@@ -32,11 +33,12 @@ useDb({
       updateOne: (filter: unknown, update: Record<string, unknown>) => {
         if ('$pop' in update) {
           held.pop()
-        } else {
-          recordedUpdates.push({ filter, update })
-        }
 
-        return Promise.resolve({})
+          return Promise.resolve({})
+        }
+        recordedUpdates.push({ filter, update })
+
+        return updateOneOverride ? updateOneOverride() : Promise.resolve({})
       },
       findOneAndUpdate: (
         filter: { $or?: [unknown, { lastRunAt: { $lte: Date } }] },
@@ -107,6 +109,7 @@ beforeEach(() => {
   lastRunAt = undefined
   refusal = undefined
   queueUp = true
+  updateOneOverride = undefined
   held.length = 0
   recordedUpdates.length = 0
 })
@@ -187,7 +190,7 @@ describe('deliveryOutcomeStatus', () => {
 })
 
 describe('recordWebhookDelivery', () => {
-  test('writes strict lastWebhookDelivery and ignores undefined triggerId', async () => {
+  test('writes strict lastWebhookDelivery with monotonic filter and ignores undefined triggerId', async () => {
     const writes: unknown[] = []
     const at = new Date('2026-12-16T12:00:00Z')
     const id = new ObjectId()
@@ -207,8 +210,83 @@ describe('recordWebhookDelivery', () => {
 
     await recordWebhookDelivery(id, { status: 'held' }, deps)
     expect(writes).toEqual([
-      { filter: { _id: id }, update: { $set: { lastWebhookDelivery: { status: 'held', at } } } },
+      {
+        filter: {
+          _id: id,
+          $or: [
+            { 'lastWebhookDelivery.at': { $exists: false } },
+            { 'lastWebhookDelivery.at': { $lte: at } },
+          ],
+        },
+        update: { $set: { lastWebhookDelivery: { status: 'held', at } } },
+      },
     ])
+  })
+
+  test('monotonic conditional filter prevents out-of-order delayed writes from regressing state', async () => {
+    const id = new ObjectId()
+    let current: LastWebhookDelivery | undefined
+    const deps = {
+      triggers: {
+        updateOne: (
+          filter: {
+            $or?: [
+              { 'lastWebhookDelivery.at': { $exists: boolean } },
+              { 'lastWebhookDelivery.at': { $lte: Date } },
+            ]
+          },
+          update: { $set: { lastWebhookDelivery: LastWebhookDelivery } },
+        ) => {
+          const cutoff = filter.$or?.[1]['lastWebhookDelivery.at'].$lte
+          const matches = current === undefined || (cutoff !== undefined && current.at <= cutoff)
+
+          if (matches) current = update.$set.lastWebhookDelivery
+
+          return Promise.resolve({ modifiedCount: matches ? 1 : 0 } as never)
+        },
+      },
+      now: () => new Date('2026-12-16T12:00:00Z'),
+    }
+
+    const t1 = new Date('2026-12-16T12:00:01Z')
+    const t2 = new Date('2026-12-16T12:00:05Z')
+    const t3 = new Date('2026-12-16T12:00:10Z')
+
+    await recordWebhookDelivery(id, { status: 'fired', at: t2 }, deps)
+    expect(current).toEqual({ status: 'fired', at: t2 })
+
+    // Delayed earlier delivery must not overwrite t2.
+    await recordWebhookDelivery(id, { status: 'failed', reason: 'unavailable', at: t1 }, deps)
+    expect(current).toEqual({ status: 'fired', at: t2 })
+
+    // Equal or newer delivery updates normally.
+    await recordWebhookDelivery(id, { status: 'held', at: t3 }, deps)
+    expect(current).toEqual({ status: 'held', at: t3 })
+  })
+
+  test('bounds wait with a short cancelable deadline and avoids unhandled rejections on late failure', async () => {
+    const id = new ObjectId()
+    let rejectLate: ((err: Error) => void) | undefined
+    const deps = {
+      triggers: {
+        updateOne: () =>
+          new Promise<never>((_resolve, reject) => {
+            rejectLate = reject
+          }),
+      },
+      now: () => new Date('2026-12-16T12:00:00Z'),
+      timeoutMs: 30,
+    }
+
+    const started = Date.now()
+
+    await recordWebhookDelivery(id, { status: 'fired' }, deps)
+    const elapsed = Date.now() - started
+
+    expect(elapsed).toBeLessThan(200)
+    // Reject after the deadline won; must be caught internally with no unhandled rejection.
+    rejectLate?.(new Error('late mongo failure'))
+    await Promise.resolve()
   })
 
   test('swallows storage failures so diagnostics never disrupt webhook handling', async () => {
@@ -220,9 +298,7 @@ describe('recordWebhookDelivery', () => {
       now: () => new Date('2026-12-16T12:00:00Z'),
     }
 
-    await expect(
-      recordWebhookDelivery(id, { status: 'failed', reason: 'invalid_secret' }, deps),
-    ).resolves.toBeUndefined()
+    await expect(recordWebhookDelivery(id, { status: 'fired' }, deps)).resolves.toBeUndefined()
   })
 })
 
@@ -269,32 +345,65 @@ describe('POST /webhooks/:triggerId delivery diagnostics', () => {
     expect(recordedUpdates).toHaveLength(0)
   })
 
-  test('records invalid_secret without storing the attempted secret or body', async () => {
-    stored = webhook()
-    const attempted = 'wrong-secret-value-12345'
+  test('does not write anything on 401 invalid_secret and preserves previous diagnostics', async () => {
+    const previous: LastWebhookDelivery = {
+      status: 'fired',
+      at: new Date('2026-12-16T11:00:00Z'),
+    }
+    const enabledTrigger = webhook({ lastWebhookDelivery: previous })
 
-    const res = await app.request(`/${stored._id!.toHexString()}`, {
+    stored = enabledTrigger
+    const wrongSecret = await app.request(`/${enabledTrigger._id!.toHexString()}`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'X-Webhook-Secret': attempted,
-        'X-Custom-Header': 'header-leak-check',
+        'X-Webhook-Secret': 'wrong-secret-value-12345',
       },
       body: JSON.stringify({ secretBody: 'body-leak-check' }),
     })
 
-    expect(res.status).toBe(401)
-    const written = lastWritten()
+    expect(wrongSecret.status).toBe(401)
 
-    expect(written?.status).toBe('failed')
-    expect(written?.reason).toBe('invalid_secret')
-    expect(written?.at).toBeInstanceOf(Date)
-    const serialized = JSON.stringify(written)
+    const missingSecret = await app.request(`/${enabledTrigger._id!.toHexString()}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({}),
+    })
 
-    expect(serialized).not.toContain(attempted)
-    expect(serialized).not.toContain(SECRET)
-    expect(serialized).not.toContain('header-leak-check')
-    expect(serialized).not.toContain('body-leak-check')
+    expect(missingSecret.status).toBe(401)
+
+    const disabledTrigger = webhook({ enabled: false, lastWebhookDelivery: previous })
+
+    stored = disabledTrigger
+    const disabledUnauth = await app.request(`/${disabledTrigger._id!.toHexString()}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'X-Webhook-Secret': 'wrong' },
+      body: JSON.stringify({}),
+    })
+
+    expect(disabledUnauth.status).toBe(401)
+    expect(recordedUpdates).toHaveLength(0)
+    expect(enabledTrigger.lastWebhookDelivery).toEqual(previous)
+    expect(disabledTrigger.lastWebhookDelivery).toEqual(previous)
+  })
+
+  test('slow or stalled Mongo diagnostic write preserves webhook response status and latency', async () => {
+    const trigger = webhook()
+
+    stored = trigger
+    updateOneOverride = () => new Promise<never>(() => undefined)
+
+    const started = Date.now()
+    const res = await app.request(`/${trigger._id!.toHexString()}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'X-Webhook-Secret': SECRET },
+      body: JSON.stringify({ ok: true }),
+    })
+    const elapsed = Date.now() - started
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true })
+    expect(elapsed).toBeLessThan(1000)
   })
 
   test('records paused with reason trigger_disabled when disabled', async () => {
