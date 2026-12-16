@@ -1246,12 +1246,12 @@ test.skipIf(!realRedis)(
       await enqueuePendingUserMessage(OWNER, session, m1)
       await enqueuePendingUserMessage(OWNER, session, m2)
       await reorderOwnQueued({ userId: OWNER, sessionId: session }, OWNER, [m2.id, m1.id])
-      await requeuePendingAtHead(OWNER, session, [{ ...m1, attempts: 1 }], true, undefined)
+      await requeuePendingAtHead(OWNER, session, [{ ...m1, attempts: 1 }], true)
       expect((await readPendingUserMessages(OWNER, session))?.map((m) => m.id)).toEqual([
         m2.id,
         m1.id,
       ])
-      await requeuePendingAtHead(OWNER, session, [{ ...m2, attempts: 2 }], true, undefined)
+      await requeuePendingAtHead(OWNER, session, [{ ...m2, attempts: 2 }], true)
       const qAfterIdx0 = await readPendingUserMessages(OWNER, session)
 
       expect(qAfterIdx0?.map((m) => m.id)).toEqual([m2.id, m1.id])

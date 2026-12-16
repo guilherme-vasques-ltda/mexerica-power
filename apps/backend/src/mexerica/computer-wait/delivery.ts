@@ -87,9 +87,9 @@ export async function queuedTurnEnded(
   item: PendingUserMessage,
 ): Promise<void> {
   const waitId = item.computerWait?.waitId
-  const wait = waitId ? await findComputerWait(waitId).catch(() => null) : undefined
+  const wait = waitId ? await findComputerWait(waitId).catch(() => undefined) : null
 
-  // Never drop a held wait that never left 'waiting' (e.g. pre-dispatch refusal or overtake).
+  if (waitId && wait === undefined) return
   if (wait?.status !== 'waiting') await takeLaunched(userId, sessionId, item).catch(() => {})
   await concludeComputerWaitRun(item, userId, sessionId, wait).catch((error: unknown) => {
     logError('agent.computer_wait.conclude_failed', error, { session_id: sessionId })

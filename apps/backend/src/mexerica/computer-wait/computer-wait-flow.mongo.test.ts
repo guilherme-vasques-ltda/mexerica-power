@@ -3122,4 +3122,98 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     expect(qLocal.map((e) => e.id)).toEqual([seq1.id, seq2.id])
     expect(qLocal[1]?.offlineSince).toBeString()
   })
+
+  test('queuedTurnEnded preserves waiting wait on transient Mongo lookup failure, and authorizeComputerWaitPrompt reverts out-of-order overtake across claim', async () => {
+    const heldItem = sendOf('Held race')
+    const wait = await hold(heldItem)
+    const stamped = stampComputerWait(heldItem, wait)
+
+    await enqueuePendingUserMessage(owner, sessionId, stamped)
+    const origFindOne = Reflect.get(Collection.prototype, 'findOne') as (
+      this: Collection,
+      filter: Record<string, unknown>,
+      options?: unknown,
+    ) => Promise<unknown>
+    let failLookupOnce = true
+    const findOneSpy = spyOn(Collection.prototype, 'findOne').mockImplementation(async function (
+      this: Collection,
+      filter: Record<string, unknown>,
+      options?: unknown,
+    ) {
+      if (
+        failLookupOnce &&
+        this.collectionName === 'mexerica_computer_waits' &&
+        filter._id === wait._id
+      ) {
+        failLookupOnce = false
+        throw new Error('transient mongo lookup failure')
+      }
+
+      return await origFindOne.call(this, filter, options)
+    } as never)
+
+    try {
+      await queuedTurnEnded(owner, sessionId, stamped)
+    } finally {
+      findOneSpy.mockRestore()
+    }
+    expect((await findComputerWait(wait._id))?.status).toBe('waiting')
+    expect((await listPendingUserMessages(owner, sessionId)).map((e) => e.id)).toEqual([
+      heldItem.id,
+    ])
+
+    // Inserting an earlier sequence between the initial head check and Mongo claim reverts the claim.
+    const earlier = sendOf('Earlier race', { queueSequence: wait.queueSequence! - 1 })
+    const origUpdate = Reflect.get(Collection.prototype, 'findOneAndUpdate') as (
+      this: Collection,
+      filter: Record<string, unknown>,
+      update: Record<string, unknown>,
+      options?: unknown,
+    ) => Promise<unknown>
+    let overtaken = false
+    const claimSpy = spyOn(Collection.prototype, 'findOneAndUpdate').mockImplementation(
+      async function (
+        this: Collection,
+        filter: Record<string, unknown>,
+        update: Record<string, unknown>,
+        options?: unknown,
+      ) {
+        if (
+          !overtaken &&
+          this.collectionName === 'mexerica_computer_waits' &&
+          filter._id === wait._id &&
+          filter.status === 'waiting'
+        ) {
+          overtaken = true
+          await enqueuePendingUserMessage(owner, sessionId, earlier)
+        }
+
+        return await origUpdate.call(this, filter, update, options)
+      } as never,
+    )
+
+    try {
+      await expect(
+        authorizeComputerWaitPrompt(stamped, {
+          sessionId,
+          ownerUserId: owner,
+          teamId,
+          actorUserId: owner,
+          runtimeId,
+        }),
+      ).rejects.toMatchObject({ status: 409, code: 'computer_wait_closed' })
+    } finally {
+      claimSpy.mockRestore()
+    }
+
+    const afterWait = await findComputerWait(wait._id)
+
+    expect(afterWait?.status).toBe('waiting')
+    expect(afterWait?.deliveryId).toBeUndefined()
+    await queuedTurnEnded(owner, sessionId, stamped)
+    expect((await listPendingUserMessages(owner, sessionId)).map((e) => e.id)).toEqual([
+      earlier.id,
+      heldItem.id,
+    ])
+  })
 })

@@ -11,7 +11,12 @@ import type { TeamMember } from '../../../types'
 import type { MentionSession } from './composerMention'
 import type { MentionSegmenter } from './messageMentionText'
 
-export { MENTION_ATTR, createMentionSegmenter, mentionedMembers } from './messageMentionText'
+export {
+  MENTION_ATTR,
+  createMentionSegmenter,
+  mentionedChips,
+  mentionedMembers,
+} from './messageMentionText'
 
 export type ComposerSendMode = 'queue' | 'computerWait'
 

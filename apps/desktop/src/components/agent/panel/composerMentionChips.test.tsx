@@ -9,7 +9,7 @@ import {
   loadComposerDraft,
   saveComposerDraft,
 } from './composerDrafts'
-import { mentionedMembers, optionChip } from './composerMentionChips'
+import { mentionedChips, mentionedMembers, optionChip } from './composerMentionChips'
 import { insertTextIntoEditor, readEditorText, restoreEditorText } from './composerSerialize'
 
 import type { AgentConversation } from '../../../api'
@@ -101,5 +101,37 @@ test('draft restoration preserves distinct IDs for teammates sharing a display n
 
   restoreEditorText(fencedPastedEditor, fencedPastedDraft, 0, dupes)
   assert.deepEqual(mentionedMembers(fencedPastedEditor), dupes)
+
+  const repeatedOrder = [
+    { id: 'u-sam-a', displayName: 'Sam' },
+    { id: 'u-sam-b', displayName: 'Sam' },
+    { id: 'u-sam-a', displayName: 'Sam' },
+  ]
+  const abaEditor = dom.document.createElement('div') as unknown as HTMLDivElement
+
+  insertTextIntoEditor(abaEditor, '@Sam, @Sam, and @Sam', {
+    appendToEnd: true,
+    mentions: repeatedOrder,
+  })
+  assert.deepEqual(mentionedChips(abaEditor), repeatedOrder)
+  assert.deepEqual(mentionedMembers(abaEditor), [
+    { id: 'u-sam-a', displayName: 'Sam' },
+    { id: 'u-sam-b', displayName: 'Sam' },
+  ])
+  saveComposerDraft(
+    'team:aba',
+    {
+      text: readEditorText(abaEditor),
+      filePaths: [],
+      folderPaths: [],
+      mentions: mentionedChips(abaEditor),
+    },
+    fakeStorage,
+  )
+  const reloadedAba = loadComposerDraft('team:aba', fakeStorage)
+  const restoredAba = dom.document.createElement('div') as unknown as HTMLDivElement
+
+  restoreEditorText(restoredAba, reloadedAba?.text ?? '', 0, reloadedAba?.mentions)
+  assert.deepEqual(mentionedChips(restoredAba), repeatedOrder)
   clearComposerDrafts(fakeStorage)
 })

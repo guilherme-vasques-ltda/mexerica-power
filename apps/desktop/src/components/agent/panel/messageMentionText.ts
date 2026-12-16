@@ -8,19 +8,34 @@ export const AGENT_MENTION = 'agent:'
 /** DOM attribute storing the mentioned teammate ID on a composer mention chip. */
 export const MENTION_ATTR = 'data-mention-user-id'
 
-/** The teammates the editor's chips mention, once each, named as the chip shows them. */
-export function mentionedMembers(el: HTMLElement | null): AgentMessageMention[] {
+function collectChips(el: HTMLElement | null): AgentMessageMention[] {
   const chips =
     typeof el?.querySelectorAll === 'function'
       ? el.querySelectorAll<HTMLElement>(`[${MENTION_ATTR}]`)
       : []
-  const byId = new Map<string, string>()
+  const list: AgentMessageMention[] = []
 
   for (const chip of chips) {
     const id = chip.getAttribute(MENTION_ATTR)
-    const name = chip.textContent?.replace(/^@/, '') ?? ''
+    const displayName = chip.textContent?.replace(/^@/, '') ?? ''
 
-    if (id && name && !byId.has(id)) byId.set(id, name)
+    if (id && displayName) list.push({ id, displayName })
+  }
+
+  return list
+}
+
+/** Every mention chip in the editor in document order, keeping repeats so draft reloads preserve recipients. */
+export function mentionedChips(el: HTMLElement | null): AgentMessageMention[] {
+  return collectChips(el)
+}
+
+/** The teammates the editor's chips mention, once each, named as the chip shows them. */
+export function mentionedMembers(el: HTMLElement | null): AgentMessageMention[] {
+  const byId = new Map<string, string>()
+
+  for (const { id, displayName } of collectChips(el)) {
+    if (!byId.has(id)) byId.set(id, displayName)
   }
 
   return [...byId].map(([id, displayName]) => ({ id, displayName }))

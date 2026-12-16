@@ -44,6 +44,7 @@ export async function beforeMissingComputerWait(
   ownerUserId: string,
   sessionId: string,
   queue: PendingUserMessage[],
+  dispatchingWaitId?: string,
 ): Promise<PendingUserMessage[]> {
   const barrier = await computerWaitBarrier(ownerUserId, sessionId)
 
@@ -56,5 +57,7 @@ export async function beforeMissingComputerWait(
       entry !== ownRef && admittedBefore(entry, at, ownIndex !== -1 && index < ownIndex),
   )
 
-  return barrier.status === 'waiting' && ownRef ? [...earlier, ownRef] : earlier
+  return (barrier.status === 'waiting' || barrier._id === dispatchingWaitId) && ownRef
+    ? [...earlier, ownRef]
+    : earlier
 }

@@ -93,10 +93,17 @@ export async function hasQueuedTranscriptMessage(userId: string, sessionId: stri
   return queueHead(await listPendingUserMessages(userId, sessionId), userId).length > 0
 }
 
-export async function runnableQueueWithEpochs(userId: string, sessionId: string) {
+export async function runnableQueueWithEpochs(
+  userId: string,
+  sessionId: string,
+  dispatchingWaitId?: string,
+) {
   const { raw, epochs } = await readQueueAndEpochs(userId, sessionId, parse)
 
-  return { queue: await beforeMissingComputerWait(userId, sessionId, raw), epochs }
+  return {
+    queue: await beforeMissingComputerWait(userId, sessionId, raw, dispatchingWaitId),
+    epochs,
+  }
 }
 
 export const runnableQueue = async (userId: string, sessionId: string) =>
