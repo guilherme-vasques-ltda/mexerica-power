@@ -101,6 +101,32 @@ Each prints `{"successful":…,"data":…,"error":…}`. Only `GMAIL_*`,
 instead), and so are Calendar tools that share, create, change or delete whole calendars. The same rules apply: prefer a draft (`GMAIL_CREATE_EMAIL_DRAFT`) over
 `GMAIL_SEND_EMAIL` unless the member asked to send.
 
+## Review before sending (Mexerica Plugins Gmail)
+
+When the member asks to review, check or approve a new email before it goes, do not run
+`GMAIL_SEND_EMAIL`. Propose it for review instead; the member sees it in the conversation
+panel in Mexerica Desktop, may edit the subject and body, and only their click sends it:
+
+```bash
+printf '%s' '{"recipient_email":"…","subject":"…","body":"…"}' | bash skills/google-workspace/scripts/gmail-review.sh <teamId>
+```
+
+- One new message to one plain address, plain text only: no cc, bcc, attachment, HTML or
+  reply. Drafts and replies keep their own tools.
+- A new proposal (`pending`) prints "Aguardando revisão no Desktop" with the proposal id.
+  Say that the message is waiting for their review; never say it was sent. The panel shows
+  the outcome; you are not told.
+- To retry the same message after a network error, run it again with the
+  `GMAIL_REVIEW_REQUEST_ID` it printed; a different message needs no id. A retry of a
+  proposal already decided prints what became of it instead: `sent` (it went), `executing`
+  (it is going), `unknown` (it may have gone; the member checks Sent), or `rejected`,
+  `expired`, `stale` or `failed_before_send` (nothing went; a new try needs a new proposal).
+  Repeat that to the member and never send it again.
+- When it exits 1, the proposal was refused or its answer could not be read. Never send it
+  again or another way (not `GMAIL_SEND_EMAIL`, not a draft sent later): tell the member
+  what it printed, and offer a draft instead.
+- With several Gmail accounts, `GOOGLE_CONNECTION_ID` picks one, as for the commands above.
+
 ## Gmail
 
 Scopes: `gmail.modify` — read, label, archive, trash, draft and send;
