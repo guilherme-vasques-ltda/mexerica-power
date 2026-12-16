@@ -18,3 +18,35 @@ export type McpServerInput = {
   url: string
   headers: McpServerHeaderInput[]
 }
+
+export type McpServerProbeInput = {
+  url: string
+  headers: McpServerHeaderInput[]
+  /** Existing server ID when probing during edit, so unchanged saved headers can be reused. */
+  serverId?: string
+}
+
+export type McpServerProbeTool = {
+  name: string
+  description?: string
+}
+
+export type McpServerProbeStatus =
+  'ok' | 'unreachable' | 'auth_error' | 'protocol_error' | 'timeout' | 'blocked'
+
+export type McpServerProbeResult =
+  | {
+      ok: true
+      status: 'ok'
+      latencyMs: number
+      tools: McpServerProbeTool[]
+      toolCount: number
+      truncated?: boolean
+    }
+  | {
+      ok: false
+      status: Exclude<McpServerProbeStatus, 'ok'>
+      latencyMs: number
+      error: string
+      httpStatus?: number
+    }
