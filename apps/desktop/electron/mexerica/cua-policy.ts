@@ -7,6 +7,8 @@
 // - with allowedApps on, only those apps are reachable and the whole screen is not.
 import { execFile } from 'node:child_process'
 
+import { isChromeTool } from '../../src/mexerica/chrome-agent/arguments.ts'
+
 import { appNameFromPath, isSensitiveApp, normalizeAppName } from './cua-sensitive-apps.ts'
 
 import type { AppIdentity } from './cua-sensitive-apps.ts'
@@ -39,6 +41,8 @@ export type CuaVerdict = { allow: true } | { allow: false; reason: string }
 /** Tools that only read. Anything else, known or new, counts as input. */
 const READ_ONLY = new Set([
   'get_guide',
+  'chrome_list_tabs',
+  'chrome_read',
   'list_apps',
   'get_window_state',
   'screenshot',
@@ -139,6 +143,13 @@ export function evaluateCuaCall(call: CuaPolicyCall, ctx: CuaPolicyContext): Cua
   if (known.some(isSensitiveApp)) return refuse(SENSITIVE)
   if (input && ctx.mode !== 'control') return refuse(OBSERVE)
   if (call.code !== undefined && scoped) return refuse(CODE_SCOPED)
+  if (isChromeTool(call.tool)) {
+    const chrome = { bundleId: 'com.google.Chrome', name: 'Google Chrome' }
+
+    return scoped && !inAllowed(chrome, ctx.allowedApps ?? [])
+      ? refuse(OUTSIDE_ALLOWED)
+      : { allow: true }
+  }
 
   const targeted = hasTarget(call.arguments)
   const capturesScreen = !input && !NO_SCREEN.has(call.tool ?? '')
@@ -147,8 +158,8 @@ export function evaluateCuaCall(call: CuaPolicyCall, ctx: CuaPolicyContext): Cua
   if (unresolved || windowWithoutProcess(call.arguments)) return refuse(UNPROVEN)
   if (!targeted && !NO_SCREEN.has(call.tool ?? '')) {
     // Untargeted input and JavaScript land on the app in front, and a capture shows it.
-    if (!ctx.frontmost) return refuse(UNPROVEN)
-    if (isSensitiveApp(ctx.frontmost)) return refuse(SENSITIVE)
+    if (!ctx.frontmost && !ctx.target) return refuse(UNPROVEN)
+    if (ctx.frontmost && isSensitiveApp(ctx.frontmost)) return refuse(SENSITIVE)
     if (scoped && capturesScreen) return refuse(WHOLE_SCREEN)
   }
   if (scoped && (targeted || input) && call.code === undefined) {
@@ -171,7 +182,7 @@ export type CuaPolicyDeps = {
 }
 
 /** A list the server sent; entries that are not names never widen it. */
-function sentAllowedApps(value: unknown): readonly string[] | undefined {
+export function sentAllowedApps(value: unknown): readonly string[] | undefined {
   if (!Array.isArray(value) || value.length === 0) return undefined
   const names = value.filter((entry): entry is string => typeof entry === 'string' && entry !== '')
 
@@ -194,7 +205,8 @@ export function cuaCallPolicy(deps: CuaPolicyDeps = {}): CuaCallPolicy {
   return async (call) => {
     const pids = targetPids(call.arguments)
     const targets = await Promise.all(pids.map((pid) => settle(() => resolvePid(pid))))
-    const front = !hasTarget(call.arguments) ? await settle(frontmost) : undefined
+    const front =
+      !isChromeTool(call.tool) && !hasTarget(call.arguments) ? await settle(frontmost) : undefined
 
     return evaluateCuaCall(call, {
       mode: cuaModeOf(call),

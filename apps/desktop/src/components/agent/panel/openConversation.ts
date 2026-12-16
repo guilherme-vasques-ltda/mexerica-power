@@ -147,6 +147,8 @@ export async function runOpenConversation(
       timelineEvents: detail.timelineEvents,
       promptSuggestion: detail.promptSuggestion,
       waitingAnswers: detail.waitingAnswers,
+      answeredInChat: detail.answeredInChat,
+      approvalCards: detail.approvalCards,
       openedAt: Date.now(),
     }
 

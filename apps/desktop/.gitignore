@@ -42,3 +42,5 @@ public/mexerica/
 
 # Bundle the end-to-end suite builds for its second computer (scripts/e2e/second-computer.ts).
 build/e2e-host.mjs
+
+build/chrome-extension/

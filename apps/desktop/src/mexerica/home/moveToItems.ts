@@ -3,6 +3,7 @@ import { createElement } from 'react'
 
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { announce } from '../a11y/announce'
 
 import { MAX_SECTIONS, rowSessionId, sectionOf } from './sections'
 import { openSessionDialog } from './sessionDialogs'
@@ -48,6 +49,16 @@ export function moveToItems(
     if (favoriteMatch?.(item)) toggleFavorite?.(item)
   }
   const current = sectionOf(sessionId, sections)?.id ?? null
+  // The row moves where a sighted person sees it; a screen reader hears it once it is saved.
+  const move = (sectionId: string | null, place: string) => {
+    beforeMove()
+    void edit({ kind: 'move', sessionId, sectionId }).then(() => {
+      const now = queryClient.getQueryData<BotSectionsSnapshot>(homeKeys.sections(teamId, userId))
+
+      if (now && (sectionOf(sessionId, now.sections)?.id ?? null) === sectionId)
+        announce(t('{bot} moved to {place}', { bot: item.label, place }))
+    })
+  }
 
   return [
     { key: 'move-to', header: true, label: t('Move to') },
@@ -55,19 +66,13 @@ export function moveToItems(
       key: `move-to:${section.id}`,
       label: section.name,
       hint: current === section.id ? here : undefined,
-      onSelect: () => {
-        beforeMove()
-        void edit({ kind: 'move', sessionId, sectionId: section.id })
-      },
+      onSelect: () => move(section.id, section.name),
     })),
     {
       key: 'move-to:none',
       label: t('No session'),
       hint: current === null ? here : undefined,
-      onSelect: () => {
-        beforeMove()
-        void edit({ kind: 'move', sessionId, sectionId: null })
-      },
+      onSelect: () => move(null, t('No session')),
     },
     ...(sections.length < MAX_SECTIONS
       ? [

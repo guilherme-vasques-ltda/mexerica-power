@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import android.annotation.SuppressLint
@@ -232,6 +233,7 @@ private fun ArtifactPage(html: String) {
             settings.javaScriptEnabled = startScripts
             settings.allowFileAccess = false
             settings.allowContentAccess = false
+            settings.domStorageEnabled = false
             settings.javaScriptCanOpenWindowsAutomatically = false
             settings.setSupportMultipleWindows(false)
             val slop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
@@ -248,7 +250,8 @@ private fun ArtifactPage(html: String) {
             }
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    ArtifactDocument.linkToOpen(request.url.toString(), gate.take())?.let { url ->
+                    val tapped = gate.take()
+                    ArtifactDocument.linkToOpen(request.url.toString(), tapped && request.isForMainFrame && request.hasGesture() && !request.isRedirect)?.let { url ->
                         runCatching { view.context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }
                     return true

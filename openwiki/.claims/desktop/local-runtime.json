@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c4cd84ae96a7999781b0a54ffdd3a2eea1f64ecb86c150b8dbf039beb2395649",
+  "pageVersion": "sha256:dd98373e5dda1f997a017580915773f78a34a57c87ea72cbb62ee9cfae4c5d8f",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
-          "version": "repo-file-v1:sha256:7de9444e8f1382b13302c4190f3ed6b91ae3e6ca83d99f03859ec0ee0280de22"
+          "version": "repo-file-v1:sha256:7389337657eb79d46a8cdcd0b1f4a37a86d0e18f96ee0a833c75c5b52885493c"
         }
       ]
     },
@@ -110,11 +110,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.swift",
-          "version": "repo-file-v1:sha256:e752cebd61bb39931059f81a71af13568ba264bb3beea28a9dc67bbee1e87333"
+          "version": "repo-file-v1:sha256:3e23c5f991ff27c3b06f7e80a43405ebc7396701aa0722bbafd011c2b092b4a4"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.test.mjs",
-          "version": "repo-file-v1:sha256:35785b69620b75c491acf43728bb466538f2aa518d349dd39e7898c391c90f9b"
+          "version": "repo-file-v1:sha256:7a72f4661834ded388e0fb5139666560e13a25a85ce3bd287c515284901fb8a5"
         }
       ]
     },
@@ -174,7 +174,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts",
-          "version": "repo-file-v1:sha256:b208fe14369c67d3a0ab171ae9a3df26b1517791fe3f0d315d7539872213487d"
+          "version": "repo-file-v1:sha256:717a84490b3bae1a13cf3a2984248682d84f65b35fc4422f80881956519a19c1"
         }
       ]
     },
@@ -188,11 +188,85 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/browser-tabs.test.ts",
-          "version": "repo-file-v1:sha256:311d09ab1e4a81465b7b0564f6e9405fecf4f94565d8ee0d93970dd86d266d07"
+          "version": "repo-file-v1:sha256:dfabcec75ad3174a2c6784a34fe5f3030cc5b69bccbc3b054be37c317839fb6c"
         },
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/windows-input.test.ts",
-          "version": "repo-file-v1:sha256:9f9acef2858dd84065f75bddc4adb23c9f105287b52b4a5f7f1d77336b5d6fb7"
+          "version": "repo-file-v1:sha256:bba35b518c5b516a03fd29ed7c65b9584e4cc0ba50205310e2d655c4429b7a23"
+        }
+      ]
+    },
+    {
+      "id": "claim_08f4231a1b07ba01f377201071d8c02c",
+      "statement": "Chrome pairing permits only extension-created tabs on confirmed sites. Control expires on inactivity while a manual hand-back remains available for the pairing lifetime.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/chrome-extension/README.md",
+          "version": "repo-file-v1:sha256:564fae26ceb623db291d7f19c9a6f6c9c72d2cea3d520656b99b7640598916f1"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/chrome-agent/sessions.test.ts",
+          "version": "repo-file-v1:sha256:17697627fbd25c57592449caac246b091c789d3f98bdabc1d739f95a9f1184b6"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/cua-browser-policy.test.ts",
+          "version": "repo-file-v1:sha256:b15faf0103ce3c5b7fed27ec01ab039654c2e7c17f5f7c5da171f1a9c7606323"
+        }
+      ]
+    },
+    {
+      "id": "claim_f12789e33bc36c22895d6f83ef8f0aba",
+      "statement": "macOS process-targeted input defaults to background, excludes browsers and requires separate permission for foreground fallback.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/mac-pid-input.test.ts",
+          "version": "repo-file-v1:sha256:8fe0525f3c519961462863d5c6288bcf9d4e496daf8eb350cae094591c4f9cf6"
+        },
+        {
+          "resource": "repo://apps/desktop/chrome-extension/README.md",
+          "version": "repo-file-v1:sha256:564fae26ceb623db291d7f19c9a6f6c9c72d2cea3d520656b99b7640598916f1"
+        }
+      ]
+    },
+    {
+      "id": "claim_da2327c0cff25794ef6c51902649b967",
+      "statement": "Mac sessions require explicit initiation and separate consent for actions. Pausing retains the reservation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts",
+          "version": "repo-file-v1:sha256:0abc2471516b7d2583a24322ae07bc99fd3b4f13d7c2d82b086556d9c956d197"
+        }
+      ]
+    },
+    {
+      "id": "claim_b2019348c3278815d9dd7f924b9a1fff",
+      "statement": "Point and Ask previews crops before sending and expires them after sixty seconds. A text-only choice sends no image.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/skyberga/PointAndAskCard.test.tsx",
+          "version": "repo-file-v1:sha256:87f88b3404dd50c62cdce11806b18cccb4b7012fd4a88d8ea94ab0d02d4bec4a"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
+        }
+      ]
+    },
+    {
+      "id": "claim_e1183a0df21057454cefb58247f7ad7d",
+      "statement": "Live requires consent specific to the chosen configuration and reports current media use. An older panel without the bridge still works.",
+      "evidence": [
+        {
+          "resource": "repo://packages/skyberga/README.md",
+          "version": "repo-file-v1:sha256:6ca71843f7cd9415c9c3d97ae8ee6fb9440962f2aba6fa0f5fa87dcff9fb318c"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaLive.test.tsx",
+          "version": "repo-file-v1:sha256:1d1e9ede8c3c0bf23e0daf89851e1be27bdcb91f501037ce8b589c1a2d577d41"
         }
       ]
     }

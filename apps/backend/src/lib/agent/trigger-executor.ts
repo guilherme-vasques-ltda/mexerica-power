@@ -9,7 +9,7 @@ import { systemSender } from './message-metadata'
 import { isRetiredTriggerShape } from './trigger-db'
 import { resolveExecutionAuthorization } from './trigger-executor-authorization'
 import { readReportedStatus, resolveMessageTemplate } from './trigger-executor-context'
-import { TRIGGER_SENDER_PREFIX, recordTriggerRan } from './trigger-missed-runs'
+import { TRIGGER_SENDER_PREFIX, recordTriggerRan, runDeps } from './trigger-missed-runs'
 
 import type { ConversationTriggerRun, ConversationTriggerRunKind } from './conversation-trigger-run'
 import type { AgentConversation } from './db'
@@ -29,6 +29,8 @@ type TriggerFireOptions = {
   deliveryId?: string
   /** Stable per fire (the BullMQ job id), so a redelivered fire is not delivered twice. */
   fireId?: string
+  /** A scheduled fire's slot, from its scheduler, however late it arrives (MEP-781). */
+  scheduledFor?: Date
 }
 
 export async function executeTrigger(
@@ -73,7 +75,13 @@ export async function fireTrigger(
     trigger,
     target,
     resolveMessageTemplate(trigger.messageTemplate, context),
-    { fireId: options.fireId, trigger: runStamp },
+    {
+      fireId: options.fireId,
+      trigger: runStamp,
+      ...(options.runKind === 'scheduled' && options.scheduledFor
+        ? { scheduledFor: options.scheduledFor }
+        : {}),
+    },
   )
 
   return { sessionId: target.sessionId, run }
@@ -98,7 +106,7 @@ async function deliverToTargetSession(
   trigger: AgentTrigger,
   target: AgentConversation,
   text: string,
-  delivery: { fireId?: string; trigger: ConversationTriggerRun },
+  delivery: { fireId?: string; trigger: ConversationTriggerRun; scheduledFor?: Date },
 ): Promise<{ run: Promise<unknown> }> {
   const triggerId = trigger._id!.toHexString()
   const { sessionId } = target
@@ -109,7 +117,7 @@ async function deliverToTargetSession(
 
   if (target.kind === 'channel') {
     await postChannelMessage(target, { id: messageId, text, metadata: triggerMetadata(trigger) })
-    await recordTriggerRan(triggerId)
+    await recordTriggerRan(triggerId, runDeps(), delivery.scheduledFor)
 
     return { run: Promise.resolve() }
   }
@@ -126,6 +134,7 @@ async function deliverToTargetSession(
         messageId,
         locale: target.metadata?.locale ?? 'en-US',
         trigger: delivery.trigger,
+        ...(delivery.scheduledFor ? { scheduledFor: delivery.scheduledFor.toISOString() } : {}),
       },
       target,
       text,
