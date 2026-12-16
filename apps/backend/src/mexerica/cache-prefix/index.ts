@@ -6,9 +6,10 @@ export {
   toRecalledMemoryEntries,
   uiMessagesToChatMessages,
 } from './conversation-adapters'
-export { renderDynamicState, sanitizePromptValue } from './dynamic-state'
+export { renderDynamicState } from './dynamic-state'
 export { stabilizeGatewayPayload } from './gateway-normalize'
 export { composeStaticSystem, sha256Hex, stripVolatileSystemBlocks } from './system-hygiene'
+export { sanitizePromptValue } from './text-sanitize'
 
 export type { TodoLike } from './conversation-adapters'
 export type { SystemHygieneResult } from './system-hygiene'

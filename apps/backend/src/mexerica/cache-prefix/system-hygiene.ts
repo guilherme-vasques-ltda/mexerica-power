@@ -1,14 +1,19 @@
 import { createHash } from 'node:crypto'
 
+import { stripPromptControlChars } from '@/lib/agent/prompt-text'
+
 import type { VolatileStateInput } from './types'
+
+export const MAX_VOLATILE_BLOCKS = 32
+export const MAX_EXTRACTED_TURN_NOTES = 32
 
 const PROTECTED_BRAND_BLOCKS =
   /(<nuphos_instructions>[\s\S]*?<\/nuphos_instructions>|<nuphos_bot_identity>[\s\S]*?<\/nuphos_bot_identity>)/gu
 const CLIENT_TIME_BLOCK = /<mexerica_client_time>([\s\S]*?)<\/mexerica_client_time>/gu
 const TURN_STATE_BLOCK = /<mexerica_turn_state>([\s\S]*?)<\/mexerica_turn_state>/gu
-const TIMEZONE_TAG = /<timezone>([^<\n]+)<\/timezone>/u
-const CURRENT_DATE_TAG = /<current_date>([^<\n]+)<\/current_date>/u
-const CURRENT_TIME_TAG = /<current_time>([^<\n]+)<\/current_time>/u
+const TIMEZONE_TAG = /<timezone>([^<\n]+)<\/timezone>/gu
+const CURRENT_DATE_TAG = /<current_date>([^<\n]+)<\/current_date>/gu
+const CURRENT_TIME_TAG = /<current_time>([^<\n]+)<\/current_time>/gu
 
 export type SystemHygieneResult = {
   readonly staticSystem: string
@@ -28,99 +33,162 @@ function normalizeNewlines(value: string): string {
   return value.replaceAll('\r\n', '\n').replaceAll('\r', '\n')
 }
 
-function extractClientTimeFields(
-  inner: string,
-  state: {
-    timeZone?: string
-    clientDate?: string
-    clientTime?: string
-  },
-): void {
-  const zone = TIMEZONE_TAG.exec(inner)?.[1]?.trim()
-  const date = CURRENT_DATE_TAG.exec(inner)?.[1]?.trim()
-  const time = CURRENT_TIME_TAG.exec(inner)?.[1]?.trim()
-
-  if (zone) state.timeZone = zone
-  if (date) state.clientDate = date
-  if (time) state.clientTime = time
+function sanitizeMultilineStructure(raw: string): string {
+  return normalizeNewlines(raw)
+    .split('\n')
+    .map((line) => stripPromptControlChars(line))
+    .join('\n')
+    .replaceAll('</mexerica_turn_state>', '&lt;/mexerica_turn_state>')
+    .trim()
 }
 
-function stripSegmentVolatileBlocks(
-  segment: string,
-  state: {
-    timeZone?: string
-    clientDate?: string
-    clientTime?: string
-    turnNotes: string[]
-  },
-): { text: string; moved: number } {
-  let moved = 0
-  let cleaned = segment.replace(CLIENT_TIME_BLOCK, (_match, inner: string) => {
-    moved++
-    extractClientTimeFields(inner, state)
+type ExtractionBuffer = {
+  timeZone?: string
+  clientDate?: string
+  clientTime?: string
+  rawTurnStateBlocks: string[]
+  moved: number
+}
+
+function extractClientTimeBlock(inner: string, state: ExtractionBuffer): string {
+  let cleaned = inner.replace(TIMEZONE_TAG, (_m, val: string) => {
+    const trimmed = val.trim()
+
+    if (trimmed) state.timeZone = trimmed
 
     return ''
   })
 
-  cleaned = cleaned.replace(TURN_STATE_BLOCK, (_match, inner: string) => {
-    moved++
-    const trimmed = inner.trim()
+  cleaned = cleaned.replace(CURRENT_DATE_TAG, (_m, val: string) => {
+    const trimmed = val.trim()
 
-    if (trimmed) state.turnNotes.push(trimmed)
+    if (trimmed) state.clientDate = trimmed
 
     return ''
   })
 
-  return { text: cleaned, moved }
+  cleaned = cleaned.replace(CURRENT_TIME_TAG, (_m, val: string) => {
+    const trimmed = val.trim()
+
+    if (trimmed) state.clientTime = trimmed
+
+    return ''
+  })
+
+  // Preserve any static instructional lines (e.g., clientTimeBlock's guidance) in system.
+  return cleaned
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join('\n')
+}
+
+function stripSegmentVolatileBlocks(segment: string, state: ExtractionBuffer): string {
+  const normalized = normalizeNewlines(segment)
+  let cleaned = normalized.replace(CLIENT_TIME_BLOCK, (match, inner: string) => {
+    if (state.moved >= MAX_VOLATILE_BLOCKS) return match
+    state.moved++
+
+    return extractClientTimeBlock(inner, state)
+  })
+
+  cleaned = cleaned.replace(TURN_STATE_BLOCK, (match, inner: string) => {
+    if (state.moved >= MAX_VOLATILE_BLOCKS) return match
+    state.moved++
+    if (state.rawTurnStateBlocks.length < MAX_EXTRACTED_TURN_NOTES) {
+      const preserved = sanitizeMultilineStructure(inner)
+
+      if (preserved) state.rawTurnStateBlocks.push(preserved)
+    }
+
+    return ''
+  })
+
+  return cleaned.replace(/\n{3,}/gu, '\n\n')
+}
+
+function joinPreservingProtectedEdges(parts: readonly string[]): string {
+  const trimmed: { text: string; protectedBlock: boolean }[] = []
+
+  for (let index = 0; index < parts.length; index++) {
+    const part = parts[index] ?? ''
+
+    if (index % 2 === 1) {
+      trimmed.push({ text: part, protectedBlock: true })
+      continue
+    }
+    const prevProtected = index > 0 && index - 1 < parts.length
+    const nextProtected = index + 1 < parts.length
+
+    if (part.trim().length === 0) {
+      if (prevProtected && nextProtected && part.includes('\n')) {
+        trimmed.push({ text: '\n\n', protectedBlock: false })
+      }
+      continue
+    }
+    trimmed.push({ text: part, protectedBlock: false })
+  }
+
+  if (trimmed.length === 0) return ''
+
+  return trimmed
+    .map((entry, idx) => {
+      if (entry.protectedBlock) return entry.text
+      let text = entry.text
+
+      if (idx === 0) text = text.trimStart()
+      if (idx === trimmed.length - 1) text = text.trimEnd()
+
+      return text
+    })
+    .join('')
 }
 
 /**
- * Strips known volatile blocks from the system prompt while leaving user/bot
- * instruction blocks untouched so KV-cache prefixes stay byte-stable across turns.
+ * Strips volatile fields from the system prompt while preserving static
+ * instructions and leaving `<nuphos_instructions>` / `<nuphos_bot_identity>`
+ * byte-for-byte untouched.
  */
 export function stripVolatileSystemBlocks(systemText: string): SystemHygieneResult {
-  const normalized = normalizeNewlines(systemText)
-  const extracted: {
-    timeZone?: string
-    clientDate?: string
-    clientTime?: string
-    turnNotes: string[]
-  } = { turnNotes: [] }
-  let volatileBlocksMoved = 0
-
-  const parts = normalized.split(PROTECTED_BRAND_BLOCKS).map((part, index) => {
+  const state: ExtractionBuffer = { rawTurnStateBlocks: [], moved: 0 }
+  const parts = systemText.split(PROTECTED_BRAND_BLOCKS).map((part, index) => {
     if (index % 2 === 1) return part
-    const stripped = stripSegmentVolatileBlocks(part, extracted)
 
-    volatileBlocksMoved += stripped.moved
-
-    return stripped.text
+    return stripSegmentVolatileBlocks(part, state)
   })
 
-  const staticSystem = parts
-    .join('')
-    .replace(/\n{3,}/gu, '\n\n')
-    .trim()
+  const staticSystem = joinPreservingProtectedEdges(parts)
 
   const extractedState: VolatileStateInput = {
-    ...(extracted.timeZone ? { timeZone: extracted.timeZone } : {}),
-    ...(extracted.clientDate ? { clientDate: extracted.clientDate } : {}),
-    ...(extracted.clientTime ? { clientTime: extracted.clientTime } : {}),
-    ...(extracted.turnNotes.length > 0 ? { turnNotes: extracted.turnNotes } : {}),
+    ...(state.timeZone ? { timeZone: state.timeZone } : {}),
+    ...(state.clientDate ? { clientDate: state.clientDate } : {}),
+    ...(state.clientTime ? { clientTime: state.clientTime } : {}),
+    ...(state.rawTurnStateBlocks.length > 0
+      ? { rawTurnStateBlocks: state.rawTurnStateBlocks }
+      : {}),
   }
 
   return {
     staticSystem,
     extractedState,
-    volatileBlocksMoved,
+    volatileBlocksMoved: state.moved,
   }
 }
 
 /** Normalizes, filters, joins and strips volatile blocks from static system segments. */
 export function composeStaticSystem(segments: readonly string[]): SystemHygieneResult {
   const joined = segments
-    .map((segment) => normalizeNewlines(segment).trim())
-    .filter((segment) => segment.length > 0)
+    .map((segment) => {
+      if (PROTECTED_BRAND_BLOCKS.test(segment)) {
+        PROTECTED_BRAND_BLOCKS.lastIndex = 0
+
+        return segment
+      }
+      PROTECTED_BRAND_BLOCKS.lastIndex = 0
+
+      return normalizeNewlines(segment).trim()
+    })
+    .filter((segment) => segment.trim().length > 0)
     .join('\n\n')
 
   if (!joined) {

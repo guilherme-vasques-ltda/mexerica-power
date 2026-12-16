@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 
 import { prepareChatPayload } from '../context-budget'
 import { clientTimeBlock } from '../language-prompt'
@@ -15,7 +15,7 @@ function deepFreeze<T>(value: T): T {
 }
 
 describe('cache-prefix gateway normalization', () => {
-  test('returns the exact payload reference when disabled or hosted', () => {
+  test('returns the exact payload reference early when disabled or hosted without hashing', () => {
     const payload = deepFreeze({
       model: 'dynamic/mexerica',
       max_tokens: 100,
@@ -27,19 +27,25 @@ describe('cache-prefix gateway normalization', () => {
         { role: 'user', content: 'Hello' },
       ],
     })
+    const stringify = spyOn(JSON, 'stringify')
 
-    const off = stabilizeGatewayPayload(payload, { enabled: false, hosted: false })
+    try {
+      const off = stabilizeGatewayPayload(payload, { enabled: false, hosted: false })
 
-    expect(off.payload).toBe(payload)
-    expect(off.stats).toMatchObject({ enabled: false, changed: false, reason: 'disabled' })
+      expect(off.payload).toBe(payload)
+      expect(off.stats).toMatchObject({ enabled: false, changed: false, reason: 'disabled' })
 
-    const hosted = stabilizeGatewayPayload(payload, { enabled: true, hosted: true })
+      const hosted = stabilizeGatewayPayload(payload, { enabled: true, hosted: true })
 
-    expect(hosted.payload).toBe(payload)
-    expect(hosted.stats).toMatchObject({ enabled: false, changed: false, reason: 'hosted' })
+      expect(hosted.payload).toBe(payload)
+      expect(hosted.stats).toMatchObject({ enabled: false, changed: false, reason: 'hosted' })
+      expect(stringify).not.toHaveBeenCalled()
+    } finally {
+      stringify.mockRestore()
+    }
   })
 
-  test('extracts volatile client time from system and keeps system bytes identical across dates', () => {
+  test('extracts volatile clientTimeBlock fields while preserving static guidance identically across dates', () => {
     const day1 = deepFreeze({
       model: 'dynamic/mexerica',
       max_tokens: 200,
@@ -68,6 +74,8 @@ describe('cache-prefix gateway normalization', () => {
 
     const res1 = stabilizeGatewayPayload(day1, { enabled: true, hosted: false })
     const res2 = stabilizeGatewayPayload(day2, { enabled: true, hosted: false })
+    const sys1 = (res1.payload.messages as { content: string }[])[0]?.content
+    const sys2 = (res2.payload.messages as { content: string }[])[0]?.content
 
     expect(res1.stats.changed).toBe(true)
     expect(res1.stats.reason).toBe('stabilized')
@@ -75,8 +83,9 @@ describe('cache-prefix gateway normalization', () => {
     expect(res1.stats.system_hash).toBe(res2.stats.system_hash)
     expect(res1.stats.prefix_hash).toBe(res2.stats.prefix_hash)
     expect(res1.payload.tools).toBe(day1.tools)
-    expect((res1.payload.messages as { content: string }[])[0]?.content).toBe('Core instructions.')
-    expect((res2.payload.messages as { content: string }[])[0]?.content).toBe('Core instructions.')
+    expect(sys1).toBe(sys2)
+    expect(sys1).toContain('Core instructions.')
+    expect(sys1).toContain('Use this client time context for user-facing dates')
     expect((res1.payload.messages as { content: string }[])[3]?.content).toContain(
       'date=2026-12-14',
     )
@@ -85,14 +94,46 @@ describe('cache-prefix gateway normalization', () => {
     )
   })
 
-  test('supports TextContentPart[] user messages without mutating inputs', () => {
-    const payload = deepFreeze({
+  test('drops empty system messages and preserves cache_control on system TextContentPart arrays', () => {
+    const volatileOnlySystem = deepFreeze({
       model: 'dynamic/mexerica',
       max_tokens: 100,
       messages: [
         {
           role: 'system',
-          content: `Rules\n\n${clientTimeBlock('UTC', new Date('2026-12-16T00:00:00Z'))}`,
+          content:
+            '<mexerica_client_time><timezone>UTC</timezone><current_date>2026-12-16</current_date></mexerica_client_time>',
+        },
+        { role: 'user', content: 'Hello' },
+      ],
+    })
+
+    const dropped = stabilizeGatewayPayload(volatileOnlySystem, { enabled: true, hosted: false })
+
+    expect(dropped.stats.changed).toBe(true)
+    expect(dropped.payload.messages).toHaveLength(1)
+    expect((dropped.payload.messages as { role: string; content: string }[])[0]).toMatchObject({
+      role: 'user',
+      content: expect.stringContaining('Hello\n\n<mexerica_turn_state>'),
+    })
+
+    const cachedPartsSystem = deepFreeze({
+      model: 'dynamic/mexerica',
+      max_tokens: 100,
+      messages: [
+        {
+          role: 'system',
+          content: [
+            {
+              type: 'text',
+              text: 'Static cached instructions.',
+              cache_control: { type: 'ephemeral' },
+            },
+            {
+              type: 'text',
+              text: '<mexerica_client_time><timezone>UTC</timezone><current_date>2026-12-16</current_date></mexerica_client_time>',
+            },
+          ],
         },
         {
           role: 'user',
@@ -101,12 +142,19 @@ describe('cache-prefix gateway normalization', () => {
       ],
     })
 
-    const { payload: out, stats } = stabilizeGatewayPayload(payload, {
+    const { payload: out, stats } = stabilizeGatewayPayload(cachedPartsSystem, {
       enabled: true,
       hosted: false,
     })
 
     expect(stats.changed).toBe(true)
+    expect((out.messages as { content: unknown }[])[0]?.content).toEqual([
+      {
+        type: 'text',
+        text: 'Static cached instructions.',
+        cache_control: { type: 'ephemeral' },
+      },
+    ])
     expect((out.messages as { content: unknown }[])[1]?.content).toEqual([
       { type: 'text', text: 'Multipart prompt' },
       { type: 'text', text: expect.stringContaining('<mexerica_turn_state>') },
@@ -153,7 +201,9 @@ describe('cache-prefix gateway normalization', () => {
     expect(prepared.stats.saved_bytes).toBe(
       prepared.stats.before_bytes - prepared.stats.after_bytes,
     )
-    expect((prepared.payload.messages as { content: string }[])[0]?.content).toBe('Static rules')
+    expect((prepared.payload.messages as { content: string }[])[0]?.content).toContain(
+      'Static rules',
+    )
     expect((prepared.payload.messages as { role: string; content: string }[]).at(-1)).toMatchObject(
       {
         role: 'user',
@@ -162,7 +212,7 @@ describe('cache-prefix gateway normalization', () => {
     )
   })
 
-  test('fails open preserving original reference for ambiguous history or > MAX_MESSAGES', () => {
+  test('fails open preserving original reference for ambiguous history, > MAX_MESSAGES, or oversized system prompt', () => {
     const orphan = deepFreeze({
       model: 'dynamic/mexerica',
       max_tokens: 100,
@@ -181,10 +231,22 @@ describe('cache-prefix gateway normalization', () => {
       max_tokens: 100,
       messages: Array.from({ length: 8_193 }, () => ({ role: 'user', content: 'x' })),
     }
+    const oversizedSystem = {
+      model: 'dynamic/mexerica',
+      max_tokens: 100,
+      messages: [
+        {
+          role: 'system',
+          content: `${'x'.repeat(513 * 1024)}${clientTimeBlock('UTC', new Date('2026-12-16T00:00:00Z'))}`,
+        },
+        { role: 'user', content: 'hi' },
+      ],
+    }
 
     const r1 = stabilizeGatewayPayload(orphan, { enabled: true, hosted: false })
     const r2 = stabilizeGatewayPayload(unknownRole, { enabled: true, hosted: false })
     const r3 = stabilizeGatewayPayload(oversized, { enabled: true, hosted: false })
+    const r4 = stabilizeGatewayPayload(oversizedSystem, { enabled: true, hosted: false })
 
     expect(r1.payload).toBe(orphan)
     expect(r1.stats.reason).toBe('ambiguous_history')
@@ -192,5 +254,7 @@ describe('cache-prefix gateway normalization', () => {
     expect(r2.stats.reason).toBe('ambiguous_history')
     expect(r3.payload).toBe(oversized)
     expect(r3.stats.reason).toBe('analysis_limit')
+    expect(r4.payload).toBe(oversizedSystem)
+    expect(r4.stats.reason).toBe('analysis_limit')
   })
 })

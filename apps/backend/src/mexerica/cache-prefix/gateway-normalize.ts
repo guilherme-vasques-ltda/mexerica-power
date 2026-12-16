@@ -1,15 +1,38 @@
 import { attachDynamicStateToLastUser } from './builder'
-import { renderDynamicState } from './dynamic-state'
-import { shortHash, stripVolatileSystemBlocks } from './system-hygiene'
+import { mergeVolatileState, renderDynamicState } from './dynamic-state'
+import { MAX_VOLATILE_BLOCKS, shortHash, stripVolatileSystemBlocks } from './system-hygiene'
 
-import type { ChatMessage, GatewayPrefixReason, GatewayPrefixStats, TextContentPart } from './types'
+import type {
+  ChatMessage,
+  GatewayPrefixReason,
+  GatewayPrefixStats,
+  VolatileStateInput,
+} from './types'
 
 const MAX_MESSAGES = 8_192
 const MAX_CALLS = 2_048
+const MAX_SYSTEM_BYTES = 512 * 1024
 const ALLOWED_ROLES = new Set(['system', 'developer', 'user', 'assistant', 'tool'])
 
 type Json = Readonly<Record<string, unknown>>
 type Policy = Readonly<{ enabled: boolean; hosted: boolean }>
+
+const DISABLED_STATS: GatewayPrefixStats = {
+  enabled: false,
+  changed: false,
+  reason: 'disabled',
+  system_hash: '',
+  prefix_hash: '',
+  prefix_bytes: 0,
+  dynamic_state_bytes: 0,
+  volatile_blocks_moved: 0,
+  coalesced_messages: 0,
+}
+
+const HOSTED_STATS: GatewayPrefixStats = {
+  ...DISABLED_STATS,
+  reason: 'hosted',
+}
 
 const isObject = (value: unknown): value is Json =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -120,39 +143,69 @@ function systemTextOf(message: Json | undefined): string {
     .join('\n\n')
 }
 
-function stripSystemMessage(message: Json): {
-  updated: Json
+type StrippedSystem = {
+  updated: Json | null
   staticText: string
   dynamicBlock: string
   moved: number
-} {
+}
+
+function stripSystemArrayParts(parts: readonly unknown[]): StrippedSystem {
+  let mergedState: VolatileStateInput = {}
+  let moved = 0
+  const nextParts: Json[] = []
+  const staticTexts: string[] = []
+
+  for (const part of parts) {
+    if (!isObject(part) || part.type !== 'text' || typeof part.text !== 'string') continue
+    if (moved >= MAX_VOLATILE_BLOCKS) {
+      nextParts.push(part)
+      if (part.text) staticTexts.push(part.text)
+      continue
+    }
+    const hygiene = stripVolatileSystemBlocks(part.text)
+
+    moved += hygiene.volatileBlocksMoved
+    mergedState = mergeVolatileState(mergedState, hygiene.extractedState) ?? {}
+    if (hygiene.staticSystem !== '') {
+      nextParts.push({ ...part, text: hygiene.staticSystem })
+      staticTexts.push(hygiene.staticSystem)
+    }
+  }
+
+  const staticText = staticTexts.join('\n\n')
+
+  return {
+    updated: nextParts.length > 0 ? { role: 'system', content: nextParts } : null,
+    staticText,
+    dynamicBlock: renderDynamicState(mergedState),
+    moved,
+  }
+}
+
+function stripSystemMessage(message: Json): StrippedSystem {
   if (typeof message.content === 'string') {
     const hygiene = stripVolatileSystemBlocks(message.content)
     const dynamicBlock = renderDynamicState(hygiene.extractedState)
 
     return {
-      updated: { ...message, content: hygiene.staticSystem },
+      updated: hygiene.staticSystem !== '' ? { ...message, content: hygiene.staticSystem } : null,
       staticText: hygiene.staticSystem,
       dynamicBlock,
       moved: hygiene.volatileBlocksMoved,
     }
   }
 
-  const parts = isUnknownArray(message.content) ? (message.content as TextContentPart[]) : []
-  const raw = parts.map((part) => part.text).join('\n\n')
-  const hygiene = stripVolatileSystemBlocks(raw)
-  const dynamicBlock = renderDynamicState(hygiene.extractedState)
+  const parts = isUnknownArray(message.content) ? message.content : []
+  const result = stripSystemArrayParts(parts)
 
   return {
-    updated: { ...message, content: [{ type: 'text', text: hygiene.staticSystem }] },
-    staticText: hygiene.staticSystem,
-    dynamicBlock,
-    moved: hygiene.volatileBlocksMoved,
+    ...result,
+    updated: result.updated ? { ...message, content: result.updated.content } : null,
   }
 }
 
 function unchangedStats(
-  enabled: boolean,
   reason: GatewayPrefixReason,
   systemText: string,
   messages: unknown,
@@ -160,7 +213,7 @@ function unchangedStats(
   const serialized = isUnknownArray(messages) ? JSON.stringify(messages) : '[]'
 
   return {
-    enabled,
+    enabled: true,
     changed: false,
     reason,
     system_hash: shortHash(systemText),
@@ -181,40 +234,40 @@ export function stabilizeGatewayPayload<T extends Json>(
   payload: T,
   policy: Policy,
 ): { payload: T; stats: GatewayPrefixStats } {
+  if (!policy.enabled) return { payload, stats: DISABLED_STATS }
+  if (policy.hosted) return { payload, stats: HOSTED_STATS }
+
   const messages = payload.messages
-  const firstSystem = isUnknownArray(messages) && isObject(messages[0]) ? messages[0] : undefined
+
+  if (!isUnknownArray(messages)) {
+    return { payload, stats: unchangedStats('ambiguous_history', '', messages) }
+  }
+
+  const firstSystem = isObject(messages[0]) ? messages[0] : undefined
   const rawSystemText = systemTextOf(firstSystem)
 
-  if (!policy.enabled) {
-    return { payload, stats: unchangedStats(false, 'disabled', rawSystemText, messages) }
-  }
-  if (policy.hosted) {
-    return { payload, stats: unchangedStats(false, 'hosted', rawSystemText, messages) }
-  }
-  if (!isUnknownArray(messages)) {
-    return {
-      payload,
-      stats: unchangedStats(true, 'ambiguous_history', rawSystemText, messages),
-    }
+  if (Buffer.byteLength(rawSystemText, 'utf8') > MAX_SYSTEM_BYTES) {
+    return { payload, stats: unchangedStats('analysis_limit', '', messages) }
   }
 
   const validity = validateGatewayMessages(messages)
 
   if (validity !== 'ok') {
-    return { payload, stats: unchangedStats(true, validity, rawSystemText, messages) }
+    return { payload, stats: unchangedStats(validity, rawSystemText, messages) }
   }
-
   if (firstSystem?.role !== 'system') {
-    return { payload, stats: unchangedStats(true, 'unchanged', '', messages) }
+    return { payload, stats: unchangedStats('unchanged', '', messages) }
   }
 
   const stripped = stripSystemMessage(firstSystem)
 
   if (stripped.moved === 0) {
-    return { payload, stats: unchangedStats(true, 'unchanged', rawSystemText, messages) }
+    return { payload, stats: unchangedStats('unchanged', rawSystemText, messages) }
   }
 
-  const prefixMessages = [stripped.updated, ...messages.slice(1)] as ChatMessage[]
+  const prefixMessages = (
+    stripped.updated ? [stripped.updated, ...messages.slice(1)] : messages.slice(1)
+  ) as ChatMessage[]
   const prefixJson = JSON.stringify(prefixMessages)
   const nextMessages = attachDynamicStateToLastUser(prefixMessages, stripped.dynamicBlock)
 

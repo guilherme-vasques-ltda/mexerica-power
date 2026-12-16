@@ -66,6 +66,7 @@ export type VolatileStateInput = {
   readonly activeTools?: readonly string[]
   readonly recalledMemories?: readonly RecalledMemoryEntry[]
   readonly turnNotes?: readonly string[]
+  readonly rawTurnStateBlocks?: readonly string[]
 }
 
 export type BlockWindowPolicy = {

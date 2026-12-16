@@ -9,9 +9,23 @@ import { composeStaticSystem, sha256Hex } from './system-hygiene'
 
 import type { ChatMessage, StablePayloadInput, StablePayloadResult, UserChatMessage } from './types'
 
+function appendStateToUser(user: UserChatMessage, stateBlock: string): UserChatMessage {
+  return typeof user.content === 'string'
+    ? {
+        ...user,
+        content: user.content === '' ? stateBlock : `${user.content}\n\n${stateBlock}`,
+      }
+    : {
+        ...user,
+        content: [...user.content, { type: 'text', text: stateBlock }],
+      }
+}
+
 /**
  * Appends rendered dynamic turn state to the final user message without
- * mutating any input object or array; adds a trailing user message if needed.
+ * mutating any input object or array. Never appends a `user` turn after a
+ * final tool-less `assistant` prefill; inserts before it or attaches to the
+ * preceding `user` turn instead.
  */
 export function attachDynamicStateToLastUser(
   messages: readonly ChatMessage[],
@@ -22,18 +36,17 @@ export function attachDynamicStateToLastUser(
   const last = messages.at(-1)
 
   if (last?.role === 'user') {
-    const updated: UserChatMessage =
-      typeof last.content === 'string'
-        ? {
-            ...last,
-            content: last.content === '' ? stateBlock : `${last.content}\n\n${stateBlock}`,
-          }
-        : {
-            ...last,
-            content: [...last.content, { type: 'text', text: stateBlock }],
-          }
+    return [...messages.slice(0, -1), appendStateToUser(last, stateBlock)]
+  }
 
-    return [...messages.slice(0, -1), updated]
+  if (last?.role === 'assistant' && !last.tool_calls?.length) {
+    const prev = messages.at(-2)
+
+    if (prev?.role === 'user') {
+      return [...messages.slice(0, -2), appendStateToUser(prev, stateBlock), last]
+    }
+
+    return [...messages.slice(0, -1), { role: 'user', content: stateBlock }, last]
   }
 
   return [...messages, { role: 'user', content: stateBlock }]
