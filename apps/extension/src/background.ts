@@ -31,8 +31,15 @@ import { MEXERICA_SYMBOL_SVG } from './shared/brand'
 import { setLocale, t } from './shared/i18n'
 import { isWebUrl, PANEL_PORT_NAME, STATUS_PORT_NAME } from './shared/protocol'
 import { isOnboarded, loadSettings } from './shared/storage'
+import {
+  parseXHandles,
+  X_MENTION_STORAGE_KEY,
+  X_MENTIONS_MATCHES,
+  X_MENTIONS_SCRIPT_ID,
+} from './shared/x-mentions'
 
 import type { PageOverlayCommand } from './content/page-overlay'
+import type { PendingXMention, XMentionPayload } from './shared/x-mentions'
 import type {
   BackgroundMode,
   BgToPanelMessage,
@@ -80,6 +87,51 @@ installTabManagerListeners((sessionKey) => {
   void broadcastDiagnostics()
 })
 void ensureTabManagerHydrated()
+void syncXMentionsContentScript()
+
+async function syncXMentionsContentScript(): Promise<void> {
+  const settings = await loadSettings().catch(() => null)
+  const enabled = settings?.xMentionsEnabled !== false
+  const handles = parseXHandles(settings?.xMentionsHandles)
+
+  try {
+    const registered = await chrome.scripting.getRegisteredContentScripts({
+      ids: [X_MENTIONS_SCRIPT_ID],
+    })
+
+    if (enabled && registered.length === 0) {
+      await chrome.scripting.registerContentScripts([
+        {
+          id: X_MENTIONS_SCRIPT_ID,
+          matches: [...X_MENTIONS_MATCHES],
+          js: ['x-mentions-content.js'],
+          runAt: 'document_idle',
+          persistAcrossSessions: true,
+        },
+      ])
+    } else if (!enabled && registered.length > 0) {
+      await chrome.scripting.unregisterContentScripts({ ids: [X_MENTIONS_SCRIPT_ID] })
+    }
+  } catch {
+    // Scripting API may reject if extension is reloading.
+  }
+
+  // Push updated handles/enabled state to any open x.com/twitter.com tabs.
+  const tabs = await chrome.tabs.query({}).catch(() => [])
+
+  for (const tab of tabs) {
+    if (tab.id === undefined || !tab.url) continue
+    if (!/^https:\/\/(www\.)?(x|twitter)\.com\//i.test(tab.url)) continue
+    void chrome.tabs
+      .sendMessage(tab.id, { type: 'x-mentions-config-update', enabled, handles })
+      .catch(() => {})
+  }
+}
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== 'local' || !changes['mexerica.settings']) return
+  void syncXMentionsContentScript()
+})
 
 onDebuggerDetach((tabId, reason) => {
   forgetCdpTab(tabId)
@@ -103,6 +155,7 @@ chrome.action.onClicked.addListener((tab) => {
 })
 
 chrome.runtime.onInstalled.addListener((details) => {
+  void syncXMentionsContentScript()
   if (details.reason === 'install') {
     void isOnboarded().then((done) => {
       if (!done) {
@@ -774,9 +827,61 @@ chrome.runtime.onConnect.addListener((port) => {
   })
 })
 
-chrome.runtime.onMessage.addListener((raw, sender) => {
+chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id || !raw || typeof raw !== 'object') return
   const msg = raw as Record<string, unknown>
+
+  if (msg.type === 'x-mentions-config') {
+    void loadSettings()
+      .then((s) =>
+        sendResponse({
+          enabled: s.xMentionsEnabled !== false,
+          handles: parseXHandles(s.xMentionsHandles),
+        }),
+      )
+      .catch(() => sendResponse({ enabled: true, handles: parseXHandles(undefined) }))
+
+    return true
+  }
+
+  if (msg.type === 'x-mention-captured' && msg.payload && typeof msg.payload === 'object') {
+    const senderTabId = sender.tab?.id
+    const pending: PendingXMention = {
+      id: crypto.randomUUID(),
+      ...(senderTabId !== undefined ? { tabId: senderTabId } : {}),
+      payload: msg.payload as XMentionPayload,
+    }
+
+    void chrome.storage.local.set({ [X_MENTION_STORAGE_KEY]: pending }).then(async () => {
+      recordDiag('info', `Captured X mention (${pending.payload.posts.length} posts)`)
+      const targetPanel =
+        (senderTabId !== undefined
+          ? [...panels.values()].find((p) => p.tabId === senderTabId)
+          : undefined) ?? [...panels.values()][0]
+
+      if (targetPanel) {
+        postToPanel(targetPanel, { type: 'x-mention-ready', mentionId: pending.id })
+      } else if (senderTabId !== undefined) {
+        await chrome.sidePanel
+          .setOptions({
+            tabId: senderTabId,
+            path: `panel.html?tab=${senderTabId}`,
+            enabled: true,
+          })
+          .catch(() => {})
+        await chrome.sidePanel.open({ tabId: senderTabId }).catch(() => {})
+        await setToolbarBadge('working', senderTabId)
+      }
+      const settings = await loadSettings().catch(() => null)
+
+      if (settings?.notifications) {
+        setLocale(settings.language)
+        await maybeNotifyUser(true, `x-${pending.id}`, t('appName'), t('xMentionReceived'))
+      }
+    })
+
+    return
+  }
 
   if (msg.__mexericaOverlay === 1) {
     const senderTabId = sender.tab?.id

@@ -164,6 +164,7 @@ export type BgToPanelMessage =
   | { type: 'handoff-needed'; callId: string; tabId: number; message: string }
   | { type: 'session-tabs'; tabs: ManagedTabInfo[] }
   | { type: 'debugger-detached'; tabId: number; reason: string }
+  | { type: 'x-mention-ready'; mentionId: string }
 
 export type ManagedTabInfo = {
   tabId: number

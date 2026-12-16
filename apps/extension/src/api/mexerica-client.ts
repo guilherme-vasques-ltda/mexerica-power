@@ -65,10 +65,21 @@ export type SessionConfigPick = {
 }
 
 export type TransferUploadFileItem = {
+  id?: string
   fileName: string
   size: number | null
   status: string
+  contentType?: string | null
+  downloadUrl?: string
   previewUrl?: string
+}
+
+export type DownloadTransferGroup = {
+  groupId: string
+  direction: 'upload' | 'download'
+  status: string
+  label?: string | null
+  files: TransferUploadFileItem[]
 }
 
 export type TransferUploadPart = {
@@ -653,6 +664,26 @@ export class MexericaClient {
     const data = (await res.json()) as { text?: string }
 
     return data.text?.trim() ?? ''
+  }
+
+  async listConversationDownloads(
+    teamId: string,
+    sessionId: string,
+  ): Promise<DownloadTransferGroup[]> {
+    const data = await this.requestJson<{ groups?: DownloadTransferGroup[] }>(
+      `/agent-sessions/${encodeURIComponent(sessionId)}/teams/${encodeURIComponent(teamId)}/file-transfers/downloads`,
+    )
+
+    return data.groups ?? []
+  }
+
+  async resolveTransferDownloadUrls(
+    teamId: string,
+    groupId: string,
+  ): Promise<DownloadTransferGroup> {
+    return this.requestJson<DownloadTransferGroup>(
+      `/teams/${encodeURIComponent(teamId)}/file-transfers/${encodeURIComponent(groupId)}/download`,
+    )
   }
 
   async registerChromeLink(input: {

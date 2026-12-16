@@ -37,6 +37,21 @@ if (!build.success) {
   process.exit(1)
 }
 
+// Content script registered dynamically on x.com/twitter.com must be a standalone classic script.
+const contentBuild = await Bun.build({
+  entrypoints: [join(extRoot, 'src/content/x-mentions-content.ts')],
+  outdir: distDir,
+  target: 'browser',
+  format: 'iife',
+  minify: makeZip,
+  sourcemap: makeZip ? 'none' : 'inline',
+})
+
+if (!contentBuild.success) {
+  for (const log of contentBuild.logs) console.error(log)
+  process.exit(1)
+}
+
 cpSync(staticDir, distDir, { recursive: true })
 
 const manifestPath = join(distDir, 'manifest.json')

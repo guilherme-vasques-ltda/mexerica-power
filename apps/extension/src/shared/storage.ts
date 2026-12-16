@@ -23,6 +23,9 @@ export type ExtensionSettings = {
   theme: ThemePref
   language: LanguagePref
   notifications: boolean
+  xMentionsEnabled: boolean
+  xMentionsHandles: string
+  xMentionsBotSessionId?: string
   lastTeamId?: string
   lastSessionId?: string
   lastRuntimeId?: string
@@ -37,6 +40,8 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   theme: 'system',
   language: 'auto',
   notifications: false,
+  xMentionsEnabled: true,
+  xMentionsHandles: 'mexerica, mexericaapp',
 }
 
 const KEYS = {

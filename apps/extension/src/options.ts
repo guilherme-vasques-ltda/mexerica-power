@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { MexericaClient } from './api/mexerica-client'
 import { mountMexericaAuthView } from './shared/auth-view'
-import { setLocale, t } from './shared/i18n'
+import { currentLocale, setLocale, t } from './shared/i18n'
 import { createBrandWordmark, ICONS } from './shared/icons'
 import { normalizeServerUrl, STATUS_PORT_NAME } from './shared/protocol'
 import {
@@ -339,6 +340,128 @@ async function render(): Promise<void> {
 
   prefsSection.append(row2, switchRow)
   shell.appendChild(prefsSection)
+
+  // Section 4: X (Twitter) Mentions capture
+  const xSection = document.createElement('section')
+
+  xSection.className = 'opts-section'
+  const xTitle = document.createElement('h2')
+
+  xTitle.className = 'opts-section-title'
+  xTitle.textContent = t('xMentionsTitle')
+
+  const xSwitchRow = document.createElement('div')
+
+  xSwitchRow.className = 'opts-switch-row'
+  const xSwCopy = document.createElement('div')
+
+  xSwCopy.className = 'opts-switch-copy'
+  const xSwLbl = document.createElement('span')
+
+  xSwLbl.className = 'opts-switch-label'
+  xSwLbl.textContent = t('xMentionsEnableLabel')
+  const xSwDesc = document.createElement('span')
+
+  xSwDesc.className = 'opts-switch-desc'
+  xSwDesc.textContent = t('xMentionsEnableDesc')
+  xSwCopy.append(xSwLbl, xSwDesc)
+
+  const xSw = document.createElement('label')
+
+  xSw.className = 'mx-switch'
+  const xSwInput = document.createElement('input')
+
+  xSwInput.type = 'checkbox'
+  xSwInput.checked = settings.xMentionsEnabled !== false
+  const xSwTrack = document.createElement('span')
+
+  xSwTrack.className = 'mx-switch-track'
+  xSwInput.addEventListener('change', async () => {
+    await saveSettings({ xMentionsEnabled: xSwInput.checked })
+    flashSaved()
+  })
+  xSw.append(xSwInput, xSwTrack)
+  xSwitchRow.append(xSwCopy, xSw)
+
+  const xHandlesField = document.createElement('div')
+
+  xHandlesField.className = 'opts-field'
+  const xHandlesLbl = document.createElement('label')
+
+  xHandlesLbl.className = 'mx-field-label'
+  xHandlesLbl.textContent = t('xMentionsHandlesLabel')
+  const xHandlesRow = document.createElement('div')
+
+  xHandlesRow.className = 'opts-server-row'
+  const xHandlesInput = document.createElement('input')
+
+  xHandlesInput.type = 'text'
+  xHandlesInput.className = 'mx-input mx-input-sm'
+  xHandlesInput.placeholder = t('xMentionsHandlesHint')
+  xHandlesInput.value = settings.xMentionsHandles || 'mexerica, mexericaapp'
+  const xHandlesSave = document.createElement('button')
+
+  xHandlesSave.type = 'button'
+  xHandlesSave.className = 'mx-btn mx-btn-secondary mx-btn-sm'
+  xHandlesSave.textContent = t('save')
+  xHandlesSave.addEventListener('click', async () => {
+    await saveSettings({ xMentionsHandles: xHandlesInput.value.trim() || 'mexerica, mexericaapp' })
+    flashSaved()
+  })
+  xHandlesRow.append(xHandlesInput, xHandlesSave)
+  xHandlesField.append(xHandlesLbl, xHandlesRow)
+
+  const xBotField = document.createElement('div')
+
+  xBotField.className = 'opts-field'
+  const xBotLbl = document.createElement('label')
+
+  xBotLbl.className = 'mx-field-label'
+  xBotLbl.textContent = t('xMentionsBotLabel')
+  const xBotSel = document.createElement('select')
+
+  xBotSel.className = 'opts-select'
+  const activeOpt = document.createElement('option')
+
+  activeOpt.value = ''
+  activeOpt.textContent = t('xMentionsBotActive')
+  activeOpt.selected = !settings.xMentionsBotSessionId
+  xBotSel.appendChild(activeOpt)
+  xBotSel.addEventListener('change', async () => {
+    await saveSettings({ xMentionsBotSessionId: xBotSel.value || undefined })
+    flashSaved()
+  })
+  xBotField.append(xBotLbl, xBotSel)
+
+  if (auth) {
+    void (async () => {
+      try {
+        const api = new MexericaClient(auth.serverUrl, auth.token, currentLocale())
+        const teamList = await api.listTeams()
+        const teamId =
+          settings.lastTeamId && teamList.some((tm) => tm.id === settings.lastTeamId)
+            ? settings.lastTeamId
+            : teamList[0]?.id
+
+        if (!teamId) return
+        const botList = await api.listBots(teamId)
+
+        for (const bot of botList) {
+          const opt = document.createElement('option')
+
+          opt.value = bot.sessionId
+          opt.textContent = bot.title || bot.sessionId.slice(0, 8)
+          opt.selected = settings.xMentionsBotSessionId === bot.sessionId
+          xBotSel.appendChild(opt)
+        }
+      } catch {
+        // Offline or expired session; keep default option.
+      }
+    })()
+  }
+
+  xSection.append(xTitle, xSwitchRow, xHandlesField, xBotField)
+  shell.appendChild(xSection)
 
   // Tucked-away Self-host Server disclosure (hidden unless expanded)
   const serverDisc = document.createElement('details')

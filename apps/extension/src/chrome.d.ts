@@ -179,6 +179,17 @@ declare global {
         files?: string[]
         world?: 'ISOLATED' | 'MAIN'
       }): Promise<{ frameId: number; result: Result }[]>
+      registerContentScripts(
+        scripts: {
+          id: string
+          matches: string[]
+          js?: string[]
+          runAt?: 'document_start' | 'document_end' | 'document_idle'
+          persistAcrossSessions?: boolean
+        }[],
+      ): Promise<void>
+      unregisterContentScripts(filter?: { ids?: string[] }): Promise<void>
+      getRegisteredContentScripts(filter?: { ids?: string[] }): Promise<{ id: string }[]>
     }
     debugger: {
       attach(target: { tabId?: number }, requiredVersion: string): Promise<void>

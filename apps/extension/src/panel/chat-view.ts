@@ -1,9 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { formatFileSize } from './attachments'
 import { renderSafeMarkdown } from './markdown'
 import { t } from '../shared/i18n'
 import { ICONS } from '../shared/icons'
 
-import type { ChatMessage, ConversationSummary, TransferUploadPart } from '../api/mexerica-client'
+import type {
+  ChatMessage,
+  ConversationSummary,
+  DownloadTransferGroup,
+  TransferUploadPart,
+} from '../api/mexerica-client'
 
 export type ToolBadge = {
   id: string
@@ -44,6 +50,8 @@ export function renderMessagesList(args: {
   handoffs: { callId: string; message: string }[]
   onApprove?: (card: ApprovalCardData, approved: boolean) => void
   onHandoffContinue?: (callId: string) => void
+  downloadGroups?: DownloadTransferGroup[]
+  onDownloadFile?: (groupId: string, fileId: string | undefined, fileName: string) => Promise<void>
   activeBotName?: string
   bots?: ConversationSummary[]
   onSelectBot?: (sessionId: string) => void
@@ -208,6 +216,22 @@ export function renderMessagesList(args: {
 
               nameSpan.textContent = file.fileName
               chip.append(ic, nameSpan)
+              if (msg.role === 'assistant' && transfer.groupId && args.onDownloadFile) {
+                const dlBtn = document.createElement('button')
+
+                dlBtn.type = 'button'
+                dlBtn.className = 'msg-dl-inline'
+                dlBtn.textContent = t('downloadFile')
+                dlBtn.addEventListener('click', () => {
+                  dlBtn.disabled = true
+                  void args
+                    .onDownloadFile?.(transfer.groupId, file.id, file.fileName)
+                    .finally(() => {
+                      dlBtn.disabled = false
+                    })
+                })
+                chip.appendChild(dlBtn)
+              }
               bubble.appendChild(chip)
             }
           }
@@ -327,6 +351,94 @@ export function renderMessagesList(args: {
     btns.appendChild(cont)
     box.append(h, d, btns)
     container.appendChild(box)
+  }
+
+  if (args.downloadGroups && args.downloadGroups.length > 0 && args.onDownloadFile) {
+    const readyFiles: {
+      groupId: string
+      fileId?: string
+      fileName: string
+      size: number | null
+    }[] = []
+
+    for (const grp of args.downloadGroups) {
+      for (const f of grp.files) {
+        if (f.status === 'ready') {
+          readyFiles.push({
+            groupId: grp.groupId,
+            fileId: f.id,
+            fileName: f.fileName,
+            size: f.size,
+          })
+        }
+      }
+    }
+
+    if (readyFiles.length > 0) {
+      const dlBox = document.createElement('div')
+
+      dlBox.className = 'downloads-card'
+      const dlHead = document.createElement('div')
+
+      dlHead.className = 'downloads-card-head'
+      dlHead.textContent = t('downloadsTitle')
+      dlBox.appendChild(dlHead)
+
+      const dlList = document.createElement('div')
+
+      dlList.className = 'downloads-list'
+      for (const item of readyFiles.slice(-8)) {
+        const row = document.createElement('div')
+
+        row.className = 'download-item'
+        const ic = document.createElement('span')
+
+        ic.className = 'mx-icon download-item-icon'
+        ic.innerHTML = ICONS.file
+        const meta = document.createElement('div')
+
+        meta.className = 'download-item-meta'
+        const nm = document.createElement('span')
+
+        nm.className = 'download-item-name'
+        nm.textContent = item.fileName
+        nm.title = item.fileName
+        meta.appendChild(nm)
+        const sz = formatFileSize(item.size)
+
+        if (sz) {
+          const szEl = document.createElement('span')
+
+          szEl.className = 'download-item-size'
+          szEl.textContent = sz
+          meta.appendChild(szEl)
+        }
+        const btn = document.createElement('button')
+
+        btn.type = 'button'
+        btn.className = 'download-item-btn'
+        const btnIc = document.createElement('span')
+
+        btnIc.className = 'mx-icon'
+        btnIc.innerHTML = ICONS.download
+        const btnTx = document.createElement('span')
+
+        btnTx.textContent = t('downloadFile')
+        btn.append(btnIc, btnTx)
+        btn.addEventListener('click', () => {
+          btn.disabled = true
+          btnTx.textContent = t('downloadingFile')
+          void args.onDownloadFile?.(item.groupId, item.fileId, item.fileName).finally(() => {
+            btn.disabled = false
+            btnTx.textContent = t('downloadFile')
+          })
+        })
+        row.append(ic, meta, btn)
+        dlList.appendChild(row)
+      }
+      dlBox.appendChild(dlList)
+      container.appendChild(dlBox)
+    }
   }
 
   container.scrollTop = container.scrollHeight

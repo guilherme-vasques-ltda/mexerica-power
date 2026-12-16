@@ -4,6 +4,12 @@ import { installMexericaAnnotator } from './content/annotator'
 import { probeFrameworkAtPoint } from './content/framework-probe'
 import { readCurrentPageInTab } from './content/read-page'
 import { compositeAnnotatedScreenshot } from './panel/annotate-canvas'
+import {
+  assignAttachmentTags,
+  formatAttachmentTagLegend,
+  formatFileSize,
+  MAX_ATTACHMENTS,
+} from './panel/attachments'
 import { ExtensionServerBridge } from './panel/bridge'
 import { applyChatSseFrame, createStreamTurnState, toChatWireMessage } from './panel/chat-stream'
 import { renderMessagesList } from './panel/chat-view'
@@ -19,11 +25,13 @@ import {
   PANEL_PORT_NAME,
 } from './shared/protocol'
 import { applyTheme, loadAuth, loadSettings, saveAuth, saveSettings } from './shared/storage'
+import { formatXThreadPrompt, X_MENTION_STORAGE_KEY } from './shared/x-mentions'
 
 import type {
   ChatMessage,
   ChatMessagePart,
   ConversationSummary,
+  DownloadTransferGroup,
   RuntimeSummary,
   SessionConfigOption,
   TeamSummary,
@@ -32,7 +40,7 @@ import type {
 import type { BridgeStatus } from './panel/bridge'
 import type { StreamTurnState } from './panel/chat-stream'
 import type { ApprovalCardData } from './panel/chat-view'
-import type { VoiceRecorder } from './panel/voice'
+import type { VoiceRecorder, VoiceTake } from './panel/voice'
 import type {
   BackgroundMode,
   BgToPanelMessage,
@@ -45,11 +53,15 @@ import type {
   PanelToBgMessage,
 } from './shared/protocol'
 import type { ExtensionSettings, StoredAuth } from './shared/storage'
+import type { PendingXMention } from './shared/x-mentions'
 
 type PendingAttachment = {
   name: string
+  mimeType: string
   mediaType: string
   blob: Blob
+  size: number
+  tag?: string
   previewUrl?: string
 }
 
@@ -83,6 +95,7 @@ let conversationLockedRuntimeId = ''
 let modelConfigOptions: SessionConfigOption[] = []
 let selectedModelValue = ''
 let messages: ChatMessage[] = []
+let downloadGroups: DownloadTransferGroup[] = []
 
 let activeRun: ActiveRunContext | null = null
 let browserApprovals: ApprovalCardData[] = []
@@ -98,6 +111,11 @@ let attachedFiles: PendingAttachment[] = []
 let annotating = false
 const frameworkByPin = new Map<number, FrameworkInfo>()
 let recorder: VoiceRecorder | null = null
+let voiceFrameId: number | null = null
+let voiceWaveSamples: number[] = []
+let lastVoiceSampleAt = 0
+let dragDepth = 0
+let lastClaimedXMentionId = ''
 let errorBanner = ''
 let storageListenerInstalled = false
 let tabSyncListenerInstalled = false
@@ -240,6 +258,11 @@ function handleBgMessage(msg: BgToPanelMessage): void {
   if (msg.type === 'session-tabs') {
     managedTabs = msg.tabs.filter((tab) => tab.background)
     renderTabsBar()
+
+    return
+  }
+  if (msg.type === 'x-mention-ready') {
+    void consumePendingXMention(msg.mentionId)
   }
 }
 
@@ -362,10 +385,13 @@ async function finishAnnotationCapture(
       attachedPage = cleaned
       attachedFiles.push({
         name: `mexerica-anotacoes-${Date.now()}.jpg`,
+        mimeType: 'image/jpeg',
         mediaType: 'image/jpeg',
         blob,
+        size: blob.size,
         previewUrl: annotatedUrl,
       })
+      syncAttachmentTags()
     }
   } catch (err) {
     errorBanner = err instanceof Error ? err.message : String(err)
@@ -394,6 +420,13 @@ function installStorageSyncListener(): void {
     if (areaName !== 'local') return
     const authChange = changes['mexerica.auth']
     const settingsChange = changes['mexerica.settings']
+    const xMentionChange = changes[X_MENTION_STORAGE_KEY]
+
+    if (xMentionChange?.newValue) {
+      const pending = xMentionChange.newValue as PendingXMention
+
+      if (pending?.id) void consumePendingXMention(pending.id)
+    }
 
     if (authChange) {
       const nextAuth = (authChange.newValue as StoredAuth | undefined) ?? null
@@ -534,6 +567,7 @@ async function init(): Promise<void> {
 
   renderMainShell()
   await connectBridgeAndBg()
+  void consumePendingXMention()
 }
 
 async function loadWorkspaceData(teamId: string): Promise<void> {
@@ -573,6 +607,7 @@ function startFreshConversationState(): void {
   isExistingConversation = false
   conversationLockedRuntimeId = ''
   messages = []
+  downloadGroups = []
   loadedServerApprovals = []
   selectedModelValue = ''
 }
@@ -584,9 +619,13 @@ async function openExistingConversation(sessionId: string, teamId: string): Prom
   isExistingConversation = true
   loadedServerApprovals = []
 
-  const loaded = await client.getConversation(sessionId, teamId).catch(() => null)
+  const [loaded, downloads] = await Promise.all([
+    client.getConversation(sessionId, teamId).catch(() => null),
+    client.listConversationDownloads(teamId, sessionId).catch(() => []),
+  ])
 
   messages = loaded?.messages ?? []
+  downloadGroups = downloads
   conversationLockedRuntimeId = loaded?.runtimeId ?? ''
   if (loaded?.approvalCards?.length) {
     loadedServerApprovals = loaded.approvalCards
@@ -742,9 +781,18 @@ function renderMainShell(): void {
 
     <section id="chat-list" class="chat-list"></section>
 
+    <div id="drop-overlay" class="drop-overlay" hidden>
+      <div class="drop-overlay-card">
+        <span class="mx-icon">${ICONS.paperclip}</span>
+        <strong>${t('dropFilesHint', { n: MAX_ATTACHMENTS })}</strong>
+        <span>${t('dropFilesSub')}</span>
+      </div>
+    </div>
+
     <footer class="composer-wrap">
       <div class="composer-card">
         <div id="composer-tray" class="composer-tray"></div>
+        <div id="voice-bar" class="voice-bar" hidden></div>
         <textarea id="composer-input" class="composer-input" rows="2" placeholder="${t('composerPlaceholder')}"></textarea>
         <div class="composer-footer">
           <div class="composer-tools">
@@ -752,7 +800,7 @@ function renderMainShell(): void {
             <button id="btn-annotate" type="button" class="chip-btn">${ICONS.crosshair}<span id="lbl-annotate">${t('annotate')}</span></button>
             <button id="btn-file" type="button" class="chip-btn icon-only" title="${t('attachFile')}" aria-label="${t('attachFile')}">${ICONS.paperclip}</button>
             <button id="btn-voice" type="button" class="chip-btn icon-only" title="${t('voiceRecord')}" aria-label="${t('voiceRecord')}">${ICONS.mic}</button>
-            <input id="file-input" type="file" hidden multiple accept="image/*,.txt,.md,.json,.csv,.pdf" />
+            <input id="file-input" type="file" hidden multiple />
           </div>
           <button id="btn-send" type="button" class="send-circle-btn" title="${t('send')}" aria-label="${t('send')}">${ICONS.sendArrow}</button>
         </div>
@@ -1050,43 +1098,63 @@ function bindShellEvents(): void {
   fileInput.addEventListener('change', async () => {
     const files = Array.from(fileInput.files ?? [])
 
-    for (const file of files.slice(0, 4)) {
-      const previewUrl = file.type.startsWith('image/')
-        ? await readFileAsDataUrl(file).catch(() => undefined)
-        : undefined
-
-      attachedFiles.push({
-        name: file.name,
-        mediaType: file.type || 'application/octet-stream',
-        blob: file,
-        previewUrl,
-      })
-    }
     fileInput.value = ''
-    renderComposerTray()
+    await addPendingFiles(files)
   })
 
   input.addEventListener('paste', async (ev) => {
     const items = Array.from(ev.clipboardData?.items ?? [])
+    const pasted: File[] = []
 
     for (const item of items) {
-      if (item.type.startsWith('image/')) {
+      if (item.kind === 'file') {
         const file = item.getAsFile()
 
         if (file) {
-          const previewUrl = await readFileAsDataUrl(file).catch(() => undefined)
+          const named =
+            file.name ||
+            `paste-${Date.now()}.${(file.type.split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '')}`
 
-          attachedFiles.push({
-            name: `paste-${Date.now()}.png`,
-            mediaType: file.type,
-            blob: file,
-            previewUrl,
-          })
-          renderComposerTray()
+          pasted.push(file.name ? file : new File([file], named, { type: file.type }))
         }
       }
     }
+    if (pasted.length > 0) await addPendingFiles(pasted)
   })
+
+  const shellEl = root.querySelector('.panel-shell') as HTMLElement | null
+  const dropOverlay = document.getElementById('drop-overlay')
+
+  if (shellEl && dropOverlay) {
+    const hasFiles = (ev: DragEvent) => Array.from(ev.dataTransfer?.types ?? []).includes('Files')
+
+    shellEl.addEventListener('dragenter', (ev) => {
+      if (!hasFiles(ev)) return
+      ev.preventDefault()
+      dragDepth += 1
+      dropOverlay.hidden = false
+    })
+    shellEl.addEventListener('dragover', (ev) => {
+      if (!hasFiles(ev)) return
+      ev.preventDefault()
+      if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'copy'
+      dropOverlay.hidden = false
+    })
+    shellEl.addEventListener('dragleave', (ev) => {
+      if (!hasFiles(ev)) return
+      dragDepth = Math.max(0, dragDepth - 1)
+      if (dragDepth === 0) dropOverlay.hidden = true
+    })
+    shellEl.addEventListener('drop', (ev) => {
+      if (!hasFiles(ev)) return
+      ev.preventDefault()
+      dragDepth = 0
+      dropOverlay.hidden = true
+      const dropped = Array.from(ev.dataTransfer?.files ?? [])
+
+      if (dropped.length > 0) void addPendingFiles(dropped)
+    })
+  }
 
   input.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && !ev.shiftKey) {
@@ -1095,6 +1163,60 @@ function bindShellEvents(): void {
     }
   })
   sendBtn.addEventListener('click', () => void handleSendOrStop())
+}
+
+function syncAttachmentTags(): void {
+  attachedFiles = assignAttachmentTags(attachedFiles)
+}
+
+async function addPendingFiles(files: File[]): Promise<void> {
+  const remaining = Math.max(0, MAX_ATTACHMENTS - attachedFiles.length)
+
+  if (remaining === 0) {
+    errorBanner = t('maxFilesReached', { n: MAX_ATTACHMENTS })
+    updateErrorBanner()
+
+    return
+  }
+  if (files.length > remaining) {
+    errorBanner = t('maxFilesReached', { n: MAX_ATTACHMENTS })
+    updateErrorBanner()
+  }
+  for (const file of files.slice(0, remaining)) {
+    const mimeType = file.type || 'application/octet-stream'
+    const previewUrl = mimeType.startsWith('image/')
+      ? await readFileAsDataUrl(file).catch(() => undefined)
+      : undefined
+
+    attachedFiles.push({
+      name: file.name || `arquivo-${Date.now()}`,
+      mimeType,
+      mediaType: mimeType,
+      blob: file,
+      size: file.size,
+      previewUrl,
+    })
+  }
+  syncAttachmentTags()
+  renderComposerTray()
+}
+
+function insertTextAtCursor(text: string): void {
+  const input = document.getElementById('composer-input') as HTMLTextAreaElement | null
+
+  if (!input) return
+  const start = input.selectionStart ?? input.value.length
+  const end = input.selectionEnd ?? input.value.length
+  const before = input.value.slice(0, start)
+  const after = input.value.slice(end)
+  const needsSpaceBefore = before.length > 0 && !/\s$/.test(before)
+  const inserted = `${needsSpaceBefore ? ' ' : ''}${text} `
+
+  input.value = `${before}${inserted}${after}`
+  const nextPos = before.length + inserted.length
+
+  input.focus()
+  input.setSelectionRange(nextPos, nextPos)
 }
 
 async function attachCurrentPage(): Promise<void> {
@@ -1161,56 +1283,246 @@ async function startAnnotation(): Promise<void> {
   }
 }
 
-async function toggleVoice(): Promise<void> {
+function formatDuration(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000))
+  const mins = Math.floor(totalSec / 60)
+  const secs = totalSec % 60
+
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+}
+
+function stopVoiceUiLoop(): void {
+  if (voiceFrameId !== null) {
+    cancelAnimationFrame(voiceFrameId)
+    voiceFrameId = null
+  }
+  const bar = document.getElementById('voice-bar')
+
+  if (bar) {
+    bar.hidden = true
+    bar.replaceChildren()
+  }
   const btn = document.getElementById('btn-voice') as HTMLButtonElement | null
 
-  if (recorder) {
+  if (btn) {
+    btn.classList.remove('recording')
+    btn.innerHTML = ICONS.mic
+    btn.title = t('voiceRecord')
+  }
+}
+
+function renderVoiceBar(): void {
+  const bar = document.getElementById('voice-bar')
+
+  if (!bar) return
+  if (!recorder) {
+    bar.hidden = true
+    bar.replaceChildren()
+
+    return
+  }
+  bar.hidden = false
+  bar.replaceChildren()
+
+  const dot = document.createElement('span')
+
+  dot.id = 'voice-dot'
+  dot.className = `voice-dot${recorder.isPaused() ? ' paused' : ''}`
+
+  const timer = document.createElement('span')
+
+  timer.id = 'voice-timer'
+  timer.className = 'voice-timer'
+  timer.textContent = formatDuration(recorder.elapsedMs())
+
+  const wave = document.createElement('div')
+
+  wave.id = 'voice-wave'
+  wave.className = 'voice-wave'
+  for (let i = 0; i < 20; i++) {
+    const b = document.createElement('span')
+
+    b.className = 'voice-wave-bar'
+    b.style.height = `${Math.round(4 + (voiceWaveSamples[i] ?? 0) * 16)}px`
+    wave.appendChild(b)
+  }
+
+  const pauseBtn = document.createElement('button')
+
+  pauseBtn.id = 'voice-pause-btn'
+  pauseBtn.type = 'button'
+  pauseBtn.className = 'voice-ctrl-btn'
+  pauseBtn.innerHTML = recorder.isPaused() ? ICONS.play : ICONS.pause
+  pauseBtn.title = recorder.isPaused() ? t('voiceResume') : t('voicePause')
+  pauseBtn.addEventListener('click', () => {
+    if (!recorder) return
+    if (recorder.isPaused()) recorder.resume()
+    else recorder.pause()
+    pauseBtn.innerHTML = recorder.isPaused() ? ICONS.play : ICONS.pause
+    pauseBtn.title = recorder.isPaused() ? t('voiceResume') : t('voicePause')
+    dot.classList.toggle('paused', recorder.isPaused())
+  })
+
+  const cancelBtn = document.createElement('button')
+
+  cancelBtn.type = 'button'
+  cancelBtn.className = 'voice-ctrl-btn'
+  cancelBtn.innerHTML = ICONS.x
+  cancelBtn.title = t('voiceCancel')
+  cancelBtn.addEventListener('click', () => {
     const active = recorder
 
     recorder = null
+    active?.cancel()
+    stopVoiceUiLoop()
+  })
+
+  const doneBtn = document.createElement('button')
+
+  doneBtn.type = 'button'
+  doneBtn.className = 'voice-ctrl-btn voice-ctrl-btn--primary'
+  doneBtn.innerHTML = ICONS.check
+  doneBtn.title = t('voiceSend')
+  doneBtn.addEventListener('click', () => void finishVoiceRecording())
+
+  bar.append(dot, timer, wave, pauseBtn, cancelBtn, doneBtn)
+}
+
+function tickVoiceWaveform(): void {
+  if (!recorder) return
+  const now = performance.now()
+
+  if (now - lastVoiceSampleAt >= 75) {
+    lastVoiceSampleAt = now
+    const level = recorder.level()
+
+    voiceWaveSamples = [...voiceWaveSamples.slice(-19), level]
+    const timer = document.getElementById('voice-timer')
+
+    if (timer) {
+      timer.textContent = recorder.isPaused()
+        ? `${formatDuration(recorder.elapsedMs())} · ${t('voicePaused')}`
+        : formatDuration(recorder.elapsedMs())
+    }
+    const wave = document.getElementById('voice-wave')
+
+    if (wave) {
+      const bars = wave.children
+
+      for (let i = 0; i < bars.length; i++) {
+        const el = bars[i] as HTMLElement
+        const sample = voiceWaveSamples[i] ?? 0
+
+        el.style.height = `${Math.round(4 + sample * 16)}px`
+      }
+    }
+  }
+  voiceFrameId = requestAnimationFrame(tickVoiceWaveform)
+}
+
+async function transcribeTake(take: VoiceTake): Promise<void> {
+  const btn = document.getElementById('btn-voice') as HTMLButtonElement | null
+
+  if (btn) btn.disabled = true
+  try {
+    if (client && activeTeamId) {
+      const text = await client.transcribeAudio(activeTeamId, take.blob)
+
+      if (text) insertTextAtCursor(text)
+    }
+  } catch (err) {
+    errorBanner = err instanceof Error ? err.message : String(err)
+    updateErrorBanner()
+  } finally {
     if (btn) {
-      btn.classList.remove('recording')
-      btn.disabled = true
+      btn.disabled = false
+      btn.innerHTML = ICONS.mic
     }
-    try {
-      const blob = await active.stop()
+  }
+}
 
-      if (client && activeTeamId) {
-        const text = await client.transcribeAudio(activeTeamId, blob)
-        const input = document.getElementById('composer-input') as HTMLTextAreaElement | null
+async function finishVoiceRecording(): Promise<void> {
+  const active = recorder
 
-        if (input && text) {
-          input.value = input.value ? `${input.value} ${text}` : text
-          input.focus()
-        }
-      }
-    } catch (err) {
-      errorBanner = err instanceof Error ? err.message : String(err)
-      updateErrorBanner()
-    } finally {
-      if (btn) {
-        btn.disabled = false
-        btn.innerHTML = ICONS.mic
-      }
-    }
+  if (!active) return
+  recorder = null
+  stopVoiceUiLoop()
+  const take = await active.stop()
+
+  await transcribeTake(take)
+}
+
+async function toggleVoice(): Promise<void> {
+  if (recorder) {
+    await finishVoiceRecording()
 
     return
   }
 
   try {
-    recorder = await startVoiceRecording()
+    voiceWaveSamples = Array(20).fill(0)
+    lastVoiceSampleAt = 0
+    recorder = await startVoiceRecording({
+      onAutoStop: (take) => {
+        recorder = null
+        stopVoiceUiLoop()
+        void transcribeTake(take)
+      },
+    })
+    const btn = document.getElementById('btn-voice') as HTMLButtonElement | null
+
     if (btn) {
       btn.classList.add('recording')
       btn.innerHTML = ICONS.stopSquare
+      btn.title = t('voiceStop')
     }
+    renderVoiceBar()
+    voiceFrameId = requestAnimationFrame(tickVoiceWaveform)
   } catch (err) {
     errorBanner = err instanceof Error ? err.message : String(err)
     updateErrorBanner()
   }
 }
 
-async function handleSendOrStop(): Promise<void> {
-  if (activeRun) {
+async function consumePendingXMention(expectedId?: string): Promise<void> {
+  if (!client || !activeTeamId) return
+  const raw: Record<string, unknown> = await chrome.storage.local
+    .get(X_MENTION_STORAGE_KEY)
+    .catch(() => ({}))
+  const pending = raw[X_MENTION_STORAGE_KEY] as PendingXMention | undefined
+
+  if (!pending?.id || pending.id === lastClaimedXMentionId) return
+  if (expectedId && pending.id !== expectedId) return
+  if (boundTabId !== null && pending.tabId !== undefined && pending.tabId !== boundTabId) return
+
+  lastClaimedXMentionId = pending.id
+  await chrome.storage.local.remove(X_MENTION_STORAGE_KEY).catch(() => {})
+  if (pending.tabId !== undefined) {
+    void chrome.action.setBadgeText({ text: '', tabId: pending.tabId }).catch(() => {})
+  }
+
+  const targetBotId = settings.xMentionsBotSessionId
+  const allKnown = [...bots, ...conversations]
+
+  if (
+    targetBotId &&
+    targetBotId !== activeSessionId &&
+    allKnown.some((c) => c.sessionId === targetBotId)
+  ) {
+    await openExistingConversation(targetBotId, activeTeamId)
+    await saveSettings({ lastSessionId: activeSessionId })
+    populateSelectors()
+    refreshChatArea()
+    await bridge.syncMeta({ sessionId: activeSessionId })
+  }
+
+  const prompt = formatXThreadPrompt(pending.payload, t('xMentionDefaultAsk'))
+
+  await handleSendOrStop(prompt)
+}
+
+async function handleSendOrStop(overrideText?: string): Promise<void> {
+  if (activeRun && !overrideText) {
     const run = activeRun
 
     if (client) void client.abortChat(run.streamId)
@@ -1219,15 +1531,15 @@ async function handleSendOrStop(): Promise<void> {
 
     return
   }
-  if (!client || !activeTeamId) return
+  if (!client || !activeTeamId || activeRun) return
 
   const input = document.getElementById('composer-input') as HTMLTextAreaElement
-  const userText = input.value.trim()
+  const userText = overrideText !== undefined ? overrideText.trim() : input.value.trim()
 
   if (!userText && !attachedPage && attachedFiles.length === 0) return
 
-  const capturedPage = attachedPage
-  const capturedFiles = [...attachedFiles]
+  const capturedPage = overrideText !== undefined ? null : attachedPage
+  const capturedFiles = overrideText !== undefined ? [] : [...attachedFiles]
   const turnTeamId = activeTeamId
   const turnSessionId = activeSessionId
   const turnRuntimeId = isExistingConversation ? undefined : activeRuntimeId || undefined
@@ -1248,9 +1560,11 @@ async function handleSendOrStop(): Promise<void> {
 
   activeRun = runCtx
   errorBanner = ''
-  input.value = ''
-  attachedPage = null
-  attachedFiles = []
+  if (overrideText === undefined) {
+    input.value = ''
+    attachedPage = null
+    attachedFiles = []
+  }
   renderComposerTray()
   updateErrorBanner()
   updateSendButton()
@@ -1280,6 +1594,17 @@ async function handleSendOrStop(): Promise<void> {
     const textBlocks: string[] = []
 
     if (capturedPage) textBlocks.push(formatPageContextForPrompt(capturedPage))
+    if (capturedFiles.length > 0) {
+      const legend = formatAttachmentTagLegend(
+        capturedFiles.map((f, idx) => ({
+          tag: f.tag ?? `@arq${idx + 1}`,
+          name: f.name,
+          size: f.size,
+        })),
+      )
+
+      if (legend) textBlocks.push(legend)
+    }
     if (userText) textBlocks.push(userText)
     if (textBlocks.length > 0) parts.push({ type: 'text', text: textBlocks.join('\n\n') })
     if (transferPart) parts.push(transferPart)
@@ -1539,7 +1864,41 @@ async function reconcileConversation(teamId: string, sessionId: string): Promise
 
   if (loaded && activeTeamId === teamId && activeSessionId === sessionId) {
     messages = loaded.messages
+    downloadGroups = await client
+      .listConversationDownloads(teamId, sessionId)
+      .catch(() => downloadGroups)
     refreshChatArea()
+  }
+}
+
+async function handleDownloadFile(
+  groupId: string,
+  fileId: string | undefined,
+  fileName: string,
+): Promise<void> {
+  if (!client || !activeTeamId) return
+  try {
+    const resolved = await client.resolveTransferDownloadUrls(activeTeamId, groupId)
+    const match =
+      (fileId ? resolved.files.find((f) => f.id === fileId) : undefined) ??
+      resolved.files.find((f) => f.fileName === fileName) ??
+      resolved.files.find((f) => Boolean(f.downloadUrl))
+
+    if (!match?.downloadUrl) {
+      throw new Error('Link de download indisponível ou expirado.')
+    }
+    const anchor = document.createElement('a')
+
+    anchor.href = match.downloadUrl
+    anchor.download = match.fileName || fileName
+    anchor.target = '_blank'
+    anchor.rel = 'noopener noreferrer'
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+  } catch (err) {
+    errorBanner = err instanceof Error ? err.message : String(err)
+    updateErrorBanner()
   }
 }
 
@@ -1642,6 +2001,8 @@ function refreshChatArea(): void {
       postBg({ type: 'handoff-continue', callId })
       refreshChatArea()
     },
+    downloadGroups,
+    onDownloadFile: handleDownloadFile,
     activeBotName: activeBotName(),
     bots,
     onSelectBot: (sessionId) => {
@@ -1700,19 +2061,49 @@ function renderComposerTray(): void {
     const file = attachedFiles[i]!
     const pill = document.createElement('span')
 
-    pill.className = 'tray-pill'
+    pill.className = 'tray-pill tray-pill--file'
+    if (file.previewUrl) {
+      const thumb = document.createElement('img')
+
+      thumb.className = 'tray-thumb'
+      thumb.src = file.previewUrl
+      thumb.alt = file.name
+      pill.appendChild(thumb)
+    }
+    if (file.tag) {
+      const tagBtn = document.createElement('button')
+
+      tagBtn.type = 'button'
+      tagBtn.className = 'tray-tag-btn'
+      tagBtn.textContent = file.tag
+      tagBtn.title = t('insertTagHint', { tag: file.tag })
+      tagBtn.addEventListener('click', () => insertTextAtCursor(file.tag!))
+      pill.appendChild(tagBtn)
+    }
     const text = document.createElement('span')
 
     text.textContent = file.name
+    text.title = file.name
+    const sizeText = formatFileSize(file.size)
     const x = document.createElement('button')
 
     x.type = 'button'
+    x.className = 'tray-remove-btn'
     x.innerHTML = ICONS.x
     x.addEventListener('click', () => {
       attachedFiles.splice(i, 1)
+      syncAttachmentTags()
       renderComposerTray()
     })
-    pill.append(text, x)
+    pill.appendChild(text)
+    if (sizeText) {
+      const sz = document.createElement('span')
+
+      sz.className = 'tray-size'
+      sz.textContent = sizeText
+      pill.appendChild(sz)
+    }
+    pill.appendChild(x)
     tray.appendChild(pill)
   }
 }
