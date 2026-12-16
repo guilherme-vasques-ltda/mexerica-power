@@ -1,6 +1,7 @@
 import type { MexeriquinhaFrame } from './mexeriquinhas.ts'
+import type { CSSProperties } from 'react'
 
-const horizontalRegistration: Partial<Record<string, readonly [number, number]>> = {
+const HORIZONTAL_REGISTRATION: Partial<Record<string, readonly [number, number]>> = {
   assistente: [16, 32],
   base: [11, 23],
   ceo: [16, 16],
@@ -20,22 +21,32 @@ const horizontalRegistration: Partial<Record<string, readonly [number, number]>>
   vendas: [15, 14],
 }
 
+const REGISTRATION_SLOT: Partial<Record<MexeriquinhaFrame, 0 | 1>> = {
+  'livre-2': 0,
+  'trabalhando-2': 0,
+  'dormindo-1': 0,
+  piscar: 1,
+  'dormindo-2': 1,
+  'precisa-resposta': 1,
+}
+
 /** Horizontal registration against `livre-1`, in pixels of the 256px master canvas. */
-export function mexeriquinhaFrameShift(art: string, frame: MexeriquinhaFrame): number {
-  const registration = horizontalRegistration[art]
+export function mexeriquinhaFrameStyle(
+  art: string,
+  frame: MexeriquinhaFrame,
+  style?: CSSProperties,
+): CSSProperties | undefined {
+  const slot = REGISTRATION_SLOT[frame]
 
-  if (!registration) return 0
+  if (slot === undefined) return style
+  const offset = HORIZONTAL_REGISTRATION[art]?.[slot]
 
-  switch (frame) {
-    case 'livre-2':
-    case 'trabalhando-2':
-    case 'dormindo-1':
-      return registration[0] / 256
-    case 'piscar':
-    case 'dormindo-2':
-    case 'precisa-resposta':
-      return registration[1] / 256
-    default:
-      return 0
+  if (!offset) return style
+  const translation = `translateX(${String((offset / 256) * 100)}%)`
+  const transform = style?.transform
+
+  return {
+    ...style,
+    transform: transform && transform !== 'none' ? `${transform} ${translation}` : translation,
   }
 }

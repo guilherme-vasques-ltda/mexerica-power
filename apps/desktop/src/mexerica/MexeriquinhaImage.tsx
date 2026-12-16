@@ -1,7 +1,7 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 
-import { mexeriquinhaFrameShift } from './mexeriquinhaRegistration.ts'
+import { mexeriquinhaFrameStyle } from './mexeriquinhaRegistration.ts'
 import { mexeriquinhaUrl } from './mexeriquinhas.ts'
 import { stateFrames } from './mexeriquinhaState.ts'
 
@@ -137,8 +137,6 @@ export function MexeriquinhaImage({
   // blink only covers the frame shown, so the cycle's own timer runs on untouched.
   const canBlink = blinkOnHover && !reduceMotion && state === 'livre'
   const frame = canBlink && blinking ? 'piscar' : still
-  const shift = mexeriquinhaFrameShift(art, frame)
-  const transform = style?.transform
 
   const onPointerEnter = () => {
     const hover = blink.current
@@ -162,14 +160,7 @@ export function MexeriquinhaImage({
       draggable={false}
       onPointerEnter={blinkOnHover ? onPointerEnter : undefined}
       className={className}
-      style={
-        shift
-          ? {
-              ...style,
-              transform: `${transform && transform !== 'none' ? `${transform} ` : ''}translateX(${String(shift * 100)}%)`,
-            }
-          : style
-      }
+      style={mexeriquinhaFrameStyle(art, frame, style)}
     />
   )
 }
