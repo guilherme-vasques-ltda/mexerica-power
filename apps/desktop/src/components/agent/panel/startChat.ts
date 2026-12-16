@@ -125,6 +125,9 @@ export function runStartChatWith(
   const streamStartedAt = Date.now()
   const credentialAccess = newConversationCredentialAccess
   const credentialAccessForRequest = newConversationCredentialAccessForRequest(credentialAccess)
+  const initialConfig = Object.keys(newConversationSessionConfig).length
+    ? newConversationSessionConfig
+    : undefined
   const initial: Tab = {
     id,
     sessionId,
@@ -143,6 +146,8 @@ export function runStartChatWith(
     error: null,
     autoResumeAttempts: 0,
     credentialAccess,
+    stored: false,
+    ...(initialConfig ? { heldInitialSessionConfig: initialConfig } : {}),
     readOnly: false,
     slackThread: null,
   }
@@ -187,9 +192,7 @@ export function runStartChatWith(
         workspace,
         mexericaProjectId,
         ...(mexericaProjectGroupId && { mexericaProjectGroupId }),
-        ...(Object.keys(newConversationSessionConfig).length
-          ? { initialSessionConfig: newConversationSessionConfig }
-          : {}),
+        ...(initialConfig ? { initialSessionConfig: initialConfig } : {}),
       })
       .catch((err: unknown) => {
         const message = err instanceof Error ? err.message : String(err)

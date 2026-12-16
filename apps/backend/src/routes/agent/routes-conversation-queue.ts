@@ -21,6 +21,7 @@ import { parseWithSchema } from './api-route'
 import { agent } from './router'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
 
+import type { AgentConversation } from '@/lib/agent/db'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
@@ -192,9 +193,11 @@ async function cancelHeld(waitId: string, userId: string) {
     )
 }
 
-agent.delete('/conversations/:sessionId/queue/:messageId', async (c) => {
-  const { userId, conversation } = await readableConversation(c)
-  const messageId = c.req.param('messageId')
+export async function cancelQueuedComputerWait(
+  conversation: AgentConversation,
+  userId: string,
+  messageId: string,
+) {
   const wait = conversation.teamId
     ? await computerWaits().findOne(
         {
@@ -204,17 +207,35 @@ agent.delete('/conversations/:sessionId/queue/:messageId', async (c) => {
           messageId,
           terminalReason: { $ne: 'promotion_conflict' },
         },
-        { projection: { _id: 1 } },
+        { projection: { _id: 1, promoted: 1 } },
       )
     : null
 
-  if (wait) {
-    if (!(await canReplyIn(conversation, userId)))
-      throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
-    await cancelHeld(wait._id, userId)
-    await removePendingUserMessage(conversation.userId, conversation.sessionId, messageId, wait._id)
-    sessionReleased(conversation.userId, conversation.sessionId)
+  if (!wait) return false
+  if (!(await canReplyIn(conversation, userId)))
+    throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
+  await cancelHeld(wait._id, userId)
+  const removed = await removePendingUserMessage(
+    conversation.userId,
+    conversation.sessionId,
+    messageId,
+    wait._id,
+  )
 
+  if (!removed && wait.promoted) {
+    // Promotion commits Mongo before stamping Redis; drop an un-stamped copy if cancel landed first.
+    await removePendingUserMessage(conversation.userId, conversation.sessionId, messageId)
+  }
+  sessionReleased(conversation.userId, conversation.sessionId)
+
+  return true
+}
+
+agent.delete('/conversations/:sessionId/queue/:messageId', async (c) => {
+  const { userId, conversation } = await readableConversation(c)
+  const messageId = c.req.param('messageId')
+
+  if (await cancelQueuedComputerWait(conversation, userId, messageId)) {
     return c.json({ ok: true, text: '' })
   }
   const message = await takeOwnQueued(conversation, userId, messageId)

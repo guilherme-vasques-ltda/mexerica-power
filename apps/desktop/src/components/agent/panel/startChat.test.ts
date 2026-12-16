@@ -92,6 +92,8 @@ test('each new conversation sends its chosen runtime and stamps the first transc
     // Accepted: the conversation holds the message, so the composer is clear.
     assert.equal(runStartChatWith(state.ctx, 'hello'), true)
     assert.equal(state.tabs()[0].agentRuntime, runtime)
+    assert.equal(state.tabs()[0].stored, false)
+    assert.equal(state.tabs()[0].heldInitialSessionConfig, undefined)
     assert.equal(state.synced[0].agentRuntime, runtime)
     assert.equal(state.synced[0].runtimeId, `instance-${runtime}`)
     assert.equal(requests.at(-1)?.runtimeId, `instance-${runtime}`)
@@ -191,6 +193,8 @@ test('the first message carries the model settings picked before the session exi
   state.ctx.newConversationSessionConfig = { model: 'gpt-6.1', effort: 'high' }
   runStartChatWith(state.ctx, 'hello')
   assert.deepEqual(requests.at(-1)?.initialSessionConfig, { model: 'gpt-6.1', effort: 'high' })
+  assert.equal(state.tabs()[0].stored, false)
+  assert.deepEqual(state.tabs()[0].heldInitialSessionConfig, { model: 'gpt-6.1', effort: 'high' })
 })
 
 test('the first transcript and turn use the session reserved for the prepared worktree', () => {

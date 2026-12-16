@@ -10,6 +10,7 @@ import { MongoServerError } from 'mongodb'
 import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { canReplyIn, usableConversationComputer } from '@/lib/agent/devices/conversation-computer'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { replacePendingEntry } from '@/lib/agent/pending-replace'
 import { openSignInRequest } from '@/lib/agent/sign-in-request'
@@ -38,6 +39,8 @@ import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 const alreadyStarted = () =>
   new AppError(409, 'computer_wait_already_started', 'This message has already started sending')
+
+const notWaiting = () => new AppError(404, 'not_found', 'This message is no longer waiting')
 
 const receipt = (wait: ComputerWait) => ({
   status: 'queued' as const,
@@ -111,6 +114,21 @@ async function abandon(wait: ComputerWait) {
   if (closed) await releaseAttachments(closed, now)
 }
 
+async function ensurePromotionWaitLive(
+  wait: ComputerWait,
+  owner: string,
+  sessionId: string,
+  messageId: string,
+) {
+  const current = await computerWaits().findOne({ _id: wait._id }, { projection: { status: 1 } })
+
+  if (current?.status === 'waiting') return
+  await removePendingUserMessage(owner, sessionId, messageId, wait._id)
+  await removePendingUserMessage(owner, sessionId, messageId)
+  if (current?.status === 'cancelled') throw notWaiting()
+  throw alreadyStarted()
+}
+
 function normalizedMessageParts(
   parts: readonly unknown[],
   uploads: ReturnType<typeof uploadParts>,
@@ -150,6 +168,7 @@ export async function promoteQueuedSend(args: {
   if (prior) {
     if (prior.messageId !== messageId) throw computerWaitConflict()
     if (prior.terminalReason === 'promotion_conflict') throw alreadyStarted()
+    if (prior.status === 'cancelled') throw notWaiting()
 
     return receipt(prior)
   }
@@ -243,6 +262,7 @@ export async function promoteQueuedSend(args: {
         throw error
       })
 
+    await ensurePromotionWaitLive(wait, owner, sessionId, messageId)
     if (!(await replacePendingEntry(owner, sessionId, item, stampComputerWait(wait.item!, wait)))) {
       const live = (await listPendingUserMessages(owner, sessionId)).find(
         (entry) => entry.id === messageId,
@@ -251,9 +271,11 @@ export async function promoteQueuedSend(args: {
       // The sweeper may swap the queued entry for this wait before promotion reaches Redis.
       if (live?.computerWait?.waitId !== wait._id) {
         await abandon(wait)
+        await ensurePromotionWaitLive(wait, owner, sessionId, messageId)
         throw alreadyStarted()
       }
     }
+    await ensurePromotionWaitLive(wait, owner, sessionId, messageId)
     logEvent('info', 'agent.computer_wait.promoted', {
       wait_id: wait._id,
       session_id: sessionId,

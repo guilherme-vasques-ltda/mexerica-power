@@ -24,6 +24,7 @@ import { turnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { fileTransferGroups, fileTransferItems } from '@/models'
+import { cancelQueuedComputerWait } from '@/routes/agent/routes-conversation-queue'
 
 import { admitComputerWait } from './admission'
 import { releaseAttachments } from './attachments'
@@ -42,6 +43,7 @@ import {
 } from './store'
 import {
   beginComputerWaitDispatch,
+  cancelComputerWait,
   findComputerWait,
   markComputerWaitDispatched,
 } from './transitions'
@@ -903,6 +905,90 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       expect(queue.find((entry) => entry.id === target.id)?.computerWait?.waitId).toBe(
         promoted.waitId,
       )
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  test('sender cancellation between Mongo commit and queue replacement leaves nothing queued', async () => {
+    const target = {
+      ...sendOf('Cancelar no meio da promocao'),
+      queueSequence: await nextQueueSequence(owner, sessionId),
+    }
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const original = pendingReplace.replacePendingEntry
+    let raced = false
+    const spy = spyOn(pendingReplace, 'replacePendingEntry').mockImplementation(async (...args) => {
+      if (!raced) {
+        raced = true
+        expect(await cancelQueuedComputerWait(await conversation(), owner, target.id)).toBeTrue()
+      }
+
+      return await original(...args)
+    })
+
+    try {
+      await expect(
+        promoteQueuedSend({
+          conversation: await conversation(),
+          userId: owner,
+          messageId: target.id,
+          intentId: `promote-cancel-pre-${target.id}`,
+          expectedRuntimeId: runtimeId,
+        }),
+      ).rejects.toMatchObject({ status: 404, code: 'not_found' })
+
+      const wait = await computerWaits().findOne({ messageId: target.id })
+      const queue = await listPendingUserMessages(owner, sessionId)
+
+      expect(wait?.status).toBe('cancelled')
+      expect(wait?.terminalReason).toBe('sender_cancelled')
+      expect(queue.some((entry) => entry.id === target.id)).toBeFalse()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  test('sender cancellation right after Redis swap drops the stamped copy instead of returning queued', async () => {
+    const target = {
+      ...sendOf('Cancelar logo apos carimbo no Redis'),
+      queueSequence: await nextQueueSequence(owner, sessionId),
+    }
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const original = pendingReplace.replacePendingEntry
+    let raced = false
+    const spy = spyOn(pendingReplace, 'replacePendingEntry').mockImplementation(async (...args) => {
+      const replaced = await original(...args)
+
+      if (!raced) {
+        raced = true
+        const wait = await computerWaits().findOne({ messageId: target.id })
+
+        expect(wait?._id).toBeTruthy()
+        expect(await cancelComputerWait(wait!._id, owner)).toBe('cancelled')
+      }
+
+      return replaced
+    })
+
+    try {
+      await expect(
+        promoteQueuedSend({
+          conversation: await conversation(),
+          userId: owner,
+          messageId: target.id,
+          intentId: `promote-cancel-post-${target.id}`,
+          expectedRuntimeId: runtimeId,
+        }),
+      ).rejects.toMatchObject({ status: 404, code: 'not_found' })
+
+      const wait = await computerWaits().findOne({ messageId: target.id })
+      const queue = await listPendingUserMessages(owner, sessionId)
+
+      expect(wait?.status).toBe('cancelled')
+      expect(queue.some((entry) => entry.id === target.id)).toBeFalse()
     } finally {
       spy.mockRestore()
     }
