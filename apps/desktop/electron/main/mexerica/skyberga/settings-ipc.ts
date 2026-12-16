@@ -123,6 +123,7 @@ export function registerSkybergaSettingsIpc(
       patch.enabled === false ||
       patch.consent === false ||
       patch.source !== undefined ||
+      patch.openrouterModel !== undefined ||
       reuseFields.some((field) => patch[field] !== undefined)
     )
       probes.invalidate()

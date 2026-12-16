@@ -1,5 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { isJevSource, isMexericaKeyReuse } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import {
+  isJevSource,
+  isMexericaKeyReuse,
+  isOpenRouterDecisionModel,
+} from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
   DecisionConfig,
   JevKeyStatus,
@@ -18,6 +22,7 @@ import {
   readConnectionVerdict,
   readKeyPrompt,
   readSettings,
+  selectedOpenRouterModel,
   reuseField,
   reuseFields,
 } from '../../../../src/mexerica/skyberga/settings-shape.ts'
@@ -37,13 +42,27 @@ export type {
   SkybergaSettingsPatch,
   SkybergaSettingsState,
 }
-export { fields, reuseFields, liveKeyFields, sameLiveConfig }
+export { selectedOpenRouterModel, fields, reuseFields, liveKeyFields, sameLiveConfig }
 export const keyStatusFields = [
   'keySaved',
   ...optionalKeyFields,
 ] as const satisfies readonly (keyof JevKeyStatus)[]
 
 type ReuseSettings = Partial<Record<(typeof reuseFields)[number], boolean>>
+
+// Account consent only applies to the same selection in the active session.
+export function withSessionConsent(
+  saved: DecisionConfig,
+  active?: DecisionConfig | null,
+): DecisionConfig {
+  const consent =
+    saved.consent &&
+    active?.source === saved.source &&
+    active.model === saved.model &&
+    active.consent
+
+  return { ...saved, consent }
+}
 
 export function reuseFor({ source, consent }: DecisionConfig, settings: ReuseSettings) {
   if (source !== 'gemini' && source !== 'openai') return undefined
@@ -115,12 +134,15 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
         'userApps',
         'shortcuts',
         'source',
+        'openrouterModel',
         'consent',
         ...reuseFields,
       ],
       false,
     )
   )
+    return false
+  if (Object.hasOwn(v, 'openrouterModel') && !isOpenRouterDecisionModel(v.openrouterModel))
     return false
   if (!validLivePatch(v)) return false
   for (const key of ['enabled', 'allowAct', 'listenWhilePointing', 'consent', ...reuseFields]) {

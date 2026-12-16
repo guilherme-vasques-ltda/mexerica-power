@@ -1146,7 +1146,8 @@ export class SkybergaSessionController {
     const next = { ...saved, consent: saved.consent && !this.sessionOptOut }
 
     if (isDeepStrictEqual(this.decision, next)) return
-    if (!next.consent || next.source !== this.decision.source) this.consentRevision++
+    if (!next.consent || next.source !== this.decision.source || next.model !== this.decision.model)
+      this.consentRevision++
     this.decision = next
     this.republish()
   }

@@ -45,6 +45,9 @@ export const V12_PT_BR = {
   'Check it in the app before going on.': 'Confira no app antes de continuar.',
 
   OpenRouter: 'OpenRouter',
+  'OpenRouter model': 'Modelo do OpenRouter',
+  'Jev (TypeSafe)': 'Jev (TypeSafe)',
+  'Gemini Decision 2': 'Gemini Decision 2',
   'TypeSafe key': 'Chave TypeSafe',
   'OpenRouter key': 'Chave OpenRouter',
   'Your TypeSafe key': 'Sua chave TypeSafe',

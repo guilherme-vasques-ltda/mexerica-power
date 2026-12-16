@@ -1,5 +1,6 @@
 import { CircleCheck, CircleX, LoaderCircle } from 'lucide-react'
 
+import { OPENROUTER_DECISION_MODELS } from '../../../../../packages/skyberga/src/v1.3.ts'
 import { Button } from '../../components/ui/button'
 
 import { sky } from './copy.ts'
@@ -27,7 +28,10 @@ export function TestResult({ state }: { state: TestState }) {
         <CircleCheck aria-hidden size={14} className="shrink-0" />
         {state.model
           ? sky('Connection working · {model} answered in {ms} ms', {
-              model: state.model,
+              model:
+                state.model === OPENROUTER_DECISION_MODELS[1]
+                  ? sky('Gemini Decision 2')
+                  : state.model,
               ms: Math.round(state.latencyMs),
             })
           : sky('Connection working · answered in {ms} ms', { ms: Math.round(state.latencyMs) })}

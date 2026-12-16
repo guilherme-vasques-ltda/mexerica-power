@@ -1,10 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   DECISION_PRIMITIVES,
-  isJevModelFor,
+  isOpenRouterDecisionModel,
   JEV_MODELS,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
-import type { JevKeySource } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type {
+  JevKeySource,
+  OpenRouterDecisionModel,
+} from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 export const TYPESAFE_KEY_ACCOUNT = 'TYPESAFE_API_KEY'
 export const OPENROUTER_KEY_ACCOUNT = 'SKYBERGA_OPENROUTER_API_KEY'
@@ -44,8 +47,20 @@ type Question = {
 }
 type Questions = Record<string, Question>
 
-export function providerBody(source: JevKeySource, metadata: unknown, questions: Questions) {
-  const model = JEV_MODELS[source]
+export function providerModel(source: JevKeySource, openrouterModel?: OpenRouterDecisionModel) {
+  if (source !== 'openrouter' || openrouterModel === undefined) return JEV_MODELS[source]
+  if (!isOpenRouterDecisionModel(openrouterModel)) throw new Error('Invalid OpenRouter model')
+
+  return openrouterModel
+}
+
+export function providerBody(
+  source: JevKeySource,
+  metadata: unknown,
+  questions: Questions,
+  openrouterModel?: OpenRouterDecisionModel,
+) {
+  const model = providerModel(source, openrouterModel)
   const [binary, choice] = isDirectSource(source) ? DECISION_PRIMITIVES[source] : ['noul', 'choice']
   const entries = Object.entries(questions)
 
@@ -129,16 +144,19 @@ export function providerAnswers(
   source: JevKeySource,
   value: unknown,
   expected: readonly string[],
+  openrouterModel?: OpenRouterDecisionModel,
 ): Record<string, Answer> | null {
   if (!value || typeof value !== 'object') return null
+  const requested = providerModel(source, openrouterModel)
   const { model, answers } = value as { model?: unknown; answers?: unknown }
   // Gemini's documented REST response omits the model. The request names it on a pinned endpoint.
   const validModel =
     (source === 'gemini' && model === undefined) ||
-    isJevModelFor(source, model) ||
+    model === requested ||
     (source === 'openrouter' &&
       typeof model === 'string' &&
-      /^typesafe\/jev-1\.14-\d{8}$/.test(model))
+      model.startsWith(requested) &&
+      /^-\d{8}$/.test(model.slice(requested.length)))
 
   if (!validModel || !answers || typeof answers !== 'object') return null
   if (source === 'openai') {
@@ -177,7 +195,8 @@ export function choiceConfidence(source: JevKeySource, answer: Answer, choices: 
   if (answer.type !== 'choice' || !score(answer.confidence) || typeof answer.choice !== 'string')
     return undefined
   if (!choices.includes(answer.choice)) return undefined
-  if (!isDirectSource(source)) return answer.confidence
+  if (source === 'byok' || (source === 'openrouter' && answer.probabilities === undefined))
+    return answer.confidence
   const raw = answer.probabilities
   const pairs: [unknown, unknown][] =
     source === 'openai'

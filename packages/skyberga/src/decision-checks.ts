@@ -27,6 +27,13 @@ export function createPromptChecks<S extends string>(isJevKeySource: Guard<S>, d
   return { isKeyPromptArgs, keyPromptSource }
 }
 
+export const OPENROUTER_DECISION_MODELS = Object.freeze([
+  'typesafe/jev-1.14',
+  'google/gemini-decision-2',
+] as const)
+export const isOpenRouterDecisionModel = literal(...OPENROUTER_DECISION_MODELS)
+export type OpenRouterDecisionModel = Infer<typeof isOpenRouterDecisionModel>
+
 const risk = literal('allow', 'approval', 'deny')
 export type Risk = Infer<typeof risk>
 const confidence = refine(finite, (n) => n >= 0 && n <= 1)
@@ -43,7 +50,7 @@ export function createDecisionChecks<
   S extends string,
   M extends string,
   E extends string,
-  C extends { source: string; consent: boolean; availability: string },
+  C extends { source: string; model?: string; consent: boolean; availability: string },
 >(
   isJevSource: Guard<S>,
   isJevModel: Guard<M>,
@@ -100,6 +107,9 @@ export function createDecisionChecks<
       config.availability !== 'available' ||
       !isDecisionResult(result) ||
       result.source !== config.source ||
+      (config.source === 'openrouter' &&
+        (config.model ?? OPENROUTER_DECISION_MODELS[0]) !==
+          (result.model ?? OPENROUTER_DECISION_MODELS[0])) ||
       result.status !== 'decided' ||
       result.sessionId !== pending.sessionId ||
       result.generation !== pending.generation ||

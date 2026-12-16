@@ -9,7 +9,7 @@ import { cuaDriverConfig } from '../../local-runtime/cua-stream.ts'
 import { bundleRoot, getLocalRuntimeState } from '../../local-runtime/index.ts'
 import { desktopDecisionCredentials } from './desktop-decision-credentials.ts'
 import { geminiBase } from './decision-providers.ts'
-import { reuseFor } from './settings-wire.ts'
+import { reuseFor, withSessionConsent } from './settings-wire.ts'
 import { computerGate } from '../../local-runtime/mac-screen-app.ts'
 import { accountKeyOf } from '../../window-session-core.ts'
 import { activeWindowPane } from '../../window-session.ts'
@@ -154,12 +154,8 @@ export function createDesktopSession(state: PanelState) {
   const executor = join(root, 'skyberga-executor')
   const driver = desktopDriver(guardPath, driverConfig, current, () => live, executor)
 
-  // The account preference is a ceiling. Session consent can be withdrawn independently.
   function sessionDecision(): DecisionConfig {
-    const saved = decision()
-    const active = live && runtime.controller.snapshot(live)?.decision
-
-    return { ...saved, consent: saved.consent && active?.source === saved.source && active.consent }
+    return withSessionConsent(decision(), live && runtime.controller.snapshot(live)?.decision)
   }
   const decide = createDecisionClient({
     settings: sessionDecision,

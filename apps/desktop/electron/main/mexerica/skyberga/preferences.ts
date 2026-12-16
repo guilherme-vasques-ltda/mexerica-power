@@ -6,16 +6,19 @@ import {
   canEnableReuse,
   isSettingsPatch,
   isSettingsState,
+  selectedOpenRouterModel,
   keyStatusFields,
   reuseFields,
   liveKeyFields,
   sameLiveConfig,
 } from './settings-wire.ts'
+import { JEV_MODELS } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { JevKeyStatus } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { MutableSettings, SkybergaSettingsPatch } from './settings-wire.ts'
 
 const defaults = (): MutableSettings => ({
   enabled: true,
+  openrouterModel: JEV_MODELS.openrouter,
   liveConfig: null,
   liveConsent: false,
   allowAct: false,
@@ -56,9 +59,13 @@ export function preferences(dir: string) {
         if (
           isSettingsState({ ...value, mandatoryApps: [], keySaved: false }) &&
           ![...keyStatusFields, ...liveKeyFields].some((key) => Object.hasOwn(value, key))
-        )
+        ) {
           current = { ...defaults(), ...value }
-        else current.enabled = false
+          if (current.decision.source === 'openrouter') {
+            current.openrouterModel = selectedOpenRouterModel(current)
+            current.decision.model = current.openrouterModel
+          }
+        } else current.enabled = false
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') current.enabled = false
       }
@@ -84,6 +91,7 @@ export function preferences(dir: string) {
       if (patch.liveConfig && !prev.enabled) throw new Error('Skyberga is disabled')
 
       if (!canEnableReuse(prev.decision, patch, status)) throw new Error('Invalid key reuse')
+      const openrouterModel = patch.openrouterModel ?? selectedOpenRouterModel(prev)
       const next = {
         ...prev,
         ...rest,
@@ -94,7 +102,7 @@ export function preferences(dir: string) {
             : (patch.liveConsent ?? prev.liveConsent ?? false),
         shortcuts: { ...prev.shortcuts, ...shortcuts },
         decision: {
-          source,
+          ...(source === 'openrouter' ? { source, model: openrouterModel } : { source }),
           consent: consent ?? (source === prev.decision.source && prev.decision.consent),
           availability: 'offline' as const,
         },
@@ -106,6 +114,7 @@ export function preferences(dir: string) {
         throw new Error('Invalid settings')
       if (
         patch.source !== undefined ||
+        patch.openrouterModel !== undefined ||
         patch.consent === false ||
         reuseFields.some((field) => patch[field] !== undefined)
       )

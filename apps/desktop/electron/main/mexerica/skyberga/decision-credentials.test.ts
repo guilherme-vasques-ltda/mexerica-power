@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { createDecisionCredentials } from './decision-credentials.ts'
 import { preferences } from './preferences.ts'
-import { reuseFor } from './settings-wire.ts'
+import { reuseFor, withSessionConsent } from './settings-wire.ts'
 
 const reuse = { source: 'gemini', consent: true, reuseMexericaKey: true } as const
 
@@ -137,4 +137,41 @@ test('legacy reuse is cleared without discarding unrelated preferences', (t) => 
   assert.equal(migrated.decision.consent, false)
   assert.equal(migrated.geminiReuseMexericaKey, undefined)
   assert.equal(Object.hasOwn(migrated, 'reuseMexericaKey'), false)
+})
+
+test('OpenRouter preferences survive a restart and switching sources without changing direct Gemini', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'skyberga-model-'))
+
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const prefs = preferences(dir)
+  const account = 'fixture'
+  const openrouterModel = 'google/gemini-decision-2'
+
+  assert.equal(
+    prefs.update(account, { source: 'openrouter', consent: true }).decision.model,
+    'typesafe/jev-1.14',
+  )
+  const before = prefs.consentRevision()
+
+  assert.equal(prefs.update(account, { openrouterModel }).decision.model, openrouterModel)
+  assert.ok(prefs.consentRevision() > before)
+  assert.equal(preferences(dir).load(account).decision.model, openrouterModel)
+  assert.equal(prefs.update(account, { source: 'gemini' }).decision.model, undefined)
+  assert.equal(
+    preferences(dir).update(account, { source: 'openrouter' }).decision.model,
+    openrouterModel,
+  )
+})
+
+test('session consent cannot cross OpenRouter models', () => {
+  const saved = {
+    source: 'openrouter',
+    consent: true,
+    availability: 'available',
+    model: 'google/gemini-decision-2',
+  } as const
+
+  assert.equal(withSessionConsent(saved, saved).consent, true)
+  assert.equal(withSessionConsent(saved, { ...saved, model: 'typesafe/jev-1.14' }).consent, false)
+  assert.equal(withSessionConsent(saved, { ...saved, consent: false }).consent, false)
 })

@@ -7,6 +7,11 @@ import {
 } from './decision-checks.ts'
 import { bool, literal, record, refine, union, type Infer } from './schema.ts'
 
+export {
+  OPENROUTER_DECISION_MODELS,
+  isOpenRouterDecisionModel,
+  type OpenRouterDecisionModel,
+} from './decision.ts'
 export type { Risk } from './decision-checks.ts'
 
 export const JEV_SOURCES = Object.freeze([...legacy.JEV_SOURCES, 'gemini', 'openai'] as const)
@@ -18,10 +23,12 @@ export const JEV_MODELS = Object.freeze({
   gemini: 'gemini-decision-2',
   openai: 'gpt-6-luna',
 } as const satisfies Record<JevSource, string>)
-export const isJevModel = literal(...Object.values(JEV_MODELS))
+export const isJevModel = union(legacy.isJevModel, literal(JEV_MODELS.gemini, JEV_MODELS.openai))
 export type JevModel = Infer<typeof isJevModel>
 export function isJevModelFor(source: unknown, model: unknown): model is JevModel {
-  return isJevSource(source) && model === JEV_MODELS[source]
+  return legacy.isJevSource(source)
+    ? legacy.isJevModelFor(source, model)
+    : isJevSource(source) && model === JEV_MODELS[source]
 }
 
 // The host pins the endpoint and credentials. Neither is configurable over IPC.

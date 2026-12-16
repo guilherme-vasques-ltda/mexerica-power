@@ -277,3 +277,24 @@ test('1.3 fixture round trips preserve provider, crop expiration and IPC boundar
     expect(sky.confirmsCurrentCrop(crop, confirm, 42 + sky.CROP_TTL_MS)).toBe(false)
   }
 })
+
+test('OpenRouter defaults to Jev and binds the exact choice to the pending decision', () => {
+  const [jev, gemini] = sky.OPENROUTER_DECISION_MODELS
+  expect([jev, gemini]).toEqual(['typesafe/jev-1.14', 'google/gemini-decision-2'])
+  expect(sky.JEV_MODELS.openrouter).toBe(jev)
+  const base = { source: 'openrouter', consent: true, availability: 'available' } as const
+  const answer = { ...results.gemini, source: base.source, model: gemini }
+  for (const model of [jev, gemini, sky.JEV_MODELS.gemini, 'auto', null]) {
+    const allowed = model === jev || model === gemini
+    expect(sky.isOpenRouterDecisionModel(model)).toBe(allowed)
+    expect(sky.isJevModelFor(base.source, model)).toBe(allowed)
+    expect(sky.isDecisionConfig({ ...base, model })).toBe(allowed)
+    expect(sky.isDecisionResult({ ...answer, model })).toBe(allowed)
+  }
+  expect(sky.isJevModelFor('gemini', gemini)).toBe(false)
+  expect(sky.decisionRisk('allow', base, pending, answer)).toBe('deny')
+  expect(sky.decisionRisk('allow', { ...base, model: gemini }, pending, answer)).toBe('approval')
+  expect(
+    sky.decisionRisk('allow', { ...base, model: gemini }, pending, { ...answer, model: jev }),
+  ).toBe('deny')
+})

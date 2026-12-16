@@ -1124,3 +1124,23 @@ for (const source of ['gemini', 'openai'] as const) {
     },
   )
 }
+
+test('switching OpenRouter models publishes a new snapshot and invalidates pending decisions', async () => {
+  let model: 'typesafe/jev-1.14' | 'google/gemini-decision-2' = 'typesafe/jev-1.14'
+  const r = rig({
+    decisionSettings: () => ({
+      source: 'openrouter',
+      consent: true,
+      availability: 'available',
+      model,
+    }),
+  })
+
+  await r.start()
+  const epoch = r.controller.decisionConsentRevision()
+
+  model = 'google/gemini-decision-2'
+  r.controller.refreshDecisionSettings()
+  assert.equal(r.controller.snapshot(owner)?.decision.model, model)
+  assert.ok(r.controller.decisionConsentRevision() > epoch)
+})

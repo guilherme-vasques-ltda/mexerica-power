@@ -8,6 +8,7 @@ import type {
   JevKeySource,
   JevKeyStatus,
   JevModel,
+  OpenRouterDecisionModel,
   LiveConfig,
   LiveProvider,
   JevSource,
@@ -82,6 +83,7 @@ export type SkybergaSettingsState = JevKeyStatus & {
   /** Shipped with Mexerica. Shown locked; nothing here removes one. */
   mandatoryApps: readonly ProtectedApp[]
   userApps: readonly ProtectedApp[]
+  openrouterModel?: OpenRouterDecisionModel
   decision: DecisionConfig
   /**
    * The person asked to use the key Mexerica already holds for that source. It counts only
@@ -100,6 +102,7 @@ export type SkybergaSettingsPatch = Partial<
     | 'allowAct'
     | 'listenWhilePointing'
     | 'userApps'
+    | 'openrouterModel'
     | 'geminiReuseMexericaKey'
     | 'openaiReuseMexericaKey'
   > & {
