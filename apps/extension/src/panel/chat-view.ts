@@ -3,7 +3,7 @@ import { renderSafeMarkdown } from './markdown'
 import { t } from '../shared/i18n'
 import { ICONS } from '../shared/icons'
 
-import type { ChatMessage, TransferUploadPart } from '../api/mexerica-client'
+import type { ChatMessage, ConversationSummary, TransferUploadPart } from '../api/mexerica-client'
 
 export type ToolBadge = {
   id: string
@@ -44,6 +44,9 @@ export function renderMessagesList(args: {
   handoffs: { callId: string; message: string }[]
   onApprove?: (card: ApprovalCardData, approved: boolean) => void
   onHandoffContinue?: (callId: string) => void
+  activeBotName?: string
+  bots?: ConversationSummary[]
+  onSelectBot?: (sessionId: string) => void
   onQuickUsePage?: () => void
   onQuickAnnotate?: () => void
 }): void {
@@ -62,7 +65,9 @@ export function renderMessagesList(args: {
     mascot.className = 'empty-mascot'
     const h = document.createElement('h3')
 
-    h.textContent = t('emptyChatTitle')
+    h.textContent = args.activeBotName
+      ? t('talkingToBot', { name: args.activeBotName })
+      : t('emptyChatTitle')
     const p = document.createElement('p')
 
     p.textContent = t('emptyChatBody')
@@ -102,6 +107,37 @@ export function renderMessagesList(args: {
       actions.appendChild(annBtn)
     }
     empty.append(mascot, h, p, actions)
+
+    if (!args.activeBotName && args.bots && args.bots.length > 0 && args.onSelectBot) {
+      const botsWrap = document.createElement('div')
+
+      botsWrap.className = 'empty-bots'
+      const lbl = document.createElement('span')
+
+      lbl.className = 'empty-bots-label'
+      lbl.textContent = t('chooseBotHint')
+      const chips = document.createElement('div')
+
+      chips.className = 'empty-bots-chips'
+      for (const bot of args.bots.slice(0, 6)) {
+        const bBtn = document.createElement('button')
+
+        bBtn.type = 'button'
+        bBtn.className = 'empty-bot-chip'
+        const dot = document.createElement('span')
+
+        dot.className = 'empty-bot-dot'
+        const nameSpan = document.createElement('span')
+
+        nameSpan.textContent = bot.title || bot.sessionId.slice(0, 8)
+        bBtn.append(dot, nameSpan)
+        bBtn.addEventListener('click', () => args.onSelectBot?.(bot.sessionId))
+        chips.appendChild(bBtn)
+      }
+      botsWrap.append(lbl, chips)
+      empty.appendChild(botsWrap)
+    }
+
     container.appendChild(empty)
   }
 

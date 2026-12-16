@@ -28,6 +28,11 @@ export type ConversationSummary = {
   updatedAt?: string
   runtimeId?: string
   agentRuntime?: string
+  avatar?: string
+  avatarBackground?: string
+  kind?: string
+  parentSessionId?: string
+  isBot?: boolean
 }
 
 export type RuntimeSummary = {
@@ -335,8 +340,28 @@ export class MexericaClient {
     return data.teams ?? []
   }
 
+  async listBots(teamId: string): Promise<ConversationSummary[]> {
+    const q = new URLSearchParams({
+      teamId,
+      bots: 'true',
+      scope: 'team',
+      limit: '50',
+      archived: 'exclude',
+    })
+    const data = await this.requestJson<{ conversations?: ConversationSummary[] }>(
+      `/agent/conversations?${q.toString()}`,
+    )
+
+    return (data.conversations ?? []).map((b) => ({ ...b, isBot: true }))
+  }
+
   async listConversations(teamId: string): Promise<ConversationSummary[]> {
-    const q = new URLSearchParams({ teamId, limit: '30', scope: 'mine' })
+    const q = new URLSearchParams({
+      teamId,
+      limit: '30',
+      scope: 'mine',
+      archived: 'exclude',
+    })
     const data = await this.requestJson<{ conversations?: ConversationSummary[] }>(
       `/agent/conversations?${q.toString()}`,
     )

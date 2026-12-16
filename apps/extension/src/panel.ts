@@ -73,6 +73,7 @@ let auth: StoredAuth | null = null
 let client: MexericaClient | null = null
 let teams: TeamSummary[] = []
 let activeTeamId = ''
+let bots: ConversationSummary[] = []
 let conversations: ConversationSummary[] = []
 let activeSessionId: string = crypto.randomUUID()
 let isExistingConversation = false
@@ -111,7 +112,17 @@ function currentSessionKey(): string {
 }
 
 function currentConversationTitle(): string {
-  return conversations.find((c) => c.sessionId === activeSessionId)?.title || 'Mexerica'
+  return (
+    bots.find((b) => b.sessionId === activeSessionId)?.title ||
+    conversations.find((c) => c.sessionId === activeSessionId)?.title ||
+    'Mexerica'
+  )
+}
+
+function activeBotName(): string | undefined {
+  const bot = bots.find((b) => b.sessionId === activeSessionId)
+
+  return bot ? bot.title || bot.sessionId.slice(0, 8) : undefined
 }
 
 function postBg(msg: PanelToBgMessage): void {
@@ -491,20 +502,28 @@ async function init(): Promise<void> {
 async function loadWorkspaceData(teamId: string): Promise<void> {
   if (!client) return
   detachActiveRunUiOnly()
-  const [convs, rts] = await Promise.all([
+  const [botList, convs, rts] = await Promise.all([
+    client.listBots(teamId).catch(() => []),
     client.listConversations(teamId).catch(() => []),
     client.listRuntimes(teamId).catch(() => []),
   ])
 
-  conversations = convs
+  const botIds = new Set(botList.map((b) => b.sessionId))
+
+  bots = botList
+  conversations = convs.filter((c) => !botIds.has(c.sessionId) && !c.avatar)
   runtimes = rts
   activeRuntimeId =
     settings.lastRuntimeId && runtimes.some((r) => r.id === settings.lastRuntimeId)
       ? settings.lastRuntimeId
       : ''
 
-  if (settings.lastSessionId && conversations.some((c) => c.sessionId === settings.lastSessionId)) {
+  const allKnown = [...bots, ...conversations]
+
+  if (settings.lastSessionId && allKnown.some((c) => c.sessionId === settings.lastSessionId)) {
     await openExistingConversation(settings.lastSessionId, teamId)
+  } else if (bots.length > 0) {
+    await openExistingConversation(bots[0]!.sessionId, teamId)
   } else {
     startFreshConversationState()
     await refreshModelOptions()
@@ -743,15 +762,40 @@ function populateSelectors(): void {
     fresh.value = '__new__'
     fresh.textContent = `+ ${t('newChat')}`
     convSel.appendChild(fresh)
-    for (const conv of conversations) {
-      const opt = document.createElement('option')
 
-      opt.value = conv.sessionId
-      opt.textContent = conv.title || conv.sessionId.slice(0, 8)
-      opt.selected = conv.sessionId === activeSessionId
-      convSel.appendChild(opt)
+    if (bots.length > 0) {
+      const botGroup = document.createElement('optgroup')
+
+      botGroup.label = t('botsGroup')
+      for (const bot of bots) {
+        const opt = document.createElement('option')
+
+        opt.value = bot.sessionId
+        opt.textContent = bot.title || bot.sessionId.slice(0, 8)
+        opt.selected = bot.sessionId === activeSessionId
+        botGroup.appendChild(opt)
+      }
+      convSel.appendChild(botGroup)
     }
-    if (!conversations.some((c) => c.sessionId === activeSessionId)) fresh.selected = true
+
+    if (conversations.length > 0) {
+      const convGroup = document.createElement('optgroup')
+
+      convGroup.label = t('recentChatsGroup')
+      for (const conv of conversations) {
+        const opt = document.createElement('option')
+
+        opt.value = conv.sessionId
+        opt.textContent = conv.title || conv.sessionId.slice(0, 8)
+        opt.selected = conv.sessionId === activeSessionId
+        convGroup.appendChild(opt)
+      }
+      convSel.appendChild(convGroup)
+    }
+
+    const allKnown = [...bots, ...conversations]
+
+    if (!allKnown.some((c) => c.sessionId === activeSessionId)) fresh.selected = true
   }
   if (drvSel) drvSel.value = settings.driverMode
   if (bgSel) bgSel.value = settings.backgroundMode
@@ -1435,8 +1479,13 @@ async function finalizeCompletedRun(runCtx: ActiveRunContext): Promise<void> {
   }
 
   await saveSettings({ lastSessionId: runCtx.sessionId })
-  if (!conversations.some((c) => c.sessionId === runCtx.sessionId)) {
-    conversations = await client.listConversations(runCtx.teamId).catch(() => conversations)
+  const knownIds = new Set([...bots, ...conversations].map((c) => c.sessionId))
+
+  if (!knownIds.has(runCtx.sessionId)) {
+    const refreshed = await client.listConversations(runCtx.teamId).catch(() => conversations)
+    const botIds = new Set(bots.map((b) => b.sessionId))
+
+    conversations = refreshed.filter((c) => !botIds.has(c.sessionId) && !c.avatar)
   }
   const detail = await client
     .getConversation(runCtx.sessionId, runCtx.teamId, { omitMessages: true })
@@ -1555,6 +1604,25 @@ function refreshChatArea(): void {
       pendingHandoffs = pendingHandoffs.filter((h) => h.callId !== callId)
       postBg({ type: 'handoff-continue', callId })
       refreshChatArea()
+    },
+    activeBotName: activeBotName(),
+    bots,
+    onSelectBot: (sessionId) => {
+      if (!client || !activeTeamId) return
+      void (async () => {
+        await openExistingConversation(sessionId, activeTeamId)
+        await saveSettings({ lastSessionId: activeSessionId })
+        populateSelectors()
+        refreshChatArea()
+        postBg({
+          type: 'panel-prefs',
+          driverMode: settings.driverMode,
+          backgroundMode: settings.backgroundMode,
+          sessionKey: currentSessionKey(),
+          sessionTitle: currentConversationTitle(),
+        })
+        await bridge.syncMeta({ sessionId: activeSessionId })
+      })()
     },
     onQuickUsePage: () => void attachCurrentPage(),
     onQuickAnnotate: () => void startAnnotation(),
