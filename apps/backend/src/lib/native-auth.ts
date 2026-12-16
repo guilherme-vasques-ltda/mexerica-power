@@ -123,7 +123,7 @@ export async function registerNativeSession(input: {
   const { redirectUri, codeChallenge, codeChallengeMethod, clientState } = input
 
   if (typeof redirectUri !== 'string' || !isAllowedRedirectUri(redirectUri)) {
-    throw new AppError(400, 'invalid_redirect_uri', 'Invalid native redirectUri')
+    throw new AppError(400, 'invalid_redirect_uri', 'Invalid loopback/extension redirectUri')
   }
   if (codeChallengeMethod !== 'S256') {
     throw new AppError(400, 'invalid_challenge_method', 'code_challenge_method must be S256')
