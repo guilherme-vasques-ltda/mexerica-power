@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6a88ebfde4f5c3a4c7c2fe333e5bbeecb9b9b1da1845494b6b4b1849a5223a3e",
+  "pageVersion": "sha256:c84228aec2e22823df45ced59556260e6314bdf5a6fb6ee97c5470e519a30a40",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -246,7 +246,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts",
-          "version": "repo-file-v1:sha256:d883fcd9bbb7301b4a85f24477f30765201fb97d81f49c500e553a5bfb21aa82"
+          "version": "repo-file-v1:sha256:d2ff9c8d3c83735392a538c048be207a56178df29b7b69870741c4d87eba3e1b"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/recall.test.ts",
@@ -260,11 +260,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:ba431a190fc115afcb60c609e78ec8fa4069c852125abcafeaea9f9a86956b93"
+          "version": "repo-file-v1:sha256:f3d61ee75a61a27f0abea4b9b0bb35daa040210c2f022316694597cf2a95a26e"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
-          "version": "repo-file-v1:sha256:0f5add66cb22034a5fb17811f4f6d38511273b0bccda150aad1133e195d56c6f"
+          "version": "repo-file-v1:sha256:ee0a51c01e916f4876ff425fd4e9c350590f37d98627d3d1485bfc23e767c7d5"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.test.ts",
@@ -282,11 +282,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/restricted-profile.ts",
-          "version": "repo-file-v1:sha256:c44d20115a902bea23f6652db8b2ad6060945146dd380ab881db4be35644681d"
+          "version": "repo-file-v1:sha256:6ac46e2e761444a2d8519ffd42d8e332478bfed134086eed5fac5714871eadf1"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:ba431a190fc115afcb60c609e78ec8fa4069c852125abcafeaea9f9a86956b93"
+          "version": "repo-file-v1:sha256:f3d61ee75a61a27f0abea4b9b0bb35daa040210c2f022316694597cf2a95a26e"
         }
       ]
     },
@@ -305,6 +305,56 @@
         {
           "resource": "repo://apps/backend/src/lib/meetings/wake-phrases.ts",
           "version": "repo-file-v1:sha256:9a2d83b92b1f08fa23b5553e737d4f7cb9e388183ade4f4d6d82e1c43f265809"
+        }
+      ]
+    },
+    {
+      "id": "claim_e1d19eca87818d3795bbc64529638353",
+      "statement": "Team-owned meeting connections can enable tools independently of the shared account and callbacks are scoped to the Bot's originating account.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
+          "version": "repo-file-v1:sha256:bb2580c4072a986e57f8378f04173493a36c564d5ad4ec9bf703d78de0b5fd8d"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/webhook-auth.ts",
+          "version": "repo-file-v1:sha256:93d35a26870fee3f4bd18f19889086e0e59ffe13c5c349631fb6212f7dc37d50"
+        }
+      ]
+    },
+    {
+      "id": "claim_c9761edbe0a9a16a2aced6796fc7a44d",
+      "statement": "Meeting voice mode provides short replies on demand and falls back to meeting chat if synthesis or playback fails. Private tool permissions remain unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/voice-output.ts",
+          "version": "repo-file-v1:sha256:738f2e57e69c15c99a3bbaef7f6ec2f8a169cbf31d1cb7c0d845bc8589ef39c8"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/voice-output.test.ts",
+          "version": "repo-file-v1:sha256:fedb0ed554f97e0ad89133cb45606499343abd7667f5f89624aead9b73ba5f22"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts",
+          "version": "repo-file-v1:sha256:fcfaa454705874f2f5339045dcf440488173c010c8eafad16c7d43709380c1e5"
+        }
+      ]
+    },
+    {
+      "id": "claim_1631d1b91265b876679b3aeb3f99d098",
+      "statement": "Managed meeting Bots check workspace credits before joining, account for waiting time and leave on exhaustion. Pending settlements retry without duplicate usage.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/credits.test.ts",
+          "version": "repo-file-v1:sha256:41a6973865498ccb070d832f7de69c9aa40755097a87bcf151ce5853de79586d"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/credits.ts",
+          "version": "repo-file-v1:sha256:db1fc60844858ef6085475be2917ee71c50c224cea1c76c55c128c45622e8c53"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
+          "version": "repo-file-v1:sha256:ee0a51c01e916f4876ff425fd4e9c350590f37d98627d3d1485bfc23e767c7d5"
         }
       ]
     }

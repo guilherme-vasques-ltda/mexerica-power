@@ -4,12 +4,15 @@ import { z } from 'zod'
 import { config } from '@/config'
 import { isTeamAllowedGlobalRecall } from '@/config/meetings'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { hasTeamRecallByok } from '@/lib/meetings/byok-store'
 import {
   chatInMeeting,
   joinMeeting,
   leaveMeetingTask,
   readMeetingTranscript,
+  speakInMeeting,
 } from '@/lib/meetings/meetings'
+import { MEETING_SPEECH_MAX_CHARS } from '@/lib/meetings/voice-output'
 import { logEvent } from '@/lib/observability'
 
 import { toolInputJsonSchema } from './ai-sdk-adapter'
@@ -43,9 +46,35 @@ const join = z
       .describe(
         'Optional speech-to-text language (default "multi" covers 9 of 10 Mexerica locales on Deepgram Nova-3; pass "zh-TW" explicitly for Traditional Mandarin or any BCP-47 code like "pt-BR", "en", "es", "fr", "id", "ja", "ko", "th", "zh-CN").',
       ),
+    voiceMode: z
+      .boolean()
+      .optional()
+      .describe(
+        'When true, the bot stays mute until directly called and replies aloud concisely via meeting_speak (Google TTS + Recall output_audio, with automatic chat fallback). Defaults to false.',
+      ),
   })
   .strict()
 const chat = z.object({ label, text: z.string().trim().min(1).max(4096) }).strict()
+const speak = z
+  .object({
+    label,
+    text: z
+      .string()
+      .trim()
+      .min(1)
+      .max(MEETING_SPEECH_MAX_CHARS * 2)
+      .describe(
+        'Concise spoken reply (~20 seconds / up to 350 characters). Automatically trimmed on a clean boundary and falls back to meeting_chat if voice output fails.',
+      ),
+    locale: z
+      .string()
+      .trim()
+      .min(2)
+      .max(16)
+      .optional()
+      .describe('Optional BCP-47 locale for Google TTS pronunciation (defaults to caller locale).'),
+  })
+  .strict()
 const leave = z
   .object({
     label,
@@ -68,11 +97,14 @@ function answer(tool: string, work: Promise<unknown>) {
   })
 }
 
-/** Off unless this server has Recall.ai set up and (when scoped to a team) the workspace is allowed. */
-export function meetingToolModule(ctx?: Pick<PreviewToolContext, 'teamId'>): PreviewToolModule {
+/** Off unless this server has Recall.ai set up (and allowed for the team) or BYOK is enabled. */
+export function meetingToolModule(
+  ctx?: Pick<PreviewToolContext, 'teamId'>,
+  options?: { forceEnable?: boolean },
+): PreviewToolModule {
   const recall = config.meetings.recall
 
-  if (!recall || (ctx && !isTeamAllowedGlobalRecall(ctx.teamId, recall)))
+  if (!options?.forceEnable && (!recall || (ctx && !isTeamAllowedGlobalRecall(ctx.teamId, recall))))
     return { definitions: [], handlers: () => ({}) }
 
   return approvedFirst(
@@ -97,6 +129,12 @@ export function meetingToolModule(ctx?: Pick<PreviewToolContext, 'teamId'>): Pre
           inputSchema: toolInputJsonSchema(chat),
         },
         {
+          name: 'meeting_speak',
+          description:
+            'Speak a concise reply (~20 seconds / <= 350 chars) aloud in the live call via Google TTS + Recall output_audio. Use only when directly called in voice mode or explicitly asked by your owner. Automatically suppresses self-echo wakes and falls back to meeting_chat if audio fails.',
+          inputSchema: toolInputJsonSchema(speak),
+        },
+        {
           name: 'meeting_leave',
           description:
             'Leave a call joined with meeting_join. Its Task stays, with the transcript. ' +
@@ -118,12 +156,10 @@ export function meetingToolModule(ctx?: Pick<PreviewToolContext, 'teamId'>): Pre
 
           return answer(
             'meeting_join',
-            joinMeeting(
-              toolCtx,
-              parsed.data.url,
-              parsed.data.brief,
-              parsed.data.language ? { language: parsed.data.language } : undefined,
-            ),
+            joinMeeting(toolCtx, parsed.data.url, parsed.data.brief, {
+              ...(parsed.data.language ? { language: parsed.data.language } : {}),
+              ...(parsed.data.voiceMode ? { voiceMode: true } : {}),
+            }),
           )
         },
         meeting_chat: async (args) => {
@@ -134,6 +170,16 @@ export function meetingToolModule(ctx?: Pick<PreviewToolContext, 'teamId'>): Pre
           return answer(
             'meeting_chat',
             chatInMeeting(toolCtx, parsed.data.text).then(() => ({ sent: true })),
+          )
+        },
+        meeting_speak: async (args) => {
+          const parsed = speak.safeParse(args)
+
+          if (!parsed.success) return toolError(parsed.error.message)
+
+          return answer(
+            'meeting_speak',
+            speakInMeeting(toolCtx, parsed.data.text, { locale: parsed.data.locale }),
           )
         },
         meeting_leave: async (args) => {
@@ -160,4 +206,16 @@ export function meetingToolModule(ctx?: Pick<PreviewToolContext, 'teamId'>): Pre
     },
     ['meeting_join'],
   )
+}
+
+/** Async resolver that also enables meeting tools when the workspace configured Recall.ai BYOK. */
+export async function resolveMeetingToolModule(
+  ctx: Pick<PreviewToolContext, 'teamId'>,
+): Promise<PreviewToolModule> {
+  const globalMod = meetingToolModule(ctx)
+
+  if (globalMod.definitions.length > 0) return globalMod
+  if (await hasTeamRecallByok(ctx.teamId)) return meetingToolModule(ctx, { forceEnable: true })
+
+  return globalMod
 }

@@ -44,7 +44,7 @@ import { localBrowserToolModule } from './local-browser'
 import { skybergaModules } from '@/mexerica/skyberga/wiring'
 import { localCuaToolModule } from './local-cua'
 import { localExecToolModule } from './local-exec'
-import { meetingToolModule } from './meetings'
+import { resolveMeetingToolModule } from './meetings'
 import { memoryAudience } from './memory-audience'
 import { guardedMemoryTools } from './memory-guard'
 import { reactionToolModule } from './reactions'
@@ -186,7 +186,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(channelToolModule()),
   () => Promise.resolve(reactionToolModule()),
   () => Promise.resolve(channelInviteToolModule()),
-  (ctx) => Promise.resolve(meetingToolModule(ctx)),
+  resolveMeetingToolModule,
   (ctx) => Promise.resolve(connectorToolModule(ctx)),
   (ctx) => Promise.resolve(boxToolModule(ctx)),
   () => Promise.resolve(decisionToolModule()),

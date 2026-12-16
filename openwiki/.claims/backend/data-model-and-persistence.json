@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:88c09fa7dde35099d33e462a049462f3892fcc4d3d5cf304f60a07531fb1ff16",
+  "pageVersion": "sha256:eac798fd6f1af6fa3f5766c7ad038188f9e351206cfc70776c3c4c7985b62a57",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -526,11 +526,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts",
-          "version": "repo-file-v1:sha256:9e2d00b1c027266366911d03538c7a82ab9ef26d95ee7f3ce8f5bc26783e0c6d"
+          "version": "repo-file-v1:sha256:491c5ca7e5abaf91e009560a6d9afb07aad25793316395d0bfb647eace4dc203"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/meetings-data.ts",
-          "version": "repo-file-v1:sha256:37170d793aad3deb93f61821cf7c98d9544645047c1b1d93e12b62f54b86f2f3"
+          "version": "repo-file-v1:sha256:459553993b2fc8f253b10dbfb96e2aa008cecae0d37cb715f549bd5816464605"
         }
       ]
     },
@@ -549,6 +549,24 @@
         {
           "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
           "version": "repo-file-v1:sha256:27b33ad96f09fab5ba9ee583e065fac173102f3d2202112309982d450a43fef4"
+        }
+      ]
+    },
+    {
+      "id": "claim_b0d68008f96340ac931e06ff192558c2",
+      "statement": "Workspace meeting credentials are encrypted at rest, presented masked to administrators and linked to meeting Bot records.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/byok-store.ts",
+          "version": "repo-file-v1:sha256:87856d3bf92776d7b0c47c283745e01e9df9d157ad9874053bcf01e172ec3504"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts",
+          "version": "repo-file-v1:sha256:491c5ca7e5abaf91e009560a6d9afb07aad25793316395d0bfb647eace4dc203"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
+          "version": "repo-file-v1:sha256:bb2580c4072a986e57f8378f04173493a36c564d5ad4ec9bf703d78de0b5fd8d"
         }
       ]
     }

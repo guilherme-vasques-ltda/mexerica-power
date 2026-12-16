@@ -37,6 +37,10 @@ sources:
     resource: repo://apps/backend/src/lib/file-transfer/release.test.ts
   - id: openwiki-source-2dc851ccc7e5d7676aaf8cb7
     resource: repo://apps/backend/src/lib/meetings/bot-store.ts
+  - id: openwiki-source-ddcc452f58ca32e914c00ec0
+    resource: repo://apps/backend/src/lib/meetings/byok-recall.test.ts
+  - id: openwiki-source-8e3d5a2974d0399dd828f233
+    resource: repo://apps/backend/src/lib/meetings/byok-store.ts
   - id: openwiki-source-fe3d32dc3ad178dd4f1989bd
     resource: repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts
   - id: openwiki-source-6e303bae3013f71b63e0c25b
@@ -225,6 +229,11 @@ that need cross-replica guarantees refuse to run without it outside
 development.
 
 ## Meeting Bot records
+
+Workspace Recall.ai connections are stored separately in
+`mexerica_meeting_byok_accounts`. The backend encrypts the credential at
+rest and returns only a masked identifier to administrators. The meeting
+Bot record identifies which account owns the call.
 
 `mexerica_meeting_bots` tracks a join independently of the conversation
 created for it. The reconciler uses these records to finish calls missing
