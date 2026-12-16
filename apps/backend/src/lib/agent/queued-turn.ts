@@ -160,13 +160,19 @@ export async function startQueuedTurn(
 
   try {
     const { queue, epochs } = await runnableQueueWithEpochs(userId, sessionId)
+
+    if (epochs === null) {
+      if (pending.length > 0 || (await listPendingUserMessages(userId, sessionId)).length > 0)
+        retryQueuedTurn(userId, sessionId)
+      else queuedTurnSettled(userId, sessionId)
+
+      return
+    }
     const next = queueHead(queue, userId)
     const ask = next[0]?.chat ? openSignInRequest(target) : null
 
     if (ask) {
-      releaseWhenAskLapses(`${userId}:${sessionId}`, ask, () => {
-        sessionReleased(userId, sessionId)
-      })
+      releaseWhenAskLapses(`${userId}:${sessionId}`, ask, () => sessionReleased(userId, sessionId))
     } else if (!(await waitForBox(userId, sessionId, target, queue))) {
       const send = next[0]?.chat ? { ...next[0], chat: next[0].chat } : undefined
       const epoch = send && epochs ? (epochs.get(send.id) ?? 0) : undefined

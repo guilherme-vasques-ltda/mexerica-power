@@ -98,10 +98,9 @@ export async function stabilizeBeforeComputerWait(
   dispatchingWaitId?: string,
 ): Promise<{ queue: PendingUserMessage[]; epochs: Map<string, number> | null }> {
   let current = await readSnapshot()
-  let lastBarrier: ComputerWaitBarrier = null
 
   for (let attempt = 0; attempt < 4; attempt++) {
-    lastBarrier = await computerWaitBarrier(ownerUserId, sessionId)
+    const barrier = await computerWaitBarrier(ownerUserId, sessionId)
     const after = await readSnapshot()
 
     if (
@@ -111,18 +110,12 @@ export async function stabilizeBeforeComputerWait(
       sameQueueOrder(current.raw, after.raw)
     ) {
       return {
-        queue: filterBeforeComputerWait(after.raw, lastBarrier, dispatchingWaitId),
+        queue: filterBeforeComputerWait(after.raw, barrier, dispatchingWaitId),
         epochs: after.epochs,
       }
     }
     current = after
   }
 
-  return {
-    queue:
-      current.epochs === null || dispatchingWaitId
-        ? []
-        : filterBeforeComputerWait(current.raw, lastBarrier),
-    epochs: current.epochs,
-  }
+  return { queue: [], epochs: null }
 }

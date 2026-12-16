@@ -10,7 +10,7 @@ import { computerUseNeeded, needsComputerUse } from '../computerUse'
 import { ComputerUseConfirm } from '../ComputerUseConfirm'
 
 import { matchDevices, matchMembers, matchSessions, mentionQuery } from './composerMention'
-import { mentionedMembers, optionChip } from './composerMentionChips'
+import { mentionedChips, optionChip } from './composerMentionChips'
 import { MentionPicker } from './composerMentionOptions'
 import { announceTimelineChange } from './timelineEvents'
 
@@ -195,8 +195,8 @@ export function useComposerMentions(
   /** Read the mentions before the composer clears; ask about them once sent. */
   function wrapSend(send: ComposerSend): ComposerSend {
     return (text, filePaths, _mentions, options) => {
-      const mentions = mentionedMembers(editorRef.current)
-      const ids = mentions.map((mention) => mention.id)
+      const mentions = mentionedChips(editorRef.current)
+      const ids = [...new Set(mentions.map((mention) => mention.id))]
       const accepted = send(text, filePaths, mentions, options)
 
       setQuery(null)

@@ -1,32 +1,61 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import type { SetStateAction } from 'react'
 
 export function useComposerAttachmentPaths() {
-  const [{ filePaths, deferredPreviewPaths }, setAttachments] = useState<{
+  const [{ filePaths, deferredPreviewPaths, rev: fileRev }, setAttachments] = useState<{
     filePaths: string[]
     deferredPreviewPaths: string[]
-  }>({ filePaths: [], deferredPreviewPaths: [] })
+    rev: number
+  }>({ filePaths: [], deferredPreviewPaths: [], rev: 0 })
+  // Paths picked as directories (vs single files); payload stays a flat `string[]`.
+  const [{ folders: folderPaths, rev: folderRev }, setFolderState] = useState<{
+    folders: Set<string>
+    rev: number
+  }>(() => ({ folders: new Set(), rev: 0 }))
+  const queuedFileRevRef = useRef(0)
+  const queuedFolderRevRef = useRef(0)
 
   function setFilePaths(update: SetStateAction<string[]>) {
+    const seq = ++queuedFileRevRef.current
+
     setAttachments((current) => {
       const paths = typeof update === 'function' ? update(current.filePaths) : update
 
       return {
         filePaths: paths,
         deferredPreviewPaths: current.deferredPreviewPaths.filter((path) => paths.includes(path)),
+        rev: Math.max(current.rev, seq),
       }
     })
   }
 
+  function setFolderPaths(update: SetStateAction<Set<string>>) {
+    const seq = ++queuedFolderRevRef.current
+
+    setFolderState((current) => ({
+      folders: typeof update === 'function' ? update(current.folders) : update,
+      rev: Math.max(current.rev, seq),
+    }))
+  }
+
   function restoreAttachments(paths: string[], deferred: string[] = []) {
-    setAttachments({ filePaths: paths, deferredPreviewPaths: deferred })
+    const seq = ++queuedFileRevRef.current
+
+    setAttachments((current) => ({
+      filePaths: paths,
+      deferredPreviewPaths: deferred,
+      rev: Math.max(current.rev, seq),
+    }))
   }
 
   function addDeferredFiles(paths: string[]) {
+    const seq = ++queuedFileRevRef.current
+
     setAttachments((current) => ({
       filePaths: [...new Set([...current.filePaths, ...paths])],
       deferredPreviewPaths: [...new Set([...current.deferredPreviewPaths, ...paths])],
+      rev: Math.max(current.rev, seq),
     }))
   }
 
@@ -40,10 +69,17 @@ export function useComposerAttachmentPaths() {
     })
   }
 
+  function hasPendingAttachmentEdit() {
+    return queuedFileRevRef.current !== fileRev || queuedFolderRevRef.current !== folderRev
+  }
+
   return {
     filePaths,
     deferredPreviewPaths,
+    folderPaths,
+    hasPendingAttachmentEdit,
     setFilePaths,
+    setFolderPaths,
     restoreAttachments,
     addDeferredFiles,
     allowAttachmentPreviews,

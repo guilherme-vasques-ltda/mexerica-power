@@ -212,15 +212,15 @@ export async function promoteQueuedSend(args: {
               item: {
                 ...rest,
                 chat: {
-                  streamId: item.chat.streamId,
+                  ...item.chat,
                   message: {
                     ...item.chat.message,
                     parts: normalizedParts as typeof item.chat.message.parts,
                   },
-                  locale: item.chat.locale,
                   localTools: false,
                 },
               },
+              originalItem: item,
               queueSequence,
               attachments,
               promoted: true,
@@ -279,7 +279,7 @@ export async function promoteQueuedSend(args: {
       const current = settledPromotion.wait
 
       if (current?.status === 'failed' && current.terminalReason === 'promotion_conflict') {
-        await replacePendingEntry(owner, sessionId, stamped, item)
+        await replacePendingEntry(owner, sessionId, stamped, current.originalItem ?? item)
       }
       if (settledPromotion.status === 'busy') throw sessionBusy()
       await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)

@@ -152,7 +152,10 @@ const { ownsPermissionMode } = await import('./permissionModeMenu')
 const { setAttachmentDragData } = await import('./attachmentDrag')
 const { claimComposerDrafts, clearComposerDrafts, loadComposerDraft, saveComposerDraft } =
   await import('./composerDrafts')
+const { insertTextIntoEditor } = await import('./composerSerialize')
 const { mentionedChips } = await import('./messageMentionText')
+const { useComposerActions } = await import('./useComposerActions')
+const { useComposerState } = await import('./useComposerState')
 
 async function mount(ui: ReactNode) {
   const host = document.createElement('div')
@@ -631,7 +634,7 @@ function mentionChipNode(displayName: string, id: string) {
   return chip
 }
 
-test('an earlier held-send acknowledgement preserves a newly selected same-name teammate and switched drafts', async () => {
+test('an earlier held-send acknowledgement preserves a newly selected same-name teammate and clears only unchanged source drafts', async () => {
   const offlineRuntime = { ...runtime, local: { ...runtime.local, online: false } }
   const offline = { value: offlineRuntime, options: [offlineRuntime] }
   let complete: ((accepted: boolean) => void) | undefined
@@ -685,6 +688,7 @@ test('an earlier held-send acknowledgement preserves a newly selected same-name 
     assert.deepEqual(mentionedChips(editor), [{ id: 'sam-b', displayName: 'Sam' }])
     assert.deepEqual(loadComposerDraft(draftKey)?.mentions, [{ id: 'sam-b', displayName: 'Sam' }])
 
+    // Switching away before acknowledgement keeps destination draft and clears accepted source draft on return.
     await act(async () => action.click())
     await render(
       <Composer
@@ -699,8 +703,101 @@ test('an earlier held-send acknowledgement preserves a newly selected same-name 
     await act(async () => complete?.(true))
     assert.equal(editor.textContent, 'Ask @Sam')
     assert.equal(loadComposerDraft(secondKey)?.text, 'Ask @Sam')
+    assert.equal(loadComposerDraft(draftKey), null)
+    await render(
+      <Composer
+        {...chat}
+        draftKey={draftKey}
+        runtimeControl={offline}
+        onSend={onSend}
+        outbox={{ isOffline: false, computerWait: true }}
+      />,
+    )
+    assert.equal(editor.textContent, '')
+
+    // Repeated same-name chips A, B, A retain full occurrence order through send & recovery.
+    await act(async () => {
+      editor.replaceChildren(
+        mentionChipNode('Sam', 'sam-a'),
+        document.createTextNode(', '),
+        mentionChipNode('Sam', 'sam-b'),
+        document.createTextNode(', and '),
+        mentionChipNode('Sam', 'sam-a'),
+      )
+      editor.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const sendWait = [...host.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Send and wait for the computer to come back online',
+    )
+
+    assert.ok(sendWait)
+    await act(async () => sendWait.click())
+    const sentMentions = onSend.mock.calls.at(-1)?.[2]
+
+    assert.deepEqual(sentMentions, [
+      { id: 'sam-a', displayName: 'Sam' },
+      { id: 'sam-b', displayName: 'Sam' },
+      { id: 'sam-a', displayName: 'Sam' },
+    ])
+    const recovered = document.createElement('div')
+
+    insertTextIntoEditor(recovered, '@Sam, @Sam, and @Sam', { mentions: sentMentions })
+    assert.deepEqual(mentionedChips(recovered), sentMentions)
   } finally {
     await close()
     clearComposerDrafts()
+  }
+})
+
+test('same-batch folder edit survives a pending held-send acknowledgement', async () => {
+  let latest: {
+    state: ReturnType<typeof useComposerState>
+    actions: ReturnType<typeof useComposerActions>
+  } | null = null
+  let complete: ((accepted: boolean) => void) | undefined
+
+  function Harness() {
+    const state = useComposerState({
+      hero: false,
+      readOnly: false,
+      streaming: false,
+      autoFocus: false,
+    })
+    const actions = useComposerActions(state, {
+      draftKey: 'test:batch-folder',
+      readOnly: false,
+      clearStoredDraft: noop,
+      streaming: false,
+      onSend: (_text, _files, _mentions, options) => {
+        complete = options?.completeWait
+
+        return true
+      },
+    })
+
+    latest = { state, actions }
+
+    return <div ref={state.ref} contentEditable />
+  }
+
+  const { close } = await mount(<Harness />)
+
+  try {
+    assert.ok(latest)
+    await act(async () => {
+      latest?.state.setFilePaths(['/project/dir'])
+    })
+    await act(async () => {
+      latest?.actions.submit('computerWait')
+    })
+    assert.equal(typeof complete, 'function')
+    await act(async () => {
+      latest?.state.setFolderPaths(new Set(['/project/dir']))
+      complete?.(true)
+    })
+    assert.deepEqual(latest?.state.filePaths, ['/project/dir'])
+    assert.deepEqual([...(latest?.state.folderPaths ?? [])], ['/project/dir'])
+  } finally {
+    await close()
   }
 })

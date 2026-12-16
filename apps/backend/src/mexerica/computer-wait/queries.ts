@@ -155,7 +155,7 @@ export async function purgeComputerWaitPayloads(now: Date, limit: number) {
   if (waits.length > 0)
     await computerWaits().updateMany(
       { ...due, _id: { $in: waits.map((wait) => wait._id) } },
-      { $unset: { item: '' } },
+      { $unset: { item: '', originalItem: '' } },
     )
 
   return waits
@@ -179,10 +179,12 @@ export async function recoverAbandonedComputerWait(
     item: { $exists: true },
   })
 
-  if (!wait?.item) return 'none'
-  if (!(await replacePendingEntry(target.userId, target.sessionId, item, wait.item)))
+  const targetItem = wait?.originalItem ?? wait?.item
+
+  if (!wait || !targetItem) return 'none'
+  if (!(await replacePendingEntry(target.userId, target.sessionId, item, targetItem)))
     return 'pending'
-  await computerWaits().updateOne({ _id: wait._id }, { $unset: { item: '' } })
+  await computerWaits().updateOne({ _id: wait._id }, { $unset: { item: '', originalItem: '' } })
 
   return 'recovered'
 }

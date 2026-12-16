@@ -40,7 +40,11 @@ import { releaseAttachments } from './attachments'
 import { queuedTurnEnded, sweepComputerWaits } from './delivery'
 import { authorizeComputerWaitPrompt } from './dispatch'
 import { promoteQueuedSend } from './promotion'
-import { beforeMissingComputerWait, computerWaitBarrier } from './barrier'
+import {
+  beforeMissingComputerWait,
+  computerWaitBarrier,
+  stabilizeBeforeComputerWait,
+} from './barrier'
 import { heldMessageExists, queuedComputerWaitInput, recoverAbandonedComputerWait } from './queries'
 import { configureComputerWaitReceipts, reconcileComputerWait } from './receipts'
 import { nextQueueSequence } from './sequence'
@@ -3266,5 +3270,128 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       earlierBarrier.id,
       heldItem.id,
     ])
+  })
+
+  test('unstable barrier snapshots fail closed, permanent wait rejection unblocks queue, and abandonPromotion restores original item', async () => {
+    // 1. stabilizeBeforeComputerWait fails closed after 4 unstable snapshots (even without dispatchingWaitId)
+    // and queued turn runner retries instead of launching out-of-order.
+    const later = sendOf('Unstable later', { queueSequence: 20 })
+    let seq = 0
+    const unstable = await stabilizeBeforeComputerWait(owner, sessionId, async () => ({
+      raw: [{ ...later, queueSequence: ++seq }],
+      epochs: new Map([[later.id, seq]]),
+    }))
+
+    expect(unstable).toEqual({ queue: [], epochs: null })
+    await enqueuePendingUserMessage(owner, sessionId, later)
+    const nullQueueSpy = spyOn(pendingQueue, 'runnableQueueWithEpochs').mockResolvedValueOnce({
+      queue: [],
+      epochs: null,
+    })
+    const retrySpy = spyOn(sessionReleased, 'retryQueuedTurn').mockImplementation(() => {})
+    const settledSpy = spyOn(sessionReleased, 'queuedTurnSettled').mockImplementation(() => {})
+
+    try {
+      await startQueuedTurn(owner, sessionId)
+      expect(retrySpy).toHaveBeenCalledTimes(1)
+      expect(settledSpy).not.toHaveBeenCalled()
+    } finally {
+      nullQueueSpy.mockRestore()
+      retrySpy.mockRestore()
+      settledSpy.mockRestore()
+      await clearPendingUserMessages(owner, sessionId)
+    }
+
+    // 2. Permanent pre-dispatch rejection (computer_wait_unsupported) settles wait & removes queued entry.
+    const unsupportedItem = sendOf('Needs newer host')
+    const wait = await hold(unsupportedItem)
+    const stamped = stampComputerWait(wait.item!, wait)
+    const follower = sendOf('Run next right away')
+
+    await enqueuePendingUserMessage(owner, sessionId, follower)
+    await queuedTurnEnded(
+      owner,
+      sessionId,
+      stamped,
+      new AppError(409, 'computer_wait_unsupported', 'Update target'),
+    )
+    const failedWait = await findComputerWait(wait._id)
+
+    expect(failedWait?.status).toBe('failed')
+    expect(failedWait?.terminalReason).toBe('computer_wait_unsupported')
+    expect((await listPendingUserMessages(owner, sessionId)).map((e) => e.id)).toEqual([
+      follower.id,
+    ])
+    await clearPendingUserMessages(owner, sessionId)
+
+    // 3. Promotion rollback restores original send metadata/fields (composer, currentUrl, localTools).
+    const rich = sendOf('Check @Sam, @Sam, and @Sam', {
+      offlineSince: '2026-12-16T00:00:00.000Z',
+      chat: {
+        streamId: 'stream-rich',
+        locale: 'pt-BR',
+        localTools: true,
+        composer: true,
+        currentUrl: 'https://app.example/tasks/1',
+        message: {
+          id: 'rich-msg',
+          role: 'user',
+          parts: [{ type: 'text', text: 'Check @Sam, @Sam, and @Sam' }],
+        },
+      },
+      metadata: {
+        version: 1,
+        source: 'nuphos',
+        sentAt: new Date().toISOString(),
+        sender: { type: 'user', id: owner, displayName: 'Owner' },
+        mentions: [
+          { id: 'sam-a', displayName: 'Sam' },
+          { id: 'sam-b', displayName: 'Sam' },
+          { id: 'sam-a', displayName: 'Sam' },
+        ],
+      },
+    })
+    const richItem = {
+      ...rich,
+      id: 'rich-msg',
+      chat: { ...rich.chat!, message: { ...rich.chat!.message, id: 'rich-msg' } },
+    }
+
+    await enqueuePendingUserMessage(owner, sessionId, richItem)
+    const promotedWait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: 'intent-rich-rollback',
+      runtimeId,
+      item: { ...richItem, chat: { ...richItem.chat!, localTools: false } },
+      originalItem: richItem,
+      queueSequence: 99,
+      promoted: true,
+      moveEpoch: 0,
+    })
+
+    await pendingReplace.replacePendingEntry(
+      owner,
+      sessionId,
+      richItem,
+      stampComputerWait(promotedWait.item!, promotedWait),
+    )
+    expect(await abandonPromotion(promotedWait)).toBe(true)
+    const [restored] = await listPendingUserMessages(owner, sessionId)
+
+    expect(restored?.chat?.localTools).toBe(true)
+    expect(restored?.chat?.composer).toBe(true)
+    expect(restored?.chat?.currentUrl).toBe('https://app.example/tasks/1')
+    expect(restored?.metadata?.mentions).toEqual([
+      { id: 'sam-a', displayName: 'Sam' },
+      { id: 'sam-b', displayName: 'Sam' },
+      { id: 'sam-a', displayName: 'Sam' },
+    ])
+    const clearedDoc = await findComputerWait(promotedWait._id)
+
+    expect(clearedDoc?.item).toBeUndefined()
+    expect(clearedDoc?.originalItem).toBeUndefined()
   })
 })

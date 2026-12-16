@@ -51,11 +51,7 @@ export function useComposerState({
     ? suggestedPrompt
     : (placeholder ?? AGENT_COMPACT_PLACEHOLDER)
   const attachments = useComposerAttachmentPaths()
-  const { filePaths, deferredPreviewPaths, setFilePaths } = attachments
-  // Paths picked as directories (vs single files). Tracked alongside `filePaths`
-  // purely so the attachment chip can show a folder icon — the underlying send
-  // payload stays a flat `string[]`.
-  const [folderPaths, setFolderPaths] = useState<Set<string>>(() => new Set())
+  const { filePaths, deferredPreviewPaths, setFilePaths, setFolderPaths } = attachments
   // Data-URL previews for image attachments so the composer shows a thumbnail
   // instead of a generic chip. Keyed by path; loaded lazily.
   const [imageThumbs, setImageThumbs] = useState<Record<string, string>>({})
@@ -269,8 +265,6 @@ export function useComposerState({
   return {
     suggestedPrompt,
     ...attachments,
-    folderPaths,
-    setFolderPaths,
     imageThumbs,
     setImageThumbs,
     hasEditorContent,

@@ -282,7 +282,8 @@ export function launchAcceptedChatTurn(args: {
       finishAgentRun(run)
     } finally {
       // Before the release starts the queue again: a send launched from it is done.
-      if (args.queued && !args.direct) await queuedTurnEnded(run.userId, sessionId, args.queued)
+      if (args.queued && !args.direct)
+        await queuedTurnEnded(run.userId, sessionId, args.queued, pumpError)
       // Release BEFORE finalize's serial Slack I/O: the claim exists to stop
       // two RUNS overlapping, and this run is over — holding it through the
       // card/transcript tail would 409 the desktop's machine-speed

@@ -3,6 +3,7 @@ import { useRef } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback.ts'
 
+import { loadComposerDraft, saveComposerDraft } from './composerDrafts.ts'
 import { mentionedChipOffsets } from './draftMentionSpans.ts'
 
 import type { ComposerSend, ComposerSendMode } from './composerMentionChips.ts'
@@ -36,6 +37,39 @@ function sameMentionSpans(a: readonly DraftMentionSpan[], b: readonly DraftMenti
         span.displayName === b[i]?.displayName,
     )
   )
+}
+
+function draftMatchesRecord(
+  held: HeldDraft,
+  draft: {
+    text: string
+    filePaths: readonly string[]
+    folderPaths: ReadonlySet<string>
+    mentions: readonly DraftMentionSpan[]
+  },
+) {
+  return (
+    draft.text === held.text &&
+    sameStrings(draft.filePaths, held.files) &&
+    sameSets(draft.folderPaths, held.folders) &&
+    sameMentionSpans(draft.mentions, held.mentions)
+  )
+}
+
+function clearStoredHeldDraft(held: HeldDraft) {
+  if (!held.draftKey) return
+  const stored = loadComposerDraft(held.draftKey)
+
+  if (!stored) return
+  if (
+    draftMatchesRecord(held, {
+      text: stored.text,
+      filePaths: stored.filePaths,
+      folderPaths: new Set(stored.folderPaths),
+      mentions: stored.mentionSpans ?? [],
+    })
+  )
+    saveComposerDraft(held.draftKey, { text: '', filePaths: [], folderPaths: [] })
 }
 
 export function useComposerSubmit({
@@ -78,6 +112,7 @@ export function useComposerSubmit({
       }
     },
   )
+
   // Cleared only if the draft is still the one held: text, chips, files, or active chat may have changed meanwhile.
   const clearWaitDraft = useStableCallback((held: HeldDraft) => {
     const current = state.ref.current
@@ -86,13 +121,22 @@ export function useComposerSubmit({
       !readOnly &&
       held.editor.isConnected &&
       current === held.editor &&
-      draftKey === held.draftKey &&
-      state.readText() === held.text &&
-      sameStrings(state.filePaths, held.files) &&
-      sameSets(state.folderPaths, held.folders) &&
-      sameMentionSpans(mentionedChipOffsets(current), held.mentions)
-    )
-      clearDraft()
+      draftKey === held.draftKey
+    ) {
+      if (
+        !state.hasPendingAttachmentEdit() &&
+        draftMatchesRecord(held, {
+          text: state.readText(),
+          filePaths: state.filePaths,
+          folderPaths: state.folderPaths,
+          mentions: mentionedChipOffsets(current),
+        })
+      )
+        clearDraft()
+
+      return
+    }
+    clearStoredHeldDraft(held)
   })
 
   /** Mexerica (MEP-796): held for an offline computer, cleared only once the server keeps it. */

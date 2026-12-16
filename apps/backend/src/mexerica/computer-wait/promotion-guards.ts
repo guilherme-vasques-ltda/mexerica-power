@@ -150,17 +150,22 @@ export async function abandonPromotion(wait: ComputerWait): Promise<boolean> {
   )
 
   if (!closed) return false
-  if (closed.item) {
+  const rollbackTarget = closed.originalItem ?? closed.item
+
+  if (closed.item && rollbackTarget) {
     // Keep item in Mongo if Redis revert fails so queuedComputerWaitInput can still recover it.
     const reverted = await replacePendingEntry(
       closed.ownerUserId,
       closed.sessionId,
       stampComputerWait(closed.item, closed),
-      closed.item,
+      rollbackTarget,
     )
 
     if (reverted) {
-      await computerWaits().updateOne({ _id: closed._id }, { $unset: { item: '' } })
+      await computerWaits().updateOne(
+        { _id: closed._id },
+        { $unset: { item: '', originalItem: '' } },
+      )
     }
   }
   await releaseAttachments(closed, now)

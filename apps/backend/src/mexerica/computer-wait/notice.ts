@@ -1,6 +1,7 @@
 // MEP-796: expiration belongs to the timeline, outside the model transcript.
 import { pushTimelineEvent } from '@/lib/agent/db/participants'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
 import { computerWaits } from './store'
@@ -49,4 +50,28 @@ export async function keepUndeliveredComputerWait(
   )
 
   if (ended) await publishComputerWaitExpiry(ended)
+}
+
+const PERMANENT_WAIT_REJECTIONS = new Set([
+  'computer_wait_unsupported',
+  'computer_wait_target_changed',
+  'conversation_read_only',
+])
+
+export async function rejectWaitingComputerWait(
+  message: PendingUserMessage,
+  error: unknown,
+  now = new Date(),
+): Promise<boolean> {
+  if (!message.computerWait || !(error instanceof AppError)) return false
+  if (!PERMANENT_WAIT_REJECTIONS.has(error.code)) return false
+  await keepUndeliveredComputerWait(
+    message as PendingUserMessage & {
+      computerWait: NonNullable<PendingUserMessage['computerWait']>
+    },
+    error.code,
+    now,
+  )
+
+  return true
 }

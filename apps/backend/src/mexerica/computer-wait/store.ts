@@ -87,6 +87,8 @@ export type ComputerWait = {
   moveEpoch?: number
   /** The queued send in full; dropped once it ran or its draft was discarded. */
   item?: PendingUserMessage
+  /** Exact pre-promotion queue entry for clean rollback if Redis swap loses before settling. */
+  originalItem?: PendingUserMessage
   draftDismissedAt?: Date
   /** The draft payload can be erased after this. Keep the compact delivery record. */
   purgeAt?: Date
@@ -100,50 +102,44 @@ export type RetainedAttachment = {
 export const computerWaits = () => db().collection<ComputerWait>('mexerica_computer_waits')
 
 export async function setupComputerWaitIndexes(): Promise<void> {
-  await computerWaits().createIndex(
-    { teamId: 1, sessionId: 1, actorUserId: 1, intentId: 1 },
-    { unique: true, name: 'computer_wait_intent_unique' },
-  )
-  await computerWaits().createIndex(
-    { teamId: 1, sessionId: 1, messageId: 1 },
-    { unique: true, name: 'computer_wait_message_unique' },
-  )
-  await computerWaits().createIndex(
-    { deviceOwnerUserId: 1, deviceId: 1, status: 1 },
-    { name: 'computer_wait_device', partialFilterExpression: { status: 'waiting' } },
-  )
-  await computerWaits().createIndex({ status: 1, expiresAt: 1 }, { name: 'computer_wait_due' })
-  await computerWaits().createIndex(
-    { teamId: 1, sessionId: 1, actorUserId: 1, updatedAt: -1 },
-    { name: 'computer_wait_sender' },
-  )
-  await computerWaits().createIndex(
-    { ownerUserId: 1, sessionId: 1, status: 1, expiresAt: 1 },
-    { name: 'computer_wait_session' },
-  )
-  await computerWaits().createIndex(
-    { teamId: 1, sessionId: 1, queueSequence: 1 },
-    {
-      unique: true,
-      name: 'computer_wait_sequence_unique',
-      partialFilterExpression: { queueSequence: { $exists: true } },
-    },
-  )
-  await computerWaits().createIndex(
-    { status: 1, reconcileAfter: 1 },
-    { name: 'computer_wait_reconcile', partialFilterExpression: { status: 'dispatching' } },
-  )
-  await computerWaits().createIndex(
-    { status: 1, lastQueueCheckAt: 1, expiresAt: 1 },
-    { name: 'computer_wait_repair' },
-  )
+  const col = computerWaits()
+  const specs: Parameters<typeof col.createIndex>[] = [
+    [
+      { teamId: 1, sessionId: 1, actorUserId: 1, intentId: 1 },
+      { unique: true, name: 'computer_wait_intent_unique' },
+    ],
+    [
+      { teamId: 1, sessionId: 1, messageId: 1 },
+      { unique: true, name: 'computer_wait_message_unique' },
+    ],
+    [
+      { deviceOwnerUserId: 1, deviceId: 1, status: 1 },
+      { name: 'computer_wait_device', partialFilterExpression: { status: 'waiting' } },
+    ],
+    [{ status: 1, expiresAt: 1 }, { name: 'computer_wait_due' }],
+    [{ teamId: 1, sessionId: 1, actorUserId: 1, updatedAt: -1 }, { name: 'computer_wait_sender' }],
+    [{ ownerUserId: 1, sessionId: 1, status: 1, expiresAt: 1 }, { name: 'computer_wait_session' }],
+    [
+      { teamId: 1, sessionId: 1, queueSequence: 1 },
+      {
+        unique: true,
+        name: 'computer_wait_sequence_unique',
+        partialFilterExpression: { queueSequence: { $exists: true } },
+      },
+    ],
+    [
+      { status: 1, reconcileAfter: 1 },
+      { name: 'computer_wait_reconcile', partialFilterExpression: { status: 'dispatching' } },
+    ],
+    [{ status: 1, lastQueueCheckAt: 1, expiresAt: 1 }, { name: 'computer_wait_repair' }],
+  ]
+
+  for (const [keys, opts] of specs) await col.createIndex(keys, opts)
   // A TTL would erase the terminal intent and make a delayed retry eligible for a new wait.
-  await computerWaits()
-    .dropIndex('computer_wait_purge')
-    .catch((error: unknown) => {
-      if (!(error instanceof MongoServerError) || error.code !== 27) throw error
-    })
-  await computerWaits().createIndex(
+  await col.dropIndex('computer_wait_purge').catch((error: unknown) => {
+    if (!(error instanceof MongoServerError) || error.code !== 27) throw error
+  })
+  await col.createIndex(
     { purgeAt: 1 },
     { name: 'computer_wait_payload_purge', partialFilterExpression: { item: { $exists: true } } },
   )
@@ -169,6 +165,7 @@ export async function acceptComputerWait(
     runtimeId: string
     runtimeLabel?: string
     item: PendingUserMessage
+    originalItem?: PendingUserMessage
     queueSequence: number
     attachments?: RetainedAttachment[]
     promoted?: true
@@ -201,6 +198,7 @@ export async function acceptComputerWait(
     ...(args.promoted ? { promoted: true as const, promotionPending: true as const } : {}),
     ...(args.moveEpoch !== undefined ? { moveEpoch: args.moveEpoch } : {}),
     item: { ...args.item, ...(args.promoted ? {} : { queueSequence: args.queueSequence }) },
+    ...(args.originalItem ? { originalItem: args.originalItem } : {}),
   }
 
   if (BSON.calculateObjectSize(wait) > 1024 * 1024)

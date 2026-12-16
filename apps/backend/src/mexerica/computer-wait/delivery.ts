@@ -12,7 +12,7 @@ import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
 
 import { refreshAttachments, releaseAttachments } from './attachments'
-import { publishComputerWaitExpiry } from './notice'
+import { publishComputerWaitExpiry, rejectWaitingComputerWait } from './notice'
 import { abandonPromotion, reorderFenced, rollbackRepaired } from './promotion-guards'
 import {
   isStalePendingPromotion,
@@ -73,11 +73,7 @@ async function concludeComputerWaitRun(
     )
   }
   if (wait)
-    logEvent('info', 'agent.computer_wait.attempt_ended', {
-      wait_id: waitId,
-      user_id: userId,
-      session_id: sessionId,
-    })
+    logEvent('info', 'agent.computer_wait.attempt_ended', { ...fields(wait), user_id: userId })
 }
 
 /** A send the queue launched is done with its turn: it leaves the queue, and a held one settles. */
@@ -85,14 +81,23 @@ export async function queuedTurnEnded(
   userId: string,
   sessionId: string,
   item: PendingUserMessage,
+  error?: unknown,
 ): Promise<void> {
   const waitId = item.computerWait?.waitId
   const wait = waitId ? await findComputerWait(waitId).catch(() => undefined) : null
 
   if (waitId && wait === undefined) return
+  if (
+    wait?.status === 'waiting' &&
+    (await rejectWaitingComputerWait(item, error).catch(() => false))
+  ) {
+    await takeLaunched(userId, sessionId, item).catch(() => {})
+
+    return
+  }
   if (wait?.status !== 'waiting') await takeLaunched(userId, sessionId, item).catch(() => {})
-  await concludeComputerWaitRun(item, userId, sessionId, wait).catch((error: unknown) => {
-    logError('agent.computer_wait.conclude_failed', error, { session_id: sessionId })
+  await concludeComputerWaitRun(item, userId, sessionId, wait).catch((err: unknown) => {
+    logError('agent.computer_wait.conclude_failed', err, { session_id: sessionId })
   })
 }
 
@@ -140,12 +145,6 @@ async function expireOverdue(wait: ComputerWait, now: Date) {
   sessionReleased(wait.ownerUserId, wait.sessionId)
 }
 
-/** A start left behind (a restart mid-dispatch, a lost acknowledgement): the runtime answers. */
-async function recoverStaleDispatch(wait: ComputerWait) {
-  await reconcileQuietly(wait._id)
-}
-
-/** Keeps a held send's files in the bucket while it may still run or become a draft. */
 async function refreshRetained(wait: ComputerWait, now: Date) {
   await refreshAttachments(wait.teamId, wait.attachments ?? [])
   await computerWaits().updateOne({ _id: wait._id }, { $set: { attachmentsRefreshedAt: now } })
@@ -263,7 +262,7 @@ export async function sweepComputerWaits(now = new Date()): Promise<void> {
   const wallStart = Date.now()
 
   await each(await overdueComputerWaits(now, BATCH), (wait) => expireOverdue(wait, now))
-  await each(await staleComputerWaitDispatches(now, BATCH), recoverStaleDispatch)
+  await each(await staleComputerWaitDispatches(now, BATCH), (w) => reconcileQuietly(w._id))
   await each(await retainedAttachmentsDue(now, BATCH), (wait) => refreshRetained(wait, now))
   await each(await unnotifiedExpiredWaits(BATCH), publishComputerWaitExpiry)
   await each(await purgeComputerWaitPayloads(now, BATCH), (wait) => releaseAttachments(wait, now))
