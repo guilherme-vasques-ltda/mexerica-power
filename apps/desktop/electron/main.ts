@@ -85,6 +85,7 @@ import { installTray } from './main/mexerica/tray.ts'
 import { teardownOnQuit } from './main/quit-teardown'
 import { readPersistedThemeSource } from './main/theme'
 import { initAutoUpdaterEvents, startUpdatePolling, stopUpdatePolling } from './main/updater'
+import { guardAppQuit, initUnsavedWindows } from './main/unsaved-windows'
 import { initWindowChannels } from './main/window-channels'
 import { markAppQuitting } from './main/window-session'
 import { stopProjectCommands } from './project-workspaces/command-processes.ts'
@@ -173,8 +174,11 @@ app.on('open-url', (event, url) => {
 
 initWindowChannels()
 
-app.on('before-quit', () => {
-  markAppQuitting()
+initUnsavedWindows(ipcMain)
+
+app.on('before-quit', (event) => {
+  if (guardAppQuit(() => app.quit())) event.preventDefault()
+  else markAppQuitting()
 })
 
 const DEFERRED_STARTUP_FALLBACK_MS = 1500

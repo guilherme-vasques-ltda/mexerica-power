@@ -20,6 +20,7 @@ import { APP_NAME, isDev } from './env'
 import { guardFrames } from './frame-guards'
 import { skybergaCapabilities } from './mexerica/skyberga/entry.ts'
 import { closeHidesLastWindow } from './mexerica/tray.ts'
+import { protectWindow, reloadWithUnsavedGuard } from './unsaved-windows.ts'
 import { openExternal } from './open-external'
 import { initSidebarGestures } from './sidebar-gestures'
 import { sidebarShortcutAction } from './sidebar-shortcuts'
@@ -209,8 +210,14 @@ export function createWindow(
   win.on('focus', () => rememberAppWindowFocus(win))
   // A Mac app outlives its last window, so closing that one hides it: the agents' browser tabs in
   // its dock, and their sign-ins, live on, and clicking the app in the Dock shows it again.
+  const guardClose = protectWindow(win)
+
   win.on('close', (event) => {
-    if (isAppQuitting() || appWindows.size > 1 || !closeHidesLastWindow(win)) return
+    if (isAppQuitting() || appWindows.size > 1 || !closeHidesLastWindow(win)) {
+      guardClose(event)
+
+      return
+    }
     event.preventDefault()
     win.hide()
   })
@@ -263,6 +270,12 @@ export function createWindow(
     }
 
     if (!commandOrControl || input.alt) return
+    if (modOnly && key === 'r' && !input.shift) {
+      event.preventDefault()
+      reloadWithUnsavedGuard(win)
+
+      return
+    }
     const zoomStep = modOnly ? zoomStepForKey(key) : null
 
     // Prevented here, so neither the page nor the View menu's accelerators see it too.

@@ -2,7 +2,9 @@
 import { clsx } from 'clsx'
 import { useCallback, useEffect, useState } from 'react'
 
+import { UnsavedChangesGuard } from '../../components/UnsavedChangesGuard'
 import { isMac } from '../../lib/platform'
+import { unsavedChanges } from '../../lib/unsavedChanges'
 import { WindowWithTopBar } from '../../mexerica/shell/TopBar'
 import { readLocalStorage, writeLocalStorage } from '../localStorage'
 
@@ -123,8 +125,7 @@ export function WorkspaceSplits({
     },
     [activeId, seeds, stores, setActiveId],
   )
-  // ⌘-click on a session link: focus it where it is already open, else split it
-  // off beside the pane the click came from. Never retarget another pane.
+  // ⌘-click focuses an existing session or splits beside the source pane.
   const openSessionBeside = useCallback(
     (source: string, sessionId: string, teamId?: string) => {
       if (focusSession(sessionId, teamId)) return true
@@ -154,46 +155,49 @@ export function WorkspaceSplits({
   const registerLinkOpener = useOpenInApp(activeId)
 
   usePaneFocusTracking(focusSurfaces, setActiveId)
-
   const rects = paneRects(layout)
   const multiple = rects.length > 1
-
   const forget = (id: string) => {
     focusSurfaces.delete(id)
     seeds.delete(id)
     registrations.delete(id)
   }
-  const close = (id: string) => {
-    const next = removePane(layout, id)
+  const close = (id: string) =>
+    unsavedChanges.leave(
+      () => {
+        const next = removePane(layout, id)
 
-    const store = stores.get(id)
+        const store = stores.get(id)
 
-    // Keep the app usable when closing the final session: return to a blank chat.
-    if (!next) {
-      store?.actions.selectSession(null)
-      store?.actions.setDockOpen(false)
+        if (!next) {
+          store?.actions.selectSession(null)
+          store?.actions.setDockOpen(false)
 
-      return
-    }
+          return
+        }
 
-    const heir = activeId === id ? paneRects(next)[0].id : activeId
+        const heir = activeId === id ? paneRects(next)[0].id : activeId
 
-    if (store) handOverPane(store, stores.get(heir))
-    setLayout(next)
-    if (activeId === id) setActiveId(heir)
-    forget(id)
-  }
-  // A window shows one team: switching it collapses the split back to the pane that switched.
-  const keepOnly = (keep: string) => {
-    for (const id of closeOtherPanes(layout, keep, stores)) forget(id)
-    setLayout({ id: keep })
-    setActiveId(keep)
-  }
+        if (store) handOverPane(store, stores.get(heir))
+        setLayout(next)
+        if (activeId === id) setActiveId(heir)
+        forget(id)
+      },
+      (editor) => editor.paneId === id,
+    )
+  const keepOnly = (keep: string) =>
+    unsavedChanges.leave(
+      () => {
+        for (const id of closeOtherPanes(layout, keep, stores)) forget(id)
+        setLayout({ id: keep })
+        setActiveId(keep)
+      },
+      (editor) => editor.paneId !== keep,
+    )
 
   const win = useWindowRestore({ layout, setLayout, activeId, setActiveId, stores, seeds, close })
 
   const handleLogout = useCallback(async () => {
-    // Other panes stay mounted until logout completes; release their terminals too.
     for (const store of stores.values()) {
       for (const tab of selectAllResidentTabs(store.getState())) {
         if (tab.sshTerminal) store.actions.closeTab(tab.id)
@@ -204,11 +208,11 @@ export function WorkspaceSplits({
 
   return (
     <WindowWithTopBar topBar={topBar} className="flex overflow-hidden">
+      <UnsavedChangesGuard />
       <div className="flex shrink-0">
         <SidebarSlotHost slot={sidebar} />
       </div>
       <div className="workspace-desk relative min-w-0 flex-1">
-        {/* Flat keyed leaves stay mounted even when the split tree changes shape. */}
         {rects.map((rect) => {
           let registerStore = registrations.get(rect.id)
 

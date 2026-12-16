@@ -3,6 +3,9 @@ import { createHash } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
+import { isBotChat } from '@/lib/agent/db/archive'
+import { normalizeChannelGuide } from '@/lib/agent/channel-guide'
+
 export const MIGRATION_LIMITS = {
   compressedBytes: 100_000_000,
   expandedBytes: 500 * 1024 * 1024,
@@ -137,23 +140,35 @@ export const portableSchemas = {
     lastVerifiedAt: date.optional(),
     supersedesId: mongoId.optional(),
   }),
-  session: z.object({
-    sessionId: id,
-    userId: id,
-    title: text,
-    firstMessage: text,
-    createdAt: date,
-    lastActiveAt: date,
-    archivedAt: date.optional(),
-    avatar: text.optional(),
-    instructions: text.optional(),
-    parentSessionId: id.optional(),
-    participantIds: texts.optional(),
-    generalAccess: z.enum(['none', 'view', 'reply']).optional(),
-    kind: z.literal('channel').optional(),
-    agentSessionIds: texts.optional(),
-    leadAgentSessionId: id.optional(),
-  }),
+  session: z
+    .object({
+      sessionId: id,
+      userId: id,
+      title: text,
+      firstMessage: text,
+      createdAt: date,
+      lastActiveAt: date,
+      archivedAt: date.optional(),
+      avatar: text.optional(),
+      instructions: text.optional(),
+      parentSessionId: id.optional(),
+      participantIds: texts.optional(),
+      generalAccess: z.enum(['none', 'view', 'reply']).optional(),
+      kind: z.literal('channel').optional(),
+      group: z.literal(true).optional(),
+      guide: z
+        .string()
+        .refine((value) => normalizeChannelGuide(value) === value)
+        .optional(),
+      guideRevision: z.number().int().nonnegative().safe().optional(),
+      agentSessionIds: texts.optional(),
+      leadAgentSessionId: id.optional(),
+    })
+    .transform((session) =>
+      session.kind === 'channel' && session.agentSessionIds?.length === 1 && !isBotChat(session)
+        ? { ...session, group: true as const }
+        : session,
+    ),
   message: z.object({
     sessionId: id,
     userId: id,

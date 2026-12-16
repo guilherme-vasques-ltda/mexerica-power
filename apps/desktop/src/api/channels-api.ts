@@ -31,6 +31,10 @@ export const channelsApi = {
   agentNotifyMention: (args: Parameters<typeof window.api.agentNotifyMention>[0]) =>
     window.api.agentNotifyMention(args),
   // A chat's agents carry their faces for every member, so a teammate's Bot posts with its own.
+  agentGetChannelGuide: (channelId: string, teamId: string) =>
+    window.api.agentGetChannelGuide(channelId, teamId),
+  agentUpdateChannelGuide: (...args: Parameters<Window['api']['agentUpdateChannelGuide']>) =>
+    window.api.agentUpdateChannelGuide(...args),
   agentListChannelAgents: async (channelId: string, teamId: string) => {
     const requestedAt = Date.now()
     const listed = await window.api.agentListChannelAgents(channelId, teamId)

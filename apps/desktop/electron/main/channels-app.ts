@@ -32,6 +32,7 @@ import { readLoginItem, writeLoginItem } from './login-item'
 import { openNotificationSettings, requestNotifications } from './notification-permission'
 import { openExternal } from './open-external'
 import { writePersistedThemeSource } from './theme'
+import { confirmUnsavedWindows } from './unsaved-windows.ts'
 import { askMacPermission, readMacPermissions, relaunchApp, revealMacApp } from './mac-permissions'
 import { mostRecentlyFocusedVisibleAppWindow } from './windows'
 
@@ -105,7 +106,9 @@ export const appChannels = {
   'auth:listAccounts': () => auth.listAccounts(),
   'auth:switchAccount': (_e: unknown, key: string) => auth.switchAccount(key),
   'auth:signOutAccount': (_e: unknown, key: string) => auth.signOutAccount(key),
-  'auth:signOutAllAccounts': () => auth.signOutAllAccounts(),
+  'auth:signOutAllAccounts': async () => {
+    if (await confirmUnsavedWindows()) await auth.signOutAllAccounts()
+  },
   'auth:emailRequestCode': (_e: unknown, email: string) => auth.requestEmailCode(email),
   'auth:emailVerifyCode': (_e: unknown, email: string, code: string) =>
     auth.verifyEmailCode(email, code),

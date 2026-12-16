@@ -34,6 +34,11 @@ import type {
 import type { VisionApi } from '../mexerica/vision/types'
 
 export type WindowDeviceApi = VisionApi & {
+  confirmUnsavedLogout: () => Promise<boolean>
+  setUnsavedWindowChanges: (dirty: boolean) => void
+  unsavedWindowDecision: (id: number, confirmed: boolean) => void
+  onUnsavedWindowReview: (callback: (id: number) => void) => () => void
+  onUnsavedWindowFinish: (callback: (id: number, confirmed: boolean) => void) => () => void
   onWindowFullScreenChanged?: (cb: (fullScreen: boolean) => void) => () => void
   nativeControl(
     action: 'status' | 'open' | 'pair' | 'disconnect' | 'accessibility' | 'foreground',

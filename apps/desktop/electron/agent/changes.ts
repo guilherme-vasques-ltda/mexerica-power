@@ -15,6 +15,7 @@ export type AgentChange = {
   sessionId: string | null
   connected?: boolean
   groupPhotoChanged?: boolean
+  guideChanged?: boolean
 }
 
 // The backend's heartbeat is 5 s: three missed is a dead stream.
@@ -118,8 +119,9 @@ async function listen(teamId: string, signal: AbortSignal, opened: () => void) {
 
         buffer = buffer.slice(end + 2)
         if (!data) continue
-        const { sessionId, groupPhotoChanged } = JSON.parse(data.slice(6)) as {
+        const { sessionId, groupPhotoChanged, guideChanged } = JSON.parse(data.slice(6)) as {
           sessionId?: unknown
+          guideChanged?: unknown
           groupPhotoChanged?: unknown
         }
 
@@ -127,6 +129,7 @@ async function listen(teamId: string, signal: AbortSignal, opened: () => void) {
           broadcast('agent:changes', {
             teamId,
             sessionId,
+            ...(guideChanged === true && { guideChanged }),
             ...(groupPhotoChanged === true && { groupPhotoChanged }),
           } satisfies AgentChange)
       }

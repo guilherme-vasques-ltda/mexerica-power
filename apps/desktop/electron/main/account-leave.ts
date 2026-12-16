@@ -7,6 +7,7 @@ import * as k8s from '../k8s'
 import * as podExec from '../pod-exec'
 import * as terminal from '../terminal'
 
+import { reloadAfterAccountChange } from './unsaved-windows.ts'
 import { followAccount } from './account-leave-core.ts'
 
 let reloadWaiters = new Set<() => void>()
@@ -30,7 +31,7 @@ export function nextReload(): { reloaded: Promise<void>; cancel: () => void } {
 /** Reloads every window as the account now in use, and tells whoever waits for it. */
 export function reloadWindows(): void {
   for (const win of BrowserWindow.getAllWindows()) {
-    if (!win.isDestroyed()) win.webContents.reload()
+    if (!win.isDestroyed()) reloadAfterAccountChange(win)
   }
   const waiters = reloadWaiters
 

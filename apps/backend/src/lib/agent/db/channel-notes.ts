@@ -38,6 +38,36 @@ export function noticeChannelId(senderId: string | undefined): string | undefine
   return prefix && senderId ? senderId.slice(prefix.length) || undefined : undefined
 }
 
+/** A reminder's sender: its turn's end is checked again, so a Bot that stays silent is reminded until the cap. */
+export const REMINDER_SENDER_PREFIX = 'nuphos:channel-reminder:'
+
+export function reminderChannelId(m: { source?: string; metadata?: MessageMetadata }) {
+  const id = m.metadata?.sender?.id
+
+  return m.source === 'agent.resource' && id?.startsWith(REMINDER_SENDER_PREFIX)
+    ? id.slice(REMINDER_SENDER_PREFIX.length) || undefined
+    : undefined
+}
+
+/** Pending notices keep their identity and any reminder post, with delivery context removed. */
+export function canonicalChannelWake<
+  M extends { source?: string; metadata?: MessageMetadata; renderedText: string },
+>(message: M): M {
+  if (message.source !== 'agent.resource') return message
+  if (noticeChannelId(message.metadata?.sender.id))
+    return { ...message, renderedText: message.renderedText.split('\n\n', 1)[0] ?? '' }
+  if (!reminderChannelId(message)) return message
+  const post = message.renderedText.indexOf('\n<channel-message>\n')
+  const intro = message.renderedText.indexOf('\n\n')
+
+  return post < 0 || intro < 0
+    ? message
+    : {
+        ...message,
+        renderedText: `${message.renderedText.slice(0, intro)}\n${message.renderedText.slice(post)}`,
+      }
+}
+
 /** Who may read a Slack channel or Telegram chat (#3702). */
 export const EXTERNAL_CHANNEL_NOTE =
   "A Slack channel's or Telegram chat's members may be customers or other people outside your team: post there only what they are meant to see, never a pointer to a decision card or other internal work (questions for your owner, Trigger or setting changes, reports to your owner)."

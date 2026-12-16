@@ -9,6 +9,24 @@ import type {
 import type { VisionRequest } from '../../src/mexerica/vision/types.ts'
 
 export const deviceApi = {
+  confirmUnsavedLogout: () => ipcRenderer.invoke('unsaved:confirmLogout'),
+  setUnsavedWindowChanges: (dirty: boolean) => ipcRenderer.send('unsaved:changed', dirty),
+  unsavedWindowDecision: (id: number, confirmed: boolean) =>
+    ipcRenderer.send('unsaved:decision', id, confirmed),
+  onUnsavedWindowReview: (callback: (id: number) => void) => {
+    const handler = (_event: unknown, id: number) => callback(id)
+
+    ipcRenderer.on('unsaved:review', handler)
+
+    return () => ipcRenderer.off('unsaved:review', handler)
+  },
+  onUnsavedWindowFinish: (callback: (id: number, confirmed: boolean) => void) => {
+    const handler = (_event: unknown, id: number, confirmed: boolean) => callback(id, confirmed)
+
+    ipcRenderer.on('unsaved:finish', handler)
+
+    return () => ipcRenderer.off('unsaved:finish', handler)
+  },
   visionProviders: () => ipcRenderer.invoke('mexerica:visionProviders'),
   visionAnalyze: (input: VisionRequest) => ipcRenderer.invoke('mexerica:visionAnalyze', input),
   visionCancel: (id: string) => ipcRenderer.invoke('mexerica:visionCancel', id),

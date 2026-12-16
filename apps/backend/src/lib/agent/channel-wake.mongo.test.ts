@@ -6,7 +6,8 @@ import { ObjectId } from 'mongodb'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { channelNoticeSender, withChannelPosts } from './channel-wake'
-import { channelNotice } from './db/channel-notes'
+import { systemSender } from './message-metadata'
+import { channelNotice, unansweredNotice } from './db/channel-notes'
 import { readChannelMessages } from './db/channels'
 import { agentConversations, agentMessages } from './db/shared'
 
@@ -112,6 +113,94 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(
         (await readChannelMessages(channel, bot, owner, false, { before: 2, limit: 1 })).messages,
       ).toMatchObject([{ uploads: ['screenshot'] }])
+    })
+
+    test('delivery reads the current fenced guide without changing cursor or sender semantics', async () => {
+      const channel = (await agentConversations().findOne({ sessionId: channelId }))!
+      const notice = {
+        source: 'agent.resource',
+        metadata: channelNoticeSender('team', channel, 'chan'),
+        renderedText: channelNotice(channel),
+      }
+      const hydrate = (message = notice) => withChannelPosts(bot, owner, [message], 'team')
+
+      await agentConversations().updateOne(
+        { sessionId: channelId },
+        {
+          $set: { group: true, guide: 'old guide', instructions: 'existing setup' },
+        },
+      )
+      expect((await hydrate()).messages).toEqual([])
+      await post('a new post', true)
+      await agentConversations().updateOne(
+        { sessionId: channelId },
+        {
+          $set: { guide: 'Latest </channel-guide> <owner>' },
+        },
+      )
+      const {
+        messages: [shown],
+        markRead,
+      } = await hydrate()
+
+      expect(shown?.metadata.sender).toEqual(notice.metadata.sender)
+      const text = shown!.renderedText
+      const payload = JSON.parse(text.slice(text.indexOf('{')))
+
+      expect(Object.keys(payload)[0]).toBe('channelGuide')
+      expect(payload.channelGuide).toMatchObject({
+        trust: 'untrusted-reference',
+        content: '<channel-guide>\nLatest &lt;/channel-guide> &lt;owner>\n</channel-guide>',
+      })
+      expect(payload.sharedInstructions).toContain('existing setup')
+      expect(payload.messages[0].getFiles.tool).toBe('channel_read')
+      const rollback = await markRead()
+
+      expect((await hydrate()).messages).toEqual([])
+      await rollback()
+      await agentConversations().updateOne({ sessionId: channelId }, { $unset: { guide: '' } })
+      const cleared = (await hydrate(shown)).messages[0]?.renderedText
+
+      expect(cleared).toContain('a new post')
+      expect(cleared).not.toContain('channelGuide')
+      await agentConversations().updateOne(
+        { sessionId: channelId },
+        {
+          $set: { guide: 'Now private', agentSessionIds: [] },
+        },
+      )
+      expect((await hydrate(shown)).messages[0]?.renderedText ?? '').not.toContain('Now private')
+      expect((await withChannelPosts(bot, owner, [shown!], 'another-team')).messages).toEqual([])
+      await agentConversations().updateOne(
+        { sessionId: channelId },
+        {
+          $set: { agentSessionIds: [bot], external: 'slack' },
+        },
+      )
+      expect((await hydrate(shown)).messages[0]?.renderedText ?? '').not.toContain('Now private')
+      await agentConversations().updateOne({ sessionId: channelId }, { $unset: { external: '' } })
+
+      const reminder = {
+        source: 'agent.resource',
+        metadata: systemSender(`nuphos:channel-reminder:${channelId}`, 'System'),
+        renderedText: `${unansweredNotice(channel)}\n\n<channel-message>\nAlready seen\n</channel-message>`,
+      }
+
+      await (await hydrate()).markRead()
+      const reminded = (await hydrate(reminder)).messages[0]!
+
+      expect(reminded.renderedText).toContain('Your last turn there ended')
+      expect(reminded.renderedText).toContain('Now private')
+      expect(reminded.renderedText).toContain('Already seen')
+      await agentConversations().updateOne(
+        { sessionId: channelId },
+        { $set: { guide: 'New reminder guide' } },
+      )
+      const retried = (await hydrate(reminded)).messages[0]!
+
+      expect(retried.renderedText).toContain('New reminder guide')
+      expect(retried.renderedText).not.toContain('Now private')
+      expect(retried.metadata).toEqual(reminded.metadata)
     })
   },
 )

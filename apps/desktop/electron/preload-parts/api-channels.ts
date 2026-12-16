@@ -6,6 +6,7 @@ import type {
   BotImportTarget,
   StarterBotOptions,
 } from '../../src/api/bot-import-types'
+import type { UpdateChannelGuide } from '../../src/api/agent-types'
 import type { EntityRef } from '../../src/api/entity-ref-types'
 
 export const channelsApi = {
@@ -58,6 +59,10 @@ export const channelsApi = {
     ipcRenderer.invoke('agent:makeBot', sessionId, teamId),
   agentListChannelMentions: (teamId: string) =>
     ipcRenderer.invoke('agent:listChannelMentions', teamId),
+  agentGetChannelGuide: (channelId: string, teamId: string) =>
+    ipcRenderer.invoke('agent:getChannelGuide', channelId, teamId),
+  agentUpdateChannelGuide: (channelId: string, teamId: string, input: UpdateChannelGuide) =>
+    ipcRenderer.invoke('agent:updateChannelGuide', channelId, teamId, input),
   agentListChannelAgents: (channelId: string, teamId: string) =>
     ipcRenderer.invoke('agent:listChannelAgents', channelId, teamId),
   agentAddChannelAgent: (channelId: string, teamId: string, agentSessionId: string) =>

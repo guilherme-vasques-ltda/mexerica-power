@@ -1,6 +1,7 @@
 import { app, BrowserWindow, Menu } from 'electron'
 
 import { t } from './i18n.ts'
+import { reloadWithUnsavedGuard } from './unsaved-windows.ts'
 import { createWindow, dispatchAppShortcut } from './windows'
 import { zoom } from './zoom'
 
@@ -104,7 +105,15 @@ export function installApplicationMenu() {
     {
       label: t('View'),
       submenu: [
-        { role: 'reload', label: t('Reload') },
+        {
+          label: t('Reload'),
+          accelerator: 'CommandOrControl+R',
+          click: () => {
+            const win = BrowserWindow.getFocusedWindow()
+
+            if (win) reloadWithUnsavedGuard(win)
+          },
+        },
         { role: 'toggleDevTools', label: t('Toggle Developer Tools') },
         { type: 'separator' },
         zoomItem(t('Actual Size'), 'CommandOrControl+0', 'reset'),

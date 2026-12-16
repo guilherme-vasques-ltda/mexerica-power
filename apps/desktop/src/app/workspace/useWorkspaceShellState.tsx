@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage'
+import { useStableCallback } from '../../hooks/useStableCallback'
+import { unsavedChanges } from '../../lib/unsavedChanges'
 import { useSettingsRequests } from '../../mexerica/settings-link/openSettings'
 import { clearTwoFactorResume, wantsTwoFactorResume } from '../../views/settings/resumeTwoFactor'
 
@@ -151,7 +153,17 @@ export function useWorkspaceShellState() {
   }, [pane, localSidebarCollapsed])
   // Expanded keeps the workspace dock mounted but lets it occupy the complete
   // main canvas. The persistent left rail then returns to resource navigation.
-  const [workspaceDockExpanded, setWorkspaceDockExpanded] = useState(false)
+  const [workspaceDockExpanded, setExpanded] = useState(false)
+  const setWorkspaceDockExpanded = useStableCallback((update: SetStateAction<boolean>) => {
+    const next = typeof update === 'function' ? update(workspaceDockExpanded) : update
+
+    if (next && !workspaceDockExpanded && pane)
+      unsavedChanges.leave(
+        () => setExpanded(true),
+        (editor) => editor.paneId === pane.paneId && !editor.tabId,
+      )
+    else setExpanded(next)
+  })
   // Dev-only override (`onboarding.firstRun()` in the console): treats the
   // team as having no cloud bound, so the unbound Agent home can be checked
   // without unbinding anything.

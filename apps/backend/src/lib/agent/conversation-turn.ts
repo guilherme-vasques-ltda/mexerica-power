@@ -128,6 +128,7 @@ export async function runTurn(
       data.targetSessionId,
       data.userId,
       pending.filter((message) => !history.answered.has(message.id)),
+      data.teamId,
     )
     const [head, ...rest] = fresh
 

@@ -3,7 +3,12 @@ import { isMexeriquinha } from '../../src/mexerica/mexeriquinhas.ts'
 import { botFaceCapabilities } from '../mexerica/bot-faces.ts'
 import { agentAccount, callJson, teamQuery } from './http.ts'
 
-import type { ChannelAgent, ChannelMention } from '../../src/api/agent-types'
+import type {
+  ChannelAgent,
+  ChannelGuide,
+  ChannelMention,
+  UpdateChannelGuide,
+} from '../../src/api/agent-types'
 import type {
   BotGuestChat,
   BotGuestMessage,
@@ -69,6 +74,18 @@ export async function createBot(
 /** "Make this a Bot": the Task gets its face and is asked to name itself. */
 export async function makeBot(sessionId: string, teamId: string): Promise<{ avatar: string }> {
   return callJson('POST', `${at(sessionId)}/bot${teamQuery(teamId)}`, {})
+}
+
+export function getChannelGuide(channelId: string, teamId: string): Promise<ChannelGuide> {
+  return callJson('GET', `${at(channelId)}/guide${teamQuery(teamId)}`)
+}
+
+export function updateChannelGuide(
+  channelId: string,
+  teamId: string,
+  input: UpdateChannelGuide,
+): Promise<ChannelGuide> {
+  return callJson('PATCH', `${at(channelId)}/guide${teamQuery(teamId)}`, input)
 }
 
 export async function listChannelAgents(

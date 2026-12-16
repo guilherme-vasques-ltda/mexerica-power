@@ -6,9 +6,10 @@ export type AtlasError = {
   message: string
   code?: string
   details?: unknown
+  status?: number
 }
 
-// Errors thrown by the atlas IPC `call()` helper encode `{message, code, details}`
+// Errors thrown by the atlas IPC `call()` helper encode `{message, code, details, status}`
 // into Error.message under a sentinel prefix (custom Error fields don't survive
 // the main→renderer hop). Recover the structured payload here.
 //

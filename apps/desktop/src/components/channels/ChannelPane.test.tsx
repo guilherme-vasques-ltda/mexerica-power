@@ -54,6 +54,15 @@ const pending = new Proxy(
 
           return Promise.resolve({ title: args[1] })
         }
+        if (key === 'agentListChannelAgents' && String(args[0]).startsWith('guide-'))
+          return Promise.resolve({ agents: [] })
+        if (key === 'agentGetChannelGuide')
+          return Promise.resolve({
+            guide: 'Group reference',
+            guideRevision: 7,
+            canEdit: true,
+            maxLength: 4000,
+          })
         if (key === 'agentGetConversation' && conversations.has(args[0] as string))
           return Promise.resolve(conversations.get(args[0] as string))
         if (key === 'agentGetSessionConfig' && sessionConfigs.has(args[0] as string))
@@ -925,4 +934,83 @@ test("#6996: a Task just made a Bot leads its empty chat back to the Task's mess
   assert.deepEqual(opened, ['helper'], "the link opens the Bot's own Task")
   await act(() => root.unmount())
   container.remove()
+})
+
+test('the Guide tab is limited to eligible channels and leaves the chat composer mounted', async () => {
+  const groupId = 'guide-group'
+  const directId = 'guide-direct'
+
+  for (const [sessionId, available] of [
+    [groupId, true],
+    [directId, false],
+  ] as const) {
+    conversations.set(sessionId, {
+      ...row({
+        sessionId,
+        kind: 'channel',
+        title: 'Release group',
+        group: available ? true : undefined,
+      }),
+      messages: [],
+      guideAvailable: available,
+    })
+  }
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+  const render = (channelId: string) =>
+    act(() =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(ChannelPane, {
+            key: channelId,
+            teamId: 'team',
+            channelId,
+            user: { id: 'me', name: 'Me' } as UserInfo,
+            dockOpen: false,
+            onOpenSession: () => {},
+          }),
+        ),
+      ),
+    )
+  const tab = (name: string) =>
+    [...container.querySelectorAll('button[role=tab]')].find(
+      (button) => button.textContent === name,
+    )
+  const flush = () =>
+    act(async () => {
+      await Bun.sleep(15)
+    })
+
+  dom.document.body.append(container)
+  try {
+    await render(groupId)
+    await flush()
+    const chat = tab('Chat')
+    const guide = tab('Guide')
+
+    assert.ok(chat)
+    assert.ok(guide)
+    assert.equal(chat.getAttribute('aria-selected'), 'true')
+    const transcript = container.querySelector(`[id="${chat.getAttribute('aria-controls')}"]`)
+
+    assert.ok(transcript)
+    await act(() => guide.click())
+    await flush()
+    assert.equal(transcript.isConnected, true)
+    assert.equal(transcript.hasAttribute('inert'), true)
+    assert.match(container.textContent, /Group reference/)
+    assert.equal(frames.at(-1)?.onSend('queued shortcut', []), false)
+
+    await act(() => chat.click())
+    assert.equal(transcript.hasAttribute('inert'), false)
+    assert.equal(transcript.isConnected, true)
+    await render(directId)
+    await flush()
+    assert.equal(tab('Guide'), undefined)
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
+  }
 })

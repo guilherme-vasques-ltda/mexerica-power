@@ -44,7 +44,7 @@ export class AtlasHttpError extends Error {
   readonly details?: unknown
 
   constructor(message: string, status: number, code?: string, details?: unknown) {
-    super(buildAtlasError(message, code, details).message)
+    super(buildAtlasError(message, code, details, status).message)
     this.name = 'AtlasHttpError'
     this.status = status
     this.code = code

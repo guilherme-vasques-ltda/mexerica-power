@@ -22,6 +22,8 @@ export function serializeConversationDoc(
     watcherIds: _watcherIds,
     memberArchivedAt: _memberArchivedAt,
     groupPhoto: _groupPhoto,
+    guide: _guide,
+    guideRevision: _guideRevision,
     // Send only open requests. Legacy pendingDecision is no longer read or sent.
     pendingDecision: _pendingDecision,
     inputRequests: _inputRequests,

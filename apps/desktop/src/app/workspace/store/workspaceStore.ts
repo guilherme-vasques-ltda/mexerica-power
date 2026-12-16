@@ -1,4 +1,5 @@
 import { startChatSwitch } from '../../../lib/chatSwitch.ts'
+import { unsavedChanges } from '../../../lib/unsavedChanges.ts'
 import { createWorkspaceTab } from '../../workspaceTabFactory.ts'
 
 import { workspaceReducer } from './workspaceReducer.ts'
@@ -8,6 +9,7 @@ import {
   selectCurrentBucket,
   selectMainPageTab,
   selectScope,
+  selectTabLocation,
   sessionKeyOf,
 } from './workspaceState.ts'
 
@@ -46,7 +48,7 @@ export type WorkspaceActions = {
   goToSurface: (index: number) => void
   forgetSession: (sessionId: string) => void
   setSessionReadOnly: (readOnly: boolean) => void
-  switchTeam: (teamId: string) => void
+  switchTeam: (teamId: string, then?: () => void) => void
   setDockOpen: (open: boolean) => void
   toggleDock: () => void
   openTab: (tab: WorkspaceTabState, options?: OpenTabOptions) => void
@@ -60,7 +62,7 @@ export type WorkspaceActions = {
    * A tab of that team in the open chat's dock would take the app back there whenever that chat
    * is opened again (#4505).
    */
-  enterTeam: (teamId: string) => void
+  enterTeam: (teamId: string, then?: () => void) => void
   selectAdjacentTab: (direction: -1 | 1) => void
   selectTabAt: (position: number | 'last') => void
   mapTabs: (updater: TabUpdater) => void
@@ -91,6 +93,7 @@ const defaultDeps: WorkspaceStoreDeps = { createTab: createWorkspaceTab }
 export function createWorkspaceStore(
   initial: WorkspaceState = createWorkspaceState(),
   deps: WorkspaceStoreDeps = defaultDeps,
+  paneId?: string,
 ): WorkspaceStore {
   let state = initial
   const listeners = new Set<() => void>()
@@ -103,15 +106,62 @@ export function createWorkspaceStore(
       listeners.delete(listener)
     }
   }
-  const dispatch = (action: WorkspaceAction) => {
-    const next = workspaceReducer(state, action, deps)
-
+  const publish = (next: WorkspaceState, action: WorkspaceAction) => {
     if (next === state) return
     if (next.sessionId && next.sessionId !== state.sessionId)
       startChatSwitch(next.sessionId, action.type)
     state = next
     for (const listener of listeners) listener()
   }
+  const dispatch = (action: WorkspaceAction) => {
+    const next = workspaceReducer(state, action, deps)
+
+    if (
+      !paneId ||
+      next === state ||
+      action.type === 'retainTeams' ||
+      action.type === 'removeTeam'
+    ) {
+      publish(next, action)
+
+      return
+    }
+    const teamChanged = selectScope(state)?.teamId !== selectScope(next)?.teamId
+    const leftSession =
+      state.sessionId !== next.sessionId || state.mainPageOpen !== next.mainPageOpen
+    const previousBucket = selectCurrentBucket(state)
+    const nextBucket = selectCurrentBucket(next)
+    const switchedTab = previousBucket.activeTabId !== nextBucket.activeTabId
+    const tabNavigation =
+      action.type === 'activateTab' ||
+      action.type === 'selectAdjacentTab' ||
+      action.type === 'selectTabAt' ||
+      action.type === 'openTab' ||
+      action.type === 'closeTab' ||
+      action.type === 'closeOtherTabs'
+
+    const before = state
+
+    unsavedChanges.leave(
+      () => publish(state === before ? next : workspaceReducer(state, action, deps), action),
+      (editor) => {
+        if (teamChanged) return true
+        if (editor.paneId !== paneId) return false
+        if (leftSession) return true
+        if (!editor.tabId) return switchedTab && tabNavigation
+        if (previousBucket.dockOpen && !nextBucket.dockOpen) return true
+        if (switchedTab && previousBucket.activeTabId === editor.tabId) return true
+        const previousTab = selectTabLocation(state, editor.tabId)?.tab
+        const nextTab = selectTabLocation(next, editor.tabId)?.tab
+
+        return (
+          previousTab?.agentSessionId !== nextTab?.agentSessionId ||
+          previousTab?.active !== nextTab?.active
+        )
+      },
+    )
+  }
+
   const inCurrentSession = (action: CurrentSessionAction) =>
     dispatch({ ...action, sessionKey: currentSessionKey(state) })
 
@@ -132,9 +182,22 @@ export function createWorkspaceStore(
     setSessionReadOnly: (readOnly) => dispatch({ type: 'setSessionReadOnly', readOnly }),
     // The open session belongs to the team being left, so its dock is not
     // rewritten with the new team's tab: switching lands on a new chat instead.
-    switchTeam: (teamId) => {
-      dispatch({ type: 'selectSession', sessionId: null, readOnly: false })
-      inCurrentSession({ type: 'switchTeam', teamId })
+    switchTeam: (teamId, then) => {
+      const leave: WorkspaceAction = { type: 'selectSession', sessionId: null, readOnly: false }
+      const changeTeam = () => {
+        const blank = workspaceReducer(state, leave, deps)
+        const change: WorkspaceAction = {
+          type: 'switchTeam',
+          sessionKey: currentSessionKey(blank),
+          teamId,
+        }
+
+        publish(workspaceReducer(blank, change, deps), change)
+        then?.()
+      }
+
+      if (paneId && selectScope(state)?.teamId !== teamId) unsavedChanges.leave(changeTeam)
+      else changeTeam()
     },
     setDockOpen: (open) => inCurrentSession({ type: 'setDockOpen', open }),
     toggleDock: () =>
@@ -145,8 +208,9 @@ export function createWorkspaceStore(
     activateTab: (tabId) => inCurrentSession({ type: 'activateTab', tabId }),
     mountTab: (sessionId, tabId) =>
       dispatch({ type: 'mountTab', sessionKey: sessionKeyOf(sessionId), tabId }),
-    enterTeam: (teamId) => {
-      if (teamId !== selectScope(state)?.teamId) actions.switchTeam(teamId)
+    enterTeam: (teamId, then) => {
+      if (teamId !== selectScope(state)?.teamId) actions.switchTeam(teamId, then)
+      else then?.()
     },
     selectAdjacentTab: (direction) => inCurrentSession({ type: 'selectAdjacentTab', direction }),
     selectTabAt: (position) => inCurrentSession({ type: 'selectTabAt', position }),

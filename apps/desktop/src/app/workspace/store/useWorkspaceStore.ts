@@ -21,7 +21,7 @@ export function useWorkspaceStore() {
   const initialState = pane?.initialState
   const registerStore = pane?.registerStore
   const [workspaceStore] = useState(() =>
-    createWorkspaceStore(initialState ?? hydrateWorkspaceState()),
+    createWorkspaceStore(initialState ?? hydrateWorkspaceState(), undefined, pane?.paneId),
   )
   const state = useSyncExternalStore(
     workspaceStore.subscribe,
