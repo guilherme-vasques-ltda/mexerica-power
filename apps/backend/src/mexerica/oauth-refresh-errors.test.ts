@@ -1,22 +1,62 @@
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+
+import { exchangeGithubCode } from '@/lib/personal-credentials/github'
 
 import {
   extractOAuthErrorCode,
+  extractOAuthErrorDescription,
   extractWwwAuthenticateErrorCode,
+  extractWwwAuthenticateErrorDescription,
   isRevokedRefreshError,
+  isRevokedRefreshErrorObject,
   isRevokedRefreshFailure,
+  isTransientRefreshStatus,
 } from './oauth-refresh-errors'
 
+describe('isTransientRefreshStatus', () => {
+  test.each([undefined, 0, -1, Number.NaN, 301, 302, 408, 429, 500, 502, 503, 504])(
+    'treats %p as transient',
+    (status) => {
+      expect(isTransientRefreshStatus(status)).toBe(true)
+    },
+  )
+
+  test.each([200, 400, 401, 403, 404, 422])('does not treat %p as transient', (status) => {
+    expect(isTransientRefreshStatus(status)).toBe(false)
+  })
+})
+
 describe('isRevokedRefreshError', () => {
+  test.each(['invalid_grant', 'invalid_token', 'INVALID_GRANT', 'Invalid_Token'])(
+    'treats %p unconditionally as a revoked refresh token',
+    (code) => {
+      expect(isRevokedRefreshError(code)).toBe(true)
+    },
+  )
+
   test.each([
-    'invalid_grant',
-    'invalid_request',
-    'invalid_token',
-    'INVALID_GRANT',
-    ' invalid_request ',
-    'Invalid_Token',
-  ])('treats %p as a revoked refresh token', (code) => {
-    expect(isRevokedRefreshError(code)).toBe(true)
+    'Value passed for the token was invalid.',
+    'The refresh token has expired.',
+    'Refresh token was revoked by user',
+    'Grant is no longer valid',
+  ])(
+    'treats invalid_request with explicit token revocation description (%p) as revoked',
+    (desc) => {
+      expect(isRevokedRefreshError('invalid_request', desc)).toBe(true)
+      expect(isRevokedRefreshError(' INVALID_REQUEST ', desc)).toBe(true)
+    },
+  )
+
+  test.each([
+    undefined,
+    '',
+    'Missing required parameter: grant_type',
+    'Invalid client_id for token request',
+    'Unsupported redirect_uri in request',
+    'Token has insufficient_scope for this resource',
+    'Malformed JSON body',
+  ])('does not treat ambiguous invalid_request (%p) as a revoked token', (desc) => {
+    expect(isRevokedRefreshError('invalid_request', desc)).toBe(false)
   })
 
   test.each([
@@ -24,6 +64,8 @@ describe('isRevokedRefreshError', () => {
     'unauthorized_client',
     'unsupported_grant_type',
     'invalid_scope',
+    'insufficient_scope',
+    'bad_refresh_token',
     'server_error',
     'temporarily_unavailable',
     '',
@@ -38,12 +80,19 @@ describe('isRevokedRefreshError', () => {
   })
 })
 
-describe('extractOAuthErrorCode', () => {
+describe('extractOAuthErrorCode & extractOAuthErrorDescription', () => {
   test('extracts normalized error or code from JSON strings and objects', () => {
     expect(extractOAuthErrorCode('{"error":"invalid_request"}')).toBe('invalid_request')
     expect(extractOAuthErrorCode('{"code":"INVALID_TOKEN"}')).toBe('invalid_token')
     expect(extractOAuthErrorCode({ error: 'invalid_client' })).toBe('invalid_client')
     expect(extractOAuthErrorCode({ code: 'invalid_grant' })).toBe('invalid_grant')
+    expect(
+      extractOAuthErrorDescription({
+        error: 'invalid_request',
+        error_description: 'The refresh token has expired.',
+      }),
+    ).toBe('The refresh token has expired.')
+    expect(extractOAuthErrorDescription('{"detail":"Token revoked"}')).toBe('Token revoked')
   })
 
   test('ignores non-JSON payloads, arrays, and unsafe values', () => {
@@ -54,44 +103,138 @@ describe('extractOAuthErrorCode', () => {
       extractOAuthErrorCode({ error: 'https://auth.example.com/authorize?token=secret' }),
     ).toBeUndefined()
     expect(extractOAuthErrorCode({ error: 'a'.repeat(100) })).toBeUndefined()
+    expect(extractOAuthErrorDescription('not json')).toBeUndefined()
   })
 })
 
-describe('extractWwwAuthenticateErrorCode', () => {
+describe('extractWwwAuthenticateErrorCode & Description', () => {
   test('reads quoted and unquoted OAuth error parameters', () => {
-    expect(
-      extractWwwAuthenticateErrorCode(
-        'Bearer realm="mcp", error="invalid_token", error_description="expired"',
-      ),
-    ).toBe('invalid_token')
-    expect(extractWwwAuthenticateErrorCode('Bearer error=invalid_request')).toBe('invalid_request')
+    const header = 'Bearer realm="mcp", error="invalid_token", error_description="token expired"'
+
+    expect(extractWwwAuthenticateErrorCode(header)).toBe('invalid_token')
+    expect(extractWwwAuthenticateErrorDescription(header)).toBe('token expired')
+    expect(extractWwwAuthenticateErrorCode('Bearer error=insufficient_scope')).toBe(
+      'insufficient_scope',
+    )
     expect(extractWwwAuthenticateErrorCode('Bearer realm="mcp"')).toBeUndefined()
     expect(extractWwwAuthenticateErrorCode(null)).toBeUndefined()
   })
 })
 
 describe('isRevokedRefreshFailure', () => {
-  test('distinguishes user token revocation from setup and transient errors', () => {
-    expect(isRevokedRefreshFailure(400, 'invalid_grant')).toBe(true)
-    expect(isRevokedRefreshFailure(400, 'invalid_request')).toBe(true)
-    expect(isRevokedRefreshFailure(401, 'invalid_token')).toBe(true)
-    expect(isRevokedRefreshFailure(200, 'invalid_grant')).toBe(true)
+  test('evaluates transient HTTP/network status BEFORE OAuth error codes', () => {
+    expect(isRevokedRefreshFailure({ status: 503, errorCode: 'invalid_grant' })).toBe(false)
+    expect(isRevokedRefreshFailure({ status: 500, errorCode: 'invalid_grant' })).toBe(false)
+    expect(isRevokedRefreshFailure({ status: 429, errorCode: 'invalid_token' })).toBe(false)
+    expect(isRevokedRefreshFailure({ status: 408, errorCode: 'invalid_grant' })).toBe(false)
+    expect(isRevokedRefreshFailure({ status: 0, errorCode: 'invalid_grant' })).toBe(false)
+    expect(isRevokedRefreshFailure({ status: undefined, errorCode: 'invalid_grant' })).toBe(false)
+    expect(isRevokedRefreshFailure({ status: 302, errorCode: 'invalid_grant' })).toBe(false)
+  })
 
-    expect(isRevokedRefreshFailure(400, 'invalid_client')).toBe(false)
-    expect(isRevokedRefreshFailure(401, 'invalid_client')).toBe(false)
-    expect(isRevokedRefreshFailure(400, 'unauthorized_client')).toBe(false)
-    expect(isRevokedRefreshFailure(400, 'unsupported_grant_type')).toBe(false)
+  test('requires explicit grant rejection evidence (never bare 400/401 or ambiguous invalid_request)', () => {
+    expect(isRevokedRefreshFailure({ status: 400, errorCode: 'invalid_grant' })).toBe(true)
+    expect(isRevokedRefreshFailure({ status: 401, errorCode: 'invalid_token' })).toBe(true)
+    expect(
+      isRevokedRefreshFailure({
+        status: 400,
+        errorCode: 'invalid_request',
+        errorDescription: 'Value passed for the token was invalid.',
+      }),
+    ).toBe(true)
 
-    expect(isRevokedRefreshFailure(500, 'server_error')).toBe(false)
-    expect(isRevokedRefreshFailure(503, undefined)).toBe(false)
-    expect(isRevokedRefreshFailure(429, undefined)).toBe(false)
-    expect(isRevokedRefreshFailure(0, undefined)).toBe(false)
+    expect(isRevokedRefreshFailure({ status: 400, errorCode: undefined })).toBe(false)
+    expect(isRevokedRefreshFailure({ status: 401, errorCode: undefined })).toBe(false)
+    expect(isRevokedRefreshFailure({ status: 403, errorCode: 'invalid_grant' })).toBe(false)
+    expect(isRevokedRefreshFailure({ status: 400, errorCode: 'invalid_request' })).toBe(false)
+    expect(
+      isRevokedRefreshFailure({
+        status: 400,
+        errorCode: 'invalid_request',
+        errorDescription: 'Missing required parameter: grant_type',
+      }),
+    ).toBe(false)
+    expect(isRevokedRefreshFailure({ status: 400, errorCode: 'invalid_client' })).toBe(false)
+    expect(isRevokedRefreshFailure({ status: 401, errorCode: 'invalid_client' })).toBe(false)
+    expect(isRevokedRefreshFailure({ status: 400, errorCode: 'unauthorized_client' })).toBe(false)
+  })
 
-    expect(isRevokedRefreshFailure(400, undefined)).toBe(true)
-    expect(isRevokedRefreshFailure(401, undefined)).toBe(true)
+  test('restricts HTTP 200 OAuth errors and provider-specific codes (e.g. GitHub bad_refresh_token) to opt-in contexts', () => {
+    const githubCodes = new Set(['bad_refresh_token'])
 
-    expect(isRevokedRefreshFailure(400, 'bad_refresh_token', new Set(['bad_refresh_token']))).toBe(
-      true,
+    expect(isRevokedRefreshFailure({ status: 200, errorCode: 'invalid_grant' })).toBe(false)
+    expect(isRevokedRefreshFailure({ status: 400, errorCode: 'bad_refresh_token' })).toBe(false)
+    expect(
+      isRevokedRefreshFailure({
+        status: 200,
+        errorCode: 'bad_refresh_token',
+        extraRevokedCodes: githubCodes,
+        allowHttp200Error: true,
+      }),
+    ).toBe(true)
+    expect(
+      isRevokedRefreshFailure({
+        status: 200,
+        errorCode: undefined,
+        extraRevokedCodes: githubCodes,
+        allowHttp200Error: true,
+      }),
+    ).toBe(false)
+    expect(
+      isRevokedRefreshFailure({
+        status: 503,
+        errorCode: 'bad_refresh_token',
+        extraRevokedCodes: githubCodes,
+        allowHttp200Error: true,
+      }),
+    ).toBe(false)
+  })
+})
+
+describe('github tokenRequest HTTP 200 error classification', () => {
+  afterEach(() => {
+    ;(globalThis.fetch as unknown as { mockRestore?: () => void }).mockRestore?.()
+  })
+
+  const githubOpts = {
+    extraRevokedCodes: new Set(['bad_refresh_token']),
+    allowHttp200Error: true,
+    fallbackMessageCode: 'bad_refresh_token',
+  }
+
+  test('HTTP 200 without access_token and without error is classified as 502 (non-revocation)', async () => {
+    spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({}))
+
+    const error = await exchangeGithubCode({
+      clientId: 'Iv1.client',
+      clientSecret: 'secret',
+      code: 'code-1',
+      redirectUri: 'https://api.example.com/callback',
+      codeVerifier: 'verifier',
+    }).catch((err: unknown) => err)
+
+    expect(error).toMatchObject({ status: 502, code: undefined })
+    expect(isRevokedRefreshErrorObject(error, githubOpts)).toBe(false)
+  })
+
+  test('HTTP 200 with explicit bad_refresh_token is classified as revocation only for GitHub', async () => {
+    spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({
+        error: 'bad_refresh_token',
+        error_description: 'The refresh token is invalid',
+      }),
     )
+
+    const error = await exchangeGithubCode({
+      clientId: 'Iv1.client',
+      clientSecret: 'secret',
+      code: 'code-1',
+      redirectUri: 'https://api.example.com/callback',
+      codeVerifier: 'verifier',
+    }).catch((err: unknown) => err)
+
+    expect(error).toMatchObject({ status: 200, code: 'bad_refresh_token' })
+    expect(isRevokedRefreshErrorObject(error, githubOpts)).toBe(true)
+    expect(isRevokedRefreshErrorObject(error)).toBe(false)
   })
 })

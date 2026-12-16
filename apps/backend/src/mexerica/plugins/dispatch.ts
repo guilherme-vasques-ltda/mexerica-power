@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 
-import { isCredentialRejected, Rejected } from './adapter'
+import { isCredentialRejected, isInsufficientScope, Rejected } from './adapter'
 import { permit, conflict, day, missing } from './contract'
 import { resolveOwner } from './service'
 
@@ -15,6 +15,7 @@ const revoked = 'Acesso indisponível. O trabalho já enviado pode continuar no 
 const stale = 'A confirmação venceu. Crie outro pedido.'
 const reauthorizationError =
   'Credencial recusada ou revogada. Reautorize a conexão nas configurações de Plugins.'
+const insufficientScopeError = 'Permissão ou escopo insuficiente no serviço para esta operação.'
 const lease = 180_000
 const interval = 30_000
 
@@ -29,6 +30,7 @@ function captured(step: Step, remote: Remote): Step {
     status: remote.status,
     remote: allowed,
     error: remote.status === 'unknown' ? uncertain : undefined,
+    errorCode: undefined,
   }
 }
 const blocked = (step: Step, error = revoked): Step => ({ ...step, status: 'cancelled', error })
@@ -56,11 +58,16 @@ async function request(
 
       return captured({ ...step, result: share }, remote)
     } catch (error) {
+      if (isCredentialRejected(error)) {
+        return { ...step, error: reauthorizationError, errorCode: 'reauthorization_required' }
+      }
+      if (isInsufficientScope(error)) {
+        return { ...step, error: insufficientScopeError, errorCode: 'insufficient_scope' }
+      }
+
       return {
         ...step,
-        error: isCredentialRejected(error)
-          ? reauthorizationError
-          : 'Não foi possível atualizar. O envio não será repetido.',
+        error: 'Não foi possível atualizar. O envio não será repetido.',
       }
     }
   }
@@ -92,7 +99,20 @@ async function request(
     return blocked(step)
   } catch (error) {
     if (isCredentialRejected(error)) {
-      return { ...step, status: 'failed', error: reauthorizationError }
+      return {
+        ...step,
+        status: 'failed',
+        error: reauthorizationError,
+        errorCode: 'reauthorization_required',
+      }
+    }
+    if (isInsufficientScope(error)) {
+      return {
+        ...step,
+        status: 'failed',
+        error: insufficientScopeError,
+        errorCode: 'insufficient_scope',
+      }
     }
 
     return error instanceof Rejected

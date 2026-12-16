@@ -60,10 +60,18 @@ async function tokenRequest(body: Record<string, string>): Promise<ProviderToken
   const raw = (await res.json().catch(() => ({}))) as RawToken
 
   if (!res.ok || !raw.access_token) {
+    const code = extractOAuthErrorCode(raw)
+    // GitHub reports OAuth errors inside HTTP 200 JSON; an HTTP 200 with neither
+    // access_token nor an OAuth error code is a malformed/upstream fault, not a grant refusal.
+    let status = res.status
+
+    if (res.ok) status = code ? 200 : 502
+
     throw new GithubApiError(
-      res.ok ? 400 : res.status,
+      status,
       `GitHub oauth/access_token failed: ${raw.error_description ?? raw.error ?? String(res.status)}`,
-      extractOAuthErrorCode(raw),
+      code,
+      typeof raw.error_description === 'string' ? raw.error_description : undefined,
     )
   }
 

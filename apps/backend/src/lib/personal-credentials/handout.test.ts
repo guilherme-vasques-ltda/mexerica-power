@@ -130,19 +130,40 @@ describe('personalGithubToken', () => {
     expect(rows[0]?.encryptedRefreshToken).toEqual(sealed('ghr_new'))
   })
 
-  test('keeps the grant through a transient refresh failure without flagging it', async () => {
+  test('keeps the grant through transient, malformed, or non-revocation refresh failures without flagging it', async () => {
     rows = [credential({ userId: 'user-5', accessTokenExpiresAt: new Date(Date.now() - 1000) })]
 
     for (const error of [
       new Error('fetch failed'),
-      new GithubApiError(503, 'unavailable'),
-      new GithubApiError(429, 'rate limited'),
+      new GithubApiError(503, 'unavailable', 'invalid_grant'),
+      new GithubApiError(429, 'rate limited', 'invalid_token'),
+      new GithubApiError(408, 'timeout', 'bad_refresh_token'),
+      new GithubApiError(502, 'GitHub oauth/access_token failed: 200'),
+      new GithubApiError(200, 'GitHub oauth/access_token failed: 200'),
+      new GithubApiError(400, 'bad request'),
+      new GithubApiError(400, 'invalid_request', 'invalid_request'),
+      new GithubApiError(401, 'invalid_client', 'invalid_client'),
     ]) {
       refreshResult = () => Promise.reject(error)
       expect(await personalGithubToken('user-5', 7)).toBeNull()
     }
     expect(rows).toHaveLength(1)
     expect(rows[0]?.reconnectRequiredAt).toBeUndefined()
+  })
+
+  test('flags a GitHub HTTP 200 bad_refresh_token response', async () => {
+    rows = [credential({ userId: 'user-6b', accessTokenExpiresAt: new Date(Date.now() - 1000) })]
+    refreshResult = () =>
+      Promise.reject(
+        new GithubApiError(
+          200,
+          'GitHub oauth/access_token failed: bad_refresh_token',
+          'bad_refresh_token',
+        ),
+      )
+
+    expect(await personalGithubToken('user-6b', 7)).toBeNull()
+    expect(rows[0]?.reconnectRequiredAt).toBeInstanceOf(Date)
   })
 
   test('flags a refused grant, keeps it, and stops calling the provider', async () => {
@@ -277,23 +298,40 @@ describe('personalGoogleToken', () => {
     expect(rows[0]?.encryptedRefreshToken).toEqual(sealed('ghr_refresh'))
   })
 
-  test.each(['invalid_grant', 'invalid_request', 'invalid_token'])(
-    'flags and keeps the grant when Google answers %s',
-    async (oauthError) => {
-      rows = [expired(`g-${oauthError}`)]
-      answer = () => Promise.resolve(Response.json({ error: oauthError }, { status: 400 }))
-
-      expect(await personalGoogleToken(`g-${oauthError}`, 'gmail', TEAM)).toBeNull()
-      expect(rows).toHaveLength(1)
-      expect(rows[0]?.reconnectRequiredAt).toBeInstanceOf(Date)
+  test.each([
+    { label: 'invalid_grant', body: { error: 'invalid_grant' } },
+    { label: 'invalid_token', body: { error: 'invalid_token' } },
+    {
+      label: 'invalid_request with token revocation description',
+      body: { error: 'invalid_request', error_description: 'The refresh token has expired.' },
     },
-  )
+  ])('flags and keeps the grant when Google answers $label', async ({ label, body }) => {
+    rows = [expired(`g-${label}`)]
+    answer = () => Promise.resolve(Response.json(body, { status: 400 }))
 
-  test('does not flag the grant when Google answers invalid_client', async () => {
-    rows = [expired('g-invalid-client')]
-    answer = () => Promise.resolve(Response.json({ error: 'invalid_client' }, { status: 401 }))
+    expect(await personalGoogleToken(`g-${label}`, 'gmail', TEAM)).toBeNull()
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.reconnectRequiredAt).toBeInstanceOf(Date)
+  })
 
-    expect(await personalGoogleToken('g-invalid-client', 'gmail', TEAM)).toBeNull()
+  test.each([
+    { label: 'invalid_client', status: 401, body: { error: 'invalid_client' } },
+    { label: 'bare 400 without error code', status: 400, body: {} },
+    { label: 'bare 401 without error code', status: 401, body: {} },
+    { label: 'bare invalid_request', status: 400, body: { error: 'invalid_request' } },
+    {
+      label: 'GitHub-only bad_refresh_token',
+      status: 400,
+      body: { error: 'bad_refresh_token' },
+    },
+    { label: '503 with invalid_grant', status: 503, body: { error: 'invalid_grant' } },
+    { label: '429 with invalid_token', status: 429, body: { error: 'invalid_token' } },
+    { label: '408 with invalid_grant', status: 408, body: { error: 'invalid_grant' } },
+  ])('does not flag the grant when Google answers $label', async ({ label, status, body }) => {
+    rows = [expired(`g-nonrevoked-${label}`)]
+    answer = () => Promise.resolve(Response.json(body, { status }))
+
+    expect(await personalGoogleToken(`g-nonrevoked-${label}`, 'gmail', TEAM)).toBeNull()
     expect(rows).toHaveLength(1)
     expect(rows[0]?.reconnectRequiredAt).toBeUndefined()
   })

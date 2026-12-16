@@ -108,6 +108,7 @@ export class GoogleOAuthError extends Error {
     public status: number,
     message: string,
     public code?: string,
+    public errorDescription?: string,
   ) {
     super(message)
   }
@@ -133,6 +134,7 @@ async function tokenRequest(body: Record<string, string>): Promise<ProviderToken
       res.status,
       `Google token request failed: ${raw.error_description ?? raw.error ?? String(res.status)}`,
       extractOAuthErrorCode(raw),
+      typeof raw.error_description === 'string' ? raw.error_description : undefined,
     )
   }
 

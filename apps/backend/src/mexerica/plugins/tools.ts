@@ -11,7 +11,13 @@ import { activeAudience, services } from './runtime'
 import { overviewTargets, projectOverview, projectThread } from './overview'
 import { markBots } from './private-bots'
 import { allowed, propose } from './service'
-import { isPluginReauthorizationError, pluginReauthorizationToolError } from './verification'
+import {
+  isPluginPermissionError,
+  isPluginReauthorizationError,
+  pluginPermissionToolError,
+  pluginReauthorizationGuidance,
+  pluginReauthorizationToolError,
+} from './verification'
 
 import type { Audience, Connection, RecordPlan } from './contract'
 import type { Services } from './service'
@@ -59,7 +65,7 @@ function visible(plan: RecordPlan, who: Audience) {
 
   return plan
 }
-function progress(plan: RecordPlan, targets: Connection[]) {
+function progress(plan: RecordPlan, targets: Connection[], teamId: string) {
   const steps = plan.steps.flatMap((step, i) => {
     const target = targets.find((c) => c.id === step.destination)
 
@@ -76,6 +82,10 @@ function progress(plan: RecordPlan, targets: Connection[]) {
           permit(target, plan.botId) === plan.versions[i] &&
           (step.remote?.summary || step.remote?.pr),
         ),
+        ...(step.errorCode === 'reauthorization_required'
+          ? pluginReauthorizationGuidance(teamId)
+          : {}),
+        ...(step.errorCode === 'insufficient_scope' ? { insufficientScope: true as const } : {}),
       },
     ]
   })
@@ -170,7 +180,7 @@ export async function botRequest(
       ? [visible(await deps.store.find(who, input.planId), who)]
       : (await deps.store.plans(who, who.botId)).filter((p) => p.sessionId === who.sessionId)
 
-    return { plans: plans.flatMap((p) => progress(p, targets)) }
+    return { plans: plans.flatMap((p) => progress(p, targets, who.teamId)) }
   }
   const input = schemas.plugin_result.parse(raw)
   const plan = visible(await deps.store.find(who, input.planId), who)
@@ -267,6 +277,7 @@ export async function pluginTools(
               return toolError(refusals[error.code as keyof typeof refusals])
             if (isPluginReauthorizationError(error))
               return pluginReauthorizationToolError(current.teamId)
+            if (isPluginPermissionError(error)) return pluginPermissionToolError()
             if (name === 'plugin_local_finish' && error instanceof AppError && error.status === 409)
               return toolError(
                 'Check plugin_status. If the local step is still running, retry only plugin_local_finish. Never repeat the work.',

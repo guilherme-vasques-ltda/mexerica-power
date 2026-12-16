@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
-import { isCredentialRejected, viewsProjects } from './adapter'
+import { isCredentialRejected, isInsufficientScope, viewsProjects } from './adapter'
 import {
   conflict,
   day,
@@ -269,7 +269,8 @@ export async function change(deps: Services, scope: Scope, op: ChangeOp) {
     try {
       await deps.adapters.t3.verify(c.target, op.token)
     } catch (error) {
-      if (isCredentialRejected(error)) throw verificationError(error, scope)
+      if (isCredentialRejected(error) || isInsufficientScope(error))
+        throw verificationError(error, scope)
       throw invalid()
     }
 

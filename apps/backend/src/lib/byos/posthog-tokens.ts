@@ -106,7 +106,14 @@ async function refreshBinding(
       refreshToken: decryptPosthogSecret(binding.encryptedRefreshToken),
     })
   } catch (error) {
-    if (error instanceof PosthogApiError && isRevokedRefreshFailure(error.status, error.code)) {
+    if (
+      error instanceof PosthogApiError &&
+      isRevokedRefreshFailure({
+        status: error.status,
+        errorCode: error.code,
+        errorDescription: error.message,
+      })
+    ) {
       return await markReconnectRequired(teamId, binding, 'refresh token rejected')
     }
     throw error

@@ -3,7 +3,11 @@ import { decryptPlaudSecret, encryptPlaudSecret } from '@/lib/byos/secrets'
 import { tokenStillFresh } from '@/lib/byos/token-freshness'
 import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
 import { BRAND_NAME } from '@/mexerica/brand'
-import { extractOAuthErrorCode } from '@/mexerica/oauth-refresh-errors'
+import {
+  extractOAuthErrorCode,
+  extractOAuthErrorDescription,
+  isRevokedRefreshFailure,
+} from '@/mexerica/oauth-refresh-errors'
 import { PRODUCT_SITE_URL } from '@/mexerica/product-urls'
 import { teamByosBindings } from '@/models'
 
@@ -30,6 +34,7 @@ export class PlaudApiError extends Error {
     public status: number,
     message: string,
     public code?: string,
+    public revokedGrant = false,
   ) {
     super(message)
   }
@@ -45,11 +50,18 @@ async function plaudFetchJson<T>(url: string, init: RequestInit): Promise<T> {
   }
   if (!res.ok) {
     const rawBody = await res.json().catch(() => null)
+    const code = extractOAuthErrorCode(rawBody)
+    const revokedGrant = isRevokedRefreshFailure({
+      status: res.status,
+      errorCode: code,
+      errorDescription: extractOAuthErrorDescription(rawBody),
+    })
 
     throw new PlaudApiError(
       res.status,
       `Plaud ${new URL(url).pathname} failed (HTTP ${String(res.status)})`,
-      extractOAuthErrorCode(rawBody),
+      code,
+      revokedGrant,
     )
   }
 

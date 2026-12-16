@@ -10,7 +10,7 @@ import {
 } from '@/lib/byos/plaud'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
-import { isRevokedRefreshFailure } from '@/mexerica/oauth-refresh-errors'
+import { isTransientRefreshStatus } from '@/mexerica/oauth-refresh-errors'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 import { requirePlaudAccount, requirePlaudMemberAccess } from '@/routes/plaud-accounts'
 
@@ -41,7 +41,11 @@ plaudScoped.get('/credentials', async (c) => {
     binding,
   ).catch((error: unknown) => {
     // A rejected refresh token means the user revoked access in Plaud.
-    if (error instanceof PlaudApiError && isRevokedRefreshFailure(error.status, error.code)) {
+    if (
+      error instanceof PlaudApiError &&
+      !isTransientRefreshStatus(error.status) &&
+      error.revokedGrant
+    ) {
       throw new AppError(
         409,
         'plaud_reconnect_required',

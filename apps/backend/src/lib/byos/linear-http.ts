@@ -14,6 +14,7 @@ export class LinearApiError extends Error {
     public status: number,
     message: string,
     public code?: string,
+    public errorDescription?: string,
   ) {
     super(message)
   }

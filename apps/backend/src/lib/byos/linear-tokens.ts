@@ -67,7 +67,14 @@ function currentToken(key: string, binding: LinearWorkspaceBinding): CachedToken
 }
 
 function isGrantRejection(error: unknown): boolean {
-  return error instanceof LinearApiError && isRevokedRefreshFailure(error.status, error.code)
+  return (
+    error instanceof LinearApiError &&
+    isRevokedRefreshFailure({
+      status: error.status,
+      errorCode: error.code,
+      errorDescription: error.errorDescription,
+    })
+  )
 }
 
 async function refreshBinding(

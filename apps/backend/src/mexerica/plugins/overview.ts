@@ -1,13 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 
-import { isCredentialRejected, Rejected, viewsProjects } from './adapter'
+import { isCredentialRejected, isInsufficientScope, Rejected, viewsProjects } from './adapter'
 import { invalid, missing, sharedBot, tooMany } from './contract'
 import { forgetConnection, remember, resumePoint } from './overview-cursors'
 import { markBots } from './private-bots'
 import { cachedRead } from './read-cache'
 import { allowed, checkGrants } from './service'
-import { pluginReauthorizationError } from './verification'
+import { pluginPermissionError, pluginReauthorizationError } from './verification'
 
 import type { ProjectOverview, ThreadDetail } from './adapter'
 import type { Audience, Connection, Scope } from './contract'
@@ -89,6 +89,7 @@ export async function call<T>(work: () => Promise<T>, scope?: Pick<Scope, 'teamI
     if (error instanceof AppError) throw error
     if (error instanceof Rejected && error.status === 429) throw tooMany()
     if (isCredentialRejected(error)) throw pluginReauthorizationError(scope)
+    if (isInsufficientScope(error)) throw pluginPermissionError()
     throw missing()
   }
 }

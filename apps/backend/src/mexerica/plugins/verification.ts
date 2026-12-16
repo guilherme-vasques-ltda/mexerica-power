@@ -3,7 +3,7 @@ import { AppError } from '@/lib/errors'
 import { consumePairQuotaOrLocal } from '@/lib/local-quota'
 import { toolResult } from '@/lib/mcp/protocol'
 
-import { Ambiguous, isCredentialRejected, Mismatch, Rejected } from './adapter'
+import { Ambiguous, isCredentialRejected, isInsufficientScope, Mismatch, Rejected } from './adapter'
 
 import type { Scope } from './contract'
 
@@ -42,6 +42,22 @@ export function isPluginReauthorizationError(error: unknown): boolean {
   )
 }
 
+export function pluginPermissionError(): AppError {
+  return new AppError(
+    403,
+    'plugin_permission_denied',
+    'The service refused access due to insufficient permissions or scope.',
+    { insufficientScope: true, reauthorizationRequired: false },
+  )
+}
+
+export function isPluginPermissionError(error: unknown): boolean {
+  return (
+    isInsufficientScope(error) ||
+    (error instanceof AppError && error.code === 'plugin_permission_denied')
+  )
+}
+
 /**
  * Structured, sanitized tool error for rejected/revoked plugin credentials.
  * Directs the person to the app's team plugins settings path — never exposes
@@ -62,6 +78,19 @@ export function pluginReauthorizationToolError(teamId?: string) {
   }
 }
 
+export function pluginPermissionToolError() {
+  return {
+    ...toolResult({
+      code: 'plugin_permission_denied',
+      insufficientScope: true,
+      reauthorizationRequired: false,
+      message:
+        'The plugin connection lacks required permissions or scope for this action. Ask the person to check the connection permissions or scope. Do not retry automatically.',
+    }),
+    isError: true,
+  }
+}
+
 /** Why a destination did not verify, by a stable code; never the service's own words. */
 export function verificationError(error: unknown, scope?: Pick<Scope, 'teamId'>): AppError {
   if (error instanceof Ambiguous)
@@ -77,6 +106,13 @@ export function verificationError(error: unknown, scope?: Pick<Scope, 'teamId'>)
       'The Captain does not belong to this project. Check the Captain ID.',
     )
   if (isCredentialRejected(error)) return pluginReauthorizationError(scope)
+  if (isInsufficientScope(error))
+    return new AppError(
+      422,
+      'plugin_credential_rejected',
+      'The service refused this token. Check that it is correct and still valid.',
+      { reauthorizationRequired: false, insufficientScope: true },
+    )
   if (error instanceof Rejected && error.status === 404)
     return new AppError(
       422,

@@ -6,7 +6,10 @@ import {
   linearFetch,
   USER_AGENT,
 } from '@/lib/byos/linear-http'
-import { extractOAuthErrorCode } from '@/mexerica/oauth-refresh-errors'
+import {
+  extractOAuthErrorCode,
+  extractOAuthErrorDescription,
+} from '@/mexerica/oauth-refresh-errors'
 
 // ── OAuth: authorize URL + code exchange ──
 
@@ -96,6 +99,7 @@ export async function exchangeCodeForTokens(
       res.status,
       `Linear oauth/token failed: ${String(res.status)} ${text}`,
       extractOAuthErrorCode(text),
+      extractOAuthErrorDescription(text),
     )
   }
 
@@ -129,6 +133,7 @@ export async function refreshTokens(
       res.status,
       `Linear oauth/token (refresh) failed: ${String(res.status)} ${text}`,
       extractOAuthErrorCode(text),
+      extractOAuthErrorDescription(text),
     )
   }
 

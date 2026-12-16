@@ -109,13 +109,26 @@ describe('getCloudflareOAuthAccessToken', () => {
     globalThis.fetch = realFetch
   })
 
-  test.each(['invalid_grant', 'invalid_request', 'invalid_token'])(
-    'asks for a reconnect when Cloudflare rejects the refresh token with %s',
-    async (oauthError) => {
-      tokenReply = {
-        status: 400,
-        body: { error: oauthError, error_description: 'The refresh token is no longer valid.' },
-      }
+  test.each([
+    {
+      label: 'invalid_grant',
+      body: { error: 'invalid_grant' },
+    },
+    {
+      label: 'invalid_token',
+      body: { error: 'invalid_token' },
+    },
+    {
+      label: 'invalid_request with token revocation description',
+      body: {
+        error: 'invalid_request',
+        error_description: 'The refresh token is no longer valid.',
+      },
+    },
+  ])(
+    'asks for a reconnect when Cloudflare rejects the refresh token with $label',
+    async ({ body }) => {
+      tokenReply = { status: 400, body }
 
       const error = await getCloudflareOAuthAccessToken(TEAM_ID, expiredBinding()).catch(
         (e: unknown) => e,
@@ -127,11 +140,25 @@ describe('getCloudflareOAuthAccessToken', () => {
     },
   )
 
-  test('does not mark client configuration errors (invalid_client) as revoked user grants', async () => {
-    tokenReply = {
-      status: 401,
-      body: { error: 'invalid_client', error_description: 'Bad client secret.' },
-    }
+  test.each([
+    { label: 'invalid_client', status: 401, body: { error: 'invalid_client' } },
+    { label: 'bare 400 without error code', status: 400, body: { message: 'Bad request' } },
+    { label: 'bare 401 without error code', status: 401, body: {} },
+    { label: 'bare invalid_request', status: 400, body: { error: 'invalid_request' } },
+    {
+      label: 'invalid_request with malformed parameter',
+      status: 400,
+      body: {
+        error: 'invalid_request',
+        error_description: 'Missing required parameter: grant_type',
+      },
+    },
+    { label: '503 with invalid_grant', status: 503, body: { error: 'invalid_grant' } },
+    { label: '429 with invalid_token', status: 429, body: { error: 'invalid_token' } },
+    { label: '408 with invalid_grant', status: 408, body: { error: 'invalid_grant' } },
+    { label: '500 server_error', status: 500, body: { error: 'server_error' } },
+  ])('does not require reconnect on $label', async ({ status, body }) => {
+    tokenReply = { status, body }
 
     const error = await getCloudflareOAuthAccessToken(TEAM_ID, expiredBinding()).catch(
       (e: unknown) => e,
@@ -139,15 +166,5 @@ describe('getCloudflareOAuthAccessToken', () => {
 
     expect(error).toBeInstanceOf(CloudflareOAuthError)
     expect(writes).toHaveLength(0)
-  })
-
-  test('keeps other token endpoint failures as server errors', async () => {
-    tokenReply = { status: 500, body: { error: 'server_error' } }
-
-    const error = await getCloudflareOAuthAccessToken(TEAM_ID, expiredBinding()).catch(
-      (e: unknown) => e,
-    )
-
-    expect(error).toBeInstanceOf(CloudflareOAuthError)
   })
 })

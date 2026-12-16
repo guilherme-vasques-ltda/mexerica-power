@@ -145,12 +145,20 @@ describe('getPosthogAccessToken', () => {
     invalidatePosthogAccessToken(TEAM_ID, expired.id)
   })
 
-  test.each(['invalid_grant', 'invalid_request', 'invalid_token'])(
-    'marks the binding for reconnect when PostHog rejects the refresh token with %s',
-    async (oauthError) => {
+  test.each([
+    { label: 'invalid_grant', message: 'invalid_grant', code: 'invalid_grant' },
+    { label: 'invalid_token', message: 'invalid_token', code: 'invalid_token' },
+    {
+      label: 'invalid_request with token revocation description',
+      message: 'The refresh token has expired.',
+      code: 'invalid_request',
+    },
+  ])(
+    'marks the binding for reconnect when PostHog rejects the refresh token with $label',
+    async ({ message, code }) => {
       const expired = binding()
 
-      refreshResult = () => Promise.reject(new PosthogApiError(400, oauthError, oauthError))
+      refreshResult = () => Promise.reject(new PosthogApiError(400, message, code))
       const error = await getPosthogAccessToken(TEAM_ID, expired).catch((err: unknown) => err)
 
       expect(error).toBeInstanceOf(PosthogReconnectRequired)
@@ -160,11 +168,43 @@ describe('getPosthogAccessToken', () => {
     },
   )
 
-  test('does not mark the binding for reconnect on invalid_client setup errors', async () => {
+  test.each([
+    { label: 'invalid_client', status: 401, message: 'invalid_client', code: 'invalid_client' },
+    { label: 'bare 400 without code', status: 400, message: 'Bad request', code: undefined },
+    {
+      label: 'bare invalid_request',
+      status: 400,
+      message: 'invalid_request',
+      code: 'invalid_request',
+    },
+    {
+      label: '503 with invalid_grant',
+      status: 503,
+      message: 'invalid_grant',
+      code: 'invalid_grant',
+    },
+    {
+      label: '429 with invalid_token',
+      status: 429,
+      message: 'invalid_token',
+      code: 'invalid_token',
+    },
+    {
+      label: '408 with invalid_grant',
+      status: 408,
+      message: 'invalid_grant',
+      code: 'invalid_grant',
+    },
+    {
+      label: 'network status 0 with invalid_grant',
+      status: 0,
+      message: 'invalid_grant',
+      code: 'invalid_grant',
+    },
+  ])('does not mark the binding for reconnect on $label', async ({ status, message, code }) => {
     const expired = binding()
 
-    refreshResult = () =>
-      Promise.reject(new PosthogApiError(401, 'invalid_client', 'invalid_client'))
+    refreshResult = () => Promise.reject(new PosthogApiError(status, message, code))
     const error = await getPosthogAccessToken(TEAM_ID, expired).catch((err: unknown) => err)
 
     expect(error).toBeInstanceOf(PosthogApiError)
