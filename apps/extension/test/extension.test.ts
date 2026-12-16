@@ -54,6 +54,7 @@ describe('manifest & Chrome Web Store readiness', () => {
     )
     expect(manifest.permissions).not.toContain('alarms')
     expect(manifest.optional_permissions).toEqual(['notifications'])
+    expect(manifest.host_permissions).toEqual(['<all_urls>'])
     expect(manifest.key).toBeUndefined()
 
     const en = JSON.parse(readFileSync(join(extRoot, 'static/_locales/en/messages.json'), 'utf8'))
