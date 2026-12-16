@@ -191,6 +191,7 @@ export const localRuntimeStatusSchema = z.object({
     .optional()
     .catch(undefined),
   /** Standing access an agent may use without asking (MEP-393); the computer keeps these switches. */
+  skyberga: z.literal(true).optional().catch(undefined),
   computerAccess: z
     .object({
       screen: z.boolean().optional(),

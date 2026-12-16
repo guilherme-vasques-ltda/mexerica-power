@@ -11,7 +11,9 @@ import { chromeBridge, foregroundInputAllowed } from '../mexerica/chrome-agent/c
 import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
 import {
   computerAccessAllows,
+  onComputerAccessRevoked,
   readComputerAccess,
+  revokeComputerAccess,
   withComputerAccessRequest,
 } from './computer-access.ts'
 import { localToolStreams } from './cua-stream.ts'
@@ -54,6 +56,7 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
   const pool = enableMacScreen(dataDir, changed)
   const handOver = (human: boolean) => {
     humanHoldsScreen.current = human
+    if (human) revokeComputerAccess(dataDir)
     announceControl(human)
   }
   const mac = new MacPidInput(() => macPidBinary(bundleRoot()), foregroundInputAllowed)
@@ -91,6 +94,7 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
         computerGate(dataDir),
         (chat: boolean) => computerGate(dataDir)('terminal', chat),
         { chrome: chromeBridge, mac },
+        (listener) => onComputerAccessRevoked(dataDir, listener),
       ),
       connectTerminal: () =>
         createDockTerminalStream((chat: boolean) => computerGate(dataDir)('terminal', chat)),

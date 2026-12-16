@@ -1,0 +1,110 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+import { preferences } from '../../mexerica/skyberga/preferences.ts'
+import { SETTINGS_IPC } from '../../mexerica/skyberga/settings-wire.ts'
+import { createSkybergaPreloadApi } from '../../../preload-parts/skyberga.ts'
+import { resolveSkybergaPreloadApi } from '../../../../src/mexerica/skyberga/preload-adapter.ts'
+import { createLiveKeyPrompt } from './live-key-prompt.ts'
+import { LIVE_KEY_PROMPT } from './live-key-wire.ts'
+import { liveAccounts } from './live-provider.ts'
+
+test('Live consent survives restart only for the chosen account and configuration', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'live-preferences-'))
+
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const prefs = preferences(dir)
+  const config = {
+    provider: 'gemini_live',
+    credentialSource: 'byok',
+    voiceEnabled: true,
+    videoEnabled: false,
+    maxFps: 1,
+  } as const
+  const enable = { liveConsent: true, liveConsentFor: config }
+
+  assert.equal(prefs.load('a').enabled, true)
+  prefs.update('a', { liveConfig: config })
+  prefs.update('a', enable)
+  const next = preferences(dir)
+
+  assert.equal(next.load('b').liveConsent, false)
+  assert.deepEqual(next.load('a').liveConfig, config)
+  assert.equal(next.load('a').liveConsent, true)
+  assert.equal(
+    next.update('a', { liveConfig: { ...config, videoEnabled: true } }).liveConsent,
+    false,
+  )
+  assert.throws(() => next.update('a', enable))
+  next.update('a', { liveConfig: config })
+  next.update('a', enable)
+  next.update('a', { enabled: false })
+  assert.throws(() => next.update('a', enable))
+  assert.equal(preferences(dir).update('a', { enabled: true }).liveConsent, false)
+})
+
+test('production preload and UI report dedicated Live keys independently of Decisions', async () => {
+  const keys = new Map<string, string>()
+  let trusted = true
+  const prompt = createLiveKeyPrompt(
+    {
+      set: async (account, value) => {
+        keys.set(account, value)
+      },
+    },
+    () => {},
+    async () => 'test-only-live-key',
+  )
+  const preload = createSkybergaPreloadApi(
+    {
+      async invoke(channel, provider) {
+        if (channel === LIVE_KEY_PROMPT) return prompt(provider, () => trusted)
+        assert.equal(channel, SETTINGS_IPC.load)
+
+        return {
+          enabled: true,
+          allowAct: false,
+          listenWhilePointing: false,
+          userApps: [],
+          mandatoryApps: [],
+          shortcuts: { pointAndAsk: 'ctrl+shift', focusHud: 'ctrl+shift+space' },
+          decision: { source: 'cloud', consent: false, availability: 'offline' },
+          cloudSpend: null,
+          keySaved: false,
+          geminiKeySaved: true,
+          openaiKeySaved: true,
+          geminiLiveKeySaved: keys.has(liveAccounts.gemini_live),
+          openaiRealtimeKeySaved: keys.has(liveAccounts.openai_realtime),
+        }
+      },
+      on: () => undefined,
+      removeListener: () => undefined,
+    },
+    true,
+  )
+  const api = resolveSkybergaPreloadApi({ mexericaSkyberga: preload })
+
+  assert.ok(api?.live && api.settings.openLiveKeyPrompt)
+  const before = await api.settings.load()
+
+  assert.equal(before.geminiLiveKeySaved, false)
+  assert.equal(before.openaiRealtimeKeySaved, false)
+  const result = await api.settings.openLiveKeyPrompt('gemini_live')
+
+  assert.equal(result.saved, true)
+  assert.equal(keys.get(liveAccounts.gemini_live), 'test-only-live-key')
+  assert.equal(result.settings.geminiLiveKeySaved, true)
+  assert.equal(result.settings.openaiRealtimeKeySaved, false)
+  assert.ok(!JSON.stringify(result).includes('test-only-live-key'))
+  trusted = false
+  assert.equal((await api.settings.openLiveKeyPrompt('openai_realtime')).saved, false)
+  assert.equal(keys.size, 1)
+  trusted = true
+  const openai = await api.settings.openLiveKeyPrompt('openai_realtime')
+
+  assert.equal(openai.settings.openaiRealtimeKeySaved, true)
+  assert.equal(keys.size, 2)
+})

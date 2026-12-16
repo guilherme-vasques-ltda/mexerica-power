@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Standing-access wiring for a computer's tunnel (MEP-393): the switches in
 // the status, the instances method that changes them, and the Mac-side gates
 // on the tool streams. Shared by the Desktop and the CLI host.
@@ -5,6 +6,7 @@ import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
 
 import {
   computerAccessAllows,
+  onComputerAccessRevoked,
   readComputerAccess,
   withComputerAccessRequest,
 } from '../../main/local-runtime/computer-access.ts'
@@ -44,8 +46,14 @@ export function gatedToolStreams(
   const gate = (kind: 'screen' | 'apps' | 'terminal', chat = false) =>
     computerAccessAllows(readComputerAccess(dataDir), kind, humanHolds(), chat)
 
-  const streams = localToolStreams(bundleRoot, ask, platform, gate, (chat) =>
-    gate('terminal', chat),
+  const streams = localToolStreams(
+    bundleRoot,
+    ask,
+    platform,
+    gate,
+    (chat) => gate('terminal', chat),
+    undefined,
+    (listener) => onComputerAccessRevoked(dataDir, listener),
   )
 
   return {

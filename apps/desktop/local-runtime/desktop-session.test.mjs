@@ -15,6 +15,7 @@ import { connect } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 import {
   DISPLAY,
@@ -295,7 +296,7 @@ test(
     chmodSync(path.join(dir, 'open-computer-use'), 0o755)
     const session = spawn(
       process.execPath,
-      [new URL('desktop-session.mjs', import.meta.url).pathname, 'serve'],
+      [fileURLToPath(new URL('desktop-session.mjs', import.meta.url)), 'serve'],
       {
         env: {
           PATH: `${dir}:/usr/bin:/bin`,
@@ -461,7 +462,7 @@ test(
   async () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'desktop-e2e-'))
     const pool = path.join(dir, 'pool')
-    const wrapper = new URL('desktop-session.mjs', import.meta.url).pathname
+    const wrapper = fileURLToPath(new URL('desktop-session.mjs', import.meta.url))
     const list = () =>
       JSON.parse(spawnSync(process.execPath, [wrapper, 'list', pool], { encoding: 'utf8' }).stdout)
         .map(({ sessionId, display }) => [sessionId, display])

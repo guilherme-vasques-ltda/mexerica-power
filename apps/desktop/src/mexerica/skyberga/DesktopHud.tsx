@@ -1,0 +1,67 @@
+import { useEffect, useState } from 'react'
+
+import { ThemeProvider } from '../../hooks/ThemeProvider'
+
+import { desktopBridge } from './desktop-bridge.ts'
+import { SkybergaHudApp } from './SkybergaHudApp'
+
+import type { SkybergaDictation, UseSkybergaDictation } from './dictation.ts'
+
+// The chat owns the microphone and the account. No general Desktop API in this partition.
+const usePanelDictation: UseSkybergaDictation = ({ onText }) => {
+  const [bridge] = useState(() => desktopBridge())
+  const [kind, setKind] = useState<SkybergaDictation['phase']['kind']>('idle')
+
+  useEffect(
+    () =>
+      bridge?.host.onVoice((update) => {
+        if (update.type === 'phase') setKind(update.phase)
+        else onText(update.text, { send: false })
+      }),
+    [bridge, onText],
+  )
+
+  return {
+    available: Boolean(bridge),
+    phase: { kind },
+    start: () => bridge?.host.request({ type: 'startVoice' }),
+    stop: () => bridge?.host.request({ type: 'stopVoice' }),
+    cancel: () => bridge?.host.request({ type: 'cancelVoice' }),
+  }
+}
+
+export function DesktopHud() {
+  const [bridge] = useState(() => desktopBridge())
+  const [conversationId, setConversation] = useState<string | null>(null)
+
+  useEffect(() => {
+    let live = true
+
+    void bridge?.host.context().then((id) => {
+      if (live) setConversation(id)
+    })
+
+    return () => {
+      live = false
+    }
+  }, [bridge])
+  if (!bridge || !conversationId) return null
+  const { api, host, resizeContent } = bridge
+
+  return (
+    <ThemeProvider isolated>
+      <SkybergaHudApp
+        api={api}
+        conversationId={conversationId}
+        theme="inherit"
+        useDictation={usePanelDictation}
+        onContentSize={resizeContent}
+        onSend={(text) => host.request({ type: 'send', text })}
+        onClose={() => host.request({ type: 'close' })}
+        onReleaseFocus={() => host.request({ type: 'releaseFocus' })}
+        onOpenLiveSettings={() => host.request({ type: 'settings', part: 'live' })}
+        onOpenSettings={(part) => host.request({ type: 'settings', part })}
+      />
+    </ThemeProvider>
+  )
+}

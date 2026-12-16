@@ -33,6 +33,7 @@ import {
   sweepErasedAccounts,
   teamPrefix,
 } from './sign-in-erasure'
+import { SKYBERGA_TEAM_DATA } from './skyberga-data'
 import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
@@ -56,10 +57,7 @@ export type TeamDataEntry = {
   expiresWithin?: string
   /** Why rows stay after a deletion, when they must. */
   keptBecause?: string
-  /**
-   * Runs on every pass, for rows a stopped writer may leave after a receipt; teams deleted before
-   * `deletedBefore` are past their 30 days.
-   */
+  /** Recheck late rows after receipts. Teams deleted before the cutoff are past 30 days. */
   sweep?: (deletedBefore: Date) => Promise<unknown>
 }
 const collection = (name: string) =>
@@ -75,6 +73,7 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
+  ...SKYBERGA_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
   ...APPROVAL_DATA,
