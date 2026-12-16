@@ -144,13 +144,8 @@ export async function runDispatchTurn(
   const streamId = ctx.outbox?.id ?? newAgentStreamId()
   const streamStartedAt = Date.now()
 
-  const sendDraft = {
-    id: messageId,
-    text,
-    filePaths,
-    turnKind,
-    ...(ctx.completeWait ? { pendingComputerWait: true, completeWait: ctx.completeWait } : {}),
-  }
+  const wait = ctx.completeWait && { pendingComputerWait: true, completeWait: ctx.completeWait }
+  const sendDraft = { id: messageId, text, filePaths, turnKind, ...wait }
 
   if (!crop && !ctx.outbox) rememberDispatchedDraft(streamId, sendDraft)
   // Patch the optimistic message (already rendered for uploads), or append it.
