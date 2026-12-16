@@ -360,7 +360,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings-join.test.ts",
-          "version": "repo-file-v1:sha256:3cc51bd21ed0aa24c3afa500151f2ad8b28ac5af480ecd839629bd7985f98861"
+          "version": "repo-file-v1:sha256:44ecf4fd2f58bb4b90bd0661888a2f3551bdbd284b26dcdc32fc4ef6a424335e"
         }
       ]
     },
