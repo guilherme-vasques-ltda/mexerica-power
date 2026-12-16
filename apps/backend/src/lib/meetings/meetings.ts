@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises'
 
 import { config } from '@/config'
+import { meetingJoinsPausedError } from '@/mexerica/meeting-maintenance'
 import {
   buildRecallTranscriptProvider,
   DEFAULT_MAX_CONCURRENT_BOTS_PER_TEAM,
@@ -246,6 +247,7 @@ export async function joinMeeting(
   brief?: string,
   options?: { language?: string; voiceMode?: boolean },
 ) {
+  if (config.meetings.newJoinsPaused) throw meetingJoinsPausedError(actor.locale)
   const url = new URL(meetingUrl)
 
   if (url.protocol !== 'https:') throw new Error('A meeting link starts with https://')

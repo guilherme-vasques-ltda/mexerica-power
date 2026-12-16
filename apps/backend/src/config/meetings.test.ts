@@ -8,6 +8,7 @@ import {
 } from './meetings'
 
 const KEYS = [
+  'MEETING_NEW_JOINS_PAUSED',
   'RECALL_API_KEY',
   'RECALL_WEBHOOK_SECRET',
   'RECALL_REGION',
@@ -38,6 +39,19 @@ afterEach(() => {
   for (const key of KEYS) {
     if (saved[key] === undefined) delete process.env[key]
     else process.env[key] = saved[key]
+  }
+})
+
+test('new joins can be paused with either account configuration and a typo does not reopen them', () => {
+  setEnv({ RECALL_API_KEY: '' })
+  expect(meetingsConfig().newJoinsPaused).toBe(false)
+  for (const value of ['true', '1', 'TRUE', ' typo ']) {
+    setEnv({ RECALL_API_KEY: '', MEETING_NEW_JOINS_PAUSED: value })
+    expect(meetingsConfig().newJoinsPaused).toBe(true)
+  }
+  for (const value of ['false', '0']) {
+    setEnv({ MEETING_NEW_JOINS_PAUSED: value })
+    expect(meetingsConfig().newJoinsPaused).toBe(false)
   }
 })
 
