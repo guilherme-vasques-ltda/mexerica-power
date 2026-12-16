@@ -4,7 +4,12 @@ import { z } from 'zod'
 import { config } from '@/config'
 import { isTeamAllowedGlobalRecall } from '@/config/meetings'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
-import { chatInMeeting, joinMeeting, leaveMeetingTask } from '@/lib/meetings/meetings'
+import {
+  chatInMeeting,
+  joinMeeting,
+  leaveMeetingTask,
+  readMeetingTranscript,
+} from '@/lib/meetings/meetings'
 import { logEvent } from '@/lib/observability'
 
 import { toolInputJsonSchema } from './ai-sdk-adapter'
@@ -89,6 +94,12 @@ export function meetingToolModule(ctx?: Pick<PreviewToolContext, 'teamId'>): Pre
             'Stopping that Task leaves the call too.',
           inputSchema: toolInputJsonSchema(leave),
         },
+        {
+          name: 'meeting_transcript_read',
+          description:
+            'Read the chronological transcript segments buffered for this meeting Task (speech and chat).',
+          inputSchema: toolInputJsonSchema(leave),
+        },
       ],
       handlers: (toolCtx) => ({
         meeting_join: async (args) => {
@@ -116,6 +127,16 @@ export function meetingToolModule(ctx?: Pick<PreviewToolContext, 'teamId'>): Pre
           return answer(
             'meeting_leave',
             leaveMeetingTask(toolCtx, parsed.data.threadId).then(() => ({ left: true })),
+          )
+        },
+        meeting_transcript_read: async (args) => {
+          const parsed = leave.safeParse(args)
+
+          if (!parsed.success) return toolError(parsed.error.message)
+
+          return answer(
+            'meeting_transcript_read',
+            readMeetingTranscript(toolCtx, parsed.data.threadId),
           )
         },
       }),
