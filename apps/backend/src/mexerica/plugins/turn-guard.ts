@@ -60,6 +60,7 @@ export const AFTER_READ: Record<string, (args: Record<string, unknown>, chat?: s
     wiki_read: () => true,
     bot_documents_list: () => true,
     bot_documents_read: () => true,
+    read_document: () => true,
   }
 const REFUSAL =
   'Not available in a turn that read data through Mexerica Plugins: only reading and replying to the owner in the private chat are allowed. Tell the owner, in their language, to ask again in a new message if they want this done.'

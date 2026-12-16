@@ -14,6 +14,8 @@ import {
 } from '@/lib/agent/pending-messages'
 import { takeTurnQueue } from '@/lib/agent/pending-queue'
 import { setInternalTokenSignerForTest } from '@/lib/internal-token'
+import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
+import { extractTransferParts } from '@/mexerica/doctext/turn-attachments'
 
 import { previewTurnAccess } from './chat-preview-access'
 import {
@@ -336,4 +338,27 @@ test('every turn names its response language just before the current message', (
   expect(turnPrompt({ resume: 'Carry on', inputs: [], carried: '', language }).lead()).toBe(
     `Response language: ${language}.`,
   )
+})
+
+test('history preamble retains attached file references for read_document', () => {
+  const prior: UIMessage = {
+    id: 'u-doc',
+    role: 'user',
+    parts: [
+      { type: 'text', text: 'Analyze this PDF' },
+      {
+        type: 'transfer-upload',
+        groupId: 'grp-123',
+        status: 'ready',
+        files: [{ fileName: 'report.pdf', size: 1024, status: 'ready' }],
+      } as unknown as UIMessage['parts'][0],
+    ],
+  }
+  const latest = msg('user', [{ type: 'text', text: 'What is on page 2?' }])
+  const preamble = previewHistoryPreamble([prior, latest], undefined, false, 1)
+
+  expect(preamble).toContain(
+    '[Attached files (group grp-123: report.pdf) — use read_document if needed]',
+  )
+  expect(extractTransferParts(prior.parts)).toEqual([{ groupId: 'grp-123' }])
 })

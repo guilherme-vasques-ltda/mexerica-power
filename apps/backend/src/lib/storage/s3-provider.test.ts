@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, spyOn, test } from 'bun:test'
 
 import { S3StorageProvider } from './s3-provider'
 
@@ -102,6 +102,64 @@ test('a public endpoint signs fine, and the same internal one is allowed with a 
     const upload = new URL((await provider.presignUpload('object', null, 60, 100)).url)
 
     expect(upload.origin).toBe('https://abc123.r2.cloudflarestorage.com')
+  } finally {
+    config.fileTransfer.s3 = original
+  }
+})
+
+test('getObject reads bounded bytes, returns null on 404/NoSuchKey, and aborts over maxBytes', async () => {
+  const original = config.fileTransfer.s3
+
+  config.fileTransfer.s3 = {
+    bucket: 'test-transfers',
+    region: 'us-east-1',
+    accessKeyId: 'test',
+    secretAccessKey: 'test-secret',
+    endpoint: undefined,
+    publicEndpoint: undefined,
+  }
+  try {
+    const provider = S3StorageProvider.fromConfig()
+    const ref = { bucket: 'test-transfers', region: 'us-east-1', key: 'doc.pdf' }
+    const client = (provider as unknown as { client: { send: (cmd: unknown) => Promise<unknown> } })
+      .client
+
+    using sendOk = spyOn(client, 'send').mockResolvedValue({
+      ContentLength: 5,
+      Body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array([1, 2, 3]))
+          controller.enqueue(new Uint8Array([4, 5]))
+          controller.close()
+        },
+      }),
+    })
+
+    expect(await provider.getObject(ref, 10)).toEqual(new Uint8Array([1, 2, 3, 4, 5]))
+    sendOk.mockRestore()
+
+    using send404 = spyOn(client, 'send').mockRejectedValue(
+      Object.assign(new Error('NoSuchKey'), {
+        name: 'NoSuchKey',
+        $metadata: { httpStatusCode: 404 },
+      }),
+    )
+
+    expect(await provider.getObject(ref, 10)).toBeNull()
+    send404.mockRestore()
+
+    using sendBig = spyOn(client, 'send').mockResolvedValue({
+      Body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(6))
+          controller.enqueue(new Uint8Array(6))
+          controller.close()
+        },
+      }),
+    })
+
+    expect(await provider.getObject(ref, 10)).toBeNull()
+    sendBig.mockRestore()
   } finally {
     config.fileTransfer.s3 = original
   }

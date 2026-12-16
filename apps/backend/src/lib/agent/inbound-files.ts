@@ -17,6 +17,12 @@ import { ObjectId } from 'mongodb'
 
 import { createTransfer, finalizeTransfer } from '@/lib/file-transfer/service'
 import { logEvent } from '@/lib/observability'
+import {
+  extractInboundDocuments,
+  renderInboundDocumentsNote,
+} from '@/mexerica/doctext/turn-attachments'
+
+import type { InboundDocContext } from '@/mexerica/doctext/turn-attachments'
 
 export type InboundFile = {
   fileName: string
@@ -27,6 +33,7 @@ export type InboundFile = {
 export type IngestedFiles = {
   groupId: string
   fileNames: string[]
+  docSummaries?: InboundDocContext[]
 }
 
 // Inline vision costs tokens on every replay of the turn and bytes in the
@@ -147,8 +154,34 @@ export async function ingestInboundFiles(args: {
     const ready = finalized.files.filter((file) => file.status === 'ready')
 
     if (ready.length === 0) return null
+    const docSummaries = await extractInboundDocuments({
+      teamId: args.teamId,
+      userId: args.userId,
+      sessionId: args.sessionId,
+      groupId: created.groupId,
+      files: ready.flatMap((item) => {
+        const idx = created.files.findIndex((c) => c.id === item.id)
+        const source =
+          idx >= 0 ? args.files[idx] : args.files.find((f) => f.fileName === item.fileName)
 
-    return { groupId: created.groupId, fileNames: ready.map((file) => file.fileName) }
+        return source
+          ? [
+              {
+                itemId: item.id,
+                fileName: item.fileName,
+                contentType: source.contentType,
+                bytes: source.bytes,
+              },
+            ]
+          : []
+      }),
+    }).catch(() => [])
+
+    return {
+      groupId: created.groupId,
+      fileNames: ready.map((file) => file.fileName),
+      ...(docSummaries.length > 0 ? { docSummaries } : {}),
+    }
   } catch (err) {
     logEvent('warn', 'agent.inbound_files.ingest_failed', {
       team_id: args.teamId,
@@ -168,13 +201,28 @@ export async function ingestInboundFiles(args: {
  */
 export function renderInboundFileInstruction(ingested: IngestedFiles): string {
   const names = ingested.fileNames.join(', ')
+  const docs = ingested.docSummaries ?? []
+  const docsNote = renderInboundDocumentsNote(docs)
+  const allOk =
+    docs.length > 0 &&
+    docs.length === ingested.fileNames.length &&
+    docs.every((doc) => doc.status === 'ok')
 
-  return (
+  if (allOk && docsNote) {
+    return (
+      `[The user attached ${String(ingested.fileNames.length)} file(s) (transfer group ${ingested.groupId}): ${names}. ` +
+      `Extracted content is included below; use read_document for additional sections without waking any runtime, ` +
+      `or pull the original file only if needed via bash skills/file-transfer/scripts/transfer-pull.sh "$TEAM" ${ingested.groupId} ./uploads]\n\n${docsNote}`
+    )
+  }
+
+  const base =
     `[The user attached ${String(ingested.fileNames.length)} file(s) to this message; they are in the ` +
     `Mexerica file-transfer store (transfer group ${ingested.groupId}): ${names}. To work with them, ` +
     `load the file-transfer skill and pull them into the sandbox: ` +
     `bash skills/file-transfer/scripts/transfer-pull.sh "$TEAM" ${ingested.groupId} ./uploads]`
-  )
+
+  return docsNote ? `${base}\n\n${docsNote}` : base
 }
 
 /** Told to the user, and to the agent, when bytes could not be stored. */

@@ -34,7 +34,7 @@ test('a title grants no privileges and a nested task gets no handoff tool', () =
   expect(coordinatorRole({ ...row, metadata: { source: 'agent.berga' } }, ctx)).toBe('leader')
 })
 
-test('coordinator MCP offers and handles exactly the same six tools', async () => {
+test('coordinator MCP offers and handles the exact leader tools including read_document', async () => {
   const { surface, tools } = await nuphosToolsMcp({ ...ctx, bergaRole: 'leader' })
   const names = [
     'berga_delegate',
@@ -42,6 +42,7 @@ test('coordinator MCP offers and handles exactly the same six tools', async () =
     'berga_propose_bot',
     'berga_stop',
     'list_agent_runtimes',
+    'read_document',
     'request_user_decision',
   ]
 

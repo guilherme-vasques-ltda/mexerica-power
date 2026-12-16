@@ -109,6 +109,7 @@ export const OUTSIDE_TOOLS: ReadonlySet<string> = new Set([
   ...['skill_delete', 'update_self', 'create_bot', 'render_artifact', 'local_exec'],
   ...['meeting_join', 'meeting_chat', 'meeting_leave', 'bot_files_save', 'bot_files_list'],
   ...['notebook_save', 'notebook_search', 'bot_documents_create', 'bot_documents_patch'],
+  ...['read_document'],
 ])
 
 const MEXERICA_SERVER = 'nuphos-tools'

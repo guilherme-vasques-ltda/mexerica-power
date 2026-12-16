@@ -41,6 +41,21 @@ function partText(part: unknown): string | null {
   if (value.type === 'tool' && typeof value.toolName === 'string') {
     return `[tool ${value.toolName}]`
   }
+  const transfer =
+    value.type === 'data-attachment' && value.data && typeof value.data === 'object'
+      ? (value.data as Record<string, unknown>)
+      : value
+
+  if (transfer.type === 'transfer-upload' && typeof transfer.groupId === 'string') {
+    const files = Array.isArray(transfer.files)
+      ? transfer.files
+          .map((f) => (f && typeof f === 'object' ? (f as { fileName?: unknown }).fileName : null))
+          .filter((name): name is string => typeof name === 'string' && name.length > 0)
+      : []
+    const names = files.length > 0 ? `: ${files.join(', ')}` : ''
+
+    return `[Attached files (group ${transfer.groupId}${names}) — use read_document if needed]`
+  }
 
   return null
 }

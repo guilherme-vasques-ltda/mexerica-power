@@ -24,6 +24,7 @@ import { mexericaSkybergaConfig } from './config/mexerica-skyberga'
 import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
+import { mexericaDoctextConfig } from './config/mexerica-doctext'
 import { mexericaGestaoConfig } from './config/mexerica-gestao'
 import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
@@ -79,6 +80,7 @@ export const config = {
   mexericaPrivateRooms: mexericaPrivateRoomsConfig(),
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
+  mexericaDoctext: mexericaDoctextConfig(),
   mexericaReactions: mexericaReactionsConfig(),
   mexericaGmailReview: mexericaGmailReviewConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),

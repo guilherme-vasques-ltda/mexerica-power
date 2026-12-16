@@ -20,6 +20,7 @@ import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
+import { docTextToolModule } from '@/mexerica/doctext/tool'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
@@ -206,6 +207,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => notebookToolModule(ctx),
   (ctx) => methodToolModule(ctx),
   (ctx) => driveToolModule(ctx),
+  (ctx) => Promise.resolve(docTextToolModule(ctx)),
   (ctx) => pluginTools(ctx),
   (ctx) => transcriptionToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
@@ -231,6 +233,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
         ...leaderTools(),
         onlyTool(threadToolModule(), 'list_agent_runtimes'),
         onlyTool(decisionToolModule(), 'request_user_decision'),
+        docTextToolModule(ctx),
       ]),
       ctx.agentRuntime,
     )

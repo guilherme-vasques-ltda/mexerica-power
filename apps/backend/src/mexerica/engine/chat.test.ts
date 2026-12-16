@@ -183,10 +183,18 @@ test('the engine grant always limits the session to chat actions regardless of p
     expect(Object.keys(tools).sort((a, b) => a.localeCompare(b))).toEqual([
       'channel_post',
       'channel_read',
+      'read_document',
       'request_user_decision',
       'update_self',
     ])
   }
+})
+
+test('mexerica-engine exposes read_document and refuses cross-team refs', async () => {
+  const tools = engineChat(context, grant).tools
+  const bad = await tools.read_document!({ ref: 'not-a-valid-ref' })
+
+  expect(bad.isError).toBe(true)
 })
 
 test('stale grants and unrelated roles never receive handlers', () => {

@@ -144,6 +144,25 @@ export class S3StorageProvider implements StorageProvider {
     await this.client.send(new DeleteObjectCommand({ Bucket: ref.bucket, Key: ref.key }))
   }
 
+  async getObject(ref: StorageObjectRef, maxBytes: number): Promise<Uint8Array | null> {
+    if (maxBytes <= 0) return null
+    try {
+      const out = await this.client.send(new GetObjectCommand({ Bucket: ref.bucket, Key: ref.key }))
+
+      if (out.ContentLength !== undefined && out.ContentLength > maxBytes) {
+        await abortBody(out.Body)
+
+        return null
+      }
+      if (!out.Body) return null
+
+      return await readBoundedS3Body(out.Body, maxBytes)
+    } catch (err) {
+      if (isNotFound(err)) return null
+      throw err
+    }
+  }
+
   // Mexerica (MEP-796): copies the object onto itself, so the bucket lifecycle rule counts its
   // age from now. Content and type are kept; only the stored date changes.
   async refreshObject(ref: StorageObjectRef): Promise<void> {
@@ -167,7 +186,82 @@ function isNotFound(err: unknown): boolean {
   if (typeof err !== 'object' || err === null) return false
   const e = err as { name?: string; $metadata?: { httpStatusCode?: number } }
 
-  return e.name === 'NotFound' || e.$metadata?.httpStatusCode === 404
+  return e.name === 'NotFound' || e.name === 'NoSuchKey' || e.$metadata?.httpStatusCode === 404
+}
+
+async function abortBody(body: unknown): Promise<void> {
+  if (!body || typeof body !== 'object') return
+  const stream = body as { destroy?: () => void; cancel?: () => Promise<void> }
+
+  if (typeof stream.destroy === 'function') stream.destroy()
+  else if (typeof stream.cancel === 'function') await stream.cancel().catch(() => {})
+}
+
+async function readBoundedS3Body(body: unknown, maxBytes: number): Promise<Uint8Array | null> {
+  const chunks: Uint8Array[] = []
+  let total = 0
+  const stream = body as {
+    getReader?: () => ReadableStreamDefaultReader<Uint8Array>
+    [Symbol.asyncIterator]?: () => AsyncIterator<Uint8Array>
+  }
+
+  if (typeof stream.getReader === 'function') {
+    const reader = stream.getReader()
+
+    try {
+      for (;;) {
+        const { done, value } = await reader.read()
+
+        if (done) break
+        total += value.byteLength
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => {})
+
+          return null
+        }
+        chunks.push(value)
+      }
+    } catch {
+      await reader.cancel().catch(() => {})
+
+      return null
+    }
+  } else if (typeof stream[Symbol.asyncIterator] === 'function') {
+    try {
+      for await (const raw of stream as AsyncIterable<Uint8Array | Buffer | string>) {
+        const chunk =
+          raw instanceof Uint8Array
+            ? raw
+            : typeof raw === 'string'
+              ? Buffer.from(raw)
+              : new Uint8Array(raw)
+
+        total += chunk.byteLength
+        if (total > maxBytes) {
+          await abortBody(body)
+
+          return null
+        }
+        chunks.push(chunk)
+      }
+    } catch {
+      await abortBody(body)
+
+      return null
+    }
+  } else {
+    return null
+  }
+
+  const out = new Uint8Array(total)
+  let offset = 0
+
+  for (const chunk of chunks) {
+    out.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+
+  return out
 }
 
 /** True for an endpoint only this server's own network can resolve: a bare service name

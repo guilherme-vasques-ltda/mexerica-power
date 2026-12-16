@@ -4,13 +4,14 @@
 // read and whose only tools reply and react in that chat. Everything else it asks is denied. A
 // runtime that does not report the guest profile gets no credential and no post, and the owner
 // is told. Each Bot runs at most MEXERICA_PUBLIC_BOTS_DAILY_TURNS such turns a day.
+import { config } from '@/config'
 import { appendConversationMessages, getConversationBySessionId } from '@/lib/agent/db'
-import { agentConversations } from '@/lib/agent/db/shared'
 import { readChannelMessages } from '@/lib/agent/db/channels'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { logError, logEvent } from '@/lib/observability'
-
-import { config } from '@/config'
+import { formatDocumentsForTurn } from '@/mexerica/doctext/context'
+import { resolveChannelDocuments } from '@/mexerica/doctext/turn-attachments'
 
 import { BRAND_NAME } from '../brand'
 import { botTurnRuntime } from '../whatsapp/turn-runtime'
@@ -87,14 +88,62 @@ async function guestPrompt({ bot, channel }: GuestScene): Promise<string> {
     undefined,
     true,
   )
-  const posts = messages.map((post) =>
-    [
-      `index ${post.index}, messageId ${post.messageId ?? '-'}, from ${post.sender?.name ?? '?'}` +
-        `${post.sender?.type === 'agent' ? ' (a Bot)' : ''}:`,
-      ...(post.replyTo ? [`answering: ${post.replyTo}`] : []),
-      post.text,
-      ...(post.uploads ? ['(files were posted with it, which you cannot open here)'] : []),
-    ].join('\n'),
+  const posts = await Promise.all(
+    messages.map(async (post) => {
+      let attachmentLine: string[] = []
+
+      if (post.uploads?.length) {
+        const docs = channel.teamId
+          ? (
+              await Promise.all(
+                post.uploads.map((groupId) =>
+                  resolveChannelDocuments({
+                    teamId: channel.teamId!,
+                    sessionId: bot.sessionId,
+                    groupId,
+                  }).catch(() => []),
+                ),
+              )
+            ).flat()
+          : []
+
+        if (docs.length > 0) {
+          const rendered = formatDocumentsForTurn(
+            docs.map((doc) => ({
+              ref: doc.ref,
+              docId: doc.docId,
+              fileName: doc.fileName,
+              kind: doc.kind,
+              status: doc.status,
+              note: doc.note,
+              segments: doc.previewText
+                ? [
+                    {
+                      index: 1,
+                      label: 'Preview',
+                      text: doc.previewText,
+                      charCount: doc.previewText.length,
+                    },
+                  ]
+                : [],
+              totalChars: doc.previewText?.length ?? 0,
+            })),
+          )
+
+          if (rendered) attachmentLine = [rendered]
+        } else {
+          attachmentLine = ['(files were posted with it, which you cannot open here)']
+        }
+      }
+
+      return [
+        `index ${post.index}, messageId ${post.messageId ?? '-'}, from ${post.sender?.name ?? '?'}` +
+          `${post.sender?.type === 'agent' ? ' (a Bot)' : ''}:`,
+        ...(post.replyTo ? [`answering: ${post.replyTo}`] : []),
+        post.text,
+        ...attachmentLine,
+      ].join('\n')
+    }),
   )
 
   return [
