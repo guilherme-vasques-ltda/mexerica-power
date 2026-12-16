@@ -7,6 +7,7 @@ import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
+import type { WebhookDeliveryMeta } from '@/mexerica/webhook-inbound'
 import type { Context } from 'hono'
 
 const QUEUE_RETRY_SECONDS = 30
@@ -26,6 +27,7 @@ export type DeliveryOutcome =
 export async function deliverToTrigger(
   trigger: AgentTrigger,
   payload: unknown,
+  meta?: WebhookDeliveryMeta,
 ): Promise<DeliveryOutcome> {
   const triggerId = String(trigger._id)
   let fired = payload
@@ -46,6 +48,9 @@ export async function deliverToTrigger(
   try {
     const { run } = await fireTrigger(trigger, fired, {
       runKind: deliveryRunKind(trigger.triggerType),
+      ...(meta?.deliveryId ? { deliveryId: meta.deliveryId } : {}),
+      ...(meta?.source ? { webhookSource: meta.source } : {}),
+      ...(meta?.event ? { webhookEvent: meta.event } : {}),
     })
 
     // Accepted: the turn runs in the background, after the sender has its answer.

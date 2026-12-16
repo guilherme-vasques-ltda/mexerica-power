@@ -18,6 +18,7 @@ export const TRIGGER_CONFIG = [
   'expiresAt',
   'minIntervalSeconds',
   'payloadFilters',
+  'webhookAuthMode',
   'composio',
   'credentialMode',
   'executionCredentialAccess',

@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto'
+
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -17,39 +19,66 @@ let lastRunAt: Date | undefined
 let refusal: Error | undefined
 const held: unknown[] = []
 const flushes: { triggerId: string; delayMs: number }[] = []
+const claimedDeliveries = new Set<string>()
 let queueUp = true
 
 useDb({
   db: () => ({
-    collection: () => ({
-      findOne: () => Promise.resolve(stored),
-      updateOne: () => {
-        held.pop()
+    collection: (name: string) => {
+      if (name === 'mexerica_webhook_deliveries') {
+        return {
+          insertOne: (doc: { triggerId: string; deliveryId: string }) => {
+            const key = `${doc.triggerId}:${doc.deliveryId}`
 
-        return Promise.resolve({})
-      },
-      // The cooldown claim, as Mongo runs it: it wins only once its window has passed.
-      findOneAndUpdate: (
-        filter: { $or?: [unknown, { lastRunAt: { $lte: Date } }] },
-        update: { $push?: { heldDeliveries: { $each: unknown[] } } },
-      ) => {
-        // The hold: pushes a delivery and returns the Trigger as it was before.
-        if (update.$push) {
-          const before = [...held]
+            if (claimedDeliveries.has(key)) {
+              const err = new Error('E11000 duplicate key error') as Error & { code: number }
 
-          held.push(...update.$push.heldDeliveries.$each)
+              err.code = 11000
 
-          return Promise.resolve({ heldDeliveries: before })
+              return Promise.reject(err)
+            }
+            claimedDeliveries.add(key)
+
+            return Promise.resolve({ insertedId: new ObjectId() })
+          },
+          deleteOne: (filter: { triggerId: string; deliveryId: string }) => {
+            claimedDeliveries.delete(`${filter.triggerId}:${filter.deliveryId}`)
+
+            return Promise.resolve({ deletedCount: 1 })
+          },
         }
-        const cutoff = filter.$or![1].lastRunAt.$lte
+      }
 
-        if (lastRunAt && lastRunAt > cutoff) return Promise.resolve(null)
-        lastRunAt = new Date()
+      return {
+        findOne: () => Promise.resolve(stored),
+        updateOne: () => {
+          held.pop()
 
-        // Taking the window takes what was held with it.
-        return Promise.resolve({ ...stored, heldDeliveries: held.splice(0) })
-      },
-    }),
+          return Promise.resolve({})
+        },
+        // The cooldown claim, as Mongo runs it: it wins only once its window has passed.
+        findOneAndUpdate: (
+          filter: { $or?: [unknown, { lastRunAt: { $lte: Date } }] },
+          update: { $push?: { heldDeliveries: { $each: unknown[] } } },
+        ) => {
+          // The hold: pushes a delivery and returns the Trigger as it was before.
+          if (update.$push) {
+            const before = [...held]
+
+            held.push(...update.$push.heldDeliveries.$each)
+
+            return Promise.resolve({ heldDeliveries: before })
+          }
+          const cutoff = filter.$or![1].lastRunAt.$lte
+
+          if (lastRunAt && lastRunAt > cutoff) return Promise.resolve(null)
+          lastRunAt = new Date()
+
+          // Taking the window takes what was held with it.
+          return Promise.resolve({ ...stored, heldDeliveries: held.splice(0) })
+        },
+      }
+    },
   }),
 })
 useTriggerScheduler({
@@ -115,6 +144,7 @@ beforeEach(() => {
   refusal = undefined
   held.length = 0
   flushes.length = 0
+  claimedDeliveries.clear()
   queueUp = true
 })
 
@@ -127,7 +157,7 @@ describe('POST /webhooks/:triggerId', () => {
     expect(res.status).toBe(200)
     expect(fires).toHaveLength(1)
     expect(fires[0]?.payload).toEqual({ status: 'firing' })
-    expect(fires[0]?.options).toEqual({ runKind: 'webhook' })
+    expect(fires[0]?.options).toEqual({ runKind: 'webhook', webhookSource: 'secret' })
   })
 
   test('rejects the secret before looking at the body', async () => {
@@ -333,5 +363,142 @@ describe('payload filters', () => {
     await post({ action: 'edited' })
     expect((await post({ action: 'opened' })).status).toBe(200)
     expect(fires).toHaveLength(1)
+  })
+
+  test('filters by injected webhook source, event, and deliveryId without mutating payload', async () => {
+    stored = webhook({
+      payloadFilters: [
+        { path: 'webhook.source', in: ['github'] },
+        { path: 'event', in: ['pull_request'] },
+        { path: 'deliveryId', notIn: ['ignored-id'] },
+      ],
+    })
+    const body = JSON.stringify({ action: 'opened' })
+    const sig = `sha256=${createHmac('sha256', SECRET).update(body).digest('hex')}`
+
+    const filtered = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Hub-Signature-256': sig,
+        'X-GitHub-Event': 'pull_request',
+        'X-GitHub-Delivery': 'ignored-id',
+      },
+      body,
+    })
+
+    expect(filtered.status).toBe(200)
+    expect(await filtered.json()).toEqual({ ok: true, skipped: true, reason: 'filtered' })
+    expect(fires).toHaveLength(0)
+
+    const passed = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Hub-Signature-256': sig,
+        'X-GitHub-Event': 'pull_request',
+        'X-GitHub-Delivery': 'accepted-id',
+      },
+      body,
+    })
+
+    expect(passed.status).toBe(200)
+    expect(fires).toHaveLength(1)
+    expect(fires[0]?.payload).toEqual({ action: 'opened' })
+    expect(fires[0]?.options).toEqual({
+      runKind: 'webhook',
+      deliveryId: 'accepted-id',
+      webhookSource: 'github',
+      webhookEvent: 'pull_request',
+    })
+  })
+})
+
+describe('multi-provider auth and anti-replay', () => {
+  test('delivers Stripe signed webhooks and rejects replays with 200 duplicate', async () => {
+    stored = webhook({ webhookAuthMode: 'stripe', minIntervalSeconds: 300 })
+    const ts = String(Math.floor(Date.now() / 1000))
+    const raw = JSON.stringify({ id: 'evt_stripe_1', type: 'charge.failed' })
+    const sig = createHmac('sha256', SECRET).update(`${ts}.${raw}`).digest('hex')
+    const headers = {
+      'content-type': 'application/json',
+      'Stripe-Signature': `t=${ts},v1=${sig}`,
+    }
+
+    const first = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers,
+      body: raw,
+    })
+
+    expect(first.status).toBe(200)
+    expect(await first.json()).toEqual({ ok: true })
+    expect(fires).toHaveLength(1)
+
+    const replay = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers,
+      body: raw,
+    })
+
+    expect(replay.status).toBe(200)
+    expect(await replay.json()).toEqual({ ok: true, skipped: true, reason: 'duplicate' })
+    expect(fires).toHaveLength(1)
+  })
+
+  test('releases replay claim on 429 retry and 500 error so sender retry succeeds', async () => {
+    stored = webhook()
+    const raw = JSON.stringify({ status: 'firing' })
+    const sig = `sha256=${createHmac('sha256', SECRET).update(raw).digest('hex')}`
+    const headers = {
+      'content-type': 'application/json',
+      'X-Hub-Signature-256': sig,
+      'X-GitHub-Event': 'issues',
+      'X-GitHub-Delivery': 'retry-deliv-1',
+    }
+
+    refusal = new AppError(429, 'conversation_queue_unavailable', 'Queue full')
+    const retryRes = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers,
+      body: raw,
+    })
+
+    expect(retryRes.status).toBe(429)
+
+    refusal = new Error('transient db outage')
+    const errRes = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers,
+      body: raw,
+    })
+
+    expect(errRes.status).toBe(500)
+
+    refusal = undefined
+    const okRes = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers,
+      body: raw,
+    })
+
+    expect(okRes.status).toBe(200)
+    expect(await okRes.json()).toEqual({ ok: true })
+    expect(fires).toHaveLength(1)
+  })
+
+  test('rejects bodies exceeding 1 MiB with 413 payload_too_large', async () => {
+    stored = webhook()
+    const res = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: {
+        'X-Webhook-Secret': SECRET,
+        'Content-Length': String(1024 * 1024 + 1),
+      },
+      body: 'x',
+    })
+
+    expect(res.status).toBe(413)
+    expect(await res.json()).toMatchObject({ error: { code: 'payload_too_large' } })
   })
 })

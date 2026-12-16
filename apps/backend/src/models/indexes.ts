@@ -61,6 +61,7 @@ import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
 import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
 import { setupVaultEntryIndexes } from '@/mexerica/vault-entries/store'
+import { setupWebhookReplayIndexes } from '@/mexerica/webhook-inbound'
 import { ensureBoardFolderIndexes } from '@/models/board-folders'
 import { ensureBoardIndexes } from '@/models/boards'
 import { setupCoreIndexes } from '@/models/indexes-core'
@@ -128,6 +129,7 @@ export async function setupIndexes(): Promise<void> {
     ['token-usage', setupTokenUsageIndexes],
     ['triggers', setupTriggerIndexes],
     ['trigger-history', setupTriggerHistoryIndexes],
+    ['webhook-replay', setupWebhookReplayIndexes],
     ['reminders', setupReminderIndexes],
     ['computer-waits', setupComputerWaitIndexes],
     ['todos', setupTodoIndexes],

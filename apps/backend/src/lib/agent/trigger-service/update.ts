@@ -4,6 +4,7 @@ import { CRON_TIME_ZONE, isValidCronExpression, isValidTimeZone } from '@/lib/cr
 import { AppError } from '@/lib/errors'
 
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
+import { parseWebhookAuthMode } from '@/mexerica/webhook-inbound'
 
 import { assertTriggerAccess } from '../trigger-access'
 import { agentTriggers, triggerConfigRevisionFilter } from '../trigger-db'
@@ -88,6 +89,10 @@ export async function updateTrigger(
     patch.payloadFilters === undefined
       ? trigger.payloadFilters
       : parsePayloadFilters(trigger.triggerType, patch.payloadFilters, trigger.composio?.event)
+  const nextWebhookAuthMode =
+    patch.webhookAuthMode !== undefined
+      ? parseWebhookAuthMode(trigger.triggerType, patch.webhookAuthMode)
+      : trigger.webhookAuthMode
   let nextCronExpression = trigger.cronExpression
 
   if (trigger.triggerType === 'cron' && typeof patch.cronExpression === 'string') {
@@ -117,6 +122,7 @@ export async function updateTrigger(
     patch.minIntervalSeconds !== trigger.minIntervalSeconds
   const filtersChanged =
     JSON.stringify(nextFilters ?? []) !== JSON.stringify(trigger.payloadFilters ?? [])
+  const webhookAuthModeChanged = nextWebhookAuthMode !== trigger.webhookAuthMode
   const enabledChanged = nextEnabled !== trigger.enabled
   const expiresAtChanged =
     patch.expiresAt !== undefined && patch.expiresAt?.getTime() !== trigger.expiresAt?.getTime()
@@ -127,6 +133,7 @@ export async function updateTrigger(
     minIntervalChanged ||
     expiresAtChanged ||
     filtersChanged ||
+    webhookAuthModeChanged ||
     composioConfigChanged
 
   if (expiresAtChanged && patch.expiresAt) validateExpiresAt(patch.expiresAt)
@@ -167,6 +174,9 @@ export async function updateTrigger(
       ...(minIntervalChanged ? { minIntervalSeconds: patch.minIntervalSeconds } : {}),
       ...(expiresAtChanged && patch.expiresAt ? { expiresAt: patch.expiresAt } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
+      ...(webhookAuthModeChanged && nextWebhookAuthMode
+        ? { webhookAuthMode: nextWebhookAuthMode }
+        : {}),
       ...(composioChanged && nextComposio ? { composio: nextComposio } : {}),
     }
     const updated: AgentTrigger = {

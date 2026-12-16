@@ -16,6 +16,7 @@ export type {
   TriggerSourceContext,
   TriggerType,
 } from './trigger-db-types'
+export type { WebhookAuthMode } from '@/mexerica/webhook-inbound/types'
 export { TRIGGER_TYPES } from './trigger-db-types'
 
 const COLLECTION = 'agent_triggers'

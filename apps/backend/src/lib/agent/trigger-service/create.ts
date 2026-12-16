@@ -9,6 +9,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
 import { draftForAgent, isAgentCaller } from '@/mexerica/trigger-guard'
+import { parseWebhookAuthMode } from '@/mexerica/webhook-inbound'
 
 import { agentConversations } from '../db/shared'
 import { assertCanCreateTrigger } from '../trigger-access'
@@ -91,6 +92,10 @@ export async function createTrigger(
           input.payloadFilters,
           (input.composio as { event?: unknown } | undefined)?.event,
         )
+  const webhookAuthMode =
+    input.webhookAuthMode !== undefined
+      ? parseWebhookAuthMode(input.triggerType, input.webhookAuthMode)
+      : undefined
   const { dedupeKey } = input
 
   // Idempotency: a dedupeKey that already exists returns the existing trigger
@@ -128,6 +133,7 @@ export async function createTrigger(
       ...(cronExpression ? { cronExpression } : {}),
       ...(input.timeZone ? { timeZone: input.timeZone } : {}),
       ...(webhookSecret ? { webhookSecret } : {}),
+      ...(webhookAuthMode ? { webhookAuthMode } : {}),
       ...(composio ? { composio } : {}),
       targetSessionId: input.targetSessionId,
       messageTemplate,

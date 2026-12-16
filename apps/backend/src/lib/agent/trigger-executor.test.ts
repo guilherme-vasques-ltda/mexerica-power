@@ -214,6 +214,36 @@ describe('a Trigger bound to an existing session', () => {
     })
   })
 
+  test('exposes webhook source, event, and deliveryId on trigger.* and webhook.* template fields', async () => {
+    runs.length = 0
+    conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }
+    const webhookTrigger = {
+      ...bound,
+      triggerType: 'webhook' as const,
+      messageTemplate:
+        '{{trigger.source}}|{{trigger.event}}|{{trigger.deliveryId}}|{{webhook.source}}|{{webhook.event}}|{{webhook.deliveryId}}|{{payload.action}}',
+    }
+
+    try {
+      await executeTrigger(
+        webhookTrigger,
+        { action: 'opened' },
+        {
+          runKind: 'webhook',
+          webhookSource: 'github',
+          webhookEvent: 'pull_request',
+          deliveryId: 'gh-deliv-42',
+        },
+      )
+    } finally {
+      conversation = null
+    }
+
+    expect(texts(0)).toEqual([
+      'github|pull_request|gh-deliv-42|github|pull_request|gh-deliv-42|opened',
+    ])
+  })
+
   test('runs fires that arrive during a turn once, after it, coalesced', async () => {
     runs.length = 0
     conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }

@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
-import { agentTriggers, verifyWebhookSecret } from '@/lib/agent/trigger-db'
+import { agentTriggers } from '@/lib/agent/trigger-db'
 import { matchesPayloadFilters } from '@/lib/agent/trigger-payload-filter'
 import {
   AwsSnsValidationError,
@@ -13,22 +13,30 @@ import {
   verifyAwsSnsSignature,
 } from '@/lib/aws/sns-webhook'
 import { AppError } from '@/lib/errors'
-import { logError } from '@/lib/observability'
-import { composioWebhookRoutes } from '@/routes/webhooks-composio'
+import { logError, logEvent } from '@/lib/observability'
+import {
+  authenticateWebhookRequest,
+  buildWebhookFilterView,
+  claimWebhookDelivery,
+  releaseWebhookDelivery,
+} from '@/mexerica/webhook-inbound'
 import { deliverToTrigger, deliveryResponse } from '@/routes/webhook-delivery'
+import { composioWebhookRoutes } from '@/routes/webhooks-composio'
 
+import type { AgentTrigger } from '@/lib/agent/trigger-db'
 import type { AwsSnsEnvelope, NormalizedCloudWatchSnsPayload } from '@/lib/aws/sns-webhook'
+import type { WebhookDeliveryMeta } from '@/mexerica/webhook-inbound'
+import type { DeliveryOutcome } from '@/routes/webhook-delivery'
+import type { Context } from 'hono'
 
 export const webhooksRoutes = new Hono()
 
 // Before /:triggerId, which would read `composio` as a Trigger id.
 webhooksRoutes.route('/composio', composioWebhookRoutes)
 
-// Public endpoint — no auth middleware. Auth is the shared secret passed in
-// the `X-Webhook-Secret` header (bearer-token style), compared in constant
-// time against trigger.webhookSecret. Static-header auth was chosen over HMAC
-// body signing for compatibility with senders that don't natively sign
-// (Grafana, Linear, Vercel, ad-hoc curl).
+// Public endpoint — no auth middleware. Authenticates against trigger.webhookSecret
+// via provider HMAC signatures (GitHub, Stripe, Linear, Sentry, Standard Webhooks,
+// generic HMAC), GitLab token, Bearer, or legacy X-Webhook-Secret / ?secret=.
 webhooksRoutes.post('/:triggerId', async (c) => {
   const { triggerId } = c.req.param()
 
@@ -36,44 +44,16 @@ webhooksRoutes.post('/:triggerId', async (c) => {
 
   const trigger = await agentTriggers().findOne({ _id: new ObjectId(triggerId) })
 
-  if (!trigger || trigger.triggerType !== 'webhook') {
+  if (trigger?.triggerType !== 'webhook') {
     throw new AppError(404, 'not_found', 'Unknown trigger')
   }
 
-  // Authenticate FIRST — `trigger_disabled` would otherwise let an
-  // unauthenticated caller (with just a leaked URL) probe whether the
-  // trigger is currently enabled.
-  // Fail closed: a trigger with no secret is unauthenticated by
-  // construction (corrupted record / partial migration). Refuse rather
-  // than executing.
-  // The secret is accepted from the `X-Webhook-Secret` header or, for senders
-  // that can't set custom headers (for example, some legacy Grafana contact
-  // points), a `?secret=` query parameter — the same
-  // secret-in-URL convention as Slack/Discord incoming webhooks.
-  const provided = c.req.header('X-Webhook-Secret') ?? c.req.query('secret') ?? ''
-
-  if (
-    !trigger.webhookSecret ||
-    !provided ||
-    !verifyWebhookSecret(provided, trigger.webhookSecret)
-  ) {
-    throw new AppError(401, 'invalid_secret', 'Webhook secret missing or incorrect')
-  }
-
-  const rawBody = await c.req.text()
-  let payload: unknown
-  const contentType = c.req.header('content-type') ?? ''
-  const snsMessageType = c.req.header('x-amz-sns-message-type')
-
-  if ((contentType.includes('application/json') || snsMessageType) && rawBody) {
-    try {
-      payload = JSON.parse(rawBody)
-    } catch {
-      payload = { raw: rawBody }
-    }
-  } else if (rawBody) {
-    payload = { raw: rawBody }
-  }
+  // Authenticate FIRST on raw bytes before JSON.parse so unauthenticated
+  // callers cannot probe trigger.enabled or trigger malformed-JSON parsing.
+  const verified = await authenticateWebhookRequest(c, trigger)
+  let payload = verified.payload
+  const meta = verified.meta
+  const { snsMessageType } = verified
 
   // An SNS subscription is just another sender of this webhook: the secret
   // above authenticates it. The signature proves the message really came from
@@ -100,6 +80,10 @@ webhooksRoutes.post('/:triggerId', async (c) => {
       if (alarm?.status === 'unknown') {
         return c.json({ ok: true, skipped: true, reason: 'unsupported_alarm_state' }, 200)
       }
+      meta.source = 'aws-sns'
+      if (!meta.deliveryId && typeof envelope.MessageId === 'string' && envelope.MessageId.trim()) {
+        meta.deliveryId = envelope.MessageId.trim()
+      }
       // Any other topic's notification reaches the template as the verified
       // envelope, its own Message left for the conversation to read.
       payload = alarm ?? envelope
@@ -123,12 +107,59 @@ webhooksRoutes.post('/:triggerId', async (c) => {
     return c.json({ ok: false, reason: 'trigger_disabled' }, 200)
   }
 
-  if (!matchesPayloadFilters(payload, trigger.payloadFilters)) {
+  if (!matchesPayloadFilters(buildWebhookFilterView(payload, meta), trigger.payloadFilters)) {
     return c.json({ ok: true, skipped: true, reason: 'filtered' }, 200)
   }
 
-  return deliveryResponse(c, await deliverToTrigger(trigger, payload))
+  return deliverWithAntiReplay(c, trigger, triggerId, payload, meta)
 })
+
+async function deliverWithAntiReplay(
+  c: Context,
+  trigger: AgentTrigger,
+  triggerId: string,
+  payload: unknown,
+  meta: WebhookDeliveryMeta,
+) {
+  if (meta.deliveryId) {
+    const claim = await claimWebhookDelivery({
+      triggerId,
+      deliveryId: meta.deliveryId,
+      source: meta.source,
+    })
+
+    if (claim === 'duplicate') {
+      logEvent('info', 'webhook.replay_ignored', {
+        trigger_id: triggerId,
+        source: meta.source,
+        delivery_id: meta.deliveryId,
+      })
+
+      return c.json({ ok: true, skipped: true, reason: 'duplicate' }, 200)
+    }
+  }
+
+  let outcome: DeliveryOutcome
+
+  try {
+    outcome = await deliverToTrigger(trigger, payload, meta)
+  } catch (error) {
+    if (meta.deliveryId) {
+      await releaseWebhookDelivery(triggerId, meta.deliveryId).catch((releaseError: unknown) => {
+        logError('webhook.replay_release_failed', releaseError, { trigger_id: triggerId })
+      })
+    }
+    throw error
+  }
+
+  if (outcome.kind === 'retry' && meta.deliveryId) {
+    await releaseWebhookDelivery(triggerId, meta.deliveryId).catch((releaseError: unknown) => {
+      logError('webhook.replay_release_failed', releaseError, { trigger_id: triggerId })
+    })
+  }
+
+  return deliveryResponse(c, outcome)
+}
 
 /** A CloudWatch alarm notification normalized for the template, or undefined for any other message. */
 function cloudWatchAlarm(envelope: AwsSnsEnvelope): NormalizedCloudWatchSnsPayload | undefined {
