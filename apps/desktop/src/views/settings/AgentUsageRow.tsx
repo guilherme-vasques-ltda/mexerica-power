@@ -5,7 +5,13 @@ import { AgentProviderIcon } from '../../components/agent/panel/icons'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
-import { quotaLeftPercent, quotaNote, quotaWindowTone } from '../../lib/runtimeQuota'
+import {
+  openRouterBalanceLine,
+  quotaLeftPercent,
+  quotaNote,
+  quotaWindowLine,
+  quotaWindowTone,
+} from '../../lib/runtimeQuota'
 import { engineDetails } from '../../mexerica/engine/settings'
 import { useEngineEnabled } from '../../mexerica/engine/useEngineEnabled'
 
@@ -67,24 +73,31 @@ function PlanLeft({ quota, vault }: { quota: RuntimeQuota | undefined; vault: bo
     <span className="flex min-w-0 flex-col gap-1 text-[11px]">
       {quota.windows.map((window) => {
         const tone = quotaWindowTone(window)
+        const balance = openRouterBalanceLine(window)
 
         return (
-          <span key={window.id} className="flex min-h-5 min-w-0 items-center gap-2">
-            <span className="w-12 shrink-0 truncate text-tertiary">{window.label}</span>
-            <QuotaBar
-              window={window}
-              label={t('{name} remaining', { name: window.label })}
-              className="hidden h-1.5 min-w-0 flex-1 @3xl:block"
-            />
-            <span
-              className={clsx(
-                'w-9 shrink-0 text-right tabular-nums',
-                tone === 'ok' ? 'text-main' : QUOTA_LABEL_CLASS[tone],
+          <span key={window.id} className="min-w-0">
+            {balance && <span className="block text-tertiary">{balance}</span>}
+            <span className="flex min-h-5 min-w-0 items-center gap-2">
+              {!balance && (
+                <span className="w-12 shrink-0 truncate text-tertiary">{window.label}</span>
               )}
-            >
-              {tone === 'exhausted' ? t('Limit') : `${String(quotaLeftPercent(window))}%`}
+              <QuotaBar
+                window={window}
+                label={t('{name} remaining', { name: window.label })}
+                valueText={balance ? quotaWindowLine(window, new Date()) : undefined}
+                className="hidden h-1.5 min-w-0 flex-1 @3xl:block"
+              />
+              <span
+                className={clsx(
+                  'w-9 shrink-0 text-right tabular-nums',
+                  tone === 'ok' ? 'text-main' : QUOTA_LABEL_CLASS[tone],
+                )}
+              >
+                {tone === 'exhausted' ? t('Limit') : `${String(quotaLeftPercent(window))}%`}
+              </span>
+              <ResetsIn resetsAt={window.resetsAt} />
             </span>
-            <ResetsIn resetsAt={window.resetsAt} />
           </span>
         )
       })}

@@ -29,6 +29,7 @@ export function selectionCatalog({
   connections,
 }: Settings) {
   let live: { scope: string; data: LocalEngine; images: ImageConnection[] } | undefined
+  const revisions = new WeakMap<Profile, string>()
   let serial = Promise.resolve()
   let epoch = 0
 
@@ -94,6 +95,7 @@ export function selectionCatalog({
             }),
           )
         }
+        revisions.set(row, binding.revision)
         row.ready = true
       } catch {
         /* Keep the identity visible for recovery. Never repair it by opening a CLI. */
@@ -122,10 +124,7 @@ export function selectionCatalog({
       return task(account, await read(account))
     })
 
-    serial = result.then(
-      () => {},
-      () => {},
-    )
+    serial = result.then(() => undefined).catch(() => undefined)
 
     return result
   }
@@ -158,6 +157,7 @@ export function selectionCatalog({
 
   return {
     current,
+    revision: (profile: Profile) => revisions.get(profile),
     status: () => advertisedProfiles(current()),
     reset() {
       epoch++

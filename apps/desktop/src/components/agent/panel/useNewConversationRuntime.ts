@@ -6,6 +6,7 @@ import { useRuntimeInstances } from '../../../hooks/useRuntimeInstances'
 import { useRuntimeQuotas } from '../../../hooks/useRuntimeQuotas'
 import { useThisComputer } from '../../../hooks/useThisComputer'
 import { newChatAgent } from '../../../lib/agentName'
+import { actionableQuota } from '../../../lib/runtimeQuota'
 import { creationRuntimes } from '../../../mexerica/engine/newBot'
 import { useEngineEnabled } from '../../../mexerica/engine/useEngineEnabled'
 
@@ -38,7 +39,7 @@ export function useNewConversationRuntime(teamId?: string, mode: 'chat' | 'bot' 
   // The saved agent stands while it is usable; otherwise the nearest eligible one.
   // So an agent connected from the home composer is picked the moment it lists.
   const selected = newChatAgent(candidates, choice?.runtimeId, owner, (instance) => {
-    const windows = runtimeQuotas.get(instance.id)?.windows ?? []
+    const windows = actionableQuota(runtimeQuotas.get(instance.id))?.windows ?? []
 
     return windows.length ? Math.max(...windows.map((window) => window.usedPercent)) : undefined
   })

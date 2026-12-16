@@ -7,6 +7,7 @@ import { normalizeAntigravityUsage } from './runtime-quota-antigravity'
 import { normalizeGrokUsage } from './runtime-quota-grok'
 import { recordRuntimeQuotaSample } from './runtime-quota-history'
 import { isHostedLocalOnly, LOCAL_NORMALIZE } from './runtime-quota-local'
+import { openRouterSourceQuota } from './runtime-quota-openrouter-source'
 import { unavailable } from './runtime-quota-shape'
 import {
   normalizeClaudeUsage,
@@ -16,8 +17,10 @@ import {
 import { normalizeOpenCodeGoUsage, normalizeHermesUsage } from './runtime-quota-windows'
 
 import type { RuntimeInstance } from './runtime-instances'
+import type { OpenRouterSourceReading } from './runtime-quota-openrouter-source'
 import type { RuntimeQuota } from './runtime-quota-shape'
 
+export { normalizeOpenRouterUsage } from './runtime-quota-openrouter'
 export { normalizeClaudeUsage, normalizeCodexUsage, normalizePiUsage }
 export type { RuntimeQuota, RuntimeQuotaWindow } from './runtime-quota-shape'
 
@@ -33,7 +36,15 @@ const NORMALIZE = {
   opencode: normalizeOpenCodeUsage,
 } as const
 
-export type RuntimeQuotaDeps = { record?: (quota: RuntimeQuota) => Promise<void> }
+export type RuntimeQuotaDeps = {
+  record?: (quota: RuntimeQuota) => Promise<void>
+  /** A reading of the key the agent spends rather than its own account (OpenRouter), already
+   *  matched to its owner by runtime-quota-openrouter-source. Shown live only, never recorded. */
+  sourceReading?: OpenRouterSourceReading
+}
+
+/** Where a reading comes from when it is not the runtime's own provider; see sourceReading. */
+const SOURCE_PROVIDERS = new Set<RuntimeInstance['provider']>(['opencode', 'mexerica-engine'])
 const defaultDeps: RuntimeQuotaDeps = { record: recordRuntimeQuotaSample }
 
 /** The history is a by-product of a reading; losing a row must not cost the answer. */
@@ -75,6 +86,9 @@ export function fetchRuntimeQuota(
   instance: RuntimeInstance,
   deps: RuntimeQuotaDeps = defaultDeps,
 ): Promise<RuntimeQuota> {
+  // Ahead of the provider check: Mexerica Engine has no account of its own to normalize.
+  if (deps.sourceReading && instance.kind === 'local' && SOURCE_PROVIDERS.has(instance.provider))
+    return Promise.resolve(openRouterSourceQuota(instance, deps.sourceReading))
   // Answered from the instance alone, so there is nothing to ask.
   // No quota to report: OpenCode has none of its own, and these are read only on a computer.
   if (!(instance.provider in NORMALIZE) || isHostedLocalOnly(instance))

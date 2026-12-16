@@ -17,6 +17,7 @@ import { privateRoomStreams, withDeviceHosts } from '../../mexerica/private-room
 import { projectPromptMemory } from '../../project-memory/service.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
 import { readAutoInstall, writeAutoInstall } from '../auto-update-electron.ts'
+import { nodeFetch } from '../chromium-fetch.ts'
 import { dialDeviceTunnel, syncDeviceRegistration } from '../device-controller.ts'
 import { readDeviceIdentity, thisMachineDeviceIds } from '../device-identity.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
@@ -28,6 +29,10 @@ import { engineAnnouncement, refreshBorrowed } from '../mexerica/engine/announce
 import { selectionCatalog } from '../mexerica/engine/catalog.ts'
 import { engineTransport } from '../mexerica/engine/transport.ts'
 import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
+import { engineOpenRouterSources } from '../mexerica/engine/openrouter-sources.ts'
+import { readOpenRouterUsage } from '../mexerica/openrouter-usage.ts'
+import { createOpenRouterSampler } from '../mexerica/openrouter-usage-sampler.ts'
+import { openCodeOpenRouterSources } from '../mexerica/opencode-openrouter-sources.ts'
 import { reserveEngine } from '../mexerica/engine/external.ts'
 import { engineKeyStore } from '../mexerica/engine/windows-store.ts'
 import { EngineHost } from '../mexerica/engine/host.ts'
@@ -103,7 +108,14 @@ export const localProviderCredentials = {
   get: providerKeys.get,
   has: (account: string) => Promise.resolve(devKeys.has(account)),
 }
-const providers = localProviders(dataDir, providerKeys, () => controller)
+const providers = localProviders(
+  dataDir,
+  providerKeys,
+  () => controller,
+  (provider) => {
+    if (provider === 'opencode') void openRouter.changed()
+  },
+)
 
 export const vision = createVisionService({
   connections: imageConnections,
@@ -157,7 +169,9 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   writeCliCache: (userId, cli) => writeCliCache(dataDir(), userId, cli),
   onChange: broadcastState,
   onInstanceRemoved: async (owner, instanceId) => {
-    if (owner === controller.state().userId) await refreshBorrowed(engineCatalog, instanceId)
+    if (owner !== controller.state().userId) return
+    void openRouter.changed()
+    await refreshBorrowed(engineCatalog, instanceId)
   },
   prepareAgentHome,
   registerDevice: () => syncDeviceRegistration(),
@@ -187,6 +201,15 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       skybergaTransport(guardedStatus, guardedInstances),
       () => tunnel?.sendStatus(),
     )
+    // The engine's announcement and this computer's OpenRouter readings (MEP-794) ride on every status.
+    const quotaAwareStatus = () => {
+      const report = openRouter.report()
+      const announced = engineActive(authSession.context().signal)
+        ? engineAnnouncement(status(), engineCatalog)
+        : status()
+
+      return report ? { ...announced, openRouterQuota: report } : announced
+    }
 
     tunnel = new RuntimeTunnelClient({
       onRevoked: () => {
@@ -233,12 +256,10 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
           'acp.v1',
         ])
       },
-      status: () =>
-        engineActive(authSession.context().signal)
-          ? engineAnnouncement(status(), engineCatalog)
-          : status(),
+      status: quotaAwareStatus,
       onChange,
-      ...macScreen.deps(status, () => controller.state().userId, instances),
+      // Spread last: its own status wraps this one, so it must wrap the quota-aware status too.
+      ...macScreen.deps(quotaAwareStatus, () => controller.state().userId, instances),
     })
 
     return tunnel
@@ -260,6 +281,9 @@ function engineIdentity() {
 }
 const engineKeys = engineKeyStore(providerKeys)
 const engineFile = engineDir && reserveEngine(engineDir)
+const cards = engineCards(dataDir(), providerKeys, (owner) =>
+  authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
+)
 
 export const engineIssue = app.isPackaged && engineFile ? linuxEngineIssue() : undefined
 export const embeddedEngine =
@@ -269,9 +293,7 @@ export const embeddedEngine =
         root: dataDir(),
         file: engineFile,
         keys: engineKeys,
-        cards: engineCards(dataDir(), providerKeys, (owner) =>
-          authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
-        ),
+        cards,
         managed: engineManaged(() => authSession.context()),
         identity: engineIdentity,
       })
@@ -284,10 +306,56 @@ export const engineCatalog =
         root: dataDir(),
         keys: engineKeys,
         identity: engineIdentity,
-        notify: () => tunnel?.sendStatus(),
+        notify: () => {
+          void openRouter.changed()
+          tunnel?.sendStatus()
+        },
       })
     : undefined
 const transport = embeddedEngine && engineCatalog ? engineTransport(embeddedEngine) : undefined
+
+/** Who the OpenRouter readings belong to: the signed-in owner of this computer's agents. */
+function openRouterOwner() {
+  const { userId, token } = authSession.context()
+  const state = controller.state()
+
+  return token && userId && userId === state.userId && state.connection !== 'revoked'
+    ? userId
+    : null
+}
+// This computer's OpenRouter keys, read here and reported with its presence (MEP-794).
+const openRouter = createOpenRouterSampler({
+  owner: openRouterOwner,
+  sources: async () => {
+    const userId = openRouterOwner()
+
+    if (!userId) return []
+    const engine =
+      engineActive(authSession.context().signal) && engineCatalog
+        ? await engineOpenRouterSources({
+            state: engineCatalog.current(),
+            identity: engineIdentity,
+            revision: engineCatalog.revision,
+            root: dataDir(),
+            keys: engineKeys,
+            cards,
+          }).catch(() => [])
+        : []
+
+    return [
+      ...openCodeOpenRouterSources(
+        dataDir(),
+        providerKeys,
+        userId,
+        controller.state().instances ?? [],
+      ),
+      ...engine,
+    ]
+  },
+  // Keep a 3xx response available for explicit rejection after Chromium replaces global fetch.
+  read: (key) => readOpenRouterUsage(key, { fetchImpl: nodeFetch, now: Date.now }),
+  notify: () => tunnel?.sendStatus(),
+})
 
 function closeEngine() {
   engineCatalog?.reset()
@@ -365,9 +433,18 @@ export function initLocalRuntime(): void {
       cancelLocalClaudeLogin()
       cancelLocalCodexLogin()
     }
+    openRouter.stop()
     closeEngine()
     mexericaAi.follow(account.token ? account.userId : null)
     const ready = controller.setUser(userId)
+
+    // Never in the way of the runtime starting: the first read waits for it.
+    if (userId)
+      void ready
+        .then(() => {
+          if (!account.signal.aborted) return openRouter.refresh()
+        })
+        .catch(() => undefined)
 
     if (MEXERICA_ENGINE_ENABLED && userId && account.token) {
       const signed = { ...account, token: account.token }
@@ -388,6 +465,7 @@ export function initLocalRuntime(): void {
   follow(authSession.context())
   if (devBuild()) watchDevBundle(bundleRoot(), () => void controller.refresh(true))
   powerMonitor.on('resume', () => {
+    void openRouter.refresh()
     broadcastState()
     controller.reconnect()
   })
@@ -395,6 +473,7 @@ export function initLocalRuntime(): void {
 }
 
 export function stopLocalRuntime(): Promise<void> {
+  openRouter.stop()
   resetNativeControl()
   closeEngine()
   mexericaAi.close()
@@ -436,7 +515,10 @@ export async function setLocalCustomProvider(
   try {
     await providers.set(provider, value, instanceId)
   } finally {
-    if (provider === 'opencode') await refreshBorrowed(engineCatalog, instanceId)
+    if (provider === 'opencode') {
+      await refreshBorrowed(engineCatalog, instanceId)
+      void openRouter.refresh()
+    }
   }
 
   vision.refresh()

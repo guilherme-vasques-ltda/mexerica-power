@@ -37,8 +37,7 @@ for (const [key, value] of Object.entries(browser))
 const { StatsSubscriptions } = await import('./StatsSubscriptions')
 const { createRoot } = await import('react-dom/client')
 
-/** The card's text for one window at the given use. */
-async function card(usedPercent: number) {
+async function card(usedPercent: number, openRouter?: RuntimeQuotaWindow[]) {
   const window: RuntimeQuotaWindow = {
     id: 'seven_day',
     label: 'Weekly',
@@ -54,7 +53,8 @@ async function card(usedPercent: number) {
         provider: 'claude-code',
         fetchedAt: '2026-11-19T10:00:00Z',
         available: true,
-        windows: [window],
+        ...(openRouter ? { source: 'openrouter' as const } : {}),
+        windows: openRouter ?? [window],
       },
     ],
   ])
@@ -85,4 +85,29 @@ test('a window just short of its limit reads what is left, floored', async () =>
   assert.match(text, /Weekly0% left/u)
   assert.doesNotMatch(text, /Limit/u)
   assert.match(await card(35.4), /Weekly64% left/u)
+})
+
+test('OpenRouter balances are visible in the card without a hover', async () => {
+  const text = await card(0, [
+    {
+      id: 'openrouter_budget',
+      label: 'Key budget',
+      usedPercent: 99.99,
+      resetsAt: null,
+      remainingUsd: 0.004,
+      limitUsd: 100,
+    },
+    {
+      id: 'openrouter_free_daily',
+      label: 'Free models · Daily',
+      usedPercent: 24,
+      resetsAt: null,
+      remainingRequests: 38,
+      limitRequests: 50,
+    },
+  ])
+
+  assert.match(text, /<\$0\.01 of \$100\.00 left/u)
+  assert.match(text, /38 of 50 requests left/u)
+  assert.doesNotMatch(text, /Limit/u)
 })

@@ -79,7 +79,7 @@ before(async () => {
   mock.module('../../../lib/agentAvatarChoices.ts', {
     namedExports: { agentAvatarPick: () => {} },
   })
-  mock.module('../../../i18n/index.ts', { namedExports: { t: identity } })
+  mock.module('../../../i18n/index.ts', { namedExports: { locale: 'en', t: identity } })
   mock.module('../../ui/toast.ts', {
     namedExports: {
       toast: {

@@ -34,6 +34,7 @@ test('the weekly window is the one the chart draws', () => {
 
   assert.equal(weeklyWindow(quota, now)?.id, 'seven_day')
   assert.equal(weeklyWindow({ ...quota, available: false }, now), null)
+  assert.equal(weeklyWindow({ ...quota, source: 'openrouter' }, now), null)
   // Read before a reset that has since passed: that week is over.
   assert.equal(weeklyWindow(quota, Date.parse(resetsAt) + 1), null)
 })

@@ -126,11 +126,17 @@ export type RuntimeQuotaWindow = {
   remainingUsd?: number
   /** What that money window started at. Older backends leave it out. */
   limitUsd?: number
+  /** A window counted in requests, as OpenRouter's free models are: how many are left. */
+  remainingRequests?: number
+  /** How many requests that window allows. */
+  limitRequests?: number
 }
 
 export type RuntimeQuota = {
   runtimeId: string
   provider: RuntimeInstance['provider']
+  /** The reading is of the OpenRouter key the agent spends, not of its own account. */
+  source?: 'openrouter'
   fetchedAt: string
   available: boolean
   reason?: string

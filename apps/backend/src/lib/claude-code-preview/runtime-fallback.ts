@@ -68,7 +68,8 @@ async function onBox(conversation: Conversation): Promise<boolean> {
 
 /** Some usage window has under 10% left and does not reset within 30 minutes. */
 export function lowOnUsage(quota: RuntimeQuota | undefined, now = Date.now()): boolean {
-  if (!quota?.available) return false
+  // An OpenRouter key's budget is shown only: a spent free-model day says nothing of paid models.
+  if (!quota?.available || quota.source === 'openrouter') return false
 
   return quota.windows.some(
     (window) =>

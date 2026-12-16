@@ -10,6 +10,8 @@ export function quotaSpentByTurn(
   quota: RuntimeQuota | undefined,
   conversation?: Parameters<typeof conversationSettings>[0],
 ): RuntimeQuota | undefined {
+  // An OpenRouter key's reading is for the meter only, never a reason to move a turn.
+  if (quota?.source === 'openrouter') return undefined
   if (quota?.provider !== 'opencode' || quota.plan !== 'go') return quota
   const model = conversation && conversationSettings(conversation).model?.value
 

@@ -4,6 +4,7 @@ import { useRuntimeQuotas } from '../../hooks/useRuntimeQuotas'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
 import {
+  openRouterBalanceLine,
   quotaLeftPercent,
   quotaNote,
   quotaWindowLine,
@@ -44,11 +45,12 @@ export function StatsSubscriptions({ teamId }: { teamId: string }) {
             <div className="space-y-4">
               {windows.map((window) => {
                 const left = Math.max(0, Math.min(100, 100 - window.usedPercent))
+                const line = quotaWindowLine(window, new Date())
 
                 return (
-                  <div key={window.id} title={quotaWindowLine(window, new Date())}>
+                  <div key={window.id} title={line}>
                     <div className="mb-2 flex items-center justify-between gap-4 text-xs text-secondary">
-                      <span>{window.label}</span>
+                      <span>{openRouterBalanceLine(window) ?? window.label}</span>
                       <span>
                         {quotaWindowTone(window) === 'exhausted'
                           ? t('Limit')
@@ -62,6 +64,7 @@ export function StatsSubscriptions({ teamId }: { teamId: string }) {
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={left}
+                        aria-valuetext={line}
                         className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-sunken"
                       >
                         <div

@@ -31,6 +31,7 @@ export function RuntimeUsageBar({ quota, chip = false }: { quota?: RuntimeQuota;
   const window = mostConstrainedWindow(quota)
 
   if (!window) return null
+  if (!chip && quota?.source === 'openrouter') return <RuntimeUsageRows quota={quota} wide />
   const reset = formatResetsIn(window.resetsAt)
 
   return (

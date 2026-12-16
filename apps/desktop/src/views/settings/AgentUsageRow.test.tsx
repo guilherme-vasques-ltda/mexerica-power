@@ -162,3 +162,23 @@ test('a runtime on a Vault token says its usage is not reported', async () => {
     vault = null
   }
 })
+
+test('the row displays OpenRouter dollars and requests for both windows', async () => {
+  const { text } = await row({
+    ...quota,
+    provider: 'opencode',
+    source: 'openrouter',
+    windows: [
+      { ...quota.windows[0], id: 'openrouter_budget', limitUsd: 100, remainingUsd: 74.5 },
+      {
+        ...quota.windows[1],
+        id: 'openrouter_free_daily',
+        limitRequests: 50,
+        remainingRequests: 38,
+      },
+    ],
+  })
+
+  assert.match(text, /\$74\.50 of \$100\.00 left/u)
+  assert.match(text, /38 of 50 requests left/u)
+})

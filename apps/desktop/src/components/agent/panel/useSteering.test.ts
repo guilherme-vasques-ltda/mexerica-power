@@ -18,7 +18,9 @@ before(async () => {
     namedExports: { api: { agentSteerConversation: () => steer() } },
   })
   mock.module('../../../api/errors.ts', { namedExports: { parseAtlasError: () => ({}) } })
-  mock.module('../../../i18n/index.ts', { namedExports: { t: (text: string) => text } })
+  mock.module('../../../i18n/index.ts', {
+    namedExports: { locale: 'en', t: (text: string) => text },
+  })
   mock.module('../../ui/toast.ts', { namedExports: { toast: { apiError: () => undefined } } })
   const { useSteering } = await import('./useSteering.ts')
 

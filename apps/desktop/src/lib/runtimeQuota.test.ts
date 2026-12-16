@@ -1,10 +1,18 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { quotaCredit } from '../components/agent/panel/creditNotice.ts'
+
 import {
+  OPENROUTER_BUDGET_WINDOW,
+  OPENROUTER_FREE_DAILY_WINDOW,
+  actionableQuota,
   formatResetsDuration,
   formatResetsIn,
+  formatUsd,
   quotaDetailLines,
+  quotaRows,
   quotaNote,
   quotaSignedOut,
   quotaSummary,
@@ -136,4 +144,107 @@ test('only the probe finding no sign-in reads as signed out', () => {
   assert.equal(quotaSignedOut({ ...signedOut, reason: 'Usage lookup failed' }), false)
   assert.equal(quotaSignedOut({ ...signedOut, available: true }), false)
   assert.equal(quotaSignedOut(undefined), false)
+})
+
+const usd = (value: number) =>
+  new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(value)
+const budgetWindow = {
+  id: OPENROUTER_BUDGET_WINDOW,
+  label: 'Key budget',
+  usedPercent: 25.5,
+  resetsAt: '2026-10-01T00:00:00.000Z',
+  limitUsd: 100,
+  remainingUsd: 74.5,
+}
+const freeWindow = {
+  id: OPENROUTER_FREE_DAILY_WINDOW,
+  label: 'Free models · Daily',
+  usedPercent: 24,
+  resetsAt: '2026-09-16T00:00:00.000Z',
+  limitRequests: 50,
+  remainingRequests: 38,
+}
+const openRouter = (windows: RuntimeQuota['windows']): RuntimeQuota => ({
+  ...quota(windows),
+  provider: 'opencode',
+  source: 'openrouter',
+  plan: 'OpenRouter',
+})
+
+test('an OpenRouter key shows both of its windows, each under its own name', () => {
+  // The free-model day is the tighter one, yet the budget still has its row.
+  const both = openRouter([{ ...budgetWindow, usedPercent: 10 }, freeWindow])
+
+  assert.deepEqual(
+    quotaRows(both).map((row) => [row.name, row.window.id]),
+    [
+      ['Budget', OPENROUTER_BUDGET_WINDOW],
+      ['Free/day', OPENROUTER_FREE_DAILY_WINDOW],
+    ],
+  )
+  assert.deepEqual(
+    quotaRows(openRouter([budgetWindow])).map((row) => row.name),
+    ['Budget'],
+  )
+  assert.deepEqual(
+    quotaRows(openRouter([freeWindow])).map((row) => row.name),
+    ['Free/day'],
+  )
+  assert.deepEqual(quotaRows({ ...openRouter([]), available: false }), [])
+})
+
+test('OpenRouter lines read in dollars and requests, with their resets', () => {
+  assert.deepEqual(quotaDetailLines(openRouter([budgetWindow, freeWindow]), now), [
+    `Key budget · ${usd(74.5)} of ${usd(100)} left · resets in 15d 11h`,
+    'Free models · 38 of 50 requests left · resets in 11h 40m',
+  ])
+  assert.equal(
+    quotaSummary(openRouter([budgetWindow, freeWindow])),
+    `${usd(74.5)} left · 38 free requests left today`,
+  )
+  assert.equal(quotaSummary(openRouter([freeWindow])), '38 free requests left today')
+})
+
+test('a positive balance under a cent never reads as spent', () => {
+  assert.equal(formatUsd(0.004), `<${usd(0.01)}`)
+  assert.equal(formatUsd(0), usd(0))
+  assert.equal(formatUsd(-1), usd(0))
+  assert.equal(formatUsd(12.345), usd(12.345))
+})
+
+test('an OpenRouter window without its figures falls back to the percentage', () => {
+  const { remainingUsd: _left, limitUsd: _limit, ...bare } = budgetWindow
+
+  assert.deepEqual(quotaDetailLines(openRouter([bare]), now), [
+    'Key budget: 74% left · resets in 15d 11h',
+  ])
+  assert.equal(quotaSummary(openRouter([bare])), 'Key budget: 74% left')
+})
+
+test('an OpenRouter budget is never a Box’s free credit', () => {
+  assert.equal(quotaCredit(openRouter([budgetWindow, freeWindow])), null)
+})
+
+test('OpenRouter figures never rank a runtime or prompt for CLI sign-in', () => {
+  const openRouterQuota = openRouter([{ ...budgetWindow, usedPercent: 100 }])
+
+  assert.equal(actionableQuota(openRouterQuota), undefined)
+  assert.equal(
+    quotaSignedOut({ ...openRouterQuota, available: false, reason: 'Sign in required' }),
+    false,
+  )
+  const subscription = quota([{ ...budgetWindow, id: 'seven_day' }])
+
+  assert.equal(actionableQuota(subscription), subscription)
+})
+
+test('rounding to 100% does not exhaust a positive allowance', () => {
+  assert.equal(
+    quotaTone(openRouter([{ ...budgetWindow, usedPercent: 100, remainingUsd: 0.004 }])),
+    'warning',
+  )
+  assert.equal(
+    quotaTone(openRouter([{ ...freeWindow, usedPercent: 100, remainingRequests: 1 }])),
+    'warning',
+  )
 })

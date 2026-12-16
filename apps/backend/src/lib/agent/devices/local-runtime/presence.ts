@@ -51,7 +51,8 @@ export function publishAtOnce(
           (previous) => previous.instanceId === agent.instanceId && previous.models?.failed,
         ),
     ) ||
-    JSON.stringify(previousStatus?.agentUpdate) !== JSON.stringify(reported.agentUpdate)
+    JSON.stringify(previousStatus?.agentUpdate) !== JSON.stringify(reported.agentUpdate) ||
+    JSON.stringify(previousStatus?.openRouterQuota) !== JSON.stringify(reported.openRouterQuota)
   )
 }
 
