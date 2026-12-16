@@ -1026,3 +1026,208 @@
   font-size: 10.5px;
   margin-left: 4px;
 }
+
+/* ─── Mexeriquinha Bot & Berga Avatars ─── */
+.mx-bot-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.mx-bot-avatar-disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+}
+
+.mx-bot-avatar-face {
+  position: relative;
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  user-select: none;
+}
+
+.mx-bot-avatar-photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  object-fit: cover;
+  user-select: none;
+}
+
+.empty-hero-avatar {
+  margin-bottom: 4px;
+}
+
+/* ─── Custom Berga & Bot Picker Popover ─── */
+.ctx-select--team {
+  flex: 0 1 42%;
+  max-width: 145px;
+}
+
+.conv-picker-wrap {
+  position: relative;
+  flex: 1 1 58%;
+  min-width: 0;
+}
+
+.conv-picker-trigger {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid var(--mx-line);
+  background: var(--mx-raised);
+  color: var(--mx-text);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.conv-picker-trigger:hover {
+  border-color: var(--mx-brand);
+}
+
+.conv-picker-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conv-picker-chev {
+  color: var(--mx-text-tertiary);
+  flex-shrink: 0;
+}
+
+.conv-picker-fallback-icon {
+  color: var(--mx-brand);
+  flex-shrink: 0;
+}
+
+.conv-popover[hidden] {
+  display: none;
+}
+
+.conv-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(296px, calc(100vw - 24px));
+  max-height: 360px;
+  overflow-y: auto;
+  z-index: 60;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--mx-raised);
+  border: 1px solid var(--mx-line);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.conv-group-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mx-text-tertiary);
+  padding: 8px 8px 4px;
+}
+
+.conv-opt {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--mx-text);
+  border-radius: 10px;
+  padding: 7px 8px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background-color 120ms ease;
+}
+
+.conv-opt:hover:not(:disabled) {
+  background: var(--mx-muted-fill);
+}
+
+.conv-opt.selected {
+  background: var(--mx-selected-fill);
+  font-weight: 600;
+}
+
+.conv-opt:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.conv-opt--berga {
+  padding: 9px;
+  border: 1px solid rgba(245, 138, 31, 0.28);
+  background: rgba(245, 138, 31, 0.06);
+  margin-bottom: 2px;
+}
+
+.conv-opt--berga.selected {
+  border-color: var(--mx-brand);
+  background: var(--mx-selected-fill);
+}
+
+.conv-opt-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.conv-opt-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conv-opt-sub {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--mx-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conv-opt-check {
+  color: var(--mx-brand);
+  flex-shrink: 0;
+}
+
+.conv-popover-divider {
+  height: 1px;
+  background: var(--mx-hairline);
+  margin: 5px 4px;
+}
+
+.conv-opt--new {
+  color: var(--mx-brand);
+  font-weight: 600;
+}

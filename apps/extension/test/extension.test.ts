@@ -11,6 +11,7 @@ import {
   formatFileSize,
 } from '../src/panel/attachments'
 import { ExtensionServerBridge } from '../src/panel/bridge'
+import { resolveBotAvatarSrc, resolveMexeriquinhaArt } from '../src/shared/bot-avatars'
 import {
   applyChatSseFrame,
   createStreamTurnState,
@@ -491,5 +492,29 @@ describe('X (Twitter) mention detection & thread prompt formatting', () => {
     expect(prompt).toContain('[redacted-tag]')
     expect(prompt).toContain('Alice (@alice)')
     expect(prompt.endsWith('\n\nexplica')).toBe(true)
+  })
+})
+
+describe('Berga & Mexeriquinha bot avatars', () => {
+  test('resolves Berga, role ids, aliases, uploaded photos, and deterministic defaults', () => {
+    expect(resolveMexeriquinhaArt({ sessionId: 'any', berga: true })).toBe('berga')
+    expect(resolveBotAvatarSrc({ sessionId: 'any', berga: true })).toEqual({
+      src: 'brand/mexeriquinhas/berga.webp',
+      uploaded: false,
+    })
+    expect(resolveMexeriquinhaArt({ sessionId: 'b1', avatar: 'codaba' })).toBe('developer')
+    expect(resolveMexeriquinhaArt({ sessionId: 'b2', avatar: 'dev' })).toBe('developer')
+    expect(resolveMexeriquinhaArt({ sessionId: 'b3', avatar: 'base' })).toBe('base')
+    expect(
+      resolveBotAvatarSrc({ sessionId: 'b4', avatar: 'https://cdn.mexerica.app/avatar.png' }),
+    ).toEqual({
+      src: 'https://cdn.mexerica.app/avatar.png',
+      uploaded: true,
+    })
+    const derivedA = resolveMexeriquinhaArt({ sessionId: 'bot-stable-id' })
+    const derivedB = resolveMexeriquinhaArt({ sessionId: 'bot-stable-id' })
+
+    expect(derivedA).toBe(derivedB)
+    expect(derivedA.length).toBeGreaterThan(0)
   })
 })

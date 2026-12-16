@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { formatFileSize } from './attachments'
 import { renderSafeMarkdown } from './markdown'
+import { createBotAvatarElement } from '../shared/bot-avatars'
 import { t } from '../shared/i18n'
 import { ICONS } from '../shared/icons'
 
@@ -52,7 +53,14 @@ export function renderMessagesList(args: {
   onHandoffContinue?: (callId: string) => void
   downloadGroups?: DownloadTransferGroup[]
   onDownloadFile?: (groupId: string, fileId: string | undefined, fileName: string) => Promise<void>
-  activeBotName?: string
+  activeEntity?: {
+    sessionId: string
+    name: string
+    avatar?: string
+    avatarBackground?: string
+    berga?: boolean
+  }
+  bergaSessionId?: string
   bots?: ConversationSummary[]
   onSelectBot?: (sessionId: string) => void
   onQuickUsePage?: () => void
@@ -66,19 +74,33 @@ export function renderMessagesList(args: {
     const empty = document.createElement('div')
 
     empty.className = 'empty-state'
-    const mascot = document.createElement('img')
+    if (args.activeEntity) {
+      const heroAvatar = createBotAvatarElement({
+        sessionId: args.activeEntity.sessionId,
+        avatar: args.activeEntity.avatar,
+        avatarBackground: args.activeEntity.avatarBackground,
+        berga: args.activeEntity.berga,
+        size: 60,
+        className: 'empty-hero-avatar',
+      })
 
-    mascot.src = 'brand/mascote.png'
-    mascot.alt = ''
-    mascot.className = 'empty-mascot'
+      empty.appendChild(heroAvatar)
+    } else {
+      const mascot = document.createElement('img')
+
+      mascot.src = 'brand/mascote.png'
+      mascot.alt = ''
+      mascot.className = 'empty-mascot'
+      empty.appendChild(mascot)
+    }
     const h = document.createElement('h3')
 
-    h.textContent = args.activeBotName
-      ? t('talkingToBot', { name: args.activeBotName })
+    h.textContent = args.activeEntity
+      ? t('talkingToBot', { name: args.activeEntity.name })
       : t('emptyChatTitle')
     const p = document.createElement('p')
 
-    p.textContent = t('emptyChatBody')
+    p.textContent = args.activeEntity?.berga ? t('bergaDesc') : t('emptyChatBody')
     const actions = document.createElement('div')
 
     actions.className = 'empty-actions'
@@ -114,9 +136,34 @@ export function renderMessagesList(args: {
       annBtn.addEventListener('click', () => args.onQuickAnnotate?.())
       actions.appendChild(annBtn)
     }
-    empty.append(mascot, h, p, actions)
+    empty.append(h, p, actions)
 
-    if (!args.activeBotName && args.bots && args.bots.length > 0 && args.onSelectBot) {
+    const quickTargets: {
+      sessionId: string
+      name: string
+      avatar?: string
+      avatarBackground?: string
+      berga?: boolean
+    }[] = []
+
+    if (args.bergaSessionId && args.activeEntity?.sessionId !== args.bergaSessionId) {
+      quickTargets.push({
+        sessionId: args.bergaSessionId,
+        name: t('bergaName'),
+        berga: true,
+      })
+    }
+    for (const bot of args.bots ?? []) {
+      if (bot.sessionId === args.activeEntity?.sessionId) continue
+      quickTargets.push({
+        sessionId: bot.sessionId,
+        name: bot.title || bot.sessionId.slice(0, 8),
+        avatar: bot.avatar,
+        avatarBackground: bot.avatarBackground,
+      })
+    }
+
+    if (quickTargets.length > 0 && args.onSelectBot) {
       const botsWrap = document.createElement('div')
 
       botsWrap.className = 'empty-bots'
@@ -127,19 +174,23 @@ export function renderMessagesList(args: {
       const chips = document.createElement('div')
 
       chips.className = 'empty-bots-chips'
-      for (const bot of args.bots.slice(0, 6)) {
+      for (const target of quickTargets.slice(0, 6)) {
         const bBtn = document.createElement('button')
 
         bBtn.type = 'button'
         bBtn.className = 'empty-bot-chip'
-        const dot = document.createElement('span')
-
-        dot.className = 'empty-bot-dot'
+        const av = createBotAvatarElement({
+          sessionId: target.sessionId,
+          avatar: target.avatar,
+          avatarBackground: target.avatarBackground,
+          berga: target.berga,
+          size: 20,
+        })
         const nameSpan = document.createElement('span')
 
-        nameSpan.textContent = bot.title || bot.sessionId.slice(0, 8)
-        bBtn.append(dot, nameSpan)
-        bBtn.addEventListener('click', () => args.onSelectBot?.(bot.sessionId))
+        nameSpan.textContent = target.name
+        bBtn.append(av, nameSpan)
+        bBtn.addEventListener('click', () => args.onSelectBot?.(target.sessionId))
         chips.appendChild(bBtn)
       }
       botsWrap.append(lbl, chips)

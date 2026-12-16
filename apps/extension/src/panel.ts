@@ -16,6 +16,7 @@ import { renderMessagesList } from './panel/chat-view'
 import { startVoiceRecording } from './panel/voice'
 import { MEXERICA_SYMBOL_SVG } from './shared/brand'
 import { mountMexericaAuthView } from './shared/auth-view'
+import { createBotAvatarElement } from './shared/bot-avatars'
 import { currentLocale, setLocale, t } from './shared/i18n'
 import { createBrandWordmark, ICONS } from './shared/icons'
 import {
@@ -85,8 +86,11 @@ let auth: StoredAuth | null = null
 let client: MexericaClient | null = null
 let teams: TeamSummary[] = []
 let activeTeamId = ''
+let bergaSessionId = ''
+let bergaNeedsComputer = false
 let bots: ConversationSummary[] = []
 let conversations: ConversationSummary[] = []
+let convPopoverOpen = false
 let activeSessionId: string = crypto.randomUUID()
 let isExistingConversation = false
 let runtimes: RuntimeSummary[] = []
@@ -132,6 +136,8 @@ function currentSessionKey(): string {
 }
 
 function currentConversationTitle(): string {
+  if (bergaSessionId && activeSessionId === bergaSessionId) return t('bergaName')
+
   return (
     bots.find((b) => b.sessionId === activeSessionId)?.title ||
     conversations.find((c) => c.sessionId === activeSessionId)?.title ||
@@ -139,10 +145,28 @@ function currentConversationTitle(): string {
   )
 }
 
-function activeBotName(): string | undefined {
+function activeEntityInfo():
+  | {
+      sessionId: string
+      name: string
+      avatar?: string
+      avatarBackground?: string
+      berga?: boolean
+    }
+  | undefined {
+  if (bergaSessionId && activeSessionId === bergaSessionId) {
+    return { sessionId: bergaSessionId, name: t('bergaName'), berga: true }
+  }
   const bot = bots.find((b) => b.sessionId === activeSessionId)
 
-  return bot ? bot.title || bot.sessionId.slice(0, 8) : undefined
+  if (!bot) return undefined
+
+  return {
+    sessionId: bot.sessionId,
+    name: bot.title || bot.sessionId.slice(0, 8),
+    avatar: bot.avatar,
+    avatarBackground: bot.avatarBackground,
+  }
 }
 
 function postBg(msg: PanelToBgMessage): void {
@@ -573,25 +597,36 @@ async function init(): Promise<void> {
 async function loadWorkspaceData(teamId: string): Promise<void> {
   if (!client) return
   detachActiveRunUiOnly()
-  const [botList, convs, rts] = await Promise.all([
+  const [bergaRes, botList, convs, rts] = await Promise.all([
+    client.openBergaChat(teamId).catch(() => null),
     client.listBots(teamId).catch(() => []),
     client.listConversations(teamId).catch(() => []),
     client.listRuntimes(teamId).catch(() => []),
   ])
 
-  const botIds = new Set(botList.map((b) => b.sessionId))
+  bergaSessionId = bergaRes && 'sessionId' in bergaRes ? bergaRes.sessionId : ''
+  bergaNeedsComputer = Boolean(bergaRes && 'needsComputer' in bergaRes)
 
-  bots = botList
-  conversations = convs.filter((c) => !botIds.has(c.sessionId) && !c.avatar)
+  const filteredBots = botList.filter((b) => b.sessionId !== bergaSessionId && !b.berga)
+  const botIds = new Set(filteredBots.map((b) => b.sessionId))
+
+  bots = filteredBots
+  conversations = convs.filter(
+    (c) => c.sessionId !== bergaSessionId && !c.berga && !botIds.has(c.sessionId) && !c.avatar,
+  )
   runtimes = rts
   activeRuntimeId =
     settings.lastRuntimeId && runtimes.some((r) => r.id === settings.lastRuntimeId)
       ? settings.lastRuntimeId
       : ''
 
-  const allKnown = [...bots, ...conversations]
-
-  if (settings.lastSessionId && allKnown.some((c) => c.sessionId === settings.lastSessionId)) {
+  // Berga is the default conversation whenever available in this workspace.
+  if (bergaSessionId) {
+    await openExistingConversation(bergaSessionId, teamId)
+  } else if (
+    settings.lastSessionId &&
+    [...bots, ...conversations].some((c) => c.sessionId === settings.lastSessionId)
+  ) {
     await openExistingConversation(settings.lastSessionId, teamId)
   } else if (bots.length > 0) {
     await openExistingConversation(bots[0]!.sessionId, teamId)
@@ -742,8 +777,11 @@ function renderMainShell(): void {
     </header>
 
     <div class="context-bar">
-      <select id="sel-team" class="ctx-select" aria-label="${t('workspace')}"></select>
-      <select id="sel-conv" class="ctx-select" aria-label="${t('conversation')}"></select>
+      <select id="sel-team" class="ctx-select ctx-select--team" aria-label="${t('workspace')}"></select>
+      <div class="conv-picker-wrap">
+        <button id="btn-conv-picker" type="button" class="conv-picker-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="${t('conversation')}"></button>
+        <div id="conv-popover" class="conv-popover" role="listbox" hidden></div>
+      </div>
     </div>
 
     <div id="prefs-drawer" class="prefs-drawer" hidden>
@@ -825,7 +863,6 @@ function renderMainShell(): void {
 
 function populateSelectors(): void {
   const teamSel = document.getElementById('sel-team') as HTMLSelectElement | null
-  const convSel = document.getElementById('sel-conv') as HTMLSelectElement | null
   const drvSel = document.getElementById('sel-driver') as HTMLSelectElement | null
   const bgSel = document.getElementById('sel-bg') as HTMLSelectElement | null
 
@@ -840,51 +877,208 @@ function populateSelectors(): void {
       teamSel.appendChild(opt)
     }
   }
-  if (convSel) {
-    convSel.replaceChildren()
-    const fresh = document.createElement('option')
-
-    fresh.value = '__new__'
-    fresh.textContent = `+ ${t('newChat')}`
-    convSel.appendChild(fresh)
-
-    if (bots.length > 0) {
-      const botGroup = document.createElement('optgroup')
-
-      botGroup.label = t('botsGroup')
-      for (const bot of bots) {
-        const opt = document.createElement('option')
-
-        opt.value = bot.sessionId
-        opt.textContent = bot.title || bot.sessionId.slice(0, 8)
-        opt.selected = bot.sessionId === activeSessionId
-        botGroup.appendChild(opt)
-      }
-      convSel.appendChild(botGroup)
-    }
-
-    if (conversations.length > 0) {
-      const convGroup = document.createElement('optgroup')
-
-      convGroup.label = t('recentChatsGroup')
-      for (const conv of conversations) {
-        const opt = document.createElement('option')
-
-        opt.value = conv.sessionId
-        opt.textContent = conv.title || conv.sessionId.slice(0, 8)
-        opt.selected = conv.sessionId === activeSessionId
-        convGroup.appendChild(opt)
-      }
-      convSel.appendChild(convGroup)
-    }
-
-    const allKnown = [...bots, ...conversations]
-
-    if (!allKnown.some((c) => c.sessionId === activeSessionId)) fresh.selected = true
-  }
+  renderConversationPicker()
   if (drvSel) drvSel.value = settings.driverMode
   if (bgSel) bgSel.value = settings.backgroundMode
   populateRuntimeAndModelSelectors()
+}
+
+function setConvPopoverOpen(open: boolean): void {
+  convPopoverOpen = open
+  const popover = document.getElementById('conv-popover')
+  const trigger = document.getElementById('btn-conv-picker')
+
+  if (popover) popover.hidden = !open
+  if (trigger) trigger.setAttribute('aria-expanded', open ? 'true' : 'false')
+}
+
+async function selectConversationTarget(target: string): Promise<void> {
+  setConvPopoverOpen(false)
+  if (target === '__new__') {
+    startFreshConversationState()
+    await saveSettings({ lastSessionId: undefined })
+    await refreshModelOptions()
+  } else if (client && activeTeamId) {
+    await openExistingConversation(target, activeTeamId)
+    await saveSettings({ lastSessionId: activeSessionId })
+  }
+  populateSelectors()
+  refreshChatArea()
+  postBg({
+    type: 'panel-prefs',
+    driverMode: settings.driverMode,
+    backgroundMode: settings.backgroundMode,
+    sessionKey: currentSessionKey(),
+    sessionTitle: currentConversationTitle(),
+  })
+  await bridge.syncMeta({ sessionId: activeSessionId })
+}
+
+function renderConversationPicker(): void {
+  const trigger = document.getElementById('btn-conv-picker')
+  const popover = document.getElementById('conv-popover')
+
+  if (!trigger || !popover) return
+
+  const active = activeEntityInfo()
+  const activeConv = conversations.find((c) => c.sessionId === activeSessionId)
+  const triggerLabel = active?.name ?? activeConv?.title ?? t('newChat')
+
+  trigger.replaceChildren()
+  if (active) {
+    trigger.appendChild(
+      createBotAvatarElement({
+        sessionId: active.sessionId,
+        avatar: active.avatar,
+        avatarBackground: active.avatarBackground,
+        berga: active.berga,
+        size: 20,
+      }),
+    )
+  } else {
+    const ic = document.createElement('span')
+
+    ic.className = 'mx-icon conv-picker-fallback-icon'
+    ic.innerHTML = ICONS.plus
+    trigger.appendChild(ic)
+  }
+  const labelSpan = document.createElement('span')
+
+  labelSpan.className = 'conv-picker-label'
+  labelSpan.textContent = triggerLabel
+  const chev = document.createElement('span')
+
+  chev.className = 'mx-icon conv-picker-chev'
+  chev.innerHTML = ICONS.chevronDown
+  trigger.append(labelSpan, chev)
+
+  popover.replaceChildren()
+
+  if (bergaSessionId || bergaNeedsComputer) {
+    const bergaBtn = document.createElement('button')
+
+    bergaBtn.type = 'button'
+    bergaBtn.className = `conv-opt conv-opt--berga${bergaSessionId && activeSessionId === bergaSessionId ? ' selected' : ''}`
+    bergaBtn.disabled = !bergaSessionId
+    bergaBtn.appendChild(
+      createBotAvatarElement({
+        sessionId: bergaSessionId || 'berga',
+        berga: true,
+        size: 30,
+      }),
+    )
+    const meta = document.createElement('span')
+
+    meta.className = 'conv-opt-meta'
+    const nm = document.createElement('span')
+
+    nm.className = 'conv-opt-name'
+    nm.textContent = t('bergaName')
+    const sub = document.createElement('span')
+
+    sub.className = 'conv-opt-sub'
+    sub.textContent = bergaSessionId ? t('bergaDesc') : t('bergaNeedsComputer')
+    meta.append(nm, sub)
+    bergaBtn.appendChild(meta)
+    if (bergaSessionId && activeSessionId === bergaSessionId) {
+      const ck = document.createElement('span')
+
+      ck.className = 'mx-icon conv-opt-check'
+      ck.innerHTML = ICONS.check
+      bergaBtn.appendChild(ck)
+    }
+    if (bergaSessionId) {
+      bergaBtn.addEventListener('click', () => void selectConversationTarget(bergaSessionId))
+    }
+    popover.appendChild(bergaBtn)
+  }
+
+  if (bots.length > 0) {
+    const hdr = document.createElement('div')
+
+    hdr.className = 'conv-group-label'
+    hdr.textContent = t('botsGroup')
+    popover.appendChild(hdr)
+
+    for (const bot of bots) {
+      const btn = document.createElement('button')
+      const selected = bot.sessionId === activeSessionId
+
+      btn.type = 'button'
+      btn.className = `conv-opt${selected ? ' selected' : ''}`
+      btn.appendChild(
+        createBotAvatarElement({
+          sessionId: bot.sessionId,
+          avatar: bot.avatar,
+          avatarBackground: bot.avatarBackground,
+          size: 24,
+        }),
+      )
+      const nm = document.createElement('span')
+
+      nm.className = 'conv-opt-name'
+      nm.textContent = bot.title || bot.sessionId.slice(0, 8)
+      btn.appendChild(nm)
+      if (selected) {
+        const ck = document.createElement('span')
+
+        ck.className = 'mx-icon conv-opt-check'
+        ck.innerHTML = ICONS.check
+        btn.appendChild(ck)
+      }
+      btn.addEventListener('click', () => void selectConversationTarget(bot.sessionId))
+      popover.appendChild(btn)
+    }
+  }
+
+  if (conversations.length > 0) {
+    const hdr = document.createElement('div')
+
+    hdr.className = 'conv-group-label'
+    hdr.textContent = t('recentChatsGroup')
+    popover.appendChild(hdr)
+
+    for (const conv of conversations.slice(0, 15)) {
+      const btn = document.createElement('button')
+      const selected = conv.sessionId === activeSessionId
+
+      btn.type = 'button'
+      btn.className = `conv-opt${selected ? ' selected' : ''}`
+      const nm = document.createElement('span')
+
+      nm.className = 'conv-opt-name'
+      nm.textContent = conv.title || conv.sessionId.slice(0, 8)
+      btn.appendChild(nm)
+      if (selected) {
+        const ck = document.createElement('span')
+
+        ck.className = 'mx-icon conv-opt-check'
+        ck.innerHTML = ICONS.check
+        btn.appendChild(ck)
+      }
+      btn.addEventListener('click', () => void selectConversationTarget(conv.sessionId))
+      popover.appendChild(btn)
+    }
+  }
+
+  const divider = document.createElement('div')
+
+  divider.className = 'conv-popover-divider'
+  const newBtn = document.createElement('button')
+
+  newBtn.type = 'button'
+  newBtn.className = 'conv-opt conv-opt--new'
+  const plusIc = document.createElement('span')
+
+  plusIc.className = 'mx-icon'
+  plusIc.innerHTML = ICONS.plus
+  const newTxt = document.createElement('span')
+
+  newTxt.className = 'conv-opt-name'
+  newTxt.textContent = t('newChat')
+  newBtn.append(plusIc, newTxt)
+  newBtn.addEventListener('click', () => void selectConversationTarget('__new__'))
+  popover.append(divider, newBtn)
 }
 
 function populateRuntimeAndModelSelectors(): void {
@@ -952,7 +1146,7 @@ function detachActiveRunUiOnly(): void {
 
 function bindShellEvents(): void {
   const teamSel = document.getElementById('sel-team') as HTMLSelectElement
-  const convSel = document.getElementById('sel-conv') as HTMLSelectElement
+  const convTrigger = document.getElementById('btn-conv-picker') as HTMLButtonElement
   const rtSel = document.getElementById('sel-runtime') as HTMLSelectElement
   const modelSel = document.getElementById('sel-model') as HTMLSelectElement
   const drvSel = document.getElementById('sel-driver') as HTMLSelectElement
@@ -1017,25 +1211,20 @@ function bindShellEvents(): void {
     await connectBridgeAndBg()
   })
 
-  convSel.addEventListener('change', async () => {
-    if (convSel.value === '__new__') {
-      startFreshConversationState()
-      await saveSettings({ lastSessionId: undefined })
-      await refreshModelOptions()
-    } else if (client && activeTeamId) {
-      await openExistingConversation(convSel.value, activeTeamId)
-      await saveSettings({ lastSessionId: activeSessionId })
-    }
-    populateSelectors()
-    refreshChatArea()
-    postBg({
-      type: 'panel-prefs',
-      driverMode: settings.driverMode,
-      backgroundMode: settings.backgroundMode,
-      sessionKey: currentSessionKey(),
-      sessionTitle: currentConversationTitle(),
-    })
-    await bridge.syncMeta({ sessionId: activeSessionId })
+  convTrigger.addEventListener('click', (ev) => {
+    ev.stopPropagation()
+    setConvPopoverOpen(!convPopoverOpen)
+  })
+  document.addEventListener('click', (ev) => {
+    if (!convPopoverOpen) return
+    const target = ev.target as Node | null
+    const wrap = convTrigger.closest('.conv-picker-wrap')
+
+    if (wrap && target && wrap.contains(target)) return
+    setConvPopoverOpen(false)
+  })
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && convPopoverOpen) setConvPopoverOpen(false)
   })
 
   rtSel.addEventListener('change', async () => {
@@ -1502,13 +1691,13 @@ async function consumePendingXMention(expectedId?: string): Promise<void> {
   }
 
   const targetBotId = settings.xMentionsBotSessionId
-  const allKnown = [...bots, ...conversations]
+  const allKnownIds = new Set([
+    ...(bergaSessionId ? [bergaSessionId] : []),
+    ...bots.map((b) => b.sessionId),
+    ...conversations.map((c) => c.sessionId),
+  ])
 
-  if (
-    targetBotId &&
-    targetBotId !== activeSessionId &&
-    allKnown.some((c) => c.sessionId === targetBotId)
-  ) {
+  if (targetBotId && targetBotId !== activeSessionId && allKnownIds.has(targetBotId)) {
     await openExistingConversation(targetBotId, activeTeamId)
     await saveSettings({ lastSessionId: activeSessionId })
     populateSelectors()
@@ -2003,24 +2192,11 @@ function refreshChatArea(): void {
     },
     downloadGroups,
     onDownloadFile: handleDownloadFile,
-    activeBotName: activeBotName(),
+    activeEntity: activeEntityInfo(),
+    bergaSessionId: bergaSessionId || undefined,
     bots,
     onSelectBot: (sessionId) => {
-      if (!client || !activeTeamId) return
-      void (async () => {
-        await openExistingConversation(sessionId, activeTeamId)
-        await saveSettings({ lastSessionId: activeSessionId })
-        populateSelectors()
-        refreshChatArea()
-        postBg({
-          type: 'panel-prefs',
-          driverMode: settings.driverMode,
-          backgroundMode: settings.backgroundMode,
-          sessionKey: currentSessionKey(),
-          sessionTitle: currentConversationTitle(),
-        })
-        await bridge.syncMeta({ sessionId: activeSessionId })
-      })()
+      void selectConversationTarget(sessionId)
     },
     onQuickUsePage: () => void attachCurrentPage(),
     onQuickAnnotate: () => void startAnnotation(),

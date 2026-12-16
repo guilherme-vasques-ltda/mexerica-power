@@ -145,6 +145,23 @@ for (const [targetName, srcPath] of Object.entries(brandAssets)) {
   cpSync(srcPath, join(brandDir, targetName))
 }
 
+// Bundle crisp 128px WebP faces for Berga and all 22 Mexeriquinhas (~176 KB total).
+const mexCatalog = JSON.parse(
+  readFileSync(join(repoRoot, 'packages/mexeriquinhas/src/catalog.json'), 'utf8'),
+) as { arts: string[] }
+const mexOutDir = join(brandDir, 'mexeriquinhas')
+
+mkdirSync(mexOutDir, { recursive: true })
+for (const art of mexCatalog.arts) {
+  const srcPath = join(repoRoot, 'brand/assets/mexeriquinhas', art, '128/livre-1.webp')
+
+  if (!existsSync(srcPath)) {
+    console.error(`Missing Mexeriquinha art asset: ${srcPath}`)
+    process.exit(1)
+  }
+  cpSync(srcPath, join(mexOutDir, `${art}.webp`))
+}
+
 if (makeZip) {
   const version = typeof manifest.version === 'string' ? manifest.version : '1.0.0'
   const zipPath = join(extRoot, `mexerica-chrome-extension-${version}.zip`)

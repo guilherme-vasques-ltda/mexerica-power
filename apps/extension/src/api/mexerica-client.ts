@@ -33,6 +33,7 @@ export type ConversationSummary = {
   kind?: string
   parentSessionId?: string
   isBot?: boolean
+  berga?: boolean
 }
 
 export type RuntimeSummary = {
@@ -115,6 +116,7 @@ export type ConversationDetail = {
   title?: string
   runtimeId?: string
   agentRuntime?: string
+  berga?: boolean
   activeRun: { streamId: string; startedAt?: string } | null
   approvalCards: ServerApprovalCard[]
   messages: ChatMessage[]
@@ -400,6 +402,7 @@ export class MexericaClient {
       title?: string
       runtimeId?: string
       agentRuntime?: string
+      berga?: boolean
       activeRun?: { streamId: string; startedAt?: string } | null
       approvalCards?: ServerApprovalCard[]
     }>(`/agent/conversations/${encodeURIComponent(sessionId)}?${q.toString()}`)
@@ -408,6 +411,7 @@ export class MexericaClient {
       title: data.title,
       runtimeId: data.runtimeId,
       agentRuntime: data.agentRuntime,
+      ...(data.berga ? { berga: true } : {}),
       activeRun: data.activeRun ?? null,
       approvalCards: Array.isArray(data.approvalCards) ? data.approvalCards : [],
       messages: (data.messages ?? []).map((m) => ({
@@ -415,6 +419,31 @@ export class MexericaClient {
         role: m.role,
         parts: Array.isArray(m.parts) ? m.parts : [],
       })),
+    }
+  }
+
+  /** Opens or retrieves the user's private Berga orchestrator conversation for this team. */
+  async openBergaChat(
+    teamId: string,
+  ): Promise<{ sessionId: string } | { needsComputer: true } | null> {
+    try {
+      const data = await this.requestJson<{ sessionId?: string }>(
+        `/teams/${encodeURIComponent(teamId)}/berga/chat`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ locale: this.locale }),
+        },
+      )
+
+      return data.sessionId ? { sessionId: data.sessionId } : null
+    } catch (err) {
+      if (err instanceof MexericaApiError) {
+        if (err.status === 409) return { needsComputer: true }
+        if (err.status === 404 || err.status === 403) return null
+      }
+
+      return null
     }
   }
 

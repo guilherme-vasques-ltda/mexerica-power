@@ -444,8 +444,19 @@ async function render(): Promise<void> {
             : teamList[0]?.id
 
         if (!teamId) return
-        const botList = await api.listBots(teamId)
+        const [bergaRes, botList] = await Promise.all([
+          api.openBergaChat(teamId).catch(() => null),
+          api.listBots(teamId).catch(() => []),
+        ])
 
+        if (bergaRes && 'sessionId' in bergaRes) {
+          const opt = document.createElement('option')
+
+          opt.value = bergaRes.sessionId
+          opt.textContent = `${t('bergaName')} (${t('bergaDesc')})`
+          opt.selected = settings.xMentionsBotSessionId === bergaRes.sessionId
+          xBotSel.appendChild(opt)
+        }
         for (const bot of botList) {
           const opt = document.createElement('option')
 
