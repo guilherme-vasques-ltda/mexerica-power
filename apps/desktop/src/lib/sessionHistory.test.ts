@@ -10,6 +10,7 @@ import {
   resetSessionHistorySyncState,
   sessionHistoryImportedKey,
   sessionHistoryKey,
+  sessionHistoryRevisionKey,
   syncSessionHistory,
 } from './sessionHistory.ts'
 
@@ -191,7 +192,6 @@ test('offline visits and forgets persist across restarts and replay on reconnect
       storage.set(sessionHistoryImportedKey('u1', 't1'), '1')
       storage.set(sessionHistoryKey('u1', 't1'), JSON.stringify(serverVisits))
 
-      // Mutate while offline: both requests fail transiently, pending mutations stay persisted.
       recordSessionVisit('u1', 't1', 'visited-offline')
       forgetSessionVisits('u1', 't1', ['remove-me'])
       await flush()
@@ -199,7 +199,6 @@ test('offline visits and forgets persist across restarts and replay on reconnect
 
       assert.equal(readPendingSessionMutations('u1', 't1').length, 2)
 
-      // Simulate restart (in-memory state cleared, localStorage kept) and reconnect.
       resetSessionHistorySyncState()
       online = true
       const synced = await syncSessionHistory('u1', 't1')
@@ -215,25 +214,95 @@ test('offline visits and forgets persist across restarts and replay on reconnect
   )
 })
 
-test('definitive rejection drops pending record and prunes dead local entry', () =>
-  withBrowserEnv(
+test('more than 20 offline forgets replay in chunks of 20 and confirm each chunk separately', () => {
+  let online = false
+  let failSecondChunk = true
+  let revision = 1
+  const chunkSizes: number[] = []
+
+  return withBrowserEnv(
+    {
+      mexericaListSessionRecents: async () => ({ visits: [], revision }),
+      mexericaForgetSessionRecents: async (_teamId: string, sessionIds: string[]) => {
+        if (!online) throw new Error('network offline')
+        assert.ok(sessionIds.length <= 20, `batch too large: ${String(sessionIds.length)}`)
+        chunkSizes.push(sessionIds.length)
+        if (chunkSizes.length === 2 && failSecondChunk) throw new Error('temporary drop')
+        revision += 1
+
+        return { visits: [], revision }
+      },
+    },
+    async (storage) => {
+      storage.set(sessionHistoryImportedKey('u1', 't1'), '1')
+      const ids = Array.from({ length: 25 }, (_, i) => `s-${String(i)}`)
+
+      forgetSessionVisits('u1', 't1', ids)
+      await flush()
+      await flush()
+      assert.equal(readPendingSessionMutations('u1', 't1').length, 25)
+
+      // First chunk (20) confirms; second chunk (5) fails transiently and remains queued.
+      online = true
+      await syncSessionHistory('u1', 't1')
+      assert.deepEqual(chunkSizes, [20, 5])
+      assert.equal(readPendingSessionMutations('u1', 't1').length, 5)
+
+      // Retry finishes the remaining 5 IDs cleanly.
+      failSecondChunk = false
+      await syncSessionHistory('u1', 't1')
+      assert.deepEqual(chunkSizes, [20, 5, 5])
+      assert.deepEqual(readPendingSessionMutations('u1', 't1'), [])
+    },
+  )
+})
+
+test('definitive rejection drops pending record, while legacy route 404 preserves local visit', () => {
+  let mode: 'legacy_404' | 'deleted_chat' = 'legacy_404'
+  let recordCalls = 0
+
+  return withBrowserEnv(
     {
       mexericaRecordSessionRecent: async () => {
-        throw atlasErr('not_found')
+        recordCalls += 1
+        if (mode === 'legacy_404') {
+          throw atlasErr('not_found', 'Route POST /agent/session-recents not found')
+        }
+        throw atlasErr('not_found', 'Conversation not found')
       },
       mexericaListSessionRecents: async () => ({ visits: [], revision: 1 }),
     },
     async (storage) => {
       storage.set(sessionHistoryImportedKey('u1', 't1'), '1')
+
+      // Legacy backend 404 marks route unsupported and NEVER deletes the local visit.
+      recordSessionVisit('u1', 't1', 'local-kept')
+      await flush()
+      await flush()
+      assert.deepEqual(
+        readSessionHistory('u1', 't1').map((v) => v.sessionId),
+        ['local-kept'],
+      )
+      const callsAfterLegacy404 = recordCalls
+
+      recordSessionVisit('u1', 't1', 'local-kept-2')
+      await flush()
+      assert.equal(recordCalls, callsAfterLegacy404)
+
+      // Genuine missing conversation 404 drops pending record and prunes dead local entry.
+      resetSessionHistorySyncState()
+      mode = 'deleted_chat'
+      storage.set(sessionHistoryKey('u1', 't1'), '[]')
       recordSessionVisit('u1', 't1', 'deleted-chat')
       await flush()
       await flush()
       assert.deepEqual(readPendingSessionMutations('u1', 't1'), [])
       assert.deepEqual(readSessionHistory('u1', 't1'), [])
     },
-  ))
+  )
+})
 
-test('stale GET response cannot overwrite a newer confirmed POST (reverse order and lower revision)', () => {
+test('stale GET response cannot overwrite a newer confirmed POST within or across windows', () => {
   let resolveSlowGet!: (snapshot: SessionRecentsSnapshot) => void
   const order: string[] = []
   let listCount = 0
@@ -249,7 +318,6 @@ test('stale GET response cannot overwrite a newer confirmed POST (reverse order 
           })
         }
 
-        // Simulate a stale server response carrying an older revision (1 < 2).
         return Promise.resolve({
           visits: [{ sessionId: 'older', openedAt: 100 }],
           revision: 1,
@@ -286,16 +354,60 @@ test('stale GET response cannot overwrite a newer confirmed POST (reverse order 
         afterReverseOrder.map((v) => v.sessionId),
         ['just-opened', 'older'],
       )
+      assert.equal(storage.get(sessionHistoryRevisionKey('u1', 't1')), '2')
 
-      // 2. A subsequent GET returning a lower revision (1 < 2) must be discarded.
-      const afterStaleGet = await syncSessionHistory('u1', 't1')
+      // 2. Simulate another window (fresh in-memory state sharing localStorage) receiving a stale
+      // revision 1 GET after revision 2 was committed in localStorage.
+      resetSessionHistorySyncState()
+      const afterCrossWindowStaleGet = await syncSessionHistory('u1', 't1')
 
       assert.deepEqual(
-        afterStaleGet.map((v) => v.sessionId),
+        afterCrossWindowStaleGet.map((v) => v.sessionId),
         ['just-opened', 'older'],
       )
     },
   )
+})
+
+test('coordinates cross-window sync with navigator.locks when available', () => {
+  const lockNames: string[] = []
+  const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      locks: {
+        request: async <T>(name: string, cb: () => Promise<T>) => {
+          lockNames.push(name)
+
+          return cb()
+        },
+      },
+    },
+  })
+
+  return withBrowserEnv(
+    {
+      mexericaListSessionRecents: async () => ({
+        visits: [{ sessionId: 'synced', openedAt: 500 }],
+        revision: 1,
+      }),
+    },
+    async (storage) => {
+      storage.set(sessionHistoryImportedKey('u1', 't1'), '1')
+      const visits = await syncSessionHistory('u1', 't1')
+
+      assert.deepEqual(
+        visits.map((v) => v.sessionId),
+        ['synced'],
+      )
+      assert.equal(lockNames.length, 1)
+      assert.ok(lockNames[0].includes(sessionHistoryKey('u1', 't1')))
+    },
+  ).finally(() => {
+    if (oldNavigator) Object.defineProperty(globalThis, 'navigator', oldNavigator)
+    else Reflect.deleteProperty(globalThis, 'navigator')
+  })
 })
 
 test('sync falls back to local cache when offline and stops hammering unsupported servers', () => {

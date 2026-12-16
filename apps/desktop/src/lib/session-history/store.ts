@@ -1,4 +1,4 @@
-import { parseAtlasError } from '../../api/errors.ts'
+import { isRouteNotFound, parseAtlasError } from '../../api/errors.ts'
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage.ts'
 
 export type SessionVisit = { sessionId: string; openedAt: number }
@@ -13,13 +13,58 @@ export type ScopeSyncState = {
   unsupported: boolean
 }
 
+export type RecentsBridge = {
+  mexericaListSessionRecents?: (teamId: string) => Promise<SessionRecentsSnapshot>
+  mexericaRecordSessionRecent?: (
+    teamId: string,
+    sessionId: string,
+    openedAt?: number,
+  ) => Promise<SessionRecentsSnapshot>
+  mexericaImportSessionRecents?: (
+    teamId: string,
+    visits: SessionVisit[],
+  ) => Promise<SessionRecentsSnapshot>
+  mexericaForgetSessionRecents?: (
+    teamId: string,
+    sessionIds: string[],
+  ) => Promise<SessionRecentsSnapshot>
+}
+
+const syncStates = new Map<string, ScopeSyncState>()
+
+export function scopeSyncState(userId: string, teamId: string): ScopeSyncState {
+  const key = sessionHistoryKey(userId, teamId)
+  const existing = syncStates.get(key)
+
+  if (existing) return existing
+  const created: ScopeSyncState = {
+    running: null,
+    needsRefresh: false,
+    lastRevision: -1,
+    unsupported: false,
+  }
+
+  syncStates.set(key, created)
+
+  return created
+}
+
+export function resetSessionHistorySyncState(): void {
+  syncStates.clear()
+}
+
+export function recentsBridge(): RecentsBridge | undefined {
+  return typeof window === 'undefined' ? undefined : (window as { api?: RecentsBridge }).api
+}
+
 export const SESSION_HISTORY_LIMIT = 8
+export const FORGET_BATCH_SIZE = 20
+
 const DEFINITIVE_ERROR_CODES = new Set([
   'not_found',
   'forbidden',
   'invalid_request',
   'validation_error',
-  'route_not_found',
   'subscription_required',
 ])
 
@@ -32,9 +77,30 @@ export const sessionHistoryImportedKey = (userId: string, teamId: string) =>
 export const sessionHistoryPendingKey = (userId: string, teamId: string) =>
   `nuphos.sessionHistory.pending.${JSON.stringify([userId, teamId])}`
 
+export const sessionHistoryRevisionKey = (userId: string, teamId: string) =>
+  `nuphos.sessionHistory.revision.${JSON.stringify([userId, teamId])}`
+
 export const errorCode = (error: unknown) => parseAtlasError(error).code ?? ''
-export const isRouteUnsupported = (error: unknown) => errorCode(error) === 'route_not_found'
-export const isDefinitiveError = (error: unknown) => DEFINITIVE_ERROR_CODES.has(errorCode(error))
+export const isRouteUnsupported = (error: unknown) => isRouteNotFound(parseAtlasError(error))
+export const isDefinitiveError = (error: unknown) => {
+  const parsed = parseAtlasError(error)
+
+  return !isRouteNotFound(parsed) && DEFINITIVE_ERROR_CODES.has(parsed.code ?? '')
+}
+
+/** Coordinates recents sync across renderer windows sharing localStorage when Web Locks exist. */
+export function withCrossWindowLock<T>(lockName: string, task: () => Promise<T>): Promise<T> {
+  const locks =
+    typeof navigator !== 'undefined'
+      ? (
+          navigator as {
+            locks?: { request?: <R>(name: string, cb: () => Promise<R>) => Promise<R> }
+          }
+        ).locks
+      : undefined
+
+  return typeof locks?.request === 'function' ? locks.request(lockName, task) : task()
+}
 
 export function isValidVisit(entry: unknown): entry is SessionVisit {
   return (
@@ -109,6 +175,23 @@ export const isSessionHistoryImported = (userId: string, teamId: string) =>
 export const markSessionHistoryImported = (userId: string, teamId: string) =>
   writeLocalStorage(sessionHistoryImportedKey(userId, teamId), '1')
 
+export function readSessionHistoryRevision(userId: string, teamId: string): number {
+  const raw = readLocalStorage(sessionHistoryRevisionKey(userId, teamId))
+
+  if (raw === null) return -1
+  const parsed = Number(raw)
+
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : -1
+}
+
+export function writeSessionHistoryRevision(
+  userId: string,
+  teamId: string,
+  revision: number,
+): void {
+  writeLocalStorage(sessionHistoryRevisionKey(userId, teamId), String(revision))
+}
+
 export function readPendingSessionMutations(
   userId: string,
   teamId: string,
@@ -163,9 +246,15 @@ export function commitRemoteSnapshot(
   snapshot: SessionRecentsSnapshot,
   state: ScopeSyncState,
 ): SessionVisit[] {
+  // Share the highest committed revision through localStorage so another window's newer write
+  // can never be overwritten by an older GET resolving in this window.
+  const sharedRevision = Math.max(state.lastRevision, readSessionHistoryRevision(userId, teamId))
+
+  state.lastRevision = sharedRevision
   if (typeof snapshot.revision === 'number') {
-    if (snapshot.revision < state.lastRevision) return readSessionHistory(userId, teamId)
+    if (snapshot.revision < sharedRevision) return readSessionHistory(userId, teamId)
     state.lastRevision = snapshot.revision
+    writeSessionHistoryRevision(userId, teamId, snapshot.revision)
   }
   const remote = Array.isArray(snapshot.visits)
     ? mergeSessionVisits(snapshot.visits.filter(isValidVisit), [])
