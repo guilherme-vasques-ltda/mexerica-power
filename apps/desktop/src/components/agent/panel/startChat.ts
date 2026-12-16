@@ -7,11 +7,13 @@ import {
   nextTaskProjectId,
   takeNextTaskWorkspace,
 } from '../../../lib/taskProjects.ts'
+import { computerWaitFields } from '../../../mexerica/computer-wait/sendFields.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { credentialSelectionSignature } from './credentialAccess.ts'
 import { newConversationCredentialAccessForRequest } from './credentialRequest.ts'
 import { optimisticSenderMetadata } from './optimisticSender.ts'
+import { rememberDispatchedDraft } from './queuedAutoSend.ts'
 import { markMessageSent } from './sentMessageMotion.ts'
 import { retainOpenedTabs } from './sessionContinuity.ts'
 import { newAgentStreamId, uid } from './stall.ts'
@@ -47,12 +49,12 @@ export function runStartChatWith(
   ctx: StartChatCtx,
   prompt: string,
   initialMessage?: Message,
-  // When the first message carries attachments, hold the agent
-  // until the upload finalizes: the chat opens immediately with a loading
-  // card, then `run` resolves the upload part and the stream starts.
+  // First-message attachments: the chat opens at once with a loading card, and
+  // the stream starts once `run` resolves the upload part.
   deferredUpload?: {
     messageId: string
     run: () => Promise<TransferUploadPart>
+    filePaths?: string[]
   },
   prepared?: WorktreeRecord,
 ): boolean {
@@ -105,9 +107,7 @@ export function runStartChatWith(
   track('agent_chat_started', {
     prompt_length: prompt.length,
     has_initial_message: Boolean(initialMessage),
-    // Which mode the user chose to open this conversation in. Bypass is a
-    // deliberate, standing hand-over of confirmation, so its share of new
-    // conversations reads as trust depth per team.
+    // The chosen mode: bypass is a standing hand-over, so its share reads as trust per team.
     permission_mode: defaultPermissionMode,
   })
   const title = prompt.length > 32 ? `${prompt.slice(0, 32)}…` : prompt
@@ -125,6 +125,9 @@ export function runStartChatWith(
   const streamStartedAt = Date.now()
   const credentialAccess = newConversationCredentialAccess
   const credentialAccessForRequest = newConversationCredentialAccessForRequest(credentialAccess)
+  const initialConfig = Object.keys(newConversationSessionConfig).length
+    ? newConversationSessionConfig
+    : undefined
   const initial: Tab = {
     id,
     sessionId,
@@ -143,6 +146,8 @@ export function runStartChatWith(
     error: null,
     autoResumeAttempts: 0,
     credentialAccess,
+    stored: false,
+    ...(initialConfig ? { heldInitialSessionConfig: initialConfig } : {}),
     readOnly: false,
     slackThread: null,
   }
@@ -157,6 +162,14 @@ export function runStartChatWith(
   syncTranscriptNow(initial)
 
   const launch = (messages: Message[], sId: string) => {
+    const draftText = userMsg.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n\n')
+
+    rememberDispatchedDraft(sId, {
+      id: userMsg.id,
+      text: draftText,
+      filePaths: deferredUpload?.filePaths ?? [],
+      ...(userMsg.turnKind ? { turnKind: userMsg.turnKind } : {}),
+    })
     void window.api
       .agentStart({
         streamId: sId,
@@ -175,12 +188,11 @@ export function runStartChatWith(
         permissionMode: defaultPermissionMode,
         agentRuntime: newConversationRuntime.provider,
         runtimeId: newConversationRuntime.id,
+        ...computerWaitFields(userMsg.id, { runtimeId: newConversationRuntime.id }, 'turn'),
         workspace,
         mexericaProjectId,
         ...(mexericaProjectGroupId && { mexericaProjectGroupId }),
-        ...(Object.keys(newConversationSessionConfig).length
-          ? { initialSessionConfig: newConversationSessionConfig }
-          : {}),
+        ...(initialConfig ? { initialSessionConfig: initialConfig } : {}),
       })
       .catch((err: unknown) => {
         const message = err instanceof Error ? err.message : String(err)
@@ -222,33 +234,17 @@ export function runStartChatWith(
           ...userMsg,
           parts: userMsg.parts.map((p) => (p.type === 'transfer-upload' ? uploadPart : p)),
         }
-        const nextStreamId = uid()
-        const nextStartedAt = Date.now()
+        const next = { streaming: true, streamId: uid(), streamStartedAt: Date.now() }
 
         setTabs((prev) =>
           prev.map((t) =>
             t.id === id
-              ? {
-                  ...t,
-                  messages: [patched],
-                  streaming: true,
-                  connected: false,
-                  phase: null,
-                  streamId: nextStreamId,
-                  streamStartedAt: nextStartedAt,
-                  error: null,
-                }
+              ? { ...t, messages: [patched], ...next, connected: false, phase: null, error: null }
               : t,
           ),
         )
-        syncTranscriptNow({
-          ...initial,
-          messages: [patched],
-          streaming: true,
-          streamId: nextStreamId,
-          streamStartedAt: nextStartedAt,
-        })
-        launch([patched], nextStreamId)
+        syncTranscriptNow({ ...initial, messages: [patched], ...next })
+        launch([patched], next.streamId)
       })
       .catch((err: unknown) => {
         uploadingTabsRef.current.delete(id)
@@ -264,29 +260,14 @@ export function runStartChatWith(
               : p,
           ),
         }
+        const halted = { streaming: false, streamId: null, streamStartedAt: null }
 
         setTabs((prev) =>
-          prev.map((t) =>
-            t.id === id
-              ? {
-                  ...t,
-                  messages: [patched],
-                  streaming: false,
-                  streamId: null,
-                  streamStartedAt: null,
-                }
-              : t,
-          ),
+          prev.map((t) => (t.id === id ? { ...t, messages: [patched], ...halted } : t)),
         )
         // Persist the failed card so reopening the conversation doesn't show a
         // stale "uploading" state (the optimistic card was already synced).
-        syncTranscriptNow({
-          ...initial,
-          messages: [patched],
-          streaming: false,
-          streamId: null,
-          streamStartedAt: null,
-        })
+        syncTranscriptNow({ ...initial, messages: [patched], ...halted })
         toast.apiError(t('Upload failed'), err)
       })
 

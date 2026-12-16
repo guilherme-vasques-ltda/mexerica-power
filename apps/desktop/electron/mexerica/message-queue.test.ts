@@ -25,6 +25,7 @@ test('an old server announces nothing', async () => {
   assert.deepEqual(await queue.readQueueCapabilities(), {
     queueFirst: false,
     reorder: false,
+    computerWait: false,
   })
   assert.deepEqual(calls, ['GET /agent/mexerica-queue/capabilities'])
 })
@@ -34,5 +35,31 @@ test('a server with the queue announces its parts', async () => {
   assert.deepEqual(await queue.readQueueCapabilities(), {
     queueFirst: true,
     reorder: false,
+    computerWait: false,
   })
+})
+
+test('a server that holds sends for an offline computer says so (MEP-796)', async () => {
+  const v2 = { version: 2, maxWaitSeconds: 86_400, cancel: true, prepareDraft: true }
+
+  capabilities = () => ({ computerWait: v2 })
+  // Version 2 kept no order across replicas: this app does not hold sends with it.
+  assert.equal((await queue.readQueueCapabilities()).computerWait, false)
+  capabilities = () => ({
+    computerWait: {
+      ...v2,
+      version: 3,
+      firstMessage: true,
+      attachments: true,
+      promote: true,
+      offer: true,
+    },
+  })
+  assert.equal((await queue.readQueueCapabilities()).computerWait, true)
+})
+
+test('promoting a queued message names it, its intent and its team', async () => {
+  calls.length = 0
+  await queue.promoteQueuedMessage('s 1', 'm/1', 'promote-m1', 't1')
+  assert.deepEqual(calls, ['POST /agent/conversations/s%201/queue/m%2F1/computer-wait?teamId=t1'])
 })

@@ -1,12 +1,16 @@
 import { api } from '../../../api'
 import { svg } from '../../../lib/atlas-link-mention/icons'
 import { isAtlasUrl, renderMentionChip } from '../../../lib/atlasLinkMention'
-import { pastesAsChip, splitPastedText } from '../../../lib/pastedText'
+import { pastesAsChip, splitPastedTextWithOffsets } from '../../../lib/pastedText'
 
 import { attachmentDragPaths } from './attachmentDrag'
+import { isImageAttachmentPath } from './attachments'
+import { appendRestoredMentions, draftTextFragment } from './composerMentionChips'
 import { pastePieces } from './composerPaste'
 import { pastedTextChip } from './composerPastedText'
-import { isImageAttachmentPath } from './attachments'
+
+import type { AgentMessageMention } from '../../../api/agent-types'
+import type { DraftMentionSpan } from './draftMentionSpans'
 
 // ------------------------------------------------------------------------
 // Image references: an "Image #N" chip marks where the Nth attached image
@@ -83,12 +87,6 @@ export function readEditorText(el: HTMLDivElement | null): string {
   return serializeNode(el).replace(/^\n+/, '')
 }
 
-/**
- * Rebuild the editor from serialized text, turning Nuphos links back into
- * chips. `[Image #N]` becomes a chip only when the caller restores the same
- * images (a draft); a recalled message has none, so it stays plain text.
- */
-/** Focus the editor with the caret after its last character. */
 export function focusAtEnd(el: HTMLElement) {
   el.focus({ preventScroll: true })
   const caret = document.createRange()
@@ -108,13 +106,27 @@ export function focusAtEndSoon(ref: { current: HTMLElement | null }) {
   return () => window.cancelAnimationFrame(frame)
 }
 
-export function restoreEditorText(el: HTMLDivElement, text: string, images = 0) {
+/**
+ * Rebuild the editor from serialized text, turning Nuphos links back into
+ * chips. `[Image #N]` becomes a chip only when the caller restores the same
+ * images (a draft); a recalled message has none, so it stays plain text.
+ */
+export function restoreEditorText(
+  el: HTMLDivElement,
+  text: string,
+  images = 0,
+  mentions?: AgentMessageMention[],
+  mentionSpans?: DraftMentionSpan[],
+) {
   const nodes: Node[] = []
 
-  for (const segment of splitPastedText(text)) {
-    if (segment.pasted) nodes.push(pastedTextChip(segment.text))
-    else restoreLines(nodes, segment.text, images)
-  }
+  appendRestoredMentions(
+    nodes,
+    splitPastedTextWithOffsets(text),
+    pastedTextChip,
+    (plain) => restoreLines(nodes, plain, images),
+    { mentions, mentionSpans },
+  )
   el.replaceChildren(...nodes)
 }
 
@@ -157,77 +169,63 @@ export function insertMentionIntoEditor(
   insertChipIntoEditor(el, renderMentionChip(url), opts)
 }
 
-export function insertChipIntoEditor(
+function insertAtCaret(
   el: HTMLDivElement,
-  chip: HTMLElement,
-  opts?: { appendToEnd?: boolean },
+  appendToEnd: boolean | undefined,
+  block: boolean,
+  insert: (range: Range) => ChildNode | null,
 ) {
   el.focus()
   const sel = window.getSelection()
-  let range: Range
+  const atSel = !appendToEnd && sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)
+  const range = atSel ? sel.getRangeAt(0) : document.createRange()
 
-  if (!opts?.appendToEnd && sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
-    range = sel.getRangeAt(0)
-    range.deleteContents()
-  } else {
-    range = document.createRange()
-    range.selectNodeContents(el)
-    range.collapse(false)
-  }
-  // Pad with a leading space if the previous character isn't whitespace, so
-  // multiple chips don't visually fuse together.
-  const before = readEditorText(el)
-
-  if (before && !/\s$/.test(before)) {
-    range.insertNode(document.createTextNode(' '))
-    range.collapse(false)
-  }
-  range.insertNode(chip)
-  const trailing = document.createTextNode(' ')
-
-  chip.after(trailing)
-  range.setStartAfter(trailing)
-  range.setEndAfter(trailing)
-  if (sel) {
-    sel.removeAllRanges()
-    sel.addRange(range)
-  }
-}
-
-export function insertTextIntoEditor(
-  el: HTMLDivElement,
-  text: string,
-  opts?: { appendToEnd?: boolean },
-) {
-  el.focus()
-  const sel = window.getSelection()
-  let range: Range
-
-  if (!opts?.appendToEnd && sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
-    range = sel.getRangeAt(0)
-    range.deleteContents()
-  } else {
-    range = document.createRange()
+  if (atSel) range.deleteContents()
+  else {
     range.selectNodeContents(el)
     range.collapse(false)
   }
   const before = readEditorText(el)
-  // A multi-line block starts on its own line; inline text only needs a space.
-  const block = text.includes('\n')
 
   if (before && !(block ? /\n$/ : /\s$/).test(before)) {
     range.insertNode(document.createTextNode(block ? '\n' : ' '))
     range.collapse(false)
   }
-  const node = document.createTextNode(text)
+  const last = insert(range)
 
-  range.insertNode(node)
-  range.setStartAfter(node)
-  range.setEndAfter(node)
-  if (sel) {
-    sel.removeAllRanges()
-    sel.addRange(range)
-  }
+  if (last) range.setStartAfter(last)
+  if (last) range.collapse(true)
+  sel?.removeAllRanges()
+  sel?.addRange(range)
+}
+
+export function insertChipIntoEditor(
+  el: HTMLDivElement,
+  chip: HTMLElement,
+  opts?: { appendToEnd?: boolean },
+) {
+  insertAtCaret(el, opts?.appendToEnd, false, (range) => {
+    range.insertNode(chip)
+    const trailing = document.createTextNode(' ')
+
+    chip.after(trailing)
+
+    return trailing
+  })
+}
+
+export function insertTextIntoEditor(
+  el: HTMLDivElement,
+  text: string,
+  opts?: { appendToEnd?: boolean; mentions?: AgentMessageMention[] },
+) {
+  insertAtCaret(el, opts?.appendToEnd, text.includes('\n'), (range) => {
+    const { fragment, last } = draftTextFragment(text, opts?.mentions)
+
+    range.insertNode(fragment)
+
+    return last
+  })
 }
 
 /**

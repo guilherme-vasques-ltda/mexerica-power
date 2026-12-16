@@ -4,6 +4,8 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { isImageAttachmentPath } from './attachments.ts'
 import { loadComposerDraft, saveComposerDraft } from './composerDrafts.ts'
 import { restoreEditorText } from './composerSerialize.ts'
+import { mentionedChipOffsets } from './draftMentionSpans.ts'
+import { mentionedChips } from './messageMentionText.ts'
 
 import type { ComposerDraft } from './composerDrafts.ts'
 import type { ComposerState } from './useComposerState'
@@ -43,6 +45,8 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
 
     if (!key || !ref.current) return
     const attachments = restoredAttachments.current ?? { filePaths, deferredPreviewPaths }
+    const mentions = mentionedChips(ref.current)
+    const mentionSpans = mentionedChipOffsets(ref.current)
 
     pending.current = {
       key,
@@ -53,6 +57,8 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
         ...(attachments.deferredPreviewPaths?.length && {
           deferredPreviewPaths: attachments.deferredPreviewPaths,
         }),
+        ...(mentions.length > 0 && { mentions }),
+        ...(mentionSpans.length > 0 && { mentionSpans }),
       },
     }
     window.clearTimeout(timer.current)
@@ -77,6 +83,8 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
         el,
         draft?.text ?? '',
         draft?.filePaths.filter(isImageAttachmentPath).length,
+        draft?.mentions,
+        draft?.mentionSpans,
       )
       const restored = {
         filePaths: draft?.filePaths ?? [],
@@ -107,4 +115,13 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
     record()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filePaths, folderPaths, deferredPreviewPaths])
+
+  return () => {
+    const key = activeKey.current
+
+    if (!key) return
+    window.clearTimeout(timer.current)
+    pending.current = null
+    saveComposerDraft(key, { text: '', filePaths: [], folderPaths: [] })
+  }
 }
