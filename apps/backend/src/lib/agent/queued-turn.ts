@@ -280,6 +280,8 @@ async function launchChat(
       const retry = { ...item, offlineSince }
 
       await requeueTurnQueue(target.userId, target.sessionId, [], retry, undefined, true)
+    } else if (error instanceof AppError && error.code === 'computer_wait_conflict_pending') {
+      retryQueuedTurn(target.userId, target.sessionId)
     } else if ((await takePendingUserMessages(target.userId, target.sessionId, [item])).length) {
       const reason =
         error instanceof AppError && error.status < 500

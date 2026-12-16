@@ -79,6 +79,10 @@ export type ComputerWait = {
   promotionPending?: true
   /** Active queue reorders fencing this pre-swap promotion until each swap commits or aborts. */
   reorderFences?: { op: string; at: Date }[]
+  /** Active sweeper rollback fencing settlement until Redis swap completes. */
+  rollbackFenceAt?: Date
+  /** Monotonic rollback counter checked by settlement after verifying Redis. */
+  rollbackSeq?: number
   /** The queued send in full; dropped once it ran or its draft was discarded. */
   item?: PendingUserMessage
   draftDismissedAt?: Date

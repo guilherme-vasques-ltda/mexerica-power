@@ -11,9 +11,18 @@ export const REORDER_FENCE_MS = 10_000
 export const reorderFenced = (wait: ComputerWait, wallNow = Date.now()) =>
   Boolean(wait.reorderFences?.some((f) => wallNow - f.at.getTime() < REORDER_FENCE_MS))
 
+export const rollbackFenced = (wait: ComputerWait, wallNow = Date.now()) =>
+  Boolean(wait.rollbackFenceAt && wallNow - wait.rollbackFenceAt.getTime() < REORDER_FENCE_MS)
+
 const unfencedFilter = () => ({
   $not: { $elemMatch: { at: { $gt: new Date(Date.now() - REORDER_FENCE_MS) } } },
 })
+
+const noActiveRollbackFilter = () => {
+  const staleBefore = new Date(Date.now() - REORDER_FENCE_MS)
+
+  return [{ rollbackFenceAt: { $exists: false } }, { rollbackFenceAt: { $lte: staleBefore } }]
+}
 
 export async function lockReorderedPromotions(
   ownerUserId: string,
@@ -98,31 +107,44 @@ export async function clearPromotionPendingOnce(waitId: string): Promise<Compute
       status: 'waiting',
       promotionPending: true,
       reorderFences: unfencedFilter(),
+      $or: noActiveRollbackFilter(),
     },
-    { $unset: { promotionPending: '', reorderFences: '' } },
+    { $unset: { promotionPending: '', reorderFences: '', rollbackFenceAt: '' } },
     { returnDocument: 'after' },
   )
 }
 
-export async function settlePromotionPending(
+export async function settleStampedPromotion(
   waitId: string,
-): Promise<{ status: 'settled' | 'busy' | 'closed'; wait: ComputerWait | null }> {
+  hasStampInRedis: () => Promise<boolean>,
+): Promise<{ status: 'settled' | 'missing' | 'busy' | 'closed'; wait: ComputerWait | null }> {
   for (let attempt = 0; attempt < 25; attempt++) {
+    const doc = await computerWaits().findOne({ _id: waitId })
+
+    if (!doc || doc.status !== 'waiting') return { status: 'closed', wait: doc }
+    if (reorderFenced(doc) || rollbackFenced(doc)) {
+      await delay(20)
+      continue
+    }
+    if (!(await hasStampInRedis())) return { status: 'missing', wait: doc }
+    const seq = doc.rollbackSeq ?? 0
     const updated = await computerWaits().findOneAndUpdate(
-      { _id: waitId, status: 'waiting', reorderFences: unfencedFilter() },
-      { $unset: { promotionPending: '', reorderFences: '' } },
+      {
+        _id: waitId,
+        status: 'waiting',
+        reorderFences: unfencedFilter(),
+        $or: noActiveRollbackFilter(),
+        ...(seq ? { rollbackSeq: seq } : { rollbackSeq: { $exists: false } }),
+      },
+      { $unset: { promotionPending: '', reorderFences: '', rollbackFenceAt: '' } },
       { returnDocument: 'after' },
     )
 
     if (updated) return { status: 'settled', wait: updated }
-    const current = await computerWaits().findOne({ _id: waitId })
-
-    if (!current || current.status !== 'waiting') return { status: 'closed', wait: current }
-    if (reorderFenced(current)) await delay(20)
   }
-  const current = await computerWaits().findOne({ _id: waitId })
+  const doc = await computerWaits().findOne({ _id: waitId })
 
-  if (!current || current.status !== 'waiting') return { status: 'closed', wait: current }
+  if (!doc || doc.status !== 'waiting') return { status: 'closed', wait: doc }
 
-  return { status: 'busy', wait: current }
+  return { status: 'busy', wait: doc }
 }

@@ -11,7 +11,7 @@ import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { canReplyIn, usableConversationComputer } from '@/lib/agent/devices/conversation-computer'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
-import { replacePendingEntry } from '@/lib/agent/pending-replace'
+import { readMoveEpoch, replacePendingEntry } from '@/lib/agent/pending-replace'
 import { openSignInRequest } from '@/lib/agent/sign-in-request'
 import { turnRunner } from '@/lib/agent/turn-runner'
 import { mongo } from '@/lib/db'
@@ -29,7 +29,7 @@ import {
   sessionBusy,
   throwIfCancelledOrStarted,
 } from './promotion-guards'
-import { settlePromotionPending } from './reorder-fence'
+import { settleStampedPromotion } from './reorder-fence'
 import { isEligibleWaitPart, unwrapUploadPart } from './rules'
 import { nextQueueSequence } from './sequence'
 import {
@@ -152,6 +152,10 @@ export async function promoteQueuedSend(args: {
 
     if (latest?.runtimeId !== runtimeId || latest.userId !== owner || latest.teamId !== teamId)
       throw computerWaitNotEligible()
+    const moveEpoch = await readMoveEpoch(owner, sessionId, messageId)
+
+    if (moveEpoch === null)
+      throw new AppError(503, 'computer_wait_storage_unavailable', 'Computer waits are unavailable')
     const queue = await listPendingUserMessages(owner, sessionId)
     const item = promotable(
       queue.find((entry) => entry.id === messageId),
@@ -178,6 +182,8 @@ export async function promoteQueuedSend(args: {
       ...rest
     } = item
     const queueSequence = await placeOf(item, queue, { owner, sessionId, teamId })
+
+    if ((await readMoveEpoch(owner, sessionId, messageId)) !== moveEpoch) throw alreadyStarted()
     const wait = await mongo
       .withSession((session) =>
         session.withTransaction(async () => {
@@ -237,28 +243,32 @@ export async function promoteQueuedSend(args: {
       await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
     }
     const stamped = stampComputerWait(wait.item!, wait)
-
-    if (!(await replacePendingEntry(owner, sessionId, item, stamped))) {
-      const live = (await listPendingUserMessages(owner, sessionId)).find(
-        (entry) => entry.id === messageId,
+    const hasStamp = async () =>
+      (await listPendingUserMessages(owner, sessionId)).some(
+        (entry) => entry.id === messageId && entry.computerWait?.waitId === wait._id,
       )
 
+    if (
+      !(await replacePendingEntry(owner, sessionId, item, stamped, { messageId, epoch: moveEpoch }))
+    ) {
       // The sweeper may swap the queued entry for this wait before promotion reaches Redis.
-      if (live?.computerWait?.waitId !== wait._id) {
+      if (!(await hasStamp())) {
         if (await abandonPromotion(wait)) {
           await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
         }
-        const liveAfter = (await listPendingUserMessages(owner, sessionId)).find(
-          (entry) => entry.id === messageId,
-        )
-
-        if (liveAfter?.computerWait?.waitId !== wait._id) {
+        if (!(await hasStamp())) {
           await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
         }
       }
     }
-    const settledPromotion = await settlePromotionPending(wait._id)
+    const settledPromotion = await settleStampedPromotion(wait._id, hasStamp)
 
+    if (settledPromotion.status === 'missing') {
+      if (await abandonPromotion(wait)) {
+        await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
+      }
+      await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
+    }
     if (settledPromotion.status !== 'settled') {
       const current = settledPromotion.wait
 

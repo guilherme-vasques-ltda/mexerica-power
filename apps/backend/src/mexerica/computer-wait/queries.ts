@@ -179,7 +179,16 @@ export async function queuedComputerWaitInput(
   })
 
   if (wait?.status === 'failed' && wait.terminalReason === 'promotion_conflict' && wait.item) {
-    await replacePendingEntry(target.userId, target.sessionId, item, wait.item)
+    const replaced = await replacePendingEntry(target.userId, target.sessionId, item, wait.item)
+
+    if (!replaced) {
+      throw new AppError(
+        409,
+        'computer_wait_conflict_pending',
+        'This queued message is restoring its copy',
+      )
+    }
+    await computerWaits().updateOne({ _id: wait._id }, { $unset: { item: '' } })
   }
   if (wait?.status !== 'waiting' || !wait.item?.chat)
     throw new AppError(409, 'computer_wait_closed', 'This message no longer waits')

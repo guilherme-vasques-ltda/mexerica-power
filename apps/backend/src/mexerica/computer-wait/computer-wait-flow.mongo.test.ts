@@ -2276,4 +2276,145 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     expect(taken.renderedText).toBe('Preservar durante conflito de promocao')
   })
+
+  test('equal-timestamp reorder right before acceptComputerWait prevents stale promoteQueuedSend stamp', async () => {
+    const stamp = '2026-12-16T06:40:00.000Z'
+    const a = sendOf('Promocao corrida A', { receivedAt: stamp })
+    const b = sendOf('Promocao corrida B', { receivedAt: stamp })
+
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    await enqueuePendingUserMessage(owner, sessionId, b)
+
+    const origInsert = Object.getOwnPropertyDescriptor(Collection.prototype, 'insertOne')
+      ?.value as (this: Collection, doc: unknown, options?: unknown) => Promise<unknown>
+    let reordered = false
+    const spyInsert = spyOn(Collection.prototype, 'insertOne').mockImplementation(async function (
+      this: Collection,
+      doc: unknown,
+      options?: unknown,
+    ) {
+      if (!reordered && this.collectionName === 'mexerica_computer_waits') {
+        reordered = true
+        await reorderPendingUserMessages(owner, sessionId, [b.id, a.id])
+      }
+
+      return await origInsert.call(this, doc, options)
+    } as never)
+
+    try {
+      await expect(
+        promoteQueuedSend({
+          conversation: await conversation(),
+          userId: owner,
+          messageId: a.id,
+          intentId: `i-promo-epoch-${a.id}`,
+        }),
+      ).rejects.toThrow(/already started/i)
+    } finally {
+      spyInsert.mockRestore()
+    }
+
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(queue.map((e) => e.id)).toEqual([b.id, a.id])
+    expect(queue.find((e) => e.id === a.id)?.computerWait).toBeUndefined()
+  })
+
+  test('rollbackRepaired fences resolvePriorPromotion until stamp revert finishes', async () => {
+    const target = sendOf('Rollback cerca resolvePriorPromotion')
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-rb-fence-${target.id}`,
+      runtimeId,
+      item: target,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+    const ref = stampComputerWait(target, wait)
+
+    await pendingReplace.replacePendingEntry(owner, sessionId, target, ref)
+    const origReplace = pendingReplace.replacePendingEntry
+    let releaseSwap!: () => void
+    const swapEntered = new Promise<void>((resolveEntered) => {
+      const swapGate = new Promise<void>((r) => {
+        releaseSwap = r
+      })
+      const spy = spyOn(pendingReplace, 'replacePendingEntry').mockImplementation(
+        async (...args) => {
+          resolveEntered()
+          await swapGate
+          spy.mockRestore()
+
+          return await origReplace(...args)
+        },
+      )
+    })
+
+    const rollbackDone = promotionGuards.rollbackRepaired(wait, ref, target, new Date())
+
+    await swapEntered
+    const resolvedPromise = promotionGuards.resolvePriorPromotion({
+      teamId,
+      sessionId,
+      owner,
+      userId: owner,
+      messageId: target.id,
+      intentId: wait.intentId,
+    })
+
+    await new Promise((r) => setTimeout(r, 40))
+    releaseSwap()
+    await rollbackDone
+    await expect(resolvedPromise).rejects.toThrow(/busy/i)
+
+    expect((await findComputerWait(wait._id))?.promotionPending).toBe(true)
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(queue.find((e) => e.id === target.id)?.computerWait).toBeUndefined()
+  })
+
+  test('failed abandonPromotion swap keeps Mongo item for queuedComputerWaitInput recovery', async () => {
+    const target = sendOf('Recuperar apos falha no swap do abandono')
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-abandon-fail-${target.id}`,
+      runtimeId,
+      item: target,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+    const stamped = stampComputerWait(target, wait)
+
+    await pendingReplace.replacePendingEntry(owner, sessionId, target, stamped)
+    const failOnce = spyOn(pendingReplace, 'replacePendingEntry').mockResolvedValue(false)
+
+    try {
+      expect(await promotionGuards.abandonPromotion(wait)).toBe(true)
+      expect((await findComputerWait(wait._id))?.item?.id).toBe(target.id)
+      await expect(
+        queuedComputerWaitInput(stamped, { teamId, sessionId, runtimeId, userId: owner }, owner),
+      ).rejects.toMatchObject({ code: 'computer_wait_conflict_pending' })
+    } finally {
+      failOnce.mockRestore()
+    }
+
+    await expect(
+      queuedComputerWaitInput(stamped, { teamId, sessionId, runtimeId, userId: owner }, owner),
+    ).rejects.toMatchObject({ code: 'computer_wait_closed' })
+
+    expect((await findComputerWait(wait._id))?.item).toBeUndefined()
+    const taken = await takeOwnQueued(await conversation(), owner, target.id)
+
+    expect(taken.renderedText).toBe('Recuperar apos falha no swap do abandono')
+  })
 })

@@ -10,7 +10,7 @@ import {
   REORDER_FENCE_MS,
   lockReorderedPromotions,
   reorderFenced,
-  settlePromotionPending,
+  settleStampedPromotion,
   unlockReorderedPromotions,
 } from './reorder-fence'
 import { computerWaitConflict, computerWaits, settled, stampComputerWait } from './store'
@@ -42,12 +42,31 @@ export async function rollbackRepaired(
   copy: PendingUserMessage | undefined,
   now: Date,
 ) {
+  const lockAt = new Date()
+  const pendingClaim = await computerWaits().findOneAndUpdate(
+    { _id: wait._id, status: 'waiting', promotionPending: true, expiresAt: { $gt: now } },
+    { $set: { rollbackFenceAt: lockAt }, $inc: { rollbackSeq: 1 } },
+    { returnDocument: 'after' },
+  )
+
+  if (pendingClaim) {
+    try {
+      if (copy) await replacePendingEntry(wait.ownerUserId, wait.sessionId, ref, copy)
+      else
+        await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
+    } finally {
+      await computerWaits().updateOne(
+        { _id: wait._id, rollbackFenceAt: lockAt },
+        { $unset: { rollbackFenceAt: '' } },
+      )
+    }
+
+    return
+  }
   const current = await findComputerWait(wait._id)
-  const pendingWait =
-    current?.status === 'waiting' && Boolean(current.promotionPending) && current.expiresAt > now
   const conflicted = current?.status === 'failed' && current.terminalReason === 'promotion_conflict'
 
-  if (copy && (conflicted || pendingWait)) {
+  if (copy && conflicted) {
     await replacePendingEntry(wait.ownerUserId, wait.sessionId, ref, copy)
   } else if (!current || current.status !== 'waiting' || current.expiresAt <= now) {
     await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
@@ -130,14 +149,17 @@ export async function abandonPromotion(wait: ComputerWait): Promise<boolean> {
 
   if (!closed) return false
   if (closed.item) {
-    // Keep item in Mongo across Redis swap so a concurrent queue read can revert stamped -> item.
-    await replacePendingEntry(
+    // Keep item in Mongo if Redis revert fails so queuedComputerWaitInput can still recover it.
+    const reverted = await replacePendingEntry(
       closed.ownerUserId,
       closed.sessionId,
       stampComputerWait(closed.item, closed),
       closed.item,
     )
-    await computerWaits().updateOne({ _id: closed._id }, { $unset: { item: '' } })
+
+    if (reverted) {
+      await computerWaits().updateOne({ _id: closed._id }, { $unset: { item: '' } })
+    }
   }
   await releaseAttachments(closed, now)
 
@@ -195,17 +217,20 @@ export async function resolvePriorPromotion(args: {
   }
   if (!prior) return null
   if (prior.status === 'waiting' && prior.promotionPending) {
-    const live = (await listPendingUserMessages(owner, sessionId)).find((e) => e.id === messageId)
+    const priorId = prior._id
+    const settled = await settleStampedPromotion(priorId, async () => {
+      const live = (await listPendingUserMessages(owner, sessionId)).find((e) => e.id === messageId)
 
-    if (live?.computerWait?.waitId !== prior._id) {
+      return live?.computerWait?.waitId === priorId
+    })
+
+    if (settled.status === 'missing') {
       prior = await loadUsablePrior(filter, messageId)
       if (!prior) return null
       if (prior.status === 'waiting' && prior.promotionPending) throw sessionBusy()
 
       return receipt(prior)
     }
-    const settled = await settlePromotionPending(prior._id)
-
     if (settled.status === 'busy') throw sessionBusy()
     if (!settled.wait) return null
     assertPriorUsable(settled.wait, messageId)
