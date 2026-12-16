@@ -201,6 +201,15 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       skybergaTransport(guardedStatus, guardedInstances),
       () => tunnel?.sendStatus(),
     )
+    // The engine's announcement and this computer's OpenRouter readings (MEP-794) ride on every status.
+    const quotaAwareStatus = () => {
+      const report = openRouter.report()
+      const announced = engineActive(authSession.context().signal)
+        ? engineAnnouncement(status(), engineCatalog)
+        : status()
+
+      return report ? { ...announced, openRouterQuota: report } : announced
+    }
 
     tunnel = new RuntimeTunnelClient({
       onRevoked: () => {
@@ -247,16 +256,10 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
           'acp.v1',
         ])
       },
-      status: () => {
-        const report = openRouter.report()
-        const announced = engineActive(authSession.context().signal)
-          ? engineAnnouncement(status(), engineCatalog)
-          : status()
-
-        return report ? { ...announced, openRouterQuota: report } : announced
-      },
+      status: quotaAwareStatus,
       onChange,
-      ...macScreen.deps(status, () => controller.state().userId, instances),
+      // Spread last: its own status wraps this one, so it must wrap the quota-aware status too.
+      ...macScreen.deps(quotaAwareStatus, () => controller.state().userId, instances),
     })
 
     return tunnel
