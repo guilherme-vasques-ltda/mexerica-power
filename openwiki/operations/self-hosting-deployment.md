@@ -15,6 +15,10 @@ sources:
     resource: repo://apps/backend/bin/nuphos-admin
   - id: openwiki-source-9cbadc6dcb63392414974201
     resource: repo://apps/backend/src/config.ts
+  - id: openwiki-source-251f5d5bf38fbe86d343721a
+    resource: repo://apps/backend/src/config/mexerica-ai-gateway.test.ts
+  - id: openwiki-source-9471657797dc5a48adaa85bb
+    resource: repo://apps/backend/src/config/mexerica-ai-gateway.ts
   - id: openwiki-source-2dc6ca9ddc5e9d11c6bc7afc
     resource: repo://apps/backend/src/config/mexerica-berga-autopilot.ts
   - id: openwiki-source-57b490f9f2d10d0695359964
@@ -198,6 +202,10 @@ server feature: existing embedded sessions will be refused, not migrated.
 See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-separate-from-installation).
 
 ### Feature settings
+
+`MEXERICA_AI_GATEWAY_L2_PRUNE` defaults to false. The deployment overlay
+passes it to the backend. It affects only eligible outgoing requests, not
+stored conversations. See [gateway context budget](../backend/conversations-and-turns.md#gateway-context-budget).
 
 `MEXERICA_CUA_ALLOWED_APPS` is optional. An empty list leaves app filtering
 off. When configured, [Computer Use](../desktop/local-runtime.md#computer-use-permissions)

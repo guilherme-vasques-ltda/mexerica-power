@@ -63,6 +63,14 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-entries/files.ts
   - id: openwiki-source-8c8862a71b62475a4b268c60
     resource: repo://apps/desktop/electron/mexerica/vault-restart.test.ts
+  - id: openwiki-source-7f3cd95bdf93fa1a691f2e63
+    resource: repo://apps/desktop/electron/mexerica/vault-totp/capture-guard.test.ts
+  - id: openwiki-source-b8bcf91121f7df343cc24fdf
+    resource: repo://apps/desktop/electron/mexerica/vault-totp/channels.test.ts
+  - id: openwiki-source-369da6320455f184d81c23d8
+    resource: repo://apps/desktop/electron/mexerica/vault-totp/platform.test.ts
+  - id: openwiki-source-ca876e8aee593d57a19d8f17
+    resource: repo://apps/desktop/electron/mexerica/vault-totp/store.test.ts
   - id: openwiki-source-f3af4922fd2e21c5554d49d8
     resource: repo://apps/desktop/electron/mexerica/voice-relay.test.ts
   - id: openwiki-source-4463255604fe8f01a082bdf9
@@ -246,6 +254,17 @@ account switch or cancellation invalidates the pending result. A failed
 request does not fall back to another connection.
 
 ## Typed Vault entries
+
+### Device-local one-time codes
+
+The optional login setup is off by default. `MEXERICA_VAULT_TOTP` requires
+a packaged Windows app on Windows 10 version 2004 or later and a supported
+secure store. macOS and Linux do not offer setup. The separate setup window
+is tied to the selected login revision. The code setup remains on this
+computer, outside the synchronized entry. Removing the login removes its
+local setup as well. Screen and browser capture streams pause during setup.
+
+### Device approval and documents
 
 Desktop hides [Vault restart](../backend/data-model-and-persistence.md#starting-the-vault-again)
 when the server does not advertise it. On a supported server the user must

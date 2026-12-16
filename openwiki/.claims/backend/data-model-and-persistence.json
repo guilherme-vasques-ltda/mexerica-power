@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ea858fb9ecc269a472ab4c7ed09675686a994ca717245fe5f049f58d5680ace6",
+  "pageVersion": "sha256:07f37f874dc36b29fe79b634e7709173f810309d85c938610de4c7ce4e5d460f",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -130,7 +130,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
-          "version": "repo-file-v1:sha256:2c58fc4ad1fc591aff2de37c2d5a47c6bb3a14f48c3a761de96623df6126bec6"
+          "version": "repo-file-v1:sha256:30eae8fd36cb0ae5af288cdd0aafe941f24cd9391e7084c9fafdee2e3532fc20"
         }
       ]
     },
@@ -140,11 +140,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
-          "version": "repo-file-v1:sha256:c255e0bfb1bf1adf13c1bbb38bf23161bc24afd283a02dd57404528b2bd11616"
+          "version": "repo-file-v1:sha256:32309d24700c4d03eb6b9777ec8479d77684eddbdb26232dc14fe5dba7a9cacb"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:9a646739a1d4b3454c6ea74f779f95c8a648851a4b68713f4deae9bddddf0436"
+          "version": "repo-file-v1:sha256:1da6043c0f8b7307fa1f3712a3c9861f43a9cb9aa48280b91366f1295a208627"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/store.ts",
@@ -184,11 +184,11 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
-          "version": "repo-file-v1:sha256:c255e0bfb1bf1adf13c1bbb38bf23161bc24afd283a02dd57404528b2bd11616"
+          "version": "repo-file-v1:sha256:32309d24700c4d03eb6b9777ec8479d77684eddbdb26232dc14fe5dba7a9cacb"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:9a646739a1d4b3454c6ea74f779f95c8a648851a4b68713f4deae9bddddf0436"
+          "version": "repo-file-v1:sha256:1da6043c0f8b7307fa1f3712a3c9861f43a9cb9aa48280b91366f1295a208627"
         }
       ]
     },
@@ -306,7 +306,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:9a646739a1d4b3454c6ea74f779f95c8a648851a4b68713f4deae9bddddf0436"
+          "version": "repo-file-v1:sha256:1da6043c0f8b7307fa1f3712a3c9861f43a9cb9aa48280b91366f1295a208627"
         },
         {
           "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
@@ -503,6 +503,20 @@
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt",
           "version": "repo-file-v1:sha256:f48dba99c2258b467175f068a001dc55d7844c7279bf559cf10883ad23f07c81"
+        }
+      ]
+    },
+    {
+      "id": "claim_0da5abf21dea2d4d26d5f3aa87834aaa",
+      "statement": "The server refuses one-time code setup in synchronized entries and Desktop retains the existing login schema.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
+          "version": "repo-file-v1:sha256:30eae8fd36cb0ae5af288cdd0aafe941f24cd9391e7084c9fafdee2e3532fc20"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/schema.test.ts",
+          "version": "repo-file-v1:sha256:7dab092dae913e88af33995e927a6bb495e0ae3ee7f54e50b5ce48e04824a57b"
         }
       ]
     }

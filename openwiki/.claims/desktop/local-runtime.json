@@ -188,7 +188,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/browser-tabs.test.ts",
-          "version": "repo-file-v1:sha256:311d09ab1e4a81465b7b0564f6e9405fecf4f94565d8ee0d93970dd86d266d07"
+          "version": "repo-file-v1:sha256:dfabcec75ad3174a2c6784a34fe5f3030cc5b69bccbc3b054be37c317839fb6c"
         },
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/windows-input.test.ts",
