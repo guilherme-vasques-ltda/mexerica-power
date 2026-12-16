@@ -106,6 +106,9 @@ export type ToolAuthorization = {
 }
 export type AuthorizationDecisionAction = 'once' | 'deny'
 export type AuthorizationActionContextValue = {
+  loadNativeCuaSummary?: (
+    approvalId: string,
+  ) => Promise<import('../../../api/agent-chat-types').NativeCuaApprovalSummary | undefined>
   decide: (toolCallId: string, decision: AuthorizationDecisionAction) => void
   // Only the LAST unresolved require_auth in the conversation shows buttons —
   // earlier blocked calls are stale (superseded by a newer attempt).
@@ -146,6 +149,7 @@ export type ToolPart = {
     id: string
     signature?: string
     approved?: boolean
+    hasNativeCuaSummary?: boolean
     reason?: string
     /** OpenAB permission relays are one-shot provider decisions, not Nuphos rules. */
     source?: 'openab'

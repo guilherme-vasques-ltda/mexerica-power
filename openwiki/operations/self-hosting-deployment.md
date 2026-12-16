@@ -15,6 +15,14 @@ sources:
     resource: repo://apps/backend/bin/nuphos-admin
   - id: openwiki-source-9cbadc6dcb63392414974201
     resource: repo://apps/backend/src/config.ts
+  - id: openwiki-source-dfc3f3d00be60b2fcf4da454
+    resource: repo://apps/backend/src/config/meetings.test.ts
+  - id: openwiki-source-1bbc2aedfd7b3c68e0ae8cd8
+    resource: repo://apps/backend/src/config/meetings.ts
+  - id: openwiki-source-251f5d5bf38fbe86d343721a
+    resource: repo://apps/backend/src/config/mexerica-ai-gateway.test.ts
+  - id: openwiki-source-9471657797dc5a48adaa85bb
+    resource: repo://apps/backend/src/config/mexerica-ai-gateway.ts
   - id: openwiki-source-2dc6ca9ddc5e9d11c6bc7afc
     resource: repo://apps/backend/src/config/mexerica-berga-autopilot.ts
   - id: openwiki-source-57b490f9f2d10d0695359964
@@ -25,6 +33,8 @@ sources:
     resource: repo://apps/backend/src/config/mexerica-vault-entries.test.ts
   - id: openwiki-source-a5f6323474206982025c59f9
     resource: repo://apps/backend/src/config/mexerica-vault-entries.ts
+  - id: openwiki-source-777deb6c028f7784ddddad09
+    resource: repo://apps/backend/src/lib/meetings/meetings-join.test.ts
   - id: openwiki-source-446f635f2fd4957faed4cf70
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
@@ -197,7 +207,19 @@ default. Return trial Bots to their prior connection before disabling the
 server feature: existing embedded sessions will be refused, not migrated.
 See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-separate-from-installation).
 
+### Meeting settings
+
+An empty `RECALL_ALLOWED_TEAMS` list excludes all teams. Meeting tools are
+hidden for excluded teams. The defaults allow one concurrent Bot and 20
+joins per team per day, with five-minute limits for the waiting room and
+for nobody joining, and a two-hour call limit. Reaching the duration limit
+triggers departure. These settings do not replace [individual approval](../backend/acp-runtime-bridge.md#meeting-participation).
+
 ### Feature settings
+
+`MEXERICA_AI_GATEWAY_L2_PRUNE` defaults to false. The deployment overlay
+passes it to the backend. It affects only eligible outgoing requests, not
+stored conversations. See [gateway context budget](../backend/conversations-and-turns.md#gateway-context-budget).
 
 `MEXERICA_CUA_ALLOWED_APPS` is optional. An empty list leaves app filtering
 off. When configured, [Computer Use](../desktop/local-runtime.md#computer-use-permissions)

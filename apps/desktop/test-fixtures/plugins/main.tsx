@@ -99,8 +99,14 @@ if (params.get('theme') === 'light') {
 if (single) plan = { ...plan, steps: plan.steps.slice(1, 2) }
 const user = { id: 'demo', name: 'Guilherme', username: 'demo', email: 'demo@example.invalid' }
 const bots = [
-  { sessionId: 'bento', title: 'Bento', avatar: 'bot', isOwner: true },
-  { sessionId: 'lia', title: 'Lia', avatar: 'bot', isOwner: true },
+  { sessionId: 'bento', title: 'Bento', avatar: '09-frida', isOwner: true },
+  { sessionId: 'lia', title: 'Lia', avatar: '16-athena', isOwner: true },
+  {
+    sessionId: 'revisor',
+    title: 'Revisor de pagamentos e conciliação bancária do time financeiro',
+    avatar: '07-ada',
+    isOwner: true,
+  },
 ]
 
 queryClient.setQueryData(queryKeys.agentSessions('demo'), bots)

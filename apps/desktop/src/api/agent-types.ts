@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
-import type { AgentInputRequest } from './agent-input-request.ts'
+import type { AgentDecisionCardState, AgentInputRequest } from './agent-input-request.ts'
 import type { AgentChannelPost, AgentMessageMentions, AgentMessageReply } from './mention-types.ts'
 import type { AgentMessageReaction } from './reaction-types.ts'
 import type { SessionResource } from './session-resource-types'
@@ -77,7 +77,7 @@ export type ChannelFace = {
   agent?: { avatar?: string; avatarBackground?: string; provider?: AgentProvider }
 }
 
-export type AgentConversation = {
+export type AgentConversation = AgentDecisionCardState & {
   /** Answered questions whose agent has not run the answer yet, with the line their card shows. */
   waitingAnswers?: { requestId: string; note: string }[]
   /** A channel: a place where people and agents talk. It runs no agent of its own. */

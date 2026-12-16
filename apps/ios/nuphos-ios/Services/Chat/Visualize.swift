@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// The same rules as Desktop's inline visualization (`visualizeSandbox.ts`) and Android's: a page
@@ -144,7 +145,27 @@ enum Visualize {
             + "<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
             + themeStyle(dark: dark, vars: vars(dark: dark))
             + "<script>\(bridge.replacingOccurrences(of: "__THEME__", with: dark ? "dark" : "light"))</script></head>"
-            + html
+            + stripResourceHints(html)
+    }
+
+    private static let linkTag = try! NSRegularExpression(pattern: #"<link(?=[\s/>])(?:"[^"]*"|'[^']*'|[^>"'])*+>"#, options: .caseInsensitive)
+    private static let attribute = try! NSRegularExpression(pattern: #"([^\s="'<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?"#)
+    private static let hints: Set<String> = ["dns-prefetch", "preconnect", "prefetch", "prerender", "preload", "modulepreload"]
+
+    static func stripResourceHints(_ html: String) -> String {
+        let result = NSMutableString(string: html)
+        for link in linkTag.matches(in: html, range: NSRange(html.startIndex..., in: html)).reversed() {
+            guard let range = Range(link.range, in: html) else { continue }
+            let tag = String(html[range].dropFirst(5))
+            let rel = attribute.matches(in: tag, range: NSRange(tag.startIndex..., in: tag)).first { match in
+                Range(match.range(at: 1), in: tag).map { tag[$0].lowercased() } == "rel"
+            }
+            guard let rel, let value = (2...4).compactMap({ Range(rel.range(at: $0), in: tag) }).first,
+                  tag[value].lowercased().split(whereSeparator: \.isWhitespace).contains(where: { hints.contains(String($0)) })
+            else { continue }
+            result.deleteCharacters(in: link.range)
+        }
+        return result as String
     }
 
     /// What the running page is told when the app's theme changes.

@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # External MCP tools
 
 The conversation runtime uses a separate, conversation-scoped MCP proxy. On the

@@ -2,10 +2,12 @@
 import { createRequire } from 'node:module'
 import os from 'node:os'
 import { basename } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 
 import { localDiagnostics } from './local-diagnostics/service.ts'
 import { diagnosticPage } from './main/local-diagnostics-page.ts'
 import { onPageGone } from './page-owner.ts'
+import { isInside } from './project-workspaces/paths.ts'
 import { userShell } from './shell-env.ts'
 
 import type { LocalTerminalEvent } from '../src/api/local-terminal-types.ts'
@@ -24,6 +26,7 @@ type TerminalSession = {
   owner: WebContents
   pty: IPty
   shell: string
+  cwd: string
   /** Output so far, so a view that remounted can replay what it missed. */
   events: LocalTerminalEvent[]
   bufferedBytes: number
@@ -110,6 +113,7 @@ export class LocalTerminalSessions {
       owner,
       pty,
       shell,
+      cwd,
       events: [],
       bufferedBytes: 0,
       replayed: false,
@@ -239,6 +243,22 @@ export class LocalTerminalSessions {
     // SIGHUP and keeps the pty open, so a shell that does not act on it lives
     // on and holds this process open. destroy() is missing from IPty's types.
     if (!session.exited) (session.pty as IPty & { destroy(): void }).destroy()
+  }
+
+  inDirectories(roots: string[]) {
+    return [...this.sessions].filter(
+      ([, session]) => !session.exited && roots.some((root) => isInside(root, session.cwd)),
+    )
+  }
+
+  async closeDirectories(roots: string[]) {
+    await Promise.all(
+      this.inDirectories(roots).map(async ([id, session]) => {
+        this.close(session.owner, id)
+        for (let attempt = 0; !session.exited && attempt < 20; attempt++) await delay(50)
+        if (!session.exited) throw new Error('A workspace terminal did not stop')
+      }),
+    )
   }
 
   closeAll(): void {

@@ -69,13 +69,18 @@ type CardProps = {
     onMove: (task: AreaTask, to: string | null) => void
   }
   draggable?: boolean
+  /** In a column of its state, the card does not repeat it; its name still says it. */
+  inStateColumn?: boolean
 }
 
-export function TaskCard({ task, now, onAct, move, draggable }: CardProps) {
+export function TaskCard({ task, now, onAct, move, draggable, inStateColumn }: CardProps) {
   return (
     <article
       className="projects-taskcard"
       data-state={task.state}
+      aria-label={
+        inStateColumn ? `${task.title || t('Untitled task')}, ${stateLabel(task.state)}` : undefined
+      }
       draggable={draggable}
       onDragStart={(event) => event.dataTransfer.setData('text/x-mexerica-task', task.ref)}
     >
@@ -84,7 +89,7 @@ export function TaskCard({ task, now, onAct, move, draggable }: CardProps) {
         {task.title || t('Untitled task')}
       </strong>
       <span className="projects-taskcard-meta">
-        <StateWord state={task.state} />
+        {inStateColumn ? <span /> : <StateWord state={task.state} />}
         <span className="text-tertiary">{sinceLabel(task.lastActivityAt, now)}</span>
       </span>
       <WhoCell task={task} />
@@ -177,7 +182,9 @@ export function StateBoard({
             </h3>
             <ColumnCards
               tasks={column}
-              card={(task) => <TaskCard key={task.ref} task={task} now={now} onAct={onAct} />}
+              card={(task) => (
+                <TaskCard key={task.ref} task={task} now={now} onAct={onAct} inStateColumn />
+              )}
             />
           </section>
         )

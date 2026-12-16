@@ -5,6 +5,8 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
+import { meetingJoinNotice } from './notice'
+
 import type { MeetingsConfig } from '@/config/meetings'
 
 type Recall = NonNullable<MeetingsConfig['recall']>
@@ -88,6 +90,8 @@ export async function createMeetingBot(input: {
   /** Base64 JPEG the bot shows as its camera. */
   face: string
   webhookUrl: string
+  /** Caller's Mexerica locale (BCP 47), used for the pinned join notice. */
+  locale?: string
 }): Promise<string> {
   const recall = recallConfig()
   const image = { kind: 'jpeg', b64_data: input.face }
@@ -99,13 +103,16 @@ export async function createMeetingBot(input: {
     chat: {
       on_bot_join: {
         send_to: 'everyone',
-        message: `Hi, I'm ${input.botName}, an AI assistant on Mexerica. I transcribe this call live for the person who sent me; no audio or video is recorded. Ask me to leave at any time.`,
+        message: meetingJoinNotice(input.botName, input.locale),
         pin: true,
       },
     },
-    // Recall leaves an empty call in seconds by default; this also leaves one where only notetakers
-    // are left. Bots are told by name only: people who just type in the chat never count as bots.
+    // Recall leaves an empty call in seconds by default; this also caps waiting-room and empty-call
+    // waits (which Recall bills from joining_call) and leaves calls where only notetakers remain.
+    // Bots are told by name only: people who just type in the chat never count as bots.
     automatic_leave: {
+      waiting_room_timeout: recall.waitingRoomTimeoutSeconds,
+      noone_joined_timeout: recall.nooneJoinedTimeoutSeconds,
       bot_detection: {
         // Recall has no switch for its activity check and fills in a default when it is left out,
         // so it is set to start a day into the call, which no call reaches.

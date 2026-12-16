@@ -16,14 +16,15 @@ import {
   saveClipboardAttachments,
 } from './composerSerialize'
 import { useComposerRecall } from './useComposerRecall'
-import { useOfflineSubmit } from './useOfflineSubmit.ts'
 import { useComposerSeed } from './useComposerSeed'
+import { useComposerSubmit } from './useComposerSubmit.ts'
+import { useOfflineSubmit } from './useOfflineSubmit.ts'
 
+import type { LocalAgentSessionInfo, LocalSessionSource } from '../../../api'
 import type { ComposerSend } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { AgentPromptSeed } from './model'
 import type { ComposerState } from './useComposerState'
-import type { LocalAgentSessionInfo, LocalSessionSource } from '../../../api'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 
 export function useComposerActions(
@@ -102,19 +103,14 @@ export function useComposerActions(
     insertMention,
   })
 
-  function submit(mode?: 'queue', anyway = false) {
-    if (readOnly || sendBlocked) return
-    if (state.composingRef.current) return
-    const v = state.readText().trim()
-
-    if (!v && state.filePaths.length === 0) return
-    // Mexerica: a key in the message is held until the person picks (mexerica/paste-secret).
-    if (!anyway && secretGuard.hold(v, () => submit(mode, true))) return
-    // A send that reports false refused the draft before it went anywhere, so
-    // the text, its attachments and its folder chips stay for another try.
-    if (!onSend(v, state.filePaths, undefined, { mode, fromEditor: true })) return
-    clearDraft()
-  }
+  const submit = useComposerSubmit({
+    state,
+    readOnly,
+    sendBlocked,
+    onSend,
+    hold: secretGuard.hold,
+    clearDraft,
+  })
 
   async function selectFile() {
     if (readOnly) return

@@ -2,10 +2,9 @@
 
 import { useLayoutEffect } from 'react'
 
-import type { AgentPromptSeed } from './model'
-
-import type { ComposerState } from './useComposerState'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
+import type { AgentPromptSeed } from './model'
+import type { ComposerState } from './useComposerState'
 
 type InsertInto = (
   text: string,
@@ -35,7 +34,7 @@ export function useComposerSeed(
       filePaths: string[],
       mentions?: undefined,
       options?: { handoff?: CloudSetupHandoffPart },
-    ) => boolean
+    ) => boolean | Promise<boolean>
     onSeedConsumed?: () => void
     clearDraft: () => void
     insertText: InsertInto
@@ -58,13 +57,20 @@ export function useComposerSeed(
       if (pendingSeed.autoSend) {
         // A refused auto-send lands in the editor instead, for the user to send
         // once whatever refused it is ready — it is never retried on its own.
-        if (onSend(pendingSeed.text, seedFiles, undefined, { handoff: pendingSeed.handoff }))
-          clearDraft()
-        else {
-          addSeedFiles()
-          insertText(pendingSeed.text, { appendToEnd: true })
+        const finish = (accepted: boolean) => {
+          if (accepted) clearDraft()
+          else {
+            addSeedFiles()
+            insertText(pendingSeed.text, { appendToEnd: true })
+          }
+          onSeedConsumed?.()
         }
-        onSeedConsumed?.()
+        const accepted = onSend(pendingSeed.text, seedFiles, undefined, {
+          handoff: pendingSeed.handoff,
+        })
+
+        if (typeof accepted === 'boolean') finish(accepted)
+        else void accepted.then(finish)
 
         return
       }

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3bc7bde01cff75b8ca6ac571ac43979b9be1c6b1d9867a695c03d357bc948fa8",
+  "pageVersion": "sha256:3bc99e4e196687d1d34cff4d5d5fd5d6f5e1e37a30ad0ff0d36e6fb063ecdbec",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
       "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L262-L271",
-          "version": "repo-lines-v1:sha256:d54531051f2f61f1cf305f080f172a85b5b5ffb64c9b12ab50c3ab2887969d04:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMDZjYWE3MmNmYjlmZjJlMmFjMDFkOTZjODg0NzFiOWNjMWM5ZjIyYzRiN2Q0MjMxYTY1YWZlZTExMzdjZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwZTQ4YTFhNWZlZWQ5N2IyZjI0Y2E1OTVmZTUzMDU4NmM4ZDQ1N2U1NjBkYzMwOTRkNTcxOWZiOWFlY2Q0ODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0ZTg4ZjQwN2QwY2E1YTZjZTM2MWE3OTczNTE3MWQxMzQwNTVhOTRlNjY5MzZmMWQ5ZTM1YmVjOWJlN2U2YTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkYjExNDVhZWE0MWJmNTU0ZjI3NWIxZDI1NmUwOWYzMzUyMjMwMmI4OGQ0YzY0NjEwMDhkYTNjM2RhYTIwYjUifQ"
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L263-L272",
+          "version": "repo-lines-v1:sha256:7401480631428779823fac36f2b8be90d2cd43f76af752a7b4ba625571491f67:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjRmNWJjMjczMjY5YWZiNjE0NzZhYTkyNjBlOTkxNmQyNTcxMWFmZmExMDliNjQyZjFmY2RkMmRhNTQwODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYmFkZGRmOWI4Y2IxNjM0ZmJiZWU3MDMwOGUxMTAxMTNiMmVlMzVkZjA3YzM5NTFiOWVmNjNkM2EwMGU1NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYWJkYTNmYmI2ZDQyNGI4Y2VmMzhkZjU2NjcxNjQ4NTE4MGYzZjA0ZmMyMzQ3NDU0ODkxNGIzZDRiYWVmNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWIyZTNkZGMwODlkYWFkODNjZGIwMzU5ZGNkZDNhYTI0Mzc3ZGQ1NDA0YzYwOWFkOGE4ZTExZWY3NzA1ODUifQ"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:1be9cd80b3bce64b959719c9dc7f9150732763f97a4776060784cad67e787a51"
+          "version": "repo-file-v1:sha256:7f19ba8225af16073c99b80392d558c3840e0680956443dc2dc548d232d901e2"
         }
       ]
     },
@@ -57,12 +57,12 @@
       "statement": "POST /agent/chat stores a brand-new conversation before accepting the run because clients treat the run's first frame as proof the chat exists, and queues messages when sign-in is pending or the computer is offline.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L106-L124",
-          "version": "repo-lines-v1:sha256:00a492dc5c8ee32fa250e4e52ebd0386c27eab19d8c41513c997aacfb0bed84b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjFkMTk2M2ZhMGMzZmU4YjBiYTNmZTFjMzk2NWZiYThlYjY4NWNiMzgwZTU3NWMwZWQyNDA0MTVjN2U3YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkMWY4MzIzMzUwYjNkNDkyOTg4ZmIwM2E0MTJiMDRmYWRkOTIyNTFhNGI3OTUzNTc5ZmZjMTE5YWQzZGU4MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNTZlYTNmM2QxMjE1MGUwOGMxZTUwNzkwNTY5OWZmMWIwNTg2MWE5NmNmYTM2OThjYzkzN2M4MTZkYmNjMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwNzVmMWI0ZTMwYjMzYjA1NWVlZTVmMmU5ZTgzOTg4MzllMjE4YzJiMWFhNjZjMzRjMzAxZWMyMjg0YWFiY2QifQ"
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L175-L261",
+          "version": "repo-lines-v1:sha256:964290cb83351f587398e3e54fa02d00358de6e78b72c93f10933d5a698bd8f9:eyJzZWxlY3RlZExpbmVDb3VudCI6ODcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyNjk0NzA0NjliZGY2YTgxZDIyYzNmNGM2Y2MyZWFjZjVlY2U3NGRkZjJlZjllZjI1Y2ZmODI2MmI3ZGQxZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjZWVhZTIyYmI4ODE0ZjY4NGEwZDdhM2FmNmM0MmM5MTgyNDY1MWMyODk1NWQ4OGE4Mzk1Y2QyOTdjNGMwZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmODMxYmEwOTRjNjE1M2QyNzJkOGYyZjdhYTk2ODc4YzNjM2RjMzg2MDRlNzcxYTk0M2QzYTBiMDhiNThhNWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4ZGViMjI2OTExY2YwYjA4OGFhNGIwM2FiMjk2NGNkYWEzNGY4ZWIwMDJkMDg4MzFmNDEwODdmMDY0ZjZhNjIifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:318f0d27b2d045f608f54503acc3ae4a10030eedd28a685a619e7f047c364764"
+          "version": "repo-file-v1:sha256:830f9ab284bf1624bc546cd250b5f4c6e68acf19a054509dae1c3412955732b5"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts",
-          "version": "repo-file-v1:sha256:c30b8643aea4c54b320b6830272a51b59ba18e1f8a4318cb824d3586c2b89ab5"
+          "version": "repo-file-v1:sha256:6bb73fcdc5c90e072d0828bdb6185a13eca97f33d9735b77057d922dae4149ac"
         }
       ]
     },
@@ -110,19 +110,19 @@
     },
     {
       "id": "claim_3466d34b3b8b9746719bcb177cf84014",
-      "statement": "Unattended command approval requires an eligible owner chat. Schedule labels use one plain line truncated after 40 characters. The repeat guard keeps at most 500 unanswered requests and expires them after 30 minutes. User turns can retry.",
+      "statement": "Unattended command approval requires an eligible owner chat. Schedule labels use one plain line truncated after 40 characters. The repeat guard keeps at most 500 unanswered requests and expires them after 30 minutes. A timeout leaves the card available without a second request in the turn.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
-          "version": "repo-file-v1:sha256:dac8b7e6e99f34a64ca4aa80db08708722836a62233530ea7026ea1c0fbe7566"
+          "version": "repo-file-v1:sha256:e163013f9c427149be612dad55d67a90b5968756bfbf82f671f4444b98f89050"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
-          "version": "repo-file-v1:sha256:8abfff6ab46c1e87035a593447e9602bdaa630c41d969a0d1e46750102537ac2"
+          "version": "repo-file-v1:sha256:31360b42c9c08e5ab3bb50a474396fdae5e9bb424301e29bbfeea7acd381b6e1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval-bot-chat.test.ts",
-          "version": "repo-file-v1:sha256:08ad5ae6ad6941bf1a6a7e63fef0ed8148dfb227b7bb0076dd73bf97eea1c788"
+          "version": "repo-file-v1:sha256:41dd3a3527d58b951e501ebb858baf65a77e4ed1626fb26984e48cb9196cd2b1"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts",
@@ -372,7 +372,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
-          "version": "repo-file-v1:sha256:8abfff6ab46c1e87035a593447e9602bdaa630c41d969a0d1e46750102537ac2"
+          "version": "repo-file-v1:sha256:31360b42c9c08e5ab3bb50a474396fdae5e9bb424301e29bbfeea7acd381b6e1"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/tools-skilled/local-tools.ts",
@@ -498,7 +498,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
-          "version": "repo-file-v1:sha256:d0d732ce0899aa05a8e2b7c3124ef5358da1006411f22a4fd564bc7c8c9ce5fb"
+          "version": "repo-file-v1:sha256:7fe488af6e8cdcd0ef64e73a36eda1d3b527296d1a14644fc98c3a6718056369"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/deliver-waiting-answers.ts",
@@ -506,7 +506,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/waiting-answers.mongo.test.ts",
-          "version": "repo-file-v1:sha256:3ee3b7d0cd6786bbc4da47b92b611a589513e1851dfda9b782b4cdd12362830a"
+          "version": "repo-file-v1:sha256:ac3cd377a8722ef50eeafc0ec52616712d61d509e9e2657190a91207a23b0104"
         }
       ]
     },
@@ -524,11 +524,47 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/decisions.test.ts",
-          "version": "repo-file-v1:sha256:cad6487da6450cf657e57ad872a8b7a3b47f65f111f8c126e90f4e1a31d0aa1e"
+          "version": "repo-file-v1:sha256:573609a3b3ddfe790a3e1a8e65a028553fc120672f899cd6b7015baf1b80d513"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.test.ts",
-          "version": "repo-file-v1:sha256:e76384eade4da3ea1eaedf7b66c1ece0425df2887e84a33485c7def99fc63113"
+          "version": "repo-file-v1:sha256:96ea1fe01c0b533c99de6ae31c11c3fab28483295f7c0d63faf95a6a7a2bac0f"
+        }
+      ]
+    },
+    {
+      "id": "claim_5e7d8c8fd7aed8c2dadd00ebef3247a5",
+      "statement": "Timed-out approvals can take a late answer for seven days without reviving the old call. Concurrent answers produce one intent and admitted messages close only eligible cards.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/decision-cards/store.ts",
+          "version": "repo-file-v1:sha256:decb521854eceb87273b64e8861093d68667379f5f03a22e76f6d39ec23d894b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/decision-cards/late-answer.ts",
+          "version": "repo-file-v1:sha256:9695f7ef1b2754e0fe211e8584fac1463062fa987c4ab5883aebe8cd72c07048"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/decision-cards/lifecycle.mongo.test.ts",
+          "version": "repo-file-v1:sha256:639ab37b961557c29e078680607a95c385dabf8f7ada3a3f2a4282b754b48420"
+        }
+      ]
+    },
+    {
+      "id": "claim_37d4c50cc8ee5fc3b38471e7e164adbd",
+      "statement": "Optional pruning shortens older tool results only in outgoing non-hosted requests, retains two recent steps and does not rewrite the transcript. Oversized bodies still fail before reservation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/context-budget.ts",
+          "version": "repo-file-v1:sha256:c90d12a1eb60b346e20cbdd5cf485b60d1ef519a738a28725a77de2252284414"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/context-budget.test.ts",
+          "version": "repo-file-v1:sha256:c59524199e551ea213954e1ada6df6b5493181d15674fce78348d178f1589e2c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/ai-gateway-routes.mongo.test.ts",
+          "version": "repo-file-v1:sha256:75753cb34a13169a3e33b5862c3cb4d05f7eeccc40c337098fb5d0ba769a1439"
         }
       ]
     }

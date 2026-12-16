@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:de0fa865dd8223278b1a4c4f8b1750493ed1c882a7bb39c481a8f7280d3cf52c",
+  "pageVersion": "sha256:59809e2a38e9c88401b0a8558579c5bbb978344b483cba0919301bc3f2002fd1",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:a80299e7113970e834a4528d8dbb979a01d167f92577c7e60faca2375d255cd0"
+          "version": "repo-file-v1:sha256:c090aae3104840986d3fef12d1770712fef825f438584d2acee1c5120bb84c04"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
@@ -100,11 +100,11 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/app-paths.ts",
-          "version": "repo-file-v1:sha256:1f2d7bb3b619fc54be5c909060907eeae846e02cf53ad7ec24e40b0b51d013b1"
+          "version": "repo-file-v1:sha256:6906f5dacde2864b7709963e14e7f70a36319bc9eb2276e6ad8bbe2f9cea1526"
         },
         {
           "resource": "repo://apps/desktop/electron/main/app-paths.test.ts",
-          "version": "repo-file-v1:sha256:d601459c21000c79a4713bd5181d3884e5ce535dfab2870c1c7217d83f05b6d1"
+          "version": "repo-file-v1:sha256:ab32c88a0073da8f1fd1da84d8390418de29f372a4da766ac01e278ee4395a1a"
         }
       ]
     },
@@ -136,7 +136,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
-          "version": "repo-file-v1:sha256:e15ef3614a34884690d7351127676ffbbdd18a0fe3020b14e38491e58e2082e0"
+          "version": "repo-file-v1:sha256:e952173b288397ca365083d48e619c312dfcf514ebf431d3070d2f0d1541fc1b"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/recovery.test.ts",
@@ -169,6 +169,38 @@
         {
           "resource": "repo://apps/backend/fixtures/mexerica/mcp-login/consent.ts",
           "version": "repo-file-v1:sha256:654af6ab237e8a5f58f5628e4f65ca4242117a61b3a8bf6cba75106a894712f3"
+        }
+      ]
+    },
+    {
+      "id": "claim_e41b0a1438050b42239e12c4c48f56ca",
+      "statement": "The packaged smoke command checks the isolated renderer, form and IPC on supported build targets without signing in. Harness tests do not launch a release automatically.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/scripts/mexerica/README.md",
+          "version": "repo-file-v1:sha256:1bd114e2c89d0cad21072ae1e321a890881968ea55cc4e2a9fc8942de92ace76"
+        },
+        {
+          "resource": "repo://apps/desktop/scripts/mexerica/smoke-cdp.test.mjs",
+          "version": "repo-file-v1:sha256:3963f6b49a725f129e12b542c9050ba3eb486150bbca2871c2d5478893f01c48"
+        },
+        {
+          "resource": "repo://apps/desktop/scripts/mexerica/smoke-cdp-client.test.mjs",
+          "version": "repo-file-v1:sha256:2e417520384f312632cd9ae03a0b68aa452f505cdba5bf9bfa38d364c306bf62"
+        }
+      ]
+    },
+    {
+      "id": "claim_bd6eebc14555e592383b076647bb283d",
+      "statement": "Desktop tests cover the Chrome extension and identify the correct window when handing back a tab.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/scripts/chrome-extension.test.ts",
+          "version": "repo-file-v1:sha256:a27f43c42de42453c133c122908869a9dfe417e09909d5e1913407a5243299b6"
+        },
+        {
+          "resource": "repo://scripts/e2e/browser-hand-back-scenarios.ts",
+          "version": "repo-file-v1:sha256:cfe13ab3e3b539c8e64b4722d255b07d0d67e44e76d344bea168dc9c9f8e9300"
         }
       ]
     }

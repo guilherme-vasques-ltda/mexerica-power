@@ -4,6 +4,7 @@ import { t } from '../../../i18n/index.ts'
 import { failureOf, runtimeAllows, runtimeStateLabel } from '../../../lib/runtimeExecution.ts'
 import { formatResetsDuration } from '../../../lib/runtimeQuota.ts'
 import { fromServerPreview } from '../../../mexerica/queue/held.ts'
+import { failedReplyCause } from '../../channels/failedReplyReason.ts'
 
 import type { Message, QueuedMessage, Tab } from './model.ts'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
@@ -98,14 +99,24 @@ export function syncQueued(
   // limit holds it; nothing behind the head has started.
   const waits = new Set((held ? server : server.slice(1)).map((item) => item.id))
   const stale = tab.messages.some((message) => waits.has(message.id))
+  const snapshot = runtime ?? tab.runtimeState
+  const priorHeld = tab.heldOutcome
+  const heldOutcome =
+    (held && (!tab.queueHeld || priorHeld?.epoch !== snapshot?.epoch)) ||
+    (!priorHeld && (held || tab.queueHeld))
+      ? {
+          epoch: snapshot?.epoch,
+          outcome: outcomeOf(snapshot),
+          refusal: isUsageRefusal(snapshot),
+        }
+      : observeHeldOutcome(priorHeld, snapshot)
 
   return {
     ...tab,
     // A new transcript reads the queue again (useQueueSync), so keep it unless one left.
     messages: stale ? tab.messages.filter((message) => !waits.has(message.id)) : tab.messages,
     queueHeld: held,
-    // Taking back what the usage limit held leaves its refusal about nothing (#5430).
-    withdrawnFailure: tab.queueHeld && !held ? failureOf(runtime) : tab.withdrawnFailure,
+    heldOutcome,
     queued: [
       ...waiting,
       ...(tab.queued ?? []).filter(
@@ -115,6 +126,34 @@ export function syncQueued(
       ),
     ],
   }
+}
+
+const outcomeOf = (runtime?: RuntimeExecution) => JSON.stringify(runtime?.lastOutcome ?? null)
+
+function isUsageRefusal(runtime?: RuntimeExecution): boolean {
+  if (!failureOf(runtime)) return false
+  const outcome = runtime?.lastOutcome as { error?: { message?: unknown } } | undefined
+  const message = outcome?.error?.message
+
+  return (
+    typeof message === 'string' &&
+    (message === 'Out of usage' || failedReplyCause(message) === 'usage_limit')
+  )
+}
+
+export function observeHeldOutcome(
+  held: Tab['heldOutcome'],
+  runtime?: RuntimeExecution,
+): Tab['heldOutcome'] {
+  if (!held || !runtime || runtime.state === 'disconnected') return held
+  if (held.epoch !== runtime.epoch) return undefined
+  const outcome = outcomeOf(runtime)
+
+  if (held.outcome === outcome) return held
+  if (!held.refusal && runtime.lastOutcome == null) return held
+  if (!held.refusal && isUsageRefusal(runtime)) return { ...held, outcome, refusal: true }
+
+  return undefined
 }
 
 /** The strip's status line while the agent's usage limit holds the queue. */

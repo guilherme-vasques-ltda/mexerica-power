@@ -5,11 +5,11 @@ import { botMentionChip, botMentionName } from './composerBotMentions'
 import { sessionMentionUrl } from './composerMention'
 
 import type { AgentCredentialOptions } from '../../../api/agent-credential-types'
-import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { AgentMessageMention } from '../../../api/agent-types'
 import type { BotMentionMode, ChannelBotMention } from '../../../api/mention-types'
-import type { MentionSession } from './composerMention'
+import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { TeamMember } from '../../../types'
+import type { MentionSession } from './composerMention'
 
 export type ComposerMemberMention = AgentMessageMention & { start: number; end: number }
 
@@ -31,7 +31,7 @@ export type ComposerSend = (
     /** The chat's Bot chips in `text`: each wakes its Bot or only cites it (MEP-792). */
     botMentions?: ChannelBotMention[]
   },
-) => boolean
+) => boolean | Promise<boolean>
 
 /** The teammates the editor's chips mention, once each, named as the chip shows them. */
 export function mentionedMembers(el: HTMLElement | null): AgentMessageMention[] {

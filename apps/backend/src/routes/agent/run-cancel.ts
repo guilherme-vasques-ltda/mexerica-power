@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession, requestAgentRunCancellation } from '@/lib/agent/run-store'
 import { sessionReleased } from '@/lib/agent/session-released'
@@ -7,6 +8,7 @@ import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
 import { cancelConversationRuntime } from '@/lib/claude-code-preview/session-execution-state'
 import { leaveMeeting } from '@/lib/meetings/recall'
 import { logError } from '@/lib/observability'
+import { cancelApprovalWaits } from '@/mexerica/decision-cards/store'
 
 import { agentRunKey, agentRuns } from './run-registry'
 
@@ -67,6 +69,16 @@ export async function stopConversationTurn(
     conversation.sessionId,
   )
   const runStopped = await cancelSessionRun(userId, sessionId)
+
+  if (
+    conversation.approvalCards?.some(
+      (card) => card.status === 'waiting' || card.status === 'timed_out',
+    )
+  )
+    await cancelApprovalWaits({ userId, sessionId, teamId: conversation.teamId }).catch(
+      (error: unknown) =>
+        logError('agent.decision_cards.cancel_failed', error, { session_id: sessionId }),
+    )
 
   try {
     await cancelConversationRuntime(conversation)

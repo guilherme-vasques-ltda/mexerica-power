@@ -4,6 +4,17 @@ import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentCredentialSelection } from './agent-types.ts'
 import type { SessionConfigPick } from './session-config-types.ts'
 
+export type ToolApprovalIdentity = { waitId: string; resolutionId: string }
+
+export type ToolApprovalResult = {
+  ok: boolean
+  resolved?: boolean
+  late?: boolean
+  status?: 'answered' | 'answered_in_chat'
+  delivery?: 'pending' | 'delivered' | 'failed'
+  resolutionId?: string
+}
+
 export type AgentStartArgs = {
   attachmentScope?: string
   noFreshReplay?: boolean
@@ -36,7 +47,22 @@ export type AgentStartArgs = {
   mexericaProjectGroupId?: string
 }
 
+export type NativeCuaApprovalSummary = {
+  tool: string
+  pid?: number
+  frontmost?: true
+  origin?: string
+  characters?: number
+  key?: string
+  modifiers?: ('command' | 'control' | 'option' | 'shift')[]
+}
+
 export type AgentDecisionApi = {
+  agentNativeCuaSummary(
+    sessionId: string,
+    approvalId: string,
+    teamId?: string,
+  ): Promise<{ summary: NativeCuaApprovalSummary }>
   agentCatalogApproval(
     sessionId: string,
     teamId: string,
@@ -54,7 +80,8 @@ export type AgentDecisionApi = {
     toolCallId: string,
     teamId: string | undefined,
     decision: 'allow' | 'reject',
-  ): Promise<{ ok: boolean }>
+    identity?: ToolApprovalIdentity,
+  ): Promise<ToolApprovalResult>
   agentSnoozeDecision(
     sessionId: string,
     requestId: string,
