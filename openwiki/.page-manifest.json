@@ -95,12 +95,12 @@
       "sourceFingerprint": "sha256:cd4cac66b963c0c71bdb2236ad5ebf7c2f3ca27dcdc7b2ff4685fa31776f8fb5"
     },
     "/openwiki/operations/releases.md": {
-      "gitHead": "36697318fe93366a4db8a65a3658583272dd3621",
+      "gitHead": "6c058fdd2f89f88335ff93c7c0feb5659b99a067",
       "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "pageVersion": "sha256:40e1ec614011bb899b3104bf42ea470bd06b4394d580f6b93e044b7e9e2089e5",
-      "gitHead": "c0ae1b75488144069d77a26b251ae38a94eb1a5c"
+      "pageVersion": "sha256:031bd1fc7a893577a875dd78fa9fe1cb61f03cd88cd87dccd7e1daa9ad5b6fa6",
+      "gitHead": "6c058fdd2f89f88335ff93c7c0feb5659b99a067"
     },
     "/openwiki/quickstart.md": {
       "gitHead": "399dce13ac6055c208b8b7cc77c3f4b56ad12775",

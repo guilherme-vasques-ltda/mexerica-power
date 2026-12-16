@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:40e1ec614011bb899b3104bf42ea470bd06b4394d580f6b93e044b7e9e2089e5",
+  "pageVersion": "sha256:031bd1fc7a893577a875dd78fa9fe1cb61f03cd88cd87dccd7e1daa9ad5b6fa6",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile#L21-L21",
-          "version": "repo-lines-v1:sha256:8466d300073e2fdcb4bc7797fb0e4d31b6b55823f2061394f55407f982a39087:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ2NmQzMDAwNzNlMmZkY2I0YmM3Nzk3ZmIwZTRkMzFiNmI1NTgyM2YyMDYxMzk0ZjU1NDA3Zjk4MmEzOTA4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ2NmQzMDAwNzNlMmZkY2I0YmM3Nzk3ZmIwZTRkMzFiNmI1NTgyM2YyMDYxMzk0ZjU1NDA3Zjk4MmEzOTA4NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDMzN2UxNjQ0MTIxN2RkMjMyNjk2MjEyNTdhOTcyY2U0ZWUxZWM1ZjllMTQyNjQyMWU2YWNkMzA3ODU1MjE5ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2I4NDYwYmYxN2ZjNzU4NWMwNTFiOTdjYTJmMmIxMTgyZGE0NjRjMWYwYjk5OTNjNTg5ZTk5ZDAwMDE5YjA3NCJ9"
+          "version": "repo-lines-v1:sha256:37dd2142c04696851d1f2b2af498e2c311dcbd1984188ef31c996f61d99ca6f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzdkZDIxNDJjMDQ2OTY4NTFkMWYyYjJhZjQ5OGUyYzMxMWRjYmQxOTg0MTg4ZWYzMWM5OTZmNjFkOTljYTZmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzdkZDIxNDJjMDQ2OTY4NTFkMWYyYjJhZjQ5OGUyYzMxMWRjYmQxOTg0MTg4ZWYzMWM5OTZmNjFkOTljYTZmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDgwZTFhNjZjMTc5ZjFjYTU2NzdjM2QzYmVhZmRkMGQ4NzM1MzM5NzVjOTkyMDZkMGFiYjc4ZmYyNTNhNzgyNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTZjNGE3ZDJmNzJjMmE5YjM1ZDczNWZlYmVkZWZmZTdmYjU0N2IxY2Y3MzkzYzQxMGFhNzAwNWM0NTIxZWZhZCJ9"
         },
         {
           "resource": "repo://apps/backend/bin/nuphos-admin",
@@ -487,6 +487,24 @@
         {
           "resource": "repo://scripts/mexerica/pr-checks.test.sh",
           "version": "repo-file-v1:sha256:5768d4d743dbc47b2378e0957ee13545c33cb8a905a81b18351ef95bba5a6d37"
+        }
+      ]
+    },
+    {
+      "id": "claim_30624874b0ebe80f099523c9251cc8cf",
+      "statement": "The backend image includes the shared Skyberga source. The offline smoke test imports the application and checks route registration with the feature off and on.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/Dockerfile",
+          "version": "repo-file-v1:sha256:7b5bba837a5a6ea19c008766ed74fd1ff55c503b33902cc89e57d43b007ca15c"
+        },
+        {
+          "resource": "repo://scripts/mexerica/backend-image-smoke.sh",
+          "version": "repo-file-v1:sha256:cc0378551c4516ea03dda875f77ae361b70cf7b41cc9a984318df2b986c45747"
+        },
+        {
+          "resource": "repo://scripts/release-workflows.test.mjs",
+          "version": "repo-file-v1:sha256:4e50cd61172f00fdaade57e8f1244afb37460946fd6c4280eeff26a8e0dfc961"
         }
       ]
     }

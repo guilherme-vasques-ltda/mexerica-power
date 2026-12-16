@@ -111,10 +111,14 @@ sources:
     resource: repo://deploy/railway/README.md
   - id: openwiki-source-67805057d6901175c74f9b78
     resource: repo://docs/mexerica/engine-desktop.md
+  - id: openwiki-source-e073780f6d66e3d719abfb70
+    resource: repo://scripts/mexerica/backend-image-smoke.sh
   - id: openwiki-source-3d8df34d26d91e1495ed0d20
     resource: repo://scripts/mexerica/pr-checks.test.sh
   - id: openwiki-source-95cfeea9cbda7d8e0c657428
     resource: repo://scripts/mexerica/receita-flags.sh
+  - id: openwiki-source-6c28bebb92691ea8c8a3a2b7
+    resource: repo://scripts/release-workflows.test.mjs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -178,6 +182,13 @@ stay private and stable across redeploys. Smoke tests are in `smoke.py` and
 `test.mjs`.
 
 ## First user and team
+
+Build the backend image from the repository root with `apps/backend/Dockerfile`.
+The final image needs `packages/skyberga/src` even when Skyberga is disabled:
+the server loads the shared contract before deciding which routes to register.
+Run `bash scripts/mexerica/backend-image-smoke.sh LOCAL_IMAGE` against a local
+build to check startup imports and status route registration with the feature
+off and on. This offline check does not exercise a live deployment.
 
 The backend image ships the `mexerica-admin` operator tool
 (`apps/backend/bin/mexerica-admin` → `scripts/nuphos-admin.ts`):
