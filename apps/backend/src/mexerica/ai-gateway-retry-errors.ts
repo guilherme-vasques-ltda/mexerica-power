@@ -28,6 +28,11 @@ const AMBIGUOUS_SOCKET_CODES = new Set([
 ])
 
 const NON_TRANSIENT_CODES = new Set([
+  'UND_ERR_HEADERS_TIMEOUT',
+  'ETIMEDOUT',
+  'ESOCKETTIMEDOUT',
+  'ENOTFOUND',
+  'EPROTO',
   'UnexpectedRedirect',
   'ERR_FR_TOO_MANY_REDIRECTS',
   'DEPTH_ZERO_SELF_SIGNED_CERT',
@@ -45,7 +50,15 @@ const NON_TRANSIENT_CODES = new Set([
 
 const NON_TRANSIENT_CODE_PREFIXES = ['ERR_INVALID_', 'ERR_TLS_CERT_'] as const
 
+const NON_TRANSIENT_NAMES = new Set(['AbortError', 'TimeoutError', 'HeadersTimeoutError'])
+
 const NON_TRANSIENT_MESSAGES = [
+  'und_err_headers_timeout',
+  'headers timeout',
+  'esockettimedout',
+  'etimedout',
+  'enotfound',
+  'eproto',
   'unexpectedredirect',
   'redirect',
   'invalid url',
@@ -65,8 +78,8 @@ const PRE_CONNECT_MESSAGES: readonly (readonly [string, string])[] = [
   ['ehostunreach', 'EHOSTUNREACH'],
   ['enetunreach', 'ENETUNREACH'],
   ['before secure tls connection was established', 'TLS_HANDSHAKE'],
-  ['tls handshake', 'TLS_HANDSHAKE'],
-  ['ssl handshake', 'TLS_HANDSHAKE'],
+  ['tls handshake timeout', 'TLS_HANDSHAKE'],
+  ['ssl handshake timeout', 'TLS_HANDSHAKE'],
 ]
 
 const AMBIGUOUS_SOCKET_MESSAGES: readonly (readonly [string, string])[] = [
@@ -116,7 +129,7 @@ function isNonTransientLink(entry: ErrorLike): boolean {
   ) {
     return true
   }
-  if (entry.name === 'AbortError' || entry.name === 'TimeoutError') return true
+  if (typeof entry.name === 'string' && NON_TRANSIENT_NAMES.has(entry.name)) return true
   if (typeof entry.code === 'string') {
     const code = entry.code
 
@@ -149,21 +162,34 @@ function classifyMessage(message: string): TransientErrorClassification | null {
   return ambiguous ? { kind: 'ambiguous_socket', code: ambiguous[1] } : null
 }
 
+function classifyLink(entry: ErrorLike): TransientErrorClassification | null {
+  if (typeof entry.code === 'string' && entry.code.length > 0) return classifyCode(entry.code)
+  if (typeof entry.message === 'string' && entry.message.length > 0) {
+    return classifyMessage(entry.message)
+  }
+
+  return null
+}
+
 /**
  * Classifies a pre-stream error into pre-connect (guaranteed unsent), ambiguous socket drop, or
- * non-retryable. Decides from the innermost explicit error code before inspecting any message.
+ * non-retryable. Any prohibited error anywhere in the cause chain stops immediately, and inner
+ * causes take precedence over outer wrappers.
  */
 export function classifyTransientNetworkError(error: unknown): TransientErrorClassification | null {
   const chain = errorChain(error)
 
   if (chain.length === 0 || chain.some(isNonTransientLink)) return null
   const reversed = [...chain].reverse()
-  const coded = reversed.find((entry) => typeof entry.code === 'string' && entry.code.length > 0)
 
-  if (coded) return classifyCode(coded.code as string)
-  const leaf = reversed[0]
+  for (const entry of reversed) {
+    const hasCode = typeof entry.code === 'string' && entry.code.length > 0
+    const hasMessage = typeof entry.message === 'string' && entry.message.length > 0
 
-  return typeof leaf?.message === 'string' ? classifyMessage(leaf.message) : null
+    if (hasCode || hasMessage) return classifyLink(entry)
+  }
+
+  return null
 }
 
 /** True only for transient pre-stream connection, socket, or TLS handshake drops. */

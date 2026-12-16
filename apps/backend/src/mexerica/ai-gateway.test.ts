@@ -6,7 +6,11 @@ import * as observability from '@/lib/observability'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { forwardChatCompletion } from './ai-gateway'
-import { classifyTransientNetworkError, isTransientNetworkError } from './ai-gateway-request'
+import {
+  classifyTransientNetworkError,
+  gatewayRequestWithRetry,
+  isTransientNetworkError,
+} from './ai-gateway-request'
 import { createMexericaAiRoutes } from './ai-gateway-routes'
 import { L2_PRESSURE_BYTES } from './context-budget'
 
@@ -2048,6 +2052,159 @@ describe('IA do Mexerica pre-stream retry', () => {
     expect(usage[0]).toMatchObject({ status: 502, retries: 1 })
   })
 
+  test('reports zero retries when the total deadline expires during backoff sleep', async () => {
+    let clock = 1_000
+    const { sent, upstream } = gateway(() => {
+      clock += 50
+      throw networkError('ECONNREFUSED', 'ECONNREFUSED')
+    })
+    const { store, usage } = memoryStore()
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask(),
+      fetch: upstream,
+      retry: {
+        timeoutMs: 250,
+        now: () => clock,
+        random: () => 0.5,
+        sleep: () => {
+          // Simulates backoff sleep overshooting the remaining budget.
+          clock += 220
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(res.status).toBe(502)
+    expect(sent).toHaveLength(1)
+    expect(usage).toHaveLength(1)
+    expect(usage[0]?.retries).toBeUndefined()
+  })
+
+  test.each([0, -10, Number.NaN, Number.POSITIVE_INFINITY])(
+    'rejects invalid retry.timeoutMs (%p) instead of silently disabling the deadline',
+    async (badTimeout) => {
+      const { sent, upstream } = gateway(completion)
+
+      await expect(
+        gatewayRequestWithRetry(
+          'https://gateway.test/compat/chat/completions',
+          GATEWAY_TOKEN,
+          '{}',
+          {
+            fetch: upstream,
+            retry: { timeoutMs: badTimeout },
+          },
+        ),
+      ).rejects.toThrow(RangeError)
+      expect(sent).toHaveLength(0)
+    },
+  )
+
+  test('disarms the pre-stream deadline once HTTP 200 headers arrive so SSE streaming is not aborted', async () => {
+    const encoder = new TextEncoder()
+    const firstChunk = `data: ${JSON.stringify({ object: 'chat.completion.chunk', created: 1, model: REAL_MODEL, choices: [{ index: 0, delta: { content: 'parte-1' } }] })}\n\n`
+    const secondChunk = `data: ${JSON.stringify({ object: 'chat.completion.chunk', created: 1, model: REAL_MODEL, choices: [{ index: 0, delta: { content: 'parte-2' } }] })}\n\n`
+    const server = Bun.serve({
+      port: 0,
+      fetch: () =>
+        new Response(
+          new ReadableStream({
+            async start(controller) {
+              controller.enqueue(encoder.encode(firstChunk))
+              await Bun.sleep(160)
+              controller.enqueue(encoder.encode(secondChunk))
+              controller.enqueue(encoder.encode('data: [DONE]\n\n'))
+              controller.close()
+            },
+          }),
+          { headers: { 'content-type': 'text/event-stream' } },
+        ),
+    })
+
+    try {
+      const { store, usage } = memoryStore()
+      const res = await forwardChatCompletion({
+        settings: settings({ url: new URL('/compat', server.url).href }),
+        store,
+        caller,
+        body: ask({ stream: true }),
+        fetch,
+        retry: { timeoutMs: 80 },
+      })
+      const text = await res.text()
+
+      expect(res.status).toBe(200)
+      expect(text).toContain('parte-1')
+      expect(text).toContain('parte-2')
+      expect(text).toContain('[DONE]')
+      expect(usage[0]?.status).toBe(200)
+      expect(usage[0]?.retries).toBeUndefined()
+    } finally {
+      await server.stop(true)
+    }
+  })
+
+  test('enforces hard retry caps (2 pre_connect, 1 ambiguous_socket) regardless of delaysMs length', async () => {
+    const preDelays: number[] = []
+    const pre = gateway(() => {
+      throw networkError('ECONNREFUSED', 'ECONNREFUSED')
+    })
+    const preStore = memoryStore()
+    const preRes = await forwardChatCompletion({
+      settings: settings(),
+      store: preStore.store,
+      caller,
+      body: ask(),
+      fetch: pre.upstream,
+      retry: {
+        delaysMs: [10, 20, 30, 40],
+        random: () => 0.5,
+        sleep: (ms) => {
+          preDelays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(preRes.status).toBe(502)
+    expect(pre.sent).toHaveLength(3)
+    expect(preDelays).toEqual([10, 20])
+    expect(preStore.usage[0]?.retries).toBe(2)
+
+    const ambDelays: number[] = []
+    const amb = gateway(() => {
+      throw networkError('ECONNRESET', 'ECONNRESET')
+    })
+    const ambStore = memoryStore()
+    const ambRes = await forwardChatCompletion({
+      settings: settings(),
+      store: ambStore.store,
+      caller,
+      body: ask(),
+      fetch: amb.upstream,
+      retry: {
+        delaysMs: [10, 20, 30, 40],
+        random: () => 0.5,
+        sleep: (ms) => {
+          ambDelays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(ambRes.status).toBe(502)
+    expect(amb.sent).toHaveLength(2)
+    expect(ambDelays).toEqual([10])
+    expect(ambStore.usage[0]?.retries).toBe(1)
+  })
+
   test('stops immediately without retrying when AbortSignal is already aborted', async () => {
     const controller = new AbortController()
 
@@ -2204,6 +2361,14 @@ describe('IA do Mexerica pre-stream retry', () => {
     ['ENOTFOUND', () => networkError('getaddrinfo ENOTFOUND bad.invalid', 'ENOTFOUND')],
     ['EPROTO', () => networkError('EPROTO: The TLS handshake failed.', 'EPROTO')],
     [
+      'message-only EPROTO cause',
+      () => networkError('fetch failed', undefined, new Error('EPROTO: TLS handshake failed')),
+    ],
+    [
+      'outer ECONNRESET with message-only Headers Timeout Error cause',
+      () => networkError('ECONNRESET', 'ECONNRESET', new Error('Headers Timeout Error')),
+    ],
+    [
       'UND_ERR_INVALID_ARG cause',
       () =>
         networkError(
@@ -2330,6 +2495,20 @@ describe('IA do Mexerica pre-stream retry', () => {
     expect(
       isTransientNetworkError(networkError('EPROTO: The TLS handshake failed.', 'EPROTO')),
     ).toBe(false)
+    expect(
+      isTransientNetworkError(
+        networkError('fetch failed', undefined, new Error('EPROTO: TLS handshake failed')),
+      ),
+    ).toBe(false)
+    expect(
+      isTransientNetworkError(
+        networkError('ECONNRESET', 'ECONNRESET', new Error('Headers Timeout Error')),
+      ),
+    ).toBe(false)
+    expect(isTransientNetworkError(new Error('getaddrinfo ENOTFOUND bad.invalid'))).toBe(false)
+    expect(isTransientNetworkError(new Error('connect ETIMEDOUT'))).toBe(false)
+    expect(isTransientNetworkError(new Error('ESOCKETTIMEDOUT'))).toBe(false)
+    expect(isTransientNetworkError(new Error('UND_ERR_HEADERS_TIMEOUT'))).toBe(false)
     expect(
       isTransientNetworkError(
         networkError('UnexpectedRedirect fetching "http://localhost/"', 'UnexpectedRedirect'),
