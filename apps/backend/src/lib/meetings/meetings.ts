@@ -19,6 +19,7 @@ import { authorizeThreadActor, createAgentThread } from '@/lib/agent/thread-brid
 import { getTeamMembership } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
 import {
+  isBotTranscriptSpeaker,
   MEETING_MINUTES_GUARD_INSTRUCTION,
   normalizeTranscriptText,
 } from '@/mexerica/transcript-human-guard'
@@ -50,6 +51,7 @@ import {
   listMeetingSegments,
   saveMeetingTranscriptToDrive,
 } from './transcript-store'
+import { isBotWakeUtterance, speechWakeLimiter } from './wake-detector'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
@@ -208,7 +210,12 @@ export async function faceJpeg(agent: Pick<AgentConversation, 'sessionId' | 'ava
  * Sends the caller's Bot into the call under its name. The call is a Task under
  * that Bot: its speech arrives there, and stays there once the call is over.
  */
-export async function joinMeeting(actor: ThreadActor, meetingUrl: string, brief?: string) {
+export async function joinMeeting(
+  actor: ThreadActor,
+  meetingUrl: string,
+  brief?: string,
+  options?: { language?: string },
+) {
   const url = new URL(meetingUrl)
 
   if (url.protocol !== 'https:') throw new Error('A meeting link starts with https://')
@@ -248,6 +255,7 @@ export async function joinMeeting(actor: ThreadActor, meetingUrl: string, brief?
       face: await faceJpeg(bot),
       webhookUrl: webhookUrl(),
       locale: actor.locale,
+      ...(options?.language ? { sttLanguage: options.language } : {}),
     })
     await attachCreatedMeetingBot(record._id, botId)
   } catch (error) {
@@ -480,29 +488,47 @@ async function wakeMeetingTask(
   task: AgentConversation,
   deliveryId: string,
   message: string,
+  onSettled?: () => void,
 ): Promise<void> {
-  if (!task.teamId || !(await getTeamMembership(task.userId, task.teamId))) return
-  if (!task.meeting) return
-  // Lazy so importing this does not pull in the route graph.
-  const { startConversationTurn } = await import('@/lib/agent/conversation-turn')
-  const { run } = await startConversationTurn(
-    {
-      userId: task.userId,
-      teamId: task.teamId,
-      targetSessionId: task.sessionId,
-      messageId: deliveryId,
-      locale: task.metadata?.locale ?? 'en-US',
-    },
-    task,
-    message,
-    'agent.resource',
-    // One sender for the whole call, so what was said during a turn is the next turn.
-    systemSender(`meeting:${task.meeting.botId}`, 'Meeting'),
-  )
+  if (!task.teamId || !(await getTeamMembership(task.userId, task.teamId))) {
+    onSettled?.()
 
-  run.catch((error: unknown) => {
-    logError('meeting.turn_failed', error, { session_id: task.sessionId })
-  })
+    return
+  }
+  if (!task.meeting) {
+    onSettled?.()
+
+    return
+  }
+  // Lazy so importing this does not pull in the route graph.
+  try {
+    const { startConversationTurn } = await import('@/lib/agent/conversation-turn')
+    const { run } = await startConversationTurn(
+      {
+        userId: task.userId,
+        teamId: task.teamId,
+        targetSessionId: task.sessionId,
+        messageId: deliveryId,
+        locale: task.metadata?.locale ?? 'en-US',
+      },
+      task,
+      message,
+      'agent.resource',
+      // One sender for the whole call, so what was said during a turn is the next turn.
+      systemSender(`meeting:${task.meeting.botId}`, 'Meeting'),
+    )
+
+    void run
+      .catch((error: unknown) => {
+        logError('meeting.turn_failed', error, { session_id: task.sessionId })
+      })
+      .finally(() => {
+        onSettled?.()
+      })
+  } catch (error) {
+    onSettled?.()
+    throw error
+  }
 }
 
 /** One Recall delivery is buffered passively; only explicit mentions or end-of-call wake the Task. */
@@ -551,6 +577,7 @@ export async function handleRecallEvent(deliveryId: string, event: RecallEvent):
   if (!ended && (await leaveIfDurationExceeded(task))) return
 
   if (ended) {
+    speechWakeLimiter.clear(task.meeting.botId)
     const segments = await listMeetingSegments(task.meeting.botId)
     const driveDoc =
       segments.length > 0 && finalizedBot
@@ -571,15 +598,15 @@ export async function handleRecallEvent(deliveryId: string, event: RecallEvent):
     return
   }
 
-  // Passive mode: store speech segments chronologically without waking an LLM turn per utterance.
+  // Passive mode: store speech segments chronologically and wake only when explicitly called by name.
   if (event.event === 'transcript.data') {
     const spoken = joinWords(event.data.data.words ?? [])
 
     if (!spoken) return
     const speaker = event.data.data.participant
+    const speakerName = speaker?.name || 'Participant'
     const baseMs = task.createdAt instanceof Date ? task.createdAt.getTime() : Date.now()
-
-    await appendMeetingSegment({
+    const inserted = await appendMeetingSegment({
       deliveryId,
       botId: task.meeting.botId,
       sessionId: task.sessionId,
@@ -587,10 +614,26 @@ export async function handleRecallEvent(deliveryId: string, event: RecallEvent):
       userId: task.userId,
       botName: task.meeting.botName,
       kind: 'speech',
-      speaker: speaker?.name || 'Participant',
+      speaker: speakerName,
       participantId: speaker?.id ?? null,
       text: spoken,
       recallTimestampMs: extractRecallTimestampMs(event.data.data.words, Date.now(), baseMs),
+    })
+
+    if (!inserted || isBotTranscriptSpeaker(speakerName, task.meeting.botName)) return
+    if (!isBotWakeUtterance(spoken, task.meeting.botName)) return
+    if (!speechWakeLimiter.tryAcquire(task.meeting.botId)) return
+    const recent = (await listMeetingSegments(task.meeting.botId)).slice(-8)
+    const contextLines = recent
+      .map((s) => `${s.speaker}${s.kind === 'chat' ? ' [chat]' : ''}: ${s.text}`)
+      .join('\n')
+    const wakeMessage = [
+      `${speakerName} (in the call, not your owner) addressed you directly: ${spoken}`,
+      ...(recent.length > 1 ? [`Recent meeting context:\n${contextLines}`] : []),
+    ].join('\n\n')
+
+    await wakeMeetingTask(task, deliveryId, wakeMessage, () => {
+      speechWakeLimiter.release(task.meeting!.botId)
     })
 
     return

@@ -23,6 +23,7 @@ import {
   MEETING_TRANSCRIPTS_FOLDER,
   saveMeetingTranscriptToDrive,
 } from './transcript-store'
+import { speechWakeLimiter } from './wake-detector'
 
 import type * as dbActual from '@/lib/db'
 
@@ -57,6 +58,10 @@ beforeEach(() => {
     apiKey: 'global-key',
     region: 'us-west-2' as const,
     webhookSecret: 'whsec_test',
+    sttProvider: 'deepgram' as const,
+    deepgramModel: 'nova-3',
+    sttLanguage: 'multi',
+    useSeparateStreams: false,
     allowedTeams: ['team'],
     botsPerTeamPerDay: 10,
     maxConcurrentBotsPerTeam: 1,
@@ -64,6 +69,8 @@ beforeEach(() => {
     nooneJoinedTimeoutSeconds: 300,
     maxDurationSeconds: 7_200,
   }
+
+  speechWakeLimiter.clear('recall-bot-passive')
 
   config.meetings.recall = cfg
   configured.mockReturnValue(cfg)
@@ -204,6 +211,51 @@ describe('passive mode & chronological buffering (MEP-829)', () => {
     expect(isDirectChatMention('@Ada resume isso', 'Ada')).toBe(true)
     expect(isDirectChatMention('Ada, qual foi a decisão?', 'Ada')).toBe(true)
     expect(isDirectChatMention('nada disso aconteceu', 'Ada')).toBe(false)
+  })
+
+  test('wakes on explicit spoken name call with recent context and enforces cooldown anti-spam', async () => {
+    await joinMeeting(actor('bot'), 'https://meet.google.com/abc-defg-hij')
+
+    await handleRecallEvent('sp-1', {
+      event: 'transcript.data',
+      data: {
+        data: {
+          words: [{ text: 'Vamos' }, { text: 'revisar' }, { text: 'o' }, { text: 'plano' }],
+          participant: { name: 'Ana' },
+        },
+        bot: { id: 'recall-bot-passive' },
+      },
+    })
+    expect(turn).not.toHaveBeenCalled()
+
+    await handleRecallEvent('sp-2', {
+      event: 'transcript.data',
+      data: {
+        data: {
+          words: [{ text: 'Ei' }, { text: 'Ada,' }, { text: 'resume' }, { text: 'isso' }],
+          participant: { name: 'Bruno' },
+        },
+        bot: { id: 'recall-bot-passive' },
+      },
+    })
+    expect(turn).toHaveBeenCalledTimes(1)
+    expect(turn.mock.calls[0]?.[2]).toContain(
+      'Bruno (in the call, not your owner) addressed you directly',
+    )
+    expect(turn.mock.calls[0]?.[2]).toContain('Ana: Vamos revisar o plano')
+
+    // Second immediate spoken wake is throttled by cooldown.
+    await handleRecallEvent('sp-3', {
+      event: 'transcript.data',
+      data: {
+        data: {
+          words: [{ text: 'Ada,' }, { text: 'responde' }, { text: 'de' }, { text: 'novo' }],
+          participant: { name: 'Bruno' },
+        },
+        bot: { id: 'recall-bot-passive' },
+      },
+    })
+    expect(turn).toHaveBeenCalledTimes(1)
   })
 })
 

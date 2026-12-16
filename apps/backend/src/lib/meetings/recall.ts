@@ -2,6 +2,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 import { config } from '@/config'
+import { buildRecallTranscriptProvider, DEFAULT_SEPARATE_STREAMS } from '@/config/meetings'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
@@ -111,6 +112,10 @@ export async function createMeetingBot(
     locale?: string
     /** Optional override for BYOK or workspace-specific provider/timeouts. */
     transcriptProvider?: Record<string, unknown>
+    /** Optional language override for STT (`multi`, `pt-BR`, `en`, etc.). */
+    sttLanguage?: string
+    /** Override separate-stream diarization (default false for fixed 1x STT cost). */
+    useSeparateStreams?: boolean
     waitingRoomTimeoutSeconds?: number
     nooneJoinedTimeoutSeconds?: number
   },
@@ -121,10 +126,16 @@ export async function createMeetingBot(
     input.waitingRoomTimeoutSeconds ?? recall?.waitingRoomTimeoutSeconds ?? 300
   const nooneJoinedTimeout =
     input.nooneJoinedTimeoutSeconds ?? recall?.nooneJoinedTimeoutSeconds ?? 300
-  const transcriptProvider = input.transcriptProvider ??
-    recall?.transcriptProvider ?? {
-      recallai_streaming: { mode: 'prioritize_low_latency', language_code: 'en' },
-    }
+  const transcriptProvider =
+    input.transcriptProvider ??
+    buildRecallTranscriptProvider({
+      explicitProvider: recall?.transcriptProvider,
+      sttProvider: recall?.sttProvider,
+      deepgramModel: recall?.deepgramModel,
+      language: input.sttLanguage ?? recall?.sttLanguage,
+    })
+  const useSeparateStreams =
+    input.useSeparateStreams ?? recall?.useSeparateStreams ?? DEFAULT_SEPARATE_STREAMS
   const image = { kind: 'jpeg', b64_data: input.face }
   const bot = (await recallFetch(
     '/bot/',
@@ -162,7 +173,7 @@ export async function createMeetingBot(
         retention: null,
         transcript: {
           provider: transcriptProvider,
-          diarization: { use_separate_streams_when_available: true },
+          diarization: { use_separate_streams_when_available: useSeparateStreams },
         },
         realtime_endpoints: [
           {
