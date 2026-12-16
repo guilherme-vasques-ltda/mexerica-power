@@ -11,11 +11,12 @@ import {
   utcDay,
 } from './ai-gateway-budget'
 import { aiErrorResponse, errorBody, upstreamError } from './ai-gateway-errors'
-import { gatewayRequest } from './ai-gateway-request'
+import { gatewayRequestWithRetry } from './ai-gateway-request'
 import { scrubCompletion, sseParser } from './ai-gateway-response'
 import { chatSettlement, refuseChatCompletion } from './ai-gateway-settlement'
 import { prepareChatPayload } from './context-budget'
 
+import type { GatewayRetryOptions } from './ai-gateway-request'
 import type { SseEvent } from './ai-gateway-response'
 import type { MexericaAiRoute, mexericaAiGatewayConfig } from '@/config/mexerica-ai-gateway'
 
@@ -50,6 +51,8 @@ export type AiUsage = {
   costUsd: number | null
   /** False when the answer never said what it used: the numbers are then the reserved most. */
   usageKnown: boolean
+  /** Pre-stream retries performed before upstream answered or failed; omitted when zero. */
+  retries?: number
   createdAt: Date
 }
 
@@ -101,6 +104,8 @@ export type ForwardInput = {
   now?: () => Date
   /** Keeps the request in the usage record; it never throws. */
   meter?: (usage: AiUsage, caller: AiCaller) => Promise<void>
+  /** Pre-stream retry timing overrides, mainly for fast deterministic tests. */
+  retry?: GatewayRetryOptions
 }
 
 /** Forwards one Chat Completions request and returns the response its caller may see. */
@@ -166,9 +171,10 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   if (caller.teamId) metadata.team_id = caller.teamId
 
   let responded = false
+  let retries = 0
   let usage: Json | undefined
   const settle = chatSettlement({ input, reservation, route: route.id, started, id, hosted, stats })
-  const record = (status: number) => settle(status, usage, responded)
+  const record = (status: number) => settle(status, usage, responded, retries)
   const failed = async () => {
     await record(FAILED)
 
@@ -178,11 +184,21 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   let upstream: Response
 
   try {
-    upstream = await gatewayRequest(`${settings.url}/chat/completions`, settings.token, sentBody, {
-      metadata,
-      signal: input.signal,
-      fetch: input.fetch,
-    })
+    upstream = await gatewayRequestWithRetry(
+      `${settings.url}/chat/completions`,
+      settings.token,
+      sentBody,
+      {
+        metadata,
+        signal: input.signal,
+        fetch: input.fetch,
+        requestId: id,
+        retry: input.retry,
+        onRetry: () => {
+          retries++
+        },
+      },
+    )
     responded = true
   } catch {
     return failed()
