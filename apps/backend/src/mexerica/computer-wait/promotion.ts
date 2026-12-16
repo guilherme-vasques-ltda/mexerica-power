@@ -10,7 +10,6 @@ import { MongoServerError } from 'mongodb'
 import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { canReplyIn, usableConversationComputer } from '@/lib/agent/devices/conversation-computer'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
-import { removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { replacePendingEntry } from '@/lib/agent/pending-replace'
 import { openSignInRequest } from '@/lib/agent/sign-in-request'
@@ -20,7 +19,15 @@ import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
 import { computerWaitNotEligible } from './admission'
-import { readyUploadParts, releaseAttachments, retainAttachments, uploadParts } from './attachments'
+import { readyUploadParts, retainAttachments, uploadParts } from './attachments'
+import {
+  abandonPromotion,
+  alreadyStarted,
+  notWaiting,
+  receipt,
+  resolvePriorPromotion,
+  throwIfCancelledOrStarted,
+} from './promotion-guards'
 import { isEligibleWaitPart, unwrapUploadPart } from './rules'
 import { nextQueueSequence } from './sequence'
 import {
@@ -29,31 +36,15 @@ import {
   acceptComputerWait,
   computerWaitConflict,
   computerWaits,
-  settled,
   stampComputerWait,
 } from './store'
 
-import type { ComputerWait } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
-const alreadyStarted = () =>
-  new AppError(409, 'computer_wait_already_started', 'This message has already started sending')
-
-const notWaiting = () => new AppError(404, 'not_found', 'This message is no longer waiting')
-
-const receipt = (wait: ComputerWait) => ({
-  status: 'queued' as const,
-  waitId: wait._id,
-  intentId: wait.intentId,
-  messageId: wait.messageId,
-  expiresAt: wait.expiresAt.toISOString(),
-  serverNow: new Date().toISOString(),
-})
-
 /** A queued send its sender may hold: theirs, from the app, a new message, nothing answered. */
 function promotable(item: PendingUserMessage | undefined, owner: string, userId: string) {
-  if (!item) throw new AppError(404, 'not_found', 'This message is no longer waiting')
+  if (!item) throw notWaiting()
   const parts = item.chat?.message.parts ?? []
 
   if (
@@ -101,34 +92,6 @@ async function placeOf(
   return ((previous?.queueSequence ?? behind - 1) + behind) / 2
 }
 
-async function abandon(wait: ComputerWait) {
-  const now = new Date()
-  const closed = await computerWaits().findOneAndUpdate(
-    { _id: wait._id, status: 'waiting' },
-    {
-      $set: { status: 'failed', terminalReason: 'promotion_conflict', ...settled(now) },
-      $unset: { item: '' },
-    },
-  )
-
-  if (closed) await releaseAttachments(closed, now)
-}
-
-async function ensurePromotionWaitLive(
-  wait: ComputerWait,
-  owner: string,
-  sessionId: string,
-  messageId: string,
-) {
-  const current = await computerWaits().findOne({ _id: wait._id }, { projection: { status: 1 } })
-
-  if (current?.status === 'waiting') return
-  await removePendingUserMessage(owner, sessionId, messageId, wait._id)
-  await removePendingUserMessage(owner, sessionId, messageId)
-  if (current?.status === 'cancelled') throw notWaiting()
-  throw alreadyStarted()
-}
-
 function normalizedMessageParts(
   parts: readonly unknown[],
   uploads: ReturnType<typeof uploadParts>,
@@ -163,15 +126,16 @@ export async function promoteQueuedSend(args: {
     !(await usableConversationComputer(conversation, userId))
   )
     throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
-  const prior = await computerWaits().findOne({ teamId, sessionId, actorUserId: userId, intentId })
+  const priorReceipt = await resolvePriorPromotion({
+    teamId,
+    sessionId,
+    owner,
+    userId,
+    messageId,
+    intentId,
+  })
 
-  if (prior) {
-    if (prior.messageId !== messageId) throw computerWaitConflict()
-    if (prior.terminalReason === 'promotion_conflict') throw alreadyStarted()
-    if (prior.status === 'cancelled') throw notWaiting()
-
-    return receipt(prior)
-  }
+  if (priorReceipt) return priorReceipt
   // No turn starts while this holds the session: the ordinary copy cannot run under it.
   const release = await turnRunner.claimAgentRunForSession(owner, sessionId)
 
@@ -262,7 +226,14 @@ export async function promoteQueuedSend(args: {
         throw error
       })
 
-    await ensurePromotionWaitLive(wait, owner, sessionId, messageId)
+    const beforeSwap = await computerWaits().findOne(
+      { _id: wait._id },
+      { projection: { status: 1 } },
+    )
+
+    if (beforeSwap?.status !== 'waiting') {
+      await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
+    }
     if (!(await replacePendingEntry(owner, sessionId, item, stampComputerWait(wait.item!, wait)))) {
       const live = (await listPendingUserMessages(owner, sessionId)).find(
         (entry) => entry.id === messageId,
@@ -270,12 +241,18 @@ export async function promoteQueuedSend(args: {
 
       // The sweeper may swap the queued entry for this wait before promotion reaches Redis.
       if (live?.computerWait?.waitId !== wait._id) {
-        await abandon(wait)
-        await ensurePromotionWaitLive(wait, owner, sessionId, messageId)
-        throw alreadyStarted()
+        await abandonPromotion(wait)
+        await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
       }
     }
-    await ensurePromotionWaitLive(wait, owner, sessionId, messageId)
+    const settledPromotion = await computerWaits().findOneAndUpdate(
+      { _id: wait._id, status: 'waiting' },
+      { $unset: { promotionPending: '' } },
+    )
+
+    if (!settledPromotion) {
+      await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
+    }
     logEvent('info', 'agent.computer_wait.promoted', {
       wait_id: wait._id,
       session_id: sessionId,

@@ -169,7 +169,8 @@ export async function runDispatchTurn(
         sessionId: tab.sessionId,
         agentRuntime: tab.agentRuntime,
         runtimeId: tab.runtimeId,
-        initialSessionConfig: held && !tab.stored ? tab.heldInitialSessionConfig : undefined,
+        initialSessionConfig:
+          (!sideSend || held) && !tab.stored ? tab.heldInitialSessionConfig : undefined,
         teamId,
         messages: toUiMessages(messages),
         baseIndex: tab.historyBaseIndex,

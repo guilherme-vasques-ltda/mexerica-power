@@ -6,6 +6,7 @@ import { config } from '@/config'
 import { TRANSCRIPT_SOURCES } from '@/lib/agent/pending-message-types'
 import { localQueues, pendingKey } from '@/lib/agent/pending-messages'
 import { withRedis } from '@/lib/redis'
+import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
 import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wait/rules'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -180,37 +181,35 @@ async function rewriteQueue<R>(
     const outcome = rewrite(entries)
 
     if (!('entries' in outcome)) return { result: outcome.result }
-    const place = new Map(entries.map((entry, index) => [entry, index + 1]))
-    const order = outcome.entries.map((entry) => String(place.get(entry) ?? 0))
+    const nextRaw = outcome.entries.map((entry) => entry.raw)
     const written = await tryRedis((c) =>
       c.eval(
         `
           local count = tonumber(ARGV[1])
           if redis.call('LLEN', KEYS[1]) ~= count then return 0 end
-          local current = {}
           local bytes = 0
           for i = 1, count do
             local entry = redis.call('LINDEX', KEYS[1], i - 1)
             bytes = bytes + #entry
             if bytes > tonumber(ARGV[#ARGV]) then return -1 end
             if redis.sha1hex(entry) ~= ARGV[i + 1] then return 0 end
-            current[i] = entry
           end
-          local next = {}
+          local nextBytes = 0
           for i = count + 2, #ARGV - 1 do
-            local entry = current[tonumber(ARGV[i])]
-            if not entry then return 0 end
-            next[#next + 1] = entry
+            nextBytes = nextBytes + #ARGV[i]
+            if nextBytes > tonumber(ARGV[#ARGV]) then return -1 end
           end
           redis.call('DEL', KEYS[1])
-          for i = 1, #next do redis.call('RPUSH', KEYS[1], next[i]) end
+          for i = count + 2, #ARGV - 1 do
+            redis.call('RPUSH', KEYS[1], ARGV[i])
+          end
           return 1
         `,
         1,
         key,
         String(raw.length),
         ...raw.map(sha1),
-        ...order,
+        ...nextRaw,
         String(REORDER_MAX_BYTES),
       ),
     )
@@ -239,6 +238,7 @@ export async function reorderOwnQueued(
   ids: string[],
 ): Promise<{ result: string[] } | RewriteRefusal> {
   const mine = sentBy(queue.userId, userId)
+  const barrier = await computerWaitBarrier(queue.userId, queue.sessionId)
 
   return await rewriteQueue(queue, (entries) => {
     const next = reorderEntries(entries, mine, ids)
@@ -247,6 +247,7 @@ export async function reorderOwnQueued(
     const moved = next.flatMap((entry, index) => (entry === entries[index] ? [] : [index]))
 
     if (
+      (barrier && !entries.some((entry) => entry.message?.computerWait?.waitId === barrier._id)) ||
       crossesComputerWait(
         entries.map((entry) => entry.message),
         moved,
@@ -255,8 +256,21 @@ export async function reorderOwnQueued(
       throw computerWaitPinned()
     const order = next.flatMap((entry) => (mine(entry.message) ? [entry.message.id] : []))
 
-    return next.every((entry, index) => entry === entries[index])
-      ? { result: order }
-      : { entries: next, result: order }
+    if (next.every((entry, index) => entry === entries[index])) return { result: order }
+    // Numbers describe the slots: an entry moved into a slot takes its sequence.
+    const sequenced = next.map((entry, slot) => {
+      if (entry === entries[slot] || !entry.message) return entry
+      const targetSeq = entries[slot]?.message?.queueSequence
+
+      if (entry.message.queueSequence === targetSeq) return entry
+      const updated: PendingUserMessage = { ...entry.message }
+
+      if (typeof targetSeq === 'number') updated.queueSequence = targetSeq
+      else delete updated.queueSequence
+
+      return { raw: JSON.stringify(updated), message: updated }
+    })
+
+    return { entries: sequenced, result: order }
   })
 }

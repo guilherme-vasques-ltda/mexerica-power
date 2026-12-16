@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import * as pendingMessages from '@/lib/agent/pending-messages'
 import * as pendingReplace from '@/lib/agent/pending-replace'
 
 import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
@@ -24,7 +25,9 @@ import { turnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { fileTransferGroups, fileTransferItems } from '@/models'
-import { cancelQueuedComputerWait } from '@/routes/agent/routes-conversation-queue'
+import { cancelQueuedComputerWait, takeOwnQueued } from '@/routes/agent/routes-conversation-queue'
+
+import { reorderOwnQueued } from '../message-queue-store'
 
 import { admitComputerWait } from './admission'
 import { releaseAttachments } from './attachments'
@@ -992,5 +995,182 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     } finally {
       spy.mockRestore()
     }
+  })
+
+  test('take-back starting before Mongo commit cancels the committed wait so sweeper cannot revive it', async () => {
+    const target = {
+      ...sendOf('Cancelar durante takeOwnQueued'),
+      queueSequence: await nextQueueSequence(owner, sessionId),
+    }
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const original = pendingReplace.replacePendingEntry
+    let raced = false
+    const spy = spyOn(pendingReplace, 'replacePendingEntry').mockImplementation(async (...args) => {
+      if (!raced) {
+        raced = true
+        // DELETE looked up no wait before Mongo committed, then removed the ordinary Redis entry
+        // after commit via takeOwnQueued; follow-up sweep must not revive it.
+        await takeOwnQueued(await conversation(), owner, target.id)
+        await sweepComputerWaits()
+      }
+
+      return await original(...args)
+    })
+
+    try {
+      await expect(
+        promoteQueuedSend({
+          conversation: await conversation(),
+          userId: owner,
+          messageId: target.id,
+          intentId: `promote-takeown-${target.id}`,
+          expectedRuntimeId: runtimeId,
+        }),
+      ).rejects.toMatchObject({ status: 404, code: 'not_found' })
+
+      const wait = await computerWaits().findOne({ messageId: target.id })
+
+      expect(wait?.status).toBe('cancelled')
+      expect(
+        (await listPendingUserMessages(owner, sessionId)).some((e) => e.id === target.id),
+      ).toBeFalse()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  test('restoreLost drops a swept entry if cancellation landed right before Redis write', async () => {
+    const item = sendOf('Sweep cancel race')
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `sweep-cancel-${item.id}`,
+      runtimeId,
+      item,
+      queueSequence: await nextQueueSequence(owner, sessionId),
+    })
+
+    const originalEnqueue = pendingMessages.enqueuePendingUserMessage
+    let cancelledMidSweep = false
+    const spy = spyOn(pendingMessages, 'enqueuePendingUserMessage').mockImplementation(
+      async (...args) => {
+        if (!cancelledMidSweep && args[2]?.id === item.id) {
+          cancelledMidSweep = true
+          await cancelComputerWait(wait._id, owner)
+        }
+
+        return await originalEnqueue(...args)
+      },
+    )
+
+    try {
+      await sweepComputerWaits()
+      expect(cancelledMidSweep).toBeTrue()
+      expect((await findComputerWait(wait._id))?.status).toBe('cancelled')
+      expect(
+        (await listPendingUserMessages(owner, sessionId)).some((e) => e.id === item.id),
+      ).toBeFalse()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  test('concurrent same-intent promotion retry waits for Redis swap and preserves reordered copy on conflict', async () => {
+    const a = {
+      ...sendOf('Primeira fila'),
+      queueSequence: await nextQueueSequence(owner, sessionId),
+    }
+    const target = {
+      ...sendOf('Promover com retry concorrente'),
+      queueSequence: await nextQueueSequence(owner, sessionId),
+    }
+
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    await enqueuePendingUserMessage(owner, sessionId, target)
+
+    const enteredSwap = Promise.withResolvers<void>()
+    const finishSwap = Promise.withResolvers<void>()
+    const original = pendingReplace.replacePendingEntry
+    let paused = false
+    const spy = spyOn(pendingReplace, 'replacePendingEntry').mockImplementation(async (...args) => {
+      if (!paused) {
+        paused = true
+        enteredSwap.resolve()
+        await finishSwap.promise
+      }
+
+      return await original(...args)
+    })
+
+    const intentId = `promote-concurrent-${target.id}`
+    const firstPromise = promoteQueuedSend({
+      conversation: await conversation(),
+      userId: owner,
+      messageId: target.id,
+      intentId,
+      expectedRuntimeId: runtimeId,
+    })
+    let retryPromise: Promise<unknown> | undefined
+
+    try {
+      await enteredSwap.promise
+      retryPromise = promoteQueuedSend({
+        conversation: await conversation(),
+        userId: owner,
+        messageId: target.id,
+        intentId,
+        expectedRuntimeId: runtimeId,
+      })
+
+      // A concurrent reorder write started before commit mutates the entry so promotion loses the swap.
+      expect(
+        await original(owner, sessionId, target, {
+          ...target,
+          queueSequence: (target.queueSequence ?? 0) + 10,
+        }),
+      ).toBeTrue()
+      finishSwap.resolve()
+
+      await expect(firstPromise).rejects.toMatchObject({ code: 'computer_wait_already_started' })
+      await expect(retryPromise).rejects.toMatchObject({ code: 'computer_wait_already_started' })
+      // The ordinary entry remains intact in Redis instead of being deleted on conflict.
+      expect((await listPendingUserMessages(owner, sessionId)).map((e) => e.id)).toEqual([
+        a.id,
+        target.id,
+      ])
+    } finally {
+      finishSwap.resolve()
+      await Promise.allSettled([firstPromise, ...(retryPromise ? [retryPromise] : [])])
+      spy.mockRestore()
+    }
+  })
+
+  test('drag reorder via mexerica-queue updates sequence so holding moved message stays ahead of skipped one', async () => {
+    const a = await ordinary()
+    const b = await ordinary()
+
+    await reorderOwnQueued({ userId: owner, sessionId }, owner, [b.id, a.id])
+    const promoted = await promoteQueuedSend({
+      conversation: await conversation(),
+      userId: owner,
+      messageId: b.id,
+      intentId: `promote-drag-${b.id}`,
+      expectedRuntimeId: runtimeId,
+    })
+    const waitB = await findComputerWait(promoted.waitId)
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(waitB?.queueSequence).toBe(a.queueSequence)
+    expect(queue.map((e) => [e.id, e.queueSequence])).toEqual([
+      [b.id, a.queueSequence],
+      [a.id, b.queueSequence],
+    ])
+    // Even if held B is temporarily absent from Redis, the barrier must keep A blocked behind it.
+    const withoutB = queue.filter((e) => e.id !== b.id)
+
+    expect(await beforeMissingComputerWait(owner, sessionId, withoutB)).toEqual([])
   })
 })

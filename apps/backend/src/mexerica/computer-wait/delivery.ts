@@ -3,7 +3,7 @@
 // turn ends, the wake when its computer reconnects, and a sweep for everything a lost wake, a
 // restart or a missed deadline leaves behind.
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
+import { enqueuePendingUserMessage, removePendingUserMessage } from '@/lib/agent/pending-messages'
 import {
   listPendingUserMessages,
   takeLaunched,
@@ -164,15 +164,31 @@ async function restoreLost(wait: ComputerWait, now: Date) {
 
     return
   }
-  const ref = stampComputerWait(current.item, current)
+  const latest = await findComputerWait(wait._id)
+
+  if (latest?.status !== 'waiting' || !latest.item || latest.expiresAt <= now) return
+  const ref = stampComputerWait(latest.item, latest)
   const repaired = copy
-    ? current.promoted && (await replacePendingEntry(wait.ownerUserId, wait.sessionId, copy, ref))
+    ? latest.promoted && (await replacePendingEntry(wait.ownerUserId, wait.sessionId, copy, ref))
     : await enqueuePendingUserMessage(wait.ownerUserId, wait.sessionId, ref)
 
-  if (repaired) {
-    logEvent('warn', 'agent.computer_wait.queue_repaired', fields(wait))
-    sessionReleased(wait.ownerUserId, wait.sessionId, false)
+  if (!repaired) return
+  const afterWrite = await findComputerWait(wait._id)
+
+  if (afterWrite?.status !== 'waiting' || afterWrite.expiresAt <= now) {
+    // Cancel or expiry won while writing Redis; drop the stale reference immediately.
+    await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
+
+    return
   }
+  if (latest.promotionPending) {
+    await computerWaits().updateOne(
+      { _id: wait._id, status: 'waiting' },
+      { $unset: { promotionPending: '' } },
+    )
+  }
+  logEvent('warn', 'agent.computer_wait.queue_repaired', fields(wait))
+  sessionReleased(wait.ownerUserId, wait.sessionId, false)
 }
 
 async function each(waits: ComputerWait[], run: (wait: ComputerWait) => Promise<void>) {

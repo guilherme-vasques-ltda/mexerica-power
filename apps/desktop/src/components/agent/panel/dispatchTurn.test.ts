@@ -518,6 +518,31 @@ test('retrying an unstored first send for Hold preserves model config and uses t
     assert.equal(attStart.attachmentScope, 'scope-1')
     assert.deepEqual(attStart.initialSessionConfig, { model: 'gpt-6.1', effort: 'medium' })
     assert.ok(attStart.computerWait?.intentId)
+
+    // "Try sending normally" on an unstored offer keeps initialSessionConfig too; a queued follow-up does not.
+    const normalTab = context({
+      id: 'normal-retry-tab',
+      sessionId: 'unopened-normal',
+      stored: false,
+      messages: [],
+      runtimeId: 'instance-codex',
+      heldInitialSessionConfig: { model: 'gpt-6.1', effort: 'high' },
+    })
+
+    await runDispatchTurn(normalTab.ctx, 'normal-retry-tab', 'Tentar normalmente', [])
+    await settle()
+
+    const [, normalStart] = calls.at(-1) as ['start', StartArgs]
+
+    assert.deepEqual(normalStart.initialSessionConfig, { model: 'gpt-6.1', effort: 'high' })
+    assert.equal(normalStart.computerWait?.mode, undefined)
+
+    await runDispatchTurn(normalTab.ctx, 'normal-retry-tab', 'Segunda na fila', [])
+    await settle()
+
+    const [, secondStart] = calls.at(-1) as ['start', StartArgs]
+
+    assert.equal(secondStart.initialSessionConfig, undefined)
   } finally {
     Object.assign(api, previous)
   }

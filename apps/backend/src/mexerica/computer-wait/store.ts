@@ -75,6 +75,8 @@ export type ComputerWait = {
   attachmentsRefreshedAt?: Date
   /** It was an ordinary queued send its sender chose to hold (promotion.ts). */
   promoted?: true
+  /** Promotion wrote Mongo before finishing the Redis queue swap; cleared once visible there. */
+  promotionPending?: true
   /** The queued send in full; dropped once it ran or its draft was discarded. */
   item?: PendingUserMessage
   draftDismissedAt?: Date
@@ -187,7 +189,7 @@ export async function acceptComputerWait(
     attempts: 0,
     queueSequence: args.queueSequence,
     ...(args.attachments?.length ? { attachments: args.attachments } : {}),
-    ...(args.promoted ? { promoted: true as const } : {}),
+    ...(args.promoted ? { promoted: true as const, promotionPending: true as const } : {}),
     item: { ...args.item, queueSequence: args.queueSequence },
   }
 

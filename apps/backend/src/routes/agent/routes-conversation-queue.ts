@@ -154,7 +154,7 @@ export async function ownQueued(
 
 /** Takes the sender's own waiting message off the queue, so nothing else can run it. */
 export async function takeOwnQueued(
-  conversation: { userId: string; sessionId: string },
+  conversation: { userId: string; sessionId: string; teamId?: string },
   userId: string,
   messageId: string,
 ) {
@@ -169,6 +169,18 @@ export async function takeOwnQueued(
     message.computerWait?.waitId,
   )
 
+  if (!message.computerWait && conversation.teamId) {
+    const cancelledPromoted = await cancelQueuedComputerWait(
+      conversation as AgentConversation,
+      userId,
+      messageId,
+    )
+
+    if (!removed && !cancelledPromoted)
+      throw new AppError(404, 'not_found', 'This message is no longer waiting')
+
+    return cancelledPromoted ? { ...message, renderedText: '', chat: undefined } : message
+  }
   if (!removed && !message.computerWait)
     throw new AppError(404, 'not_found', 'This message is no longer waiting')
 
