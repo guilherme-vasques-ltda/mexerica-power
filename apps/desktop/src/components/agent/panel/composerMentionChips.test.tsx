@@ -9,7 +9,13 @@ import {
   loadComposerDraft,
   saveComposerDraft,
 } from './composerDrafts'
-import { mentionedChips, mentionedMembers, optionChip } from './composerMentionChips'
+import {
+  mentionedChipOffsets,
+  mentionedChips,
+  mentionedMembers,
+  nameChip,
+  optionChip,
+} from './composerMentionChips'
 import { insertTextIntoEditor, readEditorText, restoreEditorText } from './composerSerialize'
 
 import type { AgentConversation } from '../../../api'
@@ -133,5 +139,41 @@ test('draft restoration preserves distinct IDs for teammates sharing a display n
 
   restoreEditorText(restoredAba, reloadedAba?.text ?? '', 0, reloadedAba?.mentions)
   assert.deepEqual(mentionedChips(restoredAba), repeatedOrder)
+
+  // Preceding plain-text @Sam before selected Sam chips A, B, A stays plain text and never shifts chips.
+  const plainPrefixEditor = dom.document.createElement('div') as unknown as HTMLDivElement
+
+  plainPrefixEditor.append(
+    dom.document.createTextNode('Hi @Sam please ask '),
+    nameChip('Sam', 'u-sam-a'),
+    dom.document.createTextNode(', '),
+    nameChip('Sam', 'u-sam-b'),
+    dom.document.createTextNode(' and '),
+    nameChip('Sam', 'u-sam-a'),
+  )
+  saveComposerDraft(
+    'team:aba-plain',
+    {
+      text: readEditorText(plainPrefixEditor),
+      filePaths: [],
+      folderPaths: [],
+      mentions: mentionedChips(plainPrefixEditor),
+      mentionSpans: mentionedChipOffsets(plainPrefixEditor),
+    },
+    fakeStorage,
+  )
+  const reloadedPlain = loadComposerDraft('team:aba-plain', fakeStorage)
+  const restoredPlain = dom.document.createElement('div') as unknown as HTMLDivElement
+
+  restoreEditorText(
+    restoredPlain,
+    reloadedPlain?.text ?? '',
+    0,
+    reloadedPlain?.mentions,
+    reloadedPlain?.mentionSpans,
+  )
+  assert.equal(readEditorText(restoredPlain), 'Hi @Sam please ask @Sam, @Sam and @Sam')
+  assert.deepEqual(mentionedChips(restoredPlain), repeatedOrder)
+  assert.equal(restoredPlain.querySelectorAll('[data-mention-user-id]').length, 3)
   clearComposerDrafts(fakeStorage)
 })

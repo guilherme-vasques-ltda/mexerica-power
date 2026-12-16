@@ -3215,5 +3215,56 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       earlier.id,
       heldItem.id,
     ])
+
+    // Enqueueing an earlier sequence during the post-claim Mongo barrier lookup also reverts the claim.
+    await clearPendingUserMessages(owner, sessionId)
+    await enqueuePendingUserMessage(owner, sessionId, stamped)
+    const earlierBarrier = sendOf('Earlier during barrier', {
+      queueSequence: wait.queueSequence! - 2,
+    })
+    let racedBarrier = false
+    const barrierSpy = spyOn(Collection.prototype, 'findOne').mockImplementation(async function (
+      this: Collection,
+      filter: Record<string, unknown>,
+      options?: unknown,
+    ) {
+      const res = await origFindOne.call(this, filter, options)
+
+      if (
+        !racedBarrier &&
+        this.collectionName === 'mexerica_computer_waits' &&
+        Array.isArray((filter.status as { $in?: unknown } | undefined)?.$in) &&
+        (res as { _id?: unknown; status?: unknown } | null)?._id === wait._id &&
+        (res as { status?: unknown } | null)?.status === 'dispatching'
+      ) {
+        racedBarrier = true
+        await enqueuePendingUserMessage(owner, sessionId, earlierBarrier)
+      }
+
+      return res
+    } as never)
+
+    try {
+      await expect(
+        authorizeComputerWaitPrompt(stamped, {
+          sessionId,
+          ownerUserId: owner,
+          teamId,
+          actorUserId: owner,
+          runtimeId,
+        }),
+      ).rejects.toMatchObject({ status: 409, code: 'computer_wait_closed' })
+    } finally {
+      barrierSpy.mockRestore()
+    }
+    const revertedAfterBarrier = await findComputerWait(wait._id)
+
+    expect(racedBarrier).toBe(true)
+    expect(revertedAfterBarrier?.status).toBe('waiting')
+    expect(revertedAfterBarrier?.deliveryId).toBeUndefined()
+    expect((await listPendingUserMessages(owner, sessionId)).map((e) => e.id)).toEqual([
+      earlierBarrier.id,
+      heldItem.id,
+    ])
   })
 })

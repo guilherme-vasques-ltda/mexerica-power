@@ -2,7 +2,7 @@
 // One queue per session, in arrival order, for people's sends and agents' messages alike.
 import { config } from '@/config'
 import { answeringMessages } from '@/mexerica/chat-connect-reply'
-import { beforeMissingComputerWait } from '@/mexerica/computer-wait/barrier'
+import { stabilizeBeforeComputerWait } from '@/mexerica/computer-wait/barrier'
 import { readQueueAndEpochs, requeueLocalAtHead } from '@/mexerica/message-queue-snapshot'
 
 import { requiresOwnTurn, TRANSCRIPT_SOURCES } from './pending-message-types'
@@ -98,12 +98,12 @@ export async function runnableQueueWithEpochs(
   sessionId: string,
   dispatchingWaitId?: string,
 ) {
-  const { raw, epochs } = await readQueueAndEpochs(userId, sessionId, parse)
-
-  return {
-    queue: await beforeMissingComputerWait(userId, sessionId, raw, dispatchingWaitId),
-    epochs,
-  }
+  return stabilizeBeforeComputerWait(
+    userId,
+    sessionId,
+    () => readQueueAndEpochs(userId, sessionId, parse),
+    dispatchingWaitId,
+  )
 }
 
 export const runnableQueue = async (userId: string, sessionId: string) =>

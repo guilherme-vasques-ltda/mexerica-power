@@ -17,7 +17,7 @@ function collectChips(el: HTMLElement | null): AgentMessageMention[] {
 
   for (const chip of chips) {
     const id = chip.getAttribute(MENTION_ATTR)
-    const displayName = chip.textContent?.replace(/^@/, '') ?? ''
+    const displayName = (chip.textContent ?? '').replace(/^@/, '')
 
     if (id && displayName) list.push({ id, displayName })
   }

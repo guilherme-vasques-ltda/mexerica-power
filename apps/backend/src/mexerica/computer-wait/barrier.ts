@@ -35,19 +35,14 @@ function admittedBefore(
   return Boolean(barrier.receivedAt && entry.receivedAt < barrier.receivedAt)
 }
 
-/**
- * The part of the queue that may run while the earliest unresolved held send is missing from
- * it (a lost Redis entry, an in-memory queue after a restart, a lost acknowledgement under
- * reconciliation): only what was admitted before it. The sweep puts it back in its place.
- */
-export async function beforeMissingComputerWait(
-  ownerUserId: string,
-  sessionId: string,
-  queue: PendingUserMessage[],
-  dispatchingWaitId?: string,
-): Promise<PendingUserMessage[]> {
-  const barrier = await computerWaitBarrier(ownerUserId, sessionId)
+export type ComputerWaitBarrier = Awaited<ReturnType<typeof computerWaitBarrier>>
 
+/** Filters `queue` up to (and including, when waiting or actively claimed here) `barrier`. */
+export function filterBeforeComputerWait(
+  queue: PendingUserMessage[],
+  barrier: ComputerWaitBarrier,
+  dispatchingWaitId?: string,
+): PendingUserMessage[] {
   if (!barrier) return queue
   const ownRef = queue.find((entry) => entry.computerWait?.waitId === barrier._id)
   const ownIndex = ownRef ? queue.indexOf(ownRef) : -1
@@ -60,4 +55,74 @@ export async function beforeMissingComputerWait(
   return (barrier.status === 'waiting' || barrier._id === dispatchingWaitId) && ownRef
     ? [...earlier, ownRef]
     : earlier
+}
+
+/**
+ * The part of the queue that may run while the earliest unresolved held send is missing from
+ * it (a lost Redis entry, an in-memory queue after a restart, a lost acknowledgement under
+ * reconciliation): only what was admitted before it. The sweep puts it back in its place.
+ */
+export async function beforeMissingComputerWait(
+  ownerUserId: string,
+  sessionId: string,
+  queue: PendingUserMessage[],
+  dispatchingWaitId?: string,
+): Promise<PendingUserMessage[]> {
+  return filterBeforeComputerWait(
+    queue,
+    await computerWaitBarrier(ownerUserId, sessionId),
+    dispatchingWaitId,
+  )
+}
+
+type QueueSnapshot = { raw: PendingUserMessage[]; epochs: Map<string, number> | null }
+
+const sameEpochMap = (a: Map<string, number>, b: Map<string, number>) =>
+  a.size === b.size && [...a.entries()].every(([id, epoch]) => b.get(id) === epoch)
+
+const sameQueueOrder = (a: readonly PendingUserMessage[], b: readonly PendingUserMessage[]) =>
+  a.length === b.length &&
+  a.every(
+    (item, i) =>
+      item.id === b[i]?.id &&
+      (item.computerWait?.waitId ?? '') === (b[i]?.computerWait?.waitId ?? '') &&
+      item.queueSequence === b[i]?.queueSequence &&
+      item.receivedAt === b[i]?.receivedAt,
+  )
+
+/** Re-reads queue+epochs across the Mongo barrier lookup until they agree or fails closed on active claim. */
+export async function stabilizeBeforeComputerWait(
+  ownerUserId: string,
+  sessionId: string,
+  readSnapshot: () => Promise<QueueSnapshot>,
+  dispatchingWaitId?: string,
+): Promise<{ queue: PendingUserMessage[]; epochs: Map<string, number> | null }> {
+  let current = await readSnapshot()
+  let lastBarrier: ComputerWaitBarrier = null
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    lastBarrier = await computerWaitBarrier(ownerUserId, sessionId)
+    const after = await readSnapshot()
+
+    if (
+      current.epochs !== null &&
+      after.epochs !== null &&
+      sameEpochMap(current.epochs, after.epochs) &&
+      sameQueueOrder(current.raw, after.raw)
+    ) {
+      return {
+        queue: filterBeforeComputerWait(after.raw, lastBarrier, dispatchingWaitId),
+        epochs: after.epochs,
+      }
+    }
+    current = after
+  }
+
+  return {
+    queue:
+      current.epochs === null || dispatchingWaitId
+        ? []
+        : filterBeforeComputerWait(current.raw, lastBarrier),
+    epochs: current.epochs,
+  }
 }

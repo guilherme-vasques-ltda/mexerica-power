@@ -1,19 +1,16 @@
 import { api } from '../../../api'
 import { svg } from '../../../lib/atlas-link-mention/icons'
 import { isAtlasUrl, renderMentionChip } from '../../../lib/atlasLinkMention'
-import { pastesAsChip, splitPastedText } from '../../../lib/pastedText'
+import { pastesAsChip, splitPastedTextWithOffsets } from '../../../lib/pastedText'
 
 import { attachmentDragPaths } from './attachmentDrag'
 import { isImageAttachmentPath } from './attachments'
-import {
-  appendMentionNodes,
-  createMentionSegmenter,
-  draftTextFragment,
-} from './composerMentionChips'
+import { appendRestoredMentions, draftTextFragment } from './composerMentionChips'
 import { pastePieces } from './composerPaste'
 import { pastedTextChip } from './composerPastedText'
 
 import type { AgentMessageMention } from '../../../api/agent-types'
+import type { DraftMentionSpan } from './draftMentionSpans'
 
 // ------------------------------------------------------------------------
 // Image references: an "Image #N" chip marks where the Nth attached image
@@ -119,17 +116,17 @@ export function restoreEditorText(
   text: string,
   images = 0,
   mentions?: AgentMessageMention[],
+  mentionSpans?: DraftMentionSpan[],
 ) {
   const nodes: Node[] = []
-  const segmentMentions = createMentionSegmenter(mentions)
 
-  for (const segment of splitPastedText(text)) {
-    if (segment.pasted) nodes.push(pastedTextChip(segment.text))
-    else
-      appendMentionNodes(nodes, segment.text, segmentMentions, (plain) =>
-        restoreLines(nodes, plain, images),
-      )
-  }
+  appendRestoredMentions(
+    nodes,
+    splitPastedTextWithOffsets(text),
+    pastedTextChip,
+    (plain) => restoreLines(nodes, plain, images),
+    { mentions, mentionSpans },
+  )
   el.replaceChildren(...nodes)
 }
 

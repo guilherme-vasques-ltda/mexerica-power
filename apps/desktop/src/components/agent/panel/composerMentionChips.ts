@@ -2,15 +2,18 @@
 import { renderMentionChip } from '../../../lib/atlasLinkMention'
 
 import { sessionMentionUrl } from './composerMention'
-import { MENTION_ATTR, mentionSegments } from './messageMentionText'
+import { MENTION_ATTR, createMentionSegmenter, mentionSegments } from './messageMentionText'
 
 import type { AgentCredentialOptions } from '../../../api/agent-credential-types'
 import type { AgentMessageMention } from '../../../api/agent-types'
+import type { PastedTextSegmentWithOffset } from '../../../lib/pastedText'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { TeamMember } from '../../../types'
 import type { MentionSession } from './composerMention'
+import type { DraftMentionSpan } from './draftMentionSpans'
 import type { MentionSegmenter } from './messageMentionText'
 
+export { mentionedChipOffsets } from './draftMentionSpans'
 export {
   MENTION_ATTR,
   createMentionSegmenter,
@@ -51,6 +54,48 @@ export function nameChip(name: string, userId?: string): HTMLElement {
   chip.textContent = `@${name}`
 
   return chip
+}
+
+/** Appends text segments and `[data-mention-user-id]` chips into `nodes` using exact saved spans. */
+export function appendMentionSpanNodes(
+  nodes: Node[],
+  text: string,
+  segmentStart: number,
+  spans: readonly DraftMentionSpan[],
+  appendPlain: (plain: string) => void,
+): void {
+  let cursor = 0
+
+  for (const span of spans) {
+    const token = `@${span.displayName}`
+    const rel = span.offset - segmentStart
+
+    if (rel < cursor || rel + token.length > text.length || !text.startsWith(token, rel)) continue
+    if (rel > cursor) appendPlain(text.slice(cursor, rel))
+    nodes.push(nameChip(span.displayName, span.id))
+    cursor = rel + token.length
+  }
+  if (cursor < text.length) appendPlain(text.slice(cursor))
+}
+
+/** Restores every non-pasted segment of a draft/message into DOM `nodes`, keeping exact saved chip offsets. */
+export function appendRestoredMentions(
+  nodes: Node[],
+  segments: readonly PastedTextSegmentWithOffset[],
+  pastedNode: (text: string) => Node,
+  appendPlain: (plain: string) => void,
+  draft?: { mentions?: AgentMessageMention[]; mentionSpans?: readonly DraftMentionSpan[] },
+): void {
+  const sorted = draft?.mentionSpans?.length
+    ? [...draft.mentionSpans].sort((a, b) => a.offset - b.offset)
+    : null
+  const segmentMentions = sorted ? undefined : createMentionSegmenter(draft?.mentions)
+
+  for (const segment of segments) {
+    if (segment.pasted) nodes.push(pastedNode(segment.text))
+    else if (sorted) appendMentionSpanNodes(nodes, segment.text, segment.start, sorted, appendPlain)
+    else appendMentionNodes(nodes, segment.text, segmentMentions, appendPlain)
+  }
 }
 
 /** Appends text segments and `[data-mention-user-id]` chips into `nodes`. */
