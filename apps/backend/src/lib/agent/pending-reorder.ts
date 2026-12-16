@@ -44,11 +44,19 @@ export async function reorderPendingUserMessages(
   )
     throw computerWaitPinned()
 
-  // Numbers describe the slots: an entry moved into a slot takes its number.
-  const moved = places.map((place, i) => ({
-    ...byId.get(ids[i]!)!,
-    queueSequence: queue[place]?.queueSequence,
-  }))
+  // Numbers (or legacy arrival times) describe the slots: an entry moved into a slot takes its order key.
+  const moved = places.map((place, i) => {
+    const entry = byId.get(ids[i]!)!
+    const slot = queue[place]
+    const unsequenced =
+      typeof slot?.queueSequence !== 'number' || typeof entry.queueSequence !== 'number'
+
+    return {
+      ...entry,
+      queueSequence: slot?.queueSequence,
+      ...(unsequenced && slot?.receivedAt ? { receivedAt: slot.receivedAt } : {}),
+    }
+  })
 
   if (!raws) {
     const current = localQueues.get(key)

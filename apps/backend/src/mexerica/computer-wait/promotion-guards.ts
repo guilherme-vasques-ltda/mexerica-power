@@ -36,7 +36,7 @@ export async function abandonPromotion(wait: ComputerWait) {
     { _id: wait._id, status: 'waiting' },
     {
       $set: { status: 'failed', terminalReason: 'promotion_conflict', ...settled(now) },
-      $unset: { item: '', promotionPending: '' },
+      $unset: { item: '', promotionPending: '', queueSequence: '' },
     },
   )
 
@@ -57,14 +57,18 @@ export async function resolvePriorPromotion(args: {
   let prior = await computerWaits().findOne(filter)
 
   if (!prior) return null
-  for (let attempt = 0; attempt < 25 && prior?.promotionPending; attempt++) {
+  for (
+    let attempt = 0;
+    attempt < 25 && prior?.status === 'waiting' && prior.promotionPending;
+    attempt++
+  ) {
     assertPriorUsable(prior, messageId)
     await delay(20)
     prior = await computerWaits().findOne(filter)
   }
   if (!prior) return null
   assertPriorUsable(prior, messageId)
-  if (prior.promotionPending) {
+  if (prior.status === 'waiting' && prior.promotionPending) {
     const live = (await listPendingUserMessages(owner, sessionId)).find(
       (entry) => entry.id === messageId,
     )

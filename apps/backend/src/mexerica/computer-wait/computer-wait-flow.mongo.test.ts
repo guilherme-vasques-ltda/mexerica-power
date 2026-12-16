@@ -884,8 +884,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     const spy = spyOn(pendingReplace, 'replacePendingEntry').mockImplementation(async (...args) => {
       if (!raced) {
         raced = true
-        // Simulate the sweeper repairing the un-stamped queue entry before promotion updates Redis.
-        await sweepComputerWaits()
+        // Simulate a delayed sweeper repairing a stalled promotion before queue replacement finishes.
+        await sweepComputerWaits(new Date(Date.now() + 15_000))
       }
 
       return await original(...args)
@@ -1171,6 +1171,213 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     // Even if held B is temporarily absent from Redis, the barrier must keep A blocked behind it.
     const withoutB = queue.filter((e) => e.id !== b.id)
 
+    expect(await beforeMissingComputerWait(owner, sessionId, withoutB)).toEqual([])
+  })
+
+  test('take-back finishing before Mongo commit is never revived by a fresh sweep or returned queued', async () => {
+    const target = {
+      ...sendOf('Remover antes do commit'),
+      queueSequence: await nextQueueSequence(owner, sessionId),
+    }
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const { mongo } = await import('@/lib/db')
+    const origWithSession = mongo.withSession.bind(mongo) as (
+      ...args: unknown[]
+    ) => Promise<unknown>
+    let racedTake = false
+    const sessionSpy = spyOn(mongo, 'withSession').mockImplementation((async (
+      ...args: unknown[]
+    ) => {
+      if (!racedTake) {
+        racedTake = true
+        // takeOwnQueued removes the ordinary Redis entry and returns before Mongo commits.
+        await takeOwnQueued(await conversation(), owner, target.id)
+      }
+
+      return await origWithSession(...args)
+    }) as typeof mongo.withSession)
+
+    const origReplace = pendingReplace.replacePendingEntry
+    let racedSweep = false
+    const replaceSpy = spyOn(pendingReplace, 'replacePendingEntry').mockImplementation(
+      async (...args) => {
+        if (!racedSweep) {
+          racedSweep = true
+          await sweepComputerWaits()
+        }
+
+        return await origReplace(...args)
+      },
+    )
+
+    try {
+      await expect(
+        promoteQueuedSend({
+          conversation: await conversation(),
+          userId: owner,
+          messageId: target.id,
+          intentId: `promote-deleted-pre-${target.id}`,
+          expectedRuntimeId: runtimeId,
+        }),
+      ).rejects.toMatchObject({ code: 'computer_wait_already_started' })
+
+      expect(
+        (await listPendingUserMessages(owner, sessionId)).some((e) => e.id === target.id),
+      ).toBeFalse()
+      const wait = await computerWaits().findOne({ messageId: target.id })
+
+      expect(wait?.status).toBe('failed')
+      expect(wait?.terminalReason).toBe('promotion_conflict')
+    } finally {
+      sessionSpy.mockRestore()
+      replaceSpy.mockRestore()
+    }
+  })
+
+  test('restoreLost drops repaired entry if deadline passes while writing Redis', async () => {
+    const item = sendOf('Expira durante escrita no Redis')
+    const now = new Date()
+    const wait = await acceptComputerWait(
+      {
+        teamId,
+        sessionId,
+        ownerUserId: owner,
+        actorUserId: owner,
+        intentId: `sweep-expire-${item.id}`,
+        runtimeId,
+        item,
+        queueSequence: await nextQueueSequence(owner, sessionId),
+      },
+      now,
+    )
+
+    await computerWaits().updateOne(
+      { _id: wait._id },
+      { $set: { expiresAt: new Date(now.getTime() + 15) } },
+    )
+    const origEnqueue = pendingMessages.enqueuePendingUserMessage
+    let delayed = false
+    const spy = spyOn(pendingMessages, 'enqueuePendingUserMessage').mockImplementation(
+      async (...args) => {
+        if (!delayed && args[2]?.id === item.id) {
+          delayed = true
+          await new Promise((resolve) => setTimeout(resolve, 35))
+        }
+
+        return await origEnqueue(...args)
+      },
+    )
+
+    try {
+      await sweepComputerWaits(now)
+      expect(delayed).toBeTrue()
+      expect(
+        (await listPendingUserMessages(owner, sessionId)).some((e) => e.id === item.id),
+      ).toBeFalse()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  test('same-intent retry returns receipt instead of busy after delivery clears Redis', async () => {
+    const item = sendOf('Ja entregue antes do clear de promotionPending')
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `dispatched-pending-${item.id}`,
+      runtimeId,
+      item,
+      queueSequence: await nextQueueSequence(owner, sessionId),
+      promoted: true,
+    })
+
+    await computerWaits().updateOne({ _id: wait._id }, { $set: { status: 'dispatched' } })
+    const res = await promoteQueuedSend({
+      conversation: await conversation(),
+      userId: owner,
+      messageId: item.id,
+      intentId: wait.intentId,
+      expectedRuntimeId: runtimeId,
+    })
+
+    expect(res.waitId).toBe(wait._id)
+    expect(res.status).toBe('queued')
+  })
+
+  test('abandoned promotion frees its queueSequence so another message moved into that slot promotes cleanly', async () => {
+    const a = {
+      ...sendOf('Primeira'),
+      queueSequence: await nextQueueSequence(owner, sessionId),
+    }
+    const b = {
+      ...sendOf('Segunda que abandona'),
+      queueSequence: await nextQueueSequence(owner, sessionId),
+    }
+
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    await enqueuePendingUserMessage(owner, sessionId, b)
+    const origReplace = pendingReplace.replacePendingEntry
+    let mutated = false
+    const spy = spyOn(pendingReplace, 'replacePendingEntry').mockImplementation(async (...args) => {
+      if (!mutated) {
+        mutated = true
+        await origReplace(owner, sessionId, b, { ...b, offlineSince: '2026-12-16T00:00:00.000Z' })
+      }
+
+      return await origReplace(...args)
+    })
+
+    try {
+      await expect(
+        promoteQueuedSend({
+          conversation: await conversation(),
+          userId: owner,
+          messageId: b.id,
+          intentId: `abandon-slot-${b.id}`,
+          expectedRuntimeId: runtimeId,
+        }),
+      ).rejects.toMatchObject({ code: 'computer_wait_already_started' })
+    } finally {
+      spy.mockRestore()
+    }
+
+    // Move `a` into `b`'s freed slot and promote `a`.
+    await reorderOwnQueued({ userId: owner, sessionId }, owner, [b.id, a.id])
+    const promotedA = await promoteQueuedSend({
+      conversation: await conversation(),
+      userId: owner,
+      messageId: a.id,
+      intentId: `promote-reused-slot-${a.id}`,
+      expectedRuntimeId: runtimeId,
+    })
+
+    expect((await findComputerWait(promotedA.waitId))?.queueSequence).toBe(b.queueSequence)
+  })
+
+  test('dragging unsequenced entries via mexerica-queue keeps moved send ahead of barrier', async () => {
+    const a = { ...sendOf('Antiga sem seq'), receivedAt: '2026-12-16T01:00:00.000Z' }
+    const b = { ...sendOf('Nova sem seq'), receivedAt: '2026-12-16T01:05:00.000Z' }
+
+    delete a.queueSequence
+    delete b.queueSequence
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    await enqueuePendingUserMessage(owner, sessionId, b)
+
+    await reorderOwnQueued({ userId: owner, sessionId }, owner, [b.id, a.id])
+    await promoteQueuedSend({
+      conversation: await conversation(),
+      userId: owner,
+      messageId: b.id,
+      intentId: `promote-unseq-${b.id}`,
+      expectedRuntimeId: runtimeId,
+    })
+    const queue = await listPendingUserMessages(owner, sessionId)
+    const withoutB = queue.filter((e) => e.id !== b.id)
+
+    expect(queue.map((e) => e.id)).toEqual([b.id, a.id])
     expect(await beforeMissingComputerWait(owner, sessionId, withoutB)).toEqual([])
   })
 })

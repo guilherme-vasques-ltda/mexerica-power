@@ -151,12 +151,23 @@ async function refreshRetained(wait: ComputerWait, now: Date) {
  */
 async function restoreLost(wait: ComputerWait, now: Date) {
   if (!wait.item) return
+  const wallStart = Date.now()
   const copy = await queuedCopy(wait)
 
   if (copy?.computerWait) return
   const current = await findComputerWait(wait._id)
 
   if (current?.status !== 'waiting' || !current.item || current.expiresAt <= now) return
+  if (current.promotionPending) {
+    // An active promotion owns its claim; repair only if stalled > 10s with the original item intact.
+    if (now.getTime() - current.acceptedAt.getTime() < 10_000) return
+    if (
+      !copy ||
+      copy.queueSequence !== current.item.queueSequence ||
+      copy.receivedAt !== current.item.receivedAt
+    )
+      return
+  }
   const conversation = await getConversationBySessionId(wait.sessionId)
 
   if (conversation?.userId !== wait.ownerUserId || conversation.teamId !== wait.teamId) {
@@ -165,17 +176,20 @@ async function restoreLost(wait: ComputerWait, now: Date) {
     return
   }
   const latest = await findComputerWait(wait._id)
+  const beforeNow = new Date(now.getTime() + Math.max(0, Date.now() - wallStart))
 
-  if (latest?.status !== 'waiting' || !latest.item || latest.expiresAt <= now) return
+  if (latest?.status !== 'waiting' || !latest.item || latest.expiresAt <= beforeNow) return
+  if (latest.promotionPending && now.getTime() - latest.acceptedAt.getTime() < 10_000) return
   const ref = stampComputerWait(latest.item, latest)
   const repaired = copy
     ? latest.promoted && (await replacePendingEntry(wait.ownerUserId, wait.sessionId, copy, ref))
     : await enqueuePendingUserMessage(wait.ownerUserId, wait.sessionId, ref)
 
   if (!repaired) return
+  const checkNow = new Date(now.getTime() + Math.max(0, Date.now() - wallStart))
   const afterWrite = await findComputerWait(wait._id)
 
-  if (afterWrite?.status !== 'waiting' || afterWrite.expiresAt <= now) {
+  if (afterWrite?.status !== 'waiting' || afterWrite.expiresAt <= checkNow) {
     // Cancel or expiry won while writing Redis; drop the stale reference immediately.
     await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
 

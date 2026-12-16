@@ -257,13 +257,20 @@ export async function reorderOwnQueued(
     const order = next.flatMap((entry) => (mine(entry.message) ? [entry.message.id] : []))
 
     if (next.every((entry, index) => entry === entries[index])) return { result: order }
-    // Numbers describe the slots: an entry moved into a slot takes its sequence.
+    // Numbers (or legacy arrival times) describe the slots: an entry moved into a slot takes its order key.
     const sequenced = next.map((entry, slot) => {
       if (entry === entries[slot] || !entry.message) return entry
-      const targetSeq = entries[slot]?.message?.queueSequence
+      const slotMessage = entries[slot]?.message
+      const targetSeq = slotMessage?.queueSequence
+      const seqChanged = entry.message.queueSequence !== targetSeq
+      const unsequenced =
+        typeof targetSeq !== 'number' || typeof entry.message.queueSequence !== 'number'
+      const targetReceivedAt =
+        unsequenced && slotMessage?.receivedAt ? slotMessage.receivedAt : entry.message.receivedAt
+      const timeChanged = targetReceivedAt !== entry.message.receivedAt
 
-      if (entry.message.queueSequence === targetSeq) return entry
-      const updated: PendingUserMessage = { ...entry.message }
+      if (!seqChanged && !timeChanged) return entry
+      const updated: PendingUserMessage = { ...entry.message, receivedAt: targetReceivedAt }
 
       if (typeof targetSeq === 'number') updated.queueSequence = targetSeq
       else delete updated.queueSequence
