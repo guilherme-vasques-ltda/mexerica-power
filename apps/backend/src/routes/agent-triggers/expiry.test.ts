@@ -23,6 +23,8 @@ function collection(name: string) {
     updateOne: (_filter: unknown, update: Record<string, Record<string, unknown>>) => {
       if (name === 'agent_triggers') {
         if (update.$unset?.expiresAt) delete row.expiresAt
+        if (update.$unset?.precheck) delete row.precheck
+        if (update.$unset?.precheckState) delete row.precheckState
         Object.assign(row, update.$set)
       }
 
@@ -110,4 +112,49 @@ test('a Trigger read or changed names itself, so a post can show it live (#6602)
 
   expect(await (await patch({ name: 'Release gate' })).json()).toMatchObject(named)
   expect(await readBack()).toMatchObject(named)
+})
+
+describe('PATCH persists precheck', () => {
+  test('saves public https precheck, rejects unsafe URLs, clears stale state on URL change, and removes on null', async () => {
+    const saved = await patch({
+      precheck: { kind: 'http', url: 'https://status.example.com/health' },
+    })
+
+    expect(saved.status).toBe(200)
+    expect(await readBack()).toMatchObject({
+      precheck: { kind: 'http', url: 'https://status.example.com/health' },
+    })
+
+    row.precheckState = {
+      lastHash: 'old-hash',
+      lastCheckedAt: new Date(),
+      lastStatus: 'unchanged',
+    }
+
+    expect(
+      (await patch({ precheck: { kind: 'http', url: 'http://status.example.com/health' } })).status,
+    ).toBe(400)
+    expect(
+      (await patch({ precheck: { kind: 'http', url: 'https://127.0.0.1/health' } })).status,
+    ).toBe(400)
+
+    const changedUrl = await patch({
+      precheck: { kind: 'http', url: 'https://status.example.com/v2/health' },
+    })
+
+    expect(changedUrl.status).toBe(200)
+    const afterChange = await readBack()
+
+    expect(afterChange.precheck).toEqual({
+      kind: 'http',
+      url: 'https://status.example.com/v2/health',
+    })
+    expect(afterChange).not.toHaveProperty('precheckState')
+
+    expect((await patch({ precheck: null })).status).toBe(200)
+    const afterRemove = await readBack()
+
+    expect(afterRemove).not.toHaveProperty('precheck')
+    expect(afterRemove).not.toHaveProperty('precheckState')
+  })
 })

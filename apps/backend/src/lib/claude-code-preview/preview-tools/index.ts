@@ -27,6 +27,7 @@ import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
+import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
 import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
@@ -208,6 +209,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => driveToolModule(ctx),
   (ctx) => pluginTools(ctx),
   (ctx) => transcriptionToolModule(ctx),
+  () => Promise.resolve(sessionCheckpointToolModule()),
   () => Promise.resolve(stickerToolModule()),
 ]
 

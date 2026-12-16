@@ -21,6 +21,8 @@ export type CreateTriggerInput = {
   triggerType: TriggerType
   cronExpression?: string
   timeZone?: string
+  /** Cron only: optional zero-token HTTP SHA-256 precheck (`{ kind: 'http', url }`). */
+  precheck?: unknown
   /** Existing conversation every fire is delivered into. Every Trigger has one. */
   targetSessionId: string
   messageTemplate: string
@@ -43,6 +45,8 @@ export type UpdateTriggerPatch = {
   enabled?: boolean
   cronExpression?: string
   timeZone?: string
+  /** Cron only: a new HTTP precheck config, or null to remove it. */
+  precheck?: unknown
   minIntervalSeconds?: number
   /** A new expiry, or null to remove it. */
   expiresAt?: Date | null

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './db'
 import type { ComposioTriggerConfig, ComposioTriggerEvent } from '@/lib/composio-triggers'
+import type { TriggerPrecheck, TriggerPrecheckState } from '@/mexerica/trigger-precheck'
 import type { TriggerCredentialMode } from './trigger-credential-access'
 import type { PayloadFilter } from './trigger-payload-filter'
 import type { ObjectId } from 'mongodb'
@@ -84,6 +85,10 @@ export type AgentTrigger = {
   triggerType: TriggerType
   cronExpression?: string
   timeZone?: string
+  /** Mexerica (MEP-902): optional zero-token HTTP SHA-256 precheck for cron Triggers. */
+  precheck?: TriggerPrecheck
+  /** Mexerica (MEP-902): latest result of the HTTP precheck. */
+  precheckState?: TriggerPrecheckState
   webhookSecret?: string
   composio?: ComposioTriggerBinding
   /**

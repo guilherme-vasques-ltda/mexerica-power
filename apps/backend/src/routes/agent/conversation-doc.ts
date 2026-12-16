@@ -2,6 +2,7 @@
 import { waitingNotes } from '@/lib/agent/waiting-answers'
 import { openInputRequests } from '@/lib/agent/db/pending-decision'
 import { withCostUsd } from '@/lib/agent/model-pricing'
+import { serializeSessionCheckpoint } from '@/mexerica/session-checkpoint'
 import type { ClosedInputRequest } from '@/lib/agent/db/closed-input-requests'
 import type { ConversationInputRequests } from '@/lib/agent/db/pending-decision'
 import type { AgentTokenUsageSummary } from '@/lib/agent/token-usage'
@@ -30,8 +31,12 @@ export function serializeConversationDoc(
     composerCardReceipts: _composerCardReceipts,
     // Sent as the line each answered card shows, never the answer it holds.
     waitingAnswers,
+    checkpoint,
     ...rest
   } = conversation
+  const serializedCheckpoint = serializeSessionCheckpoint(checkpoint)
+
+  if (serializedCheckpoint) rest.checkpoint = serializedCheckpoint
   const open = openInputRequests(conversation as ConversationInputRequests, answering)
 
   if (open.length > 0) rest.inputRequests = open
