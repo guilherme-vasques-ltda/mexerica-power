@@ -14,6 +14,7 @@ import { aiErrorResponse, errorBody, upstreamError } from './ai-gateway-errors'
 import { gatewayRequest } from './ai-gateway-request'
 import { scrubCompletion, sseParser } from './ai-gateway-response'
 import { chatSettlement, refuseChatCompletion } from './ai-gateway-settlement'
+import { stabilizeGatewayPayload } from './cache-prefix'
 import { prepareChatPayload } from './context-budget'
 
 import type { SseEvent } from './ai-gateway-response'
@@ -132,11 +133,15 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const day = utcDay(started)
   const reset = { 'x-mexerica-ai-reset': nextUtcMidnight(started).toISOString() }
 
+  const { payload: stabilizedPayload, stats: prefixStats } = stabilizeGatewayPayload(
+    gatewayPayload(request, route, settings.maxOutputTokens, hostedTools),
+    { enabled: settings.stablePrefix, hosted },
+  )
   const {
     payload,
     body: sentBody,
     stats,
-  } = prepareChatPayload(gatewayPayload(request, route, settings.maxOutputTokens, hostedTools), {
+  } = prepareChatPayload(stabilizedPayload, {
     enabled: settings.l2Prune,
     hosted,
   })
@@ -167,7 +172,16 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
 
   let responded = false
   let usage: Json | undefined
-  const settle = chatSettlement({ input, reservation, route: route.id, started, id, hosted, stats })
+  const settle = chatSettlement({
+    input,
+    reservation,
+    route: route.id,
+    started,
+    id,
+    hosted,
+    stats,
+    prefixStats,
+  })
   const record = (status: number) => settle(status, usage, responded)
   const failed = async () => {
     await record(FAILED)
