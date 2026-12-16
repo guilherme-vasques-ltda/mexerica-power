@@ -3,6 +3,7 @@ import { AppError } from '@/lib/errors'
 // MEP-796: the reads that find held sends: due, stuck, lost, on a computer, or recoverable.
 
 import { ATTACHMENT_REFRESH_MS, releaseAttachments, verifyRetainedAttachments } from './attachments'
+import { restorePromotedItem } from './rules'
 import { COMPUTER_WAIT_STALE_DISPATCH_MS, RECOVERABLE, computerWaits } from './store'
 
 import type { ComputerWait } from './store'
@@ -116,7 +117,10 @@ export async function dismissComputerWaitDraft(
 ): Promise<boolean> {
   const dismissed = await computerWaits().findOneAndUpdate(
     { ...scope, _id: waitId, status: { $in: [...RECOVERABLE] } },
-    { $set: { draftDismissedAt: now, updatedAt: now }, $unset: { item: '' } },
+    {
+      $set: { draftDismissedAt: now, updatedAt: now },
+      $unset: { item: '', promotionOriginal: '', originalItem: '' },
+    },
   )
 
   if (dismissed) await releaseAttachments(dismissed, now)
@@ -145,9 +149,16 @@ export async function heldMessageExists(teamId: string, sessionId: string, messa
  * records whose payload went, so their files are released too.
  */
 export async function purgeComputerWaitPayloads(now: Date, limit: number) {
-  const due = { purgeAt: { $lte: now }, item: { $exists: true } }
+  const due = {
+    purgeAt: { $lte: now },
+    $or: [
+      { item: { $exists: true } },
+      { promotionOriginal: { $exists: true } },
+      { originalItem: { $exists: true } },
+    ],
+  }
   const waits = await computerWaits()
-    .find(due, { projection: { item: 0 } })
+    .find(due, { projection: { item: 0, promotionOriginal: 0, originalItem: 0 } })
     .sort({ purgeAt: 1 })
     .limit(limit)
     .toArray()
@@ -155,7 +166,7 @@ export async function purgeComputerWaitPayloads(now: Date, limit: number) {
   if (waits.length > 0)
     await computerWaits().updateMany(
       { ...due, _id: { $in: waits.map((wait) => wait._id) } },
-      { $unset: { item: '', originalItem: '' } },
+      { $unset: { item: '', promotionOriginal: '', originalItem: '' } },
     )
 
   return waits
@@ -179,12 +190,15 @@ export async function recoverAbandonedComputerWait(
     item: { $exists: true },
   })
 
-  const targetItem = wait?.originalItem ?? wait?.item
+  const targetItem = wait ? restorePromotedItem(wait) : undefined
 
   if (!wait || !targetItem) return 'none'
   if (!(await replacePendingEntry(target.userId, target.sessionId, item, targetItem)))
     return 'pending'
-  await computerWaits().updateOne({ _id: wait._id }, { $unset: { item: '', originalItem: '' } })
+  await computerWaits().updateOne(
+    { _id: wait._id },
+    { $unset: { item: '', promotionOriginal: '', originalItem: '' } },
+  )
 
   return 'recovered'
 }

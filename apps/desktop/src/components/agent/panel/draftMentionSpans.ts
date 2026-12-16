@@ -20,14 +20,10 @@ function datasetText(ds: Record<string, string | undefined> | undefined): string
   return ds?.pastedText ?? null
 }
 
-/**
- * Every mention chip in the editor with its UTF-16 offset in `readEditorText(el)`, so draft
- * reloads never convert a preceding plain-text `@Name` into a chip or shift later recipients.
- */
-export function mentionedChipOffsets(el: HTMLElement | null): DraftMentionSpan[] {
+function collectChipSpans(el: HTMLElement | null): { raw: string; spans: DraftMentionSpan[] } {
   const root = el as MinimalDomNode | null
 
-  if (!root?.childNodes) return []
+  if (!root?.childNodes) return { raw: '', spans: [] }
   let raw = ''
   const spans: DraftMentionSpan[] = []
 
@@ -67,11 +63,37 @@ export function mentionedChipOffsets(el: HTMLElement | null): DraftMentionSpan[]
   }
 
   walk(root)
+
+  return { raw, spans }
+}
+
+/**
+ * Every mention chip in the editor with its UTF-16 offset in `readEditorText(el)`, so draft
+ * reloads never convert a preceding plain-text `@Name` into a chip or shift later recipients.
+ */
+export function mentionedChipOffsets(el: HTMLElement | null): DraftMentionSpan[] {
+  const { raw, spans } = collectChipSpans(el)
   const trimmedLead = raw.length - raw.replace(/^\n+/, '').length
 
   return spans
     .map((span) => ({ ...span, offset: span.offset - trimmedLead }))
     .filter((span) => span.offset >= 0)
+}
+
+/** Mention chips with UTF-16 offsets anchored to the exact submitted `sentText` (typically trimmed). */
+export function mentionedChipOffsetsFor(
+  el: HTMLElement | null,
+  sentText: string,
+): DraftMentionSpan[] {
+  const { raw, spans } = collectChipSpans(el)
+  const shift =
+    raw.trim() === sentText
+      ? raw.length - raw.trimStart().length
+      : raw.length - raw.replace(/^\n+/, '').length
+
+  return spans
+    .map((span) => ({ ...span, offset: span.offset - shift }))
+    .filter((span) => span.offset >= 0 && sentText.startsWith(`@${span.displayName}`, span.offset))
 }
 
 export function parseMentionSpans(value: unknown): DraftMentionSpan[] | undefined {

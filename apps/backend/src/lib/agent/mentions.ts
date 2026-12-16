@@ -33,13 +33,18 @@ export async function resolveMentions(
   authorId?: string,
 ): Promise<MessageMention[]> {
   if (!teamId || !Array.isArray(claimed)) return []
-  const orderedIds = claimed.flatMap((item: unknown) => {
-    const id = typeof item === 'string' ? item : (item as { id?: unknown } | null)?.id
+  const ordered = claimed.flatMap((item: unknown) => {
+    const raw = item as { id?: unknown; offset?: unknown } | null
+    const id = typeof item === 'string' ? item : raw?.id
+    const offset =
+      typeof raw?.offset === 'number' && Number.isSafeInteger(raw.offset) && raw.offset >= 0
+        ? raw.offset
+        : undefined
 
-    return typeof id === 'string' && id !== authorId ? [id] : []
+    return typeof id === 'string' && id !== authorId ? [{ id, offset }] : []
   })
 
-  if (orderedIds.length === 0) return []
+  if (ordered.length === 0) return []
   const byId = new Map<string, MessageMention>()
 
   for (const member of await getTeamMembers(teamId)) {
@@ -50,13 +55,13 @@ export async function resolveMentions(
   const seen = new Set<string>()
   const resolved: MessageMention[] = []
 
-  for (const id of orderedIds) {
+  for (const { id, offset } of ordered) {
     const mention = byId.get(id)
 
     if (!mention) continue
     if (!seen.has(id) && seen.size >= MAX_MENTIONS) continue
     seen.add(id)
-    resolved.push(mention)
+    resolved.push(offset !== undefined ? { ...mention, offset } : mention)
     if (resolved.length >= MAX_MENTION_SPANS) break
   }
 

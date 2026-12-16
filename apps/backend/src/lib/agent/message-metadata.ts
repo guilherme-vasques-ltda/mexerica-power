@@ -72,7 +72,7 @@ export type ChannelPostPreview = {
   more: number
 }
 
-export type MessageMention = { id: string; displayName: string }
+export type MessageMention = { id: string; displayName: string; offset?: number }
 
 const CHANNELS = ['slack', 'discord', 'lark', 'whatsapp', 'telegram'] as const
 const SOURCES = ['nuphos', ...CHANNELS, 'agent.thread', 'agent.resource'] as const
@@ -86,7 +86,17 @@ function parseMentions(value: unknown): MessageMention[] | undefined {
   if (!Array.isArray(value)) return undefined
   const mentions = value.flatMap((item: Partial<MessageMention> | null) =>
     item && nonEmpty(item.id) && nonEmpty(item.displayName)
-      ? [{ id: item.id, displayName: item.displayName }]
+      ? [
+          {
+            id: item.id,
+            displayName: item.displayName,
+            ...(typeof item.offset === 'number' &&
+            Number.isSafeInteger(item.offset) &&
+            item.offset >= 0
+              ? { offset: item.offset }
+              : {}),
+          },
+        ]
       : [],
   )
 

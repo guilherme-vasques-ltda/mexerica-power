@@ -46,7 +46,14 @@ import {
   computerWaitBarrier,
   stabilizeBeforeComputerWait,
 } from './barrier'
-import { heldMessageExists, queuedComputerWaitInput, recoverAbandonedComputerWait } from './queries'
+import {
+  dismissComputerWaitDraft,
+  heldMessageExists,
+  purgeComputerWaitPayloads,
+  queuedComputerWaitInput,
+  recoverAbandonedComputerWait,
+} from './queries'
+import { promotionOriginalOf } from './rules'
 import { configureComputerWaitReceipts, reconcileComputerWait } from './receipts'
 import { nextQueueSequence } from './sequence'
 import * as storeModule from './store'
@@ -3367,7 +3374,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       intentId: 'intent-rich-rollback',
       runtimeId,
       item: { ...richItem, chat: { ...richItem.chat!, localTools: false } },
-      originalItem: richItem,
+      promotionOriginal: promotionOriginalOf(richItem),
       queueSequence: 99,
       promoted: true,
       moveEpoch: 0,
@@ -3393,10 +3400,44 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     const clearedDoc = await findComputerWait(promotedWait._id)
 
     expect(clearedDoc?.item).toBeUndefined()
-    expect(clearedDoc?.originalItem).toBeUndefined()
+    expect(clearedDoc?.promotionOriginal).toBeUndefined()
+
+    // 4. 600 KiB promotion fits under 1 MiB cap, and discard/purge strip promotionOriginal too.
+    await clearPendingUserMessages(owner, sessionId)
+    const bigText = 'x'.repeat(600 * 1024)
+    const bigItem = { ...sendOf(bigText), renderedText: bigText.slice(0, 4_000) }
+    const bigWait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: 'intent-600kib-promo',
+      runtimeId,
+      item: { ...bigItem, chat: { ...bigItem.chat!, localTools: false } },
+      promotionOriginal: promotionOriginalOf(bigItem),
+      queueSequence: 100,
+      promoted: true,
+      moveEpoch: 0,
+    })
+
+    expect(bigWait.promotionOriginal).toBeDefined()
+    const pastPurge = new Date(Date.now() + 60_000)
+
+    await computerWaits().updateOne(
+      { _id: bigWait._id },
+      { $set: { status: 'cancelled', purgeAt: pastPurge, terminalAt: new Date() } },
+    )
+    expect(
+      await dismissComputerWaitDraft({ teamId, sessionId, actorUserId: owner }, bigWait._id),
+    ).toBe(true)
+    const afterDismiss = await findComputerWait(bigWait._id)
+
+    expect(afterDismiss?.item).toBeUndefined()
+    expect(afterDismiss?.promotionOriginal).toBeUndefined()
+    expect(await purgeComputerWaitPayloads(new Date(pastPurge.getTime() + 1), 10)).toEqual([])
   })
 
-  test('startQueuedTurn and hasQueuedTranscriptMessage treat unreadable Redis reads as retryable behind a missing barrier', async () => {
+  test('startQueuedTurn avoids tight claim loop on missing barrier and schedules retry on full Redis outage', async () => {
     const missingBarrierWait = await hold(sendOf('Missing barrier entry', { queueSequence: 10 }))
     const queuedLater = sendOf('Queued behind missing barrier', { queueSequence: 20 })
 
@@ -3409,10 +3450,40 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       missingBarrierWait._id,
     )
 
+    // 1. Healthy queue + missing barrier schedules backoff retry instead of settling and tight-looping.
+    let claims = 0
+    const activeHealthy = spyOn(turnRunner, 'hasActiveAgentRunForSession').mockResolvedValue(false)
+    const claimHealthy = spyOn(turnRunner, 'claimAgentRunForSession').mockImplementation(
+      async () => {
+        claims++
+
+        return () => {
+          sessionReleased.sessionReleased(owner, sessionId)
+        }
+      },
+    )
+    const retryHealthy = spyOn(sessionReleased, 'retryQueuedTurn')
+    const settledHealthy = spyOn(sessionReleased, 'queuedTurnSettled')
+
+    try {
+      await startQueuedTurn(owner, sessionId)
+      await new Promise((resolve) => setTimeout(resolve, 25))
+      expect(claims).toBe(1)
+      expect(retryHealthy).toHaveBeenCalledTimes(1)
+      expect(settledHealthy).not.toHaveBeenCalled()
+    } finally {
+      activeHealthy.mockRestore()
+      claimHealthy.mockRestore()
+      retryHealthy.mockRestore()
+      settledHealthy.mockRestore()
+      sessionReleased.queuedTurnSettled(owner, sessionId)
+    }
+
+    // 2. Full Redis outage: reads fail AND lease claim returns null -> still schedules retry & hasQueuedTranscriptMessage is true.
     const prevRedisEnabled = config.redis.enabled
     const tryRedisSpy = spyOn(pendingMessages, 'tryRedis').mockResolvedValue(null)
-    const activeSpy = spyOn(turnRunner, 'hasActiveAgentRunForSession').mockResolvedValue(false)
-    const claimSpy = spyOn(turnRunner, 'claimAgentRunForSession').mockResolvedValue(() => {})
+    const activeOutage = spyOn(turnRunner, 'hasActiveAgentRunForSession').mockResolvedValue(false)
+    const claimOutage = spyOn(turnRunner, 'claimAgentRunForSession').mockResolvedValue(null)
     const launchSpy = spyOn(turnRunner, 'launchQueuedChatTurn')
     const retrySpy = spyOn(sessionReleased, 'retryQueuedTurn').mockImplementation(() => {})
     const settledSpy = spyOn(sessionReleased, 'queuedTurnSettled').mockImplementation(() => {})
@@ -3427,8 +3498,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     } finally {
       config.redis.enabled = prevRedisEnabled
       tryRedisSpy.mockRestore()
-      activeSpy.mockRestore()
-      claimSpy.mockRestore()
+      activeOutage.mockRestore()
+      claimOutage.mockRestore()
       launchSpy.mockRestore()
       retrySpy.mockRestore()
       settledSpy.mockRestore()

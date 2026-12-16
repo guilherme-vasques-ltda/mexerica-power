@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { config } from '@/config'
 import { isUpstreamRateLimit } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
-import { claimRun } from '@/lib/redis'
+import { claimRun, pingRedis } from '@/lib/redis'
 import { computerWaitRecheckAt } from '@/mexerica/computer-wait/rules'
 import { sweepStaleClaims } from '@/mexerica/steer-claim-store'
 
@@ -13,6 +14,7 @@ import { getConversationBySessionId } from './db'
 import { enqueuePendingUserMessage } from './pending-messages'
 import {
   hasQueuedTranscriptMessage,
+  readPendingUserMessages,
   requeuePendingAtHead,
   scanQueuedSessions,
 } from './pending-queue'
@@ -100,6 +102,29 @@ export function queuedTurnSettled(userId: string, sessionId: string): void {
   const key = backoffKey(userId, sessionId)
 
   if (!backoff.get(key)?.timer) backoff.delete(key)
+}
+
+/** Retries if anything is queued or Redis cannot be read; otherwise marks the queue settled. */
+export async function settleQueueEpochFailure(
+  userId: string,
+  sessionId: string,
+  pending: readonly PendingUserMessage[],
+): Promise<void> {
+  if (pending.length > 0 || (await readPendingUserMessages(userId, sessionId))?.length !== 0)
+    retryQueuedTurn(userId, sessionId)
+  else queuedTurnSettled(userId, sessionId)
+}
+
+/** Schedules a retry when claiming a session fails during a Redis read/write outage. */
+export async function retryOnRedisOutage(userId: string, sessionId: string): Promise<boolean> {
+  if (
+    !config.redis.enabled ||
+    ((await readPendingUserMessages(userId, sessionId)) !== null && (await pingRedis()))
+  )
+    return false
+  retryQueuedTurn(userId, sessionId)
+
+  return true
 }
 
 /**

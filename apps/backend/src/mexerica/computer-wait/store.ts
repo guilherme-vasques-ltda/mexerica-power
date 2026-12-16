@@ -14,6 +14,7 @@ import { canonicalize } from '@/lib/journal/canonical'
 
 import { computerWaitRecheckAt, unwrapUploadPart } from './rules'
 
+import type { PromotionOriginal } from './rules'
 import type { ClientSession } from 'mongodb'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -87,7 +88,8 @@ export type ComputerWait = {
   moveEpoch?: number
   /** The queued send in full; dropped once it ran or its draft was discarded. */
   item?: PendingUserMessage
-  /** Exact pre-promotion queue entry for clean rollback if Redis swap loses before settling. */
+  /** Tiny pre-promotion diff (and optional legacy `originalItem`) for rollback without duplicating payload. */
+  promotionOriginal?: PromotionOriginal
   originalItem?: PendingUserMessage
   draftDismissedAt?: Date
   /** The draft payload can be erased after this. Keep the compact delivery record. */
@@ -165,7 +167,7 @@ export async function acceptComputerWait(
     runtimeId: string
     runtimeLabel?: string
     item: PendingUserMessage
-    originalItem?: PendingUserMessage
+    promotionOriginal?: PromotionOriginal
     queueSequence: number
     attachments?: RetainedAttachment[]
     promoted?: true
@@ -198,7 +200,7 @@ export async function acceptComputerWait(
     ...(args.promoted ? { promoted: true as const, promotionPending: true as const } : {}),
     ...(args.moveEpoch !== undefined ? { moveEpoch: args.moveEpoch } : {}),
     item: { ...args.item, ...(args.promoted ? {} : { queueSequence: args.queueSequence }) },
-    ...(args.originalItem ? { originalItem: args.originalItem } : {}),
+    ...(args.promotionOriginal ? { promotionOriginal: args.promotionOriginal } : {}),
   }
 
   if (BSON.calculateObjectSize(wait) > 1024 * 1024)

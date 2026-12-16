@@ -715,9 +715,10 @@ test('an earlier held-send acknowledgement preserves a newly selected same-name 
     )
     assert.equal(editor.textContent, '')
 
-    // Repeated same-name chips A, B, A retain full occurrence order through send & recovery.
+    // Plain @Sam prefix plus repeated same-name chips A, B, A retain exact identity through send & recovery.
     await act(async () => {
       editor.replaceChildren(
+        document.createTextNode('@Sam: '),
         mentionChipNode('Sam', 'sam-a'),
         document.createTextNode(', '),
         mentionChipNode('Sam', 'sam-b'),
@@ -735,14 +736,18 @@ test('an earlier held-send acknowledgement preserves a newly selected same-name 
     const sentMentions = onSend.mock.calls.at(-1)?.[2]
 
     assert.deepEqual(sentMentions, [
+      { id: 'sam-a', displayName: 'Sam', offset: 6 },
+      { id: 'sam-b', displayName: 'Sam', offset: 12 },
+      { id: 'sam-a', displayName: 'Sam', offset: 22 },
+    ])
+    const recovered = document.createElement('div')
+
+    insertTextIntoEditor(recovered, '@Sam: @Sam, @Sam, and @Sam', { mentions: sentMentions })
+    assert.deepEqual(mentionedChips(recovered), [
       { id: 'sam-a', displayName: 'Sam' },
       { id: 'sam-b', displayName: 'Sam' },
       { id: 'sam-a', displayName: 'Sam' },
     ])
-    const recovered = document.createElement('div')
-
-    insertTextIntoEditor(recovered, '@Sam, @Sam, and @Sam', { mentions: sentMentions })
-    assert.deepEqual(mentionedChips(recovered), sentMentions)
   } finally {
     await close()
     clearComposerDrafts()

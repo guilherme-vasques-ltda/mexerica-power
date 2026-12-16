@@ -134,7 +134,15 @@ export async function clearPromotionPendingOnce(
       $or: noActiveRollbackFilter(),
       ...(rollbackSeq ? { rollbackSeq } : { rollbackSeq: { $exists: false } }),
     },
-    { $unset: { promotionPending: '', reorderFences: '', rollbackFenceAt: '', originalItem: '' } },
+    {
+      $unset: {
+        promotionPending: '',
+        reorderFences: '',
+        rollbackFenceAt: '',
+        promotionOriginal: '',
+        originalItem: '',
+      },
+    },
     { returnDocument: 'after' },
   )
 }
@@ -217,7 +225,13 @@ export async function settleStampedPromotion(
         ...(seq ? { rollbackSeq: seq } : { rollbackSeq: { $exists: false } }),
       },
       {
-        $unset: { promotionPending: '', reorderFences: '', rollbackFenceAt: '', originalItem: '' },
+        $unset: {
+          promotionPending: '',
+          reorderFences: '',
+          rollbackFenceAt: '',
+          promotionOriginal: '',
+          originalItem: '',
+        },
       },
       { returnDocument: 'after' },
     )

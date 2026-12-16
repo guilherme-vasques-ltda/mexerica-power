@@ -96,7 +96,7 @@ export async function stabilizeBeforeComputerWait(
   sessionId: string,
   readSnapshot: () => Promise<QueueSnapshot>,
   dispatchingWaitId?: string,
-): Promise<{ queue: PendingUserMessage[]; epochs: Map<string, number> | null }> {
+): Promise<{ queue: PendingUserMessage[]; epochs: Map<string, number> | null; blocked?: true }> {
   let current = await readSnapshot()
 
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -109,10 +109,10 @@ export async function stabilizeBeforeComputerWait(
       sameEpochMap(current.epochs, after.epochs) &&
       sameQueueOrder(current.raw, after.raw)
     ) {
-      return {
-        queue: filterBeforeComputerWait(after.raw, barrier, dispatchingWaitId),
-        epochs: after.epochs,
-      }
+      const queue = filterBeforeComputerWait(after.raw, barrier, dispatchingWaitId)
+      const blocked = Boolean(barrier && after.raw.length > 0 && queue.length === 0)
+
+      return { queue, epochs: after.epochs, ...(blocked ? { blocked: true as const } : {}) }
     }
     current = after
   }

@@ -17,15 +17,16 @@ import { canReplyIn } from './devices/conversation-computer'
 import {
   listPendingUserMessages,
   queueHead,
-  readPendingUserMessages,
   runnableQueueWithEpochs,
   takePendingUserMessages,
 } from './pending-queue'
 import {
   queuedTurnSettled,
   requeueTurnQueue,
+  retryOnRedisOutage,
   retryQueuedTurn,
   sessionReleased,
+  settleQueueEpochFailure,
   waitingOutRefusal,
 } from './session-released'
 import { openSignInRequest, releaseWhenAskLapses } from './sign-in-request'
@@ -152,16 +153,18 @@ export async function startQueuedTurn(
   if (!runtime) return
   const release = await turnRunner.claimAgentRunForSession(userId, sessionId)
 
-  if (!release) return
+  if (!release) {
+    await retryOnRedisOutage(userId, sessionId)
+
+    return
+  }
   let handedOff = false
 
   try {
-    const { queue, epochs } = await runnableQueueWithEpochs(userId, sessionId)
+    const { queue, epochs, blocked } = await runnableQueueWithEpochs(userId, sessionId)
 
     if (epochs === null) {
-      if (pending.length > 0 || (await readPendingUserMessages(userId, sessionId))?.length !== 0)
-        retryQueuedTurn(userId, sessionId)
-      else queuedTurnSettled(userId, sessionId)
+      await settleQueueEpochFailure(userId, sessionId, pending)
 
       return
     }
@@ -181,7 +184,7 @@ export async function startQueuedTurn(
         const head = await takePendingUserMessages(userId, sessionId, next)
         const first = head[0]
 
-        if (!first) queuedTurnSettled(userId, sessionId)
+        if (!first) (blocked ? retryQueuedTurn : queuedTurnSettled)(userId, sessionId)
         else if (!target?.teamId) {
           logEvent('warn', 'agent.pending_messages.queued_turn_dropped', {
             user_id: userId,

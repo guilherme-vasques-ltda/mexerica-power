@@ -120,6 +120,25 @@ export function draftTextFragment(
 ): { fragment: DocumentFragment; last: ChildNode | null } {
   const fragment = document.createDocumentFragment()
   let last: ChildNode | null = null
+  const spans = mentions?.filter(
+    (m): m is DraftMentionSpan =>
+      typeof m.offset === 'number' && Number.isSafeInteger(m.offset) && m.offset >= 0,
+  )
+
+  if (spans?.length && spans.length === mentions?.length) {
+    const nodes: Node[] = []
+    const sorted = [...spans].sort((a, b) => a.offset - b.offset)
+
+    appendMentionSpanNodes(nodes, text, 0, sorted, (plain) => {
+      nodes.push(document.createTextNode(plain))
+    })
+    for (const node of nodes) {
+      last = node as ChildNode
+      fragment.appendChild(node)
+    }
+
+    return { fragment, last }
+  }
 
   for (const segment of mentionSegments(text, mentions)) {
     last =

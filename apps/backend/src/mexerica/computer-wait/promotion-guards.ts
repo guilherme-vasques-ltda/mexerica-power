@@ -10,20 +10,20 @@ import {
 import { AppError } from '@/lib/errors'
 
 import { releaseAttachments } from './attachments'
-import {
-  REORDER_FENCE_MS,
-  lockReorderedPromotions,
-  reorderFenced,
-  settleStampedPromotion,
-  unlockReorderedPromotions,
-} from './reorder-fence'
+import { settleStampedPromotion } from './reorder-fence'
+import { restorePromotedItem } from './rules'
 import { computerWaitConflict, computerWaits, settled, stampComputerWait } from './store'
 import { cancelComputerWait, findComputerWait } from './transitions'
 
 import type { ComputerWait } from './store'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
-export { REORDER_FENCE_MS, lockReorderedPromotions, reorderFenced, unlockReorderedPromotions }
+export {
+  REORDER_FENCE_MS,
+  lockReorderedPromotions,
+  reorderFenced,
+  unlockReorderedPromotions,
+} from './reorder-fence'
 
 export const alreadyStarted = () =>
   new AppError(409, 'computer_wait_already_started', 'This message has already started sending')
@@ -150,7 +150,7 @@ export async function abandonPromotion(wait: ComputerWait): Promise<boolean> {
   )
 
   if (!closed) return false
-  const rollbackTarget = closed.originalItem ?? closed.item
+  const rollbackTarget = restorePromotedItem(closed)
 
   if (closed.item && rollbackTarget) {
     // Keep item in Mongo if Redis revert fails so queuedComputerWaitInput can still recover it.
@@ -164,7 +164,7 @@ export async function abandonPromotion(wait: ComputerWait): Promise<boolean> {
     if (reverted) {
       await computerWaits().updateOne(
         { _id: closed._id },
-        { $unset: { item: '', originalItem: '' } },
+        { $unset: { item: '', promotionOriginal: '', originalItem: '' } },
       )
     }
   }

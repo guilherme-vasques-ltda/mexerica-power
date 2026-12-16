@@ -76,3 +76,69 @@ export function isEligibleWaitPart(raw: unknown): boolean {
 
   return (part.type === 'text' && typeof part.text === 'string') || unwrapUploadPart(raw) !== null
 }
+
+/** Minimal pre-promotion diff stored alongside a promoted send so rollback keeps size under 1 MiB. */
+export type PromotionOriginal = {
+  offlineSince?: string
+  attempts?: number
+  retryAfter?: string
+  refusedAt?: string
+  usageHold?: NonNullable<PendingUserMessage['usageHold']>
+  localTools?: boolean
+  uploadParts?: [number, unknown][]
+}
+
+/** Captures the pre-promotion fields altered when turning an ordinary send into a held wait. */
+export function promotionOriginalOf(item: PendingUserMessage): PromotionOriginal {
+  const uploadParts: [number, unknown][] = []
+
+  ;(item.chat?.message.parts ?? []).forEach((part, index) => {
+    if (unwrapUploadPart(part)) uploadParts.push([index, part])
+  })
+
+  return {
+    ...(item.offlineSince !== undefined ? { offlineSince: item.offlineSince } : {}),
+    ...(item.attempts !== undefined ? { attempts: item.attempts } : {}),
+    ...(item.retryAfter !== undefined ? { retryAfter: item.retryAfter } : {}),
+    ...(item.refusedAt !== undefined ? { refusedAt: item.refusedAt } : {}),
+    ...(item.usageHold !== undefined ? { usageHold: item.usageHold } : {}),
+    ...(item.chat ? { localTools: item.chat.localTools } : {}),
+    ...(uploadParts.length > 0 ? { uploadParts } : {}),
+  }
+}
+
+/** Rebuilds the exact pre-promotion queued entry from `wait.item` plus its tiny delta (or legacy `originalItem`). */
+export function restorePromotedItem(wait: {
+  item?: PendingUserMessage
+  promotionOriginal?: PromotionOriginal
+  originalItem?: PendingUserMessage
+}): PendingUserMessage | undefined {
+  if (wait.originalItem) return wait.originalItem
+  const { item, promotionOriginal: patch } = wait
+
+  if (!item || !patch) return item
+  const uploadMap = patch.uploadParts ? new Map(patch.uploadParts) : null
+  const parts =
+    uploadMap && item.chat
+      ? item.chat.message.parts.map((part, index) => uploadMap.get(index) ?? part)
+      : item.chat?.message.parts
+  const chat = item.chat
+    ? {
+        ...item.chat,
+        localTools: patch.localTools ?? item.chat.localTools,
+        ...(parts
+          ? { message: { ...item.chat.message, parts: parts as typeof item.chat.message.parts } }
+          : {}),
+      }
+    : undefined
+
+  return {
+    ...item,
+    ...(patch.offlineSince !== undefined ? { offlineSince: patch.offlineSince } : {}),
+    ...(patch.attempts !== undefined ? { attempts: patch.attempts } : {}),
+    ...(patch.retryAfter !== undefined ? { retryAfter: patch.retryAfter } : {}),
+    ...(patch.refusedAt !== undefined ? { refusedAt: patch.refusedAt } : {}),
+    ...(patch.usageHold !== undefined ? { usageHold: patch.usageHold } : {}),
+    ...(chat ? { chat } : {}),
+  }
+}

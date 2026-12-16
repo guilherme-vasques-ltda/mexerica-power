@@ -202,13 +202,13 @@ test('a member who posts, or is mentioned, has the Task back; the others keep it
   expect(await archivedFor()).toEqual([])
 })
 
-test('resolveMentions preserves occurrence order and duplicates with canonical names', async () => {
+test('resolveMentions preserves occurrence order, duplicates, and valid offsets with canonical names', async () => {
   const ordered = await resolveMentions(
     TEAM,
     [
-      { id: 'outsider', displayName: 'Fake' },
-      { id: 'daniel', displayName: 'Other' },
-      { id: 'outsider', displayName: 'Fake' },
+      { id: 'outsider', displayName: 'Fake', offset: 6 },
+      { id: 'daniel', displayName: 'Other', offset: 17 },
+      { id: 'outsider', displayName: 'Fake', offset: 37 },
       'unknown',
       'owner',
     ],
@@ -216,8 +216,8 @@ test('resolveMentions preserves occurrence order and duplicates with canonical n
   )
 
   expect(ordered).toEqual([
-    { id: 'outsider', displayName: 'Outsider' },
-    { id: 'daniel', displayName: 'daniel@example.com' },
-    { id: 'outsider', displayName: 'Outsider' },
+    { id: 'outsider', displayName: 'Outsider', offset: 6 },
+    { id: 'daniel', displayName: 'daniel@example.com', offset: 17 },
+    { id: 'outsider', displayName: 'Outsider', offset: 37 },
   ])
 })

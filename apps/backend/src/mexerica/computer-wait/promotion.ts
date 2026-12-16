@@ -31,7 +31,12 @@ import {
   throwIfCancelledOrStarted,
 } from './promotion-guards'
 import { settleStampedPromotion } from './reorder-fence'
-import { isEligibleWaitPart, unwrapUploadPart } from './rules'
+import {
+  isEligibleWaitPart,
+  promotionOriginalOf,
+  restorePromotedItem,
+  unwrapUploadPart,
+} from './rules'
 import { nextQueueSequence } from './sequence'
 import {
   COMPUTER_WAIT_DRAFT_RETENTION_MS,
@@ -142,12 +147,7 @@ export async function promoteQueuedSend(args: {
   // No turn starts while this holds the session: the ordinary copy cannot run under it.
   const release = await turnRunner.claimAgentRunForSession(owner, sessionId)
 
-  if (!release)
-    throw new AppError(
-      409,
-      'computer_wait_session_busy',
-      'The agent is busy with another message. Try again when it finishes.',
-    )
+  if (!release) throw sessionBusy()
   try {
     const latest = await getConversationBySessionId(sessionId)
 
@@ -158,11 +158,8 @@ export async function promoteQueuedSend(args: {
     if (moveEpoch === null)
       throw new AppError(503, 'computer_wait_storage_unavailable', 'Computer waits are unavailable')
     const queue = await listPendingUserMessages(owner, sessionId)
-    const item = promotable(
-      queue.find((entry) => entry.id === messageId),
-      owner,
-      userId,
-    )
+    const existing = queue.find((entry) => entry.id === messageId)
+    const item = promotable(existing, owner, userId)
 
     if (
       await agentMessages().findOne(
@@ -220,7 +217,7 @@ export async function promoteQueuedSend(args: {
                   localTools: false,
                 },
               },
-              originalItem: item,
+              promotionOriginal: promotionOriginalOf(item),
               queueSequence,
               attachments,
               promoted: true,
@@ -241,9 +238,8 @@ export async function promoteQueuedSend(args: {
       { projection: { status: 1 } },
     )
 
-    if (beforeSwap?.status !== 'waiting') {
+    if (beforeSwap?.status !== 'waiting')
       await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
-    }
     const stamped = stampComputerWait(wait.item!, wait)
 
     if (
@@ -279,7 +275,7 @@ export async function promoteQueuedSend(args: {
       const current = settledPromotion.wait
 
       if (current?.status === 'failed' && current.terminalReason === 'promotion_conflict') {
-        await replacePendingEntry(owner, sessionId, stamped, current.originalItem ?? item)
+        await replacePendingEntry(owner, sessionId, stamped, restorePromotedItem(current) ?? item)
       }
       if (settledPromotion.status === 'busy') throw sessionBusy()
       await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
