@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 
 import { t } from '../../../i18n'
+import { WebhookDeliveryStatus } from '../../../mexerica/WebhookDeliveryStatus'
 import { composioConditions } from '../../../views/triggers/composioEvent'
 import { viewerTimeZone } from '../../../views/triggers/cronTime'
 import { sourceScheduleRule } from '../../../views/triggers/scheduleDisplay'
@@ -88,6 +90,12 @@ export function TriggerRow({
         <p className="mt-0.5 pl-[26px] text-xs leading-5 text-status-warning">
           {trigger.executionAuthorizationError}
         </p>
+      )}
+      {trigger.triggerType === 'webhook' && trigger.lastWebhookDelivery && (
+        <WebhookDeliveryStatus
+          delivery={trigger.lastWebhookDelivery}
+          className="mt-0.5 pl-[26px]"
+        />
       )}
       {open && (
         <div

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { composioFilterPaths, isComposioTriggerEvent } from '@/lib/composio-triggers'
 import { AppError } from '@/lib/errors'
 
@@ -82,15 +83,36 @@ const valueAt = (payload: unknown, path: string): unknown =>
       payload,
     )
 
-/** A missing or non-string value never matches `in` and always passes `notIn`. */
-export function matchesPayloadFilters(payload: unknown, filters: PayloadFilter[] = []): boolean {
-  return filters.every((rule) => {
+export type PayloadFilterResult =
+  { matched: true } | { matched: false; reason: 'field_missing' | 'value_mismatch'; path: string }
+
+/**
+ * Evaluates every rule in order and returns the first failure with its reason and path.
+ * A missing or non-string value never matches `in` and always passes `notIn`.
+ */
+export function evaluatePayloadFilters(
+  payload: unknown,
+  filters: PayloadFilter[] = [],
+): PayloadFilterResult {
+  for (const rule of filters) {
     const found = valueAt(payload, rule.path)
     const text = typeof found === 'string' ? found : undefined
 
-    return (
-      (!rule.in || (text !== undefined && rule.in.includes(text))) &&
-      (!rule.notIn || text === undefined || !rule.notIn.includes(text))
-    )
-  })
+    if (rule.in) {
+      if (found === undefined) return { matched: false, reason: 'field_missing', path: rule.path }
+      if (text === undefined || !rule.in.includes(text)) {
+        return { matched: false, reason: 'value_mismatch', path: rule.path }
+      }
+    }
+    if (rule.notIn && text !== undefined && rule.notIn.includes(text)) {
+      return { matched: false, reason: 'value_mismatch', path: rule.path }
+    }
+  }
+
+  return { matched: true }
+}
+
+/** A missing or non-string value never matches `in` and always passes `notIn`. */
+export function matchesPayloadFilters(payload: unknown, filters: PayloadFilter[] = []): boolean {
+  return evaluatePayloadFilters(payload, filters).matched
 }

@@ -1,0 +1,469 @@
+import { beforeEach, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { serializeTrigger } from '@/lib/agent/trigger-service/shared'
+import { AppError, errorHandler } from '@/lib/errors'
+import { useDb } from '@/lib/test/doubles/db'
+import { useTriggerExecutor } from '@/lib/test/doubles/trigger-executor'
+import { useTriggerScheduler } from '@/lib/test/doubles/trigger-scheduler'
+
+import {
+  buildLastWebhookDelivery,
+  deliveryOutcomeStatus,
+  recordWebhookDelivery,
+} from './webhook-delivery-status'
+
+import type { LastWebhookDelivery, LastWebhookDeliveryInput } from './webhook-delivery-status'
+import type { AgentTrigger } from '@/lib/agent/trigger-db'
+
+const SECRET = 'c'.repeat(64)
+let stored: AgentTrigger | null = null
+let lastRunAt: Date | undefined
+let refusal: Error | undefined
+let queueUp = true
+const held: unknown[] = []
+const recordedUpdates: { filter: unknown; update: unknown }[] = []
+
+useDb({
+  db: () => ({
+    collection: () => ({
+      findOne: () => Promise.resolve(stored),
+      updateOne: (filter: unknown, update: Record<string, unknown>) => {
+        if ('$pop' in update) {
+          held.pop()
+        } else {
+          recordedUpdates.push({ filter, update })
+        }
+
+        return Promise.resolve({})
+      },
+      findOneAndUpdate: (
+        filter: { $or?: [unknown, { lastRunAt: { $lte: Date } }] },
+        update: { $push?: { heldDeliveries: { $each: unknown[] } } },
+      ) => {
+        if (update.$push) {
+          const before = [...held]
+
+          held.push(...update.$push.heldDeliveries.$each)
+
+          return Promise.resolve({ heldDeliveries: before })
+        }
+        const cutoff = filter.$or![1].lastRunAt.$lte
+
+        if (lastRunAt && lastRunAt > cutoff) return Promise.resolve(null)
+        lastRunAt = new Date()
+
+        return Promise.resolve({ ...stored, heldDeliveries: held.splice(0) })
+      },
+    }),
+  }),
+})
+useTriggerScheduler({
+  enqueueHeldFlush: () => Promise.resolve(queueUp),
+})
+useTriggerExecutor({
+  fireTrigger: () => {
+    if (refusal) return Promise.reject(refusal)
+
+    return Promise.resolve({ sessionId: 'session-1', run: Promise.race([]) })
+  },
+  executeTrigger: () => {
+    if (refusal) return Promise.reject(refusal)
+
+    return Promise.resolve('session-1')
+  },
+})
+
+const { webhooksRoutes } = await import('@/routes/webhooks')
+const app = new Hono().onError(errorHandler).route('/', webhooksRoutes)
+
+function webhook(overrides: Partial<AgentTrigger> = {}): AgentTrigger {
+  return {
+    _id: new ObjectId(),
+    userId: 'owner',
+    teamId: 'team-1',
+    name: 'alert',
+    triggerType: 'webhook',
+    messageTemplate: 'Look at {{payload}}',
+    webhookSecret: SECRET,
+    enabled: true,
+    targetSessionId: 'bound-session',
+    createdAt: new Date('2026-12-01T00:00:00Z'),
+    updatedAt: new Date('2026-12-01T00:00:00Z'),
+    ...overrides,
+  }
+}
+
+function lastWritten(): LastWebhookDelivery | undefined {
+  const latest = recordedUpdates.at(-1)?.update as
+    { $set?: { lastWebhookDelivery?: LastWebhookDelivery } } | undefined
+
+  return latest?.$set?.lastWebhookDelivery
+}
+
+beforeEach(() => {
+  stored = null
+  lastRunAt = undefined
+  refusal = undefined
+  queueUp = true
+  held.length = 0
+  recordedUpdates.length = 0
+})
+
+describe('buildLastWebhookDelivery', () => {
+  test('keeps only allowed fields and strips payloads, headers, and secrets', () => {
+    const at = new Date('2026-12-16T12:00:00Z')
+    const dirty = {
+      status: 'filtered',
+      reason: 'field_missing',
+      filterPath: 'event.type',
+      payload: { sensitive: 'token' },
+      headers: { authorization: 'Bearer secret' },
+      secret: 'top-secret',
+    } as unknown as LastWebhookDeliveryInput
+
+    const built = buildLastWebhookDelivery(dirty, at)
+
+    expect(built).toEqual({
+      status: 'filtered',
+      reason: 'field_missing',
+      filterPath: 'event.type',
+      at,
+    })
+    expect(Object.keys(built).sort((a, b) => a.localeCompare(b))).toEqual([
+      'at',
+      'filterPath',
+      'reason',
+      'status',
+    ])
+  })
+
+  test('omits empty filterPath and unknown reason values', () => {
+    const at = new Date('2026-12-16T12:00:00Z')
+    const built = buildLastWebhookDelivery(
+      {
+        status: 'fired',
+        reason: 'not_a_real_reason' as unknown as LastWebhookDeliveryInput['reason'],
+        filterPath: '',
+      },
+      at,
+    )
+
+    expect(built).toEqual({ status: 'fired', at })
+  })
+})
+
+describe('deliveryOutcomeStatus', () => {
+  test('maps every DeliveryOutcome kind cleanly', () => {
+    expect(deliveryOutcomeStatus({ kind: 'fired' })).toEqual({ status: 'fired' })
+    expect(deliveryOutcomeStatus({ kind: 'fired' }, { invalidJson: true })).toEqual({
+      status: 'fired',
+      reason: 'invalid_json',
+    })
+    expect(deliveryOutcomeStatus({ kind: 'held', firesInSeconds: 60 })).toEqual({
+      status: 'held',
+    })
+    expect(
+      deliveryOutcomeStatus({ kind: 'held', firesInSeconds: 60 }, { invalidJson: true }),
+    ).toEqual({
+      status: 'held',
+      reason: 'invalid_json',
+    })
+    expect(
+      deliveryOutcomeStatus({ kind: 'paused', reason: 'trigger_target_session_archived' }),
+    ).toEqual({ status: 'paused', reason: 'paused' })
+    expect(
+      deliveryOutcomeStatus({ kind: 'retry', reason: 'rate_limited', retryAfterSeconds: 30 }),
+    ).toEqual({ status: 'failed', reason: 'rate_limited' })
+    expect(
+      deliveryOutcomeStatus({
+        kind: 'retry',
+        reason: 'conversation_queue_unavailable',
+        retryAfterSeconds: 30,
+      }),
+    ).toEqual({ status: 'failed', reason: 'unavailable' })
+  })
+})
+
+describe('recordWebhookDelivery', () => {
+  test('writes strict lastWebhookDelivery and ignores undefined triggerId', async () => {
+    const writes: unknown[] = []
+    const at = new Date('2026-12-16T12:00:00Z')
+    const id = new ObjectId()
+    const deps = {
+      triggers: {
+        updateOne: (filter: unknown, update: unknown) => {
+          writes.push({ filter, update })
+
+          return Promise.resolve({} as never)
+        },
+      },
+      now: () => at,
+    }
+
+    await recordWebhookDelivery(undefined, { status: 'fired' }, deps)
+    expect(writes).toHaveLength(0)
+
+    await recordWebhookDelivery(id, { status: 'held' }, deps)
+    expect(writes).toEqual([
+      { filter: { _id: id }, update: { $set: { lastWebhookDelivery: { status: 'held', at } } } },
+    ])
+  })
+
+  test('swallows storage failures so diagnostics never disrupt webhook handling', async () => {
+    const id = new ObjectId()
+    const deps = {
+      triggers: {
+        updateOne: () => Promise.reject(new Error('db unavailable')),
+      },
+      now: () => new Date('2026-12-16T12:00:00Z'),
+    }
+
+    await expect(
+      recordWebhookDelivery(id, { status: 'failed', reason: 'invalid_secret' }, deps),
+    ).resolves.toBeUndefined()
+  })
+})
+
+describe('serializeTrigger with lastWebhookDelivery', () => {
+  test('exposes lastWebhookDelivery when present and omits it when absent', () => {
+    const at = new Date('2026-12-16T12:00:00Z')
+    const withoutDelivery = serializeTrigger(webhook())
+
+    expect(withoutDelivery.lastWebhookDelivery).toBeUndefined()
+    expect('webhookSecret' in withoutDelivery).toBe(false)
+
+    const withDelivery = serializeTrigger(
+      webhook({
+        lastWebhookDelivery: {
+          status: 'filtered',
+          reason: 'field_missing',
+          filterPath: 'event.type',
+          at,
+        },
+      }),
+    )
+
+    expect(withDelivery.lastWebhookDelivery).toEqual({
+      status: 'filtered',
+      reason: 'field_missing',
+      filterPath: 'event.type',
+      at,
+    })
+    expect('webhookSecret' in withDelivery).toBe(false)
+  })
+})
+
+describe('POST /webhooks/:triggerId delivery diagnostics', () => {
+  test('does not record anything for 404 unknown or non-webhook triggers', async () => {
+    expect((await app.request('/not-an-id', { method: 'POST' })).status).toBe(404)
+    expect((await app.request(`/${new ObjectId().toHexString()}`, { method: 'POST' })).status).toBe(
+      404,
+    )
+
+    stored = webhook({ triggerType: 'cron' })
+    expect((await app.request(`/${stored._id!.toHexString()}`, { method: 'POST' })).status).toBe(
+      404,
+    )
+    expect(recordedUpdates).toHaveLength(0)
+  })
+
+  test('records invalid_secret without storing the attempted secret or body', async () => {
+    stored = webhook()
+    const attempted = 'wrong-secret-value-12345'
+
+    const res = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Webhook-Secret': attempted,
+        'X-Custom-Header': 'header-leak-check',
+      },
+      body: JSON.stringify({ secretBody: 'body-leak-check' }),
+    })
+
+    expect(res.status).toBe(401)
+    const written = lastWritten()
+
+    expect(written?.status).toBe('failed')
+    expect(written?.reason).toBe('invalid_secret')
+    expect(written?.at).toBeInstanceOf(Date)
+    const serialized = JSON.stringify(written)
+
+    expect(serialized).not.toContain(attempted)
+    expect(serialized).not.toContain(SECRET)
+    expect(serialized).not.toContain('header-leak-check')
+    expect(serialized).not.toContain('body-leak-check')
+  })
+
+  test('records paused with reason trigger_disabled when disabled', async () => {
+    stored = webhook({ enabled: false })
+
+    const res = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'X-Webhook-Secret': SECRET },
+      body: JSON.stringify({ event: 'deploy' }),
+    })
+
+    expect(res.status).toBe(200)
+    expect(lastWritten()).toMatchObject({ status: 'paused', reason: 'trigger_disabled' })
+  })
+
+  test('records filtered with field_missing and value_mismatch along with filterPath', async () => {
+    stored = webhook({
+      payloadFilters: [
+        { path: 'event.type', in: ['push'] },
+        { path: 'action', in: ['opened'] },
+      ],
+    })
+
+    const missing = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'X-Webhook-Secret': SECRET },
+      body: JSON.stringify({ action: 'opened' }),
+    })
+
+    expect(missing.status).toBe(200)
+    expect(lastWritten()).toMatchObject({
+      status: 'filtered',
+      reason: 'field_missing',
+      filterPath: 'event.type',
+    })
+
+    const mismatch = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'X-Webhook-Secret': SECRET },
+      body: JSON.stringify({ event: { type: 'push' }, action: 'closed' }),
+    })
+
+    expect(mismatch.status).toBe(200)
+    expect(lastWritten()).toMatchObject({
+      status: 'filtered',
+      reason: 'value_mismatch',
+      filterPath: 'action',
+    })
+  })
+
+  test('records invalid_json on malformed application/json with filters without storing body', async () => {
+    const filteredTrigger = webhook({ payloadFilters: [{ path: 'action', in: ['opened'] }] })
+
+    stored = filteredTrigger
+    const malformed = '{"secret":"do-not-store"'
+
+    const filteredRes = await app.request(`/${filteredTrigger._id!.toHexString()}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'X-Webhook-Secret': SECRET },
+      body: malformed,
+    })
+
+    expect(filteredRes.status).toBe(200)
+    expect(lastWritten()).toMatchObject({ status: 'failed', reason: 'invalid_json' })
+    expect(JSON.stringify(lastWritten())).not.toContain('do-not-store')
+  })
+
+  test('records fired with invalid_json on malformed application/json without filters', async () => {
+    const unfilteredTrigger = webhook()
+
+    stored = unfilteredTrigger
+    const malformed = '{"secret":"do-not-store"'
+
+    const firedRes = await app.request(`/${unfilteredTrigger._id!.toHexString()}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'X-Webhook-Secret': SECRET },
+      body: malformed,
+    })
+
+    expect(firedRes.status).toBe(200)
+    expect(lastWritten()).toMatchObject({ status: 'fired', reason: 'invalid_json' })
+    expect(JSON.stringify(lastWritten())).not.toContain('do-not-store')
+  })
+
+  test('records fired outcome', async () => {
+    const trigger = webhook()
+
+    stored = trigger
+    expect(
+      (
+        await app.request(`/${trigger._id!.toHexString()}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'X-Webhook-Secret': SECRET },
+          body: JSON.stringify({ ok: 1 }),
+        })
+      ).status,
+    ).toBe(200)
+    expect(lastWritten()).toMatchObject({ status: 'fired' })
+    expect(lastWritten()?.reason).toBeUndefined()
+  })
+
+  test('records held and rate_limited outcomes', async () => {
+    const trigger = webhook({ minIntervalSeconds: 300, lastRunAt: new Date(Date.now() - 60_000) })
+
+    stored = trigger
+    lastRunAt = trigger.lastRunAt
+    expect(
+      (
+        await app.request(`/${trigger._id!.toHexString()}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'X-Webhook-Secret': SECRET },
+          body: JSON.stringify({ ok: 2 }),
+        })
+      ).status,
+    ).toBe(202)
+    expect(lastWritten()).toMatchObject({ status: 'held' })
+
+    queueUp = false
+    held.length = 0
+    expect(
+      (
+        await app.request(`/${trigger._id!.toHexString()}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'X-Webhook-Secret': SECRET },
+          body: JSON.stringify({ ok: 3 }),
+        })
+      ).status,
+    ).toBe(429)
+    expect(lastWritten()).toMatchObject({ status: 'failed', reason: 'rate_limited' })
+  })
+
+  test('records paused, queue unavailable, and unexpected failure outcomes', async () => {
+    const trigger = webhook()
+
+    stored = trigger
+    refusal = new AppError(409, 'trigger_target_session_archived', 'Paused')
+    expect(
+      (
+        await app.request(`/${trigger._id!.toHexString()}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'X-Webhook-Secret': SECRET },
+          body: JSON.stringify({ ok: 4 }),
+        })
+      ).status,
+    ).toBe(200)
+    expect(lastWritten()).toMatchObject({ status: 'paused', reason: 'paused' })
+
+    refusal = new AppError(429, 'conversation_queue_unavailable', 'Busy')
+    expect(
+      (
+        await app.request(`/${trigger._id!.toHexString()}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'X-Webhook-Secret': SECRET },
+          body: JSON.stringify({ ok: 5 }),
+        })
+      ).status,
+    ).toBe(429)
+    expect(lastWritten()).toMatchObject({ status: 'failed', reason: 'unavailable' })
+
+    refusal = new Error('boom')
+    expect(
+      (
+        await app.request(`/${trigger._id!.toHexString()}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'X-Webhook-Secret': SECRET },
+          body: JSON.stringify({ ok: 6 }),
+        })
+      ).status,
+    ).toBe(500)
+    expect(lastWritten()).toMatchObject({ status: 'failed', reason: 'unavailable' })
+  })
+})

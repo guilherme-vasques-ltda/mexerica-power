@@ -1,8 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { agentTriggers, verifyWebhookSecret } from '@/lib/agent/trigger-db'
-import { matchesPayloadFilters } from '@/lib/agent/trigger-payload-filter'
+import { evaluatePayloadFilters } from '@/lib/agent/trigger-payload-filter'
 import {
   AwsSnsValidationError,
   confirmAwsSnsSubscription,
@@ -14,6 +15,7 @@ import {
 } from '@/lib/aws/sns-webhook'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { deliveryOutcomeStatus, recordWebhookDelivery } from '@/mexerica/webhook-delivery-status'
 import { composioWebhookRoutes } from '@/routes/webhooks-composio'
 import { deliverToTrigger, deliveryResponse } from '@/routes/webhook-delivery'
 
@@ -57,11 +59,13 @@ webhooksRoutes.post('/:triggerId', async (c) => {
     !provided ||
     !verifyWebhookSecret(provided, trigger.webhookSecret)
   ) {
+    await recordWebhookDelivery(trigger._id, { status: 'failed', reason: 'invalid_secret' })
     throw new AppError(401, 'invalid_secret', 'Webhook secret missing or incorrect')
   }
 
   const rawBody = await c.req.text()
   let payload: unknown
+  let invalidJson = false
   const contentType = c.req.header('content-type') ?? ''
   const snsMessageType = c.req.header('x-amz-sns-message-type')
 
@@ -69,6 +73,7 @@ webhooksRoutes.post('/:triggerId', async (c) => {
     try {
       payload = JSON.parse(rawBody)
     } catch {
+      invalidJson = true
       payload = { raw: rawBody }
     }
   } else if (rawBody) {
@@ -105,6 +110,10 @@ webhooksRoutes.post('/:triggerId', async (c) => {
       payload = alarm ?? envelope
     } catch (error) {
       logError('webhook.aws_sns_validation_failed', error, { trigger_id: triggerId })
+      await recordWebhookDelivery(trigger._id, {
+        status: 'failed',
+        reason: invalidJson ? 'invalid_json' : 'unavailable',
+      })
       if (isAwsSnsValidationError(error)) {
         throw new AppError(401, 'invalid_sns_message', 'AWS SNS message verification failed')
       }
@@ -120,14 +129,34 @@ webhooksRoutes.post('/:triggerId', async (c) => {
   }
 
   if (!trigger.enabled) {
+    await recordWebhookDelivery(trigger._id, { status: 'paused', reason: 'trigger_disabled' })
+
     return c.json({ ok: false, reason: 'trigger_disabled' }, 200)
   }
 
-  if (!matchesPayloadFilters(payload, trigger.payloadFilters)) {
+  const filterResult = evaluatePayloadFilters(payload, trigger.payloadFilters)
+
+  if (!filterResult.matched) {
+    await recordWebhookDelivery(
+      trigger._id,
+      invalidJson
+        ? { status: 'failed', reason: 'invalid_json' }
+        : { status: 'filtered', reason: filterResult.reason, filterPath: filterResult.path },
+    )
+
     return c.json({ ok: true, skipped: true, reason: 'filtered' }, 200)
   }
 
-  return deliveryResponse(c, await deliverToTrigger(trigger, payload))
+  try {
+    const outcome = await deliverToTrigger(trigger, payload)
+
+    await recordWebhookDelivery(trigger._id, deliveryOutcomeStatus(outcome, { invalidJson }))
+
+    return deliveryResponse(c, outcome)
+  } catch (error) {
+    await recordWebhookDelivery(trigger._id, { status: 'failed', reason: 'unavailable' })
+    throw error
+  }
 })
 
 /** A CloudWatch alarm notification normalized for the template, or undefined for any other message. */

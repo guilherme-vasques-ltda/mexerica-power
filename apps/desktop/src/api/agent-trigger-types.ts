@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export type AgentTriggerType = 'cron' | 'webhook' | 'composio'
 
 /** An email or calendar Trigger: the account event it wakes on, through Composio. */
@@ -56,6 +57,8 @@ export type AgentTrigger = {
   missedRunAt?: string
   /** MEP-781: the latest runs that went wrong, oldest first. Absent from older servers. */
   runAnomalies?: AgentTriggerRunAnomaly[]
+  /** MEP-906: compact diagnostics of the latest webhook delivery. Absent from older servers. */
+  lastWebhookDelivery?: AgentTriggerWebhookDelivery
   createdAt: string
   updatedAt: string
   // Present only on the single-trigger GET and the create POST; stripped from
@@ -73,6 +76,26 @@ export type AgentTriggerRunAnomaly = {
   at: string
   firedAt?: string
   reason?: 'did-not-run' | 'cut-off-after-tools'
+}
+
+export type AgentTriggerWebhookDeliveryStatus = 'fired' | 'held' | 'filtered' | 'paused' | 'failed'
+
+export type AgentTriggerWebhookDeliveryReason =
+  | 'field_missing'
+  | 'value_mismatch'
+  | 'trigger_disabled'
+  | 'invalid_secret'
+  | 'invalid_json'
+  | 'rate_limited'
+  | 'paused'
+  | 'unavailable'
+
+/** MEP-906: compact diagnostics of the latest webhook delivery. */
+export type AgentTriggerWebhookDelivery = {
+  status: AgentTriggerWebhookDeliveryStatus
+  reason?: AgentTriggerWebhookDeliveryReason
+  filterPath?: string
+  at: string
 }
 
 export type UpdateAgentTriggerInput = {
