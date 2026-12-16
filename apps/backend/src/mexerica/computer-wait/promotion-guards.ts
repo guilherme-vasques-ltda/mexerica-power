@@ -73,12 +73,20 @@ export async function resolvePriorPromotion(args: {
       (entry) => entry.id === messageId,
     )
 
-    if (live?.computerWait?.waitId !== prior._id)
-      throw new AppError(
-        409,
-        'computer_wait_session_busy',
-        'The agent is busy with another message. Try again when it finishes.',
-      )
+    if (live?.computerWait?.waitId !== prior._id) {
+      prior = await computerWaits().findOne(filter)
+      if (!prior) return null
+      assertPriorUsable(prior, messageId)
+      if (prior.status === 'waiting' && prior.promotionPending) {
+        throw new AppError(
+          409,
+          'computer_wait_session_busy',
+          'The agent is busy with another message. Try again when it finishes.',
+        )
+      }
+
+      return receipt(prior)
+    }
     await computerWaits().updateOne(
       { _id: prior._id, status: 'waiting' },
       { $unset: { promotionPending: '' } },

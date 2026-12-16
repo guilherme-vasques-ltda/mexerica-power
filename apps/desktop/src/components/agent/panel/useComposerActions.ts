@@ -21,6 +21,7 @@ import { useComposerSubmit } from './useComposerSubmit.ts'
 import { useOfflineSubmit } from './useOfflineSubmit.ts'
 
 import type { LocalAgentSessionInfo, LocalSessionSource } from '../../../api'
+import type { AgentMessageMention } from '../../../api/agent-types'
 import type { ComposerSend } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { AgentPromptSeed } from './model'
@@ -86,7 +87,10 @@ export function useComposerActions(
     if (el && insertImageRefs(el, state.filePaths, paths)) state.syncEmpty()
   })
 
-  function insertText(text: string, opts?: { appendToEnd?: boolean }) {
+  function insertText(
+    text: string,
+    opts?: { appendToEnd?: boolean; mentions?: AgentMessageMention[] },
+  ) {
     const el = state.ref.current
 
     if (!el || !text) return

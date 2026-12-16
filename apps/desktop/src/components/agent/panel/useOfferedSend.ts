@@ -31,7 +31,8 @@ export function useOfferedSend(
   tab: Tab | null,
   setTabs: Dispatch<SetStateAction<Tab[]>>,
   send: Send,
-  insert: ((text: string, filePaths?: string[]) => void) | undefined,
+  insert:
+    ((text: string, filePaths?: string[], mentions?: AgentMessageMention[]) => void) | undefined,
 ): OfferedSendActions | undefined {
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
@@ -102,7 +103,7 @@ export function useOfferedSend(
     },
     keepEditing: () => {
       if (!insert || pending.current) return
-      insert(text, filePaths)
+      insert(text, filePaths, mentions)
       clear()
     },
   }

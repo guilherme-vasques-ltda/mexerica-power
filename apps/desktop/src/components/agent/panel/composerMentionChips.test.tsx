@@ -3,13 +3,19 @@ import assert from 'node:assert/strict'
 import { test } from 'bun:test'
 import { Window } from 'happy-dom'
 
-import { optionChip } from './composerMentionChips'
+import { mentionedMembers, optionChip } from './composerMentionChips'
+import { insertTextIntoEditor, readEditorText } from './composerSerialize'
 
 import type { AgentConversation } from '../../../api'
 
 const dom = new Window({ url: 'https://nuphos.ai/' })
 
-Object.assign(globalThis, { window: dom, document: dom.document, HTMLElement: dom.HTMLElement })
+Object.assign(globalThis, {
+  window: dom,
+  document: dom.document,
+  HTMLElement: dom.HTMLElement,
+  Node: dom.Node,
+})
 
 const session = (sessionId: string, title: string) =>
   ({ kind: 'session', session: { sessionId, title } as AgentConversation }) as const
@@ -26,4 +32,13 @@ test('another Bot is its link chip, not a raw URL or a bare name', () => {
   assert.notEqual(chip.textContent, '@Sign-in helper')
   assert.ok(!chip.textContent?.includes('https://'))
   assert.ok(chip.outerHTML.includes('/teams/team/agent/bot-b'))
+})
+
+test('restoring a draft with mentions recreates teammate mention chips', () => {
+  const editor = dom.document.createElement('div') as unknown as HTMLDivElement
+  const mentions = [{ id: 'u-mei', displayName: 'Mei Chen' }]
+
+  insertTextIntoEditor(editor, 'Oi @Mei Chen, veja isso', { appendToEnd: true, mentions })
+  assert.equal(readEditorText(editor), 'Oi @Mei Chen, veja isso')
+  assert.deepEqual(mentionedMembers(editor), mentions)
 })

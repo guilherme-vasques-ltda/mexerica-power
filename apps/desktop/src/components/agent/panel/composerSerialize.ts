@@ -4,9 +4,12 @@ import { isAtlasUrl, renderMentionChip } from '../../../lib/atlasLinkMention'
 import { pastesAsChip, splitPastedText } from '../../../lib/pastedText'
 
 import { attachmentDragPaths } from './attachmentDrag'
+import { isImageAttachmentPath } from './attachments'
+import { draftTextFragment } from './composerMentionChips'
 import { pastePieces } from './composerPaste'
 import { pastedTextChip } from './composerPastedText'
-import { isImageAttachmentPath } from './attachments'
+
+import type { AgentMessageMention } from '../../../api/agent-types'
 
 // ------------------------------------------------------------------------
 // Image references: an "Image #N" chip marks where the Nth attached image
@@ -157,23 +160,31 @@ export function insertMentionIntoEditor(
   insertChipIntoEditor(el, renderMentionChip(url), opts)
 }
 
+function targetRange(el: HTMLDivElement, appendToEnd?: boolean) {
+  el.focus()
+  const sel = window.getSelection()
+
+  if (!appendToEnd && sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
+    const range = sel.getRangeAt(0)
+
+    range.deleteContents()
+
+    return { sel, range }
+  }
+  const range = document.createRange()
+
+  range.selectNodeContents(el)
+  range.collapse(false)
+
+  return { sel, range }
+}
+
 export function insertChipIntoEditor(
   el: HTMLDivElement,
   chip: HTMLElement,
   opts?: { appendToEnd?: boolean },
 ) {
-  el.focus()
-  const sel = window.getSelection()
-  let range: Range
-
-  if (!opts?.appendToEnd && sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
-    range = sel.getRangeAt(0)
-    range.deleteContents()
-  } else {
-    range = document.createRange()
-    range.selectNodeContents(el)
-    range.collapse(false)
-  }
+  const { sel, range } = targetRange(el, opts?.appendToEnd)
   // Pad with a leading space if the previous character isn't whitespace, so
   // multiple chips don't visually fuse together.
   const before = readEditorText(el)
@@ -197,20 +208,9 @@ export function insertChipIntoEditor(
 export function insertTextIntoEditor(
   el: HTMLDivElement,
   text: string,
-  opts?: { appendToEnd?: boolean },
+  opts?: { appendToEnd?: boolean; mentions?: AgentMessageMention[] },
 ) {
-  el.focus()
-  const sel = window.getSelection()
-  let range: Range
-
-  if (!opts?.appendToEnd && sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
-    range = sel.getRangeAt(0)
-    range.deleteContents()
-  } else {
-    range = document.createRange()
-    range.selectNodeContents(el)
-    range.collapse(false)
-  }
+  const { sel, range } = targetRange(el, opts?.appendToEnd)
   const before = readEditorText(el)
   // A multi-line block starts on its own line; inline text only needs a space.
   const block = text.includes('\n')
@@ -219,11 +219,13 @@ export function insertTextIntoEditor(
     range.insertNode(document.createTextNode(block ? '\n' : ' '))
     range.collapse(false)
   }
-  const node = document.createTextNode(text)
+  const { fragment, last } = draftTextFragment(text, opts?.mentions)
 
-  range.insertNode(node)
-  range.setStartAfter(node)
-  range.setEndAfter(node)
+  range.insertNode(fragment)
+  if (last) {
+    range.setStartAfter(last)
+    range.setEndAfter(last)
+  }
   if (sel) {
     sel.removeAllRanges()
     sel.addRange(range)

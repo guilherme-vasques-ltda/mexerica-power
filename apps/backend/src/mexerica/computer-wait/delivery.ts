@@ -4,11 +4,7 @@
 // restart or a missed deadline leaves behind.
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { enqueuePendingUserMessage, removePendingUserMessage } from '@/lib/agent/pending-messages'
-import {
-  listPendingUserMessages,
-  takeLaunched,
-  takePendingUserMessages,
-} from '@/lib/agent/pending-queue'
+import { listPendingUserMessages, takeLaunched } from '@/lib/agent/pending-queue'
 import { replacePendingEntry } from '@/lib/agent/pending-replace'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { isShuttingDown } from '@/lib/lifecycle'
@@ -126,9 +122,7 @@ async function expireOverdue(wait: ComputerWait, now: Date) {
   const expired = await settleComputerWait(wait._id, 'expired', 'computer_wait_deadline', now)
 
   if (!expired) return
-  const queued = await queuedCopy(wait)
-
-  if (queued) await takePendingUserMessages(wait.ownerUserId, wait.sessionId, [queued])
+  await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
   await publishComputerWaitExpiry(expired)
   sessionReleased(wait.ownerUserId, wait.sessionId)
 }
@@ -149,18 +143,18 @@ async function refreshRetained(wait: ComputerWait, now: Date) {
  * goes back in it, from the record. The record is read again after the queue, so a send
  * that a turn has just taken (the gate marks it first) is never put back.
  */
-async function restoreLost(wait: ComputerWait, now: Date) {
+async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()) {
   if (!wait.item) return
-  const wallStart = Date.now()
+  const effectiveNow = () => new Date(now.getTime() + Math.max(0, Date.now() - wallStart))
   const copy = await queuedCopy(wait)
 
   if (copy?.computerWait) return
   const current = await findComputerWait(wait._id)
 
-  if (current?.status !== 'waiting' || !current.item || current.expiresAt <= now) return
+  if (current?.status !== 'waiting' || !current.item || current.expiresAt <= effectiveNow()) return
   if (current.promotionPending) {
     // An active promotion owns its claim; repair only if stalled > 10s with the original item intact.
-    if (now.getTime() - current.acceptedAt.getTime() < 10_000) return
+    if (effectiveNow().getTime() - current.acceptedAt.getTime() < 10_000) return
     if (
       !copy ||
       copy.queueSequence !== current.item.queueSequence ||
@@ -176,17 +170,17 @@ async function restoreLost(wait: ComputerWait, now: Date) {
     return
   }
   const latest = await findComputerWait(wait._id)
-  const beforeNow = new Date(now.getTime() + Math.max(0, Date.now() - wallStart))
+  const beforeNow = effectiveNow()
 
   if (latest?.status !== 'waiting' || !latest.item || latest.expiresAt <= beforeNow) return
-  if (latest.promotionPending && now.getTime() - latest.acceptedAt.getTime() < 10_000) return
+  if (latest.promotionPending && beforeNow.getTime() - latest.acceptedAt.getTime() < 10_000) return
   const ref = stampComputerWait(latest.item, latest)
   const repaired = copy
     ? latest.promoted && (await replacePendingEntry(wait.ownerUserId, wait.sessionId, copy, ref))
     : await enqueuePendingUserMessage(wait.ownerUserId, wait.sessionId, ref)
 
   if (!repaired) return
-  const checkNow = new Date(now.getTime() + Math.max(0, Date.now() - wallStart))
+  const checkNow = effectiveNow()
   const afterWrite = await findComputerWait(wait._id)
 
   if (afterWrite?.status !== 'waiting' || afterWrite.expiresAt <= checkNow) {
@@ -216,6 +210,8 @@ async function each(waits: ComputerWait[], run: (wait: ComputerWait) => Promise<
 
 /** One pass: deadlines first, then stuck starts, then sends their queue lost. */
 export async function sweepComputerWaits(now = new Date()): Promise<void> {
+  const wallStart = Date.now()
+
   await each(await overdueComputerWaits(now, BATCH), (wait) => expireOverdue(wait, now))
   await each(await staleComputerWaitDispatches(now, BATCH), recoverStaleDispatch)
   await each(await retainedAttachmentsDue(now, BATCH), (wait) => refreshRetained(wait, now))
@@ -229,7 +225,7 @@ export async function sweepComputerWaits(now = new Date()): Promise<void> {
   await each(await purgeComputerWaitPayloads(now, BATCH), (wait) => releaseAttachments(wait, now))
   await each(await waitingComputerWaits(now, BATCH), async (wait) => {
     await computerWaits().updateOne({ _id: wait._id }, { $set: { lastQueueCheckAt: now } })
-    await restoreLost(wait, now)
+    await restoreLost(wait, now, wallStart)
   })
 }
 

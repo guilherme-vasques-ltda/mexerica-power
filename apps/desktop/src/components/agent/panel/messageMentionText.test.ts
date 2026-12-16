@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { linkMentions, parseMentions } from './messageMentionText.ts'
+import { linkMentions, mentionSegments, parseMentions } from './messageMentionText.ts'
 
 const mei = { id: 'u-mei', displayName: 'Mei Chen' }
 const daniel = { id: 'u-daniel', displayName: 'daniel_t@example.com' }
@@ -67,4 +67,13 @@ test('text around fences keeps every line, and an unclosed fence stays code', ()
     linkMentions('@Mei Chen\n```html\n@Mei Chen', [mei]),
     '[@Mei Chen](#mention:u-mei)\n```html\n@Mei Chen',
   )
+})
+
+test('mentionSegments splits prose mentions while preserving fenced code blocks', () => {
+  assert.deepEqual(mentionSegments('Hi @Mei Chen\n```\n@Mei Chen\n```\nand @Mei Chen', [mei]), [
+    { type: 'text', text: 'Hi ' },
+    { type: 'mention', mention: mei },
+    { type: 'text', text: '\n```\n@Mei Chen\n```\nand ' },
+    { type: 'mention', mention: mei },
+  ])
 })

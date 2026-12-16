@@ -2,6 +2,7 @@
 import { renderMentionChip } from '../../../lib/atlasLinkMention'
 
 import { sessionMentionUrl } from './composerMention'
+import { mentionSegments } from './messageMentionText'
 
 import type { AgentCredentialOptions } from '../../../api/agent-credential-types'
 import type { AgentMessageMention } from '../../../api/agent-types'
@@ -50,7 +51,7 @@ export type MentionOption =
   | { kind: 'session'; session: MentionSession }
 
 /** A chip that sends as its `@Name` text; a teammate's also carries their id. */
-function nameChip(name: string, userId?: string): HTMLElement {
+export function nameChip(name: string, userId?: string): HTMLElement {
   const chip = document.createElement('span')
 
   chip.contentEditable = 'false'
@@ -59,6 +60,25 @@ function nameChip(name: string, userId?: string): HTMLElement {
   chip.textContent = `@${name}`
 
   return chip
+}
+
+/** Builds a DOM fragment of plain text and editable teammate `@Name` chips for a recovered draft. */
+export function draftTextFragment(
+  text: string,
+  mentions?: AgentMessageMention[],
+): { fragment: DocumentFragment; last: ChildNode | null } {
+  const fragment = document.createDocumentFragment()
+  let last: ChildNode | null = null
+
+  for (const segment of mentionSegments(text, mentions)) {
+    last =
+      segment.type === 'mention'
+        ? nameChip(segment.mention.displayName, segment.mention.id)
+        : document.createTextNode(segment.text)
+    fragment.appendChild(last)
+  }
+
+  return { fragment, last }
 }
 
 export function optionKey(option: MentionOption): string {

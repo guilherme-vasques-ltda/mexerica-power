@@ -24,9 +24,11 @@ export async function computerWaitBarrier(ownerUserId: string, sessionId: string
 function admittedBefore(
   entry: PendingUserMessage,
   barrier: { queueSequence?: number; receivedAt?: string },
+  aheadOfPresentBarrier: boolean,
 ): boolean {
   if (typeof barrier.queueSequence === 'number' && typeof entry.queueSequence === 'number')
     return entry.queueSequence < barrier.queueSequence
+  if (aheadOfPresentBarrier) return true
 
   // Channel entries can still arrive without a sequence.
   return Boolean(barrier.receivedAt && entry.receivedAt < barrier.receivedAt)
@@ -46,8 +48,12 @@ export async function beforeMissingComputerWait(
 
   if (!barrier) return queue
   const ownRef = queue.find((entry) => entry.computerWait?.waitId === barrier._id)
+  const ownIndex = ownRef ? queue.indexOf(ownRef) : -1
   const at = { queueSequence: barrier.queueSequence, receivedAt: barrier.item?.receivedAt }
-  const earlier = queue.filter((entry) => entry !== ownRef && admittedBefore(entry, at))
+  const earlier = queue.filter(
+    (entry, index) =>
+      entry !== ownRef && admittedBefore(entry, at, ownIndex !== -1 && index < ownIndex),
+  )
 
   return barrier.status === 'waiting' && ownRef ? [...earlier, ownRef] : earlier
 }

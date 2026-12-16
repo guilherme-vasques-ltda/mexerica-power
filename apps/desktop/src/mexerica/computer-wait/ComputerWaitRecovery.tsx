@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import type { AgentMessageMention } from '../../api/agent-types'
 import type { ComputerWaitRecovery } from './contract'
 
 const heading = (item: ComputerWaitRecovery) =>
@@ -30,8 +31,9 @@ export function ComputerWaitRecoveryCards({
   items: ComputerWaitRecovery[]
   sessionId: string
   teamId: string | undefined
-  /** Puts text and files into this conversation's composer without sending them; absent while it cannot. */
-  insert: ((text: string, filePaths?: string[]) => void) | undefined
+  /** Puts text, files, and mentions into this conversation's composer without sending them; absent while it cannot. */
+  insert:
+    ((text: string, filePaths?: string[], mentions?: AgentMessageMention[]) => void) | undefined
 }) {
   const mounted = useRef(false)
 
@@ -57,7 +59,7 @@ export function ComputerWaitRecoveryCards({
       const draft = await window.api.mexericaComputerWaitDraft(sessionId, item.waitId, teamId)
 
       if (!mounted.current) return
-      insert(draft.text, draft.filePaths)
+      insert(draft.text, draft.filePaths, draft.mentions)
       settle(item.waitId)
       if (draft.missingFiles)
         toast.error(

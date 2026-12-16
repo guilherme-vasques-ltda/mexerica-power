@@ -58,6 +58,95 @@ export function outsideFences(text: string, link: (prose: string) => string): st
   return out.join('\n')
 }
 
+export type MentionSegment =
+  { type: 'text'; text: string } | { type: 'mention'; mention: AgentMessageMention }
+
+function pushTextSegment(segments: MentionSegment[], text: string) {
+  if (!text) return
+  const prev = segments.at(-1)
+
+  if (prev?.type === 'text') prev.text += text
+  else segments.push({ type: 'text', text })
+}
+
+/**
+ * Splits `text` into plain text and `@Name` teammate mentions outside fenced code blocks.
+ * Longer names first, so `@Mei Chen` beats `@Mei`.
+ */
+export function mentionSegments(
+  text: string,
+  mentions: AgentMessageMention[] | undefined,
+): MentionSegment[] {
+  if (!mentions?.length || !text.includes('@')) return [{ type: 'text', text }]
+  const byName = new Map(mentions.map((mention) => [mention.displayName, mention]))
+  const names = [...byName.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp)
+
+  if (names.length === 0) return [{ type: 'text', text }]
+  const pattern = new RegExp(String.raw`(?<![\w.@])@(${names.join('|')})(?![\w@])`, 'g')
+
+  return splitWithFences(text, pattern, byName)
+}
+
+function splitWithFences(
+  text: string,
+  pattern: RegExp,
+  byName: Map<string, AgentMessageMention>,
+): MentionSegment[] {
+  const segments: MentionSegment[] = []
+  let prose: string[] = []
+  let fence = ''
+  let pendingNewline = false
+  const sep = () => {
+    if (pendingNewline) pushTextSegment(segments, '\n')
+    pendingNewline = false
+  }
+  const flush = () => {
+    if (!prose.length) return
+    sep()
+    const chunk = prose.join('\n')
+    let cursor = 0
+
+    for (const match of chunk.matchAll(pattern)) {
+      const at = match.index
+      const name = match[1]
+      const mention = name ? byName.get(name) : undefined
+
+      if (!mention) continue
+      pushTextSegment(segments, chunk.slice(cursor, at))
+      segments.push({ type: 'mention', mention })
+      cursor = at + match[0].length
+    }
+    pushTextSegment(segments, chunk.slice(cursor))
+    prose = []
+    pendingNewline = true
+  }
+
+  for (const line of text.split('\n')) {
+    const marker = FENCE_LINE.exec(line)?.[1] ?? ''
+
+    if (fence) {
+      sep()
+      pushTextSegment(segments, line)
+      pendingNewline = true
+      const closes =
+        marker.startsWith(fence[0]) &&
+        marker.length >= fence.length &&
+        !line.trim().slice(marker.length).trim()
+
+      if (closes) fence = ''
+    } else if (marker) {
+      flush()
+      sep()
+      pushTextSegment(segments, line)
+      pendingNewline = true
+      fence = marker
+    } else prose.push(line)
+  }
+  flush()
+
+  return segments
+}
+
 /**
  * Turns each `@Name` the message mentions into a markdown link the transcript
  * renders as that person. Longer names first, so `@Mei Chen` beats `@Mei`.
@@ -65,16 +154,14 @@ export function outsideFences(text: string, link: (prose: string) => string): st
  */
 export function linkMentions(text: string, mentions: AgentMessageMention[] | undefined): string {
   if (!mentions?.length || !text.includes('@')) return text
-  const byName = new Map(mentions.map((mention) => [mention.displayName, mention.id]))
-  const names = [...byName.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp)
-  const pattern = new RegExp(String.raw`(?<![\w.@])@(${names.join('|')})(?![\w@])`, 'g')
 
-  return outsideFences(text, (prose) =>
-    prose.replace(pattern, (_, name: string) => {
-      const label = escapeLabel(`@${name}`)
-      const id = encodeURIComponent(byName.get(name) ?? '')
+  return mentionSegments(text, mentions)
+    .map((segment) => {
+      if (segment.type === 'text') return segment.text
+      const label = escapeLabel(`@${segment.mention.displayName}`)
+      const id = encodeURIComponent(segment.mention.id)
 
       return `[${label}](${MENTION_HREF}${id})`
-    }),
-  )
+    })
+    .join('')
 }

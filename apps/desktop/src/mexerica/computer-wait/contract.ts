@@ -1,6 +1,8 @@
 // MEP-796: a send held on the server for an offline computer, up to 24 hours. Shared by
 // Electron and the renderer, so both read the server's answers the same way.
 
+import type { AgentMessageMention } from '../../api/agent-types'
+
 /** A held send in the server queue: its record, its deadline, and the computer it waits for. */
 export type ComputerWaitRef = {
   waitId: string
@@ -32,6 +34,7 @@ export type ComputerWaitDraft = {
   attachments?: { groupId: string; files: { fileName: string; size: number | null }[] }[]
   /** Local copies of those files, for the composer; `missingFiles` could not be fetched. */
   filePaths?: string[]
+  mentions?: AgentMessageMention[]
   missingFiles?: number
   automaticSend: false
 }

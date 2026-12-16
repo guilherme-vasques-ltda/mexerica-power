@@ -190,7 +190,7 @@ export async function acceptComputerWait(
     queueSequence: args.queueSequence,
     ...(args.attachments?.length ? { attachments: args.attachments } : {}),
     ...(args.promoted ? { promoted: true as const, promotionPending: true as const } : {}),
-    item: { ...args.item, queueSequence: args.queueSequence },
+    item: { ...args.item, ...(args.promoted ? {} : { queueSequence: args.queueSequence }) },
   }
 
   if (BSON.calculateObjectSize(wait) > 1024 * 1024)

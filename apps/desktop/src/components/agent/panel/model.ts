@@ -39,6 +39,7 @@ export type AgentPromptSeed = {
   text: string
   nonce: number
   filePaths?: string[]
+  mentions?: import('../../../api/agent-types').AgentMessageMention[]
   deferAttachmentPreview?: boolean
   autoSend?: boolean
   newChat?: boolean

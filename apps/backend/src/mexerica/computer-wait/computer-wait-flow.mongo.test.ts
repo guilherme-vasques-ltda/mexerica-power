@@ -3,9 +3,10 @@
 // lost, promotion of an ordinary queued send, files kept for a held send, and a first message
 // that opens its conversation by waiting. Runs when TEST_MONGODB_URI is set.
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { ObjectId } from 'mongodb'
+import { Collection, ObjectId } from 'mongodb'
 
 import * as pendingMessages from '@/lib/agent/pending-messages'
+import * as pendingQueue from '@/lib/agent/pending-queue'
 import * as pendingReplace from '@/lib/agent/pending-replace'
 
 import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
@@ -1379,5 +1380,197 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     expect(queue.map((e) => e.id)).toEqual([b.id, a.id])
     expect(await beforeMissingComputerWait(owner, sessionId, withoutB)).toEqual([])
+  })
+
+  test('delayed sweep repairs a stalled legacy unsequenced promotion intact in Redis', async () => {
+    const legacy = sendOf('Promocao legada sem seq')
+
+    delete legacy.queueSequence
+    await enqueuePendingUserMessage(owner, sessionId, legacy)
+
+    // Simulate promotion having committed Mongo (`promotionPending: true`) and stalled before Redis swap.
+    const wait = await acceptComputerWait(
+      {
+        teamId,
+        sessionId,
+        ownerUserId: owner,
+        actorUserId: owner,
+        intentId: `stalled-legacy-repair-${legacy.id}`,
+        runtimeId,
+        item: legacy,
+        queueSequence: await nextQueueSequence(owner, sessionId),
+        promoted: true,
+      },
+      new Date(),
+    )
+
+    await sweepComputerWaits(new Date(wait.acceptedAt.getTime() + 11_000))
+    const repaired = await findComputerWait(wait._id)
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(repaired?.promotionPending).toBeUndefined()
+    expect(queue.find((e) => e.id === legacy.id)?.computerWait?.waitId).toBe(wait._id)
+    expect(queue.find((e) => e.id === legacy.id)?.queueSequence).toBe(wait.queueSequence)
+  })
+
+  test('sweep elapsed before restoreLost never leaves an expired entry queued in Redis', async () => {
+    const overdue = await hold(sendOf('Expirada antes'))
+    const borderline = await hold(sendOf('No limite'))
+    const now = new Date()
+
+    await computerWaits().updateOne(
+      { _id: overdue._id },
+      { $set: { expiresAt: new Date(now.getTime() - 1_000) } },
+    )
+    await computerWaits().updateOne(
+      { _id: borderline._id },
+      { $set: { expiresAt: new Date(now.getTime() + 40) } },
+    )
+    await clearPendingUserMessages(owner, sessionId)
+    const origRemove = pendingMessages.removePendingUserMessage
+    const spy = spyOn(pendingMessages, 'removePendingUserMessage').mockImplementation(
+      async (...args) => {
+        if (args[3] === overdue._id) {
+          await new Promise((resolve) => setTimeout(resolve, 60))
+        }
+
+        return await origRemove(...args)
+      },
+    )
+
+    try {
+      await sweepComputerWaits(now)
+    } finally {
+      spy.mockRestore()
+    }
+
+    expect(await queuedIds()).not.toContain(borderline.messageId)
+  })
+
+  test('expiry of a stalled promotion never deletes a reordered ordinary entry in Redis', async () => {
+    const first = {
+      ...sendOf('Primeira'),
+      queueSequence: await nextQueueSequence(owner, sessionId),
+    }
+    const targetSeq = await nextQueueSequence(owner, sessionId)
+    const target = {
+      ...sendOf('Reordenada antes de expirar'),
+      queueSequence: targetSeq,
+    }
+
+    await enqueuePendingUserMessage(owner, sessionId, first)
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    // User reorders `target` ahead of `first` while an overlapping promotion commits the stale snapshot and stalls.
+    await reorderOwnQueued({ userId: owner, sessionId }, owner, [target.id, first.id])
+    const wait = await acceptComputerWait(
+      {
+        teamId,
+        sessionId,
+        ownerUserId: owner,
+        actorUserId: owner,
+        intentId: `stalled-reordered-${target.id}`,
+        runtimeId,
+        item: target,
+        queueSequence: targetSeq,
+        promoted: true,
+      },
+      new Date(),
+    )
+
+    await computerWaits().updateOne(
+      { _id: wait._id },
+      { $set: { expiresAt: new Date(Date.now() - 1_000) } },
+    )
+    await sweepComputerWaits(new Date())
+
+    expect(await queuedIds()).toEqual([target.id, first.id])
+  })
+
+  test('same-intent retry while dispatch clears Redis returns queued instead of busy', async () => {
+    const seq = await nextQueueSequence(owner, sessionId)
+    const target = {
+      ...sendOf('Dispara durante retry'),
+      queueSequence: seq,
+    }
+    const wait = await acceptComputerWait(
+      {
+        teamId,
+        sessionId,
+        ownerUserId: owner,
+        actorUserId: owner,
+        intentId: `dispatch-race-${target.id}`,
+        runtimeId,
+        item: target,
+        queueSequence: seq,
+        promoted: true,
+      },
+      new Date(),
+    )
+    let calls = 0
+    const origList = pendingQueue.listPendingUserMessages
+    const listSpy = spyOn(pendingQueue, 'listPendingUserMessages').mockImplementation(
+      async (...args) => {
+        await computerWaits().updateOne(
+          { _id: wait._id },
+          { $set: { status: 'dispatched' }, $unset: { promotionPending: '' } },
+        )
+
+        return await origList(...args)
+      },
+    )
+    const origFindOne = Reflect.get(Collection.prototype, 'findOne') as (
+      this: Collection,
+      filter: Record<string, unknown>,
+      options?: unknown,
+    ) => Promise<unknown>
+    const timers = spyOn(Collection.prototype, 'findOne').mockImplementation(function (
+      this: Collection,
+      filter: Record<string, unknown>,
+      options?: unknown,
+    ) {
+      if (
+        this.collectionName === 'mexerica_computer_waits' &&
+        'intentId' in filter &&
+        calls++ < 26
+      ) {
+        return Promise.resolve({ ...wait, status: 'waiting', promotionPending: true })
+      }
+
+      return origFindOne.call(this, filter, options)
+    } as never)
+
+    try {
+      const reply = await promoteQueuedSend({
+        conversation: await conversation(),
+        userId: owner,
+        messageId: target.id,
+        intentId: wait.intentId,
+        expectedRuntimeId: runtimeId,
+      })
+
+      expect(reply).toMatchObject({ status: 'queued', waitId: wait._id, messageId: target.id })
+    } finally {
+      timers.mockRestore()
+      listSpy.mockRestore()
+    }
+  })
+
+  test('equal-millisecond unsequenced entry ahead of a present held barrier still runs first', async () => {
+    const sameMs = '2026-12-16T02:00:00.000Z'
+    const earlyUnseq = { ...sendOf('Anterior no mesmo ms'), receivedAt: sameMs }
+    const lateUnseq = { ...sendOf('Posterior no mesmo ms'), receivedAt: sameMs }
+
+    delete earlyUnseq.queueSequence
+    delete lateUnseq.queueSequence
+    await enqueuePendingUserMessage(owner, sessionId, earlyUnseq)
+    const held = await hold({ ...sendOf('Retida'), receivedAt: sameMs })
+
+    await enqueuePendingUserMessage(owner, sessionId, lateUnseq)
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(queue.map((e) => e.id)).toEqual([earlyUnseq.id, held.messageId, lateUnseq.id])
+    expect(
+      (await beforeMissingComputerWait(owner, sessionId, queue)).map((entry) => entry.id),
+    ).toEqual([earlyUnseq.id, held.messageId])
   })
 })
