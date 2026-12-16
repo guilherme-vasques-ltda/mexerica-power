@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Suspense, lazy, useState } from 'react'
 
+import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
+
 import type { WorkspaceController } from './useWorkspaceController'
 import type { UserInfo } from '../../types'
 
@@ -22,8 +24,15 @@ export function ConnectorsDialog({ ws, user }: { ws: WorkspaceController; user: 
   if (!teamId || !everOpened) return null
 
   return (
-    <Suspense fallback={null}>
-      <LazyTeamConnectorsDialog ws={ws} user={user} teamId={teamId} />
-    </Suspense>
+    <PanelErrorBoundary
+      panel="connectors-dialog"
+      variant="modal"
+      resetKey={`${teamId}:${String(open)}`}
+      onClose={() => ws.workspaceActions.setConnectorsDialog(null)}
+    >
+      <Suspense fallback={null}>
+        <LazyTeamConnectorsDialog ws={ws} user={user} teamId={teamId} />
+      </Suspense>
+    </PanelErrorBoundary>
   )
 }

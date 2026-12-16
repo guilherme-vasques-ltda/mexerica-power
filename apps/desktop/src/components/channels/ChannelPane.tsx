@@ -7,6 +7,7 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
 import { runtimeTurnActive } from '../../lib/runtimeExecution'
+import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
@@ -321,36 +322,57 @@ export function ChannelPane({
           </ChatColumn>
         </div>
         {paneBot && (
-          <BotWhatsappPane
-            teamId={teamId}
-            bot={paneBot}
-            owned={bot ? botOwned : ownsBot(teamId, named?.bot, user.id, agents)}
-            runtime={paneBot === bot ? controls.runtime : undefined}
-          />
+          <PanelErrorBoundary
+            panel="bot-details"
+            variant="compact"
+            className="w-[300px] shrink-0"
+            resetKey={`${teamId}:${channelId}`}
+          >
+            <BotWhatsappPane
+              teamId={teamId}
+              bot={paneBot}
+              owned={bot ? botOwned : ownsBot(teamId, named?.bot, user.id, agents)}
+              runtime={paneBot === bot ? controls.runtime : undefined}
+            />
+          </PanelErrorBoundary>
         )}
         {bot && (
-          <BotDetailsPanel
-            teamId={teamId}
-            bot={bot}
-            title={title}
-            agents={agents}
-            loading={!detail}
-            owned={botOwned}
-            botState={botState}
-            onOpenTask={canOpenTask ? (onOpenTask ?? onOpenSession) : undefined}
-            onEdited={refresh}
-            onOpenSession={onOpenSession}
-            onOpenLink={onOpenNuphosLink}
-            onEditTrigger={(text) => setRestore({ text, nonce: Date.now() })}
-            credentials={questions.credentials}
-            runtime={controls.runtime}
-          />
+          <PanelErrorBoundary
+            panel="bot-details"
+            variant="compact"
+            className="w-[300px] shrink-0"
+            resetKey={`${teamId}:${channelId}`}
+          >
+            <BotDetailsPanel
+              teamId={teamId}
+              bot={bot}
+              title={title}
+              agents={agents}
+              loading={!detail}
+              owned={botOwned}
+              botState={botState}
+              onOpenTask={canOpenTask ? (onOpenTask ?? onOpenSession) : undefined}
+              onEdited={refresh}
+              onOpenSession={onOpenSession}
+              onOpenLink={onOpenNuphosLink}
+              onEditTrigger={(text) => setRestore({ text, nonce: Date.now() })}
+              credentials={questions.credentials}
+              runtime={controls.runtime}
+            />
+          </PanelErrorBoundary>
         )}
         {!bot && (
-          <GroupBotDetails
-            {...{ teamId, user, agents, refresh, named, onOpenSession, onOpenTask }}
-            onOpenLink={onOpenNuphosLink}
-          />
+          <PanelErrorBoundary
+            panel="bot-details"
+            variant="compact"
+            className="w-[300px] shrink-0"
+            resetKey={`${teamId}:${channelId}`}
+          >
+            <GroupBotDetails
+              {...{ teamId, user, agents, refresh, named, onOpenSession, onOpenTask }}
+              onOpenLink={onOpenNuphosLink}
+            />
+          </PanelErrorBoundary>
         )}
       </HeaderEdge>
     </FileDropZone>

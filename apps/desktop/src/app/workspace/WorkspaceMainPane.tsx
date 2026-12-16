@@ -8,6 +8,7 @@ import { PageAsideContext } from '../../hooks/usePageAside'
 import { ToolbarSlotsContext } from '../../hooks/useToolbarControls'
 import { ToolbarPrimaryActionContext } from '../../hooks/useToolbarPrimaryAction'
 import { reportPaneRender } from '../../lib/tabSwitchLog'
+import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 
 import { usePaneOrder } from './usePaneOrder'
 import { WorkspacePageToolbar } from './WorkspacePageToolbar'
@@ -153,60 +154,68 @@ export function WorkspaceMainPane({
                           reportPaneRender(id, actualDuration)
                         }
                       >
-                        <WorkspaceTabPane
-                          conversationId={mainPageOpen ? null : ws.selectedSessionId}
-                          key={tab.id}
-                          tab={tab}
-                          isTeamAdmin={
-                            teams.find((t) => t.id === tab.scope.teamId)?.role === 'ADMINISTRATOR'
-                          }
-                          active={tab.id === activeTabId}
-                          mounted={mountedIds.has(tab.id)}
-                          accounts={accounts}
-                          firstRunDevForced={firstRunDevForced}
-                          databaseConnections={databaseConnectionsByTeam[tab.scope.teamId]}
-                          githubInstallations={
-                            githubInstallationsByTeam[tab.scope.teamId] ?? EMPTY_LIST
-                          }
-                          gitlabBindings={gitlabBindingsByTeam[tab.scope.teamId] ?? EMPTY_LIST}
-                          grafanaInstances={grafanaInstancesByTeam[tab.scope.teamId] ?? EMPTY_LIST}
-                          user={user}
-                          rootIntegrations={rootIntegrations}
-                          rootIntegrationsLoading={accounts === undefined}
-                          scopeChipForPath={scopeChipForPath}
-                          onOpenPath={onSidebarOpenPath}
-                          onOpenKey={onSidebarOpenKey}
-                          onDockAgentToSidebar={stableDockAgentToSidebar}
-                          pendingPageImport={sidebarAgentPagePendingImport}
-                          onPagePendingImportConsumed={clearSidebarAgentPagePendingImport}
-                          pendingChatPrompt={
-                            tab.active === 'team.agent' && tab.id === activeTabId
-                              ? pendingChatPrompt
-                              : null
-                          }
-                          onChatPromptConsumed={consumeChatPrompt}
-                          onOpenNuphosLink={stableOpenNuphosLinkFromChat}
-                          onOpenNodeLink={stableOpenNodeLink}
-                          onOpenPlanInChat={stableOpenPlanInChat}
-                          onOpenConversation={stableOpenConversationHere}
-                          onAgentSessionTitle={setAgentSessionTitle}
-                          onOpenAuditConversation={openAuditConversation}
-                          copyLink={copyLink}
-                          openInChat={stableOpenInChat}
-                          onOpenAgentChat={stableOpenAgentChatWithPrompt}
-                          updateTab={updateTab}
-                          onFilterChange={setActiveFilter}
-                          enterScopeInTab={enterScopeInTab}
-                          enterCluster={stableEnterCluster}
-                          openLightsailSshTab={openLightsailSshTab}
-                          openEc2SshTab={openEc2SshTab}
-                          openGceSshTab={openGceSshTab}
-                          onRequestBindGithub={setBindGithubTarget}
-                          onRequestBindGitlab={setBindGitlabTarget}
-                          onOpenSettingsSection={openSettingsSection}
-                          renderAgentPage={false}
-                          dockVisible={ws.dockOpen}
-                        />
+                        <PanelErrorBoundary
+                          panel="dock-tab"
+                          className={tab.id === activeTabId ? undefined : 'hidden'}
+                          resetKey={`${tab.id}:${tab.active}:${String(tab.refreshKey)}:${tab.scope.kind}:${tab.scope.teamId}`}
+                        >
+                          <WorkspaceTabPane
+                            conversationId={mainPageOpen ? null : ws.selectedSessionId}
+                            key={tab.id}
+                            tab={tab}
+                            isTeamAdmin={
+                              teams.find((t) => t.id === tab.scope.teamId)?.role === 'ADMINISTRATOR'
+                            }
+                            active={tab.id === activeTabId}
+                            mounted={mountedIds.has(tab.id)}
+                            accounts={accounts}
+                            firstRunDevForced={firstRunDevForced}
+                            databaseConnections={databaseConnectionsByTeam[tab.scope.teamId]}
+                            githubInstallations={
+                              githubInstallationsByTeam[tab.scope.teamId] ?? EMPTY_LIST
+                            }
+                            gitlabBindings={gitlabBindingsByTeam[tab.scope.teamId] ?? EMPTY_LIST}
+                            grafanaInstances={
+                              grafanaInstancesByTeam[tab.scope.teamId] ?? EMPTY_LIST
+                            }
+                            user={user}
+                            rootIntegrations={rootIntegrations}
+                            rootIntegrationsLoading={accounts === undefined}
+                            scopeChipForPath={scopeChipForPath}
+                            onOpenPath={onSidebarOpenPath}
+                            onOpenKey={onSidebarOpenKey}
+                            onDockAgentToSidebar={stableDockAgentToSidebar}
+                            pendingPageImport={sidebarAgentPagePendingImport}
+                            onPagePendingImportConsumed={clearSidebarAgentPagePendingImport}
+                            pendingChatPrompt={
+                              tab.active === 'team.agent' && tab.id === activeTabId
+                                ? pendingChatPrompt
+                                : null
+                            }
+                            onChatPromptConsumed={consumeChatPrompt}
+                            onOpenNuphosLink={stableOpenNuphosLinkFromChat}
+                            onOpenNodeLink={stableOpenNodeLink}
+                            onOpenPlanInChat={stableOpenPlanInChat}
+                            onOpenConversation={stableOpenConversationHere}
+                            onAgentSessionTitle={setAgentSessionTitle}
+                            onOpenAuditConversation={openAuditConversation}
+                            copyLink={copyLink}
+                            openInChat={stableOpenInChat}
+                            onOpenAgentChat={stableOpenAgentChatWithPrompt}
+                            updateTab={updateTab}
+                            onFilterChange={setActiveFilter}
+                            enterScopeInTab={enterScopeInTab}
+                            enterCluster={stableEnterCluster}
+                            openLightsailSshTab={openLightsailSshTab}
+                            openEc2SshTab={openEc2SshTab}
+                            openGceSshTab={openGceSshTab}
+                            onRequestBindGithub={setBindGithubTarget}
+                            onRequestBindGitlab={setBindGitlabTarget}
+                            onOpenSettingsSection={openSettingsSection}
+                            renderAgentPage={false}
+                            dockVisible={ws.dockOpen}
+                          />
+                        </PanelErrorBoundary>
                       </Profiler>
                     ))}
                   </div>

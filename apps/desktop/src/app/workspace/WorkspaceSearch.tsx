@@ -2,6 +2,7 @@
 import { Suspense, lazy, useCallback, useState } from 'react'
 
 import { t } from '../../i18n'
+import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 
 import { useWorkspacePane } from './WorkspacePaneContext'
 
@@ -39,23 +40,30 @@ export function WorkspaceSearch({
   if (!mounted || !scope) return null
 
   return (
-    <Suspense fallback={null}>
-      <LazySessionSearchDialog
-        key={scope.teamId}
-        open={shown}
-        onExited={onExited}
-        teamId={scope.teamId}
-        teamName={ws.currentTeam?.name ?? t('Team')}
-        otherTeams={ws.teams.filter((team) => team.id !== scope.teamId)}
-        userId={userId}
-        onClose={() => ws.setSessionSearchOpen(false)}
-        onCommand={onCommand}
-        onOpen={(sessionId, beside) => {
-          ws.setSessionSearchOpen(false)
-          if (beside && pane?.openSessionBeside(sessionId, scope.teamId)) return
-          ws.workspaceActions.selectSession(sessionId, { teamId: scope.teamId })
-        }}
-      />
-    </Suspense>
+    <PanelErrorBoundary
+      panel="workspace-search"
+      variant="modal"
+      resetKey={`${scope.teamId}:${String(shown)}`}
+      onClose={() => ws.setSessionSearchOpen(false)}
+    >
+      <Suspense fallback={null}>
+        <LazySessionSearchDialog
+          key={scope.teamId}
+          open={shown}
+          onExited={onExited}
+          teamId={scope.teamId}
+          teamName={ws.currentTeam?.name ?? t('Team')}
+          otherTeams={ws.teams.filter((team) => team.id !== scope.teamId)}
+          userId={userId}
+          onClose={() => ws.setSessionSearchOpen(false)}
+          onCommand={onCommand}
+          onOpen={(sessionId, beside) => {
+            ws.setSessionSearchOpen(false)
+            if (beside && pane?.openSessionBeside(sessionId, scope.teamId)) return
+            ws.workspaceActions.selectSession(sessionId, { teamId: scope.teamId })
+          }}
+        />
+      </Suspense>
+    </PanelErrorBoundary>
   )
 }
