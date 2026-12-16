@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f1eb0905685034a1f1ad53d6a9716b925afd0ca8178bfb1c2cea173296fccc99",
+  "pageVersion": "sha256:3d97f00220869cb322f1a22881e6677d218b5fd7322dceaa8b5e7753c88b34a4",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/home/automation-runs.ts",
-          "version": "repo-file-v1:sha256:1e81b9d30812b4648bf8be7f5c060917835c9005db08384f40a3fe99e7b6ca1e"
+          "version": "repo-file-v1:sha256:0bdeab8d6a1affb262fd69bc6e7b205a52a8b644e010595f8bb3ecf1b277ac96"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
@@ -223,6 +223,38 @@
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
           "version": "repo-file-v1:sha256:6684ccff44fc16cbaf62ca82d5779ddb0309f1b079cda3fd8e152ee67fbca9ca"
+        }
+      ]
+    },
+    {
+      "id": "claim_bf8d0d3362c87c98b7ce3e3f29933243",
+      "statement": "A successful Move to command announces the Bot and destination once to screen readers, not on a failed save.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/home/moveToItems.ts",
+          "version": "repo-file-v1:sha256:9eb4279f2ae4a010f8303faeb856815e2fe88d8310dd097e06a574197c2bf4ea"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/home/moveToItems.test.tsx",
+          "version": "repo-file-v1:sha256:8e654696f6f286af1d54714ee85edc17cdfcac711e929ce467bfebea58210bbe"
+        }
+      ]
+    },
+    {
+      "id": "claim_9b5092568578ec144b349c70a28319fc",
+      "statement": "A one-to-one Bot chat cannot take invitations or another Bot. Group work uses a new group chat.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channel-invites.ts",
+          "version": "repo-file-v1:sha256:f336c3d1076ba219e903d329f739953f2a39a4e7482ab60c855dbcb595255559"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-channels.test.ts",
+          "version": "repo-file-v1:sha256:162b5d79da59da5c78512f9dfebe37f98457a5ca2fce4c91fe0d95ef946f0472"
+        },
+        {
+          "resource": "repo://scripts/e2e/channel/dm-invite-refused.ts",
+          "version": "repo-file-v1:sha256:68ad3649fd44bd06aea67a03953209c4b45f6187349fefa5e7caebb6318f9381"
         }
       ]
     }

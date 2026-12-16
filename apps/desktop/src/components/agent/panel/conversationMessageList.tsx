@@ -289,7 +289,7 @@ export function ConversationMessageList(props: Parameters<typeof MessageList>[0]
   )
 
   return (
-    <DecisionCardsProvider messages={props.tab.messages} waiting={props.tab.waitingAnswers}>
+    <DecisionCardsProvider tab={props.tab}>
       <CardConversationContext.Provider value={conversation}>
         <MessageList {...props} />
       </CardConversationContext.Provider>

@@ -9,6 +9,7 @@ export const USAGE_SERVICES = [
   'web-search',
   'jev',
   'image',
+  'meetings',
 ] as const
 
 export type UsageService = (typeof USAGE_SERVICES)[number]

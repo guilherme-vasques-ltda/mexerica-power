@@ -1,11 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { execFile } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { promisify } from 'node:util'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
 import {
   computerAccessAllows,
+  onComputerAccessRevoked,
   parseComputerAccess,
   readComputerAccess,
   stopAllComputerAccess,
@@ -39,11 +43,69 @@ test('a partial write keeps the other switches, and stopping turns all off', () 
     terminal: false,
   })
   assert.deepEqual(stopAllComputerAccess(dir), { screen: false, apps: false, terminal: false })
-  assert.deepEqual(JSON.parse(readFileSync(path.join(dir, 'computer-access.json'), 'utf8')), {
-    screen: false,
-    apps: false,
-    terminal: false,
+  assert.deepEqual(
+    parseComputerAccess(JSON.parse(readFileSync(path.join(dir, 'computer-access.json'), 'utf8'))),
+    {
+      screen: false,
+      apps: false,
+      terminal: false,
+    },
+  )
+})
+
+test('revocation is synchronous, local to the device, and applies when Parar finds switches off', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'computer-access-'))
+  const other = mkdtempSync(path.join(os.tmpdir(), 'computer-access-'))
+  const changes: string[] = []
+  const unsubscribe = onComputerAccessRevoked(dir, (kind) => changes.push(kind))
+
+  try {
+    writeComputerAccess(dir, { terminal: true })
+    writeComputerAccess(dir, { apps: true })
+    stopAllComputerAccess(other)
+    assert.deepEqual(changes, [])
+
+    writeComputerAccess(dir, { apps: false })
+    writeComputerAccess(dir, { apps: false })
+    writeComputerAccess(dir, { screen: true })
+    stopAllComputerAccess(dir)
+    assert.deepEqual(changes, ['apps', 'apps', 'all'])
+  } finally {
+    unsubscribe()
+  }
+  stopAllComputerAccess(dir)
+  assert.deepEqual(changes, ['apps', 'apps', 'all'])
+})
+
+test('an external writer revokes only the explicitly disabled kind, even when it was already off', async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'computer-access-external-'))
+  const changes: string[] = []
+  let observed!: (kind: string) => void
+  const revoked = new Promise<string>((resolve) => {
+    observed = resolve
   })
+  const source = new URL('./computer-access.ts', import.meta.url).href
+  const script = path.join(dir, 'external.cjs')
+
+  writeComputerAccess(dir, { screen: false, apps: false, terminal: true })
+  writeFileSync(
+    script,
+    `import(${JSON.stringify(source)}).then(({ writeComputerAccess }) =>
+  writeComputerAccess(${JSON.stringify(dir)}, { apps: false }))`,
+  )
+  const unsubscribe = onComputerAccessRevoked(dir, (kind) => {
+    changes.push(kind)
+    observed(kind)
+  })
+
+  try {
+    await promisify(execFile)(process.execPath, [script])
+    assert.equal(await revoked, 'apps')
+    assert.deepEqual(changes, ['apps'])
+  } finally {
+    unsubscribe()
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('the human hold refuses even a switched-on kind', () => {

@@ -2,7 +2,7 @@
 import { execFile } from 'node:child_process'
 import path from 'node:path'
 
-import { cmdShell } from '../../../../runtime/image/cmd-shell.mjs'
+import { cmdLaunchOptions, cmdShell } from '../../../../runtime/image/cmd-shell.mjs'
 import { verifyNpmTarget } from '../mexerica/engine/external.ts'
 
 import {
@@ -14,11 +14,12 @@ import {
 } from './agent-cli-apps.ts'
 import { LOCAL_AGENT_NAMES, WINDOWS_UNSUPPORTED_LOCAL_AGENT_PROVIDERS } from './providers.ts'
 
+import type { CmdCommand } from '../../../../runtime/image/cmd-shell.mjs'
 import type { LocalAgentProvider } from './agent-cli.ts'
 
 const INSTALL_TIMEOUT_MS = 10 * 60_000
 
-type Command = { file: string; args: string[]; shell?: boolean }
+type Command = Omit<CmdCommand, 'shell'> & { shell?: false }
 
 /** Every agent Nuphos can install. */
 export const INSTALLABLE = [
@@ -220,7 +221,7 @@ function run(command: Command, env: NodeJS.ProcessEnv): Promise<void> {
     execFile(
       command.file,
       command.args,
-      { env, timeout: INSTALL_TIMEOUT_MS, windowsHide: true, shell: command.shell ?? false },
+      { ...cmdLaunchOptions(command, env), timeout: INSTALL_TIMEOUT_MS, windowsHide: true },
       (error, stdout, stderr) => {
         forgetWindowsStorePackages()
         if (!error) return resolve()

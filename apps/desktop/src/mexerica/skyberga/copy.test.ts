@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { test } from 'node:test'
+
+import { sky, SKY_PT_BR, skyCount } from './copy.ts'
+
+const here = import.meta.dirname
+const sources = fs
+  .readdirSync(here)
+  .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+  .map((file) => ({ file, code: fs.readFileSync(path.join(here, file), 'utf8') }))
+const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
+
+test('every key has Portuguese text with the same placeholders', () => {
+  for (const [key, portuguese] of Object.entries(SKY_PT_BR)) {
+    assert.ok(portuguese.trim().length > 0, key)
+    assert.deepEqual(placeholders(portuguese), placeholders(key), key)
+  }
+})
+
+test('the text falls back to English, fills placeholders and picks the plural', () => {
+  assert.equal(sky('Expires in {n} s', { n: 14 }, 'en'), 'Expires in 14 s')
+  assert.equal(sky('Expires in {n} s', { n: 14 }, 'pt-BR'), 'Expira em 14 s')
+  assert.equal(skyCount(1, '1 part covered.', '{n} parts covered.', 'pt-BR'), '1 trecho coberto.')
+  assert.equal(skyCount(3, '1 part covered.', '{n} parts covered.', 'pt-BR'), '3 trechos cobertos.')
+  // Outside the browser the app reads as English.
+  assert.equal(sky('Stop'), 'Stop')
+})
+
+// The app's own i18n test reads every source file for `t(`: a literal there must exist in all
+// nine locales, and anything else fails as a key it cannot read. Not even a comment may say it.
+test('these files stay out of the app catalog until their keys are in every locale', () => {
+  for (const { file, code } of sources) {
+    assert.doesNotMatch(code, /\bt\(/, `${file} would be read as a call to the app catalog`)
+    assert.doesNotMatch(code, /from '\.\.\/\.\.\/i18n'/, `${file} imports the app catalog`)
+  }
+})
+
+test('the copy follows the product words: no "agent", and the mode names never change', () => {
+  for (const key of Object.keys(SKY_PT_BR)) assert.doesNotMatch(key, /\bagents?\b/i, key)
+  assert.equal(SKY_PT_BR['Show me'], 'Mostre-me')
+  assert.equal(SKY_PT_BR.Act, 'Agir')
+  assert.equal(SKY_PT_BR.Stop, 'Parar')
+  assert.equal(SKY_PT_BR.Resume, 'Retomar')
+  assert.equal(SKY_PT_BR['No silent switching.'], 'Sem troca silenciosa.')
+})
+
+test('no component keeps or draws a piece of the TypeSafe key', () => {
+  for (const { file, code } of sources) {
+    assert.doesNotMatch(code, /\.slice\(-\d+\)|lastFour|last4|keySuffix|keyPrefix/i, file)
+    assert.doesNotMatch(code, /localStorage|sessionStorage/, file)
+  }
+})
+
+// Regression (B.1 item 1): the key is typed in a window of main, never in the renderer.
+test('nothing here can collect the key: no password field, no method that carries it', () => {
+  for (const { file, code } of sources) {
+    assert.doesNotMatch(code, /type="password"|inputClasses/, `${file} has a field for a secret`)
+    assert.doesNotMatch(code, /\bsaveKey\b|\(key: string\)/, `${file} takes the key as a value`)
+  }
+  const prototype = fs.readFileSync(path.join(here, 'prototypes/04-settings-panel.html'), 'utf8')
+
+  assert.doesNotMatch(prototype, /•[0-9a-f]{2}/i, 'the prototype draws a piece of a key')
+})

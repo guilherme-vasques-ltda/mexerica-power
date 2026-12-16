@@ -471,3 +471,54 @@ test('a compared key listed under another id gets no new entry key', async () =>
   )
   assert.deepEqual(trust.waiting, [`phone-again entry:${saved.id}`])
 })
+
+test('a login never carries a one-time code to the server, and stays v2 for every reader (MEP-804)', async () => {
+  const client = clientAs(laptop)
+  const login = {
+    v: 2,
+    type: 'login',
+    title: 'Conta',
+    fields: { username: 'ana', password: 'pw-1' },
+  }
+  const marker = 'otpauth://totp/MARKER?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
+
+  for (const extra of [
+    { fields: { ...login.fields, totpUri: marker } },
+    { fields: { ...login.fields, totpSecret: 'GEZDGNBVGY3TQOJQ' } },
+    { fields: { ...login.fields, allowedDomains: 'https://login.example.com' } },
+    { totpUri: marker },
+    { allowedDomains: ['https://login.example.com'] },
+  ])
+    await assert.rejects(client.save({ ...login, ...extra }), InvalidEntry)
+  assert.deepEqual(server.calls, [])
+  // The same login, saved and read back, is the v2 body every client already reads.
+  const saved = await client.save(login, { deviceIds: [phone.id] })
+  const read = await client.read(saved.id)
+
+  assert.deepEqual(read.entry, login)
+  assert.ok(!JSON.stringify([...server.entries.values()]).includes('MARKER'))
+  // The phone, another device of the same person, opens it unchanged.
+  assert.deepEqual((await clientAs(phone).read(saved.id)).entry, login)
+})
+
+test('a list for one sign-in goes out as that account only, bound to its user (MEP-804)', async () => {
+  const saved = await clientAs(laptop).save(bank)
+  const seen: unknown[] = []
+  const account = { userId: 'u1', api: 'https://api.example', token: 't1', epoch: 3 } as never
+  const client = createEntryClient({
+    call: (async (method: string, url: string, body?: never, opts?: unknown) => {
+      seen.push(opts)
+
+      return route(method, url, body)
+    }) as never,
+    // Whoever is signed in by now is someone else: the list must not ask.
+    userId: async () => 'u2',
+    mine: async () => ({ deviceId: laptop.id, privateKey: laptop.privateKey }),
+  })
+  const listed = await client.list(account)
+
+  assert.deepEqual(seen, [{ account }])
+  assert.equal(listed[0]?.id, saved.id)
+  // Opened as u1: under u2 the summary would not open.
+  assert.equal(listed[0]?.shown?.title, 'Banco X')
+})

@@ -25,6 +25,7 @@ import { createMexericaHomeRoutes } from '@/mexerica/home/routes'
 import { createProjectRoutes } from '@/mexerica/projects/routes'
 import { createSkillPackRoutes } from '@/mexerica/skill-packs/routes'
 import { createTaskPlanRoutes } from '@/mexerica/task-plan/routes'
+import { registerSkybergaRoutes } from '@/mexerica/skyberga/wiring'
 import { requireTeamMember } from '@/middleware/auth'
 import { agentRemindersRoutes } from '@/routes/agent-reminders'
 import { agentTriggersRoutes } from '@/routes/agent-triggers'
@@ -151,6 +152,7 @@ const teamScoped = new Hono<{
 teamScoped.use('*', requireTeamMember())
 teamScoped.use('*', dispatchConversationTeamApi)
 
+registerSkybergaRoutes(teamScoped)
 registerTeamManagementRoutes(teamScoped)
 registerTeamMigrationRoutes(teamScoped)
 registerBindingShareRoutes(teamScoped)

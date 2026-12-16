@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
-import { AppError } from '@/lib/errors'
+import { legacyAllowed, skybergaEnabled } from '@/mexerica/skyberga/legacy'
 import { assertConversationSendable } from '@/routes/agent/team-scope'
 
 import { dispatchLocalExec } from '../devices/dispatch'
@@ -10,8 +10,11 @@ import { isActiveTeamMember } from '../devices/store'
 
 import { clientToolWithLabel, withLabel } from './labeling'
 import { createLocalExecAudit } from './local-tools-audit'
+import { wakeRefusal } from './wake-device'
 
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
+
+export { wakeRefusal }
 
 export type LocalExecDevice = {
   /** Persistent transport owner, distinct from the acting viewer of a Box. */
@@ -124,22 +127,6 @@ export function describeDevices(devices: LocalExecDevice[]): string {
 
 const commandReason = z.string().trim().min(1).max(200).optional()
 
-/** Wakes a paused Box for a command: null once it is up, else why not. A plan refusal (402) says why. */
-export async function wakeRefusal(deviceId: string, wake: (() => Promise<boolean>) | undefined) {
-  if (!wake) return null
-  const woke = await wake().catch((error: unknown) =>
-    error instanceof AppError && error.status === 402 ? error.message : false,
-  )
-
-  if (woke === true) return null
-  if (woke !== false) return { reason: 'box_vcpu_limit' as const, error: woke }
-
-  return {
-    reason: 'device_unavailable' as const,
-    error: `Device ${deviceId} is a Box that could not be resumed; try again shortly.`,
-  }
-}
-
 /** A Box's `nuphos agent` has no terminal, so it is never offered one; say so when it is named. */
 function noTerminal(device: string | undefined, devices: LocalExecDevice[]): string {
   const others = devices.length ? ` Terminals can open on: ${describeDevices(devices)}.` : ''
@@ -216,8 +203,19 @@ export function createLocalExecTool(
         if (!(await assertConversationSendable(turn.sessionId, turn.userId, turn.teamId)))
           return { error: 'This conversation is no longer available.' }
 
+        const selected = devices.find((candidate) => candidate.deviceId === deviceId)
+
+        if (
+          skybergaEnabled() &&
+          !(await legacyAllowed(
+            selected?.ownerUserId ?? turn.conversationOwnerUserId ?? turn.userId,
+            deviceId,
+            turn,
+          ))
+        )
+          return { error: 'Device reserved for assisted use.' }
         // A Box that idled into a pause is resumed now, for this command, not for every turn.
-        const wake = devices.find((candidate) => candidate.deviceId === deviceId)?.wake
+        const wake = selected?.wake
 
         const refusal = await wakeRefusal(deviceId, wake)
 

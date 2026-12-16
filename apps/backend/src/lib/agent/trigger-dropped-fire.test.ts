@@ -119,21 +119,50 @@ test('a fire whose computer stays offline past the grace is a missed run', async
   expect(writes).toHaveLength(1)
   expect(writes[0]?.op).toBe('findOneAndUpdate')
   expect(String(writes[0]?.filter._id)).toBe(TRIGGER_ID)
-  expect(writes[0]?.update).toEqual({ $set: { missedRunAt: new Date(message.receivedAt) } })
+  expect(writes[0]?.filter).toEqual({ _id: expect.anything(), enabled: true })
+  // MEP-781: one update records the fire in the run history and moves the marker to when it
+  // arrived (trigger-anomaly-write.ts; its effect on a stored Trigger is covered against Mongo).
+  const arrived = new Date(message.receivedAt)
+  const update = JSON.stringify(writes[0]?.update)
+
+  expect(update).toContain(
+    JSON.stringify({
+      $literal: {
+        id: `manual:fire:${message.id}`,
+        kind: 'manual',
+        at: arrived,
+        firedAt: arrived,
+        reason: 'did-not-run',
+      },
+    }),
+  )
+  expect(update).toContain(JSON.stringify({ $max: ['$missedRunAt', arrived] }))
 })
 
 test('a fire that runs once the computer is back records the run and ends the outage', async () => {
   online = true
-  await enqueuePendingUserMessage('owner', 'target', fire())
+  const message = fire()
+
+  await enqueuePendingUserMessage('owner', 'target', message)
 
   await startQueuedTurn('owner', 'target')
-  expect(writes).toHaveLength(1)
-  expect(writes[0]?.op).toBe('updateOne')
-  expect(String(writes[0]?.filter._id)).toBe(TRIGGER_ID)
+  expect(writes).toHaveLength(2)
+  for (const { op, filter } of writes) {
+    expect(op).toBe('updateOne')
+    expect(String(filter._id)).toBe(TRIGGER_ID)
+  }
   expect(writes[0]?.update).toEqual({
     $set: { lastRunAt: expect.any(Date) },
-    $unset: { missedRunAt: '', failedRunCount: '' },
+    $unset: { failedRunCount: '' },
   })
+  // MEP-781: the outage ends in its own update, unless it began after this fire arrived.
+  const settled = JSON.stringify(writes[1]?.update)
+
+  expect(Array.isArray(writes[1]?.update)).toBe(true)
+  expect(settled).toContain('"missedRunAt":{"$cond"')
+  expect(settled).toContain(
+    JSON.stringify({ $lte: ['$missedRunAt', new Date(message.receivedAt)] }),
+  )
 })
 
 test('a fire whose turn fails for a lasting reason counts toward pausing its Trigger', async () => {

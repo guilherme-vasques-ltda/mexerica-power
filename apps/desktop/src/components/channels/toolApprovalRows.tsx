@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BotChatToolApproval } from './BotChatToolApproval'
 import { pendingToolApprovals } from './toolApprovals'
 
 import type { TimelineRow } from './ChannelMessages'
+import type { AgentApprovalCard } from '../../api/agent-input-request'
 import type { RuntimeExecution } from '../../lib/runtimeExecution'
 
 /**
@@ -13,10 +15,11 @@ export function toolApprovalRows(
   botId: string | undefined,
   botOwned: boolean,
   runtimeState: RuntimeExecution | undefined,
+  cards?: readonly AgentApprovalCard[],
 ): TimelineRow[] {
   if (!botId || !botOwned) return []
 
-  return pendingToolApprovals(runtimeState).map((approval) => ({
+  return pendingToolApprovals(runtimeState, cards).map((approval) => ({
     at: approval.at,
     key: `tool-approval-${approval.waitId}`,
     node: (

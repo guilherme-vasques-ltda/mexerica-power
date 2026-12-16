@@ -1,0 +1,1103 @@
+/*
+ * Protótipos do Skyberga (Onda A). Não é código de produção.
+ * Os valores abaixo são cópias dos tokens de packages/design-tokens/src/tokens.mjs
+ * e das variáveis de apps/desktop/src/index.css. Em produção, use as classes Tailwind
+ * (bg-surface-sheet, text-secondary, bg-action-primary…) e nunca estes hex.
+ */
+
+@font-face {
+  font-family: 'Nunito Variable';
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: block;
+  src:
+    url('../../../../node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2')
+      format('woff2-variations'),
+    local('Nunito');
+}
+
+/* ---------- Tokens: escuro (padrão do Desktop) ---------- */
+:root,
+.theme-dark {
+  color-scheme: dark;
+  --surface-canvas: 15, 17, 19;
+  --surface-panel: 29, 32, 36;
+  --surface-sheet: 23, 26, 29;
+  --surface-raised: 35, 39, 43;
+  --surface-sunken: 40, 44, 49;
+  --surface-hover: 48, 53, 59;
+  --surface-muted: rgba(243, 244, 246, 0.08);
+  --state-hover: rgba(243, 244, 246, 0.05);
+  --state-selected: rgba(245, 138, 31, 0.18);
+  --text-primary: 243, 244, 246;
+  --text-secondary: 174, 180, 188;
+  --text-tertiary: 154, 161, 170;
+  --text-inverse: 23, 26, 29;
+  --text-link: 245, 138, 31;
+  --line-control: 50, 55, 61;
+  --line-focus: 154, 161, 170;
+  --line-brand: 245, 138, 31;
+  --action-primary: 245, 138, 31;
+  --status-success: 125, 187, 91;
+  --status-warning: 245, 166, 35;
+  --status-danger: 240, 103, 87;
+  --status-attention: 244, 122, 63;
+  --avatar-sand: 242, 231, 211;
+  --surface-hairline: rgba(255, 255, 255, 0.09);
+  --surface-hairline-strong: rgba(255, 255, 255, 0.16);
+  --surface-inner-highlight: rgba(255, 255, 255, 0.045);
+  --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 10px 28px -14px rgba(0, 0, 0, 0.65);
+  --composer-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 14px 36px -20px rgba(0, 0, 0, 0.5);
+  /* Só do Skyberga: a sombra de um painel que flutua sobre qualquer app. */
+  --hud-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3),
+    0 22px 56px -14px rgba(0, 0, 0, 0.62);
+}
+
+/* ---------- Tokens: claro (Creme) ---------- */
+.theme-light {
+  color-scheme: light;
+  --surface-canvas: 243, 233, 218;
+  --surface-panel: 251, 242, 228;
+  --surface-sheet: 255, 248, 238;
+  --surface-raised: 255, 253, 249;
+  --surface-sunken: 240, 230, 214;
+  --surface-hover: 230, 218, 198;
+  --surface-muted: rgba(42, 28, 20, 0.06);
+  --state-hover: rgba(42, 28, 20, 0.04);
+  --state-selected: rgba(245, 138, 31, 0.16);
+  --text-primary: 42, 28, 20;
+  --text-secondary: 94, 78, 66;
+  --text-tertiary: 107, 90, 77;
+  --text-inverse: 255, 248, 238;
+  --text-link: 154, 72, 5;
+  --line-control: 234, 223, 207;
+  --line-focus: 107, 90, 77;
+  --line-brand: 245, 138, 31;
+  --action-primary: 180, 83, 10;
+  --status-success: 58, 112, 35;
+  --status-warning: 160, 70, 6;
+  --status-danger: 185, 28, 28;
+  --status-attention: 184, 58, 10;
+  --avatar-sand: 242, 231, 211;
+  --surface-hairline: rgba(42, 28, 20, 0.08);
+  --surface-hairline-strong: rgba(42, 28, 20, 0.16);
+  --surface-inner-highlight: rgba(255, 255, 255, 0.9);
+  --surface-shadow: 0 1px 2px rgba(42, 28, 20, 0.06), 0 10px 28px -12px rgba(42, 28, 20, 0.14);
+  --composer-shadow: 0 1px 2px rgba(42, 28, 20, 0.04), 0 14px 36px -20px rgba(42, 28, 20, 0.11);
+  --hud-shadow:
+    0 0 0 0.5px rgba(42, 28, 20, 0.28), 0 2px 6px rgba(20, 12, 6, 0.16),
+    0 22px 56px -14px rgba(20, 12, 6, 0.42);
+}
+
+/* Cores fixas da marca, usadas só pelo overlay nativo (iguais nos dois temas). */
+:root {
+  --brand-laranja: #f58a1f;
+  --brand-folha: #5c9b3a;
+  --brand-marrom: #2a1c14;
+  --brand-creme: #fff8ee;
+  --brand-noite: #1b1511;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family:
+    'Nunito Variable',
+    -apple-system,
+    BlinkMacSystemFont,
+    'SF Pro Text',
+    'Inter',
+    system-ui,
+    sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased;
+  color: rgb(var(--text-primary));
+  background: #0b0c0e;
+}
+
+.ic {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.ic svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: 'SF Mono', Menlo, Monaco, 'JetBrains Mono Variable', monospace;
+  letter-spacing: 0;
+}
+
+/* ---------- Primitivos do Mexerica ---------- */
+.kbd {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  min-width: 18px;
+  justify-content: center;
+  border: 1px solid rgb(var(--line-control));
+  border-radius: 4px;
+  padding: 1px 4px;
+  /* Os símbolos de tecla (⌃ ⇧ ↵) vêm da fonte do sistema: a Nunito não os desenha. */
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 16px;
+  color: rgb(var(--text-secondary));
+  white-space: nowrap;
+}
+.kbd .ic {
+  width: 11px;
+  height: 11px;
+  margin: 2.5px 0;
+}
+.kbd .ic svg {
+  stroke-width: 2.4;
+}
+.btn .kbd {
+  border-color: color-mix(in srgb, currentColor 55%, transparent);
+  color: inherit;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  border: 0;
+  border-radius: 10px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.btn.xs {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.btn.primary {
+  background: rgb(var(--action-primary));
+  color: rgb(var(--text-inverse));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  font-weight: 600;
+}
+.btn.secondary {
+  background: rgb(var(--surface-raised));
+  color: rgb(var(--text-primary));
+  box-shadow:
+    0 0 0 1px rgb(var(--line-control)),
+    0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.btn.ghost {
+  background: transparent;
+  color: rgb(var(--text-secondary));
+}
+.btn .ic {
+  width: 14px;
+  height: 14px;
+}
+.btn.disabled {
+  background: rgb(var(--surface-sunken));
+  color: rgb(var(--text-tertiary));
+  box-shadow: inset 0 0 0 1px rgb(var(--line-control));
+}
+.btn.focused {
+  box-shadow:
+    0 0 0 2px rgb(var(--surface-sunken)),
+    0 0 0 4px rgb(var(--line-focus));
+}
+
+.switch {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgb(var(--line-control));
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.switch.on {
+  background: rgb(var(--action-primary));
+}
+.switch.on::after {
+  left: 18px;
+}
+
+/* O mesmo seletor lado a lado de device-apps/AccessChoice.tsx. */
+.seg {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid rgb(var(--line-control));
+  border-radius: 8px;
+  background: rgb(var(--surface-sheet));
+  padding: 2px;
+}
+.seg > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 6px;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: rgb(var(--text-secondary));
+  white-space: nowrap;
+}
+.seg > span .ic {
+  width: 12px;
+  height: 12px;
+}
+/* Mostre-me aceso: só um banho de Laranja. Agir aceso: preenchido. Contorno x cheio. */
+.seg > .on-soft {
+  background: var(--state-selected);
+  color: rgb(var(--text-primary));
+  font-weight: 600;
+}
+.seg > .on-solid {
+  background: rgb(var(--action-primary));
+  color: rgb(var(--text-inverse));
+  font-weight: 700;
+}
+.seg.disabled {
+  opacity: 0.55;
+}
+
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  padding: 0 9px 0 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgb(var(--text-secondary));
+  white-space: nowrap;
+}
+.chip .ic {
+  width: 12px;
+  height: 12px;
+}
+.chip.danger {
+  background: rgba(var(--status-danger), 0.14);
+  color: rgb(var(--status-danger));
+}
+
+/* ---------- HUD ---------- */
+.hud {
+  position: relative;
+  width: 392px;
+  border-radius: 18px;
+  background: rgb(var(--surface-sheet));
+  color: rgb(var(--text-primary));
+  box-shadow:
+    inset 0 0 0 0.5px var(--surface-hairline-strong),
+    inset 0 1px 0 var(--surface-inner-highlight),
+    var(--hud-shadow);
+  overflow: hidden;
+}
+.hud-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 10px 10px 12px;
+}
+.hud-avatar {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgb(var(--avatar-sand));
+}
+.hud-avatar img {
+  position: absolute;
+  left: 2px;
+  top: 1px;
+  width: 32px;
+  height: 32px;
+}
+.hud-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid rgb(var(--surface-sheet));
+  background: rgb(var(--accent, var(--text-tertiary)));
+}
+.hud-titles {
+  min-width: 0;
+  flex: 1;
+}
+.hud-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 18px;
+  letter-spacing: -0.01em;
+}
+.hud-sub {
+  margin-top: 1px;
+  font-size: 12px;
+  line-height: 16px;
+  color: rgb(var(--text-secondary));
+}
+.hud-sub .kbd {
+  margin: 0 1px;
+  vertical-align: 1px;
+}
+.hud-stop {
+  height: 30px;
+  gap: 7px;
+  padding: 0 11px 0 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.hud-stop i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: rgb(var(--status-danger));
+}
+
+/* A linha de estado: o mesmo fio Laranja que corre sob a barra do app, agora dizendo o estado. */
+.hud-line {
+  position: relative;
+  height: 2px;
+  margin: 0 12px;
+  border-radius: 2px;
+  background: rgb(var(--line-control));
+  overflow: hidden;
+}
+.hud-line::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: rgb(var(--accent, var(--line-control)));
+}
+.hud[data-state='acting'] .hud-line::after {
+  background: linear-gradient(
+    90deg,
+    rgba(var(--accent), 0.25) 0%,
+    rgb(var(--accent)) 45%,
+    rgba(var(--accent), 0.25) 90%
+  );
+  background-size: 200% 100%;
+  animation: hud-run 1.6s linear infinite;
+}
+@keyframes hud-run {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+.hud[data-state='idle'],
+.hud[data-state='stopped'] {
+  --accent: var(--text-tertiary);
+}
+.hud[data-state='idle'] .hud-line::after,
+.hud[data-state='stopped'] .hud-line::after {
+  background: transparent;
+}
+.hud[data-state='pointing'],
+.hud[data-state='observing'],
+.hud[data-state='acting'] {
+  --accent: var(--line-brand);
+}
+.hud[data-state='awaiting_approval'] {
+  --accent: var(--status-attention);
+}
+.hud[data-state='paused_human'] {
+  --accent: var(--status-warning);
+}
+.hud[data-state='error'] {
+  --accent: var(--status-danger);
+}
+
+.hud-body {
+  padding: 10px 10px 0;
+}
+.hud-composer {
+  margin: 10px;
+  border: 0.5px solid var(--surface-hairline);
+  border-radius: 14px;
+  background: rgb(var(--surface-raised));
+  box-shadow:
+    inset 0 1px 0 var(--surface-inner-highlight),
+    var(--composer-shadow);
+}
+.hud-composer.focused {
+  border-color: var(--surface-hairline-strong);
+}
+.hud-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 9px 12px 3px;
+  font-size: 13px;
+  color: rgb(var(--text-tertiary));
+}
+.hud-input.has-text {
+  color: rgb(var(--text-primary));
+}
+.hud-input .caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 15px;
+  margin-left: 1px;
+  background: rgb(var(--action-primary));
+  vertical-align: -3px;
+}
+.hud-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px 7px;
+}
+.hud-tools .grow {
+  flex: 1;
+}
+.icon-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: rgb(var(--text-secondary));
+}
+.icon-btn.send {
+  background: rgb(var(--surface-sunken));
+  color: rgb(var(--text-tertiary));
+}
+.icon-btn.send.ready {
+  background: rgb(var(--action-primary));
+  color: rgb(var(--text-inverse));
+}
+.icon-btn.live {
+  background: var(--state-selected);
+  color: rgb(var(--action-primary));
+}
+.wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 16px;
+}
+.wave i {
+  width: 2px;
+  border-radius: 2px;
+  background: rgb(var(--action-primary));
+}
+
+/* Cartões dentro do HUD: a mesma caixa de device-apps/DeviceAppCard.tsx. */
+.card {
+  border: 1px solid rgb(var(--line-control));
+  border-radius: 12px;
+  background: rgb(var(--surface-sunken));
+  padding: 12px;
+}
+.card.focused {
+  border-color: rgb(var(--action-primary));
+  box-shadow: 0 0 0 1px rgb(var(--action-primary));
+}
+.card-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.card-title .badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-top: -1px;
+  border-radius: 8px;
+  background: rgba(var(--tone, var(--status-attention)), 0.16);
+  color: rgb(var(--tone, var(--status-attention)));
+}
+.card-title .badge .ic {
+  width: 15px;
+  height: 15px;
+}
+.card-title small {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: rgb(var(--text-secondary));
+}
+.card p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: rgb(var(--text-secondary));
+}
+.card dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 12px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+.card dt {
+  color: rgb(var(--text-tertiary));
+}
+.card dd {
+  margin: 0;
+  min-width: 0;
+  color: rgb(var(--text-primary));
+}
+.card .actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.card .actions .btn {
+  height: 30px;
+}
+.card .note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: rgb(var(--text-tertiary));
+}
+.card .note .ic {
+  width: 12px;
+  height: 12px;
+}
+.target {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  vertical-align: -3px;
+  line-height: 20px;
+  border-radius: 6px;
+  padding: 0 6px 0 5px;
+  background: rgba(245, 138, 31, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(245, 138, 31, 0.55);
+  font-weight: 600;
+}
+.target::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  border: 2px solid var(--brand-laranja);
+}
+.args {
+  display: inline-block;
+  border-radius: 5px;
+  background: var(--surface-muted);
+  padding: 0 5px;
+  font-size: 11.5px;
+}
+.appdot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 5px;
+  border-radius: 4px;
+  vertical-align: -2.5px;
+}
+
+.countdown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: rgb(var(--text-secondary));
+}
+.countdown .track {
+  display: block;
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+.countdown .fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: rgb(var(--status-attention));
+}
+
+.steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 17px;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgb(var(--text-tertiary));
+}
+.steps li .ic {
+  width: 13px;
+  height: 13px;
+}
+.steps li.now {
+  color: rgb(var(--text-primary));
+  font-weight: 600;
+}
+.steps li.now .ic {
+  color: rgb(var(--action-primary));
+}
+.steps li.done .ic {
+  color: rgb(var(--status-success));
+}
+.hud-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgb(var(--line-control));
+  font-size: 11.5px;
+  line-height: 16px;
+  color: rgb(var(--text-secondary));
+}
+.steprow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+  font-size: 12px;
+  color: rgb(var(--text-secondary));
+}
+.steprow .dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.steprow .dots i {
+  width: 14px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgb(var(--line-control));
+}
+.steprow .dots i.on {
+  background: rgb(var(--line-brand));
+}
+.steprow .grow {
+  flex: 1;
+}
+
+/* ---------- Overlay nativo (referência para o Swift) ---------- */
+.ov-ring {
+  position: absolute;
+  border-radius: 10px;
+  /* Sanduíche: contorno Noite por fora, miolo Laranja, fio Creme por dentro. */
+  box-shadow:
+    0 0 0 1px rgba(255, 248, 238, 0.95),
+    0 0 0 4px var(--brand-laranja),
+    0 0 0 5px rgba(27, 21, 17, 0.9),
+    0 0 0 11px rgba(245, 138, 31, 0.18),
+    0 3px 14px 5px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+.ov-ring::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 14px;
+  border: 2px solid var(--brand-laranja);
+  opacity: 0;
+  animation: ov-echo 1.8s var(--ease-out) infinite;
+}
+@keyframes ov-echo {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  70%,
+  100% {
+    transform: scale(var(--echo, 1.16));
+    opacity: 0;
+  }
+}
+.ov-ring.dashed {
+  box-shadow:
+    0 0 0 9px rgba(245, 138, 31, 0.14),
+    0 3px 14px 4px rgba(0, 0, 0, 0.22);
+  outline: 1px solid rgba(27, 21, 17, 0.85);
+  outline-offset: 4px;
+  border: 0;
+}
+.ov-ring.dashed::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 13px;
+  border: 3px dashed var(--brand-laranja);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255, 248, 238, 0.9);
+}
+.ov-ring.dashed::after {
+  display: none;
+}
+.ov-ring.pre {
+  box-shadow:
+    0 0 0 1px rgba(255, 248, 238, 0.95),
+    0 0 0 4px #f6d2a8,
+    0 0 0 5px rgba(27, 21, 17, 0.9),
+    0 3px 14px 5px rgba(0, 0, 0, 0.28);
+}
+.ov-ring.static::after,
+.still .ov-ring.no-echo::after {
+  display: none;
+}
+
+.ov-label {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  border-radius: 10px;
+  padding: 0 12px 0 7px;
+  background: var(--brand-laranja);
+  color: var(--brand-marrom);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 248, 238, 0.55),
+    0 0 0 1px rgba(27, 21, 17, 0.9),
+    0 6px 18px rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+}
+.ov-label .n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--brand-marrom);
+  color: var(--brand-creme);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.ov-label .n .ic {
+  width: 12px;
+  height: 12px;
+}
+.ov-label .n .ic svg {
+  stroke-width: 2.6;
+}
+/* A seta: um bico de 12 × 7 pt na borda do rótulo, apontando para o anel. */
+.ov-label::before {
+  content: '';
+  position: absolute;
+  left: var(--beak, 18px);
+  top: -6.5px;
+  width: 12px;
+  height: 12px;
+  background: var(--brand-laranja);
+  transform: rotate(45deg);
+  border-radius: 2.5px 0 0 0;
+  box-shadow:
+    -1px -1px 0 0 rgba(27, 21, 17, 0.9),
+    inset 1px 1px 0 rgba(255, 248, 238, 0.55);
+}
+.ov-label.up::before {
+  top: auto;
+  bottom: -6.5px;
+  transform: rotate(225deg);
+}
+.ov-mira {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--brand-laranja);
+  box-shadow:
+    0 0 0 1px var(--brand-creme),
+    0 0 0 2px rgba(27, 21, 17, 0.9);
+}
+
+/* ---------- Backdrop macOS (cenário, não é produto) ---------- */
+.mac {
+  position: relative;
+  overflow: hidden;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Inter', system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  background:
+    radial-gradient(120% 90% at 12% 108%, rgba(18, 54, 92, 0.95) 0%, rgba(18, 54, 92, 0) 55%),
+    radial-gradient(90% 80% at 92% -10%, rgba(96, 62, 148, 0.9) 0%, rgba(96, 62, 148, 0) 60%),
+    radial-gradient(70% 70% at 62% 62%, rgba(32, 104, 128, 0.75) 0%, rgba(32, 104, 128, 0) 62%),
+    radial-gradient(60% 50% at 24% 18%, rgba(44, 84, 150, 0.8) 0%, rgba(44, 84, 150, 0) 70%),
+    linear-gradient(160deg, #16233f 0%, #14203a 40%, #0f1a2e 100%);
+}
+.mac::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(140% 60% at 50% 118%, rgba(120, 196, 206, 0.28) 0%, rgba(120, 196, 206, 0) 60%),
+    radial-gradient(80% 40% at 78% 46%, rgba(168, 132, 220, 0.2) 0%, rgba(168, 132, 220, 0) 70%);
+}
+.mac > * {
+  position: absolute;
+}
+.menubar {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 14px 0 16px;
+  background: rgba(22, 26, 40, 0.42);
+  backdrop-filter: blur(30px) saturate(1.6);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 13px;
+  font-weight: 500;
+  z-index: 5;
+}
+.menubar b {
+  font-weight: 700;
+}
+.menubar .grow {
+  flex: 1;
+}
+.menubar .ic {
+  width: 15px;
+  height: 15px;
+}
+.menubar .tray {
+  width: 17px;
+  height: 17px;
+}
+.dock {
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  height: 66px;
+  padding: 7px 9px;
+  border-radius: 21px;
+  background: rgba(210, 220, 240, 0.2);
+  backdrop-filter: blur(30px) saturate(1.5);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.28),
+    0 10px 30px rgba(0, 0, 0, 0.25);
+  z-index: 4;
+}
+.dock i {
+  position: relative;
+  display: block;
+  width: 52px;
+  height: 52px;
+  border-radius: 12.5px;
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.35),
+    0 2px 5px rgba(0, 0, 0, 0.3);
+}
+.dock i .ic {
+  position: absolute;
+  inset: 13px;
+  width: 26px;
+  height: 26px;
+  color: rgba(255, 255, 255, 0.95);
+}
+.dock i .ic svg {
+  stroke-width: 1.8;
+}
+.dock i.run::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.8);
+}
+.dock img {
+  display: block;
+  width: 60px;
+  height: 60px;
+  margin: -4px;
+}
+.dock .sep {
+  width: 1px;
+  height: 46px;
+  margin: 0 2px 3px;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.win {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.5),
+    0 30px 70px -10px rgba(0, 0, 0, 0.55),
+    0 8px 20px rgba(0, 0, 0, 0.25);
+}
+.win .lights {
+  display: inline-flex;
+  gap: 8px;
+}
+.win .lights i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff5f57;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18);
+}
+.win .lights i:nth-child(2) {
+  background: #febc2e;
+}
+.win .lights i:nth-child(3) {
+  background: #28c840;
+}
+.win.inactive .lights i {
+  background: #cfcfd2;
+}
+
+/* Faixa de legenda sob as cenas 02 e 03. */
+.legend {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 1px;
+  background: rgb(var(--line-control));
+  border-top: 2px solid rgb(var(--line-brand));
+  font-family: 'Nunito Variable', sans-serif;
+  letter-spacing: -0.005em;
+  z-index: 6;
+}
+.legend > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px 18px;
+  background: rgb(var(--surface-sheet));
+}
+.legend h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  color: rgb(var(--text-primary));
+}
+.legend h3 .n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgb(var(--action-primary));
+  color: rgb(var(--text-inverse));
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.legend p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: rgb(var(--text-secondary));
+}
+.legend .swatch {
+  position: relative;
+  height: 96px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.still *,
+.still *::before,
+.still *::after {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-ring::after,
+  .hud[data-state='acting'] .hud-line::after {
+    animation: none;
+  }
+}

@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Skyberga · Apontar e Pedir</title>
+    <link rel="stylesheet" href="skyberga.css" />
+    <style>
+      body {
+        width: 1760px;
+      }
+      .mac {
+        width: 1760px;
+        height: 940px;
+      }
+      /* Um painel de loja no Safari: o que a pessoa está olhando. */
+      .safari {
+        left: 60px;
+        top: 52px;
+        width: 1150px;
+        height: 790px;
+        background: #f5f5f7;
+        color: #1d1d1f;
+        font-size: 12.5px;
+      }
+      .chrome {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 50px;
+        padding: 0 14px;
+        background: #ececee;
+        border-bottom: 1px solid #d4d4d8;
+        color: #6a6a70;
+      }
+      .chrome .url {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 30px;
+        margin: 0 90px;
+        border-radius: 8px;
+        background: #dedee2;
+        font-size: 12.5px;
+        color: #3a3a3c;
+      }
+      .chrome .ic {
+        width: 16px;
+        height: 16px;
+      }
+      .page {
+        display: flex;
+        height: 740px;
+      }
+      .side {
+        width: 172px;
+        padding: 18px 12px;
+        background: #fff;
+        border-right: 1px solid #e3e3e8;
+      }
+      .side .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 6px 18px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .side .brand i {
+        width: 22px;
+        height: 22px;
+        border-radius: 7px;
+        background: linear-gradient(150deg, #34b27b, #14795a);
+      }
+      .side a {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 2px;
+        border-radius: 7px;
+        padding: 7px 8px;
+        color: #55555b;
+      }
+      .side a.on {
+        background: #eef6f2;
+        color: #14795a;
+        font-weight: 600;
+      }
+      .side a .ic {
+        width: 15px;
+        height: 15px;
+      }
+      .main {
+        flex: 1;
+        padding: 22px 24px;
+      }
+      .main h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+      }
+      .main .when {
+        margin: 2px 0 16px;
+        color: #7a7a80;
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      .box {
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 0 0 1px #e3e3e8;
+        padding: 14px 16px;
+      }
+      .kpis small {
+        color: #7a7a80;
+      }
+      .kpis b {
+        display: block;
+        margin-top: 2px;
+        font-size: 20px;
+        letter-spacing: -0.01em;
+        font-variant-numeric: tabular-nums;
+      }
+      .kpis em {
+        font-style: normal;
+        font-size: 11.5px;
+        font-weight: 600;
+      }
+      .good {
+        color: #1f8a4c;
+      }
+      .bad {
+        color: #c2410c;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: 524px 1fr;
+        gap: 14px;
+        align-items: start;
+      }
+      .chart h3,
+      .orders h3 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .chart .hint {
+        margin: 2px 0 0;
+        color: #7a7a80;
+      }
+      .chart .plot {
+        display: flex;
+        align-items: flex-end;
+        gap: 22px;
+        height: 190px;
+        margin-top: 16px;
+        padding: 0 10px;
+        border-bottom: 1px solid #d5d5da;
+        background: repeating-linear-gradient(to top, transparent 0 46px, #efeff2 46px 47px);
+      }
+      .chart .plot div {
+        position: relative;
+        flex: 1;
+        border-radius: 5px 5px 0 0;
+        background: #34b27b;
+      }
+      .chart .plot div.low {
+        background: #f0a06a;
+      }
+      .chart .plot div span {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -19px;
+        text-align: center;
+        font-size: 11px;
+        font-weight: 600;
+        color: #55555b;
+        font-variant-numeric: tabular-nums;
+      }
+      .chart .weeks {
+        display: flex;
+        gap: 22px;
+        padding: 6px 10px 0;
+        font-size: 11px;
+        color: #7a7a80;
+      }
+      .chart .weeks span {
+        flex: 1;
+        text-align: center;
+      }
+      .chart .top {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 14px;
+        border-radius: 8px;
+        background: #f5f5f7;
+        padding: 8px 10px;
+        font-size: 11.5px;
+        color: #55555b;
+        white-space: nowrap;
+      }
+      .chart .top b {
+        color: #1d1d1f;
+      }
+      /* O que a redação local cobre antes de o recorte aparecer para a pessoa. */
+      .redacted .pii {
+        border-radius: 3px;
+        background: #1b1511;
+        color: transparent !important;
+      }
+      .orders table {
+        width: 100%;
+        margin-top: 10px;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      .orders td {
+        height: 34px;
+        border-top: 1px solid #ececf0;
+        white-space: nowrap;
+      }
+      .orders td:last-child {
+        text-align: right;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .orders small {
+        display: block;
+        color: #8a8a90;
+        font-size: 11px;
+      }
+      .orders .tag {
+        border-radius: 999px;
+        padding: 2px 8px;
+        background: #eef6f2;
+        color: #14795a;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      /* O internet banking: um campo de senha que o Skyberga não pode ver. */
+      .bank {
+        left: 1262px;
+        top: 388px;
+        width: 436px;
+        height: 420px;
+        background: #101827;
+        color: #e8ecf4;
+        font-size: 12.5px;
+      }
+      .bank .bar {
+        display: flex;
+        align-items: center;
+        height: 34px;
+        padding: 0 12px;
+        background: #1a2334;
+        color: #9aa5b8;
+      }
+      .bank .bar span:last-child {
+        flex: 1;
+        margin-right: 52px;
+        text-align: center;
+      }
+      .bank .form {
+        padding: 26px 34px;
+      }
+      .bank h2 {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0 0 4px;
+        font-size: 18px;
+      }
+      .bank h2 i {
+        width: 24px;
+        height: 24px;
+        border-radius: 8px;
+        background: linear-gradient(150deg, #7c9cff, #3f5fe0);
+      }
+      .bank p {
+        margin: 0 0 20px;
+        color: #9aa5b8;
+      }
+      .bank label {
+        display: block;
+        margin: 14px 0 6px;
+        font-size: 12px;
+        color: #b5bfd0;
+      }
+      .bank .field {
+        display: flex;
+        align-items: center;
+        height: 40px;
+        border-radius: 9px;
+        border: 1px solid #2c3850;
+        background: #162033;
+        padding: 0 12px;
+        font-size: 14px;
+      }
+      .bank .field.focus {
+        border-color: #7c9cff;
+        box-shadow: 0 0 0 3px rgba(124, 156, 255, 0.25);
+      }
+      .bank .go {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 40px;
+        margin-top: 22px;
+        border-radius: 9px;
+        background: #4f6ff0;
+        font-weight: 600;
+        color: #fff;
+      }
+
+      #overlay {
+        inset: 0;
+        z-index: 8;
+        font-family: 'Nunito Variable', sans-serif;
+        letter-spacing: -0.005em;
+      }
+      #trail {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      /* O escudo: hachura Noite, borda Creme. Nunca Laranja, que é a cor do que o Skyberga vê. */
+      .shield {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        background: repeating-linear-gradient(
+          135deg,
+          rgba(27, 21, 17, 0.94) 0 7px,
+          rgba(27, 21, 17, 0.8) 7px 14px
+        );
+        box-shadow:
+          inset 0 0 0 1.5px rgba(255, 248, 238, 0.9),
+          0 0 0 1px rgba(27, 21, 17, 0.9),
+          0 4px 16px rgba(0, 0, 0, 0.35);
+      }
+      .shield > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 26px;
+        border-radius: 8px;
+        padding: 0 10px 0 8px;
+        background: var(--brand-creme);
+        color: var(--brand-marrom);
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .shield .ic {
+        width: 14px;
+        height: 14px;
+      }
+      .halo {
+        position: absolute;
+        width: 30px;
+        height: 30px;
+        margin: -15px 0 0 -15px;
+        border-radius: 50%;
+        box-shadow:
+          inset 0 0 0 1px rgba(27, 21, 17, 0.85),
+          inset 0 0 0 4px var(--brand-laranja),
+          inset 0 0 0 5px rgba(255, 248, 238, 0.95),
+          0 0 0 1px rgba(27, 21, 17, 0.85),
+          0 0 0 7px rgba(245, 138, 31, 0.2);
+      }
+
+      /* O popup de conferência, na posição que o cardBounds dá. */
+      .ask {
+        position: absolute;
+        width: 444px;
+        border-radius: 18px;
+        background: rgb(var(--surface-sheet));
+        color: rgb(var(--text-primary));
+        box-shadow:
+          inset 0 0 0 0.5px var(--surface-hairline-strong),
+          inset 0 1px 0 var(--surface-inner-highlight),
+          var(--hud-shadow);
+        z-index: 9;
+      }
+      .ask-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 10px 10px 12px;
+      }
+      .ask-head .hud-avatar {
+        width: 32px;
+        height: 32px;
+      }
+      .ask-head .hud-avatar img {
+        width: 28px;
+        height: 28px;
+      }
+      .ask-head .x {
+        width: 26px;
+        height: 26px;
+      }
+      .crop {
+        position: relative;
+        height: 206px;
+        margin: 0 10px;
+        border: 1px solid rgb(var(--line-control));
+        border-radius: 12px;
+        background: #fff;
+        overflow: hidden;
+      }
+      .crop .mini {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 524px;
+        transform: scale(0.805);
+        transform-origin: 0 0;
+        color: #1d1d1f;
+        font-family: -apple-system, 'Inter Variable', sans-serif;
+        font-size: 12.5px;
+        letter-spacing: 0;
+      }
+      .crop .mini .box {
+        box-shadow: none;
+        border-radius: 0;
+      }
+      .crop .mini .plot {
+        height: 104px;
+        background: none;
+      }
+      .crop .where {
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 22px;
+        border-radius: 7px;
+        padding: 0 8px 0 6px;
+        background: var(--brand-noite);
+        color: var(--brand-creme);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .crop .where .ic {
+        width: 12px;
+        height: 12px;
+      }
+      .facts {
+        display: grid;
+        gap: 5px;
+        margin: 10px 12px 0;
+        font-size: 12px;
+        line-height: 17px;
+        color: rgb(var(--text-secondary));
+      }
+      .facts div {
+        display: flex;
+        align-items: flex-start;
+        gap: 7px;
+      }
+      .facts .ic {
+        width: 14px;
+        height: 14px;
+        margin-top: 1.5px;
+        color: rgb(var(--status-success));
+      }
+      .facts b {
+        font-weight: 600;
+        color: rgb(var(--text-primary));
+      }
+      .ask .hud-composer {
+        margin: 10px 10px 0;
+      }
+      .ask .hud-input {
+        padding-bottom: 9px;
+      }
+      .ask-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px;
+      }
+      .ask-actions .grow {
+        flex: 1;
+      }
+
+      .legend {
+        grid-template-columns: repeat(5, 1fr);
+      }
+      .swatch {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgb(var(--surface-sunken));
+      }
+      .keys {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .keys > span {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        width: 74px;
+        height: 54px;
+        border-radius: 9px;
+        padding: 7px 9px;
+        background: rgb(var(--surface-raised));
+        box-shadow:
+          inset 0 0 0 1px rgb(var(--line-control)),
+          0 2px 0 rgb(var(--surface-canvas));
+        font-family: -apple-system, 'Inter Variable', sans-serif;
+        font-size: 11px;
+        letter-spacing: 0;
+        color: rgb(var(--text-secondary));
+      }
+      .keys > span > b {
+        align-self: flex-end;
+        display: flex;
+        color: rgb(var(--text-primary));
+      }
+      .keys > span > b .ic {
+        width: 18px;
+        height: 18px;
+      }
+      .keys em {
+        font-style: normal;
+        font-size: 16px;
+        color: rgb(var(--text-tertiary));
+      }
+      .mini-composer {
+        width: 86%;
+        border: 0.5px solid var(--surface-hairline-strong);
+        border-radius: 12px;
+        background: rgb(var(--surface-raised));
+        padding: 8px;
+      }
+      .mini-composer .row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .mini-composer .text {
+        margin: 7px 2px 0;
+        font-size: 12px;
+        color: rgb(var(--text-tertiary));
+      }
+      .pending {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 26px;
+        border-radius: 8px;
+        border: 1.5px dashed rgb(var(--action-primary));
+        padding: 0 4px 0 7px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: rgb(var(--text-primary));
+        white-space: nowrap;
+      }
+      .pending .ic {
+        width: 13px;
+        height: 13px;
+        color: rgb(var(--action-primary));
+      }
+      .pending .btn {
+        height: 18px;
+        border-radius: 5px;
+        padding: 0 6px;
+        font-size: 11px;
+      }
+    </style>
+  </head>
+  <body class="still theme-dark">
+    <div class="mac" id="mac"></div>
+    <div class="legend" id="legend"></div>
+    <script src="icons.js"></script>
+    <script src="proto.js"></script>
+    <script>
+      const weeks = [
+        ['24–30 nov', 78, '41,2 mil'],
+        ['1–7 dez', 86, '45,6 mil'],
+        ['8–14 dez', 44, '23,1 mil', 'low'],
+        ['15–21 dez', 70, '37,0 mil'],
+        ['22–28 dez', 92, '48,9 mil'],
+      ]
+      /** O cartão do gráfico: uma vez na página, outra no recorte, já redigido. */
+      const chart = (id = '') => `<div class="box chart"${id ? ` id="${id}"` : ''}>
+        <h3>Vendas por semana</h3>
+        <p class="hint">Loja Laranjal · receita bruta em reais</p>
+        <div class="plot">${weeks.map(([, h, v, cls]) => `<div class="${cls ?? ''}" style="height:${h}%"><span>${v}</span></div>`).join('')}</div>
+        <div class="weeks">${weeks.map(([w]) => `<span>${w}</span>`).join('')}</div>
+        <div class="top"><span>Maior pedido:</span><b class="pii">Marina Azevedo</b><span class="pii">marina.azevedo@gmail.com</span><span>CPF</span><span class="pii">412.558.930-07</span></div>
+      </div>`
+      const nav = (icon, label, on) => `<a class="${on ? 'on' : ''}">${ic(icon)}${label}</a>`
+      const order = (name, mail, status, value) =>
+        `<tr><td>${name}<small>${mail}</small></td><td><span class="tag">${status}</span></td><td>${value}</td></tr>`
+
+      document.getElementById('mac').innerHTML = `
+        ${menubar('Safari', ['Arquivo', 'Editar', 'Visualizar', 'Histórico', 'Favoritos', 'Janela', 'Ajuda'])}
+        <div class="win safari">
+          <div class="chrome"><span class="lights"><i></i><i></i><i></i></span>${ic('panel-left')}${ic('chevron-left')}${ic('chevron-right')}<span class="url">${ic('lock', 'width:11px;height:11px')}painel.lojalaranjal.com.br/vendas</span>${ic('share')}${ic('plus')}</div>
+          <div class="page">
+            <div class="side">
+              <div class="brand"><i></i>Laranjal</div>
+              ${nav('house', 'Início')}${nav('chart-column', 'Vendas', true)}${nav('table', 'Pedidos')}${nav('users', 'Clientes')}${nav('credit-card', 'Pagamentos')}${nav('settings', 'Ajustes')}
+            </div>
+            <div class="main">
+              <h1>Vendas</h1>
+              <p class="when">Últimas cinco semanas · atualizado às 14:30</p>
+              <div class="kpis">
+                <div class="box"><small>Receita no mês</small><b>R$ 154,6 mil</b><em class="good">+8,2% sobre novembro</em></div>
+                <div class="box"><small>Pedidos</small><b>1.284</b><em class="good">+5,1%</em></div>
+                <div class="box"><small>Ticket médio</small><b>R$ 120,40</b><em class="good">+2,9%</em></div>
+                <div class="box"><small>Carrinhos abandonados</small><b>31,7%</b><em class="bad">+6,4 pontos</em></div>
+              </div>
+              <div class="cols">
+                ${chart('target')}
+                <div class="box orders">
+                  <h3>Últimos pedidos</h3>
+                  <table>
+                    ${order('Marina Azevedo', 'marina.azevedo@gmail.com', 'Pago', 'R$ 2.340,00')}
+                    ${order('Rafael Tavares', 'rafa.tavares@uol.com.br', 'Pago', 'R$ 418,90')}
+                    ${order('Helena Prado', 'helena@pradoarq.com.br', 'Enviado', 'R$ 189,00')}
+                    ${order('Caio Nogueira', 'caio.nog@outlook.com', 'Pago', 'R$ 96,50')}
+                    ${order('Beatriz Lima', 'bia.lima@gmail.com', 'Enviado', 'R$ 312,70')}
+                    ${order('Otávio Reis', 'otavio.reis@gmail.com', 'Pago', 'R$ 74,90')}
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="win bank">
+          <div class="bar"><span class="lights"><i></i><i></i><i></i></span><span>Banco Pomar</span></div>
+          <div class="form">
+            <h2><i></i>Banco Pomar</h2>
+            <p>Entre para ver a sua conta.</p>
+            <label>CPF</label><div class="field">412.558.930-07</div>
+            <label>Senha</label><div class="field focus" id="secret">••••••••••</div>
+            <div class="go">Entrar</div>
+          </div>
+        </div>
+        <div id="overlay"><svg id="trail"></svg></div>
+        ${dock()}`
+
+      const overlay = document.getElementById('overlay')
+      const at = (el) => {
+        const host = overlay.getBoundingClientRect()
+        const box = el.getBoundingClientRect()
+        return { x: box.left - host.left, y: box.top - host.top, w: box.width, h: box.height }
+      }
+
+      // 1. O alvo: anel tracejado, porque quem aponta aqui é a pessoa, não o Skyberga.
+      const target = document.getElementById('target')
+      ringAround(overlay, target, {
+        dashed: true,
+        pad: 5,
+        icon: 'scan',
+        label: 'Gráfico · Vendas por semana',
+        beak: 22,
+      })
+
+      // 2. O escudo sobre o campo de senha.
+      const secret = at(document.getElementById('secret'))
+      const veil = { x: secret.x - 8, y: secret.y - 8, w: secret.w + 16, h: secret.h + 16 }
+      overlay.insertAdjacentHTML(
+        'beforeend',
+        `<div class="shield" style="left:${veil.x}px;top:${veil.y}px;width:${veil.w}px;height:${veil.h}px"><span>${ic('shield')}Protegido · nada daqui é capturado</span></div>`,
+      )
+
+      // 3. O rastro: carimbos ao longo da curva, afinando para trás e sumindo dentro do escudo.
+      const chartBox = at(target)
+      const end = { x: chartBox.x + 268, y: chartBox.y + 176 }
+      const curve = [
+        [veil.x + veil.w * 0.72, veil.y + veil.h + 150],
+        [veil.x + veil.w * 0.66, veil.y + veil.h + 60],
+        [veil.x + veil.w * 0.56, veil.y + veil.h / 2],
+        [veil.x + veil.w * 0.4, veil.y - 110],
+        [1300, 330],
+        [1130, 296],
+        [940, 294],
+        [800, 318],
+        [end.x + 110, end.y - 70],
+        [end.x, end.y],
+      ]
+      const point = (p0, p1, p2, p3, t) => {
+        const q = (a, b, c, d) =>
+          0.5 *
+          (2 * b +
+            (c - a) * t +
+            (2 * a - 5 * b + 4 * c - d) * t * t +
+            (3 * b - a - 3 * c + d) * t * t * t)
+        return [q(p0[0], p1[0], p2[0], p3[0]), q(p0[1], p1[1], p2[1], p3[1])]
+      }
+      const dots = []
+      for (let i = 0; i < curve.length - 1; i++) {
+        const p0 = curve[Math.max(i - 1, 0)]
+        const p3 = curve[Math.min(i + 2, curve.length - 1)]
+        for (let s = 0; s < 140; s++) dots.push(point(p0, curve[i], curve[i + 1], p3, s / 140))
+      }
+      const inside = ([x, y]) =>
+        x > veil.x - 4 && x < veil.x + veil.w + 4 && y > veil.y - 4 && y < veil.y + veil.h + 4
+      const layer = (radius, color, alpha) =>
+        dots
+          .map((dot, i) => {
+            const k = i / dots.length
+            if (inside(dot)) return ''
+            return `<circle cx="${dot[0].toFixed(1)}" cy="${dot[1].toFixed(1)}" r="${(radius * (0.18 + 0.82 * k)).toFixed(2)}" fill="${color}" opacity="${(alpha * Math.pow(k, 1.25)).toFixed(3)}"/>`
+          })
+          .join('')
+      document.getElementById('trail').innerHTML =
+        layer(4.4, '#1B1511', 0.5) + layer(3.2, '#F58A1F', 1) + layer(1.1, '#FFF8EE', 0.95)
+      overlay.insertAdjacentHTML(
+        'beforeend',
+        `<i class="halo" style="left:${end.x}px;top:${end.y}px"></i>${macCursor(end.x - 2, end.y - 2)}`,
+      )
+
+      // 4. O popup de conferência, ao lado do alvo, sem cobri-lo.
+      overlay.insertAdjacentHTML(
+        'beforeend',
+        `<section class="ask theme-dark" style="left:${chartBox.x + chartBox.w + 30}px;top:${chartBox.y + 34}px" role="dialog" aria-label="Conferir o recorte antes de enviar">
+          <header class="ask-head">
+            <span class="hud-avatar"><img src="${BERGA}precisa-resposta.webp" alt="" /></span>
+            <div class="hud-titles"><div class="hud-title">Confira antes de enviar</div><div class="hud-sub">Você apontou para um gráfico no Safari.</div></div>
+            <span class="icon-btn x" title="Descartar">${ic('x')}</span>
+          </header>
+          <div class="crop"><div class="mini redacted">${chart()}</div><span class="where">${ic('crop')}Recorte local</span></div>
+          <div class="facts">
+            <div>${ic('shield-check')}<span><b>Ainda não saiu deste Mac.</b> Só vai para o Mike se você enviar.</span></div>
+            <div>${ic('eye-off')}<span><b>3 trechos cobertos:</b> nome, e-mail e CPF.</span></div>
+          </div>
+          <div class="hud-composer focused"><div class="hud-input has-text"><span>Por que as vendas caíram nesta semana?<i class="caret"></i></span></div></div>
+          <div class="ask-actions">
+            <span class="btn primary">Enviar com o recorte${kbd('⌘', '↵')}</span>
+            <span class="btn secondary">Só o texto</span>
+            <span class="grow"></span>
+            <span class="btn ghost">Descartar${kbd('esc')}</span>
+          </div>
+        </section>`,
+      )
+
+      document.getElementById('legend').innerHTML = `
+        <div><div class="swatch"><span class="keys"><span>control<b>${ic('chevron-up')}</b></span><em>+</em><span>shift<b>${ic('arrow-big-up')}</b></span></span></div><h3><span class="n">1</span>Segure ${CHORD}</h3><p>Não esbarra no VoiceOver, que usa Control + Option. Se o Skyberga estiver agindo, ele para na hora.</p></div>
+        <div><div class="swatch" id="sw-trail"></div><h3><span class="n">2</span>Aponte</h3><p>Rastro suavizado (One Euro), 5 pt na ponta e 600 ms de cauda. O anel tracejado mostra o que foi entendido.</p></div>
+        <div><div class="swatch" style="padding:0 18px"><div class="shield" style="position:static;width:100%;height:52px"><span>${ic('shield')}Protegido</span></div></div><h3><span class="n">3</span>Escudo</h3><p>Sobre app protegido ou campo de senha, nada é capturado e o rastro some. A checagem vem antes da captura.</p></div>
+        <div><div class="swatch"><span class="btn primary focused" style="height:30px">Enviar com o recorte${kbd('↵')}</span></div><h3><span class="n">4</span>Solte e confira</h3><p>O recorte aparece primeiro só para você. Enter envia apenas com o botão em foco. Soltar nunca retoma o Agir.</p></div>
+        <div><div class="swatch"><div class="mini-composer"><div class="row"><span class="pending">${ic('crop')}Recorte · Vendas por semana<span class="btn primary">Conferir</span></span></div><div class="text">Por que as vendas caíram…</div></div></div><h3><span class="n">5</span>Mexerica já em foco</h3><p>Sem popup: o recorte entra como chip pendente no composer e só é enviado depois de conferido.</p></div>`
+
+      const sw = document.getElementById('sw-trail')
+      const mini = []
+      for (let i = 0; i <= 80; i++) {
+        const t = i / 80
+        mini.push([24 + t * 230, 62 - Math.sin(t * 3.4) * 26 - t * 8])
+      }
+      const stamp = (radius, color, alpha) =>
+        mini
+          .map(
+            ([x, y], i) =>
+              `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(radius * (0.18 + 0.82 * (i / 80))).toFixed(2)}" fill="${color}" opacity="${(alpha * Math.pow(i / 80, 1.2)).toFixed(3)}"/>`,
+          )
+          .join('')
+      const last = mini[mini.length - 1]
+      sw.innerHTML = `<svg width="290" height="96" viewBox="0 0 290 96">${stamp(4.4, '#1B1511', 0.5)}${stamp(3.2, '#F58A1F', 1)}${stamp(1.1, '#FFF8EE', 0.95)}<circle cx="${last[0]}" cy="${last[1]}" r="12" fill="none" stroke="#1B1511" stroke-opacity=".85" stroke-width="5"/><circle cx="${last[0]}" cy="${last[1]}" r="12" fill="none" stroke="#F58A1F" stroke-width="3"/></svg>`
+    </script>
+  </body>
+</html>

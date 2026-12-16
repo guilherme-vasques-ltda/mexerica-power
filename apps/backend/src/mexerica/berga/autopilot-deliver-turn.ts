@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { systemSender } from '@/lib/agent/message-metadata'
+import { AUTOPILOT_AUTO_SENDER_ID } from '@/lib/agent/message-system-sender'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
@@ -16,7 +17,7 @@ import type { AgentRunOutcome, TriggerRunParams } from '@/lib/agent/turn-runner'
 import type { UIMessage } from 'ai'
 
 export const AUTOPILOT_ASSISTED_SENDER_ID = 'berga-autopilot:assisted'
-export const AUTOPILOT_AUTO_SENDER_ID = 'berga-autopilot:auto'
+export { AUTOPILOT_AUTO_SENDER_ID } from '@/lib/agent/message-system-sender'
 
 export type AutopilotSendResult = {
   ok: true

@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-f9a448eccd41549fde5c78ab
+    resource: repo://apps/android/package.json
   - id: openwiki-source-faf9b23d544f7b940f16665f
     resource: repo://apps/backend/Dockerfile
   - id: openwiki-source-33984bff61222b388cee423e
@@ -129,7 +131,7 @@ read-only cache is unchanged. This exception does not apply to other
 platforms or skip the integrity check.
 
 A source import is not a release. For example, the source can declare
-Desktop 0.170.0 and backend 0.191.0 without publishing either release. Read each component's own version
+Desktop 0.171.0, backend 0.192.0, Android 1.51.0, CLI 0.40.0 and runtime 0.1.109 without publishing these releases. Read each component's own version
 file, including the CLI's `Cargo.toml`, rather than applying the Desktop version
 to the server or runtime. Check contract changes against older clients and
 self-hosted servers before publishing.
