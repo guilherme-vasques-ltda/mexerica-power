@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 export const WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS = 300
 
@@ -6,6 +6,10 @@ const HEX_32_BYTES = /^[0-9a-f]{64}$/i
 const BASE64_32_BYTES = /^[A-Za-z0-9+/]{43}=?$/
 const UNIX_SECONDS = /^\d{1,12}$/
 const UNIX_FLEXIBLE = /^\d{1,15}$/
+
+export function sha256Hex(data: Uint8Array | string): string {
+  return createHash('sha256').update(data).digest('hex')
+}
 
 export function hmacSha256Raw(key: Uint8Array | string, data: Uint8Array | string): Buffer {
   return createHmac('sha256', key).update(data).digest()

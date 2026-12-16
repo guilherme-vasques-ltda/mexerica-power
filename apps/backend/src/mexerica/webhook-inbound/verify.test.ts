@@ -1,17 +1,42 @@
 import { createHmac } from 'node:crypto'
 
-import { describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { encryptWebhookSecret } from '@/lib/byos/secrets'
 import { errorHandler } from '@/lib/errors'
 
-import { timingSafeStringEqual } from './crypto'
+import { sha256Hex, timingSafeStringEqual } from './crypto'
 import { buildWebhookFilterView } from './filter-view'
 import { authenticateWebhookRequest } from './verify'
 
-import { MAX_WEBHOOK_BODY_BYTES, WEBHOOK_AUTH_MODES, parseWebhookAuthMode } from './index'
+import {
+  MAX_WEBHOOK_BODY_BYTES,
+  WEBHOOK_AUTH_MODES,
+  parseWebhookAuthMode,
+  parseWebhookSigningSecret,
+} from './index'
 
 import type { WebhookTriggerAuthTarget } from './verify'
+
+const KEY_ENVS = [
+  'LINODE_BYOK_ENCRYPTION_KEY',
+  'CLOUDFLARE_BYOK_ENCRYPTION_KEY',
+  'MEXERICA_WEBHOOK_ENCRYPTION_KEY',
+] as const
+const savedEnv = Object.fromEntries(KEY_ENVS.map((name) => [name, process.env[name]]))
+
+beforeAll(() => {
+  for (const name of KEY_ENVS) delete process.env[name]
+  process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY = 'e'.repeat(64)
+})
+
+afterAll(() => {
+  for (const name of KEY_ENVS) {
+    if (savedEnv[name] === undefined) delete process.env[name]
+    else process.env[name] = savedEnv[name]
+  }
+})
 
 const SECRET = 'a'.repeat(64)
 const NOW_MS = 1_780_000_000_000
@@ -33,6 +58,7 @@ function makeApp(trigger: WebhookTriggerAuthTarget, nowMs = NOW_MS) {
 
     return c.json({
       meta: verified.meta,
+      replayKey: verified.replayKey,
       payload: verified.payload,
       rawLength: verified.rawBody.byteLength,
     })
@@ -55,6 +81,27 @@ describe('parseWebhookAuthMode', () => {
     )
     expect(() => parseWebhookAuthMode('webhook', 'oauth')).toThrow('webhookAuthMode must be one of')
     expect(() => parseWebhookAuthMode('webhook', 123)).toThrow('webhookAuthMode must be one of')
+  })
+})
+
+describe('parseWebhookSigningSecret', () => {
+  test('accepts signing secrets only for provider HMAC modes', () => {
+    for (const mode of ['stripe', 'linear', 'sentry', 'standard-webhooks', 'hmac'] as const) {
+      expect(parseWebhookSigningSecret('webhook', mode, '  whsec_test  ')).toBe('whsec_test')
+    }
+    expect(parseWebhookSigningSecret('webhook', 'stripe', null)).toBeNull()
+    expect(() => parseWebhookSigningSecret('cron', 'stripe', 'x')).toThrow(
+      'only valid for webhook triggers',
+    )
+    expect(() => parseWebhookSigningSecret('webhook', 'auto', 'x')).toThrow(
+      'only valid when webhookAuthMode is',
+    )
+    expect(() => parseWebhookSigningSecret('webhook', 'github', 'x')).toThrow(
+      'only valid when webhookAuthMode is',
+    )
+    expect(() => parseWebhookSigningSecret('webhook', 'stripe', '   ')).toThrow(
+      'must be a non-empty string',
+    )
   })
 })
 
@@ -516,21 +563,140 @@ describe('raw-byte verification, timestamp boundaries, pinning, and size limits'
 })
 
 describe('buildWebhookFilterView', () => {
-  test('injects metadata without mutating payload or overwriting payload own keys', () => {
-    const original = { source: 'custom-app', status: 'firing' }
+  test('injects metadata without mutating payload or letting payload spoof webhook.*', () => {
+    const original = {
+      source: 'custom-app',
+      status: 'firing',
+      webhook: { source: 'spoofed-source', extra: 'kept' },
+    }
     const view = buildWebhookFilterView(original, {
       source: 'github',
       event: 'push',
       deliveryId: 'del-1',
     }) as Record<string, unknown>
 
-    expect(original).toEqual({ source: 'custom-app', status: 'firing' })
+    expect(original.webhook.source).toBe('spoofed-source')
     expect(view).toEqual({
       source: 'custom-app',
       event: 'push',
       deliveryId: 'del-1',
       status: 'firing',
-      webhook: { source: 'github', event: 'push', deliveryId: 'del-1' },
+      webhook: { source: 'github', event: 'push', deliveryId: 'del-1', extra: 'kept' },
+    })
+  })
+})
+
+describe('webhookSigningSecret, pre-body validation, and signed replayKey', () => {
+  test('verifies HMAC using sealed webhookSigningSecret without falling back to webhookSecret', async () => {
+    const signingSecret = 'whsec_provider_issued_secret'
+    const app = makeApp({
+      webhookSecret: SECRET,
+      webhookSigningSecret: encryptWebhookSecret(signingSecret),
+      webhookAuthMode: 'stripe',
+    })
+    const raw = JSON.stringify({ id: 'evt_sealed_1', type: 'payment_intent.succeeded' })
+    const validSig = hmacHex(signingSecret, `${String(NOW_SEC)}.${raw}`)
+    const wrongSig = hmacHex(SECRET, `${String(NOW_SEC)}.${raw}`)
+
+    const okRes = await app.request('/hook', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'Stripe-Signature': `t=${String(NOW_SEC)},v1=${validSig}`,
+      },
+      body: raw,
+    })
+
+    expect(okRes.status).toBe(200)
+    expect(await okRes.json()).toMatchObject({
+      replayKey: 'evt_sealed_1',
+      meta: { source: 'stripe', event: 'payment_intent.succeeded', deliveryId: 'evt_sealed_1' },
+    })
+
+    const fallbackRes = await app.request('/hook', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'Stripe-Signature': `t=${String(NOW_SEC)},v1=${wrongSig}`,
+      },
+      body: raw,
+    })
+
+    expect(fallbackRes.status).toBe(401)
+  })
+
+  test('rejects malformed signature headers and stale header timestamps before reading body', async () => {
+    const app = makeApp({ webhookSecret: SECRET })
+    let bodyRead = false
+    const poisonStream = () =>
+      new ReadableStream<Uint8Array>(
+        {
+          pull() {
+            bodyRead = true
+            throw new Error('body should not have been read')
+          },
+        },
+        { highWaterMark: 0 },
+      )
+
+    const badHexRes = await app.request('/hook', {
+      method: 'POST',
+      headers: { 'X-Hub-Signature-256': 'sha256=not-hex' },
+      body: poisonStream(),
+    })
+
+    expect(badHexRes.status).toBe(401)
+    expect(bodyRead).toBe(false)
+
+    const staleStripeRes = await app.request('/hook', {
+      method: 'POST',
+      headers: { 'Stripe-Signature': `t=${String(NOW_SEC - 301)},v1=${'a'.repeat(64)}` },
+      body: poisonStream(),
+    })
+
+    expect(staleStripeRes.status).toBe(401)
+    expect(await staleStripeRes.json()).toMatchObject({ error: { code: 'stale_webhook' } })
+    expect(bodyRead).toBe(false)
+  })
+
+  test('derives replayKey from signed body hash when delivery header is unsigned', async () => {
+    const app = makeApp({ webhookSecret: SECRET })
+    const raw = JSON.stringify({ action: 'opened' })
+    const expectedReplayKey = `body:${sha256Hex(raw)}`
+    const sig = `sha256=${hmacHex(SECRET, raw)}`
+
+    const res = await app.request('/hook', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Hub-Signature-256': sig,
+        'X-GitHub-Delivery': 'attacker-swapped-id',
+      },
+      body: raw,
+    })
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({
+      replayKey: expectedReplayKey,
+      meta: { source: 'github', deliveryId: 'attacker-swapped-id' },
+    })
+
+    const stripeNoIdRaw = JSON.stringify({ type: 'ping' })
+    const stripeNoIdSig = hmacHex(SECRET, `${String(NOW_SEC)}.${stripeNoIdRaw}`)
+    const stripeRes = await app.request('/hook', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'Stripe-Signature': `t=${String(NOW_SEC)},v1=${stripeNoIdSig}`,
+        'Idempotency-Key': 'unsigned-header-id',
+      },
+      body: stripeNoIdRaw,
+    })
+
+    expect(stripeRes.status).toBe(200)
+    expect(await stripeRes.json()).toMatchObject({
+      replayKey: `body:${sha256Hex(stripeNoIdRaw)}`,
+      meta: { deliveryId: 'unsigned-header-id' },
     })
   })
 })

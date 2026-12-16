@@ -41,6 +41,8 @@ export type CreateTriggerInput = {
   payloadFilters?: unknown
   /** Webhook only: optional authentication pinning ('auto' by default). */
   webhookAuthMode?: WebhookAuthMode
+  /** Webhook only (write-only): provider-issued signing secret for stripe/linear/sentry/standard-webhooks/hmac. */
+  webhookSigningSecret?: string
   /** Composio only: `{ event, credentialId?, config? }`; an omitted `credentialId` picks the only connected account. */
   composio?: unknown
 }
@@ -58,6 +60,8 @@ export type UpdateTriggerPatch = {
   payloadFilters?: unknown
   /** Webhook only: optional authentication pinning ('auto' by default). */
   webhookAuthMode?: WebhookAuthMode
+  /** Webhook only (write-only): provider-issued signing secret, or null to clear it. */
+  webhookSigningSecret?: string | null
   /** Composio only: the event's provider-side settings, replacing the current ones. */
   composioConfig?: unknown
 }
@@ -138,6 +142,7 @@ export function serializeTrigger(trigger: AgentTrigger, exposeSecret = false) {
   const {
     _id,
     webhookSecret,
+    webhookSigningSecret,
     dedupeKey: _dedupeKey,
     archiveEpoch: _archiveEpoch,
     executionCredentialAccess: _executionCredentialAccess,
@@ -158,6 +163,7 @@ export function serializeTrigger(trigger: AgentTrigger, exposeSecret = false) {
     ...(_id ? entityLink('trigger', _id.toString()) : {}),
     ...rest,
     ...(composio ? { composio } : {}),
+    ...(webhookSigningSecret ? { hasWebhookSigningSecret: true } : {}),
     ...(exposeSecret && webhookSecret ? { webhookSecret } : {}),
   }
 }

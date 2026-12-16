@@ -74,6 +74,9 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
         ...(body.webhookAuthMode !== undefined
           ? { webhookAuthMode: body.webhookAuthMode as WebhookAuthMode }
           : {}),
+        ...(body.webhookSigningSecret !== undefined
+          ? { webhookSigningSecret: body.webhookSigningSecret as string }
+          : {}),
         ...(body.composio !== undefined ? { composio: body.composio } : {}),
       },
       {
@@ -136,6 +139,9 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       ...(body.payloadFilters !== undefined ? { payloadFilters: body.payloadFilters } : {}),
       ...(body.webhookAuthMode !== undefined
         ? { webhookAuthMode: body.webhookAuthMode as WebhookAuthMode }
+        : {}),
+      ...(body.webhookSigningSecret !== undefined
+        ? { webhookSigningSecret: body.webhookSigningSecret as string | null }
         : {}),
       ...(body.composioConfig !== undefined ? { composioConfig: body.composioConfig } : {}),
     })

@@ -1,9 +1,10 @@
 import { createHmac } from 'node:crypto'
 
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { encryptWebhookSecret } from '@/lib/byos/secrets'
 import { AppError, errorHandler } from '@/lib/errors'
 import { useDb } from '@/lib/test/doubles/db'
 import { useTriggerExecutor } from '@/lib/test/doubles/trigger-executor'
@@ -137,6 +138,25 @@ const unverifiableSnsEnvelope = {
   Signature: 'forged',
   SigningCertURL: 'https://example.test/SimpleNotificationService-x.pem',
 }
+
+const KEY_ENVS = [
+  'LINODE_BYOK_ENCRYPTION_KEY',
+  'CLOUDFLARE_BYOK_ENCRYPTION_KEY',
+  'MEXERICA_WEBHOOK_ENCRYPTION_KEY',
+] as const
+const savedEnv = Object.fromEntries(KEY_ENVS.map((name) => [name, process.env[name]]))
+
+beforeAll(() => {
+  for (const name of KEY_ENVS) delete process.env[name]
+  process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY = 'b'.repeat(64)
+})
+
+afterAll(() => {
+  for (const name of KEY_ENVS) {
+    if (savedEnv[name] === undefined) delete process.env[name]
+    else process.env[name] = savedEnv[name]
+  }
+})
 
 beforeEach(() => {
   fires.length = 0
@@ -289,7 +309,9 @@ describe('POST /webhooks/:triggerId', () => {
 
     expect(res.status).toBe(202)
     expect(await res.json()).toEqual({ ok: true, held: true, firesInSeconds: 180 })
-    expect(held).toEqual([{ action: 'synchronize' }])
+    expect(held).toEqual([
+      { __held: true, payload: { action: 'synchronize' }, meta: { source: 'secret' } },
+    ])
     expect(flushes).toEqual([{ triggerId: String(stored._id), delayMs: 180_000 }])
     expect(fires).toHaveLength(0)
   })
@@ -500,5 +522,108 @@ describe('multi-provider auth and anti-replay', () => {
 
     expect(res.status).toBe(413)
     expect(await res.json()).toMatchObject({ error: { code: 'payload_too_large' } })
+  })
+
+  test('cannot bypass anti-replay by swapping or omitting unsigned delivery headers', async () => {
+    stored = webhook()
+    const raw = JSON.stringify({ action: 'opened' })
+    const sig = `sha256=${createHmac('sha256', SECRET).update(raw).digest('hex')}`
+
+    const first = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Hub-Signature-256': sig,
+        'X-GitHub-Event': 'pull_request',
+        'X-GitHub-Delivery': 'delivery-1',
+      },
+      body: raw,
+    })
+
+    expect(first.status).toBe(200)
+    expect(fires).toHaveLength(1)
+
+    const swappedHeader = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Hub-Signature-256': sig,
+        'X-GitHub-Event': 'pull_request',
+        'X-GitHub-Delivery': 'attacker-new-id',
+      },
+      body: raw,
+    })
+
+    expect(swappedHeader.status).toBe(200)
+    expect(await swappedHeader.json()).toEqual({ ok: true, skipped: true, reason: 'duplicate' })
+
+    const omittedHeader = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Hub-Signature-256': sig,
+        'X-GitHub-Event': 'pull_request',
+      },
+      body: raw,
+    })
+
+    expect(omittedHeader.status).toBe(200)
+    expect(await omittedHeader.json()).toEqual({ ok: true, skipped: true, reason: 'duplicate' })
+    expect(fires).toHaveLength(1)
+  })
+
+  test('authenticates provider-issued webhookSigningSecret and preserves held/coalesced deliveryIds[]', async () => {
+    const providerSecret = ['whsec', 'provider', 'stripe', 'key'].join('_')
+
+    stored = webhook({
+      webhookAuthMode: 'stripe',
+      webhookSigningSecret: encryptWebhookSecret(providerSecret),
+      minIntervalSeconds: 300,
+      lastRunAt: new Date(Date.now() - 120_000),
+    })
+    lastRunAt = stored.lastRunAt
+
+    const ts1 = String(Math.floor(Date.now() / 1000))
+    const raw1 = JSON.stringify({ id: 'evt_held_1', type: 'invoice.paid' })
+    const sig1 = createHmac('sha256', providerSecret).update(`${ts1}.${raw1}`).digest('hex')
+    const heldRes = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'Stripe-Signature': `t=${ts1},v1=${sig1}` },
+      body: raw1,
+    })
+
+    expect(heldRes.status).toBe(202)
+    expect(held).toEqual([
+      {
+        __held: true,
+        payload: { id: 'evt_held_1', type: 'invoice.paid' },
+        meta: { source: 'stripe', event: 'invoice.paid', deliveryId: 'evt_held_1' },
+      },
+    ])
+
+    lastRunAt = new Date(Date.now() - 301_000)
+    const ts2 = String(Math.floor(Date.now() / 1000))
+    const raw2 = JSON.stringify({ id: 'evt_open_2', type: 'invoice.finalized' })
+    const sig2 = createHmac('sha256', providerSecret).update(`${ts2}.${raw2}`).digest('hex')
+    const openRes = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'Stripe-Signature': `t=${ts2},v1=${sig2}` },
+      body: raw2,
+    })
+
+    expect(openRes.status).toBe(200)
+    expect(fires).toHaveLength(1)
+    expect(fires[0]?.payload).toEqual({
+      coalesced: 2,
+      deliveries: [
+        { id: 'evt_held_1', type: 'invoice.paid' },
+        { id: 'evt_open_2', type: 'invoice.finalized' },
+      ],
+      deliveryIds: ['evt_held_1', 'evt_open_2'],
+    })
+    expect(fires[0]?.options).toEqual({
+      runKind: 'webhook',
+      deliveryIds: ['evt_held_1', 'evt_open_2'],
+    })
   })
 })

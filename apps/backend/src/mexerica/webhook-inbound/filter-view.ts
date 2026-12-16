@@ -24,7 +24,7 @@ export function buildWebhookFilterView(payload: unknown, meta: WebhookDeliveryMe
     return {
       ...webhookMeta,
       ...record,
-      webhook: existingWebhook ? { ...webhookMeta, ...existingWebhook } : webhookMeta,
+      webhook: existingWebhook ? { ...existingWebhook, ...webhookMeta } : webhookMeta,
     }
   }
 

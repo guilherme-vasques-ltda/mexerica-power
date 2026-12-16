@@ -34,9 +34,10 @@ export const webhooksRoutes = new Hono()
 // Before /:triggerId, which would read `composio` as a Trigger id.
 webhooksRoutes.route('/composio', composioWebhookRoutes)
 
-// Public endpoint — no auth middleware. Authenticates against trigger.webhookSecret
-// via provider HMAC signatures (GitHub, Stripe, Linear, Sentry, Standard Webhooks,
-// generic HMAC), GitLab token, Bearer, or legacy X-Webhook-Secret / ?secret=.
+// Public endpoint — no auth middleware. Authenticates against trigger.webhookSecret /
+// trigger.webhookSigningSecret via provider HMAC signatures (GitHub, Stripe, Linear,
+// Sentry, Standard Webhooks, generic HMAC), GitLab token, Bearer, or legacy
+// X-Webhook-Secret / ?secret=.
 webhooksRoutes.post('/:triggerId', async (c) => {
   const { triggerId } = c.req.param()
 
@@ -51,56 +52,21 @@ webhooksRoutes.post('/:triggerId', async (c) => {
   // Authenticate FIRST on raw bytes before JSON.parse so unauthenticated
   // callers cannot probe trigger.enabled or trigger malformed-JSON parsing.
   const verified = await authenticateWebhookRequest(c, trigger)
-  let payload = verified.payload
-  const meta = verified.meta
-  const { snsMessageType } = verified
+  let { payload, meta, replayKey } = verified
 
-  // An SNS subscription is just another sender of this webhook: the secret
-  // above authenticates it. The signature proves the message really came from
-  // SNS before a SubscribeURL is followed or a CloudWatch alarm is trusted.
-  if (isAwsSnsRequest({ headerMessageType: snsMessageType, payload })) {
-    try {
-      const envelope = parseAwsSnsEnvelope(payload)
+  if (isAwsSnsRequest({ headerMessageType: verified.snsMessageType, payload })) {
+    const snsResult = await handleAwsSnsDelivery(c, {
+      triggerId,
+      snsMessageType: verified.snsMessageType,
+      payload,
+      meta,
+      replayKey,
+    })
 
-      if (snsMessageType && snsMessageType !== envelope.Type) {
-        throw new AwsSnsValidationError('SNS message type header does not match the signed body')
-      }
-      await verifyAwsSnsSignature(envelope)
-
-      if (envelope.Type === 'SubscriptionConfirmation') {
-        await confirmAwsSnsSubscription(envelope)
-
-        return c.json({ ok: true, reason: 'sns_subscription_confirmed' }, 200)
-      }
-      if (envelope.Type === 'UnsubscribeConfirmation') {
-        return c.json({ ok: true, reason: 'sns_unsubscribe_confirmed' }, 200)
-      }
-      const alarm = cloudWatchAlarm(envelope)
-
-      if (alarm?.status === 'unknown') {
-        return c.json({ ok: true, skipped: true, reason: 'unsupported_alarm_state' }, 200)
-      }
-      meta.source = 'aws-sns'
-      if (!meta.deliveryId && typeof envelope.MessageId === 'string' && envelope.MessageId.trim()) {
-        meta.deliveryId = envelope.MessageId.trim()
-      }
-      // Any other topic's notification reaches the template as the verified
-      // envelope, its own Message left for the conversation to read.
-      payload = alarm ?? envelope
-    } catch (error) {
-      logError('webhook.aws_sns_validation_failed', error, { trigger_id: triggerId })
-      if (isAwsSnsValidationError(error)) {
-        throw new AppError(401, 'invalid_sns_message', 'AWS SNS message verification failed')
-      }
-      // SNS retries 5xx responses, but generally treats 4xx as terminal. Keep
-      // certificate-fetch and subscription-confirmation outages retryable so a
-      // transient network failure cannot silently drop the delivery.
-      throw new AppError(
-        503,
-        'sns_processing_unavailable',
-        'AWS SNS message processing is temporarily unavailable',
-      )
-    }
+    if (snsResult.response) return snsResult.response
+    payload = snsResult.payload
+    meta = snsResult.meta
+    replayKey = snsResult.replayKey
   }
 
   if (!trigger.enabled) {
@@ -111,20 +77,104 @@ webhooksRoutes.post('/:triggerId', async (c) => {
     return c.json({ ok: true, skipped: true, reason: 'filtered' }, 200)
   }
 
-  return deliverWithAntiReplay(c, trigger, triggerId, payload, meta)
+  return deliverWithAntiReplay(c, { trigger, triggerId, payload, meta, replayKey })
 })
+
+async function handleAwsSnsDelivery(
+  c: Context,
+  input: {
+    triggerId: string
+    snsMessageType: string | undefined
+    payload: unknown
+    meta: WebhookDeliveryMeta
+    replayKey: string | undefined
+  },
+): Promise<{
+  response?: Response
+  payload: unknown
+  meta: WebhookDeliveryMeta
+  replayKey?: string
+}> {
+  const { triggerId, snsMessageType, payload, meta, replayKey } = input
+
+  try {
+    const envelope = parseAwsSnsEnvelope(payload)
+
+    if (snsMessageType && snsMessageType !== envelope.Type) {
+      throw new AwsSnsValidationError('SNS message type header does not match the signed body')
+    }
+    await verifyAwsSnsSignature(envelope)
+
+    if (envelope.Type === 'SubscriptionConfirmation') {
+      await confirmAwsSnsSubscription(envelope)
+
+      return {
+        response: c.json({ ok: true, reason: 'sns_subscription_confirmed' }, 200),
+        payload,
+        meta,
+      }
+    }
+    if (envelope.Type === 'UnsubscribeConfirmation') {
+      return {
+        response: c.json({ ok: true, reason: 'sns_unsubscribe_confirmed' }, 200),
+        payload,
+        meta,
+      }
+    }
+    const alarm = cloudWatchAlarm(envelope)
+
+    if (alarm?.status === 'unknown') {
+      return {
+        response: c.json({ ok: true, skipped: true, reason: 'unsupported_alarm_state' }, 200),
+        payload,
+        meta,
+      }
+    }
+    const messageId =
+      typeof envelope.MessageId === 'string' && envelope.MessageId.trim()
+        ? envelope.MessageId.trim()
+        : undefined
+    const nextMeta: WebhookDeliveryMeta = {
+      ...meta,
+      source: 'aws-sns',
+    }
+
+    if (!nextMeta.deliveryId && messageId) nextMeta.deliveryId = messageId
+
+    return {
+      payload: alarm ?? envelope,
+      meta: nextMeta,
+      replayKey: messageId ?? replayKey,
+    }
+  } catch (error) {
+    logError('webhook.aws_sns_validation_failed', error, { trigger_id: triggerId })
+    if (isAwsSnsValidationError(error)) {
+      throw new AppError(401, 'invalid_sns_message', 'AWS SNS message verification failed')
+    }
+    throw new AppError(
+      503,
+      'sns_processing_unavailable',
+      'AWS SNS message processing is temporarily unavailable',
+    )
+  }
+}
 
 async function deliverWithAntiReplay(
   c: Context,
-  trigger: AgentTrigger,
-  triggerId: string,
-  payload: unknown,
-  meta: WebhookDeliveryMeta,
+  input: {
+    trigger: AgentTrigger
+    triggerId: string
+    payload: unknown
+    meta: WebhookDeliveryMeta
+    replayKey: string | undefined
+  },
 ) {
-  if (meta.deliveryId) {
+  const { trigger, triggerId, payload, meta, replayKey } = input
+
+  if (replayKey) {
     const claim = await claimWebhookDelivery({
       triggerId,
-      deliveryId: meta.deliveryId,
+      deliveryId: replayKey,
       source: meta.source,
     })
 
@@ -132,7 +182,7 @@ async function deliverWithAntiReplay(
       logEvent('info', 'webhook.replay_ignored', {
         trigger_id: triggerId,
         source: meta.source,
-        delivery_id: meta.deliveryId,
+        replay_key: replayKey,
       })
 
       return c.json({ ok: true, skipped: true, reason: 'duplicate' }, 200)
@@ -144,16 +194,16 @@ async function deliverWithAntiReplay(
   try {
     outcome = await deliverToTrigger(trigger, payload, meta)
   } catch (error) {
-    if (meta.deliveryId) {
-      await releaseWebhookDelivery(triggerId, meta.deliveryId).catch((releaseError: unknown) => {
+    if (replayKey) {
+      await releaseWebhookDelivery(triggerId, replayKey).catch((releaseError: unknown) => {
         logError('webhook.replay_release_failed', releaseError, { trigger_id: triggerId })
       })
     }
     throw error
   }
 
-  if (outcome.kind === 'retry' && meta.deliveryId) {
-    await releaseWebhookDelivery(triggerId, meta.deliveryId).catch((releaseError: unknown) => {
+  if (outcome.kind === 'retry' && replayKey) {
+    await releaseWebhookDelivery(triggerId, replayKey).catch((releaseError: unknown) => {
       logError('webhook.replay_release_failed', releaseError, { trigger_id: triggerId })
     })
   }

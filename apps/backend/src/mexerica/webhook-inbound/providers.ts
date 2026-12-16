@@ -15,6 +15,12 @@ import type { Context } from 'hono'
 
 export type AuthScheme = Exclude<WebhookAuthMode, 'auto'>
 
+export type ProviderChallenge =
+  | { kind: 'static' }
+  | { kind: 'raw'; digests: Buffer[] }
+  | { kind: 'timestamped-v1'; timestamp: string; digests: Buffer[] }
+  | { kind: 'standard-webhooks'; id: string; timestamp: string; digests: Buffer[] }
+
 const MAX_SIGNATURE_CANDIDATES = 10
 const BEARER_PREFIX = /^Bearer\s+/i
 
@@ -77,60 +83,7 @@ export function resolveAuthScheme(c: Context, mode: WebhookAuthMode): AuthScheme
   throw invalidSecret()
 }
 
-const PRECHECKS: Record<AuthScheme, (c: Context, secret: string, mode: WebhookAuthMode) => void> = {
-  secret: (c, secret) => {
-    const provided = c.req.header('X-Webhook-Secret') ?? c.req.query('secret') ?? ''
-
-    if (!provided || !timingSafeStringEqual(provided, secret)) throw invalidSecret()
-  },
-  bearer: (c, secret) => {
-    const token = extractBearerToken(c.req.header('Authorization'))
-
-    if (!token || !timingSafeStringEqual(token, secret)) throw invalidSecret()
-  },
-  gitlab: (c, secret) => {
-    const token = c.req.header('X-Gitlab-Token') ?? ''
-
-    if (!token || !timingSafeStringEqual(token, secret)) throw invalidSignature()
-  },
-  github: (c) => {
-    if (!c.req.header('X-Hub-Signature-256')?.trim()) throw invalidSignature()
-  },
-  stripe: (c) => {
-    if (!c.req.header('Stripe-Signature')?.trim()) throw invalidSignature()
-  },
-  linear: (c) => {
-    if (!c.req.header('Linear-Signature')?.trim()) throw invalidSignature()
-  },
-  sentry: (c) => {
-    if (!c.req.header('Sentry-Hook-Signature')?.trim()) throw invalidSignature()
-  },
-  'standard-webhooks': (c) => {
-    if (!c.req.header('webhook-signature')?.trim() || !c.req.header('webhook-id')?.trim()) {
-      throw invalidSignature()
-    }
-    if (!c.req.header('webhook-timestamp')?.trim()) throw staleWebhook()
-  },
-  hmac: (c, _secret, mode) => {
-    if (!genericHmacHeader(c, mode)?.trim()) throw invalidSignature()
-  },
-}
-
-export function precheckWebhookAuth(
-  c: Context,
-  scheme: AuthScheme,
-  secret: string,
-  mode: WebhookAuthMode,
-): void {
-  PRECHECKS[scheme](c, secret, mode)
-}
-
-function verifyTimestampedV1Header(
-  header: string,
-  secret: string,
-  rawBody: Uint8Array,
-  nowMs: number,
-): void {
+function parseTimestampedV1Challenge(header: string, nowMs: number): ProviderChallenge {
   let timestampRaw: string | undefined
   const v1Values: string[] = []
 
@@ -148,140 +101,185 @@ function verifyTimestampedV1Header(
   if (v1Values.length === 0 || v1Values.length > MAX_SIGNATURE_CANDIDATES) {
     throw invalidSignature()
   }
-  const timestamp = requireHeaderTimestamp(timestampRaw, nowMs)
-  const signed = Buffer.concat([Buffer.from(`${timestamp}.`, 'utf8'), rawBody])
-  const expected = hmacSha256Raw(secret, signed)
-  const matched = v1Values.some((val) => {
-    const got = decodeStrictHex32(val)
+  const digests = v1Values.flatMap((val) => {
+    const decoded = decodeStrictHex32(val)
 
-    return got !== null && timingSafeBytesEqual(got, expected)
+    return decoded ? [decoded] : []
   })
 
-  if (!matched) throw invalidSignature()
+  if (digests.length === 0) throw invalidSignature()
+
+  return {
+    kind: 'timestamped-v1',
+    timestamp: requireHeaderTimestamp(timestampRaw, nowMs),
+    digests,
+  }
 }
 
-function verifyStandardWebhooks(
-  c: Context,
-  secret: string,
-  rawBody: Uint8Array,
-  nowMs: number,
-): void {
+function parseStandardWebhooksChallenge(c: Context, nowMs: number): ProviderChallenge {
   const id = c.req.header('webhook-id')?.trim() ?? ''
   const signatureHeader = c.req.header('webhook-signature')?.trim() ?? ''
-  const timestamp = requireHeaderTimestamp(c.req.header('webhook-timestamp'), nowMs)
 
   if (!id || !signatureHeader) throw invalidSignature()
 
+  const timestamp = requireHeaderTimestamp(c.req.header('webhook-timestamp'), nowMs)
   const parts = signatureHeader.split(/\s+/)
 
   if (parts.length > MAX_SIGNATURE_CANDIDATES) throw invalidSignature()
 
-  const candidates = parts.flatMap((part) => {
+  const digests = parts.flatMap((part) => {
     if (!part.startsWith('v1,')) return []
     const decoded = decodeStrictBase6432(part.slice(3))
 
     return decoded ? [decoded] : []
   })
 
-  if (candidates.length === 0) throw invalidSignature()
+  if (digests.length === 0) throw invalidSignature()
 
-  const keys: Buffer[] = [Buffer.from(secret, 'utf8')]
-
-  if (secret.startsWith('whsec_') && secret.length > 6) {
-    const decodedKey = Buffer.from(secret.slice(6), 'base64')
-
-    if (decodedKey.length > 0) keys.push(decodedKey)
-  }
-  const signed = Buffer.concat([Buffer.from(`${id}.${timestamp}.`, 'utf8'), rawBody])
-  const expected = keys.map((key) => hmacSha256Raw(key, signed))
-  const matched = candidates.some((got) => expected.some((want) => timingSafeBytesEqual(got, want)))
-
-  if (!matched) throw invalidSignature()
+  return { kind: 'standard-webhooks', id, timestamp, digests }
 }
 
-function verifyRawHexDigest(
+function parseRawHexChallenge(
   header: string | undefined,
-  secret: string,
-  rawBody: Uint8Array,
   requireSha256Prefix: boolean,
-): void {
+): ProviderChallenge {
   const trimmed = header?.trim() ?? ''
-  let got: Buffer | null
+  let decoded: Buffer | null
 
   if (requireSha256Prefix) {
-    got = trimmed.startsWith('sha256=') ? decodeStrictHex32(trimmed.slice(7)) : null
+    decoded = trimmed.startsWith('sha256=') ? decodeStrictHex32(trimmed.slice(7)) : null
   } else {
-    got = decodeHexOrPrefixedSha256(trimmed)
+    decoded = decodeHexOrPrefixedSha256(trimmed)
   }
 
-  if (!got) throw invalidSignature()
-  if (!timingSafeBytesEqual(got, hmacSha256Raw(secret, rawBody))) throw invalidSignature()
+  if (!decoded) throw invalidSignature()
+
+  return { kind: 'raw', digests: [decoded] }
 }
 
-function verifyGenericHmac(
+function parseGenericHmacChallenge(
   c: Context,
-  secret: string,
-  rawBody: Uint8Array,
   mode: WebhookAuthMode,
   nowMs: number,
-): void {
+): ProviderChallenge {
   const header = genericHmacHeader(c, mode)?.trim() ?? ''
 
+  if (!header) throw invalidSignature()
   if (header.includes(',') && /(?:^|,)\s*t=/.test(header)) {
-    verifyTimestampedV1Header(header, secret, rawBody, nowMs)
-
-    return
+    return parseTimestampedV1Challenge(header, nowMs)
   }
 
+  // Note: X-Webhook-Timestamp / X-Timestamp are unsigned advisory headers when
+  // the signature only covers rawBody; replay defense uses body:sha256(rawBody).
   const tsHeader = c.req.header('X-Webhook-Timestamp') ?? c.req.header('X-Timestamp')
 
   if (tsHeader !== undefined) requireHeaderTimestamp(tsHeader, nowMs)
 
-  const got = header.startsWith('sha256=')
+  const decoded = header.startsWith('sha256=')
     ? decodeStrictHex32(header.slice(7))
     : (decodeStrictHex32(header) ?? decodeStrictBase6432(header))
 
-  if (!got) throw invalidSignature()
-  if (!timingSafeBytesEqual(got, hmacSha256Raw(secret, rawBody))) throw invalidSignature()
+  if (!decoded) throw invalidSignature()
+
+  return { kind: 'raw', digests: [decoded] }
 }
 
-export function verifyWebhookSignatureBytes(
+/**
+ * Validates static credentials, required headers, digest encodings, and header
+ * timestamps BEFORE reading up to 1 MiB of the request body.
+ */
+export function parseProviderChallenge(
   c: Context,
   scheme: AuthScheme,
-  secret: string,
-  rawBody: Uint8Array,
-  opts: { mode: WebhookAuthMode; nowMs: number },
-): void {
+  staticSecret: string,
+  mode: WebhookAuthMode,
+  nowMs: number,
+): ProviderChallenge {
   switch (scheme) {
-    case 'secret':
-    case 'bearer':
-    case 'gitlab':
-      return
+    case 'secret': {
+      const provided = c.req.header('X-Webhook-Secret') ?? c.req.query('secret') ?? ''
+
+      if (!provided || !timingSafeStringEqual(provided, staticSecret)) throw invalidSecret()
+
+      return { kind: 'static' }
+    }
+    case 'bearer': {
+      const token = extractBearerToken(c.req.header('Authorization'))
+
+      if (!token || !timingSafeStringEqual(token, staticSecret)) throw invalidSecret()
+
+      return { kind: 'static' }
+    }
+    case 'gitlab': {
+      const token = c.req.header('X-Gitlab-Token') ?? ''
+
+      if (!token || !timingSafeStringEqual(token, staticSecret)) throw invalidSignature()
+
+      return { kind: 'static' }
+    }
     case 'github':
-      verifyRawHexDigest(c.req.header('X-Hub-Signature-256'), secret, rawBody, true)
-
-      return
+      return parseRawHexChallenge(c.req.header('X-Hub-Signature-256'), true)
     case 'stripe':
-      verifyTimestampedV1Header(c.req.header('Stripe-Signature') ?? '', secret, rawBody, opts.nowMs)
-
-      return
+      return parseTimestampedV1Challenge(c.req.header('Stripe-Signature') ?? '', nowMs)
     case 'linear':
-      verifyRawHexDigest(c.req.header('Linear-Signature'), secret, rawBody, false)
-
-      return
+      return parseRawHexChallenge(c.req.header('Linear-Signature'), false)
     case 'sentry': {
+      // Sentry signs rawBody only; Sentry-Hook-Timestamp is validated when present,
+      // while replay defense relies on the signed body hash.
       const tsHeader = c.req.header('Sentry-Hook-Timestamp')
 
-      if (tsHeader !== undefined) requireHeaderTimestamp(tsHeader, opts.nowMs)
-      verifyRawHexDigest(c.req.header('Sentry-Hook-Signature'), secret, rawBody, false)
+      if (tsHeader !== undefined) requireHeaderTimestamp(tsHeader, nowMs)
 
-      return
+      return parseRawHexChallenge(c.req.header('Sentry-Hook-Signature'), false)
     }
     case 'standard-webhooks':
-      verifyStandardWebhooks(c, secret, rawBody, opts.nowMs)
-
-      return
+      return parseStandardWebhooksChallenge(c, nowMs)
     case 'hmac':
-      verifyGenericHmac(c, secret, rawBody, opts.mode, opts.nowMs)
+      return parseGenericHmacChallenge(c, mode, nowMs)
   }
+}
+
+export function verifyProviderChallenge(
+  challenge: ProviderChallenge,
+  hmacSecret: string,
+  rawBody: Uint8Array,
+): void {
+  if (challenge.kind === 'static') return
+
+  if (challenge.kind === 'raw') {
+    const expected = hmacSha256Raw(hmacSecret, rawBody)
+    const matched = challenge.digests.some((got) => timingSafeBytesEqual(got, expected))
+
+    if (!matched) throw invalidSignature()
+
+    return
+  }
+
+  if (challenge.kind === 'timestamped-v1') {
+    const signed = Buffer.concat([Buffer.from(`${challenge.timestamp}.`, 'utf8'), rawBody])
+    const expected = hmacSha256Raw(hmacSecret, signed)
+    const matched = challenge.digests.some((got) => timingSafeBytesEqual(got, expected))
+
+    if (!matched) throw invalidSignature()
+
+    return
+  }
+
+  const keys: Buffer[] = [Buffer.from(hmacSecret, 'utf8')]
+
+  if (hmacSecret.startsWith('whsec_') && hmacSecret.length > 6) {
+    const decodedKey = Buffer.from(hmacSecret.slice(6), 'base64')
+
+    if (decodedKey.length > 0) keys.push(decodedKey)
+  }
+  const signed = Buffer.concat([
+    Buffer.from(`${challenge.id}.${challenge.timestamp}.`, 'utf8'),
+    rawBody,
+  ])
+  const expected = keys.map((key) => hmacSha256Raw(key, signed))
+  const matched = challenge.digests.some((got) =>
+    expected.some((want) => timingSafeBytesEqual(got, want)),
+  )
+
+  if (!matched) throw invalidSignature()
 }

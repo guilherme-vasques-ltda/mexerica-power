@@ -1,15 +1,18 @@
+import { decryptWebhookSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 
-import { isTimestampWithinWindow, parseFlexibleTimestampSeconds } from './crypto'
-import { precheckWebhookAuth, resolveAuthScheme, verifyWebhookSignatureBytes } from './providers'
+import { isTimestampWithinWindow, parseFlexibleTimestampSeconds, sha256Hex } from './crypto'
+import { parseProviderChallenge, resolveAuthScheme, verifyProviderChallenge } from './providers'
 import { MAX_WEBHOOK_BODY_BYTES, parseWebhookPayload, readRawWebhookBody } from './raw-body'
 
 import type { AuthScheme } from './providers'
 import type { VerifiedWebhookRequest, WebhookAuthMode, WebhookDeliveryMeta } from './types'
+import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { Context } from 'hono'
 
 export type WebhookTriggerAuthTarget = {
   webhookSecret?: string
+  webhookSigningSecret?: EncryptedSecret | string
   webhookAuthMode?: WebhookAuthMode
 }
 
@@ -142,26 +145,69 @@ function extractWebhookMeta(c: Context, scheme: AuthScheme, payload: unknown): W
   return extractors[scheme]()
 }
 
+/**
+ * Only IDs covered by the cryptographic signature are trusted as replay keys.
+ * Unsigned delivery headers (e.g. X-GitHub-Delivery, Linear-Delivery,
+ * Sentry-Hook-ID, X-Delivery-Id) fall back to the signed body hash so an
+ * attacker cannot bypass anti-replay by swapping or omitting headers.
+ */
+function resolveReplayKey(
+  c: Context,
+  scheme: AuthScheme,
+  payload: unknown,
+  rawBody: Uint8Array,
+): string | undefined {
+  switch (scheme) {
+    case 'stripe':
+      return payloadField(payload, 'id') ?? `body:${sha256Hex(rawBody)}`
+    case 'standard-webhooks':
+      return firstHeader(c, ['webhook-id']) ?? `body:${sha256Hex(rawBody)}`
+    case 'github':
+    case 'linear':
+    case 'sentry':
+    case 'hmac':
+      return `body:${sha256Hex(rawBody)}`
+    case 'secret':
+    case 'bearer':
+    case 'gitlab':
+      return undefined
+  }
+}
+
+function resolveHmacSecret(trigger: WebhookTriggerAuthTarget): string | undefined {
+  const { webhookSigningSecret, webhookSecret } = trigger
+
+  if (!webhookSigningSecret) return webhookSecret
+
+  return typeof webhookSigningSecret === 'string'
+    ? webhookSigningSecret
+    : decryptWebhookSecret(webhookSigningSecret)
+}
+
 export async function authenticateWebhookRequest(
   c: Context,
   trigger: WebhookTriggerAuthTarget,
   options: AuthenticateWebhookOptions = {},
 ): Promise<VerifiedWebhookRequest> {
-  const secret = trigger.webhookSecret
+  const staticSecret = trigger.webhookSecret
 
-  if (!secret) {
+  if (!staticSecret) {
     throw new AppError(401, 'invalid_secret', 'Webhook secret missing or incorrect')
   }
 
   const mode: WebhookAuthMode = trigger.webhookAuthMode ?? 'auto'
   const scheme = resolveAuthScheme(c, mode)
+  const nowMs = options.nowMs ?? Date.now()
+  const challenge = parseProviderChallenge(c, scheme, staticSecret, mode, nowMs)
+  const hmacSecret = challenge.kind === 'static' ? staticSecret : resolveHmacSecret(trigger)
 
-  precheckWebhookAuth(c, scheme, secret, mode)
+  if (!hmacSecret) {
+    throw new AppError(401, 'invalid_secret', 'Webhook secret missing or incorrect')
+  }
 
   const rawBody = await readRawWebhookBody(c, options.maxBodyBytes ?? MAX_WEBHOOK_BODY_BYTES)
-  const nowMs = options.nowMs ?? Date.now()
 
-  verifyWebhookSignatureBytes(c, scheme, secret, rawBody, { mode, nowMs })
+  verifyProviderChallenge(challenge, hmacSecret, rawBody)
 
   const contentType = c.req.header('content-type') ?? ''
   const snsMessageType = c.req.header('x-amz-sns-message-type')
@@ -175,6 +221,7 @@ export async function authenticateWebhookRequest(
     rawBody,
     payload,
     meta: extractWebhookMeta(c, scheme, payload),
+    replayKey: resolveReplayKey(c, scheme, payload, rawBody),
     ...(snsMessageType ? { snsMessageType } : {}),
   }
 }

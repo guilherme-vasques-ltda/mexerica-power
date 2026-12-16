@@ -244,6 +244,28 @@ describe('a Trigger bound to an existing session', () => {
     ])
   })
 
+  test('exposes deliveryIds on trigger.* and webhook.* for coalesced batches', async () => {
+    runs.length = 0
+    conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }
+    const webhookTrigger = {
+      ...bound,
+      triggerType: 'webhook' as const,
+      messageTemplate: '{{trigger.deliveryIds}}|{{webhook.deliveryIds}}',
+    }
+
+    try {
+      await executeTrigger(
+        webhookTrigger,
+        { coalesced: 2, deliveries: [{ a: 1 }, { a: 2 }], deliveryIds: ['d1', 'd2'] },
+        { runKind: 'webhook', deliveryIds: ['d1', 'd2'] },
+      )
+    } finally {
+      conversation = null
+    }
+
+    expect(texts(0)).toEqual(['["d1","d2"]|["d1","d2"]'])
+  })
+
   test('runs fires that arrive during a turn once, after it, coalesced', async () => {
     runs.length = 0
     conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }
