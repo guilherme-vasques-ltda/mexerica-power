@@ -21,6 +21,8 @@ const SESSION_ONLY: [RegExp, RegExp][] = [
   // Agents post with channel_post, which wakes the others once at turn end; a token
   // posting here would count as a person and wake every agent at once, itself too.
   [/^POST$/, /^\/agent\/conversations\/[^/]+\/channel-messages\/?$/],
+  // A Gmail message the owner reviews is theirs to read and send, from their own sign-in (MEP-805).
+  [/./, /^\/agent\/conversations\/[^/]+\/gmail-reviews(\/|$)/],
 ]
 
 /**

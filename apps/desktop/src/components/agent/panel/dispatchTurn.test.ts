@@ -6,6 +6,7 @@ import { before, mock, test } from 'node:test'
 import { inboxCount } from '../../../views/inbox/inboxItems.ts'
 
 import type { DispatchTurnCtx } from './dispatchTurn.ts'
+import type { TransferUploadPart } from './parts'
 import type { Message, Tab } from './model'
 import type { AgentConversation } from '../../../api/agent-types'
 import type { WindowAgentApi } from '../../../api/window-agent'
@@ -50,10 +51,10 @@ before(async () => {
       ) => ({
         messageId: options?.draftMessageId ?? text,
         optimisticPart: () => null,
-        buildUserMsg: (): Message => ({
+        buildUserMsg: (part?: TransferUploadPart): Message => ({
           id: options?.draftMessageId ?? text,
           role: 'user',
-          parts: [{ type: 'text', text }],
+          parts: part ? [part] : [{ type: 'text', text }],
         }),
         runUpload: () => Promise.resolve(null),
       }),
@@ -194,6 +195,43 @@ test('a saved chat sends without an import', async () => {
     ['start'],
   )
   assert.equal((calls[0][1] as StartArgs).decisionReplyTo, undefined)
+})
+
+test('a confirmed Skyberga crop reaches only a saved, writable conversation as one ready attachment', async () => {
+  calls.length = 0
+  const part: TransferUploadPart = {
+    type: 'transfer-upload',
+    status: 'ready',
+    groupId: '0123456789abcdef01234567',
+    files: [{ fileName: 'Skyberga.png', size: 128, status: 'ready' }],
+  }
+  let accepted = 0
+  const confirmedCrop = {
+    chat: 'fork',
+    part,
+    accepted: () => {
+      accepted++
+    },
+  }
+
+  for (const tab of [
+    { sessionId: 'other' },
+    { foreign: true },
+    { readOnly: true },
+    { streaming: true },
+    { unsaved: true },
+    {},
+  ]) {
+    const { ctx } = context(tab)
+
+    await runDispatchTurn({ ...ctx, confirmedCrop }, 'tab', '', [])
+  }
+  assert.equal(accepted, 1)
+  assert.equal(calls.length, 1)
+  const turn = calls[0][1] as StartArgs
+
+  assert.equal(turn.sessionId, 'fork')
+  assert.deepEqual(turn.messages.at(-1)?.parts, [{ type: 'data-attachment', data: part }])
 })
 
 test('a local outbox sends the original message id without creating its own delivery receipt', async () => {

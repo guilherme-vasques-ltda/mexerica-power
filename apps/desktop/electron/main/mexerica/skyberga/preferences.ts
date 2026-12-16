@@ -1,0 +1,120 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { createHash } from 'node:crypto'
+import { readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { join } from 'node:path'
+import {
+  canEnableReuse,
+  isSettingsPatch,
+  isSettingsState,
+  keyStatusFields,
+  reuseFields,
+  liveKeyFields,
+  sameLiveConfig,
+} from './settings-wire.ts'
+import type { JevKeyStatus } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { MutableSettings, SkybergaSettingsPatch } from './settings-wire.ts'
+
+const defaults = (): MutableSettings => ({
+  enabled: true,
+  liveConfig: null,
+  liveConsent: false,
+  allowAct: false,
+  listenWhilePointing: false,
+  userApps: [],
+  shortcuts: { pointAndAsk: 'ctrl+shift', focusHud: 'ctrl+shift+space' },
+  decision: { source: 'cloud', consent: false, availability: 'offline' },
+  cloudSpend: null,
+})
+
+export function preferences(dir: string) {
+  let path = ''
+  let current = defaults()
+  let consentRevision = 0
+
+  function load(account: string) {
+    const file = join(
+      dir,
+      'skyberga-' + createHash('sha256').update(account).digest('hex') + '.json',
+    )
+
+    if (path !== file) {
+      consentRevision++
+      path = file
+      current = defaults()
+      try {
+        const stored = JSON.parse(readFileSync(path, 'utf8')) as MutableSettings & {
+          reuseMexericaKey?: unknown
+        }
+        const { reuseMexericaKey: legacy, ...value } = stored
+
+        if (legacy === true && value.decision) {
+          // The old flag could be persisted before the account had an API key.
+          value.decision = { ...value.decision, consent: false }
+          for (const field of reuseFields) delete value[field]
+        }
+
+        if (
+          isSettingsState({ ...value, mandatoryApps: [], keySaved: false }) &&
+          ![...keyStatusFields, ...liveKeyFields].some((key) => Object.hasOwn(value, key))
+        )
+          current = { ...defaults(), ...value }
+        else current.enabled = false
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') current.enabled = false
+      }
+    }
+
+    return current
+  }
+
+  return {
+    load,
+    consentRevision: () => consentRevision,
+    update(account: string, patch: SkybergaSettingsPatch, status?: JevKeyStatus) {
+      const prev = load(account)
+
+      if (!isSettingsPatch(patch)) throw new Error('Invalid settings')
+      const { source = prev.decision.source, consent, shortcuts, liveConsentFor, ...rest } = patch
+
+      if (
+        patch.liveConsent === true &&
+        (!prev.enabled || !sameLiveConfig(prev.liveConfig, liveConsentFor))
+      )
+        throw new Error('Live choice changed')
+      if (patch.liveConfig && !prev.enabled) throw new Error('Skyberga is disabled')
+
+      if (!canEnableReuse(prev.decision, patch, status)) throw new Error('Invalid key reuse')
+      const next = {
+        ...prev,
+        ...rest,
+        liveConfig: structuredClone(patch.liveConfig ?? prev.liveConfig ?? null),
+        liveConsent:
+          patch.enabled === false || patch.liveConfig
+            ? false
+            : (patch.liveConsent ?? prev.liveConsent ?? false),
+        shortcuts: { ...prev.shortcuts, ...shortcuts },
+        decision: {
+          source,
+          consent: consent ?? (source === prev.decision.source && prev.decision.consent),
+          availability: 'offline' as const,
+        },
+      }
+
+      if (!next.decision.consent || source !== prev.decision.source)
+        for (const field of reuseFields) if (patch[field] !== true) delete next[field]
+      if (!isSettingsState({ ...next, mandatoryApps: [], keySaved: false }))
+        throw new Error('Invalid settings')
+      if (
+        patch.source !== undefined ||
+        patch.consent === false ||
+        reuseFields.some((field) => patch[field] !== undefined)
+      )
+        consentRevision++
+      writeFileSync(path + '.new', JSON.stringify(next), { mode: 0o600 })
+      renameSync(path + '.new', path)
+      current = next
+
+      return current
+    },
+  }
+}

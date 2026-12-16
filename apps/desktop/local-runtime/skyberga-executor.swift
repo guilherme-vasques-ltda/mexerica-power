@@ -1,0 +1,397 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import AppKit
+import ApplicationServices
+import Carbon
+import CryptoKit
+import Darwin
+import Foundation
+
+private struct ControlIdentity: Decodable {
+    let identifier, title, description, label: String?
+
+    private func digest(_ item: AXUIElement, _ attribute: String) -> (read: Bool, hash: String?) {
+        var value: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(item, attribute as CFString, &value)
+        if status == .noValue || status == .attributeUnsupported { return (true, nil) }
+        guard status == .success, let text = value as? String else { return (false, nil) }
+        return (true, text.isEmpty ? nil : SHA256.hash(data: Data(text.utf8))
+            .map { String(format: "%02x", $0) }.joined())
+    }
+
+    func matches(_ item: AXUIElement) -> Bool {
+        guard identifier != nil || title != nil || description != nil || label != nil else { return false }
+        let currentID = digest(item, kAXIdentifierAttribute)
+        let currentTitle = digest(item, kAXTitleAttribute)
+        let currentDescription = digest(item, kAXDescriptionAttribute)
+        guard currentID.read, currentTitle.read, currentDescription.read,
+              currentID.hash == identifier, currentTitle.hash == title,
+              currentDescription.hash == description else { return false }
+        guard let label else { return true }
+        return label == currentTitle.hash || label == currentDescription.hash ||
+            label == digest(item, "AXLabel").hash
+    }
+}
+
+private struct Request: Decodable {
+    let pid: Int32
+    let startTime: String
+    let windowId: CGWindowID
+    let mode, action, role, deadlineNs: String
+    let bounds: Bounds
+    let controlIdentity: ControlIdentity?
+    let eventTag: Int64
+    let button, text, direction: String?
+    let amount: Double?
+}
+
+private struct Bounds: Decodable {
+    let x, y, width, height: Double
+    var rect: CGRect { CGRect(x: x, y: y, width: width, height: height) }
+    var valid: Bool {
+        [x, y, width, height].allSatisfy(\.isFinite) && width > 0 && height > 0
+    }
+}
+
+private struct Evidence: Encodable {
+    let verified: Bool
+    let via: String?
+    let observedSummary: String?
+}
+
+private struct KeyboardLayout {
+    // Carbon's selected layout and keyboard hardware type must be read on the main thread.
+    static func key(for wanted: String) -> CGKeyCode? {
+        precondition(Thread.isMainThread)
+        guard wanted.utf16.count == 1,
+              let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
+              let raw = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData)
+        else { return nil }
+        let data = Unmanaged<CFData>.fromOpaque(raw).takeUnretainedValue()
+        guard let bytes = CFDataGetBytePtr(data) else { return nil }
+        let layout = UnsafeRawPointer(bytes).assumingMemoryBound(to: UCKeyboardLayout.self)
+        for key in UInt16(0)..<128 {
+            var dead: UInt32 = 0
+            var length = 0
+            var chars = [UniChar](repeating: 0, count: 8)
+            let result = UCKeyTranslate(layout, key, UInt16(kUCKeyActionDown), 0,
+                                        UInt32(LMGetKbdType()), OptionBits(kUCKeyTranslateNoDeadKeysMask),
+                                        &dead, chars.count, &length, &chars)
+            if result == noErr && String(utf16CodeUnits: chars, count: length) == wanted { return key }
+        }
+        return nil
+    }
+}
+
+private func attr(_ item: AXUIElement, _ key: String) -> CFTypeRef? {
+    var value: CFTypeRef?
+    return AXUIElementCopyAttributeValue(item, key as CFString, &value) == .success ? value : nil
+}
+private func element(_ value: CFTypeRef?) -> AXUIElement? {
+    guard let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+    return unsafeBitCast(value, to: AXUIElement.self)
+}
+private func frame(_ item: AXUIElement) -> CGRect? {
+    guard let position = attr(item, kAXPositionAttribute), let size = attr(item, kAXSizeAttribute),
+          CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
+    var origin = CGPoint.zero
+    var dimensions = CGSize.zero
+    guard AXValueGetValue(unsafeBitCast(position, to: AXValue.self), .cgPoint, &origin),
+          AXValueGetValue(unsafeBitCast(size, to: AXValue.self), .cgSize, &dimensions)
+    else { return nil }
+    return CGRect(origin: origin, size: dimensions)
+}
+private func near(_ a: CGRect, _ b: CGRect) -> Bool {
+    abs(a.minX - b.minX) <= 1 && abs(a.minY - b.minY) <= 1 &&
+        abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
+}
+private func secure(_ item: AXUIElement) -> Bool {
+    attr(item, kAXRoleAttribute) as? String == "AXSecureTextField" ||
+    attr(item, kAXSubroleAttribute) as? String == "AXSecureTextField"
+}
+private func allowedProcess(_ request: Request) -> Bool {
+    var info = proc_bsdinfo()
+    let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+    guard request.pid > 1, AXIsProcessTrusted(), !IsSecureEventInputEnabled(),
+          proc_pidinfo(request.pid, PROC_PIDTBSDINFO, 0, &info, size) == size,
+          info.pbi_status != SZOMB else { return false }
+    return request.startTime == "\(info.pbi_start_tvsec):\(info.pbi_start_tvusec)"
+}
+
+private func windowFrame(_ request: Request) -> CGRect? {
+    guard let list = CGWindowListCopyWindowInfo([.optionIncludingWindow], request.windowId) as? [[String: Any]],
+          let item = list.first(where: { $0[kCGWindowNumber as String] as? CGWindowID == request.windowId }),
+          item[kCGWindowOwnerPID as String] as? Int32 == request.pid,
+          let info = item[kCGWindowBounds as String] as? [String: Any] else { return nil }
+    return CGRect(dictionaryRepresentation: info as CFDictionary)
+}
+
+private struct State {
+    let value: SHA256.Digest?
+    let selected: Bool?
+    let focused: Bool?
+    let window: CGRect?
+    let range: CFRange?
+
+    init(_ item: AXUIElement, _ request: Request) {
+        if let text = attr(item, kAXValueAttribute) as? String {
+            value = SHA256.hash(data: Data(text.utf8))
+        } else if let value = attr(item, kAXValueAttribute) as? NSNumber {
+            self.value = SHA256.hash(data: Data(value.stringValue.utf8))
+        } else { value = nil }
+        selected = attr(item, kAXSelectedAttribute) as? Bool
+        focused = attr(item, kAXFocusedAttribute) as? Bool
+        window = windowFrame(request)
+        var selection = CFRange()
+        if let value = attr(item, kAXSelectedTextRangeAttribute),
+           CFGetTypeID(value) == AXValueGetTypeID(),
+           AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cfRange, &selection) {
+            range = selection
+        } else { range = nil }
+    }
+
+    func effect(_ after: State, text: Bool) -> String? {
+        if let value, let next = after.value, next != value {
+            return text ? "value_changed" : "state_changed"
+        }
+        guard !text else { return nil }
+        if let window, let next = after.window, window != next { return "window_changed" }
+        if let selected, let next = after.selected, selected != next { return "selection_changed" }
+        if let range, let next = after.range,
+           range.location != next.location || range.length != next.length { return "selection_changed" }
+        if let focused, focused == false, after.focused == true { return "focus_changed" }
+        return nil
+    }
+}
+
+private func expectedText(_ item: AXUIElement, _ before: State, _ insertion: String?) -> SHA256.Digest? {
+    guard let insertion, !insertion.isEmpty,
+          let original = attr(item, kAXValueAttribute) as? String else { return nil }
+    if original.isEmpty { return SHA256.hash(data: Data(insertion.utf8)) }
+    guard let range = before.range, range.location >= 0, range.length >= 0 else { return nil }
+    let text = original as NSString
+    guard range.location <= text.length, range.length <= text.length - range.location else { return nil }
+    let expected = text.replacingCharacters(in: NSRange(location: range.location, length: range.length),
+                                            with: insertion)
+    return SHA256.hash(data: Data(expected.utf8))
+}
+
+private func post(_ event: CGEvent, request: Request) {
+    event.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
+    event.postToPid(request.pid)
+}
+
+private func pidEvents(_ request: Request) -> Bool {
+    let source = CGEventSource(stateID: .privateState)
+    switch request.action {
+    case "click":
+        let right = request.button == "right"
+        guard request.button == "left" || right else { return false }
+        let point = CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY)
+        let button: CGMouseButton = right ? .right : .left
+        guard let down = CGEvent(mouseEventSource: source, mouseType: right ? .rightMouseDown : .leftMouseDown,
+                                 mouseCursorPosition: point, mouseButton: button),
+              let up = CGEvent(mouseEventSource: source, mouseType: right ? .rightMouseUp : .leftMouseUp,
+                               mouseCursorPosition: point, mouseButton: button)
+        else { return false }
+        post(down, request: request)
+        post(up, request: request)
+        return true
+    case "type_text", "paste":
+        guard let text = request.text, !text.isEmpty, text.utf16.count <= 20 else { return false }
+        let key = KeyboardLayout.key(for: text) ?? 0
+        guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false)
+        else { return false }
+        let units = Array(text.utf16)
+        units.withUnsafeBufferPointer {
+            down.keyboardSetUnicodeString(stringLength: $0.count, unicodeString: $0.baseAddress)
+        }
+        post(down, request: request)
+        post(up, request: request)
+        return true
+    case "scroll":
+        guard let amount = request.amount, amount.isFinite, amount > 0, amount <= 3000 else { return false }
+        let delta = Int32(amount.rounded(.up))
+        let dy: Int32
+        let dx: Int32
+        switch request.direction {
+        case "up": (dy, dx) = (delta, 0)
+        case "down": (dy, dx) = (-delta, 0)
+        case "left": (dy, dx) = (0, delta)
+        case "right": (dy, dx) = (0, -delta)
+        default: return false
+        }
+        guard let event = CGEvent(scrollWheelEvent2Source: source, units: .pixel, wheelCount: 2,
+                                  wheel1: dy, wheel2: dx, wheel3: 0) else { return false }
+        event.location = CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY)
+        post(event, request: request)
+        return true
+    default: return false
+    }
+}
+
+private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ request: Request) -> AXUIElement? {
+    guard let candidates = attr(app, kAXWindowsAttribute) as? [AXUIElement] else { return nil }
+    let matching = candidates.filter { candidate in
+        frame(candidate).map { near($0, window) } ?? false
+    }
+    guard matching.count == 1 else { return nil }
+    var queue = matching
+    var index = 0
+    var found: AXUIElement?
+    while index < queue.count {
+        guard queue.count <= 512, let deadline = UInt64(request.deadlineNs),
+              deadline > DispatchTime.now().uptimeNanoseconds else { return nil }
+        let item = queue[index]
+        index += 1
+        if let position = frame(item), near(position, request.bounds.rect),
+           attr(item, kAXRoleAttribute) as? String == request.role {
+            if found != nil { return nil }
+            found = item
+        }
+        if let children = attr(item, kAXChildrenAttribute) as? [AXUIElement] {
+            queue.append(contentsOf: children)
+        }
+    }
+    return found
+}
+
+private func perform(_ request: Request) -> Evidence {
+    let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+    guard request.mode == "act" || request.mode == "background",
+          request.action != "paste" || request.mode == "act",
+          request.eventTag > 0, request.bounds.valid,
+          let deadline = UInt64(request.deadlineNs), deadline > DispatchTime.now().uptimeNanoseconds,
+          allowedProcess(request), let window = windowFrame(request),
+          window.contains(request.bounds.rect) else { return refused }
+    let app = AXUIElementCreateApplication(request.pid)
+    AXUIElementSetMessagingTimeout(app, 0.15)
+    var hit: AXUIElement?
+    if request.action == "paste" {
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid else { return refused }
+        hit = element(attr(app, kAXFocusedUIElementAttribute))
+    } else if request.mode == "background" {
+        hit = exactBackgroundElement(app, window, request)
+    } else {
+        _ = AXUIElementCopyElementAtPosition(app, Float(request.bounds.rect.midX),
+                                             Float(request.bounds.rect.midY), &hit)
+    }
+    guard let hit, !secure(hit), let hitFrame = frame(hit),
+          let enclosing = element(attr(hit, kAXWindowAttribute)), let bounds = frame(enclosing),
+          near(bounds, window),
+          let role = attr(hit, kAXRoleAttribute) as? String,
+          request.action == "paste" || (role == request.role && near(hitFrame, request.bounds.rect))
+    else { return refused }
+    var pid: pid_t = 0
+    guard AXUIElementGetPid(hit, &pid) == .success, pid == request.pid else { return refused }
+
+    func controlMatches() -> Bool {
+        if request.action == "paste" {
+            guard NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid,
+                  let focused = element(attr(app, kAXFocusedUIElementAttribute)) else { return false }
+            return CFEqual(focused, hit)
+        }
+        guard let current = frame(hit), near(current, request.bounds.rect),
+              attr(hit, kAXRoleAttribute) as? String == request.role,
+              let currentWindow = element(attr(hit, kAXWindowAttribute)), CFEqual(currentWindow, enclosing)
+        else { return false }
+        return request.controlIdentity?.matches(hit) == true
+    }
+
+    func permitsWrite() -> Bool {
+        return allowedProcess(request) && windowFrame(request) == window && !secure(hit) &&
+            controlMatches() && DispatchTime.now().uptimeNanoseconds < deadline
+    }
+
+    // Refuse the replacement before reading editable values or issuing any mutation.
+    guard controlMatches() else { return refused }
+    let isText = request.action == "type_text" || request.action == "paste"
+    if isText && !["AXTextField", "AXTextArea", "AXComboBox"].contains(role) { return refused }
+    let prior = State(hit, request)
+    let expected = isText ? expectedText(hit, prior, request.text) : nil
+    if isText && (expected == nil || expected == prior.value) { return refused }
+    var via: String?
+    var result: AXError = .actionUnsupported
+    if request.action == "click", request.button == "left" {
+        if ["AXTextField", "AXTextArea", "AXComboBox"].contains(role) {
+            guard permitsWrite() else { return refused }
+            via = "ax-focus"
+            result = AXUIElementSetAttributeValue(hit, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        } else {
+            var actions: CFArray?
+            if AXUIElementCopyActionNames(hit, &actions) == .success, let names = actions as? [String] {
+                if names.contains(kAXPressAction) {
+                    guard permitsWrite() else { return refused }
+                    via = "ax-press"
+                    result = AXUIElementPerformAction(hit, kAXPressAction as CFString)
+                } else if names.contains(kAXConfirmAction) {
+                    guard permitsWrite() else { return refused }
+                    via = "ax-confirm"
+                    result = AXUIElementPerformAction(hit, kAXConfirmAction as CFString)
+                }
+            }
+        }
+    } else if isText, let text = request.text, !text.isEmpty, text.utf16.count <= 4096 {
+        var writable = DarwinBoolean(false)
+        if AXUIElementIsAttributeSettable(hit, kAXSelectedTextAttribute as CFString, &writable) == .success,
+           writable.boolValue {
+            guard permitsWrite() else { return refused }
+            via = "ax-insert"
+            result = AXUIElementSetAttributeValue(hit, kAXSelectedTextAttribute as CFString, text as CFString)
+        } else if prior.value == SHA256.hash(data: Data()), role == "AXTextField",
+                  AXUIElementIsAttributeSettable(hit, kAXValueAttribute as CFString, &writable) == .success,
+                  writable.boolValue {
+            guard permitsWrite() else { return refused }
+            via = "ax-value"
+            result = AXUIElementSetAttributeValue(hit, kAXValueAttribute as CFString, text as CFString)
+        }
+    }
+    if [.actionUnsupported, .attributeUnsupported, .notImplemented].contains(result) {
+        // The PID route targets coordinates, so check the live element at the same binding too.
+        if request.action != "paste" {
+            var current: AXUIElement?
+            if request.mode == "background" {
+                current = exactBackgroundElement(app, window, request)
+            } else {
+                _ = AXUIElementCopyElementAtPosition(app, Float(request.bounds.rect.midX),
+                                                     Float(request.bounds.rect.midY), &current)
+            }
+            guard let current, CFEqual(current, hit) else { return refused }
+        }
+        guard !isText || prior.focused == true, permitsWrite(), pidEvents(request) else { return refused }
+        via = "pid-events"
+    } else if result != .success {
+        return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
+    }
+    if request.action == "paste" { via = "paste-protected" }
+    for _ in 0..<4 {
+        Thread.sleep(forTimeInterval: 0.04)
+        guard allowedProcess(request), !secure(hit) else {
+            return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
+        }
+        let next = State(hit, request)
+        if let effect = prior.effect(next, text: isText), !isText || next.value == expected {
+            return Evidence(verified: true, via: via, observedSummary: effect)
+        }
+    }
+    return Evidence(verified: false, via: via, observedSummary: "no_change")
+}
+
+if CommandLine.arguments.dropFirst() == ["--self-test"] {
+    _ = KeyboardLayout.key(for: "v")
+    let state: [String: Any] = ["mode": "background", "action": "paste", "pid": 2,
+        "startTime": "0:0", "windowId": 1, "role": "AXTextField", "deadlineNs": "0",
+        "eventTag": 1, "bounds": ["x": 0, "y": 0, "width": 20, "height": 20]]
+    let request = try JSONDecoder().decode(Request.self, from: JSONSerialization.data(withJSONObject: state))
+    precondition(perform(request).via == nil)
+    print("Skyberga executor keyboard and background paste checks passed")
+} else {
+    FileHandle.standardOutput.write(Data("ready \(DispatchTime.now().uptimeNanoseconds)\n".utf8))
+    guard let input = readLine(), input.utf8.count <= 48_000 else { exit(1) }
+    do {
+        let request = try JSONDecoder().decode(Request.self, from: Data(input.utf8))
+        FileHandle.standardOutput.write(try JSONEncoder().encode(perform(request)) + Data([10]))
+        // The watchdog explicitly disarms this owned child before main retires it.
+        _ = readLine()
+    } catch { exit(1) }
+}

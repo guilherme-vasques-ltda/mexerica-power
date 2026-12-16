@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
 import { describe, expect, test } from 'bun:test'
 
 import { toolResult } from '@/lib/mcp/protocol'
@@ -69,7 +70,8 @@ describe('approveAppForComputerUse', () => {
       'tool-output-available',
     ])
 
-    expect(frames[0]).toMatchObject({ input: { title: request.message } })
+    if (skybergaEnabled()) expect(frames[0]?.input).toEqual({ title: 'Screen control' })
+    else expect(frames[0]).toMatchObject({ input: { title: request.message } })
     expect(frames[1]).toMatchObject({ toolCallId: card, approvalId: card })
   })
 
@@ -157,7 +159,10 @@ describe('approvedFirst', () => {
       'tool-approval-request',
       'tool-output-available',
     ])
-    expect(frames[0]).toMatchObject({ toolName: 'local_exec', input: { command: 'ls' } })
+    expect(frames[0]?.toolName).toBe('local_exec')
+    expect(frames[0]?.input).toEqual(
+      skybergaEnabled() ? { title: 'This action' } : { command: 'ls' },
+    )
   })
 
   test('does not run what the person does not approve', async () => {

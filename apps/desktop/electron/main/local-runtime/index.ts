@@ -59,6 +59,7 @@ import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localLogins } from './local-logins.ts'
 import { stopAllComputerAccess } from './computer-access.ts'
 import { resetNativeControl, watchChromeBridge } from '../mexerica/chrome-agent/controller.ts'
+import { skybergaConnectionChanged, skybergaTransport } from '../mexerica/skyberga/entry.ts'
 import { macScreenApp } from './mac-screen-app.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
 import { hostMemoryProtection } from './memory-protection.ts'
@@ -74,7 +75,7 @@ import type { ImageConnections } from '../mexerica/image-connections.ts'
 const dataDir = () => path.join(app.getPath('userData'), 'local-runtime')
 const devBuild = () => !app.isPackaged && !process.env.NUPHOS_LOCAL_RUNTIME_DIR
 
-function bundleRoot(): string {
+export function bundleRoot(): string {
   if (process.env.NUPHOS_LOCAL_RUNTIME_DIR)
     return runtimeOverridePath(process.env.NUPHOS_LOCAL_RUNTIME_DIR)
   if (app.isPackaged) return path.join(process.resourcesPath, 'local-runtime')
@@ -101,6 +102,12 @@ const providerKeys: KeyStore = secureStorageEnabled()
       },
       delete: (account) => Promise.resolve(devKeys.delete(account)),
     }
+
+// Credentials shared with Decisions stay in main and use the same per-agent items.
+export const localProviderCredentials = {
+  get: providerKeys.get,
+  has: (account: string) => Promise.resolve(devKeys.has(account)),
+}
 const providers = localProviders(
   dataDir,
   providerKeys,
@@ -136,6 +143,7 @@ export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
   return { ...process.env, ...((await resolveShellEnv(fresh)) ?? {}) }
 }
 function broadcastState(): void {
+  skybergaConnectionChanged()
   vision.refresh()
   const state = getLocalRuntimeState()
 
@@ -190,7 +198,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       appTunnel.instances,
     )
     const { status, instances, ...access } = macScreen.accessDeps(
-      { status: guardedStatus, instances: guardedInstances },
+      skybergaTransport(guardedStatus, guardedInstances),
       () => tunnel?.sendStatus(),
     )
 

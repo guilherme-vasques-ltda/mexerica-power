@@ -13,6 +13,7 @@ import { readConnectionNames, renameConnection } from './connection-names'
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
 import { engineUpdatesChannels } from './engine-updates-electron'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
+import { gmailReviewChannels } from './gmail-reviews'
 import {
   accountSocialLinks,
   connectAccountSocialLink,
@@ -71,6 +72,7 @@ export const mexericaAppChannels = {
   'atlas:startCatalogConnection': (_e: unknown, teamId: string, toolkit: string, again?: string) =>
     catalog.startCatalogConnection(teamId, toolkit, again).then(openExternal),
   ...chatConnectChannels,
+  ...gmailReviewChannels,
   ...attachmentUploadChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),

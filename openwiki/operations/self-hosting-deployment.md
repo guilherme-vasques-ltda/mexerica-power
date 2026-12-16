@@ -27,6 +27,8 @@ sources:
     resource: repo://apps/backend/src/config/mexerica-berga-autopilot.ts
   - id: openwiki-source-57b490f9f2d10d0695359964
     resource: repo://apps/backend/src/config/mexerica-computer-use.ts
+  - id: openwiki-source-5be6ada05c747a4b1dcd0f3e
+    resource: repo://apps/backend/src/config/mexerica-gmail-review.ts
   - id: openwiki-source-285debd9e1273ddf4e5c523f
     resource: repo://apps/backend/src/config/mexerica-memory.ts
   - id: openwiki-source-e6f563f6dad85595ca2a8209
@@ -216,6 +218,11 @@ for nobody joining, and a two-hour call limit. Reaching the duration limit
 triggers departure. These settings do not replace [individual approval](../backend/acp-runtime-bridge.md#meeting-participation).
 
 ### Feature settings
+
+`MEXERICA_GMAIL_REVIEW` defaults to false. The deployment overlay passes
+the setting to the backend. Enabling it allows the
+[Gmail review flow](../backend/integrations-and-credentials.md#gmail-review-before-sending)
+without changing a pending proposal into an automatic send.
 
 `MEXERICA_AI_GATEWAY_L2_PRUNE` defaults to false. The deployment overlay
 passes it to the backend. It affects only eligible outgoing requests, not
