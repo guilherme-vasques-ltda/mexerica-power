@@ -39,8 +39,14 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts
   - id: openwiki-source-3a3b0691cab6d4c386dbfc63
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts
+  - id: openwiki-source-7911ebeef16e0bddc6aced60
+    resource: repo://apps/backend/src/lib/meetings/meetings.ts
   - id: openwiki-source-5cc06334eb06d1f46550a80b
     resource: repo://apps/backend/src/lib/meetings/recall.test.ts
+  - id: openwiki-source-4d18de164fdff57d04a20b60
+    resource: repo://apps/backend/src/lib/meetings/reconciler.test.ts
+  - id: openwiki-source-67b245f69d148d7d8fffa498
+    resource: repo://apps/backend/src/lib/meetings/reconciler.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
@@ -184,6 +190,13 @@ agent's ordinary tool-permission request is answered outside that exception:
 A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
 
 ### Meeting participation
+
+The server records a pending meeting Bot before requesting a join. A
+rejection marks it failed. If chat creation and departure both fail,
+the active record remains available for reconciliation. A lost end event
+can be recovered from the provider. Duration runs from joining, including
+the waiting room, through the end of the call. Usage is recorded once per
+Bot; retrying an unsettled record does not duplicate it.
 
 `meeting_join` always requires a person's approval for that call, even
 with Full Access. There is no standing approval. Unattended turns without

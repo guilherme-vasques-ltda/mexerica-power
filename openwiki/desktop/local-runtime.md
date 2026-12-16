@@ -9,6 +9,8 @@ verified:
 sources:
   - id: openwiki-source-e4d43c1ed4057fb5a84a92a3
     resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts
+  - id: openwiki-source-c890698005169e0b1ac33da9
+    resource: repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts
   - id: openwiki-source-50653d85dd136bcea03c759a
     resource: repo://apps/desktop/README.md
   - id: openwiki-source-b5dfc47688ca693992bb8349
@@ -31,6 +33,8 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts
   - id: openwiki-source-e09c2f82a1807f6c8856e778
     resource: repo://apps/desktop/electron/main/mexerica/engine/updates.test.ts
+  - id: openwiki-source-8a5dfc06a14bbd0d90a78922
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
   - id: openwiki-source-2a0ad4af496f0ca54f89e5cd
     resource: repo://apps/desktop/electron/mexerica/cua-browser-policy.test.ts
   - id: openwiki-source-e6437f32cdedd2179375d84b
@@ -61,10 +65,16 @@ sources:
     resource: repo://apps/desktop/src/mexerica/device-apps/destinations.test.ts
   - id: openwiki-source-903e885ebb11d31eed81f3a4
     resource: repo://apps/desktop/src/mexerica/device-apps/model.test.ts
+  - id: openwiki-source-ee42d71ec1a330b504844365
+    resource: repo://apps/desktop/src/mexerica/skyberga/PointAndAskCard.test.tsx
+  - id: openwiki-source-6eab5fa8d0b79a47916f1d07
+    resource: repo://apps/desktop/src/mexerica/skyberga/SkybergaLive.test.tsx
   - id: openwiki-source-71b0b12476e67ad8d66fe9aa
     resource: repo://apps/desktop/src/views/useLiveDesktop.test.tsx
   - id: openwiki-source-67805057d6901175c74f9b78
     resource: repo://docs/mexerica/engine-desktop.md
+  - id: openwiki-source-f6bdc63133f5484c3eb22ed9
+    resource: repo://packages/skyberga/README.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -224,6 +234,33 @@ Process-targeted keyboard input requires Accessibility and defaults to the
 background. Browsers are excluded. A foreground fallback needs an explicit
 request and a separate Desktop setting that expires on session change or
 app exit. A successful event post does not guarantee the app acted on it.
+
+## Skyberga on macOS
+
+Skyberga is a user-started Mac session associated with the signed-in
+conversation. **Show me** offers guidance; **Act** is a separate choice.
+Enabling the feature does not start a session or grant permission to act.
+Native typing requires a newly observed editable control and a one-use
+approval. The overlay describes the proposed change rather than showing
+the raw input. Stop for manual intervention and check the target before
+resuming. A paused session retains its exclusive reservation.
+
+**Point and Ask** previews the selected area locally. Review the destination
+and covered regions, then send the crop, send only the question, or discard.
+An unsent crop expires after 60 seconds. The main process uploads an approved
+crop from memory using the ordinary attachment flow before sending the
+question. It does not create a temporary screenshot file.
+
+**Live** runs alongside the session and requires separate consent for the
+chosen provider and media. Consent for Decisions does not enable Live.
+The overlay reports actual microphone and screen activity. Muting the
+microphone and interrupting speech are distinct actions. Withdrawing consent
+or losing the target stops capture, playback and actions. Clients without
+the Live bridge retain the earlier panel.
+
+See the [shared contract](../../packages/skyberga/README.md),
+[Desktop host guide](../../apps/desktop/electron/main/mexerica/skyberga/README.md)
+and [deployment settings](../operations/self-hosting-deployment.md#feature-settings).
 
 ## Device apps on Mac
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9ea2bc92ee316a9a228cc5781e0cf3660d8a4f2a778846553574e32119fe69c6",
+  "pageVersion": "sha256:f87f1cca3607e85f93629e92b63cfad07afe4b7a2ecf8862b12cf83280063457",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -146,11 +146,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
-          "version": "repo-file-v1:sha256:0366d52f5e475f4ea774ef4b8e0c3cca2e7a4cf1ceb3b733998f6aadb3fcdc6a"
+          "version": "repo-file-v1:sha256:20f1453ed396e6b7dbce7f0edd77a9d40742971d1fc86b45eb0f855b5dca4355"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
-          "version": "repo-file-v1:sha256:225651757a39751c01a4c26c7885c73397bf1817ac4f733f9fb67e57f6987066"
+          "version": "repo-file-v1:sha256:dd77a7c31db6575f81d6463f75af2afcf81787e714000eceb740ca1a4a0b1ec1"
         }
       ]
     },
@@ -232,7 +232,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts",
-          "version": "repo-file-v1:sha256:53f93e6e5d25235218512e537595450122ae6076f8ed67ba8c1db81167df845a"
+          "version": "repo-file-v1:sha256:4331d8850c751ca9604a1f56a712a63c20f7a1168ff8a3a27fce9c18bfbb6061"
         }
       ]
     },
@@ -251,6 +251,24 @@
         {
           "resource": "repo://apps/backend/src/lib/meetings/recall.test.ts",
           "version": "repo-file-v1:sha256:94ecab0b872adc280d29ae3e575edc48cad5d0ac7111efbae2d3945f1293b1ad"
+        }
+      ]
+    },
+    {
+      "id": "claim_f5f4117b9ca8992b52836aebb3505a16",
+      "statement": "The backend records a meeting before the provider join, reconciles missing end events and records duration including waiting time without duplicate settlement.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
+          "version": "repo-file-v1:sha256:5ffc2dc7a4d697b9a859f2b9687101806c80fb590baf7bbf30ea2748fa8a84df"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
+          "version": "repo-file-v1:sha256:0f5add66cb22034a5fb17811f4f6d38511273b0bccda150aad1133e195d56c6f"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.test.ts",
+          "version": "repo-file-v1:sha256:04ac459c8790a496a8f0c6122eed22b9d42a646f42c8c73a68ee78e88911b83a"
         }
       ]
     }

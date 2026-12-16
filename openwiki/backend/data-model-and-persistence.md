@@ -35,6 +35,8 @@ sources:
     resource: repo://apps/backend/src/lib/file-transfer/admission.ts
   - id: openwiki-source-f8739145e1078e30d61ab32c
     resource: repo://apps/backend/src/lib/file-transfer/release.test.ts
+  - id: openwiki-source-2dc851ccc7e5d7676aaf8cb7
+    resource: repo://apps/backend/src/lib/meetings/bot-store.ts
   - id: openwiki-source-368d7f1f25f67608a1e9d13f
     resource: repo://apps/backend/src/lib/redis.ts
   - id: openwiki-source-123e3de394e6dd2f9bd541b0
@@ -43,6 +45,8 @@ sources:
     resource: repo://apps/backend/src/lib/vault.ts
   - id: openwiki-source-f8980085c6b9d49f9c424456
     resource: repo://apps/backend/src/mexerica/mcp-assist/grants.ts
+  - id: openwiki-source-72b36182a5c43de0d5f4a33a
+    resource: repo://apps/backend/src/mexerica/team-data/meetings-data.ts
   - id: openwiki-source-d35ae3c2219e5edecbc6c208
     resource: repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts
   - id: openwiki-source-5c2642f10c0a5dfe148ee994
@@ -213,6 +217,13 @@ What Redis is used for:
 The local development stack runs a single replica without Redis; code paths
 that need cross-replica guarantees refuse to run without it outside
 development.
+
+## Meeting Bot records
+
+`mexerica_meeting_bots` tracks a join independently of the conversation
+created for it. The reconciler uses these records to finish calls missing
+an end event and retry outstanding [usage records](acp-runtime-bridge.md#meeting-participation).
+The team-data registry includes meeting Bot records.
 
 ## Desktop crash metadata
 

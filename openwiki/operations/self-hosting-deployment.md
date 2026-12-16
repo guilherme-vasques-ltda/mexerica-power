@@ -31,6 +31,8 @@ sources:
     resource: repo://apps/backend/src/config/mexerica-gmail-review.ts
   - id: openwiki-source-285debd9e1273ddf4e5c523f
     resource: repo://apps/backend/src/config/mexerica-memory.ts
+  - id: openwiki-source-0bfe0d42df0c2f65d778f043
+    resource: repo://apps/backend/src/config/mexerica-skyberga.ts
   - id: openwiki-source-e6f563f6dad85595ca2a8209
     resource: repo://apps/backend/src/config/mexerica-vault-entries.test.ts
   - id: openwiki-source-a5f6323474206982025c59f9
@@ -49,10 +51,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-ba4f6469bddeb1486b57063e
     resource: repo://apps/backend/src/mexerica/projects/area-routes.ts
+  - id: openwiki-source-c890698005169e0b1ac33da9
+    resource: repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts
   - id: openwiki-source-18d80687d8039a672ed72f3f
     resource: repo://apps/backend/src/mexerica/vault-approval/approval.ts
   - id: openwiki-source-69a6e30980a90a1f4a31bfbd
     resource: repo://apps/backend/src/mexerica/vault-entries/routes.ts
+  - id: openwiki-source-8a5dfc06a14bbd0d90a78922
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
@@ -218,6 +224,11 @@ for nobody joining, and a two-hour call limit. Reaching the duration limit
 triggers departure. These settings do not replace [individual approval](../backend/acp-runtime-bridge.md#meeting-participation).
 
 ### Feature settings
+
+`MEXERICA_SKYBERGA_ENABLED` defaults to true. Set it to false to disable
+[Skyberga on macOS](../desktop/local-runtime.md#skyberga-on-macos).
+Availability is separate from the saved account preference, starting a
+session and consenting to actions or Live media.
 
 `MEXERICA_GMAIL_REVIEW` defaults to false. The deployment overlay passes
 the setting to the backend. Enabling it allows the
