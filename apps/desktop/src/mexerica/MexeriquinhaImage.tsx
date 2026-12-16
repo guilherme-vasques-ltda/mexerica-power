@@ -1,6 +1,7 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 
+import { mexeriquinhaFrameStyle } from './mexeriquinhaRegistration.ts'
 import { mexeriquinhaUrl } from './mexeriquinhas.ts'
 import { stateFrames } from './mexeriquinhaState.ts'
 
@@ -159,7 +160,7 @@ export function MexeriquinhaImage({
       draggable={false}
       onPointerEnter={blinkOnHover ? onPointerEnter : undefined}
       className={className}
-      style={style}
+      style={mexeriquinhaFrameStyle(art, frame, style)}
     />
   )
 }
