@@ -9,13 +9,13 @@ import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
 import { meetingJoinNotice } from './notice'
+import { SILENT_MP3_B64 } from './voice-output'
 
 import type { RecallCredentials, RecallStatusChange } from './bot-store'
 import type { MeetingsConfig } from '@/config/meetings'
 
 type Recall = NonNullable<MeetingsConfig['recall']>
 
-/** Recall status codes indicating a bot is no longer in its call. */
 export const OUT_OF_CALL_CODES = new Set([
   'call_ended',
   'done',
@@ -50,11 +50,7 @@ function recallCode(body: string): string | undefined {
   }
 }
 
-/**
- * One log line for every meeting bot that did not make it: Recall refused a request, gave up
- * on the bot, its call ended before it got in, or it never got in. Any reason counts; Recall's
- * codes are only there to read.
- */
+/** One log line for every meeting bot failure (`request_failed`, `fatal`, `failed_before_join`, `join_timeout`). */
 export function logMeetingBotFailure(
   reason: 'request_failed' | 'fatal' | 'failed_before_join' | 'join_timeout',
   details: {
@@ -119,7 +115,9 @@ async function recallFetch(
     })
   }
 
-  return response.json()
+  const raw = await response.text()
+
+  return raw ? JSON.parse(raw) : undefined
 }
 
 /** Validates a Recall.ai API key + region with a lightweight read (`GET /api/v1/bot/?limit=1`). */
@@ -131,20 +129,18 @@ export async function testRecallCredentials(creds: RecallCredentials): Promise<{
   } catch (error) {
     const status = recallErrorStatus(error)
 
-    if (status === 401 || status === 403) {
+    if (status === 401 || status === 403)
       throw new AppError(
         400,
         'recall_key_invalid',
         'Recall.ai rejected this API key for the selected region.',
       )
-    }
-    if (status === 402) {
+    if (status === 402)
       throw new AppError(
         402,
         'recall_account_out_of_credit',
         'This Recall.ai account has no remaining credits.',
       )
-    }
     throw error
   }
 }
@@ -154,17 +150,13 @@ export async function createMeetingBot(
   input: {
     meetingUrl: string
     botName: string
-    /** Base64 JPEG the bot shows as its camera. */
     face: string
     webhookUrl: string
-    /** Caller's Mexerica locale (BCP 47), used for the pinned join notice. */
     locale?: string
-    /** Optional override for BYOK or workspace-specific provider/timeouts. */
     transcriptProvider?: Record<string, unknown>
-    /** Optional language override for STT (`multi`, `pt-BR`, `en`, etc.). */
     sttLanguage?: string
-    /** Override separate-stream diarization (default false for fixed 1x STT cost). */
     useSeparateStreams?: boolean
+    enableAudioOutput?: boolean
     waitingRoomTimeoutSeconds?: number
     nooneJoinedTimeoutSeconds?: number
   },
@@ -185,6 +177,7 @@ export async function createMeetingBot(
     })
   const useSeparateStreams =
     input.useSeparateStreams ?? recall?.useSeparateStreams ?? DEFAULT_SEPARATE_STREAMS
+  const enableAudioOutput = input.enableAudioOutput ?? true
   const image = { kind: 'jpeg', b64_data: input.face }
   const bot = (await recallFetch(
     '/bot/',
@@ -192,6 +185,15 @@ export async function createMeetingBot(
       meeting_url: input.meetingUrl,
       bot_name: input.botName,
       automatic_video_output: { in_call_recording: image, in_call_not_recording: image },
+      ...(enableAudioOutput
+        ? {
+            // Prerequisite for POST /bot/{id}/output_audio/: plays ~104 ms of silence so the bot
+            // stays completely mute until explicitly invoked on demand (MEP-832).
+            automatic_audio_output: {
+              in_call_recording: { data: { kind: 'mp3', b64_data: SILENT_MP3_B64 } },
+            },
+          }
+        : {}),
       // Everyone in the call is told once, pinned for whoever joins later, what the bot is.
       chat: {
         on_bot_join: {
@@ -240,11 +242,7 @@ export async function createMeetingBot(
   return bot.id
 }
 
-export async function sendMeetingChat(
-  botId: string,
-  message: string,
-  creds?: RecallCredentials,
-): Promise<void> {
+export async function sendMeetingChat(botId: string, message: string, creds?: RecallCredentials) {
   await recallFetch(
     `/bot/${botId}/send_chat_message/`,
     { message: message.slice(0, 4096) },
@@ -253,20 +251,26 @@ export async function sendMeetingChat(
   )
 }
 
-export async function leaveMeeting(botId: string, creds?: RecallCredentials): Promise<void> {
-  // Recall calls a bot whose call already ended "unstarted": it is out either way.
+/** Plays an MP3 audio clip in the call via Recall `POST /api/v1/bot/{id}/output_audio/`. */
+export async function sendMeetingAudio(
+  botId: string,
+  mp3Base64: string,
+  creds?: RecallCredentials,
+) {
+  await recallFetch(
+    `/bot/${botId}/output_audio/`,
+    { kind: 'mp3', b64_data: mp3Base64 },
+    undefined,
+    creds,
+  )
+}
+
+export async function leaveMeeting(botId: string, creds?: RecallCredentials) {
   await recallFetch(`/bot/${botId}/leave_call/`, {}, 'cannot_command_unstarted_bot', creds)
 }
 
 /** Full status history from Recall, including timestamps for billable duration settlement. */
-export async function meetingBotDetails(
-  botId: string,
-  creds?: RecallCredentials,
-): Promise<{
-  joined: boolean
-  last?: RecallStatusChange
-  changes: RecallStatusChange[]
-}> {
+export async function meetingBotDetails(botId: string, creds?: RecallCredentials) {
   const bot = (await recallFetch(`/bot/${botId}/`, undefined, undefined, creds)) as {
     status_changes?: RecallStatusChange[]
   }
