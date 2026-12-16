@@ -175,6 +175,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx
   - id: openwiki-source-af0c6467c506629b79b52ad5
     resource: repo://apps/desktop/src/mexerica/projects-area/group-ask.test.tsx
+  - id: openwiki-source-9efb6baa460d989059578037
+    resource: repo://apps/desktop/src/mexerica/projects-area/model.test.ts
   - id: openwiki-source-9b234857182d6200dfad9cc8
     resource: repo://apps/desktop/src/mexerica/projects-area/next-action.test.tsx
   - id: openwiki-source-fb1f61926d940dc7c54af373
@@ -183,6 +185,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/useCaptainChat.ts
   - id: openwiki-source-64678db908c22a994d4dc73a
     resource: repo://apps/desktop/src/mexerica/projects-area/view-state.ts
+  - id: openwiki-source-f37849bd5b7b6145e30ce3f7
+    resource: repo://apps/desktop/src/mexerica/projects-area/views.test.tsx
+  - id: openwiki-source-35a3aaf41697535b8095a960
+    resource: repo://apps/desktop/src/mexerica/projects-area/views.tsx
   - id: openwiki-source-d4274d7dc6ede9a83e047558
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
   - id: openwiki-source-83f10d9cc679e95585934406
@@ -482,6 +488,13 @@ channels and Bots themselves, so it does not expose hidden conversations or
 create another task.
 
 ## Project task actions
+
+When a native task is waiting for exactly one kind of input, its card
+offers **Answer question**, **Sign in** or **Review approval**. The action
+opens the task conversation rather than approving or answering on the
+board. The card shows the kind of request, not the question or proposed
+operation. Imported tasks and tasks with multiple or unknown reasons keep
+the generic **Reply** action while waiting.
 
 The project list hides zero counts. In a group, select the waiting count
 to show only work needing your attention. Clearing the filter restores all
