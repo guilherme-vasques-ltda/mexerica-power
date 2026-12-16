@@ -9,12 +9,14 @@ import {
   requestMetadata,
   RESPONSE_TOO_LARGE,
 } from './http-response'
+import { McpListError, mcpListFailure, statusReason } from './list-errors'
 
 import type { McpToolDeclaration } from './declaration-budget'
 import type { McpHttpResponse, ReadMcpResponseOptions } from './http-response'
+import type { McpListErrorCode } from './list-errors'
 
-export { mcpMessageFromHttp }
-export type { McpHttpResponse }
+export { McpListError, mcpListFailure, mcpMessageFromHttp }
+export type { McpHttpResponse, McpListErrorCode }
 
 export type McpPost = (
   url: string,
@@ -28,49 +30,9 @@ export type ListRemoteMcpOptions = {
 }
 
 const PROTOCOL = '2025-03-26'
+const SUPPORTED_PROTOCOL_VERSIONS = new Set(['2025-11-25', '2025-06-18', '2025-03-26'])
 const MAX_TOOL_LIST_PAGES = 20
 const ENDLESS = 'its tools/list pages did not end'
-const PROTOCOL_VERSION_HEADER = /^[\x21-\x7e]{1,64}$/
-const CONNECTION_CODES = new Set([
-  'ECONNREFUSED',
-  'ECONNRESET',
-  'ENOTFOUND',
-  'ETIMEDOUT',
-  'EAI_AGAIN',
-])
-
-export class McpListError extends Error {}
-
-function statusReason(status: number): string {
-  if (status === 405) {
-    return (
-      'the server answered HTTP 405 to POST, as a legacy HTTP+SSE endpoint does. Only ' +
-      'Streamable HTTP is supported: use its Streamable HTTP endpoint (often /mcp) instead'
-    )
-  }
-  if (status >= 300 && status < 400) {
-    return `the server redirected (HTTP ${String(status)}), which is not followed`
-  }
-
-  return `the server answered HTTP ${String(status)}`
-}
-
-export function mcpListFailure(err: unknown): string {
-  if (err instanceof McpListError) return err.message
-  const { name, cause, code } = (err ?? {}) as {
-    name?: unknown
-    cause?: { name?: unknown }
-    code?: unknown
-  }
-
-  if (name === 'TimeoutError' || cause?.name === 'TimeoutError') {
-    return 'the server did not answer within 8 seconds'
-  }
-
-  return typeof code === 'string' && CONNECTION_CODES.has(code)
-    ? `the connection failed (${code})`
-    : 'the connection failed'
-}
 
 function messageIdOf(message: unknown): unknown {
   return message && typeof message === 'object' ? (message as { id?: unknown }).id : undefined
@@ -141,6 +103,7 @@ function readMessage(response: McpHttpResponse, expectedId?: number | string): u
   if (
     !message ||
     typeof message !== 'object' ||
+    (message as { jsonrpc?: unknown }).jsonrpc !== '2.0' ||
     (expectedId !== undefined && messageIdOf(message) !== expectedId)
   ) {
     throw new McpListError('the response had no JSON-RPC message')
@@ -200,17 +163,22 @@ export async function readMcpHttpResponse(
 ): Promise<McpHttpResponse> {
   return await readMcpHttpStream(response, maxBytes, {
     ...options,
-    onTooLarge: () => new McpListError(RESPONSE_TOO_LARGE),
+    onTooLarge: () => new McpListError(RESPONSE_TOO_LARGE, 'response_too_large'),
   })
 }
 
 function negotiatedProtocolVersion(init: unknown, strict: boolean): string | undefined {
   const version = resultOf(init)?.protocolVersion
 
-  if (typeof version === 'string' && PROTOCOL_VERSION_HEADER.test(version)) return version
-  if (strict) throw new McpListError('the server returned an invalid initialize response')
-
-  return undefined
+  if (typeof version === 'string' && SUPPORTED_PROTOCOL_VERSIONS.has(version)) return version
+  if (!strict) return undefined
+  if (typeof version === 'string' && version.trim().length > 0) {
+    throw new McpListError(
+      'the server uses an unsupported MCP protocol version',
+      'unsupported_protocol',
+    )
+  }
+  throw new McpListError('the server returned an invalid initialize response', 'invalid_protocol')
 }
 
 async function openMcpSession(

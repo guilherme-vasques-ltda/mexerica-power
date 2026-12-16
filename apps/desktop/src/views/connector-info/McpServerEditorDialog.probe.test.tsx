@@ -136,13 +136,14 @@ test('shows clear inline errors for invalid URLs and failed MCP probes', async (
     expect(probe).not.toHaveBeenCalled()
     expect(container.textContent).toContain('Connection test failed')
 
-    // Backend structured failure is displayed inline.
+    // Backend structured failure renders localized message from stable errorCode, not raw English result.error.
     probe.mockResolvedValueOnce({
       ok: false,
       status: 'auth_error',
+      errorCode: 'auth_unauthorized',
       latencyMs: 19,
       httpStatus: 401,
-      error: 'The server answered HTTP 401. Check your authentication headers or sign-in.',
+      error: 'raw-unlocalized-backend-text',
     })
     await act(() => setInput(inputs[1], 'https://mcp.example.com/mcp'))
     await act(async () => {
@@ -152,6 +153,21 @@ test('shows clear inline errors for invalid URLs and failed MCP probes', async (
     expect(probe).toHaveBeenCalledTimes(1)
     expect(container.textContent).toContain('Connection test failed')
     expect(container.textContent).toContain('HTTP 401')
+    expect(container.textContent).not.toContain('raw-unlocalized-backend-text')
+
+    probe.mockResolvedValueOnce({
+      ok: false,
+      status: 'protocol_error',
+      errorCode: 'unsupported_protocol',
+      latencyMs: 12,
+      error: 'raw-unlocalized-protocol-text',
+    })
+    await act(async () => {
+      findButton(container, 'Test connection').click()
+      await Promise.resolve()
+    })
+    expect(container.textContent).toContain('unsupported MCP protocol version')
+    expect(container.textContent).not.toContain('raw-unlocalized-protocol-text')
   } finally {
     await act(() => root.unmount())
   }

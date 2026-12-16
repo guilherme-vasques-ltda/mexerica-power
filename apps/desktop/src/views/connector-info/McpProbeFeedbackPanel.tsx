@@ -3,10 +3,44 @@ import { AlertCircle, CheckCircle2 } from 'lucide-react'
 
 import { t } from '../../i18n'
 
-import type { McpServerProbeResult } from '../../types/mcp-servers'
+import type { McpServerProbeErrorCode, McpServerProbeResult } from '../../types/mcp-servers'
 import type { ProbeFeedback } from './mcpServerProbe'
 
 type OkProbeResult = Extract<McpServerProbeResult, { ok: true }>
+type FailedProbeResult = Extract<McpServerProbeResult, { ok: false }>
+
+const PROBE_ERROR_MESSAGES: Record<McpServerProbeErrorCode, (httpStatus?: number) => string> = {
+  url_blocked: () => t('Check that the MCP URL uses HTTPS and is allowed by your server.'),
+  dns_blocked: () =>
+    t('This host resolves to a private or reserved IP address, which is not allowed.'),
+  dns_unresolved: () => t('Could not resolve the MCP server hostname.'),
+  redirect_blocked: (status) =>
+    status !== undefined
+      ? t('The server returned a redirect (HTTP {status}), which is not allowed.', { status })
+      : t('The server returned a redirect, which is not allowed.'),
+  auth_unauthorized: () =>
+    t('The server answered HTTP 401. Check your authentication headers or sign-in.'),
+  auth_forbidden: () => t('The server answered HTTP 403. Check your credentials and permissions.'),
+  legacy_sse_unsupported: () =>
+    t(
+      'The server answered HTTP 405. Only Streamable HTTP is supported; use its /mcp endpoint instead.',
+    ),
+  http_error: (status) =>
+    status !== undefined
+      ? t('The server answered HTTP {status}.', { status })
+      : t('The server returned an unexpected HTTP error.'),
+  timeout: () => t('The server did not answer in time.'),
+  unsupported_protocol: () => t('The server uses an unsupported MCP protocol version.'),
+  response_too_large: () => t('The MCP server response exceeded the 512 KiB limit.'),
+  invalid_protocol: () => t('The server did not return a valid MCP Streamable HTTP response.'),
+  connection_failed: () => t('Could not connect to the MCP server.'),
+}
+
+function probeErrorMessage(result: FailedProbeResult): string {
+  const format = result.errorCode ? PROBE_ERROR_MESSAGES[result.errorCode] : undefined
+
+  return format ? format(result.httpStatus) : t('Couldn’t test the MCP server')
+}
 
 function probeSummary(result: OkProbeResult): string {
   if (result.partial) {
@@ -75,7 +109,7 @@ export function McpProbeFeedbackPanel({ feedback }: { feedback: ProbeFeedback })
               <span className="font-medium text-error">{t('Connection test failed')}</span>
               <span className="text-[11.5px] text-tertiary">{String(result.latencyMs)} ms</span>
             </div>
-            <p className="mt-0.5 break-words text-secondary">{result.error}</p>
+            <p className="mt-0.5 break-words text-secondary">{probeErrorMessage(result)}</p>
           </div>
         </div>
       </div>

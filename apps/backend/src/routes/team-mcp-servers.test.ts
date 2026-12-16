@@ -566,6 +566,7 @@ describe('team MCP server routes', () => {
     nextProbeResult = {
       ok: false,
       status: 'auth_error',
+      errorCode: 'auth_unauthorized',
       latencyMs: 18,
       httpStatus: 401,
       error: 'The server answered HTTP 401. Check your authentication headers or sign-in.',

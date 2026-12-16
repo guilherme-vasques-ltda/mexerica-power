@@ -34,6 +34,21 @@ export type McpServerProbeTool = {
 export type McpServerProbeStatus =
   'ok' | 'unreachable' | 'auth_error' | 'protocol_error' | 'timeout' | 'blocked'
 
+export type McpServerProbeErrorCode =
+  | 'url_blocked'
+  | 'dns_blocked'
+  | 'dns_unresolved'
+  | 'redirect_blocked'
+  | 'auth_unauthorized'
+  | 'auth_forbidden'
+  | 'legacy_sse_unsupported'
+  | 'http_error'
+  | 'timeout'
+  | 'unsupported_protocol'
+  | 'response_too_large'
+  | 'invalid_protocol'
+  | 'connection_failed'
+
 export type McpServerProbeResult =
   | {
       ok: true
@@ -50,6 +65,7 @@ export type McpServerProbeResult =
   | {
       ok: false
       status: Exclude<McpServerProbeStatus, 'ok'>
+      errorCode?: McpServerProbeErrorCode
       latencyMs: number
       error: string
       httpStatus?: number

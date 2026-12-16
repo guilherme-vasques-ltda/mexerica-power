@@ -22,6 +22,21 @@ const DEFAULT_MAX_BYTES = 256 * 1024
 export type McpProbeStatus =
   'ok' | 'unreachable' | 'auth_error' | 'protocol_error' | 'timeout' | 'blocked'
 
+export type McpProbeErrorCode =
+  | 'url_blocked'
+  | 'dns_blocked'
+  | 'dns_unresolved'
+  | 'redirect_blocked'
+  | 'auth_unauthorized'
+  | 'auth_forbidden'
+  | 'legacy_sse_unsupported'
+  | 'http_error'
+  | 'timeout'
+  | 'unsupported_protocol'
+  | 'response_too_large'
+  | 'invalid_protocol'
+  | 'connection_failed'
+
 export type McpProbeResult =
   | {
       ok: true
@@ -38,6 +53,7 @@ export type McpProbeResult =
   | {
       ok: false
       status: Exclude<McpProbeStatus, 'ok'>
+      errorCode: McpProbeErrorCode
       latencyMs: number
       error: string
       httpStatus?: number
@@ -76,23 +92,27 @@ function isTimeoutError(err: unknown): boolean {
 
 function httpFailure(status: number): {
   status: Exclude<McpProbeStatus, 'ok'>
+  errorCode: McpProbeErrorCode
   error: string
 } {
   if (status === 401) {
     return {
       status: 'auth_error',
+      errorCode: 'auth_unauthorized',
       error: 'The server answered HTTP 401. Check your authentication headers or sign-in.',
     }
   }
   if (status === 403) {
     return {
       status: 'auth_error',
+      errorCode: 'auth_forbidden',
       error: 'The server answered HTTP 403. Check your credentials and permissions.',
     }
   }
   if (status === 405) {
     return {
       status: 'protocol_error',
+      errorCode: 'legacy_sse_unsupported',
       error:
         'The server answered HTTP 405 to POST, as a legacy HTTP+SSE endpoint does. Only ' +
         'Streamable HTTP is supported: use its Streamable HTTP endpoint (often /mcp) instead.',
@@ -101,12 +121,14 @@ function httpFailure(status: number): {
   if (status >= 300 && status < 400) {
     return {
       status: 'blocked',
+      errorCode: 'redirect_blocked',
       error: `The server redirected (HTTP ${String(status)}), which is not allowed.`,
     }
   }
 
   return {
     status: 'unreachable',
+    errorCode: 'http_error',
     error: `The server answered HTTP ${String(status)}.`,
   }
 }
@@ -121,6 +143,7 @@ function mapProbeError(
     return {
       ok: false,
       status: err.status === 400 ? 'blocked' : 'unreachable',
+      errorCode: err.status === 400 ? 'dns_blocked' : 'dns_unresolved',
       latencyMs,
       error: err.status === 400 ? capitalize(err.message) : 'Could not resolve host.',
     }
@@ -131,6 +154,7 @@ function mapProbeError(
     return {
       ok: false,
       status: failure.status,
+      errorCode: failure.errorCode,
       latencyMs,
       httpStatus,
       error: failure.error,
@@ -140,6 +164,7 @@ function mapProbeError(
     return {
       ok: false,
       status: 'timeout',
+      errorCode: 'timeout',
       latencyMs,
       error: `The server did not answer within ${String(Math.round(timeoutMs / 1000))} seconds.`,
     }
@@ -148,6 +173,7 @@ function mapProbeError(
     return {
       ok: false,
       status: 'protocol_error',
+      errorCode: err.code,
       latencyMs,
       error: capitalize(err.message),
     }
@@ -156,6 +182,7 @@ function mapProbeError(
   return {
     ok: false,
     status: 'unreachable',
+    errorCode: 'connection_failed',
     latencyMs,
     error: capitalize(mcpListFailure(err)),
   }
@@ -181,6 +208,7 @@ export async function probeRemoteMcpServer(
     return {
       ok: false,
       status: 'blocked',
+      errorCode: 'url_blocked',
       latencyMs: elapsed(),
       error: capitalize(blocked),
     }

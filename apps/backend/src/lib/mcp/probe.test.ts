@@ -220,13 +220,46 @@ describe('probeRemoteMcpServer', () => {
     expect(partial.tools).toHaveLength(2)
   })
 
-  test('rejects invalid initialize, rejected notifications/initialized, and invalid tools/list payloads', async () => {
+  test('rejects non-JSON-RPC-2.0, invalid/unsupported initialize, rejected notifications/initialized, and invalid tools/list payloads', async () => {
+    const nonJsonRpc2 = await probeRemoteMcpServer(
+      { url: 'https://mcp.example.com/mcp', headers: [] },
+      {
+        post: () =>
+          Promise.resolve({
+            status: 200,
+            contentType: 'application/json',
+            text: JSON.stringify({ id: 1, result: { protocolVersion: '2025-03-26' } }),
+          }),
+      },
+    )
+
+    expect(nonJsonRpc2).toMatchObject({
+      ok: false,
+      status: 'protocol_error',
+      errorCode: 'invalid_protocol',
+    })
+
+    const unsupportedVersion = await probeRemoteMcpServer(
+      { url: 'https://mcp.example.com/mcp', headers: [] },
+      { post: () => Promise.resolve(jsonRpc(1, { protocolVersion: '2024-01-01' })) },
+    )
+
+    expect(unsupportedVersion).toMatchObject({
+      ok: false,
+      status: 'protocol_error',
+      errorCode: 'unsupported_protocol',
+    })
+
     const missingProtocol = await probeRemoteMcpServer(
       { url: 'https://mcp.example.com/mcp', headers: [] },
       { post: () => Promise.resolve(jsonRpc(1, {})) },
     )
 
-    expect(missingProtocol).toMatchObject({ ok: false, status: 'protocol_error' })
+    expect(missingProtocol).toMatchObject({
+      ok: false,
+      status: 'protocol_error',
+      errorCode: 'invalid_protocol',
+    })
 
     const missingResult = await probeRemoteMcpServer(
       { url: 'https://mcp.example.com/mcp', headers: [] },
@@ -438,6 +471,25 @@ describe('probeRemoteMcpServer', () => {
         { headers: { 'content-type': 'text/event-stream', ...headers } },
       )
 
+    const openMultilineSse = (payloads: unknown[], headers: Record<string, string> = {}) =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            for (const payload of payloads) {
+              const pretty = JSON.stringify(payload, null, 2)
+              const event = `${pretty
+                .split('\n')
+                .map((line) => `data: ${line}`)
+                .join('\n')}\n\n`
+
+              controller.enqueue(encoder.encode(event))
+            }
+            // Deliberately keep the multi-line SSE stream open.
+          },
+        }),
+        { headers: { 'content-type': 'text/event-stream', ...headers } },
+      )
+
     const server = Bun.serve({
       hostname: '127.0.0.1',
       port: 0,
@@ -450,6 +502,36 @@ describe('probeRemoteMcpServer', () => {
         receivedAuth.push(req.headers.get('authorization'))
         receivedVersions.push(req.headers.get('mcp-protocol-version'))
         const body = (await req.json()) as { id?: number; method: string }
+
+        if (url.pathname === '/sse-multiline-open') {
+          if (body.method === 'initialize') {
+            return openMultilineSse(
+              [
+                { jsonrpc: '2.0', method: 'notifications/progress' },
+                {
+                  jsonrpc: '2.0',
+                  id: body.id,
+                  result: { protocolVersion: '2025-11-25', capabilities: { tools: {} } },
+                },
+              ],
+              { 'mcp-session-id': 'live-multiline-session' },
+            )
+          }
+          if (body.method === 'notifications/initialized') {
+            return new Response(null, { status: 202 })
+          }
+          if (body.method === 'tools/list') {
+            return openMultilineSse([
+              {
+                jsonrpc: '2.0',
+                id: body.id,
+                result: {
+                  tools: [{ name: 'multiline_tool', description: 'Delivered via multiline SSE' }],
+                },
+              },
+            ])
+          }
+        }
 
         if (url.pathname === '/sse-open') {
           if (body.method === 'initialize') {
@@ -546,12 +628,34 @@ describe('probeRemoteMcpServer', () => {
       }
       expect(receivedVersions).toContain('2025-06-18')
 
+      const multiline = await probeRemoteMcpServer(
+        {
+          url: `http://127.0.0.1:${String(server.port)}/sse-multiline-open`,
+          headers: [{ name: 'Authorization', value: SECRET }],
+        },
+        { timeoutMs: 2_000 },
+      )
+
+      expect(multiline.ok).toBe(true)
+      if (multiline.ok) {
+        expect(multiline.toolCount).toBe(1)
+        expect(multiline.tools).toEqual([
+          { name: 'multiline_tool', description: 'Delivered via multiline SSE' },
+        ])
+      }
+      expect(receivedVersions).toContain('2025-11-25')
+
       const redir = await probeRemoteMcpServer({
         url: `http://127.0.0.1:${String(server.port)}/redirect`,
         headers: [],
       })
 
-      expect(redir).toMatchObject({ ok: false, status: 'blocked', httpStatus: 302 })
+      expect(redir).toMatchObject({
+        ok: false,
+        status: 'blocked',
+        errorCode: 'redirect_blocked',
+        httpStatus: 302,
+      })
     } finally {
       await server.stop(true)
     }

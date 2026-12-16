@@ -60,6 +60,13 @@ function findMatchingEventData(
   return { matched: false }
 }
 
+function formatSseEvent(data: string): string {
+  return `${data
+    .split('\n')
+    .map((line) => `data: ${line}`)
+    .join('\n')}\n\n`
+}
+
 function consumeSseBlocks(
   buffer: string,
   expectedId?: number | string,
@@ -73,7 +80,7 @@ function consumeSseBlocks(
     pending = pending.slice(boundary + 2)
     const found = findMatchingEventData(block, expectedId)
 
-    if (found.matched) return { matched: found.data, rest: pending }
+    if (found.matched) return { matched: formatSseEvent(found.data), rest: pending }
   }
 
   return { rest: pending }
@@ -177,13 +184,13 @@ async function readSseUntilMessage(
       collected += chunk
       const consumed = consumeSseBlocks((pending + chunk).replaceAll('\r\n', '\n'), expectedId)
 
-      if (consumed.matched) return `data: ${consumed.matched}\n\n`
+      if (consumed.matched) return consumed.matched
       pending = consumed.rest
     }
     const tail = decoder.decode()
     const found = findMatchingEventData((pending + tail).replaceAll('\r\n', '\n'), expectedId)
 
-    return found.matched ? `data: ${found.data}\n\n` : collected + tail
+    return found.matched ? formatSseEvent(found.data) : collected + tail
   } finally {
     signal?.removeEventListener('abort', onAbort)
     await reader.cancel().catch(() => false)
