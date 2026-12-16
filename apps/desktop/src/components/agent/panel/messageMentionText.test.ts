@@ -98,3 +98,20 @@ test('createMentionSegmenter preserves duplicate display name order across multi
     { type: 'mention', mention: { id: 'u-alex-2', displayName: 'Alex' } },
   ])
 })
+
+test('createMentionSegmenter tracks open code fences across segments separated by pasted blocks', () => {
+  const segment = createMentionSegmenter([
+    { id: 'u-alex-1', displayName: 'Alex' },
+    { id: 'u-alex-2', displayName: 'Alex' },
+  ])
+
+  assert.deepEqual(segment('Ask @Alex\n```ts'), [
+    { type: 'text', text: 'Ask ' },
+    { type: 'mention', mention: { id: 'u-alex-1', displayName: 'Alex' } },
+    { type: 'text', text: '\n```ts' },
+  ])
+  assert.deepEqual(segment('@Alex\n```\nand @Alex'), [
+    { type: 'text', text: '@Alex\n```\nand ' },
+    { type: 'mention', mention: { id: 'u-alex-2', displayName: 'Alex' } },
+  ])
+})

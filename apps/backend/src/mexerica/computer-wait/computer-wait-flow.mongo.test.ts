@@ -1930,4 +1930,94 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     expect(taken.renderedText).toBe('Recuperar envio comum')
     expect((await findComputerWait(wait._id))?.status).toBe('expired')
   })
+
+  test('abandonPromotion losing a race right after sweeper stamp restores ordinary entry cleanly', async () => {
+    const stamp = '2026-12-16T04:12:00.000Z'
+    const target = sendOf('Restaurar apos stamp', { receivedAt: stamp })
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-restore-ord-${target.id}`,
+      runtimeId,
+      item: target,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+
+    // Stamp Redis first while promotionPending is still true, then abandonPromotion loses to reorder.
+    await pendingReplace.replacePendingEntry(
+      owner,
+      sessionId,
+      target,
+      stampComputerWait(target, wait),
+    )
+    expect(await abandonPromotion(wait)).toBe(true)
+
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(queue.map((e) => e.id)).toEqual([target.id])
+    expect(queue[0]?.computerWait).toBeUndefined()
+    expect(queue[0]?.renderedText).toBe('Restaurar apos stamp')
+  })
+
+  test('DELETE still takes back ordinary entry when promotion_conflict closes wait right before cancel', async () => {
+    const target = sendOf('Cancelamento apos conflito')
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-cancel-conflict-${target.id}`,
+      runtimeId,
+      item: target,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+    const origFindOne = Object.getOwnPropertyDescriptor(Collection.prototype, 'findOneAndUpdate')
+      ?.value as (
+      this: Collection,
+      filter: unknown,
+      update: unknown,
+      options?: unknown,
+    ) => Promise<unknown>
+    let tripped = false
+    const spy = spyOn(Collection.prototype, 'findOneAndUpdate').mockImplementation(async function (
+      this: Collection,
+      filter: Record<string, unknown>,
+      update: Record<string, unknown>,
+      options?: unknown,
+    ) {
+      if (
+        !tripped &&
+        this.collectionName === 'mexerica_computer_waits' &&
+        filter._id === wait._id &&
+        '$set' in update &&
+        (update.$set as Record<string, unknown>).status === 'cancelled'
+      ) {
+        tripped = true
+        await abandonPromotion(wait)
+      }
+
+      return await (options === undefined
+        ? origFindOne.call(this, filter, update)
+        : origFindOne.call(this, filter, update, options))
+    } as never)
+
+    try {
+      const conv = await conversation()
+
+      expect(await cancelQueuedComputerWait(conv, owner, target.id)).toBe(false)
+      const taken = await takeOwnQueued(conv, owner, target.id)
+
+      expect(taken.renderedText).toBe('Cancelamento apos conflito')
+    } finally {
+      spy.mockRestore()
+    }
+  })
 })

@@ -173,22 +173,13 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
   const beforeNow = effectiveNow()
 
   if (latest?.status !== 'waiting' || !latest.item || latest.expiresAt <= beforeNow) return
-  if (latest.promotionPending) {
-    if (beforeNow.getTime() - latest.acceptedAt.getTime() < 10_000) return
-    // Claim ownership before touching Redis so an equal-slot reorder cannot fail it once stamped.
-    const claimed = await computerWaits().findOneAndUpdate(
-      {
-        _id: wait._id,
-        status: 'waiting',
-        expiresAt: { $gt: beforeNow },
-        promotionPending: true,
-      },
-      { $unset: { promotionPending: '' } },
-      { returnDocument: 'after' },
-    )
-
-    if (!claimed) return
-  }
+  if (latest.promotionPending && beforeNow.getTime() - latest.acceptedAt.getTime() < 10_000) return
+  if (
+    latest.promoted &&
+    copy &&
+    (copy.queueSequence !== latest.item.queueSequence || copy.receivedAt !== latest.item.receivedAt)
+  )
+    return
   const ref = stampComputerWait(latest.item, latest)
   const repaired = copy
     ? latest.promoted && (await replacePendingEntry(wait.ownerUserId, wait.sessionId, copy, ref))
@@ -197,11 +188,43 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
   if (!repaired) return
   const afterWrite = await findComputerWait(wait._id)
 
+  if (
+    copy &&
+    afterWrite?.status === 'failed' &&
+    afterWrite.terminalReason === 'promotion_conflict'
+  ) {
+    await replacePendingEntry(wait.ownerUserId, wait.sessionId, ref, copy)
+
+    return
+  }
   if (afterWrite?.status !== 'waiting' || afterWrite.expiresAt <= effectiveNow()) {
     // Cancel or expiry won while writing Redis; drop the stale reference immediately.
     await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
 
     return
+  }
+  if (latest.promotionPending) {
+    const cleared = await computerWaits().findOneAndUpdate(
+      { _id: wait._id, status: 'waiting', promotionPending: true },
+      { $unset: { promotionPending: '' } },
+      { returnDocument: 'after' },
+    )
+
+    if (!cleared) {
+      const currentAfter = await findComputerWait(wait._id)
+
+      if (
+        copy &&
+        currentAfter?.status === 'failed' &&
+        currentAfter.terminalReason === 'promotion_conflict'
+      ) {
+        await replacePendingEntry(wait.ownerUserId, wait.sessionId, ref, copy)
+      } else if (currentAfter?.status !== 'waiting' || currentAfter.expiresAt <= effectiveNow()) {
+        await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
+      }
+
+      return
+    }
   }
   logEvent('warn', 'agent.computer_wait.queue_repaired', fields(wait))
   sessionReleased(wait.ownerUserId, wait.sessionId, false)

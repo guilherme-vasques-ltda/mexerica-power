@@ -12,7 +12,8 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tokio::sync::mpsc;
 use uuid::Uuid;
 
 const DAY_MS: u64 = 86_400_000;
@@ -147,28 +148,51 @@ impl Delivery {
     }
 }
 
+const PENDING_DELIVERY_TTL: Duration = Duration::from_secs(120);
+
 #[derive(Deserialize)]
 struct EventIdOnly {
     event_id: String,
 }
 
+struct TrackedDelivery {
+    delivery: Delivery,
+    ack: Option<(mpsc::UnboundedSender<String>, String)>,
+    tracked_at: Instant,
+}
+
 /// Tracks deliveries broadcast to `event_tx` until the transport writer forwards them.
 #[derive(Default)]
-pub struct PendingDeliveries(Mutex<HashMap<String, Delivery>>);
+pub struct PendingDeliveries(Mutex<HashMap<String, TrackedDelivery>>);
 
 impl PendingDeliveries {
-    pub(super) fn track(&self, event_id: String, delivery: Delivery) {
-        self.0
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .insert(event_id, delivery);
+    pub(super) fn track(
+        &self,
+        event_id: String,
+        delivery: Delivery,
+        ack: Option<(mpsc::UnboundedSender<String>, String)>,
+    ) {
+        let mut map = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        map.retain(|_, entry| entry.tracked_at.elapsed() < PENDING_DELIVERY_TTL);
+        map.insert(
+            event_id,
+            TrackedDelivery {
+                delivery,
+                ack,
+                tracked_at: Instant::now(),
+            },
+        );
     }
 
-    pub(super) fn discard(&self, event_id: &str) {
-        self.0
+    pub(super) fn abort(&self, event_id: &str) {
+        let entry = self
+            .0
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .remove(event_id);
+        if let Some(entry) = entry {
+            entry.delivery.settle(false);
+        }
     }
 
     pub fn settle_event_json(&self, event_json: &str, forwarded: bool) {
@@ -176,7 +200,7 @@ impl PendingDeliveries {
     }
 
     fn settle_event_json_in(&self, dir: &Path, event_json: &str, forwarded: bool) {
-        let delivery = {
+        let entry = {
             let mut map = self.0.lock().unwrap_or_else(|e| e.into_inner());
             if map.is_empty() {
                 return;
@@ -186,8 +210,13 @@ impl PendingDeliveries {
             };
             map.remove(&parsed.event_id)
         };
-        if let Some(delivery) = delivery {
-            delivery.settle_in(dir, forwarded);
+        if let Some(entry) = entry {
+            entry.delivery.settle_in(dir, forwarded);
+            if forwarded {
+                if let Some((out_tx, payload)) = entry.ack {
+                    let _ = out_tx.send(payload);
+                }
+            }
         }
     }
 }
@@ -292,6 +321,7 @@ mod tests {
         let delivered_id = Uuid::new_v4().to_string();
         let failed_id = Uuid::new_v4().to_string();
         let unforwarded_id = Uuid::new_v4().to_string();
+        let (ack_tx, mut ack_rx) = mpsc::unbounded_channel::<String>();
 
         for (event_id, id) in [
             ("evt_1", &delivered_id),
@@ -304,12 +334,17 @@ mod tests {
                 sent_at_ms: 50_000,
             };
             delivery.reserve(&path).unwrap();
-            deliveries.track(event_id.into(), delivery);
+            deliveries.track(
+                event_id.into(),
+                delivery,
+                Some((ack_tx.clone(), event_id.into())),
+            );
         }
 
-        // Before the WS writer forwards evt_3 (crash scenario), receipt must be uncertain.
+        // Before forwarding, receipt must be uncertain and no prompt_accepted ack is emitted.
         assert_eq!(receipt_in(&path, &delivered_id).unwrap(), "uncertain");
         assert_eq!(receipt_in(&path, &unforwarded_id).unwrap(), "uncertain");
+        assert!(ack_rx.try_recv().is_err());
 
         deliveries.settle_event_json_in(&path, r#"{"event_id":"evt_1"}"#, true);
         deliveries.settle_event_json_in(&path, r#"{"event_id":"evt_2"}"#, false);
@@ -317,6 +352,8 @@ mod tests {
         assert_eq!(receipt_in(&path, &delivered_id).unwrap(), "accepted");
         assert_eq!(receipt_in(&path, &failed_id).unwrap(), "unsent");
         assert_eq!(receipt_in(&path, &unforwarded_id).unwrap(), "uncertain");
+        assert_eq!(ack_rx.try_recv().unwrap(), "evt_1");
+        assert!(ack_rx.try_recv().is_err());
         fs::remove_dir_all(path).unwrap();
     }
 }

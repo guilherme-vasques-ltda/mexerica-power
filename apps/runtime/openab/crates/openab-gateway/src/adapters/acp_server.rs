@@ -4338,20 +4338,35 @@ async fn handle_session_prompt(
             admitted = true;
             state.acp_session_requests.open(&channel_id);
             state.acp_session_operations.accepted(&channel_id);
+            let ack = (params
+                .and_then(|p| p.pointer("/_meta/ai.nuphos~1acknowledgePrompt"))
+                .and_then(Value::as_bool)
+                == Some(true))
+            .then(|| {
+                json!({"jsonrpc":"2.0","method":"_openab/session/prompt_accepted","params":{"sessionId":session_id,"requestId":id}}).to_string()
+            });
+            let deferred_ack = if let Some(delivery) = delivery.take() {
+                state.acp_wait_deliveries.track(
+                    turn_id.clone(),
+                    delivery,
+                    ack.as_ref().map(|p| (out_tx.clone(), p.clone())),
+                );
+                true
+            } else {
+                false
+            };
             let sent = state
                 .event_tx
                 .send(payload)
                 .map_err(|_| "No agent backend connected".to_string());
-            if let Some(delivery) = delivery.take() {
-                if sent.is_ok() {
-                    state.acp_wait_deliveries.track(turn_id.clone(), delivery);
-                } else {
-                    delivery.settle(false);
-                }
+            if sent.is_err() && deferred_ack {
+                state.acp_wait_deliveries.abort(&turn_id);
             }
             sent?;
-            if params.and_then(|p| p.pointer("/_meta/ai.nuphos~1acknowledgePrompt")).and_then(Value::as_bool) == Some(true) {
-                let _ = out_tx.send(json!({"jsonrpc":"2.0","method":"_openab/session/prompt_accepted","params":{"sessionId":session_id,"requestId":id}}).to_string());
+            if !deferred_ack {
+                if let Some(ack_payload) = ack {
+                    let _ = out_tx.send(ack_payload);
+                }
             }
             Ok(())
         },
@@ -4510,7 +4525,6 @@ async fn handle_session_prompt(
         &channel_id,
         json!({"result":resp.result,"error":resp.error}),
     );
-    state.acp_wait_deliveries.discard(&turn_id);
     let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
 }
 

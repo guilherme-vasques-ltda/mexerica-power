@@ -124,8 +124,9 @@ export function createMentionSegmenter(
   if (names.length === 0) return (text) => [{ type: 'text', text }]
   const pattern = new RegExp(String.raw`(?<![\w.@])@(${names.join('|')})(?![\w@])`, 'g')
 
-  return (text) =>
-    text.includes('@') ? splitWithFences(text, pattern, byName) : [{ type: 'text', text }]
+  const state = { fence: '' }
+
+  return (text) => splitWithFences(text, pattern, byName, state)
 }
 
 /**
@@ -143,10 +144,10 @@ function splitWithFences(
   text: string,
   pattern: RegExp,
   byName: Map<string, AgentMessageMention[]>,
+  state: { fence: string },
 ): MentionSegment[] {
   const segments: MentionSegment[] = []
   let prose: string[] = []
-  let fence = ''
   let pendingNewline = false
   const sep = () => {
     if (pendingNewline) pushTextSegment(segments, '\n')
@@ -158,14 +159,16 @@ function splitWithFences(
     const chunk = prose.join('\n')
     let cursor = 0
 
-    for (const match of chunk.matchAll(pattern)) {
-      const at = match.index
-      const mention = nextMentionForName(byName, match[1])
+    if (chunk.includes('@')) {
+      for (const match of chunk.matchAll(pattern)) {
+        const at = match.index
+        const mention = nextMentionForName(byName, match[1])
 
-      if (!mention) continue
-      pushTextSegment(segments, chunk.slice(cursor, at))
-      segments.push({ type: 'mention', mention })
-      cursor = at + match[0].length
+        if (!mention) continue
+        pushTextSegment(segments, chunk.slice(cursor, at))
+        segments.push({ type: 'mention', mention })
+        cursor = at + match[0].length
+      }
     }
     pushTextSegment(segments, chunk.slice(cursor))
     prose = []
@@ -175,22 +178,22 @@ function splitWithFences(
   for (const line of text.split('\n')) {
     const marker = FENCE_LINE.exec(line)?.[1] ?? ''
 
-    if (fence) {
+    if (state.fence) {
       sep()
       pushTextSegment(segments, line)
       pendingNewline = true
       const closes =
-        marker.startsWith(fence[0]) &&
-        marker.length >= fence.length &&
+        marker.startsWith(state.fence[0]) &&
+        marker.length >= state.fence.length &&
         !line.trim().slice(marker.length).trim()
 
-      if (closes) fence = ''
+      if (closes) state.fence = ''
     } else if (marker) {
       flush()
       sep()
       pushTextSegment(segments, line)
       pendingNewline = true
-      fence = marker
+      state.fence = marker
     } else prose.push(line)
   }
   flush()

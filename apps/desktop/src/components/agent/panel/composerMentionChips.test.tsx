@@ -95,5 +95,11 @@ test('draft restoration preserves distinct IDs for teammates sharing a display n
 
   restoreEditorText(pastedEditor, pastedDraft, 0, dupes)
   assert.deepEqual(mentionedMembers(pastedEditor), dupes)
+
+  const fencedPastedDraft = 'Ask @Alex\n```ts\n```pasted-text\nblock\n```\n@Alex\n```\nand @Alex'
+  const fencedPastedEditor = dom.document.createElement('div') as unknown as HTMLDivElement
+
+  restoreEditorText(fencedPastedEditor, fencedPastedDraft, 0, dupes)
+  assert.deepEqual(mentionedMembers(fencedPastedEditor), dupes)
   clearComposerDrafts(fakeStorage)
 })

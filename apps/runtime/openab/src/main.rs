@@ -1723,9 +1723,15 @@ async fn main() -> anyhow::Result<()> {
                             let ctx = bridge_ctx.clone();
                             let wait_state = bridge_state.clone();
                             tokio::spawn(async move {
-                                wait_state.settle_forwarded_wait(&event_json, true);
-                                if let Err(e) = process_gateway_event(&event_json, &ctx).await {
-                                    tracing::warn!(error = %e, "unified bridge: event processing failed");
+                                match process_gateway_event(&event_json, &ctx).await {
+                                    Ok(true) => wait_state.settle_forwarded_wait(&event_json, true),
+                                    Ok(false) => {
+                                        wait_state.settle_forwarded_wait(&event_json, false);
+                                    }
+                                    Err(e) => {
+                                        wait_state.settle_forwarded_wait(&event_json, false);
+                                        tracing::warn!(error = %e, "unified bridge: event processing failed");
+                                    }
                                 }
                             });
                         }

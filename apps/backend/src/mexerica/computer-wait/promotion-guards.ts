@@ -2,10 +2,11 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 import { removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { replacePendingEntry } from '@/lib/agent/pending-replace'
 import { AppError } from '@/lib/errors'
 
 import { releaseAttachments } from './attachments'
-import { computerWaitConflict, computerWaits, settled } from './store'
+import { computerWaitConflict, computerWaits, settled, stampComputerWait } from './store'
 import { cancelComputerWait, findComputerWait } from './transitions'
 
 import type { ComputerWait } from './store'
@@ -28,7 +29,8 @@ export async function cancelHeldWait(
   if (promotionPending && (outcome === 'expired' || outcome === 'gone')) {
     const current = await findComputerWait(waitId)
 
-    if (!current || current.promotionPending) return false
+    if (!current || current.promotionPending || current.terminalReason === 'promotion_conflict')
+      return false
   }
   if (outcome === 'gone') throw notWaiting()
   if (outcome === 'started') throw alreadyStarted()
@@ -89,6 +91,15 @@ export async function abandonPromotion(wait: ComputerWait): Promise<boolean> {
   )
 
   if (!closed) return false
+  if (closed.item) {
+    // If sweeper/promotion stamped Redis before clearing promotionPending, restore the ordinary entry.
+    await replacePendingEntry(
+      closed.ownerUserId,
+      closed.sessionId,
+      stampComputerWait(closed.item, closed),
+      closed.item,
+    )
+  }
   await releaseAttachments(closed, now)
 
   return true
