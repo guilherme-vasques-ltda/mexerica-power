@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8f5434941da53a8c10b1d653f083eb898ec2dc2a0b13481cf4ab75b7b1bdad45",
+  "pageVersion": "sha256:266f0f568104fed2bca37947bb840d2480f69d11d80fd0ed6743a8f6e2fafadc",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:591c7d04c1e19e4ef4892a10f8ab7f6a430d2308cc0aa090c5ccc17c4d98aacb"
+          "version": "repo-file-v1:sha256:3b49f9ec8efb9d68f856e978a59145844f57b10b2fa13a19c2c0c691ad1479b9"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L74-L84",
-          "version": "repo-lines-v1:sha256:3baf08557298e88dabfc8f5498577b89a36b193001b3024c5b0b3130b62e44fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NTdhM2YyYzEwNmE3ODhkMjExNWJhOTMwZmVjOGY4NmI5ZDEyNWFmNDI1Y2NiOTQ5NWVkOWYzMTdmMDNjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4Y2I5N2EyZGQ5MTJiNjJlYzVjZWZhZWZmMDFlZDhmZDViZmQxMGYxNjFhMDk4OTU0OGYwNWMzZDRhODJjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3MzFiZGRlZWVjZTc0N2JkMmZlNjI1YWI2NzEyZjdkMTUxMGFmZDkwNWY3YjkwOTM1YWNmMjI1YjRkYWM2YjQifQ"
+          "version": "repo-lines-v1:sha256:3baf08557298e88dabfc8f5498577b89a36b193001b3024c5b0b3130b62e44fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NTdhM2YyYzEwNmE3ODhkMjExNWJhOTMwZmVjOGY4NmI5ZDEyNWFmNDI1Y2NiOTQ5NWVkOWYzMTdmMDNjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4Y2I5N2EyZGQ5MTJiNjJlYzVjZWZhZWZmMDFlZDhmZDViZmQxMGYxNjFhMDk4OTU0OGYwNWMzZDRhODJjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZmVjMDk4ZTdlYzcxODg4MDdhNTQ3MzUzY2ViNDJmMDNkYjMwZGVmOGRlMGIyZmZlZThkMWRmZTU1ZTBiYjAifQ"
         }
       ]
     },
@@ -294,11 +294,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:aae51256f2b678d0e5ba2e962497a737041bccb03eab04faba2d0308e1f40641"
+          "version": "repo-file-v1:sha256:af44f34b1e8e7844fce5d91648b58569cb2a5806cb61f24d3549d26f4229d0d5"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:48fe63c00568b0d8c9658eb84da442aed96af91f5b356fc12d72cf65ea5f67df"
+          "version": "repo-file-v1:sha256:04a9901e186845343a0194360eb4ba7af4da1f1377bcd83f3d15219588d03800"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",
@@ -518,7 +518,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/Composer.test.tsx",
-          "version": "repo-file-v1:sha256:ad0b1d3a41a14a181285806f878b7e4377f33fed1860e1d426ad17e71d9f527f"
+          "version": "repo-file-v1:sha256:3a76a61976bab7cea2acb5d00c138b66031440f11da8b9220da69266f4af6411"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
@@ -532,7 +532,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/queuedAutoSend.ts",
-          "version": "repo-file-v1:sha256:182b4b03a1ca284ea5f1f426d16121be4d0d5f42a003b1e4f78dd9c19622419c"
+          "version": "repo-file-v1:sha256:5ce2c70d5e7038fc6c5189c6a8126fa2fe53467f45eabacdd77acfe837364a34"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/status.ts",
@@ -554,7 +554,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:b5aeab78de5637f0543bcfc31cbe9fa1a3ae331ba880689ef2d3fac2f4eb0d15"
+          "version": "repo-file-v1:sha256:6b682bbae9fb42410d4bf5a3d71eaf1fa7445cb7959599f8cdff93aa976ba33e"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -650,7 +650,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.test.ts",
-          "version": "repo-file-v1:sha256:de175cf12805c3ab9c95ee79257e4ba738b5ff62f924367d77cadf9c82b69153"
+          "version": "repo-file-v1:sha256:0f62b8855c84660389da7e1ed4f89ba4e99e83761fec54d3d10dddaff8ce65ee"
         }
       ]
     },
@@ -665,6 +665,28 @@
         {
           "resource": "repo://apps/backend/src/mexerica/approval-edit.test.ts",
           "version": "repo-file-v1:sha256:d211df349d84d8934b7f70c495e945334bd1515cee1001bdb8ddc0fc2e59b780"
+        }
+      ]
+    },
+    {
+      "id": "claim_fa4acc6e54b2817d0e0acfe642d43c43",
+      "statement": "Desktop checks version 3, supports first sends with attachments and promotion in place, and uses server time.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/computer-wait/computer-wait.test.ts",
+          "version": "repo-file-v1:sha256:e0ef8dbb9f5bec607fef17a8f4c0aa70ecfcb5bb9ff6d4a7fa00c14ac3a6203d"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/computer-wait/promote.ts",
+          "version": "repo-file-v1:sha256:fddfec6c4dd93ee5706bec05d04550189ce395ea65adbf82a0dbd157a4a63c29"
+        },
+        {
+          "resource": "repo://scripts/e2e/computer-wait-scenarios.ts",
+          "version": "repo-file-v1:sha256:3aaf0c036274d4484741f5c1772ba72db54150f06a6d2a51394d57b133d80c82"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/computer-wait-files.test.ts",
+          "version": "repo-file-v1:sha256:43ece90520255673b8f8e36e9598454966036252b47b86e17bcfb7a3a1a8da84"
         }
       ]
     }
