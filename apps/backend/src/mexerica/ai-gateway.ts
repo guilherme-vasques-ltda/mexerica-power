@@ -51,6 +51,8 @@ export type AiUsage = {
   costUsd: number | null
   /** False when the answer never said what it used: the numbers are then the reserved most. */
   usageKnown: boolean
+  /** Pre-stream retries performed before upstream answered or failed; omitted when zero. */
+  retries?: number
   createdAt: Date
 }
 
@@ -169,9 +171,10 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   if (caller.teamId) metadata.team_id = caller.teamId
 
   let responded = false
+  let retries = 0
   let usage: Json | undefined
   const settle = chatSettlement({ input, reservation, route: route.id, started, id, hosted, stats })
-  const record = (status: number) => settle(status, usage, responded)
+  const record = (status: number) => settle(status, usage, responded, retries)
   const failed = async () => {
     await record(FAILED)
 
@@ -189,7 +192,11 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
         metadata,
         signal: input.signal,
         fetch: input.fetch,
+        requestId: id,
         retry: input.retry,
+        onRetry: () => {
+          retries++
+        },
       },
     )
     responded = true

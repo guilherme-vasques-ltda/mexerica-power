@@ -1,5 +1,14 @@
 import { randomInt } from 'node:crypto'
 
+import { logEvent } from '@/lib/observability'
+
+import { classifyTransientNetworkError } from './ai-gateway-retry-errors'
+
+import type { TransientErrorClassification } from './ai-gateway-retry-errors'
+
+export { classifyTransientNetworkError, isTransientNetworkError } from './ai-gateway-retry-errors'
+export type { TransientErrorClassification, TransientErrorKind } from './ai-gateway-retry-errors'
+
 export const PRE_STREAM_RETRY_DELAYS_MS = [150, 400] as const
 
 export type GatewayRequestOptions = {
@@ -10,165 +19,24 @@ export type GatewayRequestOptions = {
 
 export type GatewayRetryOptions = {
   delaysMs?: readonly number[]
+  timeoutMs?: number
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
   random?: () => number
+  now?: () => number
 }
 
-const TRANSIENT_NETWORK_CODES = new Set([
-  'ECONNRESET',
-  'ECONNREFUSED',
-  'ECONNABORTED',
-  'ETIMEDOUT',
-  'ESOCKETTIMEDOUT',
-  'EPIPE',
-  'EHOSTUNREACH',
-  'ENETUNREACH',
-  'ENETRESET',
-  'EAI_AGAIN',
-  'ENOTFOUND',
-  'EPROTO',
-  'ConnectionClosed',
-  'ConnectionRefused',
-  'FailedToOpenSocket',
-  'FailedToConnect',
-  'SocketClosed',
-  'ERR_SOCKET_CLOSED',
-  'ERR_SOCKET_CONNECTION_TIMEOUT',
-  'ERR_TLS_HANDSHAKE_TIMEOUT',
-  'UND_ERR_CONNECT_TIMEOUT',
-  'UND_ERR_HEADERS_TIMEOUT',
-  'UND_ERR_SOCKET',
-  'UND_ERR_CLOSED',
-  'UND_ERR_DESTROYED',
-])
-
-const NON_TRANSIENT_CODES = new Set([
-  'UnexpectedRedirect',
-  'ERR_FR_TOO_MANY_REDIRECTS',
-  'DEPTH_ZERO_SELF_SIGNED_CERT',
-  'SELF_SIGNED_CERT_IN_CHAIN',
-  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
-  'UNABLE_TO_GET_ISSUER_CERT',
-  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
-  'CERT_HAS_EXPIRED',
-  'CERT_NOT_YET_VALID',
-  'CERT_REVOKED',
-  'CERT_UNTRUSTED',
-  'CERT_SIGNATURE_FAILURE',
-  'ERR_TLS_REQUIRED_SERVER_NAME',
-])
-
-const NON_TRANSIENT_CODE_PREFIXES = ['ERR_INVALID_', 'ERR_TLS_CERT_'] as const
-
-const NON_TRANSIENT_MESSAGES = [
-  'unexpectedredirect',
-  'redirect',
-  'invalid url',
-  'the operation was aborted',
-  'signal is aborted',
-  'request was aborted',
-  'certificate',
-  'self-signed',
-  'self signed',
-] as const
-
-const TRANSIENT_MESSAGES = [
-  'econnreset',
-  'econnrefused',
-  'econnaborted',
-  'etimedout',
-  'epipe',
-  'ehostunreach',
-  'enetunreach',
-  'enetreset',
-  'eai_again',
-  'enotfound',
-  'eproto',
-  'socket connection was closed',
-  'socket closed',
-  'socket hang up',
-  'connection reset',
-  'connection refused',
-  'connection closed',
-  'connection terminated',
-  'connection dropped',
-  'unable to connect',
-  'tls handshake',
-  'ssl handshake',
-  'before secure tls connection was established',
-  'network error',
-  'failed to fetch',
-  'fetch failed',
-  'other side closed',
-] as const
-
-type ErrorLike = {
-  name?: unknown
-  code?: unknown
-  message?: unknown
-  cause?: unknown
-}
-
-function errorChain(error: unknown): ErrorLike[] {
-  const chain: ErrorLike[] = []
-  let current: unknown = error
-
-  for (let depth = 0; depth < 4 && current && typeof current === 'object'; depth++) {
-    const entry = current as ErrorLike
-
-    chain.push(entry)
-    current = entry.cause
-  }
-
-  return chain
-}
-
-function isNonTransientLink(entry: ErrorLike): boolean {
-  if (
-    entry instanceof RangeError ||
-    entry instanceof SyntaxError ||
-    entry instanceof ReferenceError
-  ) {
-    return true
-  }
-  if (entry.name === 'AbortError' || entry.name === 'TimeoutError') return true
-  if (typeof entry.code === 'string') {
-    const code = entry.code
-
-    if (NON_TRANSIENT_CODES.has(code)) return true
-    if (NON_TRANSIENT_CODE_PREFIXES.some((prefix) => code.startsWith(prefix))) return true
-  }
-  if (typeof entry.message === 'string') {
-    const lower = entry.message.toLowerCase()
-
-    if (NON_TRANSIENT_MESSAGES.some((snippet) => lower.includes(snippet))) return true
-  }
-
-  return false
-}
-
-function isTransientLink(entry: ErrorLike): boolean {
-  if (typeof entry.code === 'string' && TRANSIENT_NETWORK_CODES.has(entry.code)) return true
-  if (typeof entry.message === 'string') {
-    const lower = entry.message.toLowerCase()
-
-    if (TRANSIENT_MESSAGES.some((snippet) => lower.includes(snippet))) return true
-  }
-
-  return false
-}
-
-/** True only for transient pre-stream connection, socket, DNS or TLS handshake drops. */
-export function isTransientNetworkError(error: unknown): boolean {
-  const chain = errorChain(error)
-
-  if (chain.length === 0 || chain.some(isNonTransientLink)) return false
-
-  return chain.some(isTransientLink)
+export type GatewayRetryRequestOptions = GatewayRequestOptions & {
+  requestId?: string
+  retry?: GatewayRetryOptions
+  onRetry?: (attempt: number, classification: TransientErrorClassification) => void
 }
 
 function abortError(): DOMException {
   return new DOMException('The operation was aborted.', 'AbortError')
+}
+
+function timeoutError(): DOMException {
+  return new DOMException('The operation timed out.', 'TimeoutError')
 }
 
 function cryptoUnitRandom(): number {
@@ -200,6 +68,34 @@ function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
+function boundedSignal(signal: AbortSignal | undefined, remainingMs: number | undefined) {
+  if (remainingMs === undefined) return signal
+  const timer = AbortSignal.timeout(remainingMs)
+
+  return signal ? AbortSignal.any([signal, timer]) : timer
+}
+
+function logRetryAttempt(
+  requestId: string | undefined,
+  attempt: number,
+  maxRetries: number,
+  classification: TransientErrorClassification,
+  delayMs: number,
+): void {
+  try {
+    logEvent('warn', 'mexerica_ai.gateway_retry', {
+      ...(requestId ? { request_id: requestId } : {}),
+      attempt,
+      max_retries: maxRetries,
+      category: classification.kind,
+      error_code: classification.code,
+      delay_ms: delayMs,
+    })
+  } catch {
+    // Logging is best effort.
+  }
+}
+
 /**
  * One POST to the Cloudflare AI Gateway, the only way this server sends it a request: the body is
  * neither logged nor cached by the gateway, and a redirect fails the request, so the token and
@@ -226,40 +122,98 @@ export function gatewayRequest(
   })
 }
 
-function resolveRetryConfig(retry?: GatewayRetryOptions) {
+type RetryConfig = {
+  delays: readonly number[]
+  sleep: (ms: number, signal?: AbortSignal) => Promise<void>
+  random: () => number
+  now: () => number
+  deadline: number | undefined
+}
+
+function resolveRetryConfig(retry?: GatewayRetryOptions): RetryConfig {
+  const now = retry?.now ?? (() => Date.now())
+  const timeoutMs = retry?.timeoutMs
+
   return {
     delays: retry?.delaysMs ?? PRE_STREAM_RETRY_DELAYS_MS,
     sleep: retry?.sleep ?? abortableSleep,
     random: retry?.random ?? cryptoUnitRandom,
+    now,
+    deadline: timeoutMs !== undefined && timeoutMs > 0 ? now() + timeoutMs : undefined,
   }
 }
 
+type RetryDecision = {
+  match: TransientErrorClassification
+  maxRetries: number
+  delayMs: number
+  remaining: number | undefined
+}
+
+function nextRetryDecision(
+  error: unknown,
+  attempt: number,
+  sawAmbiguous: boolean,
+  config: RetryConfig,
+  signal?: AbortSignal,
+): RetryDecision | null {
+  if (signal?.aborted) return null
+  const match = classifyTransientNetworkError(error)
+
+  if (!match) return null
+  const ambiguous = sawAmbiguous || match.kind === 'ambiguous_socket'
+  const maxRetries = ambiguous ? Math.min(1, config.delays.length) : config.delays.length
+  const baseDelay = attempt < maxRetries ? config.delays[attempt] : undefined
+
+  if (baseDelay === undefined) return null
+  const delayMs = backoffDelayMs(baseDelay, config.random)
+  const remaining = config.deadline === undefined ? undefined : config.deadline - config.now()
+
+  if (remaining !== undefined && delayMs >= remaining) return null
+
+  return { match, maxRetries, delayMs, remaining }
+}
+
 /**
- * Sends one gateway POST with bounded retries only when a transient network or TLS failure occurs
- * before any HTTP response is received and the caller has not aborted.
+ * Sends one gateway POST with bounded pre-stream retries: up to 2 retries for guaranteed
+ * pre-connect drops, at most 1 retry for ambiguous socket drops, and zero retries otherwise.
  */
 export async function gatewayRequestWithRetry(
   url: string,
   token: string,
   body: string,
-  options: GatewayRequestOptions & { retry?: GatewayRetryOptions } = {},
+  options: GatewayRetryRequestOptions = {},
 ): Promise<Response> {
-  const { delays, sleep, random } = resolveRetryConfig(options.retry)
+  const config = resolveRetryConfig(options.retry)
   const signal = options.signal
+  let sawAmbiguous = false
 
   if (signal?.aborted) throw abortError()
 
   for (let attempt = 0; ; attempt++) {
-    try {
-      return await gatewayRequest(url, token, body, options)
-    } catch (error: unknown) {
-      const baseDelay = delays[attempt]
+    const remaining = config.deadline === undefined ? undefined : config.deadline - config.now()
 
-      if (baseDelay === undefined || signal?.aborted || !isTransientNetworkError(error)) {
-        throw error
-      }
-      await sleep(backoffDelayMs(baseDelay, random), signal)
+    if (remaining !== undefined && remaining <= 0) throw timeoutError()
+    try {
+      return await gatewayRequest(url, token, body, {
+        ...options,
+        signal: boundedSignal(signal, remaining),
+      })
+    } catch (error: unknown) {
+      const decision = nextRetryDecision(error, attempt, sawAmbiguous, config, signal)
+
+      if (!decision) throw error
+      if (decision.match.kind === 'ambiguous_socket') sawAmbiguous = true
+      logRetryAttempt(
+        options.requestId,
+        attempt + 1,
+        decision.maxRetries,
+        decision.match,
+        decision.delayMs,
+      )
+      await config.sleep(decision.delayMs, boundedSignal(signal, decision.remaining))
       if (signal?.aborted) throw abortError()
+      options.onRetry?.(attempt + 1, decision.match)
     }
   }
 }
