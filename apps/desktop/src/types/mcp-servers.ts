@@ -40,7 +40,11 @@ export type McpServerProbeResult =
       status: 'ok'
       latencyMs: number
       tools: McpServerProbeTool[]
-      toolCount: number
+      /** Total number of tools when pagination finished; omitted when `partial` is true. */
+      toolCount?: number
+      /** True when pagination stopped before the last page (size budget reached). */
+      partial?: boolean
+      /** True when the returned `tools` array was capped for display. */
       truncated?: boolean
     }
   | {

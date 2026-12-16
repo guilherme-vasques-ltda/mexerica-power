@@ -7,7 +7,8 @@ import { probeRemoteMcpServer } from './probe'
 
 import type { McpHttpResponse, McpPost } from './remote-declaration'
 
-const SECRET = 'Bearer probe-super-secret-token-991'
+const RAW_TOKEN = 'probe-super-secret-token-991'
+const SECRET = `Bearer ${RAW_TOKEN}`
 const allowPrivateHosts = config.byos.outbound.allowPrivateHosts
 
 function jsonRpc(id: number, result: unknown, sessionId?: string): McpHttpResponse {
@@ -28,7 +29,7 @@ afterAll(() => {
 })
 
 describe('probeRemoteMcpServer', () => {
-  test('connects, negotiates session, paginates tools/list and returns sanitized tools', async () => {
+  test('connects, negotiates protocol/session, paginates tools/list and returns sanitized tools', async () => {
     const calls: { url: string; headers: Record<string, string>; body: unknown }[] = []
     let tick = 1000
     const post: McpPost = (url, headers, body) => {
@@ -40,7 +41,7 @@ describe('probeRemoteMcpServer', () => {
         return Promise.resolve(
           jsonRpc(
             req.id!,
-            { protocolVersion: '2025-03-26', capabilities: { tools: {} } },
+            { protocolVersion: '2025-06-18', capabilities: { tools: {} } },
             'sess-abc',
           ),
         )
@@ -86,6 +87,7 @@ describe('probeRemoteMcpServer', () => {
     expect(result.status).toBe('ok')
     expect(result.latencyMs).toBe(100)
     expect(result.toolCount).toBe(3)
+    expect(result.partial).toBeUndefined()
     expect(result.truncated).toBeUndefined()
     expect(result.tools).toEqual([
       { name: 'list_issues', description: 'List issues from tracker' },
@@ -93,14 +95,77 @@ describe('probeRemoteMcpServer', () => {
       { name: 'get_issue' },
     ])
     expect(calls[0]?.headers.Authorization).toBe(SECRET)
+    expect(calls[1]?.headers['mcp-session-id']).toBe('sess-abc')
+    expect(calls[1]?.headers['mcp-protocol-version']).toBe('2025-06-18')
     expect(calls[2]?.headers['mcp-session-id']).toBe('sess-abc')
+    expect(calls[2]?.headers['mcp-protocol-version']).toBe('2025-06-18')
     expect(JSON.stringify(result)).not.toContain(SECRET)
     expect(JSON.stringify(result)).not.toContain('sess-abc')
   })
 
-  test('caps returned tool list at 200 and marks truncated while preserving total count', async () => {
-    const manyTools = Array.from({ length: 205 }, (_, i) => ({ name: `tool_${String(i)}` }))
+  test('suppresses echoed header values, Bearer tokens, base64 forms and session IDs before truncating', async () => {
+    const sessionSecret = 'sess-live-secret-42'
+    const base64Token = Buffer.from(RAW_TOKEN)
+      .toString('base64')
+      .replace(/={1,2}$/u, '')
     const post: McpPost = (_url, _headers, body) => {
+      const req = body as { id?: number; method: string }
+
+      if (req.method === 'initialize') {
+        return Promise.resolve(jsonRpc(req.id!, { protocolVersion: '2025-03-26' }, sessionSecret))
+      }
+      if (req.method === 'notifications/initialized') {
+        return Promise.resolve({ status: 202, contentType: '', text: '' })
+      }
+
+      return Promise.resolve(
+        jsonRpc(req.id!, {
+          tools: [
+            { name: `leak_${RAW_TOKEN}`, description: 'should be dropped' },
+            { name: `session_${sessionSecret}`, description: 'should be dropped' },
+            { name: 'safe_bearer', description: `Auth failed with ${SECRET}` },
+            { name: 'safe_raw', description: `Token=${RAW_TOKEN}` },
+            { name: 'safe_b64', description: `Encoded ${base64Token}` },
+            { name: 'safe_session', description: `Session ${sessionSecret}` },
+            {
+              name: 'safe_tail_leak',
+              description: `${'a'.repeat(260)} ${RAW_TOKEN}`,
+            },
+            { name: 'clean_tool', description: 'Completely safe description' },
+          ],
+        }),
+      )
+    }
+
+    const result = await probeRemoteMcpServer(
+      {
+        url: 'https://mcp.example.com/mcp',
+        headers: [{ name: 'Authorization', value: SECRET }],
+      },
+      { post },
+    )
+    const serialized = JSON.stringify(result)
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error('expected ok')
+    expect(result.tools).toEqual([
+      { name: 'safe_bearer' },
+      { name: 'safe_raw' },
+      { name: 'safe_b64' },
+      { name: 'safe_session' },
+      { name: 'safe_tail_leak' },
+      { name: 'clean_tool', description: 'Completely safe description' },
+    ])
+    expect(result.toolCount).toBe(6)
+    expect(serialized).not.toContain(SECRET)
+    expect(serialized).not.toContain(RAW_TOKEN)
+    expect(serialized).not.toContain(base64Token)
+    expect(serialized).not.toContain(sessionSecret)
+  })
+
+  test('distinguishes display-capped complete lists from partial paginated lists', async () => {
+    const manyTools = Array.from({ length: 205 }, (_, i) => ({ name: `tool_${String(i)}` }))
+    const completePost: McpPost = (_url, _headers, body) => {
       const req = body as { id?: number; method: string }
 
       if (req.method === 'initialize')
@@ -111,16 +176,112 @@ describe('probeRemoteMcpServer', () => {
       return Promise.resolve(jsonRpc(req.id!, { tools: manyTools }))
     }
 
-    const result = await probeRemoteMcpServer(
+    const complete = await probeRemoteMcpServer(
       { url: 'https://mcp.example.com/mcp', headers: [] },
-      { post },
+      { post: completePost },
     )
 
-    expect(result.ok).toBe(true)
-    if (!result.ok) throw new Error('expected ok')
-    expect(result.toolCount).toBe(205)
-    expect(result.tools).toHaveLength(200)
-    expect(result.truncated).toBe(true)
+    expect(complete.ok).toBe(true)
+    if (!complete.ok) throw new Error('expected ok')
+    expect(complete.toolCount).toBe(205)
+    expect(complete.tools).toHaveLength(200)
+    expect(complete.truncated).toBe(true)
+    expect(complete.partial).toBeUndefined()
+
+    const partialPost: McpPost = (_url, _headers, body) => {
+      const req = body as { id?: number; method: string }
+
+      if (req.method === 'initialize')
+        return Promise.resolve(jsonRpc(req.id!, { protocolVersion: '2025-03-26' }))
+      if (req.method === 'notifications/initialized')
+        return Promise.resolve({ status: 202, contentType: 'application/json', text: '' })
+
+      return Promise.resolve(
+        jsonRpc(req.id!, {
+          tools: [
+            { name: 'big_1', description: 'd'.repeat(120) },
+            { name: 'big_2', description: 'd'.repeat(120) },
+          ],
+          nextCursor: 'page-2',
+        }),
+      )
+    }
+
+    const partial = await probeRemoteMcpServer(
+      { url: 'https://mcp.example.com/mcp', headers: [] },
+      { post: partialPost, maxBytes: 100 },
+    )
+
+    expect(partial.ok).toBe(true)
+    if (!partial.ok) throw new Error('expected ok')
+    expect(partial.partial).toBe(true)
+    expect(partial.toolCount).toBeUndefined()
+    expect(partial.truncated).toBeUndefined()
+    expect(partial.tools).toHaveLength(2)
+  })
+
+  test('rejects invalid initialize, rejected notifications/initialized, and invalid tools/list payloads', async () => {
+    const missingProtocol = await probeRemoteMcpServer(
+      { url: 'https://mcp.example.com/mcp', headers: [] },
+      { post: () => Promise.resolve(jsonRpc(1, {})) },
+    )
+
+    expect(missingProtocol).toMatchObject({ ok: false, status: 'protocol_error' })
+
+    const missingResult = await probeRemoteMcpServer(
+      { url: 'https://mcp.example.com/mcp', headers: [] },
+      {
+        post: () =>
+          Promise.resolve({
+            status: 200,
+            contentType: 'application/json',
+            text: JSON.stringify({ jsonrpc: '2.0', id: 1 }),
+          }),
+      },
+    )
+
+    expect(missingResult).toMatchObject({ ok: false, status: 'protocol_error' })
+
+    const rejectedNotification = await probeRemoteMcpServer(
+      { url: 'https://mcp.example.com/mcp', headers: [] },
+      {
+        post: (_url, _headers, body) => {
+          const req = body as { id?: number; method: string }
+
+          if (req.method === 'initialize') {
+            return Promise.resolve(jsonRpc(req.id!, { protocolVersion: '2025-03-26' }))
+          }
+
+          return Promise.resolve({ status: 400, contentType: 'application/json', text: '' })
+        },
+      },
+    )
+
+    expect(rejectedNotification).toMatchObject({
+      ok: false,
+      status: 'unreachable',
+      httpStatus: 400,
+    })
+
+    const badToolsList = await probeRemoteMcpServer(
+      { url: 'https://mcp.example.com/mcp', headers: [] },
+      {
+        post: (_url, _headers, body) => {
+          const req = body as { id?: number; method: string }
+
+          if (req.method === 'initialize') {
+            return Promise.resolve(jsonRpc(req.id!, { protocolVersion: '2025-03-26' }))
+          }
+          if (req.method === 'notifications/initialized') {
+            return Promise.resolve({ status: 202, contentType: '', text: '' })
+          }
+
+          return Promise.resolve(jsonRpc(req.id!, {}))
+        },
+      },
+    )
+
+    expect(badToolsList).toMatchObject({ ok: false, status: 'protocol_error' })
   })
 
   test.each([
@@ -258,9 +419,25 @@ describe('probeRemoteMcpServer', () => {
     }
   })
 
-  test('probes a real local Streamable HTTP MCP server end-to-end via pinnedFetch', async () => {
+  test('probes a real local Streamable HTTP MCP server end-to-end via pinnedFetch, including open SSE streams', async () => {
     config.byos.outbound.allowPrivateHosts = true
     const receivedAuth: (string | null)[] = []
+    const receivedVersions: (string | null)[] = []
+    const encoder = new TextEncoder()
+
+    const openSse = (payloads: unknown[], headers: Record<string, string> = {}) =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            for (const payload of payloads) {
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`))
+            }
+            // Deliberately keep the SSE stream open to verify incremental reading stops on match.
+          },
+        }),
+        { headers: { 'content-type': 'text/event-stream', ...headers } },
+      )
+
     const server = Bun.serve({
       hostname: '127.0.0.1',
       port: 0,
@@ -271,7 +448,39 @@ describe('probeRemoteMcpServer', () => {
           return new Response(null, { status: 302, headers: { location: '/mcp' } })
         }
         receivedAuth.push(req.headers.get('authorization'))
+        receivedVersions.push(req.headers.get('mcp-protocol-version'))
         const body = (await req.json()) as { id?: number; method: string }
+
+        if (url.pathname === '/sse-open') {
+          if (body.method === 'initialize') {
+            return openSse(
+              [
+                { jsonrpc: '2.0', method: 'notifications/progress' },
+                {
+                  jsonrpc: '2.0',
+                  id: body.id,
+                  result: { protocolVersion: '2025-06-18', capabilities: { tools: {} } },
+                },
+              ],
+              { 'mcp-session-id': 'live-sse-session' },
+            )
+          }
+          if (body.method === 'notifications/initialized') {
+            return new Response(null, { status: 202 })
+          }
+          if (body.method === 'tools/list') {
+            return openSse([
+              { jsonrpc: '2.0', method: 'notifications/progress' },
+              {
+                jsonrpc: '2.0',
+                id: body.id,
+                result: {
+                  tools: [{ name: 'stream_tool', description: 'Returned on open SSE' }],
+                },
+              },
+            ])
+          }
+        }
 
         if (body.method === 'initialize') {
           return new Response(
@@ -321,6 +530,21 @@ describe('probeRemoteMcpServer', () => {
         ])
       }
       expect(receivedAuth).toContain(SECRET)
+
+      const sse = await probeRemoteMcpServer(
+        {
+          url: `http://127.0.0.1:${String(server.port)}/sse-open`,
+          headers: [{ name: 'Authorization', value: SECRET }],
+        },
+        { timeoutMs: 2_000 },
+      )
+
+      expect(sse.ok).toBe(true)
+      if (sse.ok) {
+        expect(sse.toolCount).toBe(1)
+        expect(sse.tools).toEqual([{ name: 'stream_tool', description: 'Returned on open SSE' }])
+      }
+      expect(receivedVersions).toContain('2025-06-18')
 
       const redir = await probeRemoteMcpServer({
         url: `http://127.0.0.1:${String(server.port)}/redirect`,

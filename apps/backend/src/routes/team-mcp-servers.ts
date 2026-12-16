@@ -90,6 +90,9 @@ export function createTeamMcpServersRoutes(deps: TeamMcpServersRouteDeps = {}) {
   routes.use('*', requireTeamRole('ADMINISTRATOR'))
 
   routes.post('/probe', zv('json', probeSchema), async (c) => {
+    if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun')) {
+      throw new AppError(403, 'session_required', 'A signed-in session is required')
+    }
     const input = c.req.valid('json')
     let storedHeaders: { name: string; value: EncryptedSecret }[] = []
 

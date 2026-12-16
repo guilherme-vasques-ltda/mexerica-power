@@ -3,13 +3,43 @@ import { AlertCircle, CheckCircle2 } from 'lucide-react'
 
 import { t } from '../../i18n'
 
+import type { McpServerProbeResult } from '../../types/mcp-servers'
 import type { ProbeFeedback } from './mcpServerProbe'
 
-function probeSummary(toolCount: number): string {
-  if (toolCount === 0) return t('No tools returned')
-  if (toolCount === 1) return t('1 tool discovered')
+type OkProbeResult = Extract<McpServerProbeResult, { ok: true }>
 
-  return t('{count} tools discovered', { count: toolCount })
+function probeSummary(result: OkProbeResult): string {
+  if (result.partial) {
+    return result.tools.length > 0
+      ? t('{shown}+ tools discovered', { shown: result.tools.length })
+      : t('Partial tool list')
+  }
+  const count = result.toolCount ?? result.tools.length
+
+  if (count === 0) return t('No tools returned')
+  if (count === 1) return t('1 tool discovered')
+
+  return t('{count} tools discovered', { count })
+}
+
+function probeFooterNote(result: OkProbeResult): string | null {
+  if (result.partial) {
+    return result.tools.length > 0
+      ? t('Showing first {shown} tools (partial list)', { shown: result.tools.length })
+      : null
+  }
+  if (
+    result.truncated &&
+    result.toolCount !== undefined &&
+    result.tools.length < result.toolCount
+  ) {
+    return t('Showing first {shown} of {total} tools', {
+      shown: result.tools.length,
+      total: result.toolCount,
+    })
+  }
+
+  return null
 }
 
 export function McpProbeFeedbackPanel({ feedback }: { feedback: ProbeFeedback }) {
@@ -52,6 +82,8 @@ export function McpProbeFeedbackPanel({ feedback }: { feedback: ProbeFeedback })
     )
   }
 
+  const footerNote = probeFooterNote(result)
+
   return (
     <div
       role="status"
@@ -61,7 +93,7 @@ export function McpProbeFeedbackPanel({ feedback }: { feedback: ProbeFeedback })
         <div className="flex items-center gap-2 font-medium text-success">
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
-            {t('Connected')} · {probeSummary(result.toolCount)}
+            {t('Connected')} · {probeSummary(result)}
           </span>
         </div>
         <span className="text-[11.5px] text-tertiary">{String(result.latencyMs)} ms</span>
@@ -78,14 +110,7 @@ export function McpProbeFeedbackPanel({ feedback }: { feedback: ProbeFeedback })
           ))}
         </ul>
       )}
-      {result.truncated && (
-        <p className="mt-1.5 text-[11.5px] text-tertiary">
-          {t('Showing first {shown} of {total} tools', {
-            shown: result.tools.length,
-            total: result.toolCount,
-          })}
-        </p>
-      )}
+      {footerNote && <p className="mt-1.5 text-[11.5px] text-tertiary">{footerNote}</p>}
     </div>
   )
 }

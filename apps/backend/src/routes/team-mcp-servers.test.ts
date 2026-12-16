@@ -102,6 +102,7 @@ app.use('*', async (c, next) => {
   c.set('teamId' as never, 'team-1')
   c.set('userId' as never, 'admin-1')
   c.set('teamRole' as never, role)
+  c.set('sessionId' as never, 'session-1')
   await next()
 })
 app.route(

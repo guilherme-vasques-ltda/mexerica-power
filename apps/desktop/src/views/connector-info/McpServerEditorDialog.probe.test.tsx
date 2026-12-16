@@ -199,3 +199,55 @@ test('probing while editing passes serverId only when the URL has not changed', 
     await act(() => root.unmount())
   }
 })
+
+test('distinguishes partial paginated tool lists from display-capped complete lists', async () => {
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+
+  try {
+    await act(() =>
+      root.render(<McpServerEditorDialog teamId="team-1" target="new" onClose={mock()} />),
+    )
+    const urlInput = container.querySelectorAll('input')[1]
+
+    await act(() => setInput(urlInput, 'https://mcp.example.com/mcp'))
+
+    probe.mockResolvedValueOnce({
+      ok: true,
+      status: 'ok',
+      latencyMs: 44,
+      partial: true,
+      tools: [
+        { name: 'tool_a', description: 'First tool' },
+        { name: 'tool_b', description: 'Second tool' },
+      ],
+    })
+    await act(async () => {
+      findButton(container, 'Test connection').click()
+      await Promise.resolve()
+    })
+    expect(container.textContent).toContain('2+ tools discovered')
+    expect(container.textContent).toContain('Showing first 2 tools (partial list)')
+    expect(container.textContent).not.toContain('of 2 tools')
+
+    probe.mockResolvedValueOnce({
+      ok: true,
+      status: 'ok',
+      latencyMs: 52,
+      toolCount: 205,
+      truncated: true,
+      tools: [
+        { name: 'tool_a', description: 'First tool' },
+        { name: 'tool_b', description: 'Second tool' },
+      ],
+    })
+    await act(async () => {
+      findButton(container, 'Test connection').click()
+      await Promise.resolve()
+    })
+    expect(container.textContent).toContain('205 tools discovered')
+    expect(container.textContent).toContain('Showing first 2 of 205 tools')
+  } finally {
+    await act(() => root.unmount())
+  }
+})

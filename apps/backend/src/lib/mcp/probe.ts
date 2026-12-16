@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 
+import { MAX_DECLARATION_RESPONSE_BYTES, requestMetadata } from './http-response'
+import { sanitizeProbeTools } from './probe-sanitize'
 import {
   listRemoteMcpDeclaration,
   McpListError,
@@ -9,18 +11,13 @@ import {
 } from './remote-declaration'
 import { mcpServerUrlReason } from './team-servers'
 
+import type { McpProbeTool } from './probe-sanitize'
 import type { McpPost } from './remote-declaration'
+
+export type { McpProbeTool }
 
 const DEFAULT_TIMEOUT_MS = 10_000
 const DEFAULT_MAX_BYTES = 256 * 1024
-const MAX_PROBE_TOOLS = 200
-const MAX_TOOL_NAME_LENGTH = 128
-const MAX_TOOL_DESCRIPTION_LENGTH = 240
-
-export type McpProbeTool = {
-  name: string
-  description?: string
-}
 
 export type McpProbeStatus =
   'ok' | 'unreachable' | 'auth_error' | 'protocol_error' | 'timeout' | 'blocked'
@@ -31,7 +28,11 @@ export type McpProbeResult =
       status: 'ok'
       latencyMs: number
       tools: McpProbeTool[]
-      toolCount: number
+      /** Total number of tools when pagination finished; omitted when `partial` is true. */
+      toolCount?: number
+      /** True when pagination stopped before the last page (size budget reached). */
+      partial?: boolean
+      /** True when the returned `tools` array was capped for display. */
       truncated?: boolean
     }
   | {
@@ -71,31 +72,6 @@ function isTimeoutError(err: unknown): boolean {
     cause?.name === 'TimeoutError' ||
     cause?.name === 'AbortError'
   )
-}
-
-function sanitizeDescription(raw: string | undefined): string | undefined {
-  if (!raw) return undefined
-  const collapsed = raw.replace(/\s+/gu, ' ').trim()
-
-  if (!collapsed) return undefined
-  if (collapsed.length <= MAX_TOOL_DESCRIPTION_LENGTH) return collapsed
-
-  return `${collapsed.slice(0, MAX_TOOL_DESCRIPTION_LENGTH - 1).trimEnd()}…`
-}
-
-function sanitizeTools(
-  rawTools: { name: string; description?: string }[],
-  declarationTruncated?: boolean,
-): { tools: McpProbeTool[]; toolCount: number; truncated: boolean } {
-  const truncated = Boolean(declarationTruncated) || rawTools.length > MAX_PROBE_TOOLS
-  const tools = rawTools.slice(0, MAX_PROBE_TOOLS).map((tool) => {
-    const name = tool.name.trim().slice(0, MAX_TOOL_NAME_LENGTH)
-    const description = sanitizeDescription(tool.description)
-
-    return description ? { name, description } : { name }
-  })
-
-  return { tools, toolCount: rawTools.length, truncated }
 }
 
 function httpFailure(status: number): {
@@ -187,9 +163,9 @@ function mapProbeError(
 
 /**
  * Probes a remote Streamable HTTP MCP server before saving: validates the URL,
- * performs `initialize` + `tools/list` over `pinnedFetch` (DNS-pinned, SSRF-guarded,
- * no redirects), and returns either discovered tools or a sanitized error that never
- * leaks header names, header values, or raw upstream response bodies.
+ * performs strict `initialize` + `notifications/initialized` + `tools/list` over
+ * `pinnedFetch` (DNS-pinned, SSRF-guarded, no redirects, incremental SSE reading),
+ * and suppresses header values, Bearer tokens, and MCP session IDs before returning.
  */
 export async function probeRemoteMcpServer(
   input: McpProbeInput,
@@ -214,6 +190,7 @@ export async function probeRemoteMcpServer(
   const maxBytes = deps.maxBytes ?? DEFAULT_MAX_BYTES
   const fetchUpstream = deps.fetch ?? pinnedFetch
   const deadline = AbortSignal.timeout(timeoutMs)
+  const protectedValues = input.headers.map((header) => header.value)
 
   let httpStatus: number | undefined
 
@@ -232,7 +209,10 @@ export async function probeRemoteMcpServer(
         signal: deadline,
       })
 
-      return await readMcpHttpResponse(response)
+      return await readMcpHttpResponse(response, MAX_DECLARATION_RESPONSE_BYTES, {
+        ...requestMetadata(body),
+        signal: deadline,
+      })
     })
 
   const post: McpPost = async (url, headers, body) => {
@@ -256,17 +236,27 @@ export async function probeRemoteMcpServer(
 
   try {
     const declaration = await Promise.race([
-      listRemoteMcpDeclaration(input.url, input.headers, post, maxBytes),
+      listRemoteMcpDeclaration(input.url, input.headers, post, maxBytes, {
+        strict: true,
+        protect: (secret) => {
+          protectedValues.push(secret)
+        },
+      }),
       expired,
     ])
-    const { tools, toolCount, truncated } = sanitizeTools(declaration.tools, declaration.truncated)
+    const { tools, toolCount, partial, truncated } = sanitizeProbeTools(
+      declaration.tools,
+      protectedValues,
+      declaration.truncated,
+    )
 
     return {
       ok: true,
       status: 'ok',
       latencyMs: elapsed(),
       tools,
-      toolCount,
+      ...(toolCount !== undefined ? { toolCount } : {}),
+      ...(partial ? { partial: true } : {}),
       ...(truncated ? { truncated: true } : {}),
     }
   } catch (err) {
