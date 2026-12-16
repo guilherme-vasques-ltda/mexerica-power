@@ -1,6 +1,7 @@
 // What the usage record keeps, for the registry: one event per use of a metered service.
 import { eraseAccountUsage, usageEvents } from '../metering/events'
 
+import { MEETINGS_TEAM_DATA } from './meetings-data'
 import { sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
@@ -16,4 +17,5 @@ export const METERING_TEAM_DATA: TeamDataEntry[] = [
     eraseAccount: eraseAccountUsage,
     expiresWithin: '13 months',
   },
+  ...MEETINGS_TEAM_DATA,
 ]

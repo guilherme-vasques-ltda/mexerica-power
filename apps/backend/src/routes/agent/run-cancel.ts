@@ -6,7 +6,7 @@ import { revokeStandingAccessForActor } from '@/lib/claude-code-preview/computer
 import { abandonPendingPreviewWaits } from '@/lib/claude-code-preview/decision-waiter'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
 import { cancelConversationRuntime } from '@/lib/claude-code-preview/session-execution-state'
-import { leaveMeeting } from '@/lib/meetings/recall'
+import { leaveMeetingByBotId } from '@/lib/meetings/meetings'
 import { logError } from '@/lib/observability'
 import { cancelApprovalWaits } from '@/mexerica/decision-cards/store'
 
@@ -58,7 +58,7 @@ export async function stopConversationTurn(
   // The call's next sentence would start the turn again, so its bot leaves.
   // Not awaited: Stop never waits on Recall.
   if (conversation.meeting)
-    void leaveMeeting(conversation.meeting.botId).catch((error: unknown) => {
+    void leaveMeetingByBotId(conversation.meeting.botId).catch((error: unknown) => {
       logError('meeting.leave_failed', error, { session_id: sessionId })
     })
   // Stop also cuts the computer access the turn holds (MEP-393); never waited on.
