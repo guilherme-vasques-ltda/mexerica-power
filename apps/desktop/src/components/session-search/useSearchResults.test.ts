@@ -17,11 +17,13 @@ mock.module('../../api.ts', {
   },
 })
 let visits: { sessionId: string; openedAt: number }[] = []
+let syncVisits: (() => Promise<{ sessionId: string; openedAt: number }[]>) | null = null
 let forgotten: string[] = []
 
 mock.module('../../lib/sessionHistory.ts', {
   namedExports: {
     readSessionHistory: () => visits,
+    syncSessionHistory: () => (syncVisits ? syncVisits() : Promise.resolve(visits)),
     forgetSessionVisits: (_user: string, _team: string, ids: string[]) => forgotten.push(...ids),
   },
 })
@@ -56,11 +58,11 @@ mock.module('react', {
 })
 const { useSearchResults } = await import('./useSearchResults.ts')
 
-function render(query = 'deploy') {
+function render(query = 'deploy', teamId = 'team', userId = 'user') {
   index = 0
 
   // eslint-disable-next-line react-hooks/rules-of-hooks -- Run the real hook with a deterministic effect scheduler.
-  return useSearchResults('team', 'user', 'sessions', query, members)
+  return useSearchResults(teamId, userId, 'sessions', query, members)
 }
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve))
 const page = (ids: string[], nextCursor: string | null = null) => ({
@@ -71,6 +73,7 @@ const page = (ids: string[], nextCursor: string | null = null) => ({
 
 beforeEach(() => {
   visits = []
+  syncVisits = null
   forgotten = []
   slots = []
   dependencies = undefined
@@ -170,6 +173,50 @@ test('a recent chat that is gone or no longer yours leaves the history, so it is
     )
     // A temporary failure keeps its visit.
     assert.deepEqual(forgotten, ['deleted', 'left'])
+  } finally {
+    if (oldWindow) Object.defineProperty(globalThis, 'window', oldWindow)
+    else Reflect.deleteProperty(globalThis, 'window')
+  }
+})
+
+test('recent mode syncs visits from backend and falls back to local history if sync throws', async () => {
+  const oldWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
+
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      api: {
+        agentGetConversation: async (sessionId: string) => ({ sessionId }),
+      },
+    },
+  })
+  try {
+    visits = [{ sessionId: 'local-only', openedAt: 100 }]
+    syncVisits = async () => [
+      { sessionId: 'from-other-device', openedAt: 300 },
+      { sessionId: 'local-only', openedAt: 100 },
+    ]
+    render('', 'team-sync', 'user-sync')
+    await flush()
+    assert.deepEqual(
+      render('', 'team-sync', 'user-sync').sessions.map((r) => r.conversation.sessionId),
+      ['from-other-device', 'local-only'],
+    )
+
+    // Fallback to local history when sync rejects.
+    cleanup?.()
+    slots = []
+    dependencies = undefined
+    cleanup = undefined
+    syncVisits = async () => {
+      throw new Error('sync boom')
+    }
+    render('', 'team-fallback', 'user-fallback')
+    await flush()
+    assert.deepEqual(
+      render('', 'team-fallback', 'user-fallback').sessions.map((r) => r.conversation.sessionId),
+      ['local-only'],
+    )
   } finally {
     if (oldWindow) Object.defineProperty(globalThis, 'window', oldWindow)
     else Reflect.deleteProperty(globalThis, 'window')

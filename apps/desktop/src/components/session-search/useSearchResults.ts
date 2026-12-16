@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { api, parseAtlasError } from '../../api.ts'
-import { forgetSessionVisits, readSessionHistory } from '../../lib/sessionHistory.ts'
+import {
+  forgetSessionVisits,
+  readSessionHistory,
+  syncSessionHistory,
+} from '../../lib/sessionHistory.ts'
 
 import type { AgentConversation } from '../../api.ts'
 import type { TeamMember } from '../../types'
@@ -38,13 +42,14 @@ export function useSearchResults(
 
   useEffect(() => {
     let cancelled = false
+    const isCancelled = () => cancelled
 
     mounted.current = true
     async function load() {
       if (mode === 'people') {
         const members = await loadPeople()
 
-        if (!cancelled)
+        if (!isCancelled())
           setPeople(
             members.filter(
               (member) =>
@@ -55,9 +60,14 @@ export function useSearchResults(
             ),
           )
       } else if (recent) {
-        // Persist IDs only, and recheck access before showing any metadata. Use
-        // the raw detail API so previewing a result doesn't mark its messages read.
-        const visits = readSessionHistory(userId, teamId)
+        // Persist IDs only, sync with the backend (falling back to the local cache when offline),
+        // and recheck access before showing any metadata. Use the raw detail API so previewing
+        // a result doesn't mark its messages read.
+        const visits = await syncSessionHistory(userId, teamId).catch(() =>
+          readSessionHistory(userId, teamId),
+        )
+
+        if (isCancelled()) return
         const results = await Promise.allSettled(
           visits.map(async (visit) => ({
             conversation: await window.api.agentGetConversation(visit.sessionId, teamId, {
@@ -68,7 +78,7 @@ export function useSearchResults(
           })),
         )
 
-        if (cancelled) return
+        if (isCancelled()) return
         const refused = (result: PromiseSettledResult<unknown>) =>
           result.status === 'rejected' &&
           ['not_found', 'forbidden'].includes(parseAtlasError(result.reason).code ?? '')
