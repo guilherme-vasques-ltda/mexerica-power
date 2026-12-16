@@ -39,6 +39,7 @@ import {
   revokeGithubToken,
 } from '@/lib/personal-credentials/github'
 import { publicProtocol } from '@/mexerica/app-link'
+import { dispatchGithubBotWebhook } from '@/mexerica/bot-dispatch/github-dispatch'
 import { requireInstallationAdmin } from '@/mexerica/github-installation-admin'
 
 import type { InstallFlowState } from '@/lib/byos/github-install-flow'
@@ -299,16 +300,24 @@ githubAppRoutes.post('/webhook', async (c) => {
         installation_id: installationId,
       })
     }
-  } else if (event === 'pull_request') {
-    // Linked sessions receive it through routeResourceWebhook below.
+  } else if (
+    event === 'pull_request' ||
+    event === 'issues' ||
+    event === 'issue_comment' ||
+    event === 'pull_request_review_comment'
+  ) {
+    // Linked sessions and bot dispatches receive these below.
   } else if (event === 'ping') {
     logEvent('info', 'github.webhook.ping', { delivery })
   } else {
     logEvent('info', 'github.webhook.ignored', { delivery, github_event: event })
   }
 
+  const deliveryId = delivery === '?' ? '' : delivery
+
   // Preserve installation cleanup even if resource delivery fails.
-  await routeResourceWebhook(event, payload, delivery === '?' ? '' : delivery)
+  await routeResourceWebhook(event, payload, deliveryId)
+  await dispatchGithubBotWebhook(event, payload, deliveryId)
 
   return c.body(null, 204)
 })

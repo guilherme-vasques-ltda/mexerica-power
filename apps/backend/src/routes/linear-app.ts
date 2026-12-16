@@ -1,6 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { appLink } from '@/mexerica/app-link'
-
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -19,6 +17,8 @@ import { finishConnectorOAuth, reboundAccess } from '@/lib/connector-oauth'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { appLink } from '@/mexerica/app-link'
+import { dispatchLinearBotWebhook } from '@/mexerica/bot-dispatch/linear-dispatch'
 import { linearPendingOAuth, teamByosBindings } from '@/models'
 
 import type { BindingAccess, LinearWorkspaceBinding } from '@/models'
@@ -240,6 +240,7 @@ linearAppRoutes.post('/webhook', async (c) => {
     )
   }
   await applyLinearIssueWebhook(payload)
+  await dispatchLinearBotWebhook(payload, c.req.header('Linear-Delivery') ?? '')
   logEvent('info', 'linear.webhook.acknowledged', {
     type: payload.type ?? 'unknown',
     action: payload.action ?? 'unknown',

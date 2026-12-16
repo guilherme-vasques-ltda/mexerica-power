@@ -57,6 +57,7 @@ import { setupWebhookIndexes } from '@/lib/webhooks/store'
 import { setupTelegramIndexes } from '@/lib/telegram/store'
 import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
+import { setupBotDispatchIndexes } from '@/mexerica/bot-dispatch/idempotency'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
 import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
@@ -106,6 +107,7 @@ export async function setupIndexes(): Promise<void> {
     ['vault restart', setupVaultRestartIndexes],
     ['vault generations', setupVaultGenerationIndexes],
     ['berga', setupBergaIndexes],
+    ['bot-dispatch', setupBotDispatchIndexes],
     ['private-rooms', setupPrivateRoomIndexes],
     ['vault-entries', setupVaultEntryIndexes],
     ['vault-files', setupVaultFileIndexes],
