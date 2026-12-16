@@ -1,6 +1,6 @@
 // Synced recent sessions routes (MEP-886), mounted under /agent.
 // Keeps each member's recently opened sessions per team while rechecking read access on every
-// read, write, and initial local-history import.
+// read, write, delete, and initial local-history import, and returning a monotonic revision.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -12,14 +12,13 @@ import { normalizeOptionalTeamId, resolveVerifiedTeamId } from '@/routes/agent/t
 import {
   MAX_SESSION_RECENTS,
   getStoredSessionRecents,
-  mergeSessionVisits,
+  importSessionRecents,
   readableSessionIds,
   recordSessionRecent,
   removeSessionRecents,
-  replaceStoredSessionRecents,
 } from './store'
 
-import type { SessionRecentVisit } from './store'
+import type { SessionRecentsState } from './store'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
@@ -64,20 +63,34 @@ export type SessionRecentsDeps = {
     c: Context<{ Variables: AuthVariables }>,
     candidate: string | undefined,
   ) => Promise<string | undefined>
-  getStored: typeof getStoredSessionRecents
-  replaceStored: typeof replaceStoredSessionRecents
-  record: typeof recordSessionRecent
-  remove: typeof removeSessionRecents
+  getStored: (userId: string, teamId: string) => Promise<SessionRecentsState>
+  record: (
+    userId: string,
+    teamId: string,
+    visit: { sessionId: string; openedAt: number },
+  ) => Promise<SessionRecentsState>
+  importRecents: (
+    userId: string,
+    teamId: string,
+    incoming: readonly { sessionId: string; openedAt: number }[],
+    pruneIds?: readonly string[],
+  ) => Promise<SessionRecentsState>
+  remove: (
+    userId: string,
+    teamId: string,
+    sessionIds: readonly string[],
+  ) => Promise<SessionRecentsState>
   readable: typeof readableSessionIds
   now: () => number
 }
 
 const liveDeps: SessionRecentsDeps = {
   resolveTeam: resolveVerifiedTeamId,
-  getStored: getStoredSessionRecents,
-  replaceStored: replaceStoredSessionRecents,
-  record: recordSessionRecent,
-  remove: removeSessionRecents,
+  getStored: (userId, teamId) => getStoredSessionRecents(userId, teamId),
+  record: (userId, teamId, visit) => recordSessionRecent(userId, teamId, visit),
+  importRecents: (userId, teamId, incoming, pruneIds) =>
+    importSessionRecents(userId, teamId, incoming, pruneIds),
+  remove: (userId, teamId, sessionIds) => removeSessionRecents(userId, teamId, sessionIds),
   readable: readableSessionIds,
   now: () => Date.now(),
 }
@@ -119,40 +132,63 @@ function clampOpenedAt(openedAt: number | undefined, nowMs: number): number {
   return truncated > nowMs + FUTURE_DRIFT_MS ? nowMs : truncated
 }
 
-function sameVisits(a: readonly SessionRecentVisit[], b: readonly SessionRecentVisit[]): boolean {
-  return (
-    a.length === b.length &&
-    a.every((item, at) => b[at]?.sessionId === item.sessionId && b[at].openedAt === item.openedAt)
-  )
-}
-
 export function createSessionRecentsRoutes(deps: Partial<SessionRecentsDeps> = {}) {
-  const { resolveTeam, getStored, replaceStored, record, remove, readable, now } = {
+  const { resolveTeam, getStored, record, importRecents, remove, readable, now } = {
     ...liveDeps,
     ...deps,
   }
   const app = new Hono<{ Variables: AuthVariables }>()
+
+  /**
+   * Filters `state.visits` to sessions currently readable by `userId` in `teamId` and atomically
+   * prunes any revoked/deleted IDs without clobbering concurrent writes.
+   */
+  async function sanitizeState(
+    userId: string,
+    teamId: string,
+    state: SessionRecentsState,
+    knownReadable?: ReadonlySet<string>,
+  ): Promise<SessionRecentsState> {
+    if (state.visits.length === 0) return { visits: [], revision: state.revision }
+    const unchecked = state.visits
+      .map((visit) => visit.sessionId)
+      .filter((id) => !knownReadable?.has(id))
+    const checked = unchecked.length > 0 ? await readable(userId, teamId, unchecked) : new Set()
+    const isAllowed = (id: string) => (knownReadable?.has(id) ?? false) || checked.has(id)
+    const revokedIds = state.visits
+      .filter((visit) => !isAllowed(visit.sessionId))
+      .map((visit) => visit.sessionId)
+
+    if (revokedIds.length === 0) {
+      return {
+        visits: state.visits.slice(0, MAX_SESSION_RECENTS),
+        revision: state.revision,
+      }
+    }
+    const pruned = await remove(userId, teamId, revokedIds)
+    const extraIds = pruned.visits
+      .map((visit) => visit.sessionId)
+      .filter((id) => !isAllowed(id) && !revokedIds.includes(id))
+    const extraAllowed = extraIds.length > 0 ? await readable(userId, teamId, extraIds) : new Set()
+
+    return {
+      visits: pruned.visits
+        .filter((visit) => isAllowed(visit.sessionId) || extraAllowed.has(visit.sessionId))
+        .slice(0, MAX_SESSION_RECENTS),
+      revision: pruned.revision,
+    }
+  }
 
   app.get(RECENTS_PATH, async (c) => {
     personOnly(c)
     const userId = c.get('userId')
     const teamId = await requireVerifiedTeamId(c, c.req.query('teamId'), resolveTeam)
     const stored = await getStored(userId, teamId)
+    const clean = await sanitizeState(userId, teamId, stored)
 
     c.header(CACHE_CONTROL, 'no-store')
-    if (stored.length === 0) return c.json({ visits: [] })
-    const allowedIds = await readable(
-      userId,
-      teamId,
-      stored.map((visit) => visit.sessionId),
-    )
-    const allowed = stored.filter((visit) => allowedIds.has(visit.sessionId))
 
-    if (allowed.length !== stored.length) {
-      await replaceStored(userId, teamId, allowed)
-    }
-
-    return c.json({ visits: allowed.slice(0, MAX_SESSION_RECENTS) })
+    return c.json(clean)
   })
 
   app.post(RECENTS_PATH, async (c) => {
@@ -169,14 +205,15 @@ export function createSessionRecentsRoutes(deps: Partial<SessionRecentsDeps> = {
     if (!allowedIds.has(body.sessionId)) {
       throw new AppError(404, 'not_found', 'Conversation not found')
     }
-    const visits = await record(userId, teamId, {
+    const saved = await record(userId, teamId, {
       sessionId: body.sessionId,
       openedAt: clampOpenedAt(body.openedAt, now()),
     })
+    const clean = await sanitizeState(userId, teamId, saved, allowedIds)
 
     c.header(CACHE_CONTROL, 'no-store')
 
-    return c.json({ visits })
+    return c.json(clean)
   })
 
   app.post(`${RECENTS_PATH}/import`, async (c) => {
@@ -195,20 +232,20 @@ export function createSessionRecentsRoutes(deps: Partial<SessionRecentsDeps> = {
       openedAt: clampOpenedAt(visit.openedAt, nowMs),
     }))
     const allIds = [
-      ...stored.map((visit) => visit.sessionId),
+      ...stored.visits.map((visit) => visit.sessionId),
       ...normalizedIncoming.map((visit) => visit.sessionId),
     ]
     const allowedIds = await readable(userId, teamId, allIds)
-    const allowedStored = stored.filter((visit) => allowedIds.has(visit.sessionId))
+    const revokedStoredIds = stored.visits
+      .filter((visit) => !allowedIds.has(visit.sessionId))
+      .map((visit) => visit.sessionId)
     const allowedIncoming = normalizedIncoming.filter((visit) => allowedIds.has(visit.sessionId))
-    const merged = mergeSessionVisits(allowedStored, allowedIncoming, MAX_SESSION_RECENTS)
+    const merged = await importRecents(userId, teamId, allowedIncoming, revokedStoredIds)
+    const clean = await sanitizeState(userId, teamId, merged, allowedIds)
 
-    if (!sameVisits(merged, stored)) {
-      await replaceStored(userId, teamId, merged)
-    }
     c.header(CACHE_CONTROL, 'no-store')
 
-    return c.json({ visits: merged })
+    return c.json(clean)
   })
 
   app.delete(`${RECENTS_PATH}/:sessionId`, async (c) => {
@@ -220,11 +257,12 @@ export function createSessionRecentsRoutes(deps: Partial<SessionRecentsDeps> = {
     if (!sessionId || sessionId.length > 200) {
       throw new AppError(400, 'invalid_request', 'sessionId is required')
     }
-    const visits = await remove(userId, teamId, [sessionId])
+    const updated = await remove(userId, teamId, [sessionId])
+    const clean = await sanitizeState(userId, teamId, updated)
 
     c.header(CACHE_CONTROL, 'no-store')
 
-    return c.json({ visits })
+    return c.json(clean)
   })
 
   app.delete(RECENTS_PATH, async (c) => {
@@ -243,11 +281,12 @@ export function createSessionRecentsRoutes(deps: Partial<SessionRecentsDeps> = {
         `Provide between 1 and ${String(MAX_FORGET_IDS)} sessionId query parameters`,
       )
     }
-    const visits = await remove(userId, teamId, sessionIds)
+    const updated = await remove(userId, teamId, sessionIds)
+    const clean = await sanitizeState(userId, teamId, updated)
 
     c.header(CACHE_CONTROL, 'no-store')
 
-    return c.json({ visits })
+    return c.json(clean)
   })
 
   return app

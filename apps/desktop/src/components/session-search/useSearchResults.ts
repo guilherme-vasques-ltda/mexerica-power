@@ -8,6 +8,7 @@ import {
 } from '../../lib/sessionHistory.ts'
 
 import type { AgentConversation } from '../../api.ts'
+import type { SessionVisit } from '../../lib/sessionHistory.ts'
 import type { TeamMember } from '../../types'
 
 export type SessionResult = { conversation: AgentConversation; openedAt?: number }
@@ -60,47 +61,75 @@ export function useSearchResults(
             ),
           )
       } else if (recent) {
-        // Persist IDs only, sync with the backend (falling back to the local cache when offline),
-        // and recheck access before showing any metadata. Use the raw detail API so previewing
-        // a result doesn't mark its messages read.
-        const visits = await syncSessionHistory(userId, teamId).catch(() =>
-          readSessionHistory(userId, teamId),
-        )
+        // Start from local IDs immediately so a slow or hung backend call never delays ⌘K,
+        // then refresh in place once synced recents settle. Use the raw detail API so
+        // previewing a result doesn't mark its messages read.
+        const localVisits = readSessionHistory(userId, teamId)
+        const syncPromise = syncSessionHistory(userId, teamId).catch(() => localVisits)
+        const resolvedById = new Map<string, AgentConversation>()
 
-        if (isCancelled()) return
-        const results = await Promise.allSettled(
-          visits.map(async (visit) => ({
-            conversation: await window.api.agentGetConversation(visit.sessionId, teamId, {
-              tail: 1,
-              runtimeState: 'omit',
+        const loadVisits = async (visits: SessionVisit[]) => {
+          const results = await Promise.allSettled(
+            visits.map(async (visit) => {
+              const existing = resolvedById.get(visit.sessionId)
+              const conversation =
+                existing ??
+                (await window.api.agentGetConversation(visit.sessionId, teamId, {
+                  tail: 1,
+                  runtimeState: 'omit',
+                }))
+
+              resolvedById.set(visit.sessionId, conversation)
+
+              return { conversation, openedAt: visit.openedAt }
             }),
-            openedAt: visit.openedAt,
-          })),
-        )
+          )
+
+          if (isCancelled()) return
+          const refused = (result: PromiseSettledResult<unknown>) =>
+            result.status === 'rejected' &&
+            ['not_found', 'forbidden'].includes(parseAtlasError(result.reason).code ?? '')
+
+          // Deleted, or no longer theirs: drop it rather than ask again on every open.
+          forgetSessionVisits(
+            userId,
+            teamId,
+            visits.flatMap((visit, at) => (refused(results[at]) ? [visit.sessionId] : [])),
+          )
+          const shown = results.flatMap((result) =>
+            result.status === 'fulfilled' &&
+            !result.value.conversation.archivedAt &&
+            !result.value.conversation.triggerRun
+              ? [result.value]
+              : [],
+          )
+
+          recentCache.set(cacheKey, shown)
+          setSessions(shown)
+          // A temporary failure must not look like an empty history.
+          setError(results.some((result) => result.status === 'rejected' && !refused(result)))
+        }
+
+        if (localVisits.length > 0) {
+          await loadVisits(localVisits)
+          if (isCancelled()) return
+          setLoading(false)
+        }
+
+        const syncedVisits = await syncPromise
 
         if (isCancelled()) return
-        const refused = (result: PromiseSettledResult<unknown>) =>
-          result.status === 'rejected' &&
-          ['not_found', 'forbidden'].includes(parseAtlasError(result.reason).code ?? '')
+        const sameList =
+          syncedVisits.length === localVisits.length &&
+          syncedVisits.every(
+            (visit, at) =>
+              visit.sessionId === localVisits[at]?.sessionId &&
+              visit.openedAt === localVisits[at]?.openedAt,
+          )
 
-        // Deleted, or no longer theirs: drop it rather than ask again on every open.
-        forgetSessionVisits(
-          userId,
-          teamId,
-          visits.flatMap((visit, at) => (refused(results[at]) ? [visit.sessionId] : [])),
-        )
-        const shown = results.flatMap((result) =>
-          result.status === 'fulfilled' &&
-          !result.value.conversation.archivedAt &&
-          !result.value.conversation.triggerRun
-            ? [result.value]
-            : [],
-        )
-
-        recentCache.set(cacheKey, shown)
-        setSessions(shown)
-        // A temporary failure must not look like an empty history.
-        setError(results.some((result) => result.status === 'rejected' && !refused(result)))
+        if (localVisits.length === 0 || !sameList) {
+          await loadVisits(syncedVisits)
+        }
       } else {
         const page = await api.agentListConversations(teamId, {
           scope: 'team',

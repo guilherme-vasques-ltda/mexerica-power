@@ -1,104 +1,59 @@
-import { parseAtlasError } from '../api/errors.ts'
-import { readLocalStorage, writeLocalStorage } from '../app/localStorage.ts'
+import {
+  SESSION_HISTORY_LIMIT,
+  commitRemoteSnapshot,
+  dropPendingSessionMutations,
+  errorCode,
+  isDefinitiveError,
+  isRouteUnsupported,
+  isSessionHistoryImported,
+  markSessionHistoryImported,
+  mergeSessionVisits,
+  parseSessionHistory,
+  readPendingSessionMutations,
+  readSessionHistory,
+  sessionHistoryImportedKey,
+  sessionHistoryKey,
+  sessionHistoryPendingKey,
+  upsertPendingSessionMutations,
+  writeSessionHistory,
+} from './session-history/store.ts'
 
-export type SessionVisit = { sessionId: string; openedAt: number }
-const LIMIT = 8
+import type {
+  PendingSessionMutation,
+  ScopeSyncState,
+  SessionRecentsSnapshot,
+  SessionVisit,
+} from './session-history/store.ts'
+
+export {
+  mergeSessionVisits,
+  parseSessionHistory,
+  readPendingSessionMutations,
+  readSessionHistory,
+  sessionHistoryImportedKey,
+  sessionHistoryKey,
+  sessionHistoryPendingKey,
+}
+export type { PendingSessionMutation, SessionRecentsSnapshot, SessionVisit }
 
 type RecentsBridge = {
-  mexericaListSessionRecents?: (teamId: string) => Promise<{ visits: SessionVisit[] }>
+  mexericaListSessionRecents?: (teamId: string) => Promise<SessionRecentsSnapshot>
   mexericaRecordSessionRecent?: (
     teamId: string,
     sessionId: string,
     openedAt?: number,
-  ) => Promise<{ visits: SessionVisit[] }>
+  ) => Promise<SessionRecentsSnapshot>
   mexericaImportSessionRecents?: (
     teamId: string,
     visits: SessionVisit[],
-  ) => Promise<{ visits: SessionVisit[] }>
+  ) => Promise<SessionRecentsSnapshot>
   mexericaForgetSessionRecents?: (
     teamId: string,
     sessionIds: string[],
-  ) => Promise<{ visits: SessionVisit[] }>
-}
-
-type ScopeSyncState = {
-  pendingRecords: Map<string, number>
-  pendingForgets: Set<string>
-  inFlightSync: Promise<SessionVisit[]> | null
-  unsupported: boolean
+  ) => Promise<SessionRecentsSnapshot>
 }
 
 const syncStates = new Map<string, ScopeSyncState>()
-
-export function sessionHistoryKey(userId: string, teamId: string): string {
-  return `nuphos.sessionHistory.${JSON.stringify([userId, teamId])}`
-}
-
-export function sessionHistoryImportedKey(userId: string, teamId: string): string {
-  return `nuphos.sessionHistory.imported.${JSON.stringify([userId, teamId])}`
-}
-
-function isValidVisit(entry: unknown): entry is SessionVisit {
-  return (
-    typeof entry === 'object' &&
-    entry !== null &&
-    'sessionId' in entry &&
-    typeof entry.sessionId === 'string' &&
-    entry.sessionId.length > 0 &&
-    'openedAt' in entry &&
-    typeof entry.openedAt === 'number' &&
-    Number.isFinite(entry.openedAt)
-  )
-}
-
-export function parseSessionHistory(raw: string | null): SessionVisit[] {
-  try {
-    const entries: unknown = JSON.parse(raw ?? '[]')
-
-    if (!Array.isArray(entries)) return []
-
-    return entries.filter(isValidVisit).slice(0, LIMIT)
-  } catch {
-    return []
-  }
-}
-
-export function mergeSessionVisits(
-  primary: readonly SessionVisit[],
-  secondary: readonly SessionVisit[],
-): SessionVisit[] {
-  const byId = new Map<string, number>()
-
-  for (const visit of [...primary, ...secondary]) {
-    if (!isValidVisit(visit)) continue
-    const prev = byId.get(visit.sessionId)
-
-    if (prev === undefined || visit.openedAt > prev) {
-      byId.set(visit.sessionId, visit.openedAt)
-    }
-  }
-
-  return [...byId.entries()]
-    .map(([sessionId, openedAt]) => ({ sessionId, openedAt }))
-    .sort((a, b) => b.openedAt - a.openedAt)
-    .slice(0, LIMIT)
-}
-
-export function readSessionHistory(userId: string, teamId: string): SessionVisit[] {
-  return parseSessionHistory(readLocalStorage(sessionHistoryKey(userId, teamId)))
-}
-
-function writeSessionHistory(userId: string, teamId: string, visits: SessionVisit[]): void {
-  writeLocalStorage(sessionHistoryKey(userId, teamId), JSON.stringify(visits.slice(0, LIMIT)))
-}
-
-function isImported(userId: string, teamId: string): boolean {
-  return readLocalStorage(sessionHistoryImportedKey(userId, teamId)) === '1'
-}
-
-function markImported(userId: string, teamId: string): void {
-  writeLocalStorage(sessionHistoryImportedKey(userId, teamId), '1')
-}
 
 function scopeState(userId: string, teamId: string): ScopeSyncState {
   const key = sessionHistoryKey(userId, teamId)
@@ -106,9 +61,9 @@ function scopeState(userId: string, teamId: string): ScopeSyncState {
 
   if (existing) return existing
   const created: ScopeSyncState = {
-    pendingRecords: new Map(),
-    pendingForgets: new Set(),
-    inFlightSync: null,
+    running: null,
+    needsRefresh: false,
+    lastRevision: -1,
     unsupported: false,
   }
 
@@ -118,28 +73,168 @@ function scopeState(userId: string, teamId: string): ScopeSyncState {
 }
 
 function recentsBridge(): RecentsBridge | undefined {
-  if (typeof window === 'undefined') return undefined
-
-  return (window as { api?: RecentsBridge }).api
+  return typeof window === 'undefined' ? undefined : (window as { api?: RecentsBridge }).api
 }
 
-function isRouteUnsupported(error: unknown): boolean {
-  return parseAtlasError(error).code === 'route_not_found'
+async function runInitialImport(
+  userId: string,
+  teamId: string,
+  bridge: RecentsBridge,
+  state: ScopeSyncState,
+): Promise<'ok' | 'stop'> {
+  const local = readSessionHistory(userId, teamId)
+
+  if (local.length === 0 || !bridge.mexericaImportSessionRecents) return 'ok'
+  const importedMap = new Map(local.map((visit) => [visit.sessionId, visit.openedAt]))
+
+  try {
+    const res = await bridge.mexericaImportSessionRecents(teamId, local)
+
+    markSessionHistoryImported(userId, teamId)
+    dropPendingSessionMutations(
+      userId,
+      teamId,
+      (item) => item.kind === 'record' && importedMap.get(item.sessionId) === item.openedAt,
+    )
+    commitRemoteSnapshot(userId, teamId, res, state)
+    if (readPendingSessionMutations(userId, teamId).length === 0) state.needsRefresh = false
+
+    return 'ok'
+  } catch (error) {
+    if (isRouteUnsupported(error)) state.unsupported = true
+
+    return 'stop'
+  }
 }
 
-function sanitizeRemoteVisits(visits: unknown): SessionVisit[] {
-  if (!Array.isArray(visits)) return []
+async function replayForgets(
+  userId: string,
+  teamId: string,
+  forgets: readonly PendingSessionMutation[],
+  bridge: RecentsBridge,
+  state: ScopeSyncState,
+): Promise<'ok' | 'stop'> {
+  if (forgets.length === 0) return 'ok'
+  if (!bridge.mexericaForgetSessionRecents) return 'stop'
+  const ids = forgets.map((item) => item.sessionId)
+  const idSet = new Set(ids)
+  const match = (item: PendingSessionMutation) =>
+    item.kind === 'forget' && idSet.has(item.sessionId)
 
-  return mergeSessionVisits(visits.filter(isValidVisit), [])
+  try {
+    const res = await bridge.mexericaForgetSessionRecents(teamId, ids)
+
+    dropPendingSessionMutations(userId, teamId, match)
+    commitRemoteSnapshot(userId, teamId, res, state)
+
+    return 'ok'
+  } catch (error) {
+    if (isRouteUnsupported(error)) {
+      state.unsupported = true
+
+      return 'stop'
+    }
+    if (!isDefinitiveError(error)) return 'stop'
+    dropPendingSessionMutations(userId, teamId, match)
+
+    return 'ok'
+  }
 }
 
-function applyPendingMutations(visits: SessionVisit[], state: ScopeSyncState): SessionVisit[] {
-  const withoutForgotten = visits.filter((visit) => !state.pendingForgets.has(visit.sessionId))
-  const pendingAdded: SessionVisit[] = [...state.pendingRecords.entries()].map(
-    ([sessionId, openedAt]) => ({ sessionId, openedAt }),
-  )
+async function replayRecords(
+  userId: string,
+  teamId: string,
+  records: readonly Extract<PendingSessionMutation, { kind: 'record' }>[],
+  bridge: RecentsBridge,
+  state: ScopeSyncState,
+): Promise<'ok' | 'stop'> {
+  for (const rec of records) {
+    if (!bridge.mexericaRecordSessionRecent) return 'stop'
+    const match = (item: PendingSessionMutation) =>
+      item.kind === 'record' && item.sessionId === rec.sessionId && item.openedAt === rec.openedAt
 
-  return mergeSessionVisits(withoutForgotten, pendingAdded)
+    try {
+      const res = await bridge.mexericaRecordSessionRecent(teamId, rec.sessionId, rec.openedAt)
+
+      dropPendingSessionMutations(userId, teamId, match)
+      commitRemoteSnapshot(userId, teamId, res, state)
+    } catch (error) {
+      if (isRouteUnsupported(error)) {
+        state.unsupported = true
+
+        return 'stop'
+      }
+      if (!isDefinitiveError(error)) return 'stop'
+      dropPendingSessionMutations(userId, teamId, match)
+      if (errorCode(error) === 'not_found' || errorCode(error) === 'forbidden') {
+        writeSessionHistory(
+          userId,
+          teamId,
+          readSessionHistory(userId, teamId).filter((visit) => visit.sessionId !== rec.sessionId),
+        )
+      }
+    }
+  }
+
+  return 'ok'
+}
+
+/**
+ * Serializes all remote recents operations (import, pending replay, list refresh) for one
+ * `(userId, teamId)` scope so offline mutations are replayed on reconnect and stale GET responses
+ * can never overwrite newer confirmed writes.
+ */
+function runScopeSync(userId: string, teamId: string, refresh: boolean): Promise<SessionVisit[]> {
+  if (!userId || !teamId) return Promise.resolve(readSessionHistory(userId, teamId))
+  const bridge = recentsBridge()
+  const state = scopeState(userId, teamId)
+
+  if (!bridge || state.unsupported) return Promise.resolve(readSessionHistory(userId, teamId))
+  if (refresh) state.needsRefresh = true
+  if (state.running) return state.running
+
+  const run = (async () => {
+    try {
+      for (let pass = 0; pass < 8 && !state.unsupported; pass += 1) {
+        if (!isSessionHistoryImported(userId, teamId)) {
+          if ((await runInitialImport(userId, teamId, bridge, state)) === 'stop') break
+        }
+        const pending = readPendingSessionMutations(userId, teamId)
+
+        if (pending.length > 0) {
+          const forgets = pending.filter((item) => item.kind === 'forget')
+          const records = pending.filter(
+            (item): item is Extract<PendingSessionMutation, { kind: 'record' }> =>
+              item.kind === 'record',
+          )
+
+          if ((await replayForgets(userId, teamId, forgets, bridge, state)) === 'stop') break
+          if ((await replayRecords(userId, teamId, records, bridge, state)) === 'stop') break
+          continue
+        }
+        if (!state.needsRefresh || !bridge.mexericaListSessionRecents) break
+        state.needsRefresh = false
+        try {
+          const res = await bridge.mexericaListSessionRecents(teamId)
+
+          if (!isSessionHistoryImported(userId, teamId)) markSessionHistoryImported(userId, teamId)
+          commitRemoteSnapshot(userId, teamId, res, state)
+        } catch (error) {
+          if (isRouteUnsupported(error)) state.unsupported = true
+          break
+        }
+        if (readPendingSessionMutations(userId, teamId).length === 0 && !state.needsRefresh) break
+      }
+
+      return readSessionHistory(userId, teamId)
+    } finally {
+      state.running = null
+    }
+  })()
+
+  state.running = run
+
+  return run
 }
 
 /** Resets in-memory sync state (for tests). */
@@ -148,50 +243,11 @@ export function resetSessionHistorySyncState(): void {
 }
 
 /**
- * Syncs this person's recent sessions for `teamId` with the backend.
- * On the first sync with existing local history, imports those local entries so
- * previously visited sessions are preserved and merged with server recents.
- * Falls back cleanly to the local cache when offline or against an older server.
+ * Syncs this person's recent sessions for `teamId` with the backend: imports legacy local history
+ * once, replays any persisted offline mutations, then refreshes from the server.
  */
 export function syncSessionHistory(userId: string, teamId: string): Promise<SessionVisit[]> {
-  const local = readSessionHistory(userId, teamId)
-
-  if (!userId || !teamId) return Promise.resolve(local)
-  const bridge = recentsBridge()
-  const state = scopeState(userId, teamId)
-
-  if (!bridge?.mexericaListSessionRecents || state.unsupported) {
-    return Promise.resolve(local)
-  }
-  if (state.inFlightSync) return state.inFlightSync
-
-  const list = bridge.mexericaListSessionRecents
-  const run = (async () => {
-    try {
-      const alreadyImported = isImported(userId, teamId)
-      const response =
-        !alreadyImported && local.length > 0 && bridge.mexericaImportSessionRecents
-          ? await bridge.mexericaImportSessionRecents(teamId, local)
-          : await list(teamId)
-
-      if (!alreadyImported) markImported(userId, teamId)
-      const reconciled = applyPendingMutations(sanitizeRemoteVisits(response.visits), state)
-
-      writeSessionHistory(userId, teamId, reconciled)
-
-      return reconciled
-    } catch (error) {
-      if (isRouteUnsupported(error)) state.unsupported = true
-
-      return readSessionHistory(userId, teamId)
-    } finally {
-      state.inFlightSync = null
-    }
-  })()
-
-  state.inFlightSync = run
-
-  return run
+  return runScopeSync(userId, teamId, true)
 }
 
 /** Chats this person can no longer open: asking for them again would only be refused. */
@@ -206,31 +262,14 @@ export function forgetSessionVisits(userId: string, teamId: string, sessionIds: 
   )
   if (!userId || !teamId) return
   const bridge = recentsBridge()
-  const state = scopeState(userId, teamId)
 
-  if (!bridge?.mexericaForgetSessionRecents || state.unsupported) return
-  for (const id of unique) {
-    state.pendingRecords.delete(id)
-    state.pendingForgets.add(id)
-  }
-  void bridge
-    .mexericaForgetSessionRecents(teamId, unique)
-    .then((response) => {
-      for (const id of unique) state.pendingForgets.delete(id)
-      const remote = sanitizeRemoteVisits(response.visits)
-      const base = isImported(userId, teamId)
-        ? remote
-        : mergeSessionVisits(
-            readSessionHistory(userId, teamId).filter((entry) => !unique.includes(entry.sessionId)),
-            remote,
-          )
-
-      writeSessionHistory(userId, teamId, applyPendingMutations(base, state))
-    })
-    .catch((error: unknown) => {
-      for (const id of unique) state.pendingForgets.delete(id)
-      if (isRouteUnsupported(error)) state.unsupported = true
-    })
+  if (!bridge?.mexericaForgetSessionRecents || scopeState(userId, teamId).unsupported) return
+  upsertPendingSessionMutations(
+    userId,
+    teamId,
+    unique.map((sessionId) => ({ kind: 'forget', sessionId })),
+  )
+  void runScopeSync(userId, teamId, false)
 }
 
 export function recordSessionVisit(userId: string, teamId: string, sessionId: string): void {
@@ -242,33 +281,13 @@ export function recordSessionVisit(userId: string, teamId: string, sessionId: st
     teamId,
     [{ sessionId, openedAt }, ...entries.filter((entry) => entry.sessionId !== sessionId)].slice(
       0,
-      LIMIT,
+      SESSION_HISTORY_LIMIT,
     ),
   )
   if (!userId || !teamId) return
   const bridge = recentsBridge()
-  const state = scopeState(userId, teamId)
 
-  if (!bridge?.mexericaRecordSessionRecent || state.unsupported) return
-  state.pendingForgets.delete(sessionId)
-  state.pendingRecords.set(sessionId, openedAt)
-  void bridge
-    .mexericaRecordSessionRecent(teamId, sessionId, openedAt)
-    .then((response) => {
-      if (state.pendingRecords.get(sessionId) === openedAt) {
-        state.pendingRecords.delete(sessionId)
-      }
-      const remote = sanitizeRemoteVisits(response.visits)
-      const base = isImported(userId, teamId)
-        ? remote
-        : mergeSessionVisits(readSessionHistory(userId, teamId), remote)
-
-      writeSessionHistory(userId, teamId, applyPendingMutations(base, state))
-    })
-    .catch((error: unknown) => {
-      if (state.pendingRecords.get(sessionId) === openedAt) {
-        state.pendingRecords.delete(sessionId)
-      }
-      if (isRouteUnsupported(error)) state.unsupported = true
-    })
+  if (!bridge?.mexericaRecordSessionRecent || scopeState(userId, teamId).unsupported) return
+  upsertPendingSessionMutations(userId, teamId, [{ kind: 'record', sessionId, openedAt }])
+  void runScopeSync(userId, teamId, false)
 }

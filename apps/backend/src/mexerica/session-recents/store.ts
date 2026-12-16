@@ -1,17 +1,24 @@
 // Synced recent sessions per person and team (MEP-886).
-// Persists session IDs and timestamps only; read access is always rechecked against
-// `agent_conversations` before returning or recording entries.
+// Persists session IDs, timestamps, and a monotonic revision only; writes use optimistic
+// concurrency control (CAS + retry) so concurrent visits or prunes never clobber each other.
 import { readableConversationScope } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
+import { AppError } from '@/lib/errors'
 
 import type { Collection } from 'mongodb'
 
 export const MAX_SESSION_RECENTS = 8
+const MAX_CAS_ATTEMPTS = 8
 
 export type SessionRecentVisit = {
   sessionId: string
   openedAt: number
+}
+
+export type SessionRecentsState = {
+  visits: SessionRecentVisit[]
+  revision: number
 }
 
 export type SessionRecentsDoc = {
@@ -19,8 +26,14 @@ export type SessionRecentsDoc = {
   userId: string
   teamId: string
   visits: SessionRecentVisit[]
+  revision?: number
   updatedAt: Date
 }
+
+export type SessionRecentsCollection = Pick<
+  Collection<SessionRecentsDoc>,
+  'findOne' | 'insertOne' | 'findOneAndUpdate'
+>
 
 export const sessionRecents = (): Collection<SessionRecentsDoc> =>
   db().collection<SessionRecentsDoc>('mexerica_session_recents')
@@ -62,64 +75,166 @@ export function mergeSessionVisits(
     .slice(0, limit)
 }
 
+export function sameSessionVisits(
+  a: readonly SessionRecentVisit[],
+  b: readonly SessionRecentVisit[],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every((item, at) => b[at]?.sessionId === item.sessionId && b[at].openedAt === item.openedAt)
+  )
+}
+
+function isDuplicateKeyError(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
+}
+
+function normalizeDoc(doc: SessionRecentsDoc | null): SessionRecentsState {
+  return {
+    visits: Array.isArray(doc?.visits) ? mergeSessionVisits(doc.visits, []) : [],
+    revision: typeof doc?.revision === 'number' && doc.revision >= 0 ? doc.revision : 0,
+  }
+}
+
 export async function getStoredSessionRecents(
   userId: string,
   teamId: string,
-): Promise<SessionRecentVisit[]> {
-  const doc = await sessionRecents().findOne(
+  col: SessionRecentsCollection = sessionRecents(),
+): Promise<SessionRecentsState> {
+  const doc = await col.findOne(
     { _id: sessionRecentsDocId(userId, teamId) },
-    { projection: { _id: 0, visits: 1 } },
+    { projection: { _id: 0, visits: 1, revision: 1 } },
   )
 
-  return Array.isArray(doc?.visits) ? mergeSessionVisits(doc.visits, []) : []
+  return normalizeDoc(doc)
 }
 
-export async function replaceStoredSessionRecents(
+/**
+ * Applies a pure transform to a `(userId, teamId)` recents doc with optimistic concurrency control.
+ * If another writer commits between read and write, re-reads the latest document and retries.
+ */
+async function mutateSessionRecents(
   userId: string,
   teamId: string,
-  visits: readonly SessionRecentVisit[],
-): Promise<SessionRecentVisit[]> {
-  const normalized = mergeSessionVisits(visits, [])
+  transform: (current: readonly SessionRecentVisit[]) => SessionRecentVisit[] | null,
+  col: SessionRecentsCollection = sessionRecents(),
+): Promise<SessionRecentsState> {
+  const id = sessionRecentsDocId(userId, teamId)
 
-  await sessionRecents().updateOne(
-    { _id: sessionRecentsDocId(userId, teamId) },
-    {
-      $set: {
-        userId,
-        teamId,
-        visits: normalized,
-        updatedAt: new Date(),
+  for (let attempt = 0; attempt < MAX_CAS_ATTEMPTS; attempt += 1) {
+    const doc = await col.findOne({ _id: id }, { projection: { _id: 1, visits: 1, revision: 1 } })
+    const state = normalizeDoc(doc)
+    const nextRaw = transform(state.visits)
+
+    if (nextRaw === null) return state
+    const nextVisits = mergeSessionVisits(nextRaw, [])
+    const now = new Date()
+
+    if (!doc) {
+      try {
+        await col.insertOne({
+          _id: id,
+          userId,
+          teamId,
+          visits: nextVisits,
+          revision: 1,
+          updatedAt: now,
+        })
+
+        return { visits: nextVisits, revision: 1 }
+      } catch (error) {
+        if (isDuplicateKeyError(error)) continue
+        throw error
+      }
+    }
+
+    const nextRevision = state.revision + 1
+    const revisionFilter =
+      doc.revision === undefined ? { revision: { $exists: false } } : { revision: doc.revision }
+    const updated = await col.findOneAndUpdate(
+      { _id: id, ...revisionFilter },
+      {
+        $set: {
+          userId,
+          teamId,
+          visits: nextVisits,
+          revision: nextRevision,
+          updatedAt: now,
+        },
       },
-    },
-    { upsert: true },
-  )
+      { returnDocument: 'after' },
+    )
 
-  return normalized
+    if (updated) return normalizeDoc(updated)
+  }
+
+  throw new AppError(
+    409,
+    'session_recents_conflict',
+    'Recent sessions changed concurrently; please retry',
+  )
 }
 
-export async function recordSessionRecent(
+export function recordSessionRecent(
   userId: string,
   teamId: string,
   visit: SessionRecentVisit,
-): Promise<SessionRecentVisit[]> {
-  const current = await getStoredSessionRecents(userId, teamId)
-  const merged = mergeSessionVisits(current, [visit])
+  col?: SessionRecentsCollection,
+): Promise<SessionRecentsState> {
+  return mutateSessionRecents(
+    userId,
+    teamId,
+    (current) => {
+      const merged = mergeSessionVisits(current, [visit])
 
-  return replaceStoredSessionRecents(userId, teamId, merged)
+      return sameSessionVisits(merged, current) ? null : merged
+    },
+    col,
+  )
 }
 
-export async function removeSessionRecents(
+export function importSessionRecents(
+  userId: string,
+  teamId: string,
+  incoming: readonly SessionRecentVisit[],
+  pruneIds: readonly string[] = [],
+  col?: SessionRecentsCollection,
+): Promise<SessionRecentsState> {
+  const drop = new Set(pruneIds)
+
+  return mutateSessionRecents(
+    userId,
+    teamId,
+    (current) => {
+      const kept = drop.size > 0 ? current.filter((visit) => !drop.has(visit.sessionId)) : current
+      const merged = mergeSessionVisits(kept, incoming)
+
+      return sameSessionVisits(merged, current) ? null : merged
+    },
+    col,
+  )
+}
+
+export function removeSessionRecents(
   userId: string,
   teamId: string,
   sessionIds: readonly string[],
-): Promise<SessionRecentVisit[]> {
+  col?: SessionRecentsCollection,
+): Promise<SessionRecentsState> {
   const drop = new Set(sessionIds)
-  const current = await getStoredSessionRecents(userId, teamId)
-  const remaining = current.filter((visit) => !drop.has(visit.sessionId))
 
-  if (remaining.length === current.length) return current
+  if (drop.size === 0) return getStoredSessionRecents(userId, teamId, col)
 
-  return replaceStoredSessionRecents(userId, teamId, remaining)
+  return mutateSessionRecents(
+    userId,
+    teamId,
+    (current) => {
+      const remaining = current.filter((visit) => !drop.has(visit.sessionId))
+
+      return remaining.length === current.length ? null : remaining
+    },
+    col,
+  )
 }
 
 /**

@@ -179,29 +179,52 @@ test('a recent chat that is gone or no longer yours leaves the history, so it is
   }
 })
 
-test('recent mode syncs visits from backend and falls back to local history if sync throws', async () => {
+test('recent mode renders local visits immediately while sync is pending, then refreshes in place', async () => {
+  const fetched: string[] = []
   const oldWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
 
   Object.defineProperty(globalThis, 'window', {
     configurable: true,
     value: {
       api: {
-        agentGetConversation: async (sessionId: string) => ({ sessionId }),
+        agentGetConversation: async (sessionId: string) => {
+          fetched.push(sessionId)
+
+          return { sessionId }
+        },
       },
     },
   })
   try {
+    let finishSync!: (value: { sessionId: string; openedAt: number }[]) => void
+
     visits = [{ sessionId: 'local-only', openedAt: 100 }]
-    syncVisits = async () => [
+    syncVisits = () =>
+      new Promise((resolve) => {
+        finishSync = resolve
+      })
+
+    render('', 'team-sync', 'user-sync')
+    await flush()
+
+    // Local recents appear immediately without waiting on a hung backend request.
+    assert.equal(render('', 'team-sync', 'user-sync').loading, false)
+    assert.deepEqual(
+      render('', 'team-sync', 'user-sync').sessions.map((r) => r.conversation.sessionId),
+      ['local-only'],
+    )
+
+    // Once background sync finishes, new sessions appear without re-fetching already resolved ones.
+    finishSync([
       { sessionId: 'from-other-device', openedAt: 300 },
       { sessionId: 'local-only', openedAt: 100 },
-    ]
-    render('', 'team-sync', 'user-sync')
+    ])
     await flush()
     assert.deepEqual(
       render('', 'team-sync', 'user-sync').sessions.map((r) => r.conversation.sessionId),
       ['from-other-device', 'local-only'],
     )
+    assert.deepEqual(fetched, ['local-only', 'from-other-device'])
 
     // Fallback to local history when sync rejects.
     cleanup?.()

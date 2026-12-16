@@ -5,9 +5,17 @@ import { errorHandler } from '@/lib/errors'
 import { cliTokenDenied } from '@/lib/identity/cli-token-access'
 
 import { createSessionRecentsRoutes } from './routes'
-import { MAX_SESSION_RECENTS, mergeSessionVisits } from './store'
+import {
+  MAX_SESSION_RECENTS,
+  getStoredSessionRecents,
+  importSessionRecents,
+  mergeSessionVisits,
+  recordSessionRecent,
+  removeSessionRecents,
+  sessionRecentsDocId,
+} from './store'
 
-import type { SessionRecentVisit } from './store'
+import type { SessionRecentsCollection, SessionRecentsDoc, SessionRecentVisit } from './store'
 import type { AuthVariables } from '@/middleware/auth'
 
 const TEAM_A = '507f1f77bcf86cd799439011'
@@ -20,9 +28,64 @@ let nowMs = 1_700_000_000_000
 
 const memberships = new Set<string>()
 const readableByScope = new Map<string, Set<string>>()
-const storedByScope = new Map<string, SessionRecentVisit[]>()
+const docs = new Map<string, SessionRecentsDoc>()
+let onFindOneHook: (() => Promise<void>) | undefined
 
 const scopeKey = (userId: string, teamId: string) => `${userId}:${teamId}`
+
+/** In-memory Mongo-compatible collection enforcing unique `_id` and CAS revision filters. */
+const memoryCollection: SessionRecentsCollection = {
+  findOne: (async (filter: { _id: string }) => {
+    if (onFindOneHook) await onFindOneHook()
+    const doc = docs.get(filter._id)
+
+    return doc ? structuredClone(doc) : null
+  }) as SessionRecentsCollection['findOne'],
+  insertOne: ((doc: SessionRecentsDoc) => {
+    if (docs.has(doc._id)) {
+      return Promise.reject(Object.assign(new Error('E11000 duplicate key'), { code: 11000 }))
+    }
+    docs.set(doc._id, structuredClone(doc))
+
+    return Promise.resolve({ acknowledged: true, insertedId: doc._id })
+  }) as SessionRecentsCollection['insertOne'],
+  findOneAndUpdate: ((
+    filter: { _id: string; revision?: number | { $exists: boolean } },
+    update: { $set: Partial<SessionRecentsDoc> },
+  ) => {
+    const current = docs.get(filter._id)
+
+    if (!current) return Promise.resolve(null)
+    if (typeof filter.revision === 'number' && current.revision !== filter.revision) {
+      return Promise.resolve(null)
+    }
+    if (
+      typeof filter.revision === 'object' &&
+      !filter.revision.$exists &&
+      current.revision !== undefined
+    ) {
+      return Promise.resolve(null)
+    }
+    const next: SessionRecentsDoc = { ...current, ...update.$set }
+
+    docs.set(filter._id, structuredClone(next))
+
+    return Promise.resolve(structuredClone(next))
+  }) as SessionRecentsCollection['findOneAndUpdate'],
+}
+
+function seedVisits(userId: string, teamId: string, visits: SessionRecentVisit[], revision = 1) {
+  const id = sessionRecentsDocId(userId, teamId)
+
+  docs.set(id, {
+    _id: id,
+    userId,
+    teamId,
+    visits: structuredClone(visits),
+    revision,
+    updatedAt: new Date(nowMs),
+  })
+}
 
 function allowRead(userId: string, teamId: string, ...sessionIds: string[]) {
   const key = scopeKey(userId, teamId)
@@ -54,34 +117,13 @@ function buildApp() {
             ? candidate
             : undefined,
         ),
-      getStored: (userId, teamId) =>
-        Promise.resolve([...(storedByScope.get(scopeKey(userId, teamId)) ?? [])]),
-      replaceStored: (userId, teamId, visits) => {
-        const normalized = mergeSessionVisits(visits, [])
-
-        storedByScope.set(scopeKey(userId, teamId), normalized)
-
-        return Promise.resolve(normalized)
-      },
-      record: (userId, teamId, visit) => {
-        const key = scopeKey(userId, teamId)
-        const merged = mergeSessionVisits(storedByScope.get(key) ?? [], [visit])
-
-        storedByScope.set(key, merged)
-
-        return Promise.resolve(merged)
-      },
-      remove: (userId, teamId, sessionIds) => {
-        const key = scopeKey(userId, teamId)
-        const drop = new Set(sessionIds)
-        const remaining = (storedByScope.get(key) ?? []).filter(
-          (visit) => !drop.has(visit.sessionId),
-        )
-
-        storedByScope.set(key, remaining)
-
-        return Promise.resolve(remaining)
-      },
+      getStored: (userId, teamId) => getStoredSessionRecents(userId, teamId, memoryCollection),
+      record: (userId, teamId, visit) =>
+        recordSessionRecent(userId, teamId, visit, memoryCollection),
+      importRecents: (userId, teamId, incoming, pruneIds) =>
+        importSessionRecents(userId, teamId, incoming, pruneIds, memoryCollection),
+      remove: (userId, teamId, sessionIds) =>
+        removeSessionRecents(userId, teamId, sessionIds, memoryCollection),
       readable: (userId, teamId, sessionIds) => {
         const allowed = readableByScope.get(scopeKey(userId, teamId)) ?? new Set<string>()
 
@@ -102,9 +144,10 @@ beforeEach(() => {
   currentAgentRun = undefined
   currentCliToken = undefined
   nowMs = 1_700_000_000_000
+  onFindOneHook = undefined
   memberships.clear()
   readableByScope.clear()
-  storedByScope.clear()
+  docs.clear()
   memberships.add(scopeKey('user-a', TEAM_A))
   memberships.add(scopeKey('user-a', TEAM_B))
   memberships.add(scopeKey('user-b', TEAM_A))
@@ -142,6 +185,140 @@ describe('mergeSessionVisits', () => {
   })
 })
 
+describe('session recents concurrency (CAS)', () => {
+  test('two simultaneous visits both survive via CAS retry (insert and update races)', async () => {
+    // 1. Race on empty doc (duplicate-key 11000 retry)
+    let waiting = 0
+    let release!: () => void
+    const barrier = new Promise<void>((resolve) => {
+      release = resolve
+    })
+
+    onFindOneHook = async () => {
+      if (waiting < 2) {
+        waiting += 1
+        if (waiting === 2) release()
+        await barrier
+      }
+    }
+    await Promise.all([
+      recordSessionRecent(
+        'user-a',
+        TEAM_A,
+        { sessionId: 'first', openedAt: 100 },
+        memoryCollection,
+      ),
+      recordSessionRecent(
+        'user-a',
+        TEAM_A,
+        { sessionId: 'second', openedAt: 200 },
+        memoryCollection,
+      ),
+    ])
+    onFindOneHook = undefined
+
+    const afterInsertRace = await getStoredSessionRecents('user-a', TEAM_A, memoryCollection)
+
+    expect(afterInsertRace.revision).toBe(2)
+    expect(afterInsertRace.visits).toEqual([
+      { sessionId: 'second', openedAt: 200 },
+      { sessionId: 'first', openedAt: 100 },
+    ])
+
+    // 2. Race on existing doc (revision CAS mismatch retry)
+    let updateReads = 0
+    let releaseUpdate!: () => void
+    const updateBarrier = new Promise<void>((resolve) => {
+      releaseUpdate = resolve
+    })
+
+    onFindOneHook = async () => {
+      if (updateReads < 2) {
+        updateReads += 1
+        if (updateReads === 2) releaseUpdate()
+        await updateBarrier
+      }
+    }
+    await Promise.all([
+      recordSessionRecent(
+        'user-a',
+        TEAM_A,
+        { sessionId: 'third', openedAt: 300 },
+        memoryCollection,
+      ),
+      recordSessionRecent(
+        'user-a',
+        TEAM_A,
+        { sessionId: 'fourth', openedAt: 400 },
+        memoryCollection,
+      ),
+    ])
+    onFindOneHook = undefined
+
+    const afterUpdateRace = await getStoredSessionRecents('user-a', TEAM_A, memoryCollection)
+
+    expect(afterUpdateRace.revision).toBe(4)
+    expect(afterUpdateRace.visits.map((v) => v.sessionId)).toEqual([
+      'fourth',
+      'third',
+      'second',
+      'first',
+    ])
+  })
+
+  test('a visit recorded concurrently with GET pruning is never erased', async () => {
+    allowRead('user-a', TEAM_A, 'kept', 'concurrent-visit')
+    seedVisits('user-a', TEAM_A, [
+      { sessionId: 'revoked', openedAt: 200 },
+      { sessionId: 'kept', openedAt: 100 },
+    ])
+
+    // Pause GET right before its prune write so a concurrent POST lands first on revision 1 -> 2.
+    let releasePrune!: () => void
+    const prunePaused = new Promise<void>((resolve) => {
+      releasePrune = resolve
+    })
+    let pruneStarted!: () => void
+    const waitPruneStart = new Promise<void>((resolve) => {
+      pruneStarted = resolve
+    })
+    let findCount = 0
+
+    onFindOneHook = async () => {
+      findCount += 1
+      // Call 1: GET initial read; Call 2: GET prune CAS read -> pause here until POST commits.
+      if (findCount === 2) {
+        pruneStarted()
+        await prunePaused
+      }
+    }
+
+    const getPromise = app.request(`/session-recents?teamId=${TEAM_A}`)
+
+    await waitPruneStart
+    // Concurrent POST commits while GET's prune holds the stale revision.
+    const postRes = await app.request('/session-recents', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ teamId: TEAM_A, sessionId: 'concurrent-visit', openedAt: 500 }),
+    })
+
+    expect(postRes.status).toBe(200)
+    releasePrune()
+    const getRes = await getPromise
+
+    expect(getRes.status).toBe(200)
+    onFindOneHook = undefined
+
+    const finalState = await getStoredSessionRecents('user-a', TEAM_A, memoryCollection)
+
+    expect(finalState.visits).toEqual([
+      { sessionId: 'concurrent-visit', openedAt: 500 },
+      { sessionId: 'kept', openedAt: 100 },
+    ])
+  })
+})
+
 describe('session recents routes', () => {
   test('validates teamId shape and membership before reading or writing', async () => {
     expect((await app.request('/session-recents')).status).toBe(400)
@@ -175,7 +352,7 @@ describe('session recents routes', () => {
     })
 
     expect(denied.status).toBe(404)
-    expect(storedByScope.size).toBe(0)
+    expect(docs.size).toBe(0)
 
     const r1 = await app.request('/session-recents', {
       method: 'POST',
@@ -184,7 +361,10 @@ describe('session recents routes', () => {
     })
 
     expect(r1.status).toBe(200)
-    expect(await r1.json()).toEqual({ visits: [{ sessionId: 'chat-1', openedAt: 1000 }] })
+    expect(await r1.json()).toEqual({
+      visits: [{ sessionId: 'chat-1', openedAt: 1000 }],
+      revision: 1,
+    })
 
     const r2 = await app.request('/session-recents', {
       method: 'POST',
@@ -202,41 +382,90 @@ describe('session recents routes', () => {
         { sessionId: 'chat-2', openedAt: nowMs },
         { sessionId: 'chat-1', openedAt: 1000 },
       ],
+      revision: 2,
     })
 
     // Other team is isolated.
     const teamB = await app.request(`/session-recents?teamId=${TEAM_B}`)
 
-    expect(await teamB.json()).toEqual({ visits: [] })
+    expect(await teamB.json()).toEqual({ visits: [], revision: 0 })
 
     // Other user in the same team is isolated.
     currentUserId = 'user-b'
     const userB = await app.request(`/session-recents?teamId=${TEAM_A}`)
 
-    expect(await userB.json()).toEqual({ visits: [] })
+    expect(await userB.json()).toEqual({ visits: [], revision: 0 })
   })
 
-  test('GET filters out sessions whose access was revoked and prunes them from storage', async () => {
-    allowRead('user-a', TEAM_A, 'kept', 'revoked')
-    storedByScope.set(scopeKey('user-a', TEAM_A), [
-      { sessionId: 'revoked', openedAt: 2000 },
+  test('GET, POST, and DELETE all filter out and prune sessions whose access was revoked', async () => {
+    allowRead('user-a', TEAM_A, 'kept', 'revoked-1', 'revoked-2', 'added', 'removed')
+    seedVisits('user-a', TEAM_A, [
+      { sessionId: 'revoked-1', openedAt: 2000 },
       { sessionId: 'kept', openedAt: 1000 },
     ])
 
-    revokeRead('user-a', TEAM_A, 'revoked')
-    const res = await app.request(`/session-recents?teamId=${TEAM_A}`)
+    // GET filters and prunes revoked-1
+    revokeRead('user-a', TEAM_A, 'revoked-1')
+    const getRes = await app.request(`/session-recents?teamId=${TEAM_A}`)
 
-    expect(res.status).toBe(200)
-    expect(res.headers.get('cache-control')).toBe('no-store')
-    expect(await res.json()).toEqual({ visits: [{ sessionId: 'kept', openedAt: 1000 }] })
-    expect(storedByScope.get(scopeKey('user-a', TEAM_A))).toEqual([
-      { sessionId: 'kept', openedAt: 1000 },
-    ])
+    expect(getRes.status).toBe(200)
+    expect(getRes.headers.get('cache-control')).toBe('no-store')
+    expect(await getRes.json()).toEqual({
+      visits: [{ sessionId: 'kept', openedAt: 1000 }],
+      revision: 2,
+    })
+
+    // POST filters and prunes revoked-2 (even though added is readable)
+    seedVisits(
+      'user-a',
+      TEAM_A,
+      [
+        { sessionId: 'revoked-2', openedAt: 2000 },
+        { sessionId: 'kept', openedAt: 1000 },
+      ],
+      2,
+    )
+    revokeRead('user-a', TEAM_A, 'revoked-2')
+    const postRes = await app.request('/session-recents', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ teamId: TEAM_A, sessionId: 'added', openedAt: 3000 }),
+    })
+
+    expect(postRes.status).toBe(200)
+    expect(await postRes.json()).toEqual({
+      visits: [
+        { sessionId: 'added', openedAt: 3000 },
+        { sessionId: 'kept', openedAt: 1000 },
+      ],
+      revision: 4,
+    })
+
+    // DELETE filters and prunes revoked-2 from the remaining list
+    seedVisits(
+      'user-a',
+      TEAM_A,
+      [
+        { sessionId: 'removed', openedAt: 4000 },
+        { sessionId: 'revoked-2', openedAt: 2000 },
+        { sessionId: 'kept', openedAt: 1000 },
+      ],
+      4,
+    )
+    const delRes = await app.request(`/session-recents/removed?teamId=${TEAM_A}`, {
+      method: 'DELETE',
+    })
+
+    expect(delRes.status).toBe(200)
+    expect(await delRes.json()).toEqual({
+      visits: [{ sessionId: 'kept', openedAt: 1000 }],
+      revision: 6,
+    })
   })
 
   test('POST /import merges initial local history, drops unreadable sessions, and keeps newest timestamps', async () => {
     allowRead('user-a', TEAM_A, 'shared-1', 'local-only', 'server-only')
-    storedByScope.set(scopeKey('user-a', TEAM_A), [
+    seedVisits('user-a', TEAM_A, [
       { sessionId: 'server-only', openedAt: 3000 },
       { sessionId: 'shared-1', openedAt: 2000 },
       { sessionId: 'stale-removed', openedAt: 4000 },
@@ -262,11 +491,13 @@ describe('session recents routes', () => {
         { sessionId: 'shared-1', openedAt: 2500 },
         { sessionId: 'local-only', openedAt: 1500 },
       ],
+      revision: 2,
     })
   })
 
   test('DELETE removes one or multiple sessions even if access was already revoked', async () => {
-    storedByScope.set(scopeKey('user-a', TEAM_A), [
+    allowRead('user-a', TEAM_A, 'a', 'c')
+    seedVisits('user-a', TEAM_A, [
       { sessionId: 'a', openedAt: 3000 },
       { sessionId: 'b', openedAt: 2000 },
       { sessionId: 'c', openedAt: 1000 },
@@ -280,6 +511,7 @@ describe('session recents routes', () => {
         { sessionId: 'a', openedAt: 3000 },
         { sessionId: 'c', openedAt: 1000 },
       ],
+      revision: 2,
     })
 
     const missing = await app.request(`/session-recents?teamId=${TEAM_A}`, { method: 'DELETE' })
@@ -291,6 +523,6 @@ describe('session recents routes', () => {
     })
 
     expect(batch.status).toBe(200)
-    expect(await batch.json()).toEqual({ visits: [] })
+    expect(await batch.json()).toEqual({ visits: [], revision: 3 })
   })
 })

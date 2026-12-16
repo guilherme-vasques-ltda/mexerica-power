@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   forgetSessionVisits,
   parseSessionHistory,
+  readPendingSessionMutations,
   readSessionHistory,
   recordSessionVisit,
   resetSessionHistorySyncState,
@@ -12,7 +13,7 @@ import {
   syncSessionHistory,
 } from './sessionHistory.ts'
 
-import type { SessionVisit } from './sessionHistory.ts'
+import type { SessionRecentsSnapshot, SessionVisit } from './sessionHistory.ts'
 
 function withBrowserEnv(
   api: Record<string, unknown> | undefined,
@@ -59,6 +60,8 @@ function withBrowserEnv(
 }
 
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve))
+const atlasErr = (code: string, message = 'refused') =>
+  new Error(`__ATLAS_API_ERROR__${JSON.stringify({ message, code })}`)
 
 test('corrupt history is ignored and the preview batch is bounded', () => {
   assert.deepEqual(parseSessionHistory('{'), [])
@@ -100,6 +103,7 @@ test('first sync imports existing local history once, then uses list on subseque
             { sessionId: 'remote-newest', openedAt: 300 },
             { sessionId: 'local-1', openedAt: 200 },
           ],
+          revision: 1,
         }
       },
       mexericaListSessionRecents: async (teamId: string) => {
@@ -110,6 +114,7 @@ test('first sync imports existing local history once, then uses list on subseque
             { sessionId: 'remote-later', openedAt: 400 },
             { sessionId: 'remote-newest', openedAt: 300 },
           ],
+          revision: 2,
         }
       },
     },
@@ -141,9 +146,153 @@ test('first sync imports existing local history once, then uses list on subseque
         second.map((v) => v.sessionId),
         ['remote-later', 'remote-newest'],
       )
+    },
+  )
+})
+
+test('offline visits and forgets persist across restarts and replay on reconnect', () => {
+  let online = false
+  let serverVisits: SessionVisit[] = [
+    { sessionId: 'keep', openedAt: 200 },
+    { sessionId: 'remove-me', openedAt: 100 },
+  ]
+  let revision = 1
+  const replayedForgets: string[][] = []
+  const replayedRecords: string[] = []
+
+  return withBrowserEnv(
+    {
+      mexericaListSessionRecents: async () => {
+        if (!online) throw new Error('network offline')
+
+        return { visits: serverVisits, revision }
+      },
+      mexericaRecordSessionRecent: async (_teamId: string, sessionId: string, openedAt = 0) => {
+        if (!online) throw new Error('network offline')
+        replayedRecords.push(sessionId)
+        revision += 1
+        serverVisits = [
+          { sessionId, openedAt },
+          ...serverVisits.filter((v) => v.sessionId !== sessionId),
+        ]
+
+        return { visits: serverVisits, revision }
+      },
+      mexericaForgetSessionRecents: async (_teamId: string, sessionIds: string[]) => {
+        if (!online) throw new Error('network offline')
+        replayedForgets.push(sessionIds)
+        revision += 1
+        serverVisits = serverVisits.filter((v) => !sessionIds.includes(v.sessionId))
+
+        return { visits: serverVisits, revision }
+      },
+    },
+    async (storage) => {
+      storage.set(sessionHistoryImportedKey('u1', 't1'), '1')
+      storage.set(sessionHistoryKey('u1', 't1'), JSON.stringify(serverVisits))
+
+      // Mutate while offline: both requests fail transiently, pending mutations stay persisted.
+      recordSessionVisit('u1', 't1', 'visited-offline')
+      forgetSessionVisits('u1', 't1', ['remove-me'])
+      await flush()
+      await flush()
+
+      assert.equal(readPendingSessionMutations('u1', 't1').length, 2)
+
+      // Simulate restart (in-memory state cleared, localStorage kept) and reconnect.
+      resetSessionHistorySyncState()
+      online = true
+      const synced = await syncSessionHistory('u1', 't1')
+
+      assert.deepEqual(replayedForgets, [['remove-me']])
+      assert.deepEqual(replayedRecords, ['visited-offline'])
+      assert.deepEqual(readPendingSessionMutations('u1', 't1'), [])
       assert.deepEqual(
-        readSessionHistory('u1', 't1').map((v) => v.sessionId),
-        ['remote-later', 'remote-newest'],
+        synced.map((v) => v.sessionId),
+        ['visited-offline', 'keep'],
+      )
+    },
+  )
+})
+
+test('definitive rejection drops pending record and prunes dead local entry', () =>
+  withBrowserEnv(
+    {
+      mexericaRecordSessionRecent: async () => {
+        throw atlasErr('not_found')
+      },
+      mexericaListSessionRecents: async () => ({ visits: [], revision: 1 }),
+    },
+    async (storage) => {
+      storage.set(sessionHistoryImportedKey('u1', 't1'), '1')
+      recordSessionVisit('u1', 't1', 'deleted-chat')
+      await flush()
+      await flush()
+      assert.deepEqual(readPendingSessionMutations('u1', 't1'), [])
+      assert.deepEqual(readSessionHistory('u1', 't1'), [])
+    },
+  ))
+
+test('stale GET response cannot overwrite a newer confirmed POST (reverse order and lower revision)', () => {
+  let resolveSlowGet!: (snapshot: SessionRecentsSnapshot) => void
+  const order: string[] = []
+  let listCount = 0
+
+  return withBrowserEnv(
+    {
+      mexericaListSessionRecents: () => {
+        listCount += 1
+        order.push(`get-${String(listCount)}`)
+        if (listCount === 1) {
+          return new Promise<SessionRecentsSnapshot>((resolve) => {
+            resolveSlowGet = resolve
+          })
+        }
+
+        // Simulate a stale server response carrying an older revision (1 < 2).
+        return Promise.resolve({
+          visits: [{ sessionId: 'older', openedAt: 100 }],
+          revision: 1,
+        })
+      },
+      mexericaRecordSessionRecent: async (_teamId: string, sessionId: string, openedAt = 0) => {
+        order.push(`post-${sessionId}`)
+
+        return {
+          visits: [
+            { sessionId, openedAt },
+            { sessionId: 'older', openedAt: 100 },
+          ],
+          revision: 2,
+        }
+      },
+    },
+    async (storage) => {
+      storage.set(sessionHistoryImportedKey('u1', 't1'), '1')
+      storage.set(
+        sessionHistoryKey('u1', 't1'),
+        JSON.stringify([{ sessionId: 'older', openedAt: 100 }]),
+      )
+
+      // 1. Start GET, then record a visit while GET is in flight.
+      const syncPromise = syncSessionHistory('u1', 't1')
+
+      recordSessionVisit('u1', 't1', 'just-opened')
+      resolveSlowGet({ visits: [{ sessionId: 'older', openedAt: 100 }], revision: 1 })
+      const afterReverseOrder = await syncPromise
+
+      assert.deepEqual(order, ['get-1', 'post-just-opened'])
+      assert.deepEqual(
+        afterReverseOrder.map((v) => v.sessionId),
+        ['just-opened', 'older'],
+      )
+
+      // 2. A subsequent GET returning a lower revision (1 < 2) must be discarded.
+      const afterStaleGet = await syncSessionHistory('u1', 't1')
+
+      assert.deepEqual(
+        afterStaleGet.map((v) => v.sessionId),
+        ['just-opened', 'older'],
       )
     },
   )
@@ -157,11 +306,7 @@ test('sync falls back to local cache when offline and stops hammering unsupporte
     {
       mexericaListSessionRecents: async () => {
         listAttempts += 1
-        if (failCode) {
-          throw new Error(
-            `__ATLAS_API_ERROR__${JSON.stringify({ message: 'Not found', code: failCode })}`,
-          )
-        }
+        if (failCode) throw atlasErr(failCode)
         throw new Error('network offline')
       },
       mexericaImportSessionRecents: async () => {
@@ -175,13 +320,11 @@ test('sync falls back to local cache when offline and stops hammering unsupporte
         JSON.stringify([{ sessionId: 'cached', openedAt: 100 }]),
       )
 
-      // Transient network error preserves local fallback and does NOT mark imported.
       const offline = await syncSessionHistory('u1', 't1')
 
       assert.deepEqual(offline, [{ sessionId: 'cached', openedAt: 100 }])
       assert.equal(storage.get(sessionHistoryImportedKey('u1', 't1')), undefined)
 
-      // Older server (route_not_found) disables further remote requests for this scope.
       failCode = 'route_not_found'
       storage.set(sessionHistoryImportedKey('u1', 't1'), '1')
       const unsupported1 = await syncSessionHistory('u1', 't1')
@@ -191,55 +334,6 @@ test('sync falls back to local cache when offline and stops hammering unsupporte
       assert.deepEqual(unsupported1, [{ sessionId: 'cached', openedAt: 100 }])
       assert.deepEqual(unsupported2, [{ sessionId: 'cached', openedAt: 100 }])
       assert.equal(listAttempts, countAfter404)
-    },
-  )
-})
-
-test('in-flight record survives concurrent list sync and forget syncs deletions to backend', () => {
-  let resolveRecord!: (value: { visits: SessionVisit[] }) => void
-  const forgottenCalls: { teamId: string; sessionIds: string[] }[] = []
-
-  return withBrowserEnv(
-    {
-      mexericaListSessionRecents: async () => ({
-        visits: [{ sessionId: 'older', openedAt: 100 }],
-      }),
-      mexericaRecordSessionRecent: () =>
-        new Promise<{ visits: SessionVisit[] }>((resolve) => {
-          resolveRecord = resolve
-        }),
-      mexericaForgetSessionRecents: async (teamId: string, sessionIds: string[]) => {
-        forgottenCalls.push({ teamId, sessionIds })
-
-        return { visits: [{ sessionId: 'older', openedAt: 100 }] }
-      },
-    },
-    async (storage) => {
-      storage.set(sessionHistoryImportedKey('u1', 't1'), '1')
-      recordSessionVisit('u1', 't1', 'just-opened')
-
-      const synced = await syncSessionHistory('u1', 't1')
-
-      assert.deepEqual(
-        synced.map((v) => v.sessionId),
-        ['just-opened', 'older'],
-      )
-
-      resolveRecord({
-        visits: [
-          { sessionId: 'just-opened', openedAt: synced[0].openedAt },
-          { sessionId: 'older', openedAt: 100 },
-        ],
-      })
-      await flush()
-
-      forgetSessionVisits('u1', 't1', ['just-opened'])
-      await flush()
-      assert.deepEqual(forgottenCalls, [{ teamId: 't1', sessionIds: ['just-opened'] }])
-      assert.deepEqual(
-        readSessionHistory('u1', 't1').map((v) => v.sessionId),
-        ['older'],
-      )
     },
   )
 })
