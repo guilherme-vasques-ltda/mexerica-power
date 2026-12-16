@@ -19,15 +19,27 @@ import { authorizeThreadActor, createAgentThread } from '@/lib/agent/thread-brid
 import { getTeamMembership } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
 
-import { logJoinOutcome } from './join-outcomes'
+import {
+  attachCreatedMeetingBot,
+  attachMeetingTaskSession,
+  createPendingMeetingBot,
+  findMeetingBotByBotId,
+  listPendingTeamMeetingBots,
+  markMeetingBotCreateFailed,
+  recordMeetingBotStatusEvent,
+  resolveMeetingBotCredentials,
+} from './bot-store'
+import { logJoinOutcome, meetingPlatform } from './join-outcomes'
 import {
   createMeetingBot,
   leaveMeeting,
   logMeetingBotFailure,
   meetingBotStatus,
+  OUT_OF_CALL_CODES,
   recallConfig,
   sendMeetingChat,
 } from './recall'
+import { finalizeMeetingBot } from './reconciler'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
@@ -78,22 +90,30 @@ function callOf({ host, pathname }: URL) {
   return (host.endsWith('.zoom.us') ? 'zoom.us' : host) + path
 }
 
-/** Recall's statuses for a bot that is out of its call. */
-const OUT_OF_CALL = new Set([
-  'call_ended',
-  'done',
-  'fatal',
-  'analysis_done',
-  'analysis_failed',
-  'media_expired',
-])
-
 /** A Task's bot is still in its call unless Recall says it left: its end webhook may never have come. */
-const stillInCall = (botId: string) =>
-  meetingBotStatus(botId).then(
-    ({ last }) => !OUT_OF_CALL.has(last?.code ?? ''),
+async function stillInCall(botId: string): Promise<boolean> {
+  const creds = await resolveMeetingBotCredentials(botId)
+
+  return (creds ? meetingBotStatus(botId, creds) : meetingBotStatus(botId)).then(
+    ({ last }) => !OUT_OF_CALL_CODES.has(last?.code ?? ''),
     () => true,
   )
+}
+
+/** Leaves a call using the Recall account stored on the bot record. */
+export async function leaveMeetingByBotId(botId: string): Promise<void> {
+  const creds = await resolveMeetingBotCredentials(botId)
+
+  if (creds) await leaveMeeting(botId, creds)
+  else await leaveMeeting(botId)
+}
+
+async function sendChatByBotId(botId: string, text: string): Promise<void> {
+  const creds = await resolveMeetingBotCredentials(botId)
+
+  if (creds) await sendMeetingChat(botId, text, creds)
+  else await sendMeetingChat(botId, text)
+}
 
 /**
  * Each call bot has one meeting Task, so a team's recent ones are its usage, and
@@ -122,15 +142,22 @@ export async function assertCanJoin(
     .toArray()
   // Every unended bot is checked once: one whose end webhook was lost says nothing of the others.
   const unended = recent.flatMap(({ meeting }) => (meeting && !meeting.endedAt ? [meeting] : []))
+  const pending = await listPendingTeamMeetingBots(teamId)
   const inCall = await Promise.all(unended.map(({ botId }) => stillInCall(botId)))
   const live = unended.filter((_, i) => inCall[i])
+  const livePending = pending.map((bot) => ({
+    botId: bot.botId ?? bot._id,
+    botName: bot.botName,
+    url: bot.meetingUrl,
+  }))
+  const active = [...live, ...livePending]
   const targetCall = callOf(url)
-  const there = live.find((meeting) => callOf(new URL(meeting.url)) === targetCall)
+  const there = active.find((meeting) => callOf(new URL(meeting.url)) === targetCall)
 
   if (there) throw new Error(`${there.botName} from this team is already in that call.`)
-  if (live.length >= maxConcurrent)
+  if (active.length >= maxConcurrent)
     throw new Error(
-      `This workspace already has ${String(live.length)} active meeting ${live.length === 1 ? 'bot' : 'bots'} (limit: ${String(maxConcurrent)}). Wait for it to leave before joining another call.`,
+      `This workspace already has ${String(active.length)} active meeting ${active.length === 1 ? 'bot' : 'bots'} (limit: ${String(maxConcurrent)}). Wait for it to leave before joining another call.`,
     )
   if (recent.length >= limit)
     throw new Error(
@@ -184,13 +211,33 @@ export async function joinMeeting(actor: ThreadActor, meetingUrl: string, brief?
     recall.maxConcurrentBotsPerTeam,
   )
   const botName = bot.title || 'Mexerica agent'
-  const botId = await createMeetingBot({
-    meetingUrl: url.href,
+  const record = await createPendingMeetingBot({
+    teamId: actor.teamId,
+    userId: actor.userId,
+    parentBotSessionId: bot.sessionId,
     botName,
-    face: await faceJpeg(bot),
-    webhookUrl: webhookUrl(),
-    locale: actor.locale,
+    meetingUrl: url.href,
+    platform: meetingPlatform(url.href),
+    accountKind: 'ours',
+    bindingId: null,
+    region: recall.region ?? 'us-west-2',
+    capSeconds: recall.maxDurationSeconds ?? DEFAULT_MAX_DURATION_SECONDS,
   })
+  let botId: string
+
+  try {
+    botId = await createMeetingBot({
+      meetingUrl: url.href,
+      botName,
+      face: await faceJpeg(bot),
+      webhookUrl: webhookUrl(),
+      locale: actor.locale,
+    })
+    await attachCreatedMeetingBot(record._id, botId)
+  } catch (error) {
+    await markMeetingBotCreateFailed(record._id).catch(() => undefined)
+    throw error
+  }
 
   try {
     const task = await createAgentThread(
@@ -203,11 +250,23 @@ export async function joinMeeting(actor: ThreadActor, meetingUrl: string, brief?
       { sessionId: task.threadId },
       { $set: { meeting: { botId, botName, url: url.href } } },
     )
+    await attachMeetingTaskSession(record._id, task.threadId)
 
     return { threadId: task.threadId, _links: task._links }
   } catch (error) {
-    // No Task to hear it, so the bot leaves rather than sit in the call.
-    await leaveMeeting(botId).catch(() => undefined)
+    // No Task to hear it, so the bot leaves rather than sit in the call. If leaving fails,
+    // the bot stays `active` in mexerica_meeting_bots so the reconciler cleans it up.
+    const left = await leaveMeetingByBotId(botId).then(
+      () => true,
+      () => false,
+    )
+
+    if (left) {
+      await finalizeMeetingBot(botId, {
+        code: 'call_ended',
+        subCode: 'task_creation_failed',
+      }).catch(() => undefined)
+    }
     throw error
   }
 }
@@ -229,12 +288,12 @@ async function meetingOf(actor: ThreadActor, threadId = actor.sessionId) {
 }
 
 export async function leaveMeetingTask(actor: ThreadActor, threadId?: string) {
-  await leaveMeeting((await meetingOf(actor, threadId)).botId)
+  await leaveMeetingByBotId((await meetingOf(actor, threadId)).botId)
 }
 
 /** Types in the chat of the call this Task is in. */
 export async function chatInMeeting(actor: ThreadActor, text: string) {
-  await sendMeetingChat((await meetingOf(actor)).botId, text)
+  await sendChatByBotId((await meetingOf(actor)).botId, text)
 }
 
 // CJK recognizers emit a word per character: no spaces between those.
@@ -253,6 +312,15 @@ export function joinWords(words: readonly { text: string }[]): string {
 
 // Recall's status events for a bot that is out of its call, from the dashboard webhook.
 const CALL_ENDED = new Set(['bot.call_ended', 'bot.fatal'])
+
+// Intermediate lifecycle status webhooks recorded on mexerica_meeting_bots without waking the Task.
+const LIFECYCLE_EVENTS = new Set([
+  'bot.joining_call',
+  'bot.in_waiting_room',
+  'bot.in_call_not_recording',
+  'bot.in_call_recording',
+  'bot.done',
+])
 
 function callEndedText({ code, sub_code }: RecallEvent['data']['data']): string | undefined {
   // The Task asked for this one (meeting_leave or Stop), so there is nothing to tell it.
@@ -299,8 +367,11 @@ async function taskHearing(event: RecallEvent) {
 /** Leaves immediately if an active meeting has exceeded the configured duration cap. */
 async function leaveIfDurationExceeded(task: AgentConversation): Promise<boolean> {
   const botId = task.meeting?.botId
+  const botRecord = botId ? await findMeetingBotByBotId(botId) : null
   const maxDurationSeconds =
-    config.meetings.recall?.maxDurationSeconds ?? DEFAULT_MAX_DURATION_SECONDS
+    botRecord?.capSeconds ??
+    config.meetings.recall?.maxDurationSeconds ??
+    DEFAULT_MAX_DURATION_SECONDS
 
   if (
     !botId ||
@@ -308,11 +379,16 @@ async function leaveIfDurationExceeded(task: AgentConversation): Promise<boolean
     Date.now() - task.createdAt.getTime() < maxDurationSeconds * 1000
   )
     return false
-  await leaveMeeting(botId)
+  await leaveMeetingByBotId(botId)
   await agentConversations().updateOne(
     { sessionId: task.sessionId, 'meeting.endedAt': { $exists: false } },
     { $set: { 'meeting.endedAt': new Date() } },
   )
+  await finalizeMeetingBot(botId, {
+    code: 'call_ended',
+    subCode: 'max_duration_reached',
+    fetchDetails: true,
+  }).catch(() => undefined)
   logEvent('info', 'meeting_bot.max_duration_reached', {
     bot_id: botId,
     session_id: task.sessionId,
@@ -325,13 +401,44 @@ async function leaveIfDurationExceeded(task: AgentConversation): Promise<boolean
 /** One Recall delivery becomes one message to the meeting's Task; a redelivery is stored once. */
 export async function handleRecallEvent(deliveryId: string, event: RecallEvent): Promise<void> {
   if (event.event === 'bot.fatal') logFatal(event)
+  if (LIFECYCLE_EVENTS.has(event.event)) {
+    await recordMeetingBotStatusEvent(
+      event.data.bot.id,
+      event.event,
+      event.data.data.code,
+      event.data.data.sub_code,
+    ).catch(() => undefined)
+  }
   const ended = CALL_ENDED.has(event.event)
   const task = await taskHearing(event)
 
-  if (!task?.meeting || !task.teamId) return
-  if (event.event === 'bot.call_ended') await logJoinOutcome(task, event.data.data)
+  if (!task?.meeting || !task.teamId) {
+    if (ended) {
+      await finalizeMeetingBot(event.data.bot.id, {
+        code: event.data.data.code,
+        subCode: event.data.data.sub_code,
+        fetchDetails: true,
+      }).catch(() => undefined)
+    }
+
+    return
+  }
+  if (ended) {
+    const finalized = await finalizeMeetingBot(task.meeting.botId, {
+      code: event.data.data.code,
+      subCode: event.data.data.sub_code,
+      fetchDetails: true,
+    }).catch(() => null)
+
+    if (event.event === 'bot.call_ended')
+      await logJoinOutcome(
+        task,
+        event.data.data,
+        finalized ? { joined: finalized.joined } : undefined,
+      )
+  }
   // An archived Task stays archived, and nobody is left to hear the call.
-  if (task.archivedAt) return ended ? undefined : leaveMeeting(task.meeting.botId)
+  if (task.archivedAt) return ended ? undefined : leaveMeetingByBotId(task.meeting.botId)
   if (!ended && (await leaveIfDurationExceeded(task))) return
   const text = eventText(event, task.meeting.botName)
 
@@ -341,7 +448,7 @@ export async function handleRecallEvent(deliveryId: string, event: RecallEvent):
 
   // Otherwise the bot just goes quiet and nobody in the call knows why.
   if (event.event === 'transcript.failed')
-    void sendMeetingChat(task.meeting.botId, text).catch((error: unknown) => {
+    void sendChatByBotId(task.meeting.botId, text).catch((error: unknown) => {
       logError('meeting.chat_failed', error, { session_id: task.sessionId })
     })
   // Lazy so importing this does not pull in the route graph.
