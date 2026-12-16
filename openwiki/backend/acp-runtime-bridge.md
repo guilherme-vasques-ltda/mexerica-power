@@ -31,12 +31,16 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts
   - id: openwiki-source-e824a34d7041338b89c22485
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
+  - id: openwiki-source-fd1d93a0ca90140f1b91efd1
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts
   - id: openwiki-source-d377c76cdf0361df7b6e3dcf
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts
   - id: openwiki-source-a8e45670913cbdbfd8b232bb
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts
   - id: openwiki-source-3a3b0691cab6d4c386dbfc63
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts
+  - id: openwiki-source-5cc06334eb06d1f46550a80b
+    resource: repo://apps/backend/src/lib/meetings/recall.test.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
@@ -162,7 +166,8 @@ approval, the request is refused.
 `handleOpenAbPermissionRequest` (`openab-permission-bridge.ts`) decides how an
 agent's ordinary tool-permission request is answered outside that exception:
 
-1. If the conversation has **Full Access** (session bypass), it selects the
+1. If **Full Access** applies and the action does not require an explicit
+   decision, the bridge selects the
    agent's `allow_once` option and emits an `authorization-decision` frame.
 2. A **headless** turn (trigger, wake-up) may auto-allow read-only and
    reply-where-called tools (`unattended-permission.ts`).
@@ -177,6 +182,14 @@ agent's ordinary tool-permission request is answered outside that exception:
    is delivered separately and cannot run the expired call.
 
 A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
+
+### Meeting participation
+
+`meeting_join` always requires a person's approval for that call, even
+with Full Access. There is no standing approval. Unattended turns without
+an eligible owner chat cannot join. The meeting Bot posts a pinned notice
+in the caller's language identifying itself and explaining where transcripts
+go. See [meeting settings](../operations/self-hosting-deployment.md#meeting-settings).
 
 ## Mexerica tools exposed to the agent
 

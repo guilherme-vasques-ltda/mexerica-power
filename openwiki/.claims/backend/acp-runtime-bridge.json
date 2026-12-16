@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:324f3357a409fed2bf9b685fd934e6f1e14ec6687bebe5a1f1588ad55099500c",
+  "pageVersion": "sha256:9ea2bc92ee316a9a228cc5781e0cf3660d8a4f2a778846553574e32119fe69c6",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -52,11 +52,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts",
-          "version": "repo-file-v1:sha256:5efdd2496e80f4577749af1944d7574b75254f19448da998e679f9e799a3d7e0"
+          "version": "repo-file-v1:sha256:09dbcfad67ec4c594f272910c0ac583376d0292e2d5404c85ca38d647283d689"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L147-L177",
-          "version": "repo-lines-v1:sha256:37571b91fe0bbdf733736a4e2a46af3fdacee70aefd254c3b273bf29d690c83f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MzM1ZmM4ZjNmMWU1Mjc4YzkxNDQxZDZjYmIyMTA5N2YwMTQzYzMwNmI3YWJkNWU4NjJkYTVhNzI0YTI3NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiYzUwZjA2ODQ5ZmZjYTc2M2NiYWJmZTBhNWEzNzVmNmQ2MmMyYTg1YWVmZWU2MWFhM2UxYWNmM2Y1MjViMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiMTkyYTFmOGNjODFhM2I0M2M3NjNjYjAyZTViNzhlNjgyOWEwZjkxYjQ3MDAyYjdiMjUzNGU4MmM5ZGE3M2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlZmRmZjU0MGZlNTE4ZTM3NjkxYzFmNmVlNGYzMGRlZWY2Nzk3MmU1MzVhMDEzY2I0NjRiOWE2ODc0NWVlOWYifQ"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L132-L176",
+          "version": "repo-lines-v1:sha256:68abba948fc0c031de6e7237137bc19a60172a72aaa797a99638e5c63195b93d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYTMxOWJiODMxMWM1ZmMyMzM4ZDRkODdjZDg3OWVhNTcyN2E0MDJmYWIwOGZkOWJlNjYwOTcxYmJkMTMxY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3MzJlMDJmYjEwYWUxMTg3YjJhYjg4YWFhYTE2NzQzY2RkMGQ2NzM1Mjk3NmFkNGZiN2RhMTY0NzEwYWFlY2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlYzdhNzRhNTQzMzA2OGYxMGYwMDNjMTg0MzI3NjkwNmYwZjkwMTVjZGYxMDA5Zjc0NmZmMTUwNDEyNmVhYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmYzRkMDdiMWI2N2RmNmFhNzEyZGNmMjcxNTBlMjJmMDZjMDJlYzE1ZmJlNmI5OTg4OTc0MjUxZjJhMmJlMTQifQ"
         }
       ]
     },
@@ -150,7 +150,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
-          "version": "repo-file-v1:sha256:36d6e7dd8b3287febba767e0f71af362a4a74cd48e3ee4b2cd4d2c32c08da4d5"
+          "version": "repo-file-v1:sha256:225651757a39751c01a4c26c7885c73397bf1817ac4f733f9fb67e57f6987066"
         }
       ]
     },
@@ -228,11 +228,29 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts",
-          "version": "repo-file-v1:sha256:031d8d5e08a560660e51f60d2ef36e347353508c794dc1171c7f0188b1a42f1b"
+          "version": "repo-file-v1:sha256:74182a275efad31ee6b9afdd7f90804180e7278ecf78ee9811a8106dc5cd3b2a"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts",
           "version": "repo-file-v1:sha256:53f93e6e5d25235218512e537595450122ae6076f8ed67ba8c1db81167df845a"
+        }
+      ]
+    },
+    {
+      "id": "claim_8e8c8c29fb94fc2060e4917e58d0b302",
+      "statement": "Joining a meeting requires individual approval even with Full Access. The Bot posts a localized pinned notice identifying itself and the transcript destination.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts",
+          "version": "repo-file-v1:sha256:74182a275efad31ee6b9afdd7f90804180e7278ecf78ee9811a8106dc5cd3b2a"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts",
+          "version": "repo-file-v1:sha256:db2e78a959eba773d3b65c966abeba8841cf8b3007114121e77d93c54dd39a12"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/recall.test.ts",
+          "version": "repo-file-v1:sha256:94ecab0b872adc280d29ae3e575edc48cad5d0ac7111efbae2d3945f1293b1ad"
         }
       ]
     }
