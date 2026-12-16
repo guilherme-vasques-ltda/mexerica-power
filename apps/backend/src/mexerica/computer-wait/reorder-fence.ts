@@ -167,7 +167,9 @@ export async function settleRepairedPromotion(
 ) {
   const acked = await ackAndVerifyStamp(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
 
-  return acked ? await clearPromotionPendingOnce(wait._id, afterWrite.rollbackSeq ?? 0, now) : null
+  return acked === 'acked'
+    ? await clearPromotionPendingOnce(wait._id, afterWrite.rollbackSeq ?? 0, now)
+    : null
 }
 
 export async function settleStrandedPendingPromotion(waitId: string, now: Date) {
@@ -188,7 +190,7 @@ export async function settleStrandedPendingPromotion(waitId: string, now: Date) 
 
 export async function settleStampedPromotion(
   waitId: string,
-  hasStampInRedis: () => Promise<boolean>,
+  hasStampInRedis: () => Promise<'acked' | 'missing' | 'unknown'>,
 ): Promise<{ status: 'settled' | 'missing' | 'busy' | 'closed'; wait: ComputerWait | null }> {
   for (let attempt = 0; attempt < 25; attempt++) {
     const doc = await computerWaits().findOne({ _id: waitId })
@@ -198,7 +200,13 @@ export async function settleStampedPromotion(
       await delay(20)
       continue
     }
-    if (!(await hasStampInRedis())) return { status: 'missing', wait: doc }
+    const stamp = await hasStampInRedis()
+
+    if (stamp === 'missing') return { status: 'missing', wait: doc }
+    if (stamp === 'unknown') {
+      await delay(20)
+      continue
+    }
     const seq = doc.rollbackSeq ?? 0
     const updated = await computerWaits().findOneAndUpdate(
       {

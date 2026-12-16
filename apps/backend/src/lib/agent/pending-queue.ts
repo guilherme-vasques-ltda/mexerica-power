@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // One queue per session, in arrival order, for people's sends and agents' messages alike.
-import { beforeMissingComputerWait } from '@/mexerica/computer-wait/barrier'
 import { config } from '@/config'
 import { answeringMessages } from '@/mexerica/chat-connect-reply'
+import { beforeMissingComputerWait } from '@/mexerica/computer-wait/barrier'
+import { readQueueAndEpochs } from '@/mexerica/message-queue-snapshot'
 
 import { requiresOwnTurn, TRANSCRIPT_SOURCES } from './pending-message-types'
 import {
@@ -97,13 +98,14 @@ export async function hasQueuedTranscriptMessage(userId: string, sessionId: stri
   return queueHead(await listPendingUserMessages(userId, sessionId), userId).length > 0
 }
 
-export async function runnableQueue(userId: string, sessionId: string) {
-  return await beforeMissingComputerWait(
-    userId,
-    sessionId,
-    await listPendingUserMessages(userId, sessionId),
-  )
+export async function runnableQueueWithEpochs(userId: string, sessionId: string) {
+  const { raw, epochs } = await readQueueAndEpochs(userId, sessionId, parse)
+
+  return { queue: await beforeMissingComputerWait(userId, sessionId, raw), epochs }
 }
+
+export const runnableQueue = async (userId: string, sessionId: string) =>
+  (await runnableQueueWithEpochs(userId, sessionId)).queue
 
 export async function hasWaitingMessageFrom(
   userId: string,
@@ -171,7 +173,7 @@ export async function requeuePendingAtHead(
   if (!config.redis.enabled) {
     const queue = localQueues.get(key) ?? []
     const rest = head
-      ? queue.filter((m) => !matchesLocalWaitingHead(key, head, m, expectedEpoch))
+      ? queue.filter((m, idx) => !matchesLocalWaitingHead(key, head, m, expectedEpoch, idx))
       : queue
     const back = head && rest.length === queue.length ? messages.slice(1) : messages
 

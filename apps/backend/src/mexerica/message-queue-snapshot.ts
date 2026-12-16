@@ -1,6 +1,9 @@
 // Redis snapshot and atomic rewrite helpers for Mexerica's queue store (MEP-162).
 import { createHash } from 'node:crypto'
 
+import { config } from '@/config'
+import { localQueues, pendingKey, tryRedis } from '@/lib/agent/pending-messages'
+import { localReorderEpochs, parseMovedEpochs, reorderEpochKey } from '@/lib/agent/pending-replace'
 import { withRedis } from '@/lib/redis'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -66,22 +69,128 @@ export function localWithinBytes(messages: PendingUserMessage[]) {
   return true
 }
 
-export const REWRITE_LUA = `local count, bytes, nextBytes, max = tonumber(ARGV[1]), 0, 0, tonumber(ARGV[#ARGV])
+export const REWRITE_LUA = `local count, bytes, nextBytes, max, opId = tonumber(ARGV[1]), 0, 0, tonumber(ARGV[#ARGV - 1]), ARGV[#ARGV]
 if redis.call('LLEN', KEYS[1]) ~= count then return 0 end
 for i = 1, count do
   local entry = redis.call('LINDEX', KEYS[1], i - 1)
   bytes = bytes + #entry
   if bytes > max or redis.sha1hex(entry) ~= ARGV[i + 2] then return bytes > max and -1 or 0 end
 end
-for i = count + 3, #ARGV - 1 do
+for i = count + 3, #ARGV - 2 do
   nextBytes = nextBytes + #ARGV[i]
   if nextBytes > max then return -1 end
 end
 redis.call('DEL', KEYS[1])
-for i = count + 3, #ARGV - 1 do redis.call('RPUSH', KEYS[1], ARGV[i]) end
+for i = count + 3, #ARGV - 2 do redis.call('RPUSH', KEYS[1], ARGV[i]) end
 local moved, out = cjson.decode(ARGV[2]), {1}
 if #moved > 0 then
   for _, id in ipairs(moved) do out[#out + 1] = id out[#out + 1] = redis.call('HINCRBY', KEYS[2], id, 1) end
-  redis.call('EXPIRE', KEYS[2], 86400)
 end
+if opId ~= '' then redis.call('HSET', KEYS[2], 'op:' .. opId, cjson.encode(out)) end
+if #moved > 0 or opId ~= '' then redis.call('EXPIRE', KEYS[2], 86400) end
 return out`
+
+async function confirmReorderOp(
+  userId: string,
+  sessionId: string,
+  opId: string,
+): Promise<Map<string, number> | 'none' | null> {
+  const raw = await tryRedis((c) =>
+    c.eval(
+      "return redis.call('HGET', KEYS[1], ARGV[1]) or 'NONE'",
+      1,
+      reorderEpochKey(userId, sessionId),
+      `op:${opId}`,
+    ),
+  )
+
+  if (raw === 'NONE') return 'none'
+  if (typeof raw !== 'string') return null
+  try {
+    const parsed = JSON.parse(raw) as unknown
+
+    return Array.isArray(parsed) && parsed[0] === 1 ? parseMovedEpochs(parsed) : null
+  } catch {
+    return null
+  }
+}
+
+export async function clearReorderOp(userId: string, sessionId: string, opId: string) {
+  await tryRedis((c) => c.hdel(reorderEpochKey(userId, sessionId), `op:${opId}`))
+}
+
+export async function resolveRedisReorderReply(
+  userId: string,
+  sessionId: string,
+  opId: string,
+  result: unknown,
+): Promise<
+  | { status: 'ok'; epochs: Map<string, number> }
+  | { status: 'not_applied' }
+  | { status: 'unavailable' }
+> {
+  if (Array.isArray(result) && result[0] === 1) {
+    return { status: 'ok', epochs: parseMovedEpochs(result) }
+  }
+  if (result !== null) return { status: 'not_applied' }
+  const confirmed = await confirmReorderOp(userId, sessionId, opId)
+
+  if (confirmed === 'none') return { status: 'not_applied' }
+  if (confirmed === null) return { status: 'unavailable' }
+
+  return { status: 'ok', epochs: confirmed }
+}
+
+/** Reads queue items and move-epoch hash together in one atomic Redis Lua round trip. */
+export async function readRedisQueueWithEpochs(
+  key: string,
+  epochKey: string,
+): Promise<{ raws: unknown[]; epochs: Map<string, number> } | null> {
+  const read = await tryRedis((c) =>
+    c.eval(
+      "return {redis.call('LRANGE', KEYS[1], 0, -1), redis.call('HGETALL', KEYS[2])}",
+      2,
+      key,
+      epochKey,
+    ),
+  )
+
+  if (!Array.isArray(read) || !Array.isArray(read[0]) || !Array.isArray(read[1])) return null
+  const epochs = new Map<string, number>()
+  const flat = read[1] as unknown[]
+
+  for (let i = 0; i + 1 < flat.length; i += 2) {
+    const id = flat[i]
+    const n = Number(flat[i + 1])
+
+    if (
+      typeof id === 'string' &&
+      !id.startsWith('settled:') &&
+      !id.startsWith('op:') &&
+      Number.isFinite(n)
+    )
+      epochs.set(id, n)
+  }
+
+  return { raws: read[0] as unknown[], epochs }
+}
+
+/** Reads runnable queue items together with their reorder epoch map (atomic under Redis). */
+export async function readQueueAndEpochs(
+  userId: string,
+  sessionId: string,
+  parse: (raw: unknown) => PendingUserMessage | null,
+): Promise<{ raw: PendingUserMessage[]; epochs: Map<string, number> | null }> {
+  const key = pendingKey(userId, sessionId)
+  const local = localQueues.get(key) ?? []
+
+  if (!config.redis.enabled) {
+    return { raw: [...local], epochs: new Map(localReorderEpochs.get(key) ?? []) }
+  }
+  const read = await readRedisQueueWithEpochs(key, reorderEpochKey(userId, sessionId))
+
+  return {
+    raw: [...local, ...(read?.raws ?? []).map(parse).filter((m) => m !== null)],
+    epochs: read?.epochs ?? null,
+  }
+}

@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Moving waiting messages within a session's queue.
 
+import { randomUUID } from 'node:crypto'
+
 import { config } from '@/config'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
 import {
@@ -9,9 +11,10 @@ import {
   unlockReorderedPromotions,
 } from '@/mexerica/computer-wait/promotion-guards'
 import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wait/rules'
+import { clearReorderOp, resolveRedisReorderReply } from '@/mexerica/message-queue-snapshot'
 
 import { localQueues, pendingKey, tryRedis } from './pending-messages'
-import { bumpLocalMoveEpochs, parseMovedEpochs, reorderEpochKey } from './pending-replace'
+import { bumpLocalMoveEpochs, reorderEpochKey } from './pending-replace'
 
 import type { PendingUserMessage } from './pending-message-types'
 
@@ -101,6 +104,7 @@ export async function reorderPendingUserMessages(
       return true
     }
     const writes = places.map((place, i) => [place, raws[place], JSON.stringify(moved[i])])
+    const opId = randomUUID()
     const result = await tryRedis((c) =>
       c.eval(
         `
@@ -130,8 +134,9 @@ export async function reorderPendingUserMessages(
             out[#out + 1] = id
             out[#out + 1] = redis.call('HINCRBY', KEYS[2], id, 1)
           end
-          redis.call('EXPIRE', KEYS[2], 86400)
         end
+        if ARGV[4] ~= '' then redis.call('HSET', KEYS[2], 'op:' .. ARGV[4], cjson.encode(out)) end
+        if #moved > 0 or ARGV[4] ~= '' then redis.call('EXPIRE', KEYS[2], 86400) end
         return out
       `,
         2,
@@ -140,16 +145,18 @@ export async function reorderPendingUserMessages(
         JSON.stringify(writes),
         barrier?._id ?? '',
         JSON.stringify(movedIds),
+        opId,
       ),
     )
 
     if (result === -1) throw computerWaitPinned()
-    const ok = Array.isArray(result) && result[0] === 1
+    const resolution = await resolveRedisReorderReply(userId, sessionId, opId, result)
 
-    if (ok && movedIds.length > 0)
-      await abandonReorderedPromotions(userId, sessionId, parseMovedEpochs(result))
+    if (resolution.status !== 'ok') return false
+    if (movedIds.length > 0) await abandonReorderedPromotions(userId, sessionId, resolution.epochs)
+    await clearReorderOp(userId, sessionId, opId)
 
-    return ok
+    return true
   } finally {
     if (fenceOp) await unlockReorderedPromotions(userId, sessionId, movedIds, fenceOp)
   }

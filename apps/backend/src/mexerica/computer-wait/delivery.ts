@@ -59,7 +59,7 @@ async function concludeComputerWaitRun(
 
     return
   }
-  if (wait?.status === 'waiting' && !(await queuedCopy(wait))) {
+  if (wait?.status === 'waiting' && (await queuedCopy(wait)) === undefined) {
     const now = new Date()
     const expired = wait.expiresAt <= now
 

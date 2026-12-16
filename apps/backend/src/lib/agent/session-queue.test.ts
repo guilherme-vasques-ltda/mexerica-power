@@ -29,6 +29,7 @@ import {
   revertRollbackStamp,
 } from './pending-replace'
 import { startQueuedTurn } from './queued-turn'
+import * as promotionGuards from '@/mexerica/computer-wait/promotion-guards'
 import { reorderOwnQueued } from '@/mexerica/message-queue-store'
 import {
   buildPendingUserMessage,
@@ -1209,12 +1210,120 @@ test.skipIf(!realRedis)(
       ).toBe(true)
 
       // Once ackAndVerifyStamp marks settled:<waitId>, revertRollbackStamp aborts cleanly.
-      expect(await ackAndVerifyStamp(OWNER, session, m1.id, 'w-redis')).toBe(true)
+      expect(await ackAndVerifyStamp(OWNER, session, m1.id, 'w-redis')).toBe('acked')
       expect(await revertRollbackStamp(OWNER, session, 'w-redis', waitStub, m1)).toBe(false)
       expect(
         (await readPendingUserMessages(OWNER, session))?.find((m) => m.id === m1.id)?.computerWait
           ?.waitId,
       ).toBe('w-redis')
+
+      // 3. Dropped ACK reply returns 'unknown' (not 'missing'), leaves settled:<waitId> intact, and retries to 'acked'.
+      await client.hdel(epochKey, 'settled:w-redis')
+      const origEval = client.eval.bind(client)
+      let dropOnce = true
+
+      fakeRedis = {
+        eval: async (...args: unknown[]) => {
+          const out = await origEval(...(args as Parameters<typeof origEval>))
+
+          if (dropOnce && typeof args[0] === 'string' && args[0].includes('settled:')) {
+            dropOnce = false
+            throw new Error('ETIMEDOUT')
+          }
+
+          return out
+        },
+        lrange: client.lrange.bind(client),
+      } as unknown as Redis
+      expect(await ackAndVerifyStamp(OWNER, session, m1.id, 'w-redis')).toBe('unknown')
+      expect(await revertRollbackStamp(OWNER, session, 'w-redis', waitStub, m1)).toBe(false)
+      expect(await ackAndVerifyStamp(OWNER, session, m1.id, 'w-redis')).toBe('acked')
+
+      // 4. Waiting requeue with expectedEpoch=undefined never pulls a moved item from index > 0 back to head,
+      //    while still updating an item that remains at index 0.
+      fakeRedis = client
+      await client.del(key, epochKey)
+      await enqueuePendingUserMessage(OWNER, session, m1)
+      await enqueuePendingUserMessage(OWNER, session, m2)
+      await reorderOwnQueued({ userId: OWNER, sessionId: session }, OWNER, [m2.id, m1.id])
+      await requeuePendingAtHead(OWNER, session, [{ ...m1, attempts: 1 }], true, undefined)
+      expect((await readPendingUserMessages(OWNER, session))?.map((m) => m.id)).toEqual([
+        m2.id,
+        m1.id,
+      ])
+      await requeuePendingAtHead(OWNER, session, [{ ...m2, attempts: 2 }], true, undefined)
+      const qAfterIdx0 = await readPendingUserMessages(OWNER, session)
+
+      expect(qAfterIdx0?.map((m) => m.id)).toEqual([m2.id, m1.id])
+      expect(qAfterIdx0?.[0]?.attempts).toBe(2)
+
+      // 5. Dropped reorder replies in reorderOwnQueued & reorderPendingUserMessages recover exact op epochs and never skip cleanup.
+      await client.del(key, epochKey)
+      await enqueuePendingUserMessage(OWNER, session, m1)
+      await enqueuePendingUserMessage(OWNER, session, m2)
+      let dropRewriteOnce = true
+      let dropPendingReorderOnce = true
+
+      fakeRedis = {
+        eval: async (...args: unknown[]) => {
+          const script = typeof args[0] === 'string' ? args[0] : ''
+          const out = await origEval(...(args as Parameters<typeof origEval>))
+
+          if (dropRewriteOnce && script.includes("'op:' .. opId")) {
+            dropRewriteOnce = false
+            throw new Error('ETIMEDOUT')
+          }
+          if (dropPendingReorderOnce && script.includes("'op:' .. ARGV[4]")) {
+            dropPendingReorderOnce = false
+            throw new Error('ETIMEDOUT')
+          }
+
+          return out
+        },
+        hdel: client.hdel.bind(client),
+        lrange: client.lrange.bind(client),
+      } as unknown as Redis
+      const abandonEpochs: Map<string, number>[] = []
+      const abandonSpy = spyOn(promotionGuards, 'abandonReorderedPromotions').mockImplementation(
+        async (_u, _s, moved) => {
+          if (moved instanceof Map) abandonEpochs.push(new Map(moved))
+        },
+      )
+
+      try {
+        expect(
+          await reorderOwnQueued({ userId: OWNER, sessionId: session }, OWNER, [m2.id, m1.id]),
+        ).toEqual({
+          result: [m2.id, m1.id],
+        })
+        expect(await readMoveEpoch(OWNER, session, m1.id)).toBe(1)
+        expect(abandonEpochs).toHaveLength(1)
+        expect(abandonEpochs[0]?.get(m1.id)).toBe(1)
+        expect(abandonEpochs[0]?.get(m2.id)).toBe(1)
+        expect(await reorderPendingUserMessages(OWNER, session, [m1.id, m2.id])).toBe(true)
+        expect(await readMoveEpoch(OWNER, session, m1.id)).toBe(2)
+        expect(abandonEpochs).toHaveLength(2)
+        expect(abandonEpochs[1]?.get(m1.id)).toBe(2)
+        expect(abandonEpochs[1]?.get(m2.id)).toBe(2)
+      } finally {
+        abandonSpy.mockRestore()
+      }
+
+      // Total Redis confirmation loss returns 'unavailable' instead of false success with empty cleanup map.
+      fakeRedis = {
+        eval: async (...args: unknown[]) => {
+          const script = typeof args[0] === 'string' ? args[0] : ''
+
+          if (script.includes("'op:' .. opId") || script.includes("or 'NONE'")) {
+            throw new Error('ETIMEDOUT')
+          }
+
+          return await origEval(...(args as Parameters<typeof origEval>))
+        },
+      } as unknown as Redis
+      expect(
+        await reorderOwnQueued({ userId: OWNER, sessionId: session }, OWNER, [m2.id, m1.id]),
+      ).toBe('unavailable')
     } finally {
       fakeRedis = null
       config.redis.enabled = enabled

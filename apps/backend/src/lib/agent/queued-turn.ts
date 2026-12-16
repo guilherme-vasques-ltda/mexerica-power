@@ -14,11 +14,10 @@ import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
 import { reportUndelivered, runTurn } from './conversation-turn'
 import { getConversationBySessionId } from './db'
 import { canReplyIn } from './devices/conversation-computer'
-import { readMoveEpoch } from './pending-replace'
 import {
   listPendingUserMessages,
   queueHead,
-  runnableQueue,
+  runnableQueueWithEpochs,
   takePendingUserMessages,
 } from './pending-queue'
 import {
@@ -160,9 +159,7 @@ export async function startQueuedTurn(
   let handedOff = false
 
   try {
-    const preId = queueHead(pending, userId)[0]?.id
-    const preEpoch = preId ? await readMoveEpoch(userId, sessionId, preId) : null
-    const queue = await runnableQueue(userId, sessionId)
+    const { queue, epochs } = await runnableQueueWithEpochs(userId, sessionId)
     const next = queueHead(queue, userId)
     const ask = next[0]?.chat ? openSignInRequest(target) : null
 
@@ -172,7 +169,7 @@ export async function startQueuedTurn(
       })
     } else if (!(await waitForBox(userId, sessionId, target, queue))) {
       const send = next[0]?.chat ? { ...next[0], chat: next[0].chat } : undefined
-      const epoch = send && send.id === preId && typeof preEpoch === 'number' ? preEpoch : undefined
+      const epoch = send && epochs ? (epochs.get(send.id) ?? 0) : undefined
 
       if (send && target?.teamId) {
         if (runtime.detached) await holdForReattach(target, [send], true, epoch)

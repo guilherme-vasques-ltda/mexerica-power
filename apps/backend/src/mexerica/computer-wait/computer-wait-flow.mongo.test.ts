@@ -37,7 +37,7 @@ import { reorderOwnQueued } from '../message-queue-store'
 
 import { admitComputerWait } from './admission'
 import { releaseAttachments } from './attachments'
-import { sweepComputerWaits } from './delivery'
+import { queuedTurnEnded, sweepComputerWaits } from './delivery'
 import { authorizeComputerWaitPrompt } from './dispatch'
 import { promoteQueuedSend } from './promotion'
 import { beforeMissingComputerWait, computerWaitBarrier } from './barrier'
@@ -2475,7 +2475,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     const ref = stampComputerWait(target, wait)
 
     await pendingReplace.replacePendingEntry(owner, sessionId, target, ref)
-    expect(await pendingReplace.ackAndVerifyStamp(owner, sessionId, target.id, wait._id)).toBe(true)
+    expect(await pendingReplace.ackAndVerifyStamp(owner, sessionId, target.id, wait._id)).toBe(
+      'acked',
+    )
     expect(await pendingReplace.revertRollbackStamp(owner, sessionId, wait._id, ref, target)).toBe(
       false,
     )
@@ -2909,5 +2911,138 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     expect(settledStranded?.status).toBe('waiting')
     expect(settledStranded?.promotionPending).toBeUndefined()
+  })
+
+  test('foreground promotion survives dropped ACK reply, queuedTurnEnded ignores null read, and head change preserves reorder epoch', async () => {
+    // 1a. Dropped ACK reply on first attempt retries cleanly without abandoning valid promotion.
+    const recoverTarget = sendOf('ACK perdido recupera')
+
+    await enqueuePendingUserMessage(owner, sessionId, recoverTarget)
+    const realAck = pendingReplace.ackAndVerifyStamp
+    let firstAckDropped = true
+    const ackSpy = spyOn(pendingReplace, 'ackAndVerifyStamp').mockImplementation(
+      async (u, s, m, w) => {
+        if (firstAckDropped) {
+          firstAckDropped = false
+          await realAck(u, s, m, w)
+
+          return 'unknown'
+        }
+
+        return await realAck(u, s, m, w)
+      },
+    )
+
+    try {
+      const receipt = await promoteQueuedSend({
+        conversation: await conversation(),
+        userId: owner,
+        messageId: recoverTarget.id,
+        intentId: `i-ack-retry-${recoverTarget.id}`,
+      })
+      const afterRetry = await findComputerWait(receipt.waitId)
+
+      expect(afterRetry?.status).toBe('waiting')
+      expect(afterRetry?.promotionPending).toBeUndefined()
+      await cancelComputerWait(receipt.waitId, owner)
+    } finally {
+      ackSpy.mockRestore()
+    }
+
+    // 1b. Sustained unknown ACK throws sessionBusy instead of promotion_conflict; sweep settles it.
+    const busyTarget = sendOf('ACK perdido constante')
+
+    await enqueuePendingUserMessage(owner, sessionId, busyTarget)
+    const unknownAckSpy = spyOn(pendingReplace, 'ackAndVerifyStamp').mockResolvedValue('unknown')
+
+    try {
+      await expect(
+        promoteQueuedSend({
+          conversation: await conversation(),
+          userId: owner,
+          messageId: busyTarget.id,
+          intentId: `i-ack-unknown-${busyTarget.id}`,
+        }),
+      ).rejects.toMatchObject({ code: 'computer_wait_session_busy' })
+    } finally {
+      unknownAckSpy.mockRestore()
+    }
+
+    const stuckWait = await computerWaits().findOne({
+      teamId,
+      sessionId,
+      messageId: busyTarget.id,
+    })
+
+    expect(stuckWait?.status).toBe('waiting')
+    expect(stuckWait?.promotionPending).toBe(true)
+
+    await sweepComputerWaits(new Date(stuckWait!.acceptedAt.getTime() + 15_000))
+    const healed = await findComputerWait(stuckWait!._id)
+
+    expect(healed?.status).toBe('waiting')
+    expect(healed?.promotionPending).toBeUndefined()
+
+    // 2. queuedTurnEnded treats null Redis read as unavailable rather than dispatch_failed.
+    const stampedBusy = (await listPendingUserMessages(owner, sessionId)).find(
+      (e) => e.id === busyTarget.id,
+    )!
+    const nullTurnSpy = spyOn(pendingQueue, 'readPendingUserMessages').mockResolvedValueOnce(null)
+
+    try {
+      await queuedTurnEnded(owner, sessionId, stampedBusy)
+    } finally {
+      nullTurnSpy.mockRestore()
+    }
+    expect((await findComputerWait(stuckWait!._id))?.status).toBe('waiting')
+
+    await removePendingUserMessage(owner, sessionId, busyTarget.id, stuckWait!._id)
+    await queuedTurnEnded(owner, sessionId, stampedBusy)
+    expect((await findComputerWait(stuckWait!._id))?.terminalReason).toBe('dispatch_failed')
+
+    // 3. Head changing before runnableQueueWithEpochs still captures new head's epoch and never undoes reorder.
+    await clearPendingUserMessages(owner, sessionId)
+    const sameTs = '2026-12-16T07:50:00.000Z'
+    const a = sendOf('Head change A', { receivedAt: sameTs })
+    const b = sendOf('Head change B', { receivedAt: sameTs })
+    const c = sendOf('Head change C', { receivedAt: sameTs })
+
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    await enqueuePendingUserMessage(owner, sessionId, b)
+    await enqueuePendingUserMessage(owner, sessionId, c)
+
+    const origList = pendingQueue.listPendingUserMessages
+    const headChangeSpy = spyOn(pendingQueue, 'listPendingUserMessages').mockImplementationOnce(
+      async (u, s) => {
+        const current = await origList(u, s)
+
+        await removePendingUserMessage(u, s, a.id)
+
+        return current
+      },
+    )
+    const stateSpy = spyOn(sessionExecutionState, 'conversationExecutionState').mockResolvedValue({
+      schemaVersion: 2,
+      state: 'disconnected',
+      actions: { send: true },
+    } as never)
+    const origRequeue = sessionReleased.requeueTurnQueue
+    const reorderMidSpy = spyOn(sessionReleased, 'requeueTurnQueue').mockImplementationOnce(
+      async (u, s, rest, head, usage, waiting, epoch) => {
+        await reorderOwnQueued({ userId: u, sessionId: s }, u, [c.id, b.id])
+        await origRequeue(u, s, rest, head, usage, waiting, epoch)
+      },
+    )
+
+    try {
+      await startQueuedTurn(owner, sessionId)
+    } finally {
+      reorderMidSpy.mockRestore()
+      stateSpy.mockRestore()
+      headChangeSpy.mockRestore()
+    }
+    const qAfterHeadChange = await listPendingUserMessages(owner, sessionId)
+
+    expect(qAfterHeadChange.map((e) => e.id)).toEqual([c.id, b.id])
   })
 })

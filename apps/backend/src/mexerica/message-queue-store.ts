@@ -1,15 +1,12 @@
 // The chat's message queue as Mexerica runs it (MEP-162): a sender reorders
 // their own waiting messages. The queue itself stays the one in pending-messages.
+import { randomUUID } from 'node:crypto'
+
 import { config } from '@/config'
 import { TRANSCRIPT_SOURCES } from '@/lib/agent/pending-message-types'
 import { localQueues, pendingKey, tryRedis } from '@/lib/agent/pending-messages'
 import { applySlotOrder } from '@/lib/agent/pending-reorder'
-import {
-  bumpLocalMoveEpochs,
-  parseMovedEpochs,
-  readConfirmedEpochs,
-  reorderEpochKey,
-} from '@/lib/agent/pending-replace'
+import { bumpLocalMoveEpochs, reorderEpochKey } from '@/lib/agent/pending-replace'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
 import { abandonReorderedPromotions } from '@/mexerica/computer-wait/promotion-guards'
 import { withReorderFence } from '@/mexerica/computer-wait/reorder-fence'
@@ -17,9 +14,11 @@ import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wai
 
 import {
   boundedSnapshot,
+  clearReorderOp,
   localWithinBytes,
   REORDER_MAX_BYTES,
   REORDER_MAX_ITEMS,
+  resolveRedisReorderReply,
   REWRITE_LUA,
   sha1,
 } from './message-queue-snapshot'
@@ -142,6 +141,7 @@ async function rewriteQueue<R>(
     const step = await withReorderFence(queue.userId, queue.sessionId, movedIds, async () => {
       const nextRaw = outcome.entries.map((entry) => entry.raw)
       const epochKey = reorderEpochKey(queue.userId, queue.sessionId)
+      const opId = randomUUID()
       const written = await tryRedis((c) =>
         c.eval(
           REWRITE_LUA,
@@ -153,30 +153,27 @@ async function rewriteQueue<R>(
           ...raw.map(sha1),
           ...nextRaw,
           String(REORDER_MAX_BYTES),
+          opId,
         ),
       )
 
       if (written === -1) return 'too_large' as const
-      const direct = Array.isArray(written) && written[0] === 1
-      const after = !direct && written === null ? await boundedSnapshot(key) : null
-      const lostConfirm =
-        !direct &&
-        Array.isArray(after) &&
-        after.length === nextRaw.length &&
-        after.every((v, i) => v === nextRaw[i])
+      const resolution = await resolveRedisReorderReply(
+        queue.userId,
+        queue.sessionId,
+        opId,
+        written,
+      )
 
-      if (direct || lostConfirm) {
-        const epochs = direct
-          ? parseMovedEpochs(written)
-          : await readConfirmedEpochs(queue.userId, queue.sessionId, movedIds)
-
+      if (resolution.status === 'ok') {
         if (movedIds.length > 0)
-          await abandonReorderedPromotions(queue.userId, queue.sessionId, epochs)
+          await abandonReorderedPromotions(queue.userId, queue.sessionId, resolution.epochs)
+        await clearReorderOp(queue.userId, queue.sessionId, opId)
 
         return { result: outcome.result }
       }
 
-      return written === null ? ('unavailable' as const) : 'retry'
+      return resolution.status === 'unavailable' ? ('unavailable' as const) : 'retry'
     })
 
     if (step !== 'retry') return step

@@ -49,8 +49,11 @@ export function parseMovedEpochs(reply: unknown): Map<string, number> {
 
 export const REQUEUE_HEAD_LUA = `local first = 7
 if ARGV[2] ~= '' then first = 8
-  if ARGV[6] == '' or (tonumber(redis.call('HGET', KEYS[3], ARGV[2]) or '0') == tonumber(ARGV[6])) then
-    for _, raw in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
+  local expected = ARGV[6]
+  local current = tonumber(redis.call('HGET', KEYS[3], ARGV[2]) or '0')
+  if (expected ~= '' and current == tonumber(expected)) or expected == '' then
+    for i, raw in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
+      if expected == '' and current > 0 and i > 1 then break end
       local ok, it = pcall(cjson.decode, raw)
       local w = ok and type(it) == 'table' and type(it.computerWait) == 'table' and type(it.computerWait.waitId) == 'string' and it.computerWait.waitId or ''
       local seqOk = ok and type(it) == 'table' and ((ARGV[4] == '' and type(it.queueSequence) == 'nil') or (ARGV[4] ~= '' and type(it.queueSequence) == 'number' and it.queueSequence == tonumber(ARGV[4])))
@@ -66,12 +69,12 @@ export function matchesLocalWaitingHead(
   head: PendingUserMessage,
   candidate: PendingUserMessage,
   expectedEpoch?: number,
+  index = 0,
 ): boolean {
-  if (
-    expectedEpoch !== undefined &&
-    (localReorderEpochs.get(key)?.get(head.id) ?? 0) !== expectedEpoch
-  )
-    return false
+  const currentEpoch = localReorderEpochs.get(key)?.get(head.id) ?? 0
+
+  if (expectedEpoch === undefined && currentEpoch > 0 && index > 0) return false
+  if (expectedEpoch !== undefined && currentEpoch !== expectedEpoch) return false
 
   return (
     candidate.id === head.id &&
@@ -100,20 +103,6 @@ export function requeueHeadArgs(
   ]
 }
 
-export async function readConfirmedEpochs(
-  userId: string,
-  sessionId: string,
-  movedIds: readonly string[],
-): Promise<Map<string, number>> {
-  const pairs = await Promise.all(
-    movedIds.map(async (id) => [id, await readMoveEpoch(userId, sessionId, id)] as const),
-  )
-
-  return new Map(
-    pairs.filter((pair): pair is [string, number] => typeof pair[1] === 'number' && pair[1] > 0),
-  )
-}
-
 export async function readMoveEpoch(
   userId: string,
   sessionId: string,
@@ -140,7 +129,7 @@ export async function ackAndVerifyStamp(
   sessionId: string,
   messageId: string,
   waitId: string,
-): Promise<boolean> {
+): Promise<'acked' | 'missing' | 'unknown'> {
   const key = pendingKey(userId, sessionId)
 
   if (!config.redis.enabled) {
@@ -150,31 +139,34 @@ export async function ackAndVerifyStamp(
 
     if (present) localSettledWaits.add(waitId)
 
-    return present
+    return present ? 'acked' : 'missing'
   }
 
-  return (
-    (await tryRedis((c) =>
-      c.eval(
-        `
-          for _, raw in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
-            local ok, item = pcall(cjson.decode, raw)
-            if ok and type(item) == 'table' and item.id == ARGV[1] and type(item.computerWait) == 'table' and item.computerWait.waitId == ARGV[2] then
-              redis.call('HSET', KEYS[2], 'settled:' .. ARGV[2], '1')
-              redis.call('EXPIRE', KEYS[2], 86400)
-              return 1
-            end
+  const res = await tryRedis((c) =>
+    c.eval(
+      `
+        for _, raw in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
+          local ok, item = pcall(cjson.decode, raw)
+          if ok and type(item) == 'table' and item.id == ARGV[1] and type(item.computerWait) == 'table' and item.computerWait.waitId == ARGV[2] then
+            redis.call('HSET', KEYS[2], 'settled:' .. ARGV[2], '1')
+            redis.call('EXPIRE', KEYS[2], 86400)
+            return 1
           end
-          return 0
-        `,
-        2,
-        key,
-        reorderEpochKey(userId, sessionId),
-        messageId,
-        waitId,
-      ),
-    )) === 1
+        end
+        return 0
+      `,
+      2,
+      key,
+      reorderEpochKey(userId, sessionId),
+      messageId,
+      waitId,
+    ),
   )
+
+  if (res === 1) return 'acked'
+  if (res === 0) return 'missing'
+
+  return 'unknown'
 }
 
 /** Reverts or removes a rollback stamp in Redis unless settlement already acknowledged it. */

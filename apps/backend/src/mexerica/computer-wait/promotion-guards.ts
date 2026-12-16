@@ -1,7 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { removePendingUserMessage } from '@/lib/agent/pending-messages'
-import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { listPendingUserMessages, readPendingUserMessages } from '@/lib/agent/pending-queue'
 import {
   ackAndVerifyStamp,
   replacePendingEntry,
@@ -212,6 +212,21 @@ async function loadUsablePrior(
 }
 
 /** Waits briefly for an in-flight promotion of the same intent to finish its Redis swap. */
+export async function queuedStampState(
+  owner: string,
+  sessionId: string,
+  messageId: string,
+  waitId: string,
+): Promise<'present' | 'missing' | 'unknown'> {
+  const queue = await readPendingUserMessages(owner, sessionId)
+
+  if (queue === null) return 'unknown'
+
+  return queue.some((e) => e.id === messageId && e.computerWait?.waitId === waitId)
+    ? 'present'
+    : 'missing'
+}
+
 export async function resolvePriorPromotion(args: {
   teamId: string
   sessionId: string

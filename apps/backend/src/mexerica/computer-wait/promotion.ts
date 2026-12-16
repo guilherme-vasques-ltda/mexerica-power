@@ -24,6 +24,7 @@ import {
   abandonPromotion,
   alreadyStarted,
   notWaiting,
+  queuedStampState,
   receipt,
   resolvePriorPromotion,
   sessionBusy,
@@ -244,20 +245,22 @@ export async function promoteQueuedSend(args: {
       await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
     }
     const stamped = stampComputerWait(wait.item!, wait)
-    const hasStamp = async () =>
-      (await listPendingUserMessages(owner, sessionId)).some(
-        (entry) => entry.id === messageId && entry.computerWait?.waitId === wait._id,
-      )
 
     if (
       !(await replacePendingEntry(owner, sessionId, item, stamped, { messageId, epoch: moveEpoch }))
     ) {
-      // The sweeper may swap the queued entry for this wait before promotion reaches Redis.
-      if (!(await hasStamp())) {
+      const checkStamp = () => queuedStampState(owner, sessionId, messageId, wait._id)
+      const firstCheck = await checkStamp()
+
+      if (firstCheck === 'unknown') throw sessionBusy()
+      if (firstCheck === 'missing') {
         if (await abandonPromotion(wait)) {
           await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
         }
-        if (!(await hasStamp())) {
+        const secondCheck = await checkStamp()
+
+        if (secondCheck === 'unknown') throw sessionBusy()
+        if (secondCheck === 'missing') {
           await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
         }
       }
