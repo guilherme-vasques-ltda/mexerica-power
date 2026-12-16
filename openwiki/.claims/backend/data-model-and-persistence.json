@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:47c5304c890b6006fd32f16a433cbe67be03ff0c108b97e6e9f91d3b51c69775",
+  "pageVersion": "sha256:88c09fa7dde35099d33e462a049462f3892fcc4d3d5cf304f60a07531fb1ff16",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -526,11 +526,29 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts",
-          "version": "repo-file-v1:sha256:6598aaf7c203650e6aab0216a6e947f761bdbc73e28334cb975c8c12aea18804"
+          "version": "repo-file-v1:sha256:9e2d00b1c027266366911d03538c7a82ab9ef26d95ee7f3ce8f5bc26783e0c6d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/meetings-data.ts",
-          "version": "repo-file-v1:sha256:59ccf4a9c452eaa8aae08aa5031aa61a2a6261b616deaa654c94f4089007886b"
+          "version": "repo-file-v1:sha256:37170d793aad3deb93f61821cf7c98d9544645047c1b1d93e12b62f54b86f2f3"
+        }
+      ]
+    },
+    {
+      "id": "claim_b1bf9e714f75f43fe9dee934adf36023",
+      "statement": "Meeting transcripts are saved once per Bot to the inviter's personal Drive. Proposed commitments exclude Bot suggestions and require human confirmation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/transcript-store.ts",
+          "version": "repo-file-v1:sha256:fa584d660f4a9cc81ba2a04926c84a04195a86a697b50c4d03197b54576ed168"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/transcript-human-guard.test.ts",
+          "version": "repo-file-v1:sha256:211410c5bfb512f0d0d5b0c2bc16338648987f252561c950fe57a3714b707167"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
+          "version": "repo-file-v1:sha256:adbc780f9552f1581df65b3c2d737893d21604a9604eaf13354d908c4b28947f"
         }
       ]
     }

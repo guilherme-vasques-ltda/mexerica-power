@@ -37,6 +37,10 @@ sources:
     resource: repo://apps/backend/src/lib/file-transfer/release.test.ts
   - id: openwiki-source-2dc851ccc7e5d7676aaf8cb7
     resource: repo://apps/backend/src/lib/meetings/bot-store.ts
+  - id: openwiki-source-fe3d32dc3ad178dd4f1989bd
+    resource: repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts
+  - id: openwiki-source-6e303bae3013f71b63e0c25b
+    resource: repo://apps/backend/src/lib/meetings/transcript-store.ts
   - id: openwiki-source-368d7f1f25f67608a1e9d13f
     resource: repo://apps/backend/src/lib/redis.ts
   - id: openwiki-source-123e3de394e6dd2f9bd541b0
@@ -51,6 +55,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts
   - id: openwiki-source-5c2642f10c0a5dfe148ee994
     resource: repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts
+  - id: openwiki-source-440426fe5cd1c97647fcdf0c
+    resource: repo://apps/backend/src/mexerica/transcript-human-guard.test.ts
   - id: openwiki-source-ca24400660f760fb1a429385
     resource: repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts
   - id: openwiki-source-18d80687d8039a672ed72f3f
@@ -224,6 +230,12 @@ development.
 created for it. The reconciler uses these records to finish calls missing
 an end event and retry outstanding [usage records](acp-runtime-bridge.md#meeting-participation).
 The team-data registry includes meeting Bot records.
+
+The inviter's personal Drive receives a chronological Markdown document
+under `/transcriptions`. The stored document ID prevents duplicate copies
+for the same meeting Bot. Suggested commitments are pending human confirmation,
+not approved actions. Bot suggestions are excluded. The transcript store
+participates in account and team erasure.
 
 ## Desktop crash metadata
 
