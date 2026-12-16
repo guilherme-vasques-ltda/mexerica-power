@@ -11,6 +11,10 @@ import { agentMessages } from '@/lib/agent/db/shared'
 import { activeRunForSession, runChannels } from '@/lib/agent/run-admission'
 import { TRIGGER_SENDER_PREFIX } from '@/lib/agent/trigger-missed-runs'
 import { wokenInOwnerBotChat } from '@/lib/claude-code-preview/owner-bot-chat'
+import {
+  hasActiveWriteDoubtForTool,
+  settleWriteDoubtsForSecondaryApproval,
+} from '@/mexerica/turn-guards/write-doubt-permission'
 
 import { pickDevice } from '@/lib/agent/tools-skilled/local-tools'
 
@@ -29,6 +33,7 @@ export type CommandApproval = (
   action: string,
   justification?: string,
   protectedCard?: boolean,
+  toolName?: string,
 ) => Promise<string | null>
 
 const MAX_JUSTIFICATION_CHARS = 200
@@ -164,10 +169,12 @@ export function commandApproval(
   const alwaysAsk = agentRuntime !== undefined && SHELL_DENIED.has(agentRuntime)
   const turnKey = turn.turnKey ?? randomUUID()
 
-  return async (device, action, justification, protectedCard) => {
+  return async (device, action, justification, protectedCard, toolName = 'local_exec') => {
     const owner = turn.conversationOwnerUserId ?? turn.userId
+    const doubted = await hasActiveWriteDoubtForTool(turn.teamId, turn.sessionId, toolName)
 
-    if (!alwaysAsk && (await deps.bypass(turn.sessionId, owner).catch(() => false))) return null
+    if (!alwaysAsk && !doubted && (await deps.bypass(turn.sessionId, owner).catch(() => false)))
+      return null
     if (action.length > SHOWN_COMMAND_CHARS) return TOO_LONG(action.length)
     // An automatic turn is asked only in its owner's Bot chat, and the card is the owner's
     // to answer; anywhere else nobody can answer it, so it is refused at once.
@@ -202,8 +209,30 @@ export function commandApproval(
       )
       .catch(() => 'rejected' as const)
 
-    if (outcome === 'approved') return null
-    if (outcome !== 'unanswered') return NOT_APPROVED
+    if (outcome === 'approved') {
+      if (doubted)
+        await settleWriteDoubtsForSecondaryApproval(
+          turn.teamId,
+          turn.sessionId,
+          toolName,
+          'redone_by_user',
+          actor,
+        )
+
+      return null
+    }
+    if (outcome !== 'unanswered') {
+      if (doubted)
+        await settleWriteDoubtsForSecondaryApproval(
+          turn.teamId,
+          turn.sessionId,
+          toolName,
+          'rejected_by_user',
+          actor,
+        )
+
+      return NOT_APPROVED
+    }
     unanswered.set(repeatKey, Date.now())
     for (const oldest of unanswered.keys()) {
       if (unanswered.size <= UNANSWERED_KEPT) break
@@ -257,7 +286,7 @@ export function gateComputerTools(
             const justification = name === 'local_exec' ? text(input.justification) : undefined
             const refusal =
               action !== null && device
-                ? await approve(device, action, justification, name === 'vault_get')
+                ? await approve(device, action, justification, name === 'vault_get', name)
                 : null
 
             return refusal ? { error: refusal } : inner.execute(input, options)

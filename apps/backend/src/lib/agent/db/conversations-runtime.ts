@@ -1,4 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { logError } from '@/lib/observability'
+import {
+  isDatabaseDisconnectedError,
+  promoteSessionOpenStepsToDoubt,
+} from '@/mexerica/turn-guards/write-doubt-store'
+
 import { updateConversationSettings } from './settings-history'
 import { agentConversations, liveAttachment } from './shared'
 
@@ -74,6 +80,14 @@ export async function markConversationWorkLost(
     { sessionId, teamId, ...(reason === 'session_lost' ? {} : confirmed) },
     { $set: { claudeCodePreviewWorkLost: { at: new Date(), reason } } },
   )
+  await promoteSessionOpenStepsToDoubt(
+    teamId,
+    sessionId,
+    reason === 'session_lost' ? 'restart' : 'disconnect',
+  ).catch((err: unknown) => {
+    if (!isDatabaseDisconnectedError(err))
+      logError('mexerica.write_doubt.work_lost_promote_failed', err, { session_id: sessionId })
+  })
 }
 
 /** Reads and clears the mark atomically; the reason when this turn owns it. */

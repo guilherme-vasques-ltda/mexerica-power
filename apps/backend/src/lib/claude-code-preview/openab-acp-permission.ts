@@ -18,6 +18,7 @@ export type OpenAbPermissionRequest = {
     toolCallId: string
     title: string
     name?: string
+    toolKind?: string
     rawInput?: unknown
   }
   rootTool?: boolean
@@ -72,6 +73,7 @@ function parsePermissionRequest(params: unknown): OpenAbPermissionRequest | null
       toolCallId: call.toolCallId as string,
       title: typeof call.title === 'string' ? call.title : 'OpenAB tool request',
       ...(typeof call.name === 'string' ? { name: call.name } : {}),
+      ...(typeof call.kind === 'string' ? { toolKind: call.kind } : {}),
       ...(call.rawInput === undefined ? {} : { rawInput: call.rawInput }),
     },
     options,

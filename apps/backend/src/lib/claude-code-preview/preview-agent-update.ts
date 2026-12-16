@@ -22,6 +22,7 @@ export type PreviewAgentUpdate =
       title: string
       /** The raw `mcp__<server>__<tool>` id when the call is an MCP tool. */
       mcpToolId?: string
+      toolKind?: string
       status: string
       /** Execution identity and lifecycle for observers, independent of the card title. */
       acpCall?: AcpCall
@@ -221,6 +222,7 @@ export function parseToolUpdate(
       : undefined
 
   const mcpToolId = rawTitle.startsWith('mcp__') ? rawTitle : undefined
+  const toolKind = typeof updatePayload.kind === 'string' ? updatePayload.kind : undefined
   const acpCall = acpCallIdentity(
     updatePayload.sessionUpdate,
     mcpToolId,
@@ -233,6 +235,7 @@ export function parseToolUpdate(
     toolCallId,
     title: toolTitle(updatePayload),
     ...(mcpToolId ? { mcpToolId } : {}),
+    ...(toolKind ? { toolKind } : {}),
     ...(acpCall ? { acpCall } : {}),
     status: typeof updatePayload.status === 'string' ? updatePayload.status : '',
     ...(updatePayload.rawInput === undefined ? {} : { rawInput: updatePayload.rawInput }),
