@@ -57,6 +57,8 @@ export type RecallMeetingsConfig = {
 
 export type MeetingsConfig = {
   recall?: RecallMeetingsConfig
+  /** Optional server Google Cloud TTS API key for meeting voice replies (`MEETING_GOOGLE_TTS_API_KEY`). */
+  googleTtsApiKey?: string
 }
 
 export function isTeamAllowedGlobalRecall(
@@ -98,10 +100,12 @@ export function buildRecallTranscriptProvider(input: {
 export function meetingsConfig(): MeetingsConfig {
   const apiKey = optional('RECALL_API_KEY')?.trim()
   const webhookSecret = optional('RECALL_WEBHOOK_SECRET')?.trim()
+  const googleTtsApiKey = optional('MEETING_GOOGLE_TTS_API_KEY')?.trim()
 
-  if (!apiKey || !webhookSecret) return {}
+  if (!apiKey || !webhookSecret) return googleTtsApiKey ? { googleTtsApiKey } : {}
 
   return {
+    ...(googleTtsApiKey ? { googleTtsApiKey } : {}),
     recall: {
       apiKey,
       region: parseRecallRegion(optional('RECALL_REGION')?.trim()),

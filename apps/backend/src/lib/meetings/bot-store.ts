@@ -54,6 +54,9 @@ export type MeetingBotRecord = {
   driveDocumentId?: string
   /** SHA-256 hex hash of the per-bot webhook token used by BYOK (`accountKind === 'own'`) bots. */
   webhookTokenHash?: string
+  /** Total Google TTS characters and spoken replies sent via Recall `output_audio` (MEP-832/834). */
+  ttsChars?: number
+  ttsCalls?: number
 }
 
 /** Matches mexerica_usage_events retention (13 months). */

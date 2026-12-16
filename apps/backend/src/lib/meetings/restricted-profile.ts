@@ -9,6 +9,7 @@ import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravi
  */
 export const MEETING_RESTRICTED_SAFE_TOOLS: ReadonlySet<string> = new Set([
   'meeting_chat',
+  'meeting_speak',
   'meeting_leave',
   'meeting_transcript_read',
   'request_user_decision',
