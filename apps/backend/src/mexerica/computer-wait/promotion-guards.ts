@@ -2,7 +2,11 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 import { removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
-import { replacePendingEntry } from '@/lib/agent/pending-replace'
+import {
+  ackAndVerifyStamp,
+  replacePendingEntry,
+  revertRollbackStamp,
+} from '@/lib/agent/pending-replace'
 import { AppError } from '@/lib/errors'
 
 import { releaseAttachments } from './attachments'
@@ -51,9 +55,7 @@ export async function rollbackRepaired(
 
   if (pendingClaim) {
     try {
-      if (copy) await replacePendingEntry(wait.ownerUserId, wait.sessionId, ref, copy)
-      else
-        await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
+      await revertRollbackStamp(wait.ownerUserId, wait.sessionId, wait._id, ref, copy)
     } finally {
       await computerWaits().updateOne(
         { _id: wait._id, rollbackFenceAt: lockAt },
@@ -218,11 +220,18 @@ export async function resolvePriorPromotion(args: {
   if (!prior) return null
   if (prior.status === 'waiting' && prior.promotionPending) {
     const priorId = prior._id
-    const settled = await settleStampedPromotion(priorId, async () => {
-      const live = (await listPendingUserMessages(owner, sessionId)).find((e) => e.id === messageId)
+    const live = (await listPendingUserMessages(owner, sessionId)).find((e) => e.id === messageId)
 
-      return live?.computerWait?.waitId === priorId
-    })
+    if (live?.computerWait?.waitId !== priorId) {
+      prior = await loadUsablePrior(filter, messageId)
+      if (!prior) return null
+      if (prior.status === 'waiting' && prior.promotionPending) throw sessionBusy()
+
+      return receipt(prior)
+    }
+    const settled = await settleStampedPromotion(priorId, () =>
+      ackAndVerifyStamp(owner, sessionId, messageId, priorId),
+    )
 
     if (settled.status === 'missing') {
       prior = await loadUsablePrior(filter, messageId)

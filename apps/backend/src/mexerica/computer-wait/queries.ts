@@ -161,6 +161,32 @@ export async function purgeComputerWaitPayloads(now: Date, limit: number) {
   return waits
 }
 
+export async function recoverAbandonedComputerWait(
+  target: { teamId?: string; sessionId: string; userId: string },
+  item: PendingUserMessage,
+): Promise<'none' | 'recovered' | 'pending'> {
+  const waitId = item.computerWait?.waitId
+
+  if (!waitId || !target.teamId) return 'none'
+  const wait = await computerWaits().findOne({
+    _id: waitId,
+    teamId: target.teamId,
+    sessionId: target.sessionId,
+    ownerUserId: target.userId,
+    messageId: item.id,
+    status: 'failed',
+    terminalReason: 'promotion_conflict',
+    item: { $exists: true },
+  })
+
+  if (!wait?.item) return 'none'
+  if (!(await replacePendingEntry(target.userId, target.sessionId, item, wait.item)))
+    return 'pending'
+  await computerWaits().updateOne({ _id: wait._id }, { $unset: { item: '' } })
+
+  return 'recovered'
+}
+
 export async function queuedComputerWaitInput(
   item: PendingUserMessage,
   target: { teamId: string; sessionId: string; runtimeId?: string; userId: string },
@@ -169,6 +195,18 @@ export async function queuedComputerWaitInput(
   const waitId = item.computerWait?.waitId
 
   if (!waitId) return undefined
+  const recovery = await recoverAbandonedComputerWait(target, item)
+
+  if (recovery === 'pending') {
+    throw new AppError(
+      409,
+      'computer_wait_conflict_pending',
+      'This queued message is restoring its copy',
+    )
+  }
+  if (recovery === 'recovered') {
+    throw new AppError(409, 'computer_wait_closed', 'This message no longer waits')
+  }
   const wait = await computerWaits().findOne({
     _id: waitId,
     teamId: target.teamId,
@@ -176,21 +214,10 @@ export async function queuedComputerWaitInput(
     ownerUserId: target.userId,
     actorUserId,
     messageId: item.id,
+    status: 'waiting',
   })
 
-  if (wait?.status === 'failed' && wait.terminalReason === 'promotion_conflict' && wait.item) {
-    const replaced = await replacePendingEntry(target.userId, target.sessionId, item, wait.item)
-
-    if (!replaced) {
-      throw new AppError(
-        409,
-        'computer_wait_conflict_pending',
-        'This queued message is restoring its copy',
-      )
-    }
-    await computerWaits().updateOne({ _id: wait._id }, { $unset: { item: '' } })
-  }
-  if (wait?.status !== 'waiting' || !wait.item?.chat)
+  if (!wait || !wait.item?.chat)
     throw new AppError(409, 'computer_wait_closed', 'This message no longer waits')
   if (wait.runtimeId !== target.runtimeId)
     throw new AppError(409, 'computer_wait_target_changed', 'The target computer has changed')

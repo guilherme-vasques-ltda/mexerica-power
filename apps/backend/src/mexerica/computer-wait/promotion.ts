@@ -11,7 +11,7 @@ import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { canReplyIn, usableConversationComputer } from '@/lib/agent/devices/conversation-computer'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
-import { readMoveEpoch, replacePendingEntry } from '@/lib/agent/pending-replace'
+import { ackAndVerifyStamp, readMoveEpoch, replacePendingEntry } from '@/lib/agent/pending-replace'
 import { openSignInRequest } from '@/lib/agent/sign-in-request'
 import { turnRunner } from '@/lib/agent/turn-runner'
 import { mongo } from '@/lib/db'
@@ -223,6 +223,7 @@ export async function promoteQueuedSend(args: {
               queueSequence,
               attachments,
               promoted: true,
+              moveEpoch,
             },
             new Date(),
             session,
@@ -261,7 +262,9 @@ export async function promoteQueuedSend(args: {
         }
       }
     }
-    const settledPromotion = await settleStampedPromotion(wait._id, hasStamp)
+    const settledPromotion = await settleStampedPromotion(wait._id, () =>
+      ackAndVerifyStamp(owner, sessionId, messageId, wait._id),
+    )
 
     if (settledPromotion.status === 'missing') {
       if (await abandonPromotion(wait)) {

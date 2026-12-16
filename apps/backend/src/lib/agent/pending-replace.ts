@@ -9,6 +9,7 @@ export const reorderEpochKey = (userId: string, sessionId: string) =>
   `${pendingKey(userId, sessionId)}:reorder-epoch`
 
 export const localReorderEpochs = new Map<string, Map<string, number>>()
+export const localSettledWaits = new Set<string>()
 
 export function bumpLocalMoveEpochs(
   userId: string,
@@ -41,6 +42,102 @@ export async function readMoveEpoch(
   )
 
   return typeof n === 'number' && Number.isFinite(n) ? n : null
+}
+
+/** Verifies this wait's stamp is in Redis and marks it settled so late rollback timeouts abort. */
+export async function ackAndVerifyStamp(
+  userId: string,
+  sessionId: string,
+  messageId: string,
+  waitId: string,
+): Promise<boolean> {
+  const key = pendingKey(userId, sessionId)
+
+  if (!config.redis.enabled) {
+    const present = Boolean(
+      localQueues.get(key)?.some((e) => e.id === messageId && e.computerWait?.waitId === waitId),
+    )
+
+    if (present) localSettledWaits.add(waitId)
+
+    return present
+  }
+
+  return (
+    (await tryRedis((c) =>
+      c.eval(
+        `
+          for _, raw in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
+            local ok, item = pcall(cjson.decode, raw)
+            if ok and type(item) == 'table' and item.id == ARGV[1] and type(item.computerWait) == 'table' and item.computerWait.waitId == ARGV[2] then
+              redis.call('HSET', KEYS[2], 'settled:' .. ARGV[2], '1')
+              redis.call('EXPIRE', KEYS[2], 86400)
+              return 1
+            end
+          end
+          return 0
+        `,
+        2,
+        key,
+        reorderEpochKey(userId, sessionId),
+        messageId,
+        waitId,
+      ),
+    )) === 1
+  )
+}
+
+/** Reverts or removes a rollback stamp in Redis unless settlement already acknowledged it. */
+export async function revertRollbackStamp(
+  userId: string,
+  sessionId: string,
+  waitId: string,
+  ref: PendingUserMessage,
+  copy?: PendingUserMessage,
+): Promise<boolean> {
+  const key = pendingKey(userId, sessionId)
+  const expected = JSON.stringify(ref)
+
+  if (!config.redis.enabled) {
+    if (localSettledWaits.has(waitId)) return false
+    const local = localQueues.get(key)
+    const at = local?.findIndex((entry) => JSON.stringify(entry) === expected) ?? -1
+
+    if (!local || at < 0) return false
+    if (copy) local[at] = copy
+    else local.splice(at, 1)
+
+    return true
+  }
+
+  return (
+    (await tryRedis((c) =>
+      c.eval(
+        `
+          if redis.call('HGET', KEYS[2], 'settled:' .. ARGV[1]) == '1' then
+            return -1
+          end
+          for i, raw in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
+            if raw == ARGV[2] then
+              if ARGV[3] ~= '' then
+                redis.call('LSET', KEYS[1], i - 1, ARGV[3])
+              else
+                redis.call('LREM', KEYS[1], 1, raw)
+              end
+              return 1
+            end
+          end
+          return 0
+        `,
+        2,
+        key,
+        reorderEpochKey(userId, sessionId),
+        waitId,
+        expected,
+        copy ? JSON.stringify(copy) : '',
+      ),
+    )) === 1
+  )
 }
 
 /**

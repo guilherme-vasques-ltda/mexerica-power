@@ -37,7 +37,7 @@ import { sweepComputerWaits } from './delivery'
 import { authorizeComputerWaitPrompt } from './dispatch'
 import { promoteQueuedSend } from './promotion'
 import { beforeMissingComputerWait, computerWaitBarrier } from './barrier'
-import { heldMessageExists, queuedComputerWaitInput } from './queries'
+import { heldMessageExists, queuedComputerWaitInput, recoverAbandonedComputerWait } from './queries'
 import { configureComputerWaitReceipts, reconcileComputerWait } from './receipts'
 import { nextQueueSequence } from './sequence'
 import {
@@ -2338,19 +2338,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     const ref = stampComputerWait(target, wait)
 
     await pendingReplace.replacePendingEntry(owner, sessionId, target, ref)
-    const origReplace = pendingReplace.replacePendingEntry
+    const origRevert = pendingReplace.revertRollbackStamp
     let releaseSwap!: () => void
     const swapEntered = new Promise<void>((resolveEntered) => {
       const swapGate = new Promise<void>((r) => {
         releaseSwap = r
       })
-      const spy = spyOn(pendingReplace, 'replacePendingEntry').mockImplementation(
+      const spy = spyOn(pendingReplace, 'revertRollbackStamp').mockImplementation(
         async (...args) => {
           resolveEntered()
           await swapGate
           spy.mockRestore()
 
-          return await origReplace(...args)
+          return await origRevert(...args)
         },
       )
     })
@@ -2416,5 +2416,107 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     const taken = await takeOwnQueued(await conversation(), owner, target.id)
 
     expect(taken.renderedText).toBe('Recuperar apos falha no swap do abandono')
+  })
+
+  test('sweeper refuses to stamp stale moveEpoch promotion and abandons it cleanly', async () => {
+    const stamp = '2026-12-16T06:50:00.000Z'
+    const a = sendOf('Sweeper epoch A', { receivedAt: stamp })
+    const b = sendOf('Sweeper epoch B', { receivedAt: stamp })
+
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    await enqueuePendingUserMessage(owner, sessionId, b)
+    const moveEpoch = await pendingReplace.readMoveEpoch(owner, sessionId, a.id)
+
+    expect(moveEpoch).toBe(0)
+    expect(await reorderPendingUserMessages(owner, sessionId, [b.id, a.id])).toBe(true)
+
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-sweep-epoch-${a.id}`,
+      runtimeId,
+      item: a,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+      moveEpoch: moveEpoch!,
+    })
+
+    await sweepComputerWaits(new Date(Date.now() + 15_000))
+
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(queue.map((e) => e.id)).toEqual([b.id, a.id])
+    expect(queue.find((e) => e.id === a.id)?.computerWait).toBeUndefined()
+    expect((await findComputerWait(wait._id))?.terminalReason).toBe('promotion_conflict')
+  })
+
+  test('late revertRollbackStamp aborts after ackAndVerifyStamp settles the wait in Redis', async () => {
+    const target = sendOf('Timeout tardio rollback')
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-late-rb-${target.id}`,
+      runtimeId,
+      item: target,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+    const ref = stampComputerWait(target, wait)
+
+    await pendingReplace.replacePendingEntry(owner, sessionId, target, ref)
+    expect(await pendingReplace.ackAndVerifyStamp(owner, sessionId, target.id, wait._id)).toBe(true)
+    expect(await pendingReplace.revertRollbackStamp(owner, sessionId, wait._id, ref, target)).toBe(
+      false,
+    )
+
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(queue.find((e) => e.id === target.id)?.computerWait?.waitId).toBe(wait._id)
+  })
+
+  test('recoverAbandonedComputerWait recovers retained payload before holdForReattach can drop it', async () => {
+    const expiredAt = new Date(Date.now() - 120_000).toISOString()
+    const target = sendOf('Recuperar antes de holdForReattach', { receivedAt: expiredAt })
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-detached-recover-${target.id}`,
+      runtimeId,
+      item: target,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+    const stamped = stampComputerWait(target, wait)
+
+    await pendingReplace.replacePendingEntry(owner, sessionId, target, stamped)
+    const failOnce = spyOn(pendingReplace, 'replacePendingEntry').mockResolvedValue(false)
+
+    try {
+      expect(await promotionGuards.abandonPromotion(wait)).toBe(true)
+    } finally {
+      failOnce.mockRestore()
+    }
+
+    expect(await recoverAbandonedComputerWait({ teamId, sessionId, userId: owner }, stamped)).toBe(
+      'recovered',
+    )
+
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(queue.find((e) => e.id === target.id)?.computerWait).toBeUndefined()
+    expect(queue.find((e) => e.id === target.id)?.renderedText).toBe(
+      'Recuperar antes de holdForReattach',
+    )
+    expect((await findComputerWait(wait._id))?.item).toBeUndefined()
   })
 })

@@ -5,7 +5,7 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { enqueuePendingUserMessage, removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages, takeLaunched } from '@/lib/agent/pending-queue'
-import { replacePendingEntry } from '@/lib/agent/pending-replace'
+import { readMoveEpoch, replacePendingEntry } from '@/lib/agent/pending-replace'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
@@ -13,7 +13,7 @@ import { claimRun } from '@/lib/redis'
 
 import { refreshAttachments, releaseAttachments } from './attachments'
 import { publishComputerWaitExpiry } from './notice'
-import { reorderFenced, rollbackRepaired } from './promotion-guards'
+import { abandonPromotion, reorderFenced, rollbackRepaired } from './promotion-guards'
 import { clearPromotionPendingOnce } from './reorder-fence'
 import {
   computerWaitsOnDevice,
@@ -184,11 +184,24 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
   )
     return
   const ref = stampComputerWait(latest.item, latest)
+  const epochGuard =
+    latest.promotionPending && latest.moveEpoch !== undefined
+      ? { messageId: wait.messageId, epoch: latest.moveEpoch }
+      : undefined
   const repaired = copy
-    ? latest.promoted && (await replacePendingEntry(wait.ownerUserId, wait.sessionId, copy, ref))
+    ? latest.promoted &&
+      (await replacePendingEntry(wait.ownerUserId, wait.sessionId, copy, ref, epochGuard))
     : await enqueuePendingUserMessage(wait.ownerUserId, wait.sessionId, ref)
 
-  if (!repaired) return
+  if (!repaired) {
+    if (latest.promotionPending && latest.moveEpoch !== undefined) {
+      const epoch = await readMoveEpoch(wait.ownerUserId, wait.sessionId, wait.messageId)
+
+      if (epoch !== null && epoch !== latest.moveEpoch) await abandonPromotion(latest)
+    }
+
+    return
+  }
   const afterWrite = await findComputerWait(wait._id)
   const afterNow = effectiveNow()
 

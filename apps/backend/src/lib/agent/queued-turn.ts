@@ -7,6 +7,7 @@ import { conversationExecutionState } from '@/lib/claude-code-preview/session-ex
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
+import { recoverAbandonedComputerWait } from '@/mexerica/computer-wait/queries'
 import { recoverQueuedCardReplies } from '@/mexerica/decision-cards/chat-reply'
 import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
 
@@ -69,15 +70,15 @@ async function holdForReattach(
   const [first, ...rest] = head
 
   if (!first) return
+  if (waiting && (await recoverAbandonedComputerWait(target, first)) !== 'none') {
+    retryQueuedTurn(target.userId, target.sessionId)
+
+    return
+  }
   if (withinOfflineGrace(first)) {
-    await requeueTurnQueue(
-      target.userId,
-      target.sessionId,
-      rest,
-      { ...first, offlineSince: first.offlineSince ?? new Date().toISOString() },
-      undefined,
-      waiting,
-    )
+    const held = { ...first, offlineSince: first.offlineSince ?? new Date().toISOString() }
+
+    await requeueTurnQueue(target.userId, target.sessionId, rest, held, undefined, waiting)
 
     return
   }
@@ -187,11 +188,9 @@ export async function startQueuedTurn(
         session_id: sessionId,
         message_ids: head.map((message) => message.id),
       })
-      await reportUndelivered(
-        { userId, targetSessionId: sessionId },
-        head,
-        'did not run: the thread no longer exists.',
-      )
+      const gone = { userId, targetSessionId: sessionId }
+
+      await reportUndelivered(gone, head, 'did not run: the thread no longer exists.')
 
       return
     }
@@ -273,6 +272,7 @@ async function launchChat(
       error: error instanceof Error ? error.message : String(error),
     })
     const failing = passesSoon(error)
+    const code = error instanceof AppError ? error.code : undefined
 
     if (failing ? withinOfflineGrace(item) : mayStartLater(error)) {
       // Only an unbroken run of such tries counts toward the grace.
@@ -280,9 +280,9 @@ async function launchChat(
       const retry = { ...item, offlineSince }
 
       await requeueTurnQueue(target.userId, target.sessionId, [], retry, undefined, true)
-    } else if (error instanceof AppError && error.code === 'computer_wait_conflict_pending') {
+    } else if (code === 'computer_wait_conflict_pending')
       retryQueuedTurn(target.userId, target.sessionId)
-    } else if ((await takePendingUserMessages(target.userId, target.sessionId, [item])).length) {
+    else if ((await takePendingUserMessages(target.userId, target.sessionId, [item])).length) {
       const reason =
         error instanceof AppError && error.status < 500
           ? error.message
@@ -290,8 +290,7 @@ async function launchChat(
 
       // Only a 4xx AppError's message is written for people; any other stays in the log above.
       await reportUndelivered(scope, [item], `was not sent: ${reason}`)
-    } else if (error instanceof AppError && error.code === 'computer_wait_closed')
-      retryQueuedTurn(target.userId, target.sessionId)
+    } else if (code === 'computer_wait_closed') retryQueuedTurn(target.userId, target.sessionId)
 
     return false
   }

@@ -83,6 +83,8 @@ export type ComputerWait = {
   rollbackFenceAt?: Date
   /** Monotonic rollback counter checked by settlement after verifying Redis. */
   rollbackSeq?: number
+  /** Per-message reorder counter when promoted; checked by sweeper before late stamping. */
+  moveEpoch?: number
   /** The queued send in full; dropped once it ran or its draft was discarded. */
   item?: PendingUserMessage
   draftDismissedAt?: Date
@@ -170,6 +172,7 @@ export async function acceptComputerWait(
     queueSequence: number
     attachments?: RetainedAttachment[]
     promoted?: true
+    moveEpoch?: number
   },
   now = new Date(),
   session?: ClientSession,
@@ -196,6 +199,7 @@ export async function acceptComputerWait(
     queueSequence: args.queueSequence,
     ...(args.attachments?.length ? { attachments: args.attachments } : {}),
     ...(args.promoted ? { promoted: true as const, promotionPending: true as const } : {}),
+    ...(args.moveEpoch !== undefined ? { moveEpoch: args.moveEpoch } : {}),
     item: { ...args.item, ...(args.promoted ? {} : { queueSequence: args.queueSequence }) },
   }
 
