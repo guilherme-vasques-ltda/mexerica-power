@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:aa89154077cd74d5705f5aae5dbd188b313bc3dddb05adb4f09549628f58f484",
+  "pageVersion": "sha256:877c9769d622f8a6ad8c8c442fc9a410a2434f0811f4b4f6ab263dcd0bba95c9",
   "claims": [
     {
       "id": "claim_9fab3849569446589d00c31317f4c904",
@@ -190,13 +190,13 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/team-role-capabilities.test.ts",
-          "version": "repo-file-v1:sha256:42a745667153a788f93d1295845258b02a13ee34ee00f3e5a52364ee0fdcf4b1"
+          "version": "repo-file-v1:sha256:8226a65baa9ee24e3c721c4f78e9df73b44058dd214afbfa75414a7fb93ffcc3"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2026-12-16T14:23:19.709Z"
   }
 }

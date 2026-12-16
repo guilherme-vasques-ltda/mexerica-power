@@ -5,7 +5,7 @@ description: How the Mexerica backend signs people in, which bearer tokens it ac
 tags: [backend, auth, identity, teams, mfa, tokens]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-16T14:23:19.709Z
 sources:
   - id: openwiki-source-0809e709fa20b129c2e7498f
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/data/TwoFactorApiTest.kt
