@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { slackApi, slackApiGet } from '@/lib/slack/api/client'
 import { brandPayload } from '@/mexerica/brand'
@@ -100,6 +101,21 @@ export async function postSlackMessage(args: {
     ...(args.blocks ? { blocks: args.blocks } : {}),
     unfurl_links: false,
     unfurl_media: false,
+  })
+}
+
+export async function updateSlackMessage(args: {
+  token: string
+  channel: string
+  ts: string
+  text: string
+  blocks?: unknown[]
+}): Promise<SlackApiResponse> {
+  return await slackApi(args.token, 'chat.update', {
+    channel: args.channel,
+    ts: args.ts,
+    text: args.text,
+    ...(args.blocks ? { blocks: args.blocks } : {}),
   })
 }
 

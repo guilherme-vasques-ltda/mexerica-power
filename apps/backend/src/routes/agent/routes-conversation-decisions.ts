@@ -11,9 +11,10 @@ import { answerWithSameScreen } from '@/lib/agent/decision-same-screen'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
-import { logEvent } from '@/lib/observability'
+import { logError, logEvent } from '@/lib/observability'
 import { setChatConnectPublisher } from '@/mexerica/chat-connect-publisher'
 import { resolveByReply } from '@/mexerica/chat-connect-reply'
+import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-cards'
 
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -59,13 +60,26 @@ agent.post('/conversations/:sessionId/decisions/:toolCallId/resolve', async (c) 
       ? await dismiss(conversation, toolCallId, userId, reason)
       : await resolveByReply(sessionId, conversation.userId, toolCallId)
 
-  if (resolved)
+  if (resolved) {
+    if (resolution === 'answered') {
+      const request = conversation.inputRequests?.find((entry) => entry.id === toolCallId)
+
+      if (request?.slackMessages?.length) {
+        void reconcileSlackDecisionCards(request, 'answered').catch((error: unknown) => {
+          logError('agent.decision.slack_reconcile_failed', error, {
+            session_id: sessionId,
+            request_id: toolCallId,
+          })
+        })
+      }
+    }
     logEvent('info', 'agent.pending_decision.resolved', {
       user_id: userId,
       session_id: sessionId,
       tool_call_id: toolCallId,
       resolution,
     })
+  }
 
   return c.json({ ok: true, resolved })
 })

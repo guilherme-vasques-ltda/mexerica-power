@@ -48,8 +48,16 @@ export type InputRequest = ExplicitUserDecision & {
   snoozedUntil?: Date
   /** When it stops mattering: then it is withdrawn unanswered. */
   expiresAt?: Date
+  /** Mexerica: Slack decision card message(s) posted for bidirectional reconciliation. */
+  slackMessages?: SlackDecisionMessageRef[]
   /** Always 'open': clients still filter on it. */
   status: 'open'
+}
+
+export type SlackDecisionMessageRef = {
+  workspaceId: string
+  channel: string
+  ts: string
 }
 
 export type ComputerDesktop = { deviceId: string; display: number; title: string }
@@ -251,6 +259,21 @@ export async function snoozeInputRequest(
   const result = await agentConversations().updateOne(
     { sessionId, userId, inputRequests: { $elemMatch: { id, status: 'open' } } },
     until ? { $set: { [field]: until } } : { $unset: { [field]: '' } },
+  )
+
+  return result.matchedCount > 0
+}
+
+/** Records a Slack message posted for an open decision so closing it reconciles the Slack card. */
+export async function recordInputRequestSlackMessage(
+  sessionId: string,
+  userId: string,
+  id: string,
+  ref: SlackDecisionMessageRef,
+): Promise<boolean> {
+  const result = await agentConversations().updateOne(
+    { sessionId, userId, inputRequests: { $elemMatch: { id, status: 'open' } } },
+    { $push: { 'inputRequests.$.slackMessages': ref } },
   )
 
   return result.matchedCount > 0

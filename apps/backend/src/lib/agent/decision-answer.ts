@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import * as chatConnect from '@/mexerica/chat-connect-publisher'
+import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-cards'
 
 import { reopenInputRequest, resolveInputRequest } from './db/pending-decision'
 import { answered, ownerBotChat, recordInChannel } from './decision-channel-reply'
@@ -123,6 +124,8 @@ export async function answerDecision(args: {
   teamId: string
   /** Given only by the server once it checked a Mexerica Plugins card: it closes it, or null. */
   verifiedChatConnect?: chatConnect.VerifiedChatConnect
+  /** Mexerica: skips Mexerica-origin Slack reconciliation when answered directly from Slack. */
+  skipSlackReconcile?: boolean
 }): Promise<void> {
   const { conversation, requestId, actor, teamId } = args
   const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
@@ -161,6 +164,14 @@ export async function answerDecision(args: {
     await recordInChannel(conversation, asked, visible, actor, teamId)
   }
   if (!args.verifiedChatConnect) await tellAbout(conversation, asked, answer, who, teamId)
+  if (!args.skipSlackReconcile && request.slackMessages?.length) {
+    void reconcileSlackDecisionCards(request, 'answered').catch((error: unknown) => {
+      logError('agent.decision.slack_reconcile_failed', error, {
+        session_id: conversation.sessionId,
+        request_id: request.id,
+      })
+    })
+  }
 }
 
 /**
@@ -212,6 +223,14 @@ export async function dismissDecision(args: {
       'Carry on without it as far as you can and say what you assumed. Do not ask it again unless something has changed.',
     ].join('\n'),
   )
+  if (request.slackMessages?.length) {
+    void reconcileSlackDecisionCards(request, 'dismissed').catch((error: unknown) => {
+      logError('agent.decision.slack_reconcile_failed', error, {
+        session_id: conversation.sessionId,
+        request_id: request.id,
+      })
+    })
+  }
 }
 
 /**
