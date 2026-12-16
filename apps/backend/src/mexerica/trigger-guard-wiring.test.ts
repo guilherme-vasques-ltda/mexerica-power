@@ -198,7 +198,9 @@ describe('runs feed the failure count', () => {
 
   test('a run that ran leaves the origin’s record alone', async () => {
     await recordTriggerRan(triggerId.toHexString())
-    expect(updates[0]?.$unset).toEqual({ missedRunAt: '', failedRunCount: '' })
+    expect(updates[0]?.$unset).toEqual({ failedRunCount: '' })
+    // MEP-781: the outage marker is settled apart (writeRunSettled); no write touches the origin.
+    expect(JSON.stringify(updates)).not.toMatch(/consecutiveFailures|failingSince|autoPause/)
   })
 
   test('any failed turn of a fire counts, not only lasting causes', async () => {

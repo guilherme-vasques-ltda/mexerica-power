@@ -20,6 +20,7 @@ export const deviceApi = {
 
     return () => ipcRenderer.off('app:fullScreenChanged', handler)
   },
+  nativeControl: (action: string) => ipcRenderer.invoke('device:nativeControl', action),
   deviceGetIdentity: () => ipcRenderer.invoke('device:getIdentity'),
   deviceSetLabel: (label: string) => ipcRenderer.invoke('device:setLabel', label),
   stopDockTabWatch: (tabId: string) => ipcRenderer.send('dock:stopWatch', tabId),

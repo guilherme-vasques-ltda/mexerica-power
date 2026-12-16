@@ -8,6 +8,7 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 import { historyShortcut } from '../../lib/historyShortcut'
 import { isMac } from '../../lib/platform'
 import { reportShellRender } from '../../lib/tabSwitchLog'
+import { openProjectCommands } from '../../mexerica/project-workspaces/commands-dock.ts'
 import {
   MY_PREFERENCES_DEFAULT_SECTION,
   USER_SETTINGS_DEFAULT_SECTION,
@@ -16,8 +17,8 @@ import { useComputerAccessNotices } from '../../views/settings/useComputerAccess
 
 import { sidebarSurface } from './store/workspaceState'
 
-import type { WorkspaceController } from './useWorkspaceController'
 import type { UserInfo } from '../../types'
+import type { WorkspaceController } from './useWorkspaceController'
 
 export function WorkspaceSidebarPanel({ ws, user }: { ws: WorkspaceController; user: UserInfo }) {
   const {
@@ -142,6 +143,9 @@ export function WorkspaceSidebarPanel({ ws, user }: { ws: WorkspaceController; u
         agentSessionId={selectedSessionId}
         chatShown={chatShown}
         onChatArchived={closeArchivedChatTabs}
+        onProjectCommands={(context) =>
+          openProjectCommands(workspaceActions, scope.teamId, context)
+        }
         currentHref={activeTab ? pageLocationForTab(activeTab).href : null}
         kubeconfigContext={activeTab?.kubeconfigContext ?? null}
         onSelect={onSidebarSelect}

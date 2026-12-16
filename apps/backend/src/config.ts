@@ -20,10 +20,12 @@ import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
 import { mexericaBergaAutopilotConfig } from './config/mexerica-berga-autopilot'
 import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
 import { mexericaChannelRouterConfig } from './config/mexerica-channel-router'
+import { mexericaSkybergaConfig } from './config/mexerica-skyberga'
 import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
 import { mexericaGestaoConfig } from './config/mexerica-gestao'
+import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
@@ -65,6 +67,7 @@ export const config = {
   mexericaBergaAutopilot: mexericaBergaAutopilotConfig(),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
+  mexericaSkyberga: mexericaSkybergaConfig(),
   mexericaComputerUse: mexericaComputerUseConfig(),
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),
@@ -77,6 +80,7 @@ export const config = {
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),
+  mexericaGmailReview: mexericaGmailReviewConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),
   mexericaMetering: mexericaMeteringConfig(),

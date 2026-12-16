@@ -5,3 +5,7 @@ import { devProfileName } from '../../../../brand/local-paths.ts'
 export const isDev = Boolean(process.env.VITE_DEV_SERVER_URL)
 export const PRODUCT_NAME = 'Nuphos'
 export const APP_NAME = isDev ? devProfileName(process.env.ATLAS_DEV_SUFFIX) : identity.profileName
+
+export function packagedSmokeHome(): string | undefined {
+  return process.env.NUPHOS_E2E === '1' ? process.env.MEXERICA_SMOKE_HOME : undefined
+}

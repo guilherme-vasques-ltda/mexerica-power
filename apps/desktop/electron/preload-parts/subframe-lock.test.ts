@@ -40,11 +40,18 @@ test('only the app’s own page gets the API; every other frame is locked', () =
   const preload = readFileSync(join(import.meta.dirname, '..', 'preload.ts'), 'utf8')
   const windows = readFileSync(join(import.meta.dirname, '..', 'main', 'windows.ts'), 'utf8')
 
+  const mainFrame = preload.match(
+    /if \(process\.isMainFrame\) \{\n([\s\S]*?)\n\} else lockSubFrame\(\)/,
+  )?.[1]
+
+  assert.ok(mainFrame)
+  assert.equal(preload.match(/exposeInMainWorld/g)?.length, 2)
+  assert.match(mainFrame, /const hud = process\.argv\.includes\('--mexerica-skyberga=hud'\)/)
+  assert.match(mainFrame, /if \(!hud\) contextBridge\.exposeInMainWorld\('api', api\)/)
   assert.match(
-    preload,
-    /if \(process\.isMainFrame\) contextBridge\.exposeInMainWorld\('api', api\)\nelse lockSubFrame\(\)/,
+    mainFrame,
+    /if \(hud \|\| process\.argv\.includes\('--mexerica-skyberga=app'\)\) \{\s+const bridge = createSkybergaPreloadApi\(ipcRenderer, true\)\s+if \(bridge\) contextBridge\.exposeInMainWorld\('mexericaSkyberga', bridge\)\s+\}/,
   )
-  assert.equal(preload.match(/exposeInMainWorld/g)?.length, 1)
   assert.match(windows, /nodeIntegrationInSubFrames: true/)
   assert.match(windows, /nodeIntegration: false/)
   assert.match(windows, /contextIsolation: true/)

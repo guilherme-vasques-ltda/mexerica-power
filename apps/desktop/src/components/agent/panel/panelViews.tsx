@@ -1,18 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
+import { canQueuePastApproval } from './sendRouting'
 import { useMemo, useState } from 'react'
 
 import { api } from '../../../api'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
+import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
+import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
+import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
+import { ConversationControl } from '../../../mexerica/skyberga/ConversationControl'
 import { suspendedControl } from '../../../mexerica/voice/suspended-control'
 import { useVoiceSuspension } from '../../../mexerica/voice/useVoiceSuspension'
 import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
-import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
-import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
 import { cardAsides } from '../../../views/inbox/dismissQuestion'
 import { cardAnswers } from '../../../views/inbox/useInbox'
 import { PermissionResumeContext } from '../permissionResumeContext'
@@ -32,12 +35,13 @@ import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 import { AuthorizationActionContext } from './parts'
 import { ownsPermissionMode } from './permissionModeMenu'
 import { canStopTurn, usageHoldNotice, waitingMessages } from './queuedAutoSend'
-import { useSignInHold } from './useSignInHold'
-import { useOfflineOutbox } from './useOfflineOutbox'
 import { cardReplyId } from './replyTarget'
 import { serverHasConversation } from './sessionActions'
 import { TurnSwitchAgentContext } from './turnFailureActions'
 import { TurnRetryContext, useFailedTurnRetry } from './turnRetryContext'
+import { useOfflineOutbox } from './useOfflineOutbox'
+import { useSignInHold } from './useSignInHold'
+import { useSkybergaCropHost } from './useSkybergaCropHost'
 import { useTurnFailureActions } from './useTurnFailureActions'
 import { useViewOnlyNotice } from './useViewOnlyNotice'
 
@@ -82,6 +86,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     conversationCredentialSelector,
     visibleConversationCredentialSelector,
   } = c
+
+  useSkybergaCropHost(c)
+
   const { runtimeControl } = useConversationRuntimeControl(c)
   const signInHold = useSignInHold(activeTab)
   const readOnlyNotice = useViewOnlyNotice(c)
@@ -105,7 +112,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     () => sentHistory(activeMessages ?? [], currentUserId, foreignChat),
     [activeMessages, currentUserId, foreignChat],
   )
-  const turnRetry = useFailedTurnRetry(activeTab, currentUserId, foreignChat, sendInActive)
+  const turnRetry = useFailedTurnRetry(activeTab, currentUserId, foreignChat, (...args) => {
+    Promise.resolve(sendInActive(...args)).catch(() => undefined)
+  })
   // Visualizations and follow-up chips seed this conversation's own composer.
   const prompt = useLocalPromptSeed(
     pendingPromptReady,
@@ -127,7 +136,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     () => ({
       credentials: activeReadOnly ? undefined : conversationCredentialSelector,
       send: (text, card) =>
-        stableSendInActive(text, [], undefined, card && cardReplyId(card, questions)),
+        stableSendInActive(text, [], undefined, card && cardReplyId(card, questions)) === true,
       answer: canReply ? cardAnswers(teamId, activeSessionId, questions) : undefined,
       // Offered only on a card that can be answered, so `answer` already gates it.
       ...(hasActiveTab
@@ -210,9 +219,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       onSteer={(queuedId) => void steerQueued(shown.id, queuedId)}
       onRetry={(item) => {
         // The request may have reached the server, so take it back before sending again.
-        void removeQueued(shown.id, item.id).then((gone) => {
-          if (gone) sendInActive(item.text, item.filePaths, item.turnKind)
-        })
+        removeQueued(shown.id, item.id)
+          .then(async (gone) => {
+            if (gone) await sendInActive(item.text, item.filePaths, item.turnKind)
+          })
+          .catch(() => undefined)
       }}
     />
   )
@@ -296,6 +307,19 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
             <div ref={setComposer} className="col-start-1 row-start-2 z-10">
               {shown && (
                 <ChatColumn key={shown.sessionId} sidebar={isSidebarMode}>
+                  {c.visible &&
+                    c.showingConversationPage &&
+                    teamId &&
+                    editableSessionId === shown.sessionId &&
+                    !foreignChat &&
+                    !switchingConversation && (
+                      <ConversationControl
+                        key={shown.sessionId}
+                        teamId={teamId}
+                        conversationId={shown.sessionId}
+                        send={stableSendInActive}
+                      />
+                    )}
                   {import.meta.env.DEV &&
                     teamId &&
                     shown.streaming &&
@@ -303,6 +327,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     !shown.readOnly && (
                       <McpCatalogApproval teamId={teamId} sessionId={shown.sessionId} />
                     )}
+                  {teamId && !shown.foreign && !shown.readOnly && serverHasConversation(shown) && (
+                    <GmailReviewPanel teamId={teamId} sessionId={shown.sessionId} />
+                  )}
                   <MexericaLiveCall tab={shown} panel={c} />
                   <TurnGuardNotice streamId={shown.streamId} />
                   {shown.messages.length === 0 ? (
@@ -315,6 +342,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         onStop={stopActive}
                         autoFocus={focusComposerOnOpen}
                         runtimeState={shown.runtimeState}
+                        queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}
                         executing={runtimeIsExecuting(shown.runtimeState)}
                         readOnly={shown.readOnly}
                         readOnlyNotice={readOnlyNotice}
@@ -349,6 +377,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       }
                       autoFocus={focusComposerOnOpen}
                       runtimeState={shown.runtimeState}
+                      queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}
                       canStop={canStopTurn(shown)}
                       readOnly={shown.readOnly}
                       readOnlyNotice={readOnlyNotice}

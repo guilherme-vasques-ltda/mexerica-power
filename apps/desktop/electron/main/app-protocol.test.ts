@@ -39,9 +39,16 @@ before(async () => {
 })
 
 test('registerAppScheme registers privileged app:// scheme with codeCache and stream', () => {
-  appProtocol.registerAppScheme()
-  assert.equal(registeredSchemes.length, 1)
-  const entry = registeredSchemes[0] as {
+  const previous = process.env.MEXERICA_SKYBERGA_ENABLED
+
+  try {
+    delete process.env.MEXERICA_SKYBERGA_ENABLED
+    appProtocol.registerAppScheme()
+    assert.equal(registeredSchemes.length, process.platform === 'darwin' ? 2 : 1)
+  } finally {
+    if (previous !== undefined) process.env.MEXERICA_SKYBERGA_ENABLED = previous
+  }
+  const entry = registeredSchemes.find((s) => (s as { scheme: string }).scheme === 'app') as {
     scheme: string
     privileges: Record<string, boolean>
   }
@@ -172,4 +179,18 @@ test('registerAppProtocolHandler streams valid assets via net.fetch and rejects 
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
+})
+
+test('Skyberga adds only a secure, standard crop scheme when explicitly enabled', () => {
+  appProtocol.registerAppScheme(true)
+  assert.equal(registeredSchemes.length, 2)
+  assert.deepEqual(
+    registeredSchemes.find((s) => (s as { scheme: string }).scheme === 'skyberga-crop'),
+    {
+      scheme: 'skyberga-crop',
+      privileges: { standard: true, secure: true },
+    },
+  )
+  appProtocol.registerAppScheme(false)
+  assert.equal(registeredSchemes.length, 1)
 })

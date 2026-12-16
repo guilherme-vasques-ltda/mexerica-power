@@ -119,7 +119,7 @@
   font-size: 13px;
   color: rgb(var(--color-text-secondary));
 }
-.projects-counts span::before {
+.projects-counts > *::before {
   content: '';
   display: inline-block;
   width: 6px;
@@ -152,8 +152,24 @@
 .projects-bar span[data-state] {
   background: var(--state-fill);
 }
-.projects-counts span[data-state]::before {
+.projects-counts > [data-state]::before {
   background: var(--state-fill);
+}
+.projects-counts button {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.projects-counts button[aria-pressed='true'] {
+  color: rgb(var(--color-text-base));
+  font-weight: 600;
+  text-decoration-style: solid;
+}
+.projects-filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: rgb(var(--color-text-secondary));
 }
 .projects-state {
   font-size: 12.5px;

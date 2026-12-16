@@ -9,7 +9,7 @@ import { createWindow, focusedAppWindow } from '../windows.ts'
 import { saveDownloadsOf, withDownloadNews } from './agent-downloads.ts'
 import { handBack } from './browser-hand-back.ts'
 import { describe, loaded, LOAD_TIMEOUT_MS, onPage, onWhite, unthrottled } from './browser-page.ts'
-import { startRecording, stopRecording } from './browser-recording.ts'
+import { discardRecording, startRecording, stopRecording } from './browser-recording.ts'
 import { openVideoWindow } from './browser-video-window.ts'
 import { failed } from './cua-host.ts'
 import { ask, closeDockTab, dockMirrorOf, focusDockTab, openDockTab } from './dock-mirror.ts'
@@ -114,6 +114,7 @@ function track(contents: WebContents, tab: Tab): void {
   )
   contents.once('destroyed', () => {
     tabs.delete(contents)
+    discardRecording(contents)
     if (tab.dockTab) left(tab.dockTab)
   })
   if (tab.dockTab && !hideWatched.has(tab.window))

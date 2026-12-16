@@ -24,7 +24,7 @@ function readStored(): ThemePreference {
 function systemPrefersLight(): boolean {
   return (
     typeof window !== 'undefined' &&
-    !!window.matchMedia &&
+    Boolean(window.matchMedia) &&
     window.matchMedia('(prefers-color-scheme: light)').matches
   )
 }
@@ -43,7 +43,13 @@ function applyToDocument(resolved: 'light' | 'dark') {
  * preference follow live macOS appearance changes (previously the listener
  * only existed while Settings or a terminal view happened to be mounted).
  */
-export function ThemeProvider({ children }: { children: ReactNode }) {
+export function ThemeProvider({
+  children,
+  isolated = false,
+}: {
+  children: ReactNode
+  isolated?: boolean
+}) {
   const [preference, setPreferenceState] = useState<ThemePreference>(readStored)
   const [systemIsLight, setSystemIsLight] = useState<boolean>(systemPrefersLight)
 
@@ -57,8 +63,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Optional chain through `.catch` too: if the preload bridge is missing
     // the appSetNativeTheme call returns undefined, and `.catch` would throw.
-    void api.appSetNativeTheme?.(preference)?.catch(() => undefined)
-  }, [preference])
+    if (isolated) return
+    void api.appSetNativeTheme?.(preference)?.catch(() => {})
+  }, [isolated, preference])
 
   useEffect(() => {
     if (preference !== 'system' || !window.matchMedia) return
@@ -78,12 +85,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // `nativeTheme` updates here. Renderer `matchMedia('prefers-color-scheme')`
     // change events don't fire reliably in Electron, so this is what actually
     // makes "System" follow live macOS light/dark switches.
-    if (preference !== 'system') return
+    if (isolated || preference !== 'system') return
 
     return api.onNativeThemeUpdated?.(({ shouldUseDarkColors }) => {
       setSystemIsLight(!shouldUseDarkColors)
     })
-  }, [preference])
+  }, [isolated, preference])
 
   const setPreference = useCallback((next: ThemePreference) => {
     try {

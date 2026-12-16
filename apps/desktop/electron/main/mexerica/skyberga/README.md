@@ -1,0 +1,51 @@
+# Skyberga main integration
+
+## Desktop host integration for contract 1.2
+
+The active session reads Jev settings on start and publishes a new revision on source or consent changes.
+A session opt-out remains in force until the session explicitly opts in or ends. Native typing requires a
+freshly observed editable control and a single-use approval. The HUD receives only a description of the edit.
+
+The Mac app and backend default to enabled. Set `MEXERICA_SKYBERGA_ENABLED=false` or `0` to disable
+the feature operationally. The per-account `enabled` preference survives app restarts. A new session
+still requires an explicit user action. Acting and provider consent default to off.
+
+- After explicit confirmation, the main process sends the image directly from memory to the conversation's
+  standard attachment store. Only a ready transfer ID and size go to the active chat. The host checks the
+  session generation and acknowledges both readiness and dispatch. The HUD sends any question separately
+  after the attachment is accepted. No temporary image file is created by Skyberga.
+- The authenticated device operation `prepareBrowser` accepts a grant and an exact origin. The isolated
+  driver must attest the foreground Chrome process, native window and one active tab at that origin.
+  The action path checks the binding again at dispatch. A blank page, a different origin, an ambiguous
+  tab or an existing personal profile cannot authorize a command. The backend tool currently consumes
+  existing bindings only. Provisioning an approved initial page is a separate prerequisite.
+
+Use one `createSkybergaRuntime` per desktop, after its authenticated backend advertises the flag. Keep the existing paths in service when the flag is off and the request has no Skyberga scope.
+
+- Register `registerSkybergaIpc` against the known app and HUD `WebContents`, their exact document URLs and the current authenticated conversation. Connect the isolated `createSkybergaBridge` from the main-frame preload. Bind `approvalFocused` to the HUD's focused ticket.
+- Funnel all scoped legacy CUA, exec, browser and Full Access routes through the backend `createSkybergaPolicy` and desktop `dispatchLegacy` before their own dispatch. Give the boundary the actual authenticated turn and exact command or logical intent. The legacy adapter must send the admitted request and honor its signal. Any mutation that needs a virtual pointer or keyboard goes through the controller's action slot or an attested executor.
+- Keep one `createSessionGrants` per authenticated device controller. Bind the backend-confirmed grant to `grantAllowed` and revoke the previous generation on controller changes. Stop and disconnect end the grant. Pause and replacement revoke the generation without releasing the session lock. An expired session must end before a new one can start. Pointing gets a dedicated show grant for capture and confirmation, and acting requires another explicit mode change. Call `finishTurn` from the trusted turn lifecycle. Feed existing screen and browser reads into `hadSurfaceRead` so they count alongside reads tracked by Skyberga.
+- Build and sign `skyberga-guard.swift` in the desktop staging path and pass its absolute path and the bundled `cua-permission` path to `startSkybergaInputGuard`. Use the real direct `ChildProcess` for `prepareDispatch` and pass the Onda A `releaseInputOnInterrupt` hook from the bundled driver config to main. Main can terminate the child and confirm cleanup independently if the watchdog dies. It must defer writing the RPC until the returned closure runs. An authenticated browser attachment also needs its own proven interruption cleanup.
+- Create the HUD with the dedicated preload, pass `onInputScope` to the native guard and wire focus selection to the composer or current approval ticket. The HUD uses content protection. ScreenCaptureKit callers must also exclude `captureExclusion()` from their capture filters. Provide a stable, unredacted surface identity from trusted metadata before AX or pixel capture. The crop adapter must target the exact surface supplied by the controller. Before returning any observation or crop, the trusted adapter checks the surface, redacts displayed fields and keeps AX tokens, raw identity and crop bytes in main.
+
+## Resume readiness (IPC v2)
+
+Call `disconnect()` on transport loss and `reconnect()` after the authenticated transport
+returns. Keep `connected()` current. A reconnect cannot authorize a terminated grant.
+Only main publishes `paused_human.canResume`. Health changes and local cleanup completion
+refresh it immediately. While paused, main also checks shared cleanup and retries guard
+recovery once a second. Recovery never sends a command or starts another generation.
+
+## Wave C ports
+
+- Pass the action runner's `resolve`, `observe` and `prepareDispatch` to the runtime, with the overlay host's `show` as its display port and `preclick` as the runner's highlight port. Both ports require a completed native render for the currently observed intent. Route AX through `createDriverWindowObserver` and the direct driver's structured window state. Main checks the frontmost window and guard before each read. Supply a stable, private surface identity bound to the frontmost window lifetime. A capable prepare adapter translates the already typed call to one write and checks a specific postcondition. Unknown effects remain uncertain. For text entry and URL paths, the adapter must supply a safe description of the material effect before approval can be issued.
+- Start the direct browser executor with `CUA_DRIVER_BROWSER_PROFILE_ROOT` set to the unique path passed to the supervisor. The same executor owns `browser_prepare` and the later browser calls. Pass `interruptBrowser` to the runtime. After the executor is reaped, the supervisor cleans only the child processes and profiles bearing that private path. Provide the exact native window/tab binding and current profile consent. Existing user profiles are outside this isolated launch path.
+- Register `SKYBERGA_CROP_PROTOCOL` before Electron ready and handle it only in the HUD's session. Allow that scheme as an image source in the HUD's CSP. Expose `createSkybergaPreloadApi` from the main frame. Use `skybergaProviderKeychain(keychainFor)` and the bundled overlay binary's native key prompt. Saving and testing are separate operations.
+- Spawn the arm64 overlay helper from its packaged absolute path and subscribe it to validated snapshots with their private geometry deadlines. The AX driver read starts the one-second window; helper startup and decision settings preserve that deadline. Add its reported window IDs to the capture exclusion list. The overlay helper uses AppKit and Core Animation with no Accessibility reads.
+
+## Point & Ask 1.1 ports
+
+- `registerSkybergaIpc` registers both Point & Ask channels. `createSkybergaPreloadApi` exposes the additive `point` bridge. Drive HUD transparency with `setClickThrough`; focus for composer and approval uses regular input.
+- Pass configured mandatory and user-protected bundle IDs to the runtime alongside the built-in policy. Set `pointPinCapture.locate` to `createDriverPointPinLocator` and supply the privacy-filtered window crop adapter as `pointPinCapture.crop`. The adapter reads the admitted window only and rechecks the supplied authorization at the pixel boundary. Feed live drag geometry from the trusted gesture adapter to `controller.setPointDragRegion`. Final region bounds go through `point.pins`. Keep the existing single-crop path for confirmation and sending.
+- Subscribe `overlay.render` directly to the controller to pass private geometry deadlines. Native pin badges and drag outlines expire with their geometry; pinned crop capabilities have their own 60-second lifetime.
+- Bind the conversation response and its original private destination with `controller.setPointReply` in the matching generation. Supply `pointReplyActions.preparePaste` with a dedicated executor that returns a synchronous window-bound write after preparation. Keep preparation free of clipboard and input effects. The main reauthorizes immediately before invoking that write. Route `pointReplyActions.openConversation` to the app window with the supplied conversation and reply context.

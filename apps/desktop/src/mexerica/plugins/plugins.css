@@ -122,3 +122,43 @@
   padding: 0 4px;
   overflow-wrap: anywhere;
 }
+.plugin-preview-badge {
+  display: inline-block;
+  margin: 4px 0;
+  border: 1px solid rgb(var(--color-line-focus));
+  border-radius: 999px;
+  padding: 1px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(var(--color-text-secondary));
+}
+.plugin-bot-grants {
+  border-radius: 12px;
+  background: rgb(var(--color-surface-sheet));
+}
+.plugin-bot-grants > li {
+  padding: 10px 12px;
+}
+.plugin-bot-grants > li + li {
+  border-top: 1px solid rgb(var(--color-border));
+}
+.plugin-bot-grant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.plugin-bot-who {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 12rem;
+  align-items: center;
+  gap: 10px;
+}
+.plugin-bot-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 500;
+}

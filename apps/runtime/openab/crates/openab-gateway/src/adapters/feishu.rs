@@ -852,7 +852,7 @@ impl FeishuAdapter {
             stream_sessions: Arc::new(parking_lot::Mutex::new(
                 feishu_card::FeishuStreamRegistry::default(),
             )),
-            client: reqwest::Client::new(),
+            client: crate::http_client::client(),
         }
     }
 
@@ -3682,7 +3682,7 @@ mod tests {
 
         let config = test_config();
         let cache = FeishuTokenCache::with_base(&config, &server.uri());
-        let client = reqwest::Client::new();
+        let client = crate::http_client::client();
 
         let token = cache.get_token(&client).await.unwrap();
         assert_eq!(token, "t-test-token-123");
@@ -3707,7 +3707,7 @@ mod tests {
 
         let config = test_config();
         let cache = FeishuTokenCache::with_base(&config, &server.uri());
-        let client = reqwest::Client::new();
+        let client = crate::http_client::client();
 
         let err = cache.get_token(&client).await.unwrap_err();
         let msg = err.to_string();
@@ -3735,7 +3735,7 @@ mod tests {
             .mount(&server)
             .await;
 
-        let client = reqwest::Client::new();
+        let client = crate::http_client::client();
         let msg_id = send_text_message(&client, &server.uri(), "t-tok", "oc_chat1", "hello").await;
         assert_eq!(msg_id.as_deref(), Some("om_test123"));
     }
@@ -3750,7 +3750,7 @@ mod tests {
             .mount(&server)
             .await;
 
-        let client = reqwest::Client::new();
+        let client = crate::http_client::client();
         let msg_id = send_text_message(&client, &server.uri(), "t-tok", "oc_chat1", "hello").await;
         assert!(msg_id.is_none());
     }
@@ -3765,7 +3765,7 @@ mod tests {
             .mount(&server)
             .await;
 
-        let client = reqwest::Client::new();
+        let client = crate::http_client::client();
         let msg_id = send_text_message(&client, &server.uri(), "t-tok", "oc_chat1", "hello").await;
         assert!(msg_id.is_none());
     }
@@ -3783,7 +3783,7 @@ mod tests {
             .mount(&server)
             .await;
 
-        let client = reqwest::Client::new();
+        let client = crate::http_client::client();
         let msg_id = send_text_message(&client, &server.uri(), "t-tok", "oc_chat1", "hello").await;
         assert!(msg_id.is_none());
     }
@@ -4042,7 +4042,7 @@ mod tests {
         let config = test_config();
         let token_cache = Arc::new(FeishuTokenCache::with_base(&config, &server.uri()));
         let name_cache = Arc::new(parking_lot::Mutex::new(HashMap::new()));
-        let client = reqwest::Client::new();
+        let client = crate::http_client::client();
 
         let name = resolve_user_name("ou_user1", &name_cache, &token_cache, &client, &server.uri()).await;
         assert_eq!(name, "Alice");
@@ -4073,7 +4073,7 @@ mod tests {
         let config = test_config();
         let token_cache = Arc::new(FeishuTokenCache::with_base(&config, &server.uri()));
         let name_cache = Arc::new(parking_lot::Mutex::new(HashMap::new()));
-        let client = reqwest::Client::new();
+        let client = crate::http_client::client();
 
         let name = resolve_user_name("ou_unknown", &name_cache, &token_cache, &client, &server.uri()).await;
         assert_eq!(name, "ou_unknown");
@@ -4162,7 +4162,7 @@ mod tests {
 
         let config = test_config();
         let cache = FeishuTokenCache::with_base(&config, &server.uri());
-        let client = reqwest::Client::new();
+        let client = crate::http_client::client();
 
         let t1 = cache.get_token(&client).await.unwrap();
         assert_eq!(t1, "t-short");
@@ -4752,7 +4752,7 @@ mod tests {
 
     #[tokio::test]
     async fn download_feishu_file_rejects_non_text_extension() {
-        let client = reqwest::Client::new();
+        let client = crate::http_client::client();
         let att = download_feishu_file(
             &client,
             "https://unused",

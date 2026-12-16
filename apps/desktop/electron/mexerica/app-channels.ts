@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { shell } from 'electron'
 
 import { openExternal } from '../main/open-external'
@@ -14,6 +13,7 @@ import { readConnectionNames, renameConnection } from './connection-names'
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
 import { engineUpdatesChannels } from './engine-updates-electron'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
+import { gmailReviewChannels } from './gmail-reviews'
 import {
   accountSocialLinks,
   connectAccountSocialLink,
@@ -30,6 +30,7 @@ import { privateRoomChannels } from './private-room-channels'
 import { vaultEntryChannels } from './vault-entries/channels'
 import { vaultRestartChannels } from './vault-restart'
 import { vaultFileChannels } from './vault-entries/file-channels'
+import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
 import { projectChannels } from './projects'
 import { voiceChannels } from './voice-realtime'
@@ -56,6 +57,7 @@ export const mexericaAppChannels = {
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),
   ...vaultFileChannels(),
+  ...vaultTotpChannels(),
   ...vaultTrustChannels,
   ...engineUpdatesChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
@@ -70,6 +72,7 @@ export const mexericaAppChannels = {
   'atlas:startCatalogConnection': (_e: unknown, teamId: string, toolkit: string, again?: string) =>
     catalog.startCatalogConnection(teamId, toolkit, again).then(openExternal),
   ...chatConnectChannels,
+  ...gmailReviewChannels,
   ...attachmentUploadChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),

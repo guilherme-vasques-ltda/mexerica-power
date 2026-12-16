@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { guardStream } from '../../mexerica/vault-totp/capture-guard.ts'
+
 import type { LocalAgentProvider } from './agent-cli.ts'
 import type { ProjectMemoryReader } from './project-transport.ts'
 import type { RuntimeTaskActivity } from './sleep-prevention.ts'
@@ -79,7 +81,8 @@ export function connectLocalStream(
     whatsapp: deps.connectWhatsapp,
   }
 
-  return connectors[purpose]?.(instanceId)
+  // Streams that see the screen or a browser tab wait while a Vault setup window is open.
+  return guardStream(purpose, () => connectors[purpose]?.(instanceId))
 }
 
 /**

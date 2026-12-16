@@ -19,6 +19,7 @@ import { getAgentLocale } from './textUtils.ts'
 import { toPersistedMessages, toUiMessages } from './toUiMessages.ts'
 
 import type { PanelCtx } from './ctx'
+import type { TransferUploadPart } from './parts'
 import type { Message } from './model'
 import type { AgentMessageMention } from '../../../api/agent-types'
 
@@ -30,7 +31,11 @@ export const forkImport = (tabId: string) => forkImports.get(tabId)
 
 /** `decisionReplyTo`: the question a card's answer names. */
 export type OutboxDelivery = { id: string; scope: string; sessionId: string }
-export type DispatchTurnCtx = { decisionReplyTo?: string; outbox?: OutboxDelivery } & Pick<
+export type DispatchTurnCtx = {
+  decisionReplyTo?: string
+  outbox?: OutboxDelivery
+  confirmedCrop?: { chat: string; part: TransferUploadPart; accepted: () => void }
+} & Pick<
   PanelCtx,
   | 'currentUser'
   | 'credentialAccessRef'
@@ -55,6 +60,7 @@ export async function runDispatchTurn(
 ) {
   const {
     currentUser,
+    confirmedCrop: crop,
     credentialAccessRef,
     kubeContextRef,
     sendableCredentialAccess,
@@ -69,7 +75,7 @@ export async function runDispatchTurn(
   const canvasContext = canvasAtSend(teamId)
   const trimmed = text.trim()
 
-  if (!trimmed && filePaths.length === 0) return
+  if (!trimmed && filePaths.length === 0 && !crop) return
   // Every attachment, images included, goes via the transfer store; the runtime gets local files.
   if (filePaths.length > 0 && !teamId) {
     toast.error(t('No team selected'), t('Select a team before attaching files.'))
@@ -78,8 +84,20 @@ export async function runDispatchTurn(
   }
   const tab = tabsRef.current.find((t) => t.id === tabId)
 
-  if (!tab) return
-  if (tab.readOnly) return
+  if (!tab || tab.readOnly) return
+  if (
+    crop &&
+    (!teamId ||
+      ctx.outbox ||
+      tab.slackThread ||
+      tab.sessionId !== crop.chat ||
+      tab.unsaved ||
+      tab.foreign ||
+      tab.streaming ||
+      filePaths.length ||
+      ctx.uploadingTabsRef.current.has(tabId))
+  )
+    return
   if (
     ctx.outbox &&
     (ctx.outbox.sessionId !== tab.sessionId ||
@@ -103,7 +121,7 @@ export async function runDispatchTurn(
   })
   const { messageId, buildUserMsg } = draft
   const baseMessages =
-    tab.runtimeState?.schemaVersion === 2
+    tab.claudeCodeRuntimeAttached || tab.runtimeState?.schemaVersion === 2
       ? tab.messages
       : supersedePendingApprovals(finalizeIncompleteTools(tab.messages, INTERRUPTED_TOOL_MESSAGE))
 
@@ -116,17 +134,17 @@ export async function runDispatchTurn(
 
   track('agent_message_sent', {
     message_length: trimmed.length,
-    file_count: filePaths.length,
-    has_files: filePaths.length > 0,
+    file_count: crop ? 1 : filePaths.length,
+    has_files: Boolean(crop) || filePaths.length > 0,
     turn_index: tab.messages.length,
   })
-  const userMsg = buildUserMsg(prepared?.uploadPart ?? null)
+  const userMsg = buildUserMsg(crop?.part ?? prepared?.uploadPart ?? null)
   const streamId = ctx.outbox?.id ?? newAgentStreamId()
   const streamStartedAt = Date.now()
 
-  if (!ctx.outbox) rememberDispatchedDraft(streamId, { id: messageId, text, filePaths, turnKind })
-  // Patch the optimistic message by id against the latest tab state (it was
-  // already rendered for uploads); append for the no-attachment case.
+  if (!crop && !ctx.outbox)
+    rememberDispatchedDraft(streamId, { id: messageId, text, filePaths, turnKind })
+  // Patch an optimistic upload by id, or append the new message.
   const current = tabsRef.current.find((t) => t.id === tabId) ?? tab
   const nextMessages = current.messages.some((m) => m.id === messageId)
     ? current.messages.map((m) => (m.id === messageId ? userMsg : m))
@@ -188,45 +206,29 @@ export async function runDispatchTurn(
     return
   }
 
-  setTabs((prev) =>
-    prev.map((t) =>
-      t.id === tabId
-        ? {
-            ...t,
-            messages: nextMessages,
-            streaming: true,
-            connected: false,
-            phase: null,
-            streamId,
-            streamStartedAt,
-            error: null,
-            agentSetupRequired: null,
-            bootQuiet: false,
-            autoResumeAttempts: 0,
-            credentialAccess,
-            promptSuggestion: null,
-            // The first turn stores the session, so a fork is no longer unsaved;
-            // one with copied turns stays unsaved until their import lands.
-            unsaved: forkHistory ? t.unsaved : false,
-          }
-        : t,
-    ),
-  )
-  if (!forkHistory && !ctx.outbox) {
-    syncTranscriptNow({
-      ...tab,
-      messages: nextMessages,
-      streaming: true,
-      connected: false,
-      phase: null,
-      streamId,
-      streamStartedAt,
-      error: null,
-      agentSetupRequired: null,
-      autoResumeAttempts: 0,
-      credentialAccess,
-    })
+  const running = {
+    messages: nextMessages,
+    streaming: true,
+    connected: false,
+    phase: null,
+    streamId,
+    streamStartedAt,
+    error: null,
+    agentSetupRequired: null,
+    autoResumeAttempts: 0,
+    credentialAccess,
   }
+
+  setTabs((prev) =>
+    prev.map((t) => {
+      if (t.id !== tabId) return t
+      // A fork stays unsaved until its history import lands.
+      const unsaved = forkHistory && t.unsaved
+
+      return { ...t, ...running, bootQuiet: false, promptSuggestion: null, unsaved }
+    }),
+  )
+  if (!forkHistory && !ctx.outbox) syncTranscriptNow({ ...tab, ...running })
   const importForkHistory = forkHistory
     ? window.api.agentSyncConversationTranscript({
         sessionId: tab.sessionId,
@@ -240,7 +242,7 @@ export async function runDispatchTurn(
     : Promise.resolve()
 
   if (forkHistory) forkImports.set(tabId, importForkHistory)
-  void importForkHistory
+  const dispatched = importForkHistory
     .then(() => {
       if (forkHistory) {
         setTabs((prev) => prev.map((t) => (t.id === tabId ? { ...t, unsaved: false } : t)))
@@ -248,6 +250,7 @@ export async function runDispatchTurn(
 
       return startTurn(nextMessages)
     })
+    .then(() => crop?.accepted())
     .catch((err: unknown) => {
       const message = err instanceof Error ? err.message : String(err)
 
@@ -278,4 +281,6 @@ export async function runDispatchTurn(
         ),
       )
     })
+
+  if (crop) await dispatched
 }

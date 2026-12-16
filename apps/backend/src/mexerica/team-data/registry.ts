@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Mexerica collections: team ZIP import/export and team or account deletion (MEP-183).
 // Every collection Mexerica creates is listed here; registry.test.ts fails on one that is not.
 import { ObjectId } from 'mongodb'
@@ -14,13 +13,13 @@ import {
 import { composioConnections } from '../composio-connections'
 
 import { ADMIN_DATA } from './admin-data'
+import { APPROVAL_DATA } from './approval-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
-import { MCP_DISCOVERY_DATA } from './mcp-discovery-data'
 import { MEMORY_DATA } from './memory-data'
 import {
   eraseDepartureMarks,
@@ -34,6 +33,7 @@ import {
   sweepErasedAccounts,
   teamPrefix,
 } from './sign-in-erasure'
+import { SKYBERGA_TEAM_DATA } from './skyberga-data'
 import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
@@ -57,10 +57,7 @@ export type TeamDataEntry = {
   expiresWithin?: string
   /** Why rows stay after a deletion, when they must. */
   keptBecause?: string
-  /**
-   * Runs on every pass, for rows a stopped writer may leave after a receipt; teams deleted before
-   * `deletedBefore` are past their 30 days.
-   */
+  /** Recheck late rows after receipts. Teams deleted before the cutoff are past 30 days. */
   sweep?: (deletedBefore: Date) => Promise<unknown>
 }
 const collection = (name: string) =>
@@ -76,9 +73,10 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
+  ...SKYBERGA_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
-  ...MCP_DISCOVERY_DATA,
+  ...APPROVAL_DATA,
   {
     collection: 'mexerica_connection_names',
     holds: 'The names people give their connections',

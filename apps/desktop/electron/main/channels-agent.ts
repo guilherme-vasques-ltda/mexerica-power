@@ -10,6 +10,8 @@ import { agentTriggerChannels } from './channels-agent-triggers'
 import type { IpcMainInvokeEvent } from 'electron'
 
 export const agentChannels = {
+  'agent:nativeCuaSummary': (_e: unknown, ...args: Parameters<typeof agent.nativeCuaSummary>) =>
+    agent.nativeCuaSummary(...args),
   'agent:resolveDecision': (_e: unknown, ...args: Parameters<typeof agent.resolveDecision>) =>
     agent.resolveDecision(...args),
   'agent:decideToolApproval': (_e: unknown, ...args: Parameters<typeof agent.decideToolApproval>) =>
