@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { posix } from 'node:path'
 import { test } from 'node:test'
 
 const read = (name) =>
@@ -11,6 +12,35 @@ const releases = {
   'release-cli.yml': 'cli-v',
   'release-ios.yml': 'ios-v',
 }
+
+test('backend runtime includes the shared Skyberga modules at their imported paths', () => {
+  const backend = new URL('../apps/backend/', import.meta.url)
+  const runtime = readFileSync(new URL('Dockerfile', backend), 'utf8')
+    .split(/^FROM /mu)
+    .at(-1)
+  const copies = [...runtime.matchAll(/^COPY (packages\/skyberga\S*) (\S+)$/gmu)]
+
+  assert.match(runtime, /^WORKDIR \/app$/mu)
+  for (const file of ['src/mexerica/skyberga/wiring.ts', 'src/skyberga/live/live-session.ts']) {
+    const code = readFileSync(new URL(file, backend), 'utf8')
+    const imports = [...code.matchAll(/from '([^']+\/packages\/skyberga\/[^']+)'/gu)]
+
+    assert.ok(imports.length > 0)
+    for (const [, specifier] of imports) {
+      const source = posix.join('apps/backend', posix.dirname(file), specifier)
+      const target = posix.resolve('/app', posix.dirname(file), specifier)
+
+      assert.ok(
+        copies.some(
+          ([, from, to]) =>
+            source.startsWith(`${from}/`) &&
+            posix.resolve('/app', to, posix.relative(from, source)) === target,
+        ),
+        `Missing runtime module: ${target}`,
+      )
+    }
+  }
+})
 
 function jobs(workflow) {
   const body = workflow.slice(workflow.indexOf('\njobs:\n'))

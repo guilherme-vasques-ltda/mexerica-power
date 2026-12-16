@@ -16,6 +16,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY apps/backend/package.json ./package.json
 COPY apps/backend/tsconfig.json ./tsconfig.json
 COPY apps/backend/src ./src
+COPY packages/skyberga/src /packages/skyberga/src
 COPY apps/backend/scripts ./scripts
 COPY --chmod=0755 apps/backend/bin/mexerica-admin /usr/local/bin/mexerica-admin
 COPY --chmod=0755 apps/backend/bin/nuphos-admin /usr/local/bin/nuphos-admin
