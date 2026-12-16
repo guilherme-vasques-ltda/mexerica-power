@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 use crate::acp::connection::{AcpConnection, AcpRequestError, SessionActivity};
 use crate::acp::protocol::{ConfigOption, JsonRpcError};
 use crate::acp::session_credentials::{
@@ -8,11 +9,11 @@ use crate::config::AgentConfig;
 use anyhow::{anyhow, Result};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use tokio::sync::{Mutex, OwnedSemaphorePermit, RwLock, Semaphore};
 use tokio::time::Instant;
-use tracing::{info, warn};
+use tracing::{debug, info, warn};
 
 /// Why a session could not start. `Request` keeps the agent's own error, so a
 /// caller can relay its code and `data` instead of reading the message text.
@@ -109,6 +110,13 @@ pub struct SessionPool {
     /// Force-evict sessions with no prompt activity longer than this threshold
     /// (`prompt_hard_timeout_secs + hung_grace_secs`, wired in main.rs).
     hung_threshold_secs: u64,
+    /// Optional proactive idle hibernation threshold (seconds). When set, live
+    /// idle resumable sessions inactive past this window are hibernated into
+    /// `suspended`/`persisted` so the next prompt resumes via `session/load`.
+    idle_hibernate_secs: Option<u64>,
+    /// Set once `shutdown()` begins so background hibernation never races with
+    /// pool teardown or overwrites shutdown's persisted mapping.
+    shutting_down: AtomicBool,
     mapping_path: PathBuf,
     meta_path: PathBuf,
     mapping_order: Arc<OrderedFile>,
@@ -208,6 +216,13 @@ type ActiveWithActivity = Vec<(
 )>;
 type EvictionCandidate = (String, Arc<Mutex<AcpConnection>>, Instant, Option<String>);
 
+struct HibernatedSession {
+    key: String,
+    session_id: String,
+    conn: Arc<Mutex<AcpConnection>>,
+    pgid: Option<i32>,
+}
+
 fn remove_if_same_handle<T>(
     map: &mut HashMap<String, Arc<Mutex<T>>>,
     key: &str,
@@ -279,6 +294,53 @@ fn classify_idle(
     agent_turn_live: bool,
 ) -> bool {
     !alive || (last_active < cutoff && !agent_turn_live)
+}
+
+/// Default cleanup sweep interval in seconds.
+const DEFAULT_CLEANUP_SWEEP_SECS: u64 = 60;
+/// Floor for the cleanup sweep interval when a short `idle_hibernate_secs` is
+/// configured, preventing busy-loop wakeups.
+const MIN_CLEANUP_SWEEP_SECS: u64 = 5;
+
+/// Compute the periodic cleanup/reaper cadence for the configured proactive
+/// hibernation window. Keeps the existing 60s cadence by default and scales
+/// down smoothly (never below 5s) for shorter hibernation windows.
+pub fn cleanup_sweep_interval(idle_hibernate_secs: Option<u64>) -> std::time::Duration {
+    let secs = match idle_hibernate_secs.filter(|&s| s > 0) {
+        Some(hibernate_secs) => {
+            (hibernate_secs / 2).clamp(MIN_CLEANUP_SWEEP_SECS, DEFAULT_CLEANUP_SWEEP_SECS)
+        }
+        None => DEFAULT_CLEANUP_SWEEP_SECS,
+    };
+    std::time::Duration::from_secs(secs)
+}
+
+/// Returns true when a live, idle, resumable session has been inactive past the
+/// proactive hibernation cutoff and can be hibernated for later `session/load`.
+///
+/// Dead connections (`!alive`) are excluded so they continue through the normal
+/// `cleanup_idle` path. Sessions with an in-flight turn, live agent-initiated
+/// turn (relaying / permission wait / active background work), or without a
+/// resumable ACP session ID are never hibernated.
+fn classify_hibernate(
+    last_active: Instant,
+    alive: bool,
+    cutoff: Instant,
+    in_flight: bool,
+    agent_turn_live: bool,
+    has_resumable_session_id: bool,
+) -> bool {
+    alive && !in_flight && !agent_turn_live && has_resumable_session_id && last_active < cutoff
+}
+
+/// Emit the proactive hibernation info log with both session credentials redacted.
+fn info_hibernating_session(key: &str, session_id: &str, idle_hibernate_secs: u64) {
+    info!(
+        thread_id = %crate::redact::redact_session_ids(key),
+        session_id = %crate::redact::redact_session_ids(session_id),
+        idle_hibernate_secs,
+        "proactively hibernating idle session for session/load resume"
+    );
 }
 
 /// Returns true when a locked, in-flight session has exceeded the hung threshold.
@@ -776,6 +838,8 @@ impl SessionPool {
             max_sessions,
             admission: Arc::new(Semaphore::new(max_sessions)),
             hung_threshold_secs,
+            idle_hibernate_secs: None,
+            shutting_down: AtomicBool::new(false),
             mapping_path,
             meta_path,
             mapping_order: Arc::new(OrderedFile::default()),
@@ -787,6 +851,18 @@ impl SessionPool {
             facade_url: None,
             spare: None,
         }
+    }
+
+    /// Configure proactive idle hibernation threshold in seconds.
+    /// `None` or `Some(0)` disables proactive hibernation.
+    pub fn with_idle_hibernate_secs(mut self, idle_hibernate_secs: Option<u64>) -> Self {
+        self.idle_hibernate_secs = idle_hibernate_secs.filter(|&secs| secs > 0);
+        self
+    }
+
+    /// Configured proactive idle hibernation threshold in seconds, if enabled.
+    pub fn idle_hibernate_secs(&self) -> Option<u64> {
+        self.idle_hibernate_secs
     }
 
     /// `[pool] prewarm`: keep one initialized agent ready and give it to the next new or
@@ -1936,6 +2012,198 @@ impl SessionPool {
         true
     }
 
+    /// Proactively hibernate live, idle, resumable sessions that have been
+    /// inactive past `idle_hibernate_secs`.
+    ///
+    /// Lock ordering: snapshots handles under `state.read()`, classifies outside
+    /// `state` with non-blocking `try_lock()`, re-validates under `state.write()`
+    /// with `Arc::ptr_eq` + non-blocking `try_lock()` (never awaiting a
+    /// per-connection mutex while holding `state`), and drops terminated
+    /// connections plus writes `mapping` outside `state`.
+    ///
+    /// Returns the number of sessions hibernated during this sweep.
+    pub async fn hibernate_idle_sessions(&self) -> usize {
+        let Some(idle_secs) = self.idle_hibernate_secs.filter(|&secs| secs > 0) else {
+            return 0;
+        };
+        if self.shutting_down.load(Ordering::Acquire) {
+            return 0;
+        }
+        let Some(cutoff) = Instant::now().checked_sub(std::time::Duration::from_secs(idle_secs))
+        else {
+            return 0;
+        };
+        let hung_threshold = std::time::Duration::from_secs(self.hung_threshold_secs);
+        let relay_grace = std::time::Duration::from_secs(AGENT_RELAY_GRACE_SECS);
+
+        let (snapshot, activity_map, creating_map) = {
+            let state = self.state.read().await;
+            if self.shutting_down.load(Ordering::Acquire) {
+                return 0;
+            }
+            let snapshot: ActiveSnapshot = state
+                .active
+                .iter()
+                .map(|(k, v)| (k.clone(), Arc::clone(v)))
+                .collect();
+            (snapshot, state.activity.clone(), state.creating.clone())
+        };
+
+        let mut candidates: Vec<(String, Arc<Mutex<AcpConnection>>)> = Vec::new();
+        for (key, conn_handle) in snapshot {
+            if creating_map
+                .get(&key)
+                .is_some_and(|gate| gate.try_lock().is_err())
+            {
+                continue;
+            }
+            let Ok(conn) = conn_handle.try_lock() else {
+                continue;
+            };
+            let activity = activity_map.get(&key).map(Arc::as_ref);
+            let in_flight = candidate_in_flight(activity)
+                || activity.is_some_and(|a| a.prompt_permission_wait_age().is_some());
+            let agent_turn_live = candidate_relaying(activity, relay_grace)
+                || candidate_awaiting_permission(activity, hung_threshold)
+                || activity.is_some_and(|a| !a.execution.idle_for_reclaim());
+            let has_resumable_session_id = conn.supports_load_session
+                && conn
+                    .acp_session_id
+                    .as_deref()
+                    .is_some_and(|sid| !sid.is_empty());
+
+            if classify_hibernate(
+                conn.last_active,
+                conn.alive(),
+                cutoff,
+                in_flight,
+                agent_turn_live,
+                has_resumable_session_id,
+            ) {
+                drop(conn);
+                candidates.push((key, conn_handle));
+            }
+        }
+
+        if candidates.is_empty() {
+            return 0;
+        }
+
+        let mut hibernated: Vec<HibernatedSession> = Vec::new();
+        let mapping = {
+            let mut state = self.state.write().await;
+            if self.shutting_down.load(Ordering::Acquire) {
+                return 0;
+            }
+
+            for (key, expected_conn) in candidates {
+                let is_same = state
+                    .active
+                    .get(&key)
+                    .is_some_and(|current| Arc::ptr_eq(current, &expected_conn));
+                if !is_same {
+                    debug!(
+                        thread_id = %crate::redact::redact_session_ids(&key),
+                        "skipping hibernation: session connection changed before write lock"
+                    );
+                    continue;
+                }
+                // One Arc lives in `state.active` and one in `expected_conn`. A higher
+                // strong count means another caller (e.g. `with_connection`) already
+                // grabbed the handle, so defer hibernation safely.
+                if Arc::strong_count(&expected_conn) > 2
+                    || state
+                        .creating
+                        .get(&key)
+                        .is_some_and(|gate| gate.try_lock().is_err())
+                {
+                    debug!(
+                        thread_id = %crate::redact::redact_session_ids(&key),
+                        "skipping hibernation: session became referenced or is restoring"
+                    );
+                    continue;
+                }
+                let Ok(conn) = expected_conn.try_lock() else {
+                    debug!(
+                        thread_id = %crate::redact::redact_session_ids(&key),
+                        "skipping hibernation: session lock acquired before write lock"
+                    );
+                    continue;
+                };
+                let activity = state.activity.get(&key).map(Arc::as_ref);
+                let in_flight = candidate_in_flight(activity)
+                    || activity.is_some_and(|a| a.prompt_permission_wait_age().is_some());
+                let agent_turn_live = candidate_relaying(activity, relay_grace)
+                    || candidate_awaiting_permission(activity, hung_threshold)
+                    || activity.is_some_and(|a| !a.execution.idle_for_reclaim());
+                let resumable_sid = conn
+                    .supports_load_session
+                    .then(|| conn.acp_session_id.clone())
+                    .flatten()
+                    .filter(|sid| !sid.is_empty());
+
+                if !classify_hibernate(
+                    conn.last_active,
+                    conn.alive(),
+                    cutoff,
+                    in_flight,
+                    agent_turn_live,
+                    resumable_sid.is_some(),
+                ) {
+                    continue;
+                }
+                let Some(sid) = resumable_sid else {
+                    continue;
+                };
+                drop(conn);
+
+                if let Some(removed_conn) =
+                    remove_if_same_handle(&mut state.active, &key, &expected_conn)
+                {
+                    let pgid = state.pgids.get(&key).copied();
+                    state.admission_permits.remove(&key);
+                    revoke_facade_token_for_key(&mut state, &key, self.session_registrar.as_ref());
+                    suspend_entry(&mut state, &key, &sid);
+                    // Preserve `session_workdirs`, `session_mcp_servers`, and `session_meta`
+                    // intact for the next `session/load` resumption.
+                    hibernated.push(HibernatedSession {
+                        key,
+                        session_id: sid,
+                        conn: removed_conn,
+                        pgid,
+                    });
+                }
+            }
+
+            if hibernated.is_empty() {
+                return 0;
+            }
+            self.snapshot_mapping(&state.persisted)
+        };
+
+        let count = hibernated.len();
+        for HibernatedSession {
+            key,
+            session_id,
+            conn,
+            pgid,
+        } in hibernated
+        {
+            info_hibernating_session(&key, &session_id, idle_secs);
+            let still_open = Arc::downgrade(&conn);
+            // Drop outside `state` so `AcpConnection::drop` terminates the child
+            // process group (SIGTERM -> SIGKILL) without blocking pool state.
+            drop(conn);
+            if still_open.strong_count() > 0 {
+                tokio::spawn(kill_pgid_after_grace(pgid, move || {
+                    still_open.strong_count() > 0
+                }));
+            }
+        }
+        self.save_mapping(mapping).await;
+        count
+    }
+
     pub async fn cleanup_idle(&self, ttl_secs: u64) {
         let cutoff = Instant::now() - std::time::Duration::from_secs(ttl_secs);
         let hung_threshold = std::time::Duration::from_secs(self.hung_threshold_secs);
@@ -2039,49 +2307,52 @@ impl SessionPool {
             }
         }
 
-        if stale.is_empty() && hung.is_empty() {
-            return;
-        }
-
-        let mut state = self.state.write().await;
-        for (key, expected_conn, sid) in stale {
-            if remove_if_same_handle(&mut state.active, &key, &expected_conn).is_some() {
-                info!(thread_id = %crate::redact::redact_session_ids(&key), "cleaning up idle session");
-                state.admission_permits.remove(&key);
-                state.cancel_handles.remove(&key);
-                state.steering_handles.remove(&key);
-                state.activity.remove(&key);
-                state.pgids.remove(&key);
-                revoke_facade_token_for_key(&mut state, &key, self.session_registrar.as_ref());
-                if let Some(sid) = sid {
-                    state.persisted.insert(key.clone(), sid.clone());
-                    state.suspended.insert(key, sid);
-                } else {
-                    state.persisted.remove(&key);
-                    state.session_workdirs.remove(&key);
+        if !stale.is_empty() || !hung.is_empty() {
+            let mut state = self.state.write().await;
+            for (key, expected_conn, sid) in stale {
+                if remove_if_same_handle(&mut state.active, &key, &expected_conn).is_some() {
+                    info!(thread_id = %crate::redact::redact_session_ids(&key), "cleaning up idle session");
+                    state.admission_permits.remove(&key);
+                    state.cancel_handles.remove(&key);
+                    state.steering_handles.remove(&key);
+                    state.activity.remove(&key);
+                    state.pgids.remove(&key);
+                    revoke_facade_token_for_key(&mut state, &key, self.session_registrar.as_ref());
+                    if let Some(sid) = sid {
+                        state.persisted.insert(key.clone(), sid.clone());
+                        state.suspended.insert(key, sid);
+                    } else {
+                        state.persisted.remove(&key);
+                        state.session_workdirs.remove(&key);
+                    }
                 }
             }
-        }
-        for (key, expected_conn) in hung {
-            if apply_hung_eviction(&mut state, &key, &expected_conn) {
-                // The DropGuard cannot fire — the hung streaming task still holds an Arc, so the
-                // connection never drops. Revoke the exact token synchronously, or it keeps
-                // resolving to the channel and a successor's tunnel becomes reachable by the hung
-                // predecessor (F3). Safe after `apply_hung_eviction`: its `purge_session_entries`
-                // leaves `facade_tokens` alone.
-                revoke_facade_token_for_key(&mut state, &key, self.session_registrar.as_ref());
-            } else {
-                warn!(thread_id = %crate::redact::redact_session_ids(&key), "hung session was replaced before eviction; maps untouched");
+            for (key, expected_conn) in hung {
+                if apply_hung_eviction(&mut state, &key, &expected_conn) {
+                    // The DropGuard cannot fire — the hung streaming task still holds an Arc, so the
+                    // connection never drops. Revoke the exact token synchronously, or it keeps
+                    // resolving to the channel and a successor's tunnel becomes reachable by the hung
+                    // predecessor (F3). Safe after `apply_hung_eviction`: its `purge_session_entries`
+                    // leaves `facade_tokens` alone.
+                    revoke_facade_token_for_key(&mut state, &key, self.session_registrar.as_ref());
+                } else {
+                    warn!(thread_id = %crate::redact::redact_session_ids(&key), "hung session was replaced before eviction; maps untouched");
+                }
             }
+            let mapping = self.snapshot_mapping(&state.persisted);
+            let meta = self.snapshot_meta(&state.session_workdirs);
+            drop(state);
+            self.save_mapping(mapping).await;
+            self.save_meta(meta).await;
         }
-        let mapping = self.snapshot_mapping(&state.persisted);
-        let meta = self.snapshot_meta(&state.session_workdirs);
-        drop(state);
-        self.save_mapping(mapping).await;
-        self.save_meta(meta).await;
+
+        if self.idle_hibernate_secs.is_some() {
+            self.hibernate_idle_sessions().await;
+        }
     }
 
     pub async fn shutdown(&self) {
+        self.shutting_down.store(true, Ordering::Release);
         if let Some(spare) = &self.spare {
             spare.slot.lock().await.take();
         }
@@ -2164,13 +2435,15 @@ mod tests {
 
     use super::{
         better_candidate, candidate_awaiting_permission, candidate_in_flight, candidate_relaying,
-        classify_hung, classify_idle, env_changed, get_or_insert_gate,
-        mcp_declaration_changed, meta_working_dir, purge_session_entries, relay_is_streaming, remove_if_same_handle,
-        kill_pgid_after_grace, PoolState, AGENT_RELAY_GRACE_SECS,
+        classify_hibernate, classify_hung, classify_idle, cleanup_sweep_interval, env_changed,
+        get_or_insert_gate, kill_pgid_after_grace, mcp_declaration_changed, meta_working_dir,
+        purge_session_entries, relay_is_streaming, remove_if_same_handle, PoolState,
+        AGENT_RELAY_GRACE_SECS,
     };
-    use crate::acp::connection::SessionActivity;
+    use crate::acp::connection::{ContentBlock, SessionActivity};
     use crate::acp::protocol::JsonRpcError;
     use std::collections::HashMap;
+    use std::sync::atomic::AtomicBool;
     use std::sync::Arc;
     use tokio::sync::Mutex;
     use tokio::time::Instant;
@@ -2236,6 +2509,8 @@ mod tests {
             max_sessions: 4,
             admission: Arc::new(tokio::sync::Semaphore::new(4)),
             hung_threshold_secs: 60,
+            idle_hibernate_secs: None,
+            shutting_down: AtomicBool::new(false),
             mapping_path: mapping,
             meta_path: dir.path().join("session_meta.json"),
             mapping_order: Arc::new(super::OrderedFile::default()),
@@ -2285,6 +2560,8 @@ mod tests {
             max_sessions: 4,
             admission: Arc::new(tokio::sync::Semaphore::new(4)),
             hung_threshold_secs: 60,
+            idle_hibernate_secs: None,
+            shutting_down: AtomicBool::new(false),
             mapping_path: path.clone(),
             meta_path: dir.path().join("session_meta.json"),
             mapping_order: Arc::new(super::OrderedFile::default()),
@@ -2333,6 +2610,8 @@ mod tests {
             max_sessions: 4,
             admission: Arc::new(tokio::sync::Semaphore::new(4)),
             hung_threshold_secs: 60,
+            idle_hibernate_secs: None,
+            shutting_down: AtomicBool::new(false),
             mapping_path: dir.path().join("thread_map.json"),
             meta_path: dir.path().join("session_meta.json"),
             mapping_order: Arc::new(super::OrderedFile::default()),
@@ -2383,6 +2662,8 @@ mod tests {
             max_sessions: 4,
             admission: Arc::new(tokio::sync::Semaphore::new(4)),
             hung_threshold_secs: 60,
+            idle_hibernate_secs: None,
+            shutting_down: AtomicBool::new(false),
             mapping_path: dir.path().join("thread_map.json"),
             meta_path: dir.path().join("session_meta.json"),
             mapping_order: Arc::new(super::OrderedFile::default()),
@@ -3061,5 +3342,490 @@ mod tests {
         ] {
             assert!(!super::session_lost(&other), "{other} names no missing session");
         }
+    }
+
+    #[test]
+    fn classify_hibernate_marks_alive_idle_resumable_session_past_cutoff() {
+        let now = Instant::now();
+        let cutoff = now - std::time::Duration::from_secs(300);
+        let last_active = now - std::time::Duration::from_secs(600);
+        assert!(classify_hibernate(
+            last_active,
+            true,
+            cutoff,
+            false,
+            false,
+            true
+        ));
+    }
+
+    #[test]
+    fn classify_hibernate_skips_dead_sessions() {
+        let now = Instant::now();
+        let cutoff = now - std::time::Duration::from_secs(300);
+        let last_active = now - std::time::Duration::from_secs(600);
+        assert!(!classify_hibernate(
+            last_active,
+            false,
+            cutoff,
+            false,
+            false,
+            true
+        ));
+    }
+
+    #[test]
+    fn classify_hibernate_skips_in_flight_sessions() {
+        let now = Instant::now();
+        let cutoff = now - std::time::Duration::from_secs(300);
+        let last_active = now - std::time::Duration::from_secs(600);
+        assert!(!classify_hibernate(
+            last_active,
+            true,
+            cutoff,
+            true,
+            false,
+            true
+        ));
+    }
+
+    #[test]
+    fn classify_hibernate_skips_live_agent_turn_sessions() {
+        let now = Instant::now();
+        let cutoff = now - std::time::Duration::from_secs(300);
+        let last_active = now - std::time::Duration::from_secs(600);
+        assert!(!classify_hibernate(
+            last_active,
+            true,
+            cutoff,
+            false,
+            true,
+            true
+        ));
+    }
+
+    #[test]
+    fn classify_hibernate_skips_sessions_without_resumable_id() {
+        let now = Instant::now();
+        let cutoff = now - std::time::Duration::from_secs(300);
+        let last_active = now - std::time::Duration::from_secs(600);
+        assert!(!classify_hibernate(
+            last_active,
+            true,
+            cutoff,
+            false,
+            false,
+            false
+        ));
+    }
+
+    #[test]
+    fn classify_hibernate_skips_fresh_sessions_within_window() {
+        let now = Instant::now();
+        let cutoff = now - std::time::Duration::from_secs(300);
+        assert!(!classify_hibernate(now, true, cutoff, false, false, true));
+        // Exact boundary is still within the window.
+        assert!(!classify_hibernate(
+            cutoff, true, cutoff, false, false, true
+        ));
+    }
+
+    #[test]
+    fn cleanup_sweep_interval_scales_without_busy_loop() {
+        assert_eq!(cleanup_sweep_interval(None).as_secs(), 60);
+        assert_eq!(cleanup_sweep_interval(Some(0)).as_secs(), 60);
+        assert_eq!(cleanup_sweep_interval(Some(900)).as_secs(), 60);
+        assert_eq!(cleanup_sweep_interval(Some(300)).as_secs(), 60);
+        assert_eq!(cleanup_sweep_interval(Some(120)).as_secs(), 60);
+        assert_eq!(cleanup_sweep_interval(Some(60)).as_secs(), 30);
+        assert_eq!(cleanup_sweep_interval(Some(20)).as_secs(), 10);
+        assert_eq!(cleanup_sweep_interval(Some(4)).as_secs(), 5);
+    }
+
+    #[test]
+    fn hibernate_log_redacts_both_ids() {
+        use std::io::Write;
+        use std::sync::{Arc as StdArc, Mutex as StdMutex};
+
+        #[derive(Clone)]
+        struct Cap(StdArc<StdMutex<Vec<u8>>>);
+        impl Write for Cap {
+            fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+                self.0.lock().unwrap().extend_from_slice(b);
+                Ok(b.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+
+        let uuid = "11111111-2222-3333-4444-555555555555";
+        let buf = StdArc::new(StdMutex::new(Vec::new()));
+        let cap = Cap(buf.clone());
+        let sub = tracing_subscriber::fmt()
+            .with_writer(move || cap.clone())
+            .with_ansi(false)
+            .finish();
+        tracing::subscriber::with_default(sub, || {
+            super::info_hibernating_session(
+                &format!("acp:acp_{uuid}"),
+                &format!("sess_{uuid}"),
+                300,
+            );
+        });
+
+        let out = String::from_utf8(buf.lock().unwrap().clone()).unwrap();
+        assert!(
+            out.contains("proactively hibernating idle session"),
+            "hibernation log must fire: {out}"
+        );
+        assert!(!out.contains(uuid), "no raw uuid may reach the log: {out}");
+        assert!(
+            !out.contains("acp_") && !out.contains("sess_"),
+            "no raw id prefix either: {out}"
+        );
+        assert!(out.contains('#'), "redaction tag must be present: {out}");
+    }
+
+    const MOCK_HIBERNATE_AGENT: &str = r#"#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+
+load_supported = os.environ.get("MOCK_LOAD_SESSION", "1") == "1"
+sid = None
+
+def send(**fields):
+    print(json.dumps({"jsonrpc": "2.0", **fields}), flush=True)
+
+for line in sys.stdin:
+    req = json.loads(line)
+    method = req.get("method")
+    if method == "initialize":
+        send(id=req["id"], result={"agentCapabilities": {"loadSession": load_supported}})
+    elif method == "session/new":
+        sid = "sess_" + str(os.getpid())
+        Path(sid).write_text("[]")
+        send(id=req["id"], result={"sessionId": sid})
+    elif method == "session/load":
+        sid = req["params"]["sessionId"]
+        assert Path(sid).is_file(), f"missing persisted session file {sid}"
+        send(id=req["id"], result={})
+    elif method == "session/prompt":
+        text = req["params"]["prompt"][0]["text"]
+        history = json.loads(Path(sid).read_text()) + [text]
+        Path(sid).write_text(json.dumps(history))
+        send(id=req["id"], result={"stopReason": "end_turn", "history": history})
+"#;
+
+    async fn mock_prompt(
+        pool: &super::SessionPool,
+        key: &str,
+        text: &'static str,
+    ) -> serde_json::Value {
+        pool.with_connection(key, |conn| {
+            Box::pin(async move {
+                let (mut frames, id) = conn
+                    .session_prompt(vec![ContentBlock::Text { text: text.into() }], None)
+                    .await?;
+                while let Some(frame) = frames.recv().await {
+                    if frame.method.is_none() && frame.id == Some(id.into()) {
+                        conn.prompt_done(None).await;
+                        return Ok(frame.result.unwrap_or(serde_json::Value::Null));
+                    }
+                }
+                anyhow::bail!("mock agent exited before returning prompt response")
+            })
+        })
+        .await
+        .expect("mock prompt succeeds")
+    }
+
+    fn test_pool_with_mock_agent(
+        dir: &tempfile::TempDir,
+        max_sessions: usize,
+        idle_hibernate_secs: Option<u64>,
+        registrar: Option<Arc<dyn crate::acp_mcp::SessionTokenRegistrar>>,
+        load_session: bool,
+    ) -> super::SessionPool {
+        let script = dir.path().join("mock_agent.py");
+        std::fs::write(&script, MOCK_HIBERNATE_AGENT).unwrap();
+        let mut env = HashMap::new();
+        env.insert(
+            "MOCK_LOAD_SESSION".into(),
+            if load_session { "1" } else { "0" }.into(),
+        );
+        let config = crate::config::AgentConfig {
+            command: "python3".into(),
+            args: vec![script.to_string_lossy().into_owned()],
+            working_dir: dir.path().to_string_lossy().into_owned(),
+            env,
+            inherit_env: vec![],
+            command_explicit: true,
+        };
+        let facade_url = registrar
+            .as_ref()
+            .map(|_| "http://127.0.0.1:8848/mcp".to_string());
+        super::SessionPool {
+            state: Arc::new(tokio::sync::RwLock::new(empty_pool_state())),
+            config,
+            max_sessions,
+            admission: Arc::new(tokio::sync::Semaphore::new(max_sessions)),
+            hung_threshold_secs: 60,
+            idle_hibernate_secs: idle_hibernate_secs.filter(|&s| s > 0),
+            shutting_down: AtomicBool::new(false),
+            mapping_path: dir.path().join("thread_map.json"),
+            meta_path: dir.path().join("session_meta.json"),
+            mapping_order: Arc::new(super::OrderedFile::default()),
+            meta_order: Arc::new(super::OrderedFile::default()),
+            credentials_root: dir.path().join("credentials"),
+            credentials_locks: std::sync::Mutex::new(HashMap::new()),
+            default_config_options: HashMap::new(),
+            session_registrar: registrar,
+            facade_url,
+            spare: None,
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn hibernate_idle_sessions_transitions_active_to_suspended_preserves_metadata_and_resumes(
+    ) {
+        let dir = tempfile::tempdir().unwrap();
+        let workdir = dir.path().join("workspace");
+        std::fs::create_dir_all(&workdir).unwrap();
+        let workdir_str = workdir.to_string_lossy().into_owned();
+
+        let counting = Arc::new(CountingRegistrar::default());
+        let registrar: Arc<dyn crate::acp_mcp::SessionTokenRegistrar> = counting.clone();
+        let pool = test_pool_with_mock_agent(&dir, 2, Some(5), Some(registrar), true);
+
+        let key = "acp:hibernate_lifecycle";
+        let mcp_servers = vec![serde_json::json!({
+            "name": "tools",
+            "type": "http",
+            "url": "http://127.0.0.1:9999/mcp"
+        })];
+        let meta = serde_json::json!({
+            "systemPrompt": "stay concise"
+        });
+
+        let fresh = pool
+            .get_or_create(key, Some(&workdir_str), &mcp_servers, Some(&meta))
+            .await
+            .unwrap();
+        assert!(fresh, "first creation must be fresh");
+        assert_eq!(pool.admission.available_permits(), 1);
+
+        let first_reply = mock_prompt(&pool, key, "first").await;
+        assert_eq!(first_reply["history"], serde_json::json!(["first"]));
+
+        let (original_sid, original_pgid) = pool
+            .with_connection(key, |conn| {
+                Box::pin(async move {
+                    Ok((
+                        conn.acp_session_id.clone().unwrap(),
+                        conn.child_pgid().unwrap(),
+                    ))
+                })
+            })
+            .await
+            .unwrap();
+
+        // Within window: must not hibernate.
+        assert_eq!(pool.hibernate_idle_sessions().await, 0);
+
+        // Age the connection past the 5s hibernation window.
+        pool.with_connection(key, |conn| {
+            Box::pin(async move {
+                conn.last_active = Instant::now() - std::time::Duration::from_secs(30);
+                Ok(())
+            })
+        })
+        .await
+        .unwrap();
+
+        assert_eq!(pool.hibernate_idle_sessions().await, 1);
+
+        // Admission slot released and facade token synchronously revoked
+        // (the connection's DropGuard may also fire an idempotent second revoke).
+        assert_eq!(pool.admission.available_permits(), 2);
+        let revoked = counting.revoked();
+        assert!(
+            !revoked.is_empty() && revoked.iter().all(|t| t == "token-xyz"),
+            "expected minted facade token to be revoked, got {revoked:?}"
+        );
+
+        // Active runtime handles cleared; suspended/persisted + session metadata preserved.
+        {
+            let state = pool.state.read().await;
+            assert!(!state.active.contains_key(key));
+            assert!(!state.admission_permits.contains_key(key));
+            assert!(!state.cancel_handles.contains_key(key));
+            assert!(!state.steering_handles.contains_key(key));
+            assert!(!state.activity.contains_key(key));
+            assert!(!state.pgids.contains_key(key));
+            assert!(!state.facade_tokens.contains_key(key));
+            assert_eq!(state.suspended.get(key), Some(&original_sid));
+            assert_eq!(state.persisted.get(key), Some(&original_sid));
+            assert_eq!(state.session_workdirs.get(key), Some(&workdir_str));
+            assert_eq!(state.session_mcp_servers.get(key), Some(&mcp_servers));
+            assert_eq!(state.session_meta.get(key), Some(&meta));
+        }
+
+        // Persisted mapping written to disk.
+        let saved: HashMap<String, String> =
+            serde_json::from_slice(&std::fs::read(&pool.mapping_path).unwrap()).unwrap();
+        assert_eq!(saved.get(key), Some(&original_sid));
+
+        // Next prompt resumes transparently via session/load on a new process.
+        let resumed_fresh = pool.get_or_create(key, None, &[], None).await.unwrap();
+        assert!(!resumed_fresh, "resuming a hibernated session is not fresh");
+
+        let (resumed_sid, resumed_pgid, was_reset) = pool
+            .with_connection(key, |conn| {
+                Box::pin(async move {
+                    Ok((
+                        conn.acp_session_id.clone().unwrap(),
+                        conn.child_pgid().unwrap(),
+                        conn.session_reset,
+                    ))
+                })
+            })
+            .await
+            .unwrap();
+        assert_eq!(resumed_sid, original_sid);
+        assert_ne!(resumed_pgid, original_pgid);
+        assert!(!was_reset);
+
+        let second_reply = mock_prompt(&pool, key, "second").await;
+        assert_eq!(
+            second_reply["history"],
+            serde_json::json!(["first", "second"])
+        );
+
+        pool.shutdown().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn hibernate_idle_sessions_protects_busy_non_resumable_and_shutting_down_sessions() {
+        let dir = tempfile::tempdir().unwrap();
+        let pool = test_pool_with_mock_agent(&dir, 6, Some(5), None, true);
+
+        for key in [
+            "acp:inflight",
+            "acp:relay",
+            "acp:perm",
+            "acp:no_sid",
+            "acp:ok",
+        ] {
+            pool.get_or_create(key, None, &[], None).await.unwrap();
+            pool.with_connection(key, |conn| {
+                Box::pin(async move {
+                    conn.last_active = Instant::now() - std::time::Duration::from_secs(30);
+                    Ok(())
+                })
+            })
+            .await
+            .unwrap();
+        }
+
+        pool.with_connection("acp:inflight", |conn| {
+            Box::pin(async move {
+                conn.activity_handle().set_in_flight(true);
+                Ok(())
+            })
+        })
+        .await
+        .unwrap();
+        pool.with_connection("acp:relay", |conn| {
+            Box::pin(async move {
+                conn.activity_handle().mark_agent_relay();
+                Ok(())
+            })
+        })
+        .await
+        .unwrap();
+        pool.with_connection("acp:perm", |conn| {
+            Box::pin(async move {
+                conn.activity_handle().begin_agent_permission_wait();
+                Ok(())
+            })
+        })
+        .await
+        .unwrap();
+        pool.with_connection("acp:no_sid", |conn| {
+            Box::pin(async move {
+                conn.acp_session_id = None;
+                Ok(())
+            })
+        })
+        .await
+        .unwrap();
+
+        // Only `acp:ok` is eligible; all busy/non-resumable sessions stay active.
+        assert_eq!(pool.hibernate_idle_sessions().await, 1);
+        {
+            let state = pool.state.read().await;
+            assert!(!state.active.contains_key("acp:ok"));
+            assert!(state.suspended.contains_key("acp:ok"));
+            for protected in ["acp:inflight", "acp:relay", "acp:perm", "acp:no_sid"] {
+                assert!(
+                    state.active.contains_key(protected),
+                    "{protected} must remain active"
+                );
+            }
+        }
+
+        // Shutdown prevents subsequent hibernation passes.
+        pool.shutdown().await;
+        assert_eq!(pool.hibernate_idle_sessions().await, 0);
+
+        // Agents without `loadSession` capability must never be proactively hibernated.
+        let dir_no_load = tempfile::tempdir().unwrap();
+        let no_load_pool = test_pool_with_mock_agent(&dir_no_load, 2, Some(5), None, false);
+        no_load_pool
+            .get_or_create("acp:no_load", None, &[], None)
+            .await
+            .unwrap();
+        no_load_pool
+            .with_connection("acp:no_load", |conn| {
+                Box::pin(async move {
+                    conn.last_active = Instant::now() - std::time::Duration::from_secs(30);
+                    Ok(())
+                })
+            })
+            .await
+            .unwrap();
+        assert_eq!(no_load_pool.hibernate_idle_sessions().await, 0);
+        assert!(no_load_pool
+            .state
+            .read()
+            .await
+            .active
+            .contains_key("acp:no_load"));
+        no_load_pool.shutdown().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn cleanup_idle_runs_proactive_hibernation_before_long_ttl() {
+        let dir = tempfile::tempdir().unwrap();
+        let pool = test_pool_with_mock_agent(&dir, 2, Some(5), None, true);
+        let key = "acp:cleanup_hib";
+        pool.get_or_create(key, None, &[], None).await.unwrap();
+        pool.with_connection(key, |conn| {
+            Box::pin(async move {
+                conn.last_active = Instant::now() - std::time::Duration::from_secs(30);
+                Ok(())
+            })
+        })
+        .await
+        .unwrap();
+
+        // 4h TTL has not expired, but 5s proactive hibernation has.
+        pool.cleanup_idle(14_400).await;
+        let state = pool.state.read().await;
+        assert!(!state.active.contains_key(key));
+        assert!(state.suspended.contains_key(key));
+        drop(state);
+        pool.shutdown().await;
     }
 }
