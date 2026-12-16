@@ -79,18 +79,46 @@ import type { XCapturedPost, XMentionPayload } from '../shared/x-mentions'
     }
   }
 
-  function findActiveReplyText(triggerEl: Element | null): string {
-    const dialog = triggerEl?.closest('[role="dialog"]')
-    const scope: ParentNode = dialog ?? document
-    const composers = [...scope.querySelectorAll<HTMLElement>(COMPOSER_SELECTOR)]
+  function findComposerForTrigger(triggerEl: Element | null): HTMLElement | null {
+    if (!triggerEl) return null
+    const direct = triggerEl.closest<HTMLElement>(COMPOSER_SELECTOR)
+
+    if (direct) return direct
+    const container =
+      triggerEl.closest('[role="dialog"]') ??
+      triggerEl.closest('[data-testid="inline_reply_offscreen"]') ??
+      triggerEl.closest('form') ??
+      triggerEl.parentElement?.parentElement?.parentElement ??
+      document
+    const composers = [...container.querySelectorAll<HTMLElement>(COMPOSER_SELECTOR)]
 
     for (let i = composers.length - 1; i >= 0; i--) {
-      const text = (composers[i]?.innerText ?? composers[i]?.textContent ?? '').trim()
+      const el = composers[i]!
+      const text = (el.innerText ?? el.textContent ?? '').trim()
 
-      if (text) return text
+      if (text) return el
     }
 
-    return ''
+    return null
+  }
+
+  function isReplyContext(triggerEl: Element | null, posts: XCapturedPost[]): boolean {
+    if (posts.length === 0) return false
+    const dialog = triggerEl?.closest('[role="dialog"]')
+
+    if (dialog) return Boolean(dialog.querySelector(TWEET_SELECTOR))
+    // On a status thread page, inline replies sit below the main post(s).
+    if (/\/status\/\d+/i.test(location.pathname)) return true
+
+    return Boolean(triggerEl?.closest('[data-testid="tweetButtonInline"]'))
+  }
+
+  function isButtonDisabled(el: Element | null): boolean {
+    if (!el) return false
+    if (el.getAttribute('aria-disabled') === 'true') return true
+    if (el instanceof HTMLButtonElement && el.disabled) return true
+
+    return false
   }
 
   function collectContextPosts(triggerEl: Element | null): XCapturedPost[] {
@@ -125,9 +153,14 @@ import type { XCapturedPost, XMentionPayload } from '../shared/x-mentions'
 
   function maybeCaptureMention(triggerEl: Element | null): void {
     if (!enabled) return
-    const replyText = findActiveReplyText(triggerEl)
+    if (isButtonDisabled(triggerEl)) return
+    const composer = findComposerForTrigger(triggerEl)
+    const replyText = (composer?.innerText ?? composer?.textContent ?? '').trim()
 
     if (!matchesXHandle(replyText, handles)) return
+    const posts = collectContextPosts(composer ?? triggerEl)
+
+    if (!isReplyContext(composer ?? triggerEl, posts)) return
     const key = `${location.href}|${replyText}`
     const now = Date.now()
 
@@ -135,7 +168,6 @@ import type { XCapturedPost, XMentionPayload } from '../shared/x-mentions'
     lastCaptureKey = key
     lastCaptureAt = now
 
-    const posts = collectContextPosts(triggerEl)
     const payload: XMentionPayload = {
       replyText,
       ask: stripMatchedHandles(replyText, handles),

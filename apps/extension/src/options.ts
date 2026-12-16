@@ -418,6 +418,12 @@ async function render(): Promise<void> {
 
   xBotLbl.className = 'mx-field-label'
   xBotLbl.textContent = t('xMentionsBotLabel')
+  let xBotTeamId = settings.lastTeamId ?? ''
+  const selectedXBot = () =>
+    (xBotTeamId ? settings.xMentionsBotByTeam?.[xBotTeamId] : undefined) ??
+    settings.xMentionsBotSessionId ??
+    ''
+
   const xBotSel = document.createElement('select')
 
   xBotSel.className = 'opts-select'
@@ -425,10 +431,21 @@ async function render(): Promise<void> {
 
   activeOpt.value = ''
   activeOpt.textContent = t('xMentionsBotActive')
-  activeOpt.selected = !settings.xMentionsBotSessionId
+  activeOpt.selected = !selectedXBot()
   xBotSel.appendChild(activeOpt)
   xBotSel.addEventListener('change', async () => {
-    await saveSettings({ xMentionsBotSessionId: xBotSel.value || undefined })
+    const picked = xBotSel.value || undefined
+    const latest = await loadSettings()
+    const nextByTeam = { ...(latest.xMentionsBotByTeam ?? {}) }
+
+    if (xBotTeamId) {
+      if (picked) nextByTeam[xBotTeamId] = picked
+      else delete nextByTeam[xBotTeamId]
+    }
+    await saveSettings({
+      xMentionsBotSessionId: picked,
+      xMentionsBotByTeam: nextByTeam,
+    })
     flashSaved()
   })
   xBotField.append(xBotLbl, xBotSel)
@@ -444,17 +461,21 @@ async function render(): Promise<void> {
             : teamList[0]?.id
 
         if (!teamId) return
+        xBotTeamId = teamId
+        const currentTarget =
+          settings.xMentionsBotByTeam?.[teamId] ?? settings.xMentionsBotSessionId ?? ''
         const [bergaRes, botList] = await Promise.all([
           api.openBergaChat(teamId).catch(() => null),
           api.listBots(teamId).catch(() => []),
         ])
 
+        activeOpt.selected = !currentTarget
         if (bergaRes && 'sessionId' in bergaRes) {
           const opt = document.createElement('option')
 
           opt.value = bergaRes.sessionId
           opt.textContent = `${t('bergaName')} (${t('bergaDesc')})`
-          opt.selected = settings.xMentionsBotSessionId === bergaRes.sessionId
+          opt.selected = currentTarget === bergaRes.sessionId
           xBotSel.appendChild(opt)
         }
         for (const bot of botList) {
@@ -462,7 +483,7 @@ async function render(): Promise<void> {
 
           opt.value = bot.sessionId
           opt.textContent = bot.title || bot.sessionId.slice(0, 8)
-          opt.selected = settings.xMentionsBotSessionId === bot.sessionId
+          opt.selected = currentTarget === bot.sessionId
           xBotSel.appendChild(opt)
         }
       } catch {

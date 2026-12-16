@@ -185,8 +185,26 @@ async function render(): Promise<void> {
 }
 
 chrome.storage.onChanged?.addListener((changes, area) => {
-  if (area === 'local' && (changes['mexerica.auth'] || changes['mexerica.settings'])) {
+  if (area !== 'local') return
+  if (changes['mexerica.auth']) {
     void render()
+
+    return
+  }
+  if (changes['mexerica.settings']?.newValue) {
+    const next = changes['mexerica.settings'].newValue as {
+      theme?: 'system' | 'light' | 'dark'
+      language?: 'auto' | 'pt-BR' | 'en'
+    }
+    const prev = changes['mexerica.settings'].oldValue as {
+      language?: 'auto' | 'pt-BR' | 'en'
+    } | null
+
+    if (next.theme) applyTheme(next.theme)
+    // Only re-render when language actually changed; never destroy an active OTP/MFA form on serverUrl save.
+    if (prev?.language && next.language && prev.language !== next.language) {
+      void render()
+    }
   }
 })
 

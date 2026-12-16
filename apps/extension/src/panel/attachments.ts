@@ -28,21 +28,55 @@ export function classifyAttachmentKind(mimeType: string, fileName: string): Atta
   return 'arq'
 }
 
-/** Assigns deterministic short citation tags (`@img1`, `@vid1`, `@aud1`, `@arq1`) in list order. */
+/**
+ * Assigns short citation tags (`@img1`, `@vid1`, `@aud1`, `@arq1`) while preserving
+ * existing tags so removing an earlier attachment never shifts references already typed.
+ */
 export function assignAttachmentTags<T extends { name: string; mimeType: string; tag?: string }>(
   items: T[],
 ): (T & { tag: string; kind: AttachmentKind })[] {
-  const counts: Record<AttachmentKind, number> = { img: 0, vid: 0, aud: 0, arq: 0 }
+  const maxByKind: Record<AttachmentKind, number> = { img: 0, vid: 0, aud: 0, arq: 0 }
+  const usedTags = new Set<string>()
+  const tagRe = /^@(img|vid|aud|arq)(\d+)$/
+
+  for (const item of items) {
+    const match = item.tag ? tagRe.exec(item.tag) : null
+
+    if (match && !usedTags.has(item.tag!)) {
+      const k = match[1] as AttachmentKind
+      const num = Number(match[2])
+
+      if (Number.isInteger(num) && num > 0) {
+        usedTags.add(item.tag!)
+        if (num > maxByKind[k]) maxByKind[k] = num
+      }
+    }
+  }
+
+  const assigned = new Set<string>()
 
   return items.map((item) => {
     const kind = classifyAttachmentKind(item.mimeType, item.name)
+    const match = item.tag ? tagRe.exec(item.tag) : null
 
-    counts[kind] += 1
+    if (match && match[1] === kind && !assigned.has(item.tag!)) {
+      assigned.add(item.tag!)
+
+      return { ...item, kind, tag: item.tag! }
+    }
+    maxByKind[kind] += 1
+    let tag = `@${kind}${maxByKind[kind]}`
+
+    while (usedTags.has(tag) || assigned.has(tag)) {
+      maxByKind[kind] += 1
+      tag = `@${kind}${maxByKind[kind]}`
+    }
+    assigned.add(tag)
 
     return {
       ...item,
       kind,
-      tag: `@${kind}${counts[kind]}`,
+      tag,
     }
   })
 }

@@ -438,7 +438,7 @@ export function renderMessagesList(args: {
       const dlList = document.createElement('div')
 
       dlList.className = 'downloads-list'
-      for (const item of readyFiles.slice(-8)) {
+      for (const item of readyFiles.slice(0, 8)) {
         const row = document.createElement('div')
 
         row.className = 'download-item'

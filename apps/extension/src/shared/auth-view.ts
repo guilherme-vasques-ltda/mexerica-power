@@ -26,8 +26,10 @@ export type AuthViewOptions = {
 export function mountMexericaAuthView(opts: AuthViewOptions): void {
   const { container } = opts
   let currentServer = opts.serverUrl || DEFAULT_SERVER_URL
+  let persistedServer = opts.serverUrl || DEFAULT_SERVER_URL
   let step: 'start' | 'code' | 'mfa' = 'start'
   let emailValue = ''
+  let passwordValue = ''
   let pendingMfaToken = ''
   let busy = false
   let errorText = opts.initialError ?? ''
@@ -58,7 +60,10 @@ export function mountMexericaAuthView(opts: AuthViewOptions): void {
     try {
       const session = await attempt()
 
-      await saveSettings({ serverUrl: currentServer })
+      if (currentServer !== persistedServer) {
+        await saveSettings({ serverUrl: currentServer })
+        persistedServer = currentServer
+      }
       await saveAuth(session)
       await opts.onAuthenticated(session)
     } catch (err) {
@@ -207,7 +212,10 @@ export function mountMexericaAuthView(opts: AuthViewOptions): void {
         errorText = ''
         render()
         try {
-          await saveSettings({ serverUrl: currentServer })
+          if (currentServer !== persistedServer) {
+            await saveSettings({ serverUrl: currentServer })
+            persistedServer = currentServer
+          }
           await MexericaClient.requestEmailOtp(currentServer, email)
           step = 'code'
         } catch (err) {
@@ -312,9 +320,9 @@ export function mountMexericaAuthView(opts: AuthViewOptions): void {
       const mfaInput = document.createElement('input')
 
       mfaInput.type = 'text'
-      mfaInput.inputMode = 'numeric'
+      mfaInput.inputMode = 'text'
       mfaInput.autocomplete = 'one-time-code'
-      mfaInput.maxLength = 8
+      mfaInput.maxLength = 32
       mfaInput.placeholder = '000000'
       mfaInput.className = 'mx-input mx-input-code'
       mfaInput.required = true
@@ -379,10 +387,56 @@ export function mountMexericaAuthView(opts: AuthViewOptions): void {
         }
         errorText = ''
         currentServer = normalized
-        void saveSettings({ serverUrl: normalized })
+        if (normalized !== persistedServer) {
+          persistedServer = normalized
+          void saveSettings({ serverUrl: normalized })
+        }
         void probeProviders()
       })
       body.append(label, srvInput)
+
+      const pwLabel = document.createElement('label')
+
+      pwLabel.className = 'mx-field-label'
+      pwLabel.style.marginTop = '8px'
+      pwLabel.textContent = 'E-mail e senha (self-host)'
+      const pwEmail = document.createElement('input')
+
+      pwEmail.type = 'email'
+      pwEmail.className = 'mx-input mx-input-sm'
+      pwEmail.placeholder = t('emailPlaceholder')
+      pwEmail.value = emailValue
+      pwEmail.disabled = busy
+      pwEmail.addEventListener('input', () => {
+        emailValue = pwEmail.value
+      })
+      const pwInput = document.createElement('input')
+
+      pwInput.type = 'password'
+      pwInput.className = 'mx-input mx-input-sm'
+      pwInput.placeholder = 'Senha'
+      pwInput.autocomplete = 'current-password'
+      pwInput.value = passwordValue
+      pwInput.disabled = busy
+      pwInput.addEventListener('input', () => {
+        passwordValue = pwInput.value
+      })
+      const pwBtn = document.createElement('button')
+
+      pwBtn.type = 'button'
+      pwBtn.className = 'mx-btn mx-btn-secondary mx-btn-sm mx-full'
+      pwBtn.disabled = busy
+      pwBtn.textContent = 'Entrar com senha'
+      pwBtn.addEventListener('click', () => {
+        const em = (pwEmail.value || emailValue).trim()
+        const pw = pwInput.value
+
+        if (!em || !pw || busy) return
+        emailValue = em
+        passwordValue = ''
+        void finishSignIn(() => MexericaClient.signInPassword(currentServer, em, pw))
+      })
+      body.append(pwLabel, pwEmail, pwInput, pwBtn)
       details.append(summary, body)
       root.appendChild(details)
     }

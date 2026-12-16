@@ -26,7 +26,12 @@ import {
   PANEL_PORT_NAME,
 } from './shared/protocol'
 import { applyTheme, loadAuth, loadSettings, saveAuth, saveSettings } from './shared/storage'
-import { formatXThreadPrompt, X_MENTION_STORAGE_KEY } from './shared/x-mentions'
+import {
+  formatXThreadPrompt,
+  readPendingXMentions,
+  removePendingXMention,
+  X_MENTION_STORAGE_KEY,
+} from './shared/x-mentions'
 
 import type {
   ChatMessage,
@@ -54,7 +59,6 @@ import type {
   PanelToBgMessage,
 } from './shared/protocol'
 import type { ExtensionSettings, StoredAuth } from './shared/storage'
-import type { PendingXMention } from './shared/x-mentions'
 
 type PendingAttachment = {
   name: string
@@ -115,11 +119,16 @@ let attachedFiles: PendingAttachment[] = []
 let annotating = false
 const frameworkByPin = new Map<number, FrameworkInfo>()
 let recorder: VoiceRecorder | null = null
+let voiceState: 'idle' | 'starting' | 'recording' | 'transcribing' = 'idle'
+let voiceContextGen = 0
 let voiceFrameId: number | null = null
 let voiceWaveSamples: number[] = []
 let lastVoiceSampleAt = 0
 let dragDepth = 0
-let lastClaimedXMentionId = ''
+let workspaceLoadGen = 0
+let conversationLoadGen = 0
+let modelLoadGen = 0
+let claimingXMention = false
 let errorBanner = ''
 let storageListenerInstalled = false
 let tabSyncListenerInstalled = false
@@ -336,6 +345,7 @@ chrome.runtime.onMessage.addListener((raw, sender) => {
 })
 
 window.addEventListener('unload', () => {
+  cancelActiveVoice()
   detachActiveRunUiOnly()
   bridge.stop()
   postBg({ type: 'stop-session' })
@@ -447,9 +457,7 @@ function installStorageSyncListener(): void {
     const xMentionChange = changes[X_MENTION_STORAGE_KEY]
 
     if (xMentionChange?.newValue) {
-      const pending = xMentionChange.newValue as PendingXMention
-
-      if (pending?.id) void consumePendingXMention(pending.id)
+      void consumePendingXMention()
     }
 
     if (authChange) {
@@ -458,6 +466,7 @@ function installStorageSyncListener(): void {
       const prevServer = auth?.serverUrl ?? null
 
       if (!nextAuth) {
+        cancelActiveVoice()
         detachActiveRunUiOnly()
         bridge.stop()
         postBg({ type: 'stop-session' })
@@ -596,6 +605,8 @@ async function init(): Promise<void> {
 
 async function loadWorkspaceData(teamId: string): Promise<void> {
   if (!client) return
+  const wsGen = ++workspaceLoadGen
+
   detachActiveRunUiOnly()
   const [bergaRes, botList, convs, rts] = await Promise.all([
     client.openBergaChat(teamId).catch(() => null),
@@ -603,6 +614,8 @@ async function loadWorkspaceData(teamId: string): Promise<void> {
     client.listConversations(teamId).catch(() => []),
     client.listRuntimes(teamId).catch(() => []),
   ])
+
+  if (wsGen !== workspaceLoadGen || activeTeamId !== teamId) return
 
   bergaSessionId = bergaRes && 'sessionId' in bergaRes ? bergaRes.sessionId : ''
   bergaNeedsComputer = Boolean(bergaRes && 'needsComputer' in bergaRes)
@@ -637,6 +650,7 @@ async function loadWorkspaceData(teamId: string): Promise<void> {
 }
 
 function startFreshConversationState(): void {
+  conversationLoadGen += 1
   detachActiveRunUiOnly()
   activeSessionId = crypto.randomUUID()
   isExistingConversation = false
@@ -647,8 +661,10 @@ function startFreshConversationState(): void {
   selectedModelValue = ''
 }
 
-async function openExistingConversation(sessionId: string, teamId: string): Promise<void> {
-  if (!client) return
+async function openExistingConversation(sessionId: string, teamId: string): Promise<boolean> {
+  if (!client) return false
+  const convGen = ++conversationLoadGen
+
   detachActiveRunUiOnly()
   activeSessionId = sessionId
   isExistingConversation = true
@@ -658,6 +674,10 @@ async function openExistingConversation(sessionId: string, teamId: string): Prom
     client.getConversation(sessionId, teamId).catch(() => null),
     client.listConversationDownloads(teamId, sessionId).catch(() => []),
   ])
+
+  if (convGen !== conversationLoadGen || activeTeamId !== teamId || activeSessionId !== sessionId) {
+    return false
+  }
 
   messages = loaded?.messages ?? []
   downloadGroups = downloads
@@ -675,22 +695,39 @@ async function openExistingConversation(sessionId: string, teamId: string): Prom
   }
   await refreshModelOptions()
 
+  if (convGen !== conversationLoadGen || activeTeamId !== teamId || activeSessionId !== sessionId) {
+    return false
+  }
+
   if (loaded?.activeRun?.streamId) {
     void attachToActiveServerRun(teamId, sessionId, loaded.activeRun.streamId, 0)
   }
+
+  return true
 }
 
 async function refreshModelOptions(): Promise<void> {
+  const mGen = ++modelLoadGen
+  const targetTeam = activeTeamId
+  const targetSession = activeSessionId
+
   modelConfigOptions = []
-  if (!client || !activeTeamId) {
+  if (!client || !targetTeam) {
     populateRuntimeAndModelSelectors()
 
     return
   }
   try {
     if (isExistingConversation) {
-      const cfg = await client.getConversationModelConfig(activeSessionId, activeTeamId)
+      const cfg = await client.getConversationModelConfig(targetSession, targetTeam)
 
+      if (
+        mGen !== modelLoadGen ||
+        activeTeamId !== targetTeam ||
+        activeSessionId !== targetSession
+      ) {
+        return
+      }
       modelConfigOptions = cfg.options ?? []
       const modelOpt = modelConfigOptions.find((o) => o.kind === 'model')
 
@@ -700,8 +737,11 @@ async function refreshModelOptions(): Promise<void> {
         activeRuntimeId || runtimes.find((r) => r.online)?.id || runtimes[0]?.id
 
       if (runtimeForCatalog) {
-        const cfg = await client.getRuntimeModelConfig(activeTeamId, runtimeForCatalog)
+        const cfg = await client.getRuntimeModelConfig(targetTeam, runtimeForCatalog)
 
+        if (mGen !== modelLoadGen || activeTeamId !== targetTeam || isExistingConversation) {
+          return
+        }
         modelConfigOptions = cfg.options ?? []
         const modelOpt = modelConfigOptions.find((o) => o.kind === 'model')
 
@@ -714,6 +754,7 @@ async function refreshModelOptions(): Promise<void> {
       }
     }
   } catch {
+    if (mGen !== modelLoadGen) return
     modelConfigOptions = []
   }
   populateRuntimeAndModelSelectors()
@@ -892,14 +933,17 @@ function setConvPopoverOpen(open: boolean): void {
   if (trigger) trigger.setAttribute('aria-expanded', open ? 'true' : 'false')
 }
 
-async function selectConversationTarget(target: string): Promise<void> {
+async function selectConversationTarget(target: string): Promise<boolean> {
   setConvPopoverOpen(false)
+  cancelActiveVoice()
   if (target === '__new__') {
     startFreshConversationState()
     await saveSettings({ lastSessionId: undefined })
     await refreshModelOptions()
   } else if (client && activeTeamId) {
-    await openExistingConversation(target, activeTeamId)
+    const applied = await openExistingConversation(target, activeTeamId)
+
+    if (!applied) return false
     await saveSettings({ lastSessionId: activeSessionId })
   }
   populateSelectors()
@@ -912,6 +956,8 @@ async function selectConversationTarget(target: string): Promise<void> {
     sessionTitle: currentConversationTitle(),
   })
   await bridge.syncMeta({ sessionId: activeSessionId })
+
+  return true
 }
 
 function renderConversationPicker(): void {
@@ -1185,6 +1231,7 @@ function bindShellEvents(): void {
   })
 
   document.getElementById('btn-logout')?.addEventListener('click', async () => {
+    cancelActiveVoice()
     detachActiveRunUiOnly()
     bridge.stop()
     postBg({ type: 'stop-session' })
@@ -1203,6 +1250,7 @@ function bindShellEvents(): void {
   })
 
   teamSel.addEventListener('change', async () => {
+    cancelActiveVoice()
     activeTeamId = teamSel.value
     await saveSettings({ lastTeamId: activeTeamId, lastSessionId: undefined })
     await loadWorkspaceData(activeTeamId)
@@ -1559,11 +1607,7 @@ function renderVoiceBar(): void {
   cancelBtn.innerHTML = ICONS.x
   cancelBtn.title = t('voiceCancel')
   cancelBtn.addEventListener('click', () => {
-    const active = recorder
-
-    recorder = null
-    active?.cancel()
-    stopVoiceUiLoop()
+    cancelActiveVoice()
   })
 
   const doneBtn = document.createElement('button')
@@ -1609,23 +1653,55 @@ function tickVoiceWaveform(): void {
   voiceFrameId = requestAnimationFrame(tickVoiceWaveform)
 }
 
-async function transcribeTake(take: VoiceTake): Promise<void> {
+function cancelActiveVoice(): void {
+  voiceContextGen += 1
+  const active = recorder
+
+  recorder = null
+  voiceState = 'idle'
+  active?.cancel()
+  stopVoiceUiLoop()
   const btn = document.getElementById('btn-voice') as HTMLButtonElement | null
 
+  if (btn) {
+    btn.disabled = false
+    btn.classList.remove('recording')
+    btn.innerHTML = ICONS.mic
+  }
+}
+
+async function transcribeTake(take: VoiceTake, ctxGen: number): Promise<void> {
+  const btn = document.getElementById('btn-voice') as HTMLButtonElement | null
+  const startTeam = activeTeamId
+  const startSession = activeSessionId
+
+  voiceState = 'transcribing'
   if (btn) btn.disabled = true
   try {
-    if (client && activeTeamId) {
-      const text = await client.transcribeAudio(activeTeamId, take.blob)
+    if (client && startTeam) {
+      const text = await client.transcribeAudio(startTeam, take.blob)
 
-      if (text) insertTextAtCursor(text)
+      if (
+        text &&
+        ctxGen === voiceContextGen &&
+        activeTeamId === startTeam &&
+        activeSessionId === startSession
+      ) {
+        insertTextAtCursor(text)
+      }
     }
   } catch (err) {
-    errorBanner = err instanceof Error ? err.message : String(err)
-    updateErrorBanner()
+    if (ctxGen === voiceContextGen) {
+      errorBanner = err instanceof Error ? err.message : String(err)
+      updateErrorBanner()
+    }
   } finally {
-    if (btn) {
-      btn.disabled = false
-      btn.innerHTML = ICONS.mic
+    if (ctxGen === voiceContextGen) {
+      voiceState = 'idle'
+      if (btn) {
+        btn.disabled = false
+        btn.innerHTML = ICONS.mic
+      }
     }
   }
 }
@@ -1633,31 +1709,47 @@ async function transcribeTake(take: VoiceTake): Promise<void> {
 async function finishVoiceRecording(): Promise<void> {
   const active = recorder
 
-  if (!active) return
+  if (!active || voiceState !== 'recording') return
+  const ctxGen = voiceContextGen
+
   recorder = null
   stopVoiceUiLoop()
   const take = await active.stop()
 
-  await transcribeTake(take)
+  if (ctxGen !== voiceContextGen) return
+  await transcribeTake(take, ctxGen)
 }
 
 async function toggleVoice(): Promise<void> {
-  if (recorder) {
+  if (voiceState === 'starting' || voiceState === 'transcribing') return
+  if (recorder && voiceState === 'recording') {
     await finishVoiceRecording()
 
     return
   }
 
+  const ctxGen = ++voiceContextGen
+
+  voiceState = 'starting'
   try {
     voiceWaveSamples = Array(20).fill(0)
     lastVoiceSampleAt = 0
-    recorder = await startVoiceRecording({
+    const nextRecorder = await startVoiceRecording({
       onAutoStop: (take) => {
+        if (ctxGen !== voiceContextGen) return
         recorder = null
         stopVoiceUiLoop()
-        void transcribeTake(take)
+        void transcribeTake(take, ctxGen)
       },
     })
+
+    if (ctxGen !== voiceContextGen) {
+      nextRecorder.cancel()
+
+      return
+    }
+    recorder = nextRecorder
+    voiceState = 'recording'
     const btn = document.getElementById('btn-voice') as HTMLButtonElement | null
 
     if (btn) {
@@ -1668,49 +1760,83 @@ async function toggleVoice(): Promise<void> {
     renderVoiceBar()
     voiceFrameId = requestAnimationFrame(tickVoiceWaveform)
   } catch (err) {
-    errorBanner = err instanceof Error ? err.message : String(err)
-    updateErrorBanner()
+    if (ctxGen === voiceContextGen) {
+      voiceState = 'idle'
+      errorBanner = err instanceof Error ? err.message : String(err)
+      updateErrorBanner()
+    }
   }
 }
 
 async function consumePendingXMention(expectedId?: string): Promise<void> {
-  if (!client || !activeTeamId) return
-  const raw: Record<string, unknown> = await chrome.storage.local
-    .get(X_MENTION_STORAGE_KEY)
-    .catch(() => ({}))
-  const pending = raw[X_MENTION_STORAGE_KEY] as PendingXMention | undefined
+  if (!client || !activeTeamId || activeRun || claimingXMention) return
+  claimingXMention = true
+  try {
+    const queue = await readPendingXMentions()
+    const pending = queue.find((item) => {
+      if (expectedId && item.id !== expectedId) return false
+      if (boundTabId !== null && item.tabId !== undefined && item.tabId !== boundTabId) {
+        return false
+      }
 
-  if (!pending?.id || pending.id === lastClaimedXMentionId) return
-  if (expectedId && pending.id !== expectedId) return
-  if (boundTabId !== null && pending.tabId !== undefined && pending.tabId !== boundTabId) return
+      return true
+    })
 
-  lastClaimedXMentionId = pending.id
-  await chrome.storage.local.remove(X_MENTION_STORAGE_KEY).catch(() => {})
-  if (pending.tabId !== undefined) {
-    void chrome.action.setBadgeText({ text: '', tabId: pending.tabId }).catch(() => {})
+    if (!pending) return
+
+    const configuredBotId =
+      settings.xMentionsBotByTeam?.[activeTeamId] ?? settings.xMentionsBotSessionId
+    const allKnownIds = new Set([
+      ...(bergaSessionId ? [bergaSessionId] : []),
+      ...bots.map((b) => b.sessionId),
+      ...conversations.map((c) => c.sessionId),
+    ])
+
+    if (configuredBotId && configuredBotId !== activeSessionId) {
+      let resolvedTarget = allKnownIds.has(configuredBotId)
+
+      if (!resolvedTarget) {
+        const probe = await client
+          .getConversation(configuredBotId, activeTeamId, { omitMessages: true })
+          .catch(() => null)
+
+        resolvedTarget = Boolean(probe)
+      }
+      if (!resolvedTarget) {
+        errorBanner =
+          'O bot configurado para menções no X não está disponível neste workspace. Ajuste em Configurações.'
+        updateErrorBanner()
+
+        return
+      }
+      const switched = await selectConversationTarget(configuredBotId)
+
+      if (!switched) return
+    }
+
+    const prompt = formatXThreadPrompt(pending.payload, t('xMentionDefaultAsk'))
+    let acked = false
+    const onAccepted = async () => {
+      if (acked) return
+      acked = true
+      const remaining = await removePendingXMention(pending.id)
+
+      if (pending.tabId !== undefined && !remaining.some((item) => item.tabId === pending.tabId)) {
+        void chrome.action.setBadgeText({ text: '', tabId: pending.tabId }).catch(() => {})
+      }
+    }
+
+    claimingXMention = false
+    await handleSendOrStop(prompt, onAccepted)
+  } finally {
+    claimingXMention = false
   }
-
-  const targetBotId = settings.xMentionsBotSessionId
-  const allKnownIds = new Set([
-    ...(bergaSessionId ? [bergaSessionId] : []),
-    ...bots.map((b) => b.sessionId),
-    ...conversations.map((c) => c.sessionId),
-  ])
-
-  if (targetBotId && targetBotId !== activeSessionId && allKnownIds.has(targetBotId)) {
-    await openExistingConversation(targetBotId, activeTeamId)
-    await saveSettings({ lastSessionId: activeSessionId })
-    populateSelectors()
-    refreshChatArea()
-    await bridge.syncMeta({ sessionId: activeSessionId })
-  }
-
-  const prompt = formatXThreadPrompt(pending.payload, t('xMentionDefaultAsk'))
-
-  await handleSendOrStop(prompt)
 }
 
-async function handleSendOrStop(overrideText?: string): Promise<void> {
+async function handleSendOrStop(
+  overrideText?: string,
+  onAccepted?: () => Promise<void>,
+): Promise<void> {
   if (activeRun && !overrideText) {
     const run = activeRun
 
@@ -1765,6 +1891,12 @@ async function handleSendOrStop(overrideText?: string): Promise<void> {
     activeSessionId === turnSessionId
 
   let committedUserMsg: ChatMessage | null = null
+  let acceptedNotified = false
+  const notifyAccepted = async () => {
+    if (acceptedNotified) return
+    acceptedNotified = true
+    await onAccepted?.()
+  }
 
   try {
     let transferPart: TransferUploadPart | null = null
@@ -1813,30 +1945,46 @@ async function handleSendOrStop(overrideText?: string): Promise<void> {
     })
 
     const wireTail = [toChatWireMessage(userMsg)]
-    const sendResult = await client.sendChatTurn({
-      sessionId: turnSessionId,
-      teamId: turnTeamId,
-      streamId: runStreamId,
-      messages: wireTail,
-      runtimeId: turnRuntimeId,
-      initialSessionConfig: turnInitialConfig,
-      internalAtlasUrl: tab?.url && isWebUrl(tab.url) ? tab.url : undefined,
-      signal: runCtx.abort.signal,
-      onFrame: (frame) => {
-        if (!isCurrentRun()) return
-        runCtx.state = applyChatSseFrame(runCtx.state, frame, t('serverApprovalTitle'))
-        if (runCtx.state.errorText) {
-          errorBanner = runCtx.state.errorText
-          updateErrorBanner()
-        }
-        refreshChatArea()
-      },
-    })
+    let sendResult: { status: 'streamed' } | { status: 'queued'; streamId: string }
+
+    try {
+      sendResult = await client.sendChatTurn({
+        sessionId: turnSessionId,
+        teamId: turnTeamId,
+        streamId: runStreamId,
+        messages: wireTail,
+        runtimeId: turnRuntimeId,
+        initialSessionConfig: turnInitialConfig,
+        internalAtlasUrl: tab?.url && isWebUrl(tab.url) ? tab.url : undefined,
+        signal: runCtx.abort.signal,
+        onFrame: (frame) => {
+          if (!isCurrentRun()) return
+          void notifyAccepted()
+          runCtx.state = applyChatSseFrame(runCtx.state, frame, t('serverApprovalTitle'))
+          if (runCtx.state.errorText) {
+            errorBanner = runCtx.state.errorText
+            updateErrorBanner()
+          }
+          refreshChatArea()
+        },
+      })
+      await notifyAccepted()
+    } catch (streamErr) {
+      const isHttpRejection = streamErr instanceof MexericaApiError && streamErr.status < 500
+
+      if (runCtx.abort.signal.aborted || isHttpRejection || runCtx.state.receivedFrames === 0) {
+        throw streamErr
+      }
+      // Mid-stream network interruption after frames were already received: resume same stream.
+      await notifyAccepted()
+      await recoverInterruptedStream(runCtx)
+      sendResult = { status: 'streamed' }
+    }
 
     if (!isCurrentRun()) return
 
     if (sendResult.status === 'queued') {
-      await followQueuedTurn(runCtx)
+      await followQueuedTurn(runCtx, sendResult.streamId, userMsg.id)
     } else if (
       runCtx.state.terminal === 'none' &&
       !runCtx.abort.signal.aborted &&
@@ -1852,14 +2000,19 @@ async function handleSendOrStop(overrideText?: string): Promise<void> {
     if (!runCtx.abort.signal.aborted) {
       const msg = err instanceof Error ? err.message : String(err)
 
-      // If no stream frames ever arrived, roll back the optimistic user bubble and restore draft
-      // so retrying never submits two unpersisted user turns (`invalid_message_batch`).
-      if (runCtx.state.receivedFrames === 0 && committedUserMsg) {
-        messages = messages.filter((m) => m.id !== committedUserMsg!.id)
-        if (!input.value) input.value = userText
-        if (!attachedPage && capturedPage) attachedPage = capturedPage
-        if (attachedFiles.length === 0 && capturedFiles.length > 0) attachedFiles = capturedFiles
-        renderComposerTray()
+      // Restore draft/attachments on ANY pre-confirmation failure (including attachment upload errors).
+      if (runCtx.state.receivedFrames === 0) {
+        if (committedUserMsg) {
+          messages = messages.filter((m) => m.id !== committedUserMsg!.id)
+        }
+        if (overrideText === undefined) {
+          if (!input.value) input.value = userText
+          if (!attachedPage && capturedPage) attachedPage = capturedPage
+          if (attachedFiles.length === 0 && capturedFiles.length > 0) {
+            attachedFiles = capturedFiles
+          }
+          renderComposerTray()
+        }
       } else {
         await reconcileConversation(turnTeamId, turnSessionId)
       }
@@ -1871,12 +2024,18 @@ async function handleSendOrStop(overrideText?: string): Promise<void> {
       activeRun = null
       updateSendButton()
       refreshChatArea()
+      void consumePendingXMention()
     }
   }
 }
 
-async function followQueuedTurn(runCtx: ActiveRunContext): Promise<void> {
+async function followQueuedTurn(
+  runCtx: ActiveRunContext,
+  expectedStreamId: string,
+  userMessageId: string,
+): Promise<void> {
   if (!client) return
+  runCtx.streamId = expectedStreamId
   runCtx.statusNotice = t('queuedStatus')
   refreshChatArea()
 
@@ -1894,8 +2053,9 @@ async function followQueuedTurn(runCtx: ActiveRunContext): Promise<void> {
       .getConversation(runCtx.sessionId, runCtx.teamId, { omitMessages: true })
       .catch(() => null)
 
-    if (detail?.activeRun?.streamId) {
-      runCtx.streamId = detail.activeRun.streamId
+    // Only attach when the server is executing THIS queued stream, never an older active run.
+    if (detail?.activeRun?.streamId === expectedStreamId) {
+      runCtx.streamId = expectedStreamId
       runCtx.statusNotice = ''
       await resumeStreamLoop(runCtx, 0)
 
@@ -1903,12 +2063,18 @@ async function followQueuedTurn(runCtx: ActiveRunContext): Promise<void> {
     }
     const full = await client.getConversation(runCtx.sessionId, runCtx.teamId).catch(() => null)
 
-    if (full && full.messages.length > messages.length) {
-      messages = full.messages
-      runCtx.state.terminal = 'complete'
-      runCtx.statusNotice = ''
+    if (full && !detail?.activeRun) {
+      const userIdx = full.messages.findIndex((m) => m.id === userMessageId)
+      const hasAssistantReplyAfter =
+        userIdx >= 0 && full.messages.slice(userIdx + 1).some((m) => m.role === 'assistant')
 
-      return
+      if (hasAssistantReplyAfter) {
+        messages = full.messages
+        runCtx.state.terminal = 'complete'
+        runCtx.statusNotice = ''
+
+        return
+      }
     }
   }
 }
@@ -1959,13 +2125,12 @@ async function resumeStreamLoop(runCtx: ActiveRunContext, initialOffset: number)
       .getConversation(runCtx.sessionId, runCtx.teamId, { omitMessages: true })
       .catch(() => null)
 
-    if (!status?.activeRun) {
+    if (!status?.activeRun || status.activeRun.streamId !== runCtx.streamId) {
       await reconcileConversation(runCtx.teamId, runCtx.sessionId)
       runCtx.state.terminal = 'complete'
 
       return
     }
-    runCtx.streamId = status.activeRun.streamId
   }
 }
 
@@ -1999,12 +2164,14 @@ async function attachToActiveServerRun(
       activeRun = null
       updateSendButton()
       refreshChatArea()
+      void consumePendingXMention()
     }
   }
 }
 
 async function finalizeCompletedRun(runCtx: ActiveRunContext): Promise<void> {
   if (!client) return
+  if (activeTeamId !== runCtx.teamId || activeSessionId !== runCtx.sessionId) return
   isExistingConversation = true
   if (runCtx.state.text.trim()) {
     messages = [
@@ -2030,21 +2197,35 @@ async function finalizeCompletedRun(runCtx: ActiveRunContext): Promise<void> {
   }
 
   await saveSettings({ lastSessionId: runCtx.sessionId })
-  const knownIds = new Set([...bots, ...conversations].map((c) => c.sessionId))
+  const knownIds = new Set([
+    ...(bergaSessionId ? [bergaSessionId] : []),
+    ...bots.map((b) => b.sessionId),
+    ...conversations.map((c) => c.sessionId),
+  ])
 
   if (!knownIds.has(runCtx.sessionId)) {
     const refreshed = await client.listConversations(runCtx.teamId).catch(() => conversations)
     const botIds = new Set(bots.map((b) => b.sessionId))
 
-    conversations = refreshed.filter((c) => !botIds.has(c.sessionId) && !c.avatar)
+    if (activeTeamId === runCtx.teamId) {
+      conversations = refreshed.filter(
+        (c) => c.sessionId !== bergaSessionId && !c.berga && !botIds.has(c.sessionId) && !c.avatar,
+      )
+    }
   }
-  const detail = await client
-    .getConversation(runCtx.sessionId, runCtx.teamId, { omitMessages: true })
-    .catch(() => null)
+  const [detail, latestDownloads] = await Promise.all([
+    client
+      .getConversation(runCtx.sessionId, runCtx.teamId, { omitMessages: true })
+      .catch(() => null),
+    client.listConversationDownloads(runCtx.teamId, runCtx.sessionId).catch(() => null),
+  ])
 
+  if (activeTeamId !== runCtx.teamId || activeSessionId !== runCtx.sessionId) return
   if (detail?.runtimeId) conversationLockedRuntimeId = detail.runtimeId
+  if (latestDownloads) downloadGroups = latestDownloads
   await refreshModelOptions()
   populateSelectors()
+  refreshChatArea()
 }
 
 async function reconcileConversation(teamId: string, sessionId: string): Promise<void> {

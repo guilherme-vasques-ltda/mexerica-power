@@ -26,6 +26,7 @@ export type ExtensionSettings = {
   xMentionsEnabled: boolean
   xMentionsHandles: string
   xMentionsBotSessionId?: string
+  xMentionsBotByTeam?: Record<string, string>
   lastTeamId?: string
   lastSessionId?: string
   lastRuntimeId?: string

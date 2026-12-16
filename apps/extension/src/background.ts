@@ -32,14 +32,15 @@ import { setLocale, t } from './shared/i18n'
 import { isWebUrl, PANEL_PORT_NAME, STATUS_PORT_NAME } from './shared/protocol'
 import { isOnboarded, loadSettings } from './shared/storage'
 import {
+  enqueuePendingXMention,
   parseXHandles,
-  X_MENTION_STORAGE_KEY,
+  sanitizeXMentionPayload,
   X_MENTIONS_MATCHES,
   X_MENTIONS_SCRIPT_ID,
 } from './shared/x-mentions'
 
 import type { PageOverlayCommand } from './content/page-overlay'
-import type { PendingXMention, XMentionPayload } from './shared/x-mentions'
+import type { PendingXMention } from './shared/x-mentions'
 import type {
   BackgroundMode,
   BgToPanelMessage,
@@ -124,7 +125,12 @@ async function syncXMentionsContentScript(): Promise<void> {
     if (!/^https:\/\/(www\.)?(x|twitter)\.com\//i.test(tab.url)) continue
     void chrome.tabs
       .sendMessage(tab.id, { type: 'x-mentions-config-update', enabled, handles })
-      .catch(() => {})
+      .catch(() => {
+        if (!enabled || tab.id === undefined) return
+        void chrome.scripting
+          .executeScript({ target: { tabId: tab.id }, files: ['x-mentions-content.js'] })
+          .catch(() => {})
+      })
   }
 }
 
@@ -845,19 +851,25 @@ chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
   }
 
   if (msg.type === 'x-mention-captured' && msg.payload && typeof msg.payload === 'object') {
+    const senderUrl = sender.tab?.url ?? sender.url ?? ''
+
+    if (!/^https:\/\/(www\.)?(x|twitter)\.com\//i.test(senderUrl)) return
+    const sanitized = sanitizeXMentionPayload(msg.payload)
+
+    if (!sanitized) return
     const senderTabId = sender.tab?.id
     const pending: PendingXMention = {
       id: crypto.randomUUID(),
       ...(senderTabId !== undefined ? { tabId: senderTabId } : {}),
-      payload: msg.payload as XMentionPayload,
+      payload: sanitized,
     }
 
-    void chrome.storage.local.set({ [X_MENTION_STORAGE_KEY]: pending }).then(async () => {
+    void enqueuePendingXMention(pending).then(async () => {
       recordDiag('info', `Captured X mention (${pending.payload.posts.length} posts)`)
       const targetPanel =
-        (senderTabId !== undefined
-          ? [...panels.values()].find((p) => p.tabId === senderTabId)
-          : undefined) ?? [...panels.values()][0]
+        senderTabId !== undefined
+          ? [...panels.values()].find((p) => p.tabId === senderTabId || p.tabId === null)
+          : [...panels.values()][0]
 
       if (targetPanel) {
         postToPanel(targetPanel, { type: 'x-mention-ready', mentionId: pending.id })
