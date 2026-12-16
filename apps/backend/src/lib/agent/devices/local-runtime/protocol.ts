@@ -154,6 +154,8 @@ export const localRuntimeStatusSchema = z.object({
   localCua: z.boolean().optional(),
   /** Mexerica (MEP-712): this computer enforces Computer Use's allowed apps and blocked apps itself. */
   localCuaGuard: z.boolean().optional(),
+  chromeProfileV1: z.boolean().optional(),
+  macPidInputV1: z.boolean().optional(),
   /** This computer's Desktop drives its workspace browser tabs for `local_browser`. */
   localBrowser: z.boolean().optional(),
   /** This computer's Desktop streams a dock browser tab to its owner's phone. */
@@ -189,6 +191,7 @@ export const localRuntimeStatusSchema = z.object({
     .optional()
     .catch(undefined),
   /** Standing access an agent may use without asking (MEP-393); the computer keeps these switches. */
+  skyberga: z.literal(true).optional().catch(undefined),
   computerAccess: z
     .object({
       screen: z.boolean().optional(),

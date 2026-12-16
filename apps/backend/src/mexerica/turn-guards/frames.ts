@@ -2,8 +2,10 @@
 // clients that predate them ignoring them: each skips frame types it does not know,
 // and older CLIs drop every `atlas-` frame outright.
 import { createRepeatDetector } from './repeat-detector'
+import { createRepeatedFailureDetector } from './repeated-failures'
 
 import type { ObservedToolCall } from './repeat-detector'
+import type { FailureToolUpdate } from './repeated-failures'
 import type { TurnQuietState } from './turn-watchdog'
 
 export const TURN_GUARD_FRAME = 'atlas-turn-guard'
@@ -14,19 +16,23 @@ export function turnQuietFrame(state: TurnQuietState): Record<string, unknown> {
   return { type: TURN_GUARD_FRAME, guard: 'quiet', quiet: state.quiet, since: state.since }
 }
 
-/** Per turn: feeds each tool update to a fresh detector and emits its warnings. */
-export function createTurnRepeatGuard(emit: Emit): {
-  tool: (update: ObservedToolCall) => void
-  clear: () => void
-} {
+/** Both observations emit the same frame so existing clients render the same notice. */
+export function createTurnRepeatGuard(emit: Emit, observeFailures = false) {
   const detector = createRepeatDetector()
+  const failures = observeFailures ? createRepeatedFailureDetector() : undefined
 
   return {
-    tool: (update) => {
-      const warning = detector.observe(update)
+    tool: (update: ObservedToolCall & FailureToolUpdate) => {
+      const repeatedInput = detector.observe(update)
+      const repeatedFailure = failures?.observe(update)
+      const warning = repeatedInput ?? repeatedFailure
 
       if (warning) emit({ type: TURN_GUARD_FRAME, guard: 'repeat', ...warning })
     },
-    clear: detector.clear,
+    stopFailures: () => failures?.stop(),
+    clear: () => {
+      detector.clear()
+      failures?.stop()
+    },
   }
 }

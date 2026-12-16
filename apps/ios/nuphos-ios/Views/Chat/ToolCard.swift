@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Charts
 import SwiftUI
 import WebKit
@@ -205,13 +206,17 @@ private struct ArtifactWebView: UIViewRepresentable {
             let mainFrame = action.targetFrame?.isMainFrame == true
             if ArtifactPage.allows(url: url, mainFrame: mainFrame, other: action.navigationType == .other) { return .allow }
             // A tapped link in the sandboxed page navigates the top window; that is the one way out.
-            if mainFrame, let link = ArtifactPage.linkToOpen(url.absoluteString, tapped: gate.take()) { open(link) }
+            let tapped = gate.take()
+            if mainFrame, action.navigationType == .linkActivated,
+               let link = ArtifactPage.linkToOpen(url.absoluteString, tapped: tapped) { open(link) }
             return .cancel
         }
 
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                      for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if let link = ArtifactPage.linkToOpen(action.request.url?.absoluteString, tapped: gate.take()) { open(link) }
+            let tapped = gate.take()
+            if action.navigationType == .linkActivated,
+               let link = ArtifactPage.linkToOpen(action.request.url?.absoluteString, tapped: tapped) { open(link) }
             return nil
         }
     }

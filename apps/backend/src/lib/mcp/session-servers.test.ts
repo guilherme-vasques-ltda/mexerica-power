@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { createServer } from 'node:http'
 
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'

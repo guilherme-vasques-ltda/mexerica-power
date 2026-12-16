@@ -14,7 +14,7 @@ import {
   strandedToolCalls,
   turnHasText,
 } from '@/lib/agent/stuck-turn-shape'
-import { reportJoinTimeouts } from '@/lib/meetings/join-outcomes'
+import { reconcileMeetingBots } from '@/lib/meetings/reconciler'
 import { logError, logEvent } from '@/lib/observability'
 
 export async function scanForStuckTurns(now = Date.now()): Promise<number> {
@@ -83,9 +83,9 @@ export function initStuckTurnProbe(): void {
     void scanForStuckTurns().catch((err: unknown) => {
       logError('agent.stuck_turn.probe_failed', err)
     })
-    // A meeting bot that never joined is also an absence, so it rides on this timer.
-    void reportJoinTimeouts(PROBE_INTERVAL_MS).catch((err: unknown) => {
-      logError('meeting_bot.join_scan_failed', err)
+    // Reconcile open meeting bots (orphans, lost webhooks, join timeouts, 2h cap, metering retry).
+    void reconcileMeetingBots(PROBE_INTERVAL_MS).catch((err: unknown) => {
+      logError('meeting_bot.reconcile_failed', err)
     })
   }
 

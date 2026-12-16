@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logNonStringToolError } from '@/lib/claude-code-preview/non-string-tool-error'
 import { isToolSearchTitle, nuphosToolName } from '@/lib/claude-code-preview/preview-agent-update'
 import {
@@ -7,6 +8,7 @@ import {
   runtimeToolOutput,
 } from '@/lib/claude-code-preview/preview-tool-presentation'
 import { INTERRUPTED_TOOL_ERROR } from '@/lib/claude-code-preview/preview-transcript'
+import { shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { shownToolError, shownToolOutput } from '@/mexerica/device-apps/model-only'
 
 import type { createPreviewToolLog } from './chat-preview-tool-log'
@@ -42,7 +44,7 @@ export function consumePreviewToolPresentation(
       type: 'tool-input-available',
       toolCallId: id,
       toolName: state.toolName,
-      input: state.input ?? {},
+      input: shownCuaInput(state.toolName, state.input) ?? {},
     })
     const step = log.list().find((entry) => entry.toolCallId === id)
 
@@ -87,6 +89,7 @@ export function handlePreviewToolUpdate(
       : (known?.hidden ?? (isToolSearchTitle(name) || classic !== undefined))
   // Undefined until the call's input arrives; a steer can cut a call off before.
   const input = update.rawInput ?? known?.input
+  const shownInput = shownCuaInput(classic, input)
   const revealing = known?.hidden === true && !hidden
   const parentToolUseId = update.parentToolUseId ?? known?.parentToolUseId
   const attribution: PreviewToolAttribution = {
@@ -103,13 +106,13 @@ export function handlePreviewToolUpdate(
       ...(classic ? { mcpToolName: classic } : {}),
       ...attribution,
     })
-    if (!isToolSearchTitle(name)) log.record(update.toolCallId, classic ?? name, input ?? {})
+    if (!isToolSearchTitle(name)) log.record(update.toolCallId, classic ?? name, shownInput ?? {})
     if (!hidden) {
       emit({
         type: 'tool-input-available',
         toolCallId: update.toolCallId,
         toolName: displayName,
-        input: input ?? {},
+        input: shownInput ?? {},
         ...attribution,
       })
     }

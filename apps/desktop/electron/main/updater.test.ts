@@ -82,6 +82,7 @@ let fake: FakeUpdater
 let updater: typeof UpdaterModule
 let loads = 0
 const readSignedUpdateFeedMock = mock.fn()
+const startAutoInstallMock = mock.fn()
 
 before(() => {
   Object.defineProperty(process, 'platform', { value: 'darwin' })
@@ -124,7 +125,9 @@ before(() => {
   })
   mock.module('./window-session.ts', { namedExports: { markAppQuitting: mock.fn() } })
   // The idle restart polls powerMonitor once a minute; these tests restart by hand.
-  mock.module('./auto-update-electron.ts', { namedExports: { startAutoInstall: mock.fn() } })
+  mock.module('./auto-update-electron.ts', {
+    namedExports: { startAutoInstall: startAutoInstallMock },
+  })
 })
 
 beforeEach(() => {
@@ -158,6 +161,42 @@ async function launchWithReadyUpdate() {
 
 const recordedRestart = () =>
   (JSON.parse(readFileSync(restartFile, 'utf8')) as { version: string }).version
+
+test('a packaged smoke does not initialize, poll, download or install updates', async () => {
+  const previousE2E = process.env.NUPHOS_E2E
+  const previousSmokeHome = process.env.MEXERICA_SMOKE_HOME
+  const feedCalls = readSignedUpdateFeedMock.mock.callCount()
+  const autoInstallCalls = startAutoInstallMock.mock.callCount()
+
+  process.env.NUPHOS_E2E = '1'
+  process.env.MEXERICA_SMOKE_HOME = userData
+  fake = new FakeUpdater()
+  try {
+    const launchPath = './updater.ts?packaged-smoke'
+    const smokeUpdater = (await import(launchPath)) as typeof updater
+
+    try {
+      await smokeUpdater.initAutoUpdaterEvents()
+      smokeUpdater.startUpdatePolling()
+      smokeUpdater.checkForUpdates()
+      await settle()
+      smokeUpdater.installUpdate()
+      assert.equal(readSignedUpdateFeedMock.mock.callCount(), feedCalls)
+      assert.equal(startAutoInstallMock.mock.callCount(), autoInstallCalls)
+      assert.equal(fake.autoInstallOnAppQuit, false)
+      assert.deepEqual(fake.log, [])
+      assert.deepEqual(smokeUpdater.getUpdaterState(), { kind: 'idle' })
+      assert.equal(existsSync(restartFile), false)
+    } finally {
+      smokeUpdater.stopUpdatePolling()
+    }
+  } finally {
+    if (previousE2E === undefined) delete process.env.NUPHOS_E2E
+    else process.env.NUPHOS_E2E = previousE2E
+    if (previousSmokeHome === undefined) delete process.env.MEXERICA_SMOKE_HOME
+    else process.env.MEXERICA_SMOKE_HOME = previousSmokeHome
+  }
+})
 
 test('an update is offered only once Squirrel.Mac has staged it', async () => {
   await launch()

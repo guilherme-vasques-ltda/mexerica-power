@@ -1,0 +1,101 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import {
+  isLiveCommand,
+  isLiveCommandReply,
+  isLiveSnapshot,
+  isLiveStartReplyFor,
+  SKYBERGA_LIVE_IPC,
+} from '../../../../../../packages/skyberga/src/v1.4.ts'
+import { LIVE_KEY_PROMPT } from './live-key-wire.ts'
+import type { createLiveKeyPrompt } from './live-key-prompt.ts'
+import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron'
+import { frameOf } from '../../mexerica/skyberga/ipc.ts'
+import type { TrustedFrame } from '../../mexerica/skyberga/ipc.ts'
+import type { SessionOwner } from '../../mexerica/skyberga/session-controller.ts'
+import type { createLiveController } from './live-controller.ts'
+
+export function registerLiveIpc(
+  ipc: Pick<IpcMain, 'handle' | 'removeHandler'>,
+  live: ReturnType<typeof createLiveController>,
+  trusted: (sender: WebContents) => TrustedFrame | undefined,
+  owner: () => SessionOwner | null,
+  views: () => readonly WebContents[],
+  keyPrompt: ReturnType<typeof createLiveKeyPrompt>,
+  keyFrame = trusted,
+) {
+  const owns = (sender: WebContents, frame: IpcMainInvokeEvent['senderFrame']) => {
+    const caller = frameOf(sender, frame, trusted(sender))
+    const current = owner()
+
+    return (
+      caller &&
+      current &&
+      caller.userId === current.userId &&
+      caller.deviceId === current.deviceId &&
+      caller.conversationId === current.conversationId
+    )
+  }
+
+  ipc.handle(SKYBERGA_LIVE_IPC.getSnapshot, (event, ...args: unknown[]) => {
+    const value = live.snapshot()
+
+    return args.length === 0 && owns(event.sender, event.senderFrame) && isLiveSnapshot(value)
+      ? value
+      : null
+  })
+  ipc.handle(SKYBERGA_LIVE_IPC.command, async (event, ...args: unknown[]) => {
+    const [command] = args
+
+    if (args.length !== 1 || !isLiveCommand(command) || !owns(event.sender, event.senderFrame))
+      return { ok: false, error: 'live_policy_denied' }
+    try {
+      const result = await live.command(command)
+
+      if (
+        owns(event.sender, event.senderFrame) &&
+        isLiveCommandReply(result) &&
+        (command.type !== 'startLive' || isLiveStartReplyFor(command, result))
+      )
+        return result
+    } catch {
+      return { ok: false, error: 'live_comm_error' }
+    }
+
+    return { ok: false, error: 'live_comm_error' }
+  })
+  ipc.handle(LIVE_KEY_PROMPT, (event, ...args: unknown[]) => {
+    const ownerOf = () => frameOf(event.sender, event.senderFrame, keyFrame(event.sender))
+    const initial = ownerOf()
+
+    return args.length === 1 && initial
+      ? keyPrompt(args[0], () => {
+          const current = ownerOf()
+
+          return (
+            current?.userId === initial.userId &&
+            current.deviceId === initial.deviceId &&
+            current.conversationId === initial.conversationId
+          )
+        })
+      : { saved: false }
+  })
+  const unsub = live.subscribe((snapshot) => {
+    if (!isLiveSnapshot(snapshot)) return
+    for (const sender of views()) {
+      try {
+        if (!sender.isDestroyed() && owns(sender, sender.mainFrame))
+          sender.mainFrame.send(SKYBERGA_LIVE_IPC.snapshot, snapshot)
+      } catch {
+        // A frame or its account can disappear between authentication and publication.
+      }
+    }
+  })
+
+  return () => {
+    unsub()
+    ipc.removeHandler(LIVE_KEY_PROMPT)
+    ipc.removeHandler(SKYBERGA_LIVE_IPC.getSnapshot)
+    ipc.removeHandler(SKYBERGA_LIVE_IPC.command)
+    live.dispose()
+  }
+}

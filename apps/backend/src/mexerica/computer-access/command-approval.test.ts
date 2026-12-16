@@ -280,7 +280,7 @@ test('an automatic turn asks once for a command nobody answered, then refuses it
   expect(asked).toHaveLength(3)
 })
 
-test('a person in the conversation is told to ask again, and may', async () => {
+test('a timed-out command keeps one card for the rest of the turn', async () => {
   const asked: string[] = []
   const approve = commandApproval({ ...turn, turnKey: 't' }, 'opencode', {
     ...deps(true, false, asked),
@@ -293,7 +293,7 @@ test('a person in the conversation is told to ask again, and may', async () => {
 
   expect(await approve?.(mac, 'ls')).toBe(NOT_ANSWERED)
   expect(await approve?.(mac, 'ls')).toBe(NOT_ANSWERED)
-  expect(asked).toHaveLength(2)
+  expect(asked).toHaveLength(1)
 })
 
 test('a schedule’s name is shown as one short plain line, so it cannot pose as the card’s words', () => {

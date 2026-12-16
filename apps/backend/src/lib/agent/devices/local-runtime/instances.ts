@@ -51,6 +51,7 @@ export type VaultShared = z.infer<typeof vaultSharedSchema>
 const responseSchema = z.discriminatedUnion('ok', [
   z.object({
     ok: z.literal(true),
+    skyberga: z.unknown().optional(),
     instance: agentInstanceSchema.optional(),
     display: z.number().int().min(0).optional(),
     enabled: z.boolean().optional(),
@@ -84,6 +85,7 @@ export function requestInstances(
       | 'agentUpdate'
       | 'autoInstall'
       | 'computerAccess'
+      | 'skyberga'
       | 'memoryProtection'
       | 'vaultTokens'
       | 'useVaultToken'
@@ -148,11 +150,8 @@ export async function createLocalAgentInstance(
   instance: AgentInstance,
   options: Options = {},
 ): Promise<AgentInstance> {
-  const { instance: created } = await requestInstances(
-    target,
-    { method: 'create', ...instance },
-    options,
-  )
+  const body = { method: 'create' as const, ...instance }
+  const { instance: created } = await requestInstances(target, body, options)
 
   if (!created) throw invalid()
 

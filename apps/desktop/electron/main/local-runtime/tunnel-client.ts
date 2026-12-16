@@ -87,10 +87,13 @@ export class RuntimeTunnelClient {
 
   /** Re-announces the runtime's state, e.g. after the claude login changed. */
   sendStatus(): void {
+    const status = this.deps.status()
+    const localCua = Boolean(this.deps.connectCua && (status.localCua ?? true))
+
     this.send({
       t: 'status',
       status: {
-        ...this.deps.status(),
+        ...status,
         agentInstances: Boolean(this.deps.instances),
         agentReset: Boolean(this.deps.instances),
         localMetrics: Boolean(this.deps.sampleMetrics),
@@ -98,8 +101,8 @@ export class RuntimeTunnelClient {
         localUpload: Boolean(this.deps.connectUpload),
         localDownload: Boolean(this.deps.connectDownload),
         localTerminal: Boolean(this.deps.connectTerminal),
-        localCua: Boolean(this.deps.connectCua),
-        localCuaGuard: Boolean(this.deps.connectCua),
+        localCua,
+        localCuaGuard: localCua,
         localBrowser: Boolean(this.deps.connectBrowser),
         localBrowserView: Boolean(this.deps.connectBrowserView),
         localAttachments: Boolean(this.deps.connectAttachments),

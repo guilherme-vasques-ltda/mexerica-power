@@ -1,7 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ShieldCheck } from 'lucide-react'
-import { useState } from 'react'
-
-import { api } from '../../api'
+import { ApprovalReplyStatus } from '../../components/channels/ApprovalReplyStatus'
+import { useToolApproval } from '../../components/channels/useToolApproval'
 import { ToolApprovalDetails } from '../../components/channels/ToolApprovalDetails'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -25,19 +25,14 @@ export function ToolApprovalCard({
   row: InboxQuestion
   onOpenSource: (source: AgentConversation) => void
 }) {
-  const [sent, setSent] = useState(false)
-  const [failed, setFailed] = useState(false)
   const source = bot ?? conversation
-  const decide = (decision: 'allow' | 'reject') => {
-    setSent(true)
-    setFailed(false)
-    api
-      .agentDecideToolApproval(conversation.sessionId, request.toolCallId ?? '', teamId, decision)
-      .catch(() => {
-        setSent(false)
-        setFailed(true)
-      })
-  }
+  const reply = useToolApproval(
+    conversation.sessionId,
+    request.toolCallId ?? '',
+    teamId,
+    request.approvalWaitId,
+  )
+  const sent = reply.sending || reply.result?.ok
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -55,25 +50,28 @@ export function ToolApprovalCard({
           <span className="min-w-0 break-words">{request.question}</span>
         </h1>
         <ToolApprovalDetails description={request.body} input={request.input} />
-        {failed && (
-          <p role="alert" className="mt-2 text-[12px] text-status-danger">
-            {t('Could not send your answer')}
-          </p>
+        <ApprovalReplyStatus timedOut={request.approvalTimedOut} {...reply} />
+        {!reply.result?.ok && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              type="button"
+              disabled={sent}
+              onClick={() => void reply.decide('allow')}
+            >
+              {request.approvalTimedOut ? t('Send approval') : t('Approve once')}
+            </Button>
+            <Button
+              size="sm"
+              type="button"
+              variant="secondary"
+              disabled={sent}
+              onClick={() => void reply.decide('reject')}
+            >
+              {request.approvalTimedOut ? t('Send denial') : t('Deny')}
+            </Button>
+          </div>
         )}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button size="sm" type="button" disabled={sent} onClick={() => decide('allow')}>
-            {t('Approve once')}
-          </Button>
-          <Button
-            size="sm"
-            type="button"
-            variant="secondary"
-            disabled={sent}
-            onClick={() => decide('reject')}
-          >
-            {t('Deny')}
-          </Button>
-        </div>
       </article>
     </div>
   )

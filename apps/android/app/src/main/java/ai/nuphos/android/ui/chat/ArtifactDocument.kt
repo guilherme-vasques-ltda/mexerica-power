@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import ai.nuphos.android.ui.components.Visualize
@@ -22,7 +23,7 @@ internal object ArtifactDocument {
             "<meta http-equiv=\"x-dns-prefetch-control\" content=\"off\">" +
             "<meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\">" +
             "<meta charset=\"utf-8\">$viewport<base target=\"_top\"><script>${Visualize.TRUSTED_TYPES_DEFAULT}$NO_WEBRTC</script></head>" +
-            html
+            Visualize.stripResourceHints(html)
     }
 
     /**

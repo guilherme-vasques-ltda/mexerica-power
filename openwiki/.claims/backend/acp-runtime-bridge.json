@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e78457de12321532850a6c92ad9b5a9ee1678f49a0e31dfb04b900d1259d86cb",
+  "pageVersion": "sha256:e8cdc1c3bf961bafce36fef41d7b85ac7a6e356a2e609cfaa1ded0d71b6b86ed",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -48,15 +48,15 @@
     },
     {
       "id": "claim_91cb9b34cad84a8cbfbad01f8752a021",
-      "statement": "Outside the plugin read guard, permission requests are auto-allowed under Full Access, may be auto-allowed for safe headless unattended turns, are rejected for fail-fast unattended turns with nobody to ask, and otherwise wait up to two minutes for a human decision; a new message from the conversation owner supersedes pending approvals.",
+      "statement": "Outside guarded turns, permission requests can be allowed under Full Access or for safe unattended operations. The live wait is bounded; an admitted message supersedes only eligible approvals for its sender.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts",
-          "version": "repo-file-v1:sha256:8ddc6249ccef1c253ed74e82fb2254cc055b0b091481f5461c3399fd0ef3188c"
+          "version": "repo-file-v1:sha256:5384b75d5ec02abb7c54497d91cb5b650b37885babc421928702d7ac943c7d2f"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L28-L37",
-          "version": "repo-lines-v1:sha256:923c755306f6e7b1dbcdd73683fe64b03fb2d91c955bdd7b6cef748d1dcc861d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlZjI1ZGZkZDg1ZjY2NjI3MTc3MjA0NzY3ZDEzYjc1M2ZmMDczNjc0ZWEzYTc1ZWYxZWQzOWI5MDQwYWJlNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2NjAzYWRjZTFmYjE1MWFhNTk3ZWQ1MTRjZTVmZTIxNmM3OTY0MDhmMzQ4ZTEyYTQ2YjczYjhkOGI0MDRjYTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiNGM3ZmNkOGM5NDFlNTAwZWQzYWU3Mzc5MWM0N2VjNTlhOTE5MTdmNTY0ZjA4OTBjN2JiNjAwMmY5YzAwMWQifQ"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L132-L198",
+          "version": "repo-lines-v1:sha256:3f7138112b1385cfd7e56b8ce88f2bd25fe5cba63c19bd9e8e5d466b0db6fe76:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3ZGNjZmNmMGIxNzhjMzliYmY3MzhkOTZlYTQ0OTI1YWQyZTc3ODFhNjY4ZGRjODgxNmM2NjY0OGJhMDNkYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYTBiNzEwNjY1NzY2N2FhYTFlZTBlYzAxYzQ5MTAxODk5MGRhYTM4YTZhYzdkNmIzNDJjZTRjMDRlN2YxNjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllZTE4NGE1ZTQxMDRmNTFmNDUzZTFiMDE4Y2M2YzMxMzcyZTgyMzA0NWFhZjU4MWFhYjVkMjBhYWNiMjQ4MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjMzFmZDMzNDlhM2M5OTdiZjljNGNkNmVjNjdkMjczM2Q2OGU1MmMxNWNjODVkNzAwMGNlZmY0MzUzODJiYjEifQ"
         }
       ]
     },
@@ -76,7 +76,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:79ed2df539a3184ce6eeb90ec1da301f6b1445e4b84bb3f2734a8c77c3459db1"
+          "version": "repo-file-v1:sha256:99aa69146464be1a394eef38886675f3623c71fa857e262b7a8d23dfb14a59a9"
         }
       ]
     },
@@ -146,11 +146,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
-          "version": "repo-file-v1:sha256:0c92ac68d2d7d5271e1ef8e0d3c238239fba3b31b1b2127c97fecf9f033787e4"
+          "version": "repo-file-v1:sha256:20f1453ed396e6b7dbce7f0edd77a9d40742971d1fc86b45eb0f855b5dca4355"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
-          "version": "repo-file-v1:sha256:ffa83dab9f21d85a9dc6e60d82b35326ee2a66e0f04ebd2dc6547cf18913e65e"
+          "version": "repo-file-v1:sha256:dd77a7c31db6575f81d6463f75af2afcf81787e714000eceb740ca1a4a0b1ec1"
         }
       ]
     },
@@ -219,6 +219,74 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts",
           "version": "repo-file-v1:sha256:994c5d2492d7dbcbab83773d2b71170c73b4e93dc8852a6a9d041a6c36c11501"
+        }
+      ]
+    },
+    {
+      "id": "claim_f202476a206f232f359309bdb22cbc8a",
+      "statement": "Native computer-use approval keeps a safe summary in the pending decision and publishes redacted input.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts",
+          "version": "repo-file-v1:sha256:74182a275efad31ee6b9afdd7f90804180e7278ecf78ee9811a8106dc5cd3b2a"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts",
+          "version": "repo-file-v1:sha256:4331d8850c751ca9604a1f56a712a63c20f7a1168ff8a3a27fce9c18bfbb6061"
+        }
+      ]
+    },
+    {
+      "id": "claim_8e8c8c29fb94fc2060e4917e58d0b302",
+      "statement": "Joining a meeting requires individual approval even with Full Access. The Bot posts a localized pinned notice identifying itself and the transcript destination.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts",
+          "version": "repo-file-v1:sha256:74182a275efad31ee6b9afdd7f90804180e7278ecf78ee9811a8106dc5cd3b2a"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts",
+          "version": "repo-file-v1:sha256:b414cc6248276060aa027eb6f8c863dd48c5b07a916272fe48d38b801b4b0d65"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/recall.test.ts",
+          "version": "repo-file-v1:sha256:94ecab0b872adc280d29ae3e575edc48cad5d0ac7111efbae2d3945f1293b1ad"
+        }
+      ]
+    },
+    {
+      "id": "claim_f5f4117b9ca8992b52836aebb3505a16",
+      "statement": "The backend records a meeting before the provider join, reconciles missing end events and records duration including waiting time without duplicate settlement.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
+          "version": "repo-file-v1:sha256:f7be7cc8fff54154f873c9dbb1ef61ea5e54dbe20b93aadeeec2d1af9dc72696"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
+          "version": "repo-file-v1:sha256:0f5add66cb22034a5fb17811f4f6d38511273b0bccda150aad1133e195d56c6f"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.test.ts",
+          "version": "repo-file-v1:sha256:04ac459c8790a496a8f0c6122eed22b9d42a646f42c8c73a68ee78e88911b83a"
+        }
+      ]
+    },
+    {
+      "id": "claim_71d4d0da3320bb7b43b5b0ac48913c94",
+      "statement": "Meetings buffer speech and ordinary chat without waking a Task. Direct mentions can wake it and the end event requests one review. Private operations require owner approval even with Full Access.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
+          "version": "repo-file-v1:sha256:adbc780f9552f1581df65b3c2d737893d21604a9604eaf13354d908c4b28947f"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/restricted-profile.ts",
+          "version": "repo-file-v1:sha256:c44d20115a902bea23f6652db8b2ad6060945146dd380ab881db4be35644681d"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
+          "version": "repo-file-v1:sha256:f7be7cc8fff54154f873c9dbb1ef61ea5e54dbe20b93aadeeec2d1af9dc72696"
         }
       ]
     }
