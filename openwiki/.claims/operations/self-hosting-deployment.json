@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6192a08639c2ef6cfad50962de99aa461d7e7349fd8c801a3b0f6a184397a33f",
+  "pageVersion": "sha256:5a37f3de3e905cad73590508d03e668cd858d6d6eb826a1822a592433b783293",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -352,7 +352,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/meetings.ts",
-          "version": "repo-file-v1:sha256:3282c17c3ac1436c781fd283148617fdc171afd0f9069835790cc36bff21259f"
+          "version": "repo-file-v1:sha256:0164f575d2cb3f3beea6a19bcc6eb310a453db8acd59c7a20378e10309c70646"
         },
         {
           "resource": "repo://apps/backend/src/config/meetings.test.ts",
@@ -406,7 +406,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/recall.ts",
-          "version": "repo-file-v1:sha256:b9a6519a8b96241913f28b3d0337acbacab36931bdb094ef46842af0828dc067"
+          "version": "repo-file-v1:sha256:2aae728ec5563092e5188322f162933467cf5c938c2390e90bfa5ab11c6a4fae"
         },
         {
           "resource": "repo://apps/backend/src/config/meetings.test.ts",
@@ -429,6 +429,24 @@
         {
           "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
           "version": "repo-file-v1:sha256:bb2580c4072a986e57f8378f04173493a36c564d5ad4ec9bf703d78de0b5fd8d"
+        }
+      ]
+    },
+    {
+      "id": "claim_90a5864ca71535ba9d61d65e5af55020",
+      "statement": "Meeting speech output supports ten locales independently of the language selected for transcription.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/meetings.ts",
+          "version": "repo-file-v1:sha256:0164f575d2cb3f3beea6a19bcc6eb310a453db8acd59c7a20378e10309c70646"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/voice-output.test.ts",
+          "version": "repo-file-v1:sha256:fedb0ed554f97e0ad89133cb45606499343abd7667f5f89624aead9b73ba5f22"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts#L43-L54",
+          "version": "repo-lines-v1:sha256:8f377c5795853adb0b8a387fee5e10d9baccfdd5658f3548d0996d6e6e4628cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxNGJmMzdkMjM3NGEzYmQxYjQ0NTY4ZmNkYjY3YzJjOGNhNjZkZTJiM2ZjYTExM2VhZWVjZGMzMTYwMjljMDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZTkzYTBkNmMzNzE1NGM2OGExMjJiYjkyM2I1NGY2NmVlNWNiODM0NDliOWViNGIyZDQxMjg4MGJiY2NjMjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlNWMxZjY2ZGZmYzMzZTk3MDJiNjgxMjBlZmEzNGMyMGNjNDAzMGNlNDA5YmJlM2ZjYTMwZWUzZDAwYmI0YWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ZmJkYzdiMGU1MTAwYzgwMDM2YjQwZTFhZDE2NTk1ZWIyNDY2YTE5NWQ3NDdiZDY0OTM1OGJhNjUxOTViMjEifQ"
         }
       ]
     }

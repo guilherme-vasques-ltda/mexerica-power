@@ -33,6 +33,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
   - id: openwiki-source-fd1d93a0ca90140f1b91efd1
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts
+  - id: openwiki-source-c5b8396f84cef8ff839d2ad0
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts
   - id: openwiki-source-d377c76cdf0361df7b6e3dcf
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts
   - id: openwiki-source-a8e45670913cbdbfd8b232bb
@@ -53,6 +55,10 @@ sources:
     resource: repo://apps/backend/src/lib/meetings/reconciler.ts
   - id: openwiki-source-fce5bf5280784d289b68a3b3
     resource: repo://apps/backend/src/lib/meetings/restricted-profile.ts
+  - id: openwiki-source-ba75cd839b15343ba78b2266
+    resource: repo://apps/backend/src/lib/meetings/voice-output.test.ts
+  - id: openwiki-source-79ee89c23abda7fffbbdd004
+    resource: repo://apps/backend/src/lib/meetings/voice-output.ts
   - id: openwiki-source-9a190b37a59f32e6f0e656f3
     resource: repo://apps/backend/src/lib/meetings/wake-detector.test.ts
   - id: openwiki-source-1096f50f6334c3a3d0eef2be
@@ -215,6 +221,13 @@ turn. A direct chat mention or explicitly calling the Bot by name can wake
 the Task with recent context. Spoken calls are recognized across all ten
 app languages. Only one spoken request runs at a time, with a default
 15-second cooldown. Playback echoes do not trigger another response.
+
+With `voiceMode` enabled, the Bot stays silent until addressed. The
+`meeting_speak` tool delivers a concise spoken reply, limited to 350
+characters (roughly 20 seconds). Text is shortened at a sentence or word
+boundary where possible. If synthesis or audio delivery fails, the reply
+goes to meeting chat without ending the call. Voice output does not expand
+access to private tools.
 The end event requests one final review of the
 [transcript](data-model-and-persistence.md#meeting-bot-records).
 The restricted meeting profile requires owner approval for private email,
