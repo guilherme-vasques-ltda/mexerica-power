@@ -18,7 +18,8 @@ import { mongo } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
-import { retainAttachments, uploadParts } from './attachments'
+import { readyUploadParts, retainAttachments, uploadParts } from './attachments'
+import { isEligibleWaitPart } from './rules'
 import { nextQueueSequence } from './sequence'
 import {
   COMPUTER_WAIT_DRAFT_RETENTION_MS,
@@ -60,11 +61,7 @@ export function heldSendShape(args: WaitRequest): UIMessage | null {
     !/^[\w-]{1,128}$/.test(message.id) ||
     !Array.isArray(message.parts) ||
     message.parts.length === 0 ||
-    message.parts.some(
-      (part) =>
-        !(part?.type === 'text' && typeof part.text === 'string') &&
-        (part as { type?: unknown })?.type !== 'transfer-upload',
-    )
+    message.parts.some((part) => !isEligibleWaitPart(part))
   )
     return null
 
@@ -244,11 +241,7 @@ export async function admitComputerWait(intentId: string, args: WaitRequest) {
           until,
           session,
         )
-        const files = uploads.map((upload, index) => ({
-          ...upload,
-          status: 'ready',
-          files: attachments[index]!.files.map((file) => ({ ...file, status: 'ready' })),
-        }))
+        const files = readyUploadParts(uploads, attachments)
 
         return await acceptComputerWait(
           {

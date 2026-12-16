@@ -167,9 +167,21 @@ export async function holdWithFile(
   stack: Stack,
   { sessionId, runtimeId }: { sessionId: string; runtimeId: string },
   text: string,
-  { groupId, fileName }: { groupId: string; fileName: string },
+  {
+    groupId,
+    fileName,
+    wire = 'transfer-upload',
+  }: { groupId: string; fileName: string; wire?: 'transfer-upload' | 'data-attachment' },
 ) {
   const id = `e2e-${randomUUID()}`
+  const upload = {
+    type: 'transfer-upload' as const,
+    groupId,
+    status: 'ready' as const,
+    files: [{ fileName, status: 'ready' as const }],
+  }
+  const part =
+    wire === 'data-attachment' ? { type: 'data-attachment' as const, data: upload } : upload
   const held = await client(stack.apiUrl, stack.token)(
     'POST',
     `/agent/conversations/${sessionId}/computer-waits?teamId=${stack.teamId}`,
@@ -185,15 +197,7 @@ export async function holdWithFile(
         {
           id,
           role: 'user',
-          parts: [
-            { type: 'text', text },
-            {
-              type: 'transfer-upload',
-              groupId,
-              status: 'ready',
-              files: [{ fileName, status: 'ready' }],
-            },
-          ],
+          parts: [{ type: 'text', text }, part],
         },
       ],
     },

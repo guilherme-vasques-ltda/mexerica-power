@@ -670,4 +670,187 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     await fileTransferGroups().deleteOne({ _id: groupId })
     await fileTransferItems().deleteMany({ groupId })
   })
+
+  test('desktop data-attachment uploads work on held first sends and promoted queued sends', async () => {
+    const firstGroup = new ObjectId()
+    const promoGroup = new ObjectId()
+    const dayLeft = new Date(Date.now() + 24 * 60 * 60_000)
+
+    await fileTransferGroups().insertMany([
+      {
+        _id: firstGroup,
+        teamId: new ObjectId(teamId),
+        userId: owner,
+        direction: 'upload',
+        status: 'ready',
+        storageProvider: 's3',
+        createdAt: new Date(),
+        expiresAt: dayLeft,
+      },
+      {
+        _id: promoGroup,
+        teamId: new ObjectId(teamId),
+        userId: owner,
+        direction: 'upload',
+        status: 'ready',
+        storageProvider: 's3',
+        createdAt: new Date(),
+        expiresAt: dayLeft,
+      },
+    ] as never)
+    await fileTransferItems().insertMany([
+      {
+        _id: new ObjectId(),
+        groupId: firstGroup,
+        teamId: new ObjectId(teamId),
+        fileName: 'primeiro.txt',
+        declaredSize: 12,
+        contentType: 'text/plain',
+        storageProvider: 's3',
+        bucket: 'b',
+        region: 'r',
+        objectKey: `transfers/${teamId}/primeiro`,
+        status: 'ready',
+        createdAt: new Date(),
+        expiresAt: dayLeft,
+      },
+      {
+        _id: new ObjectId(),
+        groupId: promoGroup,
+        teamId: new ObjectId(teamId),
+        fileName: 'fila.txt',
+        declaredSize: 20,
+        contentType: 'text/plain',
+        storageProvider: 's3',
+        bucket: 'b',
+        region: 'r',
+        objectKey: `transfers/${teamId}/fila`,
+        status: 'ready',
+        createdAt: new Date(),
+        expiresAt: dayLeft,
+      },
+    ] as never)
+
+    const firstSession = `first-att-${new ObjectId().toHexString()}`
+    const firstMsg = {
+      id: `first-att-${new ObjectId().toHexString()}`,
+      role: 'user',
+      parts: [
+        { type: 'text', text: 'Primeiro envio com anexo' },
+        {
+          type: 'data-attachment',
+          data: {
+            type: 'transfer-upload',
+            groupId: firstGroup.toHexString(),
+            status: 'ready',
+            files: [],
+          },
+        },
+      ],
+    } as unknown as UIMessage
+    const firstReply = await admitComputerWait(`wait-${firstMsg.id}`, {
+      teamId,
+      body: {
+        id: firstSession,
+        messages: [firstMsg],
+        runtimeId,
+        computerWait: { intentId: `wait-${firstMsg.id}` },
+      },
+      conversation: null,
+      runOwnerUserId: owner,
+      userId: owner,
+      streamId: 'stream-first-att',
+      readOnlyResume: false,
+      clientView: [firstMsg],
+      context: { locale: 'pt-BR', localTools: false, signedIn: true as const },
+      credentialAccess: undefined,
+    })
+    const firstWait = await findComputerWait(firstReply.waitId)
+
+    expect(firstReply).toMatchObject({ status: 'queued', conversationCreated: true })
+    expect(firstWait?.attachments).toEqual([
+      { groupId: firstGroup.toHexString(), files: [{ fileName: 'primeiro.txt', size: 12 }] },
+    ])
+    expect(
+      (firstWait?.item?.chat?.message.parts as unknown as { type: string }[]).map((p) => p.type),
+    ).toEqual(['text', 'transfer-upload'])
+
+    const queuedId = `promo-att-${new ObjectId().toHexString()}`
+    const queuedEntry = {
+      id: queuedId,
+      source: 'app' as const,
+      actorUserId: owner,
+      renderedText: 'Na fila com anexo',
+      receivedAt: new Date().toISOString(),
+      queueSequence: await nextQueueSequence(owner, sessionId),
+      chat: {
+        streamId: `stream-${queuedId}`,
+        locale: 'pt-BR',
+        localTools: false,
+        message: {
+          id: queuedId,
+          role: 'user' as const,
+          parts: [
+            { type: 'text', text: 'Na fila com anexo' },
+            {
+              type: 'data-attachment',
+              data: {
+                type: 'transfer-upload',
+                groupId: promoGroup.toHexString(),
+                status: 'ready',
+                files: [],
+              },
+            },
+          ],
+        },
+      },
+    }
+
+    await enqueuePendingUserMessage(owner, sessionId, queuedEntry as never)
+    const promoted = await promoteQueuedSend({
+      conversation: await conversation(),
+      userId: owner,
+      messageId: queuedId,
+      intentId: `promote-${queuedId}`,
+      expectedRuntimeId: runtimeId,
+    })
+    const promoWait = await findComputerWait(promoted.waitId)
+
+    expect(promoWait?.attachments).toEqual([
+      { groupId: promoGroup.toHexString(), files: [{ fileName: 'fila.txt', size: 20 }] },
+    ])
+    expect(
+      (promoWait?.item?.chat?.message.parts as unknown as { type: string }[]).map((p) => p.type),
+    ).toEqual(['text', 'transfer-upload'])
+
+    // A non-transfer data-attachment payload must remain ineligible.
+    const invalidId = `bad-att-${new ObjectId().toHexString()}`
+
+    await enqueuePendingUserMessage(owner, sessionId, {
+      ...queuedEntry,
+      id: invalidId,
+      queueSequence: await nextQueueSequence(owner, sessionId),
+      chat: {
+        ...queuedEntry.chat,
+        message: {
+          id: invalidId,
+          role: 'user',
+          parts: [{ type: 'data-attachment', data: { type: 'other' } }],
+        },
+      },
+    } as never)
+    await expect(
+      promoteQueuedSend({
+        conversation: await conversation(),
+        userId: owner,
+        messageId: invalidId,
+        intentId: `promote-${invalidId}`,
+        expectedRuntimeId: runtimeId,
+      }),
+    ).rejects.toMatchObject({ code: 'computer_wait_not_eligible' })
+
+    await clearPendingUserMessages(owner, firstSession)
+    await fileTransferGroups().deleteMany({ _id: { $in: [firstGroup, promoGroup] } })
+    await fileTransferItems().deleteMany({ groupId: { $in: [firstGroup, promoGroup] } })
+  })
 })

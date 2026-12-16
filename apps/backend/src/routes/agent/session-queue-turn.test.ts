@@ -389,6 +389,36 @@ test('a capable client is offered the 24-hour wait before anything queues (MEP-7
   await expect(
     queueForOfflineComputer(offline, ask('first', { offlineComputerPolicy: 'ask' }, null)),
   ).rejects.toMatchObject({ code: 'computer_wait_available' })
+  // An ordinary send with a finished Desktop attachment is offered too.
+  const withAttachment = {
+    id: 'with-att',
+    role: 'user' as const,
+    parts: [
+      { type: 'text' as const, text: 'Veja o arquivo' },
+      {
+        type: 'data-attachment' as const,
+        data: {
+          type: 'transfer-upload' as const,
+          groupId: '507f1f77bcf86cd799439011',
+          status: 'ready' as const,
+          files: [],
+        },
+      },
+    ],
+  } as unknown as UIMessage
+
+  await expect(
+    queueForOfflineComputer(offline, {
+      ...ask('with-att', { offlineComputerPolicy: 'ask' }),
+      body: {
+        id: SESSION,
+        messages: [withAttachment],
+        runtimeId: LOCAL,
+        offlineComputerPolicy: 'ask',
+      },
+      clientView: [withAttachment],
+    }),
+  ).rejects.toMatchObject({ code: 'computer_wait_available' })
   // A status read that went unanswered asks the same way.
   await expect(
     admitQueueableChat({

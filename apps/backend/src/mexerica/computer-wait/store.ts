@@ -12,6 +12,8 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { canonicalize } from '@/lib/journal/canonical'
 
+import { unwrapUploadPart } from './rules'
+
 import type { ClientSession } from 'mongodb'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -259,11 +261,9 @@ function computerWaitDigest(runtimeId: string, item: PendingUserMessage): string
         runtimeId,
         // Files by group only: what the store reports about them is not part of the intent.
         parts: (item.chat?.message.parts ?? []).map((part) => {
-          const upload = part as { type: string; groupId?: unknown }
+          const upload = unwrapUploadPart(part)
 
-          return upload.type === 'transfer-upload'
-            ? { type: upload.type, groupId: upload.groupId }
-            : part
+          return upload ? { type: 'transfer-upload', groupId: upload.groupId } : part
         }),
         mentions: item.metadata?.mentions?.map((mention) => mention.id) ?? [],
         locale: item.chat?.locale ?? null,

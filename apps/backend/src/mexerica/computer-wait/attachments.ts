@@ -11,9 +11,10 @@ import { logError } from '@/lib/observability'
 import { getStorageProvider } from '@/lib/storage'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
-import type { ClientSession } from 'mongodb'
+import { unwrapUploadPart } from './rules'
 
 import type { RetainedAttachment } from './store'
+import type { ClientSession } from 'mongodb'
 
 /** How often a retained object is copied onto itself; well inside a one-day bucket rule. */
 export const ATTACHMENT_REFRESH_MS = 12 * 60 * 60_000
@@ -32,9 +33,9 @@ type UploadPart = { type: 'transfer-upload'; groupId: string; archive?: true; fi
 /** The upload parts of a message, normalized; anything else that is not text is refused. */
 export function uploadParts(parts: readonly unknown[]): UploadPart[] {
   return parts.flatMap((raw) => {
-    const part = raw as { type?: unknown; groupId?: unknown; status?: unknown; archive?: unknown }
+    const part = unwrapUploadPart(raw)
 
-    if (part?.type !== 'transfer-upload') return []
+    if (!part) return []
     if (typeof part.groupId !== 'string' || !ObjectId.isValid(part.groupId)) throw unavailable()
     if (part.status !== undefined && part.status !== 'ready') throw unavailable()
 
@@ -47,6 +48,18 @@ export function uploadParts(parts: readonly unknown[]): UploadPart[] {
       },
     ]
   })
+}
+
+/** Stamps retained file entries onto normalized upload parts for stored chat replay. */
+export function readyUploadParts(
+  uploads: readonly UploadPart[],
+  attachments: readonly RetainedAttachment[],
+) {
+  return uploads.map((upload, index) => ({
+    ...upload,
+    status: 'ready' as const,
+    files: (attachments[index]?.files ?? []).map((file) => ({ ...file, status: 'ready' as const })),
+  }))
 }
 
 /** The retention key one held send puts on a group. */

@@ -187,6 +187,7 @@ export const computerWaitScenarios: {
         await holdWithFile(stack, conversation, `With a file ${marker('files-run')}`, {
           groupId: keep,
           fileName: 'held-run.txt',
+          wire: 'data-attachment',
         })
         await holdWithFile(stack, conversation, `Draft file ${marker('files-draft')}`, {
           groupId: draft,

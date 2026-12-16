@@ -19,7 +19,8 @@ import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
 import { computerWaitNotEligible } from './admission'
-import { releaseAttachments, retainAttachments, uploadParts } from './attachments'
+import { readyUploadParts, releaseAttachments, retainAttachments, uploadParts } from './attachments'
+import { isEligibleWaitPart, unwrapUploadPart } from './rules'
 import { nextQueueSequence } from './sequence'
 import {
   COMPUTER_WAIT_DRAFT_RETENTION_MS,
@@ -62,7 +63,7 @@ function promotable(item: PendingUserMessage | undefined, owner: string, userId:
       'plan-approval' ||
     (item.actorUserId ?? owner) !== userId ||
     parts.length === 0 ||
-    parts.some(({ type }: { type: string }) => type !== 'text' && type !== 'transfer-upload')
+    parts.some((part) => !isEligibleWaitPart(part))
   )
     throw computerWaitNotEligible()
 
@@ -108,6 +109,17 @@ async function abandon(wait: ComputerWait) {
   )
 
   if (closed) await releaseAttachments(closed, now)
+}
+
+function normalizedMessageParts(
+  parts: readonly unknown[],
+  uploads: ReturnType<typeof uploadParts>,
+  attachments: Awaited<ReturnType<typeof retainAttachments>>,
+) {
+  const files = readyUploadParts(uploads, attachments)
+  let uploadIndex = 0
+
+  return parts.map((part) => (unwrapUploadPart(part) ? files[uploadIndex++] : part))
 }
 
 export async function promoteQueuedSend(args: {
@@ -170,6 +182,7 @@ export async function promoteQueuedSend(args: {
     )
       throw alreadyStarted()
     const until = new Date(Date.now() + COMPUTER_WAIT_MAX_MS + COMPUTER_WAIT_DRAFT_RETENTION_MS)
+    const uploads = uploadParts(item.chat.message.parts)
     // The short grace's bookkeeping stays behind: the held send keeps its own deadline.
     const {
       offlineSince: _offline,
@@ -182,39 +195,48 @@ export async function promoteQueuedSend(args: {
     const queueSequence = await placeOf(item, queue, { owner, sessionId, teamId })
     const wait = await mongo
       .withSession((session) =>
-        session.withTransaction(
-          async () =>
-            await acceptComputerWait(
-              {
-                teamId,
-                sessionId,
-                ownerUserId: owner,
-                actorUserId: userId,
-                intentId,
-                runtimeId,
-                runtimeLabel: conversation.runtimeLabel,
-                item: {
-                  ...rest,
-                  chat: {
-                    streamId: item.chat.streamId,
-                    message: item.chat.message,
-                    locale: item.chat.locale,
-                    localTools: false,
+        session.withTransaction(async () => {
+          const attachments = await retainAttachments(
+            { teamId, sessionId, actorUserId: userId, messageId },
+            uploads,
+            until,
+            session,
+          )
+          const normalizedParts = normalizedMessageParts(
+            item.chat.message.parts,
+            uploads,
+            attachments,
+          )
+
+          return await acceptComputerWait(
+            {
+              teamId,
+              sessionId,
+              ownerUserId: owner,
+              actorUserId: userId,
+              intentId,
+              runtimeId,
+              runtimeLabel: conversation.runtimeLabel,
+              item: {
+                ...rest,
+                chat: {
+                  streamId: item.chat.streamId,
+                  message: {
+                    ...item.chat.message,
+                    parts: normalizedParts as typeof item.chat.message.parts,
                   },
+                  locale: item.chat.locale,
+                  localTools: false,
                 },
-                queueSequence,
-                attachments: await retainAttachments(
-                  { teamId, sessionId, actorUserId: userId, messageId },
-                  uploadParts(item.chat.message.parts),
-                  until,
-                  session,
-                ),
-                promoted: true,
               },
-              new Date(),
-              session,
-            ),
-        ),
+              queueSequence,
+              attachments,
+              promoted: true,
+            },
+            new Date(),
+            session,
+          )
+        }),
       )
       .catch((error: unknown) => {
         if (error instanceof MongoServerError && error.code === 11000) throw computerWaitConflict()

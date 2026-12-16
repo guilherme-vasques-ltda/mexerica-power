@@ -38,3 +38,28 @@ export function requestedComputerWait(value: unknown): string | undefined {
 
   return intentId
 }
+
+/** Unwraps either the stored `transfer-upload` part or the UI stream's `data-attachment` wrapper. */
+export function unwrapUploadPart(raw: unknown): Record<string, unknown> | null {
+  if (!raw || typeof raw !== 'object') return null
+  const part = raw as Record<string, unknown>
+
+  if (part.type === 'transfer-upload') return part
+  if (
+    part.type === 'data-attachment' &&
+    part.data &&
+    typeof part.data === 'object' &&
+    (part.data as { type?: unknown }).type === 'transfer-upload'
+  )
+    return part.data as Record<string, unknown>
+
+  return null
+}
+
+/** True for a plain text part or an uploaded attachment in either wire or stored form. */
+export function isEligibleWaitPart(raw: unknown): boolean {
+  if (!raw || typeof raw !== 'object') return false
+  const part = raw as { type?: unknown; text?: unknown }
+
+  return (part.type === 'text' && typeof part.text === 'string') || unwrapUploadPart(raw) !== null
+}
