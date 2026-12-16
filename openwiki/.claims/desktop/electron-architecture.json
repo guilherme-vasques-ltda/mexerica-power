@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9d2ac0a1fe7a9c9babca29e908a1507ef57543913a42862f1c9c474a56e8688a",
+  "pageVersion": "sha256:69b69ac5e5a44109b9d2128b01432877da1c84abd7a15fe87795c0e982af3758",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -425,6 +425,28 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.v13.test.tsx",
           "version": "repo-file-v1:sha256:a25bef7384361e6d11b529997a07f0c763284301393798b5e7ce19d594e40bbf"
+        }
+      ]
+    },
+    {
+      "id": "claim_11f31d4eae18176f3fa4ce19c83fa2e6",
+      "statement": "The OpenRouter decision selection persists independently of direct settings. Changes invalidate pending decisions, prior consent and late test results.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/session-controller.test.ts",
+          "version": "repo-file-v1:sha256:b40a7174c302067ba2226966e4a0705c8026870ac0a77d0a0e4a7879fba45ee1"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/decision-credentials.test.ts",
+          "version": "repo-file-v1:sha256:d8dfba792bce1105ccc2dc4e4067aba28d067fbd2fa0c2f12b38da35c0b7e13d"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.test.tsx",
+          "version": "repo-file-v1:sha256:95575acb1222e83e0881ffaf3e4d1b0042f18afc0fe04a49f5f3ca6257105909"
+        },
+        {
+          "resource": "repo://packages/skyberga/src/providers.test.ts",
+          "version": "repo-file-v1:sha256:c0bbf2a713489febefed67f8ea1d6d23bed7dbe5412d79b005da73a56618cebf"
         }
       ]
     }
