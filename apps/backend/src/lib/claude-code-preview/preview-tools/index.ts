@@ -29,6 +29,7 @@ import { pluginTools } from '@/mexerica/plugins/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
 import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
+import { webSearchToolModule } from '@/mexerica/websearch/tools'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
 
 import { publishPreviewFrame } from '../run-frame-bridge'
@@ -209,6 +210,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => pluginTools(ctx),
   (ctx) => transcriptionToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
+  (ctx) => Promise.resolve(webSearchToolModule(ctx)),
 ]
 
 /**
