@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:031bd1fc7a893577a875dd78fa9fe1cb61f03cd88cd87dccd7e1daa9ad5b6fa6",
+  "pageVersion": "sha256:c1465afe0aaa4007f20012c5787fb25113312613b6e6c3201bbd8a498c891a84",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -90,11 +90,11 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:70d14598558979ae3f635f535ffcb570af7c50c5a75f061b4e8c6f55b97b2d55"
+          "version": "repo-file-v1:sha256:67307b3c7e0734309daf38367f08b4a86d0abb4ec54a23f944987e9f888efa4b"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:44765ed11c0f5874f0e102b4a36e0878013713bde430a8148713f71c2e065b1c"
+          "version": "repo-file-v1:sha256:42bbd4a705c02e51f0c9a16296dedb02def78e4d2821b37e4c87be74dcfd50a0"
         }
       ]
     },
@@ -108,7 +108,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:70d14598558979ae3f635f535ffcb570af7c50c5a75f061b4e8c6f55b97b2d55"
+          "version": "repo-file-v1:sha256:67307b3c7e0734309daf38367f08b4a86d0abb4ec54a23f944987e9f888efa4b"
         }
       ]
     },
@@ -118,11 +118,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:70d14598558979ae3f635f535ffcb570af7c50c5a75f061b4e8c6f55b97b2d55"
+          "version": "repo-file-v1:sha256:67307b3c7e0734309daf38367f08b4a86d0abb4ec54a23f944987e9f888efa4b"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:44765ed11c0f5874f0e102b4a36e0878013713bde430a8148713f71c2e065b1c"
+          "version": "repo-file-v1:sha256:42bbd4a705c02e51f0c9a16296dedb02def78e4d2821b37e4c87be74dcfd50a0"
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
@@ -134,7 +134,7 @@
         },
         {
           "resource": "repo://scripts/mexerica/receita-flags.sh",
-          "version": "repo-file-v1:sha256:64958a46918293a48d05f44ab22791f688f7f7cc269b5e146c91f8c1c0ce2ab2"
+          "version": "repo-file-v1:sha256:574f4e3dcd74c595b497c49caaa86e5a15c3c289deb24114756518b6b05abce8"
         }
       ]
     },
@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:70d14598558979ae3f635f535ffcb570af7c50c5a75f061b4e8c6f55b97b2d55"
+          "version": "repo-file-v1:sha256:67307b3c7e0734309daf38367f08b4a86d0abb4ec54a23f944987e9f888efa4b"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
@@ -190,7 +190,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:70d14598558979ae3f635f535ffcb570af7c50c5a75f061b4e8c6f55b97b2d55"
+          "version": "repo-file-v1:sha256:67307b3c7e0734309daf38367f08b4a86d0abb4ec54a23f944987e9f888efa4b"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
@@ -226,7 +226,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:70d14598558979ae3f635f535ffcb570af7c50c5a75f061b4e8c6f55b97b2d55"
+          "version": "repo-file-v1:sha256:67307b3c7e0734309daf38367f08b4a86d0abb4ec54a23f944987e9f888efa4b"
         }
       ]
     },
@@ -342,7 +342,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:70d14598558979ae3f635f535ffcb570af7c50c5a75f061b4e8c6f55b97b2d55"
+          "version": "repo-file-v1:sha256:67307b3c7e0734309daf38367f08b4a86d0abb4ec54a23f944987e9f888efa4b"
         }
       ]
     },
@@ -352,11 +352,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/meetings.ts",
-          "version": "repo-file-v1:sha256:0164f575d2cb3f3beea6a19bcc6eb310a453db8acd59c7a20378e10309c70646"
+          "version": "repo-file-v1:sha256:52efe919645aa8746a6eea40e34df038392b9475a144ad6840afe24878a09b63"
         },
         {
           "resource": "repo://apps/backend/src/config/meetings.test.ts",
-          "version": "repo-file-v1:sha256:56d9b55830f6146c71fe86bb3c7019c7d74ce9a9d41d4a98011b4147b68dd994"
+          "version": "repo-file-v1:sha256:b1cd7854f829d567ae3f672f0aba18ab9982674b017905a100857b3258fee498"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings-join.test.ts",
@@ -374,7 +374,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:70d14598558979ae3f635f535ffcb570af7c50c5a75f061b4e8c6f55b97b2d55"
+          "version": "repo-file-v1:sha256:67307b3c7e0734309daf38367f08b4a86d0abb4ec54a23f944987e9f888efa4b"
         }
       ]
     },
@@ -410,7 +410,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config/meetings.test.ts",
-          "version": "repo-file-v1:sha256:56d9b55830f6146c71fe86bb3c7019c7d74ce9a9d41d4a98011b4147b68dd994"
+          "version": "repo-file-v1:sha256:b1cd7854f829d567ae3f672f0aba18ab9982674b017905a100857b3258fee498"
         }
       ]
     },
@@ -428,7 +428,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
-          "version": "repo-file-v1:sha256:bb2580c4072a986e57f8378f04173493a36c564d5ad4ec9bf703d78de0b5fd8d"
+          "version": "repo-file-v1:sha256:a7d130cc10a0defd9dff7b7c5516724a2e7cf3e70cc1642cd451abe242b7b573"
         }
       ]
     },
@@ -438,7 +438,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/meetings.ts",
-          "version": "repo-file-v1:sha256:0164f575d2cb3f3beea6a19bcc6eb310a453db8acd59c7a20378e10309c70646"
+          "version": "repo-file-v1:sha256:52efe919645aa8746a6eea40e34df038392b9475a144ad6840afe24878a09b63"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/voice-output.test.ts",
@@ -446,7 +446,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts#L43-L54",
-          "version": "repo-lines-v1:sha256:8f377c5795853adb0b8a387fee5e10d9baccfdd5658f3548d0996d6e6e4628cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxNGJmMzdkMjM3NGEzYmQxYjQ0NTY4ZmNkYjY3YzJjOGNhNjZkZTJiM2ZjYTExM2VhZWVjZGMzMTYwMjljMDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZTkzYTBkNmMzNzE1NGM2OGExMjJiYjkyM2I1NGY2NmVlNWNiODM0NDliOWViNGIyZDQxMjg4MGJiY2NjMjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlNWMxZjY2ZGZmYzMzZTk3MDJiNjgxMjBlZmEzNGMyMGNjNDAzMGNlNDA5YmJlM2ZjYTMwZWUzZDAwYmI0YWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ZmJkYzdiMGU1MTAwYzgwMDM2YjQwZTFhZDE2NTk1ZWIyNDY2YTE5NWQ3NDdiZDY0OTM1OGJhNjUxOTViMjEifQ"
+          "version": "repo-lines-v1:sha256:fbf67a5e4582b13447dc1132889df76390834f161de25c765d8faf7b7c8f1a67:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyMTgxYTYzZjI1NTQ4YmIwMTI2NGNmZTEyOTkxYmEwYmIwYWVjMTQyOWIyYjBmNzcxMDEzOGZiNGFmODQyMjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYjE0YjIyMWUzMTliYjk5YjYyYzQ2ODY3NzY3OTFlODA5ZDcxZjJkMWIzNGMzMDE0NTk4OThiOWZkZjcxNjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjMzQ4MjdlMzExM2EyZWE4ODE2YjE5OTM4NDYyNzc4ZWY5NzA2YmM4YTQxZDc0MjczNDFiODA5MDYyN2FkOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzYWM1NDY0NDRkMDQyMDZlZWUwNmQ4NDEwNTZhOWI5YWQwN2QyYWIzYmM2NzdhYThmOTBkOTY0Y2RiZWQwOWQifQ"
         }
       ]
     },
@@ -470,23 +470,23 @@
     },
     {
       "id": "claim_8376b3ada5b76fd90cd873552b22a834",
-      "statement": "The deployment overlay forwards meeting settings to the backend. The recipe check requires blank examples and rejects missing or prefilled meeting options.",
+      "statement": "The deployment overlay forwards meeting settings to the backend. The recipe check requires the maintenance pause to default to true and other meeting examples to remain blank.",
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:70d14598558979ae3f635f535ffcb570af7c50c5a75f061b4e8c6f55b97b2d55"
+          "version": "repo-file-v1:sha256:67307b3c7e0734309daf38367f08b4a86d0abb4ec54a23f944987e9f888efa4b"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:44765ed11c0f5874f0e102b4a36e0878013713bde430a8148713f71c2e065b1c"
+          "version": "repo-file-v1:sha256:42bbd4a705c02e51f0c9a16296dedb02def78e4d2821b37e4c87be74dcfd50a0"
         },
         {
           "resource": "repo://scripts/mexerica/receita-flags.sh",
-          "version": "repo-file-v1:sha256:64958a46918293a48d05f44ab22791f688f7f7cc269b5e146c91f8c1c0ce2ab2"
+          "version": "repo-file-v1:sha256:574f4e3dcd74c595b497c49caaa86e5a15c3c289deb24114756518b6b05abce8"
         },
         {
           "resource": "repo://scripts/mexerica/pr-checks.test.sh",
-          "version": "repo-file-v1:sha256:5768d4d743dbc47b2378e0957ee13545c33cb8a905a81b18351ef95bba5a6d37"
+          "version": "repo-file-v1:sha256:dfafecc5f7eff9b43af2d6a759b02f4a15588e61b4a98c2e6ca39e1643c47bd9"
         }
       ]
     },
@@ -505,6 +505,20 @@
         {
           "resource": "repo://scripts/release-workflows.test.mjs",
           "version": "repo-file-v1:sha256:4e50cd61172f00fdaade57e8f1244afb37460946fd6c4280eeff26a8e0dfc961"
+        }
+      ]
+    },
+    {
+      "id": "claim_d594725631e159f4292c11d6d0ab398f",
+      "statement": "Without the overlay, missing, blank, false and zero values do not pause new joins. Other nonempty values pause them.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/meetings.ts",
+          "version": "repo-file-v1:sha256:52efe919645aa8746a6eea40e34df038392b9475a144ad6840afe24878a09b63"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/meetings.test.ts",
+          "version": "repo-file-v1:sha256:b1cd7854f829d567ae3f672f0aba18ab9982674b017905a100857b3258fee498"
         }
       ]
     }

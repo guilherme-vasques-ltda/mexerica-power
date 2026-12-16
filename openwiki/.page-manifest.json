@@ -10,8 +10,8 @@
       "pageVersion": "sha256:4aa2a514beac9458d6c200bda4659250215ca2b729b816df07ef415d5df63140"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
-      "gitHead": "d2485a12279a0e5fb14776a7529a5c1db5362b36",
-      "pageVersion": "sha256:c84228aec2e22823df45ced59556260e6314bdf5a6fb6ee97c5470e519a30a40"
+      "gitHead": "a547aedd9ba7cbb85cf9d27b76c8e2f32a5cb017",
+      "pageVersion": "sha256:eff29349918f0e40cf68b6a9731a7e2e7f1711092d68d355636709a12c27ac05"
     },
     "/openwiki/backend/auth-and-identity.md": {
       "pageVersion": "sha256:877c9769d622f8a6ad8c8c442fc9a410a2434f0811f4b4f6ab263dcd0bba95c9",
@@ -31,8 +31,8 @@
       "pageVersion": "sha256:3bc99e4e196687d1d34cff4d5d5fd5d6f5e1e37a30ad0ff0d36e6fb063ecdbec"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
-      "pageVersion": "sha256:e68cc8ea6e4cdf847b902ad11ef66eb83961510b8ddf9971166a6740a00887fb",
-      "gitHead": "0fd5e37a39ecb50ef5da34a885ecd32701f94ad0"
+      "gitHead": "a547aedd9ba7cbb85cf9d27b76c8e2f32a5cb017",
+      "pageVersion": "sha256:e68cc8ea6e4cdf847b902ad11ef66eb83961510b8ddf9971166a6740a00887fb"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
       "gitHead": "d2485a12279a0e5fb14776a7529a5c1db5362b36",
@@ -99,8 +99,8 @@
       "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "pageVersion": "sha256:031bd1fc7a893577a875dd78fa9fe1cb61f03cd88cd87dccd7e1daa9ad5b6fa6",
-      "gitHead": "6c058fdd2f89f88335ff93c7c0feb5659b99a067"
+      "pageVersion": "sha256:c1465afe0aaa4007f20012c5787fb25113312613b6e6c3201bbd8a498c891a84",
+      "gitHead": "a547aedd9ba7cbb85cf9d27b76c8e2f32a5cb017"
     },
     "/openwiki/quickstart.md": {
       "gitHead": "399dce13ac6055c208b8b7cc77c3f4b56ad12775",

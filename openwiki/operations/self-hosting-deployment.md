@@ -252,9 +252,12 @@ See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-sep
 
 The Compose overlay forwards the meeting configuration to the backend,
 including region, team access, duration and concurrency limits, transcription
-and speech output. The example leaves these settings blank. The recipe check
-flags missing entries and prefilled defaults so forwarding them does not
-enable meetings on an unconfigured installation.
+and speech output. The recipe check requires blank examples for these
+options but makes one exception: the overlay and example default
+`MEETING_NEW_JOINS_PAUSED` to `true`. Set it to `false` to allow new joins
+subject to the usual account and workspace checks. Without the overlay,
+the backend treats an unset or blank value, `false` or `0` as unpaused.
+Other nonempty values pause new joins, including typos.
 
 Without `MEXERICA_BILLING_URL`, self-hosted deployments make no tool-credit
 requests and Desktop hides the balance card. When configured, **Settings →

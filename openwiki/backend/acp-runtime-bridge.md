@@ -73,6 +73,8 @@ sources:
     resource: repo://apps/backend/src/lib/meetings/webhook-auth.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
+  - id: openwiki-source-37e997c61eef7379dc910960
+    resource: repo://apps/backend/src/mexerica/meeting-maintenance.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
     resource: repo://apps/backend/src/mexerica/plugins/turn-guard.ts
   - id: openwiki-source-0d4bd593ed2d862eb4b5e686
@@ -214,6 +216,11 @@ agent's ordinary tool-permission request is answered outside that exception:
 A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
 
 ### Meeting participation
+
+The [maintenance pause](../operations/self-hosting-deployment.md#meeting-settings)
+applies to both managed and team-owned accounts. It hides `meeting_join`
+and rejects new join requests with HTTP 503. Existing calls can still be
+reconciled and the leave tool remains available.
 
 When [workspace tool credits](../operations/self-hosting-deployment.md#meeting-settings)
 are configured, a managed meeting Bot checks the available balance before
