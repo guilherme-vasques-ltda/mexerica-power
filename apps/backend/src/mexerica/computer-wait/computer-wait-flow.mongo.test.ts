@@ -18,6 +18,7 @@ import { useConversationComputer } from '@/lib/test/doubles/conversation-compute
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useStorage } from '@/lib/test/doubles/storage'
+import { config } from '@/config'
 import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
 import {
@@ -3393,5 +3394,44 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     expect(clearedDoc?.item).toBeUndefined()
     expect(clearedDoc?.originalItem).toBeUndefined()
+  })
+
+  test('startQueuedTurn and hasQueuedTranscriptMessage treat unreadable Redis reads as retryable behind a missing barrier', async () => {
+    const missingBarrierWait = await hold(sendOf('Missing barrier entry', { queueSequence: 10 }))
+    const queuedLater = sendOf('Queued behind missing barrier', { queueSequence: 20 })
+
+    await enqueuePendingUserMessage(owner, sessionId, queuedLater)
+    // Remove only the barrier entry from the queue so Redis mirrors a missing barrier entry while later stays queued.
+    await removePendingUserMessage(
+      owner,
+      sessionId,
+      missingBarrierWait.item!.id,
+      missingBarrierWait._id,
+    )
+
+    const prevRedisEnabled = config.redis.enabled
+    const tryRedisSpy = spyOn(pendingMessages, 'tryRedis').mockResolvedValue(null)
+    const activeSpy = spyOn(turnRunner, 'hasActiveAgentRunForSession').mockResolvedValue(false)
+    const claimSpy = spyOn(turnRunner, 'claimAgentRunForSession').mockResolvedValue(() => {})
+    const launchSpy = spyOn(turnRunner, 'launchQueuedChatTurn')
+    const retrySpy = spyOn(sessionReleased, 'retryQueuedTurn').mockImplementation(() => {})
+    const settledSpy = spyOn(sessionReleased, 'queuedTurnSettled').mockImplementation(() => {})
+
+    config.redis.enabled = true
+    try {
+      await startQueuedTurn(owner, sessionId)
+      expect(retrySpy).toHaveBeenCalledTimes(1)
+      expect(settledSpy).not.toHaveBeenCalled()
+      expect(launchSpy).not.toHaveBeenCalled()
+      expect(await pendingQueue.hasQueuedTranscriptMessage(owner, sessionId)).toBe(true)
+    } finally {
+      config.redis.enabled = prevRedisEnabled
+      tryRedisSpy.mockRestore()
+      activeSpy.mockRestore()
+      claimSpy.mockRestore()
+      launchSpy.mockRestore()
+      retrySpy.mockRestore()
+      settledSpy.mockRestore()
+    }
   })
 })

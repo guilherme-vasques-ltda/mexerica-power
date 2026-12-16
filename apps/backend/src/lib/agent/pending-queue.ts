@@ -90,7 +90,9 @@ export function queueHead(
 }
 
 export async function hasQueuedTranscriptMessage(userId: string, sessionId: string) {
-  return queueHead(await listPendingUserMessages(userId, sessionId), userId).length > 0
+  const queued = await readPendingUserMessages(userId, sessionId)
+
+  return queued === null || queueHead(queued, userId).length > 0
 }
 
 export async function runnableQueueWithEpochs(
@@ -242,6 +244,8 @@ export async function takeTurnQueue(
 
 const PENDING_PREFIX = 'atlas:agentrun-pending:'
 
+const REMOVE_EMPTY_SESSION = `if redis.call('EXISTS', KEYS[1]) == 0 then return redis.call('SREM', KEYS[2], ARGV[1]) end return 0`
+
 export async function scanQueuedSessions(
   cursor: string,
   shared = true,
@@ -274,15 +278,7 @@ export async function scanQueuedSessions(
 
     if (read && raw.length === 0 && !localQueues.has(key)) {
       // Gone: leave the index, unless a queue was stored since the read.
-      await tryRedis((c) =>
-        c.eval(
-          `if redis.call('EXISTS', KEYS[1]) == 0 then return redis.call('SREM', KEYS[2], ARGV[1]) end return 0`,
-          2,
-          key,
-          QUEUED_SESSIONS_KEY,
-          member,
-        ),
-      )
+      await tryRedis((c) => c.eval(REMOVE_EMPTY_SESSION, 2, key, QUEUED_SESSIONS_KEY, member))
       continue
     }
     const queue = [

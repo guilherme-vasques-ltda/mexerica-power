@@ -17,6 +17,7 @@ import { canReplyIn } from './devices/conversation-computer'
 import {
   listPendingUserMessages,
   queueHead,
+  readPendingUserMessages,
   runnableQueueWithEpochs,
   takePendingUserMessages,
 } from './pending-queue'
@@ -33,10 +34,6 @@ import { turnRunner } from './turn-runner'
 
 import type { AgentConversation } from './db'
 import type { PendingUserMessage } from './pending-message-types'
-import type { SessionExecutionState } from '@/lib/claude-code-preview/runtime-execution-snapshot'
-
-const runtimeAccepts = (state: SessionExecutionState) =>
-  state.schemaVersion !== 2 || state.actions?.send === true
 
 /**
  * Whether this conversation may run its queue now; schedules a retry when it should wait.
@@ -48,7 +45,7 @@ async function ready(userId: string, sessionId: string, target: AgentConversatio
   if (!target?.claudeCodePreview) return { detached: false }
   const state = await conversationExecutionState(target)
 
-  if (!runtimeAccepts(state)) {
+  if (state.schemaVersion === 2 && !state.actions?.send) {
     retryQueuedTurn(userId, sessionId)
 
     return false
@@ -162,7 +159,7 @@ export async function startQueuedTurn(
     const { queue, epochs } = await runnableQueueWithEpochs(userId, sessionId)
 
     if (epochs === null) {
-      if (pending.length > 0 || (await listPendingUserMessages(userId, sessionId)).length > 0)
+      if (pending.length > 0 || (await readPendingUserMessages(userId, sessionId))?.length !== 0)
         retryQueuedTurn(userId, sessionId)
       else queuedTurnSettled(userId, sessionId)
 
