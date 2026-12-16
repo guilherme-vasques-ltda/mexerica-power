@@ -6,9 +6,11 @@ import { config } from '@/config'
 import { TRANSCRIPT_SOURCES } from '@/lib/agent/pending-message-types'
 import { localQueues, pendingKey } from '@/lib/agent/pending-messages'
 import { applySlotOrder } from '@/lib/agent/pending-reorder'
+import { bumpLocalMoveEpochs, reorderEpochKey } from '@/lib/agent/pending-replace'
 import { withRedis } from '@/lib/redis'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
 import { abandonReorderedPromotions } from '@/mexerica/computer-wait/promotion-guards'
+import { withReorderFence } from '@/mexerica/computer-wait/reorder-fence'
 import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wait/rules'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -79,7 +81,7 @@ export function reorderEntries<T extends { message: PendingUserMessage | null }>
   return next
 }
 
-type Rewrite<R> = { entries: Entry[]; result: R } | { result: R }
+type Rewrite<R> = { entries: Entry[]; movedIds?: string[]; result: R } | { result: R }
 
 /** A queue past these is not reordered: it is refused untouched before it is read. */
 export const REORDER_MAX_ITEMS = 200
@@ -154,6 +156,24 @@ function localWithinBytes(messages: PendingUserMessage[]) {
  * a message that started or arrived in between is never lost or run twice. A
  * write whose answer was lost is confirmed by reading the queue again.
  */
+const REWRITE_LUA = `local count = tonumber(ARGV[1])
+if redis.call('LLEN', KEYS[1]) ~= count then return 0 end
+local bytes, nextBytes = 0, 0
+for i = 1, count do
+  local entry = redis.call('LINDEX', KEYS[1], i - 1)
+  bytes = bytes + #entry
+  if bytes > tonumber(ARGV[#ARGV]) or redis.sha1hex(entry) ~= ARGV[i + 2] then return bytes > tonumber(ARGV[#ARGV]) and -1 or 0 end
+end
+for i = count + 3, #ARGV - 1 do
+  nextBytes = nextBytes + #ARGV[i]
+  if nextBytes > tonumber(ARGV[#ARGV]) then return -1 end
+end
+redis.call('DEL', KEYS[1])
+for i = count + 3, #ARGV - 1 do redis.call('RPUSH', KEYS[1], ARGV[i]) end
+local moved = cjson.decode(ARGV[2])
+if #moved > 0 then for _, id in ipairs(moved) do redis.call('HINCRBY', KEYS[2], id, 1) end redis.call('EXPIRE', KEYS[2], 86400) end
+return 1`
+
 async function rewriteQueue<R>(
   queue: QueueOwner,
   rewrite: (entries: Entry[]) => Rewrite<R>,
@@ -166,68 +186,66 @@ async function rewriteQueue<R>(
     if (local.length > REORDER_MAX_ITEMS || !localWithinBytes(local)) return 'too_large'
     const outcome = rewrite(local.map((message) => ({ raw: '', message })))
 
-    if ('entries' in outcome)
-      localQueues.set(
-        key,
-        outcome.entries.flatMap((entry) => (entry.message ? [entry.message] : [])),
-      )
+    if ('entries' in outcome) {
+      const movedIds = outcome.movedIds ?? []
+
+      await withReorderFence(queue.userId, queue.sessionId, movedIds, async () => {
+        localQueues.set(
+          key,
+          outcome.entries.flatMap((e) => (e.message ? [e.message] : [])),
+        )
+        bumpLocalMoveEpochs(queue.userId, queue.sessionId, movedIds)
+        if (movedIds.length > 0)
+          await abandonReorderedPromotions(queue.userId, queue.sessionId, movedIds)
+      })
+    }
 
     return { result: outcome.result }
   }
   for (let attempt = 0; attempt < REWRITE_TRIES; attempt++) {
     const raw = await boundedSnapshot(key)
 
-    if (raw === null) return 'unavailable'
-    if (raw === 'too_large') return 'too_large'
-    const entries = raw.map((value) => ({ raw: value, message: parse(value) }))
-    const outcome = rewrite(entries)
+    if (raw === null || raw === 'too_large') return raw === null ? 'unavailable' : 'too_large'
+    const outcome = rewrite(raw.map((value) => ({ raw: value, message: parse(value) })))
 
     if (!('entries' in outcome)) return { result: outcome.result }
-    const nextRaw = outcome.entries.map((entry) => entry.raw)
-    const written = await tryRedis((c) =>
-      c.eval(
-        `
-          local count = tonumber(ARGV[1])
-          if redis.call('LLEN', KEYS[1]) ~= count then return 0 end
-          local bytes = 0
-          for i = 1, count do
-            local entry = redis.call('LINDEX', KEYS[1], i - 1)
-            bytes = bytes + #entry
-            if bytes > tonumber(ARGV[#ARGV]) then return -1 end
-            if redis.sha1hex(entry) ~= ARGV[i + 1] then return 0 end
-          end
-          local nextBytes = 0
-          for i = count + 2, #ARGV - 1 do
-            nextBytes = nextBytes + #ARGV[i]
-            if nextBytes > tonumber(ARGV[#ARGV]) then return -1 end
-          end
-          redis.call('DEL', KEYS[1])
-          for i = count + 2, #ARGV - 1 do
-            redis.call('RPUSH', KEYS[1], ARGV[i])
-          end
-          return 1
-        `,
-        1,
-        key,
-        String(raw.length),
-        ...raw.map(sha1),
-        ...nextRaw,
-        String(REORDER_MAX_BYTES),
-      ),
-    )
+    const movedIds = outcome.movedIds ?? []
+    const step = await withReorderFence(queue.userId, queue.sessionId, movedIds, async () => {
+      const nextRaw = outcome.entries.map((entry) => entry.raw)
+      const epochKey = reorderEpochKey(queue.userId, queue.sessionId)
+      const written = await tryRedis((c) =>
+        c.eval(
+          REWRITE_LUA,
+          2,
+          key,
+          epochKey,
+          String(raw.length),
+          JSON.stringify(movedIds),
+          ...raw.map(sha1),
+          ...nextRaw,
+          String(REORDER_MAX_BYTES),
+        ),
+      )
 
-    if (written === 1) return { result: outcome.result }
-    if (written === -1) return 'too_large'
-    if (written === null) {
-      const after = await boundedSnapshot(key)
-      const expected = outcome.entries.map((entry) => entry.raw)
+      if (written === -1) return 'too_large' as const
+      const after = written === null ? await boundedSnapshot(key) : null
+      const confirmed =
+        written === 1 ||
+        (Array.isArray(after) &&
+          after.length === nextRaw.length &&
+          after.every((v, i) => v === nextRaw[i]))
 
-      return Array.isArray(after) &&
-        after.length === expected.length &&
-        after.every((value, index) => value === expected[index])
-        ? { result: outcome.result }
-        : 'unavailable'
-    }
+      if (confirmed) {
+        if (movedIds.length > 0)
+          await abandonReorderedPromotions(queue.userId, queue.sessionId, movedIds)
+
+        return { result: outcome.result }
+      }
+
+      return written === null ? ('unavailable' as const) : 'retry'
+    })
+
+    if (step !== 'retry') return step
   }
 
   return 'unavailable'
@@ -241,9 +259,8 @@ export async function reorderOwnQueued(
 ): Promise<{ result: string[] } | RewriteRefusal> {
   const mine = sentBy(queue.userId, userId)
   const barrier = await computerWaitBarrier(queue.userId, queue.sessionId)
-  let movedIds: string[] = []
 
-  const outcome = await rewriteQueue(queue, (entries) => {
+  return await rewriteQueue(queue, (entries) => {
     const next = reorderEntries(entries, mine, ids)
 
     // Mexerica (MEP-796): a held send keeps its place, and nothing moves past it.
@@ -260,7 +277,9 @@ export async function reorderOwnQueued(
     const order = next.flatMap((entry) => (mine(entry.message) ? [entry.message.id] : []))
 
     if (moved.length === 0) return { result: order }
-    movedIds = moved.flatMap((index) => (next[index]?.message ? [next[index].message.id] : []))
+    const movedIds = moved.flatMap((index) =>
+      next[index]?.message ? [next[index].message.id] : [],
+    )
     // Numbers (or legacy arrival times) describe the slots: an entry moved into a slot takes its order key.
     const sequenced = next.map((entry, slot) => {
       if (entry === entries[slot] || !entry.message) return entry
@@ -269,11 +288,6 @@ export async function reorderOwnQueued(
       return { raw: JSON.stringify(updated), message: updated }
     })
 
-    return { entries: sequenced, result: order }
+    return { entries: sequenced, movedIds, result: order }
   })
-
-  if (typeof outcome === 'object' && barrier && movedIds.length > 0)
-    await abandonReorderedPromotions(queue.userId, queue.sessionId, movedIds)
-
-  return outcome
 }

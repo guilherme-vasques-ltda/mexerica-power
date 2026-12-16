@@ -5,7 +5,7 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { enqueuePendingUserMessage, removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages, takeLaunched } from '@/lib/agent/pending-queue'
-import { readMoveEpoch, replacePendingEntry } from '@/lib/agent/pending-replace'
+import { replacePendingEntry } from '@/lib/agent/pending-replace'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
@@ -14,7 +14,7 @@ import { claimRun } from '@/lib/redis'
 import { refreshAttachments, releaseAttachments } from './attachments'
 import { publishComputerWaitExpiry } from './notice'
 import { abandonPromotion, reorderFenced, rollbackRepaired } from './promotion-guards'
-import { clearPromotionPendingOnce } from './reorder-fence'
+import { isStalePendingPromotion, rollbackFenced, settleRepairedPromotion } from './reorder-fence'
 import {
   computerWaitsOnDevice,
   overdueComputerWaits,
@@ -157,12 +157,14 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
   if (current.promotionPending) {
     // An active promotion owns its claim; repair only if stalled > 10s with the original item intact.
     if (effectiveNow().getTime() - current.acceptedAt.getTime() < 10_000) return
-    if (
-      !copy ||
-      copy.queueSequence !== current.item.queueSequence ||
-      copy.receivedAt !== current.item.receivedAt
-    )
+    const check = await isStalePendingPromotion(current, copy)
+
+    if (check === 'active') return
+    if (check === 'stale') {
+      await abandonPromotion(current)
+
       return
+    }
   }
   const conversation = await getConversationBySessionId(wait.sessionId)
 
@@ -176,13 +178,16 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
 
   if (latest?.status !== 'waiting' || !latest.item || latest.expiresAt <= beforeNow) return
   if (latest.promotionPending && beforeNow.getTime() - latest.acceptedAt.getTime() < 10_000) return
-  if (latest.promotionPending && reorderFenced(latest)) return
+  if (latest.promotionPending && (reorderFenced(latest) || rollbackFenced(latest))) return
   if (
     latest.promoted &&
     copy &&
     (copy.queueSequence !== latest.item.queueSequence || copy.receivedAt !== latest.item.receivedAt)
-  )
+  ) {
+    if (latest.promotionPending) await abandonPromotion(latest)
+
     return
+  }
   const ref = stampComputerWait(latest.item, latest)
   const epochGuard =
     latest.promotionPending && latest.moveEpoch !== undefined
@@ -194,10 +199,10 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
     : await enqueuePendingUserMessage(wait.ownerUserId, wait.sessionId, ref)
 
   if (!repaired) {
-    if (latest.promotionPending && latest.moveEpoch !== undefined) {
-      const epoch = await readMoveEpoch(wait.ownerUserId, wait.sessionId, wait.messageId)
+    if (latest.promotionPending) {
+      const check = await isStalePendingPromotion(latest, await queuedCopy(wait))
 
-      if (epoch !== null && epoch !== latest.moveEpoch) await abandonPromotion(latest)
+      if (check === 'stale') await abandonPromotion(latest)
     }
 
     return
@@ -208,20 +213,19 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
   if (
     afterWrite?.status !== 'waiting' ||
     afterWrite.expiresAt <= afterNow ||
-    (latest.promotionPending && reorderFenced(afterWrite))
+    (latest.promotionPending && (reorderFenced(afterWrite) || rollbackFenced(afterWrite)))
   ) {
     await rollbackRepaired(wait, ref, copy, afterNow)
 
     return
   }
-  if (latest.promotionPending) {
-    const cleared = await clearPromotionPendingOnce(wait._id)
+  if (
+    latest.promotionPending &&
+    !(await settleRepairedPromotion(wait, afterWrite, effectiveNow()))
+  ) {
+    await rollbackRepaired(wait, ref, copy, effectiveNow())
 
-    if (!cleared) {
-      await rollbackRepaired(wait, ref, copy, effectiveNow())
-
-      return
-    }
+    return
   }
   logEvent('warn', 'agent.computer_wait.queue_repaired', fields(wait))
   sessionReleased(wait.ownerUserId, wait.sessionId, false)

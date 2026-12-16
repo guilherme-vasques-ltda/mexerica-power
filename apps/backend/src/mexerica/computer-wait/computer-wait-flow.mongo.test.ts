@@ -8,6 +8,9 @@ import { Collection, ObjectId } from 'mongodb'
 import * as pendingMessages from '@/lib/agent/pending-messages'
 import * as pendingQueue from '@/lib/agent/pending-queue'
 import * as pendingReplace from '@/lib/agent/pending-replace'
+import * as sessionReleased from '@/lib/agent/session-released'
+import * as sessionExecutionState from '@/lib/claude-code-preview/session-execution-state'
+import { startQueuedTurn } from '@/lib/agent/queued-turn'
 import * as promotionGuards from './promotion-guards'
 
 import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
@@ -40,6 +43,7 @@ import { beforeMissingComputerWait, computerWaitBarrier } from './barrier'
 import { heldMessageExists, queuedComputerWaitInput, recoverAbandonedComputerWait } from './queries'
 import { configureComputerWaitReceipts, reconcileComputerWait } from './receipts'
 import { nextQueueSequence } from './sequence'
+import * as storeModule from './store'
 import {
   acceptComputerWait,
   computerWaits,
@@ -2518,5 +2522,250 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       'Recuperar antes de holdForReattach',
     )
     expect((await findComputerWait(wait._id))?.item).toBeUndefined()
+  })
+
+  test('reorderOwnQueued bumps moveEpoch on equal timestamps and abandons pre-insert/stalled promotions', async () => {
+    await hold(sendOf('Barreira'))
+    const sameTime = '2026-01-01T10:00:00.000Z'
+    const a = sendOf('Ordem A', { receivedAt: sameTime })
+    const b = sendOf('Ordem B', { receivedAt: sameTime })
+
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    await enqueuePendingUserMessage(owner, sessionId, b)
+
+    const origAccept = storeModule.acceptComputerWait
+    const acceptSpy = spyOn(storeModule, 'acceptComputerWait').mockImplementationOnce(
+      async (args, now, session) => {
+        const reordered = await reorderOwnQueued({ userId: owner, sessionId }, owner, [b.id, a.id])
+
+        expect(reordered).toEqual({ result: [b.id, a.id] })
+
+        return await origAccept(args, now, session)
+      },
+    )
+
+    try {
+      await expect(
+        promoteQueuedSend({
+          conversation: await conversation(),
+          userId: owner,
+          messageId: a.id,
+          intentId: `i-own-eq-${a.id}`,
+        }),
+      ).rejects.toMatchObject({ status: 409, code: 'computer_wait_already_started' })
+    } finally {
+      acceptSpy.mockRestore()
+    }
+
+    const waitsAfterPromote = await computerWaits().find({ teamId, messageId: a.id }).toArray()
+
+    expect(
+      waitsAfterPromote.every(
+        (w) => w.status === 'failed' && w.terminalReason === 'promotion_conflict',
+      ),
+    ).toBe(true)
+    expect(await pendingReplace.readMoveEpoch(owner, sessionId, a.id)).toBe(1)
+
+    // Pre-existing promotionPending wait on b is abandoned when reorderOwnQueued moves b at equal timestamps.
+    const staleWait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-own-stale-${b.id}`,
+      runtimeId,
+      item: b,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+      moveEpoch: 1,
+    })
+
+    await reorderOwnQueued({ userId: owner, sessionId }, owner, [a.id, b.id])
+    expect((await findComputerWait(staleWait._id))?.terminalReason).toBe('promotion_conflict')
+    expect(await pendingReplace.readMoveEpoch(owner, sessionId, b.id)).toBe(2)
+  })
+
+  test('restoreLost abandons stalled promotionPending when copy is missing or reordered via reorderOwnQueued', async () => {
+    const earliest = await hold(sendOf('Barreira sweep'))
+    const sameTime = '2026-01-01T10:00:00.000Z'
+    const a = sendOf('Perdida A', { receivedAt: sameTime })
+    const b = sendOf('Ordem B', { receivedAt: sameTime })
+
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    await enqueuePendingUserMessage(owner, sessionId, b)
+
+    const waitMoved = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-sweep-moved-${a.id}`,
+      runtimeId,
+      item: a,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+      moveEpoch: 0,
+    })
+
+    // Simulate epoch bump without abandonReorderedPromotions having finished (crash right after Redis write).
+    const abandonSkip = spyOn(promotionGuards, 'abandonReorderedPromotions').mockResolvedValueOnce()
+
+    try {
+      await reorderOwnQueued({ userId: owner, sessionId }, owner, [earliest.messageId, b.id, a.id])
+    } finally {
+      abandonSkip.mockRestore()
+    }
+
+    await sweepComputerWaits(new Date(waitMoved.acceptedAt.getTime() + 15_000))
+    expect((await findComputerWait(waitMoved._id))?.terminalReason).toBe('promotion_conflict')
+    expect(
+      (await listPendingUserMessages(owner, sessionId)).find((e) => e.id === a.id)?.computerWait,
+    ).toBeUndefined()
+
+    // Case where the ordinary copy left Redis before promotion swapped and restoreLost sweeps >10s later.
+    const gone = sendOf('Sumida')
+    const waitGone = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-sweep-gone-${gone.id}`,
+      runtimeId,
+      item: gone,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+      moveEpoch: 0,
+    })
+
+    await sweepComputerWaits(new Date(waitGone.acceptedAt.getTime() + 15_000))
+    expect((await findComputerWait(waitGone._id))?.terminalReason).toBe('promotion_conflict')
+    expect((await findComputerWait(waitGone._id))?.promotionPending).toBeUndefined()
+  })
+
+  test('sweepComputerWaits marks settled:<waitId> before clearing promotionPending so late rollback aborts', async () => {
+    const target = sendOf('Sweep ack settled')
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-sweep-ack-${target.id}`,
+      runtimeId,
+      item: target,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+      moveEpoch: 0,
+    })
+
+    await sweepComputerWaits(new Date(wait.acceptedAt.getTime() + 15_000))
+
+    const cleared = await findComputerWait(wait._id)
+
+    expect(cleared?.status).toBe('waiting')
+    expect(cleared?.promotionPending).toBeUndefined()
+
+    const ref = stampComputerWait(wait.item!, wait)
+
+    // Replay of an earlier rollback command must abort because settled:<waitId> is already recorded in Redis.
+    expect(await pendingReplace.revertRollbackStamp(owner, sessionId, wait._id, ref, target)).toBe(
+      false,
+    )
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(queue.find((e) => e.id === target.id)?.computerWait?.waitId).toBe(wait._id)
+  })
+
+  test('detached startQueuedTurn (holdForReattach) recovers conflict and requeuePendingAtHead never overwrites restored copy', async () => {
+    const first = sendOf('Detached payload A')
+
+    await enqueuePendingUserMessage(owner, sessionId, first)
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-detached-e2e-${first.id}`,
+      runtimeId,
+      item: first,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+    const stamped = stampComputerWait(first, wait)
+
+    await pendingReplace.replacePendingEntry(owner, sessionId, first, stamped)
+
+    const stateSpy = spyOn(sessionExecutionState, 'conversationExecutionState').mockResolvedValue({
+      schemaVersion: 2,
+      state: 'disconnected',
+      actions: { send: true },
+    } as never)
+
+    await agentConversations().updateOne(
+      { sessionId },
+      { $set: { claudeCodePreview: { enabled: true } as never } },
+    )
+
+    try {
+      // Case 1: abandonPromotion ran with Redis swap failing; startQueuedTurn enters holdForReattach and recovers payload.
+      const failSwap = spyOn(pendingReplace, 'replacePendingEntry').mockResolvedValueOnce(false)
+
+      try {
+        expect(await promotionGuards.abandonPromotion(wait)).toBe(true)
+      } finally {
+        failSwap.mockRestore()
+      }
+      await startQueuedTurn(owner, sessionId)
+      const recoveredQueue = await listPendingUserMessages(owner, sessionId)
+
+      expect(recoveredQueue.find((e) => e.id === first.id)?.computerWait).toBeUndefined()
+      expect(recoveredQueue.find((e) => e.id === first.id)?.renderedText).toBe('Detached payload A')
+
+      // Case 2: abandonPromotion restores ordinary copy & unsets Mongo item AFTER holdForReattach checks recoverAbandonedComputerWait, right before requeueTurnQueue.
+      const second = sendOf('Detached race B')
+
+      await clearPendingUserMessages(owner, sessionId)
+      await enqueuePendingUserMessage(owner, sessionId, second)
+      const wait2 = await acceptComputerWait({
+        teamId,
+        sessionId,
+        ownerUserId: owner,
+        actorUserId: owner,
+        intentId: `i-detached-race-${second.id}`,
+        runtimeId,
+        item: second,
+        queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+        promoted: true,
+      })
+      const stamped2 = stampComputerWait(second, wait2)
+
+      await pendingReplace.replacePendingEntry(owner, sessionId, second, stamped2)
+
+      const origRequeue = sessionReleased.requeueTurnQueue
+      const raceSpy = spyOn(sessionReleased, 'requeueTurnQueue').mockImplementationOnce(
+        async (userId, sessId, carried, queued, usage, waiting) => {
+          await promotionGuards.abandonPromotion(wait2)
+
+          return await origRequeue(userId, sessId, carried, queued, usage, waiting)
+        },
+      )
+
+      try {
+        await startQueuedTurn(owner, sessionId)
+      } finally {
+        raceSpy.mockRestore()
+      }
+
+      const finalQueue = await listPendingUserMessages(owner, sessionId)
+      const preserved = finalQueue.find((e) => e.id === second.id)
+
+      expect(preserved?.computerWait).toBeUndefined()
+      expect(preserved?.renderedText).toBe('Detached race B')
+      expect((await findComputerWait(wait2._id))?.item).toBeUndefined()
+    } finally {
+      stateSpy.mockRestore()
+      await agentConversations().updateOne({ sessionId }, { $unset: { claudeCodePreview: '' } })
+    }
   })
 })

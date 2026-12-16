@@ -157,42 +157,40 @@ export async function requeuePendingAtHead(
   if (messages.length === 0) return
   const key = pendingKey(userId, sessionId)
   const waitingId = waiting ? (messages[0]?.id ?? '') : ''
+  const waitingWaitId = waiting ? (messages[0]?.computerWait?.waitId ?? '') : ''
 
   if (!config.redis.enabled) {
     const queue = localQueues.get(key) ?? []
-    const rest = queue.filter((message) => message.id !== waitingId)
+    const isMatch = (m: PendingUserMessage) =>
+      waitingId !== '' && m.id === waitingId && (m.computerWait?.waitId ?? '') === waitingWaitId
+    const rest = queue.filter((m) => !isMatch(m))
     const back = waitingId && rest.length === queue.length ? messages.slice(1) : messages
 
     if (back.length + rest.length > 0) localQueues.set(key, [...back, ...rest])
 
     return
   }
-  const raws = messages.map((message) => JSON.stringify(message))
+  const lua = `local first = 4
+    if ARGV[2] ~= '' then first = 5
+      for _, raw in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
+        local ok, item = pcall(cjson.decode, raw)
+        local w = ok and type(item) == 'table' and type(item.computerWait) == 'table' and type(item.computerWait.waitId) == 'string' and item.computerWait.waitId or ''
+        if ok and type(item) == 'table' and item.id == ARGV[2] and w == ARGV[3] then
+          redis.call('LREM', KEYS[1], 1, raw) first = 4 break end end end
+    for i = #ARGV, first, -1 do redis.call('LPUSH', KEYS[1], ARGV[i]) end
+    if #ARGV >= first then redis.call('SADD', KEYS[2], ARGV[1]) end
+    return 1`
+  const raws = messages.map((m) => JSON.stringify(m))
 
   await tryRedis((c) =>
     c.eval(
-      `
-        local first = 3
-        if ARGV[2] ~= '' then
-          first = 4
-          for _, raw in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
-            local ok, item = pcall(cjson.decode, raw)
-            if ok and type(item) == 'table' and item.id == ARGV[2] then
-              redis.call('LREM', KEYS[1], 1, raw)
-              first = 3
-              break
-            end
-          end
-        end
-        for i = #ARGV, first, -1 do redis.call('LPUSH', KEYS[1], ARGV[i]) end
-        if #ARGV >= first then redis.call('SADD', KEYS[2], ARGV[1]) end
-        return 1
-      `,
+      lua,
       2,
       key,
       QUEUED_SESSIONS_KEY,
       queuedSession(userId, sessionId),
       waitingId,
+      waitingWaitId,
       ...raws,
     ),
   )

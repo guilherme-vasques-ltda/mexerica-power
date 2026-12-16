@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 
+import { ackAndVerifyStamp, readMoveEpoch } from '@/lib/agent/pending-replace'
+
 import { computerWaitPinned } from './rules'
 import { computerWaits } from './store'
 
 import type { ComputerWait } from './store'
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 export const REORDER_FENCE_MS = 10_000
 
@@ -100,18 +103,71 @@ export async function unlockReorderedPromotions(
   )
 }
 
-export async function clearPromotionPendingOnce(waitId: string): Promise<ComputerWait | null> {
+export async function withReorderFence<T>(
+  ownerUserId: string,
+  sessionId: string,
+  movedIds: readonly string[],
+  run: () => Promise<T>,
+): Promise<T> {
+  const op =
+    movedIds.length > 0 ? await lockReorderedPromotions(ownerUserId, sessionId, movedIds) : null
+
+  try {
+    return await run()
+  } finally {
+    if (op) await unlockReorderedPromotions(ownerUserId, sessionId, movedIds, op)
+  }
+}
+
+export async function clearPromotionPendingOnce(
+  waitId: string,
+  rollbackSeq: number,
+  now: Date,
+): Promise<ComputerWait | null> {
   return await computerWaits().findOneAndUpdate(
     {
       _id: waitId,
       status: 'waiting',
       promotionPending: true,
+      expiresAt: { $gt: now },
       reorderFences: unfencedFilter(),
       $or: noActiveRollbackFilter(),
+      ...(rollbackSeq ? { rollbackSeq } : { rollbackSeq: { $exists: false } }),
     },
     { $unset: { promotionPending: '', reorderFences: '', rollbackFenceAt: '' } },
     { returnDocument: 'after' },
   )
+}
+
+export async function isStalePendingPromotion(
+  wait: ComputerWait,
+  copy: PendingUserMessage | undefined,
+): Promise<'active' | 'stale' | 'ok'> {
+  if (reorderFenced(wait) || rollbackFenced(wait)) return 'active'
+  const epoch =
+    wait.moveEpoch !== undefined
+      ? await readMoveEpoch(wait.ownerUserId, wait.sessionId, wait.messageId)
+      : undefined
+
+  if (wait.moveEpoch !== undefined && epoch === null) return 'active'
+  const moved =
+    !copy ||
+    (!copy.computerWait &&
+      (copy.queueSequence !== wait.item?.queueSequence ||
+        copy.receivedAt !== wait.item?.receivedAt)) ||
+    (wait.moveEpoch !== undefined && epoch !== wait.moveEpoch)
+
+  return moved ? 'stale' : 'ok'
+}
+
+export async function settleRepairedPromotion(
+  wait: ComputerWait,
+  afterWrite: ComputerWait,
+  now: Date,
+) {
+  const acked = await ackAndVerifyStamp(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
+
+  return acked ? await clearPromotionPendingOnce(wait._id, afterWrite.rollbackSeq ?? 0, now) : null
 }
 
 export async function settleStampedPromotion(
