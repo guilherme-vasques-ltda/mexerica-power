@@ -133,6 +133,10 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-trust.ts
   - id: openwiki-source-4bf2cdfcb69a75cac2001b4c
     resource: repo://apps/desktop/electron/vault/vault.test.ts
+  - id: openwiki-source-8a312c42e8674b2954e88e32
+    resource: repo://apps/desktop/src/components/agent/panel/ConnectCard.test.tsx
+  - id: openwiki-source-7d17cc4e3863013c673e2f8b
+    resource: repo://apps/desktop/src/mexerica/vault-card/VaultSecretCard.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
   - id: openwiki-source-4f3ce815433bfe825125d570
@@ -407,8 +411,13 @@ referenced by an entry. Account erasure includes the owner's files.
 ## Secret cards and masking
 
 A credential card requesting a single secret can direct Desktop, iOS or Android
-to save it to the Vault instead of posting it to chat. Older clients retain the
-file-card fallback. Local command output and the runtime adapter mask known
+to save it to the Vault instead of posting it to chat. Saving does not grant
+a Bot access. In **Settings → Vault**, check that the item is shared with
+the computer the Bot uses. Desktop shows the destination in both chat and
+Inbox. Legacy file cards and website forms describe their runtime files
+rather than promising Vault storage.
+
+Local command output and the runtime adapter mask known
 Vault values; this is not a guarantee for transformed data. The private project
 notes keyring is reserved: generic deletion and computer reads are refused.
 
