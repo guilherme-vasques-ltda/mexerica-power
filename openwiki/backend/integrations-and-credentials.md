@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-e65bcdee0280ee3711819498
+    resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/google-workspace/SKILL.md
   - id: openwiki-source-669f16b71d552ab626134f28
     resource: repo://apps/backend/src/lib/agent/db/bot-membership.ts
   - id: openwiki-source-80394031d4e05fd581cf151e
@@ -27,6 +29,12 @@ sources:
     resource: repo://apps/backend/src/lib/slack/external-chats.ts
   - id: openwiki-source-6e7d06ba79f71810755708fa
     resource: repo://apps/backend/src/mexerica/composio-actions.mongo.test.ts
+  - id: openwiki-source-26d083b2bc8198a6b36da55a
+    resource: repo://apps/backend/src/mexerica/gmail-review-live.test.ts
+  - id: openwiki-source-676fdc29f47cc24745c5b57a
+    resource: repo://apps/backend/src/mexerica/gmail-review-sealing.mongo.test.ts
+  - id: openwiki-source-3908bab7c6e56dedf15af85a
+    resource: repo://apps/backend/src/mexerica/gmail-review-service.test.ts
   - id: openwiki-source-2e541e56921d9ff43f3d6ca3
     resource: repo://apps/backend/src/mexerica/mail-result.test.ts
   - id: openwiki-source-9d19dc22b9a3b7261b093e16
@@ -330,6 +338,16 @@ permission to execute an action. Connection routes handle setup and revocation;
 the policy layer checks which connections a conversation may use. See
 `apps/backend/src/mexerica/composio-catalog-routes.ts`,
 `composio-connection-routes.ts` and `connection-policy-scope.ts`.
+
+### Gmail review before sending
+
+When review is requested, the Google Workspace skill proposes a single
+plain-text message rather than sending it. The server encrypts the pending
+recipient, subject and body at rest. Replaying the same proposal returns its
+existing state. The owner can [review it in Desktop](../desktop/agent-chat-ui.md#gmail-review-card).
+Approval rechecks the original account, authorization, revision and expiry.
+A changed or expired proposal cannot send. Only a Gmail send receipt counts
+as success; a draft is not a sent message.
 
 ### Development plugins
 

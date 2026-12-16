@@ -17,6 +17,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts
   - id: openwiki-source-fd2c024880ad9cff8e6249a5
     resource: repo://apps/backend/src/lib/designs/review.ts
+  - id: openwiki-source-802211ce4d872a7cbcacce59
+    resource: repo://apps/backend/src/mexerica/approval-edit.test.ts
   - id: openwiki-source-90b58fe5937b1359cf5ddafd
     resource: repo://apps/backend/src/mexerica/entity-ref-changes.ts
   - id: openwiki-source-f71f6b4b0c791a3982d44922
@@ -129,6 +131,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx
   - id: openwiki-source-ce2552a03ece598d29d2f3b8
     resource: repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts
+  - id: openwiki-source-cbd2aa43a378bef04473318b
+    resource: repo://apps/desktop/src/mexerica/gmail-review/GmailReviewCard.test.tsx
   - id: openwiki-source-5b131a204a77be458902b4d0
     resource: repo://apps/desktop/src/mexerica/home/BotSubtasks.test.tsx
   - id: openwiki-source-6b94c9e11d4ec3b07c214121
@@ -494,6 +498,13 @@ chat checks for new messages every five seconds initially, doubling the
 delay up to a minute when nothing changes. Polling pauses while the window
 is hidden. The stop action is available while the Captain works on the
 latest message, even before the status catches up.
+
+## Gmail review card
+
+The conversation owner can send the proposed message as written, edit
+the subject and body before sending, or reject it. The recipient is fixed.
+Rejection sends nothing. A pending card is not a receipt. Desktop shows
+the latest outcome and indicates when more proposals are waiting.
 
 ## Development plans in Bot chat
 
