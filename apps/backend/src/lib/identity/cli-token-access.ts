@@ -23,6 +23,8 @@ const SESSION_ONLY: [RegExp, RegExp][] = [
   [/^POST$/, /^\/agent\/conversations\/[^/]+\/channel-messages\/?$/],
   // A Gmail message the owner reviews is theirs to read and send, from their own sign-in (MEP-805).
   [/./, /^\/agent\/conversations\/[^/]+\/gmail-reviews(\/|$)/],
+  // Probing a team MCP server during setup can decrypt stored headers; requires an interactive sign-in (MEP-885).
+  [/^POST$/, /^\/teams\/[^/]+\/mcp-servers\/probe\/?$/],
 ]
 
 /**

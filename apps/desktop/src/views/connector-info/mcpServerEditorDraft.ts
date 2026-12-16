@@ -1,4 +1,4 @@
-import type { McpServerInput, TeamMcpServer } from '../../types/mcp-servers'
+import type { McpServerInput, McpServerProbeInput, TeamMcpServer } from '../../types/mcp-servers'
 
 /** `null` is closed, `'new'` adds one, a server edits it. */
 export type McpServerEditorTarget = TeamMcpServer | 'new' | null
@@ -51,4 +51,17 @@ export function inputOf(draft: Draft, originalUrl?: string): McpServerInput {
         ...(h.value || !h.saved ? { value: h.value } : {}),
       })),
   }
+}
+
+/**
+ * Payload for probing an MCP server before saving. Only passes `serverId` when
+ * editing an existing server whose URL has not changed, so stored headers are
+ * never carried over to another endpoint.
+ */
+export function probeInputOf(draft: Draft, target: McpServerEditorTarget): McpServerProbeInput {
+  const originalUrl = target && target !== 'new' ? target.url : undefined
+  const { url, headers } = inputOf(draft, originalUrl)
+  const serverId = target && target !== 'new' && url === target.url ? target.id : undefined
+
+  return serverId ? { url, headers, serverId } : { url, headers }
 }
