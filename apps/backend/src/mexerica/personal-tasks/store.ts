@@ -1,18 +1,26 @@
 import { createHash, createHmac } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
+import { MongoServerError, ObjectId } from 'mongodb'
 
-import { db } from '@/lib/db'
+import { db, mongo, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { teams, users } from '@/lib/identity/shared'
 
-import { apply, capacity, emptySnapshot, MAX_RECEIPTS, RECEIPT_WINDOW_MS } from './model'
+import { fenceRow } from '../team-data/fence'
+
+import { apply, capacity, emptySnapshot, MAX_RECEIPTS, notFound, RECEIPT_WINDOW_MS } from './model'
 
 import type { Operation, RecordState, Result, Snapshot } from './model'
 
 export type Owner = { server: string; teamId: string; userId: string }
 export type PersonalTasksRepository = {
   read: (key: string) => Promise<RecordState | null>
-  commit: (key: string, previousRev: number | undefined, next: RecordState) => Promise<boolean>
+  commit: (
+    owner: Owner,
+    key: string,
+    previousRev: number | undefined,
+    next: RecordState,
+  ) => Promise<boolean>
 }
 
 function ownerKey({ server, teamId, userId }: Owner) {
@@ -21,34 +29,81 @@ function ownerKey({ server, teamId, userId }: Owner) {
     .digest('hex')
 }
 
-const collection = () =>
-  db().collection<RecordState & { _id: string }>('mexerica_personal_tasks_v1')
+type Stored = RecordState & { _id: string; userId: ObjectId; teamId: ObjectId }
+const collection = () => db().collection<Stored>('mexerica_personal_tasks_v1')
+
+export function setupPersonalTasksIndexes() {
+  return collection().createIndexes([{ key: { teamId: 1 } }, { key: { userId: 1 } }])
+}
+
+export function eraseTeamPersonalTasks(teamId: string) {
+  return collection().deleteMany({ teamId: new ObjectId(teamId) })
+}
+
+export async function eraseAccountPersonalTasks(userId: string) {
+  const _id = new ObjectId(userId)
+
+  await withTransaction(async (session) => {
+    await users().updateOne({ _id }, { $set: { mexericaPersonalTasksClosed: true } }, { session })
+    await collection().deleteMany({ userId: _id }, { session })
+  })
+}
 
 export const mongoPersonalTasks: PersonalTasksRepository = {
   read: (key) =>
     collection().findOne(
       { _id: key },
-      { projection: { _id: 0 }, readConcern: { level: 'majority' } },
+      { projection: { _id: 0, userId: 0, teamId: 0 }, readConcern: { level: 'majority' } },
     ),
-  async commit(key, previousRev, next) {
-    const writeConcern = { w: 'majority' } as const
+  async commit(owner, key, previousRev, next) {
+    const userId = new ObjectId(owner.userId)
+    const teamId = new ObjectId(owner.teamId)
+    const record = { ...next, _id: key, userId, teamId }
 
-    if (previousRev === undefined) {
-      try {
-        await collection().insertOne({ _id: key, ...next }, { writeConcern })
+    try {
+      return await mongo.withSession((session) =>
+        session.withTransaction(
+          async () => {
+            const active = { $exists: false } as const
 
-        return true
-      } catch (error) {
-        if (error instanceof MongoServerError && error.code === 11000) return false
-        throw error
-      }
+            if (
+              !(await fenceRow(
+                users(),
+                { _id: userId, deletedAt: active, mexericaPersonalTasksClosed: { $ne: true } },
+                session,
+              )) ||
+              !(await fenceRow(
+                teams(),
+                {
+                  _id: teamId,
+                  deletedAt: active,
+                  members: { $elemMatch: { userId, deletedAt: active } },
+                },
+                session,
+              ))
+            )
+              return notFound()
+            if (previousRev === undefined) {
+              await collection().insertOne(record, { session })
+
+              return true
+            }
+
+            const result = await collection().replaceOne(
+              { _id: key, revision: previousRev },
+              record,
+              { session },
+            )
+
+            return result.matchedCount === 1
+          },
+          { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } },
+        ),
+      )
+    } catch (error) {
+      if (error instanceof MongoServerError && error.code === 11000) return false
+      throw error
     }
-
-    const result = await collection().replaceOne({ _id: key, revision: previousRev }, next, {
-      writeConcern,
-    })
-
-    return result.matchedCount === 1
   },
 }
 
@@ -106,7 +161,7 @@ export function createPersonalTasksService(
 
         receipts.push({ opId: command.opId, fingerprint, result })
 
-        if (await repo.commit(key, previous?.revision, { ...next, receipts })) return result
+        if (await repo.commit(owner, key, previous?.revision, { ...next, receipts })) return result
       }
 
       throw new AppError(409, 'personal_tasks_busy', 'The list is busy. Retry the same operation.')

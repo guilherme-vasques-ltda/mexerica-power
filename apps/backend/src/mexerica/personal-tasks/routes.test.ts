@@ -29,7 +29,7 @@ function harness() {
     async read(key) {
       return records.get(key) ?? null
     },
-    async commit(key, previousRev, next) {
+    async commit(_owner, key, previousRev, next) {
       if (records.get(key)?.revision !== previousRev) return false
       records.set(key, next)
 

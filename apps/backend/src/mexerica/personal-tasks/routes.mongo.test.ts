@@ -9,7 +9,7 @@ import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
 import { teamsRoutes } from '@/routes/teams'
 
-import { createPersonalTasksService, mongoPersonalTasks } from './store'
+import { createPersonalTasksService, eraseTeamPersonalTasks, mongoPersonalTasks } from './store'
 
 const hasMongo = Boolean(
   process.env.TEST_MONGODB_URI && process.env.TEST_MONGODB_URI === config.mongoUri,
@@ -78,6 +78,7 @@ describe.skipIf(!hasMongo)('personal tasks with real sessions, membership, and M
 
   afterAll(async () => {
     await Promise.all([
+      ...[team, otherTeam].map((id) => eraseTeamPersonalTasks(id.toHexString())),
       userSessions().deleteMany({ userId: { $in: userIds.map((id) => id.toHexString()) } }),
       users().deleteMany({ _id: { $in: userIds } }),
       teams().deleteMany({ _id: { $in: [team, otherTeam] } }),

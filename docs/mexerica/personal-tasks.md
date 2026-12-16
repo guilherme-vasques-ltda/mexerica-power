@@ -17,6 +17,13 @@ server signing secret; rotating that secret can invalidate in-flight retries,
 which should be reconciled by reloading. Operation IDs may be retried for 24
 hours; expired requests are rejected, not replayed as new writes.
 
+The pilot requires MongoDB with transactions. Writes check that the account
+and team are still active and the person still belongs to the team, inside the
+same transaction as the list update. The data eraser removes lists and receipts
+for a deleted team or a due account; it also closes writes for a due account
+before that account's identity is gone. Lists and notes are not included in the
+team ZIP or its reconnect checklist.
+
 The pilot does not queue edits offline. A missing write response can be retried
 with the same operation from the open page. Before offering offline edits, add
 an account-scoped, protected local store with a durable outbox; then verify
