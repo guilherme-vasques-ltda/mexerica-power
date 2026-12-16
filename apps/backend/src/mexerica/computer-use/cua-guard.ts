@@ -7,6 +7,8 @@
 // Observe as the default is the standing-access gate's: app control needs the
 // computer's switch or the owner's card, never the model's word.
 
+import { nativeCuaCapability } from './native-cua'
+
 const SENSITIVE = [
   'com.apple.Passwords',
   'Passwords',
@@ -101,6 +103,14 @@ export function serverCuaRefusal(
   if (!allowedApps.length) return undefined
   if (args.code !== undefined) return REFUSED_CODE
   const allowed = new Set(allowedApps.map(normalizeApp))
+
+  if (
+    nativeCuaCapability(args.tool) === 'chromeProfileV1' &&
+    args.tool !== 'chrome_stop' &&
+    !allowed.has('google chrome') &&
+    !allowed.has('com.google.chrome')
+  )
+    return REFUSED_OUTSIDE
 
   if (named.some((name) => !allowed.has(normalizeApp(name)))) return REFUSED_OUTSIDE
   if (CAPTURES.has(args.tool ?? '') && !named.length && !aimsAtProcess(args)) return REFUSED_SCREEN

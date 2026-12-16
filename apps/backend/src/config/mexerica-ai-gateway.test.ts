@@ -14,6 +14,7 @@ const keys = [
   'MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK',
   'MEXERICA_AI_GATEWAY_DAILY_TOKENS',
   'MEXERICA_AI_GATEWAY_DAILY_USD',
+  'MEXERICA_AI_GATEWAY_L2_PRUNE',
   'MEXERICA_AI_GATEWAY_HOSTED_TOOLS',
   'MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_TOKENS',
   'MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_USD',
@@ -188,4 +189,13 @@ describe('mexericaAiGatewayConfig', () => {
     process.env.MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_USD = '-1'
     expect(() => mexericaAiGatewayConfig()).toThrow(TypeError)
   })
+})
+
+test('enables pruning only by explicit deployment configuration', () => {
+  delete process.env.MEXERICA_AI_GATEWAY_L2_PRUNE
+  expect(mexericaAiGatewayConfig()).toHaveProperty('l2Prune', false)
+  process.env.MEXERICA_AI_GATEWAY_L2_PRUNE = 'true'
+  expect(mexericaAiGatewayConfig()).toHaveProperty('l2Prune', true)
+  process.env.MEXERICA_AI_GATEWAY_L2_PRUNE = 'false'
+  expect(mexericaAiGatewayConfig()).toHaveProperty('l2Prune', false)
 })

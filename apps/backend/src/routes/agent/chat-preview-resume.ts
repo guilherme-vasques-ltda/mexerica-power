@@ -1,8 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// POST /agent/chat arriving while a Claude Code turn is parked on a human
-// decision: the body IS the decision (the desktop stamps approval/tool output
-// onto the tool part, or the user simply answered), so resolve the wait and
-// hand the new streamId to the run's replica instead of starting a turn.
+// Explicit tool continuations resolve the named wait and hand the new streamId
+// to the run's replica. A new user message follows normal chat admission.
 import {
   listPendingPreviewWaits,
   resolvePreviewDecision,
@@ -51,17 +49,6 @@ function toolPartFor(messages: UIMessage[], wait: PreviewWait): ToolPartLike | u
   return undefined
 }
 
-function lastUserText(messages: UIMessage[]): string {
-  const last = [...messages].reverse().find((message) => message.role === 'user')
-
-  return (
-    last?.parts
-      .filter((part): part is { type: 'text'; text: string } => part.type === 'text')
-      .map((part) => part.text)
-      .join('\n') ?? ''
-  )
-}
-
 function approvalClick(
   body: AgentChatBody,
   part: ToolPartLike | undefined,
@@ -100,15 +87,10 @@ function decisionPayload(
     ...(body.resumeReason ? { resumeReason: body.resumeReason } : {}),
     ...(approved === undefined ? {} : { decision }),
     ...(part?.output === undefined ? {} : { output: part.output }),
-    ...(part ? {} : { userMessage: lastUserText(body.messages) }),
   }
 }
 
-/**
- * Resolves the wait this request answers, if any. Prefers the wait whose
- * tool card the body carries a response for; otherwise the newest wait
- * (REST-decided approvals arrive here only as a continuation).
- */
+/** Resolve only the wait explicitly named by the continuation’s last tool card. */
 export async function resolvePreviewWaitFromChat(args: {
   userId: string
   sessionId: string
@@ -120,15 +102,34 @@ export async function resolvePreviewWaitFromChat(args: {
   /** Sent by a task or agent token rather than its person. */
   fromAgent?: boolean
 }): Promise<PreviewWait | null> {
+  const last = args.body.messages.at(-1)
+  const reason = args.body.resumeReason
+
+  if (args.body.resume || last?.role !== 'assistant' || !reason) return null
   if (args.snapshot?.schemaVersion === 2 && !args.snapshot.requests?.length) return null
   const pending = await listPendingPreviewWaits(args.userId, args.sessionId)
 
-  if (pending.length === 0) return null
-  const answered = pending.find((wait) => toolPartFor(args.body.messages, wait))
-  const wait = answered ?? pending[pending.length - 1]
+  const wait = pending.find((candidate) => {
+    const part = toolPartFor([last], candidate)
+
+    if (reason === 'client-tool')
+      return (
+        candidate.kind === 'client-tool' &&
+        part?.state === 'output-available' &&
+        part.output !== undefined
+      )
+    if (reason === 'permission-decision')
+      return !args.fromAgent && candidate.kind === 'permission-grant' && part?.output !== undefined
+
+    return (
+      candidate.kind !== 'client-tool' &&
+      part?.state === 'approval-responded' &&
+      typeof part.approval?.approved === 'boolean'
+    )
+  })
 
   if (!wait) return null
-  const part = toolPartFor(args.body.messages, wait)
+  const part = toolPartFor([last], wait)
   const clicked = args.fromAgent ? undefined : approvalClick(args.body, part, wait, args.appClick)
   const resolved = await resolvePreviewDecision({
     userId: args.userId,

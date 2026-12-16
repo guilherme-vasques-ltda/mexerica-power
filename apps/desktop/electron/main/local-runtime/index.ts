@@ -58,6 +58,7 @@ import { startDiskMaintenance } from './disk-usage.ts'
 import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localLogins } from './local-logins.ts'
 import { stopAllComputerAccess } from './computer-access.ts'
+import { resetNativeControl, watchChromeBridge } from '../mexerica/chrome-agent/controller.ts'
 import { macScreenApp } from './mac-screen-app.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
 import { hostMemoryProtection } from './memory-protection.ts'
@@ -194,7 +195,10 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
     )
 
     tunnel = new RuntimeTunnelClient({
-      onRevoked: () => stopAllComputerAccess(dataDir()),
+      onRevoked: () => {
+        resetNativeControl()
+        stopAllComputerAccess(dataDir())
+      },
       instances,
       sampleMetrics: readDeviceMetrics,
       activity: sleep.taskActivity,
@@ -389,6 +393,7 @@ export const cancelLocalCodexLogin = () => logins.cancel('codex')
 
 /** The runtime follows the signed-in account: any change of session stops it first. */
 export function initLocalRuntime(): void {
+  watchChromeBridge(() => tunnel?.sendStatus())
   sleep.initSleepPrevention(broadcastState)
   startEngineUpdates(userEnv)
   // One pass on its own, well after launch: the size of the workspace is worth
@@ -410,6 +415,7 @@ export function initLocalRuntime(): void {
   // A new backend always comes with a new session, so this one subscription
   // also follows the endpoint.
   const follow = (account: AccountContext) => {
+    resetNativeControl()
     const userId = account.token && deviceRegistrationAllowed(isDev) ? account.userId : null
 
     if (userId !== controller.state().userId) {
@@ -457,6 +463,7 @@ export function initLocalRuntime(): void {
 
 export function stopLocalRuntime(): Promise<void> {
   openRouter.stop()
+  resetNativeControl()
   closeEngine()
   mexericaAi.close()
   vision.close()

@@ -115,22 +115,22 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/mcp-login/possession.ts
   - id: openwiki-source-c39a25e7ff8a2806bd573056
     resource: repo://apps/desktop/electron/mexerica/mcp-login/verify.ts
+  - id: openwiki-source-87208f2d202fe5fee45e5cc5
+    resource: repo://apps/desktop/src/mexerica/McpCatalogApproval.tsx
   - id: openwiki-source-0325d3cf9e4b31f54725cc91
     resource: repo://apps/desktop/src/mexerica/chat-connect/ChatConnectOr.test.tsx
+  - id: openwiki-source-fb41877efabade6601faa6be
+    resource: repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx
   - id: openwiki-source-d077dc1f68cbfd33f9c652bb
     resource: repo://apps/desktop/src/mexerica/chat-connect/owner-card.test.ts
   - id: openwiki-source-d4aa037679be2ec6084fc57b
     resource: repo://apps/desktop/src/mexerica/chat-connect/owner-card.ts
-  - id: openwiki-source-fb41877efabade6601faa6be
-    resource: repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx
   - id: openwiki-source-0125c12997adc8df7b86bc75
     resource: repo://apps/desktop/src/mexerica/mcp-editor-scope.test.tsx
   - id: openwiki-source-e31c4783cf19b9f14adc2a19
     resource: repo://apps/desktop/src/mexerica/mcp-editor-validation.test.ts
   - id: openwiki-source-823b4a5886fc9adcca6e373f
     resource: repo://apps/desktop/src/mexerica/mcp-editor-validation.ts
-  - id: openwiki-source-87208f2d202fe5fee45e5cc5
-    resource: repo://apps/desktop/src/mexerica/McpCatalogApproval.tsx
   - id: openwiki-source-c731df7fd271fc753ec8dc7a
     resource: repo://apps/ios/tests/McpDeviceBindingTests.swift
   - id: openwiki-source-901e7aceec6f8736d86de9d4

@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -802,4 +804,28 @@ test('the idle timeout follows the heartbeat each ping announces', (t) => {
   t.mock.timers.tick(TUNNEL_IDLE_TIMEOUT_MS - 1)
   assert.equal(backends.length, 2)
   client.stop()
+})
+
+test('a paired Chrome profile enables Computer Use status for a Chrome-only tunnel', () => {
+  const socket = new FakeSocket()
+  let paired = false
+  const client = new RuntimeTunnelClient({
+    connectBackend: () => socket,
+    connectRuntime: () => null,
+    connectCua: () => new FakeSocket(),
+    status: () => ({ agents: {}, localCua: paired, chromeProfileV1: paired }),
+  })
+
+  try {
+    client.start()
+    socket.emit('open')
+    assert.deepEqual(JSON.parse(socket.sent[0]).status.localCuaGuard, false)
+    assert.deepEqual(JSON.parse(socket.sent[0]).status.localCua, false)
+    paired = true
+    client.sendStatus()
+    assert.deepEqual(JSON.parse(socket.sent[1]).status.localCuaGuard, true)
+    assert.deepEqual(JSON.parse(socket.sent[1]).status.localCua, true)
+  } finally {
+    client.stop()
+  }
 })

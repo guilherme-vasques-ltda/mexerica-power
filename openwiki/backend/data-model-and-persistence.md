@@ -111,6 +111,8 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts
   - id: openwiki-source-e95bcfa39dc9a155502cc6ef
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.ts
+  - id: openwiki-source-d69839c7fba9cda2f5d4c906
+    resource: repo://apps/desktop/electron/mexerica/vault-entries/schema.test.ts
   - id: openwiki-source-8c8862a71b62475a4b268c60
     resource: repo://apps/desktop/electron/mexerica/vault-restart.test.ts
   - id: openwiki-source-a31046ae94231a18c59e31c6
@@ -335,6 +337,10 @@ key can open with another device and verify access before removing that
 CLI entry and linking Desktop.
 
 ### Typed entries
+
+The synchronized login schema excludes [device-local one-time code setup](../desktop/electron-architecture.md#device-local-one-time-codes).
+The backend rejects entry writes containing setup material. Existing
+version 2 readers continue to receive the ordinary login format.
 
 Typed entries are separate from legacy named items. The server advertises
 version 2 through `GET /mexerica-vault/capabilities` only when enabled. Treat

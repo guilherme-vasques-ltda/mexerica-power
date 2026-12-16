@@ -1,12 +1,18 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ShieldCheck } from 'lucide-react'
-import { useState } from 'react'
-
-import { api } from '../../api'
+import { useRef, useState } from 'react'
 import { t } from '../../i18n'
+import { statusOffer } from '../../mexerica/plan-status-approval/contract'
+import { localExpiration } from '../../mexerica/plan-status-approval/format'
+import { StatusControls } from '../../mexerica/plan-status-approval/StatusControls'
 import { Button } from '../ui/button'
+import { toast, toastManager } from '../ui/toast'
 
+import { ApprovalReplyStatus } from './ApprovalReplyStatus'
+import { useToolApproval } from './useToolApproval'
 import { ToolApprovalDetails } from './ToolApprovalDetails'
 
+import type { StatusAnswer } from '../../mexerica/plan-status-approval/contract'
 import type { PendingToolApproval } from './toolApprovals'
 
 /**
@@ -18,22 +24,38 @@ export function BotChatToolApproval({
   teamId,
   botId,
   approval,
+  planStatus,
 }: {
   teamId: string
   botId: string
   approval: PendingToolApproval
+  planStatus?: { offer: unknown; decide: (answer: StatusAnswer) => Promise<boolean> }
 }) {
-  const [sent, setSent] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const reply = useToolApproval(
+    botId,
+    approval.toolCallId,
+    teamId,
+    approval.persistent ? approval.waitId : undefined,
+  )
 
-  if (sent) return null
-  const decide = (decision: 'allow' | 'reject') => {
-    setSent(true)
-    setFailed(false)
-    api.agentDecideToolApproval(botId, approval.toolCallId, teamId, decision).catch(() => {
-      setSent(false)
-      setFailed(true)
-    })
+  const [sent, setSent] = useState(false)
+  const [pending, setPending] = useState(false)
+  const failedPlanToast = useRef<string | undefined>(undefined)
+  const offer = statusOffer(planStatus?.offer)
+
+  if (sent || (reply.result?.ok && !reply.result.late)) return null
+  const decidePlan = async (answer: StatusAnswer) => {
+    if (!planStatus || pending) return
+    setPending(true)
+    if (failedPlanToast.current) toastManager.close(failedPlanToast.current)
+    try {
+      if (await planStatus.decide(answer)) setSent(true)
+      else failedPlanToast.current = toast.error(t('Could not send your answer'))
+    } catch (error: unknown) {
+      failedPlanToast.current = toast.apiError(t('Could not send your answer'), error)
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
@@ -45,29 +67,52 @@ export function BotChatToolApproval({
       <div className="flex items-start gap-1.5 text-[12px] text-main">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-warning" strokeWidth={2} />
         <span className="min-w-0 break-words">
-          {approval.title
+          {!offer && approval.title
             ? t('Authorization required — {reason}', { reason: approval.title })
             : t('Authorization required')}
         </span>
       </div>
-      <ToolApprovalDetails description={approval.description} input={approval.input} />
-      {failed && (
-        <div className="mt-1.5 text-[12px] text-status-danger">
-          {t('Could not send your answer')}
+      {offer ? (
+        <>
+          <p className="mt-1 text-xs text-main">
+            {t('View progress for plan {number}', { number: offer.planRef })}
+          </p>
+          <p className="mt-1 text-xs text-secondary">
+            {offer.botName && `${offer.botName} · `}
+            {t('This request expires at {date}', { date: localExpiration(offer.waitUntil) })}
+          </p>
+          <StatusControls
+            decide={decidePlan}
+            pending={pending}
+            sevenDaysUntil={offer.sevenDaysUntil}
+          />
+        </>
+      ) : (
+        <>
+          <ToolApprovalDetails description={approval.description} input={approval.input} />
+          <ApprovalReplyStatus timedOut={approval.timedOut} {...reply} />
+        </>
+      )}
+      {!offer && !reply.result?.ok && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            type="button"
+            disabled={reply.sending}
+            onClick={() => void reply.decide('allow')}
+          >
+            {approval.timedOut ? t('Send approval') : t('Approve once')}
+          </Button>
+          <button
+            type="button"
+            disabled={reply.sending}
+            onClick={() => void reply.decide('reject')}
+            className="inline-flex h-8 items-center rounded-md px-3 text-[12px] font-medium text-tertiary transition-colors hover:text-status-danger"
+          >
+            {approval.timedOut ? t('Send denial') : t('Deny')}
+          </button>
         </div>
       )}
-      <div className="mt-2.5 flex flex-wrap items-center gap-2">
-        <Button size="sm" type="button" onClick={() => decide('allow')}>
-          {t('Approve once')}
-        </Button>
-        <button
-          type="button"
-          onClick={() => decide('reject')}
-          className="inline-flex h-8 items-center rounded-md px-3 text-[12px] font-medium text-tertiary transition-colors hover:text-status-danger"
-        >
-          {t('Deny')}
-        </button>
-      </div>
     </div>
   )
 }

@@ -28,7 +28,11 @@ let sourceBypassFetch: () => Promise<{ enabled: boolean; bypass: boolean }> = as
 let bypassFetchCount = 0
 let persist: () => Promise<void> = () => Promise.resolve()
 let link: () => Promise<void> = () => Promise.resolve()
-let fork: (source: string, edit?: { messageId: string; text: string }) => Promise<void>
+let fork: (
+  source: string,
+  edit?: { messageId: string; text: string },
+  isolated?: boolean,
+) => Promise<void>
 let sourceMessages = [{ id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Hello' }] }]
 let sequence = 0
 
@@ -393,4 +397,37 @@ test('an edit whose stop request fails starts no second run', async () => {
   assert.equal(uploads.length, 0)
   assert.equal(tabs[0].sessionId, 'source')
   assert.deepEqual(errors, ['Could not send the stop request'])
+})
+
+test('an isolated fork prepares a separate checkout before storing its transcript', async () => {
+  sourceDetail = {
+    isOwner: true,
+    workspace: { kind: 'folder', path: '/source', runtimeId: 'source-runtime' },
+  }
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
+
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      api: {
+        projectWorkspace: (channel: string) => {
+          if (channel === 'project-workspaces:fork') {
+            calls.push('prepare worktree')
+
+            return Promise.resolve({ workspacePath: '/worktrees/fork/source' })
+          }
+
+          return Promise.resolve([])
+        },
+      },
+    },
+  })
+  try {
+    await fork('source', undefined, true)
+    assert.deepEqual(calls, ['prepare worktree', 'store'])
+    assert.deepEqual(uploads[0]?.workspace, { kind: 'folder', path: '/worktrees/fork/source' })
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow)
+    else Reflect.deleteProperty(globalThis, 'window')
+  }
 })
