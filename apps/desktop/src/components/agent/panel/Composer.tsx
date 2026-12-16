@@ -256,16 +256,14 @@ export function Composer({
                 onSelectFolderAttachment={actions.selectFolderAttachment}
               />
               <ComposerSendControls
-                runtimeCanCancel={runtimeCanCancel}
                 canSteer={steersOnSend}
-                {...{ executing, hero, readOnly, slackThread }}
+                {...{ executing, hero, readOnly, slackThread, runtimeCanCancel, onStop }}
                 hasQueueablePayload={!(isEmpty && filePaths.length === 0)}
                 sendDisabled={sendDisabled}
                 sendBlockedReason={agentSendBlock ?? runtimeSendBlock}
                 onConnectAgent={runtimeControl?.onConnectAgent}
                 onSubmit={() => actions.submit()}
                 onQueue={() => actions.submit('queue')}
-                onStop={onStop}
                 voice={{ editor: state.ref, teamId: mentionScope?.teamId }}
               />
             </div>
@@ -289,8 +287,7 @@ export function Composer({
             />
           )}
           <ComposerSecondaryControls
-            {...{ credentialSelector, bypassControl, runtimeControl }}
-            agentMenuOpen={agentMenuOpen}
+            {...{ credentialSelector, bypassControl, runtimeControl, agentMenuOpen }}
             setAgentMenuOpen={setAgentMenuOpen}
           />
           {modelSession && !readOnly && <ComposerContext {...{ runtimeState, modelControl }} />}

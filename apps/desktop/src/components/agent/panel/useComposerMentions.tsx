@@ -214,7 +214,7 @@ export function useComposerMentions(
       const content = fromEditor ? readEditorContent(editorRef.current) : undefined
       const botMentions = content && bots.toSend(content, text)
 
-      if (botMentions === null) return false
+      if (botMentions === null) return false as ReturnType<ComposerSend>
       const memberMentions = content?.memberMentions.length
         ? shiftMentions(
             content.memberMentions,
@@ -239,6 +239,7 @@ export function useComposerMentions(
   }
 
   const names = uninvited.map((member) => member.name || member.email)
+  const listed = { names: names.join(', ') }
   const ui = (
     <>
       <MentionPicker
@@ -265,12 +266,8 @@ export function useComposerMentions(
         }
         description={
           chat
-            ? t('You mentioned {names}, but they are not in this chat yet.', {
-                names: names.join(', '),
-              })
-            : t('You mentioned {names}, but they are not in this task yet.', {
-                names: names.join(', '),
-              })
+            ? t('You mentioned {names}, but they are not in this chat yet.', listed)
+            : t('You mentioned {names}, but they are not in this task yet.', listed)
         }
         confirmLabel={t('Add')}
         cancelLabel={t("Don't add")}

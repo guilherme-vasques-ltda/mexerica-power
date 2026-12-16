@@ -160,12 +160,9 @@ channelRoutes.get('/channels/mentions', async (c) => {
 
 channelRoutes.get('/conversations/:sessionId/agents', async (c) => {
   const teamId = await requireTeam(c)
+  const channel = await getReadableConversation(c.req.param('sessionId'), c.get('userId'), teamId)
 
-  return c.json(
-    await agentsResponse(
-      await getReadableConversation(c.req.param('sessionId'), c.get('userId'), teamId),
-    ),
-  )
+  return c.json(await agentsResponse(channel))
 })
 
 // Adding an agent is its owner's word that everyone here may talk to it, so only its
@@ -226,9 +223,8 @@ channelRoutes.delete('/conversations/:sessionId/agents/:agentSessionId', async (
 // A file posted here, for anyone who can read the chat.
 channelRoutes.get('/conversations/:sessionId/attachments/:groupId', async (c) => {
   const teamId = await requireTeam(c)
-  const channel = channelOrNotFound(
-    await getReadableConversation(c.req.param('sessionId'), c.get('userId'), teamId),
-  )
+  const found = await getReadableConversation(c.req.param('sessionId'), c.get('userId'), teamId)
+  const channel = channelOrNotFound(found)
 
   return c.json(await resolveChannelFiles(channel, c.req.param('groupId')))
 })
@@ -259,9 +255,8 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
     return c.json(await postAsBot(c, token.botSessionId, text, replyTo), 201)
   }
   const teamId = await requireTeam(c, body)
-  const channel = channelOrNotFound(
-    await assertConversationSendable(c.req.param('sessionId'), userId, teamId),
-  )
+  const found = await assertConversationSendable(c.req.param('sessionId'), userId, teamId)
+  const channel = channelOrNotFound(found)
   // A file may go without words, as in any chat.
   const upload =
     typeof body.upload === 'string' && body.upload
