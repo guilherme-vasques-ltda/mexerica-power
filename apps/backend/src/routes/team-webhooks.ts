@@ -5,12 +5,23 @@ import { z } from 'zod'
 
 import { encryptWebhookSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
-import { nextRevision, savedState, urlChanged } from '@/mexerica/webhook-secrets'
+import { getTeamMembers, getTeamMembership } from '@/lib/identity'
 import { blockedUrlReason } from '@/lib/net/safe-outbound'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { sendWebhook } from '@/lib/webhooks/deliver'
 import { WEBHOOK_EVENTS, newEventId, teamWebhooks, webhookDeliveries } from '@/lib/webhooks/store'
+import { nextRevision, savedState, urlChanged } from '@/mexerica/webhook-secrets'
+import {
+  effectiveWebhookPrincipal,
+  summarizeWebhookAuthorization,
+} from '@/mexerica/webhooks/authorization'
+import {
+  registerMexericaWebhookRoutes,
+  webhookSigningMetadata,
+} from '@/mexerica/webhooks/routes-extra'
+import { sealNewWebhookSigningSecret } from '@/mexerica/webhooks/signing'
+import { DEFAULT_WEBHOOK_SCOPE, WEBHOOK_SCOPES } from '@/mexerica/webhooks/subscriptions'
 import { requireTeamRole } from '@/middleware/auth'
 
 import type { TeamWebhook } from '@/lib/webhooks/store'
@@ -21,7 +32,7 @@ export const teamWebhooksRoutes = new Hono<{ Variables: TeamAuthVariables }>()
 const MAX_WEBHOOKS = 20
 // Set by Nuphos on every request, or by the HTTP client.
 const RESERVED_HEADER =
-  /^(host|content-length|content-type|transfer-encoding|connection|user-agent|accept-encoding|webhook-.*)$/i
+  /^(host|content-length|content-type|transfer-encoding|connection|user-agent|accept-encoding|webhook-.*|x-mexerica-.*)$/i
 
 const url = z
   .string()
@@ -47,9 +58,12 @@ const events = z
   .min(1)
   .transform((list) => [...new Set(list)])
 
+const scope = z.enum(WEBHOOK_SCOPES)
+
 const createSchema = z.object({
   name: z.string().trim().min(1).max(64),
   url,
+  scope: scope.default(DEFAULT_WEBHOOK_SCOPE),
   events,
   headers: z
     .array(z.object({ name: headerName, value: headerValue }))
@@ -62,6 +76,7 @@ const createSchema = z.object({
 const updateSchema = z.object({
   name: z.string().trim().min(1).max(64).optional(),
   url: url.optional(),
+  scope: scope.optional(),
   events: events.optional(),
   /** The full list; a header without a value keeps its stored one. */
   headers: z
@@ -70,18 +85,22 @@ const updateSchema = z.object({
     .refine(uniqueNames, 'Duplicate header')
     .optional(),
   enabled: z.boolean().optional(),
+  reauthorize: z.boolean().optional(),
 })
 
-function view(hook: TeamWebhook) {
+function view(hook: TeamWebhook, authorizationValid?: boolean) {
   return {
     id: hook._id.toHexString(),
     name: hook.name,
     url: hook.url,
+    scope: hook.scope ?? DEFAULT_WEBHOOK_SCOPE,
     events: hook.events,
     headers: hook.headers.map((h) => h.name),
     enabled: hook.enabled,
     disabledReason: hook.disabledReason ?? null,
     lastDelivery: hook.lastDelivery ?? null,
+    ...webhookSigningMetadata(hook),
+    ...(authorizationValid === undefined ? {} : { authorizationValid }),
     createdAt: hook.createdAt,
     updatedAt: hook.updatedAt,
   }
@@ -99,12 +118,16 @@ async function findHook(teamId: string, id: string): Promise<TeamWebhook> {
 teamWebhooksRoutes.use('*', requireTeamRole('ADMINISTRATOR'))
 
 teamWebhooksRoutes.get('/', async (c) => {
-  const hooks = await teamWebhooks()
-    .find({ teamId: c.get('teamId') })
-    .sort({ createdAt: 1 })
-    .toArray()
+  const teamId = c.get('teamId')
+  const [hooks, members] = await Promise.all([
+    teamWebhooks().find({ teamId }).sort({ createdAt: 1 }).toArray(),
+    getTeamMembers(teamId),
+  ])
 
-  return c.json({ webhooks: hooks.map(view), events: WEBHOOK_EVENTS })
+  return c.json({
+    webhooks: hooks.map((hook) => view(hook, summarizeWebhookAuthorization(hook, members))),
+    events: WEBHOOK_EVENTS,
+  })
 })
 
 teamWebhooksRoutes.post('/', zv('json', createSchema), async (c) => {
@@ -118,11 +141,14 @@ teamWebhooksRoutes.post('/', zv('json', createSchema), async (c) => {
       `A team can have up to ${String(MAX_WEBHOOKS)} webhooks.`,
     )
   const now = new Date()
+  const sealedSecret = sealNewWebhookSigningSecret()
   const hook: TeamWebhook = {
     _id: new ObjectId(),
     teamId,
     ...input,
     headers: input.headers.map((h) => ({ name: h.name, value: encryptWebhookSecret(h.value) })),
+    ...(sealedSecret ? { signingSecret: sealedSecret.encrypted, signingSecretRotatedAt: now } : {}),
+    authorizedBy: c.get('userId'),
     createdBy: c.get('userId'),
     createdAt: now,
     updatedAt: now,
@@ -130,15 +156,23 @@ teamWebhooksRoutes.post('/', zv('json', createSchema), async (c) => {
 
   await teamWebhooks().insertOne(hook)
 
-  return c.json({ webhook: view(hook) }, 201)
+  return c.json(
+    {
+      webhook: view(hook, true),
+      ...(sealedSecret ? { signingSecret: sealedSecret.secret } : {}),
+    },
+    201,
+  )
 })
 
-teamWebhooksRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
-  const { headers, ...rest } = c.req.valid('json')
-  const hook = await findHook(c.get('teamId'), c.req.param('id'))
-  const moved = urlChanged(hook.url, rest.url)
+function resolveNextHeaders(
+  hook: TeamWebhook,
+  moved: boolean,
+  headers: { name: string; value?: string }[] | undefined,
+) {
   const stored = new Map(moved ? [] : hook.headers.map((h) => [h.name.toLowerCase(), h.value]))
-  const nextHeaders = (moved ? (headers ?? []) : headers)?.map((h) => {
+
+  return (moved ? (headers ?? []) : headers)?.map((h) => {
     const value =
       h.value === undefined ? stored.get(h.name.toLowerCase()) : encryptWebhookSecret(h.value)
 
@@ -146,16 +180,37 @@ teamWebhooksRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
 
     return { name: h.name, value }
   })
+}
+
+teamWebhooksRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
+  const { headers, reauthorize, ...rest } = c.req.valid('json')
+  const hook = await findHook(c.get('teamId'), c.req.param('id'))
+  const moved = urlChanged(hook.url, rest.url)
+  const nextHeaders = resolveNextHeaders(hook, moved, headers)
+  const rotatedForMove = moved ? sealNewWebhookSigningSecret() : null
+  const now = new Date()
+  const unsetFields: Record<string, ''> = {
+    ...(rest.enabled ? { disabledReason: '' } : {}),
+    ...(moved
+      ? {
+          previousSigningSecret: '',
+          ...(rotatedForMove ? {} : { signingSecret: '', signingSecretRotatedAt: '' }),
+        }
+      : {}),
+  }
   const updated = await teamWebhooks().findOneAndUpdate(
     savedState(hook),
     {
       $set: {
         ...rest,
         ...(nextHeaders ? { headers: nextHeaders } : {}),
+        ...(reauthorize ? { authorizedBy: c.get('userId') } : {}),
+        ...(rotatedForMove
+          ? { signingSecret: rotatedForMove.encrypted, signingSecretRotatedAt: now }
+          : {}),
         updatedAt: nextRevision(hook.updatedAt),
       },
-      // Switching it back on clears why delivery switched it off.
-      ...(rest.enabled ? { $unset: { disabledReason: '' as const } } : {}),
+      ...(Object.keys(unsetFields).length > 0 ? { $unset: unsetFields } : {}),
     },
     { returnDocument: 'after' },
   )
@@ -166,8 +221,15 @@ teamWebhooksRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
       'webhook_changed',
       'The webhook changed meanwhile. Reload and try again.',
     )
+  const authValid =
+    reauthorize ||
+    (await getTeamMembership(effectiveWebhookPrincipal(updated), updated.teamId))?.role ===
+      'ADMINISTRATOR'
 
-  return c.json({ webhook: view(updated) })
+  return c.json({
+    webhook: view(updated, authValid),
+    ...(rotatedForMove ? { signingSecret: rotatedForMove.secret } : {}),
+  })
 })
 
 teamWebhooksRoutes.delete('/:id', async (c) => {
@@ -189,7 +251,9 @@ teamWebhooksRoutes.post('/:id/test', async (c) => {
     team_id: hook.teamId,
     data: {},
   })
-  const { ok, status, error } = await sendWebhook(hook, id, body)
+  const { ok, status, error } = await sendWebhook(hook, id, body, 'webhook.test')
 
   return c.json({ ok, status, error: error ?? null })
 })
+
+registerMexericaWebhookRoutes(teamWebhooksRoutes, view)

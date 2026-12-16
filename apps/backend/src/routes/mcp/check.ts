@@ -44,7 +44,7 @@ export async function nuphosCheck(
 
   if (!sessionId) return toolError('`session_id` is required and must be a non-empty string.')
 
-  const conversation = await getReadableConversation(sessionId, ctx.userId)
+  const conversation = await getReadableConversation(sessionId, ctx.userId, ctx.teamId)
 
   if (!conversation) return toolError(`Session not found: ${sessionId}`)
   const includeToolDetails = args.include_tool_details === true

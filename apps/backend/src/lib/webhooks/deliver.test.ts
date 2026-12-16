@@ -3,6 +3,7 @@ import { MongoServerError, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { encryptWebhookSecret } from '@/lib/byos/secrets'
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useMcpNotifications } from '@/lib/test/doubles/mcp-notifications'
@@ -71,6 +72,14 @@ function collection(name: string) {
 }
 
 useDb({ db: () => ({ collection }) as never })
+useAgentDb({
+  getReadableConversation: async (sessionId: string) => ({
+    sessionId,
+    userId: 'admin-1',
+    teamId: 'team-1',
+    messageCount: 1,
+  }),
+})
 let role: string | null = 'ADMINISTRATOR'
 
 useIdentity({ getTeamMembership: async () => (role ? { role } : null) })

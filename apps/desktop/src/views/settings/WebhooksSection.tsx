@@ -9,14 +9,15 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { webhooksQuery } from '../../lib/query/webhooks'
+import { SigningSecretDialog } from '../../mexerica/webhooks/SigningSecretDialog'
 
 import { AdminOnlyHint, LoadFailed, SectionHeader } from './shared'
 import { WebhookCard } from './WebhookCard'
 import { WebhookEditorDialog } from './WebhookEditorDialog'
 
-import type { WebhookEditorTarget } from './WebhookEditorDialog'
 import type { AtlasTeam } from '../../types'
 import type { TeamWebhook, WebhookInput } from '../../types/webhooks'
+import type { WebhookEditorTarget } from './WebhookEditorDialog'
 
 const MAX_WEBHOOKS = 20
 
@@ -27,6 +28,8 @@ export function WebhooksSection({ team }: { team: AtlasTeam | undefined }) {
   const queryClient = useQueryClient()
   const [editor, setEditor] = useState<WebhookEditorTarget>(null)
   const [deleting, setDeleting] = useState<TeamWebhook | null>(null)
+  const [rotating, setRotating] = useState<TeamWebhook | null>(null)
+  const [revealedSecret, setRevealedSecret] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.webhooks(teamId) })
 
@@ -61,10 +64,26 @@ export function WebhooksSection({ team }: { team: AtlasTeam | undefined }) {
       toast.success(t('Webhook deleted'))
     })
 
+  const rotateSecret = (hook: TeamWebhook) =>
+    run(hook, t('Couldn’t rotate the signing secret'), async () => {
+      const res = await api.atlasRotateWebhookSecret(teamId, hook.id)
+
+      if (res.signingSecret) setRevealedSecret(res.signingSecret)
+    })
+
+  const reauthorize = (hook: TeamWebhook) =>
+    run(hook, t('Couldn’t re-authorize the webhook'), async () => {
+      await api.atlasUpdateWebhook(teamId, hook.id, { reauthorize: true })
+      toast.success(t('Webhook re-authorized'))
+    })
+
   async function submit(input: WebhookInput) {
-    if (editor === 'new') await api.atlasCreateWebhook(teamId, input)
-    else if (editor) await api.atlasUpdateWebhook(teamId, editor.id, input)
+    let result = null
+
+    if (editor === 'new') result = await api.atlasCreateWebhook(teamId, input)
+    else if (editor) result = await api.atlasUpdateWebhook(teamId, editor.id, input)
     toast.success(t('Webhook saved'))
+    if (result?.signingSecret) setRevealedSecret(result.signingSecret)
     void refresh()
   }
 
@@ -110,6 +129,8 @@ export function WebhooksSection({ team }: { team: AtlasTeam | undefined }) {
                   busy={busyId === hook.id}
                   onToggle={(enabled) => void toggle(hook, enabled)}
                   onTest={() => void test(hook)}
+                  onRotateSecret={() => setRotating(hook)}
+                  onReauthorize={() => void reauthorize(hook)}
                   onEdit={() => setEditor(hook)}
                   onDelete={() => setDeleting(hook)}
                 />
@@ -124,6 +145,18 @@ export function WebhooksSection({ team }: { team: AtlasTeam | undefined }) {
           />
         </section>
       )}
+      <SigningSecretDialog secret={revealedSecret} onClose={() => setRevealedSecret(null)} />
+      <ConfirmDialog
+        open={rotating !== null}
+        title={t('Rotate signing secret')}
+        description={t(
+          'Generate a new signing secret for “{title}”? The previous secret stays valid for 24 hours so receivers can switch without downtime.',
+          { title: rotating?.name ?? '' },
+        )}
+        confirmLabel={t('Rotate secret')}
+        onConfirm={() => (rotating ? rotateSecret(rotating) : undefined)}
+        onClose={() => setRotating(null)}
+      />
       <ConfirmDialog
         open={deleting !== null}
         title={t('Delete webhook')}
