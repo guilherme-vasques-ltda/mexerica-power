@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { appLink } from '@/mexerica/app-link'
+import { isChromeExtensionRedirectUri } from '@/mexerica/chrome-extension/protocol'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
@@ -107,6 +108,10 @@ export function isLoopbackRedirectUri(raw: string): boolean {
 }
 
 const CLIENT_STATE_RE = /^[A-Za-z0-9_-]{1,128}$/
+const isAllowedRedirectUri = (uri: string): boolean =>
+  isLoopbackRedirectUri(uri) ||
+  isChromeExtensionRedirectUri(uri) ||
+  uri === appLink('google-callback')
 
 /** Unauthenticated by necessity — see the module comment for why that is safe. */
 export async function registerNativeSession(input: {
@@ -117,15 +122,8 @@ export async function registerNativeSession(input: {
 }): Promise<{ handle: string; expiresInSec: number }> {
   const { redirectUri, codeChallenge, codeChallengeMethod, clientState } = input
 
-  if (
-    typeof redirectUri !== 'string' ||
-    (!isLoopbackRedirectUri(redirectUri) && redirectUri !== appLink('google-callback'))
-  ) {
-    throw new AppError(
-      400,
-      'invalid_redirect_uri',
-      'redirectUri must be an http loopback /callback URL with an explicit port',
-    )
+  if (typeof redirectUri !== 'string' || !isAllowedRedirectUri(redirectUri)) {
+    throw new AppError(400, 'invalid_redirect_uri', 'Invalid loopback/extension redirectUri')
   }
   if (codeChallengeMethod !== 'S256') {
     throw new AppError(400, 'invalid_challenge_method', 'code_challenge_method must be S256')

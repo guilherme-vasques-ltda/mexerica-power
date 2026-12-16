@@ -1,0 +1,921 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import {
+  captureTabScreenshot,
+  forgetCdpTab,
+  lookTab,
+  performTabAction,
+  readTabDevtools,
+} from './background/cdp-driver'
+import {
+  attachedTabIds,
+  detachAllDebuggers,
+  detachDebugger,
+  installDebuggerListeners,
+  onDebuggerDetach,
+} from './background/debugger-hub'
+import { recentDiagEvents, recordDiag } from './background/diagnostics'
+import { clearNotice, maybeNotifyUser, setToolbarBadge } from './background/notices'
+import {
+  allManagedTabIds,
+  closeSessionTabs,
+  ensureTabManagerHydrated,
+  getSessionManagedTabIds,
+  installTabManagerListeners,
+  isSessionManagedTab,
+  listSessionTabs,
+  openBackgroundTab,
+  ownerSessionOfTab,
+} from './background/tab-manager'
+import { applyMexericaPageOverlay } from './content/page-overlay'
+import { MEXERICA_SYMBOL_SVG } from './shared/brand'
+import { setLocale, t } from './shared/i18n'
+import { isWebUrl, PANEL_PORT_NAME, STATUS_PORT_NAME } from './shared/protocol'
+import { isOnboarded, loadSettings } from './shared/storage'
+import {
+  enqueuePendingXMention,
+  parseXHandles,
+  sanitizeXMentionPayload,
+  X_MENTIONS_MATCHES,
+  X_MENTIONS_SCRIPT_ID,
+} from './shared/x-mentions'
+
+import type { PageOverlayCommand } from './content/page-overlay'
+import type { PendingXMention } from './shared/x-mentions'
+import type {
+  BackgroundMode,
+  BgToPanelMessage,
+  DiagnosticsSnapshot,
+  DriverMode,
+  ExtensionCall,
+  ExtensionCallResult,
+  PanelToBgMessage,
+} from './shared/protocol'
+
+type PanelEntry = {
+  port: chrome.runtime.Port
+  tabId: number | null
+  sessionKey: string
+  sessionTitle: string
+  driverMode: DriverMode
+  backgroundMode: BackgroundMode
+  working: boolean
+}
+
+type PendingWait = {
+  callId: string
+  sessionKey: string
+  tabId: number
+  kind: 'approval' | 'handoff'
+  settle: (value: boolean) => void
+}
+
+const panels = new Map<chrome.runtime.Port, PanelEntry>()
+const statusPorts = new Set<chrome.runtime.Port>()
+const pendingWaits = new Map<string, PendingWait>()
+const activeOverlayTabs = new Set<number>()
+const tabQueues = new Map<number, Promise<void>>()
+
+chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
+chrome.storage.session?.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {})
+chrome.sidePanel.setOptions({ enabled: false }).catch(() => {})
+
+installDebuggerListeners()
+installTabManagerListeners((sessionKey) => {
+  for (const entry of panels.values()) {
+    if (entry.sessionKey === sessionKey) void pushSessionTabs(entry)
+  }
+  void broadcastDiagnostics()
+})
+void ensureTabManagerHydrated()
+void syncXMentionsContentScript()
+
+async function syncXMentionsContentScript(): Promise<void> {
+  const settings = await loadSettings().catch(() => null)
+  const enabled = settings?.xMentionsEnabled !== false
+  const handles = parseXHandles(settings?.xMentionsHandles)
+
+  try {
+    const registered = await chrome.scripting.getRegisteredContentScripts({
+      ids: [X_MENTIONS_SCRIPT_ID],
+    })
+
+    if (enabled && registered.length === 0) {
+      await chrome.scripting.registerContentScripts([
+        {
+          id: X_MENTIONS_SCRIPT_ID,
+          matches: [...X_MENTIONS_MATCHES],
+          js: ['x-mentions-content.js'],
+          runAt: 'document_idle',
+          persistAcrossSessions: true,
+        },
+      ])
+    } else if (!enabled && registered.length > 0) {
+      await chrome.scripting.unregisterContentScripts({ ids: [X_MENTIONS_SCRIPT_ID] })
+    }
+  } catch {
+    // Scripting API may reject if extension is reloading.
+  }
+
+  // Push updated handles/enabled state to any open x.com/twitter.com tabs.
+  const tabs = await chrome.tabs.query({}).catch(() => [])
+
+  for (const tab of tabs) {
+    if (tab.id === undefined || !tab.url) continue
+    if (!/^https:\/\/(www\.)?(x|twitter)\.com\//i.test(tab.url)) continue
+    void chrome.tabs
+      .sendMessage(tab.id, { type: 'x-mentions-config-update', enabled, handles })
+      .catch(() => {
+        if (!enabled || tab.id === undefined) return
+        void chrome.scripting
+          .executeScript({ target: { tabId: tab.id }, files: ['x-mentions-content.js'] })
+          .catch(() => {})
+      })
+  }
+}
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== 'local' || !changes['mexerica.settings']) return
+  void syncXMentionsContentScript()
+})
+
+onDebuggerDetach((tabId, reason) => {
+  forgetCdpTab(tabId)
+  void sendOverlay(tabId, { mode: 'clear' })
+  for (const entry of panels.values()) {
+    if (entry.tabId === tabId || isSessionManagedTab(entry.sessionKey, tabId)) {
+      postToPanel(entry, { type: 'debugger-detached', tabId, reason })
+    }
+  }
+  void broadcastDiagnostics()
+})
+
+chrome.action.onClicked.addListener((tab) => {
+  if (tab.id === undefined) return
+  void chrome.sidePanel.setOptions({
+    tabId: tab.id,
+    path: `panel.html?tab=${tab.id}`,
+    enabled: true,
+  })
+  void chrome.sidePanel.open({ tabId: tab.id }).catch(() => {})
+})
+
+chrome.runtime.onInstalled.addListener((details) => {
+  void syncXMentionsContentScript()
+  if (details.reason === 'install') {
+    void isOnboarded().then((done) => {
+      if (!done) {
+        void chrome.tabs.create({ url: chrome.runtime.getURL('onboarding.html') })
+      }
+    })
+  }
+})
+
+function postToPanel(entry: PanelEntry, msg: BgToPanelMessage): void {
+  try {
+    entry.port.postMessage(msg)
+  } catch {
+    // Port already closed.
+  }
+}
+
+async function sendOverlay(tabId: number, cmd: PageOverlayCommand): Promise<void> {
+  if (cmd.mode === 'clear') activeOverlayTabs.delete(tabId)
+  else activeOverlayTabs.add(tabId)
+  await chrome.scripting
+    .executeScript({
+      target: { tabId },
+      func: applyMexericaPageOverlay,
+      args: [cmd],
+      world: 'ISOLATED',
+    })
+    .catch(() => {})
+}
+
+async function clearAllOverlays(): Promise<void> {
+  const tabs = [...activeOverlayTabs]
+
+  activeOverlayTabs.clear()
+  await Promise.all(tabs.map((tabId) => sendOverlay(tabId, { mode: 'clear' })))
+}
+
+/** Serializes concurrent browser tool actions targeting the same tab. */
+async function enqueueTabWork<T>(tabId: number, fn: () => Promise<T>): Promise<T> {
+  const previous = tabQueues.get(tabId) ?? Promise.resolve()
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const tail = previous.then(() => gate)
+
+  tabQueues.set(tabId, tail)
+  await previous
+  try {
+    return await fn()
+  } finally {
+    release()
+    if (tabQueues.get(tabId) === tail) tabQueues.delete(tabId)
+  }
+}
+
+async function pushSessionTabs(entry: PanelEntry): Promise<void> {
+  const tabs = await listSessionTabs(entry.sessionKey, entry.tabId)
+
+  postToPanel(entry, { type: 'session-tabs', tabs })
+}
+
+async function buildDiagnostics(): Promise<DiagnosticsSnapshot> {
+  await ensureTabManagerHydrated()
+  const managedIds = allManagedTabIds()
+  const managedTabs = []
+
+  for (const id of managedIds) {
+    const tab = await chrome.tabs.get(id).catch(() => null)
+
+    if (tab?.id !== undefined) {
+      managedTabs.push({
+        tabId: tab.id,
+        title: tab.title ?? '',
+        url: tab.url ?? '',
+        background: true,
+        windowId: tab.windowId,
+        groupId: tab.groupId,
+      })
+    }
+  }
+
+  return {
+    connectedPanels: panels.size,
+    attachedTabs: attachedTabIds(),
+    managedTabs,
+    events: recentDiagEvents(),
+  }
+}
+
+async function broadcastDiagnostics(): Promise<void> {
+  if (statusPorts.size === 0) return
+  const snapshot = await buildDiagnostics()
+
+  for (const port of statusPorts) {
+    try {
+      port.postMessage({ type: 'diagnostics', snapshot })
+    } catch {
+      statusPorts.delete(port)
+    }
+  }
+}
+
+async function refreshBadges(): Promise<void> {
+  if (pendingWaits.size > 0) {
+    await setToolbarBadge('attention')
+
+    return
+  }
+  const anyWorking = [...panels.values()].some((p) => p.working)
+
+  if (anyWorking) {
+    await setToolbarBadge('working')
+
+    return
+  }
+  await setToolbarBadge(panels.size > 0 ? 'connected' : 'idle')
+}
+
+function resolveWait(callId: string, approved: boolean, expectedTabId?: number): void {
+  const pending = pendingWaits.get(callId)
+
+  if (!pending) return
+  if (expectedTabId !== undefined && pending.tabId !== expectedTabId) return
+  pending.settle(approved)
+}
+
+/**
+ * Stops waits, clears overlays, and detaches debuggers ONLY for the given session.
+ * Background tabs remain open and tracked in session storage so the user can inspect or resume.
+ */
+async function stopSessionWork(sessionKey: string, primaryTabId: number | null): Promise<void> {
+  await ensureTabManagerHydrated()
+  const waitTabIds = new Set<number>()
+
+  for (const pending of [...pendingWaits.values()]) {
+    if (pending.sessionKey !== sessionKey) continue
+    waitTabIds.add(pending.tabId)
+    pending.settle(false)
+  }
+
+  const tabsToRelease = new Set<number>(getSessionManagedTabIds(sessionKey))
+
+  for (const tid of waitTabIds) tabsToRelease.add(tid)
+  if (primaryTabId !== null) {
+    const usedByOtherPanel = [...panels.values()].some(
+      (p) => p.sessionKey !== sessionKey && p.tabId === primaryTabId,
+    )
+
+    if (!usedByOtherPanel) tabsToRelease.add(primaryTabId)
+  }
+
+  await Promise.all(
+    [...tabsToRelease].map(async (tabId) => {
+      await sendOverlay(tabId, { mode: 'clear' })
+      await detachDebugger(tabId)
+    }),
+  )
+
+  for (const entry of panels.values()) {
+    if (entry.sessionKey === sessionKey) {
+      entry.working = false
+      postToPanel(entry, { type: 'working-state', working: false })
+    }
+  }
+  recordDiag('info', `Stopped browser work for session ${sessionKey}`)
+  await refreshBadges()
+  await broadcastDiagnostics()
+}
+
+async function stopAllWork(): Promise<void> {
+  for (const pending of [...pendingWaits.values()]) {
+    pending.settle(false)
+  }
+  await clearAllOverlays()
+  await detachAllDebuggers()
+  for (const entry of panels.values()) {
+    entry.working = false
+    postToPanel(entry, { type: 'working-state', working: false })
+  }
+  recordDiag('warn', 'Stopped all active browser work')
+  await refreshBadges()
+  await broadcastDiagnostics()
+}
+
+async function resolveTargetTab(
+  entry: PanelEntry,
+  requestedTabId?: number,
+): Promise<number | null> {
+  await ensureTabManagerHydrated()
+  if (requestedTabId !== undefined) {
+    if (requestedTabId === entry.tabId || isSessionManagedTab(entry.sessionKey, requestedTabId)) {
+      const tab = await chrome.tabs.get(requestedTabId).catch(() => null)
+
+      return tab?.id ?? null
+    }
+
+    return null
+  }
+  if (entry.tabId !== null) {
+    const tab = await chrome.tabs.get(entry.tabId).catch(() => null)
+
+    if (tab?.id !== undefined) return tab.id
+  }
+  const [active] = await chrome.tabs.query({ active: true, currentWindow: true })
+
+  return active?.id ?? null
+}
+
+/**
+ * Registers the pending wait and timeout BEFORE publishing any UI so responses arriving
+ * during overlay injection or IPC can never race `pendingWaits`.
+ */
+async function waitForUserDecision(args: {
+  entry: PanelEntry
+  callId: string
+  tabId: number
+  kind: 'approval' | 'handoff'
+  title: string
+  detail: string
+}): Promise<boolean> {
+  const settings = await loadSettings()
+
+  setLocale(settings.language)
+
+  let settled = false
+  let resolvePromise!: (value: boolean) => void
+  const decisionPromise = new Promise<boolean>((resolve) => {
+    resolvePromise = resolve
+  })
+
+  const timer = setTimeout(() => {
+    settle(false)
+  }, 170_000)
+
+  const settle = (value: boolean) => {
+    if (settled) return
+    settled = true
+    clearTimeout(timer)
+    pendingWaits.delete(args.callId)
+    void clearNotice(`mexerica-${args.callId}`)
+    void sendOverlay(args.tabId, { mode: 'clear' })
+    resolvePromise(value)
+    void refreshBadges()
+  }
+
+  pendingWaits.set(args.callId, {
+    callId: args.callId,
+    sessionKey: args.entry.sessionKey,
+    tabId: args.tabId,
+    kind: args.kind,
+    settle,
+  })
+
+  if (args.kind === 'approval') {
+    postToPanel(args.entry, {
+      type: 'approval-needed',
+      callId: args.callId,
+      tabId: args.tabId,
+      title: args.title,
+      detail: args.detail,
+    })
+    await sendOverlay(args.tabId, {
+      mode: 'approval',
+      callId: args.callId,
+      title: args.title,
+      detail: args.detail,
+      approveText: t('approve'),
+      declineText: t('decline'),
+      logoSvg: MEXERICA_SYMBOL_SVG,
+    })
+  } else {
+    postToPanel(args.entry, {
+      type: 'handoff-needed',
+      callId: args.callId,
+      tabId: args.tabId,
+      message: args.detail,
+    })
+    await sendOverlay(args.tabId, {
+      mode: 'handoff',
+      callId: args.callId,
+      title: args.title,
+      message: args.detail,
+      continueText: t('handoffContinue'),
+      stopText: t('stop'),
+      logoSvg: MEXERICA_SYMBOL_SVG,
+    })
+  }
+
+  if (settled) {
+    // Wait already resolved while overlay was mounting; ensure overlay is cleared.
+    await sendOverlay(args.tabId, { mode: 'clear' })
+
+    return decisionPromise
+  }
+
+  void maybeNotifyUser(settings.notifications, `mexerica-${args.callId}`, args.title, args.detail)
+  await refreshBadges()
+
+  return decisionPromise
+}
+
+async function executeExtensionCall(
+  entry: PanelEntry,
+  call: ExtensionCall,
+): Promise<ExtensionCallResult> {
+  await ensureTabManagerHydrated()
+  const settings = await loadSettings()
+
+  setLocale(settings.language)
+  const { op, params } = call
+
+  if (op === 'list_tabs') {
+    const tabs = await listSessionTabs(entry.sessionKey, entry.tabId)
+
+    return { ok: true, data: { tabs } }
+  }
+
+  if (op === 'open_background') {
+    if (entry.driverMode === 'read-only') {
+      return { ok: false, code: 'read_only', error: 'Extension is in read-only mode.' }
+    }
+    if (!params.url || !isWebUrl(params.url)) {
+      return { ok: false, code: 'unsupported', error: 'A valid http(s) URL is required.' }
+    }
+    if (entry.driverMode === 'ask') {
+      const primary = await resolveTargetTab(entry)
+
+      if (primary !== null) {
+        const ok = await waitForUserDecision({
+          entry,
+          callId: call.callId,
+          tabId: primary,
+          kind: 'approval',
+          title: t('approvalTitle'),
+          detail: `Abrir em segundo plano: ${params.url}`,
+        })
+
+        if (!ok) {
+          return { ok: false, code: 'declined', error: 'User declined opening background tab.' }
+        }
+      }
+    }
+    const anchor = entry.tabId ? await chrome.tabs.get(entry.tabId).catch(() => null) : null
+    const opened = await openBackgroundTab({
+      sessionKey: entry.sessionKey,
+      sessionTitle: entry.sessionTitle,
+      url: params.url,
+      mode: entry.backgroundMode,
+      anchorWindowId: anchor?.windowId,
+    })
+
+    await pushSessionTabs(entry)
+    await broadcastDiagnostics()
+
+    return { ok: true, data: opened }
+  }
+
+  if (op === 'focus_tab') {
+    const target = await resolveTargetTab(entry, params.tabId)
+
+    if (target === null) {
+      return { ok: false, code: 'no_tab', error: 'Tab not found in this session.' }
+    }
+    const tab = await chrome.tabs.update(target, { active: true })
+
+    if (tab.windowId !== undefined) {
+      await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {})
+    }
+
+    return { ok: true, data: { tabId: target, focused: true } }
+  }
+
+  if (op === 'close_tab') {
+    if (!params.tabId || !isSessionManagedTab(entry.sessionKey, params.tabId)) {
+      return {
+        ok: false,
+        code: 'no_tab',
+        error: 'Can only close background tabs opened by this session.',
+      }
+    }
+    await sendOverlay(params.tabId, { mode: 'clear' })
+    await detachDebugger(params.tabId)
+    await chrome.tabs.remove(params.tabId).catch(() => {})
+    await pushSessionTabs(entry)
+
+    return { ok: true, data: { closed: params.tabId } }
+  }
+
+  const targetTabId = await resolveTargetTab(entry, params.tabId)
+
+  if (targetTabId === null) {
+    return { ok: false, code: 'no_tab', error: 'No target web tab available.' }
+  }
+
+  return enqueueTabWork(targetTabId, () => runSerializedTabOp(entry, call, targetTabId))
+}
+
+async function runSerializedTabOp(
+  entry: PanelEntry,
+  call: ExtensionCall,
+  targetTabId: number,
+): Promise<ExtensionCallResult> {
+  const { op, params } = call
+  const tabInfo = await chrome.tabs.get(targetTabId).catch(() => null)
+  const isNavAction =
+    op === 'act' && (params.action?.kind === 'open' || params.action?.kind === 'navigate')
+
+  if (!tabInfo || (tabInfo.url && !isWebUrl(tabInfo.url) && !isNavAction)) {
+    return { ok: false, code: 'unsupported', error: 'Chrome internal pages cannot be inspected.' }
+  }
+
+  entry.working = true
+  postToPanel(entry, {
+    type: 'working-state',
+    working: true,
+    label: params.label ?? t('working'),
+    tabId: targetTabId,
+  })
+  await refreshBadges()
+
+  const isBackgroundTab = targetTabId !== entry.tabId
+
+  try {
+    if (!isBackgroundTab && op !== 'handoff') {
+      await sendOverlay(targetTabId, {
+        mode: 'working',
+        label: params.label ?? t('working'),
+        stopText: t('stop'),
+        logoSvg: MEXERICA_SYMBOL_SVG,
+      })
+    }
+
+    if (op === 'look') {
+      const snapshot = await lookTab(targetTabId)
+
+      return { ok: true, data: { tabId: targetTabId, background: isBackgroundTab, ...snapshot } }
+    }
+
+    if (op === 'capture') {
+      const base64 = await captureTabScreenshot(targetTabId)
+
+      return {
+        ok: true,
+        data: {
+          tabId: targetTabId,
+          background: isBackgroundTab,
+          url: tabInfo.url,
+          title: tabInfo.title,
+        },
+        screenshotBase64: base64,
+        screenshotMimeType: 'image/jpeg',
+      }
+    }
+
+    if (op === 'devtools') {
+      const report = await readTabDevtools(targetTabId, {
+        filter: params.filter,
+        bodies: params.bodies,
+      })
+
+      return { ok: true, data: { tabId: targetTabId, ...report } }
+    }
+
+    if (op === 'handoff') {
+      await chrome.tabs.update(targetTabId, { active: true }).catch(() => {})
+      if (tabInfo.windowId !== undefined) {
+        await chrome.windows.update(tabInfo.windowId, { focused: true }).catch(() => {})
+      }
+      const continued = await waitForUserDecision({
+        entry,
+        callId: call.callId,
+        tabId: targetTabId,
+        kind: 'handoff',
+        title: t('handoffTitle'),
+        detail: params.message ?? t('handoffTitle'),
+      })
+
+      if (!continued) return { ok: false, code: 'stopped', error: 'User stopped during handoff.' }
+      const fresh = await lookTab(targetTabId)
+
+      return { ok: true, data: { resumed: true, tabId: targetTabId, ...fresh } }
+    }
+
+    if (op === 'act') {
+      if (entry.driverMode === 'read-only') {
+        return { ok: false, code: 'read_only', error: 'Extension is in read-only mode.' }
+      }
+      if (!params.action) {
+        return { ok: false, code: 'unsupported', error: 'Missing action payload.' }
+      }
+      if (entry.driverMode === 'ask') {
+        const detail =
+          params.label ||
+          `${params.action.kind}${params.action.url ? ` → ${params.action.url}` : ''}`
+        const approved = await waitForUserDecision({
+          entry,
+          callId: call.callId,
+          tabId: targetTabId,
+          kind: 'approval',
+          title: t('approvalTitle'),
+          detail,
+        })
+
+        if (!approved) {
+          return { ok: false, code: 'declined', error: 'User declined this browser action.' }
+        }
+      }
+      const outcome = await performTabAction({
+        tabId: targetTabId,
+        action: params.action,
+        settle: params.settle,
+        onCursor: isBackgroundTab
+          ? undefined
+          : (x, y, press) => {
+              void sendOverlay(targetTabId, { mode: 'cursor', x, y, press })
+            },
+      })
+
+      if (outcome.sensitiveBlocked) {
+        return {
+          ok: false,
+          code: 'sensitive_field',
+          error:
+            'Target is a sensitive field (password, card, or 2FA). Call op "handoff" so the user enters it safely.',
+        }
+      }
+      const snapshot = await lookTab(targetTabId)
+      const screenshotBase64 = params.includeScreenshot
+        ? await captureTabScreenshot(targetTabId)
+        : undefined
+
+      return {
+        ok: true,
+        data: { tabId: targetTabId, background: isBackgroundTab, ...snapshot },
+        ...(screenshotBase64
+          ? { screenshotBase64, screenshotMimeType: 'image/jpeg' as const }
+          : {}),
+      }
+    }
+
+    return { ok: false, code: 'unsupported', error: `Unknown op: ${String(op)}` }
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error)
+
+    recordDiag('error', `Op ${op} failed on tab ${targetTabId}: ${msg}`)
+
+    return { ok: false, error: msg }
+  } finally {
+    entry.working = false
+    postToPanel(entry, { type: 'working-state', working: false, tabId: targetTabId })
+    if (activeOverlayTabs.has(targetTabId)) {
+      await sendOverlay(targetTabId, { mode: 'clear' })
+    }
+    await refreshBadges()
+    await broadcastDiagnostics()
+  }
+}
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.sender?.id && port.sender.id !== chrome.runtime.id) {
+    port.disconnect()
+
+    return
+  }
+
+  if (port.name === STATUS_PORT_NAME) {
+    statusPorts.add(port)
+    void buildDiagnostics().then((snapshot) => port.postMessage({ type: 'diagnostics', snapshot }))
+    port.onDisconnect.addListener(() => statusPorts.delete(port))
+
+    return
+  }
+
+  if (port.name !== PANEL_PORT_NAME) return
+
+  const entry: PanelEntry = {
+    port,
+    tabId: null,
+    sessionKey: crypto.randomUUID(),
+    sessionTitle: 'Mexerica',
+    driverMode: 'ask',
+    backgroundMode: 'tab-group',
+    working: false,
+  }
+
+  panels.set(port, entry)
+  recordDiag('info', 'Side panel connected')
+  void refreshBadges()
+  void broadcastDiagnostics()
+
+  port.onMessage.addListener((raw) => {
+    const msg = raw as PanelToBgMessage
+
+    if (msg.type === 'panel-init') {
+      entry.tabId = msg.tabId
+      entry.sessionKey = msg.sessionKey
+      entry.sessionTitle = msg.sessionTitle
+      entry.driverMode = msg.driverMode
+      entry.backgroundMode = msg.backgroundMode
+      void pushSessionTabs(entry)
+
+      return
+    }
+    if (msg.type === 'panel-prefs') {
+      entry.driverMode = msg.driverMode
+      entry.backgroundMode = msg.backgroundMode
+      if (msg.sessionTitle) entry.sessionTitle = msg.sessionTitle
+      if (msg.sessionKey && msg.sessionKey !== entry.sessionKey) {
+        entry.sessionKey = msg.sessionKey
+        void pushSessionTabs(entry)
+      }
+
+      return
+    }
+    if (msg.type === 'execute-call') {
+      void executeExtensionCall(entry, msg.call).then((result) => {
+        postToPanel(entry, { type: 'call-result', callId: msg.call.callId, result })
+      })
+
+      return
+    }
+    if (msg.type === 'cancel-call') {
+      resolveWait(msg.callId, false)
+
+      return
+    }
+    if (msg.type === 'stop-session') {
+      void stopSessionWork(entry.sessionKey, entry.tabId)
+
+      return
+    }
+    if (msg.type === 'stop-all') {
+      void stopAllWork()
+
+      return
+    }
+    if (msg.type === 'approval-reply') {
+      resolveWait(msg.callId, msg.approved)
+
+      return
+    }
+    if (msg.type === 'handoff-continue') {
+      resolveWait(msg.callId, true)
+
+      return
+    }
+    if (msg.type === 'list-session-tabs') {
+      void pushSessionTabs(entry)
+
+      return
+    }
+    if (msg.type === 'close-session-tabs') {
+      void closeSessionTabs(entry.sessionKey).then(() => pushSessionTabs(entry))
+
+      return
+    }
+    if (msg.type === 'focus-tab') {
+      void chrome.tabs.update(msg.tabId, { active: true }).then((tab) => {
+        if (tab.windowId !== undefined) void chrome.windows.update(tab.windowId, { focused: true })
+      })
+    }
+  })
+
+  port.onDisconnect.addListener(() => {
+    panels.delete(port)
+    recordDiag('info', `Side panel closed for session ${entry.sessionKey}; releasing debuggers`)
+    void stopSessionWork(entry.sessionKey, entry.tabId)
+  })
+})
+
+chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id || !raw || typeof raw !== 'object') return
+  const msg = raw as Record<string, unknown>
+
+  if (msg.type === 'x-mentions-config') {
+    void loadSettings()
+      .then((s) =>
+        sendResponse({
+          enabled: s.xMentionsEnabled !== false,
+          handles: parseXHandles(s.xMentionsHandles),
+        }),
+      )
+      .catch(() => sendResponse({ enabled: true, handles: parseXHandles(undefined) }))
+
+    return true
+  }
+
+  if (msg.type === 'x-mention-captured' && msg.payload && typeof msg.payload === 'object') {
+    const senderUrl = sender.tab?.url ?? sender.url ?? ''
+
+    if (!/^https:\/\/(www\.)?(x|twitter)\.com\//i.test(senderUrl)) return
+    const sanitized = sanitizeXMentionPayload(msg.payload)
+
+    if (!sanitized) return
+    const senderTabId = sender.tab?.id
+    const pending: PendingXMention = {
+      id: crypto.randomUUID(),
+      ...(senderTabId !== undefined ? { tabId: senderTabId } : {}),
+      payload: sanitized,
+    }
+
+    void enqueuePendingXMention(pending).then(async () => {
+      recordDiag('info', `Captured X mention (${pending.payload.posts.length} posts)`)
+      const targetPanel =
+        senderTabId !== undefined
+          ? [...panels.values()].find((p) => p.tabId === senderTabId || p.tabId === null)
+          : [...panels.values()][0]
+
+      if (targetPanel) {
+        postToPanel(targetPanel, { type: 'x-mention-ready', mentionId: pending.id })
+      } else if (senderTabId !== undefined) {
+        await chrome.sidePanel
+          .setOptions({
+            tabId: senderTabId,
+            path: `panel.html?tab=${senderTabId}`,
+            enabled: true,
+          })
+          .catch(() => {})
+        await chrome.sidePanel.open({ tabId: senderTabId }).catch(() => {})
+        await setToolbarBadge('working', senderTabId)
+      }
+      const settings = await loadSettings().catch(() => null)
+
+      if (settings?.notifications) {
+        setLocale(settings.language)
+        await maybeNotifyUser(true, `x-${pending.id}`, t('appName'), t('xMentionReceived'))
+      }
+    })
+
+    return
+  }
+
+  if (msg.__mexericaOverlay === 1) {
+    const senderTabId = sender.tab?.id
+
+    if (msg.type === 'stop') {
+      if (senderTabId !== undefined) {
+        const ownerKey = ownerSessionOfTab(senderTabId)
+        const matchingPanel = [...panels.values()].find(
+          (p) => p.tabId === senderTabId || (ownerKey !== undefined && p.sessionKey === ownerKey),
+        )
+
+        if (matchingPanel) {
+          void stopSessionWork(matchingPanel.sessionKey, matchingPanel.tabId)
+
+          return
+        }
+      }
+      void stopAllWork()
+    } else if (msg.type === 'approval' && typeof msg.callId === 'string') {
+      resolveWait(msg.callId, msg.approved === true, senderTabId)
+    } else if (msg.type === 'handoff-continue' && typeof msg.callId === 'string') {
+      resolveWait(msg.callId, true, senderTabId)
+    }
+  }
+})
