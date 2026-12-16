@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-15T00:20:20.354Z
 sources:
+  - id: openwiki-source-499968bb06e5d805c3c2a089
+    resource: repo://apps/backend/src/mexerica/skyberga/tools.test.ts
   - id: openwiki-source-fd6c3250f9cfa989e9a41618
     resource: repo://apps/backend/src/routes/desktop-crash-reports.ts
   - id: openwiki-source-d9b2b46a62e94fe33010575c
@@ -31,6 +33,8 @@ sources:
     resource: repo://apps/desktop/electron/main/auto-update.ts
   - id: openwiki-source-5489c5dd5582aaa9fda83c3b
     resource: repo://apps/desktop/electron/main/mexerica/engine/image-cards.test.ts
+  - id: openwiki-source-8a5dfc06a14bbd0d90a78922
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
   - id: openwiki-source-8ac59ced2fc93e1661bde732
     resource: repo://apps/desktop/electron/main/mexerica/vision/service.test.ts
   - id: openwiki-source-f9ad4c44326314597b837ecb
@@ -97,6 +101,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/computers/LocalPressureNotice.test.tsx
   - id: openwiki-source-dadb387e6623cd7f1ae760c2
     resource: repo://apps/desktop/src/mexerica/project-workspaces/CommandOutput.test.tsx
+  - id: openwiki-source-094f70ff99e0b4a088579376
+    resource: repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.v13.test.tsx
   - id: openwiki-source-9357cb173aab298bc6da6c64
     resource: repo://apps/desktop/src/mexerica/startup-chunk.test.ts
   - id: openwiki-source-1be69a3e0436f2e6efcdd7dc
@@ -119,6 +125,8 @@ sources:
     resource: repo://apps/desktop/test-fixtures/projects/storage-snapshot.ts
   - id: openwiki-source-540f89b2e13706ed5c4d9ed4
     resource: repo://apps/desktop/vite.config.ts
+  - id: openwiki-source-f6bdc63133f5484c3eb22ed9
+    resource: repo://packages/skyberga/README.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -243,6 +251,16 @@ back on the same profile, the older app can restore the text and confirmed
 attachments, but it cannot see or read the unconfirmed attachments. If it
 rewrites the draft store, those references can be lost. This does not delete
 the original files.
+
+## Skyberga host
+
+The shared contract in `packages/skyberga` defines messages and validators.
+Electron main owns capture, execution and transport. The overlay subscribes
+to session snapshots; it does not decide authorization. Changing the active
+session or revoking consent invalidates prior decisions. Provider settings
+are chosen explicitly; an existing connection is not selected automatically.
+An uncertain action outcome is not retried automatically. See
+[Mac session modes](local-runtime.md#skyberga-on-macos).
 
 ## Image analysis
 

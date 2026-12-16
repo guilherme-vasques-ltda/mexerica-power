@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c9f14e98f21d97be350eda579132dd1f3b43953e295aea026838aafda33ca2cc",
+  "pageVersion": "sha256:399b95608764bba8877e145ff201a9263215dadbc19de3bf0efec04ff3d82cbf",
   "claims": [
     {
       "id": "claim_529c0861c1574e0cb636d5a48b4bc181",
@@ -105,6 +105,20 @@
         {
           "resource": "repo://apps/backend/src/mexerica/visual-work.ts",
           "version": "repo-file-v1:sha256:9be1abbcef0d1fc4fbd9967b9ad30cb7effa53312fd0900924d70f6ac9be59cf"
+        }
+      ]
+    },
+    {
+      "id": "claim_50acfb63d4e50bd36c8aa9e868a413a4",
+      "statement": "Skyberga includes Mac guidance, approval and Live session controls.",
+      "evidence": [
+        {
+          "resource": "repo://packages/skyberga/README.md",
+          "version": "repo-file-v1:sha256:6ca71843f7cd9415c9c3d97ae8ee6fb9440962f2aba6fa0f5fa87dcff9fb318c"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
         }
       ]
     }

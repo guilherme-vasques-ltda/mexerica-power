@@ -294,7 +294,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:f3f5411bb31345fd2a0f34f646208205ae0a5bd378b4a6cb10fade30022cdc82"
+          "version": "repo-file-v1:sha256:aae51256f2b678d0e5ba2e962497a737041bccb03eab04faba2d0308e1f40641"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
@@ -650,7 +650,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.test.ts",
-          "version": "repo-file-v1:sha256:8761c228aedc20856db4627764309a99df9e5e0a10bfea5023ce53e320f48990"
+          "version": "repo-file-v1:sha256:de175cf12805c3ab9c95ee79257e4ba738b5ff62f924367d77cadf9c82b69153"
         }
       ]
     },

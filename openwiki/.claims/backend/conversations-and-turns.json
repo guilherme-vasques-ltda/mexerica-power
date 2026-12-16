@@ -376,7 +376,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/tools-skilled/local-tools.ts",
-          "version": "repo-file-v1:sha256:7a4835867f9244a05a14e574cbf50fc5dd03802c89e99eb9093fffab102ff376"
+          "version": "repo-file-v1:sha256:abc87752cc97b18d27d4a531f7a75e4a82e0b7b3b2f511ca3b185090dc3f9d32"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/tools-skilled/decision-tools.ts",
