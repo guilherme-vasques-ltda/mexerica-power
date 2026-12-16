@@ -71,12 +71,76 @@ describe('MCP streamable HTTP', () => {
     async (status) => {
       const h = server(() => new Response(token, { status }))
 
-      await expect(
-        createT3Adapter(h.transport).launch(target, token, 'fix', 'request-1'),
-      ).rejects.toThrow(Rejected)
+      const err = await createT3Adapter(h.transport)
+        .launch(target, token, 'fix', 'request-1')
+        .catch((e: unknown) => e)
+
+      expect(err).toBeInstanceOf(Rejected)
+      expect((err as Rejected).status).toBe(status)
+      expect((err as Rejected).reauthorizationRequired).toBe(status === 401 || status === 403)
+      expect((err as Error).message).not.toContain(token)
       expect(h.calls()).toBe(1)
     },
   )
+  test.each(['invalid_token', 'invalid_request', 'invalid_grant'])(
+    'HTTP 400 with OAuth error %s flags reauthorization without leaking body or authorizationUrl',
+    async (oauthError) => {
+      const oauthUrl = 'https://provider.invalid/oauth/authorize?client_id=secret'
+      const h = server(
+        () =>
+          new Response(JSON.stringify({ error: oauthError, authorizationUrl: oauthUrl, token }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+      )
+
+      const err = await createT3Adapter(h.transport)
+        .launch(target, token, 'fix', 'request-1')
+        .catch((e: unknown) => e)
+
+      expect(err).toBeInstanceOf(Rejected)
+      expect((err as Rejected).status).toBe(400)
+      expect((err as Rejected).reauthorizationRequired).toBe(true)
+      expect((err as Error).message).not.toContain(token)
+      expect((err as Error).message).not.toContain(oauthUrl)
+    },
+  )
+  test('HTTP 400 with WWW-Authenticate invalid_token flags reauthorization without leaking header', async () => {
+    const oauthUrl = 'https://provider.invalid/oauth/authorize?secret=1'
+    const h = server(
+      () =>
+        new Response('denied', {
+          status: 400,
+          headers: {
+            'WWW-Authenticate': `Bearer error="invalid_token", resource_metadata="${oauthUrl}"`,
+          },
+        }),
+    )
+
+    const err = await createT3Adapter(h.transport)
+      .launch(target, token, 'fix', 'request-1')
+      .catch((e: unknown) => e)
+
+    expect(err).toBeInstanceOf(Rejected)
+    expect((err as Rejected).reauthorizationRequired).toBe(true)
+    expect((err as Error).message).not.toContain(oauthUrl)
+  })
+  test('HTTP 400 with invalid_client does not flag user reauthorization', async () => {
+    const h = server(
+      () =>
+        new Response(JSON.stringify({ error: 'invalid_client' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    )
+
+    const err = await createT3Adapter(h.transport)
+      .launch(target, token, 'fix', 'request-1')
+      .catch((e: unknown) => e)
+
+    expect(err).toBeInstanceOf(Rejected)
+    expect((err as Rejected).reauthorizationRequired).toBe(false)
+  })
   test.each([301, 302, 307, 308, 429, 500, 503])(
     'HTTP %d remains unknown and never follows redirects/retries',
     async (status) => {

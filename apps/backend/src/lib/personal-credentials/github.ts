@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // GitHub App user-to-server OAuth: the existing App's OAuth client acting as
 // a member. The resulting token can do only what both the member and the App
 // installation allow.
 import { config } from '@/config'
 import { GITHUB_API, GithubApiError, githubFetch, USER_AGENT } from '@/lib/byos/github-http'
+import { extractOAuthErrorCode } from '@/mexerica/oauth-refresh-errors'
 
 export type ProviderTokens = {
   accessToken: string
@@ -61,6 +63,7 @@ async function tokenRequest(body: Record<string, string>): Promise<ProviderToken
     throw new GithubApiError(
       res.ok ? 400 : res.status,
       `GitHub oauth/access_token failed: ${raw.error_description ?? raw.error ?? String(res.status)}`,
+      extractOAuthErrorCode(raw),
     )
   }
 

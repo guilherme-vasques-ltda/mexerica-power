@@ -13,6 +13,7 @@ import {
 } from '@/lib/claude-code-preview/mcp-token'
 import { logError } from '@/lib/observability'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
+import { isRevokedRefreshFailure } from '@/mexerica/oauth-refresh-errors'
 import { personalCredentials } from '@/models'
 
 import { accountRequired, chooseCredential } from './choose'
@@ -33,14 +34,23 @@ function stillFresh(expiresAt: Date | null): boolean {
   return expiresAt === null || expiresAt.getTime() - 5 * 60_000 > Date.now()
 }
 
+const PERSONAL_EXTRA_REVOKED_CODES = new Set(['bad_refresh_token'])
+
 /**
- * The provider's token endpoint refused the grant (e.g. Google `invalid_grant`,
- * a revoked token), as opposed to a network error, a 5xx, or a rate limit.
+ * The provider's token endpoint refused the grant (e.g. `invalid_grant`,
+ * `invalid_request`, `invalid_token`, or GitHub `bad_refresh_token`), as
+ * opposed to client misconfiguration (`invalid_client`), a network error,
+ * a 5xx, or a rate limit.
  */
 function refused(error: unknown): boolean {
-  const status = (error as { status?: unknown } | null)?.status
+  const record = error as { status?: unknown; code?: unknown } | null
+  const status = typeof record?.status === 'number' ? record.status : undefined
 
-  return typeof status === 'number' && status >= 400 && status < 500 && ![408, 429].includes(status)
+  if (typeof record?.code === 'string' && record.code.trim().length > 0) {
+    return isRevokedRefreshFailure(status, record.code, PERSONAL_EXTRA_REVOKED_CODES)
+  }
+
+  return status !== undefined && status >= 400 && status < 500 && ![408, 429].includes(status)
 }
 
 async function refresh(doc: PersonalCredential): Promise<PersonalToken | null> {

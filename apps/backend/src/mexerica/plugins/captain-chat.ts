@@ -45,7 +45,7 @@ export async function captainChat(deps: Services, scope: Scope, op: ChatOp) {
         take(scope, op.id, 'captains')
         const token = await credentials()
 
-        return { captains: await call(() => adapter.captains!(target, token)) }
+        return { captains: await call(() => adapter.captains!(target, token), scope) }
       })
     case 'captainMessages': {
       // Each request to the service counts, a walk to the newest page included.
@@ -53,12 +53,14 @@ export async function captainChat(deps: Services, scope: Scope, op: ChatOp) {
       const read = async () => {
         const token = await credentials()
 
-        return call(() =>
-          adapter.captainMessages!(target, token, op.captain, {
-            ...(op.before ? { before: op.before } : {}),
-            ...(op.after ? { after: op.after } : {}),
-            spend,
-          }),
+        return call(
+          () =>
+            adapter.captainMessages!(target, token, op.captain, {
+              ...(op.before ? { before: op.before } : {}),
+              ...(op.after ? { after: op.after } : {}),
+              spend,
+            }),
+          scope,
         )
       }
 
@@ -69,8 +71,9 @@ export async function captainChat(deps: Services, scope: Scope, op: ChatOp) {
       take(scope, op.id, 'send')
       take(scope, op.id, 'send')
       const token = await credentials()
-      const sent = await call(() =>
-        adapter.captainSend!(target, token, op.captain, op.text, op.clientKey),
+      const sent = await call(
+        () => adapter.captainSend!(target, token, op.captain, op.text, op.clientKey),
+        scope,
       )
 
       forgetReads(scope, op.id)
@@ -82,7 +85,7 @@ export async function captainChat(deps: Services, scope: Scope, op: ChatOp) {
       take(scope, op.id, 'stop')
       const token = await credentials()
 
-      await call(() => adapter.captainStop!(target, token, op.captain))
+      await call(() => adapter.captainStop!(target, token, op.captain), scope)
       forgetReads(scope, op.id)
 
       return { stopped: true }

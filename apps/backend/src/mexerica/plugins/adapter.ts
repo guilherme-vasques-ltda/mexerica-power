@@ -116,10 +116,15 @@ export class Rejected extends Error {
     message: string,
     // The service's HTTP status, when the denial came from it.
     readonly status?: number,
+    readonly reauthorizationRequired = false,
   ) {
     super(message)
   }
 }
+
+export const isCredentialRejected = (error: unknown): error is Rejected =>
+  error instanceof Rejected &&
+  (error.reauthorizationRequired || error.status === 401 || error.status === 403)
 // The destination exists but does not fit the rest of the target (Capy Captain outside the project).
 export class Mismatch extends Rejected {}
 // What the person typed matches more than one destination; nothing is chosen.

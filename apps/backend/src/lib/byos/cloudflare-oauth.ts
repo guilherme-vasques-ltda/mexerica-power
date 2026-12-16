@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { decryptCloudflareApiKey, encryptCloudflareApiKey } from '@/lib/byos/secrets'
 import { tokenStillFresh } from '@/lib/byos/token-freshness'
 import { AppError } from '@/lib/errors'
+import { isRevokedRefreshError } from '@/mexerica/oauth-refresh-errors'
 import { teamByosBindings } from '@/models'
 
 import type { CloudflareAccountBinding } from '@/models'
@@ -121,7 +123,7 @@ async function tokenRequest(body: Record<string, string>): Promise<CloudflareOAu
 
   if (!res.ok || raw.error || !raw.access_token) {
     // The refresh token expired or the grant was revoked: only a reconnect helps.
-    if (raw.error === 'invalid_grant' && body.grant_type === 'refresh_token') {
+    if (isRevokedRefreshError(raw.error) && body.grant_type === 'refresh_token') {
       throw new AppError(409, 'cloudflare_reconnect_required', RECONNECT_MESSAGE)
     }
     const detail = raw.error_description || raw.error || `HTTP ${String(res.status)}`

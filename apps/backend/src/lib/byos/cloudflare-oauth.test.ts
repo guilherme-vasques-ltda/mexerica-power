@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -108,18 +109,35 @@ describe('getCloudflareOAuthAccessToken', () => {
     globalThis.fetch = realFetch
   })
 
-  test('asks for a reconnect when Cloudflare rejects the refresh token', async () => {
+  test.each(['invalid_grant', 'invalid_request', 'invalid_token'])(
+    'asks for a reconnect when Cloudflare rejects the refresh token with %s',
+    async (oauthError) => {
+      tokenReply = {
+        status: 400,
+        body: { error: oauthError, error_description: 'The refresh token is no longer valid.' },
+      }
+
+      const error = await getCloudflareOAuthAccessToken(TEAM_ID, expiredBinding()).catch(
+        (e: unknown) => e,
+      )
+
+      expect(error).toBeInstanceOf(AppError)
+      expect(error).toMatchObject({ status: 409, code: 'cloudflare_reconnect_required' })
+      expect(writes).toHaveLength(0)
+    },
+  )
+
+  test('does not mark client configuration errors (invalid_client) as revoked user grants', async () => {
     tokenReply = {
-      status: 400,
-      body: { error: 'invalid_grant', error_description: 'The refresh token has expired.' },
+      status: 401,
+      body: { error: 'invalid_client', error_description: 'Bad client secret.' },
     }
 
     const error = await getCloudflareOAuthAccessToken(TEAM_ID, expiredBinding()).catch(
       (e: unknown) => e,
     )
 
-    expect(error).toBeInstanceOf(AppError)
-    expect(error).toMatchObject({ status: 409, code: 'cloudflare_reconnect_required' })
+    expect(error).toBeInstanceOf(CloudflareOAuthError)
     expect(writes).toHaveLength(0)
   })
 

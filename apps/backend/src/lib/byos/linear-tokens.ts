@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { findLinearWorkspace } from '@/lib/byos/account-integrations'
 import { LinearApiError, LinearOAuthNotConfigured } from '@/lib/byos/linear-http'
 import { refreshTokens } from '@/lib/byos/linear-oauth'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { tokenStillFresh } from '@/lib/byos/token-freshness'
+import { isRevokedRefreshFailure } from '@/mexerica/oauth-refresh-errors'
 import { teamByosBindings } from '@/models'
 
 import type { LinearWorkspaceBinding } from '@/models'
@@ -65,7 +67,7 @@ function currentToken(key: string, binding: LinearWorkspaceBinding): CachedToken
 }
 
 function isGrantRejection(error: unknown): boolean {
-  return error instanceof LinearApiError && (error.status === 400 || error.status === 401)
+  return error instanceof LinearApiError && isRevokedRefreshFailure(error.status, error.code)
 }
 
 async function refreshBinding(

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -183,15 +184,33 @@ describe('withLinearAccessToken', () => {
     expect(refreshRequests).toHaveLength(1)
   })
 
-  test('a rejected refresh token asks for a reconnect', async () => {
+  test.each(['invalid_grant', 'invalid_request', 'invalid_token'])(
+    'a rejected refresh token (%s) asks for a reconnect',
+    async (oauthError) => {
+      const row = binding({ accessToken: 'revoked', expiresInMs: 6 * HOUR })
+
+      stored = row
+      tokenReplies = [{ status: 400, body: { error: oauthError } }]
+
+      await expect(
+        withLinearAccessToken(TEAM_ID, row, linearAccepting('never').run),
+      ).rejects.toBeInstanceOf(LinearReconnectRequired)
+      expect(writes).toHaveLength(0)
+    },
+  )
+
+  test('a client setup error (invalid_client) on refresh does not ask the user to reconnect', async () => {
     const row = binding({ accessToken: 'revoked', expiresInMs: 6 * HOUR })
 
     stored = row
-    tokenReplies = [{ status: 400, body: { error: 'invalid_grant' } }]
+    tokenReplies = [{ status: 401, body: { error: 'invalid_client' } }]
 
-    await expect(
-      withLinearAccessToken(TEAM_ID, row, linearAccepting('never').run),
-    ).rejects.toBeInstanceOf(LinearReconnectRequired)
+    const error = await withLinearAccessToken(TEAM_ID, row, linearAccepting('never').run).catch(
+      (e: unknown) => e,
+    )
+
+    expect(error).toBeInstanceOf(LinearApiError)
+    expect(error).not.toBeInstanceOf(LinearReconnectRequired)
     expect(writes).toHaveLength(0)
   })
 

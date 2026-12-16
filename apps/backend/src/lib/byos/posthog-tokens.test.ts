@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -144,16 +145,30 @@ describe('getPosthogAccessToken', () => {
     invalidatePosthogAccessToken(TEAM_ID, expired.id)
   })
 
-  test('marks the binding for reconnect when PostHog rejects the refresh token', async () => {
+  test.each(['invalid_grant', 'invalid_request', 'invalid_token'])(
+    'marks the binding for reconnect when PostHog rejects the refresh token with %s',
+    async (oauthError) => {
+      const expired = binding()
+
+      refreshResult = () => Promise.reject(new PosthogApiError(400, oauthError, oauthError))
+      const error = await getPosthogAccessToken(TEAM_ID, expired).catch((err: unknown) => err)
+
+      expect(error).toBeInstanceOf(PosthogReconnectRequired)
+      expect(updates[0]?.update.$set).toMatchObject({
+        'posthogIntegrations.$.reconnectRequired': true,
+      })
+    },
+  )
+
+  test('does not mark the binding for reconnect on invalid_client setup errors', async () => {
     const expired = binding()
 
-    refreshResult = () => Promise.reject(new PosthogApiError(400, 'invalid_grant', 'invalid_grant'))
+    refreshResult = () =>
+      Promise.reject(new PosthogApiError(401, 'invalid_client', 'invalid_client'))
     const error = await getPosthogAccessToken(TEAM_ID, expired).catch((err: unknown) => err)
 
-    expect(error).toBeInstanceOf(PosthogReconnectRequired)
-    expect(updates[0]?.update.$set).toMatchObject({
-      'posthogIntegrations.$.reconnectRequired': true,
-    })
+    expect(error).toBeInstanceOf(PosthogApiError)
+    expect(updates).toHaveLength(0)
   })
 
   test('refuses a binding already marked for reconnect without calling PostHog', async () => {

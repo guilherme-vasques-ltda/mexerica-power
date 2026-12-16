@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
 import { decryptPlaudSecret, encryptPlaudSecret } from '@/lib/byos/secrets'
 import { tokenStillFresh } from '@/lib/byos/token-freshness'
-import { teamByosBindings } from '@/models'
+import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { extractOAuthErrorCode } from '@/mexerica/oauth-refresh-errors'
 import { PRODUCT_SITE_URL } from '@/mexerica/product-urls'
+import { teamByosBindings } from '@/models'
 
 import type { PlaudAccountBinding } from '@/models'
 import type { ObjectId } from 'mongodb'
@@ -28,6 +29,7 @@ export class PlaudApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message)
   }
@@ -42,9 +44,12 @@ async function plaudFetchJson<T>(url: string, init: RequestInit): Promise<T> {
     throw new PlaudApiError(502, `Plaud ${new URL(url).pathname} is unreachable`)
   }
   if (!res.ok) {
+    const rawBody = await res.json().catch(() => null)
+
     throw new PlaudApiError(
       res.status,
       `Plaud ${new URL(url).pathname} failed (HTTP ${String(res.status)})`,
+      extractOAuthErrorCode(rawBody),
     )
   }
 

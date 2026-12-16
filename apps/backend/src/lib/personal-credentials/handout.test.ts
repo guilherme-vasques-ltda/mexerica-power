@@ -277,13 +277,25 @@ describe('personalGoogleToken', () => {
     expect(rows[0]?.encryptedRefreshToken).toEqual(sealed('ghr_refresh'))
   })
 
-  test('flags and keeps the grant when Google answers invalid_grant', async () => {
-    rows = [expired('g-1')]
-    answer = () => Promise.resolve(Response.json({ error: 'invalid_grant' }, { status: 400 }))
+  test.each(['invalid_grant', 'invalid_request', 'invalid_token'])(
+    'flags and keeps the grant when Google answers %s',
+    async (oauthError) => {
+      rows = [expired(`g-${oauthError}`)]
+      answer = () => Promise.resolve(Response.json({ error: oauthError }, { status: 400 }))
 
-    expect(await personalGoogleToken('g-1', 'gmail', TEAM)).toBeNull()
+      expect(await personalGoogleToken(`g-${oauthError}`, 'gmail', TEAM)).toBeNull()
+      expect(rows).toHaveLength(1)
+      expect(rows[0]?.reconnectRequiredAt).toBeInstanceOf(Date)
+    },
+  )
+
+  test('does not flag the grant when Google answers invalid_client', async () => {
+    rows = [expired('g-invalid-client')]
+    answer = () => Promise.resolve(Response.json({ error: 'invalid_client' }, { status: 401 }))
+
+    expect(await personalGoogleToken('g-invalid-client', 'gmail', TEAM)).toBeNull()
     expect(rows).toHaveLength(1)
-    expect(rows[0]?.reconnectRequiredAt).toBeInstanceOf(Date)
+    expect(rows[0]?.reconnectRequiredAt).toBeUndefined()
   })
 
   test('keeps the grant through a network error, a 5xx, a rate limit and a missing client', async () => {

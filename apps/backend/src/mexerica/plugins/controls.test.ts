@@ -124,6 +124,7 @@ test('a refused verification keeps a stable code and a translated text, never th
   const cases: [unknown, string][] = [
     [new Rejected('HTTP 401 secret detail', 401), 'plugin_credential_rejected'],
     [new Rejected('HTTP 403', 403), 'plugin_credential_rejected'],
+    [new Rejected('HTTP 400 invalid_token', 400, true), 'plugin_credential_rejected'],
     [new Rejected('HTTP 404', 404), 'plugin_target_not_found'],
     [new Mismatch('Captain não pertence ao projeto.'), 'plugin_target_mismatch'],
     [new Ambiguous('Mais de um projeto corresponde.', 404), 'plugin_target_ambiguous'],

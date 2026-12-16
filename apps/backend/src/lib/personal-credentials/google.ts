@@ -9,6 +9,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { getGoogleProfile } from '@/lib/identity/google'
 import { parseObjectId } from '@/lib/objectid'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
+import { extractOAuthErrorCode } from '@/mexerica/oauth-refresh-errors'
 import { teamByosBindings } from '@/models'
 
 import type { ProviderTokens } from './github'
@@ -106,6 +107,7 @@ export class GoogleOAuthError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message)
   }
@@ -130,6 +132,7 @@ async function tokenRequest(body: Record<string, string>): Promise<ProviderToken
     throw new GoogleOAuthError(
       res.status,
       `Google token request failed: ${raw.error_description ?? raw.error ?? String(res.status)}`,
+      extractOAuthErrorCode(raw),
     )
   }
 

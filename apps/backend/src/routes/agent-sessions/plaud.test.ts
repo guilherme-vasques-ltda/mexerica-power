@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -151,14 +152,29 @@ describe('GET plaud-accounts/:id/credentials (session)', () => {
     expect(tokenCalls).toBe(2)
   })
 
-  test('asks for a reconnect when Plaud rejects the refresh, without its body', async () => {
+  test.each(['invalid_grant', 'invalid_request', 'invalid_token'])(
+    'asks for a reconnect when Plaud rejects the refresh with %s, without its body',
+    async (oauthError) => {
+      expiresAt = new Date(Date.now() + 10_000)
+      tokenReply = { status: 400, body: { error: oauthError, detail: MARKER } }
+      const res = await fetchCredentials()
+      const text = await res.text()
+
+      expect(res.status).toBe(409)
+      expect(text).toContain('plaud_reconnect_required')
+      expect(text).not.toContain(MARKER)
+    },
+  )
+
+  test('treats invalid_client on refresh as unavailable instead of user reconnect required', async () => {
     expiresAt = new Date(Date.now() + 10_000)
-    tokenReply = { status: 400, body: { error: 'invalid_grant', detail: MARKER } }
+    tokenReply = { status: 401, body: { error: 'invalid_client', detail: MARKER } }
     const res = await fetchCredentials()
     const text = await res.text()
 
-    expect(res.status).toBe(409)
-    expect(text).toContain('plaud_reconnect_required')
+    expect(res.status).toBe(503)
+    expect(text).toContain('plaud_unavailable')
+    expect(text).not.toContain('plaud_reconnect_required')
     expect(text).not.toContain(MARKER)
   })
 })

@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 
-import { Rejected } from './adapter'
+import { isCredentialRejected, Rejected } from './adapter'
 import { permit, conflict, day, missing } from './contract'
 import { resolveOwner } from './service'
 
@@ -13,6 +13,8 @@ const pending = (s: Step) => ['queued', 'sending', 'running', 'waiting'].include
 const uncertain = 'Entrega não confirmada. Confira no serviço antes de iniciar outro pedido.'
 const revoked = 'Acesso indisponível. O trabalho já enviado pode continuar no serviço.'
 const stale = 'A confirmação venceu. Crie outro pedido.'
+const reauthorizationError =
+  'Credencial recusada ou revogada. Reautorize a conexão nas configurações de Plugins.'
 const lease = 180_000
 const interval = 30_000
 
@@ -53,8 +55,13 @@ async function request(
       const remote = await adapter.status(target, token, step.remote, share)
 
       return captured({ ...step, result: share }, remote)
-    } catch {
-      return { ...step, error: 'Não foi possível atualizar. O envio não será repetido.' }
+    } catch (error) {
+      return {
+        ...step,
+        error: isCredentialRejected(error)
+          ? reauthorizationError
+          : 'Não foi possível atualizar. O envio não será repetido.',
+      }
     }
   }
 
@@ -84,6 +91,10 @@ async function request(
 
     return blocked(step)
   } catch (error) {
+    if (isCredentialRejected(error)) {
+      return { ...step, status: 'failed', error: reauthorizationError }
+    }
+
     return error instanceof Rejected
       ? { ...step, status: 'failed', error: 'O serviço recusou o pedido.' }
       : { ...step, status: 'unknown', error: uncertain }

@@ -4,6 +4,11 @@ import dns from 'node:dns/promises'
 import { z } from 'zod'
 
 import { isBlockedAddress, pinnedRequest } from '../../lib/net/safe-outbound'
+import {
+  extractOAuthErrorCode,
+  extractWwwAuthenticateErrorCode,
+  isRevokedRefreshError,
+} from '../oauth-refresh-errors'
 
 import { Rejected } from './adapter'
 
@@ -50,6 +55,49 @@ const resultSchema = z.object({
 })
 const versions = new Set(['2025-11-25', '2025-06-18', '2025-03-26'])
 const byteLimit = 1024 * 1024
+const errorInspectByteLimit = 4096
+
+/**
+ * Inspect only bounded error metadata (WWW-Authenticate error code or a small
+ * JSON error code) to detect revoked/expired credentials without retaining or
+ * exposing upstream headers, URLs or response bodies.
+ */
+async function isRevokedMcpResponse(response: Response): Promise<boolean> {
+  const headerCode = extractWwwAuthenticateErrorCode(response.headers.get('www-authenticate'))
+
+  if (isRevokedRefreshError(headerCode)) {
+    await response.body?.cancel().catch(() => {})
+
+    return true
+  }
+  const reader = (response.body as ReadableStream<Uint8Array> | null)?.getReader()
+
+  if (!reader) return false
+  const decoder = new TextDecoder()
+  let text = ''
+  let size = 0
+
+  try {
+    while (size < errorInspectByteLimit) {
+      const part = await reader.read()
+
+      if (part.done) break
+      const remaining = errorInspectByteLimit - size
+      const slice =
+        part.value.byteLength > remaining ? part.value.subarray(0, remaining) : part.value
+
+      size += slice.byteLength
+      text += decoder.decode(slice, { stream: true })
+    }
+    text += decoder.decode()
+  } catch {
+    return false
+  } finally {
+    await reader.cancel().catch(() => {})
+  }
+
+  return isRevokedRefreshError(extractOAuthErrorCode(text))
+}
 
 async function readReply(response: Response, id: number): Promise<unknown> {
   const reader = (response.body as ReadableStream<Uint8Array> | null)?.getReader()
@@ -145,9 +193,17 @@ export class McpClient {
       })
 
       if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          await response.body?.cancel().catch(() => {})
+          throw new Rejected('MCP request denied', response.status, true)
+        }
+        if (response.status === 400) {
+          const reauth = await isRevokedMcpResponse(response)
+
+          throw new Rejected('MCP request denied', response.status, reauth)
+        }
         await response.body?.cancel().catch(() => {})
-        if ([400, 401, 403, 404].includes(response.status))
-          throw new Rejected('MCP request denied', response.status)
+        if (response.status === 404) throw new Rejected('MCP request denied', response.status)
         throw new Error('MCP transport failed')
       }
       const session = response.headers.get('Mcp-Session-Id')
@@ -168,7 +224,8 @@ export class McpClient {
     try {
       return await Promise.race([operation(), timeout])
     } catch (error) {
-      if (error instanceof Rejected) throw new Rejected('MCP request denied', error.status)
+      if (error instanceof Rejected)
+        throw new Rejected('MCP request denied', error.status, error.reauthorizationRequired)
       // eslint-disable-next-line preserve-caught-error -- Transport causes can contain credentials.
       throw new Error('MCP request failed; outcome may be unknown')
     } finally {

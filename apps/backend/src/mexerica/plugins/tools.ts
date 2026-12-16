@@ -11,6 +11,7 @@ import { activeAudience, services } from './runtime'
 import { overviewTargets, projectOverview, projectThread } from './overview'
 import { markBots } from './private-bots'
 import { allowed, propose } from './service'
+import { isPluginReauthorizationError, pluginReauthorizationToolError } from './verification'
 
 import type { Audience, Connection, RecordPlan } from './contract'
 import type { Services } from './service'
@@ -264,6 +265,8 @@ export async function pluginTools(
           } catch (error) {
             if (error instanceof AppError && error.code in refusals)
               return toolError(refusals[error.code as keyof typeof refusals])
+            if (isPluginReauthorizationError(error))
+              return pluginReauthorizationToolError(current.teamId)
             if (name === 'plugin_local_finish' && error instanceof AppError && error.status === 409)
               return toolError(
                 'Check plugin_status. If the local step is still running, retry only plugin_local_finish. Never repeat the work.',

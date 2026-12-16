@@ -51,6 +51,7 @@ export function createRestAdapters(transport: RestTransport = (url, init) => fet
           throw new Rejected(
             `Serviço recusou a operação (HTTP ${String(response.status)}).`,
             response.status,
+            response.status === 401 || response.status === 403,
           )
         throw new Error('Serviço indisponível; resultado da operação incerto.')
       }
