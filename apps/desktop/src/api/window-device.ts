@@ -40,6 +40,9 @@ export type WindowDeviceApi = VisionApi & {
   onUnsavedWindowReview: (callback: (id: number) => void) => () => void
   onUnsavedWindowFinish: (callback: (id: number, confirmed: boolean) => void) => () => void
   onWindowFullScreenChanged?: (cb: (fullScreen: boolean) => void) => () => void
+  nativeControl(
+    action: 'status' | 'open' | 'pair' | 'disconnect' | 'accessibility' | 'foreground',
+  ): Promise<{ installed: boolean; connected: boolean; mac: boolean; foreground: boolean }>
   deviceGetIdentity(): Promise<DeviceIdentity>
   deviceSetLabel(label: string): Promise<DeviceIdentity>
   stopDockTabWatch(tabId: string): void

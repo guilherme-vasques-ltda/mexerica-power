@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0f82ee0c9ba09891cea1516b949b13952afa83f0fa5331f162490abe9834a528",
+  "pageVersion": "sha256:f7a7be46e8457dab2d5132e4b7b06ab3e2043df6700a58f5a8a4837f1e872c9b",
   "claims": [
     {
       "id": "claim_e300b7c1f1574143be43aaebb17e51c1",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/openab/Cargo.toml",
-          "version": "repo-file-v1:sha256:d443f117fc021b047df446ab31e3d7a2907ea58f05f46575d1b7826830d004e5"
+          "version": "repo-file-v1:sha256:91e2d894d066b60cb572fa678b660746c481d69441bccce8617b036e62d1023e"
         }
       ]
     },
@@ -112,11 +112,29 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/mcp/meta_tool.rs",
-          "version": "repo-file-v1:sha256:008b024826296b01ccc8d7703956eb56028293b4c2f92fe19ebb1675a054f82c"
+          "version": "repo-file-v1:sha256:debbc55fc2aa8aedaa2a5ed6162de3d316403d092366d75cc585a5d7c2fe633b"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/antigravity-dispatcher.test.ts",
           "version": "repo-file-v1:sha256:8759355eb20c9554bf505b3ccd43d4baa006559e9f2c885730024af18f786668"
+        }
+      ]
+    },
+    {
+      "id": "claim_b63e4222116c6011a52105d1e5a654e5",
+      "statement": "OpenAB retains bundled TLS roots and the existing MCP and OAuth redirect boundaries.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-core/src/http_client.rs",
+          "version": "repo-file-v1:sha256:aa724335e90c6552ea257a1fd3f16157df7aff4a2f16802304bb431d424cbcc4"
+        },
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/http_client.rs",
+          "version": "repo-file-v1:sha256:8c8828ffd7a4966aa55be738c2c8e0939060531ebc2a6598e95e16da936c18ab"
+        },
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/http_client.rs",
+          "version": "repo-file-v1:sha256:353204dc2185975b70f63fa2aa8c1bae5be8f99f1b920fee17ad28df89dab068"
         }
       ]
     }

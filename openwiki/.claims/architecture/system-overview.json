@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bb7866d8057783d9560ae8dde9e9c9586d4cd0cc2a24efd2263480fb3d499748",
+  "pageVersion": "sha256:41c87b1c8cc8f044548c29e2c8114a691b5dc5ad9b12688552e9c5ddeee1c499",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:79ed2df539a3184ce6eeb90ec1da301f6b1445e4b84bb3f2734a8c77c3459db1"
+          "version": "repo-file-v1:sha256:99aa69146464be1a394eef38886675f3623c71fa857e262b7a8d23dfb14a59a9"
         }
       ]
     },
@@ -55,12 +55,12 @@
       "statement": "POST /agent/chat resolves the team, conversation and credential access, re-attaches to an existing run for the same streamId, resolves the conversation's runtime (queuing when sign-in is pending or the computer is offline), admits the message, launches the turn in the background and returns a server-sent-event stream of the run.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L267-L299",
-          "version": "repo-lines-v1:sha256:af143c60b16e7d8b912556767cb20b481c54f84766d587fe3e3bb314ceb6e6b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyMjRjZTViZjgwM2E3ZGJjNjFlMDg4ZTQ2NjFlYzI0OGMyMTA3MGIxYWY0OWUwNDhjZmMxNWFmM2QyMGZjZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlZDM0YmQ4OWFjZTU5MWQ3YmU0OTk5YTIzMzMwOTljYWUzOTVhZThmMWJiMmM5MzAwZWQyZjE2NDVjN2M2YWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUifQ"
+          "resource": "repo://apps/backend/src/routes/agent/chat-post-admission.ts",
+          "version": "repo-file-v1:sha256:a5e2306ad10183b3a4e98a278dbcea79f5a56301e9a53a4c3597f2ee698d1d79"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:318f0d27b2d045f608f54503acc3ae4a10030eedd28a685a619e7f047c364764"
+          "version": "repo-file-v1:sha256:830f9ab284bf1624bc546cd250b5f4c6e68acf19a054509dae1c3412955732b5"
         }
       ]
     },

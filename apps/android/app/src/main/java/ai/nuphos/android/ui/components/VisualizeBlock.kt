@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.components
 
 import android.annotation.SuppressLint
@@ -163,7 +164,18 @@ root.setAttribute('data-theme',api.theme);
             "<meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\">" +
             "<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
             themeStyle(dark, vars) + "<script>${BRIDGE.replace("__THEME__", if (dark) "dark" else "light")}</script></head>" +
-            html
+            stripResourceHints(html)
+
+    private val LINK_TAG = Regex("<link(?=[\\s/>])(?:\"[^\"]*\"|'[^']*'|[^>\"'])*+>", RegexOption.IGNORE_CASE)
+    private val ATTRIBUTE = Regex("""([^\s="'<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?""")
+    private val HINTS = setOf("dns-prefetch", "preconnect", "prefetch", "prerender", "preload", "modulepreload")
+
+    fun stripResourceHints(html: String): String =
+        LINK_TAG.replace(html) { link ->
+            val rel = ATTRIBUTE.findAll(link.value, 5).firstOrNull { it.groupValues[1].equals("rel", ignoreCase = true) }
+            val tokens = rel?.groupValues?.drop(2)?.firstOrNull { it.isNotEmpty() }?.split(Regex("\\s+"))
+            if (tokens?.any { it.lowercase() in HINTS } == true) "" else link.value
+        }
 
     /** What the running page is told when the app's theme changes. */
     fun themeMessage(dark: Boolean, vars: Map<String, String>): String = buildJsonObject {

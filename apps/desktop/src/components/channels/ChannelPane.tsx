@@ -2,6 +2,7 @@
 import { useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import { usePaneId } from '../../app/workspace/WorkspacePaneContext'
+import { useAgentSessions } from '../sidebar/agentSessions'
 import { api } from '../../api'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
@@ -158,7 +159,8 @@ export function ChannelPane({
     onOpenSession,
     !messages.length,
   )
-  const approvals = toolApprovalRows(teamId, bot, botOwned, botState)
+  const listedBot = useAgentSessions(teamId).data?.find((session) => session.sessionId === bot)
+  const approvals = toolApprovalRows(teamId, bot, botOwned, botState, listedBot?.approvalCards)
   const cards = useBotChatCards(teamId, channelId, bot, canOpenTask, onOpenNuphosLink)
   const events = detail?.timelineEvents ?? EMPTY_EVENTS
   const extraRows = useMemo(

@@ -7,7 +7,7 @@ import * as identity from '@/lib/identity'
 import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
-import { JOIN_TIMEOUT_MS, reportJoinTimeouts } from './join-outcomes'
+import { enforceMeetingDurationCaps, JOIN_TIMEOUT_MS, reportJoinTimeouts } from './join-outcomes'
 import { chatInMeeting, handleRecallEvent, joinMeeting, leaveMeetingTask } from './meetings'
 import * as recall from './recall'
 
@@ -24,7 +24,12 @@ const status = spyOn(recall, 'meetingBotStatus')
 const thread = spyOn(threads, 'createAgentThread')
 const turn = spyOn(turns, 'startConversationTurn')
 const configured = spyOn(recall, 'recallConfig').mockReturnValue({
+  allowedTeams: ['team'],
   botsPerTeamPerDay: 10,
+  maxConcurrentBotsPerTeam: 1,
+  waitingRoomTimeoutSeconds: 300,
+  nooneJoinedTimeoutSeconds: 300,
+  maxDurationSeconds: 7_200,
 } as never)
 const member = spyOn(identity, 'getTeamMembership').mockResolvedValue({ role: 'member' } as never)
 
@@ -33,6 +38,14 @@ const actor = (sessionId: string) => ({ userId: 'owner', teamId: 'team', session
 beforeEach(() => {
   memory = portabilityDb()
   for (const spy of [created, left, typed, status, thread, turn]) spy.mockReset()
+  configured.mockReturnValue({
+    allowedTeams: ['team'],
+    botsPerTeamPerDay: 10,
+    maxConcurrentBotsPerTeam: 1,
+    waitingRoomTimeoutSeconds: 300,
+    nooneJoinedTimeoutSeconds: 300,
+    maxDurationSeconds: 7_200,
+  } as never)
   created.mockResolvedValue('recall-bot')
   left.mockResolvedValue()
   typed.mockResolvedValue()
@@ -353,4 +366,64 @@ test('a bot that got in logs joined, and one its Task called back before it got 
   await handleRecallEvent('delivery-2', ended('bot_received_leave_call'))
   expect(warnings.lines()).toEqual([])
   expect(info.lines()).toHaveLength(1)
+})
+
+test('a workspace outside RECALL_ALLOWED_TEAMS is refused before Recall is called', async () => {
+  configured.mockReturnValue({
+    allowedTeams: ['other-team'],
+    botsPerTeamPerDay: 10,
+    maxConcurrentBotsPerTeam: 1,
+  } as never)
+
+  await expect(joinMeeting(actor('bot'), 'https://meet.example.com/abc')).rejects.toThrow(
+    'Meetings are not enabled for this workspace.',
+  )
+  expect(created).not.toHaveBeenCalled()
+})
+
+test('joinMeeting forwards the caller locale to createMeetingBot for the localized notice', async () => {
+  await joinMeeting({ ...actor('bot'), locale: 'pt-BR' }, 'https://meet.example.com/abc')
+
+  expect(created.mock.calls[0]?.[0]).toMatchObject({ botName: 'Ada', locale: 'pt-BR' })
+})
+
+test('a live call past maxDurationSeconds leaves immediately on webhook without waking the Task', async () => {
+  const { threadId } = await joinMeeting(actor('bot'), 'https://meet.example.com/abc')
+  const threeHoursAgo = new Date(Date.now() - 3 * 60 * 60_000)
+
+  await agentConversations().updateOne(
+    { sessionId: threadId },
+    { $set: { createdAt: threeHoursAgo, lastActiveAt: threeHoursAgo } },
+  )
+
+  await handleRecallEvent('delivery-late', {
+    event: 'transcript.data',
+    data: {
+      data: { words: [{ text: 'still going' }], participant: { id: 1, name: 'Can' } },
+      bot: { id: 'recall-bot' },
+    },
+  })
+
+  expect(left).toHaveBeenCalledWith('recall-bot')
+  expect(turn).not.toHaveBeenCalled()
+  expect((await conversation(threadId)).meeting?.endedAt).toBeInstanceOf(Date)
+})
+
+test('enforceMeetingDurationCaps leaves expired calls and retries if leaveMeeting fails', async () => {
+  const sent = Date.now()
+  const threadId = await sentAt(sent)
+
+  // Still inside the 2h cap: untouched.
+  expect(await enforceMeetingDurationCaps(sent + 60 * MINUTE, 7_200)).toBe(0)
+  expect(left).not.toHaveBeenCalled()
+
+  // Transient Recall error: does not mark ended so the next probe retries.
+  left.mockRejectedValueOnce(new Error('502'))
+  expect(await enforceMeetingDurationCaps(sent + 125 * MINUTE, 7_200)).toBe(0)
+  expect((await conversation(threadId)).meeting?.endedAt).toBeUndefined()
+
+  // Next tick succeeds: leaves and marks ended.
+  expect(await enforceMeetingDurationCaps(sent + 130 * MINUTE, 7_200)).toBe(1)
+  expect(left).toHaveBeenCalledTimes(2)
+  expect((await conversation(threadId)).meeting?.endedAt).toBeInstanceOf(Date)
 })

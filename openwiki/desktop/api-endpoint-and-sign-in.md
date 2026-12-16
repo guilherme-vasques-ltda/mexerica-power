@@ -25,6 +25,8 @@ sources:
     resource: repo://apps/desktop/electron/auth/passkey.ts
   - id: openwiki-source-3f7dabbab332a5d424fcfb42
     resource: repo://apps/desktop/electron/auth/token-store.ts
+  - id: openwiki-source-fe7fb919036ee538a055e231
+    resource: repo://apps/desktop/electron/backend-socket.test.ts
   - id: openwiki-source-553908250cc4e9b4ed5c39e6
     resource: repo://apps/desktop/electron/backend-socket.ts
   - id: openwiki-source-61a6799ae5bdf4d3bcc73959
@@ -47,10 +49,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-4ab74900f610e475da666cac
     resource: repo://apps/desktop/src/views/settings/PasskeyList.tsx
-  - id: openwiki-source-45d9b3c65a343567ea171ac0
-    resource: repo://apps/desktop/src/views/settings/twoFactorAvailability.ts
   - id: openwiki-source-8dc77ec8eaa95c3f4a4ba2e7
     resource: repo://apps/desktop/src/views/settings/TwoFactorSection.tsx
+  - id: openwiki-source-45d9b3c65a343567ea171ac0
+    resource: repo://apps/desktop/src/views/settings/twoFactorAvailability.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -247,6 +249,9 @@ result for the backend URL and dials through it, trying entries in order,
 re-resolving so a VPN switched on or off is followed, and keeping one agent per
 proxy so an open tunnel is not cut when rules change. A PAC script that never
 answers does not keep the computer offline: the first dial proceeds after a wait.
+Repeated reconnects report each distinct failure once until a connection
+succeeds. Alternating proxy errors therefore remain distinguishable without
+producing a new report for every retry.
 
 ## Related
 

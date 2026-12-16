@@ -1,12 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { CircleDashed } from 'lucide-react'
-
+import { Tooltip } from '../../components/ui/tooltip'
 import { locale, t } from '../../i18n'
 
 import { currentContextUsage } from './contextUsage'
 
-import type { ContextControl } from './contextUsage'
 import type { RuntimeExecution } from '../../lib/runtimeExecution'
+import type { ContextControl } from './contextUsage'
 
 export type ChatContextUsage = {
   usedTokens: number
@@ -29,27 +28,47 @@ export function ChatContextStatus({ usage }: { usage?: ChatContextUsage | null }
     !Number.isFinite(usage.usedTokens) ||
     !Number.isFinite(usage.limitTokens) ||
     usage.usedTokens < 0 ||
+    usage.usedTokens > usage.limitTokens ||
     usage.limitTokens <= 0
   )
     return null
 
-  const percent = Math.min(
-    100,
-    Math.max(0, Math.round((usage.usedTokens / usage.limitTokens) * 100)),
-  )
+  const share = (usage.usedTokens / usage.limitTokens) * 100
+  const used = t('{percent}% of context used', { percent: Math.round(share) })
   const remaining = t('{remaining} of {limit} tokens left after the last reply', {
-    remaining: Math.max(0, usage.limitTokens - usage.usedTokens).toLocaleString(locale),
+    remaining: (usage.limitTokens - usage.usedTokens).toLocaleString(locale),
     limit: usage.limitTokens.toLocaleString(locale),
+  })
+  const tokens = t('{tokens} tokens', {
+    tokens: `${compact.format(usage.usedTokens)} / ${compact.format(usage.limitTokens)}`,
   })
 
   return (
-    <div
-      title={remaining}
-      className="mt-1.5 flex items-center justify-end gap-1.5 px-1 text-xs tabular-nums text-tertiary"
+    <Tooltip
+      content={tokens}
+      align="end"
+      trigger={
+        <span
+          tabIndex={0}
+          role="img"
+          aria-label={`${used} · ${tokens} · ${remaining}`}
+          className="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-secondary hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus"
+        />
+      }
     >
-      <CircleDashed aria-hidden className="size-3 shrink-0" />
-      <span>{t('{percent}% of context used', { percent })}</span>
-      <span className="sr-only">{remaining}</span>
-    </div>
+      <svg
+        aria-hidden
+        viewBox="0 0 16 16"
+        className="size-4 -rotate-90"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
+        <circle cx="8" cy="8" r="6" opacity="0.22" />
+        <circle cx="8" cy="8" r="6" pathLength="100" strokeDasharray={`${String(share)} 100`} />
+      </svg>
+    </Tooltip>
   )
 }
+
+const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 })

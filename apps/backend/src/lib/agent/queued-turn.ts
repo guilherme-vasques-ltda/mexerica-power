@@ -7,6 +7,8 @@ import { conversationExecutionState } from '@/lib/claude-code-preview/session-ex
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
+import { recoverQueuedCardReplies } from '@/mexerica/decision-cards/chat-reply'
+import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
 
 import { reportUndelivered, runTurn } from './conversation-turn'
 import { getConversationBySessionId } from './db'
@@ -133,12 +135,11 @@ export async function startQueuedTurn(
   sessionId: string,
   released = false,
 ): Promise<void> {
-  // Before the claim, whose release would start the queue again.
-  const waiting = queueHead(await listPendingUserMessages(userId, sessionId), userId)[0]
-
-  if (waitingOutRefusal(waiting, released)) return
+  const pending = await listPendingUserMessages(userId, sessionId)
   const target = await getConversationBySessionId(sessionId)
 
+  await recoverQueuedCardReplies(target, pending)
+  if (waitingOutRefusal(queueHead(pending, userId)[0], released)) return
   const runtime = await ready(userId, sessionId, target)
 
   if (!runtime) return
@@ -245,9 +246,8 @@ async function launchChat(
   const actorUserId = item.actorUserId ?? target.userId
   const fields = { user_id: target.userId, session_id: target.sessionId, message_id: item.id }
 
-  // Someone removed from the conversation or the team since sending no longer speaks in it.
   const member =
-    actorUserId === target.userId ||
+    (actorUserId === target.userId && !isLateApprovalNotice(item)) ||
     (Boolean(target.teamId) && (await getTeamMembership(actorUserId, target.teamId ?? '')) !== null)
 
   if (!member || !(await canReplyIn(target, actorUserId))) {

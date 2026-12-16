@@ -85,6 +85,19 @@ export function decideErrorToast(e: unknown): ErrorToastDecision {
   return { action: 'suppress', reason: 'unexpected_error' }
 }
 
+export function safeApiErrorDescription(
+  e: unknown,
+  describe: (code: string | undefined) => string,
+  networkFallback: string,
+): string | undefined {
+  const { code } = parseAtlasError(e)
+
+  if (decideErrorToast(e).action === 'show') return describe(code)
+  if (code === undefined && !isAccountGone(e) && isNetworkError(e)) return networkFallback
+
+  return undefined
+}
+
 /**
  * Opening a chat failed because this reader can never see it: it is private to
  * people they are not, or it was deleted. The backend answers both with the

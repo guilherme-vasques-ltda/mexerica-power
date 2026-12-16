@@ -34,6 +34,8 @@ export type AgentInputRequest = {
   planId?: string
   /** The tool call a Desktop-listed `tool-approval` row allows or denies; the server never sends one. */
   toolCallId?: string
+  approvalWaitId?: string
+  approvalTimedOut?: boolean
   /** What that call was given, shown as in the Task panel. */
   input?: unknown
   /** The desktop a `computer` request hands over. */
@@ -48,4 +50,21 @@ export type AgentInputRequest = {
   /** When the agent last rewrote it with update_user_decision. */
   updatedAt?: string
   status: 'open' | 'answered' | 'dismissed'
+}
+
+export type AgentApprovalCard = {
+  waitId: string
+  toolCallId: string
+  toolName: string
+  askedAt: string
+  status: 'waiting' | 'timed_out' | 'finished' | 'answered' | 'answered_in_chat'
+  canAnswer: boolean
+  chatClosable?: boolean
+  late?: boolean
+  delivery?: 'pending' | 'delivered' | 'failed'
+}
+
+export type AgentDecisionCardState = {
+  approvalCards?: AgentApprovalCard[]
+  answeredInChat?: { requestId: string; messageId?: string }[]
 }

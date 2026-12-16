@@ -19,20 +19,28 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts
   - id: openwiki-source-e30d1356c65fd22bd34092ab
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-timers.ts
+  - id: openwiki-source-6bb1d0392fb1208e27db26a2
+    resource: repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts
   - id: openwiki-source-3162dbde573470f88ac4b489
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts
   - id: openwiki-source-a42479162e4d737adea1dbcc
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-browser.ts
+  - id: openwiki-source-38fc81c83546f1bb9879183e
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts
   - id: openwiki-source-e5369ad460c69ff24412dd72
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts
   - id: openwiki-source-e824a34d7041338b89c22485
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
+  - id: openwiki-source-fd1d93a0ca90140f1b91efd1
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts
   - id: openwiki-source-d377c76cdf0361df7b6e3dcf
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts
   - id: openwiki-source-a8e45670913cbdbfd8b232bb
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts
   - id: openwiki-source-3a3b0691cab6d4c386dbfc63
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts
+  - id: openwiki-source-5cc06334eb06d1f46550a80b
+    resource: repo://apps/backend/src/lib/meetings/recall.test.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
@@ -139,6 +147,10 @@ rather than killing other conversations sharing it. `runClaudeCodePreviewPrompt`
 
 ## Permission requests
 
+Native computer-control requests keep the action summary with the pending
+decision rather than publishing raw input in the transcript. The approval
+belongs to the conversation. See [Desktop controls](../desktop/local-runtime.md#computer-use-permissions).
+
 After a [plugin read](integrations-and-credentials.md#project-progress-in-capy),
 `permissionAfterPluginRead` requires a human decision for native and MCP
 calls even under Full Access. This also applies to scheduled wake-ups and
@@ -154,20 +166,30 @@ approval, the request is refused.
 `handleOpenAbPermissionRequest` (`openab-permission-bridge.ts`) decides how an
 agent's ordinary tool-permission request is answered outside that exception:
 
-1. If the conversation has **Full Access** (session bypass), it selects the
+1. If **Full Access** applies and the action does not require an explicit
+   decision, the bridge selects the
    agent's `allow_once` option and emits an `authorization-decision` frame.
 2. A **headless** turn (trigger, wake-up) may auto-allow read-only and
    reply-where-called tools (`unattended-permission.ts`).
 3. A fail-fast unattended turn with nobody to ask is rejected (so the agent can
    reply with the refusal) unless it runs in its owner's own Bot chat.
 4. Otherwise a wait of kind `agent-permission` is registered and the tool card
-   is revealed for anyone in the conversation to answer. The wait lasts at most
+   is revealed for the authorized person to answer. The live wait lasts at most
    two minutes (`OPENAB_PERMISSION_DECISION_TIMEOUT_MS`), inside OpenAB's prompt
    window, so a missed approval fails closed.
-5. If the conversation owner sends a new message while an approval is pending,
-   pending approvals are superseded and the tool is not run.
+5. A new admitted message can supersede eligible approvals for its sender.
+   A [late card answer](conversations-and-turns.md#decisions-and-approvals)
+   is delivered separately and cannot run the expired call.
 
 A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
+
+### Meeting participation
+
+`meeting_join` always requires a person's approval for that call, even
+with Full Access. There is no standing approval. Unattended turns without
+an eligible owner chat cannot join. The meeting Bot posts a pinned notice
+in the caller's language identifying itself and explaining where transcripts
+go. See [meeting settings](../operations/self-hosting-deployment.md#meeting-settings).
 
 ## Mexerica tools exposed to the agent
 

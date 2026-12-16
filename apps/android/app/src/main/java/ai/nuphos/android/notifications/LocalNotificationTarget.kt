@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.notifications
 
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,13 +20,15 @@ class PendingLocalNotification {
     val value = mutable.asStateFlow()
     fun offer(target: LocalNotificationTarget) { mutable.value = target }
     fun clear() { mutable.value = null }
-    fun take(account: String?, team: String?, aiAllowed: Boolean): LocalNotificationTarget? {
+    fun take(account: String?, memberTeams: Set<String>?, aiAllowed: Boolean): LocalNotificationTarget? {
         val target = mutable.value ?: return null
-        if (account == null || team == null) return null
-        if (target.accountId != account || target.teamId != team) { clear(); return null }
+        if (account == null) return null
+        if (target.accountId != account) {
+            mutable.compareAndSet(target, null)
+            return null
+        }
         // A transient consent lookup failure is not a denial; explicit revocation clears elsewhere.
-        if (!aiAllowed) return null
-        clear()
-        return target
+        if (!aiAllowed || memberTeams == null) return null
+        return if (mutable.compareAndSet(target, null) && target.teamId in memberTeams) target else null
     }
 }

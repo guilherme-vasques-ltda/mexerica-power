@@ -20,7 +20,7 @@ import { homedir } from 'node:os'
 import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { cmdShell } from './cmd-shell.mjs'
+import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
 import { hermesProfile } from './hermes-session.mjs'
 import { nuphosBridgeMcpServers } from './mcp-bridge-config.mjs'
 import {
@@ -392,9 +392,8 @@ export function runShim({
     const launch = cmdShell(command[0], command.slice(1))
 
     return spawn(launch.file, launch.args, {
-      env,
+      ...cmdLaunchOptions(launch, env),
       stdio: ['pipe', 'pipe', filterStderr ? 'pipe' : 'inherit', ...(handoff ? ['pipe'] : [])],
-      shell: launch.shell,
       windowsHide: true,
     })
   },

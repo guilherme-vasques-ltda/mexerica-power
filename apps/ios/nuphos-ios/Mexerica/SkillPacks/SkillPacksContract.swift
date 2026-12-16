@@ -258,8 +258,9 @@ enum SkillPacks {
 
     /// The code of `{ code, message }`, which the app words in its own language; a bare string is read as a code too.
     private static func problem(_ value: Any?) -> String? {
+        guard let value, !(value is NSNull) else { return nil }
         if let text = value as? String { return text }
-        guard let object = value as? [String: Any] else { return nil }
+        guard let object = value as? [String: Any] else { return "" }
         return object["code"] as? String ?? ""
     }
 

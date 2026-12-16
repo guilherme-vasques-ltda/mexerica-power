@@ -2,6 +2,12 @@
 import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
+import { isSkillScanRefusal } from '@/mexerica/skill-validation/problem'
+import {
+  checkStoredSkill,
+  sameSkillEtags,
+  skillSnapshotChanged,
+} from '@/mexerica/skill-validation/store-snapshot'
 
 import { skillMetadataRepository } from '../metadata'
 import { normalizeSkillScope, skillObjectKey } from '../scope'
@@ -10,7 +16,6 @@ import { PreconditionFailedError } from '../write-condition'
 import {
   etagsByRelativeKey,
   listSkillPackageObjects,
-  mutationError,
   refreshScopeAfterMutation,
   requireSkillsStore,
   scopeRelativeKey,
@@ -35,7 +40,7 @@ export async function deleteSkillObject(
   const skillName = skillNameFromObjectKey(relKey)
 
   if (!skillName) {
-    throw new AppError(400, 'invalid_input', `key must be skills/<name>/... (${relKey})`)
+    throw new AppError(400, 'invalid_input', 'key must be skills/<name>/...')
   }
   const s3Key = skillObjectKey(normalized, relKey)
   const s3 = requireSkillsStore(normalized)
@@ -45,18 +50,42 @@ export async function deleteSkillObject(
 
   if (previousResult) {
     if (previousResult.status === 'applied') return
-    throw new AppError(
-      409,
-      'skill_mutation_already_finished',
-      `Skill mutation ${mutationId} already finished with status ${previousResult.status}`,
-    )
+    throw new AppError(409, 'skill_mutation_already_finished', 'The skill change already finished')
   }
   const beforeObjects = await listSkillPackageObjects(s3, normalized, skillName)
   const head = await s3.headObject(s3Key)
 
   if (!head) {
-    throw new AppError(404, 'skill_object_not_found', `Skill object not found: ${relKey}`)
+    throw new AppError(404, 'skill_object_not_found', 'The skill file was not found')
   }
+  const beforeEtags = etagsByRelativeKey(normalized, beforeObjects)
+
+  if (beforeEtags[relKey] !== head.etag || (expectedEtag && expectedEtag !== head.etag))
+    throw skillSnapshotChanged()
+  const scan =
+    beforeObjects.length > 1
+      ? await checkStoredSkill(
+          normalized,
+          `skills/${skillName}/`,
+          beforeObjects,
+          new Map(),
+          s3.getObjectBody.bind(s3),
+          new Set([relKey]),
+          true,
+        ).catch((error: unknown) => {
+          if (!isSkillScanRefusal(error)) throw error
+
+          return null
+        })
+      : null
+
+  if (
+    !sameSkillEtags(
+      beforeEtags,
+      etagsByRelativeKey(normalized, await listSkillPackageObjects(s3, normalized, skillName)),
+    )
+  )
+    throw skillSnapshotChanged()
   const mutation = {
     mutationId,
     scope: normalized,
@@ -64,28 +93,34 @@ export async function deleteSkillObject(
     action: 'delete_object' as const,
     actor: context.actor,
     changedKeys: [relKey],
-    beforeEtags: etagsByRelativeKey(normalized, beforeObjects),
+    beforeEtags,
   }
 
   await repository.begin(mutation)
   try {
-    await s3.deleteObject(s3Key, expectedEtag ? { ifMatch: expectedEtag } : undefined)
+    await s3.deleteObject(s3Key, { ifMatch: head.etag })
   } catch (err) {
-    await repository.fail({ ...mutation, error: mutationError(err) })
-    if (err instanceof PreconditionFailedError)
-      throw new AppError(409, 'skill_edited', `${relKey} changed while it was being deleted`)
+    await repository.fail({ ...mutation, error: 'skill_delete_failed' })
+    if (err instanceof PreconditionFailedError) throw skillSnapshotChanged()
     throw err
   }
   const afterObjects = await listSkillPackageObjects(s3, normalized, skillName)
+  const expectedAfter = { ...beforeEtags }
+
+  delete expectedAfter[relKey]
+  const afterEtags = etagsByRelativeKey(normalized, afterObjects)
+  const unchanged = sameSkillEtags(expectedAfter, afterEtags)
 
   await repository.complete({
     ...mutation,
-    status: 'applied',
+    status: unchanged ? 'applied' : 'partial',
     recordStatus: afterObjects.length > 0 ? 'active' : 'deleted',
     createdNew: false,
-    afterEtags: etagsByRelativeKey(normalized, afterObjects),
+    afterEtags,
+    scan: unchanged && scan?.hasEntry ? { digest: scan.digest, policy: scan.policy } : null,
   })
   await refreshScopeAfterMutation(normalized)
+  if (!unchanged) throw skillSnapshotChanged()
 }
 
 /** Delete every object under skills/<name>/ in one server-side batch (single cache refresh). */
@@ -93,6 +128,7 @@ export async function deleteSkillByName(
   scope: string,
   name: string,
   context: SkillMutationContext,
+  options: { expectedEtags?: Record<string, string> } = {},
 ): Promise<DeleteSkillResult> {
   const normalized = normalizeSkillScope(scope)
   const skillName = validateSkillName(name)
@@ -106,7 +142,7 @@ export async function deleteSkillByName(
       throw new AppError(
         409,
         'skill_mutation_already_finished',
-        `Skill mutation ${mutationId} already finished with status ${previousResult.status}`,
+        'The skill change already finished',
       )
     }
 
@@ -120,8 +156,12 @@ export async function deleteSkillByName(
   const objects = await s3.listUnderPrefix(prefix)
 
   if (objects.length === 0) {
-    throw new AppError(404, 'skill_not_found', `Skill not found: ${skillName}`)
+    throw new AppError(404, 'skill_not_found', 'The skill was not found')
   }
+  const beforeEtags = etagsByRelativeKey(normalized, objects)
+
+  if (options.expectedEtags && !sameSkillEtags(options.expectedEtags, beforeEtags))
+    throw skillSnapshotChanged()
 
   const mutation = {
     mutationId,
@@ -130,7 +170,7 @@ export async function deleteSkillByName(
     action: 'delete_skill' as const,
     actor: context.actor,
     changedKeys: objects.map((object) => scopeRelativeKey(normalized, object.key)),
-    beforeEtags: etagsByRelativeKey(normalized, objects),
+    beforeEtags,
   }
 
   await repository.begin(mutation)
@@ -139,10 +179,10 @@ export async function deleteSkillByName(
 
   try {
     for (const obj of objects) {
-      await s3.deleteObject(obj.key)
+      await s3.deleteObject(obj.key, { ifMatch: obj.etag })
       keys.push(scopeRelativeKey(normalized, obj.key))
     }
-  } catch (err) {
+  } catch {
     if (keys.length > 0) {
       try {
         await refreshScopeAfterMutation(normalized)
@@ -150,11 +190,10 @@ export async function deleteSkillByName(
         // Best-effort cache refresh after a partial delete failure.
       }
     }
-    const detail =
+    const message =
       keys.length > 0
-        ? `Deleted ${String(keys.length)} of ${String(objects.length)} files before failure`
-        : 'Failed before deleting any files'
-    const message = err instanceof Error ? `${detail}: ${err.message}` : detail
+        ? 'Some of the skill files could not be deleted'
+        : 'The skill could not be deleted'
 
     if (keys.length > 0) {
       const afterObjects = await listSkillPackageObjects(s3, normalized, skillName)
@@ -167,6 +206,7 @@ export async function deleteSkillByName(
         changedKeys: keys,
         afterEtags: etagsByRelativeKey(normalized, afterObjects),
         error: message,
+        scan: null,
       })
     } else {
       await repository.fail({ ...mutation, error: message })
@@ -180,6 +220,7 @@ export async function deleteSkillByName(
     recordStatus: 'deleted',
     createdNew: false,
     afterEtags: {},
+    scan: null,
   })
   await refreshScopeAfterMutation(normalized)
 

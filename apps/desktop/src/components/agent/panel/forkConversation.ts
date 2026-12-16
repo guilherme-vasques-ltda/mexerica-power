@@ -1,5 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../../api.ts'
 import { t } from '../../../i18n/index.ts'
+import {
+  refreshWorktrees,
+  workspaceRequest,
+} from '../../../mexerica/project-workspaces/projectWorkspaceClient.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { finalizeIncompleteTools } from './clientTools.ts'
@@ -16,10 +21,10 @@ import { INTERRUPTED_TOOL_MESSAGE, uid } from './stall.ts'
 import { announceTimelineChange } from './timelineEvents.ts'
 import { toPersistedMessages } from './toUiMessages.ts'
 
-import type { PanelCtx } from './ctx'
-import type { Tab } from './model'
 import type { AgentConversationDetail } from '../../../api'
 import type { PermissionMode } from '../../../lib/permissionMode'
+import type { PanelCtx } from './ctx'
+import type { Tab } from './model'
 
 export type EditResend = { tabId: string; text: string; sourceSessionId: string }
 
@@ -148,6 +153,7 @@ export async function runForkConversation(
   ctx: ForkConversationCtx,
   sourceSessionId: string,
   edit?: { messageId: string; text: string },
+  isolated = false,
 ) {
   const {
     bypassBySession,
@@ -187,9 +193,40 @@ export async function runForkConversation(
       return
     }
     const messages = edit ? transcript.slice(0, cut) : transcript
-    const workspace = inheritedWorkspace(detail)
+    let workspace = inheritedWorkspace(detail)
     const permissionMode = inheritedPermissionMode(detail, sourceBypass)
     const tab = buildForkTab(detail, messages, credentialOptions)
+
+    if (
+      workspace &&
+      teamId &&
+      detail.runtimeId &&
+      typeof window !== 'undefined' &&
+      typeof window.api?.projectWorkspace === 'function'
+    ) {
+      const records = await refreshWorktrees(teamId)
+
+      if (isolated || records.some((item) => item.workspacePath === workspace?.path)) {
+        const created = await workspaceRequest('project-workspaces:fork', teamId, {
+          sourceSessionId,
+          sessionId: tab.sessionId,
+          runtimeId: detail.runtimeId,
+        })
+
+        if (!created || openGenerationRef.current !== generation) {
+          if (created)
+            await workspaceRequest('project-workspaces:release', teamId, {
+              id: created.id,
+              sessionId: tab.sessionId,
+            })
+          setOpeningConversation((cur) => (cur?.sessionId === sourceSessionId ? null : cur))
+
+          return
+        }
+        workspace = { kind: 'folder', path: created.workspacePath }
+        void refreshWorktrees(teamId).catch(() => {})
+      }
+    }
 
     await api.agentSyncConversationTranscript({
       sessionId: tab.sessionId,

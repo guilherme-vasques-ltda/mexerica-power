@@ -17,8 +17,14 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
   - id: openwiki-source-a6a25c199813920a993d1233
     resource: repo://apps/backend/src/mexerica/voice/relay/engine-list.ts
+  - id: openwiki-source-c471998757a607047aa18941
+    resource: repo://apps/desktop/electron/main/local-runtime/agent-login.test.ts
+  - id: openwiki-source-84516e859349142c7f3a6bad
+    resource: repo://apps/runtime/README.md
   - id: openwiki-source-7c6b8427f7535b1794b3c276
     resource: repo://apps/runtime/image/acp-shim.mjs
+  - id: openwiki-source-d12a16afa9f9481c9015f24e
+    resource: repo://apps/runtime/image/cmd-shell.mjs
   - id: openwiki-source-ffb476bdd188f2d953211813
     resource: repo://apps/runtime/image/mcp-http-bridge.mjs
   - id: openwiki-source-f40ecd2ec35eccc3eaa7a000
@@ -31,10 +37,10 @@ sources:
     resource: repo://apps/runtime/image/runtime-guard.sh
   - id: openwiki-source-5d7e554be7c108fda8ee2f53
     resource: repo://apps/runtime/image/session-home.mjs
-  - id: openwiki-source-84516e859349142c7f3a6bad
-    resource: repo://apps/runtime/README.md
   - id: openwiki-source-07048477ad94cd9bc7dc4b32
     resource: repo://apps/runtime/test/acp-shim.test.mjs
+  - id: openwiki-source-1cdcfd3cdff5c49870e26387
+    resource: repo://apps/runtime/test/cmd-shell.test.mjs
   - id: openwiki-source-ee2234ff2c2d9c6c7fece3b5
     resource: repo://apps/runtime/test/mexerica-opencode-shell.test.mjs
   - id: openwiki-source-019974677a3f37dc051e2bde
@@ -113,6 +119,12 @@ because decision waits can hold a tool call open for many minutes. This is how t
 [MCP endpoints](../backend/mcp-server.md)).
 
 ### acp-shim
+
+The runtime and Desktop share `cmd-shell.mjs` for launching agent commands.
+On Windows, the final path component determines whether the target is a
+`.cmd` or `.bat` launcher. Batch arguments use Windows shell quoting;
+ordinary executables retain direct argument passing. Desktop installation,
+updates and login use the same distinction.
 
 For Grok Build, Antigravity, OpenCode, Hermes and DeepSeek Harness, the shim
 respawns the agent with the conversation's environment and CLI home, syncs skills,

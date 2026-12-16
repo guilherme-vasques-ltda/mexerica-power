@@ -2,6 +2,7 @@
 import { runtimeAllows } from '../../../lib/runtimeExecution.ts'
 import { queuesFirst } from '../../../mexerica/queue/queue-first.ts'
 
+import type { AgentApprovalCard } from '../../../api/agent-input-request'
 import type { Message } from './model'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
 
@@ -22,4 +23,11 @@ export function routeSend(
     !questionId
 
   return steer || turnKind || !questionId ? { steer } : { steer, decisionReplyTo: questionId }
+}
+
+/** A server-owned approval can be released by a queued send even on a legacy runtime. */
+export function canQueuePastApproval(cards: readonly AgentApprovalCard[] | undefined): boolean {
+  return (
+    cards?.some((card) => card.status === 'waiting' && card.canAnswer && card.chatClosable) === true
+  )
 }
