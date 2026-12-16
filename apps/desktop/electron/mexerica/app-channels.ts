@@ -33,6 +33,7 @@ import { vaultFileChannels } from './vault-entries/file-channels'
 import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
 import { projectChannels } from './projects'
+import { searchChannels } from './search'
 import { voiceChannels } from './voice-realtime'
 
 import type {
@@ -53,6 +54,7 @@ export const mexericaAppChannels = {
   ...pluginChannels,
   ...homeChannels,
   ...projectChannels,
+  ...searchChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),

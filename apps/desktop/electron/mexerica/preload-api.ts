@@ -10,6 +10,7 @@ import { homePreloadApi } from './home-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
 import { sealedPreloadApi } from './sealed-preload'
+import { searchPreloadApi } from './search-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { storagePreloadApi } from './storage-preload'
 
@@ -202,6 +203,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:berga', teamId, op),
     ...homePreloadApi,
     ...projectsPreloadApi,
+    ...searchPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>

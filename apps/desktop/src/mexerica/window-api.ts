@@ -33,6 +33,7 @@ import type { EngineApi } from './engine/contract'
 import type { StorageWindowApi } from './files/window-api'
 import type { DraftWindowApi } from './files/attachment-upload'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
+import type { MessageSearchIpcResponse, MessageSearchParams } from './search/contract'
 import type { GmailReviewWindowApi } from './gmail-review/window-bridge'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
@@ -284,4 +285,8 @@ type MexericaBridge = AiBridge & {
   /** Null on a 404: the card is not shown. */
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
+  mexericaSearchMessages(
+    teamId: string,
+    params: MessageSearchParams,
+  ): Promise<MessageSearchIpcResponse>
 }
