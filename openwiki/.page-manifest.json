@@ -98,8 +98,8 @@
       "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "pageVersion": "sha256:5a9fc59ce2233209914e4340d4aa7ad41b77714c632445f4f82c7e89043e8bc8",
-      "gitHead": "d2485a12279a0e5fb14776a7529a5c1db5362b36"
+      "pageVersion": "sha256:40e1ec614011bb899b3104bf42ea470bd06b4394d580f6b93e044b7e9e2089e5",
+      "gitHead": "c0ae1b75488144069d77a26b251ae38a94eb1a5c"
     },
     "/openwiki/quickstart.md": {
       "gitHead": "36697318fe93366a4db8a65a3658583272dd3621",
