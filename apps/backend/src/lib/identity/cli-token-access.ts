@@ -66,6 +66,8 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/^(POST|PUT|PATCH|DELETE)$/, /^\/vault\/(devices|items)(\/|$)/],
   // Typed Vault entries are the person's alone, reads included (MEP-561).
   [/./, /^\/mexerica-vault\/(entries|files)(\/|$)/],
+  // Recent session history belongs to the signed-in person, never to bots or runs (MEP-886).
+  [/./, /^\/agent\/session-recents(\/|$)/],
 ]
 
 /**
