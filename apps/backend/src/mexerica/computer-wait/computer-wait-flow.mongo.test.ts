@@ -2167,4 +2167,113 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     expect(queue.find((e) => e.id === target.id)?.computerWait).toBeUndefined()
     expect(queue.find((e) => e.id === target.id)?.renderedText).toBe('Rollback apos desbloqueio')
   })
+
+  test('equal-timestamp reorder fence blocks resolvePriorPromotion until unlocked or abandoned', async () => {
+    const barrier = await hold(sendOf('Barreira fence resolve'))
+    const stamp = '2026-12-16T06:00:00.000Z'
+    const a = sendOf('Igual resolve A', { receivedAt: stamp })
+    const b = sendOf('Igual resolve B', { receivedAt: stamp })
+
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    await enqueuePendingUserMessage(owner, sessionId, b)
+    const waitA = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-fence-resolve-${a.id}`,
+      runtimeId,
+      item: a,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+    const stamped = stampComputerWait(a, waitA)
+
+    await pendingReplace.replacePendingEntry(owner, sessionId, a, stamped)
+    const op = await promotionGuards.lockReorderedPromotions(owner, sessionId, [a.id])
+
+    expect(op).toBeTruthy()
+    const unlockTimer = setTimeout(() => {
+      void promotionGuards.unlockReorderedPromotions(owner, sessionId, [a.id], op)
+    }, 60)
+
+    try {
+      const r = await promotionGuards.resolvePriorPromotion({
+        teamId,
+        sessionId,
+        owner,
+        userId: owner,
+        messageId: a.id,
+        intentId: waitA.intentId,
+      })
+
+      expect(r?.waitId).toBe(waitA._id)
+      expect((await findComputerWait(waitA._id))?.promotionPending).toBeUndefined()
+    } finally {
+      clearTimeout(unlockTimer)
+      expect(barrier._id).toBeTruthy()
+    }
+  })
+
+  test('rollbackRepaired keeps finalized wait entry when promoter cleared promotionPending first', async () => {
+    const target = sendOf('Promocao ja finalizada')
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-finalized-${target.id}`,
+      runtimeId,
+      item: target,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+    const ref = stampComputerWait(target, wait)
+
+    await pendingReplace.replacePendingEntry(owner, sessionId, target, ref)
+    await computerWaits().updateOne({ _id: wait._id }, { $unset: { promotionPending: '' } })
+
+    await promotionGuards.rollbackRepaired(wait, ref, target, new Date())
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(queue.find((e) => e.id === target.id)?.computerWait?.waitId).toBe(wait._id)
+  })
+
+  test('queuedComputerWaitInput restores ordinary copy during promotion_conflict post-close gap', async () => {
+    const target = sendOf('Preservar durante conflito de promocao')
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-conflict-gap-${target.id}`,
+      runtimeId,
+      item: target,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+    const stamped = stampComputerWait(target, wait)
+
+    await pendingReplace.replacePendingEntry(owner, sessionId, target, stamped)
+    await computerWaits().updateOne(
+      { _id: wait._id },
+      {
+        $set: { status: 'failed', terminalReason: 'promotion_conflict' },
+        $unset: { promotionPending: '' },
+      },
+    )
+
+    await expect(
+      queuedComputerWaitInput(stamped, { teamId, sessionId, runtimeId, userId: owner }, owner),
+    ).rejects.toThrow(/longer waits/)
+
+    expect(await takePendingUserMessages(owner, sessionId, [stamped])).toEqual([])
+    const taken = await takeOwnQueued(await conversation(), owner, target.id)
+
+    expect(taken.renderedText).toBe('Preservar durante conflito de promocao')
+  })
 })

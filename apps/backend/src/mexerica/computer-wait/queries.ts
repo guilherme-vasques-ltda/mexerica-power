@@ -1,3 +1,4 @@
+import { replacePendingEntry } from '@/lib/agent/pending-replace'
 import { AppError } from '@/lib/errors'
 // MEP-796: the reads that find held sends: due, stuck, lost, on a computer, or recoverable.
 
@@ -175,10 +176,12 @@ export async function queuedComputerWaitInput(
     ownerUserId: target.userId,
     actorUserId,
     messageId: item.id,
-    status: 'waiting',
   })
 
-  if (!wait || !wait.item?.chat)
+  if (wait?.status === 'failed' && wait.terminalReason === 'promotion_conflict' && wait.item) {
+    await replacePendingEntry(target.userId, target.sessionId, item, wait.item)
+  }
+  if (wait?.status !== 'waiting' || !wait.item?.chat)
     throw new AppError(409, 'computer_wait_closed', 'This message no longer waits')
   if (wait.runtimeId !== target.runtimeId)
     throw new AppError(409, 'computer_wait_target_changed', 'The target computer has changed')

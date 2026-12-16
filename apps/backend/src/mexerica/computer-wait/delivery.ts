@@ -13,7 +13,8 @@ import { claimRun } from '@/lib/redis'
 
 import { refreshAttachments, releaseAttachments } from './attachments'
 import { publishComputerWaitExpiry } from './notice'
-import { REORDER_FENCE_MS, reorderFenced, rollbackRepaired } from './promotion-guards'
+import { reorderFenced, rollbackRepaired } from './promotion-guards'
+import { clearPromotionPendingOnce } from './reorder-fence'
 import {
   computerWaitsOnDevice,
   overdueComputerWaits,
@@ -201,17 +202,7 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
     return
   }
   if (latest.promotionPending) {
-    const staleFenceBefore = new Date(Date.now() - REORDER_FENCE_MS)
-    const cleared = await computerWaits().findOneAndUpdate(
-      {
-        _id: wait._id,
-        status: 'waiting',
-        promotionPending: true,
-        reorderFences: { $not: { $elemMatch: { at: { $gt: staleFenceBefore } } } },
-      },
-      { $unset: { promotionPending: '', reorderFences: '' } },
-      { returnDocument: 'after' },
-    )
+    const cleared = await clearPromotionPendingOnce(wait._id)
 
     if (!cleared) {
       await rollbackRepaired(wait, ref, copy, effectiveNow())

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { removePendingUserMessage } from '@/lib/agent/pending-messages'
@@ -7,12 +6,20 @@ import { replacePendingEntry } from '@/lib/agent/pending-replace'
 import { AppError } from '@/lib/errors'
 
 import { releaseAttachments } from './attachments'
-import { computerWaitPinned } from './rules'
+import {
+  REORDER_FENCE_MS,
+  lockReorderedPromotions,
+  reorderFenced,
+  settlePromotionPending,
+  unlockReorderedPromotions,
+} from './reorder-fence'
 import { computerWaitConflict, computerWaits, settled, stampComputerWait } from './store'
 import { cancelComputerWait, findComputerWait } from './transitions'
 
 import type { ComputerWait } from './store'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+
+export { REORDER_FENCE_MS, lockReorderedPromotions, reorderFenced, unlockReorderedPromotions }
 
 export const alreadyStarted = () =>
   new AppError(409, 'computer_wait_already_started', 'This message has already started sending')
@@ -22,10 +29,12 @@ export const notWaiting = () => new AppError(404, 'not_found', 'This message is 
 export const expiredWait = () =>
   new AppError(409, 'computer_wait_expired', 'This message waited 24 hours and was not sent')
 
-export const REORDER_FENCE_MS = 10_000
-
-export const reorderFenced = (wait: ComputerWait, wallNow = Date.now()) =>
-  Boolean(wait.reorderFences?.some((f) => wallNow - f.at.getTime() < REORDER_FENCE_MS))
+export const sessionBusy = () =>
+  new AppError(
+    409,
+    'computer_wait_session_busy',
+    'The agent is busy with another message. Try again when it finishes.',
+  )
 
 export async function rollbackRepaired(
   wait: ComputerWait,
@@ -34,13 +43,13 @@ export async function rollbackRepaired(
   now: Date,
 ) {
   const current = await findComputerWait(wait._id)
-
-  const live = current?.status === 'waiting' && current.expiresAt > now
+  const pendingWait =
+    current?.status === 'waiting' && Boolean(current.promotionPending) && current.expiresAt > now
   const conflicted = current?.status === 'failed' && current.terminalReason === 'promotion_conflict'
 
-  if (copy && (conflicted || live)) {
+  if (copy && (conflicted || pendingWait)) {
     await replacePendingEntry(wait.ownerUserId, wait.sessionId, ref, copy)
-  } else if (!live) {
+  } else if (!current || current.status !== 'waiting' || current.expiresAt <= now) {
     await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
   }
 }
@@ -66,70 +75,6 @@ export async function cancelHeldWait(
   if (outcome === 'expired') throw expiredWait()
 
   return true
-}
-
-export async function lockReorderedPromotions(
-  ownerUserId: string,
-  sessionId: string,
-  movedIds: readonly string[],
-): Promise<string | null> {
-  if (movedIds.length === 0) return null
-  const committed = await computerWaits().findOne(
-    {
-      ownerUserId,
-      sessionId,
-      messageId: { $in: [...movedIds] },
-      status: 'waiting',
-      promotionPending: { $ne: true },
-    },
-    { projection: { _id: 1 } },
-  )
-
-  if (committed) throw computerWaitPinned()
-  const now = new Date()
-  const staleBefore = new Date(now.getTime() - REORDER_FENCE_MS)
-  const op = randomUUID()
-  const res = await computerWaits().updateMany(
-    {
-      ownerUserId,
-      sessionId,
-      messageId: { $in: [...movedIds] },
-      status: 'waiting',
-      promotionPending: true,
-    },
-    [
-      {
-        $set: {
-          reorderFences: {
-            $concatArrays: [
-              {
-                $filter: {
-                  input: { $ifNull: ['$reorderFences', []] },
-                  cond: { $gt: ['$$this.at', staleBefore] },
-                },
-              },
-              [{ op, at: now }],
-            ],
-          },
-        },
-      },
-    ],
-  )
-
-  return res.modifiedCount > 0 ? op : null
-}
-
-export async function unlockReorderedPromotions(
-  ownerUserId: string,
-  sessionId: string,
-  movedIds: readonly string[],
-  op: string | null,
-): Promise<void> {
-  if (!op || movedIds.length === 0) return
-  await computerWaits().updateMany(
-    { ownerUserId, sessionId, messageId: { $in: [...movedIds] } },
-    { $pull: { reorderFences: { op } } },
-  )
 }
 
 export async function findCancelableWait(
@@ -179,24 +124,20 @@ export async function abandonPromotion(wait: ComputerWait): Promise<boolean> {
     { _id: wait._id, status: 'waiting', promotionPending: true },
     {
       $set: { status: 'failed', terminalReason: 'promotion_conflict', ...settled(now) },
-      $unset: {
-        item: '',
-        promotionPending: '',
-        queueSequence: '',
-        reorderFences: '',
-      },
+      $unset: { promotionPending: '', queueSequence: '', reorderFences: '' },
     },
   )
 
   if (!closed) return false
   if (closed.item) {
-    // If sweeper stamped Redis before closing, restore the ordinary entry after closing Mongo.
+    // Keep item in Mongo across Redis swap so a concurrent queue read can revert stamped -> item.
     await replacePendingEntry(
       closed.ownerUserId,
       closed.sessionId,
       stampComputerWait(closed.item, closed),
       closed.item,
     )
+    await computerWaits().updateOne({ _id: closed._id }, { $unset: { item: '' } })
   }
   await releaseAttachments(closed, now)
 
@@ -210,15 +151,16 @@ export async function abandonReorderedPromotions(
   movedIds: readonly string[],
 ): Promise<void> {
   if (movedIds.length === 0) return
-  const pending = await computerWaits()
-    .find({
-      ownerUserId,
-      sessionId,
-      messageId: { $in: [...movedIds] },
-      status: 'waiting',
-      promotionPending: true,
-    })
-    .toArray()
+  const filter = {
+    ownerUserId,
+    sessionId,
+    messageId: { $in: [...movedIds] },
+    status: 'waiting' as const,
+    promotionPending: true as const,
+  }
+
+  if (!(await computerWaits().findOne(filter, { projection: { _id: 1 } }))) return
+  const pending = await computerWaits().find(filter).toArray()
 
   for (const wait of pending) await abandonPromotion(wait)
 }
@@ -258,24 +200,17 @@ export async function resolvePriorPromotion(args: {
     if (live?.computerWait?.waitId !== prior._id) {
       prior = await loadUsablePrior(filter, messageId)
       if (!prior) return null
-      if (prior.status === 'waiting' && prior.promotionPending) {
-        throw new AppError(
-          409,
-          'computer_wait_session_busy',
-          'The agent is busy with another message. Try again when it finishes.',
-        )
-      }
+      if (prior.status === 'waiting' && prior.promotionPending) throw sessionBusy()
 
       return receipt(prior)
     }
-    const updated = await computerWaits().findOneAndUpdate(
-      { _id: prior._id, status: 'waiting' },
-      { $unset: { promotionPending: '' } },
-      { returnDocument: 'after' },
-    )
-    const next = updated ?? (await loadUsablePrior(filter, messageId))
+    const settled = await settlePromotionPending(prior._id)
 
-    return next ? receipt(next) : null
+    if (settled.status === 'busy') throw sessionBusy()
+    if (!settled.wait) return null
+    assertPriorUsable(settled.wait, messageId)
+
+    return receipt(settled.wait)
   }
 
   return receipt(prior)

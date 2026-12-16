@@ -244,6 +244,7 @@ async function launchChat(
 ): Promise<boolean> {
   const actorUserId = item.actorUserId ?? target.userId
   const fields = { user_id: target.userId, session_id: target.sessionId, message_id: item.id }
+  const scope = { userId: target.userId, teamId: target.teamId, targetSessionId: target.sessionId }
 
   const member =
     (actorUserId === target.userId && !isLateApprovalNotice(item)) ||
@@ -254,7 +255,7 @@ async function launchChat(
     if (!(await takePendingUserMessages(target.userId, target.sessionId, [item])).length)
       return false
     await reportUndelivered(
-      { userId: target.userId, teamId: target.teamId, targetSessionId: target.sessionId },
+      scope,
       [item],
       'was not sent: its sender can no longer reply in this conversation or use its computer.',
     )
@@ -273,26 +274,22 @@ async function launchChat(
     })
     const failing = passesSoon(error)
 
-    if (failing ? withinOfflineGrace(item) : mayStartLater(error))
-      await requeueTurnQueue(
-        target.userId,
-        target.sessionId,
-        [],
-        {
-          ...item,
-          // Only an unbroken run of such tries counts toward the grace.
-          offlineSince: failing ? (item.offlineSince ?? new Date().toISOString()) : undefined,
-        },
-        undefined,
-        true,
-      )
-    else if ((await takePendingUserMessages(target.userId, target.sessionId, [item])).length)
-      await reportUndelivered(
-        { userId: target.userId, teamId: target.teamId, targetSessionId: target.sessionId },
-        [item],
-        // Only a 4xx AppError's message is written for people; any other stays in the log above.
-        `was not sent: ${error instanceof AppError && error.status < 500 ? error.message : 'the server could not start it. Send it again.'}`,
-      )
+    if (failing ? withinOfflineGrace(item) : mayStartLater(error)) {
+      // Only an unbroken run of such tries counts toward the grace.
+      const offlineSince = failing ? (item.offlineSince ?? new Date().toISOString()) : undefined
+      const retry = { ...item, offlineSince }
+
+      await requeueTurnQueue(target.userId, target.sessionId, [], retry, undefined, true)
+    } else if ((await takePendingUserMessages(target.userId, target.sessionId, [item])).length) {
+      const reason =
+        error instanceof AppError && error.status < 500
+          ? error.message
+          : 'the server could not start it. Send it again.'
+
+      // Only a 4xx AppError's message is written for people; any other stays in the log above.
+      await reportUndelivered(scope, [item], `was not sent: ${reason}`)
+    } else if (error instanceof AppError && error.code === 'computer_wait_closed')
+      retryQueuedTurn(target.userId, target.sessionId)
 
     return false
   }

@@ -78,10 +78,7 @@ export async function reorderPendingUserMessages(
   )
 
   const fenceOp =
-    barrier && movedIds.length > 0
-      ? await lockReorderedPromotions(userId, sessionId, movedIds)
-      : null
-  let committed = false
+    movedIds.length > 0 ? await lockReorderedPromotions(userId, sessionId, movedIds) : null
 
   try {
     if (!raws) {
@@ -96,9 +93,7 @@ export async function reorderPendingUserMessages(
 
       for (const [i, place] of places.entries()) next[place] = moved[i]!
       localQueues.set(key, next)
-      committed = true
-      if (barrier && movedIds.length > 0)
-        await abandonReorderedPromotions(userId, sessionId, movedIds)
+      if (movedIds.length > 0) await abandonReorderedPromotions(userId, sessionId, movedIds)
 
       return true
     }
@@ -136,14 +131,12 @@ export async function reorderPendingUserMessages(
 
     if (result === -1) throw computerWaitPinned()
     if (result === 1) {
-      committed = true
-      if (barrier && movedIds.length > 0)
-        await abandonReorderedPromotions(userId, sessionId, movedIds)
+      if (movedIds.length > 0) await abandonReorderedPromotions(userId, sessionId, movedIds)
     }
 
     return result === 1
   } finally {
-    if (!committed && fenceOp) await unlockReorderedPromotions(userId, sessionId, movedIds, fenceOp)
+    if (fenceOp) await unlockReorderedPromotions(userId, sessionId, movedIds, fenceOp)
   }
 }
 

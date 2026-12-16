@@ -26,8 +26,10 @@ import {
   notWaiting,
   receipt,
   resolvePriorPromotion,
+  sessionBusy,
   throwIfCancelledOrStarted,
 } from './promotion-guards'
+import { settlePromotionPending } from './reorder-fence'
 import { isEligibleWaitPart, unwrapUploadPart } from './rules'
 import { nextQueueSequence } from './sequence'
 import {
@@ -255,20 +257,15 @@ export async function promoteQueuedSend(args: {
         }
       }
     }
-    const settledPromotion = await computerWaits().findOneAndUpdate(
-      { _id: wait._id, status: 'waiting' },
-      { $unset: { promotionPending: '' } },
-    )
+    const settledPromotion = await settlePromotionPending(wait._id)
 
-    if (!settledPromotion) {
-      const current = await computerWaits().findOne(
-        { _id: wait._id },
-        { projection: { status: 1, terminalReason: 1 } },
-      )
+    if (settledPromotion.status !== 'settled') {
+      const current = settledPromotion.wait
 
       if (current?.status === 'failed' && current.terminalReason === 'promotion_conflict') {
         await replacePendingEntry(owner, sessionId, stamped, item)
       }
+      if (settledPromotion.status === 'busy') throw sessionBusy()
       await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
     }
     logEvent('info', 'agent.computer_wait.promoted', {
