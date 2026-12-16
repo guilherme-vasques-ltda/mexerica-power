@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6a88ebfde4f5c3a4c7c2fe333e5bbeecb9b9b1da1845494b6b4b1849a5223a3e",
+  "pageVersion": "sha256:b45e3a2671ecb33bdd7943225532179e75b9d80ba3d3cfe9e31220faee3bcc4d",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -260,7 +260,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:ba431a190fc115afcb60c609e78ec8fa4069c852125abcafeaea9f9a86956b93"
+          "version": "repo-file-v1:sha256:6b50804fee40b46c822e6b6bd568e931b602eebc40fd775b48cbab06befce8f9"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
@@ -286,7 +286,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:ba431a190fc115afcb60c609e78ec8fa4069c852125abcafeaea9f9a86956b93"
+          "version": "repo-file-v1:sha256:6b50804fee40b46c822e6b6bd568e931b602eebc40fd775b48cbab06befce8f9"
         }
       ]
     },
@@ -305,6 +305,20 @@
         {
           "resource": "repo://apps/backend/src/lib/meetings/wake-phrases.ts",
           "version": "repo-file-v1:sha256:9a2d83b92b1f08fa23b5553e737d4f7cb9e388183ade4f4d6d82e1c43f265809"
+        }
+      ]
+    },
+    {
+      "id": "claim_e1d19eca87818d3795bbc64529638353",
+      "statement": "Team-owned meeting connections can enable tools independently of the shared account and callbacks are scoped to the Bot's originating account.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
+          "version": "repo-file-v1:sha256:bb2580c4072a986e57f8378f04173493a36c564d5ad4ec9bf703d78de0b5fd8d"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/webhook-auth.ts",
+          "version": "repo-file-v1:sha256:93d35a26870fee3f4bd18f19889086e0e59ffe13c5c349631fb6212f7dc37d50"
         }
       ]
     }
