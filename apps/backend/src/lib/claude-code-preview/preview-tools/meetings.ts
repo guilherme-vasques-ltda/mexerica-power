@@ -1,13 +1,16 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { config } from '@/config'
+import { isTeamAllowedGlobalRecall } from '@/config/meetings'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { chatInMeeting, joinMeeting, leaveMeetingTask } from '@/lib/meetings/meetings'
 import { logEvent } from '@/lib/observability'
 
 import { toolInputJsonSchema } from './ai-sdk-adapter'
+import { approvedFirst } from './local-cua-approval'
 
-import type { PreviewToolModule } from '../preview-tool-context'
+import type { PreviewToolContext, PreviewToolModule } from '../preview-tool-context'
 
 const label = z
   .string()
@@ -51,65 +54,72 @@ function answer(tool: string, work: Promise<unknown>) {
   })
 }
 
-/** Off unless this server has Recall.ai set up. */
-export function meetingToolModule(): PreviewToolModule {
-  if (!config.meetings.recall) return { definitions: [], handlers: () => ({}) }
+/** Off unless this server has Recall.ai set up and (when scoped to a team) the workspace is allowed. */
+export function meetingToolModule(ctx?: Pick<PreviewToolContext, 'teamId'>): PreviewToolModule {
+  const recall = config.meetings.recall
 
-  return {
-    definitions: [
-      {
-        name: 'meeting_join',
-        description:
-          'Join a Google Meet, Zoom or Teams call as your Bot (a Task joins as the Bot above it). ' +
-          'Use it when the user asks you to join a meeting. It starts a Task under your Bot for ' +
-          'the call: that Task hears what people say and types in the meeting chat, never aloud, ' +
-          'and keeps the transcript once the call is over. It does not see this conversation, so ' +
-          'put what it should do there in brief; send_message_to_thread reaches it later. The ' +
-          'host may have to admit it. Call meeting_leave when asked to leave.',
-        inputSchema: toolInputJsonSchema(join),
-      },
-      {
-        name: 'meeting_chat',
-        description:
-          'Type in the chat of the call this Task is in. Only the Task meeting_join started has one.',
-        inputSchema: toolInputJsonSchema(chat),
-      },
-      {
-        name: 'meeting_leave',
-        description:
-          'Leave a call joined with meeting_join. Its Task stays, with the transcript. ' +
-          'Stopping that Task leaves the call too.',
-        inputSchema: toolInputJsonSchema(leave),
-      },
-    ],
-    handlers: (ctx) => ({
-      meeting_join: async (args) => {
-        const parsed = join.safeParse(args)
+  if (!recall || (ctx && !isTeamAllowedGlobalRecall(ctx.teamId, recall)))
+    return { definitions: [], handlers: () => ({}) }
 
-        if (!parsed.success) return toolError(parsed.error.message)
+  return approvedFirst(
+    {
+      definitions: [
+        {
+          name: 'meeting_join',
+          description:
+            'Join a Google Meet, Zoom or Teams call as your Bot (a Task joins as the Bot above it). ' +
+            'Always requires explicit human approval before joining, even if suggested by a bot. ' +
+            'Use it when the user asks you to join a meeting. It starts a Task under your Bot for ' +
+            'the call: that Task hears what people say and types in the meeting chat, never aloud, ' +
+            'and keeps the transcript once the call is over. It does not see this conversation, so ' +
+            'put what it should do there in brief; send_message_to_thread reaches it later. The ' +
+            'host may have to admit it. Call meeting_leave when asked to leave.',
+          inputSchema: toolInputJsonSchema(join),
+        },
+        {
+          name: 'meeting_chat',
+          description:
+            'Type in the chat of the call this Task is in. Only the Task meeting_join started has one.',
+          inputSchema: toolInputJsonSchema(chat),
+        },
+        {
+          name: 'meeting_leave',
+          description:
+            'Leave a call joined with meeting_join. Its Task stays, with the transcript. ' +
+            'Stopping that Task leaves the call too.',
+          inputSchema: toolInputJsonSchema(leave),
+        },
+      ],
+      handlers: (toolCtx) => ({
+        meeting_join: async (args) => {
+          const parsed = join.safeParse(args)
 
-        return answer('meeting_join', joinMeeting(ctx, parsed.data.url, parsed.data.brief))
-      },
-      meeting_chat: async (args) => {
-        const parsed = chat.safeParse(args)
+          if (!parsed.success) return toolError(parsed.error.message)
 
-        if (!parsed.success) return toolError(parsed.error.message)
+          return answer('meeting_join', joinMeeting(toolCtx, parsed.data.url, parsed.data.brief))
+        },
+        meeting_chat: async (args) => {
+          const parsed = chat.safeParse(args)
 
-        return answer(
-          'meeting_chat',
-          chatInMeeting(ctx, parsed.data.text).then(() => ({ sent: true })),
-        )
-      },
-      meeting_leave: async (args) => {
-        const parsed = leave.safeParse(args)
+          if (!parsed.success) return toolError(parsed.error.message)
 
-        if (!parsed.success) return toolError(parsed.error.message)
+          return answer(
+            'meeting_chat',
+            chatInMeeting(toolCtx, parsed.data.text).then(() => ({ sent: true })),
+          )
+        },
+        meeting_leave: async (args) => {
+          const parsed = leave.safeParse(args)
 
-        return answer(
-          'meeting_leave',
-          leaveMeetingTask(ctx, parsed.data.threadId).then(() => ({ left: true })),
-        )
-      },
-    }),
-  }
+          if (!parsed.success) return toolError(parsed.error.message)
+
+          return answer(
+            'meeting_leave',
+            leaveMeetingTask(toolCtx, parsed.data.threadId).then(() => ({ left: true })),
+          )
+        },
+      }),
+    },
+    ['meeting_join'],
+  )
 }
