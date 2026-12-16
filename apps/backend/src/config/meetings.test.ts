@@ -1,13 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import { isTeamAllowedGlobalRecall, meetingsConfig } from './meetings'
+import {
+  buildRecallTranscriptProvider,
+  isTeamAllowedGlobalRecall,
+  meetingsConfig,
+} from './meetings'
 
 const KEYS = [
   'RECALL_API_KEY',
   'RECALL_WEBHOOK_SECRET',
   'RECALL_REGION',
   'RECALL_TRANSCRIPT_PROVIDER',
+  'RECALL_STT_PROVIDER',
+  'RECALL_DEEPGRAM_MODEL',
+  'RECALL_STT_LANGUAGE',
+  'RECALL_SEPARATE_STREAMS',
   'RECALL_ALLOWED_TEAMS',
   'RECALL_MAX_BOTS_PER_TEAM_PER_DAY',
   'RECALL_MAX_CONCURRENT_BOTS_PER_TEAM',
@@ -68,6 +76,10 @@ describe('MEP-827 defaults, allowlist and region validation', () => {
 
     expect(recall).toMatchObject({
       region: 'us-west-2',
+      sttProvider: 'deepgram',
+      deepgramModel: 'nova-3',
+      sttLanguage: 'multi',
+      useSeparateStreams: false,
       allowedTeams: [],
       botsPerTeamPerDay: 20,
       maxConcurrentBotsPerTeam: 1,
@@ -76,6 +88,18 @@ describe('MEP-827 defaults, allowlist and region validation', () => {
       maxDurationSeconds: 7_200,
     })
     expect(isTeamAllowedGlobalRecall('team-a', recall)).toBe(false)
+  })
+
+  test('buildRecallTranscriptProvider defaults to Deepgram nova-3 multilingual and supports per-call language', () => {
+    expect(buildRecallTranscriptProvider({})).toEqual({
+      deepgram_streaming: { model: 'nova-3', language: 'multi' },
+    })
+    expect(buildRecallTranscriptProvider({ language: 'pt-BR' })).toEqual({
+      deepgram_streaming: { model: 'nova-3', language: 'pt-BR' },
+    })
+    expect(buildRecallTranscriptProvider({ sttProvider: 'recallai', language: 'multi' })).toEqual({
+      recallai_streaming: { mode: 'prioritize_low_latency', language_code: 'auto' },
+    })
   })
 
   test('RECALL_ALLOWED_TEAMS grants listed teams or * for all teams', () => {

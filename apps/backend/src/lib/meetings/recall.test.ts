@@ -12,6 +12,10 @@ beforeEach(() => {
     apiKey: 'key',
     region: 'us-west-2',
     webhookSecret: 'whsec_x',
+    sttProvider: 'deepgram',
+    deepgramModel: 'nova-3',
+    sttLanguage: 'multi',
+    useSeparateStreams: false,
     allowedTeams: ['*'],
     botsPerTeamPerDay: 20,
     maxConcurrentBotsPerTeam: 1,
@@ -62,6 +66,45 @@ describe('createMeetingBot', () => {
     // way to turn it off, so it starts later than any call lasts.
     expect(detection?.using_participant_events?.activate_after).toBe(86_400)
     expect(detection?.using_participant_names?.timeout).toBe(60)
+  })
+
+  test('defaults to Deepgram nova-3 multi with single mixed stream (1x STT cost) and supports per-call language', async () => {
+    let sent: {
+      recording_config?: {
+        transcript?: {
+          provider?: Record<string, unknown>
+          diarization?: { use_separate_streams_when_available?: boolean }
+        }
+      }
+    } = {}
+
+    globalThis.fetch = ((_url: string, init: RequestInit) => {
+      sent = JSON.parse(init.body as string)
+
+      return Promise.resolve(new Response(JSON.stringify({ id: 'bot' })))
+    }) as unknown as typeof fetch
+
+    await createMeetingBot({
+      meetingUrl: 'https://meet.google.com/a',
+      botName: 'B',
+      face: 'jpeg',
+      webhookUrl: 'https://w',
+    })
+    expect(sent.recording_config?.transcript).toEqual({
+      provider: { deepgram_streaming: { model: 'nova-3', language: 'multi' } },
+      diarization: { use_separate_streams_when_available: false },
+    })
+
+    await createMeetingBot({
+      meetingUrl: 'https://meet.google.com/a',
+      botName: 'B',
+      face: 'jpeg',
+      webhookUrl: 'https://w',
+      sttLanguage: 'pt-BR',
+    })
+    expect(sent.recording_config?.transcript?.provider).toEqual({
+      deepgram_streaming: { model: 'nova-3', language: 'pt-BR' },
+    })
   })
 })
 

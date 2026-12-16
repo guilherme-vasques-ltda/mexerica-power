@@ -34,6 +34,15 @@ const join = z
       .max(3000)
       .optional()
       .describe('What to do in the call and what to know for it; never include credentials.'),
+    language: z
+      .string()
+      .trim()
+      .min(2)
+      .max(16)
+      .optional()
+      .describe(
+        'Optional speech-to-text language (default "multi" covers 9 of 10 Mexerica locales on Deepgram Nova-3; pass "zh-TW" explicitly for Traditional Mandarin or any BCP-47 code like "pt-BR", "en", "es", "fr", "id", "ja", "ko", "th", "zh-CN").',
+      ),
   })
   .strict()
 const chat = z.object({ label, text: z.string().trim().min(1).max(4096) }).strict()
@@ -107,7 +116,15 @@ export function meetingToolModule(ctx?: Pick<PreviewToolContext, 'teamId'>): Pre
 
           if (!parsed.success) return toolError(parsed.error.message)
 
-          return answer('meeting_join', joinMeeting(toolCtx, parsed.data.url, parsed.data.brief))
+          return answer(
+            'meeting_join',
+            joinMeeting(
+              toolCtx,
+              parsed.data.url,
+              parsed.data.brief,
+              parsed.data.language ? { language: parsed.data.language } : undefined,
+            ),
+          )
         },
         meeting_chat: async (args) => {
           const parsed = chat.safeParse(args)
