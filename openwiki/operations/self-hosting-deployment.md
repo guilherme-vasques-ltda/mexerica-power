@@ -37,6 +37,8 @@ sources:
     resource: repo://apps/backend/src/config/mexerica-vault-entries.test.ts
   - id: openwiki-source-a5f6323474206982025c59f9
     resource: repo://apps/backend/src/config/mexerica-vault-entries.ts
+  - id: openwiki-source-ddcc452f58ca32e914c00ec0
+    resource: repo://apps/backend/src/lib/meetings/byok-recall.test.ts
   - id: openwiki-source-777deb6c028f7784ddddad09
     resource: repo://apps/backend/src/lib/meetings/meetings-join.test.ts
   - id: openwiki-source-5cc06334eb06d1f46550a80b
@@ -65,10 +67,14 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
     resource: repo://apps/desktop/src/mexerica/availability.ts
+  - id: openwiki-source-a3e3d80476b037311aa4634f
+    resource: repo://apps/desktop/src/mexerica/meetings/RecallByokCard.test.tsx
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
+  - id: openwiki-source-2622b7240841858e0d80061d
+    resource: repo://apps/desktop/src/views/settings/GeneralSection.tsx
   - id: openwiki-source-427e168d21c81dd04e69d77b
     resource: repo://apps/ios/nuphos-ios/Mexerica/RuntimeEngine.swift
   - id: openwiki-source-6d4ab0fc8f2abf77837bd0d8
@@ -225,8 +231,12 @@ Meeting transcription defaults to multilingual recognition on one mixed
 audio stream, with speaker identification. A call can specify its language.
 Separate speaker streams are optional. See [spoken mentions](../backend/acp-runtime-bridge.md#meeting-participation).
 
-An empty `RECALL_ALLOWED_TEAMS` list excludes all teams. Meeting tools are
-hidden for excluded teams. The defaults allow one concurrent Bot and 20
+An empty `RECALL_ALLOWED_TEAMS` list excludes all teams from the shared
+server account. A team can instead connect its own Recall.ai account in
+Desktop **Settings → General**. Administrators can select a supported region,
+test the connection or remove it. Other members see a read-only notice.
+A rejected team connection is flagged, not silently replaced with the
+server account. The defaults allow one concurrent Bot and 20
 joins per team per day, with five-minute limits for the waiting room and
 for nobody joining, and a two-hour call limit. Reaching the duration limit
 triggers departure. These settings do not replace [individual approval](../backend/acp-runtime-bridge.md#meeting-participation).

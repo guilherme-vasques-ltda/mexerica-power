@@ -39,6 +39,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts
   - id: openwiki-source-3a3b0691cab6d4c386dbfc63
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts
+  - id: openwiki-source-ddcc452f58ca32e914c00ec0
+    resource: repo://apps/backend/src/lib/meetings/byok-recall.test.ts
   - id: openwiki-source-7911ebeef16e0bddc6aced60
     resource: repo://apps/backend/src/lib/meetings/meetings.ts
   - id: openwiki-source-fe3d32dc3ad178dd4f1989bd
@@ -57,6 +59,8 @@ sources:
     resource: repo://apps/backend/src/lib/meetings/wake-detector.ts
   - id: openwiki-source-9ba002f63b2d9b9fedc07cd1
     resource: repo://apps/backend/src/lib/meetings/wake-phrases.ts
+  - id: openwiki-source-ccd06a76d2e8e1d482f4cd45
+    resource: repo://apps/backend/src/lib/meetings/webhook-auth.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
@@ -200,6 +204,11 @@ agent's ordinary tool-permission request is answered outside that exception:
 A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
 
 ### Meeting participation
+
+A [team-owned meeting account](../operations/self-hosting-deployment.md#meeting-settings)
+can enable meeting tools independently of the shared account's team list.
+Callbacks must match the account used to create the Bot. A connection
+change does not transfer existing Bots to another account.
 
 Ordinary speech and chat are buffered in order without starting an agent
 turn. A direct chat mention or explicitly calling the Bot by name can wake
