@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:399b95608764bba8877e145ff201a9263215dadbc19de3bf0efec04ff3d82cbf",
+  "pageVersion": "sha256:23c093ca587ddac6e80e5ec76d2fcfd3ff2f52aba389c6ff62ecd9d4dec7608f",
   "claims": [
     {
       "id": "claim_529c0861c1574e0cb636d5a48b4bc181",
@@ -119,6 +119,20 @@
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
           "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
+        }
+      ]
+    },
+    {
+      "id": "claim_8c92531a977717138a34bceaa0d301da",
+      "statement": "The Chrome side panel in apps/extension is distinct from the Desktop profile integration.",
+      "evidence": [
+        {
+          "resource": "repo://apps/extension/README.md",
+          "version": "repo-file-v1:sha256:2ee29b16943eff60a0262c12f8d81f6385c50b01dcca9ce8a5611b92c1159dd1"
+        },
+        {
+          "resource": "repo://apps/desktop/chrome-extension/README.md",
+          "version": "repo-file-v1:sha256:564fae26ceb623db291d7f19c9a6f6c9c72d2cea3d520656b99b7640598916f1"
         }
       ]
     }

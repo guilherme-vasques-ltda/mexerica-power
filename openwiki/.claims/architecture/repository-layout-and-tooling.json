@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ab64e480a956e8883bff1f94b9db6e3c35a10ff10c98de55edab23a640f368b3",
+  "pageVersion": "sha256:832d674d9b3e06034f9700e3b89631030e39abb9f5b241d9ca187857c1af8a73",
   "claims": [
     {
       "id": "claim_953c0587974640a08f45ae4116e1c43f",
@@ -91,6 +91,16 @@
         {
           "resource": "repo://packages/design-tokens/package.json",
           "version": "repo-file-v1:sha256:3bc57d9078331b0fed5e25d9cc7a50201e4612215ce28b97bb2796c2403cf59a"
+        }
+      ]
+    },
+    {
+      "id": "claim_8561e207be9073e2d186f096b8923c2f",
+      "statement": "The standalone Chrome client uses TypeScript and Bun.",
+      "evidence": [
+        {
+          "resource": "repo://apps/extension/package.json",
+          "version": "repo-file-v1:sha256:dd5201e45042d3e8ba2a33a06a8b3930f15caea6d6e2a7f7a2af79dcedc64e69"
         }
       ]
     }

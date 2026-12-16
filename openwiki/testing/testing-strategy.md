@@ -17,6 +17,8 @@ sources:
     resource: repo://apps/backend/fixtures/mexerica/mcp-login/app-child.mjs
   - id: openwiki-source-57f3ee22799f8aea0824da7b
     resource: repo://apps/backend/fixtures/mexerica/mcp-login/consent.ts
+  - id: openwiki-source-e8928fa660596691f86f1ec4
+    resource: repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts
   - id: openwiki-source-c17568425f77cb1ecee29ff2
     resource: repo://apps/backend/src/mexerica/engine/recovery.test.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
@@ -49,6 +51,8 @@ sources:
     resource: repo://apps/desktop/scripts/mexerica/smoke-cdp.test.mjs
   - id: openwiki-source-c3a7d64c7c697529fa8c6c42
     resource: repo://apps/desktop/scripts/test-ui.mjs
+  - id: openwiki-source-b2229ecd768c1f89caaaf3dc
+    resource: repo://apps/extension/package.json
   - id: openwiki-source-e33b3ffc5d818087ed0a9921
     resource: repo://scripts/e2e/acp-fixture.mjs
   - id: openwiki-source-72f18282a2ed52472e922c5d
@@ -100,6 +104,14 @@ module mocks, app imports and `run-frames.test.ts` run separately. This job
 does not exercise MongoDB integration tests or the Redis-only suite. MongoDB
 integration tests need a replica set for transactions. The inherited `ci.yml`
 describes additional jobs, not a guarantee that they ran for a particular PR.
+
+## Chrome extension
+
+In `apps/extension`, run `bun run typecheck`, `bun run test` and
+`bun run build`. The [extension guide](../../apps/extension/README.md)
+describes loading `dist/` unpacked. `bun run build:zip` creates a package;
+it does not publish it. The backend bridge tests cover panel selection,
+membership and cancellation on reconnect.
 
 ## Desktop
 

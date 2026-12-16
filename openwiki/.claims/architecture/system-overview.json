@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:41c87b1c8cc8f044548c29e2c8114a691b5dc5ad9b12688552e9c5ddeee1c499",
+  "pageVersion": "sha256:4aa2a514beac9458d6c200bda4659250215ca2b729b816df07ef415d5df63140",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:72f39d89ff86c7f2267bb1380fd915b7cb17806c5c080a5f16d84ab81901895e"
+          "version": "repo-file-v1:sha256:2416ca9b999a33f90d6a04b71689ea4c1324c6a8020550537086808edfabf739"
         }
       ]
     },
@@ -306,7 +306,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:c5348f84efe1368f3b025eeada4cf6a5adfe1badc944293b0f0e8e531a4e522e"
+          "version": "repo-file-v1:sha256:1ec2f8d4a0debc4d54149405a0ee5f60fd91b2eeddd2ea4b92d7ccca101433c7"
         }
       ]
     },
@@ -338,7 +338,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:c5348f84efe1368f3b025eeada4cf6a5adfe1badc944293b0f0e8e531a4e522e"
+          "version": "repo-file-v1:sha256:1ec2f8d4a0debc4d54149405a0ee5f60fd91b2eeddd2ea4b92d7ccca101433c7"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
@@ -509,6 +509,42 @@
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
           "version": "repo-file-v1:sha256:6e25b0a87f709445571f6bb53e4a593bd52ab9521d4ab4be19a7fafb4122b709"
+        }
+      ]
+    },
+    {
+      "id": "claim_b3574c55dc573b2809a3b10ba8f5edae",
+      "statement": "The Chrome side panel signs in directly, prefers Berga when available and supports attachments, transcription and annotated page context.",
+      "evidence": [
+        {
+          "resource": "repo://apps/extension/README.md",
+          "version": "repo-file-v1:sha256:2ee29b16943eff60a0262c12f8d81f6385c50b01dcca9ce8a5611b92c1159dd1"
+        },
+        {
+          "resource": "repo://apps/extension/src/panel.ts",
+          "version": "repo-file-v1:sha256:d630106cd1230e650a4e055b94ca9481bf9a2c403d22dbcd4adbc7045bc2074b"
+        },
+        {
+          "resource": "repo://apps/extension/test/berga-and-regressions.test.ts",
+          "version": "repo-file-v1:sha256:8cf78a884a84eb84b03371f827e08b66900c2970054bb1a8187807f44bd196f5"
+        }
+      ]
+    },
+    {
+      "id": "claim_a58502f07ad8202bdfb0363844d23f49",
+      "statement": "The backend identifies connected panels by conversation, refuses missing explicit links and cancels pending calls on reconnect or disconnection.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/chrome-extension/chrome-extension-awareness.test.ts",
+          "version": "repo-file-v1:sha256:05e67ce38646b8542a5607e2d21a7a449e4f39f1ccb4078f31dfb833bbb89992"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts",
+          "version": "repo-file-v1:sha256:019897a127a202e7bd50b0af712148a3b7e845805c5e8cfc5017db7c38e89128"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chrome-extension/hub.ts",
+          "version": "repo-file-v1:sha256:b3336ca23dda34408f7bacfa67033994d9e421ba22c699d11b61d7ab6c7c1a02"
         }
       ]
     }

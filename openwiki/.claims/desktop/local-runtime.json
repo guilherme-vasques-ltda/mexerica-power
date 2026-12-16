@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:dd98373e5dda1f997a017580915773f78a34a57c87ea72cbb62ee9cfae4c5d8f",
+  "pageVersion": "sha256:834d07e468de94f2c14c5420a5fabf0825d909ee43a1eea645fbd8394f1d6d56",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -267,6 +267,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaLive.test.tsx",
           "version": "repo-file-v1:sha256:1d1e9ede8c3c0bf23e0daf89851e1be27bdcb91f501037ce8b589c1a2d577d41"
+        }
+      ]
+    },
+    {
+      "id": "claim_e3b633c74755d60ae9a36ee9df98517e",
+      "statement": "Desktop profile pairing and the independent Chrome side panel have distinct build and connection paths.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/chrome-extension/README.md",
+          "version": "repo-file-v1:sha256:564fae26ceb623db291d7f19c9a6f6c9c72d2cea3d520656b99b7640598916f1"
+        },
+        {
+          "resource": "repo://apps/extension/README.md",
+          "version": "repo-file-v1:sha256:2ee29b16943eff60a0262c12f8d81f6385c50b01dcca9ce8a5611b92c1159dd1"
         }
       ]
     }

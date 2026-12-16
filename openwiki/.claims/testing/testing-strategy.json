@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:59809e2a38e9c88401b0a8558579c5bbb978344b483cba0919301bc3f2002fd1",
+  "pageVersion": "sha256:ba2c6ac03bac6ef8eb63e18dc0bec3061058cbb2de76689ed18cac6a2f9b711b",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -201,6 +201,20 @@
         {
           "resource": "repo://scripts/e2e/browser-hand-back-scenarios.ts",
           "version": "repo-file-v1:sha256:cfe13ab3e3b539c8e64b4722d255b07d0d67e44e76d344bea168dc9c9f8e9300"
+        }
+      ]
+    },
+    {
+      "id": "claim_aa5cbaf02cf3b6d88e3a795a851d3a5c",
+      "statement": "The extension supports local typechecking, tests, unpacked builds and ZIP packaging. Backend tests cover panel lifecycle and membership.",
+      "evidence": [
+        {
+          "resource": "repo://apps/extension/package.json",
+          "version": "repo-file-v1:sha256:dd5201e45042d3e8ba2a33a06a8b3930f15caea6d6e2a7f7a2af79dcedc64e69"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts",
+          "version": "repo-file-v1:sha256:019897a127a202e7bd50b0af712148a3b7e845805c5e8cfc5017db7c38e89128"
         }
       ]
     }

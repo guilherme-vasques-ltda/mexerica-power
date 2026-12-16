@@ -71,6 +71,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/skyberga/SkybergaLive.test.tsx
   - id: openwiki-source-71b0b12476e67ad8d66fe9aa
     resource: repo://apps/desktop/src/views/useLiveDesktop.test.tsx
+  - id: openwiki-source-d333aedc67e10982de271e9f
+    resource: repo://apps/extension/README.md
   - id: openwiki-source-67805057d6901175c74f9b78
     resource: repo://docs/mexerica/engine-desktop.md
   - id: openwiki-source-f6bdc63133f5484c3eb22ed9
@@ -215,6 +217,9 @@ An optional app list restricts targets further and requires a computer that
 can enforce the list. See [deployment settings](../operations/self-hosting-deployment.md#feature-settings).
 
 ### Chrome profile
+
+This section covers the extension bundled with Desktop. For the independent
+chat client in `apps/extension`, see [Chrome side panel](../architecture/system-overview.md#chrome-side-panel).
 
 The optional [Chrome extension](../../apps/desktop/chrome-extension/README.md)
 uses the selected profile's existing sign-in. Choose **Settings → This
