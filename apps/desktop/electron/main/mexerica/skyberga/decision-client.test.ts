@@ -507,3 +507,36 @@ test('Gemini HTTP 400 API_KEY_INVALID is classified in the decision client and c
     status: 400,
   })
 })
+
+test('Gemini Decision 2 pins gemini-decision-2 and accepts inclusive 0.0 and 1.0 probabilities', async () => {
+  let requestedModel = ''
+  const fetchDecision2: typeof fetch = async (_url, init) => {
+    const parsed = JSON.parse(String(init?.body ?? '{}')) as { model?: string }
+
+    requestedModel = parsed.model ?? ''
+
+    return Response.json({
+      answers: {
+        candidate: {
+          type: 'choice',
+          choice: 'c1',
+          confidence: 1.0,
+          probabilities: { c1: 1.0, c2: 0.0, none: 0.0 },
+        },
+        must_abstain: { type: 'noul', noul: 0.0 },
+        needs_approval: { type: 'noul', noul: 0.0 },
+      },
+    })
+  }
+  const run = createDecisionClient({
+    settings: () => ({ source: 'gemini', consent: true, availability: 'available' }),
+    current: () => true,
+    cloud: async () => assert.fail('cloud fallback'),
+    keychain: { get: async () => 'fixture' },
+    fetch: fetchDecision2,
+  })
+  const reply = await run(query, freshSignal())
+
+  assert.equal(requestedModel, 'gemini-decision-2')
+  assert.deepEqual(reply, { ok: true, candidateId: 'c1', risk: 'approval' })
+})

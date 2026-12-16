@@ -40,7 +40,7 @@ test('all five origins pin one model across configuration and every result branc
     cloud: 'jev-1.14.0',
     byok: 'jev-1.14.0',
     openrouter: 'typesafe/jev-1.14',
-    gemini: 'gemini-decision-1',
+    gemini: 'gemini-decision-2',
     openai: 'gpt-6-luna',
   })
   expect(sky.DECISION_PRIMITIVES).toEqual({

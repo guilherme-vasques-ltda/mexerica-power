@@ -45,7 +45,7 @@ const DIRECT = ['gemini', 'openai'] as const
 const DIRECT_TITLE = { gemini: 'Gemini Decisions', openai: 'OpenAI Decisions' } as const
 const DIRECT_KEY = { gemini: 'Gemini', openai: 'OpenAI' } as const
 const OTHER_DIRECT = { gemini: 'openai', openai: 'gemini' } as const
-const DIRECT_MODEL = { gemini: 'gemini-decision-1', openai: 'gpt-6-luna' } as const
+const DIRECT_MODEL = { gemini: 'gemini-decision-2', openai: 'gpt-6-luna' } as const
 const direct = (source: 'gemini' | 'openai', consent = true) =>
   ({ source, model: DIRECT_MODEL[source], consent, availability: 'available' }) as const
 const mounted: { unmount: () => void }[] = []
@@ -76,7 +76,7 @@ const answerTest = (
       cloud: { ok: true, latencyMs: 87 },
       byok: { ok: true, latencyMs: 211.6, model: 'jev-1.14.0' },
       openrouter: { ok: true, latencyMs: 152.2, model: 'typesafe/jev-1.14' },
-      gemini: { ok: true, latencyMs: 183.6, model: 'gemini-decision-1' },
+      gemini: { ok: true, latencyMs: 183.6, model: 'gemini-decision-2' },
       openai: { ok: true, latencyMs: 240.2, model: 'gpt-6-luna' },
     }[source],
   )

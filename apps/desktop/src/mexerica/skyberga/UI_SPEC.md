@@ -1241,7 +1241,7 @@ modos, a evidência, o recorte, o foco e a aprovação das seções anteriores n
   1. **Mexerica Cloud** (`cloud`, `jev-1.14.0`).
   2. **Sua chave TypeSafe** (`byok`, `jev-1.14.0`).
   3. **OpenRouter** (`openrouter`, `typesafe/jev-1.14`).
-  4. **Gemini Decisions** (`gemini`, `gemini-decision-1`): “A sua chave do Google AI Studio. Tem
+  4. **Gemini Decisions** (`gemini`, `gemini-decision-2`): “A sua chave do Google AI Studio. Tem
      nível gratuito e responde rápido.”
   5. **OpenAI Decisions** (`openai`, `gpt-6-luna`): “A sua chave da OpenAI Platform. A OpenAI
      cobra de você.”

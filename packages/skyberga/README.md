@@ -101,7 +101,7 @@ the two new adapters' operations.
 | --------------- | ------------------- | ------------------------------------------------------------------- |
 | `cloud`, `byok` | `jev-1.14.0`        | Existing Jev adapter                                                |
 | `openrouter`    | `typesafe/jev-1.14` | Existing OpenRouter adapter                                         |
-| `gemini`        | `gemini-decision-1` | `noul`, `choice` at `POST …/v1beta/decisions`                       |
+| `gemini`        | `gemini-decision-2` | `noul`, `choice` at `POST …/v1beta/decisions`                       |
 | `openai`        | `gpt-6-luna`        | `predicate`, `choice` at `POST https://api.openai.com/v1/decisions` |
 
 Main owns transport and credential discovery. No adapter runs in this package. Validate

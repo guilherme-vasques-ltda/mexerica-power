@@ -15,7 +15,7 @@ export type JevSource = Infer<typeof isJevSource>
 export type DecisionSource = JevSource
 export const JEV_MODELS = Object.freeze({
   ...legacy.JEV_MODELS,
-  gemini: 'gemini-decision-1',
+  gemini: 'gemini-decision-2',
   openai: 'gpt-6-luna',
 } as const satisfies Record<JevSource, string>)
 export const isJevModel = literal(...Object.values(JEV_MODELS))

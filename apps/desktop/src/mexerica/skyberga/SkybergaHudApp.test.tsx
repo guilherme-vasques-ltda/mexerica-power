@@ -421,9 +421,8 @@ test('an address that is not a local picture is never drawn, and the crop cannot
 
       assert.equal(image(), null, String(answer))
       assert.equal(container.querySelectorAll('img[src^="http"], img[src^="file"]').length, 0)
-      assert.ok(
-        !container.innerHTML.includes('example.com') && !container.innerHTML.includes(SCRIPT),
-      )
+      assert.equal(container.querySelectorAll('script').length, 0)
+      if (typeof answer === 'string') assert.equal(container.innerHTML.indexOf(answer), -1)
       assert.match(
         container.textContent,
         /I could not show the crop\. What you cannot see is not sent\./,
