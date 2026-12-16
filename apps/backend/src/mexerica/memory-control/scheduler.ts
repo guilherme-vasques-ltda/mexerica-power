@@ -24,7 +24,7 @@ export async function reviewDue() {
       const now = new Date()
       const account = await settings().findOneAndUpdate(
         { reviewEnabled: true, paused: false, nextReview: { $lte: now } },
-        { $set: { nextReview: new Date(now.getTime() + 3600000) } },
+        { $set: { nextReview: new Date(now.getTime() + 3600000) }, $inc: { reviewSeq: 1 } },
         { sort: { nextReview: 1 } },
       )
 

@@ -16,13 +16,14 @@ export type Preferences = {
   ignoredSources: string[]
   temporaryTasks: string[]
 }
-type Setting = Owner &
+export type Setting = Owner &
   Preferences & {
     _id: string
     cursor?: ObjectId
     nextReview?: Date
     reviewedAt?: Date
     writeSeq?: number
+    reviewSeq?: number
   }
 type Toggle = { id: string; enabled: boolean }
 export type PreferencePatch = Partial<Pick<Preferences, 'paused' | 'reviewEnabled'>> & {
@@ -128,7 +129,11 @@ export async function updatePreferences(owner: Owner, input: PreferencePatch) {
   try {
     const row = await settings().findOneAndUpdate(
       { _id: key(owner), revision: input.revision },
-      { $set: { ...owner, ...after, nextReview: new Date() }, $unset: { cursor: '' } },
+      {
+        $set: { ...owner, ...after, nextReview: new Date() },
+        $unset: { cursor: '' },
+        $inc: { reviewSeq: 1 },
+      },
       { upsert: input.revision === 0, returnDocument: 'after' },
     )
 
