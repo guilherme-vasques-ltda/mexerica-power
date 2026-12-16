@@ -116,6 +116,7 @@ export async function requeueTurnQueue(
   queued?: PendingUserMessage,
   usage?: PendingUserMessage['usageHold'] | false,
   waiting = false,
+  expectedEpoch?: number,
 ): Promise<void> {
   if (!queued) {
     for (const entry of carried) await enqueuePendingUserMessage(userId, sessionId, entry)
@@ -162,6 +163,7 @@ export async function requeueTurnQueue(
       ...carried.map((entry) => ({ ...entry, attempts: (entry.attempts ?? 0) + 1 })),
     ],
     waiting,
+    expectedEpoch,
   )
 }
 

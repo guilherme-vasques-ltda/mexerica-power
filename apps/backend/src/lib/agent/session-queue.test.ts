@@ -21,7 +21,15 @@ import { acceptAgentRun } from '@/routes/agent/turn-start-frame'
 import { startConversationTurn } from './conversation-turn'
 import { systemSender } from './message-metadata'
 import { reorderPendingUserMessages } from './pending-reorder'
+import {
+  ackAndVerifyStamp,
+  readMoveEpoch,
+  reorderEpochKey,
+  replacePendingEntry,
+  revertRollbackStamp,
+} from './pending-replace'
 import { startQueuedTurn } from './queued-turn'
+import { reorderOwnQueued } from '@/mexerica/message-queue-store'
 import {
   buildPendingUserMessage,
   clearPendingUserMessages,
@@ -34,6 +42,7 @@ import {
   hasWaitingMessageFrom,
   listPendingUserMessages,
   queueHead,
+  readPendingUserMessages,
   takeTurnQueue,
   requeuePendingAtHead,
   takeLaunched,
@@ -1127,6 +1136,90 @@ test.skipIf(!realRedis)(
         await client.del(`atlas:agentrun-pending:${OWNER}:${sessionId}`)
         await client.srem(QUEUED_SESSIONS_KEY, `${OWNER}:${sessionId}`)
       }
+      client.disconnect()
+    }
+  },
+)
+
+test.skipIf(!realRedis)(
+  'with Redis, Lua enforces reorder epochs, ack-before-rollback, null read on timeout, and slot/epoch-guarded waiting requeue',
+  async () => {
+    const client = new Redis(process.env.TEST_REDIS_URL!)
+    const session = 'redis-wait-guards'
+    const key = `atlas:agentrun-pending:${OWNER}:${session}`
+    const epochKey = reorderEpochKey(OWNER, session)
+    const enabled = config.redis.enabled
+
+    try {
+      // 1. Redis read timeout returns null (distinct from an empty queue).
+      fakeRedis = new Proxy(client, {
+        get: (target, name) => {
+          if (name === 'lrange')
+            return async () => {
+              throw new Error('redis timeout')
+            }
+          const value: unknown = Reflect.get(target, name)
+
+          return typeof value === 'function' ? value.bind(target) : value
+        },
+      })
+      config.redis.enabled = true
+      expect(await readPendingUserMessages(OWNER, session)).toBeNull()
+
+      // 2. Real Redis Lua: reorderOwnQueued bumps moveEpoch, ackAndVerifyStamp blocks revertRollbackStamp, and requeuePendingAtHead never undoes a reorder.
+      fakeRedis = client
+      await client.del(key, epochKey)
+      const sameTime = '2026-01-01T12:00:00.000Z'
+      const m1 = { ...human('first'), receivedAt: sameTime }
+      const m2 = { ...human('second'), receivedAt: sameTime }
+
+      await enqueuePendingUserMessage(OWNER, session, m1)
+      await enqueuePendingUserMessage(OWNER, session, m2)
+
+      const epoch0 = await readMoveEpoch(OWNER, session, m1.id)
+
+      expect(epoch0).toBe(0)
+      expect(
+        await reorderOwnQueued({ userId: OWNER, sessionId: session }, OWNER, [m2.id, m1.id]),
+      ).toEqual({
+        result: [m2.id, m1.id],
+      })
+      expect(await readMoveEpoch(OWNER, session, m1.id)).toBe(1)
+
+      // Waiting requeue with stale expectedEpoch=0 must NOT undo [m2, m1] back to [m1, m2].
+      await requeuePendingAtHead(OWNER, session, [{ ...m1, attempts: 1 }], true, 0)
+      expect((await readPendingUserMessages(OWNER, session))?.map((m) => m.id)).toEqual([
+        m2.id,
+        m1.id,
+      ])
+
+      // Stale epoch=0 replacePendingEntry aborts against Redis Lua when moveEpoch=1.
+      const waitStub = {
+        ...m1,
+        chat: undefined,
+        renderedText: '',
+        computerWait: { waitId: 'w-redis', expiresAt: '2026-01-02T00:00:00.000Z' },
+      }
+
+      expect(
+        await replacePendingEntry(OWNER, session, m1, waitStub, { messageId: m1.id, epoch: 0 }),
+      ).toBe(false)
+      expect(
+        await replacePendingEntry(OWNER, session, m1, waitStub, { messageId: m1.id, epoch: 1 }),
+      ).toBe(true)
+
+      // Once ackAndVerifyStamp marks settled:<waitId>, revertRollbackStamp aborts cleanly.
+      expect(await ackAndVerifyStamp(OWNER, session, m1.id, 'w-redis')).toBe(true)
+      expect(await revertRollbackStamp(OWNER, session, 'w-redis', waitStub, m1)).toBe(false)
+      expect(
+        (await readPendingUserMessages(OWNER, session))?.find((m) => m.id === m1.id)?.computerWait
+          ?.waitId,
+      ).toBe('w-redis')
+    } finally {
+      fakeRedis = null
+      config.redis.enabled = enabled
+      await client.del(key, epochKey)
+      await client.srem(QUEUED_SESSIONS_KEY, `${OWNER}:${session}`)
       client.disconnect()
     }
   },

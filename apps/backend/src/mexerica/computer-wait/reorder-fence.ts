@@ -170,6 +170,22 @@ export async function settleRepairedPromotion(
   return acked ? await clearPromotionPendingOnce(wait._id, afterWrite.rollbackSeq ?? 0, now) : null
 }
 
+export async function settleStrandedPendingPromotion(waitId: string, now: Date) {
+  const current = await computerWaits().findOne({ _id: waitId })
+
+  if (
+    current?.status !== 'waiting' ||
+    !current.promotionPending ||
+    current.expiresAt <= now ||
+    now.getTime() - current.acceptedAt.getTime() < 10_000 ||
+    reorderFenced(current) ||
+    rollbackFenced(current)
+  )
+    return null
+
+  return await settleRepairedPromotion(current, current, now)
+}
+
 export async function settleStampedPromotion(
   waitId: string,
   hasStampInRedis: () => Promise<boolean>,

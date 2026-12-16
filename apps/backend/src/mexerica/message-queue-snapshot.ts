@@ -1,0 +1,87 @@
+// Redis snapshot and atomic rewrite helpers for Mexerica's queue store (MEP-162).
+import { createHash } from 'node:crypto'
+
+import { withRedis } from '@/lib/redis'
+
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+
+/** A queue past these is not reordered: it is refused untouched before it is read. */
+export const REORDER_MAX_ITEMS = 200
+export const REORDER_MAX_BYTES = 4 * 1024 * 1024
+
+/** Why a rewrite did not happen: the queue could not be read, or it is over the budget. */
+export type RewriteRefusal = 'unavailable' | 'too_large'
+
+// Matches Redis's redis.sha1hex to compare entries without sending them; not a security use.
+// eslint-disable-next-line sonarjs/hashing
+export const sha1 = (raw: string) => createHash('sha1').update(raw, 'utf8').digest('hex')
+
+/** Reads the queue inside Redis under size/item caps without leaking oversized payloads. */
+export async function boundedSnapshot(key: string): Promise<string[] | 'too_large' | null> {
+  try {
+    const read = await withRedis((c) =>
+      c.eval(
+        `
+          local count = redis.call('LLEN', KEYS[1])
+          if count > tonumber(ARGV[1]) then return {0} end
+          local list = {1}
+          local bytes = 0
+          for i = 0, count - 1 do
+            local entry = redis.call('LINDEX', KEYS[1], i)
+            bytes = bytes + #entry
+            if bytes > tonumber(ARGV[2]) then return {0} end
+            list[#list + 1] = entry
+          end
+          return list
+        `,
+        1,
+        key,
+        String(REORDER_MAX_ITEMS),
+        String(REORDER_MAX_BYTES),
+      ),
+    )
+
+    if (!Array.isArray(read)) return null
+    const [status, ...raw] = read as unknown[]
+
+    if (status === 0) return 'too_large'
+
+    return status === 1 && raw.every((value) => typeof value === 'string')
+      ? (raw as string[])
+      : null
+  } catch {
+    return null
+  }
+}
+
+/** Whether a local queue is within the byte budget, counted as Redis would store it. */
+export function localWithinBytes(messages: PendingUserMessage[]) {
+  let total = 0
+
+  for (const message of messages) {
+    total += Buffer.byteLength(JSON.stringify(message))
+    if (total > REORDER_MAX_BYTES) return false
+  }
+
+  return true
+}
+
+export const REWRITE_LUA = `local count, bytes, nextBytes, max = tonumber(ARGV[1]), 0, 0, tonumber(ARGV[#ARGV])
+if redis.call('LLEN', KEYS[1]) ~= count then return 0 end
+for i = 1, count do
+  local entry = redis.call('LINDEX', KEYS[1], i - 1)
+  bytes = bytes + #entry
+  if bytes > max or redis.sha1hex(entry) ~= ARGV[i + 2] then return bytes > max and -1 or 0 end
+end
+for i = count + 3, #ARGV - 1 do
+  nextBytes = nextBytes + #ARGV[i]
+  if nextBytes > max then return -1 end
+end
+redis.call('DEL', KEYS[1])
+for i = count + 3, #ARGV - 1 do redis.call('RPUSH', KEYS[1], ARGV[i]) end
+local moved, out = cjson.decode(ARGV[2]), {1}
+if #moved > 0 then
+  for _, id in ipairs(moved) do out[#out + 1] = id out[#out + 1] = redis.call('HINCRBY', KEYS[2], id, 1) end
+  redis.call('EXPIRE', KEYS[2], 86400)
+end
+return out`

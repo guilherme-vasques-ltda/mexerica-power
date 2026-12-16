@@ -12,6 +12,7 @@ import * as sessionReleased from '@/lib/agent/session-released'
 import * as sessionExecutionState from '@/lib/claude-code-preview/session-execution-state'
 import { startQueuedTurn } from '@/lib/agent/queued-turn'
 import * as promotionGuards from './promotion-guards'
+import * as reorderFence from './reorder-fence'
 
 import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
 import { useIdentity } from '@/lib/test/doubles/identity'
@@ -2559,6 +2560,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     const waitsAfterPromote = await computerWaits().find({ teamId, messageId: a.id }).toArray()
 
+    expect(waitsAfterPromote).toHaveLength(1)
     expect(
       waitsAfterPromote.every(
         (w) => w.status === 'failed' && w.terminalReason === 'promotion_conflict',
@@ -2658,26 +2660,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       promoted: true,
       moveEpoch: 0,
     })
+    const ref = stampComputerWait(wait.item!, wait)
+    const origClear = reorderFence.clearPromotionPendingOnce
+    let rollbackRejectedBeforeClear = false
+    const clearSpy = spyOn(reorderFence, 'clearPromotionPendingOnce').mockImplementationOnce(
+      async (waitId, seq, clearNow) => {
+        expect((await findComputerWait(waitId))?.promotionPending).toBe(true)
+        rollbackRejectedBeforeClear = !(await pendingReplace.revertRollbackStamp(
+          owner,
+          sessionId,
+          waitId,
+          ref,
+          target,
+        ))
 
-    await sweepComputerWaits(new Date(wait.acceptedAt.getTime() + 15_000))
+        return await origClear(waitId, seq, clearNow)
+      },
+    )
+
+    try {
+      await sweepComputerWaits(new Date(wait.acceptedAt.getTime() + 15_000))
+    } finally {
+      clearSpy.mockRestore()
+    }
+
+    expect(rollbackRejectedBeforeClear).toBe(true)
 
     const cleared = await findComputerWait(wait._id)
 
     expect(cleared?.status).toBe('waiting')
     expect(cleared?.promotionPending).toBeUndefined()
 
-    const ref = stampComputerWait(wait.item!, wait)
-
-    // Replay of an earlier rollback command must abort because settled:<waitId> is already recorded in Redis.
-    expect(await pendingReplace.revertRollbackStamp(owner, sessionId, wait._id, ref, target)).toBe(
-      false,
-    )
     const queue = await listPendingUserMessages(owner, sessionId)
 
     expect(queue.find((e) => e.id === target.id)?.computerWait?.waitId).toBe(wait._id)
   })
 
-  test('detached startQueuedTurn (holdForReattach) recovers conflict and requeuePendingAtHead never overwrites restored copy', async () => {
+  test('detached startQueuedTurn (holdForReattach) recovers conflict and requeuePendingAtHead never overwrites restored or reordered copy', async () => {
     const first = sendOf('Detached payload A')
 
     await enqueuePendingUserMessage(owner, sessionId, first)
@@ -2744,10 +2763,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
       const origRequeue = sessionReleased.requeueTurnQueue
       const raceSpy = spyOn(sessionReleased, 'requeueTurnQueue').mockImplementationOnce(
-        async (userId, sessId, carried, queued, usage, waiting) => {
+        async (userId, sessId, carried, queued, usage, waiting, expectedEpoch) => {
           await promotionGuards.abandonPromotion(wait2)
 
-          return await origRequeue(userId, sessId, carried, queued, usage, waiting)
+          return await origRequeue(userId, sessId, carried, queued, usage, waiting, expectedEpoch)
         },
       )
 
@@ -2763,9 +2782,132 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       expect(preserved?.computerWait).toBeUndefined()
       expect(preserved?.renderedText).toBe('Detached race B')
       expect((await findComputerWait(wait2._id))?.item).toBeUndefined()
+
+      // Case 3: ordinary queue [m1, m2] with equal timestamps is reordered via reorderOwnQueued right before requeueTurnQueue; stale holdForReattach never undoes the reorder.
+      const sameTime = '2026-01-01T11:00:00.000Z'
+      const m1 = sendOf('Ordinary 1', { receivedAt: sameTime })
+      const m2 = sendOf('Ordinary 2', { receivedAt: sameTime })
+
+      await clearPendingUserMessages(owner, sessionId)
+      await enqueuePendingUserMessage(owner, sessionId, m1)
+      await enqueuePendingUserMessage(owner, sessionId, m2)
+
+      const origRequeue2 = sessionReleased.requeueTurnQueue
+      const reorderSpy = spyOn(sessionReleased, 'requeueTurnQueue').mockImplementationOnce(
+        async (userId, sessId, carried, queued, usage, waiting, expectedEpoch) => {
+          await reorderOwnQueued({ userId: owner, sessionId }, owner, [m2.id, m1.id])
+
+          return await origRequeue2(userId, sessId, carried, queued, usage, waiting, expectedEpoch)
+        },
+      )
+
+      try {
+        await startQueuedTurn(owner, sessionId)
+      } finally {
+        reorderSpy.mockRestore()
+      }
+
+      expect((await listPendingUserMessages(owner, sessionId)).map((e) => e.id)).toEqual([
+        m2.id,
+        m1.id,
+      ])
     } finally {
       stateSpy.mockRestore()
       await agentConversations().updateOne({ sessionId }, { $unset: { claudeCodePreview: '' } })
     }
+  })
+
+  test('own-queue local CAS retries on restore, cleanup keeps newer-epoch waits, and sweep tolerates null read & stranded ack', async () => {
+    const a = sendOf('Restore CAS A')
+    const b = sendOf('Other B')
+    const c = sendOf('Other C')
+
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    await enqueuePendingUserMessage(owner, sessionId, b)
+    await enqueuePendingUserMessage(owner, sessionId, c)
+
+    const waitA = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-local-cas-${a.id}`,
+      runtimeId,
+      item: a,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+      moveEpoch: 0,
+    })
+    const stampedA = stampComputerWait(a, waitA)
+
+    await pendingReplace.replacePendingEntry(owner, sessionId, a, stampedA)
+
+    // Finding 1: abandonPromotion restores ordinary copy at index 0 while rewriteLocal locks [c, b] -> CAS retries and preserves restored payload.
+    const origAbandon = promotionGuards.abandonReorderedPromotions
+    const origWithFence = reorderFence.withReorderFence
+    const casSpy = spyOn(reorderFence, 'withReorderFence').mockImplementationOnce(
+      async (u, s, ids, run) => {
+        await promotionGuards.abandonPromotion(waitA)
+
+        return await origWithFence(u, s, ids, run)
+      },
+    )
+
+    try {
+      const outcome = await reorderOwnQueued({ userId: owner, sessionId }, owner, [
+        a.id,
+        c.id,
+        b.id,
+      ])
+
+      expect(outcome).toEqual({ result: [a.id, c.id, b.id] })
+    } finally {
+      casSpy.mockRestore()
+    }
+
+    const q1 = await listPendingUserMessages(owner, sessionId)
+
+    expect(q1.map((e) => e.id)).toEqual([a.id, c.id, b.id])
+    expect(q1.find((e) => e.id === a.id)?.computerWait).toBeUndefined()
+    expect(q1.find((e) => e.id === a.id)?.renderedText).toBe('Restore CAS A')
+
+    // Finding 2: abandonReorderedPromotions with bumped epoch map keeps a post-reorder wait whose moveEpoch matches the new epoch.
+    const d = sendOf('Newer epoch D')
+
+    await enqueuePendingUserMessage(owner, sessionId, d)
+    const newerWait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-newer-epoch-${d.id}`,
+      runtimeId,
+      item: d,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+      moveEpoch: 1,
+    })
+
+    await origAbandon(owner, sessionId, new Map([[d.id, 1]]))
+    expect((await findComputerWait(newerWait._id))?.status).toBe('waiting')
+
+    // Finding 3: null queue read (Redis timeout) does not abandon a stalled live wait.
+    const readNullSpy = spyOn(pendingQueue, 'readPendingUserMessages').mockResolvedValueOnce(null)
+
+    try {
+      await sweepComputerWaits(new Date(newerWait.acceptedAt.getTime() + 15_000))
+    } finally {
+      readNullSpy.mockRestore()
+    }
+    expect((await findComputerWait(newerWait._id))?.status).toBe('waiting')
+    expect((await findComputerWait(newerWait._id))?.promotionPending).toBe(true)
+
+    // Finding 4: stranded stamped entry whose earlier ack lost its reply is settled on the next sweep >= 10s.
+    await pendingReplace.replacePendingEntry(owner, sessionId, d, stampComputerWait(d, newerWait))
+    await sweepComputerWaits(new Date(newerWait.acceptedAt.getTime() + 15_000))
+    const settledStranded = await findComputerWait(newerWait._id)
+
+    expect(settledStranded?.status).toBe('waiting')
+    expect(settledStranded?.promotionPending).toBeUndefined()
   })
 })

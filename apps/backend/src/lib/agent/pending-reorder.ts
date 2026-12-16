@@ -11,7 +11,7 @@ import {
 import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wait/rules'
 
 import { localQueues, pendingKey, tryRedis } from './pending-messages'
-import { bumpLocalMoveEpochs, reorderEpochKey } from './pending-replace'
+import { bumpLocalMoveEpochs, parseMovedEpochs, reorderEpochKey } from './pending-replace'
 
 import type { PendingUserMessage } from './pending-message-types'
 
@@ -94,8 +94,9 @@ export async function reorderPendingUserMessages(
 
       for (const [i, place] of places.entries()) next[place] = moved[i]!
       localQueues.set(key, next)
-      bumpLocalMoveEpochs(userId, sessionId, movedIds)
-      if (movedIds.length > 0) await abandonReorderedPromotions(userId, sessionId, movedIds)
+      const bumped = bumpLocalMoveEpochs(userId, sessionId, movedIds)
+
+      if (movedIds.length > 0) await abandonReorderedPromotions(userId, sessionId, bumped)
 
       return true
     }
@@ -122,14 +123,16 @@ export async function reorderPendingUserMessages(
         for _, change in ipairs(changes) do
           redis.call('LSET', KEYS[1], change[1], change[3])
         end
+        local out = {1}
         local moved = cjson.decode(ARGV[3])
         if #moved > 0 then
           for _, id in ipairs(moved) do
-            redis.call('HINCRBY', KEYS[2], id, 1)
+            out[#out + 1] = id
+            out[#out + 1] = redis.call('HINCRBY', KEYS[2], id, 1)
           end
           redis.call('EXPIRE', KEYS[2], 86400)
         end
-        return 1
+        return out
       `,
         2,
         key,
@@ -141,11 +144,12 @@ export async function reorderPendingUserMessages(
     )
 
     if (result === -1) throw computerWaitPinned()
-    if (result === 1) {
-      if (movedIds.length > 0) await abandonReorderedPromotions(userId, sessionId, movedIds)
-    }
+    const ok = Array.isArray(result) && result[0] === 1
 
-    return result === 1
+    if (ok && movedIds.length > 0)
+      await abandonReorderedPromotions(userId, sessionId, parseMovedEpochs(result))
+
+    return ok
   } finally {
     if (fenceOp) await unlockReorderedPromotions(userId, sessionId, movedIds, fenceOp)
   }

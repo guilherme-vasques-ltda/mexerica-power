@@ -15,13 +15,103 @@ export function bumpLocalMoveEpochs(
   userId: string,
   sessionId: string,
   movedIds: readonly string[],
-) {
-  if (movedIds.length === 0) return
+): Map<string, number> {
+  const bumped = new Map<string, number>()
+
+  if (movedIds.length === 0) return bumped
   const key = pendingKey(userId, sessionId)
   const map = localReorderEpochs.get(key) ?? new Map<string, number>()
 
-  for (const id of movedIds) map.set(id, (map.get(id) ?? 0) + 1)
+  for (const id of movedIds) {
+    const next = (map.get(id) ?? 0) + 1
+
+    map.set(id, next)
+    bumped.set(id, next)
+  }
   localReorderEpochs.set(key, map)
+
+  return bumped
+}
+
+export function parseMovedEpochs(reply: unknown): Map<string, number> {
+  const epochs = new Map<string, number>()
+
+  if (!Array.isArray(reply)) return epochs
+  for (let i = 1; i + 1 < reply.length; i += 2) {
+    const id = reply[i]
+    const epoch = Number(reply[i + 1])
+
+    if (typeof id === 'string' && Number.isFinite(epoch)) epochs.set(id, epoch)
+  }
+
+  return epochs
+}
+
+export const REQUEUE_HEAD_LUA = `local first = 7
+if ARGV[2] ~= '' then first = 8
+  if ARGV[6] == '' or (tonumber(redis.call('HGET', KEYS[3], ARGV[2]) or '0') == tonumber(ARGV[6])) then
+    for _, raw in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
+      local ok, it = pcall(cjson.decode, raw)
+      local w = ok and type(it) == 'table' and type(it.computerWait) == 'table' and type(it.computerWait.waitId) == 'string' and it.computerWait.waitId or ''
+      local seqOk = ok and type(it) == 'table' and ((ARGV[4] == '' and type(it.queueSequence) == 'nil') or (ARGV[4] ~= '' and type(it.queueSequence) == 'number' and it.queueSequence == tonumber(ARGV[4])))
+      local r = ok and type(it) == 'table' and type(it.receivedAt) == 'string' and it.receivedAt or ''
+      if ok and type(it) == 'table' and it.id == ARGV[2] and w == ARGV[3] and seqOk and r == ARGV[5] then
+        redis.call('LREM', KEYS[1], 1, raw) first = 7 break end end end end
+for i = #ARGV, first, -1 do redis.call('LPUSH', KEYS[1], ARGV[i]) end
+if #ARGV >= first then redis.call('SADD', KEYS[2], ARGV[1]) end
+return 1`
+
+export function matchesLocalWaitingHead(
+  key: string,
+  head: PendingUserMessage,
+  candidate: PendingUserMessage,
+  expectedEpoch?: number,
+): boolean {
+  if (
+    expectedEpoch !== undefined &&
+    (localReorderEpochs.get(key)?.get(head.id) ?? 0) !== expectedEpoch
+  )
+    return false
+
+  return (
+    candidate.id === head.id &&
+    (candidate.computerWait?.waitId ?? '') === (head.computerWait?.waitId ?? '') &&
+    candidate.queueSequence === head.queueSequence &&
+    (candidate.receivedAt ?? '') === (head.receivedAt ?? '')
+  )
+}
+
+export function requeueHeadArgs(
+  session: string,
+  messages: readonly PendingUserMessage[],
+  waiting: boolean,
+  expectedEpoch?: number,
+): string[] {
+  const head = waiting ? messages[0] : undefined
+
+  return [
+    session,
+    head?.id ?? '',
+    head?.computerWait?.waitId ?? '',
+    typeof head?.queueSequence === 'number' ? String(head.queueSequence) : '',
+    head?.receivedAt ?? '',
+    waiting && expectedEpoch !== undefined ? String(expectedEpoch) : '',
+    ...messages.map((m) => JSON.stringify(m)),
+  ]
+}
+
+export async function readConfirmedEpochs(
+  userId: string,
+  sessionId: string,
+  movedIds: readonly string[],
+): Promise<Map<string, number>> {
+  const pairs = await Promise.all(
+    movedIds.map(async (id) => [id, await readMoveEpoch(userId, sessionId, id)] as const),
+  )
+
+  return new Map(
+    pairs.filter((pair): pair is [string, number] => typeof pair[1] === 'number' && pair[1] > 0),
+  )
 }
 
 export async function readMoveEpoch(
@@ -104,8 +194,11 @@ export async function revertRollbackStamp(
     const at = local?.findIndex((entry) => JSON.stringify(entry) === expected) ?? -1
 
     if (!local || at < 0) return false
-    if (copy) local[at] = copy
-    else local.splice(at, 1)
+    const updated = copy
+      ? local.map((e, i) => (i === at ? copy : e))
+      : local.filter((_, i) => i !== at)
+
+    localQueues.set(key, updated)
 
     return true
   }
@@ -164,7 +257,10 @@ export async function replacePendingEntry(
     ) {
       return false
     }
-    local[at] = next
+    localQueues.set(
+      key,
+      local.map((e, i) => (i === at ? next : e)),
+    )
 
     return true
   }

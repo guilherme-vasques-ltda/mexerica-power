@@ -2,22 +2,24 @@
 // One queue per session, in arrival order, for people's sends and agents' messages alike.
 import { beforeMissingComputerWait } from '@/mexerica/computer-wait/barrier'
 import { config } from '@/config'
-import { withRedis } from '@/lib/redis'
 import { answeringMessages } from '@/mexerica/chat-connect-reply'
 
 import { requiresOwnTurn, TRANSCRIPT_SOURCES } from './pending-message-types'
-import { localQueues, pendingKey, QUEUED_SESSIONS_KEY, queuedSession } from './pending-messages'
+import {
+  localQueues,
+  pendingKey,
+  QUEUED_SESSIONS_KEY,
+  queuedSession,
+  tryRedis,
+} from './pending-messages'
+import {
+  matchesLocalWaitingHead,
+  reorderEpochKey,
+  REQUEUE_HEAD_LUA,
+  requeueHeadArgs,
+} from './pending-replace'
 
 import type { PendingUserMessage } from './pending-message-types'
-import type { Redis } from 'ioredis'
-
-async function tryRedis<T>(op: (client: Redis) => Promise<T>): Promise<T | null> {
-  try {
-    return await withRedis(op)
-  } catch {
-    return null
-  }
-}
 
 function parse(raw: unknown): PendingUserMessage | null {
   if (typeof raw !== 'string') return null
@@ -30,17 +32,24 @@ function parse(raw: unknown): PendingUserMessage | null {
   }
 }
 
-/** Everything queued for a session, oldest first. */
-export async function listPendingUserMessages(
+/** Everything queued for a session, oldest first, or null when Redis cannot be read. */
+export async function readPendingUserMessages(
   userId: string,
   sessionId: string,
-): Promise<PendingUserMessage[]> {
+): Promise<PendingUserMessage[] | null> {
   const key = pendingKey(userId, sessionId)
   const raw = await tryRedis((c) => c.lrange(key, 0, -1))
+
+  if (config.redis.enabled && !Array.isArray(raw)) return null
   const stored = (Array.isArray(raw) ? raw : []).map(parse).filter((m) => m !== null)
 
   return [...(localQueues.get(key) ?? []), ...stored]
 }
+
+export const listPendingUserMessages = async (userId: string, sessionId: string) =>
+  (await readPendingUserMessages(userId, sessionId)) ?? [
+    ...(localQueues.get(pendingKey(userId, sessionId)) ?? []),
+  ]
 
 /**
  * The questions queued messages answer or dismiss, each with the message: a
@@ -153,45 +162,34 @@ export async function requeuePendingAtHead(
   sessionId: string,
   messages: readonly PendingUserMessage[],
   waiting = false,
+  expectedEpoch?: number,
 ): Promise<void> {
   if (messages.length === 0) return
   const key = pendingKey(userId, sessionId)
-  const waitingId = waiting ? (messages[0]?.id ?? '') : ''
-  const waitingWaitId = waiting ? (messages[0]?.computerWait?.waitId ?? '') : ''
+  const head = waiting ? messages[0] : undefined
 
   if (!config.redis.enabled) {
     const queue = localQueues.get(key) ?? []
-    const isMatch = (m: PendingUserMessage) =>
-      waitingId !== '' && m.id === waitingId && (m.computerWait?.waitId ?? '') === waitingWaitId
-    const rest = queue.filter((m) => !isMatch(m))
-    const back = waitingId && rest.length === queue.length ? messages.slice(1) : messages
+    const rest = head
+      ? queue.filter((m) => !matchesLocalWaitingHead(key, head, m, expectedEpoch))
+      : queue
+    const back = head && rest.length === queue.length ? messages.slice(1) : messages
 
     if (back.length + rest.length > 0) localQueues.set(key, [...back, ...rest])
 
     return
   }
-  const lua = `local first = 4
-    if ARGV[2] ~= '' then first = 5
-      for _, raw in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
-        local ok, item = pcall(cjson.decode, raw)
-        local w = ok and type(item) == 'table' and type(item.computerWait) == 'table' and type(item.computerWait.waitId) == 'string' and item.computerWait.waitId or ''
-        if ok and type(item) == 'table' and item.id == ARGV[2] and w == ARGV[3] then
-          redis.call('LREM', KEYS[1], 1, raw) first = 4 break end end end
-    for i = #ARGV, first, -1 do redis.call('LPUSH', KEYS[1], ARGV[i]) end
-    if #ARGV >= first then redis.call('SADD', KEYS[2], ARGV[1]) end
-    return 1`
-  const raws = messages.map((m) => JSON.stringify(m))
+  const session = queuedSession(userId, sessionId)
+  const args = requeueHeadArgs(session, messages, waiting, expectedEpoch)
 
   await tryRedis((c) =>
     c.eval(
-      lua,
-      2,
+      REQUEUE_HEAD_LUA,
+      3,
       key,
       QUEUED_SESSIONS_KEY,
-      queuedSession(userId, sessionId),
-      waitingId,
-      waitingWaitId,
-      ...raws,
+      reorderEpochKey(userId, sessionId),
+      ...args,
     ),
   )
 }

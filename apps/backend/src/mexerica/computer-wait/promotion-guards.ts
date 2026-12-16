@@ -172,15 +172,26 @@ export async function abandonPromotion(wait: ComputerWait): Promise<boolean> {
 export async function abandonReorderedPromotions(
   ownerUserId: string,
   sessionId: string,
-  movedIds: readonly string[],
+  moved: readonly string[] | ReadonlyMap<string, number>,
 ): Promise<void> {
-  if (movedIds.length === 0) return
+  const isMap = moved instanceof Map
+  const entries = isMap ? [...moved.entries()].filter(([, epoch]) => epoch > 0) : []
+  const ids = isMap ? entries.map(([id]) => id) : [...moved]
+
+  if (ids.length === 0) return
   const filter = {
     ownerUserId,
     sessionId,
-    messageId: { $in: [...movedIds] },
     status: 'waiting' as const,
     promotionPending: true as const,
+    ...(isMap
+      ? {
+          $or: entries.map(([messageId, epoch]) => ({
+            messageId,
+            $or: [{ moveEpoch: { $exists: false } }, { moveEpoch: { $lt: epoch } }],
+          })),
+        }
+      : { messageId: { $in: ids } }),
   }
 
   if (!(await computerWaits().findOne(filter, { projection: { _id: 1 } }))) return

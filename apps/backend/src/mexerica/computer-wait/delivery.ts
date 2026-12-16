@@ -4,7 +4,7 @@
 // restart or a missed deadline leaves behind.
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { enqueuePendingUserMessage, removePendingUserMessage } from '@/lib/agent/pending-messages'
-import { listPendingUserMessages, takeLaunched } from '@/lib/agent/pending-queue'
+import { readPendingUserMessages, takeLaunched } from '@/lib/agent/pending-queue'
 import { replacePendingEntry } from '@/lib/agent/pending-replace'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { isShuttingDown } from '@/lib/lifecycle'
@@ -14,7 +14,12 @@ import { claimRun } from '@/lib/redis'
 import { refreshAttachments, releaseAttachments } from './attachments'
 import { publishComputerWaitExpiry } from './notice'
 import { abandonPromotion, reorderFenced, rollbackRepaired } from './promotion-guards'
-import { isStalePendingPromotion, rollbackFenced, settleRepairedPromotion } from './reorder-fence'
+import {
+  isStalePendingPromotion,
+  rollbackFenced,
+  settleRepairedPromotion,
+  settleStrandedPendingPromotion,
+} from './reorder-fence'
 import {
   computerWaitsOnDevice,
   overdueComputerWaits,
@@ -111,9 +116,9 @@ export async function wakeComputerWaits(deviceOwnerUserId: string, deviceId: str
 }
 
 async function queuedCopy(wait: ComputerWait) {
-  return (await listPendingUserMessages(wait.ownerUserId, wait.sessionId)).find(
-    (message) => message.id === wait.messageId,
-  )
+  const queue = await readPendingUserMessages(wait.ownerUserId, wait.sessionId)
+
+  return queue === null ? null : queue.find((message) => message.id === wait.messageId)
 }
 
 /**
@@ -150,7 +155,13 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
   const effectiveNow = () => new Date(now.getTime() + Math.max(0, Date.now() - wallStart))
   const copy = await queuedCopy(wait)
 
-  if (copy?.computerWait) return
+  if (copy === null) return
+  if (copy?.computerWait) {
+    if (copy.computerWait.waitId === wait._id && wait.promotionPending)
+      await settleStrandedPendingPromotion(wait._id, effectiveNow())
+
+    return
+  }
   const current = await findComputerWait(wait._id)
 
   if (current?.status !== 'waiting' || !current.item || current.expiresAt <= effectiveNow()) return
@@ -200,9 +211,10 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
 
   if (!repaired) {
     if (latest.promotionPending) {
-      const check = await isStalePendingPromotion(latest, await queuedCopy(wait))
+      const latestCopy = await queuedCopy(wait)
 
-      if (check === 'stale') await abandonPromotion(latest)
+      if (latestCopy !== null && (await isStalePendingPromotion(latest, latestCopy)) === 'stale')
+        await abandonPromotion(latest)
     }
 
     return
@@ -247,13 +259,12 @@ export async function sweepComputerWaits(now = new Date()): Promise<void> {
   await each(await overdueComputerWaits(now, BATCH), (wait) => expireOverdue(wait, now))
   await each(await staleComputerWaitDispatches(now, BATCH), recoverStaleDispatch)
   await each(await retainedAttachmentsDue(now, BATCH), (wait) => refreshRetained(wait, now))
-  await each(
-    await computerWaits()
-      .find({ status: 'expired', noticedAt: { $exists: false } })
-      .limit(BATCH)
-      .toArray(),
-    publishComputerWaitExpiry,
-  )
+  const unnotified = await computerWaits()
+    .find({ status: 'expired', noticedAt: { $exists: false } })
+    .limit(BATCH)
+    .toArray()
+
+  await each(unnotified, publishComputerWaitExpiry)
   await each(await purgeComputerWaitPayloads(now, BATCH), (wait) => releaseAttachments(wait, now))
   await each(await waitingComputerWaits(now, BATCH), async (wait) => {
     await computerWaits().updateOne({ _id: wait._id }, { $set: { lastQueueCheckAt: now } })
@@ -283,7 +294,5 @@ export function startComputerWaitSweep(): () => void {
   timer.unref()
   void sweep()
 
-  return () => {
-    clearInterval(timer)
-  }
+  return () => clearInterval(timer)
 }

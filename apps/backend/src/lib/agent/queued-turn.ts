@@ -14,6 +14,7 @@ import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
 import { reportUndelivered, runTurn } from './conversation-turn'
 import { getConversationBySessionId } from './db'
 import { canReplyIn } from './devices/conversation-computer'
+import { readMoveEpoch } from './pending-replace'
 import {
   listPendingUserMessages,
   queueHead,
@@ -62,35 +63,42 @@ async function ready(userId: string, sessionId: string, target: AgentConversatio
  * runtime to reattach, as it does for an offline computer; after the same grace its
  * senders are told. `waiting` when the head was not taken from the queue (a person's send).
  */
+const requeueWaiting = (
+  target: AgentConversation,
+  rest: PendingUserMessage[],
+  head: PendingUserMessage,
+  waiting: boolean,
+  epoch?: number,
+) => requeueTurnQueue(target.userId, target.sessionId, rest, head, undefined, waiting, epoch)
+
 async function holdForReattach(
   target: AgentConversation,
   head: PendingUserMessage[],
   waiting = false,
+  expectedEpoch?: number,
 ) {
   const [first, ...rest] = head
 
   if (!first) return
   if (waiting && (await recoverAbandonedComputerWait(target, first)) !== 'none') {
     retryQueuedTurn(target.userId, target.sessionId)
-
-    return
-  }
-  if (withinOfflineGrace(first)) {
+  } else if (withinOfflineGrace(first)) {
     const held = { ...first, offlineSince: first.offlineSince ?? new Date().toISOString() }
 
-    await requeueTurnQueue(target.userId, target.sessionId, rest, held, undefined, waiting)
+    await requeueWaiting(target, rest, held, waiting, expectedEpoch)
+  } else {
+    const told = waiting
+      ? await takePendingUserMessages(target.userId, target.sessionId, head)
+      : head
 
-    return
+    if (told.length === 0) return
+    await reportUndelivered(
+      { userId: target.userId, teamId: target.teamId, targetSessionId: target.sessionId },
+      told,
+      'was not sent: the computer running this agent did not reconnect.',
+      new AppError(409, 'runtime_offline', 'The computer running this agent did not reconnect.'),
+    )
   }
-  const told = waiting ? await takePendingUserMessages(target.userId, target.sessionId, head) : head
-
-  if (told.length === 0) return
-  await reportUndelivered(
-    { userId: target.userId, teamId: target.teamId, targetSessionId: target.sessionId },
-    told,
-    'was not sent: the computer running this agent did not reconnect.',
-    new AppError(409, 'runtime_offline', 'The computer running this agent did not reconnect.'),
-  )
 }
 
 /**
@@ -152,65 +160,56 @@ export async function startQueuedTurn(
   let handedOff = false
 
   try {
+    const preId = queueHead(pending, userId)[0]?.id
+    const preEpoch = preId ? await readMoveEpoch(userId, sessionId, preId) : null
     const queue = await runnableQueue(userId, sessionId)
     const next = queueHead(queue, userId)
-
     const ask = next[0]?.chat ? openSignInRequest(target) : null
 
     if (ask) {
       releaseWhenAskLapses(`${userId}:${sessionId}`, ask, () => {
         sessionReleased(userId, sessionId)
       })
+    } else if (!(await waitForBox(userId, sessionId, target, queue))) {
+      const send = next[0]?.chat ? { ...next[0], chat: next[0].chat } : undefined
+      const epoch = send && send.id === preId && typeof preEpoch === 'number' ? preEpoch : undefined
 
-      return
+      if (send && target?.teamId) {
+        if (runtime.detached) await holdForReattach(target, [send], true, epoch)
+        else handedOff = await launchChat(target, send, release, epoch)
+      } else {
+        const head = await takePendingUserMessages(userId, sessionId, next)
+        const first = head[0]
+
+        if (!first) queuedTurnSettled(userId, sessionId)
+        else if (!target?.teamId) {
+          logEvent('warn', 'agent.pending_messages.queued_turn_dropped', {
+            user_id: userId,
+            session_id: sessionId,
+            message_ids: head.map((message) => message.id),
+          })
+          await reportUndelivered(
+            { userId, targetSessionId: sessionId },
+            head,
+            'did not run: the thread no longer exists.',
+          )
+        } else if (runtime.detached) await holdForReattach(target, head)
+        else {
+          queuedTurnSettled(userId, sessionId)
+          await runTurn(
+            {
+              userId,
+              teamId: target.teamId,
+              targetSessionId: sessionId,
+              locale: target.metadata?.locale,
+            },
+            target,
+            first.source,
+            head,
+          )
+        }
+      }
     }
-
-    if (await waitForBox(userId, sessionId, target, queue)) return
-    const send = next[0]?.chat ? { ...next[0], chat: next[0].chat } : undefined
-
-    if (send && target?.teamId) {
-      if (runtime.detached) await holdForReattach(target, [send], true)
-      else handedOff = await launchChat(target, send, release)
-
-      return
-    }
-    const head = await takePendingUserMessages(userId, sessionId, next)
-    const first = head[0]
-
-    if (!first) {
-      queuedTurnSettled(userId, sessionId)
-
-      return
-    }
-    if (!target?.teamId) {
-      logEvent('warn', 'agent.pending_messages.queued_turn_dropped', {
-        user_id: userId,
-        session_id: sessionId,
-        message_ids: head.map((message) => message.id),
-      })
-      const gone = { userId, targetSessionId: sessionId }
-
-      await reportUndelivered(gone, head, 'did not run: the thread no longer exists.')
-
-      return
-    }
-    if (runtime.detached) {
-      await holdForReattach(target, head)
-
-      return
-    }
-    queuedTurnSettled(userId, sessionId)
-    await runTurn(
-      {
-        userId,
-        teamId: target.teamId,
-        targetSessionId: sessionId,
-        locale: target.metadata?.locale,
-      },
-      target,
-      first.source,
-      head,
-    )
   } finally {
     if (!handedOff) release()
   }
@@ -240,6 +239,7 @@ async function launchChat(
   target: AgentConversation,
   item: Parameters<typeof turnRunner.launchQueuedChatTurn>[1],
   release: () => void,
+  expectedEpoch?: number,
 ): Promise<boolean> {
   const actorUserId = item.actorUserId ?? target.userId
   const fields = { user_id: target.userId, session_id: target.sessionId, message_id: item.id }
@@ -279,7 +279,7 @@ async function launchChat(
       const offlineSince = failing ? (item.offlineSince ?? new Date().toISOString()) : undefined
       const retry = { ...item, offlineSince }
 
-      await requeueTurnQueue(target.userId, target.sessionId, [], retry, undefined, true)
+      await requeueWaiting(target, [], retry, true, expectedEpoch)
     } else if (code === 'computer_wait_conflict_pending')
       retryQueuedTurn(target.userId, target.sessionId)
     else if ((await takePendingUserMessages(target.userId, target.sessionId, [item])).length) {

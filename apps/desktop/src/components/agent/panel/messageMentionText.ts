@@ -114,10 +114,19 @@ export function createMentionSegmenter(
   const byName = new Map<string, AgentMessageMention[]>()
 
   for (const mention of mentions) {
+    const isAgent = mention.id.startsWith(AGENT_MENTION)
     const list = byName.get(mention.displayName)
 
-    if (list) list.push(mention)
-    else byName.set(mention.displayName, [mention])
+    if (!list) {
+      byName.set(mention.displayName, [mention])
+    } else if (!isAgent) {
+      // People override fallback agent mentions sharing the same name, while duplicate people keep FIFO order.
+      const people = list.filter((entry) => !entry.id.startsWith(AGENT_MENTION))
+
+      byName.set(mention.displayName, [...people, mention])
+    } else if (list.every((entry) => entry.id.startsWith(AGENT_MENTION))) {
+      byName.set(mention.displayName, [mention])
+    }
   }
   const names = [...byName.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp)
 

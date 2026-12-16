@@ -115,3 +115,12 @@ test('createMentionSegmenter tracks open code fences across segments separated b
     { type: 'mention', mention: { id: 'u-alex-2', displayName: 'Alex' } },
   ])
 })
+
+test('linkMentions prefers a person mention over an earlier agent mention sharing the same name', () => {
+  const linked = linkMentions('@測試助手 hi and @測試助手 again', [
+    { id: 'agent:bot-1', displayName: '測試助手' },
+    { id: 'u2', displayName: '測試助手' },
+  ])
+
+  assert.equal(linked, '[@測試助手](#mention:u2) hi and [@測試助手](#mention:u2) again')
+})
