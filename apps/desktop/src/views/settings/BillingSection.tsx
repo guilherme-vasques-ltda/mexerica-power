@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { ToolCreditsCard } from '../../mexerica/billing/ToolCreditsCard'
 
 import { useOpenBilling } from './billing'
 import { FreeCreditCards } from './BillingFreeCredit'
@@ -184,7 +185,15 @@ function Subscribed({
  * The team's Box plan. Administrators start one in Stripe Checkout and change it in the
  * Stripe portal; other members see the plan and its use.
  */
-export function BillingSection({ teamId, isAdmin }: { teamId: string; isAdmin: boolean }) {
+export function BillingSection({
+  teamId,
+  isAdmin,
+  onOpenByok,
+}: {
+  teamId: string
+  isAdmin: boolean
+  onOpenByok?: () => void
+}) {
   const boxAvailable = useBoxAvailable()
   const { usage, failed, reload, watch } = useBoxUsage(teamId)
   const showBoxPlan = boxAvailable || usage?.subscribed === true
@@ -222,6 +231,7 @@ export function BillingSection({ teamId, isAdmin }: { teamId: string; isAdmin: b
           title={t('Billing')}
           description={showBoxPlan ? t("Your team's computer plan, billed monthly.") : ''}
         />
+        <ToolCreditsCard teamId={teamId} isAdmin={isAdmin} onOpenByok={onOpenByok} />
         <FreeCreditCards teamId={teamId} isAdmin={isAdmin} />
         {!usage && failed && (
           <LoadFailed message={t('Couldn’t load your plan.')} onRetry={reload} />

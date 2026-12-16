@@ -258,4 +258,7 @@ export const teamChannels = {
   'atlas:connectWhatsApp': (_e: unknown, teamId: string, apiKey: string) =>
     atlas.connectWhatsApp(teamId, apiKey),
   'atlas:disconnectWhatsApp': (_e: unknown, teamId: string) => atlas.disconnectWhatsApp(teamId),
+  'atlas:getTeamToolCredits': (_e: unknown, teamId: string) => atlas.getTeamToolCredits(teamId),
+  'atlas:createTeamToolCreditsCheckout': (_e: unknown, teamId: string, packId?: string) =>
+    atlas.createTeamToolCreditsCheckout(teamId, packId),
 } as const

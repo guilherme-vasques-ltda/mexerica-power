@@ -29,6 +29,9 @@ export const teamApi = {
   atlasTestTeamRecallAccount: (teamId: string, input?: TestTeamRecallAccountInput) =>
     window.api.atlasTestTeamRecallAccount(teamId, input),
   atlasDeleteTeamRecallAccount: (teamId: string) => window.api.atlasDeleteTeamRecallAccount(teamId),
+  atlasGetTeamToolCredits: (teamId: string) => window.api.atlasGetTeamToolCredits(teamId),
+  atlasCreateTeamToolCreditsCheckout: (teamId: string, packId?: string) =>
+    window.api.atlasCreateTeamToolCreditsCheckout(teamId, packId),
   atlasReadRuntimeFile: (teamId: string, runtimeId: string, sessionId: string, path: string) =>
     window.api.atlasReadRuntimeFile(teamId, runtimeId, sessionId, path),
   atlasReadLinkedFile: (teamId: string, runtimeId: string, sessionId: string, path: string) =>
