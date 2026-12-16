@@ -21,6 +21,7 @@ import {
 } from '@/lib/internal-token'
 import { logEvent } from '@/lib/observability'
 
+import type { RedactionObserver } from '@/lib/secrets/scan'
 import type { ChatGrant } from '@/mexerica/engine/actions'
 
 const AUDIENCE = 'nuphos-preview-mcp'
@@ -190,13 +191,7 @@ export function limitedTokenPathAllowed(path: string): boolean {
   )
 }
 
-/**
- * Whether an agent-session request path is inside the token's scope: anything under the
- * conversation's own `/agent-sessions/:sessionId/teams/:teamId/` mount (MCP
- * endpoints, credential vending, kubeconfig exec-credential fetches), with or
- * without the mount prefix — the internal vend dispatch calls the sub-app
- * directly.
- */
+/** An agent-session path stays in its own session and team, with or without the mount prefix. */
 export function scopedPathAllowed(
   path: string,
   claims: Pick<PreviewMcpClaims, 'sid' | 'tid' | 'lim'>,
@@ -218,10 +213,25 @@ const SKILLS_TOKEN = /\bnuphos-runtime-skills-v1\.[^\s"'\\]+/gu
  * transcript. Other JWTs are left alone. Safe on raw JSON: token characters
  * are never escaped.
  */
-export function redactSignedTokens(text: string): string {
+export function redactSignedTokens(
+  text: string,
+  onSigned?: RedactionObserver,
+  onSkills?: RedactionObserver,
+): string {
+  const replacement = '[redacted]'
+
   return text
-    .replace(SIGNED_TOKEN, (token) => (signedPayload(token) ? '[redacted]' : token))
-    .replace(SKILLS_TOKEN, '[redacted]')
+    .replace(SIGNED_TOKEN, (token: string, start: number) => {
+      if (!signedPayload(token)) return token
+      onSigned?.(start, start + token.length, replacement.length)
+
+      return replacement
+    })
+    .replace(SKILLS_TOKEN, (token: string, start: number) => {
+      onSkills?.(start, start + token.length, replacement.length)
+
+      return replacement
+    })
 }
 
 /** Claims when the token is a valid, unexpired preview-MCP token; else null. */

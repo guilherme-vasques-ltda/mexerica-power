@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { linkMentions, parseMentions } from './messageMentionText.ts'
+import {
+  linkChannelMentions,
+  linkMentions,
+  parseBotMentions,
+  parseMentions,
+} from './messageMentionText.ts'
 
 const mei = { id: 'u-mei', displayName: 'Mei Chen' }
 const daniel = { id: 'u-daniel', displayName: 'daniel_t@example.com' }
@@ -67,4 +72,31 @@ test('text around fences keeps every line, and an unclosed fence stays code', ()
     linkMentions('@Mei Chen\n```html\n@Mei Chen', [mei]),
     '[@Mei Chen](#mention:u-mei)\n```html\n@Mei Chen',
   )
+})
+
+test('a malformed or missing occurrence falls back to matching the visible name', () => {
+  const { markdown, mentionLinks } = linkChannelMentions(
+    'hi @Ana',
+    [{ id: 'x', displayName: 'Bob', start: 3, end: 7, mode: 'reference' }],
+    [{ id: 'u-ana', displayName: 'Ana' }],
+  )
+
+  assert.equal(markdown, 'hi [@Ana](#mention:u-ana)')
+  assert.equal(mentionLinks, undefined)
+})
+
+test('stored Bot chips parse with an absent mode a wake, and malformed ones dropped', () => {
+  assert.deepEqual(
+    parseBotMentions([
+      { id: 'a', displayName: 'A', start: 0, end: 2 },
+      { id: 'b', displayName: 'B', start: 3, end: 5, mode: 'reference' },
+      { id: 'c', displayName: 'C', start: 'x', end: 5 },
+      { id: 'd', displayName: 'D', start: 0, end: 2, mode: 'loud' },
+    ]),
+    [
+      { id: 'a', displayName: 'A', start: 0, end: 2, mode: 'wake' },
+      { id: 'b', displayName: 'B', start: 3, end: 5, mode: 'reference' },
+    ],
+  )
+  assert.equal(parseBotMentions(undefined), undefined)
 })

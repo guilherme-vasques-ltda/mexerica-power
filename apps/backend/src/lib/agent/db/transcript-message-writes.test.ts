@@ -102,3 +102,64 @@ test('a long conversation syncs in linear time', async () => {
   expect(reads1000).toBeGreaterThan(0)
   expect(await readsToSync(2000)).toBe(reads1000)
 })
+
+test('redaction shifts later Bot mentions and discards a mention that contains the redacted text', async () => {
+  const title = 'ghp_abcdefghijklmnopqrstuvwxyz0123'
+  const text = `See @${title}, then @Pesquisa`
+  const writes = await messageWrites(
+    {
+      sessionId: 'conv-1',
+      userId: 'u1',
+      firstMessage: '',
+      title: '',
+      messages: [
+        {
+          id: 'm1',
+          role: 'user',
+          parts: [{ type: 'text', text }],
+          metadata: {
+            version: 1,
+            sender: { type: 'user', id: 'u1', displayName: 'Ana' },
+            source: 'nuphos',
+            sentAt: new Date(0).toISOString(),
+            channelWakeAgentIds: [],
+            botMentions: [
+              {
+                id: 'first',
+                displayName: title,
+                start: 4,
+                end: 5 + title.length,
+                mode: 'reference',
+              },
+              {
+                id: 'pesquisa',
+                displayName: 'Pesquisa',
+                start: text.length - 9,
+                end: text.length,
+                mode: 'reference',
+              },
+            ],
+          },
+        },
+      ],
+    },
+    { attribution: new Map(), runtimeToolParts: [], storedAt: new Map(), now: new Date(0) },
+  )
+  const stored = writes[0]?.updateOne.update.$set
+  const redacted = 'See @[REDACTED:github-token], then @Pesquisa'
+
+  expect(stored?.parts).toEqual([{ type: 'text', text: redacted }])
+  expect(stored?.metadata).toMatchObject({
+    channelWakeAgentIds: [],
+    botMentions: [
+      {
+        id: 'pesquisa',
+        displayName: 'Pesquisa',
+        start: redacted.length - 9,
+        end: redacted.length,
+        mode: 'reference',
+      },
+    ],
+  })
+  expect(JSON.stringify(stored)).not.toContain(title)
+})

@@ -10,6 +10,7 @@ import type {
   TeamDirectoryMember,
 } from '../../src/api/bot-directory-types'
 import type { EntityRef, ResolvedEntityRef } from '../../src/api/entity-ref-types'
+import type { ChannelBotMentionInput } from '../../src/api/mention-types'
 import type { FileTransferGroup } from '../../src/types'
 
 const at = (sessionId: string) => `/agent/conversations/${encodeURIComponent(sessionId)}`
@@ -74,7 +75,7 @@ export async function makeBot(sessionId: string, teamId: string): Promise<{ avat
 export async function listChannelAgents(
   channelId: string,
   teamId: string,
-): Promise<{ agents: ChannelAgent[] }> {
+): Promise<{ agents: ChannelAgent[]; botMentionModes?: boolean }> {
   return callJson('GET', `${at(channelId)}/agents${teamQuery(teamId)}`)
 }
 
@@ -113,6 +114,8 @@ export async function postChannelMessage(
   upload?: string,
   mentions?: string[],
   replyTo?: string,
+  /** Each channel Bot chip: wakes it, or only cites it (MEP-792). Sent only when there are some. */
+  botMentions?: ChannelBotMentionInput[],
 ): Promise<{ id: string }> {
   return callJson('POST', `${at(channelId)}/channel-messages${teamQuery(teamId)}`, {
     text,
@@ -120,6 +123,9 @@ export async function postChannelMessage(
     ...(upload ? { upload } : {}),
     ...(mentions?.length ? { mentions } : {}),
     ...(replyTo ? { replyTo } : {}),
+    ...(botMentions?.length
+      ? { botMentions: botMentions.map(({ id, start, end, mode }) => ({ id, start, end, mode })) }
+      : {}),
   })
 }
 

@@ -7,6 +7,7 @@ import type {
   StarterBotOptions,
 } from '../../src/api/bot-import-types'
 import type { EntityRef } from '../../src/api/entity-ref-types'
+import type { ChannelBotMentionInput } from '../../src/api/mention-types'
 
 export const channelsApi = {
   agentGetBotImportStatus: (target: BotImportTarget, id: string) =>
@@ -79,6 +80,7 @@ export const channelsApi = {
     upload?: string,
     mentions?: string[],
     replyTo?: string,
+    botMentions?: ChannelBotMentionInput[],
   ) =>
     ipcRenderer.invoke(
       'agent:postChannelMessage',
@@ -89,5 +91,6 @@ export const channelsApi = {
       upload,
       mentions,
       replyTo,
+      botMentions,
     ),
 }

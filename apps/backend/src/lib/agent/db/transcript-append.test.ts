@@ -152,3 +152,19 @@ test('a turn that passes only its recent messages appends after all of them and 
     false,
   )
 })
+
+test('two appends racing with the same id report only one new message', async () => {
+  const append = () =>
+    appendTranscriptMessages({
+      sessionId: SESSION,
+      userId: OWNER,
+      title: '',
+      firstMessage: 'first',
+      messages: [{ id: 'same-post', role: 'user', parts: [{ type: 'text', text: 'one post' }] }],
+      preserveTitle: true,
+    })
+  const results = await Promise.all([append(), append()])
+
+  expect(results.map(({ addedCount }) => addedCount)).toEqual([1, 0])
+  expect(store.filter((message) => message.messageId === 'same-post')).toHaveLength(1)
+})

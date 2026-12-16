@@ -109,8 +109,7 @@ export function Composer({
    *  the new-conversation composer has one; elsewhere the session list keeps
    *  attaching the log as a file. */
   onImportSession?: (session: LocalAgentSessionInfo, withChildren?: boolean) => void
-  /** Turns on @teammate mentions; with a session, mentioned outsiders get an
-   *  invite prompt after sending. */
+  /** Turns on @teammate mentions and invites mentioned outsiders after sending. */
   mentionScope?: Parameters<typeof useComposerMentions>[2]
   placeholder?: string
   promptSuggestion?: string | null
@@ -150,7 +149,13 @@ export function Composer({
 
   useComposerDraft(state, readOnly ? undefined : draftKey)
   const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId)
-  const mentions = useComposerMentions(state.ref, state.syncEmpty, mentionScope, credentialSelector)
+  const mentions = useComposerMentions(
+    state.ref,
+    state.syncEmpty,
+    readOnly ? undefined : mentionScope,
+    credentialSelector,
+    draftKey,
+  )
   const slash = useComposerSlashCommands(
     state.ref,
     state.composingRef,
@@ -251,16 +256,14 @@ export function Composer({
                 onSelectFolderAttachment={actions.selectFolderAttachment}
               />
               <ComposerSendControls
-                runtimeCanCancel={runtimeCanCancel}
                 canSteer={steersOnSend}
-                {...{ executing, hero, readOnly, slackThread }}
+                {...{ executing, hero, readOnly, slackThread, runtimeCanCancel, onStop }}
                 hasQueueablePayload={!(isEmpty && filePaths.length === 0)}
                 sendDisabled={sendDisabled}
                 sendBlockedReason={agentSendBlock ?? runtimeSendBlock}
                 onConnectAgent={runtimeControl?.onConnectAgent}
                 onSubmit={() => actions.submit()}
                 onQueue={() => actions.submit('queue')}
-                onStop={onStop}
                 voice={{ editor: state.ref, teamId: mentionScope?.teamId }}
               />
             </div>
@@ -284,8 +287,7 @@ export function Composer({
             />
           )}
           <ComposerSecondaryControls
-            {...{ credentialSelector, bypassControl, runtimeControl }}
-            agentMenuOpen={agentMenuOpen}
+            {...{ credentialSelector, bypassControl, runtimeControl, agentMenuOpen }}
             setAgentMenuOpen={setAgentMenuOpen}
           />
           {modelSession && !readOnly && <ComposerContext {...{ runtimeState, modelControl }} />}

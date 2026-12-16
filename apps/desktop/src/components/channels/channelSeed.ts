@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
+import type { AgentMessageReply } from '../../api/mention-types'
 import type { AgentPromptSeed } from '../agent/panel/model.ts'
 
 // Text waiting for a chat's composer, put there by a page that opens the chat.
@@ -43,4 +44,32 @@ export function consumeChannelSeed(channelId: string) {
 
 export function useChannelSeed(channelId: string): AgentPromptSeed | null {
   return useSyncExternalStore(subscribe, () => channelSeed(channelId))
+}
+
+type FailedPost = { seed: AgentPromptSeed; key: string; id: string; reply?: AgentMessageReply }
+const failedPosts = new Map<string, FailedPost[]>()
+
+/** Keep a failed send available when its channel pane is reopened. */
+export function restoreFailedChannelPost(
+  scope: string,
+  post: Omit<FailedPost, 'seed'> & { seed: Omit<AgentPromptSeed, 'nonce'> },
+) {
+  const seed = { ...post.seed, nonce: Date.now() * 1000 + ++count }
+  const queued = failedPosts.get(scope) ?? []
+
+  failedPosts.set(scope, [...queued, { ...post, seed }])
+  changed()
+}
+
+export function consumeFailedChannelPost(scope: string) {
+  const queued = failedPosts.get(scope)
+
+  if (!queued?.length) return
+  if (queued.length === 1) failedPosts.delete(scope)
+  else failedPosts.set(scope, queued.slice(1))
+  changed()
+}
+
+export function useFailedChannelPost(scope: string) {
+  return useSyncExternalStore(subscribe, () => failedPosts.get(scope)?.[0])
 }

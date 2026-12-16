@@ -9,6 +9,7 @@ import { chatName } from './archive'
 import { guestHiddenPosts, guestOf, ownRead, readableQuotes, UNAVAILABLE_QUOTE } from './bot-guests'
 import { fromOwner, readNote } from './channel-notes'
 import { markChannelRead } from './channel-cursor'
+import { channelUploadIds } from './channel-uploads'
 import { agentConversations, agentMessages } from './shared'
 
 import type { AgentConversation } from './shared'
@@ -100,25 +101,13 @@ export function postText(parts: readonly unknown[] | undefined): string {
     .join('\n')
 }
 
-/** The upload groups a stored chat post carries. */
-function channelUploadIds(parts: readonly unknown[] | undefined): string[] {
-  return (parts ?? []).flatMap((part) => {
-    const { type, groupId } = part as { type?: unknown; groupId?: unknown }
-
-    return (type === 'transfer-upload' || type === 'transfer-download') &&
-      typeof groupId === 'string'
-      ? [groupId]
-      : []
-  })
-}
-
 // A turn's worth of reading. An agent new to the channel starts at its latest page.
 export const READ_PAGE = 50
 
 /**
  * What the agent has not read yet, oldest first, and moves its cursor past it.
  * `peek` leaves the cursor for the caller to move to `upTo`, the last post, once
- * the posts are delivered.
+ * the posts are delivered; a filter there also keeps only the posts it matches.
  */
 export async function readChannelMessages(
   channel: Pick<
@@ -138,7 +127,7 @@ export async function readChannelMessages(
   agentSessionId: string,
   /** The reading agent's owner, whose posts carry `fromOwner`. */
   ownerId: string,
-  peek = false,
+  peek: boolean | Record<string, unknown> = false,
   /** Reads the posts before `before` (default: the newest) regardless of the cursor, and leaves it. */
   history?: { before?: number; limit?: number },
   asGuest = false,
@@ -174,6 +163,7 @@ export async function readChannelMessages(
               ],
             },
           ],
+          ...(typeof peek === 'object' ? { $and: [peek] } : {}),
         })
         .sort({ index: 1 })
         .limit(size + 1)

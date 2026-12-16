@@ -9,7 +9,7 @@ import { trustedAvatarURL } from '../../lib/avatarUrl'
 import { EntityList } from '../../mexerica/entity-refs/EntityList'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { MessageResponse } from '../agent/MessageResponse'
-import { linkMentions } from '../agent/panel/messageMentionText'
+import { linkChannelMentions } from '../agent/panel/messageMentionText'
 import { parseMessageMetadata } from '../agent/panel/messageMetadata'
 import { ReplyQuote } from '../agent/panel/ReplyQuote'
 import { hasVisualizeFence } from '../agent/visualize/visualizeSandbox'
@@ -96,6 +96,13 @@ export const ChannelMessage = memo(function ChannelMessage({
   // A live visualization takes the column's full width, as wide as the longest
   // text bubble, instead of shrinking the bubble to its words.
   const wide = Boolean(agentId) && hasVisualizeFence(text)
+  // People last, so a person keeps a name an agent shares.
+  const { markdown, mentionLinks } = linkChannelMentions(
+    text,
+    metadata.botMentions,
+    [...(links.agentMentions ?? []), ...(metadata.mentions ?? [])],
+    linkEntityRefs,
+  )
   const body = (
     <MessageResponse
       teamId={teamId}
@@ -104,12 +111,9 @@ export const ChannelMessage = memo(function ChannelMessage({
       visualize={Boolean(agentId)}
       renderLink={links.renderLink}
       onLinkClick={links.onLinkClick}
+      mentionLinks={mentionLinks}
     >
-      {/* People last, so a person keeps a name an agent shares. */}
-      {linkMentions(linkEntityRefs(text), [
-        ...(links.agentMentions ?? []),
-        ...(metadata.mentions ?? []),
-      ])}
+      {markdown}
     </MessageResponse>
   )
 

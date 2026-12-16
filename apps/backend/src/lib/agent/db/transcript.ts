@@ -206,7 +206,7 @@ async function storedToolParts(
   return stored.flatMap((message) => message.parts ?? [])
 }
 
-type TranscriptAppend = { isNew: boolean; count: number; lastIndex: number }
+type TranscriptAppend = { isNew: boolean; count: number; lastIndex: number; addedCount: number }
 
 export function appendTranscriptMessages(
   data: ConversationTranscriptSync,
@@ -279,7 +279,7 @@ async function appendMessages(data: ConversationTranscriptSync, session?: Client
   await recordTranscript(data, count, now, before === 0, session)
 
   // The newest index this append knows: a later message, even a racing one, lands above it.
-  return { count, lastIndex: offset + added.messages.length - 1 }
+  return { count, lastIndex: offset + added.messages.length - 1, addedCount: added.messages.length }
 }
 
 export async function syncConversationTranscript(

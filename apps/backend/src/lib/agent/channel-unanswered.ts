@@ -220,6 +220,8 @@ async function remindOne(agent: AgentConversation, channelId: string, start: Sta
 
   // The Bot's own post is newest once it answered.
   if (!newest || metadata?.sender.type !== 'user') return
+  // A post whose Bot chips did not wake this Bot asks nothing of it (MEP-792).
+  if (metadata.channelWakeAgentIds && !metadata.channelWakeAgentIds.includes(sessionId)) return
   // A post it has not been shown has its own wake coming. An answer to its card it was given.
   if (!metadata.requestId && (channel.agentReadIndex?.[sessionId] ?? -1) < newest.index) return
   const reminded = `agentReminders.${sessionId}`

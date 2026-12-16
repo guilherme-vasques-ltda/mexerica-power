@@ -22,6 +22,7 @@ import {
 import { addConversationParticipants } from '@/lib/agent/db/participants'
 import { channelUploadPart, resolveChannelFiles } from '@/lib/agent/channel-attachments'
 import { greetFromTask } from '@/lib/agent/bot-onboarding'
+import { resolveChannelBotMentions } from '@/lib/agent/channel-bot-mentions'
 import { withPresence } from '@/lib/agent/channel-agent-presence'
 import { channelFacesField } from '@/lib/agent/channel-faces'
 import { postChannelMessage } from '@/lib/agent/channel-chat'
@@ -86,7 +87,10 @@ function channelOrNotFound(conversation: AgentConversation | null): AgentConvers
 async function agentsResponse(channel: AgentConversation | null) {
   const found = channelOrNotFound(channel)
 
-  return { agents: await withPresence(found.teamId, await listChannelAgents(found)) }
+  return {
+    agents: await withPresence(found.teamId, await listChannelAgents(found)),
+    botMentionModes: true, // A Bot chip may cite a Bot without waking it (MEP-792).
+  }
 }
 
 channelRoutes.post('/channels', async (c) => {
@@ -156,12 +160,9 @@ channelRoutes.get('/channels/mentions', async (c) => {
 
 channelRoutes.get('/conversations/:sessionId/agents', async (c) => {
   const teamId = await requireTeam(c)
+  const channel = await getReadableConversation(c.req.param('sessionId'), c.get('userId'), teamId)
 
-  return c.json(
-    await agentsResponse(
-      await getReadableConversation(c.req.param('sessionId'), c.get('userId'), teamId),
-    ),
-  )
+  return c.json(await agentsResponse(channel))
 })
 
 // Adding an agent is its owner's word that everyone here may talk to it, so only its
@@ -222,9 +223,8 @@ channelRoutes.delete('/conversations/:sessionId/agents/:agentSessionId', async (
 // A file posted here, for anyone who can read the chat.
 channelRoutes.get('/conversations/:sessionId/attachments/:groupId', async (c) => {
   const teamId = await requireTeam(c)
-  const channel = channelOrNotFound(
-    await getReadableConversation(c.req.param('sessionId'), c.get('userId'), teamId),
-  )
+  const found = await getReadableConversation(c.req.param('sessionId'), c.get('userId'), teamId)
+  const channel = channelOrNotFound(found)
 
   return c.json(await resolveChannelFiles(channel, c.req.param('groupId')))
 })
@@ -249,12 +249,14 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
     const text = requireText(body.text, 'text', MAX_MESSAGE_LENGTH)
     const replyTo = typeof body.replyTo === 'number' ? body.replyTo : undefined
 
+    if (body.botMentions !== undefined)
+      throw new AppError(400, 'invalid_request', 'A Bot token cannot post Bot mentions')
+
     return c.json(await postAsBot(c, token.botSessionId, text, replyTo), 201)
   }
   const teamId = await requireTeam(c, body)
-  const channel = channelOrNotFound(
-    await assertConversationSendable(c.req.param('sessionId'), userId, teamId),
-  )
+  const found = await assertConversationSendable(c.req.param('sessionId'), userId, teamId)
+  const channel = channelOrNotFound(found)
   // A file may go without words, as in any chat.
   const upload =
     typeof body.upload === 'string' && body.upload
@@ -266,7 +268,7 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
       : requireText(body.text, 'text', MAX_MESSAGE_LENGTH)
   // A client id makes a resend the same message; the transcript skips ids it has.
   const id = typeof body.id === 'string' && body.id.length <= 100 ? body.id : randomUUID()
-  const [metadata, mentions] = await Promise.all([
+  const [metadata, mentions, botMentions] = await Promise.all([
     createMessageMetadata(
       userId,
       'nuphos',
@@ -275,9 +277,11 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
         undefined,
     ),
     resolveMentions(teamId, body.mentions, userId),
+    resolveChannelBotMentions(channel, text, body.botMentions),
   ])
 
   if (mentions.length > 0) metadata.mentions = mentions
+  if (botMentions.length > 0) metadata.botMentions = botMentions
   // A reply quotes what it answers, as the server read it; an unknown id is no reply.
   const replyTo = await replyQuote(channel, body.replyTo)
 

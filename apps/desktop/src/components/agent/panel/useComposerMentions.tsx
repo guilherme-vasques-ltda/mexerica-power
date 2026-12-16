@@ -11,10 +11,13 @@ import { ComputerUseConfirm } from '../ComputerUseConfirm'
 
 import { matchDevices, matchMembers, matchSessions, mentionQuery } from './composerMention'
 import { mentionedMembers, optionChip } from './composerMentionChips'
+import { readEditorContent, shiftMentions } from './composerSerializeText'
 import { MentionPicker } from './composerMentionOptions'
 import { announceTimelineChange } from './timelineEvents'
+import { useComposerBotMentions } from './useComposerBotMentions'
 
 import type { ChannelAgent } from '../../../api/agent-types'
+import type { BotMentionMode } from '../../../api/mention-types'
 import type { ComputerUseRequest } from '../computerUse'
 import type { MentionSession } from './composerMention'
 import type { ComposerSend, MentionOption } from './composerMentionChips'
@@ -48,9 +51,15 @@ export function useComposerMentions(
     teamId: string
     sessionId?: string
     /** A chat's own people and agents: only those people are offered, and not the sender. */
-    only?: { agents: ChannelAgent[]; selfId: string }
+    only?: {
+      agents: ChannelAgent[]
+      selfId: string
+      /** The server lets a chip of the chat's Bot cite it without waking it (MEP-792). */
+      botMentionModes?: boolean
+    }
   },
   credentials?: Pick<CredentialSelectorControl, 'options' | 'value' | 'onChange'>,
+  draftKey?: string,
 ) {
   const [query, setQuery] = useState<string | null>(null)
   const [active, setActive] = useState(0)
@@ -89,6 +98,12 @@ export function useComposerMentions(
     ),
   ]
   const loading = team.isLoading || access.isLoading || chats.isLoading
+  const bots = useComposerBotMentions(
+    editorRef,
+    onEdited,
+    `${teamId}:${scope?.sessionId ?? ''}:${draftKey ?? ''}`,
+    only,
+  )
   const matches: MentionOption[] =
     query === null || loading
       ? []
@@ -121,7 +136,7 @@ export function useComposerMentions(
     setAnchor({ getBoundingClientRect: () => range.getBoundingClientRect(), contextElement: el })
   }
 
-  function select(option: MentionOption) {
+  function select(option: MentionOption, mode: BotMentionMode = 'wake') {
     const el = editorRef.current
     const caret = el && caretText(el)
 
@@ -131,11 +146,7 @@ export function useComposerMentions(
     range.setStart(caret.node, caret.offset - query.length - 1)
     range.setEnd(caret.node, caret.offset)
     range.deleteContents()
-    const chip = optionChip(
-      option,
-      scope.teamId,
-      scope.only?.agents.map((agent) => agent.sessionId),
-    )
+    const chip = optionChip(option, scope.teamId, bots.chatAgentIds, bots.modes ? mode : undefined)
 
     if (
       option.kind === 'device' &&
@@ -163,11 +174,15 @@ export function useComposerMentions(
   /** Handles the picker's keys; true when the key was its to take. */
   function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>): boolean {
     // An IME's Enter confirms its candidate, not a member.
-    if (matches.length === 0 || e.nativeEvent.isComposing) return false
+    if (matches.length === 0 || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)
+      return false
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       const step = e.key === 'ArrowDown' ? 1 : -1
 
       setActive((index) => (index + step + matches.length) % matches.length)
+    } else if (e.key === 'Enter' && e.altKey && !e.shiftKey && bots.isChatBot(matches[active])) {
+      // Alt (Option) + Enter cites the chat's Bot without waking it.
+      select(matches[active]!, 'reference')
     } else if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) {
       select(matches[active] ?? matches[0])
     } else if (e.key === 'Escape') {
@@ -195,9 +210,24 @@ export function useComposerMentions(
   /** Read the mentions before the composer clears; ask about them once sent. */
   function wrapSend(send: ComposerSend): ComposerSend {
     return (text, filePaths, _mentions, options) => {
-      const mentions = mentionedMembers(editorRef.current)
+      const { fromEditor, ...sentOptions } = options ?? {}
+      const content = fromEditor ? readEditorContent(editorRef.current) : undefined
+      const botMentions = content && bots.toSend(content, text)
+
+      if (botMentions === null) return false as ReturnType<ComposerSend>
+      const memberMentions = content?.memberMentions.length
+        ? shiftMentions(
+            content.memberMentions,
+            content.text.trimStart().length - content.text.length,
+          )
+        : undefined
+      const mentions = fromEditor ? mentionedMembers(editorRef.current) : (_mentions ?? [])
       const ids = mentions.map((mention) => mention.id)
-      const accepted = send(text, filePaths, mentions, options)
+      const accepted = send(text, filePaths, mentions, {
+        ...sentOptions,
+        ...(botMentions ? { botMentions } : {}),
+        ...(memberMentions ? { memberMentions } : {}),
+      })
 
       setQuery(null)
       // Only a message that went out addresses anyone; a refused send leaves
@@ -209,6 +239,7 @@ export function useComposerMentions(
   }
 
   const names = uninvited.map((member) => member.name || member.email)
+  const listed = { names: names.join(', ') }
   const ui = (
     <>
       <MentionPicker
@@ -219,7 +250,9 @@ export function useComposerMentions(
         onSelect={select}
         onActive={setActive}
         onClose={() => setQuery(null)}
+        canReference={bots.isChatBot}
       />
+      {bots.menu}
       <AppAlertDialog
         open={uninvited.length > 0}
         title={
@@ -233,12 +266,8 @@ export function useComposerMentions(
         }
         description={
           chat
-            ? t('You mentioned {names}, but they are not in this chat yet.', {
-                names: names.join(', '),
-              })
-            : t('You mentioned {names}, but they are not in this task yet.', {
-                names: names.join(', '),
-              })
+            ? t('You mentioned {names}, but they are not in this chat yet.', listed)
+            : t('You mentioned {names}, but they are not in this task yet.', listed)
         }
         confirmLabel={t('Add')}
         cancelLabel={t("Don't add")}

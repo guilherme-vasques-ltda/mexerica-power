@@ -1,4 +1,5 @@
 import type { ChannelAgent, ChannelMention } from './agent-types.ts'
+import type { ChannelBotMentionInput } from './mention-types.ts'
 import type { BotGuestChat, BotGuestMessage, TeamDirectoryMember } from './bot-directory-types.ts'
 import type { EntityRef, ResolvedEntityRef } from './entity-ref-types.ts'
 import type {
@@ -72,7 +73,11 @@ export type WindowChannelsApi = {
   agentStopWaitingForRunEnd(streamId: string): Promise<void>
   agentMakeBot(sessionId: string, teamId: string): Promise<{ avatar: string }>
   agentListChannelMentions(teamId: string): Promise<{ mentions: ChannelMention[] }>
-  agentListChannelAgents(channelId: string, teamId: string): Promise<{ agents: ChannelAgent[] }>
+  /** `botMentionModes`: the server lets a Bot chip cite a Bot without waking it (MEP-792). */
+  agentListChannelAgents(
+    channelId: string,
+    teamId: string,
+  ): Promise<{ agents: ChannelAgent[]; botMentionModes?: boolean }>
   agentAddChannelAgent(
     channelId: string,
     teamId: string,
@@ -94,5 +99,6 @@ export type WindowChannelsApi = {
     upload?: string,
     mentions?: string[],
     replyTo?: string,
+    botMentions?: ChannelBotMentionInput[],
   ): Promise<{ id: string }>
 }

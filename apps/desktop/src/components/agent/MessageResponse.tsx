@@ -23,6 +23,7 @@ import type { LinkRenderOptions } from './localPreviewLink'
 import type { ContextMenuItem } from '../ContextMenu'
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 
+type RehypePlugins = NonNullable<ComponentProps<typeof Streamdown>['rehypePlugins']>
 type StreamdownComponents = ComponentProps<typeof Streamdown>['components']
 const STREAMDOWN_CONTROLS = { code: { copy: true, download: false }, table: false, mermaid: false }
 const REPLY_IMAGE_URL = /^https:\/\/(?:nuphos\.ai|mexerica\.app)\/_reply-images\/([a-f0-9]{24})$/ // either host
@@ -233,6 +234,7 @@ type Props = {
   className?: string
   streaming?: boolean
   disableRawHtml?: boolean
+  mentionLinks?: RehypePlugins[number]
   /** Render ```nuphos-visualize fences live. Only for an agent's own replies. */
   visualize?: boolean
   teamId?: string
@@ -248,6 +250,7 @@ export const MessageResponse = memo(
     className,
     streaming = false,
     disableRawHtml = false,
+    mentionLinks,
     visualize = false,
     teamId,
     onLinkClick,
@@ -258,6 +261,8 @@ export const MessageResponse = memo(
       [teamId, onLinkClick, renderLink],
     )
     const plugins = useMessagePlugins(children, visualize)
+    const rehype = disableRawHtml ? markdownOnlyRehypePlugins : messageRehypePlugins
+    const rehypePlugins = mentionLinks ? [rehype[0]!, mentionLinks, ...rehype.slice(1)] : rehype
 
     return (
       <div
@@ -282,7 +287,7 @@ export const MessageResponse = memo(
           plugins={plugins}
           remarkPlugins={messageRemarkPlugins}
           skipHtml={disableRawHtml}
-          rehypePlugins={disableRawHtml ? markdownOnlyRehypePlugins : messageRehypePlugins}
+          rehypePlugins={rehypePlugins}
           components={components}
         >
           {children}
@@ -296,6 +301,7 @@ export const MessageResponse = memo(
     prev.teamId === next.teamId &&
     prev.streaming === next.streaming &&
     prev.disableRawHtml === next.disableRawHtml &&
+    prev.mentionLinks === next.mentionLinks &&
     prev.visualize === next.visualize &&
     prev.onLinkClick === next.onLinkClick &&
     prev.renderLink === next.renderLink,

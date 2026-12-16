@@ -382,6 +382,10 @@ describe('in a person’s one-to-one chat with a bot, the bot reacts instead of 
       post('valeu', { source: 'slack' }),
       post('valeu', { replyTo: { authorName: 'Berga', text: 'Posso publicar' } }),
       post('valeu', { mentions: [{ id: GUEST, displayName: 'Bia' }] }),
+      // A Bot chip, even one that only cites the Bot, leaves it to the router (MEP-792).
+      post('valeu', {
+        botMentions: [{ id: 'bot', displayName: 'Berga', start: 0, end: 5, mode: 'reference' }],
+      }),
       post('valeu', {}, { files: [{ type: 'file' }] }),
       post('valeu, agora publica'),
     ])

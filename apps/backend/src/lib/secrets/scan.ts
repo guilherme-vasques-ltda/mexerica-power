@@ -12,6 +12,8 @@ import type { SecretLintCoreConfig, SecretLintRuleCreator } from '@secretlint/ty
 
 export { shannonEntropy } from './nuphos-rule'
 
+export type RedactionObserver = (start: number, end: number, length: number) => void
+
 export type SecretFinding = { kind: string; range: readonly [number, number] }
 
 export type RedactionMatch = { kind: string; count: number }
@@ -197,12 +199,19 @@ function placeholder(kind: string): string {
   return `[REDACTED:${kind}]`
 }
 
-function replaceFindings(text: string, findings: SecretFinding[]): string {
+function replaceFindings(
+  text: string,
+  findings: SecretFinding[],
+  onRedact?: RedactionObserver,
+): string {
   let out = ''
   let copiedUntil = 0
 
   for (const { kind, range } of findings) {
-    out += text.slice(copiedUntil, range[0]) + placeholder(kind)
+    const replacement = placeholder(kind)
+
+    onRedact?.(range[0], range[1], replacement.length)
+    out += text.slice(copiedUntil, range[0]) + replacement
     copiedUntil = range[1]
   }
 
@@ -241,8 +250,11 @@ export function redactTokenShapesSync(text: string): string {
 }
 
 /** Replaces only well-known token shapes; leaves everything else readable. */
-export async function redactTokenShapes(text: string): Promise<string> {
-  return replaceFindings(text, await findSecrets(text, 'tokenShapes'))
+export async function redactTokenShapes(
+  text: string,
+  onRedact?: RedactionObserver,
+): Promise<string> {
+  return replaceFindings(text, await findSecrets(text, 'tokenShapes'), onRedact)
 }
 
 const EMBEDDED_SECRET_LABELS: Record<string, string> = {

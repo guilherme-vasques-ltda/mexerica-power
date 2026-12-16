@@ -321,3 +321,68 @@ describe('reading the answer', () => {
 test('jevPick needs a team', async () => {
   expect(await jevPick({ ...CHANNEL, teamId: undefined }, BOTS, post)).toBeUndefined()
 })
+
+describe('a post with Bot chips never reaches Jev (MEP-792)', () => {
+  const cite = (id: string, name: string, start: number, mode: 'wake' | 'reference') => ({
+    id,
+    displayName: name,
+    start,
+    end: start + name.length + 1,
+    mode,
+  })
+
+  test('one that only cites wakes nobody, with no call, usage or metering', async () => {
+    answer = choice({ everyone: 1 })
+    const text = 'As @Rui found earlier'
+
+    expect(
+      await addressedAgents(CHANNEL, BOTS, {
+        text,
+        metadata: { ...person, botMentions: [cite('rui', 'Rui', 3, 'reference')] },
+      }),
+    ).toEqual([])
+    expect(sent).toHaveLength(0)
+    expect(await jevUsage().countDocuments({})).toBe(0)
+    expect(await memory.collection('mexerica_usage_events').countDocuments({})).toBe(0)
+  })
+
+  test('one that wakes and cites wakes its chip alone, with no call', async () => {
+    answer = choice({ everyone: 1 })
+    const text = '@Ana, review what @Rui said'
+
+    expect(
+      await addressedAgents(CHANNEL, BOTS, {
+        text,
+        metadata: {
+          ...person,
+          botMentions: [cite('ana', 'Ana', 0, 'wake'), cite('rui', 'Rui', 18, 'reference')],
+        },
+      }),
+    ).toEqual(['ana'])
+    expect(sent).toHaveLength(0)
+  })
+
+  test('a citation stays silent whatever the Bot count or a Jev that is off', async () => {
+    config.mexericaChannelRouter.enabled = false
+    const metadata = { ...person, botMentions: [cite('rui', 'Rui', 0, 'reference')] }
+
+    expect(await addressedAgents(CHANNEL, ['rui'], { text: '@Rui did it', metadata })).toEqual([])
+    expect(
+      await addressedAgents(CHANNEL, ['ana', 'rui'], { text: '@Rui did it', metadata }),
+    ).toEqual([])
+    expect(sent).toHaveLength(0)
+  })
+
+  test('a decision already stored is followed as it is', async () => {
+    const metadata = { ...person, channelWakeAgentIds: ['leo'] }
+
+    expect(await addressedAgents(CHANNEL, BOTS, { text: '@Ana hi', metadata })).toEqual(['leo'])
+    expect(
+      await addressedAgents(CHANNEL, BOTS, {
+        text: 'hi',
+        metadata: { ...person, channelWakeAgentIds: [] },
+      }),
+    ).toEqual([])
+    expect(sent).toHaveLength(0)
+  })
+})

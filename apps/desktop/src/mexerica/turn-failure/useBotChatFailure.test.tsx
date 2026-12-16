@@ -4,7 +4,7 @@ import { test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement, Fragment } from 'react'
 
-import type { AgentPersistedMessage } from '../../api'
+import type { AgentMessageMetadata, AgentPersistedMessage } from '../../api'
 import type { RuntimeExecution } from '../../lib/runtimeExecution'
 
 const dom = new Window()
@@ -52,6 +52,7 @@ const asked = post('m1', 'user', 'me', 'funciona bem?')
 function mount() {
   const container = dom.document.createElement('div')
   const sent: string[] = []
+  const sentMetadata: AgentMessageMetadata[] = []
 
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
@@ -65,7 +66,12 @@ function mount() {
       props.state,
       props.messages,
       'me',
-      props.readOnly ? undefined : (text) => sent.push(text),
+      props.readOnly
+        ? undefined
+        : (text, metadata) => {
+            sent.push(text)
+            sentMetadata.push(metadata)
+          },
     )
 
     return createElement(
@@ -78,6 +84,7 @@ function mount() {
   return {
     container,
     sent,
+    sentMetadata,
     render: (props: Parameters<typeof Chat>[0]) =>
       act(() => root.render(createElement(Chat, props))),
     retry: () =>
@@ -117,6 +124,22 @@ test('Try again sends the same message once more', async () => {
     chat.retry()!.dispatchEvent(new dom.MouseEvent('click', { bubbles: true }) as unknown as Event)
   })
   assert.deepEqual(chat.sent, ['funciona bem?'])
+})
+
+test('Try again carries the original reference along with the words', async () => {
+  const chat = mount()
+  const message = post('m2', 'user', 'me', '@Pesquisa encontrou os dados')
+  const botMentions = [
+    { id: 'pesquisa', displayName: 'Pesquisa', start: 0, end: 9, mode: 'reference' as const },
+  ]
+
+  message.metadata = { ...message.metadata!, botMentions }
+  await chat.render({ state: failed('boom'), messages: [message] })
+  await act(async () => {
+    chat.retry()!.dispatchEvent(new dom.MouseEvent('click', { bubbles: true }) as unknown as Event)
+  })
+  assert.deepEqual(chat.sent, ['@Pesquisa encontrou os dados'])
+  assert.deepEqual(chat.sentMetadata[0]?.botMentions, botMentions)
 })
 
 test('the line stands only under the message that failed', async () => {

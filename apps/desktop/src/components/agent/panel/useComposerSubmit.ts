@@ -32,7 +32,7 @@ export function useComposerSubmit({
     // A send that reports false refused the draft before it went anywhere, so
     // the text, its attachments and its folder chips stay for another try.
     const attached = state.filePaths
-    const accepted = onSend(v, attached, undefined, { mode })
+    const accepted = onSend(v, attached, undefined, { mode, fromEditor: true })
 
     if (typeof accepted === 'boolean') {
       if (accepted) clearDraft()

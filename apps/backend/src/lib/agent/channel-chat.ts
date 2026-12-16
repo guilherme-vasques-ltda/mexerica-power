@@ -5,7 +5,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { isUpstreamRateLimit } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
-import { addressedAgents } from '@/mexerica/channel-router'
+import { addressedAgents, withChipWakes } from '@/mexerica/channel-router'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { stampSignedInPost } from '@/mexerica/notebooks/post'
 import { isPublicBot } from '@/mexerica/public-bots'
@@ -39,23 +39,23 @@ type Post = {
   signedIn?: boolean
 }
 
-/**
- * Records a message, with its `files` parts. A person's post wakes the channel's
- * agents now; an agent's (`authorSessionId`) waits for its turn to end, so all
- * it said that turn wakes the others once. A resent id is stored and announced once.
- */
+/** Records a post once. A person wakes Bots now; a Bot waits until its turn ends. */
 export async function postChannelMessage(
   channel: AgentConversation,
-  post: Post,
+  sent: Post,
   authorSessionId?: string,
 ): Promise<boolean> {
   const teamId = channel.teamId
 
-  if (!teamId || (await hasChannelPost(channel.sessionId, channel.userId, post.id))) return false
-  await appendConversationMessages({
+  if (!teamId || (await hasChannelPost(channel.sessionId, channel.userId, sent.id))) return false
+  const post = authorSessionId ? sent : await withChipWakes(channel, sent)
+
+  const appended = await appendConversationMessages({
     sessionId: channel.sessionId,
     userId: channel.userId,
     teamId,
+    requireNewMessage: true,
+    ...(post.metadata.botMentions?.length ? { requireConversation: { kind: 'channel' } } : {}),
     messages: [
       {
         id: post.id,
@@ -65,6 +65,8 @@ export async function postChannelMessage(
       },
     ],
   })
+
+  if (!appended) return false
   await stampSignedInPost(channel, post, authorSessionId)
   await bumpConversationActivity(channel.sessionId, channel.userId)
   await notePost({ ...channel, teamId }, post, authorSessionId !== undefined)

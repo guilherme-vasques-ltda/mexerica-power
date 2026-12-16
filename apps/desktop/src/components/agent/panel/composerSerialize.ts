@@ -4,14 +4,17 @@ import { isAtlasUrl, renderMentionChip } from '../../../lib/atlasLinkMention'
 import { pastesAsChip, splitPastedText } from '../../../lib/pastedText'
 
 import { attachmentDragPaths } from './attachmentDrag'
+import { botMentionChip, isBotMentionMode, validBotMentions } from './composerBotMentions'
+import { nameChip } from './composerMentionChips'
 import { pastePieces } from './composerPaste'
 import { pastedTextChip } from './composerPastedText'
 import { isImageAttachmentPath } from './attachments'
+import { readEditorText } from './composerSerializeText'
 
-// ------------------------------------------------------------------------
-// Image references: an "Image #N" chip marks where the Nth attached image
-// belongs in the message, and sends as the plain token `[Image #N]`.
-// ------------------------------------------------------------------------
+import type { ComposerMemberMention } from './composerMentionChips'
+import type { ChannelBotMention } from '../../../api/mention-types'
+
+// An image chip sends as the plain token `[Image #N]`.
 const IMAGE_REF = /\[Image #(\d+)\]/
 
 export function imageRefChip(n: number): HTMLElement {
@@ -51,43 +54,9 @@ export function renumberImageRefs(el: HTMLElement, removed: number) {
   }
 }
 
-// ------------------------------------------------------------------------
-// Serialization: walk the editor's DOM and produce plain text. Mention
-// chips serialize back to their underlying URL so the agent always receives
-// the canonical link, not the human-friendly label.
-// ------------------------------------------------------------------------
-export function serializeNode(node: Node): string {
-  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
-  if (node.nodeName === 'BR') return '\n'
-  if (node instanceof HTMLElement) {
-    if (node.dataset.atlasUrl) return node.dataset.atlasUrl
-    if (node.dataset.imageRef) return `[Image #${node.dataset.imageRef}]`
-    if (node.dataset.pastedText !== undefined) return node.dataset.pastedText
-    if (node.nodeName === 'DIV' || node.nodeName === 'P') {
-      // Browsers wrap soft-broken lines in <div>/<p> on contenteditable.
-      // Treat them as line breaks.
-      const inner = Array.from(node.childNodes).map(serializeNode).join('')
+// Serialization lives in composerSerializeText; re-exported for the composer's callers.
+export { readEditorContent, readEditorText, serializeNode } from './composerSerializeText'
 
-      return `\n${inner}`
-    }
-
-    return Array.from(node.childNodes).map(serializeNode).join('')
-  }
-
-  return ''
-}
-
-export function readEditorText(el: HTMLDivElement | null): string {
-  if (!el) return ''
-
-  return serializeNode(el).replace(/^\n+/, '')
-}
-
-/**
- * Rebuild the editor from serialized text, turning Nuphos links back into
- * chips. `[Image #N]` becomes a chip only when the caller restores the same
- * images (a draft); a recalled message has none, so it stays plain text.
- */
 /** Focus the editor with the caret after its last character. */
 export function focusAtEnd(el: HTMLElement) {
   el.focus({ preventScroll: true })
@@ -108,14 +77,47 @@ export function focusAtEndSoon(ref: { current: HTMLElement | null }) {
   return () => window.cancelAnimationFrame(frame)
 }
 
-export function restoreEditorText(el: HTMLDivElement, text: string, images = 0) {
-  const nodes: Node[] = []
+export function restoreEditorText(el: HTMLDivElement, ...args: Parameters<typeof restoredNodes>) {
+  el.replaceChildren(...restoredNodes(...args))
+}
 
-  for (const segment of splitPastedText(text)) {
-    if (segment.pasted) nodes.push(pastedTextChip(segment.text))
-    else restoreLines(nodes, segment.text, images)
+/** The nodes `text` restores to: its chips back, a channel Bot's at each place it was. */
+function restoredNodes(
+  text: string,
+  images = 0,
+  botMentions?: readonly ChannelBotMention[],
+  memberMentions?: readonly ComposerMemberMention[],
+): Node[] {
+  const nodes: Node[] = []
+  let from = 0
+  const restore = (part: string) => {
+    for (const segment of splitPastedText(part)) {
+      if (segment.pasted) nodes.push(pastedTextChip(segment.text))
+      else restoreLines(nodes, segment.text, images)
+    }
   }
-  el.replaceChildren(...nodes)
+
+  const mentions = [...validBotMentions(text, botMentions), ...(memberMentions ?? [])].sort(
+    (a, b) => a.start - b.start,
+  )
+
+  for (const mention of mentions) {
+    if (
+      mention.start < from ||
+      text.slice(mention.start, mention.end) !== `@${mention.displayName}`
+    )
+      continue
+    restore(text.slice(from, mention.start))
+    nodes.push(
+      'mode' in mention && isBotMentionMode(mention.mode)
+        ? botMentionChip(mention.id, mention.displayName, mention.mode)
+        : nameChip(mention.displayName, mention.id),
+    )
+    from = mention.end
+  }
+  restore(text.slice(from))
+
+  return nodes
 }
 
 function restoreLines(nodes: Node[], text: string, images: number) {
@@ -140,15 +142,7 @@ function restoreLines(nodes: Node[], text: string, images: number) {
   })
 }
 
-// ------------------------------------------------------------------------
-// Mention chip insertion. The chip's icon + label are produced by
-// renderMentionChip, which parses the URL into a typed target, picks an
-// icon, and asynchronously refines the label by fetching the resource.
-//
-// `appendToEnd` forces the insertion to land at the editor tail even if the
-// user's caret was parked mid-draft. The seeded "Open in chat" flow uses
-// this so seeds never split an in-progress message.
-// ------------------------------------------------------------------------
+/** A seeded link goes at the end so it never splits an in-progress draft. */
 export function insertMentionIntoEditor(
   el: HTMLDivElement,
   url: string,
@@ -174,8 +168,7 @@ export function insertChipIntoEditor(
     range.selectNodeContents(el)
     range.collapse(false)
   }
-  // Pad with a leading space if the previous character isn't whitespace, so
-  // multiple chips don't visually fuse together.
+  // Pad the chip so it does not fuse with the preceding word.
   const before = readEditorText(el)
 
   if (before && !/\s$/.test(before)) {
@@ -197,7 +190,11 @@ export function insertChipIntoEditor(
 export function insertTextIntoEditor(
   el: HTMLDivElement,
   text: string,
-  opts?: { appendToEnd?: boolean },
+  opts?: {
+    appendToEnd?: boolean
+    botMentions?: readonly ChannelBotMention[]
+    memberMentions?: readonly ComposerMemberMention[]
+  },
 ) {
   el.focus()
   const sel = window.getSelection()
@@ -219,11 +216,16 @@ export function insertTextIntoEditor(
     range.insertNode(document.createTextNode(block ? '\n' : ' '))
     range.collapse(false)
   }
-  const node = document.createTextNode(text)
+  const nodes =
+    opts?.botMentions?.length || opts?.memberMentions?.length
+      ? restoredNodes(text, 0, opts.botMentions, opts.memberMentions)
+      : [document.createTextNode(text)]
+  const fragment = document.createDocumentFragment()
 
-  range.insertNode(node)
-  range.setStartAfter(node)
-  range.setEndAfter(node)
+  fragment.append(...nodes)
+  range.insertNode(fragment)
+  range.setStartAfter(nodes.at(-1)!)
+  range.setEndAfter(nodes.at(-1)!)
   if (sel) {
     sel.removeAllRanges()
     sel.addRange(range)

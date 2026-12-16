@@ -83,7 +83,7 @@ export function useComposerActions(
     if (el && insertImageRefs(el, state.filePaths, paths)) state.syncEmpty()
   })
 
-  function insertText(text: string, opts?: { appendToEnd?: boolean }) {
+  function insertText(text: string, opts?: Parameters<typeof insertTextIntoEditor>[2]) {
     const el = state.ref.current
 
     if (!el || !text) return

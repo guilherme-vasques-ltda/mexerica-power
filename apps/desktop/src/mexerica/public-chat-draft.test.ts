@@ -95,6 +95,7 @@ mock.module('../components/agent/panel/composerSerialize.ts', {
   namedExports: {
     focusAtEndSoon: assert.fail,
     readEditorText: () => '',
+    readEditorContent: () => ({ text: '', botMentions: [], memberMentions: [] }),
     renumberImageRefs: assert.fail,
     restoreEditorText: mock.fn(),
   },

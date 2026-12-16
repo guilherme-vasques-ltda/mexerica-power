@@ -1,6 +1,10 @@
+import { Quote } from 'lucide-react'
+
+import { t } from '../../../i18n'
+
 import { AtlasMentionInline } from './messageInline'
 import { MemberMention } from './messageMentions'
-import { AGENT_MENTION, MENTION_HREF } from './messageMentionText'
+import { AGENT_MENTION, AGENT_REFERENCE, MENTION_HREF } from './messageMentionText'
 
 import type { ReactNode } from 'react'
 import { isAppWebUrl } from '../../../lib/webBaseUrl'
@@ -40,9 +44,29 @@ export function renderMemberMentionLink(
   teamId?: string,
 ): ReactNode | null {
   if (!href.startsWith(MENTION_HREF)) return null
-  const userId = decodeURIComponent(href.slice(MENTION_HREF.length))
+  let userId: string
+
+  try {
+    userId = decodeURIComponent(href.slice(MENTION_HREF.length))
+  } catch {
+    return null
+  }
 
   if (!userId) return null
+  if (userId.startsWith(AGENT_REFERENCE)) {
+    const name = flattenLinkText(children).replace(/^@/, '')
+
+    // A Bot the post only cited: quieter than one it woke, and marked so, not by color alone.
+    return (
+      <span
+        className="inline-flex items-baseline gap-0.5 rounded px-0.5 font-medium text-secondary bg-surface-sunken"
+        title={t('Mention {name} as context only', { name })}
+      >
+        <Quote size={10} aria-hidden className="shrink-0 self-center" />
+        {children}
+      </span>
+    )
+  }
 
   return userId.startsWith(AGENT_MENTION) ? (
     // inline-block, as the person's chip lays out: it is a button.
