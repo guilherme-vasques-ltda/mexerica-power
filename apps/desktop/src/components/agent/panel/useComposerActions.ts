@@ -31,6 +31,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 export function useComposerActions(
   state: ComposerState,
   {
+    draftKey,
     readOnly,
     sendBlocked = false,
     clearStoredDraft,
@@ -42,6 +43,7 @@ export function useComposerActions(
     dropRegisterRef,
     recall,
   }: {
+    draftKey?: string
     readOnly: boolean
     sendBlocked?: boolean
     clearStoredDraft: () => void
@@ -112,6 +114,7 @@ export function useComposerActions(
 
   const submit = useComposerSubmit({
     state,
+    draftKey,
     readOnly,
     sendBlocked,
     onSend,
@@ -186,9 +189,7 @@ export function useComposerActions(
   )
 
   function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
-    const native = e.nativeEvent as globalThis.KeyboardEvent & {
-      keyCode?: number
-    }
+    const native = e.nativeEvent as globalThis.KeyboardEvent & { keyCode?: number }
 
     if (recalls.onKeyDown(e)) return
 
@@ -271,9 +272,7 @@ export function useComposerActions(
       e.preventDefault()
       void saveClipboardAttachments(e.clipboardData)
         .then(attachPaths)
-        .catch((err: unknown) => {
-          toast.apiError(t('Could not attach files'), err)
-        })
+        .catch((err: unknown) => toast.apiError(t('Could not attach files'), err))
 
       return
     }

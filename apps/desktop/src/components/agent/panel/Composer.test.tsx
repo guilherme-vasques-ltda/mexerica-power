@@ -7,17 +7,19 @@ import { Window } from 'happy-dom'
 import { act, StrictMode, useState } from 'react'
 
 import type { RuntimeInstance, RuntimeQuota } from '../../../types/runtime'
+import type { ComposerSend } from './composerMentionChips'
 import type { ModelControl } from './ModelSelector'
 import type { ReactNode } from 'react'
 
 const noop = () => 0
-const dom = new Window()
+const dom = new Window({ url: 'https://composer.test/' })
 const globals: Record<string, unknown> = {
   window: dom,
   Event: dom.Event,
   KeyboardEvent: dom.KeyboardEvent,
   MouseEvent: dom.MouseEvent,
   navigator: dom.navigator,
+  localStorage: dom.localStorage,
   IS_REACT_ACT_ENVIRONMENT: true,
 }
 
@@ -148,6 +150,9 @@ const { AnswerField } = await import('./AnswerField')
 const { ComposerPlan } = await import('./ComposerPlan')
 const { ownsPermissionMode } = await import('./permissionModeMenu')
 const { setAttachmentDragData } = await import('./attachmentDrag')
+const { claimComposerDrafts, clearComposerDrafts, loadComposerDraft, saveComposerDraft } =
+  await import('./composerDrafts')
+const { mentionedChips } = await import('./messageMentionText')
 
 async function mount(ui: ReactNode) {
   const host = document.createElement('div')
@@ -576,13 +581,11 @@ test('a computer wait requires a click and clears only the accepted draft', asyn
   const offlineRuntime = { ...runtime, local: { ...runtime.local, online: false } }
   const offline = { value: offlineRuntime, options: [offlineRuntime] }
   let complete: ((accepted: boolean) => void) | undefined
-  const onSend = mock<import('./composerMentionChips').ComposerSend>(
-    (_text, _files, _mentions, options) => {
-      complete = options?.completeWait
+  const onSend = mock<ComposerSend>((_text, _files, _mentions, options) => {
+    complete = options?.completeWait
 
-      return true
-    },
-  )
+    return true
+  })
   const { host, close } = await mount(
     <Composer
       {...chat}
@@ -615,5 +618,89 @@ test('a computer wait requires a click and clears only the accepted draft', asyn
     assert.equal(editor.textContent, '')
   } finally {
     await close()
+  }
+})
+
+function mentionChipNode(displayName: string, id: string) {
+  const chip = document.createElement('span')
+
+  chip.setAttribute('data-mention-user-id', id)
+  chip.contentEditable = 'false'
+  chip.textContent = `@${displayName}`
+
+  return chip
+}
+
+test('an earlier held-send acknowledgement preserves a newly selected same-name teammate and switched drafts', async () => {
+  const offlineRuntime = { ...runtime, local: { ...runtime.local, online: false } }
+  const offline = { value: offlineRuntime, options: [offlineRuntime] }
+  let complete: ((accepted: boolean) => void) | undefined
+  const onSend = mock<ComposerSend>((_text, _files, _mentions, options) => {
+    complete = options?.completeWait
+
+    return true
+  })
+  const draftKey = 'test:wait-mention-swap'
+  const secondKey = 'test:wait-switched-chat'
+
+  claimComposerDrafts('u')
+  saveComposerDraft(draftKey, { text: '', filePaths: [], folderPaths: [] })
+  saveComposerDraft(secondKey, {
+    text: 'Ask @Sam',
+    filePaths: [],
+    folderPaths: [],
+    mentions: [{ id: 'sam-b', displayName: 'Sam' }],
+    mentionSpans: [{ offset: 4, id: 'sam-b', displayName: 'Sam' }],
+  })
+  const { host, render, close } = await mount(
+    <Composer
+      {...chat}
+      draftKey={draftKey}
+      runtimeControl={offline}
+      onSend={onSend}
+      outbox={{ isOffline: false, computerWait: true }}
+    />,
+  )
+
+  try {
+    const editor = host.querySelector<HTMLDivElement>('[aria-label="Message"]')
+
+    assert.ok(editor)
+    const selectSam = async (id: string) =>
+      act(async () => {
+        editor.replaceChildren(document.createTextNode('Ask '), mentionChipNode('Sam', id))
+        editor.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+
+    await selectSam('sam-a')
+    const action = [...host.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Send and wait for the computer to come back online',
+    )
+
+    assert.ok(action)
+    await act(async () => action.click())
+    await selectSam('sam-b')
+    window.dispatchEvent(new Event('pagehide'))
+    await act(async () => complete?.(true))
+    assert.deepEqual(mentionedChips(editor), [{ id: 'sam-b', displayName: 'Sam' }])
+    assert.deepEqual(loadComposerDraft(draftKey)?.mentions, [{ id: 'sam-b', displayName: 'Sam' }])
+
+    await act(async () => action.click())
+    await render(
+      <Composer
+        {...chat}
+        draftKey={secondKey}
+        runtimeControl={offline}
+        onSend={onSend}
+        outbox={{ isOffline: false, computerWait: true }}
+      />,
+    )
+    assert.equal(editor.textContent, 'Ask @Sam')
+    await act(async () => complete?.(true))
+    assert.equal(editor.textContent, 'Ask @Sam')
+    assert.equal(loadComposerDraft(secondKey)?.text, 'Ask @Sam')
+  } finally {
+    await close()
+    clearComposerDrafts()
   }
 })

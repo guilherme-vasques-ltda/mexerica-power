@@ -163,6 +163,7 @@ export function Composer({
   const send: ComposerSend = (text, paths, people, options) =>
     onSend(text, paths, people, { ...options, imageThumbs: state.imageThumbs })
   const actions = useComposerActions(state, {
+    draftKey: readOnly ? undefined : draftKey,
     sendBlocked,
     readOnly,
     streaming,
@@ -280,9 +281,7 @@ export function Composer({
           )}
           {runtimeControl && (
             <ComposerPlan
-              control={runtimeControl}
-              picker={picker}
-              open={agentMenuOpen}
+              {...{ control: runtimeControl, picker, open: agentMenuOpen }}
               onOpen={() => setAgentMenuOpen(true)}
             />
           )}
