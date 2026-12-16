@@ -24,7 +24,10 @@ import { assertOlderRecordCurrent } from '@/mexerica/composio-google-migrated'
 import { enforcePersonalConnectionPolicy } from '@/mexerica/connection-policy-store'
 import { createGmailReviewProposalRoutes } from '@/mexerica/gmail-review-proposal-routes'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
+import { mailDispatchError, sanitizeMailResult } from '@/mexerica/mail-sanitize'
 import { ownerClaims } from '@/mexerica/personal-owner-access'
+
+import type { MailSource } from '@/mexerica/mail-sanitize'
 
 // The handouts of a member's own grants to an agent conversation. They check the
 // conversation token themselves and import no auth middleware, so mounting them in
@@ -154,12 +157,16 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   await enforcePersonalConnectionPolicy(claims, credential)
   await assertOlderRecordCurrent(credential)
 
-  const result = await executeComposioTool({
+  const source: MailSource = { channel: 'personal', toolkit: provider, action: tool }
+  const raw = await executeComposioTool({
     tool,
     connectedAccountId: credential.composioAccountId,
     composioUserId: composioUserId(claims.tid, claims.own),
     arguments: args,
+  }).catch((error: unknown) => {
+    throw mailDispatchError(source, error)
   })
+  const result = sanitizeMailResult(source, raw)
 
   return c.json({
     ...result,

@@ -24,6 +24,7 @@ import {
   listedTeamConnections,
 } from './composio-team-connections'
 import { authorizeConnectionDispatch, mongoConnectionPolicyStore } from './connection-policy-store'
+import { mailDispatchError } from './mail-sanitize'
 
 import type { CatalogBot, CatalogTool } from './composio-action-parts'
 import type { ComposioConnection, Request } from './composio-connections'
@@ -257,7 +258,10 @@ export function createCatalogActions(
             if (!classified.effects?.every((effect) => effect === 'read'))
               throw catalogOutcomeUnknown(error)
             if (connection.genericKey) throw redactPersonalKeyError(error)
-            throw error
+            throw mailDispatchError(
+              { channel: 'catalog', toolkit: connection.toolkit, action: action.slug },
+              error,
+            )
           })
           const result = connection.genericKey ? redactGenericKeyResult(raw) : raw
 
