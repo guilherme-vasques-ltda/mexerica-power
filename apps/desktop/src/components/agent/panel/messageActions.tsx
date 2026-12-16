@@ -148,6 +148,7 @@ export function AssistantMessageActions({
 
   return (
     <div
+      data-quote-ignore=""
       className={clsx(
         'flex items-center gap-0.5 pt-0.5 transition-opacity',
         !alwaysVisible &&

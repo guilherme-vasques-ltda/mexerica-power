@@ -9,6 +9,7 @@ import type {
   StarterBotOptions,
 } from '../../src/api/bot-import-types'
 import type { EntityRef } from '../../src/api/entity-ref-types'
+import type { ChannelReplyPayload } from '../../src/api/mention-types'
 import type { IpcMainInvokeEvent } from 'electron'
 
 // Channels: places where people and agents talk.
@@ -67,6 +68,6 @@ export const agentChannelChannels = {
     id: string,
     upload?: string,
     mentions?: string[],
-    replyTo?: string,
+    replyTo?: ChannelReplyPayload,
   ) => agent.postChannelMessage(channelId, teamId, text, id, upload, mentions, replyTo),
 }

@@ -1,0 +1,199 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+
+import { afterEach, describe, expect, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+import type { AgentMessageReply } from '../../api'
+
+const dom = new Window({ url: 'https://mexerica.local' })
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom)) {
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+}
+for (const [key, value] of Object.entries(browser)) {
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+}
+
+const { createRoot } = await import('react-dom/client')
+const { QuoteJumpContext } = await import('./jumpToMessage')
+const { QuoteBanner } = await import('./QuoteBanner')
+const { useConversationQuote } = await import('./useConversationQuote')
+const { ReplyQuote } = await import('../../components/agent/panel/ReplyQuote')
+
+afterEach(() => {
+  document.body.innerHTML = ''
+})
+
+describe('QuoteBanner & useConversationQuote', () => {
+  test('renders author, stripped markdown excerpt, and triggers onCancel', async () => {
+    const mount = document.createElement('div')
+
+    document.body.append(mount)
+    const root = createRoot(mount)
+    let cancelled = 0
+
+    await act(async () => {
+      root.render(
+        createElement(QuoteBanner, {
+          quote: {
+            id: 'm1',
+            authorName: 'Assistant',
+            text: 'Check [Docs](https://example.com) first',
+          },
+          onCancel: () => {
+            cancelled += 1
+          },
+        }),
+      )
+    })
+
+    expect(mount.textContent).toContain('Quoting Assistant')
+    expect(mount.textContent).toContain('Check Docs first')
+    expect(mount.textContent).not.toContain('https://example.com')
+
+    const cancelBtn = mount.querySelector<HTMLButtonElement>('button[aria-label="Cancel quote"]')
+
+    assert.ok(cancelBtn)
+    await act(async () => {
+      cancelBtn.click()
+    })
+    assert.equal(cancelled, 1)
+
+    await act(async () => root.unmount())
+  })
+
+  test('useConversationQuote isolates per session, handles Escape, and restores on failed send', async () => {
+    const mount = document.createElement('div')
+    const composer = document.createElement('div')
+    const editor = document.createElement('div')
+
+    editor.setAttribute('contenteditable', 'true')
+    composer.append(editor)
+    document.body.append(mount, composer)
+
+    let sendResult: boolean | Promise<boolean> = false
+    const sentPayloads: { text: string; replyTo?: AgentMessageReply }[] = []
+    let hookState: ReturnType<typeof useConversationQuote> | null = null
+
+    function Harness({ sessionId }: { sessionId: string }) {
+      hookState = useConversationQuote({
+        sessionId,
+        readOnly: false,
+        composerEl: composer,
+        onSend: (text, _files, _mentions, _mode, _completeWait, replyTo) => {
+          sentPayloads.push({ text, replyTo })
+
+          return sendResult
+        },
+      })
+
+      return null
+    }
+
+    const root = createRoot(mount)
+
+    await act(async () => {
+      root.render(createElement(Harness, { sessionId: 's1' }))
+    })
+
+    await act(async () => {
+      hookState?.handleQuoteSelection({
+        messageId: 'm-1',
+        authorName: 'Assistant',
+        text: 'Quoted line',
+      })
+    })
+    assert.equal(hookState?.activeQuote?.id, 'm-1')
+
+    // Switching to s2 keeps s1's quote isolated.
+    await act(async () => {
+      root.render(createElement(Harness, { sessionId: 's2' }))
+    })
+    assert.equal(hookState?.activeQuote, null)
+
+    // Back to s1 still has the quote.
+    await act(async () => {
+      root.render(createElement(Harness, { sessionId: 's1' }))
+    })
+    assert.equal(hookState?.activeQuote?.id, 'm-1')
+
+    // Failed async send restores the quote.
+    sendResult = Promise.resolve(false)
+    await act(async () => {
+      await hookState?.sendWithQuote('follow up', [])
+    })
+    assert.equal(hookState?.activeQuote?.id, 'm-1')
+
+    // Accepted send clears the quote.
+    sendResult = true
+    await act(async () => {
+      hookState?.sendWithQuote('follow up', [])
+    })
+    assert.equal(hookState?.activeQuote, null)
+    expect(sentPayloads.at(-1)?.replyTo).toEqual({
+      id: 'm-1',
+      authorName: 'Assistant',
+      text: 'Quoted line',
+    })
+
+    // Escape clears active quote.
+    await act(async () => {
+      hookState?.handleQuoteSelection({
+        messageId: 'm-2',
+        authorName: 'Mei',
+        text: 'Another line',
+      })
+    })
+    assert.equal(hookState?.activeQuote?.id, 'm-2')
+    await act(async () => {
+      hookState?.handleComposerKeyDown({
+        key: 'Escape',
+        defaultPrevented: false,
+      } as unknown as React.KeyboardEvent)
+    })
+    assert.equal(hookState?.activeQuote, null)
+
+    await act(async () => root.unmount())
+  })
+
+  test('ReplyQuote invokes scoped QuoteJumpContext and carries data-quote-ignore', async () => {
+    const mount = document.createElement('div')
+
+    document.body.append(mount)
+    const root = createRoot(mount)
+    const jumped: string[] = []
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QuoteJumpContext.Provider,
+          { value: (id: string) => jumped.push(id) },
+          createElement(ReplyQuote, {
+            reply: { id: 'orig-9', authorName: 'Mei', text: 'Original post' },
+            mine: false,
+          }),
+        ),
+      )
+    })
+
+    const btn = mount.querySelector<HTMLButtonElement>('button')
+
+    assert.ok(btn)
+    assert.equal(btn.hasAttribute('data-quote-ignore'), true)
+    assert.equal(btn.getAttribute('aria-label'), 'Jump to original message')
+
+    await act(async () => {
+      btn.click()
+    })
+    expect(jumped).toEqual(['orig-9'])
+
+    await act(async () => root.unmount())
+  })
+})

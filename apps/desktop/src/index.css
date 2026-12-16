@@ -592,9 +592,31 @@
   .cell-flash {
     animation: cell-flash 700ms ease-out;
   }
+  @keyframes quote-jump-highlight {
+    0% {
+      background-color: rgba(var(--color-text-primary), 0.12);
+      box-shadow: 0 0 0 2px rgb(var(--color-line-focus));
+    }
+    70% {
+      background-color: rgba(var(--color-text-primary), 0.06);
+      box-shadow: 0 0 0 2px rgb(var(--color-line-focus));
+    }
+    100% {
+      background-color: transparent;
+      box-shadow: 0 0 0 0 transparent;
+    }
+  }
+  .quote-jump-highlight {
+    border-radius: 0.75rem;
+    animation: quote-jump-highlight 1600ms ease-out;
+  }
   @media (prefers-reduced-motion: reduce) {
     .cell-flash {
       animation: none !important;
+    }
+    .quote-jump-highlight {
+      animation: none !important;
+      box-shadow: 0 0 0 2px rgb(var(--color-line-focus));
     }
   }
 

@@ -1,9 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 
+import { t } from '../../../i18n'
 import { stripMarkdown } from '../../../lib/agentStopNotification'
-
-import { jumpTo } from './jumpTo'
+import { useQuoteJump } from '../../../mexerica/chat-quote/jumpToMessage'
 
 import type { AgentMessageReply } from '../../../api'
 
@@ -31,13 +31,16 @@ export function ReplyQuote({
 }) {
   const { id } = reply
   const text = stripMarkdown(reply.text)
+  const quoteJump = useQuoteJump()
 
   return (
     <button
       type="button"
+      data-quote-ignore=""
       title={text}
+      aria-label={id ? t('Jump to original message') : undefined}
       disabled={!id}
-      onClick={() => id && jumpTo(id)}
+      onClick={(event) => id && quoteJump(id, event.currentTarget)}
       className={clsx(
         '-mx-1 mb-1.5 flex w-[calc(100%+0.5rem)] flex-col items-start overflow-hidden rounded-lg px-2.5 py-1.5 text-left text-[12.5px] leading-[18px]',
         standalone

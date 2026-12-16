@@ -22,7 +22,7 @@ import { toPersistedMessages, toUiMessages } from './toUiMessages.ts'
 import type { PanelCtx } from './ctx'
 import type { TransferUploadPart } from './parts'
 import type { Message } from './model'
-import type { AgentMessageMention } from '../../../api/agent-types'
+import type { AgentMessageMention, AgentMessageReply } from '../../../api/agent-types'
 
 // Each tab's latest fork history import, which a message sent meanwhile waits for.
 const forkImports = new Map<string, Promise<void>>()
@@ -34,6 +34,7 @@ export const forkImport = (tabId: string) => forkImports.get(tabId)
 export type OutboxDelivery = { id: string; scope: string; sessionId: string }
 export type DispatchTurnCtx = {
   decisionReplyTo?: string
+  replyTo?: AgentMessageReply
   outbox?: OutboxDelivery
   completeWait?: (accepted: boolean) => void
   confirmedCrop?: { chat: string; part: TransferUploadPart; accepted: () => void }
@@ -119,6 +120,7 @@ export async function runDispatchTurn(
     turnKind,
     currentUser,
     mentions,
+    replyTo: ctx.replyTo,
     draftMessageId: ctx.outbox?.id,
   })
   const { messageId, buildUserMsg } = draft
@@ -126,7 +128,6 @@ export async function runDispatchTurn(
     tab.claudeCodeRuntimeAttached || tab.runtimeState?.schemaVersion === 2
       ? tab.messages
       : supersedePendingApprovals(finalizeIncompleteTools(tab.messages, INTERRUPTED_TOOL_MESSAGE))
-
   const prepared = filePaths.length
     ? await prepareAttachmentTurn(ctx, tab, baseMessages, draft, filePaths, trimmed)
     : null
