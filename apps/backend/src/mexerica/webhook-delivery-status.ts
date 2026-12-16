@@ -123,7 +123,8 @@ export async function recordWebhookDelivery(
   const at = input.at ?? deps.now()
   const lastWebhookDelivery = buildLastWebhookDelivery(input, at)
   const timeoutMs = deps.timeoutMs ?? DEFAULT_RECORD_TIMEOUT_MS
-  const options = timeoutMs > 0 ? { timeoutMS: timeoutMs } : undefined
+  // Use server-side maxTimeMS (never CSOT timeoutMS, which is unsafe on mongodb@7.2.0 / CVE-2026-119179).
+  const options = timeoutMs > 0 ? { maxTimeMS: timeoutMs } : undefined
 
   const writePromise = Promise.resolve()
     .then(() =>

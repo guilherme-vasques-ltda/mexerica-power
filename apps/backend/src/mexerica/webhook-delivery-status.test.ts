@@ -191,7 +191,7 @@ describe('deliveryOutcomeStatus', () => {
 })
 
 describe('recordWebhookDelivery', () => {
-  test('writes strict lastWebhookDelivery with monotonic filter, driver timeoutMS, and ignores undefined triggerId', async () => {
+  test('writes strict lastWebhookDelivery with monotonic filter, safe maxTimeMS (never timeoutMS), and ignores undefined triggerId', async () => {
     const writes: unknown[] = []
     const at = new Date('2026-12-16T12:00:00Z')
     const id = new ObjectId()
@@ -220,7 +220,7 @@ describe('recordWebhookDelivery', () => {
           ],
         },
         update: { $set: { lastWebhookDelivery: { status: 'held', at } } },
-        options: { timeoutMS: DEFAULT_RECORD_TIMEOUT_MS },
+        options: { maxTimeMS: DEFAULT_RECORD_TIMEOUT_MS },
       },
     ])
   })
@@ -274,20 +274,17 @@ describe('recordWebhookDelivery', () => {
     expect(current).toEqual({ status: 'held', at: t3 })
   })
 
-  test('passes timeoutMS to driver so the operation terminates on expiry and avoids unhandled rejections', async () => {
+  test('passes maxTimeMS (never timeoutMS), bounds wait via Promise.race, and avoids unhandled rejections on late failure', async () => {
     const id = new ObjectId()
-    const seenOptions: unknown[] = []
-    let driverTimedOut = false
+    const seenOptions: (Record<string, unknown> | undefined)[] = []
+    let rejectLate: ((err: Error) => void) | undefined
     const deps = {
       triggers: {
-        updateOne: (_filter: unknown, _update: unknown, options?: { timeoutMS?: number }) => {
+        updateOne: (_filter: unknown, _update: unknown, options?: Record<string, unknown>) => {
           seenOptions.push(options)
 
           return new Promise<never>((_resolve, reject) => {
-            setTimeout(() => {
-              driverTimedOut = true
-              reject(new Error('MongoOperationTimeoutError'))
-            }, options?.timeoutMS ?? 500)
+            rejectLate = reject
           })
         },
       },
@@ -300,11 +297,12 @@ describe('recordWebhookDelivery', () => {
     await recordWebhookDelivery(id, { status: 'fired' }, deps)
     const elapsed = Date.now() - started
 
-    expect(seenOptions).toEqual([{ timeoutMS: 25 }])
+    expect(seenOptions).toEqual([{ maxTimeMS: 25 }])
+    expect(seenOptions[0] && 'timeoutMS' in seenOptions[0]).toBe(false)
     expect(elapsed).toBeLessThan(200)
-    // Wait briefly to confirm driver timeout fired and was caught without unhandled rejection.
-    await new Promise((resolve) => setTimeout(resolve, 40))
-    expect(driverTimedOut).toBe(true)
+    // Late rejection after the deadline won must be caught internally with no unhandled rejection.
+    rejectLate?.(new Error('late mongo failure'))
+    await Promise.resolve()
   })
 
   test('swallows storage failures so diagnostics never disrupt webhook handling', async () => {
