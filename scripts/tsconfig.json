@@ -18,8 +18,11 @@
     "strict": true,
     "noFallthroughCasesInSwitch": true,
 
-    /* The root has no mongodb package; the scripts load the backend's at run time. */
-    "paths": { "mongodb": ["../apps/backend/node_modules/mongodb"] }
+    /* The root has no mongodb or ioredis package; the scripts load the backend's at run time. */
+    "paths": {
+      "ioredis": ["../apps/backend/node_modules/ioredis"],
+      "mongodb": ["../apps/backend/node_modules/mongodb"]
+    }
   },
   "include": ["**/*.ts"]
 }
