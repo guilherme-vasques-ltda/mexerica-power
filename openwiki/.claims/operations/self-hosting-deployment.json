@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:715429d52e1592b53dac1d325a0233e3851e12ec6bae587eb374f13a61385281",
+  "pageVersion": "sha256:97efefdf325a41bbab6dbb0a80cb68884fae9fe8bf8a01cb3981e3dabb9e558d",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -343,6 +343,24 @@
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
           "version": "repo-file-v1:sha256:d92da4ee5063bf7c57cadc7bdeb80f9b559093ece66930c9e1e8a9d0587048ac"
+        }
+      ]
+    },
+    {
+      "id": "claim_34e8305f6bf8ee654516acba6ed5666a",
+      "statement": "Meeting access defaults to no teams. Defaults limit simultaneous and daily joins and waiting and live call duration.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/meetings.ts",
+          "version": "repo-file-v1:sha256:1903fc2df45f725c3d464969b72aab192cff3b25d29f5bde3f4de0b99570d4fa"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/meetings.test.ts",
+          "version": "repo-file-v1:sha256:0415e5b0e299078b481c1f6f2069343df43f9f1f530bdcebebfd452f901c035d"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/meetings-join.test.ts",
+          "version": "repo-file-v1:sha256:3cc51bd21ed0aa24c3afa500151f2ad8b28ac5af480ecd839629bd7985f98861"
         }
       ]
     }
