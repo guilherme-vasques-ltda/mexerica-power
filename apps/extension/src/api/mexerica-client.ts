@@ -9,6 +9,13 @@ import type {
 } from '../shared/protocol'
 import type { StoredAuth } from '../shared/storage'
 
+export type SocialProviderId = 'google' | 'apple' | 'oidc'
+
+export type SocialProviderOption = {
+  provider: SocialProviderId
+  name: string
+}
+
 export type TeamSummary = {
   id: string
   name: string
@@ -216,6 +223,106 @@ export class MexericaClient {
     })
 
     return parseSignInResponse(base, res)
+  }
+
+  /** Probes which official social sign-in providers the Mexerica server offers. */
+  static async listSocialProviders(serverUrl: string): Promise<SocialProviderOption[]> {
+    const base = serverUrl.replace(/\/+$/, '')
+    const res = await fetch(`${base}/auth/social/login`, {
+      method: 'GET',
+      headers: { 'X-Atlas-Client': 'mexerica-chrome-extension' },
+    }).catch(() => null)
+
+    if (!res || !res.ok) return []
+    const raw =
+      res.headers.get('X-Mexerica-Social-Providers') ??
+      res.headers.get('X-Nuphos-Social-Providers') ??
+      ''
+    const oidcName =
+      res.headers.get('X-Mexerica-Social-Oidc-Name') ??
+      res.headers.get('X-Nuphos-Social-Oidc-Name') ??
+      'SSO'
+
+    return raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter((p): p is SocialProviderId => p === 'google' || p === 'apple' || p === 'oidc')
+      .map((provider) => ({
+        provider,
+        name: provider === 'google' ? 'Google' : provider === 'apple' ? 'Apple' : oidcName,
+      }))
+  }
+
+  /**
+   * Completes RFC 8252 PKCE social sign-in via `chrome.identity.launchWebAuthFlow`
+   * against the Mexerica server's `/auth/native/session` + `/auth/social/:provider/start`.
+   */
+  static async signInWithSocialProvider(
+    serverUrl: string,
+    provider: SocialProviderId,
+  ): Promise<StoredAuth> {
+    if (!chrome.identity?.getRedirectURL || !chrome.identity?.launchWebAuthFlow) {
+      throw new MexericaApiError(501, 'Social sign-in requires chrome.identity')
+    }
+    const base = serverUrl.replace(/\/+$/, '')
+    const redirectUri = chrome.identity.getRedirectURL('callback')
+    const verifier = randomBase64Url(32)
+    const challenge = await sha256Base64Url(verifier)
+    const clientState = randomBase64Url(16)
+
+    const regRes = await fetch(`${base}/auth/native/session`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Atlas-Client': 'mexerica-chrome-extension',
+      },
+      body: JSON.stringify({
+        redirectUri,
+        codeChallenge: challenge,
+        codeChallengeMethod: 'S256',
+        clientState,
+      }),
+    })
+
+    if (!regRes.ok) {
+      const errBody = (await regRes.json().catch(() => null)) as {
+        error?: { code?: string; message?: string }
+      } | null
+
+      throw new MexericaApiError(
+        regRes.status,
+        errBody?.error?.message ?? `HTTP ${regRes.status}`,
+        errBody?.error?.code,
+      )
+    }
+    const { handle } = (await regRes.json()) as { handle: string }
+    const startUrl = `${base}/auth/social/${encodeURIComponent(provider)}/start?handle=${encodeURIComponent(handle)}`
+    const callbackUrl = await chrome.identity.launchWebAuthFlow({
+      url: startUrl,
+      interactive: true,
+    })
+
+    if (!callbackUrl) throw new MexericaApiError(400, 'Login cancelado.')
+    const parsed = new URL(callbackUrl)
+    const returnedState = parsed.searchParams.get('state')
+    const deliveryCode = parsed.searchParams.get('code')
+    const errParam = parsed.searchParams.get('error')
+
+    if (errParam) throw new MexericaApiError(400, errParam)
+    if (returnedState !== clientState || !deliveryCode) {
+      throw new MexericaApiError(400, 'Não foi possível concluir o login. Tente novamente.')
+    }
+
+    const redeemRes = await fetch(`${base}/auth/native/session/redeem`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Atlas-Client': 'mexerica-chrome-extension',
+      },
+      body: JSON.stringify({ handle, codeVerifier: verifier, code: deliveryCode }),
+    })
+
+    return parseSignInResponse(base, redeemRes)
   }
 
   async getMe(): Promise<{ id: string; email: string; name?: string }> {
@@ -625,4 +732,26 @@ async function parseSignInResponse(serverUrl: string, res: Response): Promise<St
   }
 
   return { serverUrl, token: body.token, user: body.user }
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let bin = ''
+
+  for (const b of bytes) bin += String.fromCharCode(b)
+
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function randomBase64Url(byteCount: number): string {
+  const bytes = new Uint8Array(byteCount)
+
+  crypto.getRandomValues(bytes)
+
+  return bytesToBase64Url(bytes)
+}
+
+async function sha256Base64Url(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input))
+
+  return bytesToBase64Url(new Uint8Array(digest))
 }

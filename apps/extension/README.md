@@ -37,5 +37,6 @@ bun run build:zip   # Chrome Web Store .zip package
 - `scripting` and `activeTab`: injects on-demand page capture, visual annotation pins (`#1..#10`), read-only framework probes, and top-layer approval/handoff overlays only when invoked.
 - `tabs` and `tabGroups`: reads active tab metadata and isolates background browsing into color-coded tab groups or a dedicated unfocused window.
 - `debugger`: enables real-browser CDP inspection, DevTools console/network logs (with secret redaction), and user-approved interactions; detached automatically whenever the Side Panel closes.
+- `identity`: enables one-click Mexerica social sign-in (Google/Apple) via RFC 8252 PKCE `chrome.identity.launchWebAuthFlow`.
 - `host_permissions` (`https://*/*`, `http://*/*`): required for connecting to Mexerica Cloud or self-hosted Mexerica servers, uploading attachments to presigned object storage URLs, and inspecting/annotating arbitrary sites on demand.
 - `optional_permissions` (`notifications`): requested only when the user enables desktop approval notifications in Settings.

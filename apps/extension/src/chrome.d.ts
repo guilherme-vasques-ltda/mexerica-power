@@ -209,6 +209,10 @@ declare global {
       contains(permissions: { permissions?: string[]; origins?: string[] }): Promise<boolean>
       request(permissions: { permissions?: string[]; origins?: string[] }): Promise<boolean>
     }
+    identity?: {
+      getRedirectURL(path?: string): string
+      launchWebAuthFlow(details: { url: string; interactive: boolean }): Promise<string | undefined>
+    }
   }
 }
 

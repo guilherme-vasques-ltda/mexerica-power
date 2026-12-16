@@ -162,3 +162,25 @@ export function wrapUntrustedBrowserData(source: string, payload: unknown): stri
     '</untrusted_browser_data>',
   ].join('\n')
 }
+
+const CHROME_EXT_HOST_RE = /^[a-p]{32}\.chromiumapp\.org$/
+
+/** Matches Chrome identity callback URLs for RFC 8252 PKCE social sign-in. */
+export function isChromeExtensionRedirectUri(raw: string): boolean {
+  let url: URL
+
+  try {
+    url = new URL(raw)
+  } catch {
+    return false
+  }
+
+  return (
+    url.protocol === 'https:' &&
+    url.port === '' &&
+    CHROME_EXT_HOST_RE.test(url.hostname) &&
+    url.pathname === '/callback' &&
+    url.search === '' &&
+    url.hash === ''
+  )
+}

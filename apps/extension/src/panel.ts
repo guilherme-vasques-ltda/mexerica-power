@@ -9,12 +9,13 @@ import { applyChatSseFrame, createStreamTurnState, toChatWireMessage } from './p
 import { renderMessagesList } from './panel/chat-view'
 import { startVoiceRecording } from './panel/voice'
 import { MEXERICA_SYMBOL_SVG } from './shared/brand'
+import { mountMexericaAuthView } from './shared/auth-view'
 import { currentLocale, setLocale, t } from './shared/i18n'
+import { createBrandWordmark, ICONS } from './shared/icons'
 import {
   cleanPageRead,
   formatPageContextForPrompt,
   isWebUrl,
-  normalizeServerUrl,
   PANEL_PORT_NAME,
 } from './shared/protocol'
 import { applyTheme, loadAuth, loadSettings, saveAuth, saveSettings } from './shared/storage'
@@ -608,164 +609,22 @@ function renderAuthScreen(initialError = ''): void {
   root.replaceChildren()
   const wrap = document.createElement('div')
 
-  wrap.className = 'auth-screen'
-  wrap.innerHTML = `
-    <div class="brand-header">
-      <span class="brand-icon">${MEXERICA_SYMBOL_SVG}</span>
-      <div>
-        <h1>${t('appName')}</h1>
-        <p class="muted">${t('subtitle')}</p>
-      </div>
-    </div>
-    <div class="auth-tabs">
-      <button type="button" class="tab-btn active" data-mode="otp">${t('signInEmailCode')}</button>
-      <button type="button" class="tab-btn" data-mode="password">${t('signInPassword')}</button>
-      <button type="button" class="tab-btn" data-mode="token">${t('signInToken')}</button>
-    </div>
-    <form id="auth-form" class="auth-form">
-      <label>${t('serverLabel')}
-        <input id="f-server" type="url" placeholder="${t('serverPlaceholder')}" required />
-      </label>
-      <div id="f-fields"></div>
-      <p id="auth-err" class="error-text"></p>
-      <button id="auth-submit" type="submit" class="btn btn-primary full">${t('sendCode')}</button>
-    </form>
-  `
+  wrap.className = 'panel-auth-wrap'
+  const inner = document.createElement('div')
+
+  inner.className = 'panel-auth-inner'
+  wrap.appendChild(inner)
   root.appendChild(wrap)
 
-  let mode: 'otp' | 'password' | 'token' = 'otp'
-  let otpSent = false
-  let pendingMfaToken = ''
-
-  const fields = wrap.querySelector('#f-fields') as HTMLElement
-  const errEl = wrap.querySelector('#auth-err') as HTMLElement
-  const submitBtn = wrap.querySelector('#auth-submit') as HTMLButtonElement
-  const serverInput = wrap.querySelector('#f-server') as HTMLInputElement
-
-  serverInput.value = settings.serverUrl
-  errEl.textContent = initialError
-
-  function renderFields(): void {
-    errEl.textContent = ''
-    if (pendingMfaToken) {
-      fields.innerHTML = `<label>${t('mfaPrompt')}<input id="f-mfa" type="text" autocomplete="one-time-code" required /></label>`
-      submitBtn.textContent = t('verifyCode')
-
-      return
-    }
-    if (mode === 'otp') {
-      fields.innerHTML = `
-        <label>${t('emailLabel')}<input id="f-email" type="email" required /></label>
-        ${otpSent ? `<label>${t('otpLabel')}<input id="f-code" type="text" autocomplete="one-time-code" required /></label>` : ''}
-      `
-      submitBtn.textContent = otpSent ? t('verifyCode') : t('sendCode')
-    } else if (mode === 'password') {
-      fields.innerHTML = `
-        <label>${t('emailLabel')}<input id="f-email" type="email" required /></label>
-        <label>${t('passwordLabel')}<input id="f-pass" type="password" required /></label>
-      `
-      submitBtn.textContent = t('signInPassword')
-    } else {
-      fields.innerHTML = `<label>${t('tokenLabel')}<input id="f-token" type="password" required /></label>`
-      submitBtn.textContent = t('signInToken')
-    }
-  }
-
-  async function completeSignIn(attempt: () => Promise<StoredAuth>): Promise<void> {
-    try {
-      const session = await attempt()
-
-      await saveAuth(session)
+  mountMexericaAuthView({
+    container: inner,
+    serverUrl: settings.serverUrl,
+    showWordmark: true,
+    subtitle: t('subtitle'),
+    initialError,
+    onAuthenticated: async () => {
       await init()
-    } catch (err) {
-      if (
-        err instanceof MexericaApiError &&
-        err.code === 'mfa_required' &&
-        typeof err.details?.mfaToken === 'string'
-      ) {
-        pendingMfaToken = err.details.mfaToken
-        renderFields()
-
-        return
-      }
-      throw err
-    }
-  }
-
-  wrap.querySelectorAll<HTMLButtonElement>('.tab-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      wrap.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'))
-      btn.classList.add('active')
-      mode = (btn.dataset.mode as 'otp' | 'password' | 'token') || 'otp'
-      otpSent = false
-      pendingMfaToken = ''
-      renderFields()
-    })
-  })
-
-  renderFields()
-
-  const form = wrap.querySelector('#auth-form') as HTMLFormElement
-
-  form.addEventListener('submit', async (ev) => {
-    ev.preventDefault()
-    errEl.textContent = ''
-    const serverUrl = normalizeServerUrl(serverInput.value)
-
-    if (!serverUrl) {
-      errEl.textContent = 'URL do servidor inválida.'
-
-      return
-    }
-    submitBtn.disabled = true
-    try {
-      await saveSettings({ serverUrl })
-      settings.serverUrl = serverUrl
-
-      if (pendingMfaToken) {
-        const mfaCode = (wrap.querySelector('#f-mfa') as HTMLInputElement).value.trim()
-        const session = await MexericaClient.verifyMfa(serverUrl, pendingMfaToken, mfaCode)
-
-        await saveAuth(session)
-        await init()
-
-        return
-      }
-
-      if (mode === 'otp') {
-        const email = (wrap.querySelector('#f-email') as HTMLInputElement).value.trim()
-
-        if (!otpSent) {
-          await MexericaClient.requestEmailOtp(serverUrl, email)
-          otpSent = true
-          renderFields()
-          const emailEl = wrap.querySelector('#f-email') as HTMLInputElement
-
-          emailEl.value = email
-
-          return
-        }
-        const code = (wrap.querySelector('#f-code') as HTMLInputElement).value.trim()
-
-        await completeSignIn(() => MexericaClient.verifyEmailOtp(serverUrl, email, code))
-      } else if (mode === 'password') {
-        const email = (wrap.querySelector('#f-email') as HTMLInputElement).value.trim()
-        const password = (wrap.querySelector('#f-pass') as HTMLInputElement).value
-
-        await completeSignIn(() => MexericaClient.signInPassword(serverUrl, email, password))
-      } else {
-        const token = (wrap.querySelector('#f-token') as HTMLInputElement).value.trim()
-        const probe = new MexericaClient(serverUrl, token, currentLocale())
-        const user = await probe.getMe()
-
-        await saveAuth({ serverUrl, token, user })
-        await init()
-      }
-    } catch (err) {
-      errEl.textContent = err instanceof Error ? err.message : String(err)
-    } finally {
-      submitBtn.disabled = false
-    }
+    },
   })
 }
 
@@ -776,59 +635,78 @@ function renderMainShell(): void {
   shell.className = 'panel-shell'
   shell.innerHTML = `
     <header class="topbar">
-      <div class="topbar-brand">
-        <span class="brand-icon">${MEXERICA_SYMBOL_SVG}</span>
-        <span class="brand-name">${t('appName')}</span>
+      <div id="topbar-brand" class="topbar-brand">
         <span id="status-dot" class="status-dot" title="${t('disconnected')}"></span>
       </div>
       <div class="topbar-actions">
-        <button id="btn-new" type="button" class="icon-btn" title="${t('newChat')}">+</button>
-        <button id="btn-opts" type="button" class="icon-btn" title="${t('openSettings')}">⚙</button>
-        <button id="btn-logout" type="button" class="icon-btn" title="${t('signOut')}">↪</button>
+        <button id="btn-new" type="button" class="icon-btn" title="${t('newChat')}" aria-label="${t('newChat')}">${ICONS.plus}</button>
+        <button id="btn-prefs" type="button" class="icon-btn" title="${t('prefsToggle')}" aria-label="${t('prefsToggle')}">${ICONS.sliders}</button>
+        <button id="btn-opts" type="button" class="icon-btn" title="${t('openSettings')}" aria-label="${t('openSettings')}">${ICONS.settings}</button>
+        <button id="btn-logout" type="button" class="icon-btn" title="${t('signOut')}" aria-label="${t('signOut')}">${ICONS.logOut}</button>
       </div>
     </header>
 
-    <div class="controls-strip">
-      <select id="sel-team" aria-label="${t('workspace')}"></select>
-      <select id="sel-conv" aria-label="${t('conversation')}"></select>
-      <select id="sel-runtime" aria-label="${t('runtimeLabel')}"></select>
-      <select id="sel-model" aria-label="${t('modelLabel')}"></select>
-      <select id="sel-driver" aria-label="${t('driverModeLabel')}">
-        <option value="ask">${t('driverAsk')}</option>
-        <option value="auto">${t('driverAuto')}</option>
-        <option value="read-only">${t('driverReadOnly')}</option>
-      </select>
-      <select id="sel-bg" aria-label="${t('bgModeLabel')}">
-        <option value="tab-group">${t('bgGroup')}</option>
-        <option value="dedicated-window">${t('bgWindow')}</option>
-      </select>
+    <div class="context-bar">
+      <select id="sel-team" class="ctx-select" aria-label="${t('workspace')}"></select>
+      <select id="sel-conv" class="ctx-select" aria-label="${t('conversation')}"></select>
+    </div>
+
+    <div id="prefs-drawer" class="prefs-drawer" hidden>
+      <div class="prefs-field">
+        <label for="sel-runtime">${t('runtimeLabel')}</label>
+        <select id="sel-runtime" class="ctx-select" aria-label="${t('runtimeLabel')}"></select>
+      </div>
+      <div class="prefs-field">
+        <label for="sel-model">${t('modelLabel')}</label>
+        <select id="sel-model" class="ctx-select" aria-label="${t('modelLabel')}"></select>
+      </div>
+      <div class="prefs-field">
+        <label for="sel-driver">${t('driverModeLabel')}</label>
+        <select id="sel-driver" class="ctx-select" aria-label="${t('driverModeLabel')}">
+          <option value="ask">${t('driverAsk')}</option>
+          <option value="auto">${t('driverAuto')}</option>
+          <option value="read-only">${t('driverReadOnly')}</option>
+        </select>
+      </div>
+      <div class="prefs-field">
+        <label for="sel-bg">${t('bgModeLabel')}</label>
+        <select id="sel-bg" class="ctx-select" aria-label="${t('bgModeLabel')}">
+          <option value="tab-group">${t('bgGroup')}</option>
+          <option value="dedicated-window">${t('bgWindow')}</option>
+        </select>
+      </div>
     </div>
 
     <div id="bg-tabs-bar" class="bg-tabs-bar" hidden></div>
     <div id="working-banner" class="working-banner" hidden>
       <span id="working-text"></span>
-      <button id="btn-stop-work" type="button" class="btn btn-stop-sm">${t('stop')}</button>
+      <button id="btn-stop-work" type="button" class="btn-stop-sm">${t('stop')}</button>
     </div>
     <div id="error-banner" class="error-banner" hidden></div>
 
     <section id="chat-list" class="chat-list"></section>
 
     <footer class="composer-wrap">
-      <div id="composer-tray" class="composer-tray"></div>
-      <div class="composer-tools">
-        <button id="btn-page" type="button" class="chip-btn">${t('usePage')}</button>
-        <button id="btn-annotate" type="button" class="chip-btn">${t('annotate')}</button>
-        <button id="btn-file" type="button" class="chip-btn" title="${t('attachFile')}">📎</button>
-        <button id="btn-voice" type="button" class="chip-btn" title="${t('voiceRecord')}">🎤</button>
-        <input id="file-input" type="file" hidden multiple accept="image/*,.txt,.md,.json,.csv,.pdf" />
-      </div>
-      <div class="composer-row">
-        <textarea id="composer-input" rows="2" placeholder="${t('composerPlaceholder')}"></textarea>
-        <button id="btn-send" type="button" class="btn btn-primary">${t('send')}</button>
+      <div class="composer-card">
+        <div id="composer-tray" class="composer-tray"></div>
+        <textarea id="composer-input" class="composer-input" rows="2" placeholder="${t('composerPlaceholder')}"></textarea>
+        <div class="composer-footer">
+          <div class="composer-tools">
+            <button id="btn-page" type="button" class="chip-btn">${ICONS.globe}<span>${t('usePage')}</span></button>
+            <button id="btn-annotate" type="button" class="chip-btn">${ICONS.crosshair}<span id="lbl-annotate">${t('annotate')}</span></button>
+            <button id="btn-file" type="button" class="chip-btn icon-only" title="${t('attachFile')}" aria-label="${t('attachFile')}">${ICONS.paperclip}</button>
+            <button id="btn-voice" type="button" class="chip-btn icon-only" title="${t('voiceRecord')}" aria-label="${t('voiceRecord')}">${ICONS.mic}</button>
+            <input id="file-input" type="file" hidden multiple accept="image/*,.txt,.md,.json,.csv,.pdf" />
+          </div>
+          <button id="btn-send" type="button" class="send-circle-btn" title="${t('send')}" aria-label="${t('send')}">${ICONS.sendArrow}</button>
+        </div>
       </div>
     </footer>
   `
   root.appendChild(shell)
+  const brandEl = shell.querySelector('#topbar-brand') as HTMLElement
+
+  brandEl.prepend(createBrandWordmark(20))
 
   populateSelectors()
   bindShellEvents()
@@ -968,6 +846,15 @@ function bindShellEvents(): void {
       sessionTitle: currentConversationTitle(),
     })
     void bridge.syncMeta({ sessionId: activeSessionId })
+  })
+
+  document.getElementById('btn-prefs')?.addEventListener('click', () => {
+    const drawer = document.getElementById('prefs-drawer')
+    const btn = document.getElementById('btn-prefs')
+
+    if (!drawer) return
+    drawer.hidden = !drawer.hidden
+    btn?.classList.toggle('active', !drawer.hidden)
   })
 
   document.getElementById('btn-opts')?.addEventListener('click', () => {
@@ -1200,7 +1087,10 @@ async function toggleVoice(): Promise<void> {
     const active = recorder
 
     recorder = null
-    if (btn) btn.textContent = '…'
+    if (btn) {
+      btn.classList.remove('recording')
+      btn.disabled = true
+    }
     try {
       const blob = await active.stop()
 
@@ -1217,7 +1107,10 @@ async function toggleVoice(): Promise<void> {
       errorBanner = err instanceof Error ? err.message : String(err)
       updateErrorBanner()
     } finally {
-      if (btn) btn.textContent = '🎤'
+      if (btn) {
+        btn.disabled = false
+        btn.innerHTML = ICONS.mic
+      }
     }
 
     return
@@ -1225,7 +1118,10 @@ async function toggleVoice(): Promise<void> {
 
   try {
     recorder = await startVoiceRecording()
-    if (btn) btn.textContent = '⏹'
+    if (btn) {
+      btn.classList.add('recording')
+      btn.innerHTML = ICONS.stopSquare
+    }
   } catch (err) {
     errorBanner = err instanceof Error ? err.message : String(err)
     updateErrorBanner()
@@ -1660,14 +1556,16 @@ function refreshChatArea(): void {
       postBg({ type: 'handoff-continue', callId })
       refreshChatArea()
     },
+    onQuickUsePage: () => void attachCurrentPage(),
+    onQuickAnnotate: () => void startAnnotation(),
   })
 }
 
 function renderComposerTray(): void {
   const tray = document.getElementById('composer-tray')
-  const annotateBtn = document.getElementById('btn-annotate') as HTMLButtonElement | null
+  const annotateLbl = document.getElementById('lbl-annotate')
 
-  if (annotateBtn) annotateBtn.textContent = annotating ? t('annotating') : t('annotate')
+  if (annotateLbl) annotateLbl.textContent = annotating ? t('annotating') : t('annotate')
   if (!tray) return
   tray.replaceChildren()
 
@@ -1684,7 +1582,7 @@ function renderComposerTray(): void {
     const x = document.createElement('button')
 
     x.type = 'button'
-    x.textContent = '×'
+    x.innerHTML = ICONS.x
     x.addEventListener('click', () => {
       attachedPage = null
       renderComposerTray()
@@ -1704,7 +1602,7 @@ function renderComposerTray(): void {
     const x = document.createElement('button')
 
     x.type = 'button'
-    x.textContent = '×'
+    x.innerHTML = ICONS.x
     x.addEventListener('click', () => {
       attachedFiles.splice(i, 1)
       renderComposerTray()
@@ -1747,7 +1645,7 @@ function renderTabsBar(): void {
 
   closeAll.type = 'button'
   closeAll.className = 'bg-tab-close'
-  closeAll.textContent = '×'
+  closeAll.innerHTML = ICONS.x
   closeAll.title = t('closeBgTabs')
   closeAll.addEventListener('click', () => postBg({ type: 'close-session-tabs' }))
   bar.appendChild(closeAll)
@@ -1786,7 +1684,13 @@ function updateErrorBanner(): void {
 function updateSendButton(): void {
   const btn = document.getElementById('btn-send')
 
-  if (btn) btn.textContent = activeRun ? t('stop') : t('send')
+  if (!btn) return
+  const stopping = Boolean(activeRun)
+
+  btn.classList.toggle('stopping', stopping)
+  btn.innerHTML = stopping ? ICONS.stopSquare : ICONS.sendArrow
+  btn.title = stopping ? t('stop') : t('send')
+  btn.setAttribute('aria-label', stopping ? t('stop') : t('send'))
 }
 
 function readFileAsDataUrl(file: File): Promise<string> {

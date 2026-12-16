@@ -1,45 +1,98 @@
 /* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
-/* Official Mexerica palette (brand/assets/logo/LEIA-ME.txt):
-   Laranja #F58A1F | Folha #5C9B3A | Marrom #2A1C14 | Creme #FFF8EE | Noite #1B1511 */
+/* Aligned with packages/design-tokens/src/tokens.mjs (Ardósia Dark + Creme Light). */
 
-:root,
-html[data-theme='dark'] {
-  --mx-bg: #1b1511;
-  --mx-panel: #251d18;
-  --mx-raised: #30251f;
-  --mx-sunken: #140f0c;
-  --mx-border: rgba(255, 248, 238, 0.14);
-  --mx-border-strong: rgba(245, 138, 31, 0.45);
-  --mx-text: #fff8ee;
-  --mx-text-muted: #cbb9a8;
-  --mx-orange: #f58a1f;
-  --mx-orange-hover: #ff9a36;
-  --mx-orange-ink: #1b1511;
-  --mx-leaf: #5c9b3a;
-  --mx-danger: #ffa7ab;
-  --mx-danger-bg: rgba(255, 167, 171, 0.14);
+:root {
+  --mx-brand: #f58a1f;
+  --mx-brand-leaf: #5c9b3a;
+
+  /* Ardósia (Dark) — exact Mexerica Desktop surfaces so Orange is the warm focus. */
+  --mx-canvas: #0f1113;
+  --mx-sheet: #171a1d;
+  --mx-panel: #1d2024;
+  --mx-raised: #23272b;
+  --mx-sunken: #282c31;
+  --mx-hover: #30353b;
+  --mx-muted-fill: rgba(243, 244, 246, 0.07);
+  --mx-selected-fill: rgba(245, 138, 31, 0.16);
+
+  --mx-text: #f3f4f6;
+  --mx-text-secondary: #aeb4bc;
+  --mx-text-tertiary: #9aa1aa;
+  --mx-text-inverse: #171a1d;
+  --mx-link: #f58a1f;
+
+  --mx-action: #f58a1f;
+  --mx-action-hover: #ff9c38;
+  --mx-action-active: #de7812;
+
+  --mx-line: #32373d;
+  --mx-hairline: rgba(255, 255, 255, 0.085);
+  --mx-hairline-strong: rgba(255, 255, 255, 0.15);
+  --mx-focus: #9aa1aa;
+
+  --mx-success: #7dbb5b;
+  --mx-success-bg: rgba(125, 187, 91, 0.14);
+  --mx-warning: #f5a623;
+  --mx-danger: #f06757;
+  --mx-danger-bg: rgba(240, 103, 87, 0.14);
+
+  --mx-shadow-sheet:
+    0 0 0 1px rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.3),
+    0 18px 42px -18px rgba(0, 0, 0, 0.72);
+  --mx-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+
+  --mx-radius-sm: 8px;
   --mx-radius: 12px;
-  --mx-font: 'Nunito', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mx-radius-lg: 16px;
+  --mx-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --mx-font:
+    'Nunito', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  --mx-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 
-html[data-theme='light'] {
-  --mx-bg: #fff8ee;
-  --mx-panel: #ffffff;
-  --mx-raised: #f8efe2;
-  --mx-sunken: #f2e6d6;
-  --mx-border: rgba(42, 28, 20, 0.14);
-  --mx-border-strong: rgba(245, 138, 31, 0.55);
+:root[data-theme='light'] {
+  color-scheme: light;
+  /* Creme (Light) — exact Mexerica Desktop light palette. */
+  --mx-canvas: #f3e9da;
+  --mx-sheet: #fff8ee;
+  --mx-panel: #fbf2e4;
+  --mx-raised: #fffdf9;
+  --mx-sunken: #f0e6d6;
+  --mx-hover: #e6dac6;
+  --mx-muted-fill: rgba(42, 28, 20, 0.06);
+  --mx-selected-fill: rgba(245, 138, 31, 0.14);
+
   --mx-text: #2a1c14;
-  --mx-text-muted: #6c5749;
-  --mx-orange: #f58a1f;
-  --mx-orange-hover: #dc750f;
-  --mx-orange-ink: #2a1c14;
-  --mx-leaf: #4a832d;
-  --mx-danger: #a83245;
-  --mx-danger-bg: rgba(168, 50, 69, 0.1);
+  --mx-text-secondary: #5e4e42;
+  --mx-text-tertiary: #6b5a4d;
+  --mx-text-inverse: #fff8ee;
+  --mx-link: #9a4805;
+
+  --mx-action: #b4530a;
+  --mx-action-hover: #9a4406;
+  --mx-action-active: #803704;
+
+  --mx-line: #eadfcf;
+  --mx-hairline: rgba(42, 28, 20, 0.08);
+  --mx-hairline-strong: rgba(42, 28, 20, 0.16);
+  --mx-focus: #6b5a4d;
+
+  --mx-success: #3a7023;
+  --mx-success-bg: rgba(58, 112, 35, 0.12);
+  --mx-warning: #a04606;
+  --mx-danger: #b91c1c;
+  --mx-danger-bg: rgba(185, 28, 28, 0.1);
+
+  --mx-shadow-sheet:
+    0 0 0 1px rgba(42, 28, 20, 0.06), 0 2px 6px rgba(42, 28, 20, 0.06),
+    0 18px 42px -18px rgba(42, 28, 20, 0.16);
+  --mx-shadow-sm: 0 1px 2px rgba(42, 28, 20, 0.08);
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -47,12 +100,36 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--mx-bg);
+  background: var(--mx-canvas);
   color: var(--mx-text);
   font-family: var(--mx-font);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 13.5px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(245, 138, 31, 0.28);
+  color: var(--mx-text);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.24);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
 }
 
 button,
@@ -60,88 +137,320 @@ input,
 select,
 textarea {
   font-family: inherit;
-  font-size: inherit;
   color: inherit;
 }
 
-.btn {
-  border: 0;
-  border-radius: 999px;
-  padding: 7px 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    background 120ms ease,
-    opacity 120ms ease;
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--mx-sheet),
+    0 0 0 3.5px var(--mx-brand);
 }
 
-.btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.btn-primary {
-  background: var(--mx-orange);
-  color: var(--mx-orange-ink);
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--mx-orange-hover);
-}
-
-.btn-ghost {
-  background: var(--mx-raised);
-  color: var(--mx-text);
-  border: 1px solid var(--mx-border);
-}
-
-.btn-stop-sm {
-  background: var(--mx-danger-bg);
-  color: var(--mx-danger);
-  border: 1px solid rgba(255, 167, 171, 0.35);
-  border-radius: 999px;
-  padding: 5px 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.full {
-  width: 100%;
-}
-
-.muted {
-  color: var(--mx-text-muted);
-  margin: 0;
-}
-
-.error-text {
-  color: var(--mx-danger);
-  font-size: 12px;
-  margin: 4px 0;
-  min-height: 16px;
-}
-
-.brand-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.brand-header h1 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 800;
-}
-
-.brand-icon {
+.mx-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  line-height: 0;
 }
 
-.brand-icon--lg svg {
-  width: 36px;
+.mx-wordmark {
+  display: block;
+  user-select: none;
+}
+
+/* Shared button primitives */
+.mx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--mx-ease),
+    border-color 140ms var(--mx-ease),
+    transform 120ms var(--mx-ease),
+    opacity 140ms ease;
+}
+
+.mx-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.mx-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mx-btn-primary {
+  background: var(--mx-action);
+  color: var(--mx-text-inverse);
+}
+
+.mx-btn-primary:hover:not(:disabled) {
+  background: var(--mx-action-hover);
+}
+
+.mx-btn-secondary {
+  background: var(--mx-raised);
+  border-color: var(--mx-line);
+  color: var(--mx-text);
+}
+
+.mx-btn-secondary:hover:not(:disabled) {
+  background: var(--mx-hover);
+  border-color: var(--mx-hairline-strong);
+}
+
+.mx-btn-ghost {
+  background: transparent;
+  border-color: var(--mx-hairline);
+  color: var(--mx-text-secondary);
+}
+
+.mx-btn-ghost:hover:not(:disabled) {
+  background: var(--mx-muted-fill);
+  color: var(--mx-text);
+}
+
+.mx-btn-sm {
+  height: 31px;
+  padding: 0 11px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.mx-full {
+  width: 100%;
+}
+
+.mx-btn-social {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  justify-content: space-between;
+  background: var(--mx-raised);
+  border-color: var(--mx-line);
+  color: var(--mx-text);
+  box-shadow: var(--mx-shadow-sm);
+}
+
+.mx-btn-social:hover:not(:disabled) {
+  background: var(--mx-hover);
+  border-color: var(--mx-hairline-strong);
+}
+
+.mx-btn-social-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mx-social-arrow {
+  color: var(--mx-text-tertiary);
+  transition:
+    transform 180ms var(--mx-ease),
+    color 140ms ease;
+}
+
+.mx-btn-social:hover:not(:disabled) .mx-social-arrow {
+  transform: translateX(3px);
+  color: var(--mx-text);
+}
+
+/* Shared inputs */
+.mx-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid var(--mx-line);
+  background: var(--mx-canvas);
+  color: var(--mx-text);
+  font-size: 13.5px;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.mx-input::placeholder {
+  color: var(--mx-text-tertiary);
+}
+
+.mx-input:hover:not(:disabled) {
+  border-color: var(--mx-hairline-strong);
+}
+
+.mx-input:focus {
+  border-color: var(--mx-brand);
+  background: var(--mx-raised);
+}
+
+.mx-input-sm {
   height: 36px;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+
+.mx-input-code {
+  font-family: var(--mx-mono);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shared Mexerica Auth View */
+.mx-auth {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.mx-auth-brand {
+  margin-bottom: 14px;
+}
+
+.mx-auth-title {
+  margin: 0 0 6px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--mx-text);
+}
+
+.mx-auth-sub {
+  margin: 0 0 22px;
+  font-size: 13.5px;
+  color: var(--mx-text-secondary);
+  line-height: 1.5;
+}
+
+.mx-auth-social {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mx-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.mx-auth-divider > span:not(.mx-auth-divider-label) {
+  flex: 1;
+  height: 1px;
+  background: var(--mx-hairline);
+}
+
+.mx-auth-divider-label {
+  font-size: 12px;
+  color: var(--mx-text-tertiary);
+}
+
+.mx-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mx-auth-hint {
+  margin: -2px 0 4px;
+  font-size: 12px;
+  color: var(--mx-text-tertiary);
+}
+
+.mx-auth-prompt {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--mx-text-secondary);
+}
+
+.mx-auth-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+.mx-link-btn {
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mx-text-secondary);
+  cursor: pointer;
+}
+
+.mx-link-btn:hover:not(:disabled) {
+  color: var(--mx-link);
+}
+
+.mx-auth-error {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--mx-danger-bg);
+  color: var(--mx-danger);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.mx-server-disclosure {
+  margin-top: 20px;
+  border-top: 1px solid var(--mx-hairline);
+  padding-top: 12px;
+}
+
+.mx-server-disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--mx-text-tertiary);
+  user-select: none;
+}
+
+.mx-server-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mx-server-disclosure > summary:hover {
+  color: var(--mx-text-secondary);
+}
+
+.mx-server-disclosure-body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mx-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mx-text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

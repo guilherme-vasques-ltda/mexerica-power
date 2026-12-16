@@ -112,6 +112,24 @@ for (const [name, spec] of Object.entries(iconSources)) {
   writeFileSync(join(iconsDir, name), extracted)
 }
 
+// Copy official Mexerica vector lockups and mascot for onboarding, login, and panel headers.
+const brandDir = join(distDir, 'brand')
+
+mkdirSync(brandDir, { recursive: true })
+const brandAssets: Record<string, string> = {
+  'logo-light.svg': join(repoRoot, 'brand/assets/logo/02-logo-plana/svg/mexerica-logo-claro.svg'),
+  'logo-dark.svg': join(repoRoot, 'brand/assets/logo/02-logo-plana/svg/mexerica-logo-escuro.svg'),
+  'mascote.png': join(repoRoot, 'brand/assets/logo/04-mascote/mexerica-mascote-256.png'),
+}
+
+for (const [targetName, srcPath] of Object.entries(brandAssets)) {
+  if (!existsSync(srcPath)) {
+    console.error(`Missing brand asset: ${srcPath}`)
+    process.exit(1)
+  }
+  cpSync(srcPath, join(brandDir, targetName))
+}
+
 if (makeZip) {
   const version = typeof manifest.version === 'string' ? manifest.version : '1.0.0'
   const zipPath = join(extRoot, `mexerica-chrome-extension-${version}.zip`)

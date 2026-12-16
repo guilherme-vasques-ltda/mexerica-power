@@ -49,6 +49,7 @@ describe('manifest & Chrome Web Store readiness', () => {
         'tabs',
         'tabGroups',
         'debugger',
+        'identity',
       ]),
     )
     expect(manifest.permissions).not.toContain('alarms')
@@ -406,8 +407,8 @@ describe('SSE parser & i18n', () => {
 
   test('supports pt-BR and en locales without forbidden product wording', () => {
     setLocale('pt-BR')
-    expect(t('usePage')).toBe('Usar esta página')
+    expect(t('usePage')).toBe('Usar página')
     setLocale('en')
-    expect(t('usePage')).toBe('Use this page')
+    expect(t('usePage')).toBe('Use page')
   })
 })

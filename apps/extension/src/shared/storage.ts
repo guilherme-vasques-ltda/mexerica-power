@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { syncBrandWordmarks } from './icons'
+
 import type { BackgroundMode, DriverMode } from './protocol'
 
 export type ThemePref = 'system' | 'light' | 'dark'
@@ -92,4 +94,5 @@ export function applyTheme(theme: ThemePref): void {
   const resolved = theme === 'system' ? (prefersDark ? 'dark' : 'light') : theme
 
   document.documentElement.dataset.theme = resolved
+  syncBrandWordmarks()
 }

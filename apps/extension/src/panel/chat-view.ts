@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { renderSafeMarkdown } from './markdown'
 import { t } from '../shared/i18n'
+import { ICONS } from '../shared/icons'
 
 import type { ChatMessage, TransferUploadPart } from '../api/mexerica-client'
 
@@ -43,6 +44,8 @@ export function renderMessagesList(args: {
   handoffs: { callId: string; message: string }[]
   onApprove?: (card: ApprovalCardData, approved: boolean) => void
   onHandoffContinue?: (callId: string) => void
+  onQuickUsePage?: () => void
+  onQuickAnnotate?: () => void
 }): void {
   const { container } = args
 
@@ -52,13 +55,53 @@ export function renderMessagesList(args: {
     const empty = document.createElement('div')
 
     empty.className = 'empty-state'
+    const mascot = document.createElement('img')
+
+    mascot.src = 'brand/mascote.png'
+    mascot.alt = ''
+    mascot.className = 'empty-mascot'
     const h = document.createElement('h3')
 
     h.textContent = t('emptyChatTitle')
     const p = document.createElement('p')
 
     p.textContent = t('emptyChatBody')
-    empty.append(h, p)
+    const actions = document.createElement('div')
+
+    actions.className = 'empty-actions'
+    if (args.onQuickUsePage) {
+      const pageBtn = document.createElement('button')
+
+      pageBtn.type = 'button'
+      pageBtn.className = 'empty-action-btn'
+      const ic = document.createElement('span')
+
+      ic.className = 'mx-icon'
+      ic.innerHTML = ICONS.globe
+      const tx = document.createElement('span')
+
+      tx.textContent = t('usePage')
+      pageBtn.append(ic, tx)
+      pageBtn.addEventListener('click', () => args.onQuickUsePage?.())
+      actions.appendChild(pageBtn)
+    }
+    if (args.onQuickAnnotate) {
+      const annBtn = document.createElement('button')
+
+      annBtn.type = 'button'
+      annBtn.className = 'empty-action-btn'
+      const ic = document.createElement('span')
+
+      ic.className = 'mx-icon'
+      ic.innerHTML = ICONS.crosshair
+      const tx = document.createElement('span')
+
+      tx.textContent = t('annotate')
+      annBtn.append(ic, tx)
+      annBtn.addEventListener('click', () => args.onQuickAnnotate?.())
+      actions.appendChild(annBtn)
+    }
+    empty.append(mascot, h, p, actions)
     container.appendChild(empty)
   }
 
@@ -121,7 +164,14 @@ export function renderMessagesList(args: {
               const chip = document.createElement('div')
 
               chip.className = 'msg-context-pill'
-              chip.textContent = `📎 ${file.fileName}`
+              const ic = document.createElement('span')
+
+              ic.className = 'mx-icon'
+              ic.innerHTML = ICONS.paperclip
+              const nameSpan = document.createElement('span')
+
+              nameSpan.textContent = file.fileName
+              chip.append(ic, nameSpan)
               bubble.appendChild(chip)
             }
           }
@@ -194,14 +244,14 @@ export function renderMessagesList(args: {
     const no = document.createElement('button')
 
     no.type = 'button'
-    no.className = 'btn btn-ghost'
+    no.className = 'mx-btn mx-btn-ghost mx-btn-sm'
     no.textContent = t('decline')
     no.disabled = Boolean(frontApproval.busy)
     no.addEventListener('click', () => args.onApprove?.(frontApproval, false))
     const yes = document.createElement('button')
 
     yes.type = 'button'
-    yes.className = 'btn btn-primary'
+    yes.className = 'mx-btn mx-btn-primary mx-btn-sm'
     yes.textContent = t('approve')
     yes.disabled = Boolean(frontApproval.busy)
     yes.addEventListener('click', () => args.onApprove?.(frontApproval, true))
@@ -235,7 +285,7 @@ export function renderMessagesList(args: {
     const cont = document.createElement('button')
 
     cont.type = 'button'
-    cont.className = 'btn btn-primary'
+    cont.className = 'mx-btn mx-btn-primary mx-btn-sm'
     cont.textContent = t('handoffContinue')
     cont.addEventListener('click', () => args.onHandoffContinue?.(frontHandoff.callId))
     btns.appendChild(cont)

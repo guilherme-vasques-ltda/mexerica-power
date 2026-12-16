@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { MEXERICA_SYMBOL_SVG } from './shared/brand'
 import { setLocale, t } from './shared/i18n'
+import { createBrandWordmark, ICONS } from './shared/icons'
 import { applyTheme, loadSettings } from './shared/storage'
 
 const root = document.getElementById('root') as HTMLElement
@@ -11,24 +11,37 @@ async function run(): Promise<void> {
   setLocale(settings.language)
   applyTheme(settings.theme)
 
-  root.innerHTML = `
-    <div class="page-card">
-      <div class="brand-header">
-        <span class="brand-icon">${MEXERICA_SYMBOL_SVG}</span>
-        <h1>${t('micTitle')}</h1>
-      </div>
-      <p id="mic-status" class="muted">…</p>
-    </div>
-  `
-  const status = root.querySelector('#mic-status') as HTMLElement
+  root.replaceChildren()
+  const card = document.createElement('div')
+
+  card.className = 'mic-sheet'
+  card.appendChild(createBrandWordmark(26))
+
+  const badge = document.createElement('div')
+
+  badge.className = 'mic-icon-badge'
+  badge.innerHTML = ICONS.mic
+
+  const h1 = document.createElement('h1')
+
+  h1.textContent = t('micTitle')
+
+  const statusEl = document.createElement('p')
+
+  statusEl.textContent = '…'
+  card.append(badge, h1, statusEl)
+  root.appendChild(card)
 
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
 
-    for (const track of stream.getTracks()) track.stop()
-    status.textContent = t('micGranted')
+    stream.getTracks().forEach((tr) => tr.stop())
+    badge.classList.add('ok')
+    badge.innerHTML = ICONS.check
+    statusEl.textContent = t('micGranted')
   } catch {
-    status.textContent = t('micDenied')
+    badge.classList.add('err')
+    statusEl.textContent = t('micDenied')
   }
 }
 

@@ -37,7 +37,8 @@
     "tabs",
     "activeTab",
     "tabGroups",
-    "debugger"
+    "debugger",
+    "identity"
   ],
   "optional_permissions": ["notifications"],
   "host_permissions": ["https://*/*", "http://*/*"]

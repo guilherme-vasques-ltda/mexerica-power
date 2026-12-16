@@ -16,7 +16,7 @@ import {
   resolveExtensionCallResult,
   unregisterExtensionLink,
 } from './hub'
-import { wrapUntrustedBrowserData } from './protocol'
+import { isChromeExtensionRedirectUri, wrapUntrustedBrowserData } from './protocol'
 import { createChromeExtensionRoutes } from './routes'
 import { chromeExtensionToolModule } from './tool-module'
 
@@ -174,6 +174,18 @@ describe('chrome extension hub & tool', () => {
 
     expect(wrapped).toContain('helloworld')
     expect(wrapped).not.toContain('\u202E')
+  })
+
+  test('isChromeExtensionRedirectUri accepts only exact 32-char chromiumapp /callback URLs', () => {
+    const validId = 'a'.repeat(32)
+
+    expect(isChromeExtensionRedirectUri(`https://${validId}.chromiumapp.org/callback`)).toBe(true)
+    expect(isChromeExtensionRedirectUri(`http://${validId}.chromiumapp.org/callback`)).toBe(false)
+    expect(isChromeExtensionRedirectUri(`https://${validId}.chromiumapp.org/other`)).toBe(false)
+    expect(isChromeExtensionRedirectUri(`https://${validId}.chromiumapp.org/callback?x=1`)).toBe(
+      false,
+    )
+    expect(isChromeExtensionRedirectUri('https://evil.chromiumapp.org/callback')).toBe(false)
   })
 
   test('cancels pending calls immediately when an SSE stream is replaced by a reconnect', async () => {
