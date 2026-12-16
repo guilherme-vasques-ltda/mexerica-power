@@ -103,6 +103,7 @@ export function useTurnDispatch(acc: Acc) {
       deferredUpload?: {
         messageId: string
         run: () => Promise<TransferUploadPart>
+        filePaths?: string[]
       },
       // A prepared worktree takes the draft only after IPC. Regular sends keep their synchronous result.
       // eslint-disable-next-line sonarjs/function-return-type
@@ -395,7 +396,7 @@ export function useTurnDispatch(acc: Acc) {
         return startChatWith(
           title,
           buildUserMsg(filePaths.length > 0 ? optimisticPart() : null),
-          filePaths.length > 0 ? { messageId, run: runUpload } : undefined,
+          filePaths.length > 0 ? { messageId, run: runUpload, filePaths } : undefined,
         )
       }
       const tab = tabsRef.current.find((t) => t.id === activeId)

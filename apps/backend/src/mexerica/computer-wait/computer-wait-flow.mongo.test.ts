@@ -2,8 +2,10 @@
 // order shared by every replica, the runtime's answer for an attempt whose acknowledgement was
 // lost, promotion of an ordinary queued send, files kept for a held send, and a first message
 // that opens its conversation by waiting. Runs when TEST_MONGODB_URI is set.
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
+
+import * as pendingReplace from '@/lib/agent/pending-replace'
 
 import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
 import { useIdentity } from '@/lib/test/doubles/identity'
@@ -743,6 +745,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
             type: 'transfer-upload',
             groupId: firstGroup.toHexString(),
             status: 'ready',
+            archive: true,
+            archiveEntryCount: 7,
             files: [],
           },
         },
@@ -774,6 +778,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     expect(
       (firstWait?.item?.chat?.message.parts as unknown as { type: string }[]).map((p) => p.type),
     ).toEqual(['text', 'transfer-upload'])
+    expect(
+      (firstWait?.item?.chat?.message.parts as unknown as Record<string, unknown>[])[1],
+    ).toMatchObject({
+      type: 'transfer-upload',
+      groupId: firstGroup.toHexString(),
+      archive: true,
+      archiveEntryCount: 7,
+      status: 'ready',
+    })
 
     const queuedId = `promo-att-${new ObjectId().toHexString()}`
     const queuedEntry = {
@@ -852,5 +865,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     await clearPendingUserMessages(owner, firstSession)
     await fileTransferGroups().deleteMany({ _id: { $in: [firstGroup, promoGroup] } })
     await fileTransferItems().deleteMany({ groupId: { $in: [firstGroup, promoGroup] } })
+  })
+
+  test('promotion survives a sweeper repair between Mongo commit and queue replacement', async () => {
+    const target = {
+      ...sendOf('Promocao com sweep concorrente'),
+      queueSequence: await nextQueueSequence(owner, sessionId),
+    }
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const original = pendingReplace.replacePendingEntry
+    let raced = false
+    const spy = spyOn(pendingReplace, 'replacePendingEntry').mockImplementation(async (...args) => {
+      if (!raced) {
+        raced = true
+        // Simulate the sweeper repairing the un-stamped queue entry before promotion updates Redis.
+        await sweepComputerWaits()
+      }
+
+      return await original(...args)
+    })
+
+    try {
+      const promoted = await promoteQueuedSend({
+        conversation: await conversation(),
+        userId: owner,
+        messageId: target.id,
+        intentId: `promote-race-${target.id}`,
+        expectedRuntimeId: runtimeId,
+      })
+      const wait = await findComputerWait(promoted.waitId)
+      const queue = await listPendingUserMessages(owner, sessionId)
+
+      expect(promoted.status).toBe('queued')
+      expect(wait?.status).toBe('waiting')
+      expect(wait?.item?.id).toBe(target.id)
+      expect(queue.find((entry) => entry.id === target.id)?.computerWait?.waitId).toBe(
+        promoted.waitId,
+      )
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

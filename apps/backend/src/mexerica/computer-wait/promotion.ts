@@ -244,8 +244,15 @@ export async function promoteQueuedSend(args: {
       })
 
     if (!(await replacePendingEntry(owner, sessionId, item, stampComputerWait(wait.item!, wait)))) {
-      await abandon(wait)
-      throw alreadyStarted()
+      const live = (await listPendingUserMessages(owner, sessionId)).find(
+        (entry) => entry.id === messageId,
+      )
+
+      // The sweeper may swap the queued entry for this wait before promotion reaches Redis.
+      if (live?.computerWait?.waitId !== wait._id) {
+        await abandon(wait)
+        throw alreadyStarted()
+      }
     }
     logEvent('info', 'agent.computer_wait.promoted', {
       wait_id: wait._id,

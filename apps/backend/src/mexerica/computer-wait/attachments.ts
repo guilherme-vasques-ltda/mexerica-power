@@ -28,7 +28,13 @@ const unavailable = () =>
     'An attached file is not ready to wait for the computer. Attach it again.',
   )
 
-type UploadPart = { type: 'transfer-upload'; groupId: string; archive?: true; files: unknown[] }
+type UploadPart = {
+  type: 'transfer-upload'
+  groupId: string
+  archive?: true
+  archiveEntryCount?: number
+  files: unknown[]
+}
 
 /** The upload parts of a message, normalized; anything else that is not text is refused. */
 export function uploadParts(parts: readonly unknown[]): UploadPart[] {
@@ -38,12 +44,19 @@ export function uploadParts(parts: readonly unknown[]): UploadPart[] {
     if (!part) return []
     if (typeof part.groupId !== 'string' || !ObjectId.isValid(part.groupId)) throw unavailable()
     if (part.status !== undefined && part.status !== 'ready') throw unavailable()
+    const archiveEntryCount =
+      typeof part.archiveEntryCount === 'number' &&
+      Number.isInteger(part.archiveEntryCount) &&
+      part.archiveEntryCount > 0
+        ? part.archiveEntryCount
+        : undefined
 
     return [
       {
         type: 'transfer-upload' as const,
         groupId: part.groupId,
         ...(part.archive === true ? { archive: true as const } : {}),
+        ...(archiveEntryCount !== undefined ? { archiveEntryCount } : {}),
         files: [],
       },
     ]
