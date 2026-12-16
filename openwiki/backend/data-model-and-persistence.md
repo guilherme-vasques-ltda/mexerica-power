@@ -51,6 +51,12 @@ sources:
     resource: repo://apps/backend/src/lib/storage/index.ts
   - id: openwiki-source-b8d77af2b3af2b1d06f7245c
     resource: repo://apps/backend/src/lib/vault.ts
+  - id: openwiki-source-754987ef3534ec71b9338a2e
+    resource: repo://apps/backend/src/mexerica/computer-wait/computer-wait-flow.mongo.test.ts
+  - id: openwiki-source-53dcf06885af6d529d48d495
+    resource: repo://apps/backend/src/mexerica/computer-wait/sequence.ts
+  - id: openwiki-source-db840d7b617c81380413682c
+    resource: repo://apps/backend/src/mexerica/computer-wait/store.ts
   - id: openwiki-source-f8980085c6b9d49f9c424456
     resource: repo://apps/backend/src/mexerica/mcp-assist/grants.ts
   - id: openwiki-source-72b36182a5c43de0d5f4a33a
@@ -231,6 +237,13 @@ What Redis is used for:
 The local development stack runs a single replica without Redis; code paths
 that need cross-replica guarantees refuse to run without it outside
 development.
+
+## Computer waits
+
+MongoDB stores the sender's consent, full message, deadline and outcome
+separately from the session queue. A shared sequence orders ordinary and
+held sends across replicas. The [queue](conversations-and-turns.md#waiting-for-an-offline-computer)
+can therefore recover a missing entry without letting newer messages pass it.
 
 ## Meeting Bot records
 

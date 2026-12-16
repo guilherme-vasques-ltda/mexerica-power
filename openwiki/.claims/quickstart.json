@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:23c093ca587ddac6e80e5ec76d2fcfd3ff2f52aba389c6ff62ecd9d4dec7608f",
+  "pageVersion": "sha256:1489e7642dc5ac535f1aaa9610218923fed30b475c53960ba61bc7ec07e9c94e",
   "claims": [
     {
       "id": "claim_529c0861c1574e0cb636d5a48b4bc181",
@@ -133,6 +133,20 @@
         {
           "resource": "repo://apps/desktop/chrome-extension/README.md",
           "version": "repo-file-v1:sha256:564fae26ceb623db291d7f19c9a6f6c9c72d2cea3d520656b99b7640598916f1"
+        }
+      ]
+    },
+    {
+      "id": "claim_e1de6bc0bdf5d2208e038c1de1e853d3",
+      "statement": "Desktop offers a server-side computer wait.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/computer-wait/contract.ts",
+          "version": "repo-file-v1:sha256:6250dc93f9cab546d5861ef0fe3fad2e565a17760e783ce80b66b9dcc3a8289d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts",
+          "version": "repo-file-v1:sha256:0aca0faf1db20a43b90da2a7f9858e80978a2577158e67e23b70eb9f81f3335f"
         }
       ]
     }

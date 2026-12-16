@@ -57,8 +57,12 @@ sources:
     resource: repo://scripts/e2e/acp-fixture.mjs
   - id: openwiki-source-72f18282a2ed52472e922c5d
     resource: repo://scripts/e2e/browser-hand-back-scenarios.ts
+  - id: openwiki-source-21146c3dcffd16a1d289a8a1
+    resource: repo://scripts/e2e/computer-wait-replicas.ts
   - id: openwiki-source-eabd9b804e4f0f709619a8b9
     resource: repo://scripts/e2e/playwright.config.ts
+  - id: openwiki-source-26532dc8fcec8092b6f348cf
+    resource: repo://scripts/e2e/run-computer-wait.ts
   - id: openwiki-source-1e5adbb7a66e5a5cc0619ae9
     resource: repo://scripts/e2e/run-vault-entries.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -157,6 +161,10 @@ These fixtures do not substitute for testing an installed application.
   against a dedicated account (see [Android](../clients/android.md#tests)).
 
 ## End-to-end scenarios
+
+`bun run e2e:computer-wait` exercises [offline computer waits](../backend/conversations-and-turns.md#waiting-for-an-offline-computer)
+with Desktop, Redis Sentinel and a runtime stub that can drop an acknowledgement.
+It also checks queue ordering across replicas.
 
 `bun run e2e:vault-entries` exercises Desktop against a real backend, including
 creation, search, reveal, clipboard clearing, editing, deletion and key rotation
