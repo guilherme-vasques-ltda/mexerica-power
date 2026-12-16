@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:07f37f874dc36b29fe79b634e7709173f810309d85c938610de4c7ce4e5d460f",
+  "pageVersion": "sha256:47c5304c890b6006fd32f16a433cbe67be03ff0c108b97e6e9f91d3b51c69775",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -517,6 +517,20 @@
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/schema.test.ts",
           "version": "repo-file-v1:sha256:7dab092dae913e88af33995e927a6bb495e0ae3ee7f54e50b5ce48e04824a57b"
+        }
+      ]
+    },
+    {
+      "id": "claim_b1fd62a95476d0e2188ab9ac187095ea",
+      "statement": "Meeting Bot records support reconciliation and participate in the team data registry.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts",
+          "version": "repo-file-v1:sha256:6598aaf7c203650e6aab0216a6e947f761bdbc73e28334cb975c8c12aea18804"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/team-data/meetings-data.ts",
+          "version": "repo-file-v1:sha256:59ccf4a9c452eaa8aae08aa5031aa61a2a6261b616deaa654c94f4089007886b"
         }
       ]
     }
