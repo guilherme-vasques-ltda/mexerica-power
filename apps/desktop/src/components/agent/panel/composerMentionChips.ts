@@ -9,8 +9,9 @@ import type { AgentMessageMention } from '../../../api/agent-types'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { TeamMember } from '../../../types'
 import type { MentionSession } from './composerMention'
+import type { MentionSegmenter } from './messageMentionText'
 
-export { MENTION_ATTR, mentionedMembers } from './messageMentionText'
+export { MENTION_ATTR, createMentionSegmenter, mentionedMembers } from './messageMentionText'
 
 export type ComposerSendMode = 'queue' | 'computerWait'
 
@@ -51,10 +52,12 @@ export function nameChip(name: string, userId?: string): HTMLElement {
 export function appendMentionNodes(
   nodes: Node[],
   text: string,
-  mentions: AgentMessageMention[] | undefined,
+  mentions: AgentMessageMention[] | MentionSegmenter | undefined,
   appendPlain: (plain: string) => void,
 ): void {
-  for (const piece of mentionSegments(text, mentions)) {
+  const segments = typeof mentions === 'function' ? mentions(text) : mentionSegments(text, mentions)
+
+  for (const piece of segments) {
     if (piece.type === 'mention') nodes.push(nameChip(piece.mention.displayName, piece.mention.id))
     else appendPlain(piece.text)
   }

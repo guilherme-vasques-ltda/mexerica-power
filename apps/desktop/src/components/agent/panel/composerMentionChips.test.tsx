@@ -3,14 +3,14 @@ import assert from 'node:assert/strict'
 import { test } from 'bun:test'
 import { Window } from 'happy-dom'
 
-import { mentionedMembers, optionChip } from './composerMentionChips'
-import { insertTextIntoEditor, readEditorText, restoreEditorText } from './composerSerialize'
 import {
   claimComposerDrafts,
   clearComposerDrafts,
   loadComposerDraft,
   saveComposerDraft,
 } from './composerDrafts'
+import { mentionedMembers, optionChip } from './composerMentionChips'
+import { insertTextIntoEditor, readEditorText, restoreEditorText } from './composerSerialize'
 
 import type { AgentConversation } from '../../../api'
 
@@ -89,5 +89,11 @@ test('draft restoration preserves distinct IDs for teammates sharing a display n
   restoreEditorText(restoredEditor, reloaded?.text ?? '', 0, reloaded?.mentions)
   assert.equal(readEditorText(restoredEditor), 'Ask @Alex then @Alex')
   assert.deepEqual(mentionedMembers(restoredEditor), dupes)
+
+  const pastedDraft = 'Ask @Alex\n```pasted-text\nblock\n```\nand @Alex'
+  const pastedEditor = dom.document.createElement('div') as unknown as HTMLDivElement
+
+  restoreEditorText(pastedEditor, pastedDraft, 0, dupes)
+  assert.deepEqual(mentionedMembers(pastedEditor), dupes)
   clearComposerDrafts(fakeStorage)
 })

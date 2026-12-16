@@ -6,7 +6,7 @@ import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
-import { computerWaitRecheckAt } from '@/mexerica/computer-wait/transitions'
+import { computerWaitRecheckAt } from '@/mexerica/computer-wait/store'
 import { sweepStaleClaims } from '@/mexerica/steer-claim-store'
 
 import { getConversationBySessionId } from './db'

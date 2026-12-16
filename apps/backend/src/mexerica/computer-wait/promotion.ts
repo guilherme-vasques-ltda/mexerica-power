@@ -243,8 +243,16 @@ export async function promoteQueuedSend(args: {
 
       // The sweeper may swap the queued entry for this wait before promotion reaches Redis.
       if (live?.computerWait?.waitId !== wait._id) {
-        await abandonPromotion(wait)
-        await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
+        if (await abandonPromotion(wait)) {
+          await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
+        }
+        const liveAfter = (await listPendingUserMessages(owner, sessionId)).find(
+          (entry) => entry.id === messageId,
+        )
+
+        if (liveAfter?.computerWait?.waitId !== wait._id) {
+          await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
+        }
       }
     }
     const settledPromotion = await computerWaits().findOneAndUpdate(

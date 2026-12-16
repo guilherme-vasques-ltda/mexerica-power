@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 
 import { releaseAttachments } from './attachments'
 import { computerWaitConflict, computerWaits, settled } from './store'
+import { cancelComputerWait, findComputerWait } from './transitions'
 
 import type { ComputerWait } from './store'
 
@@ -13,6 +14,53 @@ export const alreadyStarted = () =>
   new AppError(409, 'computer_wait_already_started', 'This message has already started sending')
 
 export const notWaiting = () => new AppError(404, 'not_found', 'This message is no longer waiting')
+
+export const expiredWait = () =>
+  new AppError(409, 'computer_wait_expired', 'This message waited 24 hours and was not sent')
+
+export async function cancelHeldWait(
+  waitId: string,
+  userId: string,
+  promotionPending = false,
+): Promise<boolean> {
+  const outcome = await cancelComputerWait(waitId, userId)
+
+  if (promotionPending && (outcome === 'expired' || outcome === 'gone')) {
+    const current = await findComputerWait(waitId)
+
+    if (!current || current.promotionPending) return false
+  }
+  if (outcome === 'gone') throw notWaiting()
+  if (outcome === 'started') throw alreadyStarted()
+  if (outcome === 'expired') throw expiredWait()
+
+  return true
+}
+
+export async function findCancelableWait(
+  teamId: string | undefined,
+  sessionId: string,
+  userId: string,
+  messageId: string,
+) {
+  if (!teamId) return null
+
+  return await computerWaits().findOne(
+    {
+      teamId,
+      sessionId,
+      actorUserId: userId,
+      messageId,
+      terminalReason: { $ne: 'promotion_conflict' },
+      // An expired or failed pre-swap promotion never held the Redis entry.
+      $or: [
+        { promotionPending: { $ne: true } },
+        { status: 'waiting', expiresAt: { $gt: new Date() } },
+      ],
+    },
+    { projection: { _id: 1, promoted: 1, promotionPending: 1 } },
+  )
+}
 
 export const receipt = (wait: ComputerWait) => ({
   status: 'queued' as const,
@@ -30,17 +78,20 @@ function assertPriorUsable(prior: ComputerWait, messageId: string) {
 }
 
 /** Closes a newly committed wait when the Redis swap loses to an ordinary send. */
-export async function abandonPromotion(wait: ComputerWait) {
+export async function abandonPromotion(wait: ComputerWait): Promise<boolean> {
   const now = new Date()
   const closed = await computerWaits().findOneAndUpdate(
-    { _id: wait._id, status: 'waiting' },
+    { _id: wait._id, status: 'waiting', promotionPending: true },
     {
       $set: { status: 'failed', terminalReason: 'promotion_conflict', ...settled(now) },
       $unset: { item: '', promotionPending: '', queueSequence: '' },
     },
   )
 
-  if (closed) await releaseAttachments(closed, now)
+  if (!closed) return false
+  await releaseAttachments(closed, now)
+
+  return true
 }
 
 /** Closes stalled pre-swap promotions whose un-stamped queue entries moved to new slots. */

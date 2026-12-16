@@ -17,7 +17,8 @@ mod automation;
 pub use automation::{observe_runtime_reply, SessionAutomation};
 
 #[path = "computer_wait.rs"]
-mod computer_wait;
+pub(crate) mod computer_wait;
+pub use computer_wait::PendingDeliveries;
 
 #[path = "runtime_login.rs"]
 pub(crate) mod runtime_login;
@@ -4293,7 +4294,7 @@ async fn handle_session_prompt(
                 event.channel.session_meta.clone(),
             )
         });
-    let delivery = match computer_wait::Delivery::from_prompt(params) {
+    let mut delivery = match computer_wait::Delivery::from_prompt(params) {
         Ok(delivery) => delivery,
         Err(error) => {
             let response = JsonRpcResponse::error(id, -32602, error);
@@ -4341,8 +4342,12 @@ async fn handle_session_prompt(
                 .event_tx
                 .send(payload)
                 .map_err(|_| "No agent backend connected".to_string());
-            if let Some(delivery) = &delivery {
-                delivery.settle(sent.is_ok());
+            if let Some(delivery) = delivery.take() {
+                if sent.is_ok() {
+                    state.acp_wait_deliveries.track(turn_id.clone(), delivery);
+                } else {
+                    delivery.settle(false);
+                }
             }
             sent?;
             if params.and_then(|p| p.pointer("/_meta/ai.nuphos~1acknowledgePrompt")).and_then(Value::as_bool) == Some(true) {
@@ -4505,6 +4510,7 @@ async fn handle_session_prompt(
         &channel_id,
         json!({"result":resp.result,"error":resp.error}),
     );
+    state.acp_wait_deliveries.discard(&turn_id);
     let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
 }
 

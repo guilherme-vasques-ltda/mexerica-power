@@ -21,6 +21,16 @@ import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 export const COMPUTER_WAIT_MAX_MS = 24 * 60 * 60_000
 /** How often a held send looks at its computer again when no reconnect wakes it. */
 export const COMPUTER_WAIT_RECHECK_MS = 60_000
+
+/** A held send put back in the queue retries no sooner than this, unless its computer reconnects. */
+export function computerWaitRecheckAt(
+  wait: NonNullable<PendingUserMessage['computerWait']>,
+  now = Date.now(),
+): string {
+  return new Date(
+    Math.min(now + COMPUTER_WAIT_RECHECK_MS, Date.parse(wait.expiresAt)),
+  ).toISOString()
+}
 /** An expired, failed or cancelled send stays recoverable as a draft this long. */
 export const COMPUTER_WAIT_DRAFT_RETENTION_MS = 30 * 24 * 60 * 60_000
 /** A start that neither handed the send over nor put it back within this is looked at again. */

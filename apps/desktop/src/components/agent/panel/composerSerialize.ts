@@ -5,7 +5,11 @@ import { pastesAsChip, splitPastedText } from '../../../lib/pastedText'
 
 import { attachmentDragPaths } from './attachmentDrag'
 import { isImageAttachmentPath } from './attachments'
-import { appendMentionNodes, draftTextFragment } from './composerMentionChips'
+import {
+  appendMentionNodes,
+  createMentionSegmenter,
+  draftTextFragment,
+} from './composerMentionChips'
 import { pastePieces } from './composerPaste'
 import { pastedTextChip } from './composerPastedText'
 
@@ -117,11 +121,12 @@ export function restoreEditorText(
   mentions?: AgentMessageMention[],
 ) {
   const nodes: Node[] = []
+  const segmentMentions = createMentionSegmenter(mentions)
 
   for (const segment of splitPastedText(text)) {
     if (segment.pasted) nodes.push(pastedTextChip(segment.text))
     else
-      appendMentionNodes(nodes, segment.text, mentions, (plain) =>
+      appendMentionNodes(nodes, segment.text, segmentMentions, (plain) =>
         restoreLines(nodes, plain, images),
       )
   }

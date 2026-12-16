@@ -7,9 +7,11 @@
 // after the backend was told it was not: the answer is final either way.
 use serde::Deserialize;
 use serde_json::Value;
+use std::collections::HashMap;
 use std::fs::{self, OpenOptions};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 use uuid::Uuid;
 
@@ -137,11 +139,56 @@ impl Delivery {
     /// Records whether the agent backend took the prompt. A failed write leaves `reserved`,
     /// which a receipt reports as uncertain: never a reason to send it again.
     pub(super) fn settle(&self, submitted: bool) {
-        let _ = write_state(
-            &deliveries_dir(),
-            &self.id,
-            if submitted { SUBMITTED } else { REFUSED },
-        );
+        self.settle_in(&deliveries_dir(), submitted);
+    }
+
+    pub(super) fn settle_in(&self, dir: &Path, submitted: bool) {
+        let _ = write_state(dir, &self.id, if submitted { SUBMITTED } else { REFUSED });
+    }
+}
+
+#[derive(Deserialize)]
+struct EventIdOnly {
+    event_id: String,
+}
+
+/// Tracks deliveries broadcast to `event_tx` until the transport writer forwards them.
+#[derive(Default)]
+pub struct PendingDeliveries(Mutex<HashMap<String, Delivery>>);
+
+impl PendingDeliveries {
+    pub(super) fn track(&self, event_id: String, delivery: Delivery) {
+        self.0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(event_id, delivery);
+    }
+
+    pub(super) fn discard(&self, event_id: &str) {
+        self.0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(event_id);
+    }
+
+    pub fn settle_event_json(&self, event_json: &str, forwarded: bool) {
+        self.settle_event_json_in(&deliveries_dir(), event_json, forwarded);
+    }
+
+    fn settle_event_json_in(&self, dir: &Path, event_json: &str, forwarded: bool) {
+        let delivery = {
+            let mut map = self.0.lock().unwrap_or_else(|e| e.into_inner());
+            if map.is_empty() {
+                return;
+            }
+            let Ok(parsed) = serde_json::from_str::<EventIdOnly>(event_json) else {
+                return;
+            };
+            map.remove(&parsed.event_id)
+        };
+        if let Some(delivery) = delivery {
+            delivery.settle_in(dir, forwarded);
+        }
     }
 }
 
@@ -235,6 +282,41 @@ mod tests {
             ErrorKind::AlreadyExists
         );
         assert_eq!(receipt_in(&path, &id).unwrap(), "unsent");
+        fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn pending_delivery_stays_uncertain_until_transport_forwards() {
+        let path = temp_dir();
+        let deliveries = PendingDeliveries::default();
+        let delivered_id = Uuid::new_v4().to_string();
+        let failed_id = Uuid::new_v4().to_string();
+        let unforwarded_id = Uuid::new_v4().to_string();
+
+        for (event_id, id) in [
+            ("evt_1", &delivered_id),
+            ("evt_2", &failed_id),
+            ("evt_3", &unforwarded_id),
+        ] {
+            let delivery = Delivery {
+                id: id.clone(),
+                expires_at_ms: 100_000,
+                sent_at_ms: 50_000,
+            };
+            delivery.reserve(&path).unwrap();
+            deliveries.track(event_id.into(), delivery);
+        }
+
+        // Before the WS writer forwards evt_3 (crash scenario), receipt must be uncertain.
+        assert_eq!(receipt_in(&path, &delivered_id).unwrap(), "uncertain");
+        assert_eq!(receipt_in(&path, &unforwarded_id).unwrap(), "uncertain");
+
+        deliveries.settle_event_json_in(&path, r#"{"event_id":"evt_1"}"#, true);
+        deliveries.settle_event_json_in(&path, r#"{"event_id":"evt_2"}"#, false);
+
+        assert_eq!(receipt_in(&path, &delivered_id).unwrap(), "accepted");
+        assert_eq!(receipt_in(&path, &failed_id).unwrap(), "unsent");
+        assert_eq!(receipt_in(&path, &unforwarded_id).unwrap(), "uncertain");
         fs::remove_dir_all(path).unwrap();
     }
 }

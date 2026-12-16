@@ -45,6 +45,7 @@ import {
   setupComputerWaitIndexes,
   stampComputerWait,
 } from './store'
+import { abandonPromotion, abandonReorderedPromotions } from './promotion-guards'
 import {
   beginComputerWaitDispatch,
   cancelComputerWait,
@@ -1834,5 +1835,99 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     expect(await listPendingUserMessages(owner, newSession)).toEqual([])
     await clearPendingUserMessages(owner, newSession)
+  })
+
+  test('equal-timestamp reorder cleanup never destroys a promotion just stamped by sweep', async () => {
+    const barrier = await hold(sendOf('Barreira'))
+    const stamp = '2026-12-16T04:10:00.000Z'
+    const a = sendOf('Igual A', { receivedAt: stamp })
+    const b = sendOf('Igual B', { receivedAt: stamp })
+
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    await enqueuePendingUserMessage(owner, sessionId, b)
+
+    const waitA = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-eq-${a.id}`,
+      runtimeId,
+      item: a,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+
+    // Simulate sweeper claiming + stamping before reorder cleanup attempts to fail waitA.
+    await sweepComputerWaits(new Date(Date.now() + 15_000))
+    await abandonReorderedPromotions(owner, sessionId, [a.id])
+
+    const persisted = await findComputerWait(waitA._id)
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(persisted?.status).toBe('waiting')
+    expect(persisted?.item?.id).toBe(a.id)
+    expect(queue.find((entry) => entry.id === a.id)?.computerWait?.waitId).toBe(waitA._id)
+    expect(barrier._id).toBeTruthy()
+  })
+
+  test('abandoning a reordered stalled promotion prevents sweep from replacing the ordinary entry', async () => {
+    const stamp = '2026-12-16T04:11:00.000Z'
+    const a = sendOf('Swap A', { receivedAt: stamp })
+
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    const waitA = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-abandon-${a.id}`,
+      runtimeId,
+      item: a,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+
+    expect(await abandonPromotion(waitA)).toBe(true)
+    await sweepComputerWaits(new Date(Date.now() + 15_000))
+
+    const persisted = await findComputerWait(waitA._id)
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(persisted?.status).toBe('failed')
+    expect(persisted?.terminalReason).toBe('promotion_conflict')
+    expect(queue.map((entry) => entry.id)).toEqual([a.id])
+    expect(queue[0]?.computerWait).toBeUndefined()
+    expect(queue[0]?.renderedText).toBe('Swap A')
+  })
+
+  test('expired stalled pre-swap promotion does not block taking back the ordinary queued entry', async () => {
+    const target = sendOf('Recuperar envio comum')
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const wait = await acceptComputerWait(
+      {
+        teamId,
+        sessionId,
+        ownerUserId: owner,
+        actorUserId: owner,
+        intentId: `i-stalled-exp-${target.id}`,
+        runtimeId,
+        item: target,
+        queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+        promoted: true,
+      },
+      new Date(Date.now() - 25 * 60 * 60_000),
+    )
+
+    await sweepComputerWaits(new Date())
+
+    const conv = await conversation()
+
+    expect(await cancelQueuedComputerWait(conv, owner, target.id)).toBe(false)
+    const taken = await takeOwnQueued(conv, owner, target.id)
+
+    expect(taken.renderedText).toBe('Recuperar envio comum')
+    expect((await findComputerWait(wait._id))?.status).toBe('expired')
   })
 })

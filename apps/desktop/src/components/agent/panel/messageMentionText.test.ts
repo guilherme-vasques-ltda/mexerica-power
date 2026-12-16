@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { linkMentions, mentionSegments, parseMentions } from './messageMentionText.ts'
+import {
+  createMentionSegmenter,
+  linkMentions,
+  mentionSegments,
+  parseMentions,
+} from './messageMentionText.ts'
 
 const mei = { id: 'u-mei', displayName: 'Mei Chen' }
 const daniel = { id: 'u-daniel', displayName: 'daniel_t@example.com' }
@@ -75,5 +80,21 @@ test('mentionSegments splits prose mentions while preserving fenced code blocks'
     { type: 'mention', mention: mei },
     { type: 'text', text: '\n```\n@Mei Chen\n```\nand ' },
     { type: 'mention', mention: mei },
+  ])
+})
+
+test('createMentionSegmenter preserves duplicate display name order across multiple segments', () => {
+  const segment = createMentionSegmenter([
+    { id: 'u-alex-1', displayName: 'Alex' },
+    { id: 'u-alex-2', displayName: 'Alex' },
+  ])
+
+  assert.deepEqual(segment('Ask @Alex'), [
+    { type: 'text', text: 'Ask ' },
+    { type: 'mention', mention: { id: 'u-alex-1', displayName: 'Alex' } },
+  ])
+  assert.deepEqual(segment(' then @Alex'), [
+    { type: 'text', text: ' then ' },
+    { type: 'mention', mention: { id: 'u-alex-2', displayName: 'Alex' } },
   ])
 })

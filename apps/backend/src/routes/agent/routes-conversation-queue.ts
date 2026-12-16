@@ -2,10 +2,11 @@
 // The session queue, as the people in a conversation see it: what waits to
 // run, in order. Only a message's sender can take it back or move it.
 
+import { z } from 'zod'
+
 import { getReadableConversation } from '@/lib/agent/db'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { isLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
-import { alreadyStarted, notWaiting } from '@/mexerica/computer-wait/promotion-guards'
 import { TRANSCRIPT_SOURCES, usageHeld } from '@/lib/agent/pending-message-types'
 import { removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
@@ -13,11 +14,10 @@ import { reorderPendingUserMessages } from '@/lib/agent/pending-reorder'
 import { activeRunForSession } from '@/lib/agent/run-admission'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { AppError } from '@/lib/errors'
-import { z } from 'zod'
+import { cancelHeldWait, findCancelableWait } from '@/mexerica/computer-wait/promotion-guards'
 import { recoverableComputerWaits } from '@/mexerica/computer-wait/queries'
 import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wait/rules'
 import { computerWaits } from '@/mexerica/computer-wait/store'
-import { cancelComputerWait } from '@/mexerica/computer-wait/transitions'
 
 import { parseWithSchema } from './api-route'
 import { agent } from './router'
@@ -163,7 +163,7 @@ export async function takeOwnQueued(
   const message = await ownQueued(conversation, userId, messageId)
 
   // Mexerica (MEP-796): a held send is cancelled on its record first, so nothing can still start it.
-  if (message.computerWait) await cancelHeld(message.computerWait.waitId, userId)
+  if (message.computerWait) await cancelHeldWait(message.computerWait.waitId, userId)
   const removed = await removePendingUserMessage(
     conversation.userId,
     conversation.sessionId,
@@ -193,41 +193,22 @@ export async function takeOwnQueued(
   return message
 }
 
-async function cancelHeld(waitId: string, userId: string) {
-  const outcome = await cancelComputerWait(waitId, userId)
-
-  if (outcome === 'gone') throw notWaiting()
-  if (outcome === 'started') throw alreadyStarted()
-  if (outcome === 'expired')
-    throw new AppError(
-      409,
-      'computer_wait_expired',
-      'This message waited 24 hours and was not sent',
-    )
-}
-
 export async function cancelQueuedComputerWait(
   conversation: AgentConversation,
   userId: string,
   messageId: string,
 ) {
-  const wait = conversation.teamId
-    ? await computerWaits().findOne(
-        {
-          teamId: conversation.teamId,
-          sessionId: conversation.sessionId,
-          actorUserId: userId,
-          messageId,
-          terminalReason: { $ne: 'promotion_conflict' },
-        },
-        { projection: { _id: 1, promoted: 1 } },
-      )
-    : null
+  const wait = await findCancelableWait(
+    conversation.teamId,
+    conversation.sessionId,
+    userId,
+    messageId,
+  )
 
   if (!wait) return false
   if (!(await canReplyIn(conversation, userId)))
     throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
-  await cancelHeld(wait._id, userId)
+  if (!(await cancelHeldWait(wait._id, userId, Boolean(wait.promotionPending)))) return false
   const removed = await removePendingUserMessage(
     conversation.userId,
     conversation.sessionId,

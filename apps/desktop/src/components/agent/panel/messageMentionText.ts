@@ -101,15 +101,16 @@ function nextMentionForName(
   return queue.length > 1 ? queue.shift() : queue[0]
 }
 
+export type MentionSegmenter = (text: string) => MentionSegment[]
+
 /**
- * Splits `text` into plain text and `@Name` teammate mentions outside fenced code blocks.
- * Longer names first, so `@Mei Chen` beats `@Mei`; duplicate display names match in order.
+ * Stateful `@Name` mention matcher across segments of one message/draft:
+ * longer names beat prefixes and duplicate display names match in FIFO order.
  */
-export function mentionSegments(
-  text: string,
+export function createMentionSegmenter(
   mentions: AgentMessageMention[] | undefined,
-): MentionSegment[] {
-  if (!mentions?.length || !text.includes('@')) return [{ type: 'text', text }]
+): MentionSegmenter {
+  if (!mentions?.length) return (text) => [{ type: 'text', text }]
   const byName = new Map<string, AgentMessageMention[]>()
 
   for (const mention of mentions) {
@@ -120,10 +121,22 @@ export function mentionSegments(
   }
   const names = [...byName.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp)
 
-  if (names.length === 0) return [{ type: 'text', text }]
+  if (names.length === 0) return (text) => [{ type: 'text', text }]
   const pattern = new RegExp(String.raw`(?<![\w.@])@(${names.join('|')})(?![\w@])`, 'g')
 
-  return splitWithFences(text, pattern, byName)
+  return (text) =>
+    text.includes('@') ? splitWithFences(text, pattern, byName) : [{ type: 'text', text }]
+}
+
+/**
+ * Splits `text` into plain text and `@Name` teammate mentions outside fenced code blocks.
+ * Longer names first, so `@Mei Chen` beats `@Mei`; duplicate display names match in order.
+ */
+export function mentionSegments(
+  text: string,
+  mentions: AgentMessageMention[] | undefined,
+): MentionSegment[] {
+  return createMentionSegmenter(mentions)(text)
 }
 
 function splitWithFences(

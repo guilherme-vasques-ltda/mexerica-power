@@ -5,10 +5,11 @@ import { enqueuePendingUserMessage, removePendingUserMessage } from '@/lib/agent
 import { sessionReleased } from '@/lib/agent/session-released'
 
 import { releaseAttachments } from './attachments'
-import { COMPUTER_WAIT_RECHECK_MS, computerWaits, settled, stampComputerWait } from './store'
+import { computerWaitRecheckAt, computerWaits, settled, stampComputerWait } from './store'
+
+export { computerWaitRecheckAt }
 
 import type { ComputerWait } from './store'
-import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 /**
  * The gate right before a turn starts on a held send: it passes only before the deadline
@@ -33,16 +34,6 @@ export async function beginComputerWaitDispatch(
     },
     { returnDocument: 'after' },
   )
-}
-
-/** A held send put back in the queue retries no sooner than this, unless its computer reconnects. */
-export function computerWaitRecheckAt(
-  wait: NonNullable<PendingUserMessage['computerWait']>,
-  now = Date.now(),
-): string {
-  return new Date(
-    Math.min(now + COMPUTER_WAIT_RECHECK_MS, Date.parse(wait.expiresAt)),
-  ).toISOString()
 }
 
 /** The agent took the send: the message is in the conversation now, so its copy here goes. */

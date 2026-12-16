@@ -173,7 +173,22 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
   const beforeNow = effectiveNow()
 
   if (latest?.status !== 'waiting' || !latest.item || latest.expiresAt <= beforeNow) return
-  if (latest.promotionPending && beforeNow.getTime() - latest.acceptedAt.getTime() < 10_000) return
+  if (latest.promotionPending) {
+    if (beforeNow.getTime() - latest.acceptedAt.getTime() < 10_000) return
+    // Claim ownership before touching Redis so an equal-slot reorder cannot fail it once stamped.
+    const claimed = await computerWaits().findOneAndUpdate(
+      {
+        _id: wait._id,
+        status: 'waiting',
+        expiresAt: { $gt: beforeNow },
+        promotionPending: true,
+      },
+      { $unset: { promotionPending: '' } },
+      { returnDocument: 'after' },
+    )
+
+    if (!claimed) return
+  }
   const ref = stampComputerWait(latest.item, latest)
   const repaired = copy
     ? latest.promoted && (await replacePendingEntry(wait.ownerUserId, wait.sessionId, copy, ref))
@@ -187,12 +202,6 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
     await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
 
     return
-  }
-  if (latest.promotionPending) {
-    await computerWaits().updateOne(
-      { _id: wait._id, status: 'waiting' },
-      { $unset: { promotionPending: '' } },
-    )
   }
   logEvent('warn', 'agent.computer_wait.queue_repaired', fields(wait))
   sessionReleased(wait.ownerUserId, wait.sessionId, false)
