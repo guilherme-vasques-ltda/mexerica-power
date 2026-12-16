@@ -5,6 +5,7 @@ import { useState } from 'react'
 
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
+import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
@@ -167,38 +168,34 @@ function RecallByokForm({ team, account }: { team: AtlasTeam; account: TeamRecal
           )}
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block">
+            <div className="block">
               <span className="mb-1 block text-[12px] font-medium text-secondary">
                 {t('Recall.ai region')}
               </span>
-              <select
+              <AppSelect
                 value={region}
-                onChange={(e) => setRegion(e.target.value as RecallRegion)}
-                className={inputClasses}
+                onValueChange={(value) => setRegion(value as RecallRegion)}
+                options={RECALL_REGIONS.map((r) => ({ value: r, label: REGION_LABELS[r] }))}
+                ariaLabel={t('Recall.ai region')}
                 disabled={busy !== null}
-              >
-                {RECALL_REGIONS.map((r) => (
-                  <option key={r} value={r}>
-                    {REGION_LABELS[r]}
-                  </option>
-                ))}
-              </select>
-            </label>
+              />
+            </div>
 
-            <label className="block">
+            <div className="block">
               <span className="mb-1 block text-[12px] font-medium text-secondary">
                 {t('Transcription provider')}
               </span>
-              <select
+              <AppSelect
                 value={sttProvider}
-                onChange={(e) => setSttProvider(e.target.value as RecallSttProvider)}
-                className={inputClasses}
+                onValueChange={(value) => setSttProvider(value as RecallSttProvider)}
+                options={[
+                  { value: 'deepgram', label: t('Deepgram Nova-3 (multilingual)') },
+                  { value: 'recallai', label: t('Recall.ai Streaming') },
+                ]}
+                ariaLabel={t('Transcription provider')}
                 disabled={busy !== null}
-              >
-                <option value="deepgram">{t('Deepgram Nova-3 (multilingual)')}</option>
-                <option value="recallai">{t('Recall.ai Streaming')}</option>
-              </select>
-            </label>
+              />
+            </div>
           </div>
 
           <label className="block">

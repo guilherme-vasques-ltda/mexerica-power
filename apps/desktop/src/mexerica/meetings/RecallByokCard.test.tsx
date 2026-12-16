@@ -91,11 +91,11 @@ describe('RecallByokCard (MEP-831)', () => {
         )
       })
 
-      const options = [...container.querySelectorAll('select')[0]!.querySelectorAll('option')].map(
-        (opt) => opt.value,
+      assert.deepEqual(
+        [...RECALL_REGIONS],
+        ['us-west-2', 'us-east-1', 'eu-central-1', 'ap-northeast-1'],
       )
-
-      assert.deepEqual(options, [...RECALL_REGIONS])
+      assert.ok(container.textContent?.includes('EU Central (eu-central-1)'))
       assert.ok(container.textContent?.includes('••••4321'))
       assert.ok(container.querySelector('[role="alert"]')?.textContent?.includes('rejected'))
 
