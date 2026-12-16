@@ -6,24 +6,40 @@ import type { Command, Operation, Reply, Snapshot, TaskScope } from './contract'
 
 type Load =
   | { kind: 'loading' | 'denied' | 'unreachable' }
-  | { kind: 'ready'; snapshot: Snapshot; teamName?: string }
+  | { kind: 'ready'; snapshot: Snapshot; stale: boolean; teamName?: string }
 type Rejected = Extract<Reply, { ok: false }>
 
-const unreachable = (status: number) => status === 0 || status >= 500
-const subscribe = (notify: () => void) => {
+const unreachable = (status: number) =>
+  status === 0 || status === 408 || status === 429 || status >= 500
+const markStale = (previous: Load): Load => {
+  if (previous.kind === 'ready') return { ...previous, stale: true }
+  if (previous.kind === 'denied') return previous
+
+  return { kind: 'unreachable' }
+}
+const subscribe = (notify: () => void, stale: () => void) => {
+  const offline = () => {
+    stale()
+    notify()
+  }
+
   window.addEventListener('online', notify)
-  window.addEventListener('offline', notify)
+  window.addEventListener('offline', offline)
 
   return () => {
     window.removeEventListener('online', notify)
-    window.removeEventListener('offline', notify)
+    window.removeEventListener('offline', offline)
   }
 }
 const connected = () => navigator.onLine
 
 export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
-  const online = useSyncExternalStore(subscribe, connected)
   const [load, setLoad] = useState<Load>({ kind: 'loading' })
+  const online = useSyncExternalStore(
+    useCallback((notify) => subscribe(notify, () => setLoad(markStale)), []),
+    connected,
+  )
+  const [accessVersion, setAccessVersion] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<Rejected>()
   const [pending, setPending] = useState<Operation>()
@@ -33,18 +49,26 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
     (operation: Parameters<typeof request>[1]) => request({ teamId, userId, server }, operation),
     [teamId, userId, server],
   )
+  const deny = useCallback(() => {
+    setLoad({ kind: 'denied' })
+    setAccessVersion((version) => version + 1)
+    setPending(undefined)
+    setError(undefined)
+  }, [])
 
   const reload = useCallback(
     async (checkCapability = true) => {
       const current = ++run.current
-      const update = (next: Load) => {
-        if (run.current === current) setLoad(next)
+      const fail = (transient: boolean) => {
+        if (run.current !== current) return
+        if (transient) setLoad(markStale)
+        else deny()
       }
       const flag = checkCapability ? await ask({ kind: 'capability' }) : undefined
       const enabled = flag?.ok ? capability(flag.value) : null
 
       if (flag && !enabled) {
-        update({ kind: !flag.ok && unreachable(flag.status) ? 'unreachable' : 'denied' })
+        fail(!flag.ok && unreachable(flag.status))
 
         return
       }
@@ -52,22 +76,23 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
       const response = await ask({ kind: 'snapshot' })
 
       if (!response.ok) {
-        update({ kind: unreachable(response.status) ? 'unreachable' : 'denied' })
+        fail(unreachable(response.status))
 
         return
       }
-      if (run.current === current) {
+      if (run.current === current && connected()) {
         const snapshot = response.value as Snapshot
 
         setLoad((previous) => ({
           kind: 'ready',
           snapshot,
+          stale: false,
           teamName:
             enabled?.teamName ?? (previous.kind === 'ready' ? previous.teamName : undefined),
         }))
       }
     },
-    [ask],
+    [ask, deny],
   )
 
   useEffect(() => {
@@ -87,8 +112,10 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
     }
   }, [online, reload])
 
+  const canWrite = online && load.kind === 'ready' && !load.stale
+
   async function send(operation: Operation) {
-    if (writing.current || !online || load.kind !== 'ready') return false
+    if (writing.current || !canWrite || !connected()) return false
     writing.current = operation
     ++run.current
     setBusy(true)
@@ -97,15 +124,18 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
       const response = await ask({ kind: 'apply', operation })
 
       if (!response.ok) {
-        const retryable = unreachable(response.status) || response.code === 'personal_tasks_busy'
+        if (response.status >= 401 && response.status <= 404) {
+          deny()
 
+          return false
+        }
+        const transient = unreachable(response.status)
+        const retryable = transient || response.code === 'personal_tasks_busy'
+
+        if (transient) setLoad(markStale)
         setPending(retryable ? operation : undefined)
         setError(response)
-        if (
-          !retryable &&
-          ((response.status >= 401 && response.status <= 404) || response.status === 409)
-        )
-          await reload()
+        if (!retryable && response.status === 409) await reload()
 
         return false
       }
@@ -121,7 +151,9 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
 
   return {
     load,
+    accessVersion,
     online,
+    canWrite,
     busy,
     error,
     pending,

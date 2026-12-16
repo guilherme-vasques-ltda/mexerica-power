@@ -20,6 +20,7 @@ export type PersonalTasksRepository = {
     key: string,
     previousRev: number | undefined,
     next: RecordState,
+    assertFresh: () => void,
   ) => Promise<boolean>
 }
 
@@ -55,7 +56,7 @@ export const mongoPersonalTasks: PersonalTasksRepository = {
       { _id: key },
       { projection: { _id: 0, userId: 0, teamId: 0 }, readConcern: { level: 'majority' } },
     ),
-  async commit(owner, key, previousRev, next) {
+  async commit(owner, key, previousRev, next, assertFresh) {
     const userId = new ObjectId(owner.userId)
     const teamId = new ObjectId(owner.teamId)
     const record = { ...next, _id: key, userId, teamId }
@@ -83,6 +84,7 @@ export const mongoPersonalTasks: PersonalTasksRepository = {
               ))
             )
               return notFound()
+            assertFresh()
             if (previousRev === undefined) {
               await collection().insertOne(record, { session })
 
@@ -121,16 +123,21 @@ export function createPersonalTasksService(
       return { items, lists, revision }
     },
     async apply(owner: Owner, command: Operation): Promise<Result> {
-      const now = clock()
-      const earliest = now - RECEIPT_WINDOW_MS
       const issued = issuedAt(command.opId)
+      const checkedNow = () => {
+        const now = clock()
 
-      if (issued < earliest || issued > now + 300_000)
-        throw new AppError(
-          409,
-          'personal_tasks_expired',
-          'This request expired. Reload and try again.',
-        )
+        if (issued < now - RECEIPT_WINDOW_MS || issued > now + 300_000)
+          throw new AppError(
+            409,
+            'personal_tasks_expired',
+            'This request expired. Reload and try again.',
+          )
+
+        return now
+      }
+
+      checkedNow()
       const key = ownerKey(owner)
       const fingerprint = createHmac('sha256', secret)
         .update(key)
@@ -139,6 +146,8 @@ export function createPersonalTasksService(
 
       for (let attempt = 0; attempt < 8; attempt += 1) {
         const previous = await repo.read(key)
+        const now = checkedNow()
+        const earliest = now - RECEIPT_WINDOW_MS
         const receipts = (previous?.receipts ?? []).filter(
           (receipt) => issuedAt(receipt.opId) >= earliest,
         )
@@ -161,7 +170,8 @@ export function createPersonalTasksService(
 
         receipts.push({ opId: command.opId, fingerprint, result })
 
-        if (await repo.commit(owner, key, previous?.revision, { ...next, receipts })) return result
+        if (await repo.commit(owner, key, previous?.revision, { ...next, receipts }, checkedNow))
+          return result
       }
 
       throw new AppError(409, 'personal_tasks_busy', 'The list is busy. Retry the same operation.')

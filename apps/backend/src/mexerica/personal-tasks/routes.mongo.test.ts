@@ -9,6 +9,7 @@ import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
 import { teamsRoutes } from '@/routes/teams'
 
+import { RECEIPT_WINDOW_MS } from './model'
 import { createPersonalTasksService, eraseTeamPersonalTasks, mongoPersonalTasks } from './store'
 
 const hasMongo = Boolean(
@@ -164,5 +165,29 @@ describe.skipIf(!hasMongo)('personal tasks with real sessions, membership, and M
     config.mexericaPersonalTasks.pilot.add(enroll(team, first))
     await userSessions().deleteMany({ userId: first.toHexString() })
     expect((await owner('snapshot')).status).toBe(401)
+  })
+
+  test('rechecks expiration at the transaction write boundary', async () => {
+    const owner = {
+      server: 'synthetic-transaction-clock',
+      teamId: team.toHexString(),
+      userId: second.toHexString(),
+    }
+    const issued = clock()
+    const deadline = issued + RECEIPT_WINDOW_MS
+    let checks = 0
+    const service = createPersonalTasksService(mongoPersonalTasks, 'synthetic-key', () =>
+      checks++ < 2 ? deadline : deadline + 1,
+    )
+
+    await expect(
+      service.apply(owner, {
+        kind: 'item.create',
+        opId: `${String(issued)}-${crypto.randomUUID()}`,
+        id: crypto.randomUUID(),
+        fields: { title: 'Synthetic task', listId: 'inbox', priority: 'none', due: null },
+      }),
+    ).rejects.toMatchObject({ code: 'personal_tasks_expired' })
+    expect(await service.snapshot(owner)).toEqual({ revision: 0, items: [], lists: [] })
   })
 })

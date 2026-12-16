@@ -13,7 +13,7 @@ import { useState } from 'react'
 
 import { locale, t } from '../../i18n'
 
-import { ChangesNotice } from './ChangesNotice'
+import { ChangesNotice, TasksPlaceholder } from './ChangesNotice'
 import { INBOX } from './contract'
 import { dayIn, groupTasks } from './groups'
 import { ListDialog } from './ListDialog'
@@ -44,43 +44,52 @@ function labels() {
   }
 }
 
-export function PersonalTasksPage({ scope, teamName }: { scope: TaskScope; teamName?: string }) {
+type PageProps = { scope: TaskScope; teamName?: string }
+type Tasks = ReturnType<typeof usePersonalTasks>
+
+export function PersonalTasksPage(props: PageProps) {
+  const { server, teamId, userId } = props.scope
+
+  return <ScopedPersonalTasks key={JSON.stringify([server, teamId, userId])} {...props} />
+}
+
+function ScopedPersonalTasks({ scope, teamName }: PageProps) {
   const tasks = usePersonalTasks(scope)
+
+  if (tasks.load.kind !== 'ready') return <TasksPlaceholder tasks={tasks} />
+
+  return (
+    <PersonalTasksContent
+      key={tasks.accessVersion}
+      tasks={tasks}
+      load={tasks.load}
+      teamName={teamName}
+    />
+  )
+}
+
+function PersonalTasksContent({
+  tasks,
+  load,
+  teamName,
+}: {
+  tasks: Tasks
+  load: Extract<Tasks['load'], { kind: 'ready' }>
+  teamName?: string
+}) {
   const [filter, setFilter] = useState('today')
   const [modal, setModal] = useState<Modal>()
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const now = new Date()
   const today = dayIn(now, zone)
-
-  if (tasks.load.kind !== 'ready') {
-    const message =
-      !tasks.online || tasks.load.kind === 'unreachable'
-        ? t('My tasks needs a connection. No tasks are saved on this device.')
-        : tasks.load.kind === 'denied'
-          ? t('My tasks is not available for this account and team.')
-          : t('Loading my tasks…')
-
-    return (
-      <section className="personal-tasks-placeholder" aria-label={t('My tasks')}>
-        <h1>{t('My tasks')}</h1>
-        <p role="status">{message}</p>
-        {tasks.load.kind !== 'loading' && (
-          <button type="button" disabled={!tasks.online} onClick={() => void tasks.reload()}>
-            {t('Try again')}
-          </button>
-        )}
-      </section>
-    )
-  }
-
-  const { snapshot } = tasks.load
+  const { snapshot } = load
   const { lists, items } = snapshot
   const mainFilters = filters()
   const selectedList = lists.find(({ id }) => id === filter)
   const selected = mainFilters.find(({ key }) => key === filter)
   const show = selectedList?.id ?? selected?.key ?? INBOX
   const groups = groupTasks(items, show, today, zone)
-  const blocked = !tasks.online || tasks.busy || Boolean(tasks.pending)
+  const blocked = !tasks.canWrite || tasks.busy || Boolean(tasks.pending)
   const listIndex = lists.findIndex(({ id }) => id === show)
   const close = () => {
     setModal(undefined)
@@ -100,7 +109,7 @@ export function PersonalTasksPage({ scope, teamName }: { scope: TaskScope; teamN
     })
   }
   const notice = <ChangesNotice tasks={tasks} closeAfterRetry={() => finish(tasks.pending)} />
-  const contextName = teamName ?? tasks.load.teamName
+  const contextName = teamName ?? load.teamName
 
   return (
     <div className="personal-tasks">

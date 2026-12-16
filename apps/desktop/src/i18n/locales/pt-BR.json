@@ -48,6 +48,7 @@
   "When there is time": "Quando der",
   "With a time": "Com horário",
   "You are offline. Changes are not saved or queued.": "Você está sem conexão. Alterações não são salvas nem ficam em fila.",
+  "This list may be out of date. Refresh it before saving.": "Esta lista pode estar desatualizada. Atualize antes de salvar.",
   "You have reached the personal tasks pilot limit.": "Você atingiu o limite do piloto de Minhas tarefas.",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" deixará de servir este projeto do Pages.",
   "\"{key}\" will be permanently deleted.": "\"{key}\" será excluída permanentemente.",

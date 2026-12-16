@@ -3,6 +3,30 @@ import { t } from '../../i18n'
 import type { Reply } from './contract'
 import type { usePersonalTasks } from './usePersonalTasks'
 
+type Tasks = ReturnType<typeof usePersonalTasks>
+
+function loadMessage(tasks: Tasks) {
+  if (tasks.load.kind === 'denied') return t('My tasks is not available for this account and team.')
+  if (!tasks.online || tasks.load.kind === 'unreachable')
+    return t('My tasks needs a connection. No tasks are saved on this device.')
+
+  return t('Loading my tasks…')
+}
+
+export function TasksPlaceholder({ tasks }: { tasks: Tasks }) {
+  return (
+    <section className="personal-tasks-placeholder" aria-label={t('My tasks')}>
+      <h1>{t('My tasks')}</h1>
+      <p role="status">{loadMessage(tasks)}</p>
+      {tasks.load.kind !== 'loading' && (
+        <button type="button" disabled={!tasks.online} onClick={() => void tasks.reload()}>
+          {t('Try again')}
+        </button>
+      )}
+    </section>
+  )
+}
+
 function errorCopy(error: Extract<Reply, { ok: false }>) {
   switch (error.code ?? '') {
     case 'personal_tasks_conflict':
@@ -25,10 +49,20 @@ export function ChangesNotice({
   tasks,
   closeAfterRetry,
 }: {
-  tasks: ReturnType<typeof usePersonalTasks>
+  tasks: Tasks
   closeAfterRetry: () => void
 }) {
   if (tasks.busy) return <p role="status">{t('Saving to the server…')}</p>
+  const stale = tasks.online && tasks.load.kind === 'ready' && tasks.load.stale
+  const refresh = stale && (
+    <>
+      <p>{t('This list may be out of date. Refresh it before saving.')}</p>
+      <button type="button" onClick={() => void tasks.reload()}>
+        {t('Try again')}
+      </button>
+    </>
+  )
+
   if (tasks.pending)
     return (
       <div className="personal-task-notice" role="status">
@@ -37,9 +71,10 @@ export function ChangesNotice({
             'The server did not confirm the change. Retry before closing; there is no offline queue.',
           )}
         </p>
+        {refresh}
         <button
           type="button"
-          disabled={!tasks.online}
+          disabled={!tasks.canWrite}
           onClick={() => {
             void tasks.retry().then((ok) => {
               if (ok) closeAfterRetry()
@@ -64,6 +99,12 @@ export function ChangesNotice({
       <p className="personal-task-notice" role="status">
         {t('You are offline. Changes are not saved or queued.')}
       </p>
+    )
+  if (stale)
+    return (
+      <div className="personal-task-notice" role="status">
+        {refresh}
+      </div>
     )
   if (tasks.error)
     return (
