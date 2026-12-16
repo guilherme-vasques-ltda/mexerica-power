@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { renewPromptCacheTimeAnchor } from '@/mexerica/prompt-cache-time'
+
 import { updateConversationSettings } from './settings-history'
 import { agentConversations, liveAttachment } from './shared'
 
@@ -198,11 +200,13 @@ export async function forgetConversationPreviewSession(
 ): Promise<void> {
   const pick = initialSessionConfig && Object.keys(initialSessionConfig).length > 0
 
-  await updateConversationSettings(
+  const result = await updateConversationSettings(
     { sessionId, teamId, 'claudeCodePreview.openabSessionId': openabSessionId },
     { $unset: { claudeCodePreview: '' }, ...(pick ? { $set: { initialSessionConfig } } : {}) },
     { actorId: 'system', via: 'session_lost' },
   )
+
+  if (result.matchedCount > 0) await renewPromptCacheTimeAnchor({ sessionId, teamId })
 }
 
 /** Settings picked before the conversation's first session exists; that session starts on them. */

@@ -54,14 +54,16 @@ export async function languageBlockFor(userId: string | null | undefined): Promi
 }
 
 /**
- * The person's timezone and local calendar date, so dates, reminders, and schedules use
- * the user's clock rather than the container/host timezone (often UTC).
+ * Renders `<mexerica_client_time>` for an explicit IANA timezone and `YYYY-MM-DD` local date,
+ * allowing callers to freeze the prefix date across midnight for prompt-cache stability.
  */
-export function clientTimeBlock(timeZone: string | null | undefined, now = new Date()): string {
+export function clientTimeBlockForDate(
+  timeZone: string | null | undefined,
+  currentDate: string,
+): string {
   const zone = typeof timeZone === 'string' ? timeZone.trim() : ''
 
-  if (!zone || !validTimeZone(zone)) return ''
-  const currentDate = localDay(now, zone)
+  if (!zone || !validTimeZone(zone) || !/^\d{4}-\d{2}-\d{2}$/u.test(currentDate)) return ''
 
   return [
     '<mexerica_client_time>',
@@ -70,6 +72,18 @@ export function clientTimeBlock(timeZone: string | null | undefined, now = new D
     "Use this client time context for user-facing dates, times, reminders, and schedules instead of the execution host's timezone and current date.",
     '</mexerica_client_time>',
   ].join('\n')
+}
+
+/**
+ * The person's timezone and local calendar date, so dates, reminders, and schedules use
+ * the user's clock rather than the container/host timezone (often UTC).
+ */
+export function clientTimeBlock(timeZone: string | null | undefined, now = new Date()): string {
+  const zone = typeof timeZone === 'string' ? timeZone.trim() : ''
+
+  if (!zone || !validTimeZone(zone)) return ''
+
+  return clientTimeBlockForDate(zone, localDay(now, zone))
 }
 
 /** The member's saved timezone block for this team, or '' when none is configured or readable. */

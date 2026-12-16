@@ -35,8 +35,13 @@ import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-conne
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
-import { resumedInputs, settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
+import {
+  EMPTY_PROMPT_CACHE_TIME,
+  resolvePromptCacheTime,
+  withClientTimeUpdate,
+} from '@/mexerica/prompt-cache-time'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
+import { resumedInputs, settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
 import { resolvePreviewTurnMemory } from './chat-preview-memory'
@@ -265,6 +270,17 @@ export async function preparePreviewTurn(
   const conversation = await getConversationBySessionId(sessionId).catch(() => null)
   // If the full read failed, check the marker separately before allowing ordinary tools.
   const coordinationOnly = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
+  const turnNow = new Date()
+  const clientTime =
+    args.endpoint.provider === 'mexerica-engine'
+      ? Promise.resolve(EMPTY_PROMPT_CACHE_TIME)
+      : resolvePromptCacheTime({
+          teamId,
+          userId: actorUserId,
+          sessionId,
+          conversation,
+          now: turnNow,
+        }).catch(() => EMPTY_PROMPT_CACHE_TIME)
   const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
       resolvePreviewTurnMemory({
@@ -287,6 +303,7 @@ export async function preparePreviewTurn(
         sessionId,
         locale: args.locale,
         ...(args.slackThread ? { slackThread: args.slackThread } : {}),
+        promptCacheTime: { resolved: clientTime },
       }).catch((err: unknown): string | undefined => {
         traceAgentChatError('agent.chat.preview_prompt.error', err, args.run.trace, {})
 
@@ -353,16 +370,25 @@ export async function preparePreviewTurn(
   const { lead, text } = turnPrompt({
     resume: brandServerText(resumeMessage(args.resume)),
     inputs,
-    turnContext: await withReactionsContext({
-      ...args,
-      turnContext: brandForModel(
-        await withPageContext(args.turnContext, {
-          ...args,
-          coordinationOnly,
-          provider: args.endpoint.provider,
-        }),
-      ),
-    }),
+    turnContext: await withClientTimeUpdate(
+      {
+        teamId,
+        userId: actorUserId,
+        sessionId,
+        provider: args.endpoint.provider,
+        promptCacheTime: { resolved: clientTime },
+      },
+      await withReactionsContext({
+        ...args,
+        turnContext: brandForModel(
+          await withPageContext(args.turnContext, {
+            ...args,
+            coordinationOnly,
+            provider: args.endpoint.provider,
+          }),
+        ),
+      }),
+    ),
     carried: carried.length > 0 ? renderInjectedUserMessages(carried) : '',
     language,
   })
