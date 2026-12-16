@@ -37,6 +37,8 @@ sources:
     resource: repo://apps/backend/src/config/mexerica-vault-entries.test.ts
   - id: openwiki-source-a5f6323474206982025c59f9
     resource: repo://apps/backend/src/config/mexerica-vault-entries.ts
+  - id: openwiki-source-c5b8396f84cef8ff839d2ad0
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts
   - id: openwiki-source-ddcc452f58ca32e914c00ec0
     resource: repo://apps/backend/src/lib/meetings/byok-recall.test.ts
   - id: openwiki-source-777deb6c028f7784ddddad09
@@ -45,6 +47,8 @@ sources:
     resource: repo://apps/backend/src/lib/meetings/recall.test.ts
   - id: openwiki-source-9404a09545525b671ebb879b
     resource: repo://apps/backend/src/lib/meetings/recall.ts
+  - id: openwiki-source-ba75cd839b15343ba78b2266
+    resource: repo://apps/backend/src/lib/meetings/voice-output.test.ts
   - id: openwiki-source-446f635f2fd4957faed4cf70
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
@@ -226,6 +230,11 @@ server feature: existing embedded sessions will be refused, not migrated.
 See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-separate-from-installation).
 
 ### Meeting settings
+
+Optional spoken replies use Google text-to-speech and the meeting provider's
+audio output. The server supports a dedicated speech configuration. Output
+voices cover all ten app languages; this is independent of the transcription
+language. For Traditional Mandarin, request `zh-TW` explicitly for transcription.
 
 Meeting transcription defaults to multilingual recognition on one mixed
 audio stream, with speaker identification. A call can specify its language.

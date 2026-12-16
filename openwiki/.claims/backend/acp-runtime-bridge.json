@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b45e3a2671ecb33bdd7943225532179e75b9d80ba3d3cfe9e31220faee3bcc4d",
+  "pageVersion": "sha256:6322090c1eada2077065c403ba9c9a7cab95980c43b56b7ccb001535d438cb12",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -246,7 +246,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts",
-          "version": "repo-file-v1:sha256:d883fcd9bbb7301b4a85f24477f30765201fb97d81f49c500e553a5bfb21aa82"
+          "version": "repo-file-v1:sha256:d2ff9c8d3c83735392a538c048be207a56178df29b7b69870741c4d87eba3e1b"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/recall.test.ts",
@@ -260,7 +260,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:6b50804fee40b46c822e6b6bd568e931b602eebc40fd775b48cbab06befce8f9"
+          "version": "repo-file-v1:sha256:7836bcaf9dd919ed8c95df2f57b017889f65a828934c0eaac549532d7bd6e182"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
@@ -282,11 +282,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/restricted-profile.ts",
-          "version": "repo-file-v1:sha256:c44d20115a902bea23f6652db8b2ad6060945146dd380ab881db4be35644681d"
+          "version": "repo-file-v1:sha256:6ac46e2e761444a2d8519ffd42d8e332478bfed134086eed5fac5714871eadf1"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:6b50804fee40b46c822e6b6bd568e931b602eebc40fd775b48cbab06befce8f9"
+          "version": "repo-file-v1:sha256:7836bcaf9dd919ed8c95df2f57b017889f65a828934c0eaac549532d7bd6e182"
         }
       ]
     },
@@ -319,6 +319,24 @@
         {
           "resource": "repo://apps/backend/src/lib/meetings/webhook-auth.ts",
           "version": "repo-file-v1:sha256:93d35a26870fee3f4bd18f19889086e0e59ffe13c5c349631fb6212f7dc37d50"
+        }
+      ]
+    },
+    {
+      "id": "claim_c9761edbe0a9a16a2aced6796fc7a44d",
+      "statement": "Meeting voice mode provides short replies on demand and falls back to meeting chat if synthesis or playback fails. Private tool permissions remain unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/voice-output.ts",
+          "version": "repo-file-v1:sha256:738f2e57e69c15c99a3bbaef7f6ec2f8a169cbf31d1cb7c0d845bc8589ef39c8"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/voice-output.test.ts",
+          "version": "repo-file-v1:sha256:fedb0ed554f97e0ad89133cb45606499343abd7667f5f89624aead9b73ba5f22"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts",
+          "version": "repo-file-v1:sha256:fcfaa454705874f2f5339045dcf440488173c010c8eafad16c7d43709380c1e5"
         }
       ]
     }
