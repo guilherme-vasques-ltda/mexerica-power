@@ -226,3 +226,10 @@ export async function queuedComputerWaitInput(
 
   return wait.item.chat
 }
+
+export async function unnotifiedExpiredWaits(limit: number) {
+  return await computerWaits()
+    .find({ status: 'expired', noticedAt: { $exists: false } })
+    .limit(limit)
+    .toArray()
+}

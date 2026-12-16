@@ -26,6 +26,7 @@ import {
   purgeComputerWaitPayloads,
   retainedAttachmentsDue,
   staleComputerWaitDispatches,
+  unnotifiedExpiredWaits,
   waitingComputerWaits,
 } from './queries'
 import { reconcileQuietly } from './receipts'
@@ -37,9 +38,9 @@ import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 const BATCH = 100
 
-const fields = (wait: Pick<ComputerWait, '_id' | 'sessionId'>) => ({
-  wait_id: wait._id,
-  session_id: wait.sessionId,
+const fields = (w: Pick<ComputerWait, '_id' | 'sessionId'>) => ({
+  wait_id: w._id,
+  session_id: w.sessionId,
 })
 
 /** Complete a queued attempt with no runtime acknowledgement. */
@@ -47,11 +48,12 @@ async function concludeComputerWaitRun(
   item: PendingUserMessage,
   userId: string,
   sessionId: string,
+  prefetched?: ComputerWait | null,
 ) {
   const waitId = item.computerWait?.waitId
 
   if (!waitId) return
-  const wait = await findComputerWait(waitId)
+  const wait = prefetched === undefined ? await findComputerWait(waitId) : prefetched
 
   // Started without an acknowledgement: the runtime answers for that attempt (receipts.ts).
   if (wait?.status === 'dispatching') {
@@ -84,8 +86,12 @@ export async function queuedTurnEnded(
   sessionId: string,
   item: PendingUserMessage,
 ): Promise<void> {
-  await takeLaunched(userId, sessionId, item).catch(() => {})
-  await concludeComputerWaitRun(item, userId, sessionId).catch((error: unknown) => {
+  const waitId = item.computerWait?.waitId
+  const wait = waitId ? await findComputerWait(waitId).catch(() => null) : undefined
+
+  // Never drop a held wait that never left 'waiting' (e.g. pre-dispatch refusal or overtake).
+  if (wait?.status !== 'waiting') await takeLaunched(userId, sessionId, item).catch(() => {})
+  await concludeComputerWaitRun(item, userId, sessionId, wait).catch((error: unknown) => {
     logError('agent.computer_wait.conclude_failed', error, { session_id: sessionId })
   })
 }
@@ -259,12 +265,7 @@ export async function sweepComputerWaits(now = new Date()): Promise<void> {
   await each(await overdueComputerWaits(now, BATCH), (wait) => expireOverdue(wait, now))
   await each(await staleComputerWaitDispatches(now, BATCH), recoverStaleDispatch)
   await each(await retainedAttachmentsDue(now, BATCH), (wait) => refreshRetained(wait, now))
-  const unnotified = await computerWaits()
-    .find({ status: 'expired', noticedAt: { $exists: false } })
-    .limit(BATCH)
-    .toArray()
-
-  await each(unnotified, publishComputerWaitExpiry)
+  await each(await unnotifiedExpiredWaits(BATCH), publishComputerWaitExpiry)
   await each(await purgeComputerWaitPayloads(now, BATCH), (wait) => releaseAttachments(wait, now))
   await each(await waitingComputerWaits(now, BATCH), async (wait) => {
     await computerWaits().updateOne({ _id: wait._id }, { $set: { lastQueueCheckAt: now } })

@@ -1324,6 +1324,76 @@ test.skipIf(!realRedis)(
       expect(
         await reorderOwnQueued({ userId: OWNER, sessionId: session }, OWNER, [m2.id, m1.id]),
       ).toBe('unavailable')
+
+      // 6. Replayed Redis reorders (ioredis reconnect after prior write: Lua sees op:<opId> or returns 0) still recover exact epochs & cleanup.
+      fakeRedis = client
+      await client.del(key, epochKey)
+      await enqueuePendingUserMessage(OWNER, session, m1)
+      await enqueuePendingUserMessage(OWNER, session, m2)
+      let replayRewrite = false
+      let replayReorder = false
+      const replayedEpochs: Map<string, number>[] = []
+      const replayAbandonSpy = spyOn(
+        promotionGuards,
+        'abandonReorderedPromotions',
+      ).mockImplementation(async (_u, _s, moved) => {
+        if (moved instanceof Map) replayedEpochs.push(new Map(moved))
+      })
+
+      fakeRedis = {
+        eval: async (...args: unknown[]) => {
+          const script = typeof args[0] === 'string' ? args[0] : ''
+          const out = await origEval(...(args as Parameters<typeof origEval>))
+
+          if (!replayRewrite && script.includes("'op:' .. opId")) {
+            replayRewrite = true
+            // Simulate ioredis auto-replaying the exact same EVAL after the write already committed.
+            const replayedOut = await origEval(...(args as Parameters<typeof origEval>))
+
+            expect(Array.isArray(replayedOut) && replayedOut[0] === 1).toBe(true)
+
+            return 0
+          }
+          if (!replayReorder && script.includes("'op:' .. ARGV[4]")) {
+            replayReorder = true
+            const replayedOut = await origEval(...(args as Parameters<typeof origEval>))
+
+            expect(Array.isArray(replayedOut) && replayedOut[0] === 1).toBe(true)
+
+            return 0
+          }
+
+          return out
+        },
+        hdel: client.hdel.bind(client),
+        lrange: client.lrange.bind(client),
+      } as unknown as Redis
+      try {
+        expect(
+          await reorderOwnQueued({ userId: OWNER, sessionId: session }, OWNER, [m2.id, m1.id]),
+        ).toEqual({
+          result: [m2.id, m1.id],
+        })
+        expect(replayedEpochs[0]?.get(m1.id)).toBe(1)
+        expect(await reorderPendingUserMessages(OWNER, session, [m1.id, m2.id])).toBe(true)
+        expect(replayedEpochs[1]?.get(m1.id)).toBe(2)
+      } finally {
+        replayAbandonSpy.mockRestore()
+      }
+
+      // 7. Waiting retry in real Redis updates its current slot instead of jumping ahead of an earlier inserted sequence.
+      fakeRedis = client
+      await client.del(key, epochKey)
+      const seq1 = { ...human('seq-1'), queueSequence: 1 }
+      const seq2 = { ...human('seq-2'), queueSequence: 2 }
+
+      await enqueuePendingUserMessage(OWNER, session, seq1)
+      await enqueuePendingUserMessage(OWNER, session, seq2)
+      await requeuePendingAtHead(OWNER, session, [{ ...seq2, attempts: 1 }], true, 0)
+      const redisSeqAfter = await readPendingUserMessages(OWNER, session)
+
+      expect(redisSeqAfter?.map((m) => m.id)).toEqual([seq1.id, seq2.id])
+      expect(redisSeqAfter?.[1]?.attempts).toBe(1)
     } finally {
       fakeRedis = null
       config.redis.enabled = enabled

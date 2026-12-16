@@ -3045,4 +3045,81 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     expect(qAfterHeadChange.map((e) => e.id)).toEqual([c.id, b.id])
   })
+
+  test('pre-dispatch gate timeout/overtake preserves waiting wait via queuedTurnEnded, and waiting retry updates its current slot', async () => {
+    // 1. Pre-dispatch gate failure (epochs === null timeout, then earlier send overtaking head)
+    // must keep the held wait 'waiting' and queued in Redis when queuedTurnEnded runs.
+    const heldItem = sendOf('Held pre-dispatch')
+    const wait = await hold(heldItem)
+    const stamped = stampComputerWait(wait.item!, wait)
+    const nullSnapshotSpy = spyOn(pendingQueue, 'runnableQueueWithEpochs').mockResolvedValueOnce({
+      queue: [],
+      epochs: null,
+    })
+
+    try {
+      await expect(
+        authorizeComputerWaitPrompt(stamped, {
+          sessionId,
+          ownerUserId: owner,
+          teamId,
+          actorUserId: owner,
+          runtimeId,
+        }),
+      ).rejects.toMatchObject({ status: 503, code: 'computer_wait_storage_unavailable' })
+    } finally {
+      nullSnapshotSpy.mockRestore()
+    }
+
+    const earlier = sendOf('Earlier overtake', { queueSequence: wait.queueSequence! - 1 })
+
+    await enqueuePendingUserMessage(owner, sessionId, earlier)
+    await expect(
+      authorizeComputerWaitPrompt(stamped, {
+        sessionId,
+        ownerUserId: owner,
+        teamId,
+        actorUserId: owner,
+        runtimeId,
+      }),
+    ).rejects.toMatchObject({ status: 409, code: 'computer_wait_closed' })
+
+    // queuedTurnEnded must NOT delete a held wait that never left status='waiting'.
+    await queuedTurnEnded(owner, sessionId, stamped)
+    expect((await findComputerWait(wait._id))?.status).toBe('waiting')
+    expect((await listPendingUserMessages(owner, sessionId)).map((e) => e.id)).toContain(
+      heldItem.id,
+    )
+
+    // 2. Inserting an earlier sequence ahead of a launched waiting retry updates retry in its current slot (local queue).
+    await clearPendingUserMessages(owner, sessionId)
+    await cancelComputerWait(wait._id, owner)
+    const seq1 = sendOf('Seq 1', { queueSequence: 1 })
+    const seq2 = sendOf('Seq 2', { queueSequence: 2 })
+
+    await enqueuePendingUserMessage(owner, sessionId, seq2)
+    const stateSpy = spyOn(sessionExecutionState, 'conversationExecutionState').mockResolvedValue({
+      schemaVersion: 2,
+      state: 'disconnected',
+      actions: { send: true },
+    } as never)
+    const origRequeue = sessionReleased.requeueTurnQueue
+    const prependSeq1Spy = spyOn(sessionReleased, 'requeueTurnQueue').mockImplementationOnce(
+      async (u, s, rest, head, usage, waiting, epoch) => {
+        await origRequeue(u, s, [], seq1, undefined, false)
+        await origRequeue(u, s, rest, head, usage, waiting, epoch)
+      },
+    )
+
+    try {
+      await startQueuedTurn(owner, sessionId)
+    } finally {
+      prependSeq1Spy.mockRestore()
+      stateSpy.mockRestore()
+    }
+    const qLocal = await listPendingUserMessages(owner, sessionId)
+
+    expect(qLocal.map((e) => e.id)).toEqual([seq1.id, seq2.id])
+    expect(qLocal[1]?.offlineSince).toBeString()
+  })
 })

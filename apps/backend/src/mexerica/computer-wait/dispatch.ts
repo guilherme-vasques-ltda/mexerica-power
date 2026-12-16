@@ -1,6 +1,6 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { canReplyIn, usableConversationComputer } from '@/lib/agent/devices/conversation-computer'
-import { queueHead, runnableQueue } from '@/lib/agent/pending-queue'
+import { queueHead, runnableQueueWithEpochs } from '@/lib/agent/pending-queue'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 
@@ -52,7 +52,11 @@ export async function authorizeComputerWaitPrompt(
     !(await usableConversationComputer(conversation, actorUserId))
   )
     throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
-  const head = queueHead(await runnableQueue(ownerUserId, sessionId), ownerUserId)[0]
+  const { queue, epochs } = await runnableQueueWithEpochs(ownerUserId, sessionId)
+
+  if (epochs === null)
+    throw new AppError(503, 'computer_wait_storage_unavailable', 'Computer waits are unavailable')
+  const head = queueHead(queue, ownerUserId)[0]
 
   if (head?.computerWait?.waitId !== waitId)
     throw new AppError(409, 'computer_wait_closed', 'This message is no longer next in the queue')

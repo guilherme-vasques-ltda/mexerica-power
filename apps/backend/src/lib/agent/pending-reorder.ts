@@ -108,6 +108,10 @@ export async function reorderPendingUserMessages(
     const result = await tryRedis((c) =>
       c.eval(
         `
+        if ARGV[4] ~= '' then
+          local prev = redis.call('HGET', KEYS[2], 'op:' .. ARGV[4])
+          if prev then return cjson.decode(prev) end
+        end
         local changes = cjson.decode(ARGV[1])
         local items = redis.call('LRANGE', KEYS[1], 0, -1)
         local held = ARGV[2] == ''

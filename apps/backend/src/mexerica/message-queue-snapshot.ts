@@ -70,6 +70,7 @@ export function localWithinBytes(messages: PendingUserMessage[]) {
 }
 
 export const REWRITE_LUA = `local count, bytes, nextBytes, max, opId = tonumber(ARGV[1]), 0, 0, tonumber(ARGV[#ARGV - 1]), ARGV[#ARGV]
+if opId ~= '' then local prev = redis.call('HGET', KEYS[2], 'op:' .. opId) if prev then return cjson.decode(prev) end end
 if redis.call('LLEN', KEYS[1]) ~= count then return 0 end
 for i = 1, count do
   local entry = redis.call('LINDEX', KEYS[1], i - 1)
@@ -132,7 +133,7 @@ export async function resolveRedisReorderReply(
   if (Array.isArray(result) && result[0] === 1) {
     return { status: 'ok', epochs: parseMovedEpochs(result) }
   }
-  if (result !== null) return { status: 'not_applied' }
+  if (result !== null && result !== 0) return { status: 'not_applied' }
   const confirmed = await confirmReorderOp(userId, sessionId, opId)
 
   if (confirmed === 'none') return { status: 'not_applied' }
@@ -193,4 +194,35 @@ export async function readQueueAndEpochs(
     raw: [...local, ...(read?.raws ?? []).map(parse).filter((m) => m !== null)],
     epochs: read?.epochs ?? null,
   }
+}
+
+const sameHeadSlot = (head: PendingUserMessage, candidate: PendingUserMessage) =>
+  candidate.id === head.id &&
+  (candidate.computerWait?.waitId ?? '') === (head.computerWait?.waitId ?? '') &&
+  candidate.queueSequence === head.queueSequence &&
+  (candidate.receivedAt ?? '') === (head.receivedAt ?? '')
+
+const blocksHeadRequeue = (m: PendingUserMessage) =>
+  m.source !== 'agent.thread' || typeof m.queueSequence === 'number' || Boolean(m.computerWait)
+
+/** Replaces a waiting local head in its current slot (or prepends carried items if gone). */
+export function requeueLocalAtHead(
+  key: string,
+  queue: readonly PendingUserMessage[],
+  messages: readonly PendingUserMessage[],
+  expectedEpoch?: number,
+): PendingUserMessage[] {
+  const head = messages[0]!
+  const epoch = localReorderEpochs.get(key)?.get(head.id) ?? 0
+
+  if (expectedEpoch !== undefined && epoch !== expectedEpoch) return [...queue]
+  const at = queue.findIndex((m) => sameHeadSlot(head, m))
+
+  if (at < 0) return [...messages.slice(1), ...queue]
+  if (expectedEpoch === undefined && epoch > 0 && at > 0) return [...queue]
+  if (at > 0 && (expectedEpoch !== undefined || queue.slice(0, at).some(blocksHeadRequeue))) {
+    return [...queue.slice(0, at), ...messages, ...queue.slice(at + 1)]
+  }
+
+  return [...messages, ...queue.slice(0, at), ...queue.slice(at + 1)]
 }

@@ -3,7 +3,7 @@
 import { config } from '@/config'
 import { answeringMessages } from '@/mexerica/chat-connect-reply'
 import { beforeMissingComputerWait } from '@/mexerica/computer-wait/barrier'
-import { readQueueAndEpochs } from '@/mexerica/message-queue-snapshot'
+import { readQueueAndEpochs, requeueLocalAtHead } from '@/mexerica/message-queue-snapshot'
 
 import { requiresOwnTurn, TRANSCRIPT_SOURCES } from './pending-message-types'
 import {
@@ -13,12 +13,7 @@ import {
   queuedSession,
   tryRedis,
 } from './pending-messages'
-import {
-  matchesLocalWaitingHead,
-  reorderEpochKey,
-  REQUEUE_HEAD_LUA,
-  requeueHeadArgs,
-} from './pending-replace'
+import { reorderEpochKey, REQUEUE_HEAD_LUA, requeueHeadArgs } from './pending-replace'
 
 import type { PendingUserMessage } from './pending-message-types'
 
@@ -172,12 +167,11 @@ export async function requeuePendingAtHead(
 
   if (!config.redis.enabled) {
     const queue = localQueues.get(key) ?? []
-    const rest = head
-      ? queue.filter((m, idx) => !matchesLocalWaitingHead(key, head, m, expectedEpoch, idx))
-      : queue
-    const back = head && rest.length === queue.length ? messages.slice(1) : messages
+    const next = head
+      ? requeueLocalAtHead(key, queue, messages, expectedEpoch)
+      : [...messages, ...queue]
 
-    if (back.length + rest.length > 0) localQueues.set(key, [...back, ...rest])
+    if (next.length > 0) localQueues.set(key, next)
 
     return
   }

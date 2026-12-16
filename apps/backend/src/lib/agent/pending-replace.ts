@@ -47,42 +47,37 @@ export function parseMovedEpochs(reply: unknown): Map<string, number> {
   return epochs
 }
 
-export const REQUEUE_HEAD_LUA = `local first = 7
+export const REQUEUE_HEAD_LUA = `local items, first = redis.call('LRANGE', KEYS[1], 0, -1), 7
 if ARGV[2] ~= '' then first = 8
   local expected = ARGV[6]
   local current = tonumber(redis.call('HGET', KEYS[3], ARGV[2]) or '0')
-  if (expected ~= '' and current == tonumber(expected)) or expected == '' then
-    for i, raw in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
-      if expected == '' and current > 0 and i > 1 then break end
+  if expected == '' or current == tonumber(expected) then
+    local blocking = false
+    for i, raw in ipairs(items) do
       local ok, it = pcall(cjson.decode, raw)
       local w = ok and type(it) == 'table' and type(it.computerWait) == 'table' and type(it.computerWait.waitId) == 'string' and it.computerWait.waitId or ''
       local seqOk = ok and type(it) == 'table' and ((ARGV[4] == '' and type(it.queueSequence) == 'nil') or (ARGV[4] ~= '' and type(it.queueSequence) == 'number' and it.queueSequence == tonumber(ARGV[4])))
       local r = ok and type(it) == 'table' and type(it.receivedAt) == 'string' and it.receivedAt or ''
       if ok and type(it) == 'table' and it.id == ARGV[2] and w == ARGV[3] and seqOk and r == ARGV[5] then
-        redis.call('LREM', KEYS[1], 1, raw) first = 7 break end end end end
+        if expected == '' and current > 0 and i > 1 then break end
+        if i > 1 and (expected ~= '' or blocking) then
+          if #ARGV == 7 then redis.call('LSET', KEYS[1], i - 1, ARGV[7])
+          else redis.call('DEL', KEYS[1])
+            for j = 1, i - 1 do redis.call('RPUSH', KEYS[1], items[j]) end
+            for j = 7, #ARGV do redis.call('RPUSH', KEYS[1], ARGV[j]) end
+            for j = i + 1, #items do redis.call('RPUSH', KEYS[1], items[j]) end
+          end
+          redis.call('SADD', KEYS[2], ARGV[1]) return 1
+        end
+        redis.call('LREM', KEYS[1], 1, raw) first = 7 break
+      end
+      if not ok or type(it) ~= 'table' or it.source ~= 'agent.thread' or type(it.queueSequence) == 'number' or type(it.computerWait) == 'table' then blocking = true end
+    end
+  end
+end
 for i = #ARGV, first, -1 do redis.call('LPUSH', KEYS[1], ARGV[i]) end
 if #ARGV >= first then redis.call('SADD', KEYS[2], ARGV[1]) end
 return 1`
-
-export function matchesLocalWaitingHead(
-  key: string,
-  head: PendingUserMessage,
-  candidate: PendingUserMessage,
-  expectedEpoch?: number,
-  index = 0,
-): boolean {
-  const currentEpoch = localReorderEpochs.get(key)?.get(head.id) ?? 0
-
-  if (expectedEpoch === undefined && currentEpoch > 0 && index > 0) return false
-  if (expectedEpoch !== undefined && currentEpoch !== expectedEpoch) return false
-
-  return (
-    candidate.id === head.id &&
-    (candidate.computerWait?.waitId ?? '') === (head.computerWait?.waitId ?? '') &&
-    candidate.queueSequence === head.queueSequence &&
-    (candidate.receivedAt ?? '') === (head.receivedAt ?? '')
-  )
-}
 
 export function requeueHeadArgs(
   session: string,
