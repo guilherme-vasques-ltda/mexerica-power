@@ -174,10 +174,12 @@ export function findActiveExtensionLink(
   userId: string,
   teamId: string,
   sessionId?: string,
+  linkId?: string,
 ): ExtensionLinkRecord | null {
   const active = listExtensionLinks(userId, teamId)
 
   if (active.length === 0) return null
+  if (linkId) return active.find((link) => link.linkId === linkId) ?? null
   if (sessionId) {
     const exact = active.find((link) => link.sessionId === sessionId)
 
@@ -194,16 +196,18 @@ export async function dispatchExtensionCall(args: {
   agentName: string
   op: ExtensionOp
   params: Record<string, unknown>
+  linkId?: string
   timeoutMs?: number
 }): Promise<ExtensionCallResult> {
-  const link = findActiveExtensionLink(args.userId, args.teamId, args.sessionId)
+  const link = findActiveExtensionLink(args.userId, args.teamId, args.sessionId, args.linkId)
 
   if (!link) {
     return {
       ok: false,
       code: 'no_tab',
-      error:
-        'No active Mexerica Chrome extension side panel is connected for this workspace. Ask the user to open the Mexerica side panel in Chrome.',
+      error: args.linkId
+        ? `Chrome extension panel ${args.linkId} is not connected. Call chrome_extension with op: "status" to see active panels.`
+        : 'No active Mexerica Chrome extension side panel is connected for this workspace. Ask the user to open the Mexerica side panel in Chrome.',
     }
   }
   const streamEntry = streams.get(link.linkId)

@@ -60,10 +60,19 @@ function buildCtx(overrides?: Partial<PreviewToolContext>): PreviewToolContext {
 }
 
 describe('chrome extension hub & tool', () => {
-  test('hides chrome_extension tool when no extension link is active', () => {
-    const mod = chromeExtensionToolModule(buildCtx())
+  test('exposes chrome_extension even when offline and reports disconnected via op=status', async () => {
+    const ctx = buildCtx()
+    const mod = chromeExtensionToolModule(ctx)
 
-    expect(mod.definitions).toHaveLength(0)
+    expect(mod.definitions).toHaveLength(1)
+    const result = await mod.handlers(ctx).chrome_extension!({ op: 'status' })
+
+    expect(result.isError).toBeUndefined()
+    expect(result.structuredContent).toEqual({
+      ok: true,
+      op: 'status',
+      data: { connected: false, count: 0, links: [] },
+    })
   })
 
   test('dispatches capture call over active link and returns image + untrusted envelope', async () => {

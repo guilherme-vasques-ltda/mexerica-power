@@ -20,6 +20,9 @@ export const EXTENSION_OPS = [
 ] as const
 export type ExtensionOp = (typeof EXTENSION_OPS)[number]
 
+export const EXTENSION_TOOL_OPS = ['status', ...EXTENSION_OPS] as const
+export type ExtensionToolOp = (typeof EXTENSION_TOOL_OPS)[number]
+
 export const EXTENSION_ACTION_KINDS = [
   'open',
   'navigate',
@@ -74,7 +77,8 @@ export const extensionActionSchema = z
 
 export const chromeExtensionToolInputSchema = z
   .object({
-    op: z.enum(EXTENSION_OPS),
+    op: z.enum(EXTENSION_TOOL_OPS),
+    linkId: z.string().uuid().optional(),
     tabId: z.number().int().positive().optional(),
     url: z.string().trim().url().max(2048).optional(),
     action: extensionActionSchema.optional(),

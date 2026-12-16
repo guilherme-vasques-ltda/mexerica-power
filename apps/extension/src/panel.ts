@@ -100,6 +100,8 @@ const frameworkByPin = new Map<number, FrameworkInfo>()
 let recorder: VoiceRecorder | null = null
 let errorBanner = ''
 let storageListenerInstalled = false
+let tabSyncListenerInstalled = false
+let tabSyncTimer: ReturnType<typeof setTimeout> | null = null
 
 let bgPort: chrome.runtime.Port | null = null
 let bgReconnectTimer: ReturnType<typeof setTimeout> | null = null
@@ -459,8 +461,43 @@ function installStorageSyncListener(): void {
   })
 }
 
+function scheduleTabMetaSync(): void {
+  if (tabSyncTimer) clearTimeout(tabSyncTimer)
+  tabSyncTimer = setTimeout(() => {
+    tabSyncTimer = null
+    void resolveCurrentTab().then((tab) => {
+      if (!client || !activeTeamId) return
+      void bridge.syncMeta({
+        tabId: tab?.id ?? undefined,
+        pageUrl: tab?.url && isWebUrl(tab.url) ? tab.url : undefined,
+        pageTitle: tab?.title,
+      })
+    })
+  }, 250)
+}
+
+function installTabSyncListener(): void {
+  if (tabSyncListenerInstalled) return
+  tabSyncListenerInstalled = true
+  chrome.tabs.onActivated.addListener((info) => {
+    if (boundTabId !== null && info.tabId !== boundTabId) return
+    scheduleTabMetaSync()
+  })
+  chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    if (boundTabId !== null) {
+      if (tabId !== boundTabId) return
+    } else if (!tab.active) {
+      return
+    }
+    if (changeInfo.url || changeInfo.title || changeInfo.status === 'complete') {
+      scheduleTabMetaSync()
+    }
+  })
+}
+
 async function init(): Promise<void> {
   installStorageSyncListener()
+  installTabSyncListener()
   settings = await loadSettings()
   setLocale(settings.language)
   applyTheme(settings.theme)

@@ -138,6 +138,7 @@ declare global {
         windowId: number | undefined,
         options: { format?: 'jpeg' | 'png'; quality?: number },
       ): Promise<string>
+      onActivated: ChromeEvent<(activeInfo: { tabId: number; windowId: number }) => void>
       onRemoved: ChromeEvent<(tabId: number) => void>
       onUpdated: ChromeEvent<
         (
