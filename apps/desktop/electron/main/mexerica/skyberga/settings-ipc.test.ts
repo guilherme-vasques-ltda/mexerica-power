@@ -197,11 +197,13 @@ function setup(
 
       return { ok: true, latencyMs: 2 }
     },
-    openrouterTest: async (value) => {
+    openrouterTest: async (value, model) => {
       assert.equal(value, keys.get(OPENROUTER_KEY_ACCOUNT))
       openrouter++
 
-      return { ok: true, latencyMs: 3, model: 'typesafe/jev-1.14' }
+      if (provider) return provider()
+
+      return { ok: true, latencyMs: 3, model }
     },
   })
   const renderer = {
@@ -989,4 +991,32 @@ test('Gemini HTTP 400 API_KEY_INVALID survives Settings IPC, preload and rendere
     reason: 'gemini_invalid_key',
     status: 400,
   })
+})
+
+test('OpenRouter model patches pass preload and abort even a round-trip model change during a probe', async (t) => {
+  const sent = deferred<void>()
+  const reply = deferred<unknown>()
+  const p = setup(undefined, () => {
+    sent.resolve()
+
+    return reply.promise
+  })
+
+  t.after(() => p.native.dispose())
+  const { settings } = p.api
+
+  await settings.openKeyPrompt('openrouter')
+  await settings.update({ source: 'openrouter', consent: true })
+  const pending = settings.testConnection('openrouter')
+
+  await sent.promise
+  const openrouterModel = 'google/gemini-decision-2'
+
+  assert.equal((await settings.update({ openrouterModel })).openrouterModel, openrouterModel)
+  await settings.update({ openrouterModel: 'typesafe/jev-1.14' })
+  reply.resolve({ ok: true, latencyMs: 10, model: 'typesafe/jev-1.14' })
+  assert.deepEqual(await pending, { ok: false, reason: 'consent_required' })
+  await settings.update({ openrouterModel })
+  assert.deepEqual(await settings.testConnection('openrouter'), { ok: false, reason: 'offline' })
+  await assert.rejects(settings.update({ openrouterModel: 'auto' as never }))
 })

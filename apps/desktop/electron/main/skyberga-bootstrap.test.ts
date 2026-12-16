@@ -285,6 +285,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.ok(isSessionSnapshot(result.snapshot))
     assert.deepEqual(result.snapshot.decision, {
       source: 'openrouter',
+      model: 'typesafe/jev-1.14',
       consent: true,
       availability: 'available',
     })

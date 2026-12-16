@@ -256,6 +256,7 @@ export function SkybergaSettings({
           settings={settings}
           disabled={off}
           onSource={(source) => save({ source })}
+          onOpenRouterModel={(openrouterModel) => save({ openrouterModel })}
           onConsent={(consent) => save({ consent })}
           onAskKey={askKey}
           onReuse={(source, on) => save({ [reuseField(source)]: on })}

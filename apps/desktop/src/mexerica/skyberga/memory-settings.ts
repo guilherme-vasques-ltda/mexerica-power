@@ -58,7 +58,8 @@ function decisionOf(
 
   // The sources with a model of their own say which, as main does.
   if (source === 'byok') return { source, ...decision }
-  if (source === 'openrouter') return { source, model: JEV_MODELS.openrouter, ...decision }
+  if (source === 'openrouter')
+    return { source, model: state.openrouterModel ?? JEV_MODELS.openrouter, ...decision }
   if (source === 'gemini') return { source, model: JEV_MODELS.gemini, ...decision }
 
   return { source, model: JEV_MODELS.openai, ...decision }

@@ -952,3 +952,54 @@ test('under StrictMode OpenRouter is chosen once, its window opens once and a te
   )
   assert.match(container.textContent, /Connection working/)
 })
+
+test('OpenRouter model selection clears a previous probe, persists and never exposes the Gemini id', async () => {
+  const gemini = 'google/gemini-decision-2'
+  let tested = 0
+  const { container, bridge, button, click, radio } = await mount(OPENROUTER_ON, {
+    testConnection: async () => ({
+      ok: true,
+      latencyMs: 42,
+      model: ++tested === 1 ? JEV_MODELS.openrouter : gemini,
+    }),
+  })
+
+  assert.equal(button('Jev (TypeSafe)')?.getAttribute('aria-pressed'), 'true')
+  await click(button('Test connection'))
+  assert.match(container.textContent, /Connection working/)
+  await click(button('Gemini Decision 2'))
+  assert.equal(bridge.current().openrouterModel, gemini)
+  assert.equal(bridge.current().decision.model, gemini)
+  assert.equal(button('Gemini Decision 2')?.getAttribute('aria-pressed'), 'true')
+  assert.doesNotMatch(container.textContent, /Connection working/)
+  assert.equal(tested, 1)
+  await click(button('Test connection'))
+  assert.match(container.textContent, /Connection working · Gemini Decision 2 answered/)
+  assert.doesNotMatch(container.innerHTML, /gemini-decision|typesafe\/jev/)
+  await click(radio('Mexerica Cloud'))
+  assert.equal(button('Gemini Decision 2'), undefined)
+  await click(radio('OpenRouter'))
+  assert.equal(button('Gemini Decision 2')?.getAttribute('aria-pressed'), 'true')
+  const off = await mount({ ...OPENROUTER_ON, enabled: false })
+
+  assert.equal(off.button('Gemini Decision 2')?.disabled, true)
+})
+
+test('a late probe cannot reappear after changing OpenRouter models and switching back', async () => {
+  let finish!: (value: { ok: true; latencyMs: number; model: typeof JEV_MODELS.openrouter }) => void
+  const { container, button, click } = await mount(OPENROUTER_ON, {
+    testConnection: () =>
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+  })
+
+  await click(button('Test connection'))
+  await click(button('Gemini Decision 2'))
+  await click(button('Jev (TypeSafe)'))
+  await act(async () => {
+    finish({ ok: true, latencyMs: 42, model: JEV_MODELS.openrouter })
+    await settle()
+  })
+  assert.doesNotMatch(container.textContent, /Connection working|Testing…/)
+})

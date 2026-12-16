@@ -1,6 +1,7 @@
 import { TriangleAlert } from 'lucide-react'
 
 import { JEV_MODELS } from '../../../../../packages/skyberga/src/v1.3.ts'
+import type { OpenRouterDecisionModel } from '../../../../../packages/skyberga/src/v1.3.ts'
 import { Button } from '../../components/ui/button'
 
 import { sky } from './copy.ts'
@@ -49,6 +50,7 @@ function statusLine(view: KeyView): SkyKey {
 export type JevKeyProps = {
   /** Whose key this is. */
   source: JevKeySource
+  openrouterModel?: OpenRouterDecisionModel
   /** Where that key stands. All the renderer ever learns about it. */
   view: KeyView
   consent: boolean
@@ -149,7 +151,11 @@ export function JevKey(props: JevKeyProps) {
           </p>
           <p className="mt-0.5 text-tertiary">
             {sky('Model')}{' '}
-            <code className="font-mono text-[11.5px] text-main">{JEV_MODELS[source]}</code>
+            <code className="font-mono text-[11.5px] text-main">
+              {props.openrouterModel && props.openrouterModel !== JEV_MODELS.openrouter
+                ? sky('Gemini Decision 2')
+                : JEV_MODELS[source]}
+            </code>
           </p>
           <p
             data-key-status={KEY_STATUS[view.kind]}

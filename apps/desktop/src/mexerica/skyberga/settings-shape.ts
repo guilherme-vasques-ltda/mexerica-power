@@ -3,6 +3,8 @@ import {
   DECISION_ERRORS,
   isDecisionConfig,
   isJevModelFor,
+  JEV_MODELS,
+  isOpenRouterDecisionModel,
   isJevKeyStatus,
   isJevModel,
   isLiveConfig,
@@ -15,6 +17,17 @@ import type {
   ProtectedApp,
   SkybergaSettingsState,
 } from './bridge.ts'
+
+export function selectedOpenRouterModel({
+  decision,
+  openrouterModel,
+}: Pick<SkybergaSettingsState, 'decision' | 'openrouterModel'>) {
+  return (
+    (decision.source === 'openrouter' ? decision.model : undefined) ??
+    openrouterModel ??
+    JEV_MODELS.openrouter
+  )
+}
 
 type Loose = Record<string, unknown>
 
@@ -175,9 +188,12 @@ function readSpend(value: unknown): SkybergaSettingsState['cloudSpend'] | undefi
 
 /** The settings as main sent them, copied field by field. Null when anything is not right. */
 export function readSettings(value: unknown): SkybergaSettingsState | null {
-  if (!fields(value, [...STATE, ...STATE_OPTIONAL, ...LIVE], false)) return null
+  if (!fields(value, [...STATE, ...STATE_OPTIONAL, ...LIVE, 'openrouterModel'], false)) return null
   if (!STATE.every((name) => Object.hasOwn(value, name))) return null
-  const { shortcuts, decision } = value
+  const { shortcuts, decision, openrouterModel } = value
+
+  if (Object.hasOwn(value, 'openrouterModel') && !isOpenRouterDecisionModel(openrouterModel))
+    return null
   const switches = [value.enabled, value.allowAct, value.listenWhilePointing, value.keySaved]
   const optional = switches.every((on) => typeof on === 'boolean') ? readOptional(value) : null
   const mandatoryApps = readApps(value.mandatoryApps)
@@ -195,6 +211,10 @@ export function readSettings(value: unknown): SkybergaSettingsState | null {
     !userApps ||
     cloudSpend === undefined ||
     !isDecisionConfig(decision) ||
+    (decision.source === 'openrouter' &&
+      openrouterModel !== undefined &&
+      decision.model !== undefined &&
+      decision.model !== openrouterModel) ||
     (optional[reuseField.gemini] === true && (!decision.consent || decision.source !== 'gemini')) ||
     (optional[reuseField.openai] === true && (!decision.consent || decision.source !== 'openai'))
   )
@@ -215,6 +235,7 @@ export function readSettings(value: unknown): SkybergaSettingsState | null {
       availability: decision.availability,
       ...(decision.model === undefined ? {} : { model: decision.model }),
     } as SkybergaSettingsState['decision'],
+    ...(isOpenRouterDecisionModel(openrouterModel) ? { openrouterModel } : {}),
     keySaved: value.keySaved === true,
     ...optional,
     ...live,

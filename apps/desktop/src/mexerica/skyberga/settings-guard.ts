@@ -1,7 +1,11 @@
 // The settings side of the adapter: what main says about the settings is read again here, and
 // consent is kept as main last confirmed it, so that no source is called from this page
 // without it. See `preload-adapter.ts`.
-import { isJevSource, keyPromptSource } from '../../../../../packages/skyberga/src/v1.3.ts'
+import {
+  isJevSource,
+  isOpenRouterDecisionModel,
+  keyPromptSource,
+} from '../../../../../packages/skyberga/src/v1.3.ts'
 
 import { validLivePatch } from './live-preferences.ts'
 import {
@@ -86,7 +90,12 @@ export function guardSettings(settings: SkybergaSettingsBridge): SkybergaSetting
       // never in the same breath as taking consent back. Otherwise main is not asked at all.
       if (asksReuse(patch) && !given()) return Promise.reject(new TypeError(NEEDS_CONSENT))
 
-      if (!isObject(patch) || !validLivePatch(patch))
+      if (
+        !isObject(patch) ||
+        !validLivePatch(patch) ||
+        (Object.hasOwn(patch, 'openrouterModel') &&
+          !isOpenRouterDecisionModel(patch.openrouterModel))
+      )
         return Promise.reject(new TypeError(UNKNOWN_SHAPE))
 
       return ask(() => settings.update(patch), readSettings, whole)

@@ -127,6 +127,7 @@ export function createDecisionClient(options: Options) {
 
     if (!isDecisionConfig(settings) || !settings.consent) return fail('consent_required')
     const source = settings.source
+    const openrouterModel = settings.source === 'openrouter' ? settings.model : undefined
     const direct = isDirectSource(source)
     const providerFailure = (reason: 'missing_key' | 'invalid_key' | 'offline' | 'failed') =>
       fail(direct ? decisionErrorFor(source, reason) : reason === 'failed' ? 'offline' : reason)
@@ -154,6 +155,7 @@ export function createDecisionClient(options: Options) {
         options.current(safe.grant) &&
         currentSettings.consent &&
         currentSettings.source === settings.source &&
+        currentSettings.model === settings.model &&
         currentSettings.availability === 'available'
       )
     }
@@ -186,6 +188,7 @@ export function createDecisionClient(options: Options) {
             candidates: safe.candidates,
           },
           questions(safe),
+          openrouterModel,
         )
 
         if (Buffer.byteLength(body) > MAX_BYTES) return providerFailure('failed')
@@ -218,7 +221,7 @@ export function createDecisionClient(options: Options) {
       const value: unknown = await response.json().catch(() => null)
 
       if (!current() || deadline.aborted) return providerFailure('offline')
-      const result = source === 'cloud' ? value : fromProvider(safe, source, value)
+      const result = source === 'cloud' ? value : fromProvider(safe, source, value, openrouterModel)
 
       if (
         !isDecisionResult(result) ||

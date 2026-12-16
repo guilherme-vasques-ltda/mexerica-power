@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { DECISION_ERRORS, JEV_MODELS } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { DECISION_ERRORS } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import {
   binaryProbability,
   choiceConfidence,
@@ -7,9 +7,14 @@ import {
   invalidGeminiApiKey,
   providerAnswers,
   providerBody,
+  providerModel,
   sendDecision,
 } from './decision-http.ts'
-import type { DecisionResult, JevKeySource } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type {
+  DecisionResult,
+  JevKeySource,
+  OpenRouterDecisionModel,
+} from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { DirectSource } from './decision-http.ts'
 import type { DecisionQuery } from './decision-client.ts'
 import type { ConnectionTest } from './settings-wire.ts'
@@ -21,13 +26,18 @@ export async function testTypeSafeConnection(
   key: string,
   send: typeof fetch = fetch,
   source: JevKeySource = 'byok',
-  options?: { geminiBase?: string; signal?: AbortSignal },
+  options?: {
+    openrouterModel?: OpenRouterDecisionModel
+    geminiBase?: string
+    signal?: AbortSignal
+  },
 ): Promise<ConnectionTest> {
   const started = performance.now()
   const url = endpoint(source, options?.geminiBase)
 
   if (!url) return { ok: false, reason: 'offline' }
   try {
+    const openrouterModel = options?.openrouterModel
     const timeout = AbortSignal.timeout(1800)
     const signal = options?.signal ? AbortSignal.any([options.signal, timeout]) : timeout
     const response = await sendDecision(
@@ -35,9 +45,14 @@ export async function testTypeSafeConnection(
       url,
       source,
       key,
-      providerBody(source, 'Skyberga connection test.', {
-        probe: { instructions: 'Is this a connection test?' },
-      }),
+      providerBody(
+        source,
+        'Skyberga connection test.',
+        {
+          probe: { instructions: 'Is this a connection test?' },
+        },
+        openrouterModel,
+      ),
       signal,
     )
 
@@ -59,12 +74,16 @@ export async function testTypeSafeConnection(
         status: response.status,
       }
     }
-    const result = providerAnswers(source, await response.json(), ['probe'])
+    const result = providerAnswers(source, await response.json(), ['probe'], openrouterModel)
 
     if (signal.aborted || binaryProbability(source, result?.probe) === undefined)
       return { ok: false, reason: 'offline' }
 
-    return { ok: true, model: JEV_MODELS[source], latencyMs: performance.now() - started }
+    return {
+      ok: true,
+      model: providerModel(source, openrouterModel),
+      latencyMs: performance.now() - started,
+    }
   } catch {
     return { ok: false, reason: 'offline' }
   }
@@ -77,7 +96,8 @@ export const geminiBase = () => process.env.GOOGLE_GEMINI_BASE_URL
 
 export const personalConnectionTests = {
   byokTest: testTypeSafeConnection,
-  openrouterTest: (key: string) => testTypeSafeConnection(key, fetch, 'openrouter'),
+  openrouterTest: (key: string, openrouterModel: OpenRouterDecisionModel, signal: AbortSignal) =>
+    testTypeSafeConnection(key, fetch, 'openrouter', { openrouterModel, signal }),
   directTest: (source: DirectSource, key: string, signal: AbortSignal) =>
     testTypeSafeConnection(key, fetch, source, { geminiBase: geminiBase(), signal }),
 }
@@ -104,8 +124,14 @@ export function fromProvider(
   query: DecisionQuery,
   source: JevKeySource,
   value: unknown,
+  openrouterModel?: OpenRouterDecisionModel,
 ): DecisionResult | null {
-  const answers = providerAnswers(source, value, ['candidate', 'must_abstain', 'needs_approval'])
+  const answers = providerAnswers(
+    source,
+    value,
+    ['candidate', 'must_abstain', 'needs_approval'],
+    openrouterModel,
+  )
   const pick = answers?.candidate
 
   if (!pick || typeof pick.choice !== 'string') return null
@@ -119,7 +145,7 @@ export function fromProvider(
   if (confidence === undefined || skip === undefined || risk === undefined) return null
   const scope = {
     source,
-    model: JEV_MODELS[source],
+    model: providerModel(source, openrouterModel),
     sessionId: query.grant.sessionId,
     generation: query.grant.generation,
     requestId: query.requestId,

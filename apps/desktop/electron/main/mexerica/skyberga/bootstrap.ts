@@ -141,7 +141,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         stop()
         stopLive?.()
       } else if (!saved.allowAct && isExecutionMode(controller.grant()?.mode)) stop()
-      else if (patch.source !== undefined || patch.consent !== undefined)
+      else if ('source' in patch || 'consent' in patch || 'openrouterModel' in patch)
         controller.refreshDecisionSettings()
       if (patch.shortcuts) bindShortcut()
       if (patch.liveConfig || patch.liveConsent !== undefined)

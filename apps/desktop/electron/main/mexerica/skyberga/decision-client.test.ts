@@ -540,3 +540,85 @@ test('Gemini Decision 2 pins gemini-decision-2 and accepts inclusive 0.0 and 1.0
   assert.equal(requestedModel, 'gemini-decision-2')
   assert.deepEqual(reply, { ok: true, candidateId: 'c1', risk: 'approval' })
 })
+
+test('OpenRouter sends Gemini Decision 2 with state and pinned questions, rejects swapped models and malformed probabilities', async () => {
+  const model = 'google/gemini-decision-2'
+  let returned: string | undefined = model
+  let probabilities: unknown = { c1: 1, c2: 0, none: 0 }
+  const sent: unknown[] = []
+  const client = createDecisionClient({
+    current: () => true,
+    settings: () => ({ source: 'openrouter', model, consent: true, availability: 'available' }),
+    keychain: { get: async () => 'fixture' },
+    cloud: async () => assert.fail('cloud fallback'),
+    fetch: async (url, init) => {
+      const body = JSON.parse(String(init?.body))
+
+      sent.push([
+        url,
+        init?.method,
+        body.model,
+        body.state.role,
+        body.questions.candidate.type,
+        body.questions.must_abstain.type,
+      ])
+
+      return Response.json({
+        model: returned,
+        answers: {
+          candidate: { ...data.answers.candidate, confidence: 1, probabilities },
+          must_abstain: { type: 'noul', noul: 0 },
+          needs_approval: { type: 'noul', noul: 1 },
+        },
+      })
+    },
+  })
+  const run = () => client(query, new AbortController().signal)
+  const success = { ok: true, candidateId: 'c1', risk: 'approval' }
+
+  assert.deepEqual(await run(), success)
+  assert.deepEqual(sent, [
+    ['https://openrouter.ai/api/v1/decisions', 'POST', model, 'AXButton', 'choice', 'noul'],
+  ])
+  returned = model + '-20261216'
+  for (probabilities of [undefined, { c1: 0.995, c2: 0, none: 0 }, { c1: 1, c2: 0.005, none: 0 }])
+    assert.deepEqual(await run(), success)
+  for (probabilities of [
+    null,
+    { c1: 1, c2: 0.006, none: 0 },
+    { c1: 0.994, c2: 0, none: 0 },
+    { c1: 1, c2: 0 },
+  ])
+    assert.deepEqual(await run(), { ok: false, reason: 'offline' })
+  probabilities = undefined
+  for (returned of [
+    undefined,
+    data.model,
+    JEV_MODELS.openrouter,
+    JEV_MODELS.gemini,
+    model + '-latest',
+  ])
+    assert.deepEqual(await run(), { ok: false, reason: 'offline' })
+  assert.equal(sent.length, 13)
+})
+
+test('OpenRouter probe requires the selected model, including on dated answers', async () => {
+  const openrouterModel = 'google/gemini-decision-2'
+  const probe = (model: string) =>
+    testTypeSafeConnection(
+      'fixture',
+      async (_url, init) => {
+        const body = JSON.parse(String(init?.body))
+
+        assert.equal(body.model, openrouterModel)
+
+        return Response.json({ model, answers: { probe: { type: 'noul', noul: 1 } } })
+      },
+      'openrouter',
+      { openrouterModel },
+    )
+  const good = await probe(openrouterModel + '-20261216')
+
+  assert.ok(good.ok && good.model === openrouterModel)
+  assert.equal((await probe(data.model)).ok, false)
+})

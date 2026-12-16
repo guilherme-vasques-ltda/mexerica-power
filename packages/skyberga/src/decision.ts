@@ -1,10 +1,17 @@
 import {
   createDecisionChecks,
+  OPENROUTER_DECISION_MODELS,
+  isOpenRouterDecisionModel,
   createPromptChecks,
   isCommonDecisionError,
 } from './decision-checks.ts'
 import { bool, literal, record, union, type Infer } from './schema.ts'
 
+export {
+  OPENROUTER_DECISION_MODELS,
+  isOpenRouterDecisionModel,
+  type OpenRouterDecisionModel,
+} from './decision-checks.ts'
 export type { Risk } from './decision-checks.ts'
 export const JEV_SOURCES = Object.freeze(['cloud', 'byok', 'openrouter'] as const)
 export const isJevSource = literal(...JEV_SOURCES)
@@ -12,12 +19,14 @@ export type JevSource = Infer<typeof isJevSource>
 export const JEV_MODELS = Object.freeze({
   cloud: 'jev-1.14.0',
   byok: 'jev-1.14.0',
-  openrouter: 'typesafe/jev-1.14',
+  openrouter: OPENROUTER_DECISION_MODELS[0],
 } as const satisfies Record<JevSource, string>)
-export const isJevModel = literal(JEV_MODELS.cloud, JEV_MODELS.openrouter)
+export const isJevModel = literal(JEV_MODELS.cloud, ...OPENROUTER_DECISION_MODELS)
 export type JevModel = Infer<typeof isJevModel>
 export function isJevModelFor(source: unknown, model: unknown): model is JevModel {
-  return isJevSource(source) && model === JEV_MODELS[source]
+  return source === 'openrouter'
+    ? isOpenRouterDecisionModel(model)
+    : isJevSource(source) && model === JEV_MODELS[source]
 }
 const ownKeyAvailability = literal('available', 'offline', 'missing_key', 'invalid_key')
 export const isDecisionConfig = union(
@@ -35,7 +44,7 @@ export const isDecisionConfig = union(
   ),
   record(
     { source: literal('openrouter'), consent: bool, availability: ownKeyAvailability },
-    { model: literal(JEV_MODELS.openrouter) },
+    { model: isOpenRouterDecisionModel },
   ),
 )
 export type DecisionConfig = Infer<typeof isDecisionConfig>

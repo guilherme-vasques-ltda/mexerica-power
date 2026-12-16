@@ -1,10 +1,17 @@
 import { TriangleAlert } from 'lucide-react'
 import { useRef, useState } from 'react'
 
-import { isJevKeySource } from '../../../../../packages/skyberga/src/v1.3.ts'
+import {
+  isJevKeySource,
+  JEV_MODELS,
+  OPENROUTER_DECISION_MODELS,
+} from '../../../../../packages/skyberga/src/v1.3.ts'
+import type { OpenRouterDecisionModel } from '../../../../../packages/skyberga/src/v1.3.ts'
 
+import { Button } from '../../components/ui/button'
 import { sky, skyLanguage } from './copy.ts'
 import { isDirectSource, keyView, sourceKeyMissing, sourceStatus } from './jev-view.ts'
+import { selectedOpenRouterModel } from './settings-shape.ts'
 import { JevConsent } from './JevConsent'
 import { JevKey } from './JevKey'
 import { JevOptions } from './JevOptions'
@@ -65,6 +72,7 @@ export function JevSource({
   settings,
   disabled,
   onSource,
+  onOpenRouterModel,
   onConsent,
   onAskKey,
   onReuse,
@@ -73,6 +81,7 @@ export function JevSource({
   settings: SkybergaSettingsState
   disabled: boolean
   onSource: (source: Source) => void
+  onOpenRouterModel: (model: OpenRouterDecisionModel) => void
   onConsent: (consent: boolean) => void
   /** Opens main's key window for that source. Resolves when it closes: true if a key was saved. */
   onAskKey: (source: JevKeySource) => Promise<boolean>
@@ -85,13 +94,14 @@ export function JevSource({
   // Counts the tests asked. A test answers only if no newer one was asked after it.
   const runs = useRef(0)
   const { source, consent } = settings.decision
+  const routerModel = source === 'openrouter' ? selectedOpenRouterModel(settings) : undefined
   const missingKey = sourceKeyMissing(settings)
   const view = keyView(settings)
   // A result speaks for the source, its key and the consent it was asked under, and no other.
-  const tested = `${source}/${view.kind}/${String(consent)}`
+  const tested = `${source}/${routerModel ?? ''}/${view.kind}/${String(consent)}`
   const shown = test.of === tested ? test.state : 'idle'
 
-  // Once any of the three changes, the result is dropped for good, a test still on its way
+  // Once any of these changes, the result is dropped for good, a test still on its way
   // included: going back to the same source does not bring an old answer back.
   if (test.of !== '' && test.of !== tested) setTest({ of: '', state: 'idle' })
 
@@ -106,6 +116,11 @@ export function JevSource({
 
     // A newer test was asked meanwhile: this answer is not that test's.
     if (runs.current !== mine) return
+    if (routerModel && state.ok && state.model !== undefined && state.model !== routerModel) {
+      setTest({ of: '', state: 'idle' })
+
+      return
+    }
     setTest((kept) =>
       kept.of === tested && kept.state === 'testing' ? { of: tested, state } : kept,
     )
@@ -138,8 +153,35 @@ export function JevSource({
             {sky('I could not read this month’s spending.')}
           </p>
         )}
+        {routerModel && (
+          <div
+            role="group"
+            aria-label={sky('OpenRouter model')}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <span className="text-[12px] text-secondary">{sky('OpenRouter model')}</span>
+            {OPENROUTER_DECISION_MODELS.map((model) => (
+              <Button
+                key={model}
+                size="sm"
+                variant={model === routerModel ? 'primary' : 'secondary'}
+                aria-pressed={model === routerModel}
+                disabled={disabled}
+                onClick={() => {
+                  if (routerModel === model) return
+                  runs.current++
+                  setTest({ of: '', state: 'idle' })
+                  onOpenRouterModel(model)
+                }}
+              >
+                {sky(model === JEV_MODELS.openrouter ? 'Jev (TypeSafe)' : 'Gemini Decision 2')}
+              </Button>
+            ))}
+          </div>
+        )}
         {isJevKeySource(source) && (
           <JevKey
+            openrouterModel={routerModel}
             source={source}
             view={view}
             consent={consent}

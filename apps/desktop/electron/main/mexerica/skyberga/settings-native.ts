@@ -4,7 +4,11 @@ import { basename, isAbsolute, join } from 'node:path'
 import { isDirectSource, jevKeyAccount } from './decision-http.ts'
 import { isProtectedApp, isSettingsState, keyStatusFields, reuseFields } from './settings-wire.ts'
 import type { ProtectedApp } from '../../../../src/mexerica/skyberga/bridge.ts'
-import type { JevKeySource, JevKeyStatus } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type {
+  JevKeySource,
+  JevKeyStatus,
+  OpenRouterDecisionModel,
+} from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
   MutableSettings,
   SkybergaSettingsPatch,
@@ -37,7 +41,11 @@ export type SettingsOptions = {
   pickApp: () => Promise<ProtectedApp | null>
   cloudTest: (owner: Owner) => Promise<unknown>
   byokTest: (key: string) => Promise<unknown>
-  openrouterTest?: (key: string) => Promise<unknown>
+  openrouterTest?: (
+    key: string,
+    model: OpenRouterDecisionModel,
+    signal: AbortSignal,
+  ) => Promise<unknown>
   now?: () => number
 }
 
@@ -170,6 +178,7 @@ export async function settingsView(
     enabled: values.enabled,
     allowAct: values.allowAct,
     listenWhilePointing: values.listenWhilePointing,
+    ...(values.openrouterModel !== undefined && { openrouterModel: values.openrouterModel }),
     decision: values.decision,
     shortcuts: values.shortcuts,
     cloudSpend: values.cloudSpend,
