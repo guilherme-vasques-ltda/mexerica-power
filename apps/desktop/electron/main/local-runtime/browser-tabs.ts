@@ -1,8 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the idle reaper and tracker block add their wiring */
 import path from 'node:path'
 
 import { app, ipcMain, webContents } from 'electron'
 
+import { attachAgentAdblock } from '../../mexerica/browser-adblock.ts'
+import {
+  createBrowserIdleReaper,
+  isTrackedTabAwaited,
+  isTrackedTabOnScreen,
+  stopOnBeforeQuit,
+} from '../../mexerica/browser-idle-reaper.ts'
 import { raiseWindow } from '../../window-raise.ts'
 import { createWindow, focusedAppWindow } from '../windows.ts'
 
@@ -65,6 +73,25 @@ const awaited = new Map<string, () => void>()
 /** The app windows whose hiding, which the renderer never reports, wakes the agents waiting there. */
 const hideWatched = new WeakSet<BrowserWindow>()
 
+const idleReaper = createBrowserIdleReaper<WebContents, Tab>({
+  entries: () => tabs.entries(),
+  isOnScreen: (_contents, tab) => isTrackedTabOnScreen(tabs, onScreen, tab),
+  isAwaited: (_contents, tab) => isTrackedTabAwaited(tabs, awaited, tab),
+  close,
+})
+
+stopOnBeforeQuit(app, () => idleReaper.stop())
+
+/** Runs one idle-tab sweep now (exported for deterministic tests). */
+export const sweepIdleBrowserTabs = (now?: number) => idleReaper.sweep(now)
+
+/** Stops the background idle-tab sweep timer (exported for deterministic cleanup/tests). */
+export const stopIdleBrowserReaper = () => idleReaper.stop()
+
+function touchDockTab(dockTab: string): void {
+  for (const [contents, tab] of tabs) if (tab.dockTab === dockTab) idleReaper.touch(contents)
+}
+
 /** The person left a dock tab, or its window closed or hid: wakes its agent if it waits for that. */
 function left(dockTab: string): void {
   awaited.get(dockTab)?.()
@@ -76,10 +103,12 @@ ipcMain.on('browser:agentTabOnScreen', (_event, tab: unknown, shown: unknown) =>
   if (typeof tab !== 'string') return
   if (shown === true) {
     onScreen.add(tab)
+    touchDockTab(tab)
 
     return
   }
   onScreen.delete(tab)
+  touchDockTab(tab)
   left(tab)
 })
 
@@ -104,6 +133,8 @@ function browserTabs(conversation: string): WebContents[] {
  */
 function track(contents: WebContents, tab: Tab): void {
   tabs.set(contents, tab)
+  idleReaper.touch(contents)
+  attachAgentAdblock(contents)
   // Its downloads are saved with no save dialog, which the agent could not answer, where the
   // person looks for downloads, and a notice in the window tells them.
   saveDownloadsOf(
@@ -114,6 +145,7 @@ function track(contents: WebContents, tab: Tab): void {
   )
   contents.once('destroyed', () => {
     tabs.delete(contents)
+    idleReaper.forget(contents)
     discardRecording(contents)
     if (tab.dockTab) left(tab.dockTab)
   })
@@ -175,6 +207,7 @@ async function openTab(url: string, conversation: string, dock: string, team: st
 async function show(contents: WebContents, tab: Tab): Promise<CuaToolResult | undefined> {
   const { conversation, dock, team, dockTab } = tab
 
+  idleReaper.touch(contents)
   if (dockTab) {
     const focused = await focusDockTab({ action: 'focus', session: dock, team, dockTab })
 
@@ -187,8 +220,10 @@ async function show(contents: WebContents, tab: Tab): Promise<CuaToolResult | un
 
 /** Ends a tab: its dock tab, or its popup window. */
 async function close(contents: WebContents, tab: Tab): Promise<void> {
+  idleReaper.forget(contents)
   if (!tab.dockTab) {
-    tab.window.destroy()
+    if (!tab.window.isDestroyed()) tab.window.destroy()
+    tabs.delete(contents)
 
     return
   }
@@ -202,8 +237,13 @@ async function close(contents: WebContents, tab: Tab): Promise<void> {
 export async function runBrowserCall(call: BrowserCall): Promise<CuaToolResult> {
   // Without a conversation, tabs nobody opened (the app's own renderer included) would match.
   if (!call.session) return failed('session is required.')
-  if (call.action === 'tabs')
-    return withDownloadNews(call.session, text(browserTabs(call.session).map(describe)))
+  if (call.action === 'tabs') {
+    const list = browserTabs(call.session)
+
+    for (const c of list) idleReaper.touch(c)
+
+    return withDownloadNews(call.session, text(list.map(describe)))
+  }
   if (call.action === 'dock') return dockMirrorOf(call)
   if (call.action === 'focus') return focusDockTab(call)
   // The iPhone closes a dock tab by its workspace id; an agent closes its own tab.
@@ -226,6 +266,7 @@ export async function runBrowserCall(call: BrowserCall): Promise<CuaToolResult> 
     return failed(
       `Tab ${String(call.tab)} is not one this conversation opened; list its tabs with action "tabs".`,
     )
+  if (call.action !== 'close') idleReaper.touch(contents)
   if (call.action === 'navigate') {
     const { url } = call
 

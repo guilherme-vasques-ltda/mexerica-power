@@ -4,14 +4,30 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { before, mock, test } from 'node:test'
 
+import { DEFAULT_IDLE_TTL_MS } from '../../mexerica/browser-idle-reaper.ts'
+
 import type { BrowserCall } from './browser-stream.ts'
 import type {
   opensHiddenPopups as OpensHiddenPopups,
   runBrowserCall as RunBrowserCall,
+  stopIdleBrowserReaper as StopIdleBrowserReaper,
+  sweepIdleBrowserTabs as SweepIdleBrowserTabs,
 } from './browser-tabs.ts'
 
+type RequestListener = (
+  details: { url: string; webContentsId?: number; resourceType?: string },
+  callback: (response: { cancel?: boolean }) => void,
+) => void
+
 const app = new EventEmitter()
-const browserSession = {}
+const beforeRequestListeners: RequestListener[] = []
+const browserSession = {
+  webRequest: {
+    onBeforeRequest: (_filter: { urls: string[] }, listener: RequestListener) => {
+      beforeRequestListeners.push(listener)
+    },
+  },
+}
 /** The hand-backs the app reported to the server: route and body. */
 const handBacks: { route: string; body: unknown }[] = []
 const windows: Window[] = []
@@ -24,6 +40,8 @@ const closedDockTabs: unknown[] = []
 let appWindow: Window | null = null
 let runBrowserCall: typeof RunBrowserCall
 let opensHiddenPopups: typeof OpensHiddenPopups
+let sweepIdleBrowserTabs: typeof SweepIdleBrowserTabs
+let stopIdleBrowserReaper: typeof StopIdleBrowserReaper
 
 let nextId = 1
 
@@ -222,7 +240,8 @@ before(async () => {
       teamQuery: (team?: string) => (team ? `?teamId=${team}` : ''),
     },
   })
-  ;({ runBrowserCall, opensHiddenPopups } = await import('./browser-tabs.ts'))
+  ;({ runBrowserCall, opensHiddenPopups, sweepIdleBrowserTabs, stopIdleBrowserReaper } =
+    await import('./browser-tabs.ts'))
   appWindow = new Window({})
 })
 
@@ -646,4 +665,185 @@ test('a recording tab that is destroyed lets its recording and debugger go at on
   page.destroy()
   assert.equal(page.debugger.attached, false)
   assert.equal(page.debugger.listenerCount('message'), 0)
+})
+
+test('idle agent tabs and hidden popups close after TTL without touching user tabs (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const agent = await opened('idle-close-1')
+  const popup = new Window({ show: false, opacity: 0, webPreferences: { session: browserSession } })
+
+  agent.page.emit('did-create-window', popup)
+  // A user's own dock page is never tracked by browser-tabs.ts and stays untouched.
+  const userPage = new Page(browserSession, appWindow?.webContents ?? null)
+
+  dockTabs.set('user-dock-1', userPage)
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS - 1)
+  await sweepIdleBrowserTabs()
+  assert.deepEqual(await listed('idle-close-1'), [agent.page.id, popup.webContents.id])
+
+  // listed('idle-close-1') refreshed activity; advance a full TTL from then.
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+  await sweepIdleBrowserTabs()
+  assert.equal(agent.page.destroyed, true)
+  assert.equal(popup.destroyed, true)
+  assert.equal(userPage.destroyed, false)
+  assert.deepEqual(await listed('idle-close-1'), [])
+})
+
+test('onScreen and awaited tabs and their popups are never closed while protected (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const visible = await opened('idle-screen-1')
+  const waiting = await opened('idle-await-1')
+  const visiblePopup = new Window({
+    show: false,
+    opacity: 0,
+    webPreferences: { session: browserSession },
+  })
+  const awaitedPopup = new Window({
+    show: false,
+    opacity: 0,
+    webPreferences: { session: browserSession },
+  })
+
+  visible.page.emit('did-create-window', visiblePopup)
+  waiting.page.emit('did-create-window', awaitedPopup)
+  onScreen(visible.page, true)
+  await runBrowserCall({
+    action: 'show',
+    team: 't1',
+    session: 'idle-await-1',
+    tab: waiting.page.id,
+  })
+
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS * 2)
+  await sweepIdleBrowserTabs()
+  assert.equal(visible.page.destroyed, false)
+  assert.equal(visiblePopup.destroyed, false)
+  assert.equal(waiting.page.destroyed, false)
+  assert.equal(awaitedPopup.destroyed, false)
+
+  // Leaving onScreen refreshes activity so the tab gets a full fresh TTL before closing.
+  onScreen(visible.page, false)
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS - 1_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(visible.page.destroyed, false)
+  t.mock.timers.tick(1_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(visible.page.destroyed, true)
+  assert.equal(waiting.page.destroyed, false)
+
+  // Clean up awaited tab after the check.
+  await runBrowserCall({
+    action: 'close',
+    team: 't1',
+    session: 'idle-await-1',
+    tab: waiting.page.id,
+  })
+})
+
+test('navigate, eval, show, and tabs refresh last activity for idle reaping (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const navTab = await opened('idle-nav-1')
+  const evalTab = await opened('idle-eval-1')
+  const showTab = await opened('idle-show-1')
+  const listTab = await opened('idle-list-1')
+  const staleTab = await opened('idle-stale-1')
+
+  // Advance 10 minutes, then touch each active tab via its action.
+  t.mock.timers.tick(10 * 60_000)
+  navTab.page.loadURL = (url: string) => {
+    navTab.page.url = url
+
+    return Promise.resolve()
+  }
+  await runBrowserCall({
+    action: 'navigate',
+    team: 't1',
+    session: 'idle-nav-1',
+    tab: navTab.page.id,
+    url: 'https://example.com/next',
+  })
+
+  evalTab.page.script = Promise.resolve('ok')
+  await runBrowserCall({
+    action: 'eval',
+    team: 't1',
+    session: 'idle-eval-1',
+    tab: evalTab.page.id,
+    script: '1',
+  })
+
+  await runBrowserCall({ action: 'show', team: 't1', session: 'idle-show-1', tab: showTab.page.id })
+  // Leaving the tab clears awaited while keeping the fresh timestamp from show/leave.
+  onScreen(showTab.page, true)
+  onScreen(showTab.page, false)
+
+  await runBrowserCall({ action: 'tabs', team: 't1', session: 'idle-list-1' })
+
+  // At t = 16 min, staleTab (last touched at t = 0) is closed; the four active tabs stay open.
+  t.mock.timers.tick(6 * 60_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(staleTab.page.destroyed, true)
+  assert.equal(navTab.page.destroyed, false)
+  assert.equal(evalTab.page.destroyed, false)
+  assert.equal(showTab.page.destroyed, false)
+  assert.equal(listTab.page.destroyed, false)
+
+  // At t = 25 min (15 min after the t = 10m touches), the four tabs become idle and close.
+  t.mock.timers.tick(9 * 60_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(navTab.page.destroyed, true)
+  assert.equal(evalTab.page.destroyed, true)
+  assert.equal(showTab.page.destroyed, true)
+  assert.equal(listTab.page.destroyed, true)
+})
+
+test('agent tabs attach tracker blocking once on browserSession without affecting user tabs (MEP-909)', async () => {
+  const { page } = await opened('adblock-1')
+
+  await opened('adblock-2')
+  assert.equal(beforeRequestListeners.length, 1)
+  const [listener] = beforeRequestListeners
+
+  assert.ok(listener)
+  let response: { cancel?: boolean } = {}
+
+  listener(
+    { url: 'https://ad.doubleclick.net/pixel.gif', webContentsId: page.id, resourceType: 'image' },
+    (res) => {
+      response = res
+    },
+  )
+  assert.deepEqual(response, { cancel: true })
+
+  listener(
+    {
+      url: 'https://accounts.google.com/o/oauth2/auth',
+      webContentsId: page.id,
+      resourceType: 'xhr',
+    },
+    (res) => {
+      response = res
+    },
+  )
+  assert.deepEqual(response, {})
+
+  // Non-agent user tab sharing browserSession is never blocked.
+  listener(
+    { url: 'https://ad.doubleclick.net/pixel.gif', webContentsId: 999_999, resourceType: 'image' },
+    (res) => {
+      response = res
+    },
+  )
+  assert.deepEqual(response, {})
+
+  // Cleanup hook stops the idle reaper cleanly on app quit.
+  app.emit('before-quit')
+  stopIdleBrowserReaper()
 })
