@@ -74,6 +74,8 @@ import './main/account-leave'
 import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
 import { initBrowserSessionGuards, startBrowserExtensions } from './main/browser-sessions'
 import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
+import { startSkyberga } from './main/mexerica/skyberga/bootstrap.ts'
+import { skybergaEnabled } from './main/mexerica/skyberga/entry.ts'
 import { initLocalDiagnostics, stopLocalDiagnostics } from './main/local-diagnostics-electron'
 import { initLocalRuntime, stopLocalRuntime } from './main/local-runtime'
 import { chromeAgentChannels } from './main/mexerica/chrome-agent/channels'
@@ -178,6 +180,7 @@ app.on('before-quit', () => {
 const DEFERRED_STARTUP_FALLBACK_MS = 1500
 let deferredStartupRan = false
 let deferredStartupTimer: ReturnType<typeof setTimeout> | null = null
+let skyberga: ReturnType<typeof startSkyberga> | undefined
 let quitting = false
 
 function clearDeferredStartupTimer() {
@@ -273,6 +276,7 @@ teardownOnQuit(app, () => {
   // Bounded by a timeout so quit never hangs.
   return Promise.allSettled([
     podExec.awaitNodeShellCleanup(2000),
+    ...(skyberga ? [skyberga.dispose()] : []),
     stopLocalRuntime(),
     stopProjectCommands(),
   ])
@@ -283,6 +287,7 @@ app
   .then(() => {
     routeFetchThroughChromium(net)
     registerAppProtocolHandler()
+    if (skybergaEnabled()) skyberga = startSkyberga()
     // Before any window exists: web-contents-created only fires for contents created
     // after registration, or the first window never gets the will-attach-webview hook.
     initBrowserSessionGuards()

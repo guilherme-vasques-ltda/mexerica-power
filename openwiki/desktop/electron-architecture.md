@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-15T00:20:20.354Z
 sources:
+  - id: openwiki-source-499968bb06e5d805c3c2a089
+    resource: repo://apps/backend/src/mexerica/skyberga/tools.test.ts
   - id: openwiki-source-fd6c3250f9cfa989e9a41618
     resource: repo://apps/backend/src/routes/desktop-crash-reports.ts
   - id: openwiki-source-d9b2b46a62e94fe33010575c
@@ -31,6 +33,12 @@ sources:
     resource: repo://apps/desktop/electron/main/auto-update.ts
   - id: openwiki-source-5489c5dd5582aaa9fda83c3b
     resource: repo://apps/desktop/electron/main/mexerica/engine/image-cards.test.ts
+  - id: openwiki-source-8a5dfc06a14bbd0d90a78922
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
+  - id: openwiki-source-87a84b418bf0af98a0ebf99b
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/decision-credentials.test.ts
+  - id: openwiki-source-5c2f5e7a6aacdbdfadfa5b08
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/session-controller.test.ts
   - id: openwiki-source-8ac59ced2fc93e1661bde732
     resource: repo://apps/desktop/electron/main/mexerica/vision/service.test.ts
   - id: openwiki-source-f9ad4c44326314597b837ecb
@@ -63,6 +71,14 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-entries/files.ts
   - id: openwiki-source-8c8862a71b62475a4b268c60
     resource: repo://apps/desktop/electron/mexerica/vault-restart.test.ts
+  - id: openwiki-source-7f3cd95bdf93fa1a691f2e63
+    resource: repo://apps/desktop/electron/mexerica/vault-totp/capture-guard.test.ts
+  - id: openwiki-source-b8bcf91121f7df343cc24fdf
+    resource: repo://apps/desktop/electron/mexerica/vault-totp/channels.test.ts
+  - id: openwiki-source-369da6320455f184d81c23d8
+    resource: repo://apps/desktop/electron/mexerica/vault-totp/platform.test.ts
+  - id: openwiki-source-ca876e8aee593d57a19d8f17
+    resource: repo://apps/desktop/electron/mexerica/vault-totp/store.test.ts
   - id: openwiki-source-f3af4922fd2e21c5554d49d8
     resource: repo://apps/desktop/electron/mexerica/voice-relay.test.ts
   - id: openwiki-source-4463255604fe8f01a082bdf9
@@ -89,6 +105,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/computers/LocalPressureNotice.test.tsx
   - id: openwiki-source-dadb387e6623cd7f1ae760c2
     resource: repo://apps/desktop/src/mexerica/project-workspaces/CommandOutput.test.tsx
+  - id: openwiki-source-d7e6bc58ebd82a421c10709b
+    resource: repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.test.tsx
+  - id: openwiki-source-094f70ff99e0b4a088579376
+    resource: repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.v13.test.tsx
   - id: openwiki-source-9357cb173aab298bc6da6c64
     resource: repo://apps/desktop/src/mexerica/startup-chunk.test.ts
   - id: openwiki-source-1be69a3e0436f2e6efcdd7dc
@@ -111,6 +131,10 @@ sources:
     resource: repo://apps/desktop/test-fixtures/projects/storage-snapshot.ts
   - id: openwiki-source-540f89b2e13706ed5c4d9ed4
     resource: repo://apps/desktop/vite.config.ts
+  - id: openwiki-source-f6bdc63133f5484c3eb22ed9
+    resource: repo://packages/skyberga/README.md
+  - id: openwiki-source-aab9686110f005bf052f20d4
+    resource: repo://packages/skyberga/src/providers.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -236,6 +260,22 @@ attachments, but it cannot see or read the unconfirmed attachments. If it
 rewrites the draft store, those references can be lost. This does not delete
 the original files.
 
+## Skyberga host
+
+The shared contract in `packages/skyberga` defines messages and validators.
+Electron main owns capture, execution and transport. The overlay subscribes
+to session snapshots; it does not decide authorization. Changing the active
+session or revoking consent invalidates prior decisions. Provider settings
+are chosen explicitly; an existing connection is not selected automatically.
+An uncertain action outcome is not retried automatically. See
+[Mac session modes](local-runtime.md#skyberga-on-macos).
+
+For decisions through OpenRouter, the person can choose between two options
+in Skyberga settings. The selection survives restarts and switching sources
+without changing the direct provider preference. Changing it clears the
+previous connection test and invalidates pending decisions and session
+consent. Switching back cannot restore a late test result.
+
 ## Image analysis
 
 Desktop lists compatible local connections without contacting a provider.
@@ -246,6 +286,17 @@ account switch or cancellation invalidates the pending result. A failed
 request does not fall back to another connection.
 
 ## Typed Vault entries
+
+### Device-local one-time codes
+
+The optional login setup is off by default. `MEXERICA_VAULT_TOTP` requires
+a packaged Windows app on Windows 10 version 2004 or later and a supported
+secure store. macOS and Linux do not offer setup. The separate setup window
+is tied to the selected login revision. The code setup remains on this
+computer, outside the synchronized entry. Removing the login removes its
+local setup as well. Screen and browser capture streams pause during setup.
+
+### Device approval and documents
 
 Desktop hides [Vault restart](../backend/data-model-and-persistence.md#starting-the-vault-again)
 when the server does not advertise it. On a supported server the user must

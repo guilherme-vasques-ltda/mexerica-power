@@ -15,16 +15,34 @@ sources:
     resource: repo://apps/backend/bin/nuphos-admin
   - id: openwiki-source-9cbadc6dcb63392414974201
     resource: repo://apps/backend/src/config.ts
+  - id: openwiki-source-dfc3f3d00be60b2fcf4da454
+    resource: repo://apps/backend/src/config/meetings.test.ts
+  - id: openwiki-source-1bbc2aedfd7b3c68e0ae8cd8
+    resource: repo://apps/backend/src/config/meetings.ts
+  - id: openwiki-source-251f5d5bf38fbe86d343721a
+    resource: repo://apps/backend/src/config/mexerica-ai-gateway.test.ts
+  - id: openwiki-source-9471657797dc5a48adaa85bb
+    resource: repo://apps/backend/src/config/mexerica-ai-gateway.ts
   - id: openwiki-source-2dc6ca9ddc5e9d11c6bc7afc
     resource: repo://apps/backend/src/config/mexerica-berga-autopilot.ts
   - id: openwiki-source-57b490f9f2d10d0695359964
     resource: repo://apps/backend/src/config/mexerica-computer-use.ts
+  - id: openwiki-source-5be6ada05c747a4b1dcd0f3e
+    resource: repo://apps/backend/src/config/mexerica-gmail-review.ts
   - id: openwiki-source-285debd9e1273ddf4e5c523f
     resource: repo://apps/backend/src/config/mexerica-memory.ts
+  - id: openwiki-source-0bfe0d42df0c2f65d778f043
+    resource: repo://apps/backend/src/config/mexerica-skyberga.ts
   - id: openwiki-source-e6f563f6dad85595ca2a8209
     resource: repo://apps/backend/src/config/mexerica-vault-entries.test.ts
   - id: openwiki-source-a5f6323474206982025c59f9
     resource: repo://apps/backend/src/config/mexerica-vault-entries.ts
+  - id: openwiki-source-777deb6c028f7784ddddad09
+    resource: repo://apps/backend/src/lib/meetings/meetings-join.test.ts
+  - id: openwiki-source-5cc06334eb06d1f46550a80b
+    resource: repo://apps/backend/src/lib/meetings/recall.test.ts
+  - id: openwiki-source-9404a09545525b671ebb879b
+    resource: repo://apps/backend/src/lib/meetings/recall.ts
   - id: openwiki-source-446f635f2fd4957faed4cf70
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
@@ -37,10 +55,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-ba4f6469bddeb1486b57063e
     resource: repo://apps/backend/src/mexerica/projects/area-routes.ts
+  - id: openwiki-source-c890698005169e0b1ac33da9
+    resource: repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts
   - id: openwiki-source-18d80687d8039a672ed72f3f
     resource: repo://apps/backend/src/mexerica/vault-approval/approval.ts
   - id: openwiki-source-69a6e30980a90a1f4a31bfbd
     resource: repo://apps/backend/src/mexerica/vault-entries/routes.ts
+  - id: openwiki-source-8a5dfc06a14bbd0d90a78922
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
@@ -197,7 +219,33 @@ default. Return trial Bots to their prior connection before disabling the
 server feature: existing embedded sessions will be refused, not migrated.
 See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-separate-from-installation).
 
+### Meeting settings
+
+Meeting transcription defaults to multilingual recognition on one mixed
+audio stream, with speaker identification. A call can specify its language.
+Separate speaker streams are optional. See [spoken mentions](../backend/acp-runtime-bridge.md#meeting-participation).
+
+An empty `RECALL_ALLOWED_TEAMS` list excludes all teams. Meeting tools are
+hidden for excluded teams. The defaults allow one concurrent Bot and 20
+joins per team per day, with five-minute limits for the waiting room and
+for nobody joining, and a two-hour call limit. Reaching the duration limit
+triggers departure. These settings do not replace [individual approval](../backend/acp-runtime-bridge.md#meeting-participation).
+
 ### Feature settings
+
+`MEXERICA_SKYBERGA_ENABLED` defaults to true. Set it to false to disable
+[Skyberga on macOS](../desktop/local-runtime.md#skyberga-on-macos).
+Availability is separate from the saved account preference, starting a
+session and consenting to actions or Live media.
+
+`MEXERICA_GMAIL_REVIEW` defaults to false. The deployment overlay passes
+the setting to the backend. Enabling it allows the
+[Gmail review flow](../backend/integrations-and-credentials.md#gmail-review-before-sending)
+without changing a pending proposal into an automatic send.
+
+`MEXERICA_AI_GATEWAY_L2_PRUNE` defaults to false. The deployment overlay
+passes it to the backend. It affects only eligible outgoing requests, not
+stored conversations. See [gateway context budget](../backend/conversations-and-turns.md#gateway-context-budget).
 
 `MEXERICA_CUA_ALLOWED_APPS` is optional. An empty list leaves app filtering
 off. When configured, [Computer Use](../desktop/local-runtime.md#computer-use-permissions)

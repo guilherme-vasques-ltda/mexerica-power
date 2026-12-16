@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1c4f16e7f77f70d9fc92b314e8619ff8d8190a521805332978e03ece144fd480",
+  "pageVersion": "sha256:8f5434941da53a8c10b1d653f083eb898ec2dc2a0b13481cf4ab75b7b1bdad45",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -294,7 +294,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:f3f5411bb31345fd2a0f34f646208205ae0a5bd378b4a6cb10fade30022cdc82"
+          "version": "repo-file-v1:sha256:aae51256f2b678d0e5ba2e962497a737041bccb03eab04faba2d0308e1f40641"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
@@ -650,7 +650,21 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.test.ts",
-          "version": "repo-file-v1:sha256:8761c228aedc20856db4627764309a99df9e5e0a10bfea5023ce53e320f48990"
+          "version": "repo-file-v1:sha256:de175cf12805c3ab9c95ee79257e4ba738b5ff62f924367d77cadf9c82b69153"
+        }
+      ]
+    },
+    {
+      "id": "claim_fe74146bc069286536ef9de3d67fa6a9",
+      "statement": "Desktop shows Gmail review decisions and the latest receipt. Only subject and body can be edited; the recipient remains fixed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/gmail-review/GmailReviewCard.test.tsx",
+          "version": "repo-file-v1:sha256:aef68624c77b9cdc824723ef044c477adc5844b0101e52f963b3c2a238aed333"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/approval-edit.test.ts",
+          "version": "repo-file-v1:sha256:d211df349d84d8934b7f70c495e945334bd1515cee1001bdb8ddc0fc2e59b780"
         }
       ]
     }

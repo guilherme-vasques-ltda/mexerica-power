@@ -222,7 +222,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts",
-          "version": "repo-file-v1:sha256:d0e3af03ead7c0330f27aac4d4adde0adcccc05e9cc56b239233f343f83ad591"
+          "version": "repo-file-v1:sha256:f6424888aeaad2b70e94ed6f666d9eb7ee3f81f5e62ec95c2efb7e69deaaddf1"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.ts",

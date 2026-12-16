@@ -9,11 +9,13 @@ import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution
 import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
 import { promoteQueued } from '../../../mexerica/computer-wait/promote'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
+import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
 import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
 import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
+import { ConversationControl } from '../../../mexerica/skyberga/ConversationControl'
 import { suspendedControl } from '../../../mexerica/voice/suspended-control'
 import { useVoiceSuspension } from '../../../mexerica/voice/useVoiceSuspension'
 import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
@@ -44,6 +46,7 @@ import { TurnRetryContext, useFailedTurnRetry } from './turnRetryContext'
 import { useOfferedSend } from './useOfferedSend'
 import { useOfflineOutbox } from './useOfflineOutbox'
 import { useSignInHold } from './useSignInHold'
+import { useSkybergaCropHost } from './useSkybergaCropHost'
 import { useTurnFailureActions } from './useTurnFailureActions'
 import { useViewOnlyNotice } from './useViewOnlyNotice'
 
@@ -89,6 +92,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     conversationCredentialSelector,
     visibleConversationCredentialSelector,
   } = c
+
+  useSkybergaCropHost(c)
+
   const { runtimeControl } = useConversationRuntimeControl(c)
   const signInHold = useSignInHold(activeTab)
   const readOnlyNotice = useViewOnlyNotice(c)
@@ -331,6 +337,19 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
             <div ref={setComposer} className="col-start-1 row-start-2 z-10">
               {shown && (
                 <ChatColumn key={shown.sessionId} sidebar={isSidebarMode}>
+                  {c.visible &&
+                    c.showingConversationPage &&
+                    teamId &&
+                    editableSessionId === shown.sessionId &&
+                    !foreignChat &&
+                    !switchingConversation && (
+                      <ConversationControl
+                        key={shown.sessionId}
+                        teamId={teamId}
+                        conversationId={shown.sessionId}
+                        send={stableSendInActive}
+                      />
+                    )}
                   {import.meta.env.DEV &&
                     teamId &&
                     shown.streaming &&
@@ -338,6 +357,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     !shown.readOnly && (
                       <McpCatalogApproval teamId={teamId} sessionId={shown.sessionId} />
                     )}
+                  {teamId && !shown.foreign && !shown.readOnly && serverHasConversation(shown) && (
+                    <GmailReviewPanel teamId={teamId} sessionId={shown.sessionId} />
+                  )}
                   <MexericaLiveCall tab={shown} panel={c} />
                   <TurnGuardNotice streamId={shown.streamId} />
                   {shown.messages.length === 0 ? (

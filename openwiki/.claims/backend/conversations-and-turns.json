@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d3975b90e15930ed8e97871489a6744fb170fee416310728b0e31cb538187eb8",
+  "pageVersion": "sha256:3bc99e4e196687d1d34cff4d5d5fd5d6f5e1e37a30ad0ff0d36e6fb063ecdbec",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -376,7 +376,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/tools-skilled/local-tools.ts",
-          "version": "repo-file-v1:sha256:7a4835867f9244a05a14e574cbf50fc5dd03802c89e99eb9093fffab102ff376"
+          "version": "repo-file-v1:sha256:abc87752cc97b18d27d4a531f7a75e4a82e0b7b3b2f511ca3b185090dc3f9d32"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/tools-skilled/decision-tools.ts",
@@ -547,6 +547,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/decision-cards/lifecycle.mongo.test.ts",
           "version": "repo-file-v1:sha256:639ab37b961557c29e078680607a95c385dabf8f7ada3a3f2a4282b754b48420"
+        }
+      ]
+    },
+    {
+      "id": "claim_37d4c50cc8ee5fc3b38471e7e164adbd",
+      "statement": "Optional pruning shortens older tool results only in outgoing non-hosted requests, retains two recent steps and does not rewrite the transcript. Oversized bodies still fail before reservation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/context-budget.ts",
+          "version": "repo-file-v1:sha256:c90d12a1eb60b346e20cbdd5cf485b60d1ef519a738a28725a77de2252284414"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/context-budget.test.ts",
+          "version": "repo-file-v1:sha256:c59524199e551ea213954e1ada6df6b5493181d15674fce78348d178f1589e2c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/ai-gateway-routes.mongo.test.ts",
+          "version": "repo-file-v1:sha256:75753cb34a13169a3e33b5862c3cb4d05f7eeccc40c337098fb5d0ba769a1439"
         }
       ]
     }

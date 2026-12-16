@@ -32,6 +32,7 @@ import { createNotebookRoutes, createMethodRoutes } from '@/lib/agent/memory-slo
 import { createBotStorageRoutes } from '@/mexerica/bot-storage/routes'
 import { createComputerWaitRoutes } from '@/mexerica/computer-wait/routes'
 import { createDeviceAppsRoutes } from '@/mexerica/device-apps/routes'
+import { createGmailReviewRoutes } from '@/mexerica/gmail-review-routes'
 import { createMessageQueueRoutes } from '@/mexerica/message-queue-routes'
 import { createReactionRoutes } from '@/mexerica/reactions/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
@@ -58,6 +59,7 @@ agent.route('/', createMethodRoutes())
 agent.route('/', createSharedProjectRoutes())
 agent.route('/', createReactionRoutes())
 agent.route('/', createTranscriptionRoutes())
+agent.route('/', createGmailReviewRoutes())
 
 export { chatSurfaceMessage } from './agent/chat-surface'
 export { launchQueuedChatTurn } from './agent/session-queue-turn'

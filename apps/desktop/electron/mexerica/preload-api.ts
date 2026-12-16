@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
 import { catalogPreloadApi } from './catalog-preload'
@@ -6,6 +5,7 @@ import { computerWaitPreloadApi } from './computer-wait-preload'
 import { deviceAppsPreloadApi } from './device-apps-preload'
 import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
+import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
@@ -51,6 +51,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaRemoveAccountSocialLink: (provider: string) =>
       ipcRenderer.invoke('mexerica:removeAccountSocialLink', provider),
     ...catalogPreloadApi,
+    ...gmailReviewPreloadApi,
     atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>
       ipcRenderer.invoke('atlas:chatConnectAnswer', teamId, answer),
     mexericaChatSettingsCapabilities: () => ipcRenderer.invoke('mexerica:chatSettingsCapabilities'),

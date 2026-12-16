@@ -33,7 +33,7 @@ type Args = {
   device?: string
 }
 
-const given = (value: unknown) => typeof value === 'string' && value.trim() !== ''
+const given = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 
 const READ_ONLY = new Set([
   'get_guide',
@@ -47,6 +47,45 @@ const READ_ONLY = new Set([
   'list_windows',
   'read',
 ])
+
+// Only known tool names belong in the audit. An unknown name can itself contain user data.
+const AUDIT_ACTIONS = new Map([
+  ['click', 'input'],
+  ['type_text', 'input'],
+  ['press_key', 'input'],
+  ['scroll', 'input'],
+  ['drag', 'input'],
+  ['launch_app', 'app'],
+  ['get_browser_state', 'browser'],
+  ['browser_click', 'browser'],
+  ['browser_type', 'browser'],
+  ['browser_navigate', 'browser'],
+  ['run_steps', 'batch'],
+  ['run_script', 'script'],
+])
+
+function auditCua(raw: Record<string, unknown>): string {
+  const { tool, arguments: input, code } = raw as Args
+
+  if (!given(tool))
+    return `[computer-use] tool=js category=script target=redacted${auditLength(code)}`
+  const category = READ_ONLY.has(tool) ? 'observation' : (AUDIT_ACTIONS.get(tool) ?? 'other')
+  const name = category === 'other' ? 'unknown' : tool
+  const text = tool === 'type_text' || tool === 'browser_type' ? input?.text : undefined
+
+  const size = auditLength(tool === 'run_script' ? input?.script : text)
+
+  return `[computer-use] tool=${name} category=${category} target=redacted${size}`
+}
+
+function auditLength(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  let characters = 0
+
+  for (const _character of value) characters++
+
+  return ` characters=${String(characters)}`
+}
 
 const cuaTool: DeviceTool = {
   name: 'local_cua',
@@ -75,13 +114,10 @@ const cuaTool: DeviceTool = {
       ...(args.timeout_ms ? { timeoutMs: args.timeout_ms } : {}),
     }
   },
-  audit: (raw) => {
-    const { tool, arguments: input, code } = raw as Args
-
-    if (nativeCuaCapability(tool)) return `[computer-use] ${String(tool)} [REDACTED]`
-
-    return `[computer-use] ${given(tool) ? [tool, JSON.stringify(input ?? {})].join(' ') : String(code)}`
-  },
+  audit: (raw) =>
+    nativeCuaCapability(raw.tool)
+      ? '[computer-use] ' + String(raw.tool) + ' [REDACTED]'
+      : auditCua(raw),
   publishedInput: safeCuaInput,
   privateOutput: (raw) => Boolean(nativeCuaCapability(raw.tool)),
   accessKind: (raw) => {

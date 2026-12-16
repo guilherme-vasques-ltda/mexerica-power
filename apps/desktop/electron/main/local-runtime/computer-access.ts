@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Standing agent access on this computer (MEP-393), kept on the computer
 // itself: what an agent may do without asking each time. Off until the people
 // managing the computer turn a kind on, here or from their phone. The Mac
@@ -6,12 +7,112 @@
 //
 // Runtime imports stay free of Electron so this loads under plain `node --test`.
 
-import { readFileSync, writeFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import {
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  watch,
+  writeFileSync,
+} from 'node:fs'
 import path from 'node:path'
 
 export type ComputerAccessKind = 'screen' | 'apps' | 'terminal'
 
 export type ComputerAccess = Record<ComputerAccessKind, boolean>
+
+type AccessRevocation = ComputerAccessKind | 'all'
+type RevocationListener = (kind: AccessRevocation) => void
+type StoredAccess = Partial<Record<ComputerAccessKind, unknown>> & {
+  revocations?: Partial<Record<ComputerAccessKind, string>>
+}
+type AccessFile = { fingerprint: string; settings?: StoredAccess }
+
+const monitors = new Map<
+  string,
+  {
+    listeners: Set<RevocationListener>
+    refresh: (notify?: boolean) => void
+    close: () => void
+  }
+>()
+
+function accessFile(dataDir: string): AccessFile {
+  const file = computerAccessFile(dataDir)
+
+  try {
+    const stat = statSync(file, { bigint: true })
+    const fingerprint = [stat.ino, stat.mtimeNs, stat.size].join(':')
+    const settings = JSON.parse(readFileSync(file, 'utf8')) as unknown
+
+    return settings && typeof settings === 'object' && !Array.isArray(settings)
+      ? { fingerprint, settings: settings as StoredAccess }
+      : { fingerprint }
+  } catch {
+    return { fingerprint: '' }
+  }
+}
+
+export function onComputerAccessRevoked(dataDir: string, listener: RevocationListener) {
+  const key = path.resolve(dataDir)
+  let monitor = monitors.get(key)
+
+  if (!monitor) {
+    mkdirSync(key, { recursive: true, mode: 0o700 })
+    let previous = accessFile(key)
+    const refresh = (notify = true) => {
+      const current = accessFile(key)
+      const before = previous
+
+      if (current.fingerprint === before.fingerprint) return
+      previous = current
+      if (!notify) return
+      if (!current.settings) {
+        revokeComputerAccess(key)
+
+        return
+      }
+      const tokens = current.settings.revocations
+
+      for (const kind of COMPUTER_ACCESS_KINDS) {
+        // Old writers have no tokens. A false field in their external write is a revocation.
+        const revoked = tokens?.[kind] && tokens[kind] !== before.settings?.revocations?.[kind]
+        const disabled =
+          current.settings[kind] === false && (!tokens || before.settings?.[kind] === true)
+
+        if (revoked || disabled) revokeComputerAccess(key, kind)
+      }
+    }
+    const watcher = watch(key, { persistent: false }, (_event, file) => {
+      if (!file || file === path.basename(computerAccessFile(key))) refresh()
+    })
+
+    watcher.on('error', () => revokeComputerAccess(key))
+    monitor = { listeners: new Set(), refresh, close: () => watcher.close() }
+    monitors.set(key, monitor)
+  }
+  const subscribed = monitor
+
+  subscribed.listeners.add(listener)
+  // Reconcile changes between the initial read and fs.watch becoming active.
+  subscribed.refresh()
+
+  const unsubscribe = () => {
+    subscribed.listeners.delete(listener)
+    if (subscribed.listeners.size === 0 && monitors.get(key) === subscribed) {
+      subscribed.close()
+      monitors.delete(key)
+    }
+  }
+
+  return Object.assign(unsubscribe, { refresh: () => subscribed.refresh() })
+}
+
+export function revokeComputerAccess(dataDir: string, kind: AccessRevocation = 'all'): void {
+  for (const listener of monitors.get(path.resolve(dataDir))?.listeners ?? []) listener(kind)
+}
 
 export const COMPUTER_ACCESS_KINDS: ComputerAccessKind[] = ['screen', 'apps', 'terminal']
 
@@ -38,30 +139,44 @@ export function computerAccessFile(dataDir: string): string {
 }
 
 export function readComputerAccess(dataDir: string): ComputerAccess {
-  try {
-    return parseComputerAccess(JSON.parse(readFileSync(computerAccessFile(dataDir), 'utf8')))
-  } catch {
-    return { ...DEFAULT_COMPUTER_ACCESS }
-  }
+  return parseComputerAccess(accessFile(dataDir).settings)
 }
 
 export function writeComputerAccess(dataDir: string, value: unknown): ComputerAccess {
-  const raw = (value ?? {}) as Partial<Record<ComputerAccessKind, unknown>>
-  const current = readComputerAccess(dataDir)
-  const next: ComputerAccess = {
-    screen: typeof raw.screen === 'boolean' ? raw.screen : current.screen,
-    apps: typeof raw.apps === 'boolean' ? raw.apps : current.apps,
-    terminal: typeof raw.terminal === 'boolean' ? raw.terminal : current.terminal,
-  }
+  return storeComputerAccess(dataDir, value)
+}
 
-  writeFileSync(computerAccessFile(dataDir), JSON.stringify(next))
+function storeComputerAccess(dataDir: string, value: unknown, notify = true): ComputerAccess {
+  const raw = (value ?? {}) as Partial<Record<ComputerAccessKind, unknown>>
+  const current = accessFile(dataDir).settings
+  const next = parseComputerAccess(current)
+  const revocations = { ...current?.revocations }
+
+  for (const kind of COMPUTER_ACCESS_KINDS) {
+    const setting = raw[kind]
+
+    if (typeof setting === 'boolean') next[kind] = setting
+    if (setting === false) revocations[kind] = randomUUID()
+  }
+  const file = computerAccessFile(dataDir)
+  const staging = `${file}.${randomUUID()}.tmp`
+
+  try {
+    writeFileSync(staging, JSON.stringify({ ...next, revocations }), { mode: 0o600 })
+    renameSync(staging, file)
+  } finally {
+    rmSync(staging, { force: true })
+  }
+  monitors.get(path.resolve(dataDir))?.refresh(notify)
 
   return next
 }
 
 /** Turns every kind off: what the emergency stop does. */
 export function stopAllComputerAccess(dataDir: string): ComputerAccess {
-  return writeComputerAccess(dataDir, { screen: false, apps: false, terminal: false })
+  revokeComputerAccess(dataDir)
+
+  return storeComputerAccess(dataDir, { screen: false, apps: false, terminal: false }, false)
 }
 
 /**

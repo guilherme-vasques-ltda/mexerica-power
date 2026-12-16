@@ -252,6 +252,11 @@ function isTestFile(path: string): boolean {
 }
 
 describe('.env.example ⇄ config module sync', () => {
+  test('documents the L2 rollout flag with its disabled default', () => {
+    expect(configEnvKeys().has('MEXERICA_AI_GATEWAY_L2_PRUNE')).toBe(true)
+    expect(readFileSync(ENV_EXAMPLE_PATH, 'utf8')).toMatch(/^MEXERICA_AI_GATEWAY_L2_PRUNE=false$/m)
+  })
+
   test('every config-module env key is documented in .env.example', () => {
     const undocumented = [...configEnvKeys()]
       .filter((k) => !INFRA_ALLOWLIST.has(k))

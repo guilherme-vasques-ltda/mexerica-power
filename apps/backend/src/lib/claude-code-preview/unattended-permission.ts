@@ -1,11 +1,75 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What an automatic turn may run when nobody is there to approve it (#4147).
 import { nuphosToolName, parseToolUpdate, prettifyToolTitle } from './preview-agent-update'
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 
-import type { OpenAbPermissionRequest } from './openab-acp-session'
+import type { OpenAbPermissionOption, OpenAbPermissionRequest } from './openab-acp-session'
 
 /** The tools an unattended turn may use on a channel that woke it: read it, and answer or react there. */
 const WAKING_CHANNEL_TOOLS = new Set(['channel_read', 'channel_post', 'message_react'])
+
+/**
+ * Tools that ALWAYS require an explicit human approval card — never bypassed by Full Access,
+ * never allowed unattended, and never cached via `allow_always`.
+ */
+export const ALWAYS_ASK_TOOLS: ReadonlySet<string> = new Set(['meeting_join'])
+
+export function isAlwaysAskTool(toolName: string | null | undefined): boolean {
+  return typeof toolName === 'string' && ALWAYS_ASK_TOOLS.has(toolName)
+}
+
+/** Resolves the classic Nuphos tool name from an OpenAB permission request (including dispatched calls). */
+export function resolveRevealedToolName(
+  toolCall: OpenAbPermissionRequest['toolCall'],
+  known?: KnownTool,
+): string | null {
+  if (known?.mcpToolName) return known.mcpToolName
+  const update = parseToolUpdate(toolCall.toolCallId, { ...toolCall })
+  const fromUpdate = update.kind === 'tool' ? nuphosToolName(update.mcpToolId) : null
+
+  return fromUpdate ?? nuphosToolName(toolCall.title)
+}
+
+/** Drops `allow_always` options for always-ask tools so a runtime cannot cache approval. */
+export function approvalOptionsForTool(
+  options: OpenAbPermissionOption[],
+  mustAsk: boolean,
+): OpenAbPermissionOption[] {
+  if (!mustAsk) return options
+  const filtered = options.filter((option) => option.kind !== 'allow_always')
+
+  return filtered.length > 0 ? filtered : options
+}
+
+export function alwaysAskDeniedText(title: string): string {
+  return `Not run: ${prettifyToolTitle(title)} always requires your explicit approval in the conversation.`
+}
+
+export function optionById(
+  options: OpenAbPermissionOption[],
+  optionId: unknown,
+): OpenAbPermissionOption | undefined {
+  return typeof optionId === 'string'
+    ? options.find((option) => option.optionId === optionId)
+    : undefined
+}
+
+export function allowOnce(options: OpenAbPermissionOption[]): OpenAbPermissionOption | undefined {
+  return options.find((option) => option.kind === 'allow_once')
+}
+
+/** A reject lets the turn go on with the refusal; a cancel ends it. */
+export function deniedOutcome(
+  options: OpenAbPermissionOption[],
+  answer: 'cancel' | 'reject',
+): { outcome: { outcome: 'cancelled' } | { outcome: 'selected'; optionId: string } } {
+  const rejected =
+    answer === 'reject' ? options.find((option) => option.kind === 'reject_once') : undefined
+
+  return rejected
+    ? { outcome: { outcome: 'selected', optionId: rejected.optionId } }
+    : { outcome: { outcome: 'cancelled' } }
+}
 
 /**
  * Whether an automatic turn may run this call without asking. Only reading the

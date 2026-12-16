@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:324f3357a409fed2bf9b685fd934e6f1e14ec6687bebe5a1f1588ad55099500c",
+  "pageVersion": "sha256:6a88ebfde4f5c3a4c7c2fe333e5bbeecb9b9b1da1845494b6b4b1849a5223a3e",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -52,11 +52,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts",
-          "version": "repo-file-v1:sha256:5efdd2496e80f4577749af1944d7574b75254f19448da998e679f9e799a3d7e0"
+          "version": "repo-file-v1:sha256:5384b75d5ec02abb7c54497d91cb5b650b37885babc421928702d7ac943c7d2f"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L147-L177",
-          "version": "repo-lines-v1:sha256:37571b91fe0bbdf733736a4e2a46af3fdacee70aefd254c3b273bf29d690c83f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MzM1ZmM4ZjNmMWU1Mjc4YzkxNDQxZDZjYmIyMTA5N2YwMTQzYzMwNmI3YWJkNWU4NjJkYTVhNzI0YTI3NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiYzUwZjA2ODQ5ZmZjYTc2M2NiYWJmZTBhNWEzNzVmNmQ2MmMyYTg1YWVmZWU2MWFhM2UxYWNmM2Y1MjViMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiMTkyYTFmOGNjODFhM2I0M2M3NjNjYjAyZTViNzhlNjgyOWEwZjkxYjQ3MDAyYjdiMjUzNGU4MmM5ZGE3M2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlZmRmZjU0MGZlNTE4ZTM3NjkxYzFmNmVlNGYzMGRlZWY2Nzk3MmU1MzVhMDEzY2I0NjRiOWE2ODc0NWVlOWYifQ"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L132-L198",
+          "version": "repo-lines-v1:sha256:3f7138112b1385cfd7e56b8ce88f2bd25fe5cba63c19bd9e8e5d466b0db6fe76:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3ZGNjZmNmMGIxNzhjMzliYmY3MzhkOTZlYTQ0OTI1YWQyZTc3ODFhNjY4ZGRjODgxNmM2NjY0OGJhMDNkYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYTBiNzEwNjY1NzY2N2FhYTFlZTBlYzAxYzQ5MTAxODk5MGRhYTM4YTZhYzdkNmIzNDJjZTRjMDRlN2YxNjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllZTE4NGE1ZTQxMDRmNTFmNDUzZTFiMDE4Y2M2YzMxMzcyZTgyMzA0NWFhZjU4MWFhYjVkMjBhYWNiMjQ4MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjMzFmZDMzNDlhM2M5OTdiZjljNGNkNmVjNjdkMjczM2Q2OGU1MmMxNWNjODVkNzAwMGNlZmY0MzUzODJiYjEifQ"
         }
       ]
     },
@@ -146,11 +146,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
-          "version": "repo-file-v1:sha256:0366d52f5e475f4ea774ef4b8e0c3cca2e7a4cf1ceb3b733998f6aadb3fcdc6a"
+          "version": "repo-file-v1:sha256:20f1453ed396e6b7dbce7f0edd77a9d40742971d1fc86b45eb0f855b5dca4355"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
-          "version": "repo-file-v1:sha256:36d6e7dd8b3287febba767e0f71af362a4a74cd48e3ee4b2cd4d2c32c08da4d5"
+          "version": "repo-file-v1:sha256:dd77a7c31db6575f81d6463f75af2afcf81787e714000eceb740ca1a4a0b1ec1"
         }
       ]
     },
@@ -228,11 +228,83 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts",
-          "version": "repo-file-v1:sha256:031d8d5e08a560660e51f60d2ef36e347353508c794dc1171c7f0188b1a42f1b"
+          "version": "repo-file-v1:sha256:74182a275efad31ee6b9afdd7f90804180e7278ecf78ee9811a8106dc5cd3b2a"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts",
-          "version": "repo-file-v1:sha256:53f93e6e5d25235218512e537595450122ae6076f8ed67ba8c1db81167df845a"
+          "version": "repo-file-v1:sha256:4331d8850c751ca9604a1f56a712a63c20f7a1168ff8a3a27fce9c18bfbb6061"
+        }
+      ]
+    },
+    {
+      "id": "claim_8e8c8c29fb94fc2060e4917e58d0b302",
+      "statement": "Joining a meeting requires individual approval even with Full Access. The Bot posts a localized pinned notice identifying itself and the transcript destination.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts",
+          "version": "repo-file-v1:sha256:74182a275efad31ee6b9afdd7f90804180e7278ecf78ee9811a8106dc5cd3b2a"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts",
+          "version": "repo-file-v1:sha256:d883fcd9bbb7301b4a85f24477f30765201fb97d81f49c500e553a5bfb21aa82"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/recall.test.ts",
+          "version": "repo-file-v1:sha256:3266f6f4854062bd0b6f59383c71c0a7e5f396b7d94bb8b74eb6a9b9221dc9e6"
+        }
+      ]
+    },
+    {
+      "id": "claim_f5f4117b9ca8992b52836aebb3505a16",
+      "statement": "The backend records a meeting before the provider join, reconciles missing end events and records duration including waiting time without duplicate settlement.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
+          "version": "repo-file-v1:sha256:ba431a190fc115afcb60c609e78ec8fa4069c852125abcafeaea9f9a86956b93"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
+          "version": "repo-file-v1:sha256:0f5add66cb22034a5fb17811f4f6d38511273b0bccda150aad1133e195d56c6f"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.test.ts",
+          "version": "repo-file-v1:sha256:f26d268a329917d5f4644601b963adf09bbedecf2cb33c90cbc5de6668fbd4a2"
+        }
+      ]
+    },
+    {
+      "id": "claim_71d4d0da3320bb7b43b5b0ac48913c94",
+      "statement": "Ordinary meeting speech and chat are buffered. Explicit spoken or chat mentions can wake the Task and the end event requests one review. Private operations require owner approval even with Full Access.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
+          "version": "repo-file-v1:sha256:27b33ad96f09fab5ba9ee583e065fac173102f3d2202112309982d450a43fef4"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/restricted-profile.ts",
+          "version": "repo-file-v1:sha256:c44d20115a902bea23f6652db8b2ad6060945146dd380ab881db4be35644681d"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
+          "version": "repo-file-v1:sha256:ba431a190fc115afcb60c609e78ec8fa4069c852125abcafeaea9f9a86956b93"
+        }
+      ]
+    },
+    {
+      "id": "claim_63c57bebf232eee4eb151037d093d5cc",
+      "statement": "Spoken Bot mentions support all ten app languages, with one active wake, a default fifteen-second cooldown and echo suppression.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/wake-detector.ts",
+          "version": "repo-file-v1:sha256:8f4c790c7d3d6a6b5007245391a62c40a647475681ee0600614fb2c6bca8d89b"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/wake-detector.test.ts",
+          "version": "repo-file-v1:sha256:d20f13bd3fde0b863676715dd397fd2d11cd356656316f4eb286f68a8f7fb0e4"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/wake-phrases.ts",
+          "version": "repo-file-v1:sha256:9a2d83b92b1f08fa23b5553e737d4f7cb9e388183ade4f4d6d82e1c43f265809"
         }
       ]
     }

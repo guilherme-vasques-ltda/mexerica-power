@@ -5,6 +5,7 @@
 // `authorization-rule`.
 import { randomUUID } from 'node:crypto'
 
+import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { getLocalActiveAgentRun, runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
@@ -16,7 +17,11 @@ import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '../openab-permission-brid
 import { askableInOwnerBotChat } from '../owner-bot-chat'
 import { publishPreviewFrame } from '../run-frame-bridge'
 import { runtimeProvider } from '../runtime-provider'
-import { unattendedDeniedText } from '../unattended-permission'
+import {
+  alwaysAskDeniedText,
+  isAlwaysAskTool,
+  unattendedDeniedText,
+} from '../unattended-permission'
 
 import { awaitDecisionOnce } from './decision-wait'
 
@@ -118,7 +123,9 @@ export async function approveAppForComputerUse(
     type: 'tool-input-available',
     toolName: 'local_cua',
     // `title` is what the card shows as its heading.
-    input: { title: request.message, app: request.meta.tool_params },
+    input: skybergaEnabled()
+      ? { title: 'Screen control' }
+      : { title: request.message, app: request.meta.tool_params },
   })
   if (await fullAccess(ctx, deps)) {
     // The transcript keeps what the agent was allowed to control without asking.
@@ -143,6 +150,7 @@ const RUNTIMES_THAT_ASK = new Set<OpenAbProvider>(['claude-code', 'codex', 'anti
 const APPROVAL_TITLES: Partial<Record<string, string>> = {
   local_cua: 'Screen control',
   local_browser: 'Browser control',
+  meeting_join: 'Joining a meeting',
 }
 
 /** Why this call may not run, or undefined once it may: the bridge's rules, decided here. */
@@ -153,18 +161,21 @@ async function refusal(
   deps: AppApprovalDeps,
 ): Promise<string | undefined> {
   if (name === 'local_cua' && args.tool === 'chrome_stop') return undefined
-  if (await fullAccess(ctx, deps)) return undefined
+  const alwaysAsk = isAlwaysAskTool(name)
+
+  if (!alwaysAsk && (await fullAccess(ctx, deps))) return undefined
   const title = APPROVAL_TITLES[name] ?? 'This action'
+  const shown = name === 'local_cua' ? safeCuaInput(args) : args
 
   // Nobody is there to answer an automatic turn's card, except in the owner's own Bot chat.
   if (ctx.turnOrigin === 'trigger' && !(await deps.ownerBotChat(ctx)))
-    return unattendedDeniedText(title)
+    return alwaysAsk ? alwaysAskDeniedText(title) : unattendedDeniedText(title)
   const card = approvalCard(ctx, deps, name)
 
   await card.publish({
     type: 'tool-input-available',
     toolName: name,
-    input: name === 'local_cua' ? safeCuaInput(args) : args,
+    input: skybergaEnabled() && shown === args ? { title } : shown,
   })
 
   const summary = name === 'local_cua' ? nativeCuaApprovalSummary(args) : undefined

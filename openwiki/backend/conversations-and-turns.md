@@ -55,6 +55,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts
   - id: openwiki-source-c0acfd7bc4302c11bad5a1a9
     resource: repo://apps/backend/src/lib/diagram-ops.test.ts
+  - id: openwiki-source-640d464eae5b87a453ab1ff6
+    resource: repo://apps/backend/src/mexerica/ai-gateway-routes.mongo.test.ts
   - id: openwiki-source-b3a555d1e473cc8fd4d6771f
     resource: repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts
   - id: openwiki-source-ffdb1f729b669df23932e340
@@ -75,6 +77,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts
   - id: openwiki-source-2eb74e91e36b4702dffa48d5
     resource: repo://apps/backend/src/mexerica/computer-access/command-approval.ts
+  - id: openwiki-source-5ebd344764b97d41c11e9565
+    resource: repo://apps/backend/src/mexerica/context-budget.test.ts
+  - id: openwiki-source-a04cfcc540362afc28d73196
+    resource: repo://apps/backend/src/mexerica/context-budget.ts
   - id: openwiki-source-34bc7aca9a0bb1fa5632babc
     resource: repo://apps/backend/src/mexerica/decision-cards/late-answer.ts
   - id: openwiki-source-ef1b443182082f67cedc7b35
@@ -291,6 +297,16 @@ adapter. It reserves and verifies tickets against the existing group and part
 without production registration or a public capability announcement.
 
 ## Runs and streaming
+
+### Gateway context budget
+
+When [optional context pruning](../operations/self-hosting-deployment.md#feature-settings)
+is enabled, the gateway can shorten older tool results in an outbound
+request of at least 96 KiB. It preserves user messages, message order,
+call identities and the two most recent steps. Only complete batches saving
+at least 16 KiB qualify. Hosted requests and ambiguous histories stay
+unchanged. The stored transcript is not rewritten or summarized. A request
+still over the cap returns 413 before reservation.
 
 The [history compatibility tests](../../apps/backend/src/lib/agent/ai-sdk-history-compat.test.ts)
 check that streamed text, tool states and attribution survive persistence.

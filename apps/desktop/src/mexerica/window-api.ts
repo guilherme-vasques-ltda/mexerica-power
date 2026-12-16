@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { LocalRuntimeState } from '../api/device-types'
 import type { AdminOp } from './admin/contract'
 import type { ComputerWaitWindowApi } from './computer-wait/window-api'
@@ -34,6 +33,7 @@ import type { EngineApi } from './engine/contract'
 import type { StorageWindowApi } from './files/window-api'
 import type { DraftWindowApi } from './files/attachment-upload'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
+import type { GmailReviewWindowApi } from './gmail-review/window-bridge'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
@@ -73,6 +73,7 @@ export type MexericaWindowApi = SealedWindowApi &
   DraftWindowApi &
   CatalogWindowApi &
   ComputerWaitWindowApi &
+  GmailReviewWindowApi &
   MexericaBridge
 
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi

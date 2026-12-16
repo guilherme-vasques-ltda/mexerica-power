@@ -12,7 +12,16 @@ beforeEach(() => {
     apiKey: 'key',
     region: 'us-west-2',
     webhookSecret: 'whsec_x',
+    sttProvider: 'deepgram',
+    deepgramModel: 'nova-3',
+    sttLanguage: 'multi',
+    useSeparateStreams: false,
+    allowedTeams: ['*'],
     botsPerTeamPerDay: 20,
+    maxConcurrentBotsPerTeam: 1,
+    waitingRoomTimeoutSeconds: 300,
+    nooneJoinedTimeoutSeconds: 300,
+    maxDurationSeconds: 7_200,
   }
 })
 
@@ -30,6 +39,8 @@ describe('createMeetingBot', () => {
   test('asks Recall to leave a call of notetakers, telling bots by name only', async () => {
     let sent: {
       automatic_leave?: {
+        waiting_room_timeout?: number
+        noone_joined_timeout?: number
         bot_detection?: Record<string, { timeout: number; activate_after: number }>
       }
     } = {}
@@ -49,14 +60,55 @@ describe('createMeetingBot', () => {
 
     const detection = sent.automatic_leave?.bot_detection
 
+    expect(sent.automatic_leave?.waiting_room_timeout).toBe(300)
+    expect(sent.automatic_leave?.noone_joined_timeout).toBe(300)
     // Judging by activity would take people who only type in the chat for bots, and Recall has no
     // way to turn it off, so it starts later than any call lasts.
     expect(detection?.using_participant_events?.activate_after).toBe(86_400)
     expect(detection?.using_participant_names?.timeout).toBe(60)
   })
+
+  test('defaults to Deepgram nova-3 multi with single mixed stream (1x STT cost) and supports per-call language', async () => {
+    let sent: {
+      recording_config?: {
+        transcript?: {
+          provider?: Record<string, unknown>
+          diarization?: { use_separate_streams_when_available?: boolean }
+        }
+      }
+    } = {}
+
+    globalThis.fetch = ((_url: string, init: RequestInit) => {
+      sent = JSON.parse(init.body as string)
+
+      return Promise.resolve(new Response(JSON.stringify({ id: 'bot' })))
+    }) as unknown as typeof fetch
+
+    await createMeetingBot({
+      meetingUrl: 'https://meet.google.com/a',
+      botName: 'B',
+      face: 'jpeg',
+      webhookUrl: 'https://w',
+    })
+    expect(sent.recording_config?.transcript).toEqual({
+      provider: { deepgram_streaming: { model: 'nova-3', language: 'multi' } },
+      diarization: { use_separate_streams_when_available: false },
+    })
+
+    await createMeetingBot({
+      meetingUrl: 'https://meet.google.com/a',
+      botName: 'B',
+      face: 'jpeg',
+      webhookUrl: 'https://w',
+      sttLanguage: 'pt-BR',
+    })
+    expect(sent.recording_config?.transcript?.provider).toEqual({
+      deepgram_streaming: { model: 'nova-3', language: 'pt-BR' },
+    })
+  })
 })
 
-test('tells everyone in the call, pinned, what the bot is and that they can make it leave', async () => {
+test('tells everyone in the call, pinned and localized, what the bot is and where transcripts go', async () => {
   let sent: { chat?: { on_bot_join?: { send_to: string; message: string; pin: boolean } } } = {}
 
   globalThis.fetch = ((_url: string, init: RequestInit) => {
@@ -70,11 +122,25 @@ test('tells everyone in the call, pinned, what the bot is and that they can make
     botName: 'Nova',
     face: 'jpeg',
     webhookUrl: 'https://w',
+    locale: 'en-US',
   })
 
   expect(sent.chat?.on_bot_join).toMatchObject({ send_to: 'everyone', pin: true })
   expect(sent.chat?.on_bot_join?.message).toStartWith("Hi, I'm Nova, an AI assistant")
+  expect(sent.chat?.on_bot_join?.message).toContain('/transcriptions')
   expect(sent.chat?.on_bot_join?.message).toContain('Ask me to leave')
+
+  await createMeetingBot({
+    meetingUrl: 'https://meet.google.com/a',
+    botName: 'Nova',
+    face: 'jpeg',
+    webhookUrl: 'https://w',
+    locale: 'pt-BR',
+  })
+
+  expect(sent.chat?.on_bot_join?.message).toStartWith('Olá! Sou Nova, assistente de IA no Mexerica')
+  expect(sent.chat?.on_bot_join?.message).toContain('/transcriptions')
+  expect(sent.chat?.on_bot_join?.message).toContain('áudio e vídeo não são gravados')
 })
 
 describe('leaveMeeting', () => {

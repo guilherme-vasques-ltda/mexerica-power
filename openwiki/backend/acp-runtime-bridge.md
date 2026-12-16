@@ -31,12 +31,32 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts
   - id: openwiki-source-e824a34d7041338b89c22485
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
+  - id: openwiki-source-fd1d93a0ca90140f1b91efd1
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts
   - id: openwiki-source-d377c76cdf0361df7b6e3dcf
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts
   - id: openwiki-source-a8e45670913cbdbfd8b232bb
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts
   - id: openwiki-source-3a3b0691cab6d4c386dbfc63
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts
+  - id: openwiki-source-7911ebeef16e0bddc6aced60
+    resource: repo://apps/backend/src/lib/meetings/meetings.ts
+  - id: openwiki-source-fe3d32dc3ad178dd4f1989bd
+    resource: repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts
+  - id: openwiki-source-5cc06334eb06d1f46550a80b
+    resource: repo://apps/backend/src/lib/meetings/recall.test.ts
+  - id: openwiki-source-4d18de164fdff57d04a20b60
+    resource: repo://apps/backend/src/lib/meetings/reconciler.test.ts
+  - id: openwiki-source-67b245f69d148d7d8fffa498
+    resource: repo://apps/backend/src/lib/meetings/reconciler.ts
+  - id: openwiki-source-fce5bf5280784d289b68a3b3
+    resource: repo://apps/backend/src/lib/meetings/restricted-profile.ts
+  - id: openwiki-source-9a190b37a59f32e6f0e656f3
+    resource: repo://apps/backend/src/lib/meetings/wake-detector.test.ts
+  - id: openwiki-source-1096f50f6334c3a3d0eef2be
+    resource: repo://apps/backend/src/lib/meetings/wake-detector.ts
+  - id: openwiki-source-9ba002f63b2d9b9fedc07cd1
+    resource: repo://apps/backend/src/lib/meetings/wake-phrases.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
@@ -162,7 +182,8 @@ approval, the request is refused.
 `handleOpenAbPermissionRequest` (`openab-permission-bridge.ts`) decides how an
 agent's ordinary tool-permission request is answered outside that exception:
 
-1. If the conversation has **Full Access** (session bypass), it selects the
+1. If **Full Access** applies and the action does not require an explicit
+   decision, the bridge selects the
    agent's `allow_once` option and emits an `authorization-decision` frame.
 2. A **headless** turn (trigger, wake-up) may auto-allow read-only and
    reply-where-called tools (`unattended-permission.ts`).
@@ -177,6 +198,31 @@ agent's ordinary tool-permission request is answered outside that exception:
    is delivered separately and cannot run the expired call.
 
 A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
+
+### Meeting participation
+
+Ordinary speech and chat are buffered in order without starting an agent
+turn. A direct chat mention or explicitly calling the Bot by name can wake
+the Task with recent context. Spoken calls are recognized across all ten
+app languages. Only one spoken request runs at a time, with a default
+15-second cooldown. Playback echoes do not trigger another response.
+The end event requests one final review of the
+[transcript](data-model-and-persistence.md#meeting-bot-records).
+The restricted meeting profile requires owner approval for private email,
+Drive and CRM operations even when Full Access is selected.
+
+The server records a pending meeting Bot before requesting a join. A
+rejection marks it failed. If chat creation and departure both fail,
+the active record remains available for reconciliation. A lost end event
+can be recovered from the provider. Duration runs from joining, including
+the waiting room, through the end of the call. Usage is recorded once per
+Bot; retrying an unsettled record does not duplicate it.
+
+`meeting_join` always requires a person's approval for that call, even
+with Full Access. There is no standing approval. Unattended turns without
+an eligible owner chat cannot join. The meeting Bot posts a pinned notice
+in the caller's language identifying itself and explaining where transcripts
+go. See [meeting settings](../operations/self-hosting-deployment.md#meeting-settings).
 
 ## Mexerica tools exposed to the agent
 

@@ -99,8 +99,13 @@ export default defineConfig(({ command }) => ({
         },
       },
       preload: {
-        // `browser-preload` runs in Dock browser pages (see webview-guard.ts).
-        input: { preload: 'electron/preload.ts', 'browser-preload': 'electron/browser-preload.ts' },
+        // `browser-preload` runs in Dock browser pages (see webview-guard.ts); the Vault's one-time
+        // code setup window has a preload of its own (electron/mexerica/vault-totp/setup-window.ts).
+        input: {
+          preload: 'electron/preload.ts',
+          'browser-preload': 'electron/browser-preload.ts',
+          'vault-totp-setup-preload': 'electron/mexerica/vault-totp/setup-preload.ts',
+        },
         vite: {
           build: {
             outDir: 'dist-electron',
@@ -109,7 +114,7 @@ export default defineConfig(({ command }) => ({
               output: {
                 format: 'cjs',
                 entryFileNames: '[name].cjs',
-                // Two entries need it on; neither imports the other or anything dynamic, so no chunks.
+                // Several entries need it on; none imports another or anything dynamic, so no chunks.
                 codeSplitting: true,
               },
             },
@@ -121,6 +126,7 @@ export default defineConfig(({ command }) => ({
   build: {
     outDir: 'dist',
     rolldownOptions: {
+      input: ['index.html', 'local-runtime/skyberga-hud.html'],
       output: {
         codeSplitting: {
           groups: [

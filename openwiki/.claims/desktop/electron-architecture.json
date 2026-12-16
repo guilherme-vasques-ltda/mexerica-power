@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fb804f97949b705dea7b498e7436b6eae01e3f8c89a1f265c6133f5341209723",
+  "pageVersion": "sha256:69b69ac5e5a44109b9d2128b01432877da1c84abd7a15fe87795c0e982af3758",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:c090aae3104840986d3fef12d1770712fef825f438584d2acee1c5120bb84c04"
+          "version": "repo-file-v1:sha256:a14e70f4e6b5230543c911a41795676bfb970903ebcfc8a27548b9a352481fc8"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
-          "version": "repo-file-v1:sha256:972ce076f78b0dbe488579032624e06a64b7c1abc963c275d904b4b873aab5fa"
+          "version": "repo-file-v1:sha256:40077f5c78d645d43cabb37c88e84c1e9887c058bc63bb1f71a51799f06957a4"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:12594030e0167d297e11f4012dd50de3a3ae82ef8402b030bf6601153c490b29"
+          "version": "repo-file-v1:sha256:b1900ccf4985643e7d3c7f19aa28caa2ca1b02dfb8ecf332f277f44799291da2"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:920b9d838610271ae10b0e7f1709cb1d7f2370913f14e3fc426977b00d5382b9"
+          "version": "repo-file-v1:sha256:0d9912495531d271b45bd6403ba97db2b62d5bedec04c1d71b1241859859bc85"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:920b9d838610271ae10b0e7f1709cb1d7f2370913f14e3fc426977b00d5382b9"
+          "version": "repo-file-v1:sha256:0d9912495531d271b45bd6403ba97db2b62d5bedec04c1d71b1241859859bc85"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:920b9d838610271ae10b0e7f1709cb1d7f2370913f14e3fc426977b00d5382b9"
+          "version": "repo-file-v1:sha256:0d9912495531d271b45bd6403ba97db2b62d5bedec04c1d71b1241859859bc85"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:920b9d838610271ae10b0e7f1709cb1d7f2370913f14e3fc426977b00d5382b9"
+          "version": "repo-file-v1:sha256:0d9912495531d271b45bd6403ba97db2b62d5bedec04c1d71b1241859859bc85"
         }
       ]
     },
@@ -114,11 +114,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx",
-          "version": "repo-file-v1:sha256:e17d6d684f55cbd73c2c00785968b7eb1ffb3aa32dc9ce27f8d936d3b2aa578c"
+          "version": "repo-file-v1:sha256:a0de389c7d612f779b75e2211c269cb81ea0ccdb1c6eb74fe8d8c663cc650ad1"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/channels.test.ts",
-          "version": "repo-file-v1:sha256:9ba97d41800fc59f456dc6a3172768cb659bc790783c2fe92fa49a96492de1fa"
+          "version": "repo-file-v1:sha256:171497639b308cfe98eb89bbca2a6038048469e4593e58dfe8a7fb5d50683836"
         }
       ]
     },
@@ -168,7 +168,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/preload-parts/subframe-lock.test.ts",
-          "version": "repo-file-v1:sha256:70a0801a8d0cd165691310c68ad2cd19d67e3c8d9b1c13e710a792518fa31007"
+          "version": "repo-file-v1:sha256:a069223ae45fafc2adf464ae78bb6501dfef2bf519e09526ca6d72a9a076e3a9"
         },
         {
           "resource": "repo://apps/desktop/electron/main/visualize-frame-guard.test.ts",
@@ -242,7 +242,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:12594030e0167d297e11f4012dd50de3a3ae82ef8402b030bf6601153c490b29"
+          "version": "repo-file-v1:sha256:b1900ccf4985643e7d3c7f19aa28caa2ca1b02dfb8ecf332f277f44799291da2"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",
@@ -381,6 +381,72 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-data/StorageActions.tsx",
           "version": "repo-file-v1:sha256:074d462457a35ac14bd00ae278feef4fa9a9d43947d82dc2e24d1dd6f16bcae3"
+        }
+      ]
+    },
+    {
+      "id": "claim_ba3a4b440338388addf0fae963948057",
+      "statement": "Device-local code setup requires an opted-in packaged supported Windows build and secure storage. It binds to the login revision and prevents capture while active.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/platform.test.ts",
+          "version": "repo-file-v1:sha256:f174fdabe1b46258c904376432fb17da71391b966fa44b4a049e42cff577abd3"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/store.test.ts",
+          "version": "repo-file-v1:sha256:6bb7514272c9040918284176c8d27c37ff109ac13041d8ca2447b29f10e848bc"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/capture-guard.test.ts",
+          "version": "repo-file-v1:sha256:7309715451185c53615c7e86d19c4f84b0723428e9be63906aafbbc713d37d46"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/channels.test.ts",
+          "version": "repo-file-v1:sha256:cd58b7fad124d4aff388515dddfd702c5043c62ed8ec9fd8ca7dc8098c56d1b2"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf2d3a33597ceba1a9208bbe2a92a09e",
+      "statement": "Electron main owns Skyberga transport and execution; the overlay reflects session snapshots. A revoked or uncertain operation is not silently retried.",
+      "evidence": [
+        {
+          "resource": "repo://packages/skyberga/README.md",
+          "version": "repo-file-v1:sha256:6ca71843f7cd9415c9c3d97ae8ee6fb9440962f2aba6fa0f5fa87dcff9fb318c"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skyberga/tools.test.ts",
+          "version": "repo-file-v1:sha256:c3bd526cb666dd61a1ca7c3cb1a5438503d1c0f5538a3d4218f7c28ff43b7810"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.v13.test.tsx",
+          "version": "repo-file-v1:sha256:a25bef7384361e6d11b529997a07f0c763284301393798b5e7ce19d594e40bbf"
+        }
+      ]
+    },
+    {
+      "id": "claim_11f31d4eae18176f3fa4ce19c83fa2e6",
+      "statement": "The OpenRouter decision selection persists independently of direct settings. Changes invalidate pending decisions, prior consent and late test results.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/session-controller.test.ts",
+          "version": "repo-file-v1:sha256:b40a7174c302067ba2226966e4a0705c8026870ac0a77d0a0e4a7879fba45ee1"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/decision-credentials.test.ts",
+          "version": "repo-file-v1:sha256:d8dfba792bce1105ccc2dc4e4067aba28d067fbd2fa0c2f12b38da35c0b7e13d"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.test.tsx",
+          "version": "repo-file-v1:sha256:95575acb1222e83e0881ffaf3e4d1b0042f18afc0fe04a49f5f3ca6257105909"
+        },
+        {
+          "resource": "repo://packages/skyberga/src/providers.test.ts",
+          "version": "repo-file-v1:sha256:c0bbf2a713489febefed67f8ea1d6d23bed7dbe5412d79b005da73a56618cebf"
         }
       ]
     }

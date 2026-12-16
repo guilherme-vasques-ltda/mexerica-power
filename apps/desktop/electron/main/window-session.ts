@@ -139,6 +139,13 @@ export function trackWindow(win: BrowserWindow, restored: SavedWindow | null) {
   scheduleSave()
 }
 
+export function activeWindowPane(win: BrowserWindow, account: string) {
+  const saved = tracked.get(win)
+  const surface = saved?.account === account ? saved.surface : null
+
+  return surface?.panes[surface.activeId]
+}
+
 export function initWindowSessionChannels() {
   ipcMain.handle('window-session:take-surface', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)
