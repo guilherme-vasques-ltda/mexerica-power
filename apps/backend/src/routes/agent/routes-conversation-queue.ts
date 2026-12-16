@@ -4,6 +4,8 @@
 
 import { getReadableConversation } from '@/lib/agent/db'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
+import { isLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { alreadyStarted, notWaiting } from '@/mexerica/computer-wait/promotion-guards'
 import { TRANSCRIPT_SOURCES, usageHeld } from '@/lib/agent/pending-message-types'
 import { removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
@@ -154,7 +156,7 @@ export async function ownQueued(
 
 /** Takes the sender's own waiting message off the queue, so nothing else can run it. */
 export async function takeOwnQueued(
-  conversation: { userId: string; sessionId: string; teamId?: string },
+  conversation: { userId: string; sessionId: string; teamId?: string; runtimeId?: string },
   userId: string,
   messageId: string,
 ) {
@@ -169,7 +171,11 @@ export async function takeOwnQueued(
     message.computerWait?.waitId,
   )
 
-  if (!message.computerWait && conversation.teamId) {
+  if (
+    message.source === 'app' &&
+    !message.computerWait &&
+    isLocalRuntimeId(conversation.runtimeId)
+  ) {
     const cancelledPromoted = await cancelQueuedComputerWait(
       conversation as AgentConversation,
       userId,
@@ -190,13 +196,8 @@ export async function takeOwnQueued(
 async function cancelHeld(waitId: string, userId: string) {
   const outcome = await cancelComputerWait(waitId, userId)
 
-  if (outcome === 'gone') throw new AppError(404, 'not_found', 'This message is no longer waiting')
-  if (outcome === 'started')
-    throw new AppError(
-      409,
-      'computer_wait_already_started',
-      'This message has already started sending',
-    )
+  if (outcome === 'gone') throw notWaiting()
+  if (outcome === 'started') throw alreadyStarted()
   if (outcome === 'expired')
     throw new AppError(
       409,

@@ -127,7 +127,13 @@ export async function dismissComputerWaitDraft(
 export async function heldMessageExists(teamId: string, sessionId: string, messageId: string) {
   return Boolean(
     await computerWaits().findOne(
-      { teamId, sessionId, messageId, terminalReason: { $ne: 'promotion_conflict' } },
+      {
+        teamId,
+        sessionId,
+        messageId,
+        terminalReason: { $ne: 'promotion_conflict' },
+        promotionPending: { $ne: true },
+      },
       { projection: { _id: 1 } },
     ),
   )

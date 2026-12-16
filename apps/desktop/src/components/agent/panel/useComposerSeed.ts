@@ -62,7 +62,10 @@ export function useComposerSeed(
           if (accepted) clearDraft()
           else {
             addSeedFiles()
-            insertText(pendingSeed.text, { appendToEnd: true, mentions: pendingSeed.mentions })
+            insertText(pendingSeed.text, {
+              appendToEnd: true,
+              ...(pendingSeed.mentions?.length ? { mentions: pendingSeed.mentions } : {}),
+            })
           }
           onSeedConsumed?.()
         }
@@ -83,7 +86,10 @@ export function useComposerSeed(
         if (pendingSeed.mode === 'mention') {
           insertMention(pendingSeed.text, { appendToEnd: true })
         } else {
-          insertText(pendingSeed.text, { appendToEnd: true, mentions: pendingSeed.mentions })
+          insertText(pendingSeed.text, {
+            appendToEnd: true,
+            ...(pendingSeed.mentions?.length ? { mentions: pendingSeed.mentions } : {}),
+          })
         }
       }
       onSeedConsumed?.()

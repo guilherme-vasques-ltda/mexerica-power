@@ -4,7 +4,13 @@ import { test } from 'bun:test'
 import { Window } from 'happy-dom'
 
 import { mentionedMembers, optionChip } from './composerMentionChips'
-import { insertTextIntoEditor, readEditorText } from './composerSerialize'
+import { insertTextIntoEditor, readEditorText, restoreEditorText } from './composerSerialize'
+import {
+  claimComposerDrafts,
+  clearComposerDrafts,
+  loadComposerDraft,
+  saveComposerDraft,
+} from './composerDrafts'
 
 import type { AgentConversation } from '../../../api'
 
@@ -41,4 +47,47 @@ test('restoring a draft with mentions recreates teammate mention chips', () => {
   insertTextIntoEditor(editor, 'Oi @Mei Chen, veja isso', { appendToEnd: true, mentions })
   assert.equal(readEditorText(editor), 'Oi @Mei Chen, veja isso')
   assert.deepEqual(mentionedMembers(editor), mentions)
+})
+
+test('draft restoration preserves distinct IDs for teammates sharing a display name and across reload', () => {
+  const dupes = [
+    { id: 'u-alex-1', displayName: 'Alex' },
+    { id: 'u-alex-2', displayName: 'Alex' },
+  ]
+  const editor = dom.document.createElement('div') as unknown as HTMLDivElement
+
+  insertTextIntoEditor(editor, 'Ask @Alex then @Alex', { appendToEnd: true, mentions: dupes })
+  assert.deepEqual(mentionedMembers(editor), dupes)
+
+  const storage = new Map<string, string>()
+  const fakeStorage = {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      storage.set(key, value)
+    },
+    removeItem: (key: string) => {
+      storage.delete(key)
+    },
+  }
+
+  claimComposerDrafts('user', fakeStorage)
+  saveComposerDraft(
+    'team:session',
+    {
+      text: readEditorText(editor),
+      filePaths: [],
+      folderPaths: [],
+      mentions: mentionedMembers(editor),
+    },
+    fakeStorage,
+  )
+  const reloaded = loadComposerDraft('team:session', fakeStorage)
+
+  assert.deepEqual(reloaded?.mentions, dupes)
+  const restoredEditor = dom.document.createElement('div') as unknown as HTMLDivElement
+
+  restoreEditorText(restoredEditor, reloaded?.text ?? '', 0, reloaded?.mentions)
+  assert.equal(readEditorText(restoredEditor), 'Ask @Alex then @Alex')
+  assert.deepEqual(mentionedMembers(restoredEditor), dupes)
+  clearComposerDrafts(fakeStorage)
 })

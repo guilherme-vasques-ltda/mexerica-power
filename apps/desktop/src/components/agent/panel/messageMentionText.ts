@@ -5,6 +5,27 @@ export const MENTION_HREF = '#mention:'
 /** A chat's agent, told apart from a person's id in a mention link. */
 export const AGENT_MENTION = 'agent:'
 
+/** DOM attribute storing the mentioned teammate ID on a composer mention chip. */
+export const MENTION_ATTR = 'data-mention-user-id'
+
+/** The teammates the editor's chips mention, once each, named as the chip shows them. */
+export function mentionedMembers(el: HTMLElement | null): AgentMessageMention[] {
+  const chips =
+    typeof el?.querySelectorAll === 'function'
+      ? el.querySelectorAll<HTMLElement>(`[${MENTION_ATTR}]`)
+      : []
+  const byId = new Map<string, string>()
+
+  for (const chip of chips) {
+    const id = chip.getAttribute(MENTION_ATTR)
+    const name = chip.textContent?.replace(/^@/, '') ?? ''
+
+    if (id && name && !byId.has(id)) byId.set(id, name)
+  }
+
+  return [...byId].map(([id, displayName]) => ({ id, displayName }))
+}
+
 export function parseMentions(value: unknown): AgentMessageMention[] | undefined {
   if (!Array.isArray(value)) return undefined
   const mentions = value.flatMap((item: Partial<AgentMessageMention> | null) =>
@@ -69,16 +90,34 @@ function pushTextSegment(segments: MentionSegment[], text: string) {
   else segments.push({ type: 'text', text })
 }
 
+function nextMentionForName(
+  byName: Map<string, AgentMessageMention[]>,
+  name: string | undefined,
+): AgentMessageMention | undefined {
+  const queue = name ? byName.get(name) : undefined
+
+  if (!queue?.length) return undefined
+
+  return queue.length > 1 ? queue.shift() : queue[0]
+}
+
 /**
  * Splits `text` into plain text and `@Name` teammate mentions outside fenced code blocks.
- * Longer names first, so `@Mei Chen` beats `@Mei`.
+ * Longer names first, so `@Mei Chen` beats `@Mei`; duplicate display names match in order.
  */
 export function mentionSegments(
   text: string,
   mentions: AgentMessageMention[] | undefined,
 ): MentionSegment[] {
   if (!mentions?.length || !text.includes('@')) return [{ type: 'text', text }]
-  const byName = new Map(mentions.map((mention) => [mention.displayName, mention]))
+  const byName = new Map<string, AgentMessageMention[]>()
+
+  for (const mention of mentions) {
+    const list = byName.get(mention.displayName)
+
+    if (list) list.push(mention)
+    else byName.set(mention.displayName, [mention])
+  }
   const names = [...byName.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp)
 
   if (names.length === 0) return [{ type: 'text', text }]
@@ -90,7 +129,7 @@ export function mentionSegments(
 function splitWithFences(
   text: string,
   pattern: RegExp,
-  byName: Map<string, AgentMessageMention>,
+  byName: Map<string, AgentMessageMention[]>,
 ): MentionSegment[] {
   const segments: MentionSegment[] = []
   let prose: string[] = []
@@ -108,8 +147,7 @@ function splitWithFences(
 
     for (const match of chunk.matchAll(pattern)) {
       const at = match.index
-      const name = match[1]
-      const mention = name ? byName.get(name) : undefined
+      const mention = nextMentionForName(byName, match[1])
 
       if (!mention) continue
       pushTextSegment(segments, chunk.slice(cursor, at))

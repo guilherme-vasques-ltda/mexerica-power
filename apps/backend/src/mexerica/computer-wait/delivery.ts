@@ -180,10 +180,9 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
     : await enqueuePendingUserMessage(wait.ownerUserId, wait.sessionId, ref)
 
   if (!repaired) return
-  const checkNow = effectiveNow()
   const afterWrite = await findComputerWait(wait._id)
 
-  if (afterWrite?.status !== 'waiting' || afterWrite.expiresAt <= checkNow) {
+  if (afterWrite?.status !== 'waiting' || afterWrite.expiresAt <= effectiveNow()) {
     // Cancel or expiry won while writing Redis; drop the stale reference immediately.
     await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
 

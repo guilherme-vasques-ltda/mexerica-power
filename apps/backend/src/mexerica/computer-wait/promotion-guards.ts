@@ -43,6 +43,26 @@ export async function abandonPromotion(wait: ComputerWait) {
   if (closed) await releaseAttachments(closed, now)
 }
 
+/** Closes stalled pre-swap promotions whose un-stamped queue entries moved to new slots. */
+export async function abandonReorderedPromotions(
+  ownerUserId: string,
+  sessionId: string,
+  movedIds: readonly string[],
+): Promise<void> {
+  if (movedIds.length === 0) return
+  const pending = await computerWaits()
+    .find({
+      ownerUserId,
+      sessionId,
+      messageId: { $in: [...movedIds] },
+      status: 'waiting',
+      promotionPending: true,
+    })
+    .toArray()
+
+  for (const wait of pending) await abandonPromotion(wait)
+}
+
 /** Waits briefly for an in-flight promotion of the same intent to finish its Redis swap. */
 export async function resolvePriorPromotion(args: {
   teamId: string
@@ -87,10 +107,16 @@ export async function resolvePriorPromotion(args: {
 
       return receipt(prior)
     }
-    await computerWaits().updateOne(
+    const updated = await computerWaits().findOneAndUpdate(
       { _id: prior._id, status: 'waiting' },
       { $unset: { promotionPending: '' } },
+      { returnDocument: 'after' },
     )
+
+    if (updated) return receipt(updated)
+    prior = await computerWaits().findOne(filter)
+    if (!prior) return null
+    assertPriorUsable(prior, messageId)
   }
 
   return receipt(prior)

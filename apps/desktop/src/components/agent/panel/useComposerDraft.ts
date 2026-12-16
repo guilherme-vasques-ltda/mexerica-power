@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { isImageAttachmentPath } from './attachments.ts'
 import { loadComposerDraft, saveComposerDraft } from './composerDrafts.ts'
 import { restoreEditorText } from './composerSerialize.ts'
+import { mentionedMembers } from './messageMentionText.ts'
 
 import type { ComposerDraft } from './composerDrafts.ts'
 import type { ComposerState } from './useComposerState'
@@ -43,6 +44,7 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
 
     if (!key || !ref.current) return
     const attachments = restoredAttachments.current ?? { filePaths, deferredPreviewPaths }
+    const mentions = mentionedMembers(ref.current)
 
     pending.current = {
       key,
@@ -53,6 +55,7 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
         ...(attachments.deferredPreviewPaths?.length && {
           deferredPreviewPaths: attachments.deferredPreviewPaths,
         }),
+        ...(mentions.length > 0 && { mentions }),
       },
     }
     window.clearTimeout(timer.current)
@@ -77,6 +80,7 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
         el,
         draft?.text ?? '',
         draft?.filePaths.filter(isImageAttachmentPath).length,
+        draft?.mentions,
       )
       const restored = {
         filePaths: draft?.filePaths ?? [],

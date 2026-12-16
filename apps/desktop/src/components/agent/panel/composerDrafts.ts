@@ -1,9 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { parseMentions } from './messageMentionText.ts'
+
+import type { AgentMessageMention } from '../../../api/agent-types'
+
 export type ComposerDraft = {
   text: string
   filePaths: string[]
   folderPaths: string[]
   deferredPreviewPaths?: string[]
+  mentions?: AgentMessageMention[]
 }
 
 type StoredDraft = ComposerDraft & { updatedAt: number }
@@ -50,11 +55,14 @@ function decodeDraft(value: SerializedDraft | null): StoredDraft | null {
     deferred.push(path)
   }
 
+  const mentions = parseMentions(value.mentions)
+
   return {
     text: value.text,
     filePaths: paths,
     folderPaths: strings(value.folderPaths),
     ...(deferred.length > 0 && { deferredPreviewPaths: deferred }),
+    ...(mentions?.length && { mentions }),
     updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : 0,
   }
 }
@@ -157,6 +165,7 @@ export function loadComposerDraft(key: string, storage = defaultStorage()): Comp
         ...(draft.deferredPreviewPaths?.length && {
           deferredPreviewPaths: draft.deferredPreviewPaths,
         }),
+        ...(draft.mentions?.length ? { mentions: draft.mentions } : {}),
       }
     : null
 }

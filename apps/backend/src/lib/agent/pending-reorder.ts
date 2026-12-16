@@ -3,11 +3,28 @@
 
 import { config } from '@/config'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
+import { abandonReorderedPromotions } from '@/mexerica/computer-wait/promotion-guards'
 import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wait/rules'
 
 import { localQueues, pendingKey, tryRedis } from './pending-messages'
 
 import type { PendingUserMessage } from './pending-message-types'
+
+/** Re-keys a moved queue entry to occupy `slot`'s durable or arrival position. */
+export function applySlotOrder(
+  entry: PendingUserMessage,
+  slot: PendingUserMessage | undefined,
+): PendingUserMessage {
+  const targetSeq = slot?.queueSequence
+  const unsequenced = typeof targetSeq !== 'number' || typeof entry.queueSequence !== 'number'
+  const receivedAt = unsequenced && slot?.receivedAt ? slot.receivedAt : entry.receivedAt
+  const updated: PendingUserMessage = { ...entry, receivedAt }
+
+  if (typeof targetSeq === 'number') updated.queueSequence = targetSeq
+  else delete updated.queueSequence
+
+  return updated
+}
 
 /**
  * Run these waiting messages in this order, in the places they hold: they swap
@@ -48,15 +65,13 @@ export async function reorderPendingUserMessages(
   const moved = places.map((place, i) => {
     const entry = byId.get(ids[i]!)!
     const slot = queue[place]
-    const unsequenced =
-      typeof slot?.queueSequence !== 'number' || typeof entry.queueSequence !== 'number'
 
-    return {
-      ...entry,
-      queueSequence: slot?.queueSequence,
-      ...(unsequenced && slot?.receivedAt ? { receivedAt: slot.receivedAt } : {}),
-    }
+    return entry === slot ? entry : applySlotOrder(entry, slot)
   })
+
+  const movedIds = places.flatMap((place, i) =>
+    byId.get(ids[i]!) !== queue[place] ? [ids[i]!] : [],
+  )
 
   if (!raws) {
     const current = localQueues.get(key)
@@ -67,6 +82,8 @@ export async function reorderPendingUserMessages(
 
     for (const [i, place] of places.entries()) next[place] = moved[i]!
     localQueues.set(key, next)
+    if (barrier && movedIds.length > 0)
+      await abandonReorderedPromotions(userId, sessionId, movedIds)
 
     return true
   }
@@ -103,6 +120,8 @@ export async function reorderPendingUserMessages(
   )
 
   if (result === -1) throw computerWaitPinned()
+  if (result === 1 && barrier && movedIds.length > 0)
+    await abandonReorderedPromotions(userId, sessionId, movedIds)
 
   return result === 1
 }

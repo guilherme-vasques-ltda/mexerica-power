@@ -2,7 +2,7 @@
 import { renderMentionChip } from '../../../lib/atlasLinkMention'
 
 import { sessionMentionUrl } from './composerMention'
-import { mentionSegments } from './messageMentionText'
+import { MENTION_ATTR, mentionSegments } from './messageMentionText'
 
 import type { AgentCredentialOptions } from '../../../api/agent-credential-types'
 import type { AgentMessageMention } from '../../../api/agent-types'
@@ -10,7 +10,7 @@ import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handof
 import type { TeamMember } from '../../../types'
 import type { MentionSession } from './composerMention'
 
-export const MENTION_ATTR = 'data-mention-user-id'
+export { MENTION_ATTR, mentionedMembers } from './messageMentionText'
 
 export type ComposerSendMode = 'queue' | 'computerWait'
 
@@ -30,21 +30,6 @@ export type ComposerSend = (
   },
 ) => boolean | Promise<boolean>
 
-/** The teammates the editor's chips mention, once each, named as the chip shows them. */
-export function mentionedMembers(el: HTMLElement | null): AgentMessageMention[] {
-  const chips = el?.querySelectorAll<HTMLElement>(`[${MENTION_ATTR}]`) ?? []
-  const byId = new Map<string, string>()
-
-  for (const chip of chips) {
-    const id = chip.getAttribute(MENTION_ATTR)
-    const name = chip.textContent?.replace(/^@/, '') ?? ''
-
-    if (id && name && !byId.has(id)) byId.set(id, name)
-  }
-
-  return [...byId].map(([id, displayName]) => ({ id, displayName }))
-}
-
 export type MentionOption =
   | { kind: 'member'; member: TeamMember }
   | { kind: 'device'; device: AgentCredentialOptions['devices'][number] }
@@ -60,6 +45,19 @@ export function nameChip(name: string, userId?: string): HTMLElement {
   chip.textContent = `@${name}`
 
   return chip
+}
+
+/** Appends text segments and `[data-mention-user-id]` chips into `nodes`. */
+export function appendMentionNodes(
+  nodes: Node[],
+  text: string,
+  mentions: AgentMessageMention[] | undefined,
+  appendPlain: (plain: string) => void,
+): void {
+  for (const piece of mentionSegments(text, mentions)) {
+    if (piece.type === 'mention') nodes.push(nameChip(piece.mention.displayName, piece.mention.id))
+    else appendPlain(piece.text)
+  }
 }
 
 /** Builds a DOM fragment of plain text and editable teammate `@Name` chips for a recovered draft. */

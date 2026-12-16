@@ -80,8 +80,8 @@ export function buildPendingUserMessage(args: {
  * one predate sequencing. A held send from before sequences falls back to its arrival time.
  */
 function queuedAfter(entry: PendingUserMessage, message: PendingUserMessage): boolean {
-  if (typeof message.queueSequence === 'number')
-    return typeof entry.queueSequence === 'number' && entry.queueSequence > message.queueSequence
+  if (typeof message.queueSequence === 'number' && typeof entry.queueSequence === 'number')
+    return entry.queueSequence > message.queueSequence
 
   return Boolean(message.computerWait) && entry.receivedAt > message.receivedAt
 }
@@ -126,8 +126,8 @@ export async function enqueuePendingUserMessage(
             return 1
           end
           if not later and ok and type(item) == 'table' then
-            if seq ~= nil then
-              if type(item.queueSequence) == 'number' and item.queueSequence > seq then later = raw end
+            if seq ~= nil and type(item.queueSequence) == 'number' then
+              if item.queueSequence > seq then later = raw end
             elseif ARGV[5] ~= '' and type(item.receivedAt) == 'string' and item.receivedAt > ARGV[5] then
               later = raw
             end
@@ -144,7 +144,7 @@ export async function enqueuePendingUserMessage(
       wakeUp,
       queuedSession(userId, sessionId),
       typeof message.queueSequence === 'number' ? String(message.queueSequence) : '',
-      message.computerWait && typeof message.queueSequence !== 'number' ? message.receivedAt : '',
+      message.computerWait ? message.receivedAt : '',
     ),
   )
 

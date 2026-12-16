@@ -1,8 +1,11 @@
 // MEP-796: each step of a held send's record, taken only from the state it may follow.
 import { randomUUID } from 'node:crypto'
 
+import { enqueuePendingUserMessage, removePendingUserMessage } from '@/lib/agent/pending-messages'
+import { sessionReleased } from '@/lib/agent/session-released'
+
 import { releaseAttachments } from './attachments'
-import { COMPUTER_WAIT_RECHECK_MS, computerWaits, settled } from './store'
+import { COMPUTER_WAIT_RECHECK_MS, computerWaits, settled, stampComputerWait } from './store'
 
 import type { ComputerWait } from './store'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -164,4 +167,28 @@ export async function cancelComputerWait(
 
 export async function findComputerWait(waitId: string): Promise<ComputerWait | null> {
   return await computerWaits().findOne({ _id: waitId })
+}
+
+/** Puts a held wait's queue reference into Redis only while it remains waiting; drops it if cancelled mid-write. */
+export async function enqueueWaitingComputerWait(wait: ComputerWait): Promise<void> {
+  if (wait.status !== 'waiting' || !wait.item) return
+  const before = await findComputerWait(wait._id)
+
+  if (before?.status !== 'waiting') return
+  const { ownerUserId, sessionId, messageId, _id } = wait
+  const enqueued = await enqueuePendingUserMessage(
+    ownerUserId,
+    sessionId,
+    stampComputerWait(wait.item, wait),
+  )
+
+  if (!enqueued) return
+  const after = await findComputerWait(_id)
+
+  if (after?.status !== 'waiting') {
+    await removePendingUserMessage(ownerUserId, sessionId, messageId, _id)
+
+    return
+  }
+  sessionReleased(ownerUserId, sessionId)
 }

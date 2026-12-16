@@ -28,7 +28,8 @@ function admittedBefore(
 ): boolean {
   if (typeof barrier.queueSequence === 'number' && typeof entry.queueSequence === 'number')
     return entry.queueSequence < barrier.queueSequence
-  if (aheadOfPresentBarrier) return true
+  if (aheadOfPresentBarrier && (!barrier.receivedAt || entry.receivedAt <= barrier.receivedAt))
+    return true
 
   // Channel entries can still arrive without a sequence.
   return Boolean(barrier.receivedAt && entry.receivedAt < barrier.receivedAt)

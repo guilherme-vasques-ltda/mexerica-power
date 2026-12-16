@@ -6,12 +6,7 @@ import { MongoServerError } from 'mongodb'
 import { agentConversations, agentMessages, upsertConversationShell } from '@/lib/agent/db'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
-import {
-  buildPendingUserMessage,
-  enqueuePendingUserMessage,
-  hasPendingUserMessage,
-} from '@/lib/agent/pending-messages'
-import { sessionReleased } from '@/lib/agent/session-released'
+import { buildPendingUserMessage, hasPendingUserMessage } from '@/lib/agent/pending-messages'
 import { openSignInRequest } from '@/lib/agent/sign-in-request'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { mongo } from '@/lib/db'
@@ -27,8 +22,8 @@ import {
   acceptComputerWait,
   computerWaitConflict,
   computerWaits,
-  stampComputerWait,
 } from './store'
+import { enqueueWaitingComputerWait } from './transitions'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -267,10 +262,7 @@ export async function admitComputerWait(intentId: string, args: WaitRequest) {
     )
   }
 
-  if (wait.status === 'waiting' && wait.item) {
-    await enqueuePendingUserMessage(ownerUserId, sessionId, stampComputerWait(wait.item, wait))
-    sessionReleased(ownerUserId, sessionId)
-  }
+  await enqueueWaitingComputerWait(wait)
   logEvent('info', 'agent.computer_wait.accepted', {
     wait_id: wait._id,
     session_id: sessionId,

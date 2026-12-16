@@ -5,8 +5,10 @@ import { createHash } from 'node:crypto'
 import { config } from '@/config'
 import { TRANSCRIPT_SOURCES } from '@/lib/agent/pending-message-types'
 import { localQueues, pendingKey } from '@/lib/agent/pending-messages'
+import { applySlotOrder } from '@/lib/agent/pending-reorder'
 import { withRedis } from '@/lib/redis'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
+import { abandonReorderedPromotions } from '@/mexerica/computer-wait/promotion-guards'
 import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wait/rules'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -239,8 +241,9 @@ export async function reorderOwnQueued(
 ): Promise<{ result: string[] } | RewriteRefusal> {
   const mine = sentBy(queue.userId, userId)
   const barrier = await computerWaitBarrier(queue.userId, queue.sessionId)
+  let movedIds: string[] = []
 
-  return await rewriteQueue(queue, (entries) => {
+  const outcome = await rewriteQueue(queue, (entries) => {
     const next = reorderEntries(entries, mine, ids)
 
     // Mexerica (MEP-796): a held send keeps its place, and nothing moves past it.
@@ -256,28 +259,21 @@ export async function reorderOwnQueued(
       throw computerWaitPinned()
     const order = next.flatMap((entry) => (mine(entry.message) ? [entry.message.id] : []))
 
-    if (next.every((entry, index) => entry === entries[index])) return { result: order }
+    if (moved.length === 0) return { result: order }
+    movedIds = moved.flatMap((index) => (next[index]?.message ? [next[index].message.id] : []))
     // Numbers (or legacy arrival times) describe the slots: an entry moved into a slot takes its order key.
     const sequenced = next.map((entry, slot) => {
       if (entry === entries[slot] || !entry.message) return entry
-      const slotMessage = entries[slot]?.message
-      const targetSeq = slotMessage?.queueSequence
-      const seqChanged = entry.message.queueSequence !== targetSeq
-      const unsequenced =
-        typeof targetSeq !== 'number' || typeof entry.message.queueSequence !== 'number'
-      const targetReceivedAt =
-        unsequenced && slotMessage?.receivedAt ? slotMessage.receivedAt : entry.message.receivedAt
-      const timeChanged = targetReceivedAt !== entry.message.receivedAt
-
-      if (!seqChanged && !timeChanged) return entry
-      const updated: PendingUserMessage = { ...entry.message, receivedAt: targetReceivedAt }
-
-      if (typeof targetSeq === 'number') updated.queueSequence = targetSeq
-      else delete updated.queueSequence
+      const updated = applySlotOrder(entry.message, entries[slot]?.message ?? undefined)
 
       return { raw: JSON.stringify(updated), message: updated }
     })
 
     return { entries: sequenced, result: order }
   })
+
+  if (typeof outcome === 'object' && barrier && movedIds.length > 0)
+    await abandonReorderedPromotions(queue.userId, queue.sessionId, movedIds)
+
+  return outcome
 }

@@ -234,7 +234,9 @@ export async function promoteQueuedSend(args: {
     if (beforeSwap?.status !== 'waiting') {
       await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
     }
-    if (!(await replacePendingEntry(owner, sessionId, item, stampComputerWait(wait.item!, wait)))) {
+    const stamped = stampComputerWait(wait.item!, wait)
+
+    if (!(await replacePendingEntry(owner, sessionId, item, stamped))) {
       const live = (await listPendingUserMessages(owner, sessionId)).find(
         (entry) => entry.id === messageId,
       )
@@ -251,6 +253,14 @@ export async function promoteQueuedSend(args: {
     )
 
     if (!settledPromotion) {
+      const current = await computerWaits().findOne(
+        { _id: wait._id },
+        { projection: { status: 1, terminalReason: 1 } },
+      )
+
+      if (current?.status === 'failed' && current.terminalReason === 'promotion_conflict') {
+        await replacePendingEntry(owner, sessionId, stamped, item)
+      }
       await throwIfCancelledOrStarted(wait, owner, sessionId, messageId)
     }
     logEvent('info', 'agent.computer_wait.promoted', {
