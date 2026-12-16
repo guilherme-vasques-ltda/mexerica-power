@@ -28,7 +28,10 @@ export type RecallMeetingsConfig = {
   sttProvider: RecallSttProvider
   /** Deepgram streaming model (default `nova-3`). */
   deepgramModel: string
-  /** Default STT language (`multi` supports pt-BR/en code-switching). */
+  /**
+   * Default STT language (`multi` covers 9 of Mexerica's 10 locales on Deepgram Nova-3:
+   * en, pt-BR, es, fr, id, zh-CN, ja, ko, th; zh-TW requires explicit monolingual `zh-TW`).
+   */
   sttLanguage: string
   /**
    * Whether Recall transcribes per-participant audio streams separately (`~1.8x` real-time STT cost).

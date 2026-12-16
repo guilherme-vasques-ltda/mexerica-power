@@ -41,7 +41,7 @@ const join = z
       .max(16)
       .optional()
       .describe(
-        'Optional speech-to-text language (default "multi" for pt-BR/en; or e.g. "pt-BR", "en").',
+        'Optional speech-to-text language (default "multi" covers 9 of 10 Mexerica locales on Deepgram Nova-3; pass "zh-TW" explicitly for Traditional Mandarin or any BCP-47 code like "pt-BR", "en", "es", "fr", "id", "ja", "ko", "th", "zh-CN").',
       ),
   })
   .strict()
