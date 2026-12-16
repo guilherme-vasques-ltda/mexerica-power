@@ -1,4 +1,8 @@
 import { eraseAccountMeetingBots, eraseTeamMeetingBots } from '@/lib/meetings/bot-store'
+import {
+  eraseAccountMeetingTranscripts,
+  eraseTeamMeetingTranscripts,
+} from '@/lib/meetings/transcript-store'
 
 import type { TeamDataEntry } from './registry'
 
@@ -12,5 +16,14 @@ export const MEETINGS_TEAM_DATA: TeamDataEntry[] = [
     eraseTeam: eraseTeamMeetingBots,
     eraseAccount: eraseAccountMeetingBots,
     expiresWithin: '13 months',
+  },
+  {
+    collection: 'mexerica_meeting_transcripts',
+    holds: 'Buffered meeting transcript and chat segments collected before end-of-call archival',
+    exported: false,
+    why: 'Temporary meeting transcript buffer prior to Drive archival',
+    eraseTeam: eraseTeamMeetingTranscripts,
+    eraseAccount: eraseAccountMeetingTranscripts,
+    expiresWithin: '90 days',
   },
 ]

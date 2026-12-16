@@ -50,6 +50,8 @@ export type MeetingBotRecord = {
   settlementStatus: MeetingSettlementStatus
   settlementAttempts: number
   settledAt?: Date
+  /** Drive document id created in `/transcriptions` when the meeting ended. */
+  driveDocumentId?: string
 }
 
 /** Matches mexerica_usage_events retention (13 months). */

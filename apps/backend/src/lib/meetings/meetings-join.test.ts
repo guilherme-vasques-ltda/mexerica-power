@@ -139,7 +139,7 @@ test('the call bot leaves when its Task cannot be made', async () => {
   expect(left).toHaveBeenCalledWith('recall-bot')
 })
 
-test('speech reaches the meeting’s Task under its speaker’s name, until it is archived and the bot leaves', async () => {
+test('speech is buffered passively without waking the Task, while direct chat mentions wake it until archived', async () => {
   const { threadId } = await joinMeeting(actor('bot'), 'https://meet.example.com/abc')
   const said = {
     event: 'transcript.data',
@@ -148,15 +148,29 @@ test('speech reaches the meeting’s Task under its speaker’s name, until it i
       bot: { id: 'recall-bot' },
     },
   }
+  const mentioned = {
+    event: 'participant_events.chat_message',
+    data: {
+      data: { data: { text: '@Ada please check the agenda' }, participant: { id: 1, name: 'Can' } },
+      bot: { id: 'recall-bot' },
+    },
+  }
 
   await handleRecallEvent('delivery-1', said)
+  // Passive by default: ordinary speech is buffered, never triggering an LLM turn per utterance.
+  expect(turn).not.toHaveBeenCalled()
+  expect(left).not.toHaveBeenCalled()
+
+  await handleRecallEvent('delivery-chat-1', mentioned)
+  expect(turn).toHaveBeenCalledTimes(1)
   expect(turn.mock.calls[0]?.[0]).toMatchObject({
     targetSessionId: threadId,
-    messageId: 'delivery-1',
+    messageId: 'delivery-chat-1',
   })
   // Every message says it, not only the first: nobody in the call speaks for the owner.
-  expect(turn.mock.calls[0]?.[2]).toBe('Can (in the call, not your owner): hello')
-  expect(left).not.toHaveBeenCalled()
+  expect(turn.mock.calls[0]?.[2]).toBe(
+    'Can (in the call, not your owner): [chat] @Ada please check the agenda',
+  )
 
   await agentConversations().updateOne(
     { sessionId: threadId },

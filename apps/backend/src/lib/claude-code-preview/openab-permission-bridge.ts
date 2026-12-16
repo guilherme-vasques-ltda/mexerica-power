@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
+import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
 import { logEvent } from '@/lib/observability'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
@@ -135,7 +136,9 @@ export async function handleOpenAbPermissionRequest(
   )
 
   const revealedTool = resolveRevealedToolName(request.toolCall, args.knownTool)
-  const mustAsk = isAlwaysAskTool(revealedTool)
+  const mustAsk =
+    isAlwaysAskTool(revealedTool) ||
+    (await requiresOwnerApprovalInMeeting(args.conversationId, revealedTool))
   const effectiveBypass = bypass && !mustAsk
   const rawInput = request.toolCall.rawInput ?? args.knownTool?.input
   const shownInput = shownCuaInput(revealedTool, request.toolCall.rawInput)
