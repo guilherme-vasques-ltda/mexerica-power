@@ -11,11 +11,12 @@ import {
   utcDay,
 } from './ai-gateway-budget'
 import { aiErrorResponse, errorBody, upstreamError } from './ai-gateway-errors'
-import { gatewayRequest } from './ai-gateway-request'
+import { gatewayRequestWithRetry } from './ai-gateway-request'
 import { scrubCompletion, sseParser } from './ai-gateway-response'
 import { chatSettlement, refuseChatCompletion } from './ai-gateway-settlement'
 import { prepareChatPayload } from './context-budget'
 
+import type { GatewayRetryOptions } from './ai-gateway-request'
 import type { SseEvent } from './ai-gateway-response'
 import type { MexericaAiRoute, mexericaAiGatewayConfig } from '@/config/mexerica-ai-gateway'
 
@@ -101,6 +102,8 @@ export type ForwardInput = {
   now?: () => Date
   /** Keeps the request in the usage record; it never throws. */
   meter?: (usage: AiUsage, caller: AiCaller) => Promise<void>
+  /** Pre-stream retry timing overrides, mainly for fast deterministic tests. */
+  retry?: GatewayRetryOptions
 }
 
 /** Forwards one Chat Completions request and returns the response its caller may see. */
@@ -178,11 +181,17 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   let upstream: Response
 
   try {
-    upstream = await gatewayRequest(`${settings.url}/chat/completions`, settings.token, sentBody, {
-      metadata,
-      signal: input.signal,
-      fetch: input.fetch,
-    })
+    upstream = await gatewayRequestWithRetry(
+      `${settings.url}/chat/completions`,
+      settings.token,
+      sentBody,
+      {
+        metadata,
+        signal: input.signal,
+        fetch: input.fetch,
+        retry: input.retry,
+      },
+    )
     responded = true
   } catch {
     return failed()

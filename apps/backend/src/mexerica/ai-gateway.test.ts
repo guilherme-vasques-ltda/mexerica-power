@@ -5,6 +5,7 @@ import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import * as observability from '@/lib/observability'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
+import { forwardChatCompletion } from './ai-gateway'
 import { createMexericaAiRoutes } from './ai-gateway-routes'
 import { L2_PRESSURE_BYTES } from './context-budget'
 
@@ -1778,5 +1779,380 @@ describe('IA do Mexerica L2 accounting and lifecycle', () => {
     expect(res.status).toBe(400)
     expect(sent).toHaveLength(0)
     expect(reserve).toHaveBeenCalledTimes(0)
+  })
+})
+
+function networkError(message: string, code?: string, cause?: unknown): TypeError {
+  const error = new TypeError(message, cause === undefined ? undefined : { cause }) as TypeError & {
+    code?: string
+  }
+
+  if (code) error.code = code
+
+  return error
+}
+
+describe('IA do Mexerica pre-stream retry', () => {
+  const caller = { userId: alice.id, teamId: 'team-alice', plan: 'power' }
+
+  test('retries transient pre-stream connection and TLS errors and settles once on success', async () => {
+    const delays: number[] = []
+    let calls = 0
+    const { sent, upstream } = gateway(() => {
+      calls++
+      if (calls === 1) throw networkError('ECONNRESET: socket closed', 'ECONNRESET')
+      if (calls === 2) throw networkError('EPROTO: The TLS handshake failed.', 'EPROTO')
+
+      return completion()
+    })
+    const { store, usage } = memoryStore()
+    const reserve = spyOn(store, 'reserve')
+    const record = spyOn(store, 'record')
+    const meter = spyOn({ meter: () => Promise.resolve() }, 'meter')
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask(),
+      fetch: upstream,
+      meter,
+      retry: {
+        sleep: (ms) => {
+          delays.push(ms)
+
+          return Promise.resolve()
+        },
+        random: () => 0.5,
+      },
+    })
+
+    expect(res.status).toBe(200)
+    expect(await res.text()).toContain(SECRET_ANSWER)
+    expect(sent).toHaveLength(3)
+    expect(delays).toEqual([150, 400])
+    expect(reserve).toHaveBeenCalledTimes(1)
+    expect(record).toHaveBeenCalledTimes(1)
+    expect(meter).toHaveBeenCalledTimes(1)
+    expect(usage).toHaveLength(1)
+    expect(usage[0]).toMatchObject({ status: 200, totalTokens: 15, usageKnown: true })
+  })
+
+  test('retries a pre-stream drop on a streaming request and settles once after DONE', async () => {
+    const delays: number[] = []
+    let calls = 0
+    const { sent, upstream } = gateway(() => {
+      calls++
+      if (calls === 1) {
+        throw networkError('fetch failed', undefined, networkError('socket hang up', 'ECONNRESET'))
+      }
+
+      return sse([
+        `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: 'ok' } }], usage: { prompt_tokens: 6, completion_tokens: 4, total_tokens: 10 } })}\n\n`,
+        'data: [DONE]\n\n',
+      ])
+    })
+    const { store, usage } = memoryStore()
+    const reserve = spyOn(store, 'reserve')
+    const record = spyOn(store, 'record')
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask({ stream: true }),
+      fetch: upstream,
+      retry: {
+        sleep: (ms) => {
+          delays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(res.status).toBe(200)
+    expect(await res.text()).toContain('[DONE]')
+    expect(sent).toHaveLength(2)
+    expect(delays).toHaveLength(1)
+    expect(delays[0]).toBeGreaterThanOrEqual(120)
+    expect(delays[0]).toBeLessThanOrEqual(180)
+    expect(reserve).toHaveBeenCalledTimes(1)
+    expect(record).toHaveBeenCalledTimes(1)
+    expect(usage).toHaveLength(1)
+    expect(usage[0]).toMatchObject({ status: 200, totalTokens: 10, usageKnown: true })
+  })
+
+  test('records FAILED exactly once when all pre-stream retries are exhausted', async () => {
+    const delays: number[] = []
+    const { sent, upstream } = gateway(() => {
+      throw networkError('ECONNREFUSED: Unable to connect.', 'ECONNREFUSED')
+    })
+    const { store, usage } = memoryStore()
+    const reserve = spyOn(store, 'reserve')
+    const record = spyOn(store, 'record')
+    const log = mockL2Log()
+
+    try {
+      const res = await forwardChatCompletion({
+        settings: settings({ l2Prune: true }),
+        store,
+        caller,
+        body: ask({ messages: l2Messages() }),
+        fetch: upstream,
+        retry: {
+          sleep: (ms) => {
+            delays.push(ms)
+
+            return Promise.resolve()
+          },
+          random: () => 0.5,
+        },
+      })
+
+      expect(res.status).toBe(502)
+      expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+        'mexerica_ai_unavailable',
+      )
+      expect(sent).toHaveLength(3)
+      expect(delays).toEqual([150, 400])
+      expect(reserve).toHaveBeenCalledTimes(1)
+      expect(record).toHaveBeenCalledTimes(1)
+      expect(usage).toHaveLength(1)
+      expect(usage[0]).toMatchObject({ status: 502, usageKnown: false })
+      expect(l2Events(log)).toEqual([
+        expect.objectContaining({ delivery: 'unconfirmed', success: false }),
+      ])
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  test('stops immediately without retrying when AbortSignal is already aborted', async () => {
+    const controller = new AbortController()
+
+    controller.abort()
+    const delays: number[] = []
+    const { sent, upstream } = gateway(() => {
+      throw networkError('ECONNRESET', 'ECONNRESET')
+    })
+    const { store, usage } = memoryStore()
+    const reserve = spyOn(store, 'reserve')
+    const record = spyOn(store, 'record')
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask(),
+      signal: controller.signal,
+      fetch: upstream,
+      retry: {
+        sleep: (ms) => {
+          delays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(res.status).toBe(502)
+    expect(sent).toHaveLength(0)
+    expect(delays).toHaveLength(0)
+    expect(reserve).toHaveBeenCalledTimes(1)
+    expect(record).toHaveBeenCalledTimes(1)
+    expect(usage[0]?.status).toBe(502)
+  })
+
+  test('stops immediately without retrying when AbortSignal aborts during a failed attempt', async () => {
+    const controller = new AbortController()
+    const delays: number[] = []
+    const { sent, upstream } = gateway(() => {
+      controller.abort()
+      throw networkError('ECONNRESET', 'ECONNRESET')
+    })
+    const { store, usage } = memoryStore()
+    const record = spyOn(store, 'record')
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask(),
+      signal: controller.signal,
+      fetch: upstream,
+      retry: {
+        sleep: (ms) => {
+          delays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(res.status).toBe(502)
+    expect(sent).toHaveLength(1)
+    expect(delays).toHaveLength(0)
+    expect(record).toHaveBeenCalledTimes(1)
+    expect(usage[0]?.status).toBe(502)
+  })
+
+  test('cancels backoff wait immediately when AbortSignal aborts between retries', async () => {
+    const controller = new AbortController()
+    const { sent, upstream } = gateway(() => {
+      setTimeout(() => {
+        controller.abort()
+      }, 15)
+      throw networkError('ECONNRESET', 'ECONNRESET')
+    })
+    const { store, usage } = memoryStore()
+    const started = Date.now()
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask(),
+      signal: controller.signal,
+      fetch: upstream,
+      retry: { delaysMs: [5_000] },
+    })
+
+    expect(res.status).toBe(502)
+    expect(Date.now() - started).toBeLessThan(1_000)
+    expect(sent).toHaveLength(1)
+    expect(usage).toHaveLength(1)
+    expect(usage[0]?.status).toBe(502)
+  })
+
+  test.each([
+    [500, 502],
+    [429, 429],
+    [503, 502],
+  ] as const)('does not retry upstream HTTP %i response', async (upstreamStatus, clientStatus) => {
+    const delays: number[] = []
+    const { sent, upstream } = gateway(
+      () => new Response('upstream error', { status: upstreamStatus }),
+    )
+    const { store, usage } = memoryStore()
+    const reserve = spyOn(store, 'reserve')
+    const record = spyOn(store, 'record')
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask(),
+      fetch: upstream,
+      retry: {
+        sleep: (ms) => {
+          delays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(res.status).toBe(clientStatus)
+    expect(sent).toHaveLength(1)
+    expect(delays).toHaveLength(0)
+    expect(reserve).toHaveBeenCalledTimes(1)
+    expect(record).toHaveBeenCalledTimes(1)
+    expect(usage[0]?.status).toBe(upstreamStatus)
+  })
+
+  test.each([
+    [
+      'UnexpectedRedirect',
+      () => networkError('UnexpectedRedirect fetching url', 'UnexpectedRedirect'),
+    ],
+    ['invalid URL', () => networkError('fetch() URL is invalid', 'ERR_INVALID_URL')],
+    [
+      'nested redirect cause',
+      () => networkError('fetch failed', undefined, new Error('unexpected redirect')),
+    ],
+    [
+      'certificate error',
+      () =>
+        networkError(
+          'fetch failed',
+          undefined,
+          Object.assign(new Error('self-signed certificate'), {
+            code: 'DEPTH_ZERO_SELF_SIGNED_CERT',
+          }),
+        ),
+    ],
+    ['AbortError', () => new DOMException('The operation was aborted.', 'AbortError')],
+  ] as const)('does not retry non-transient error (%s)', async (_label, makeError) => {
+    const delays: number[] = []
+    const { sent, upstream } = gateway(() => {
+      throw makeError()
+    })
+    const { store, usage } = memoryStore()
+    const record = spyOn(store, 'record')
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask(),
+      fetch: upstream,
+      retry: {
+        sleep: (ms) => {
+          delays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(res.status).toBe(502)
+    expect(sent).toHaveLength(1)
+    expect(delays).toHaveLength(0)
+    expect(record).toHaveBeenCalledTimes(1)
+    expect(usage[0]?.status).toBe(502)
+  })
+
+  test('does not retry when a connection drops after the stream has started', async () => {
+    const delays: number[] = []
+    const { sent, upstream } = gateway(
+      () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(
+                new TextEncoder().encode(
+                  'data: {"choices":[{"index":0,"delta":{"content":"hi"}}]}\n\n',
+                ),
+              )
+              controller.error(networkError('ECONNRESET', 'ECONNRESET'))
+            },
+          }),
+          { headers: { 'content-type': 'text/event-stream' } },
+        ),
+    )
+    const { store, usage } = memoryStore()
+    const record = spyOn(store, 'record')
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask({ stream: true }),
+      fetch: upstream,
+      retry: {
+        sleep: (ms) => {
+          delays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    await expect(res.text()).rejects.toThrow('IA do Mexerica stream ended')
+    expect(sent).toHaveLength(1)
+    expect(delays).toHaveLength(0)
+    expect(record).toHaveBeenCalledTimes(1)
+    expect(usage[0]?.status).toBe(499)
   })
 })
