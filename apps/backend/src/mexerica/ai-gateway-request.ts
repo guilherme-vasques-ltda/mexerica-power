@@ -13,6 +13,7 @@ export const PRE_STREAM_RETRY_DELAYS_MS = [150, 400] as const
 
 const MAX_PRE_CONNECT_RETRIES = 2
 const MAX_AMBIGUOUS_SOCKET_RETRIES = 1
+const MAX_TIMER_MS = 2_147_483_647
 
 export type GatewayRequestOptions = {
   metadata?: Record<string, string>
@@ -154,8 +155,13 @@ function resolveRetryConfig(retry?: GatewayRetryOptions): RetryConfig {
   const now = retry?.now ?? (() => performance.now())
   const timeoutMs = retry?.timeoutMs
 
-  if (timeoutMs !== undefined && (!Number.isFinite(timeoutMs) || timeoutMs <= 0)) {
-    throw new RangeError('retry.timeoutMs must be a positive finite number')
+  if (
+    timeoutMs !== undefined &&
+    (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > MAX_TIMER_MS)
+  ) {
+    throw new RangeError(
+      `retry.timeoutMs must be a positive finite number <= ${String(MAX_TIMER_MS)}`,
+    )
   }
 
   return {

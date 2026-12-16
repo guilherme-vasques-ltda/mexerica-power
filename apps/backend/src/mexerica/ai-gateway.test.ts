@@ -2085,8 +2085,8 @@ describe('IA do Mexerica pre-stream retry', () => {
     expect(usage[0]?.retries).toBeUndefined()
   })
 
-  test.each([0, -10, Number.NaN, Number.POSITIVE_INFINITY])(
-    'rejects invalid retry.timeoutMs (%p) instead of silently disabling the deadline',
+  test.each([0, -10, Number.NaN, Number.POSITIVE_INFINITY, 2_147_483_648])(
+    'rejects invalid retry.timeoutMs (%p) instead of silently disabling or overflowing the timer',
     async (badTimeout) => {
       const { sent, upstream } = gateway(completion)
 
@@ -2369,6 +2369,10 @@ describe('IA do Mexerica pre-stream retry', () => {
       () => networkError('ECONNRESET', 'ECONNRESET', new Error('Headers Timeout Error')),
     ],
     [
+      'outer ECONNREFUSED with primitive string Headers Timeout Error cause',
+      () => networkError('ECONNREFUSED', 'ECONNREFUSED', 'Headers Timeout Error'),
+    ],
+    [
       'UND_ERR_INVALID_ARG cause',
       () =>
         networkError(
@@ -2505,6 +2509,42 @@ describe('IA do Mexerica pre-stream retry', () => {
         networkError('ECONNRESET', 'ECONNRESET', new Error('Headers Timeout Error')),
       ),
     ).toBe(false)
+    expect(
+      isTransientNetworkError(
+        networkError('ECONNREFUSED', 'ECONNREFUSED', 'Headers Timeout Error'),
+      ),
+    ).toBe(false)
+    expect(isTransientNetworkError(networkError('ECONNREFUSED', 'ECONNREFUSED', 'EPROTO'))).toBe(
+      false,
+    )
+    const fifthLevelEproto = networkError(
+      'ECONNREFUSED',
+      'ECONNREFUSED',
+      networkError(
+        'wrap-1',
+        undefined,
+        networkError(
+          'wrap-2',
+          undefined,
+          networkError('wrap-3', undefined, new Error('EPROTO: TLS handshake failed')),
+        ),
+      ),
+    )
+
+    expect(isTransientNetworkError(fifthLevelEproto)).toBe(false)
+
+    const cyclic = networkError('ECONNREFUSED', 'ECONNREFUSED') as TypeError & { cause?: unknown }
+
+    cyclic.cause = cyclic
+    expect(isTransientNetworkError(cyclic)).toBe(false)
+
+    let deepChain: Error = networkError('ECONNREFUSED', 'ECONNREFUSED')
+
+    for (let i = 0; i < 35; i++) {
+      deepChain = networkError('ECONNREFUSED', 'ECONNREFUSED', deepChain)
+    }
+    expect(isTransientNetworkError(deepChain)).toBe(false)
+
     expect(isTransientNetworkError(new Error('getaddrinfo ENOTFOUND bad.invalid'))).toBe(false)
     expect(isTransientNetworkError(new Error('connect ETIMEDOUT'))).toBe(false)
     expect(isTransientNetworkError(new Error('ESOCKETTIMEDOUT'))).toBe(false)

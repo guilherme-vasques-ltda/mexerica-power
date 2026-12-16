@@ -107,18 +107,31 @@ type ErrorLike = {
   cause?: unknown
 }
 
-function errorChain(error: unknown): ErrorLike[] {
+const MAX_CAUSE_DEPTH = 32
+
+function errorChain(error: unknown): ErrorLike[] | null {
+  if (!error || typeof error !== 'object') return null
   const chain: ErrorLike[] = []
+  const visited = new Set<object>()
   let current: unknown = error
 
-  for (let depth = 0; depth < 4 && current && typeof current === 'object'; depth++) {
+  for (let depth = 0; depth < MAX_CAUSE_DEPTH; depth++) {
+    if (typeof current === 'string') {
+      if (current.length > 0) chain.push({ message: current })
+
+      return chain
+    }
+    if (!current || typeof current !== 'object') return chain
+    if (visited.has(current)) return null
+    visited.add(current)
     const entry = current as ErrorLike
 
     chain.push(entry)
     current = entry.cause
   }
 
-  return chain
+  // Fail closed when the cause chain is deeper than MAX_CAUSE_DEPTH.
+  return current === undefined || current === null ? chain : null
 }
 
 function isNonTransientLink(entry: ErrorLike): boolean {
@@ -179,7 +192,7 @@ function classifyLink(entry: ErrorLike): TransientErrorClassification | null {
 export function classifyTransientNetworkError(error: unknown): TransientErrorClassification | null {
   const chain = errorChain(error)
 
-  if (chain.length === 0 || chain.some(isNonTransientLink)) return null
+  if (!chain || chain.length === 0 || chain.some(isNonTransientLink)) return null
   const reversed = [...chain].reverse()
 
   for (const entry of reversed) {
