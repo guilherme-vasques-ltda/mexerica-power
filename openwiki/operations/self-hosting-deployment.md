@@ -111,6 +111,8 @@ sources:
     resource: repo://deploy/railway/README.md
   - id: openwiki-source-67805057d6901175c74f9b78
     resource: repo://docs/mexerica/engine-desktop.md
+  - id: openwiki-source-3d8df34d26d91e1495ed0d20
+    resource: repo://scripts/mexerica/pr-checks.test.sh
   - id: openwiki-source-95cfeea9cbda7d8e0c657428
     resource: repo://scripts/mexerica/receita-flags.sh
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -236,6 +238,12 @@ server feature: existing embedded sessions will be refused, not migrated.
 See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-separate-from-installation).
 
 ### Meeting settings
+
+The Compose overlay forwards the meeting configuration to the backend,
+including region, team access, duration and concurrency limits, transcription
+and speech output. The example leaves these settings blank. The recipe check
+flags missing entries and prefilled defaults so forwarding them does not
+enable meetings on an unconfigured installation.
 
 Without `MEXERICA_BILLING_URL`, self-hosted deployments make no tool-credit
 requests and Desktop hides the balance card. When configured, **Settings →
