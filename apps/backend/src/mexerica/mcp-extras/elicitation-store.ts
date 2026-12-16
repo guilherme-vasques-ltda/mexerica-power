@@ -18,23 +18,33 @@ import type { Collection } from 'mongodb'
 
 export { ELICITATION_TTL_MS, createMemoryElicitationStore }
 
+export const MCP_ELICITATIONS_COLLECTION = 'mexerica_mcp_elicitations'
+
 const mcpElicitations = (): Collection<ElicitationRecord> =>
-  db().collection<ElicitationRecord>('mcp_elicitations')
+  db().collection<ElicitationRecord>('mexerica_mcp_elicitations')
 
 export async function setupMcpElicitationIndexes(): Promise<void> {
   await mcpElicitations().createIndex(
     { expiresAt: 1 },
-    { name: 'mcp_elicitations_ttl', expireAfterSeconds: 0 },
+    { name: 'mexerica_mcp_elicitations_ttl', expireAfterSeconds: 0 },
   )
   await mcpElicitations().createIndex(
     { teamId: 1, sessionId: 1, status: 1, createdAt: 1 },
-    { name: 'mcp_elicitations_session_status' },
+    { name: 'mexerica_mcp_elicitations_session_status' },
   )
   await mcpElicitations().createIndex(
     { teamId: 1, sessionId: 1, serverId: 1, remoteElicitationId: 1 },
-    { name: 'mcp_elicitations_remote_id', sparse: true },
+    { name: 'mexerica_mcp_elicitations_remote_id', sparse: true },
   )
 }
+
+export const eraseMcpElicitationsForTeam = (teamId: string) =>
+  mcpElicitations().deleteMany({ teamId })
+
+export const eraseMcpElicitationsForAccount = (userId: string) =>
+  mcpElicitations().deleteMany({
+    $or: [{ actorUserId: userId }, { conversationOwnerUserId: userId }],
+  })
 
 export type NewElicitationInput = {
   teamId: string
