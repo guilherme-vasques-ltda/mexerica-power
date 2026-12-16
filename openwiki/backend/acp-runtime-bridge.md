@@ -43,6 +43,10 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts
   - id: openwiki-source-ddcc452f58ca32e914c00ec0
     resource: repo://apps/backend/src/lib/meetings/byok-recall.test.ts
+  - id: openwiki-source-c3df7a11f4c330313568b718
+    resource: repo://apps/backend/src/lib/meetings/credits.test.ts
+  - id: openwiki-source-d2bd21ff519acfbee0c5ecfb
+    resource: repo://apps/backend/src/lib/meetings/credits.ts
   - id: openwiki-source-7911ebeef16e0bddc6aced60
     resource: repo://apps/backend/src/lib/meetings/meetings.ts
   - id: openwiki-source-fe3d32dc3ad178dd4f1989bd
@@ -210,6 +214,13 @@ agent's ordinary tool-permission request is answered outside that exception:
 A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
 
 ### Meeting participation
+
+When [workspace tool credits](../operations/self-hosting-deployment.md#meeting-settings)
+are configured, a managed meeting Bot checks the available balance before
+joining. Insufficient credit prevents the join. The balance can shorten the
+call limit, and the reconciler makes the Bot leave if credits run out.
+Waiting-room time counts toward usage. Retrying a pending settlement does
+not count the same call twice. Team-owned meeting accounts are separate.
 
 A [team-owned meeting account](../operations/self-hosting-deployment.md#meeting-settings)
 can enable meeting tools independently of the shared account's team list.
