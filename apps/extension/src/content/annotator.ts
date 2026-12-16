@@ -159,7 +159,7 @@ export function installMexericaAnnotator(strings: AnnotatorStrings): { installed
     if (el.id) return `#${CSS.escape(el.id)}`
     const tid = el.getAttribute('data-testid')
 
-    if (tid) return `[data-testid="${tid.replace(/"/g, '\\"')}"]`
+    if (tid) return `[data-testid="${tid.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`
     const parts: string[] = []
     let cur: Element | null = el
 
