@@ -30,6 +30,7 @@ import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
+import { mexericaPersonalTasksConfig } from './config/mexerica-personal-tasks'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
 import { mexericaReactionsConfig } from './config/mexerica-reactions'
@@ -75,6 +76,7 @@ export const config = {
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
+  mexericaPersonalTasks: mexericaPersonalTasksConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),
   mexericaPrivateRooms: mexericaPrivateRoomsConfig(),
   mexericaVaultEntries: mexericaVaultEntriesConfig(),

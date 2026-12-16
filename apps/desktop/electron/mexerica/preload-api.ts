@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
 import { catalogPreloadApi } from './catalog-preload'
@@ -24,6 +25,7 @@ import type {
 } from '../../src/mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
+import type { Request, TaskScope } from '../../src/mexerica/personal-tasks/contract'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { PlanArgs } from '../../src/mexerica/task-plan/contract'
 import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
@@ -33,6 +35,8 @@ type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
     ...memoryPreloadApi,
+    mexericaPersonalTasks: (scope: TaskScope, request: Request) =>
+      ipcRenderer.invoke('mexerica:personalTasks', scope, request),
     atlasGmailAccounts: (teamId: string, botId?: string) =>
       ipcRenderer.invoke('atlas:gmailAccounts', teamId, botId),
     atlasWriteGmailAccount: (teamId: string, change: GmailChange) =>

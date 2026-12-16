@@ -225,6 +225,9 @@ export function teamPageLocation(
   if (active === 'team.schedule') {
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/schedule`)
   }
+  if (active === 'team.personalTasks') {
+    return pageLocation(`/teams/${pathSegment(scope.teamId)}/personal-tasks`)
+  }
   if (active === 'team.members') {
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/settings/members`)
   }
