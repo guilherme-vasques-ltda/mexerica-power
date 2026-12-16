@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5a37f3de3e905cad73590508d03e668cd858d6d6eb826a1822a592433b783293",
+  "pageVersion": "sha256:5a9fc59ce2233209914e4340d4aa7ad41b77714c632445f4f82c7e89043e8bc8",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -447,6 +447,24 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts#L43-L54",
           "version": "repo-lines-v1:sha256:8f377c5795853adb0b8a387fee5e10d9baccfdd5658f3548d0996d6e6e4628cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxNGJmMzdkMjM3NGEzYmQxYjQ0NTY4ZmNkYjY3YzJjOGNhNjZkZTJiM2ZjYTExM2VhZWVjZGMzMTYwMjljMDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZTkzYTBkNmMzNzE1NGM2OGExMjJiYjkyM2I1NGY2NmVlNWNiODM0NDliOWViNGIyZDQxMjg4MGJiY2NjMjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlNWMxZjY2ZGZmYzMzZTk3MDJiNjgxMjBlZmEzNGMyMGNjNDAzMGNlNDA5YmJlM2ZjYTMwZWUzZDAwYmI0YWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ZmJkYzdiMGU1MTAwYzgwMDM2YjQwZTFhZDE2NTk1ZWIyNDY2YTE5NWQ3NDdiZDY0OTM1OGJhNjUxOTViMjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_43ddbc6acc30037381dc5fcc097f6d25",
+      "statement": "The optional workspace credit card is absent on unconfigured self-hosted deployments. Checkout requires a signed-in administrator.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/tool-credits.ts",
+          "version": "repo-file-v1:sha256:e0c7eea95967445f53d6dc366c8ed45e21fa40f919dc995a439d8437d25b1cd1"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/billing/ToolCreditsCard.test.tsx",
+          "version": "repo-file-v1:sha256:289a2e3d23a349df3f3e932e3f5b47972444b4d8c6abaa52c08614ebef3099c4"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/credits.test.ts",
+          "version": "repo-file-v1:sha256:41a6973865498ccb070d832f7de69c9aa40755097a87bcf151ce5853de79586d"
         }
       ]
     }

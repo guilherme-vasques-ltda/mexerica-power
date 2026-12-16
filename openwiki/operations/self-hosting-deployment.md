@@ -41,6 +41,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts
   - id: openwiki-source-ddcc452f58ca32e914c00ec0
     resource: repo://apps/backend/src/lib/meetings/byok-recall.test.ts
+  - id: openwiki-source-c3df7a11f4c330313568b718
+    resource: repo://apps/backend/src/lib/meetings/credits.test.ts
   - id: openwiki-source-777deb6c028f7784ddddad09
     resource: repo://apps/backend/src/lib/meetings/meetings-join.test.ts
   - id: openwiki-source-5cc06334eb06d1f46550a80b
@@ -67,10 +69,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-approval/approval.ts
   - id: openwiki-source-69a6e30980a90a1f4a31bfbd
     resource: repo://apps/backend/src/mexerica/vault-entries/routes.ts
+  - id: openwiki-source-4020b418e55c329bbc305685
+    resource: repo://apps/backend/src/routes/tool-credits.ts
   - id: openwiki-source-8a5dfc06a14bbd0d90a78922
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
     resource: repo://apps/desktop/src/mexerica/availability.ts
+  - id: openwiki-source-b68942ff05af14b5b086f753
+    resource: repo://apps/desktop/src/mexerica/billing/ToolCreditsCard.test.tsx
   - id: openwiki-source-a3e3d80476b037311aa4634f
     resource: repo://apps/desktop/src/mexerica/meetings/RecallByokCard.test.tsx
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
@@ -230,6 +236,12 @@ server feature: existing embedded sessions will be refused, not migrated.
 See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-separate-from-installation).
 
 ### Meeting settings
+
+Without `MEXERICA_BILLING_URL`, self-hosted deployments make no tool-credit
+requests and Desktop hides the balance card. When configured, **Settings →
+Billing** shows the workspace balance and usage by tool. Only a signed-in
+team administrator can start checkout. The card also links to the option
+to connect a team-owned meeting account.
 
 Optional spoken replies use Google text-to-speech and the meeting provider's
 audio output. The server supports a dedicated speech configuration. Output

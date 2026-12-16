@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6322090c1eada2077065c403ba9c9a7cab95980c43b56b7ccb001535d438cb12",
+  "pageVersion": "sha256:c84228aec2e22823df45ced59556260e6314bdf5a6fb6ee97c5470e519a30a40",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -260,11 +260,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:7836bcaf9dd919ed8c95df2f57b017889f65a828934c0eaac549532d7bd6e182"
+          "version": "repo-file-v1:sha256:f3d61ee75a61a27f0abea4b9b0bb35daa040210c2f022316694597cf2a95a26e"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
-          "version": "repo-file-v1:sha256:0f5add66cb22034a5fb17811f4f6d38511273b0bccda150aad1133e195d56c6f"
+          "version": "repo-file-v1:sha256:ee0a51c01e916f4876ff425fd4e9c350590f37d98627d3d1485bfc23e767c7d5"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.test.ts",
@@ -286,7 +286,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:7836bcaf9dd919ed8c95df2f57b017889f65a828934c0eaac549532d7bd6e182"
+          "version": "repo-file-v1:sha256:f3d61ee75a61a27f0abea4b9b0bb35daa040210c2f022316694597cf2a95a26e"
         }
       ]
     },
@@ -337,6 +337,24 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts",
           "version": "repo-file-v1:sha256:fcfaa454705874f2f5339045dcf440488173c010c8eafad16c7d43709380c1e5"
+        }
+      ]
+    },
+    {
+      "id": "claim_1631d1b91265b876679b3aeb3f99d098",
+      "statement": "Managed meeting Bots check workspace credits before joining, account for waiting time and leave on exhaustion. Pending settlements retry without duplicate usage.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/credits.test.ts",
+          "version": "repo-file-v1:sha256:41a6973865498ccb070d832f7de69c9aa40755097a87bcf151ce5853de79586d"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/credits.ts",
+          "version": "repo-file-v1:sha256:db1fc60844858ef6085475be2917ee71c50c224cea1c76c55c128c45622e8c53"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
+          "version": "repo-file-v1:sha256:ee0a51c01e916f4876ff425fd4e9c350590f37d98627d3d1485bfc23e767c7d5"
         }
       ]
     }
