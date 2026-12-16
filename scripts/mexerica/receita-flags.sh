@@ -97,8 +97,8 @@ for nome in "${listas_exigidas[@]}"; do
 done
 
 # Configuracoes de reuniao (Recall.ai) lidas em config/meetings.ts. Sem elas no
-# override, o .env nao chega ao conteiner e as reunioes nao ligam. Ficam vazias
-# na receita: a reuniao so liga quando o operador escreve a chave e o segredo.
+# override, o .env nao chega ao conteiner. As credenciais ficam vazias e o
+# controle de novas entradas fica pausado na receita.
 reunioes="$root/apps/backend/src/config/meetings.ts"
 if [[ -f $reunioes ]]; then
   # shellcheck disable=SC2016 # o $1 e do perl, nao do shell
@@ -106,6 +106,17 @@ if [[ -f $reunioes ]]; then
   exemplo="$root/deploy/mexerica/env.exemplo"
   while IFS= read -r nome; do
     [[ -z $nome ]] && continue
+    if [[ $nome == MEETING_NEW_JOINS_PAUSED ]]; then
+      if ! grep -qE "^[[:space:]]+$nome:[[:space:]]*\\\$\\{$nome:-true\\}[[:space:]]*$" "$root/deploy/mexerica/docker-compose.override.yml"; then
+        echo "receita nao pausa novas entradas por padrao: $nome; use \${$nome:-true} no override do backend"
+        faltam=$((faltam + 1))
+      fi
+      if ! grep -qsx -- "$nome=true" "$exemplo"; then
+        echo "receita nao pausa novas entradas por padrao: $nome; deixe $nome=true no env.exemplo"
+        faltam=$((faltam + 1))
+      fi
+      continue
+    fi
     if ! grep -qE "^[[:space:]]+$nome:" <<<"$receita"; then
       echo "falta na receita: $nome (configuracao de reuniao; ponha \${$nome:-} no environment do backend em deploy/mexerica/docker-compose.override.yml e $nome= no env.exemplo)"
       faltam=$((faltam + 1))
