@@ -1195,12 +1195,18 @@ async fn handle_oab_connection(state: Arc<AppState>, socket: axum::extract::ws::
         loop {
             match event_rx.recv().await {
                 Ok(event_json) => {
-                    let ok = ws_tx
+                    if ws_tx
                         .send(Message::Text(event_json.clone().into()))
                         .await
-                        .is_ok();
-                    send_state.settle_forwarded_wait(&event_json, ok);
-                    if !ok {
+                        .is_ok()
+                    {
+                        send_state.settle_forwarded_wait(&event_json, true);
+                    } else {
+                        // Drop our receiver first so another live WS connection can still deliver.
+                        drop(event_rx);
+                        if send_state.event_tx.receiver_count() == 0 {
+                            send_state.settle_forwarded_wait(&event_json, false);
+                        }
                         break;
                     }
                 }

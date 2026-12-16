@@ -3,6 +3,19 @@ import { AppError } from '@/lib/errors'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
+/** How often a held send looks at its computer again when no reconnect wakes it. */
+export const COMPUTER_WAIT_RECHECK_MS = 60_000
+
+/** A held send put back in the queue retries no sooner than this, unless its computer reconnects. */
+export function computerWaitRecheckAt(
+  wait: NonNullable<PendingUserMessage['computerWait']>,
+  now = Date.now(),
+): string {
+  return new Date(
+    Math.min(now + COMPUTER_WAIT_RECHECK_MS, Date.parse(wait.expiresAt)),
+  ).toISOString()
+}
+
 /** A held send keeps its place: no reorder or steer moves it, or moves another past it. */
 export const computerWaitPinned = () =>
   new AppError(

@@ -1691,53 +1691,48 @@ pub async fn process_gateway_event(
     let sender_name = event.sender.name.clone();
     let sender_id = event.sender.id.clone();
 
-    tokio::spawn(async move {
-        let thread_channel = if event.channel.channel_type == "supergroup"
-            && channel.thread_id.is_none()
-        {
-            let title = crate::format::shorten_thread_name(&prompt);
-            match adapter.create_thread(&channel, &trigger_msg, &title).await {
-                Ok(tc) => tc,
-                Err(e) => {
-                    tracing::warn!("create_thread failed, replying in channel: {e}");
-                    channel.clone()
-                }
+    let thread_channel = if event.channel.channel_type == "supergroup"
+        && channel.thread_id.is_none()
+    {
+        let title = crate::format::shorten_thread_name(&prompt);
+        match adapter.create_thread(&channel, &trigger_msg, &title).await {
+            Ok(tc) => tc,
+            Err(e) => {
+                tracing::warn!("create_thread failed, replying in channel: {e}");
+                channel.clone()
             }
-        } else {
-            channel.clone()
-        };
-
-        let thread_id = thread_channel
-            .thread_id
-            .as_deref()
-            .unwrap_or(&thread_channel.channel_id);
-        let thread_key = dispatcher.key(
-            &thread_channel.platform,
-            thread_id,
-            &sender_id,
-        );
-        let estimated_tokens =
-            crate::dispatch::estimate_tokens(&prompt, &extra_blocks);
-        let buf_msg = crate::dispatch::BufferedMessage {
-            sender_json,
-            sender_name,
-            prompt,
-            extra_blocks,
-            trigger_msg,
-            arrived_at: std::time::Instant::now(),
-            estimated_tokens,
-            other_bot_present: false,
-            recipient: None,
-            mcp_servers: event.channel.mcp_servers.clone(),
-                                            session_meta: event.channel.session_meta.clone(),
-        };
-        if let Err(e) = dispatcher
-            .submit(thread_key, thread_channel, adapter, buf_msg)
-            .await
-        {
-            tracing::error!("gateway dispatcher submit error: {e}");
         }
-    });
+    } else {
+        channel.clone()
+    };
+
+    let thread_id = thread_channel
+        .thread_id
+        .as_deref()
+        .unwrap_or(&thread_channel.channel_id);
+    let thread_key = dispatcher.key(
+        &thread_channel.platform,
+        thread_id,
+        &sender_id,
+    );
+    let estimated_tokens = crate::dispatch::estimate_tokens(&prompt, &extra_blocks);
+    let buf_msg = crate::dispatch::BufferedMessage {
+        sender_json,
+        sender_name,
+        prompt,
+        extra_blocks,
+        trigger_msg,
+        arrived_at: std::time::Instant::now(),
+        estimated_tokens,
+        other_bot_present: false,
+        recipient: None,
+        mcp_servers: event.channel.mcp_servers.clone(),
+        session_meta: event.channel.session_meta.clone(),
+    };
+    dispatcher
+        .submit(thread_key, thread_channel, adapter, buf_msg)
+        .await
+        .map_err(|e| anyhow::anyhow!("gateway dispatcher submit error: {e}"))?;
 
     Ok(true)
 }

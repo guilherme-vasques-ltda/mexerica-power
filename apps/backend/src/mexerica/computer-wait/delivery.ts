@@ -13,6 +13,7 @@ import { claimRun } from '@/lib/redis'
 
 import { refreshAttachments, releaseAttachments } from './attachments'
 import { publishComputerWaitExpiry } from './notice'
+import { REORDER_FENCE_MS, reorderFenced, rollbackRepaired } from './promotion-guards'
 import {
   computerWaitsOnDevice,
   overdueComputerWaits,
@@ -174,6 +175,7 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
 
   if (latest?.status !== 'waiting' || !latest.item || latest.expiresAt <= beforeNow) return
   if (latest.promotionPending && beforeNow.getTime() - latest.acceptedAt.getTime() < 10_000) return
+  if (latest.promotionPending && reorderFenced(latest)) return
   if (
     latest.promoted &&
     copy &&
@@ -187,41 +189,35 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
 
   if (!repaired) return
   const afterWrite = await findComputerWait(wait._id)
+  const afterNow = effectiveNow()
 
   if (
-    copy &&
-    afterWrite?.status === 'failed' &&
-    afterWrite.terminalReason === 'promotion_conflict'
+    afterWrite?.status !== 'waiting' ||
+    afterWrite.expiresAt <= afterNow ||
+    (latest.promotionPending && reorderFenced(afterWrite))
   ) {
-    await replacePendingEntry(wait.ownerUserId, wait.sessionId, ref, copy)
-
-    return
-  }
-  if (afterWrite?.status !== 'waiting' || afterWrite.expiresAt <= effectiveNow()) {
-    // Cancel or expiry won while writing Redis; drop the stale reference immediately.
-    await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
+    await rollbackRepaired(wait, ref, copy, afterNow)
 
     return
   }
   if (latest.promotionPending) {
+    const staleFenceBefore = new Date(Date.now() - REORDER_FENCE_MS)
     const cleared = await computerWaits().findOneAndUpdate(
-      { _id: wait._id, status: 'waiting', promotionPending: true },
-      { $unset: { promotionPending: '' } },
+      {
+        _id: wait._id,
+        status: 'waiting',
+        promotionPending: true,
+        $or: [
+          { reorderPendingOp: { $exists: false } },
+          { reorderPendingAt: { $lte: staleFenceBefore } },
+        ],
+      },
+      { $unset: { promotionPending: '', reorderPendingOp: '', reorderPendingAt: '' } },
       { returnDocument: 'after' },
     )
 
     if (!cleared) {
-      const currentAfter = await findComputerWait(wait._id)
-
-      if (
-        copy &&
-        currentAfter?.status === 'failed' &&
-        currentAfter.terminalReason === 'promotion_conflict'
-      ) {
-        await replacePendingEntry(wait.ownerUserId, wait.sessionId, ref, copy)
-      } else if (currentAfter?.status !== 'waiting' || currentAfter.expiresAt <= effectiveNow()) {
-        await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
-      }
+      await rollbackRepaired(wait, ref, copy, effectiveNow())
 
       return
     }

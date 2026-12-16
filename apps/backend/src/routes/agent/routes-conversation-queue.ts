@@ -2,6 +2,8 @@
 // The session queue, as the people in a conversation see it: what waits to
 // run, in order. Only a message's sender can take it back or move it.
 
+import { setTimeout as delay } from 'node:timers/promises'
+
 import { z } from 'zod'
 
 import { getReadableConversation } from '@/lib/agent/db'
@@ -163,7 +165,26 @@ export async function takeOwnQueued(
   const message = await ownQueued(conversation, userId, messageId)
 
   // Mexerica (MEP-796): a held send is cancelled on its record first, so nothing can still start it.
-  if (message.computerWait) await cancelHeldWait(message.computerWait.waitId, userId)
+  if (message.computerWait && !(await cancelHeldWait(message.computerWait.waitId, userId))) {
+    // Lost to promotion_conflict right before abandonPromotion reverted Redis -> ordinary entry.
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await delay(20)
+      const latest = await ownQueued(conversation, userId, messageId)
+
+      if (!latest.computerWait) {
+        const took = await removePendingUserMessage(
+          conversation.userId,
+          conversation.sessionId,
+          messageId,
+        )
+
+        if (!took) throw new AppError(404, 'not_found', 'This message is no longer waiting')
+
+        return latest
+      }
+    }
+    throw new AppError(404, 'not_found', 'This message is no longer waiting')
+  }
   const removed = await removePendingUserMessage(
     conversation.userId,
     conversation.sessionId,

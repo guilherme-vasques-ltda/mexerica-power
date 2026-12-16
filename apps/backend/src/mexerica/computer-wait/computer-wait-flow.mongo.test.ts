@@ -8,6 +8,7 @@ import { Collection, ObjectId } from 'mongodb'
 import * as pendingMessages from '@/lib/agent/pending-messages'
 import * as pendingQueue from '@/lib/agent/pending-queue'
 import * as pendingReplace from '@/lib/agent/pending-replace'
+import * as promotionGuards from './promotion-guards'
 
 import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
 import { useIdentity } from '@/lib/test/doubles/identity'
@@ -2018,6 +2019,94 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       expect(taken.renderedText).toBe('Cancelamento apos conflito')
     } finally {
       spy.mockRestore()
+    }
+  })
+
+  test('equal-timestamp reorder blocks sweeper from clearing promotionPending mid-swap', async () => {
+    const barrier = await hold(sendOf('Barreira fixa'))
+    const stamp = '2026-12-16T04:15:00.000Z'
+    const a = sendOf('Igual swap A', { receivedAt: stamp })
+    const b = sendOf('Igual swap B', { receivedAt: stamp })
+
+    await enqueuePendingUserMessage(owner, sessionId, a)
+    await enqueuePendingUserMessage(owner, sessionId, b)
+    const waitA = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-eq-fence-${a.id}`,
+      runtimeId,
+      item: a,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+
+    const origAbandon = Object.getOwnPropertyDescriptor(
+      promotionGuards,
+      'abandonReorderedPromotions',
+    )
+    let swept = false
+    const spyAbandon = spyOn(promotionGuards, 'abandonReorderedPromotions').mockImplementation(
+      async (...args) => {
+        if (!swept) {
+          swept = true
+          await sweepComputerWaits(new Date(Date.now() + 15_000))
+        }
+
+        return await (origAbandon!.value as (...a: unknown[]) => Promise<void>)(...args)
+      },
+    )
+
+    try {
+      expect(await reorderPendingUserMessages(owner, sessionId, [b.id, a.id])).toBe(true)
+    } finally {
+      spyAbandon.mockRestore()
+    }
+
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(barrier._id).toBeTruthy()
+    expect(queue.map((e) => e.id)).toEqual([barrier.messageId, b.id, a.id])
+    expect(queue.find((e) => e.id === a.id)?.computerWait).toBeUndefined()
+    expect((await findComputerWait(waitA._id))?.terminalReason).toBe('promotion_conflict')
+  })
+
+  test('takeOwnQueued waits through abandonment gap when Redis still shows stamped entry', async () => {
+    const target = sendOf('Recuperar apos stamp transitorio')
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-take-gap-${target.id}`,
+      runtimeId,
+      item: target,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+    const stamped = stampComputerWait(target, wait)
+
+    await pendingReplace.replacePendingEntry(owner, sessionId, target, stamped)
+    await computerWaits().updateOne(
+      { _id: wait._id },
+      {
+        $set: { status: 'failed', terminalReason: 'promotion_conflict' },
+        $unset: { promotionPending: '' },
+      },
+    )
+    const timer = setTimeout(() => {
+      void pendingReplace.replacePendingEntry(owner, sessionId, stamped, target)
+    }, 35)
+
+    try {
+      const taken = await takeOwnQueued(await conversation(), owner, target.id)
+
+      expect(taken.renderedText).toBe('Recuperar apos stamp transitorio')
+    } finally {
+      clearTimeout(timer)
     }
   })
 })

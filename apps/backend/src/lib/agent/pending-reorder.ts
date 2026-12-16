@@ -3,7 +3,11 @@
 
 import { config } from '@/config'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
-import { abandonReorderedPromotions } from '@/mexerica/computer-wait/promotion-guards'
+import {
+  abandonReorderedPromotions,
+  lockReorderedPromotions,
+  unlockReorderedPromotions,
+} from '@/mexerica/computer-wait/promotion-guards'
 import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wait/rules'
 
 import { localQueues, pendingKey, tryRedis } from './pending-messages'
@@ -73,24 +77,35 @@ export async function reorderPendingUserMessages(
     byId.get(ids[i]!) !== queue[place] ? [ids[i]!] : [],
   )
 
-  if (!raws) {
-    const current = localQueues.get(key)
+  const fenceOp =
+    barrier && movedIds.length > 0
+      ? await lockReorderedPromotions(userId, sessionId, movedIds)
+      : null
+  let committed = false
 
-    if (current?.length !== queue.length || current.some((entry, index) => entry !== queue[index]))
-      return false
-    const next = current.slice()
+  try {
+    if (!raws) {
+      const current = localQueues.get(key)
 
-    for (const [i, place] of places.entries()) next[place] = moved[i]!
-    localQueues.set(key, next)
-    if (barrier && movedIds.length > 0)
-      await abandonReorderedPromotions(userId, sessionId, movedIds)
+      if (
+        current?.length !== queue.length ||
+        current.some((entry, index) => entry !== queue[index])
+      )
+        return false
+      const next = current.slice()
 
-    return true
-  }
-  const writes = places.map((place, i) => [place, raws[place], JSON.stringify(moved[i])])
-  const result = await tryRedis((c) =>
-    c.eval(
-      `
+      for (const [i, place] of places.entries()) next[place] = moved[i]!
+      localQueues.set(key, next)
+      committed = true
+      if (barrier && movedIds.length > 0)
+        await abandonReorderedPromotions(userId, sessionId, movedIds)
+
+      return true
+    }
+    const writes = places.map((place, i) => [place, raws[place], JSON.stringify(moved[i])])
+    const result = await tryRedis((c) =>
+      c.eval(
+        `
         local changes = cjson.decode(ARGV[1])
         local items = redis.call('LRANGE', KEYS[1], 0, -1)
         local held = ARGV[2] == ''
@@ -112,18 +127,24 @@ export async function reorderPendingUserMessages(
         end
         return 1
       `,
-      1,
-      key,
-      JSON.stringify(writes),
-      barrier?._id ?? '',
-    ),
-  )
+        1,
+        key,
+        JSON.stringify(writes),
+        barrier?._id ?? '',
+      ),
+    )
 
-  if (result === -1) throw computerWaitPinned()
-  if (result === 1 && barrier && movedIds.length > 0)
-    await abandonReorderedPromotions(userId, sessionId, movedIds)
+    if (result === -1) throw computerWaitPinned()
+    if (result === 1) {
+      committed = true
+      if (barrier && movedIds.length > 0)
+        await abandonReorderedPromotions(userId, sessionId, movedIds)
+    }
 
-  return result === 1
+    return result === 1
+  } finally {
+    if (!committed && fenceOp) await unlockReorderedPromotions(userId, sessionId, movedIds, fenceOp)
+  }
 }
 
 function parseEntry(raw: string): PendingUserMessage | undefined {

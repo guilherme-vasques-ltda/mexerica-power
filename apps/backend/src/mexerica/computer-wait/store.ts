@@ -12,25 +12,15 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { canonicalize } from '@/lib/journal/canonical'
 
-import { unwrapUploadPart } from './rules'
+import { computerWaitRecheckAt, unwrapUploadPart } from './rules'
 
 import type { ClientSession } from 'mongodb'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
-export const COMPUTER_WAIT_MAX_MS = 24 * 60 * 60_000
-/** How often a held send looks at its computer again when no reconnect wakes it. */
-export const COMPUTER_WAIT_RECHECK_MS = 60_000
+export { computerWaitRecheckAt }
 
-/** A held send put back in the queue retries no sooner than this, unless its computer reconnects. */
-export function computerWaitRecheckAt(
-  wait: NonNullable<PendingUserMessage['computerWait']>,
-  now = Date.now(),
-): string {
-  return new Date(
-    Math.min(now + COMPUTER_WAIT_RECHECK_MS, Date.parse(wait.expiresAt)),
-  ).toISOString()
-}
+export const COMPUTER_WAIT_MAX_MS = 24 * 60 * 60_000
 /** An expired, failed or cancelled send stays recoverable as a draft this long. */
 export const COMPUTER_WAIT_DRAFT_RETENTION_MS = 30 * 24 * 60 * 60_000
 /** A start that neither handed the send over nor put it back within this is looked at again. */
@@ -87,6 +77,9 @@ export type ComputerWait = {
   promoted?: true
   /** Promotion wrote Mongo before finishing the Redis queue swap; cleared once visible there. */
   promotionPending?: true
+  /** Active queue reorder claiming this pre-swap promotion until the swap commits or aborts. */
+  reorderPendingOp?: string
+  reorderPendingAt?: Date
   /** The queued send in full; dropped once it ran or its draft was discarded. */
   item?: PendingUserMessage
   draftDismissedAt?: Date
