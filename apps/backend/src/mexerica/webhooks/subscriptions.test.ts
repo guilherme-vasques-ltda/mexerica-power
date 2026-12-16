@@ -34,9 +34,13 @@ useDb({
         return {
           findOne: async (filter: Doc) => rows.find((row) => matches(row, filter)) ?? null,
           find: (filter: Doc) => {
-            const found = rows.filter((row) => matches(row, filter))
+            let found = rows.filter((row) => matches(row, filter))
             const cursor = {
-              limit: () => cursor,
+              limit: (n: number) => {
+                found = found.slice(0, n)
+
+                return cursor
+              },
               toArray: async () => found,
             }
 
@@ -72,18 +76,18 @@ describe('webhook subscriptions & target resolution', () => {
 
     expect(await resolveWebhookTargets('root')).toEqual({
       teamId: 'team-1',
-      webhookIds: [hookId],
+      targets: [{ webhookId: hookId, via: 'session' }],
     })
     expect(await resolveWebhookTargets('task')).toEqual({
       teamId: 'team-1',
-      webhookIds: [hookId],
+      targets: [{ webhookId: hookId, via: 'session' }],
     })
     expect(await resolveWebhookTargets('bot')).toBeNull()
     expect(await resolveWebhookTargets('plain')).toBeNull()
     expect(await resolveWebhookTargets('slack')).toBeNull()
   })
 
-  test('team-scoped hooks fan out to matching events and deduplicate with session webhook', async () => {
+  test('team-scoped hooks fan out to shared sessions, preserve session precedence, and skip private/Bot sessions', async () => {
     const sessionAndTeamHook = new ObjectId()
     const teamTaskHook = new ObjectId()
     const disabledTeamHook = new ObjectId()
@@ -117,21 +121,39 @@ describe('webhook subscriptions & target resolution', () => {
         teamId: 'team-1',
         webhookId: sessionAndTeamHook.toHexString(),
       },
-      { sessionId: 'plain-sess', teamId: 'team-1' },
+      { sessionId: 'plain-sess', teamId: 'team-1', generalAccess: 'view' },
+      { sessionId: 'private-sess', teamId: 'team-1', generalAccess: 'none' },
+      {
+        sessionId: 'invited-sess',
+        teamId: 'team-1',
+        generalAccess: 'none',
+        participantIds: ['admin-1'],
+      },
+      {
+        sessionId: 'team-bot',
+        teamId: 'team-1',
+        generalAccess: 'view',
+        avatar: '07-ada',
+      },
     )
 
     const resolvedBound = await resolveWebhookTargets('bound-sess', 'task.reported')
 
-    expect(resolvedBound?.webhookIds.map((id) => id.toHexString())).toEqual([
-      sessionAndTeamHook.toHexString(),
-      teamTaskHook.toHexString(),
+    expect(resolvedBound?.targets).toEqual([
+      { webhookId: sessionAndTeamHook, via: 'session' },
+      { webhookId: teamTaskHook, via: 'team' },
     ])
 
     const resolvedPlainTurn = await resolveWebhookTargets('plain-sess', 'session.turn.completed')
 
-    expect(resolvedPlainTurn?.webhookIds.map((id) => id.toHexString())).toEqual([
-      sessionAndTeamHook.toHexString(),
-    ])
+    expect(resolvedPlainTurn?.targets).toEqual([{ webhookId: sessionAndTeamHook, via: 'team' }])
+
+    expect(await resolveWebhookTargets('private-sess', 'session.turn.completed')).toBeNull()
+    expect(await resolveWebhookTargets('team-bot', 'session.turn.completed')).toBeNull()
+    expect(await resolveWebhookTargets('invited-sess', 'session.turn.completed')).toEqual({
+      teamId: 'team-1',
+      targets: [{ webhookId: sessionAndTeamHook, via: 'team' }],
+    })
   })
 
   test('sanitizes raw tool arguments from tool_authorization requests', () => {

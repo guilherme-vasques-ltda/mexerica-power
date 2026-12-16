@@ -190,4 +190,47 @@ describe('webhook delivery authorization (MEP-296)', () => {
     ).toBe(true)
     expect(summarizeWebhookAuthorization(hook, [{ id: 'new-admin', role: 'EDITOR' }])).toBe(false)
   })
+
+  test('team-wide deliveries exclude principal-owned private sessions and Bots, and stop when switched to session scope', async () => {
+    const teamHook = makeHook({ scope: 'team' })
+    const teamDelivery = makeDelivery({ via: 'team' })
+
+    conversationRecord = {
+      sessionId: 'sess-1',
+      userId: 'admin-1',
+      teamId: 'team-1',
+      generalAccess: 'none',
+    }
+    expect(await authorizeWebhookDelivery(teamHook, teamDelivery)).toEqual({
+      ok: false,
+      reason: 'Private sessions and Bots are excluded from team-wide webhooks.',
+    })
+    expect(await authorizeWebhookDelivery(teamHook, makeDelivery({ via: 'session' }))).toEqual({
+      ok: true,
+      principal: 'admin-1',
+    })
+
+    conversationRecord = {
+      sessionId: 'sess-1',
+      userId: 'admin-1',
+      teamId: 'team-1',
+      generalAccess: 'view',
+      avatar: '07-ada',
+    }
+    expect(await authorizeWebhookDelivery(teamHook, teamDelivery)).toEqual({
+      ok: false,
+      reason: 'Private sessions and Bots are excluded from team-wide webhooks.',
+    })
+
+    conversationRecord = {
+      sessionId: 'sess-1',
+      userId: 'other-user',
+      teamId: 'team-1',
+      generalAccess: 'view',
+    }
+    expect(await authorizeWebhookDelivery(makeHook({ scope: 'session' }), teamDelivery)).toEqual({
+      ok: false,
+      reason: 'The endpoint is no longer team-wide.',
+    })
+  })
 })

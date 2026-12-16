@@ -1,13 +1,15 @@
 import { ObjectId } from 'mongodb'
 
-import { isBot } from '@/lib/agent/db/read-state'
+import { generalAccessOf, isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 
+import type { GeneralAccess } from '@/lib/agent/db/access'
 import type { TeamWebhook, WebhookEvent } from '@/lib/webhooks/store'
 
 export const WEBHOOK_SCOPES = ['session', 'team'] as const
 export type WebhookScope = (typeof WEBHOOK_SCOPES)[number]
+export type WebhookDeliveryVia = 'session' | 'team'
 export const DEFAULT_WEBHOOK_SCOPE: WebhookScope = 'session'
 export const MAX_TEAM_WEBHOOKS_FANOUT = 20
 
@@ -18,6 +20,14 @@ type ConversationLink = {
   kind?: string
   avatar?: string
   external?: string
+  generalAccess?: GeneralAccess
+  participantIds?: string[]
+}
+
+function isTeamShareableConversation(conv: ConversationLink): boolean {
+  if (isBot(conv)) return false
+
+  return generalAccessOf(conv) !== 'none' || (conv.participantIds?.length ?? 0) > 0
 }
 
 async function resolveSessionWebhookId(
@@ -56,7 +66,7 @@ async function resolveTeamScopedWebhookIds(
   teamId: string,
   hint?: WebhookEvent,
 ): Promise<ObjectId[]> {
-  const cursor = db()
+  const rows = await db()
     .collection<TeamWebhook>('team_webhooks')
     .find(
       {
@@ -67,22 +77,26 @@ async function resolveTeamScopedWebhookIds(
       },
       { projection: { _id: 1 } },
     )
-  const rows =
-    typeof cursor.limit === 'function'
-      ? await cursor.limit(MAX_TEAM_WEBHOOKS_FANOUT).toArray()
-      : (await cursor.toArray()).slice(0, MAX_TEAM_WEBHOOKS_FANOUT)
+    .limit(MAX_TEAM_WEBHOOKS_FANOUT)
+    .toArray()
 
   return rows.map((row) => row._id)
 }
 
+export type ResolvedWebhookTarget = {
+  webhookId: ObjectId
+  via: WebhookDeliveryVia
+}
+
 /**
  * Resolves all enabled webhook endpoints for `sessionId`: its session-bound webhook
- * (including non-Bot ancestor inheritance) plus any opt-in team-scoped webhooks, deduplicated.
+ * (including non-Bot ancestor inheritance) plus any opt-in team-scoped webhooks for
+ * shared non-Bot sessions, deduplicated with `session` winning over `team`.
  */
 export async function resolveWebhookTargets(
   sessionId: string,
   hint?: WebhookEvent,
-): Promise<{ teamId: string; webhookIds: ObjectId[] } | null> {
+): Promise<{ teamId: string; targets: ResolvedWebhookTarget[] } | null> {
   const conv = await agentConversations().findOne(
     { sessionId },
     {
@@ -93,23 +107,32 @@ export async function resolveWebhookTargets(
         kind: 1,
         avatar: 1,
         external: 1,
+        generalAccess: 1,
+        participantIds: 1,
       },
     },
   )
 
   if (!conv?.teamId || conv.external) return null
   const { teamId } = conv
+  const shareable = isTeamShareableConversation(conv)
   const [sessionHookId, teamHookIds] = await Promise.all([
     resolveSessionWebhookId(conv, sessionId, teamId),
-    resolveTeamScopedWebhookIds(teamId, hint),
+    shareable ? resolveTeamScopedWebhookIds(teamId, hint) : Promise.resolve([]),
   ])
-  const unique = new Map<string, ObjectId>()
+  const unique = new Map<string, ResolvedWebhookTarget>()
 
-  if (sessionHookId) unique.set(sessionHookId.toHexString(), sessionHookId)
-  for (const id of teamHookIds) unique.set(id.toHexString(), id)
+  if (sessionHookId) {
+    unique.set(sessionHookId.toHexString(), { webhookId: sessionHookId, via: 'session' })
+  }
+  for (const webhookId of teamHookIds) {
+    const key = webhookId.toHexString()
+
+    if (!unique.has(key)) unique.set(key, { webhookId, via: 'team' })
+  }
   if (unique.size === 0) return null
 
-  return { teamId, webhookIds: [...unique.values()] }
+  return { teamId, targets: [...unique.values()] }
 }
 
 /** Strips raw tool arguments from `tool_authorization` requests before sending webhook JSON. */

@@ -266,6 +266,37 @@ describe('team webhooks HMAC, scope, rotation, deliveries & MCP routes', () => {
     expect(storedHook().authorizedBy).toBe('admin-2')
   })
 
+  test('changing url or scope transfers authorizedBy to calling admin, while rename keeps original principal', async () => {
+    const createRes = await call('POST', '', {
+      name: 'OwnedByAdmin1',
+      url: 'https://hooks.example.com/owned',
+      scope: 'session',
+      events: ['session.turn.completed'],
+    })
+    const { webhook } = (await createRes.json()) as { webhook: { id: string } }
+
+    currentUserId = 'admin-2'
+    await call('PATCH', `/${webhook.id}`, { name: 'RenamedByAdmin2' })
+    expect(storedHook().authorizedBy).toBe('admin-1')
+
+    const scopeRes = await call('PATCH', `/${webhook.id}`, { scope: 'team' })
+
+    expect(scopeRes.status).toBe(200)
+    expect(storedHook().authorizedBy).toBe('admin-2')
+
+    const create2 = await call('POST', '', {
+      name: 'UrlSwap',
+      url: 'https://hooks.example.com/orig',
+      events: ['session.turn.completed'],
+    })
+    const hook2 = ((await create2.json()) as { webhook: { id: string } }).webhook
+    const rows = table('team_webhooks') as unknown as TeamWebhook[]
+
+    currentUserId = 'admin-1'
+    await call('PATCH', `/${hook2.id}`, { url: 'https://hooks.example.com/moved' })
+    expect(rows[1]?.authorizedBy).toBe('admin-1')
+  })
+
   test('deliveries list omits body and manual retry re-queues only failed deliveries with same _id', async () => {
     const createRes = await call('POST', '', {
       name: 'History',

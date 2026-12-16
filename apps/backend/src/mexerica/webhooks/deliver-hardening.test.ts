@@ -7,13 +7,14 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useMcpNotifications } from '@/lib/test/doubles/mcp-notifications'
-import { deliverDueWebhooks, sendWebhook } from '@/lib/webhooks/deliver'
+import { RETRY_WINDOW_MS, deliverDueWebhooks, sendWebhook } from '@/lib/webhooks/deliver'
 
 import { generateWebhookSigningSecret, verifyWebhookSignature } from './signing'
 
 import type { TeamWebhook, WebhookDelivery } from '@/lib/webhooks/store'
 
-process.env.LINODE_BYOK_ENCRYPTION_KEY = 'a'.repeat(64)
+const savedLinodeKey = process.env.LINODE_BYOK_ENCRYPTION_KEY
+const savedAllowPrivateHosts = config.byos.outbound.allowPrivateHosts
 
 type Doc = Record<string, unknown>
 const tables = new Map<string, Doc[]>()
@@ -79,6 +80,7 @@ useDb({ db: () => ({ collection }) as never })
 
 let role: string | null = 'ADMINISTRATOR'
 let readable = true
+let conversationAccessOverrides: { generalAccess?: 'none' | 'view'; avatar?: string } = {}
 let notificationRequests: unknown[] | undefined
 
 useIdentity({
@@ -86,7 +88,18 @@ useIdentity({
 })
 useAgentDb({
   getReadableConversation: async (sessionId) =>
-    readable ? { sessionId, userId: 'admin-1', teamId: 'team-1', messageCount: 1 } : null,
+    readable
+      ? {
+          sessionId,
+          userId: 'admin-1',
+          teamId: 'team-1',
+          messageCount: 1,
+          generalAccess: conversationAccessOverrides.generalAccess ?? 'view',
+          ...(conversationAccessOverrides.avatar
+            ? { avatar: conversationAccessOverrides.avatar }
+            : {}),
+        }
+      : null,
 })
 useMcpNotifications({
   sessionNotification: async (sessionId) => ({
@@ -110,6 +123,7 @@ const received: { headers: Headers; rawBody: string }[] = []
 let server: ReturnType<typeof Bun.serve>
 
 beforeAll(() => {
+  process.env.LINODE_BYOK_ENCRYPTION_KEY = 'a'.repeat(64)
   config.byos.outbound.allowPrivateHosts = true
   server = Bun.serve({
     port: 0,
@@ -122,7 +136,9 @@ beforeAll(() => {
 })
 
 afterAll(async () => {
-  config.byos.outbound.allowPrivateHosts = false
+  if (savedLinodeKey === undefined) delete process.env.LINODE_BYOK_ENCRYPTION_KEY
+  else process.env.LINODE_BYOK_ENCRYPTION_KEY = savedLinodeKey
+  config.byos.outbound.allowPrivateHosts = savedAllowPrivateHosts
   await server.stop(true)
 })
 
@@ -171,6 +187,7 @@ beforeEach(() => {
   replyHeaders = {}
   role = 'ADMINISTRATOR'
   readable = true
+  conversationAccessOverrides = {}
   notificationRequests = undefined
 })
 
@@ -329,5 +346,87 @@ describe('webhook delivery hardening & MEP-296 regressions', () => {
         asked_at: '2026-06-01T12:00:00Z',
       },
     ])
+  })
+
+  test('skips principal-owned private sessions, Bots, and demoted team scopes for via=team deliveries', async () => {
+    const hook = makeHook({ scope: 'team' })
+
+    table('team_webhooks').push(hook)
+
+    conversationAccessOverrides = { generalAccess: 'none' }
+    const privateRow = queue('evt_team_priv', { via: 'team', sessionId: 'sess-priv' })
+
+    await deliverDueWebhooks(now)
+    expect(privateRow.state).toBe('skipped')
+    expect(received).toHaveLength(0)
+
+    conversationAccessOverrides = { generalAccess: 'view', avatar: '07-ada' }
+    const botRow = queue('evt_team_bot', {
+      via: 'team',
+      sessionId: 'sess-bot',
+      nextAttemptAt: now,
+    })
+
+    await deliverDueWebhooks(now)
+    expect(botRow.state).toBe('skipped')
+    expect(received).toHaveLength(0)
+
+    conversationAccessOverrides = { generalAccess: 'view' }
+    hook.scope = 'session'
+    const staleTeamRow = queue('evt_team_downgraded', {
+      via: 'team',
+      sessionId: 'sess-shared',
+      nextAttemptAt: now,
+    })
+
+    await deliverDueWebhooks(now)
+    expect(staleTeamRow.state).toBe('skipped')
+    expect(received).toHaveLength(0)
+  })
+
+  test('returns non-retryable error when secret decryption fails in sendWebhook', async () => {
+    const key = process.env.LINODE_BYOK_ENCRYPTION_KEY
+
+    delete process.env.LINODE_BYOK_ENCRYPTION_KEY
+    try {
+      const result = await sendWebhook(
+        {
+          url: `http://127.0.0.1:${String(server.port)}/hook`,
+          headers: [],
+          signingSecret: {
+            v: 1,
+            alg: 'A256GCM',
+            keyId: 'default',
+            iv: 'AA==',
+            authTag: 'AA==',
+            ciphertext: 'AA==',
+          },
+        },
+        'evt_bad_key',
+        '{}',
+        'webhook.test',
+      )
+
+      expect(result.ok).toBe(false)
+      expect(result.retry).toBe(false)
+      expect(result.error).toBeString()
+    } finally {
+      process.env.LINODE_BYOK_ENCRYPTION_KEY = key
+    }
+  })
+
+  test('manual retry uses retryWindowStartAt so deliveries older than 24h still retry once re-queued', async () => {
+    table('team_webhooks').push(makeHook())
+    replyStatus = 503
+    const oldCreatedAt = new Date(now.getTime() - RETRY_WINDOW_MS - 60_000)
+    const row = queue('evt_manual_retry', {
+      createdAt: oldCreatedAt,
+      retryWindowStartAt: now,
+      nextAttemptAt: now,
+    })
+
+    await deliverDueWebhooks(now)
+    expect(row.state).toBe('pending')
+    expect(row.attempts).toBe(1)
   })
 })

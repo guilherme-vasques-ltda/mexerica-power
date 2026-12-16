@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 import { decryptWebhookSecret, encryptWebhookSecret, sealers } from '@/lib/byos/secrets'
+import { AppError } from '@/lib/errors'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 
@@ -145,5 +146,27 @@ export function sealNewWebhookSigningSecret(): {
 
 /** Ensures the webhook encryption key is configured, throwing 503 credential_key_unavailable otherwise. */
 export function requireWebhookSealingKey(): void {
-  if (!sealers.webhooks.available()) encryptWebhookSecret('')
+  if (!sealers.webhooks.available()) {
+    throw new AppError(
+      503,
+      'credential_key_unavailable',
+      'MEXERICA_WEBHOOK_ENCRYPTION_KEY or LINODE_BYOK_ENCRYPTION_KEY or CLOUDFLARE_BYOK_ENCRYPTION_KEY is required to store webhook signing secrets.',
+    )
+  }
+}
+
+/**
+ * Parses numeric `Retry-After` seconds into milliseconds clamped to `[0, maxMs]`.
+ * Returns null when the header is missing or not an integer delay.
+ */
+export function parseRetryAfterMs(headerValue: string | null, maxMs: number): number | null {
+  if (!headerValue) return null
+  const trimmed = headerValue.trim()
+
+  if (!/^\d+$/.test(trimmed)) return null
+  const seconds = Number.parseInt(trimmed, 10)
+
+  if (!Number.isFinite(seconds)) return null
+
+  return Math.min(Math.max(seconds * 1000, 0), maxMs)
 }

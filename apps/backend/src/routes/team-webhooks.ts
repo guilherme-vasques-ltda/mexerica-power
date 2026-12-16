@@ -186,6 +186,9 @@ teamWebhooksRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
   const { headers, reauthorize, ...rest } = c.req.valid('json')
   const hook = await findHook(c.get('teamId'), c.req.param('id'))
   const moved = urlChanged(hook.url, rest.url)
+  const scopeChanged =
+    rest.scope !== undefined && rest.scope !== (hook.scope ?? DEFAULT_WEBHOOK_SCOPE)
+  const updatePrincipal = Boolean(reauthorize) || moved || scopeChanged
   const nextHeaders = resolveNextHeaders(hook, moved, headers)
   const rotatedForMove = moved ? sealNewWebhookSigningSecret() : null
   const now = new Date()
@@ -204,7 +207,7 @@ teamWebhooksRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
       $set: {
         ...rest,
         ...(nextHeaders ? { headers: nextHeaders } : {}),
-        ...(reauthorize ? { authorizedBy: c.get('userId') } : {}),
+        ...(updatePrincipal ? { authorizedBy: c.get('userId') } : {}),
         ...(rotatedForMove
           ? { signingSecret: rotatedForMove.encrypted, signingSecretRotatedAt: now }
           : {}),
@@ -222,7 +225,7 @@ teamWebhooksRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
       'The webhook changed meanwhile. Reload and try again.',
     )
   const authValid =
-    reauthorize ||
+    updatePrincipal ||
     (await getTeamMembership(effectiveWebhookPrincipal(updated), updated.teamId))?.role ===
       'ADMINISTRATOR'
 

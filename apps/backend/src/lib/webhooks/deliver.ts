@@ -8,8 +8,7 @@ import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { logError } from '@/lib/observability'
 import { authorizeWebhookDelivery } from '@/mexerica/webhooks/authorization'
 import { buildWebhookDeliveryPayload } from '@/mexerica/webhooks/payload'
-import { parseRetryAfterMs } from '@/mexerica/webhooks/routes-extra'
-import { applyMexericaDeliveryHeaders } from '@/mexerica/webhooks/signing'
+import { applyMexericaDeliveryHeaders, parseRetryAfterMs } from '@/mexerica/webhooks/signing'
 
 import { teamWebhooks, webhookDeliveries } from './store'
 
@@ -41,20 +40,26 @@ export async function sendWebhook(
   }
   const headers = new Headers()
 
-  for (const header of hook.headers) headers.set(header.name, decryptWebhookSecret(header.value))
-  headers.set('content-type', 'application/json')
-  headers.set('user-agent', 'Nuphos-Webhooks/1.0')
-  headers.set('webhook-id', id)
-  headers.set('webhook-timestamp', String(Math.floor(at.getTime() / 1000)))
-  applyMexericaDeliveryHeaders({
-    headers,
-    id,
-    body,
-    at,
-    eventType,
-    signingSecret: hook.signingSecret,
-    previousSigningSecret: hook.previousSigningSecret,
-  })
+  try {
+    for (const header of hook.headers) headers.set(header.name, decryptWebhookSecret(header.value))
+    headers.set('content-type', 'application/json')
+    headers.set('user-agent', 'Nuphos-Webhooks/1.0')
+    headers.set('webhook-id', id)
+    headers.set('webhook-timestamp', String(Math.floor(at.getTime() / 1000)))
+    applyMexericaDeliveryHeaders({
+      headers,
+      id,
+      body,
+      at,
+      eventType,
+      signingSecret: hook.signingSecret,
+      previousSigningSecret: hook.previousSigningSecret,
+    })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+
+    return { at, status: null, ok: false, error: message.slice(0, 200), retry: false }
+  }
   try {
     const res = await pinnedFetch(hook.url, {
       method: 'POST',
@@ -150,7 +155,8 @@ async function recordFailure(
 ): Promise<void> {
   const attempts = delivery.attempts + 1
   const lastError = result.error ?? 'Delivery failed.'
-  const expired = now.getTime() - delivery.createdAt.getTime() >= RETRY_WINDOW_MS
+  const windowStart = delivery.retryWindowStartAt ?? delivery.createdAt
+  const expired = now.getTime() - windowStart.getTime() >= RETRY_WINDOW_MS
 
   if (result.retry && !expired) {
     const delay = Math.min(Math.max(retryDelay(attempts), result.retryAfterMs ?? 0), MAX_RETRY_MS)

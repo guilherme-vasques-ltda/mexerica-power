@@ -40,22 +40,6 @@ export function webhookSigningMetadata(
   }
 }
 
-/**
- * Parses numeric `Retry-After` seconds into milliseconds clamped to `[0, maxMs]`.
- * Returns null when the header is missing or not an integer delay.
- */
-export function parseRetryAfterMs(headerValue: string | null, maxMs: number): number | null {
-  if (!headerValue) return null
-  const trimmed = headerValue.trim()
-
-  if (!/^\d+$/.test(trimmed)) return null
-  const seconds = Number.parseInt(trimmed, 10)
-
-  if (!Number.isFinite(seconds)) return null
-
-  return Math.min(Math.max(seconds * 1000, 0), maxMs)
-}
-
 function summarizeDelivery(delivery: WebhookDelivery) {
   return {
     id: delivery._id,
@@ -154,13 +138,11 @@ export function registerMexericaWebhookRoutes(
     if (!limitResult.success) {
       throw new AppError(400, 'validation_error', 'Invalid limit parameter.')
     }
-    const cursor = webhookDeliveries()
+    const rows = await webhookDeliveries()
       .find({ webhookId: hook._id, teamId }, { projection: { body: 0 } })
       .sort({ createdAt: -1 })
-    const rows =
-      typeof cursor.limit === 'function'
-        ? await cursor.limit(limitResult.data).toArray()
-        : (await cursor.toArray()).slice(0, limitResult.data)
+      .limit(limitResult.data)
+      .toArray()
 
     return c.json({ deliveries: rows.map(summarizeDelivery) })
   })
@@ -169,10 +151,11 @@ export function registerMexericaWebhookRoutes(
     const teamId = c.get('teamId')
     const hook = await findTeamHook(teamId, c.req.param('id'))
     const deliveryId = c.req.param('deliveryId')
+    const now = new Date()
     const updated = await webhookDeliveries().findOneAndUpdate(
       { _id: deliveryId, webhookId: hook._id, teamId, state: 'failed' },
       {
-        $set: { state: 'pending', attempts: 0, nextAttemptAt: new Date() },
+        $set: { state: 'pending', attempts: 0, nextAttemptAt: now, retryWindowStartAt: now },
         $unset: { lastError: '' as const, deliveredAt: '' as const, lastStatus: '' as const },
       },
       { returnDocument: 'after' },

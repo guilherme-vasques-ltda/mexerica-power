@@ -6,7 +6,7 @@ import { resolveWebhookTargets } from '@/mexerica/webhooks/subscriptions'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { PreviousSigningSecret } from '@/mexerica/webhooks/signing'
-import type { WebhookScope } from '@/mexerica/webhooks/subscriptions'
+import type { WebhookDeliveryVia, WebhookScope } from '@/mexerica/webhooks/subscriptions'
 import type { Collection, ObjectId } from 'mongodb'
 
 export const WEBHOOK_EVENTS = [
@@ -57,6 +57,8 @@ export type WebhookDelivery = {
   webhookId: ObjectId
   teamId: string
   sessionId: string
+  /** Whether this delivery was queued by a session link or a team-wide subscription. */
+  via?: WebhookDeliveryVia
   /** Forces the event type; otherwise the session's status picks it. */
   hint?: WebhookEvent
   type?: WebhookEvent
@@ -67,6 +69,8 @@ export type WebhookDelivery = {
   attempts: number
   /** Also the claim: a worker moves it forward while it holds the delivery. */
   nextAttemptAt: Date
+  /** Start of the 24h automatic retry window; reset on manual retry. */
+  retryWindowStartAt?: Date
   lastStatus?: number | null
   lastError?: string
   deliveredAt?: Date
@@ -117,11 +121,12 @@ export function queueWebhookEvents(sessionId: string, hint?: WebhookEvent): void
     if (!resolved) return
     const now = new Date()
     const nextAttemptAt = new Date(now.getTime() + SETTLE_MS)
-    const docs: WebhookDelivery[] = resolved.webhookIds.map((webhookId) => ({
+    const docs: WebhookDelivery[] = resolved.targets.map((target) => ({
       _id: newEventId(),
-      webhookId,
+      webhookId: target.webhookId,
       teamId: resolved.teamId,
       sessionId,
+      via: target.via,
       ...(hint ? { hint } : {}),
       state: 'pending',
       attempts: 0,

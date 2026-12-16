@@ -24,25 +24,15 @@ const ROUTES: Record<string, [string, boolean, string?]> = {
 type WebhookRequestSpec =
   { error: string } | { method: string; path: string; body: string | undefined }
 
-function buildWebhookRequest(
+function buildWebhookPath(
   action: string,
   teamId: string,
-  webhookId: unknown,
-  deliveryId: unknown,
-  graceHours: unknown,
-  limit: unknown,
-  fields: Record<string, unknown>,
-): WebhookRequestSpec {
-  const [method, byId, suffix = ''] = ROUTES[action] ?? []
+  webhookId: string,
+  args: Record<string, unknown>,
+  suffix: string,
+): { error: string } | { path: string } {
+  const { delivery_id: deliveryId, limit } = args
 
-  if (!method) {
-    return {
-      error:
-        'action must be list, create, update, delete, test, rotate_secret, deliveries or retry_delivery.',
-    }
-  }
-  if (byId && typeof webhookId !== 'string')
-    return { error: `webhook_id is required to ${action}.` }
   if (action === 'retry_delivery' && typeof deliveryId !== 'string') {
     return { error: 'delivery_id is required to retry_delivery.' }
   }
@@ -54,19 +44,49 @@ function buildWebhookRequest(
     action === 'deliveries' && (typeof limit === 'number' || typeof limit === 'string')
       ? `?limit=${encodeURIComponent(String(limit))}`
       : ''
-  const one = byId ? `/${encodeURIComponent(String(webhookId))}${retrySuffix}${limitParam}` : ''
-  let body: string | undefined
-
-  if (action === 'create' || action === 'update') body = JSON.stringify(fields)
-  else if (action === 'rotate_secret' && graceHours !== undefined) {
-    body = JSON.stringify({ graceHours })
-  }
 
   return {
-    method,
-    path: `/teams/${encodeURIComponent(teamId)}/webhooks${one}`,
-    body,
+    path: `/teams/${encodeURIComponent(teamId)}/webhooks/${encodeURIComponent(webhookId)}${retrySuffix}${limitParam}`,
   }
+}
+
+function buildWebhookBody(action: string, args: Record<string, unknown>): string | undefined {
+  const { action: _a, team_id: _t, webhook_id: _w, grace_hours: graceHours, ...fields } = args
+
+  if (action === 'create' || action === 'update') return JSON.stringify(fields)
+  if (action === 'rotate_secret' && graceHours !== undefined) return JSON.stringify({ graceHours })
+
+  return undefined
+}
+
+function buildWebhookRequest(
+  action: string,
+  teamId: string,
+  args: Record<string, unknown>,
+): WebhookRequestSpec {
+  const [method, byId, suffix = ''] = ROUTES[action] ?? []
+
+  if (!method) {
+    return {
+      error:
+        'action must be list, create, update, delete, test, rotate_secret, deliveries or retry_delivery.',
+    }
+  }
+  const { webhook_id: webhookId } = args
+
+  if (byId && typeof webhookId !== 'string') {
+    return { error: `webhook_id is required to ${action}.` }
+  }
+  let path = `/teams/${encodeURIComponent(teamId)}/webhooks`
+
+  if (byId && typeof webhookId === 'string') {
+    const resolved = buildWebhookPath(action, teamId, webhookId, args, suffix)
+
+    if ('error' in resolved) return resolved
+    path = resolved.path
+  }
+
+  return { method, path, body: buildWebhookBody(action, args) }
 }
 
 /** Calls the Team settings routes themselves, for their admin gate, validation and masking. */
@@ -74,26 +94,10 @@ export async function nuphosWebhooks(
   args: Record<string, unknown>,
   ctx: McpCallContext,
 ): Promise<ToolResult> {
-  const {
-    action,
-    team_id: teamId,
-    webhook_id: webhookId,
-    delivery_id: deliveryId,
-    grace_hours: graceHours,
-    limit,
-    ...fields
-  } = args
+  const { action, team_id: teamId } = args
 
   if (typeof teamId !== 'string') return toolError('team_id is required.')
-  const spec = buildWebhookRequest(
-    String(action),
-    teamId,
-    webhookId,
-    deliveryId,
-    graceHours,
-    limit,
-    fields,
-  )
+  const spec = buildWebhookRequest(String(action), teamId, args)
 
   if ('error' in spec) return toolError(spec.error)
   const app = new Hono<{ Variables: TeamAuthVariables }>()

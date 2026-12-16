@@ -16,10 +16,72 @@ import { WebhookCard } from './WebhookCard'
 import { WebhookEditorDialog } from './WebhookEditorDialog'
 
 import type { AtlasTeam } from '../../types'
-import type { TeamWebhook, WebhookInput } from '../../types/webhooks'
+import type { TeamWebhook, WebhookInput, WebhookListing } from '../../types/webhooks'
 import type { WebhookEditorTarget } from './WebhookEditorDialog'
 
 const MAX_WEBHOOKS = 20
+
+function WebhookDialogs({
+  editor,
+  events,
+  revealedSecret,
+  rotating,
+  deleting,
+  onCloseEditor,
+  onSubmit,
+  onCloseSecret,
+  onConfirmRotate,
+  onCloseRotate,
+  onConfirmDelete,
+  onCloseDelete,
+}: {
+  editor: WebhookEditorTarget
+  events: WebhookListing['events']
+  revealedSecret: string | null
+  rotating: TeamWebhook | null
+  deleting: TeamWebhook | null
+  onCloseEditor: () => void
+  onSubmit: (input: WebhookInput) => Promise<void>
+  onCloseSecret: () => void
+  onConfirmRotate: (hook: TeamWebhook) => Promise<void>
+  onCloseRotate: () => void
+  onConfirmDelete: (hook: TeamWebhook) => Promise<void>
+  onCloseDelete: () => void
+}) {
+  return (
+    <>
+      <WebhookEditorDialog
+        target={editor}
+        events={events}
+        onClose={onCloseEditor}
+        onSubmit={onSubmit}
+      />
+      <SigningSecretDialog secret={revealedSecret} onClose={onCloseSecret} />
+      <ConfirmDialog
+        open={rotating !== null}
+        title={t('Rotate signing secret')}
+        description={t(
+          'Generate a new signing secret for “{title}”? The previous secret stays valid for 24 hours so receivers can switch without downtime.',
+          { title: rotating?.name ?? '' },
+        )}
+        confirmLabel={t('Rotate secret')}
+        onConfirm={() => (rotating ? onConfirmRotate(rotating) : undefined)}
+        onClose={onCloseRotate}
+      />
+      <ConfirmDialog
+        open={deleting !== null}
+        title={t('Delete webhook')}
+        description={t('Delete “{title}”? Nuphos stops sending events to it.', {
+          title: deleting?.name ?? '',
+        })}
+        confirmLabel={t('Delete')}
+        destructive
+        onConfirm={() => (deleting ? onConfirmDelete(deleting) : undefined)}
+        onClose={onCloseDelete}
+      />
+    </>
+  )
+}
 
 export function WebhooksSection({ team }: { team: AtlasTeam | undefined }) {
   const teamId = team?.id ?? ''
@@ -137,36 +199,21 @@ export function WebhooksSection({ team }: { team: AtlasTeam | undefined }) {
               ))}
             </div>
           )}
-          <WebhookEditorDialog
-            target={editor}
-            events={listing.data.events}
-            onClose={() => setEditor(null)}
-            onSubmit={submit}
-          />
         </section>
       )}
-      <SigningSecretDialog secret={revealedSecret} onClose={() => setRevealedSecret(null)} />
-      <ConfirmDialog
-        open={rotating !== null}
-        title={t('Rotate signing secret')}
-        description={t(
-          'Generate a new signing secret for “{title}”? The previous secret stays valid for 24 hours so receivers can switch without downtime.',
-          { title: rotating?.name ?? '' },
-        )}
-        confirmLabel={t('Rotate secret')}
-        onConfirm={() => (rotating ? rotateSecret(rotating) : undefined)}
-        onClose={() => setRotating(null)}
-      />
-      <ConfirmDialog
-        open={deleting !== null}
-        title={t('Delete webhook')}
-        description={t('Delete “{title}”? Nuphos stops sending events to it.', {
-          title: deleting?.name ?? '',
-        })}
-        confirmLabel={t('Delete')}
-        destructive
-        onConfirm={() => (deleting ? remove(deleting) : undefined)}
-        onClose={() => setDeleting(null)}
+      <WebhookDialogs
+        editor={editor}
+        events={listing.data?.events ?? []}
+        revealedSecret={revealedSecret}
+        rotating={rotating}
+        deleting={deleting}
+        onCloseEditor={() => setEditor(null)}
+        onSubmit={submit}
+        onCloseSecret={() => setRevealedSecret(null)}
+        onConfirmRotate={rotateSecret}
+        onCloseRotate={() => setRotating(null)}
+        onConfirmDelete={remove}
+        onCloseDelete={() => setDeleting(null)}
       />
     </div>
   )
