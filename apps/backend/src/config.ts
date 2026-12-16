@@ -20,6 +20,7 @@ import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
 import { mexericaBergaAutopilotConfig } from './config/mexerica-berga-autopilot'
 import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
 import { mexericaChannelRouterConfig } from './config/mexerica-channel-router'
+import { mexericaSkybergaConfig } from './config/mexerica-skyberga'
 import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
@@ -65,6 +66,7 @@ export const config = {
   mexericaBergaAutopilot: mexericaBergaAutopilotConfig(),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
+  mexericaSkyberga: mexericaSkybergaConfig(),
   mexericaComputerUse: mexericaComputerUseConfig(),
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),

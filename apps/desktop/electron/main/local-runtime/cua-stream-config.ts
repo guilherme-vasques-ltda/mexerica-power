@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { execFile } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -73,7 +74,22 @@ export function cuaDriverConfig(
       CUA_DRIVER_RS_TELEMETRY_ENABLED: '0',
       CUA_DRIVER_RS_UPDATE_CHECK: '0',
     },
+    ...(platform === 'darwin'
+      ? { releaseInputOnInterrupt: () => releaseMacInput(bundleRoot) }
+      : {}),
   }
+}
+
+function releaseMacInput(bundleRoot: string): Promise<void> {
+  const helper = availableRuntimeProgram(bundleRoot, 'cua-permission')
+
+  if (!helper) return Promise.reject(new Error('The macOS input cleanup helper is unavailable.'))
+
+  return new Promise((resolve, reject) => {
+    execFile(helper, ['--release-input'], { timeout: 1_500, killSignal: 'SIGKILL' }, (error) =>
+      error ? reject(new Error('Input cleanup failed', { cause: error })) : resolve(),
+    )
+  })
 }
 
 /** Below the tunnel's 8 MiB frame payload, leaving room for its JSON escaping. */

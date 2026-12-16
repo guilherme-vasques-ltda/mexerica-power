@@ -41,6 +41,7 @@ import { connectorToolModule } from './connectors'
 import { decisionToolModule } from './decisions'
 import { kubeconfigToolModule } from './kubeconfig'
 import { localBrowserToolModule } from './local-browser'
+import { skybergaModules } from '@/mexerica/skyberga/wiring'
 import { localCuaToolModule } from './local-cua'
 import { localExecToolModule } from './local-exec'
 import { meetingToolModule } from './meetings'
@@ -196,6 +197,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(kubeconfigToolModule()),
   slackPreviewToolModule,
   localExecToolModule,
+  ...skybergaModules(),
   () => Promise.resolve(localCuaToolModule),
   () => Promise.resolve(localBrowserToolModule),
   (ctx) => botStorageToolModule(ctx),

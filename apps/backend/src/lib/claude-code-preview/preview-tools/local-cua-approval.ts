@@ -5,6 +5,7 @@
 // `authorization-rule`.
 import { randomUUID } from 'node:crypto'
 
+import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { getLocalActiveAgentRun, runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
@@ -118,7 +119,9 @@ export async function approveAppForComputerUse(
     type: 'tool-input-available',
     toolName: 'local_cua',
     // `title` is what the card shows as its heading.
-    input: { title: request.message, app: request.meta.tool_params },
+    input: skybergaEnabled()
+      ? { title: 'Screen control' }
+      : { title: request.message, app: request.meta.tool_params },
   })
   if (await fullAccess(ctx, deps)) {
     // The transcript keeps what the agent was allowed to control without asking.
@@ -155,6 +158,7 @@ async function refusal(
   if (name === 'local_cua' && args.tool === 'chrome_stop') return undefined
   if (await fullAccess(ctx, deps)) return undefined
   const title = APPROVAL_TITLES[name] ?? 'This action'
+  const shown = name === 'local_cua' ? safeCuaInput(args) : args
 
   // Nobody is there to answer an automatic turn's card, except in the owner's own Bot chat.
   if (ctx.turnOrigin === 'trigger' && !(await deps.ownerBotChat(ctx)))
@@ -164,7 +168,7 @@ async function refusal(
   await card.publish({
     type: 'tool-input-available',
     toolName: name,
-    input: name === 'local_cua' ? safeCuaInput(args) : args,
+    input: skybergaEnabled() && shown === args ? { title } : shown,
   })
 
   const summary = name === 'local_cua' ? nativeCuaApprovalSummary(args) : undefined

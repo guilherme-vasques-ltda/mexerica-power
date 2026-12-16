@@ -5,7 +5,7 @@ import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { TeamMembership } from '@/lib/identity/types'
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 
 import { createLocalCuaHandler, localCuaToolModule } from './local-cua'
 
@@ -111,6 +111,7 @@ describe('local_cua', () => {
         })
     })
     const frames: Record<string, unknown>[] = []
+    const { config } = await import('@/config')
     const result = await createLocalCuaHandler(
       ctx,
       deps({
@@ -131,10 +132,12 @@ describe('local_cua', () => {
     expect(result.content).toEqual([{ type: 'text', text: 'ok' }, image])
     expect(frames.at(-1)).toMatchObject({
       type: 'tool-output-available',
-      output: [
-        { type: 'text', text: 'ok' },
-        { type: 'image', mimeType: 'image/png' },
-      ],
+      output: config.mexericaSkyberga.enabled
+        ? { completed: true }
+        : [
+            { type: 'text', text: 'ok' },
+            { type: 'image', mimeType: 'image/png' },
+          ],
     })
     expect(device.sockets[0]?.closed).toBe(true)
   })
@@ -158,6 +161,52 @@ describe('local_cua', () => {
       computerAccess: 'apps',
     })
     expect(result.content).toEqual([image])
+  })
+
+  test.each([
+    {
+      args: {
+        tool: 'type_text',
+        arguments: { text: 'pass🔑', target: { title: 'Private vault' }, password: 'secret' },
+      },
+      summary: 'tool=type_text category=input target=redacted characters=5',
+    },
+    {
+      args: { code: 'secret()', title: 'Private title' },
+      summary: 'tool=js category=script target=redacted characters=8',
+    },
+    {
+      args: { tool: 'run_script', arguments: { script: 'secret()' } },
+      summary: 'tool=run_script category=script target=redacted characters=8',
+    },
+    {
+      args: { tool: 'run_steps', arguments: { steps: [{ text: 'secret' }] } },
+      summary: 'tool=run_steps category=batch target=redacted',
+    },
+    {
+      args: {
+        tool: 'secret-as-tool-name',
+        arguments: { url: 'https://private.test/?token=secret' },
+      },
+      summary: 'tool=unknown category=other target=redacted',
+    },
+  ])('audits only safe metadata for $summary', async ({ args, summary }) => {
+    const commands: string[] = []
+    const device = fakeDevice((message, socket) => {
+      if (message.t === 'call') socket.emit('message', { t: 'result', result: { content: [] } })
+    })
+
+    await createLocalCuaHandler(
+      ctx,
+      deps({
+        connect: device.connect,
+        audit: async (entry) => {
+          commands.push(entry.command)
+        },
+      }),
+    )(args)
+
+    expect(commands).toEqual(Array(2).fill(`[computer-use] ${summary}`))
   })
 
   test('a call needs exactly one of tool and code', async () => {
@@ -458,4 +507,41 @@ test('native capabilities and strict arguments fail before opening the device tu
   ])
     expect((await handler(args)).isError).toBe(true)
   expect(device.sockets).toHaveLength(0)
+})
+
+test('Skyberga privacy keeps raw input and driver output out of conversation frames', async () => {
+  const { config } = await import('@/config')
+  const { runtimePresenceStore } = await import('@/lib/agent/devices/local-runtime/presence')
+  const presence = runtimePresenceStore()
+  const before = config.mexericaSkyberga.enabled
+  const frames: unknown[] = []
+  const device = fakeDevice((message, socket) => {
+    if (message.t === 'call')
+      socket.emit('message', {
+        t: 'result',
+        result: { content: [{ type: 'text', text: 'private-output' }] },
+      })
+  })
+  const lookup = spyOn(presence, 'get').mockResolvedValue(null)
+
+  try {
+    config.mexericaSkyberga.enabled = true
+    const handler = createLocalCuaHandler(
+      ctx,
+      deps({
+        connect: device.connect,
+        publish: async (_, frame) => {
+          frames.push(frame)
+        },
+      }),
+    )
+
+    await handler({ tool: 'type_text', arguments: { text: 'private-input' } })
+    expect(device.sockets[0]?.sent[0]).toMatchObject({ arguments: { text: 'private-input' } })
+    expect(frames).toHaveLength(2)
+    expect(JSON.stringify(frames)).not.toContain('private-')
+  } finally {
+    lookup.mockRestore()
+    config.mexericaSkyberga.enabled = before
+  }
 })

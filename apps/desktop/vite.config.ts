@@ -121,6 +121,7 @@ export default defineConfig(({ command }) => ({
   build: {
     outDir: 'dist',
     rolldownOptions: {
+      input: ['index.html', 'local-runtime/skyberga-hud.html'],
       output: {
         codeSplitting: {
           groups: [
