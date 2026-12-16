@@ -4,6 +4,7 @@ import { DEFAULT_MAX_DURATION_SECONDS } from '@/config/meetings'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { logEvent } from '@/lib/observability'
 
+import { findMeetingBotByBotId, resolveMeetingBotCredentials } from './bot-store'
 import { leaveMeeting, logMeetingBotFailure, meetingBotStatus } from './recall'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -47,8 +48,11 @@ export async function reportJoinTimeouts(windowMs: number, now = Date.now()): Pr
 
   for (const task of waiting) {
     const botId = task.meeting?.botId ?? ''
+    const creds = await resolveMeetingBotCredentials(botId)
     // A refused request is already logged as request_failed.
-    const status = await meetingBotStatus(botId).catch(() => null)
+    const status = await (creds ? meetingBotStatus(botId, creds) : meetingBotStatus(botId)).catch(
+      () => null,
+    )
 
     if (status && !status.joined)
       logMeetingBotFailure('join_timeout', {
@@ -69,10 +73,20 @@ export async function reportJoinTimeouts(windowMs: number, now = Date.now()): Pr
 export async function logJoinOutcome(
   task: AgentConversation,
   ended: { code?: string; sub_code?: string | null },
-): Promise<void> {
+  knownStatus?: { joined: boolean } | null,
+): Promise<{ joined: boolean } | null> {
   const { botId, url } = task.meeting ?? { botId: '', url: '' }
-  // A refused request is already logged as request_failed.
-  const status = await meetingBotStatus(botId).catch(() => null)
+  const status =
+    knownStatus !== undefined
+      ? knownStatus
+      : await (async () => {
+          const creds = await resolveMeetingBotCredentials(botId)
+
+          // A refused request is already logged as request_failed.
+          return (creds ? meetingBotStatus(botId, creds) : meetingBotStatus(botId)).catch(
+            () => null,
+          )
+        })()
   const details = {
     code: ended.code,
     sub_code: ended.sub_code,
@@ -81,10 +95,12 @@ export async function logJoinOutcome(
     platform: meetingPlatform(url),
   }
 
-  if (!status) return
+  if (!status) return null
   if (status.joined) logEvent('info', 'meeting_bot.joined', details)
   else if (ended.sub_code !== 'bot_received_leave_call')
     logMeetingBotFailure('failed_before_join', details)
+
+  return status
 }
 
 /**
@@ -110,9 +126,14 @@ export async function enforceMeetingDurationCaps(
     const botId = task.meeting?.botId
 
     if (!botId) continue
+    // Bots tracked in mexerica_meeting_bots are handled by the unified reconciler.
+    const tracked = await findMeetingBotByBotId(botId)
+
+    if (tracked && tracked.status === 'ended') continue
+    const creds = await resolveMeetingBotCredentials(botId)
     // Only mark ended once Recall accepts the leave (or says the bot already left);
     // a transient failure leaves it open so the next probe retries.
-    const left = await leaveMeeting(botId).then(
+    const left = await (creds ? leaveMeeting(botId, creds) : leaveMeeting(botId)).then(
       () => true,
       () => false,
     )

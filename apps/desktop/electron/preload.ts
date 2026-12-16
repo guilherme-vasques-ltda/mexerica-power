@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
+import { createSkybergaPreloadApi } from './preload-parts/skyberga'
 
 import { draftPreloadApi } from './mexerica/draft-preload'
 import { agentApi } from './preload-parts/api-agent'
@@ -84,7 +85,15 @@ const api = {
 
 // Only the app's own page gets the API; a frame inside it, such as an artifact, gets nothing
 // and loses WebRTC (preload-parts/subframe-lock.ts).
-if (process.isMainFrame) contextBridge.exposeInMainWorld('api', api)
-else lockSubFrame()
+if (process.isMainFrame) {
+  const hud = process.argv.includes('--mexerica-skyberga=hud')
+
+  if (!hud) contextBridge.exposeInMainWorld('api', api)
+  if (hud || process.argv.includes('--mexerica-skyberga=app')) {
+    const bridge = createSkybergaPreloadApi(ipcRenderer, true)
+
+    if (bridge) contextBridge.exposeInMainWorld('mexericaSkyberga', bridge)
+  }
+} else lockSubFrame()
 
 export type API = typeof api

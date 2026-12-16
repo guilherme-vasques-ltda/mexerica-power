@@ -1,3 +1,4 @@
+import { skybergaLocked } from '../mexerica/skyberga/entry.ts'
 import { randomUUID } from 'node:crypto'
 
 import { abortClientTools, normalizeToolError, runLocalCommand } from '../../agent/local-exec.ts'
@@ -69,7 +70,10 @@ export class LocalExecStream implements SocketLike {
     if (this.readyState !== 1 || this.started) return
     // Terminal dispatches carry the dock-terminal JSON; the Mac re-checks the
     // terminal switch and the human hold before running any of them (MEP-393).
-    if (isTerminalDispatch(command) && !this.deps.terminalGate?.(approvedInChatOf(command))) {
+    if (
+      skybergaLocked() ||
+      (isTerminalDispatch(command) && !this.deps.terminalGate?.(approvedInChatOf(command)))
+    ) {
       this.emit('message', {
         data: JSON.stringify({
           stdout: '',

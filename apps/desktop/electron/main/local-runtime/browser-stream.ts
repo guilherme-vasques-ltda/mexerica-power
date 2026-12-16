@@ -1,3 +1,4 @@
+import { skybergaLocked } from '../mexerica/skyberga/entry.ts'
 import { failed } from './cua-host.ts'
 import { fitFrame } from './cua-stream.ts'
 
@@ -79,7 +80,11 @@ export class LocalBrowserStream implements SocketLike {
     }
     if (message.t !== 'call') return
     this.started = true
-    void this.run(message)
+    void (
+      skybergaLocked()
+        ? Promise.resolve(failed('Device reserved for assisted use.'))
+        : this.run(message)
+    )
       .catch((error: unknown) => failed(error instanceof Error ? error.message : String(error)))
       .then((result) => {
         if (this.readyState !== 1) return

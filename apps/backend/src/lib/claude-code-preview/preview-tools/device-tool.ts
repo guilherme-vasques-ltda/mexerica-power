@@ -5,29 +5,31 @@
 // and frame.
 import { randomUUID } from 'node:crypto'
 
+import { legacyAllowed, skybergaEnabled } from '@/mexerica/skyberga/legacy'
 import { recordDeviceExecAudit } from '@/lib/agent/devices/audit'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
 import { requireShellAccess } from '@/lib/agent/devices/manage-access'
 import { isActiveTeamMember } from '@/lib/agent/devices/store'
-import { describeDevices, pickDevice } from '@/lib/agent/tools-skilled/local-tools'
 import { toolError } from '@/lib/mcp/protocol'
 import { logError } from '@/lib/observability'
 import { gateDefaults, installGate, labelOf, notGrantedText } from '@/mexerica/computer-access/gate'
-import { assertConversationSendable } from '@/routes/agent/team-scope'
 
 import { publishPreviewFrame } from '../run-frame-bridge'
 
 import { deviceOutputFrame } from './device-tool-frames'
 import { approveAppForComputerUse } from './local-cua-approval'
 import { resolveAvailableLocalExecDevices } from './local-exec'
+import { resolveDevice } from './resolve-device'
 
 import type { PreviewToolContext } from '../preview-tool-context'
 import type { DeviceExecOutcome as DeviceOutcome } from '@/lib/agent/devices/audit'
 import type { ToolResult } from '@/lib/mcp/protocol'
 import type { GateArgs } from '@/mexerica/computer-access/gate'
 import type { AccessCardFn } from '@/mexerica/computer-access/access-card'
+
+export { resolveDevice }
 
 /** Covers a human approval (two minutes) plus the call itself. */
 export const DEVICE_TOOL_TIMEOUT_MS = 4 * 60_000
@@ -120,7 +122,7 @@ function dispatch(
   socket: ReturnType<DeviceToolDeps['connect']>,
   call: Record<string, unknown>,
   deps: DeviceToolDeps,
-  gate: GateArgs,
+  gate: GateArgs & { ownerUserId: string },
 ): Promise<{ status: DeviceOutcome; result?: ToolResult }> {
   const { kind, toolLabel } = gate
 
@@ -165,10 +167,20 @@ function dispatch(
 
         return
       }
-      void deps
-        .approve(ctx, message)
+      // A session can start while the device is waiting for its app approval.
+      const approval = skybergaEnabled()
+        ? legacyAllowed(gate.ownerUserId, gate.deviceId, ctx).then((allowed) =>
+            allowed && !settled ? deps.approve(ctx, message) : false,
+          )
+        : deps.approve(ctx, message)
+
+      void approval
         .catch((error: unknown) => {
-          logError('agent.local_cua.approval_failed', error, { session_id: ctx.sessionId })
+          logError(
+            'agent.local_cua.approval_failed',
+            skybergaEnabled() ? new Error('Device approval failed') : error,
+            { session_id: ctx.sessionId },
+          )
 
           return false
         })
@@ -178,36 +190,6 @@ function dispatch(
     })
     void socket.connect()
   })
-}
-
-/** The device this call may drive, or the error that explains why none. */
-export async function resolveDevice(
-  ctx: PreviewToolContext,
-  tool: DeviceTool,
-  requested: string | undefined,
-  deps: DeviceToolDeps,
-): Promise<string | ToolResult> {
-  if (!(await assertConversationSendable(ctx.sessionId, ctx.userId, ctx.teamId)))
-    return toolError('This conversation is no longer available.')
-  const devices = await deps.devices(ctx)
-
-  if (devices.length === 0) return toolError(tool.noDevice)
-  // A page is opened for the user to see, so it defaults to their one screen, never a Box's.
-  const screens =
-    tool.purpose === 'browser' && !requested ? devices.filter((device) => !device.box) : []
-  const deviceId = pickDevice(screens.length > 0 ? screens : devices, requested)
-
-  if (!deviceId) {
-    const problem = requested
-      ? `Device ${requested} is not available`
-      : 'Multiple devices are available'
-
-    return toolError(`${problem}; pass device=<deviceId>, one of: ${describeDevices(devices)}.`)
-  }
-  if (!(await deps.isMember(ctx.userId, ctx.teamId)))
-    return toolError('You are no longer a member of this team.')
-
-  return deviceId
 }
 
 export function createDeviceToolHandler(
@@ -236,6 +218,13 @@ export function createDeviceToolHandler(
     const unavailable = await tool.available?.(args, { deviceId, ownerUserId })
 
     if (unavailable) return toolError(unavailable)
+
+    const stoppingChrome = tool.purpose === 'cua' && args.tool === 'chrome_stop'
+
+    if (!stoppingChrome && skybergaEnabled() && !(await legacyAllowed(ownerUserId, deviceId, ctx)))
+      return toolError('Device reserved for assisted use.')
+    const redact = skybergaEnabled()
+    const privateOutput = tool.privateOutput?.(args) === true
     const toolCallId = `nuphos-${randomUUID()}`
     const requestedAt = new Date()
 
@@ -244,7 +233,8 @@ export function createDeviceToolHandler(
         type: 'tool-input-available',
         toolCallId,
         toolName: tool.name,
-        input: tool.publishedInput?.(args) ?? args,
+        input:
+          redact && !privateOutput ? { title: tool.label } : (tool.publishedInput?.(args) ?? args),
       })
       .catch(() => {})
     const intent = {
@@ -256,7 +246,7 @@ export function createDeviceToolHandler(
       origin: ctx.turnOrigin ?? ('user' as const),
       teamId: ctx.teamId,
       sessionId: ctx.sessionId,
-      command: tool.audit(args),
+      command: redact && tool.purpose === 'browser' ? tool.name : tool.audit(args),
       requestedAt,
     }
 
@@ -264,7 +254,7 @@ export function createDeviceToolHandler(
     const socket = deps.connect(ctx, deviceId, ownerUserId, tool.purpose)
     const kind = tool.accessKind?.(args)
     const deviceLabel = await labelOf(deps.devices, ctx, deviceId)
-    const gate = { deviceId, kind, toolLabel: tool.label, deviceLabel }
+    const gate = { ownerUserId, deviceId, kind, toolLabel: tool.label, deviceLabel }
     const { status, result } = await dispatch(ctx, socket, await tool.frame(args, ctx), deps, gate)
 
     await deps.audit({
@@ -283,7 +273,10 @@ export function createDeviceToolHandler(
       )
 
     await deps
-      .publish(ctx, deviceOutputFrame(toolCallId, final, tool.privateOutput?.(args) === true))
+      .publish(
+        ctx,
+        deviceOutputFrame(toolCallId, final, privateOutput || (redact ? 'skyberga' : false)),
+      )
       .catch(() => {})
 
     return final

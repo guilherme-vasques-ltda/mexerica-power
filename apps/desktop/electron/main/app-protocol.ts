@@ -6,6 +6,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { net, protocol } from 'electron'
 
 import { isDev } from './env.ts'
+import { skybergaEnabled } from './mexerica/skyberga/entry.ts'
+import { SKYBERGA_CROP_PROTOCOL } from './mexerica/skyberga/settings-ipc.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -83,8 +85,9 @@ export async function resolveRealAppAssetPath(
   return { ok: true, filePath: realTarget }
 }
 
-export function registerAppScheme() {
+export function registerAppScheme(enabled = skybergaEnabled()) {
   protocol.registerSchemesAsPrivileged([
+    ...(enabled ? [SKYBERGA_CROP_PROTOCOL] : []),
     {
       scheme: 'app',
       privileges: {
@@ -103,7 +106,15 @@ export function registerAppScheme() {
 export function registerAppProtocolHandler(distRoot = path.resolve(__dirname, '..', 'dist')) {
   if (isDev) return
 
-  protocol.handle('app', async (req) => {
+  serveAppAssets(protocol, distRoot)
+}
+
+// The isolated panel has its own partition and never inherits the default session.
+export function serveAppAssets(
+  target: Pick<typeof protocol, 'handle'>,
+  distRoot = path.resolve(__dirname, '..', 'dist'),
+) {
+  target.handle('app', async (req) => {
     const resolved = await resolveRealAppAssetPath(distRoot, req.url)
 
     if (!resolved.ok) {

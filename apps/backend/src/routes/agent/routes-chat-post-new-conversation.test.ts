@@ -379,7 +379,7 @@ test('an approval a task sends through the chat route is marked as not its perso
     ['approve-run', { 'x-test-run': '1' }],
     ['approve-person', {}],
   ] as const) {
-    await app.request('/agent/chat', {
+    const response = await app.request('/agent/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify({
@@ -391,6 +391,11 @@ test('an approval a task sends through the chat route is marked as not its perso
         messages: [{ id: 'u1', role: 'user', parts: [{ type: 'text', text: 'ok' }] }],
       }),
     })
+
+    // Let this turn reach its mock before the next suite replaces the preview doubles.
+    void response.body?.cancel().catch(() => {})
+    await settled(() => order.includes('prompt'))
+    order.length = 0
   }
   expect(seen).toEqual([
     ['approve-run', true],

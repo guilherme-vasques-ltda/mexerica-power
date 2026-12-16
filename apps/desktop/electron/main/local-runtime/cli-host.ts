@@ -37,7 +37,9 @@ import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { cliSession, formatRuntimeSummary, hostOwner } from './cli-host-session.ts'
 import { signInClaude } from './cli-sign-in.ts'
 import { readBundle } from './config.ts'
+import { stopAllComputerAccess } from './computer-access.ts'
 import { LocalRuntimeController } from './controller.ts'
+import { cuaInputCleanup } from './cua-host.ts'
 import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
 import {
   enableDesktopPool,
@@ -195,8 +197,15 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
         return dialBackend(tunnelUrlFor(apiUrl(), deviceId, reclaim), headers)
       },
       onRevoked: () => {
+        try {
+          stopAllComputerAccess(dataDir)
+        } catch {
+          console.warn('[local-runtime] could not save the revoked computer access settings')
+        }
         engine?.close()
-        void controller.shutdown().then(() => exitRevoked())
+        void Promise.all([controller.shutdown(), cuaInputCleanup.settle()]).then(() =>
+          exitRevoked(),
+        )
       },
       ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
       ...access,
