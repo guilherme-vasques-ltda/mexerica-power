@@ -56,6 +56,7 @@ export type RecallMeetingsConfig = {
 }
 
 export type MeetingsConfig = {
+  newJoinsPaused: boolean
   recall?: RecallMeetingsConfig
   /** Optional server Google Cloud TTS API key for meeting voice replies (`MEETING_GOOGLE_TTS_API_KEY`). */
   googleTtsApiKey?: string
@@ -101,11 +102,16 @@ export function meetingsConfig(): MeetingsConfig {
   const apiKey = optional('RECALL_API_KEY')?.trim()
   const webhookSecret = optional('RECALL_WEBHOOK_SECRET')?.trim()
   const googleTtsApiKey = optional('MEETING_GOOGLE_TTS_API_KEY')?.trim()
+  const pause = optional('MEETING_NEW_JOINS_PAUSED')?.trim().toLowerCase()
+  const settings: MeetingsConfig = {
+    newJoinsPaused: Boolean(pause && pause !== 'false' && pause !== '0'),
+    ...(googleTtsApiKey ? { googleTtsApiKey } : {}),
+  }
 
-  if (!apiKey || !webhookSecret) return googleTtsApiKey ? { googleTtsApiKey } : {}
+  if (!apiKey || !webhookSecret) return settings
 
   return {
-    ...(googleTtsApiKey ? { googleTtsApiKey } : {}),
+    ...settings,
     recall: {
       apiKey,
       region: parseRecallRegion(optional('RECALL_REGION')?.trim()),

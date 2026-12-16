@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { config } from '@/config'
@@ -39,6 +39,11 @@ const turn = spyOn(turns, 'startConversationTurn')
 const member = spyOn(identity, 'getTeamMembership').mockResolvedValue({ role: 'member' } as never)
 
 const realRecall = config.meetings.recall
+const newJoinsPaused = config.meetings.newJoinsPaused
+
+afterEach(() => {
+  config.meetings.newJoinsPaused = newJoinsPaused
+})
 const realLinodeKey = config.byos.linode.encryptionKeyId
 const realLinodeEnv = process.env.LINODE_BYOK_ENCRYPTION_KEY
 
@@ -200,6 +205,38 @@ describe('BYOK Recall.ai storage, SSRF protection & routes (MEP-831)', () => {
 })
 
 describe('BYOK precedence, zero silent fallback, and per-bot webhook isolation (MEP-831)', () => {
+  test('maintenance rejects new managed and team-owned joins without withdrawing leave tools', async () => {
+    await upsertTeamRecallByok({
+      teamId: 'team-byok',
+      userId: 'user-admin',
+      apiKey: 'fixture-team-key',
+      region: 'eu-central-1',
+    })
+    config.meetings.recall!.allowedTeams = ['team-managed']
+    config.meetings.newJoinsPaused = true
+    for (const teamId of ['team-managed', 'team-byok']) {
+      const mod = await resolveMeetingToolModule({ teamId })
+      const names = (mod.definitions as { name: string }[]).map(({ name }) => name)
+
+      expect(names).not.toContain('meeting_join')
+      expect(names).toContain('meeting_leave')
+      for (const url of ['https://meet.google.com/abc-defg-hij', 'https://zoom.us/j/12345678901']) {
+        for (const voiceMode of [false, true]) {
+          await expect(
+            joinMeeting(
+              { userId: 'user-admin', teamId, sessionId: 'bot-parent', locale: 'pt-BR' },
+              url,
+              undefined,
+              { voiceMode },
+            ),
+          ).rejects.toMatchObject({ status: 503, code: 'meeting_new_joins_paused' })
+        }
+      }
+    }
+    expect(created).not.toHaveBeenCalled()
+    expect(memory.rows('mexerica_meeting_bots')).toEqual([])
+  })
+
   test('uses workspace BYOK even when team is not in RECALL_ALLOWED_TEAMS and enables meeting tools', async () => {
     const binding = await upsertTeamRecallByok({
       teamId: 'team-byok',
@@ -271,6 +308,7 @@ describe('BYOK precedence, zero silent fallback, and per-bot webhook isolation (
   })
 
   test('forged webhook from binding A cannot reach botId of binding B or an ours bot', async () => {
+    config.meetings.newJoinsPaused = true
     const tokenA = generateBotWebhookToken()
     const tokenB = generateBotWebhookToken()
 
