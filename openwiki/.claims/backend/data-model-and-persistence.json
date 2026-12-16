@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e3e5e02beb77cdfda8d3a204e67fd2a1f32016a50d61611e17783612e02413b5",
+  "pageVersion": "sha256:beadbcc62d851a758957706d181c3b0a6963cecf4667acc121a860720dff2471",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:0c9428e63ecaeb7877899a041cdc30c835b15bf15a80299ddfbba8486ea04907"
+          "version": "repo-file-v1:sha256:b355e0d5b391fa98434a38115f324857d99a5ff75bcdf11008eda12a2452dda2"
         }
       ]
     },
@@ -599,6 +599,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/computer-wait/computer-wait-flow.mongo.test.ts",
           "version": "repo-file-v1:sha256:3ab2ea32a4899fca032e9bd4dc2a5f186ba379323090c10dc5c3948cf30056a5"
+        }
+      ]
+    },
+    {
+      "id": "claim_212da56306f2cfee9333f4de41b171dc",
+      "statement": "Recent sessions are scoped to a user and team, limited to eight distinct visits and pruned by read access with revision checks.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/session-recents/store.ts",
+          "version": "repo-file-v1:sha256:2b8b664fd611d611d4600c6e824c4544ec03c1391f7448e69f3a19e73557d005"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/session-recents/routes.ts",
+          "version": "repo-file-v1:sha256:d7f1c116e06f91ae14f710ff3545a88515a83eb484324df83b46dc66d5cbf670"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/session-recents/routes.test.ts",
+          "version": "repo-file-v1:sha256:e93cfd334a3c762210bc0496cbb51bfd107a48b9d180723be4c01d656e9ffc9b"
         }
       ]
     }

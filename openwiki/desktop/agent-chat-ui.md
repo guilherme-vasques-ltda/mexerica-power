@@ -109,6 +109,8 @@ sources:
     resource: repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx
   - id: openwiki-source-b0f25b3a3fddf128142efc97
     resource: repo://apps/desktop/src/components/channels/useStickToBottom.ts
+  - id: openwiki-source-2bf8bdc3cd244ff36578c819
+    resource: repo://apps/desktop/src/components/session-search/useSearchResults.test.ts
   - id: openwiki-source-37f00a6007c5953a79399e47
     resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
   - id: openwiki-source-579c5c517780070532c9cf2d
@@ -119,6 +121,10 @@ sources:
     resource: repo://apps/desktop/src/lib/atlasLinkMention.test.ts
   - id: openwiki-source-14a4a8533bd8089ff8a3a8f8
     resource: repo://apps/desktop/src/lib/query/client.ts
+  - id: openwiki-source-bdbbca9966eec9836f6b7fc9
+    resource: repo://apps/desktop/src/lib/sessionHistory.test.ts
+  - id: openwiki-source-64af8ba8697f5dc2ae0b29b0
+    resource: repo://apps/desktop/src/lib/sessionHistory.ts
   - id: openwiki-source-49615844b2f6d189d3083808
     resource: repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts
   - id: openwiki-source-33a82ce2e31e232e9c89f3bb
@@ -360,6 +366,18 @@ conflicting paths and blocks integration and removal. A clean integration
 fast-forwards the verified base. Review pending changes, including ignored
 files, before discarding; a changed file invalidates the confirmation.
 See [project commands](electron-architecture.md#project-commands).
+
+## Recent conversations in search
+
+Desktop shows local visits immediately, then refreshes the list in place
+from the [server history](../backend/data-model-and-persistence.md#recent-conversations).
+The first sync imports existing visits once per account and workspace.
+If an older server lacks the route, Desktop keeps the local history.
+
+Offline visits and removals survive a restart. Desktop replays them on
+reconnection, confirming removals in batches of up to 20. Windows share a
+revision so a late response cannot overwrite a newer confirmed visit.
+Missing or inaccessible conversations drop out of search history.
 
 ## Renderer conventions
 

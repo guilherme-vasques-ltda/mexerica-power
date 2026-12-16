@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4dc77d349079aec41eb9dc182385bf89b0e2821f710bd6947f2d5aa6f5fed7d2",
+  "pageVersion": "sha256:5be3a51dc39092dcf8d34a2a90a62ff2a3945cd8b0c8db404788ea7ef2704d0a",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -705,6 +705,24 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.tsx",
           "version": "repo-file-v1:sha256:c78b188773e5165c2d8d02071ce8b7cd5235fb7498f5e28add3444f295eff7b4"
+        }
+      ]
+    },
+    {
+      "id": "claim_6832575ab9bb63134c126bd56bd3d3b1",
+      "statement": "Desktop search shows local recents before synchronization, imports history once, preserves local visits on older servers and replays offline changes across restarts.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/lib/sessionHistory.ts",
+          "version": "repo-file-v1:sha256:93b9553f7319031bc6af455e37bf8625eb7ba1a9b38a2c670a3cec9ee1c7b06f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/sessionHistory.test.ts",
+          "version": "repo-file-v1:sha256:6d781470d61c96d81ff2c508fdd88730bba8a776dc83e0e58a8c0b2ffbfa400f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/session-search/useSearchResults.test.ts",
+          "version": "repo-file-v1:sha256:6e1bee3270522e7e5675b3f6c89faa4e528cf7aad72cfa1a1ccfbe1e00726a77"
         }
       ]
     }
