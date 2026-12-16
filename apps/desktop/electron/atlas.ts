@@ -64,4 +64,5 @@ export * from './atlas/runtime-instances'
 
 export * from './atlas/trello'
 export * from './atlas/meetings-byok'
+export * from './atlas/tool-credits'
 export * from './atlas/webhooks'

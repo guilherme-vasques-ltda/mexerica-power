@@ -10,6 +10,12 @@ import {
   meetingBots,
   resolveMeetingBotCredentials,
 } from './bot-store'
+import {
+  hasRemainingMeetingCredits,
+  isToolCreditsBillingEnabled,
+  retryPendingMeetingSettlements,
+  settleMeetingBotCredits,
+} from './credits'
 import { enforceMeetingDurationCaps, JOIN_TIMEOUT_MS, reportJoinTimeouts } from './join-outcomes'
 import {
   leaveMeeting,
@@ -133,6 +139,9 @@ export async function finalizeMeetingBot(
   }
 
   await emitMetering(finalized, endedAt, billableSeconds)
+  if (finalized.accountKind === 'ours' && billableSeconds > 0 && isToolCreditsBillingEnabled()) {
+    await settleMeetingBotCredits(finalized).catch(() => undefined)
+  }
 
   return finalized
 }
@@ -209,27 +218,37 @@ async function reconcileActiveBot(
   }
 
   const capMs = bot.capSeconds * 1000
+  const creditsExhausted =
+    bot.accountKind === 'ours' &&
+    isToolCreditsBillingEnabled() &&
+    !(await hasRemainingMeetingCredits(bot.teamId))
 
-  if (ageMs >= capMs) {
+  if (ageMs >= capMs || creditsExhausted) {
     const left = await leaveWithBotCreds(bot.botId, creds).then(
       () => true,
       () => false,
     )
 
     if (left) {
+      const subCode = creditsExhausted ? 'tool_credits_exhausted' : 'max_duration_reached'
+
       await finalizeMeetingBot(bot, {
         endedAt: new Date(now),
         code: 'call_ended',
-        subCode: 'max_duration_reached',
+        subCode,
         joined: details?.joined,
         changes: details?.changes,
       })
-      logEvent('info', 'meeting_bot.max_duration_reached', {
-        bot_id: bot.botId,
-        session_id: bot.sessionId,
-        max_duration_seconds: bot.capSeconds,
-        platform: bot.platform,
-      })
+      logEvent(
+        'info',
+        creditsExhausted ? 'meeting_bot.credits_exhausted' : 'meeting_bot.max_duration_reached',
+        {
+          bot_id: bot.botId,
+          session_id: bot.sessionId,
+          max_duration_seconds: bot.capSeconds,
+          platform: bot.platform,
+        },
+      )
 
       return { ended: 1, timedOut }
     }
@@ -238,18 +257,11 @@ async function reconcileActiveBot(
   return { ended: 0, timedOut }
 }
 
-/**
- * Single source of truth reconciling open meeting bots:
- * 1. Cleans up orphaned bots without a Task.
- * 2. Closes bots that already ended on Recall when the webhook was lost.
- * 3. Logs join timeouts once.
- * 4. Enforces hard duration caps (`capSeconds`, default 2h).
- * 5. Retries idempotent metering for ended bots whose usage event has not been recorded yet.
- */
+/** Reconciles open bots (orphans, missed end webhooks, join timeouts, duration/credit caps) and retries unmetered/unsettled bots. */
 export async function reconcileMeetingBots(
   windowMs: number,
   now = Date.now(),
-): Promise<{ ended: number; timedOut: number; metered: number }> {
+): Promise<{ ended: number; timedOut: number; metered: number; settled: number }> {
   let ended = 0
   let timedOut = 0
   let metered = 0
@@ -279,9 +291,10 @@ export async function reconcileMeetingBots(
     metered += 1
   }
 
-  // Legacy fallback for pre-collection meeting Tasks (no document in mexerica_meeting_bots).
+  const settled = await retryPendingMeetingSettlements()
+
   await reportJoinTimeouts(windowMs, now)
   ended += await enforceMeetingDurationCaps(now)
 
-  return { ended, timedOut, metered }
+  return { ended, timedOut, metered, settled }
 }

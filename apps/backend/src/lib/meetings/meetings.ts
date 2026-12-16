@@ -42,6 +42,7 @@ import {
   findTeamRecallByok,
   markTeamRecallByokRejected,
 } from './byok-store'
+import { checkMeetingCreditsBeforeJoin } from './credits'
 import { logJoinOutcome, meetingPlatform } from './join-outcomes'
 import {
   createMeetingBot,
@@ -257,9 +258,19 @@ export async function joinMeeting(
   const bot = await speakingBot(await authorizeThreadActor(actor))
   const botsPerDay = recall?.botsPerTeamPerDay ?? 20
   const maxConcurrent = recall?.maxConcurrentBotsPerTeam ?? DEFAULT_MAX_CONCURRENT_BOTS_PER_TEAM
-  const capSeconds = recall?.maxDurationSeconds ?? DEFAULT_MAX_DURATION_SECONDS
+  let capSeconds = recall?.maxDurationSeconds ?? DEFAULT_MAX_DURATION_SECONDS
 
   await assertCanJoin(actor.teamId, url, botsPerDay, Date.now(), maxConcurrent)
+  if (!byok) {
+    const preCheck = await checkMeetingCreditsBeforeJoin({
+      teamId: actor.teamId,
+      userId: actor.userId,
+      maxDurationSeconds: capSeconds,
+      sttProvider: recall?.sttProvider,
+    })
+
+    capSeconds = preCheck.capSeconds
+  }
   const botName = bot.title || 'Mexerica agent'
   const byokCreds = byok ? decryptTeamRecallCredentials(byok) : undefined
   const byokToken = byok ? generateBotWebhookToken() : undefined

@@ -20,4 +20,8 @@ export const teamDataApi = {
     ipcRenderer.invoke('atlas:testTeamRecallAccount', teamId, input),
   atlasDeleteTeamRecallAccount: (teamId: string) =>
     ipcRenderer.invoke('atlas:deleteTeamRecallAccount', teamId),
+  atlasGetTeamToolCredits: (teamId: string) =>
+    ipcRenderer.invoke('atlas:getTeamToolCredits', teamId),
+  atlasCreateTeamToolCreditsCheckout: (teamId: string, packId?: string) =>
+    ipcRenderer.invoke('atlas:createTeamToolCreditsCheckout', teamId, packId),
 }
