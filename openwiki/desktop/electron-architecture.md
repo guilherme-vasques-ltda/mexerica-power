@@ -35,6 +35,10 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/engine/image-cards.test.ts
   - id: openwiki-source-8a5dfc06a14bbd0d90a78922
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
+  - id: openwiki-source-87a84b418bf0af98a0ebf99b
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/decision-credentials.test.ts
+  - id: openwiki-source-5c2f5e7a6aacdbdfadfa5b08
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/session-controller.test.ts
   - id: openwiki-source-8ac59ced2fc93e1661bde732
     resource: repo://apps/desktop/electron/main/mexerica/vision/service.test.ts
   - id: openwiki-source-f9ad4c44326314597b837ecb
@@ -101,6 +105,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/computers/LocalPressureNotice.test.tsx
   - id: openwiki-source-dadb387e6623cd7f1ae760c2
     resource: repo://apps/desktop/src/mexerica/project-workspaces/CommandOutput.test.tsx
+  - id: openwiki-source-d7e6bc58ebd82a421c10709b
+    resource: repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.test.tsx
   - id: openwiki-source-094f70ff99e0b4a088579376
     resource: repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.v13.test.tsx
   - id: openwiki-source-9357cb173aab298bc6da6c64
@@ -127,6 +133,8 @@ sources:
     resource: repo://apps/desktop/vite.config.ts
   - id: openwiki-source-f6bdc63133f5484c3eb22ed9
     resource: repo://packages/skyberga/README.md
+  - id: openwiki-source-aab9686110f005bf052f20d4
+    resource: repo://packages/skyberga/src/providers.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -261,6 +269,12 @@ session or revoking consent invalidates prior decisions. Provider settings
 are chosen explicitly; an existing connection is not selected automatically.
 An uncertain action outcome is not retried automatically. See
 [Mac session modes](local-runtime.md#skyberga-on-macos).
+
+For decisions through OpenRouter, the person can choose between two options
+in Skyberga settings. The selection survives restarts and switching sources
+without changing the direct provider preference. Changing it clears the
+previous connection test and invalidates pending decisions and session
+consent. Switching back cannot restore a late test result.
 
 ## Image analysis
 
