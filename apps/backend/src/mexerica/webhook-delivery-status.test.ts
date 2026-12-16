@@ -10,6 +10,7 @@ import { useTriggerScheduler } from '@/lib/test/doubles/trigger-scheduler'
 
 import {
   buildLastWebhookDelivery,
+  DEFAULT_RECORD_TIMEOUT_MS,
   deliveryOutcomeStatus,
   recordWebhookDelivery,
 } from './webhook-delivery-status'
@@ -190,14 +191,14 @@ describe('deliveryOutcomeStatus', () => {
 })
 
 describe('recordWebhookDelivery', () => {
-  test('writes strict lastWebhookDelivery with monotonic filter and ignores undefined triggerId', async () => {
+  test('writes strict lastWebhookDelivery with monotonic filter, driver timeoutMS, and ignores undefined triggerId', async () => {
     const writes: unknown[] = []
     const at = new Date('2026-12-16T12:00:00Z')
     const id = new ObjectId()
     const deps = {
       triggers: {
-        updateOne: (filter: unknown, update: unknown) => {
-          writes.push({ filter, update })
+        updateOne: (filter: unknown, update: unknown, options?: unknown) => {
+          writes.push({ filter, update, options })
 
           return Promise.resolve({} as never)
         },
@@ -215,15 +216,16 @@ describe('recordWebhookDelivery', () => {
           _id: id,
           $or: [
             { 'lastWebhookDelivery.at': { $exists: false } },
-            { 'lastWebhookDelivery.at': { $lte: at } },
+            { 'lastWebhookDelivery.at': { $lt: at } },
           ],
         },
         update: { $set: { lastWebhookDelivery: { status: 'held', at } } },
+        options: { timeoutMS: DEFAULT_RECORD_TIMEOUT_MS },
       },
     ])
   })
 
-  test('monotonic conditional filter prevents out-of-order delayed writes from regressing state', async () => {
+  test('monotonic $lt filter prevents older and equal-timestamp delayed writes from overwriting state', async () => {
     const id = new ObjectId()
     let current: LastWebhookDelivery | undefined
     const deps = {
@@ -232,13 +234,13 @@ describe('recordWebhookDelivery', () => {
           filter: {
             $or?: [
               { 'lastWebhookDelivery.at': { $exists: boolean } },
-              { 'lastWebhookDelivery.at': { $lte: Date } },
+              { 'lastWebhookDelivery.at': { $lt: Date } },
             ]
           },
           update: { $set: { lastWebhookDelivery: LastWebhookDelivery } },
         ) => {
-          const cutoff = filter.$or?.[1]['lastWebhookDelivery.at'].$lte
-          const matches = current === undefined || (cutoff !== undefined && current.at <= cutoff)
+          const cutoff = filter.$or?.[1]['lastWebhookDelivery.at'].$lt
+          const matches = current === undefined || (cutoff !== undefined && current.at < cutoff)
 
           if (matches) current = update.$set.lastWebhookDelivery
 
@@ -259,23 +261,38 @@ describe('recordWebhookDelivery', () => {
     await recordWebhookDelivery(id, { status: 'failed', reason: 'unavailable', at: t1 }, deps)
     expect(current).toEqual({ status: 'fired', at: t2 })
 
-    // Equal or newer delivery updates normally.
+    // Equal-timestamp tie must preserve the already recorded diagnostic.
+    await recordWebhookDelivery(
+      id,
+      { status: 'filtered', reason: 'field_missing', filterPath: 'event.type', at: t2 },
+      deps,
+    )
+    expect(current).toEqual({ status: 'fired', at: t2 })
+
+    // Strictly newer delivery updates normally.
     await recordWebhookDelivery(id, { status: 'held', at: t3 }, deps)
     expect(current).toEqual({ status: 'held', at: t3 })
   })
 
-  test('bounds wait with a short cancelable deadline and avoids unhandled rejections on late failure', async () => {
+  test('passes timeoutMS to driver so the operation terminates on expiry and avoids unhandled rejections', async () => {
     const id = new ObjectId()
-    let rejectLate: ((err: Error) => void) | undefined
+    const seenOptions: unknown[] = []
+    let driverTimedOut = false
     const deps = {
       triggers: {
-        updateOne: () =>
-          new Promise<never>((_resolve, reject) => {
-            rejectLate = reject
-          }),
+        updateOne: (_filter: unknown, _update: unknown, options?: { timeoutMS?: number }) => {
+          seenOptions.push(options)
+
+          return new Promise<never>((_resolve, reject) => {
+            setTimeout(() => {
+              driverTimedOut = true
+              reject(new Error('MongoOperationTimeoutError'))
+            }, options?.timeoutMS ?? 500)
+          })
+        },
       },
       now: () => new Date('2026-12-16T12:00:00Z'),
-      timeoutMs: 30,
+      timeoutMs: 25,
     }
 
     const started = Date.now()
@@ -283,10 +300,11 @@ describe('recordWebhookDelivery', () => {
     await recordWebhookDelivery(id, { status: 'fired' }, deps)
     const elapsed = Date.now() - started
 
+    expect(seenOptions).toEqual([{ timeoutMS: 25 }])
     expect(elapsed).toBeLessThan(200)
-    // Reject after the deadline won; must be caught internally with no unhandled rejection.
-    rejectLate?.(new Error('late mongo failure'))
-    await Promise.resolve()
+    // Wait briefly to confirm driver timeout fired and was caught without unhandled rejection.
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    expect(driverTimedOut).toBe(true)
   })
 
   test('swallows storage failures so diagnostics never disrupt webhook handling', async () => {
@@ -391,7 +409,10 @@ describe('POST /webhooks/:triggerId delivery diagnostics', () => {
     const trigger = webhook()
 
     stored = trigger
-    updateOneOverride = () => new Promise<never>(() => undefined)
+    updateOneOverride = () =>
+      new Promise<never>(() => {
+        /* intentionally stalled */
+      })
 
     const started = Date.now()
     const res = await app.request(`/${trigger._id!.toHexString()}`, {

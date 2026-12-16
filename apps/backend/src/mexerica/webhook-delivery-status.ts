@@ -123,6 +123,7 @@ export async function recordWebhookDelivery(
   const at = input.at ?? deps.now()
   const lastWebhookDelivery = buildLastWebhookDelivery(input, at)
   const timeoutMs = deps.timeoutMs ?? DEFAULT_RECORD_TIMEOUT_MS
+  const options = timeoutMs > 0 ? { timeoutMS: timeoutMs } : undefined
 
   const writePromise = Promise.resolve()
     .then(() =>
@@ -131,14 +132,17 @@ export async function recordWebhookDelivery(
           _id: triggerId,
           $or: [
             { 'lastWebhookDelivery.at': { $exists: false } },
-            { 'lastWebhookDelivery.at': { $lte: at } },
+            { 'lastWebhookDelivery.at': { $lt: at } },
           ],
         },
         { $set: { lastWebhookDelivery } },
+        options,
       ),
     )
     .then(
-      () => undefined,
+      () => {
+        /* best-effort diagnostic write */
+      },
       (error: unknown) => {
         logError('webhook.delivery_status_write_failed', error, { trigger_id: String(triggerId) })
       },
