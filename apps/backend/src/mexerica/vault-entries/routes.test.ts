@@ -281,3 +281,16 @@ test('an entry write may list up to four file ids, and nothing else', async () =
       400,
     )
 })
+
+test('a write carrying a one-time code setup is refused: it never leaves the Desktop (MEP-804)', async () => {
+  for (const extra of [
+    { totpUri: 'otpauth://totp/a?secret=GEZDGNBVGY3TQOJQ' },
+    { totpSecret: 'GEZDGNBVGY3TQOJQ' },
+    { allowedDomains: ['https://login.example.com'] },
+  ])
+    expect((await call(`/entries/${ID}`, { method: 'PUT', body: write(extra) })).status).toBe(400)
+  const capabilities = (await (await call('/capabilities')).json()) as Record<string, unknown>
+
+  expect(JSON.stringify(capabilities)).not.toContain('totp')
+  expect(calls).toEqual([])
+})

@@ -1,0 +1,74 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { conversationExecutionState } from '@/lib/claude-code-preview/session-execution-state'
+
+import { awaitAdoptedPreviewRun, resolvePreviewWaitFromChat } from './chat-preview-resume'
+import { handleExistingRun, resumeFromRedisOrThrow } from './chat-resume'
+import { claimAgentRunForSession } from './run-registry'
+import { admitRuntimeChat } from './runtime-chat-admission'
+import { admitQueueableChat, queuedChatReply } from './session-queue-turn'
+
+import type { QueueableChat } from './session-queue-turn'
+import type { ResumeParams } from './types'
+import type { PendingUserMessage } from '@/lib/agent/pending-messages'
+import type { AppClick } from '@/mexerica/berga/autonomy-read-click'
+
+/** Queue an accepted user send or attach an explicit continuation to its existing run. */
+export async function admitChatPost(
+  resumeParams: ResumeParams & Omit<QueueableChat, 'snapshot'>,
+  appClick: AppClick | undefined,
+  fromAgent: boolean,
+) {
+  const {
+    body,
+    conversation: conversationForResume,
+    readOnlyResume,
+    runOwnerUserId,
+    streamId,
+    sessionId: id,
+  } = resumeParams
+
+  let releaseAgentRunClaim: (() => void) | null = null
+  let queuedItem: PendingUserMessage | undefined
+
+  // The runtime says whether it can take work; a new message also holds the session claim.
+  const runtimeSnapshot = conversationForResume?.claudeCodePreview
+    ? await conversationExecutionState(conversationForResume)
+    : undefined
+  const runtimeOwnsAdmission = runtimeSnapshot?.schemaVersion === 2
+
+  if (!readOnlyResume) {
+    // Queue unavailable runtimes, matching queued-turn.ts ready.
+    const previewWait =
+      runtimeSnapshot?.state === 'disconnected' && !body.resumeReason
+        ? null
+        : await resolvePreviewWaitFromChat({
+            ...resumeParams,
+            appClick,
+            snapshot: runtimeSnapshot,
+            fromAgent,
+          })
+
+    if (previewWait) {
+      const adopted = await awaitAdoptedPreviewRun(runOwnerUserId, streamId)
+      const attached = adopted ? handleExistingRun(adopted, resumeParams) : null
+
+      return attached ?? (await resumeFromRedisOrThrow(resumeParams))
+    }
+    const queue = await admitQueueableChat({ ...resumeParams, snapshot: runtimeSnapshot })
+
+    if (queue?.mode === 'queued') return queuedChatReply(body, { status: 'queued', streamId })
+    if (queue) [releaseAgentRunClaim, queuedItem] = [queue.release, queue.item]
+    else {
+      // A continuation or a reply belongs to a turn already running: the runtime admits it.
+      await admitRuntimeChat(runtimeSnapshot, {
+        attached: conversationForResume?.claudeCodePreview ? conversationForResume : undefined,
+        replying: Boolean(body.resumeReason),
+        read: conversationExecutionState,
+      })
+      if (!runtimeOwnsAdmission)
+        releaseAgentRunClaim = await claimAgentRunForSession(runOwnerUserId, id)
+    }
+  }
+
+  return { releaseAgentRunClaim, queuedItem }
+}

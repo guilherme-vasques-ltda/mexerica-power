@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
@@ -14,6 +15,15 @@ import type { PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useFakeRuntimeRequests()
+useDb({
+  db: () =>
+    ({
+      collection: () => ({
+        updateOne: async () => ({ modifiedCount: 1 }),
+        findOneAndUpdate: async () => ({ userId: OWNER }),
+      }),
+    }) as never,
+})
 
 const TEAM = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const OWNER = '111111111111111111111111'

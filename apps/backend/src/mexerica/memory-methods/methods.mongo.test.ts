@@ -65,12 +65,38 @@ let duringPut: (() => Promise<unknown>) | undefined
 const spies: { mockRestore(): void }[] = []
 
 function objectStore() {
+  const getObjectBody: SkillsS3Client['getObjectBody'] = (key, options) => {
+    const file = files.get(key)
+
+    if (!file) return Promise.reject(new AppError(404, 'skill_object_not_found', 'Skill not found'))
+    if (options && options.ifMatch !== file.etag)
+      return Promise.reject(new PreconditionFailedError(key))
+    const body = Buffer.from(file.body)
+
+    if (options && body.byteLength > options.maxBytes)
+      return Promise.reject(new AppError(413, 'migration_limit', 'Skill exceeds migration limit'))
+
+    return Promise.resolve(body)
+  }
+
   return {
     listUnderPrefix: async (prefix: string) =>
       [...files]
         .filter(([key]) => key.startsWith(prefix))
-        .map(([key, f]) => ({ key, etag: f.etag, size: f.body.length })),
-    headObject: async (key: string) => files.get(key) ?? null,
+        .map(([key, f]) => ({ key, etag: f.etag, size: Buffer.byteLength(f.body) })),
+    getObjectBody,
+    headObject: async (key: string) => {
+      const file = files.get(key)
+
+      return file
+        ? {
+            etag: file.etag,
+            size: Buffer.byteLength(file.body),
+            contentType: null,
+            lastModified: undefined,
+          }
+        : null
+    },
     putObject: async (key: string, body: Buffer, _type: string, condition: WriteCondition) => {
       expect(condition).toEqual({ ifNoneMatch: '*' })
       if (files.has(key)) throw new PreconditionFailedError(key)

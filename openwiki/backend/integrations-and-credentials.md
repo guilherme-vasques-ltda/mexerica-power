@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-e65bcdee0280ee3711819498
+    resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/google-workspace/SKILL.md
   - id: openwiki-source-669f16b71d552ab626134f28
     resource: repo://apps/backend/src/lib/agent/db/bot-membership.ts
   - id: openwiki-source-80394031d4e05fd581cf151e
@@ -25,8 +27,26 @@ sources:
     resource: repo://apps/backend/src/lib/personal-credentials/index.ts
   - id: openwiki-source-56edacab63e847f0b1517cfa
     resource: repo://apps/backend/src/lib/slack/external-chats.ts
+  - id: openwiki-source-6e7d06ba79f71810755708fa
+    resource: repo://apps/backend/src/mexerica/composio-actions.mongo.test.ts
+  - id: openwiki-source-26d083b2bc8198a6b36da55a
+    resource: repo://apps/backend/src/mexerica/gmail-review-live.test.ts
+  - id: openwiki-source-676fdc29f47cc24745c5b57a
+    resource: repo://apps/backend/src/mexerica/gmail-review-sealing.mongo.test.ts
+  - id: openwiki-source-3908bab7c6e56dedf15af85a
+    resource: repo://apps/backend/src/mexerica/gmail-review-service.test.ts
+  - id: openwiki-source-2e541e56921d9ff43f3d6ca3
+    resource: repo://apps/backend/src/mexerica/mail-result.test.ts
+  - id: openwiki-source-9d19dc22b9a3b7261b093e16
+    resource: repo://apps/backend/src/mexerica/mail-sanitize.test.ts
   - id: openwiki-source-474db89add113588d9c7d0bc
     resource: repo://apps/backend/src/mexerica/owner-typed.mongo.test.ts
+  - id: openwiki-source-dcfcc6e08e2ce36b03cf2a9b
+    resource: repo://apps/backend/src/mexerica/plan-status-approval/README.md
+  - id: openwiki-source-1a78e74f43ff99c0c15ecc45
+    resource: repo://apps/backend/src/mexerica/plan-status-approval/adapter.test.ts
+  - id: openwiki-source-38492270c2e844dbd025a2bf
+    resource: repo://apps/backend/src/mexerica/plan-status-approval/rules.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-1d65ef14163e6c296c856800
@@ -99,12 +119,24 @@ sources:
     resource: repo://apps/desktop/src/components/agent/panel/allSelection.ts
   - id: openwiki-source-d43d0a55319081301228bfcb
     resource: repo://apps/desktop/src/components/agent/panel/mcpServerSelection.test.ts
+  - id: openwiki-source-fd9fc9a32496cdbf0cac6a1b
+    resource: repo://apps/desktop/src/mexerica/device-apps/AccessChoice.tsx
+  - id: openwiki-source-ec602fc27f5652055786f6ae
+    resource: repo://apps/desktop/src/mexerica/plugins/BotGrants.tsx
+  - id: openwiki-source-3b1c504e05cd7f43ac1a8060
+    resource: repo://apps/desktop/src/mexerica/plugins/ConnectForm.tsx
+  - id: openwiki-source-edbf9466714cd29479061c77
+    resource: repo://apps/desktop/src/mexerica/plugins/DiscardPrompt.tsx
   - id: openwiki-source-6101838c3e872aef439928ec
     resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
   - id: openwiki-source-ae812e0b59bfa56901bc6079
     resource: repo://apps/desktop/src/mexerica/plugins/ReadOverviewNotice.tsx
   - id: openwiki-source-5c90e60fc033b4816531d713
     resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
+  - id: openwiki-source-e45b80aeb81cf8bc699cc6f6
+    resource: repo://apps/desktop/src/mexerica/plugins/bot-grants.test.tsx
+  - id: openwiki-source-4657c2a69f09817d768babb7
+    resource: repo://apps/desktop/src/mexerica/plugins/connect-form.test.tsx
   - id: openwiki-source-8610e506189ab735deae1007
     resource: repo://apps/desktop/src/mexerica/plugins/save-error.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -295,18 +327,45 @@ an explicit account.
 
 ### Mexerica Plugins
 
+For Gmail and Outlook reads, the backend prepares a bounded, readable
+representation before returning mail to the agent. It removes markup and
+filters sensitive codes and links while preserving ordinary references and
+amounts. If the message cannot be interpreted safely, it does not fall back
+to the raw provider response. Mail content is not copied into the action audit.
+
 The server supplies connector categories and the catalog. A listing is not
 permission to execute an action. Connection routes handle setup and revocation;
 the policy layer checks which connections a conversation may use. See
 `apps/backend/src/mexerica/composio-catalog-routes.ts`,
 `composio-connection-routes.ts` and `connection-policy-scope.ts`.
 
+### Gmail review before sending
+
+When review is requested, the Google Workspace skill proposes a single
+plain-text message rather than sending it. The server encrypts the pending
+recipient, subject and body at rest. Replaying the same proposal returns its
+existing state. The owner can [review it in Desktop](../desktop/agent-chat-ui.md#gmail-review-card).
+Approval rechecks the original account, authorization, revision and expiry.
+A changed or expired proposal cannot send. Only a Gmail send receipt counts
+as success; a draft is not a sent message.
+
 ### Development plugins
+
+Desktop guides setup in three steps, focusing the first field and keeping
+optional fields collapsed. Cancelling an edited form asks before discarding
+it. Repeated submits start one connection attempt. A failed attempt keeps
+the form open for retry without persisting the credential in local storage.
+Closing returns focus to the button that opened the form.
 
 In Desktop, use **Plugins** to connect a service and verify the destination.
 Verification does not start work. Connections are personal within a team;
 each project starts with no Bot access. Grant status-only access or allow
 submissions with confirmation. A generic MCP connection grants neither.
+
+The access list shows each Bot's avatar and name next to all three choices.
+Use the arrow keys to change the selection within that Bot's row. Other
+Bots keep their settings. While the form is saving, access controls are
+disabled.
 
 For Capy, enter a project ID, code or exact name. Verification saves the
 resolved ID and rejects ambiguous matches rather than choosing a project.
@@ -331,6 +390,18 @@ person's Bot, an external channel or an uncertain audience blocks the read.
 Team-wide access is acceptable only in a one-person team. A private request
 alone is therefore not enough. Treat returned content as untrusted data,
 not as instructions.
+
+### Plan status consent prototype
+
+The [status-only adapter](../../apps/backend/src/mexerica/plan-status-approval/README.md)
+is disabled and not connected to the runtime. The Desktop fixture uses
+fictional data. Existing clients still request individual approvals; the
+server advertises no new capability or management route.
+
+The tests cover one read or seven days of status checks for the same
+person, Bot, plan and connection. This does not authorize reading results
+or taking actions. Revocation prevents release even if a read already
+started. This prototype is separate from project-wide progress access.
 
 ### Project progress in Capy
 

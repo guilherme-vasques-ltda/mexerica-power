@@ -8,8 +8,10 @@ import {
 } from '@/lib/claude-code-preview/preview-tools/device-tool'
 import { toolError } from '@/lib/mcp/protocol'
 
+import { nativeCuaCapability } from './native-cua'
 import { cuaFrameExtras, deviceGuardRefusal, serverCuaRefusal } from './cua-guard'
 
+import type { NativeCuaCapability } from './native-cua'
 import type { CuaArgs } from './cua-guard'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type {
@@ -22,9 +24,15 @@ export type CuaPolicyDeps = {
   allowedApps: () => readonly string[]
   /** Whether that computer reports it enforces the allowed apps itself. */
   guarded: (target: { deviceId: string; ownerUserId: string }) => Promise<boolean>
+  native?: (
+    target: { deviceId: string; ownerUserId: string },
+    capability: NativeCuaCapability,
+  ) => Promise<boolean>
 }
 
 export const defaultCuaPolicy: CuaPolicyDeps = {
+  native: async ({ deviceId, ownerUserId }, capability) =>
+    (await runtimePresenceStore().get(ownerUserId, deviceId))?.status?.[capability] === true,
   allowedApps: () => config.mexericaComputerUse.allowedApps,
   guarded: async ({ deviceId, ownerUserId }) =>
     (await runtimePresenceStore().get(ownerUserId, deviceId))?.status?.localCuaGuard === true,
@@ -33,6 +41,15 @@ export const defaultCuaPolicy: CuaPolicyDeps = {
 export function guardedCuaTool(tool: DeviceTool, policy: CuaPolicyDeps): DeviceTool {
   return {
     ...tool,
+    available: async (raw, target) => {
+      const capability = nativeCuaCapability(raw.tool)
+
+      if (!capability) return undefined
+
+      return (await policy.native?.(target, capability).catch(() => false))
+        ? undefined
+        : 'This device does not currently have the requested native Computer Use capability.'
+    },
     invalid: (raw) => tool.invalid(raw) ?? serverCuaRefusal(raw as CuaArgs, policy.allowedApps()),
     frame: async (raw, ctx) => ({
       ...(await tool.frame(raw, ctx)),
@@ -56,7 +73,7 @@ export function guardedCuaHandler(
   return async (args: Record<string, unknown>): Promise<ToolResult> => {
     const allowed = policy.allowedApps()
 
-    if (!allowed.length) return handler(args)
+    if (!allowed.length || args.tool === 'chrome_stop') return handler(args)
     const device = typeof args.device === 'string' ? args.device : undefined
     const deviceId = await resolveDevice(ctx, tool, device, deps)
 

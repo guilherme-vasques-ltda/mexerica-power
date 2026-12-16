@@ -12,6 +12,7 @@ import { AUTO_PAUSE_AFTER_FAILURES } from '@/mexerica/trigger-guard'
 
 import { pauseTrigger } from './trigger-executor-authorization'
 import { recordDroppedFire, runDeps, triggerIdOf } from './trigger-missed-runs'
+import { droppedFireOf } from './trigger-run-anomalies'
 
 import type { Delivered, TriggerRunDeps } from './trigger-missed-runs'
 
@@ -110,7 +111,7 @@ export async function recordFailedFires(
     if (!triggerId) continue
     try {
       if (reason) await recordFailedFire(triggerId, reason, deps)
-      else await recordDroppedFire(triggerId, new Date(message.receivedAt), deps)
+      else await recordDroppedFire(triggerId, droppedFireOf(triggerId, message), deps)
     } catch (err) {
       logError('agent.trigger.dropped_fire_record_failed', err, { trigger_id: triggerId })
     }

@@ -89,3 +89,27 @@ export const meterJevUse = (use: {
     estimatedCostUsd: use.costUsd,
     at: use.at,
   })
+
+/** One meeting bot lifecycle, recorded once per bot id upon termination. */
+export const meterMeetingBot = (use: {
+  botId: string
+  payerUserId: string
+  teamId: string
+  parentBotSessionId?: string
+  keySource: KeySource
+  seconds: number
+  ok: boolean
+  at: Date
+}) =>
+  recordUsage({
+    requestId: use.botId,
+    service: 'meetings',
+    provider: 'recall',
+    payerUserId: use.payerUserId,
+    teamId: use.teamId,
+    botId: use.parentBotSessionId,
+    keySource: use.keySource,
+    units: { seconds: use.seconds },
+    ok: use.ok,
+    at: use.at,
+  })

@@ -1,34 +1,32 @@
 import { ObjectId } from 'mongodb'
 
-import { parseUtcCron } from '@/lib/cron'
-import { logError, logEvent } from '@/lib/observability'
+import { logError } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
 
 import { agentTriggers, liveTriggerShapeFilter, triggerConfigRevisionFilter } from './trigger-db'
+import { alertMissedRun } from './trigger-missed-alert'
+import {
+  anomalyOutcome,
+  recordDroppedFireOnce,
+  writeRunAnomaly,
+  writeRunSettled,
+} from './trigger-anomaly-write'
+import {
+  droppedFireOf,
+  latestOccurrenceAtOrBefore,
+  scheduledAnomalyId,
+} from './trigger-run-anomalies'
 
 import type { MessageMetadata } from './message-metadata'
 import type { AgentTrigger } from './trigger-db'
+import type { DroppedFire, FireMessage, TriggerRunAnomalyReason } from './trigger-run-anomalies'
 import type { Collection } from 'mongodb'
+
+export { scheduledFireStamp } from './trigger-run-anomalies'
 
 /** A fire counts as missed only once it is this overdue, so a slow queue is not reported. */
 export const MISSED_RUN_GRACE_MS = 15 * 60 * 1000
 const SWEEP_INTERVAL_MS = 5 * 60 * 1000
-
-/** The latest scheduled time at or before `at`, or null for an unparseable schedule. */
-function latestOccurrenceAtOrBefore(
-  cronExpression: string,
-  timeZone: string | undefined,
-  at: Date,
-): Date | null {
-  try {
-    // prev() is strictly earlier than its start, so start one second after `at`.
-    const start = new Date(Math.floor(at.getTime() / 1000) * 1000 + 1000)
-
-    return parseUtcCron(cronExpression, start, timeZone).prev().toDate()
-  } catch {
-    return null
-  }
-}
 
 /**
  * The scheduled time of a fire that was due and never happened, else null.
@@ -75,17 +73,6 @@ export function findMissedRun(
   return expected
 }
 
-function describeDueTime(expected: Date, timeZone = 'UTC'): string {
-  // sv-SE renders year-month-day then 24-hour time, a stable shape for any reader.
-  const formatted = new Intl.DateTimeFormat('sv-SE', {
-    timeZone,
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(expected)
-
-  return `${formatted} (${timeZone})`
-}
-
 export type MissedRunSweepDeps = {
   triggers: Pick<Collection<AgentTrigger>, 'find' | 'findOneAndUpdate'>
   notify: typeof notifyNudge
@@ -95,62 +82,43 @@ export type MissedRunSweepDeps = {
  * Claims one missed occurrence and says whether it opened an outage. The
  * filter re-checks what the decision rested on (configuration revision, no
  * fire since), so an edit or fire that landed meanwhile, or another
- * replica's claim of the same occurrence, matches nothing.
+ * replica's claim of the same occurrence, matches nothing. The same write adds
+ * it to the run history; a slot already there is never claimed again, though a
+ * Run now clears `missedRunAt`.
  */
 async function claimMissedRun(
   trigger: AgentTrigger,
   expected: Date,
   deps: MissedRunSweepDeps,
 ): Promise<boolean> {
-  const before = await deps.triggers.findOneAndUpdate(
+  const entry = {
+    id: scheduledAnomalyId(expected),
+    kind: 'scheduled' as const,
+    at: expected,
+    reason: 'did-not-run' as const,
+  }
+  const before = await writeRunAnomaly(
+    deps.triggers,
     {
       _id: trigger._id,
       enabled: true,
       missedRunAt: { $ne: expected },
+      'runAnomalies.id': { $ne: entry.id },
       $and: [
         triggerConfigRevisionFilter(trigger.configRevision ?? 0),
         { $or: [{ lastFiredAt: { $exists: false } }, { lastFiredAt: { $lt: expected } }] },
       ],
     },
-    { $set: { missedRunAt: expected } },
-    { returnDocument: 'before', projection: { missedRunAt: 1 } },
+    entry,
+    expected,
+    { missedRunAt: 1, runAnomalies: 1 },
   )
 
-  if (!before || before.missedRunAt) return false
+  // Only a new entry the history keeps on a Trigger with no marker opens an outage.
+  if (!before || before.missedRunAt || anomalyOutcome(before, entry) !== 'added') return false
   alertMissedRun(trigger, expected, deps.notify)
 
   return true
-}
-
-/** Why a fire counts as missed: it never ran, or a restart cut it off after it ran a tool. */
-export type DroppedFireCause = 'did-not-run' | 'cut-off-after-tools'
-
-/** Tells the owner a run was missed. Callers alert once per outage. */
-function alertMissedRun(
-  trigger: AgentTrigger,
-  expected: Date,
-  notify: typeof notifyNudge,
-  cause: DroppedFireCause = 'did-not-run',
-): void {
-  logEvent('warn', 'agent.trigger.missed_run', {
-    trigger_id: trigger._id?.toString(),
-    team_id: trigger.teamId,
-    expected_at: expected.toISOString(),
-  })
-  if (trigger.targetSessionId && trigger.teamId) {
-    const due = describeDueTime(expected, trigger.timeZone)
-    const cutOff = cause === 'cut-off-after-tools'
-
-    notify([trigger.userId], {
-      sessionId: trigger.targetSessionId,
-      teamId: trigger.teamId,
-      title: cutOff ? 'Trigger run cut off' : 'Trigger missed a run',
-      // A cut-off fire ran its tools, so running it again may repeat what they did.
-      body: cutOff
-        ? `${trigger.name} started at ${due} and a restart cut it off after it ran tools. Check what it did before running it again.`
-        : `${trigger.name} was due at ${due} and did not run.`,
-    })
-  }
 }
 
 export const TRIGGER_SENDER_PREFIX = 'trigger:'
@@ -168,39 +136,52 @@ export function triggerIdOf(message: { source?: string; metadata?: MessageMetada
 
 export type TriggerRunDeps = {
   language?: (userId: string) => Promise<string> // saved language for the paused push (MEP-402)
-  triggers: Pick<Collection<AgentTrigger>, 'updateOne' | 'findOneAndUpdate'>
+  triggers: Pick<Collection<AgentTrigger>, 'updateOne' | 'findOneAndUpdate' | 'findOne'>
   notify: typeof notifyNudge
 }
 
 export const runDeps = (): TriggerRunDeps => ({ triggers: agentTriggers(), notify: notifyNudge })
 
-/** A fire's turn ran: the Trigger ran, and any outage or run of failures it was in is over. */
-export async function recordTriggerRan(triggerId: string, deps = runDeps()): Promise<void> {
+/**
+ * A fire's turn ran: the Trigger ran and a run of failures is over. Apart from that, its slot
+ * and outage are settled (writeRunSettled): an outage ends unless it began after the fire
+ * arrived (`startedAt`). Each write stands alone, so either may fail without the other.
+ */
+export async function recordTriggerRan(
+  triggerId: string,
+  deps = runDeps(),
+  dueAt?: Date,
+  startedAt = new Date(),
+): Promise<void> {
   await deps.triggers.updateOne(
     { _id: new ObjectId(triggerId) },
-    { $set: { lastRunAt: new Date() }, $unset: { missedRunAt: '', failedRunCount: '' } },
+    { $set: { lastRunAt: new Date() }, $unset: { failedRunCount: '' } },
   )
+  await writeRunSettled(deps.triggers, triggerId, startedAt, dueAt)
 }
 
 /**
- * A fire reached the worker and was dropped because its computer stayed
- * offline: a missed run like one that never fired. Only the first of an outage
- * finds no earlier `missedRunAt` and alerts; the run that ends it clears it.
- * `cause` picks what the owner is told.
+ * A fire reached the worker and was dropped: its computer stayed offline, or a
+ * restart cut it off after a tool ran. Only the first of an outage finds no
+ * earlier `missedRunAt` and alerts; the run that ends it clears it. `cause`
+ * picks what the owner is told. See recordDroppedFireOnce for the history.
  */
 export async function recordDroppedFire(
   triggerId: string,
-  firedAt: Date,
+  fire: DroppedFire,
   deps = runDeps(),
-  cause: DroppedFireCause = 'did-not-run',
+  cause: TriggerRunAnomalyReason = 'did-not-run',
 ): Promise<void> {
-  const before = await deps.triggers.findOneAndUpdate(
-    { _id: new ObjectId(triggerId), enabled: true },
-    { $set: { missedRunAt: firedAt } },
-    { returnDocument: 'before' },
+  const { before, entry, opened } = await recordDroppedFireOnce(
+    deps.triggers,
+    triggerId,
+    fire,
+    cause,
   )
+  // A fire that never started was due at its slot; one cut off started when it arrived.
+  const when = cause === 'did-not-run' && fire.dueAt ? entry.at : fire.firedAt
 
-  if (before && !before.missedRunAt) alertMissedRun(before, firedAt, deps.notify, cause)
+  if (before && opened) alertMissedRun(before, when, deps.notify, cause)
 }
 
 /**
@@ -245,18 +226,36 @@ export async function sweepMissedTriggerRuns(
   return alerted
 }
 
-export type Delivered = { source?: string; metadata?: MessageMetadata; receivedAt: string }
+export type Delivered = { source?: string; metadata?: MessageMetadata } & FireMessage
 
-/** The fires among the messages of a turn that ran. */
+/** Each Trigger slot among a turn's fires, with when its latest fire there arrived. */
+export function firesBySlot(messages: readonly Delivered[]) {
+  const slots = new Map<string, { id: string; dueAt?: Date; startedAt: Date }>()
+
+  for (const message of messages) {
+    const id = triggerIdOf(message)
+
+    if (!id) continue
+    const { dueAt, firedAt } = droppedFireOf(id, message)
+    const key = `${id} ${message.scheduledFor ?? ''}`
+    const latest = Math.max(firedAt.getTime(), slots.get(key)?.startedAt.getTime() ?? 0)
+
+    slots.set(key, { id, startedAt: new Date(latest), ...(dueAt ? { dueAt } : {}) })
+  }
+
+  return [...slots.values()]
+}
+
+/** The fires among the messages of a turn that ran, each with its slot and when it arrived. */
 export async function recordFiresRan(messages: readonly Delivered[]): Promise<void> {
-  for (const id of new Set(messages.flatMap((message) => triggerIdOf(message) ?? [])))
-    await recordTriggerRan(id)
+  for (const { id, dueAt, startedAt } of firesBySlot(messages))
+    await recordTriggerRan(id, runDeps(), dueAt, startedAt)
 }
 
 /**
- * The fires among the messages of a turn that a restart cut off after a tool ran. The turn ran,
- * so `recordFiresRan` counted it, but it is not run again: a dropped fire the owner hears of once
- * and the next good run clears.
+ * The fires among the messages of a turn that a restart cut off after a tool ran. They started,
+ * but are not run again: a dropped fire the owner hears of once (not again when a sweep already
+ * told of its slot), kept on that slot's entry, and whose marker the next good run clears.
  */
 export async function recordFiresDropped(messages: readonly Delivered[]): Promise<void> {
   for (const message of messages) {
@@ -264,7 +263,7 @@ export async function recordFiresDropped(messages: readonly Delivered[]): Promis
 
     if (!id) continue
     try {
-      await recordDroppedFire(id, new Date(message.receivedAt), runDeps(), 'cut-off-after-tools')
+      await recordDroppedFire(id, droppedFireOf(id, message), runDeps(), 'cut-off-after-tools')
     } catch (err) {
       // The requeue of the rest of the batch must not wait on one failed write.
       logError('agent.trigger.dropped_fire_record_failed', err, { trigger_id: id })

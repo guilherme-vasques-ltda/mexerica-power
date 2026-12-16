@@ -48,6 +48,20 @@ class Page extends EventEmitter {
   }
   destroyed = false
   isDestroyed = () => this.destroyed
+  /** Its debugger, which answers every command at once. */
+  readonly debugger = Object.assign(new EventEmitter(), {
+    attached: false,
+    attach(this: { attached: boolean }) {
+      this.attached = true
+    },
+    detach(this: { attached: boolean }) {
+      this.attached = false
+    },
+    isAttached(this: { attached: boolean }) {
+      return this.attached
+    },
+    sendCommand: () => Promise.resolve({}),
+  })
   getURL = () => this.url
   getTitle = () => ''
   isLoading = () => this.loading
@@ -621,4 +635,15 @@ test('eval fails after the call timeout when the page never answers', async (t) 
 
   t.mock.timers.tick(30_000)
   await assert.rejects(result, /did not finish within 30s/)
+})
+
+test('a recording tab that is destroyed lets its recording and debugger go at once (MEP-804)', async () => {
+  const { page } = await opened('record-gone')
+
+  await runBrowserCall({ action: 'record_start', team: 't1', session: 'record-gone', tab: page.id })
+  assert.equal(page.debugger.attached, true)
+  assert.equal(page.debugger.listenerCount('message'), 1)
+  page.destroy()
+  assert.equal(page.debugger.attached, false)
+  assert.equal(page.debugger.listenerCount('message'), 0)
 })

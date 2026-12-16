@@ -222,3 +222,12 @@ describe('allowed apps from the server configuration', () => {
     expect(calls(computers)[0]).not.toHaveProperty('allowedApps')
   })
 })
+
+test('the configured app allowlist protects the Chrome adapter by app name or bundle ID', () => {
+  const call = { tool: 'chrome_open', arguments: { url: 'https://example.test' } }
+
+  expect(serverCuaRefusal(call, ['Notes'])).toContain('allowed apps')
+  expect(serverCuaRefusal(call, ['Google Chrome'])).toBeUndefined()
+  expect(serverCuaRefusal(call, ['com.google.Chrome'])).toBeUndefined()
+  expect(serverCuaRefusal({ tool: 'chrome_stop' }, ['Notes'])).toBeUndefined()
+})

@@ -271,28 +271,41 @@ fun HomeRoute(
         }
         val notifications = (LocalContext.current.applicationContext as ai.nuphos.android.NuphosApplication).localNotifications
         val notificationAuth = LocalAuthSession.current
-        var openingNotification by remember(token, user.id) { mutableStateOf<ai.nuphos.android.notifications.LocalNotificationTarget?>(null) }
+        var openingNotification by remember(token, user.id) { mutableStateOf<Pair<ai.nuphos.android.notifications.LocalNotificationTarget, Long>?>(null) }
+        val notificationTeams = agentStore.teams.takeIf { agentStore.teamsPhase == AgentStore.Phase.Loaded }
         ai.nuphos.android.notifications.NotificationNavigationEffect(notifications.pending,
-            notificationAuth.user?.id, agentStore.selectedTeam?.id, notificationAuth.aiAllowed) { target ->
-            // A listed chat opens at once. Otherwise its detail decides whether it opens as a chat or a Task.
-            if (agentStore.channel(target.sessionId) != null)
-                nav.navigate("channel/${android.net.Uri.encode(target.sessionId)}") { launchSingleTop = true }
-            else openingNotification = target
+            notificationAuth.user?.id, notificationTeams?.map { it.id }?.toSet(), notificationAuth.aiAllowed) { target ->
+            if (notificationAuth.token == token && notificationAuth.user?.id == target.accountId && notificationAuth.aiAllowed)
+                openingNotification = target to agentStore.workspaceRevision
         }
-        LaunchedEffect(openingNotification, agentStore.workspaceRevision) {
-            val target = openingNotification ?: return@LaunchedEffect
-            // A failed read opens the Task route, which still shows a chat the list has learned meanwhile.
-            val isChannel = try {
-                NuphosApi.conversationDetail(token, target.teamId, target.sessionId, tail = 1, runtimeState = false).isChannel
+        LaunchedEffect(openingNotification, notificationAuth.generation, notificationAuth.aiAllowed, agentStore.workspaceRevision) {
+            val request = openingNotification ?: return@LaunchedEffect
+            val (target, revision) = request
+            val generation = notificationAuth.generation
+            val access = AiAccess.bind(token)
+            fun current() = openingNotification == request && notificationAuth.generation == generation &&
+                notificationAuth.token == token && notificationAuth.user?.id == target.accountId && access() &&
+                agentStore.workspaceRevision == revision && agentStore.teamsPhase == AgentStore.Phase.Loaded &&
+                agentStore.teams.any { it.id == target.teamId }
+            try {
+                if (!current()) return@LaunchedEffect
+                val crossTeam = agentStore.selectedTeam?.id != target.teamId
+                val isChannel = if (!crossTeam && agentStore.channel(target.sessionId) != null) true else
+                    NuphosApi.conversationDetail(token, target.teamId, target.sessionId, tail = 1, runtimeState = false).isChannel
+                if (!current()) return@LaunchedEffect
+                if (crossTeam) agentStore.teams.firstOrNull { it.id == target.teamId }?.let(agentStore::select)
+                if (agentStore.selectedTeam?.id != target.teamId) return@LaunchedEffect
+                nav.navigate("${if (isChannel) "channel" else "conversation"}/${android.net.Uri.encode(target.sessionId)}") {
+                    if (crossTeam) popUpTo("home")
+                    launchSingleTop = true
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                false
+            } catch (_: Exception) {
+                // A notification is not proof that the conversation still exists or belongs to the viewer.
+            } finally {
+                if (openingNotification == request) openingNotification = null
             }
-            if (openingNotification != target) return@LaunchedEffect
-            openingNotification = null
-            if (agentStore.selectedTeam?.id != target.teamId) return@LaunchedEffect
-            nav.navigate("${if (isChannel) "channel" else "conversation"}/${android.net.Uri.encode(target.sessionId)}") { launchSingleTop = true }
         }
         ai.nuphos.android.ui.chat.IncomingShareSheet(nav)
         // The cloud tour's first Bot, as iOS `firstBotChat`: its workspace, then its chat, once.
