@@ -1,9 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // `local_browser` under `nuphos agent`, with no Desktop: each tab is a page of a headless
 // Chromium on the computer, driven over its debugging pipe, so no debugging port is opened.
 
 import { join } from 'node:path'
 
-import { startRecording, stopRecording } from './browser-recording.ts'
+import { discardRecording, startRecording, stopRecording } from './browser-recording.ts'
 import { LocalBrowserStream } from './browser-stream.ts'
 import { Cdp, helperPage, launchChromium, NO_SCREEN, recorder } from './cli-chromium.ts'
 import { failed } from './cua-host.ts'
@@ -78,6 +79,7 @@ export function createCliBrowser(launch: () => Browser, harDir: string, pool?: s
 
   const forget = (tab: Tab) => {
     tabs.delete(tab.id)
+    discardRecording(tab)
     if (held(tab.conversation) > 0) return
     const context = contexts.get(tab.conversation)
 

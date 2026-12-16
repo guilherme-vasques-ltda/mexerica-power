@@ -38,6 +38,7 @@ export const Sidebar = memo(function Sidebar({
   agentSessionId = null,
   chatShown = true,
   onChatArchived,
+  onProjectCommands,
   currentHref = null,
   onSelect,
   onOpenPath,
@@ -124,7 +125,7 @@ export const Sidebar = memo(function Sidebar({
     })
   const [itemMenu, setItemMenu] = useState<ItemMenuRequest | null>(null)
   const confirms = useRowConfirms(teamId, archiveChat)
-  const projects = useProjectRows(teamId, onSelect, chrome.toggleGroup)
+  const projects = useProjectRows(teamId, onSelect, chrome.toggleGroup, onProjectCommands)
   const openBot = (botId: string) => openBotChannel(teamId, botId, onSelect)
   const renderSections = withChatSections(sections, openBot, projects.rows)
 

@@ -430,6 +430,29 @@ export async function prepare({
         ],
         desktopDir,
       )
+      for (const helper of [
+        'skyberga-guard',
+        'skyberga-live-audio',
+        'skyberga-overlay',
+        'skyberga-capture',
+        'skyberga-executor',
+        'skyberga-fixture',
+      ]) {
+        run(
+          'xcrun',
+          [
+            'swiftc',
+            ...(helper === 'skyberga-capture' ? ['-parse-as-library'] : []),
+            '-O',
+            '-target',
+            `${arch}-apple-macosx14.0`,
+            join(desktopDir, 'local-runtime', helper + '.swift'),
+            '-o',
+            join(out, helper),
+          ],
+          desktopDir,
+        )
+      }
       run('xcrun', deviceAppsHelperArgs(desktopDir, arch, out), desktopDir)
       stageCuaDriver(out, target, unsignedMac)
     }

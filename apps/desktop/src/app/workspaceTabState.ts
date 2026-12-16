@@ -12,6 +12,7 @@ import type {
   PageLocation,
   RepoProvider,
 } from '../lib/appRoutes'
+import type { CommandContext } from '../mexerica/project-workspaces/contract.ts'
 import type {
   DiscordConnection,
   AliyunAccount,
@@ -139,6 +140,7 @@ export type WorkspaceTabState = {
   createdSeq: number
   scope: Scope
   active: string
+  projectCommands?: CommandContext
   filter: string
   browserUrl?: string
   refreshKey: number

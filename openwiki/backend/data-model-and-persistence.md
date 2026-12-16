@@ -35,6 +35,12 @@ sources:
     resource: repo://apps/backend/src/lib/file-transfer/admission.ts
   - id: openwiki-source-f8739145e1078e30d61ab32c
     resource: repo://apps/backend/src/lib/file-transfer/release.test.ts
+  - id: openwiki-source-2dc851ccc7e5d7676aaf8cb7
+    resource: repo://apps/backend/src/lib/meetings/bot-store.ts
+  - id: openwiki-source-fe3d32dc3ad178dd4f1989bd
+    resource: repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts
+  - id: openwiki-source-6e303bae3013f71b63e0c25b
+    resource: repo://apps/backend/src/lib/meetings/transcript-store.ts
   - id: openwiki-source-368d7f1f25f67608a1e9d13f
     resource: repo://apps/backend/src/lib/redis.ts
   - id: openwiki-source-123e3de394e6dd2f9bd541b0
@@ -43,10 +49,14 @@ sources:
     resource: repo://apps/backend/src/lib/vault.ts
   - id: openwiki-source-f8980085c6b9d49f9c424456
     resource: repo://apps/backend/src/mexerica/mcp-assist/grants.ts
+  - id: openwiki-source-72b36182a5c43de0d5f4a33a
+    resource: repo://apps/backend/src/mexerica/team-data/meetings-data.ts
   - id: openwiki-source-d35ae3c2219e5edecbc6c208
     resource: repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts
   - id: openwiki-source-5c2642f10c0a5dfe148ee994
     resource: repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts
+  - id: openwiki-source-440426fe5cd1c97647fcdf0c
+    resource: repo://apps/backend/src/mexerica/transcript-human-guard.test.ts
   - id: openwiki-source-ca24400660f760fb1a429385
     resource: repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts
   - id: openwiki-source-18d80687d8039a672ed72f3f
@@ -111,6 +121,8 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts
   - id: openwiki-source-e95bcfa39dc9a155502cc6ef
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.ts
+  - id: openwiki-source-d69839c7fba9cda2f5d4c906
+    resource: repo://apps/desktop/electron/mexerica/vault-entries/schema.test.ts
   - id: openwiki-source-8c8862a71b62475a4b268c60
     resource: repo://apps/desktop/electron/mexerica/vault-restart.test.ts
   - id: openwiki-source-a31046ae94231a18c59e31c6
@@ -211,6 +223,19 @@ What Redis is used for:
 The local development stack runs a single replica without Redis; code paths
 that need cross-replica guarantees refuse to run without it outside
 development.
+
+## Meeting Bot records
+
+`mexerica_meeting_bots` tracks a join independently of the conversation
+created for it. The reconciler uses these records to finish calls missing
+an end event and retry outstanding [usage records](acp-runtime-bridge.md#meeting-participation).
+The team-data registry includes meeting Bot records.
+
+The inviter's personal Drive receives a chronological Markdown document
+under `/transcriptions`. The stored document ID prevents duplicate copies
+for the same meeting Bot. Suggested commitments are pending human confirmation,
+not approved actions. Bot suggestions are excluded. The transcript store
+participates in account and team erasure.
 
 ## Desktop crash metadata
 
@@ -335,6 +360,10 @@ key can open with another device and verify access before removing that
 CLI entry and linking Desktop.
 
 ### Typed entries
+
+The synchronized login schema excludes [device-local one-time code setup](../desktop/electron-architecture.md#device-local-one-time-codes).
+The backend rejects entry writes containing setup material. Existing
+version 2 readers continue to receive the ordinary login format.
 
 Typed entries are separate from legacy named items. The server advertises
 version 2 through `GET /mexerica-vault/capabilities` only when enabled. Treat

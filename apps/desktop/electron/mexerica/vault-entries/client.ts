@@ -11,6 +11,7 @@ import { downloadFile, uploadFile, withExtension } from './files.ts'
 import { ENTRY_TYPES, ENTRY_VERSION, checkEntry } from './schema.ts'
 import { newEntryKey, openPart, sealPart, unwrapEntryKey, wrapEntryKey } from './seal.ts'
 
+import type { SignedIn } from '../../account-request.ts'
 import type { Entry, EntryError, EntryType } from './schema.ts'
 import type { Bound } from './seal.ts'
 
@@ -134,9 +135,17 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
       return found?.version === ENTRY_VERSION && found.documents === true
     },
 
-    async list(): Promise<EntrySummary[]> {
-      const userId = await d.userId()
-      const { entries } = await d.call<{ entries: Listed[] }>('GET', `${base}/entries`)
+    /** As `account` when given: the whole list then belongs to that one sign-in or fails. */
+    async list(account?: SignedIn): Promise<EntrySummary[]> {
+      const userId = account ? account.userId : await d.userId()
+
+      if (!userId) throw fail('Sign in again to use the vault.')
+      const { entries } = await d.call<{ entries: Listed[] }>(
+        'GET',
+        `${base}/entries`,
+        undefined,
+        account && { account },
+      )
 
       return Promise.all(
         entries.map(async (found) => {
