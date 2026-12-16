@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fda4bf3e2fca7d37bff3fcee9d7fa35db654bd69118520077880928c38e42ccf",
+  "pageVersion": "sha256:4852324ebbc1dc8f8a28ac511ebc0544c9a3162c93e0d8f759d8cf89f64b9f1e",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -352,11 +352,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/meetings.ts",
-          "version": "repo-file-v1:sha256:1903fc2df45f725c3d464969b72aab192cff3b25d29f5bde3f4de0b99570d4fa"
+          "version": "repo-file-v1:sha256:3282c17c3ac1436c781fd283148617fdc171afd0f9069835790cc36bff21259f"
         },
         {
           "resource": "repo://apps/backend/src/config/meetings.test.ts",
-          "version": "repo-file-v1:sha256:0415e5b0e299078b481c1f6f2069343df43f9f1f530bdcebebfd452f901c035d"
+          "version": "repo-file-v1:sha256:56d9b55830f6146c71fe86bb3c7019c7d74ce9a9d41d4a98011b4147b68dd994"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings-join.test.ts",
@@ -393,6 +393,24 @@
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
           "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
+        }
+      ]
+    },
+    {
+      "id": "claim_dd154be372cff2b08310b7c92444c950",
+      "statement": "Meeting transcription uses multilingual recognition on a mixed stream by default and supports a per-call language.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/recall.test.ts",
+          "version": "repo-file-v1:sha256:3266f6f4854062bd0b6f59383c71c0a7e5f396b7d94bb8b74eb6a9b9221dc9e6"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/recall.ts",
+          "version": "repo-file-v1:sha256:5a5526366b456969561302802b3649061cd5d46e2e34fd85a2a2ca7faa27476b"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/meetings.test.ts",
+          "version": "repo-file-v1:sha256:56d9b55830f6146c71fe86bb3c7019c7d74ce9a9d41d4a98011b4147b68dd994"
         }
       ]
     }

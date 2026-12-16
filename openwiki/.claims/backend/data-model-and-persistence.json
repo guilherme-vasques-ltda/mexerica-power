@@ -548,7 +548,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
-          "version": "repo-file-v1:sha256:adbc780f9552f1581df65b3c2d737893d21604a9604eaf13354d908c4b28947f"
+          "version": "repo-file-v1:sha256:27b33ad96f09fab5ba9ee583e065fac173102f3d2202112309982d450a43fef4"
         }
       ]
     }

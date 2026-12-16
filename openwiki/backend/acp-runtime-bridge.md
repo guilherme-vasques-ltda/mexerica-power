@@ -51,6 +51,12 @@ sources:
     resource: repo://apps/backend/src/lib/meetings/reconciler.ts
   - id: openwiki-source-fce5bf5280784d289b68a3b3
     resource: repo://apps/backend/src/lib/meetings/restricted-profile.ts
+  - id: openwiki-source-9a190b37a59f32e6f0e656f3
+    resource: repo://apps/backend/src/lib/meetings/wake-detector.test.ts
+  - id: openwiki-source-1096f50f6334c3a3d0eef2be
+    resource: repo://apps/backend/src/lib/meetings/wake-detector.ts
+  - id: openwiki-source-9ba002f63b2d9b9fedc07cd1
+    resource: repo://apps/backend/src/lib/meetings/wake-phrases.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
@@ -195,8 +201,11 @@ A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
 
 ### Meeting participation
 
-Speech and ordinary chat are buffered in order without starting an agent
-turn. An explicit mention of the Bot in meeting chat can wake the Task.
+Ordinary speech and chat are buffered in order without starting an agent
+turn. A direct chat mention or explicitly calling the Bot by name can wake
+the Task with recent context. Spoken calls are recognized across all ten
+app languages. Only one spoken request runs at a time, with a default
+15-second cooldown. Playback echoes do not trigger another response.
 The end event requests one final review of the
 [transcript](data-model-and-persistence.md#meeting-bot-records).
 The restricted meeting profile requires owner approval for private email,
