@@ -1,0 +1,100 @@
+/* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
+
+.page-body {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 32px 16px;
+}
+
+#root {
+  width: 100%;
+  max-width: 620px;
+}
+
+.page-card {
+  background: var(--mx-panel);
+  border: 1px solid var(--mx-border);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+
+.opts-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.opts-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-weight: 700;
+  font-size: 12.5px;
+}
+
+.opts-form input[type='url'],
+.opts-form select {
+  background: var(--mx-sunken);
+  border: 1px solid var(--mx-border);
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-weight: 500;
+}
+
+.checkbox-row {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.saved-badge {
+  color: var(--mx-leaf);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.diag-box {
+  border-top: 1px solid var(--mx-border);
+  padding-top: 16px;
+}
+
+.diag-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.diag-head h2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.diag-box pre {
+  background: var(--mx-sunken);
+  border: 1px solid var(--mx-border);
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 11.5px;
+  max-height: 260px;
+  overflow: auto;
+  margin: 0;
+}
+
+.steps-list {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 18px 0 22px;
+}

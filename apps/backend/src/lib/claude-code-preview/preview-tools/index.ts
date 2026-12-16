@@ -18,6 +18,7 @@ import { leaderTools, onlyTool, specialistTools } from '@/mexerica/berga/tools'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
+import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
@@ -200,6 +201,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   ...skybergaModules(),
   () => Promise.resolve(localCuaToolModule),
   () => Promise.resolve(localBrowserToolModule),
+  (ctx) => Promise.resolve(chromeExtensionToolModule(ctx)),
   (ctx) => botStorageToolModule(ctx),
   (ctx) => notebookToolModule(ctx),
   (ctx) => methodToolModule(ctx),

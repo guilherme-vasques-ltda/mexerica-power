@@ -1,0 +1,1834 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { MexericaApiError, MexericaClient } from './api/mexerica-client'
+import { installMexericaAnnotator } from './content/annotator'
+import { probeFrameworkAtPoint } from './content/framework-probe'
+import { readCurrentPageInTab } from './content/read-page'
+import { compositeAnnotatedScreenshot } from './panel/annotate-canvas'
+import { ExtensionServerBridge } from './panel/bridge'
+import { applyChatSseFrame, createStreamTurnState, toChatWireMessage } from './panel/chat-stream'
+import { renderMessagesList } from './panel/chat-view'
+import { startVoiceRecording } from './panel/voice'
+import { MEXERICA_SYMBOL_SVG } from './shared/brand'
+import { currentLocale, setLocale, t } from './shared/i18n'
+import {
+  cleanPageRead,
+  formatPageContextForPrompt,
+  isWebUrl,
+  normalizeServerUrl,
+  PANEL_PORT_NAME,
+} from './shared/protocol'
+import { applyTheme, loadAuth, loadSettings, saveAuth, saveSettings } from './shared/storage'
+
+import type {
+  ChatMessage,
+  ChatMessagePart,
+  ConversationSummary,
+  RuntimeSummary,
+  SessionConfigOption,
+  TeamSummary,
+  TransferUploadPart,
+} from './api/mexerica-client'
+import type { BridgeStatus } from './panel/bridge'
+import type { StreamTurnState } from './panel/chat-stream'
+import type { ApprovalCardData } from './panel/chat-view'
+import type { VoiceRecorder } from './panel/voice'
+import type {
+  BackgroundMode,
+  BgToPanelMessage,
+  DriverMode,
+  FrameworkInfo,
+  ManagedTabInfo,
+  PageAnnotation,
+  PageRead,
+  PageViewport,
+  PanelToBgMessage,
+} from './shared/protocol'
+import type { ExtensionSettings, StoredAuth } from './shared/storage'
+
+type PendingAttachment = {
+  name: string
+  mediaType: string
+  blob: Blob
+  previewUrl?: string
+}
+
+type ActiveRunContext = {
+  token: string
+  teamId: string
+  sessionId: string
+  streamId: string
+  abort: AbortController
+  state: StreamTurnState
+  statusNotice: string
+}
+
+const root = document.getElementById('root') as HTMLElement
+const tabParam = Number(new URLSearchParams(location.search).get('tab'))
+const boundTabId: number | null = Number.isInteger(tabParam) && tabParam > 0 ? tabParam : null
+const linkId = crypto.randomUUID()
+
+let settings: ExtensionSettings
+let auth: StoredAuth | null = null
+let client: MexericaClient | null = null
+let teams: TeamSummary[] = []
+let activeTeamId = ''
+let conversations: ConversationSummary[] = []
+let activeSessionId: string = crypto.randomUUID()
+let isExistingConversation = false
+let runtimes: RuntimeSummary[] = []
+let activeRuntimeId = ''
+let conversationLockedRuntimeId = ''
+let modelConfigOptions: SessionConfigOption[] = []
+let selectedModelValue = ''
+let messages: ChatMessage[] = []
+
+let activeRun: ActiveRunContext | null = null
+let browserApprovals: ApprovalCardData[] = []
+let loadedServerApprovals: ApprovalCardData[] = []
+let pendingHandoffs: { callId: string; message: string }[] = []
+let bridgeStatus: BridgeStatus = 'disconnected'
+let bgPortConnected = false
+let managedTabs: ManagedTabInfo[] = []
+let workingLabel = ''
+
+let attachedPage: PageRead | null = null
+let attachedFiles: PendingAttachment[] = []
+let annotating = false
+const frameworkByPin = new Map<number, FrameworkInfo>()
+let recorder: VoiceRecorder | null = null
+let errorBanner = ''
+let storageListenerInstalled = false
+
+let bgPort: chrome.runtime.Port | null = null
+let bgReconnectTimer: ReturnType<typeof setTimeout> | null = null
+let bgReconnectBackoff = 500
+
+function currentSessionKey(): string {
+  return boundTabId !== null
+    ? `tab-${boundTabId}-${activeSessionId}`
+    : `link-${linkId}-${activeSessionId}`
+}
+
+function currentConversationTitle(): string {
+  return conversations.find((c) => c.sessionId === activeSessionId)?.title || 'Mexerica'
+}
+
+function postBg(msg: PanelToBgMessage): void {
+  if (!bgPort) return
+  try {
+    bgPort.postMessage(msg)
+  } catch {
+    bgPortConnected = false
+    updateStatusIndicator()
+  }
+}
+
+function connectBgPort(): void {
+  if (bgReconnectTimer) {
+    clearTimeout(bgReconnectTimer)
+    bgReconnectTimer = null
+  }
+  try {
+    const port = chrome.runtime.connect({ name: PANEL_PORT_NAME })
+
+    bgPort = port
+    bgPortConnected = true
+    bgReconnectBackoff = 500
+    updateStatusIndicator()
+
+    port.onMessage.addListener((raw) => {
+      handleBgMessage(raw as BgToPanelMessage)
+    })
+
+    port.onDisconnect.addListener(() => {
+      if (bgPort === port) bgPort = null
+      bgPortConnected = false
+      updateStatusIndicator()
+      const delay = bgReconnectBackoff
+
+      bgReconnectBackoff = Math.min(8000, bgReconnectBackoff * 2)
+      bgReconnectTimer = setTimeout(() => {
+        connectBgPort()
+        if (auth && activeTeamId) void sendPanelInitToBg()
+      }, delay)
+    })
+  } catch {
+    bgPortConnected = false
+    updateStatusIndicator()
+  }
+}
+
+async function sendPanelInitToBg(): Promise<void> {
+  if (!settings) return
+  const tab = await resolveCurrentTab()
+
+  postBg({
+    type: 'panel-init',
+    tabId: tab?.id ?? boundTabId,
+    sessionKey: currentSessionKey(),
+    sessionTitle: currentConversationTitle(),
+    driverMode: settings.driverMode,
+    backgroundMode: settings.backgroundMode,
+  })
+}
+
+const bridge = new ExtensionServerBridge(linkId, {
+  onCall: (call) => {
+    if (!bgPortConnected) connectBgPort()
+    postBg({ type: 'execute-call', call })
+  },
+  onCancel: (callId) => {
+    postBg({ type: 'cancel-call', callId })
+  },
+  onStatus: (status) => {
+    bridgeStatus = status
+    updateStatusIndicator()
+  },
+})
+
+function handleBgMessage(msg: BgToPanelMessage): void {
+  if (msg.type === 'call-result') {
+    browserApprovals = browserApprovals.filter((a) => a.callId !== msg.callId)
+    pendingHandoffs = pendingHandoffs.filter((h) => h.callId !== msg.callId)
+    void bridge.reply(msg.callId, msg.result)
+    refreshChatArea()
+
+    return
+  }
+  if (msg.type === 'working-state') {
+    workingLabel = msg.working ? (msg.label ?? t('working')) : ''
+    updateWorkingBanner()
+
+    return
+  }
+  if (msg.type === 'approval-needed') {
+    const card: ApprovalCardData = {
+      callId: msg.callId,
+      kind: 'browser',
+      title: msg.title,
+      detail: msg.detail,
+    }
+
+    browserApprovals = [...browserApprovals.filter((a) => a.callId !== msg.callId), card]
+    refreshChatArea()
+
+    return
+  }
+  if (msg.type === 'handoff-needed') {
+    pendingHandoffs = [
+      ...pendingHandoffs.filter((h) => h.callId !== msg.callId),
+      { callId: msg.callId, message: msg.message },
+    ]
+    refreshChatArea()
+
+    return
+  }
+  if (msg.type === 'session-tabs') {
+    managedTabs = msg.tabs.filter((tab) => tab.background)
+    renderTabsBar()
+  }
+}
+
+connectBgPort()
+
+chrome.runtime.onMessage.addListener((raw, sender) => {
+  if (sender.id !== chrome.runtime.id || !raw || typeof raw !== 'object') return
+  const msg = raw as Record<string, unknown>
+
+  if (msg.__mexericaAnnotate !== 1) return
+  if (boundTabId !== null && sender.tab?.id !== boundTabId) return
+
+  if (msg.type === 'pin-added' && typeof msg.x === 'number' && typeof msg.y === 'number') {
+    const idx = typeof msg.index === 'number' ? msg.index : 0
+    const tabId = sender.tab?.id
+
+    if (tabId && idx > 0) {
+      void chrome.scripting
+        .executeScript({
+          target: { tabId },
+          func: probeFrameworkAtPoint,
+          args: [msg.x, msg.y],
+          world: 'MAIN',
+        })
+        .then((res) => {
+          const fw = res[0]?.result
+
+          if (fw) frameworkByPin.set(idx, fw)
+        })
+        .catch(() => {})
+    }
+
+    return
+  }
+
+  if (msg.type === 'cancelled') {
+    annotating = false
+    frameworkByPin.clear()
+    renderComposerTray()
+
+    return
+  }
+
+  if (msg.type === 'capture-requested' && sender.tab?.id) {
+    void finishAnnotationCapture(sender.tab.id, msg.snapshot as Record<string, unknown>)
+  }
+})
+
+window.addEventListener('unload', () => {
+  detachActiveRunUiOnly()
+  bridge.stop()
+  postBg({ type: 'stop-session' })
+})
+
+async function destroyAnnotatorInTab(tabId: number): Promise<void> {
+  await chrome.scripting
+    .executeScript({
+      target: { tabId },
+      func: () => {
+        const w = window as unknown as { __mexericaAnnotator?: { destroy: () => void } }
+
+        w.__mexericaAnnotator?.destroy()
+      },
+      world: 'ISOLATED',
+    })
+    .catch(() => {})
+}
+
+async function finishAnnotationCapture(
+  tabId: number,
+  rawSnapshot: Record<string, unknown>,
+): Promise<void> {
+  try {
+    const tab = await chrome.tabs.get(tabId)
+
+    if (!tab.active) {
+      await chrome.tabs.update(tabId, { active: true }).catch(() => {})
+      const refreshed = await chrome.tabs.get(tabId).catch(() => null)
+
+      if (!refreshed?.active) {
+        throw new Error(t('tabSwitchedError'))
+      }
+    }
+
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => {
+        const w = window as unknown as {
+          __mexericaAnnotator?: { setHiddenForCapture: (h: boolean) => void }
+        }
+
+        w.__mexericaAnnotator?.setHiddenForCapture(true)
+      },
+      world: 'ISOLATED',
+    })
+    await new Promise((r) => setTimeout(r, 60))
+
+    const shot = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'jpeg', quality: 82 })
+
+    const rawAnnotations = Array.isArray(rawSnapshot.annotations)
+      ? (rawSnapshot.annotations as PageAnnotation[]).map((pin) => ({
+          ...pin,
+          ...(frameworkByPin.has(pin.index) ? { framework: frameworkByPin.get(pin.index) } : {}),
+        }))
+      : []
+    const cleaned = cleanPageRead({ ...rawSnapshot, annotations: rawAnnotations })
+    const viewport = (rawSnapshot.viewport as PageViewport | undefined) ?? {
+      width: 1280,
+      height: 800,
+    }
+
+    if (cleaned?.annotations && cleaned.annotations.length > 0) {
+      const annotatedUrl = await compositeAnnotatedScreenshot({
+        screenshotDataUrl: shot,
+        annotations: cleaned.annotations,
+        viewport,
+      })
+      const blob = dataUrlToBlob(annotatedUrl, 'image/jpeg')
+
+      attachedPage = cleaned
+      attachedFiles.push({
+        name: `mexerica-anotacoes-${Date.now()}.jpg`,
+        mediaType: 'image/jpeg',
+        blob,
+        previewUrl: annotatedUrl,
+      })
+    }
+  } catch (err) {
+    errorBanner = err instanceof Error ? err.message : String(err)
+  } finally {
+    await destroyAnnotatorInTab(tabId)
+    annotating = false
+    frameworkByPin.clear()
+    renderComposerTray()
+    updateErrorBanner()
+  }
+}
+
+async function resolveCurrentTab(): Promise<chrome.tabs.Tab | null> {
+  if (boundTabId !== null) {
+    return chrome.tabs.get(boundTabId).catch(() => null)
+  }
+  const [active] = await chrome.tabs.query({ active: true, currentWindow: true })
+
+  return active ?? null
+}
+
+function installStorageSyncListener(): void {
+  if (storageListenerInstalled) return
+  storageListenerInstalled = true
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== 'local') return
+    const authChange = changes['mexerica.auth']
+    const settingsChange = changes['mexerica.settings']
+
+    if (authChange) {
+      const nextAuth = (authChange.newValue as StoredAuth | undefined) ?? null
+      const prevToken = auth?.token ?? null
+      const prevServer = auth?.serverUrl ?? null
+
+      if (!nextAuth) {
+        detachActiveRunUiOnly()
+        bridge.stop()
+        postBg({ type: 'stop-session' })
+        auth = null
+        client = null
+        renderAuthScreen()
+
+        return
+      }
+      if (nextAuth.token !== prevToken || nextAuth.serverUrl !== prevServer) {
+        void init()
+
+        return
+      }
+    }
+
+    if (settingsChange?.newValue) {
+      const prev = settings
+      const next = { ...settings, ...(settingsChange.newValue as Partial<ExtensionSettings>) }
+
+      settings = next
+      setLocale(next.language)
+      applyTheme(next.theme)
+
+      if (
+        prev &&
+        (prev.driverMode !== next.driverMode || prev.backgroundMode !== next.backgroundMode)
+      ) {
+        const drvSel = document.getElementById('sel-driver') as HTMLSelectElement | null
+        const bgSel = document.getElementById('sel-bg') as HTMLSelectElement | null
+
+        if (drvSel) drvSel.value = next.driverMode
+        if (bgSel) bgSel.value = next.backgroundMode
+        postBg({
+          type: 'panel-prefs',
+          driverMode: next.driverMode,
+          backgroundMode: next.backgroundMode,
+        })
+        void bridge.syncMeta({
+          driverMode: next.driverMode,
+          backgroundMode: next.backgroundMode,
+        })
+      }
+
+      if (prev && prev.language !== next.language) {
+        if (auth) renderMainShell()
+        else renderAuthScreen()
+      }
+
+      if (prev && auth && prev.serverUrl !== next.serverUrl && next.serverUrl !== auth.serverUrl) {
+        // Server changed in Options; sign out stale token bound to the old server.
+        detachActiveRunUiOnly()
+        bridge.stop()
+        postBg({ type: 'stop-session' })
+        void saveAuth(null)
+      }
+    }
+  })
+}
+
+async function init(): Promise<void> {
+  installStorageSyncListener()
+  settings = await loadSettings()
+  setLocale(settings.language)
+  applyTheme(settings.theme)
+  auth = await loadAuth()
+
+  if (!auth) {
+    bridge.stop()
+    renderAuthScreen()
+
+    return
+  }
+
+  client = new MexericaClient(auth.serverUrl, auth.token, currentLocale())
+  try {
+    await client.getMe()
+    teams = await client.listTeams()
+  } catch (err) {
+    if (err instanceof MexericaApiError && err.status === 401) {
+      await saveAuth(null)
+      auth = null
+      client = null
+      bridge.stop()
+      renderAuthScreen('Sessão expirada. Entre novamente.')
+
+      return
+    }
+    errorBanner = err instanceof Error ? err.message : String(err)
+  }
+
+  activeTeamId = teams.find((tm) => tm.id === settings.lastTeamId)?.id ?? teams[0]?.id ?? ''
+  if (activeTeamId) {
+    await loadWorkspaceData(activeTeamId)
+  }
+
+  renderMainShell()
+  await connectBridgeAndBg()
+}
+
+async function loadWorkspaceData(teamId: string): Promise<void> {
+  if (!client) return
+  detachActiveRunUiOnly()
+  const [convs, rts] = await Promise.all([
+    client.listConversations(teamId).catch(() => []),
+    client.listRuntimes(teamId).catch(() => []),
+  ])
+
+  conversations = convs
+  runtimes = rts
+  activeRuntimeId =
+    settings.lastRuntimeId && runtimes.some((r) => r.id === settings.lastRuntimeId)
+      ? settings.lastRuntimeId
+      : ''
+
+  if (settings.lastSessionId && conversations.some((c) => c.sessionId === settings.lastSessionId)) {
+    await openExistingConversation(settings.lastSessionId, teamId)
+  } else {
+    startFreshConversationState()
+    await refreshModelOptions()
+  }
+}
+
+function startFreshConversationState(): void {
+  detachActiveRunUiOnly()
+  activeSessionId = crypto.randomUUID()
+  isExistingConversation = false
+  conversationLockedRuntimeId = ''
+  messages = []
+  loadedServerApprovals = []
+  selectedModelValue = ''
+}
+
+async function openExistingConversation(sessionId: string, teamId: string): Promise<void> {
+  if (!client) return
+  detachActiveRunUiOnly()
+  activeSessionId = sessionId
+  isExistingConversation = true
+  loadedServerApprovals = []
+
+  const loaded = await client.getConversation(sessionId, teamId).catch(() => null)
+
+  messages = loaded?.messages ?? []
+  conversationLockedRuntimeId = loaded?.runtimeId ?? ''
+  if (loaded?.approvalCards?.length) {
+    loadedServerApprovals = loaded.approvalCards
+      .filter((c) => c.status === 'waiting')
+      .map((c) => ({
+        callId: c.toolCallId,
+        kind: 'server' as const,
+        title: c.title || t('serverApprovalTitle'),
+        detail: c.summary || c.toolCallId,
+        waitId: c.waitId,
+      }))
+  }
+  await refreshModelOptions()
+
+  if (loaded?.activeRun?.streamId) {
+    void attachToActiveServerRun(teamId, sessionId, loaded.activeRun.streamId, 0)
+  }
+}
+
+async function refreshModelOptions(): Promise<void> {
+  modelConfigOptions = []
+  if (!client || !activeTeamId) {
+    populateRuntimeAndModelSelectors()
+
+    return
+  }
+  try {
+    if (isExistingConversation) {
+      const cfg = await client.getConversationModelConfig(activeSessionId, activeTeamId)
+
+      modelConfigOptions = cfg.options ?? []
+      const modelOpt = modelConfigOptions.find((o) => o.kind === 'model')
+
+      selectedModelValue = modelOpt?.currentValue ?? ''
+    } else {
+      const runtimeForCatalog =
+        activeRuntimeId || runtimes.find((r) => r.online)?.id || runtimes[0]?.id
+
+      if (runtimeForCatalog) {
+        const cfg = await client.getRuntimeModelConfig(activeTeamId, runtimeForCatalog)
+
+        modelConfigOptions = cfg.options ?? []
+        const modelOpt = modelConfigOptions.find((o) => o.kind === 'model')
+
+        if (
+          selectedModelValue &&
+          !modelOpt?.options.some((choice) => choice.value === selectedModelValue)
+        ) {
+          selectedModelValue = ''
+        }
+      }
+    }
+  } catch {
+    modelConfigOptions = []
+  }
+  populateRuntimeAndModelSelectors()
+}
+
+async function connectBridgeAndBg(): Promise<void> {
+  if (!client || !activeTeamId) return
+  const tab = await resolveCurrentTab()
+
+  await sendPanelInitToBg()
+  bridge.start(client, {
+    teamId: activeTeamId,
+    sessionId: activeSessionId,
+    tabId: tab?.id ?? undefined,
+    driverMode: settings.driverMode,
+    backgroundMode: settings.backgroundMode,
+    pageUrl: tab?.url && isWebUrl(tab.url) ? tab.url : undefined,
+    pageTitle: tab?.title,
+  })
+}
+
+function renderAuthScreen(initialError = ''): void {
+  root.replaceChildren()
+  const wrap = document.createElement('div')
+
+  wrap.className = 'auth-screen'
+  wrap.innerHTML = `
+    <div class="brand-header">
+      <span class="brand-icon">${MEXERICA_SYMBOL_SVG}</span>
+      <div>
+        <h1>${t('appName')}</h1>
+        <p class="muted">${t('subtitle')}</p>
+      </div>
+    </div>
+    <div class="auth-tabs">
+      <button type="button" class="tab-btn active" data-mode="otp">${t('signInEmailCode')}</button>
+      <button type="button" class="tab-btn" data-mode="password">${t('signInPassword')}</button>
+      <button type="button" class="tab-btn" data-mode="token">${t('signInToken')}</button>
+    </div>
+    <form id="auth-form" class="auth-form">
+      <label>${t('serverLabel')}
+        <input id="f-server" type="url" placeholder="${t('serverPlaceholder')}" required />
+      </label>
+      <div id="f-fields"></div>
+      <p id="auth-err" class="error-text"></p>
+      <button id="auth-submit" type="submit" class="btn btn-primary full">${t('sendCode')}</button>
+    </form>
+  `
+  root.appendChild(wrap)
+
+  let mode: 'otp' | 'password' | 'token' = 'otp'
+  let otpSent = false
+  let pendingMfaToken = ''
+
+  const fields = wrap.querySelector('#f-fields') as HTMLElement
+  const errEl = wrap.querySelector('#auth-err') as HTMLElement
+  const submitBtn = wrap.querySelector('#auth-submit') as HTMLButtonElement
+  const serverInput = wrap.querySelector('#f-server') as HTMLInputElement
+
+  serverInput.value = settings.serverUrl
+  errEl.textContent = initialError
+
+  function renderFields(): void {
+    errEl.textContent = ''
+    if (pendingMfaToken) {
+      fields.innerHTML = `<label>${t('mfaPrompt')}<input id="f-mfa" type="text" autocomplete="one-time-code" required /></label>`
+      submitBtn.textContent = t('verifyCode')
+
+      return
+    }
+    if (mode === 'otp') {
+      fields.innerHTML = `
+        <label>${t('emailLabel')}<input id="f-email" type="email" required /></label>
+        ${otpSent ? `<label>${t('otpLabel')}<input id="f-code" type="text" autocomplete="one-time-code" required /></label>` : ''}
+      `
+      submitBtn.textContent = otpSent ? t('verifyCode') : t('sendCode')
+    } else if (mode === 'password') {
+      fields.innerHTML = `
+        <label>${t('emailLabel')}<input id="f-email" type="email" required /></label>
+        <label>${t('passwordLabel')}<input id="f-pass" type="password" required /></label>
+      `
+      submitBtn.textContent = t('signInPassword')
+    } else {
+      fields.innerHTML = `<label>${t('tokenLabel')}<input id="f-token" type="password" required /></label>`
+      submitBtn.textContent = t('signInToken')
+    }
+  }
+
+  async function completeSignIn(attempt: () => Promise<StoredAuth>): Promise<void> {
+    try {
+      const session = await attempt()
+
+      await saveAuth(session)
+      await init()
+    } catch (err) {
+      if (
+        err instanceof MexericaApiError &&
+        err.code === 'mfa_required' &&
+        typeof err.details?.mfaToken === 'string'
+      ) {
+        pendingMfaToken = err.details.mfaToken
+        renderFields()
+
+        return
+      }
+      throw err
+    }
+  }
+
+  wrap.querySelectorAll<HTMLButtonElement>('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      wrap.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'))
+      btn.classList.add('active')
+      mode = (btn.dataset.mode as 'otp' | 'password' | 'token') || 'otp'
+      otpSent = false
+      pendingMfaToken = ''
+      renderFields()
+    })
+  })
+
+  renderFields()
+
+  const form = wrap.querySelector('#auth-form') as HTMLFormElement
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault()
+    errEl.textContent = ''
+    const serverUrl = normalizeServerUrl(serverInput.value)
+
+    if (!serverUrl) {
+      errEl.textContent = 'URL do servidor inválida.'
+
+      return
+    }
+    submitBtn.disabled = true
+    try {
+      await saveSettings({ serverUrl })
+      settings.serverUrl = serverUrl
+
+      if (pendingMfaToken) {
+        const mfaCode = (wrap.querySelector('#f-mfa') as HTMLInputElement).value.trim()
+        const session = await MexericaClient.verifyMfa(serverUrl, pendingMfaToken, mfaCode)
+
+        await saveAuth(session)
+        await init()
+
+        return
+      }
+
+      if (mode === 'otp') {
+        const email = (wrap.querySelector('#f-email') as HTMLInputElement).value.trim()
+
+        if (!otpSent) {
+          await MexericaClient.requestEmailOtp(serverUrl, email)
+          otpSent = true
+          renderFields()
+          const emailEl = wrap.querySelector('#f-email') as HTMLInputElement
+
+          emailEl.value = email
+
+          return
+        }
+        const code = (wrap.querySelector('#f-code') as HTMLInputElement).value.trim()
+
+        await completeSignIn(() => MexericaClient.verifyEmailOtp(serverUrl, email, code))
+      } else if (mode === 'password') {
+        const email = (wrap.querySelector('#f-email') as HTMLInputElement).value.trim()
+        const password = (wrap.querySelector('#f-pass') as HTMLInputElement).value
+
+        await completeSignIn(() => MexericaClient.signInPassword(serverUrl, email, password))
+      } else {
+        const token = (wrap.querySelector('#f-token') as HTMLInputElement).value.trim()
+        const probe = new MexericaClient(serverUrl, token, currentLocale())
+        const user = await probe.getMe()
+
+        await saveAuth({ serverUrl, token, user })
+        await init()
+      }
+    } catch (err) {
+      errEl.textContent = err instanceof Error ? err.message : String(err)
+    } finally {
+      submitBtn.disabled = false
+    }
+  })
+}
+
+function renderMainShell(): void {
+  root.replaceChildren()
+  const shell = document.createElement('div')
+
+  shell.className = 'panel-shell'
+  shell.innerHTML = `
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-icon">${MEXERICA_SYMBOL_SVG}</span>
+        <span class="brand-name">${t('appName')}</span>
+        <span id="status-dot" class="status-dot" title="${t('disconnected')}"></span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-new" type="button" class="icon-btn" title="${t('newChat')}">+</button>
+        <button id="btn-opts" type="button" class="icon-btn" title="${t('openSettings')}">⚙</button>
+        <button id="btn-logout" type="button" class="icon-btn" title="${t('signOut')}">↪</button>
+      </div>
+    </header>
+
+    <div class="controls-strip">
+      <select id="sel-team" aria-label="${t('workspace')}"></select>
+      <select id="sel-conv" aria-label="${t('conversation')}"></select>
+      <select id="sel-runtime" aria-label="${t('runtimeLabel')}"></select>
+      <select id="sel-model" aria-label="${t('modelLabel')}"></select>
+      <select id="sel-driver" aria-label="${t('driverModeLabel')}">
+        <option value="ask">${t('driverAsk')}</option>
+        <option value="auto">${t('driverAuto')}</option>
+        <option value="read-only">${t('driverReadOnly')}</option>
+      </select>
+      <select id="sel-bg" aria-label="${t('bgModeLabel')}">
+        <option value="tab-group">${t('bgGroup')}</option>
+        <option value="dedicated-window">${t('bgWindow')}</option>
+      </select>
+    </div>
+
+    <div id="bg-tabs-bar" class="bg-tabs-bar" hidden></div>
+    <div id="working-banner" class="working-banner" hidden>
+      <span id="working-text"></span>
+      <button id="btn-stop-work" type="button" class="btn btn-stop-sm">${t('stop')}</button>
+    </div>
+    <div id="error-banner" class="error-banner" hidden></div>
+
+    <section id="chat-list" class="chat-list"></section>
+
+    <footer class="composer-wrap">
+      <div id="composer-tray" class="composer-tray"></div>
+      <div class="composer-tools">
+        <button id="btn-page" type="button" class="chip-btn">${t('usePage')}</button>
+        <button id="btn-annotate" type="button" class="chip-btn">${t('annotate')}</button>
+        <button id="btn-file" type="button" class="chip-btn" title="${t('attachFile')}">📎</button>
+        <button id="btn-voice" type="button" class="chip-btn" title="${t('voiceRecord')}">🎤</button>
+        <input id="file-input" type="file" hidden multiple accept="image/*,.txt,.md,.json,.csv,.pdf" />
+      </div>
+      <div class="composer-row">
+        <textarea id="composer-input" rows="2" placeholder="${t('composerPlaceholder')}"></textarea>
+        <button id="btn-send" type="button" class="btn btn-primary">${t('send')}</button>
+      </div>
+    </footer>
+  `
+  root.appendChild(shell)
+
+  populateSelectors()
+  bindShellEvents()
+  refreshChatArea()
+  renderComposerTray()
+  renderTabsBar()
+  updateStatusIndicator()
+  updateWorkingBanner()
+  updateErrorBanner()
+  updateSendButton()
+}
+
+function populateSelectors(): void {
+  const teamSel = document.getElementById('sel-team') as HTMLSelectElement | null
+  const convSel = document.getElementById('sel-conv') as HTMLSelectElement | null
+  const drvSel = document.getElementById('sel-driver') as HTMLSelectElement | null
+  const bgSel = document.getElementById('sel-bg') as HTMLSelectElement | null
+
+  if (teamSel) {
+    teamSel.replaceChildren()
+    for (const tm of teams) {
+      const opt = document.createElement('option')
+
+      opt.value = tm.id
+      opt.textContent = tm.name
+      opt.selected = tm.id === activeTeamId
+      teamSel.appendChild(opt)
+    }
+  }
+  if (convSel) {
+    convSel.replaceChildren()
+    const fresh = document.createElement('option')
+
+    fresh.value = '__new__'
+    fresh.textContent = `+ ${t('newChat')}`
+    convSel.appendChild(fresh)
+    for (const conv of conversations) {
+      const opt = document.createElement('option')
+
+      opt.value = conv.sessionId
+      opt.textContent = conv.title || conv.sessionId.slice(0, 8)
+      opt.selected = conv.sessionId === activeSessionId
+      convSel.appendChild(opt)
+    }
+    if (!conversations.some((c) => c.sessionId === activeSessionId)) fresh.selected = true
+  }
+  if (drvSel) drvSel.value = settings.driverMode
+  if (bgSel) bgSel.value = settings.backgroundMode
+  populateRuntimeAndModelSelectors()
+}
+
+function populateRuntimeAndModelSelectors(): void {
+  const rtSel = document.getElementById('sel-runtime') as HTMLSelectElement | null
+  const modelSel = document.getElementById('sel-model') as HTMLSelectElement | null
+
+  if (rtSel) {
+    rtSel.replaceChildren()
+    const autoOpt = document.createElement('option')
+
+    autoOpt.value = ''
+    autoOpt.textContent = t('runtimeAuto')
+    rtSel.appendChild(autoOpt)
+
+    const effectiveRuntimeId = isExistingConversation
+      ? conversationLockedRuntimeId
+      : activeRuntimeId
+
+    for (const rt of runtimes) {
+      const opt = document.createElement('option')
+
+      opt.value = rt.id
+      const display = rt.label || rt.name || rt.provider || rt.id.slice(0, 8)
+
+      opt.textContent = rt.online === false ? `${display} (offline)` : display
+      opt.selected = rt.id === effectiveRuntimeId
+      rtSel.appendChild(opt)
+    }
+    if (!effectiveRuntimeId) autoOpt.selected = true
+    rtSel.disabled = isExistingConversation
+  }
+
+  if (modelSel) {
+    modelSel.replaceChildren()
+    const modelOpt = modelConfigOptions.find((o) => o.kind === 'model')
+    const defaultOpt = document.createElement('option')
+
+    defaultOpt.value = ''
+    defaultOpt.textContent = t('modelAuto')
+    modelSel.appendChild(defaultOpt)
+
+    if (modelOpt?.options?.length) {
+      for (const choice of modelOpt.options) {
+        const opt = document.createElement('option')
+
+        opt.value = choice.value
+        opt.textContent = choice.name || choice.value
+        opt.selected = choice.value === selectedModelValue
+        modelSel.appendChild(opt)
+      }
+      modelSel.disabled = false
+    } else {
+      defaultOpt.selected = true
+      modelSel.disabled = true
+    }
+  }
+}
+
+function detachActiveRunUiOnly(): void {
+  if (!activeRun) return
+  activeRun.abort.abort()
+  activeRun = null
+  updateSendButton()
+}
+
+function bindShellEvents(): void {
+  const teamSel = document.getElementById('sel-team') as HTMLSelectElement
+  const convSel = document.getElementById('sel-conv') as HTMLSelectElement
+  const rtSel = document.getElementById('sel-runtime') as HTMLSelectElement
+  const modelSel = document.getElementById('sel-model') as HTMLSelectElement
+  const drvSel = document.getElementById('sel-driver') as HTMLSelectElement
+  const bgSel = document.getElementById('sel-bg') as HTMLSelectElement
+  const input = document.getElementById('composer-input') as HTMLTextAreaElement
+  const sendBtn = document.getElementById('btn-send') as HTMLButtonElement
+  const fileInput = document.getElementById('file-input') as HTMLInputElement
+
+  document.getElementById('btn-new')?.addEventListener('click', async () => {
+    startFreshConversationState()
+    await saveSettings({ lastSessionId: undefined })
+    await refreshModelOptions()
+    populateSelectors()
+    refreshChatArea()
+    postBg({
+      type: 'panel-prefs',
+      driverMode: settings.driverMode,
+      backgroundMode: settings.backgroundMode,
+      sessionKey: currentSessionKey(),
+      sessionTitle: currentConversationTitle(),
+    })
+    void bridge.syncMeta({ sessionId: activeSessionId })
+  })
+
+  document.getElementById('btn-opts')?.addEventListener('click', () => {
+    void chrome.runtime.openOptionsPage()
+  })
+
+  document.getElementById('btn-logout')?.addEventListener('click', async () => {
+    detachActiveRunUiOnly()
+    bridge.stop()
+    postBg({ type: 'stop-session' })
+    await saveAuth(null)
+    auth = null
+    client = null
+    renderAuthScreen()
+  })
+
+  document.getElementById('btn-stop-work')?.addEventListener('click', () => {
+    postBg({ type: 'stop-session' })
+    if (activeRun && client) {
+      void client.abortChat(activeRun.streamId)
+      activeRun.abort.abort()
+    }
+  })
+
+  teamSel.addEventListener('change', async () => {
+    activeTeamId = teamSel.value
+    await saveSettings({ lastTeamId: activeTeamId, lastSessionId: undefined })
+    await loadWorkspaceData(activeTeamId)
+    populateSelectors()
+    refreshChatArea()
+    await connectBridgeAndBg()
+  })
+
+  convSel.addEventListener('change', async () => {
+    if (convSel.value === '__new__') {
+      startFreshConversationState()
+      await saveSettings({ lastSessionId: undefined })
+      await refreshModelOptions()
+    } else if (client && activeTeamId) {
+      await openExistingConversation(convSel.value, activeTeamId)
+      await saveSettings({ lastSessionId: activeSessionId })
+    }
+    populateSelectors()
+    refreshChatArea()
+    postBg({
+      type: 'panel-prefs',
+      driverMode: settings.driverMode,
+      backgroundMode: settings.backgroundMode,
+      sessionKey: currentSessionKey(),
+      sessionTitle: currentConversationTitle(),
+    })
+    await bridge.syncMeta({ sessionId: activeSessionId })
+  })
+
+  rtSel.addEventListener('change', async () => {
+    if (isExistingConversation) return
+    activeRuntimeId = rtSel.value
+    selectedModelValue = ''
+    await saveSettings({ lastRuntimeId: activeRuntimeId || undefined })
+    await refreshModelOptions()
+  })
+
+  modelSel.addEventListener('change', async () => {
+    selectedModelValue = modelSel.value
+    if (isExistingConversation && client && activeTeamId && selectedModelValue) {
+      const modelOpt = modelConfigOptions.find((o) => o.kind === 'model')
+
+      if (modelOpt) {
+        try {
+          const updated = await client.patchConversationModelConfig(
+            activeSessionId,
+            activeTeamId,
+            modelOpt.id,
+            selectedModelValue,
+          )
+
+          modelConfigOptions = updated.options ?? modelConfigOptions
+          populateRuntimeAndModelSelectors()
+        } catch (err) {
+          errorBanner = err instanceof Error ? err.message : String(err)
+          updateErrorBanner()
+        }
+      }
+    }
+  })
+
+  drvSel.addEventListener('change', async () => {
+    settings = await saveSettings({ driverMode: drvSel.value as DriverMode })
+    postBg({
+      type: 'panel-prefs',
+      driverMode: settings.driverMode,
+      backgroundMode: settings.backgroundMode,
+    })
+    await bridge.syncMeta({ driverMode: settings.driverMode })
+  })
+
+  bgSel.addEventListener('change', async () => {
+    settings = await saveSettings({ backgroundMode: bgSel.value as BackgroundMode })
+    postBg({
+      type: 'panel-prefs',
+      driverMode: settings.driverMode,
+      backgroundMode: settings.backgroundMode,
+    })
+    await bridge.syncMeta({ backgroundMode: settings.backgroundMode })
+  })
+
+  document.getElementById('btn-page')?.addEventListener('click', () => void attachCurrentPage())
+  document.getElementById('btn-annotate')?.addEventListener('click', () => void startAnnotation())
+  document.getElementById('btn-file')?.addEventListener('click', () => fileInput.click())
+  document.getElementById('btn-voice')?.addEventListener('click', () => void toggleVoice())
+
+  fileInput.addEventListener('change', async () => {
+    const files = Array.from(fileInput.files ?? [])
+
+    for (const file of files.slice(0, 4)) {
+      const previewUrl = file.type.startsWith('image/')
+        ? await readFileAsDataUrl(file).catch(() => undefined)
+        : undefined
+
+      attachedFiles.push({
+        name: file.name,
+        mediaType: file.type || 'application/octet-stream',
+        blob: file,
+        previewUrl,
+      })
+    }
+    fileInput.value = ''
+    renderComposerTray()
+  })
+
+  input.addEventListener('paste', async (ev) => {
+    const items = Array.from(ev.clipboardData?.items ?? [])
+
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile()
+
+        if (file) {
+          const previewUrl = await readFileAsDataUrl(file).catch(() => undefined)
+
+          attachedFiles.push({
+            name: `paste-${Date.now()}.png`,
+            mediaType: file.type,
+            blob: file,
+            previewUrl,
+          })
+          renderComposerTray()
+        }
+      }
+    }
+  })
+
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && !ev.shiftKey) {
+      ev.preventDefault()
+      void handleSendOrStop()
+    }
+  })
+  sendBtn.addEventListener('click', () => void handleSendOrStop())
+}
+
+async function attachCurrentPage(): Promise<void> {
+  const tab = await resolveCurrentTab()
+
+  if (!tab?.id || !isWebUrl(tab.url)) {
+    errorBanner = 'Abra um site http(s) nesta aba para anexar a página.'
+    updateErrorBanner()
+
+    return
+  }
+  try {
+    const res = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: readCurrentPageInTab,
+      world: 'ISOLATED',
+    })
+    const cleaned = cleanPageRead(res[0]?.result)
+
+    if (cleaned) {
+      attachedPage = cleaned
+      errorBanner = ''
+      renderComposerTray()
+      updateErrorBanner()
+    }
+  } catch (err) {
+    errorBanner = err instanceof Error ? err.message : String(err)
+    updateErrorBanner()
+  }
+}
+
+async function startAnnotation(): Promise<void> {
+  const tab = await resolveCurrentTab()
+
+  if (!tab?.id || !isWebUrl(tab.url)) {
+    errorBanner = 'Abra um site http(s) nesta aba para anotar elementos.'
+    updateErrorBanner()
+
+    return
+  }
+  annotating = true
+  frameworkByPin.clear()
+  renderComposerTray()
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: installMexericaAnnotator,
+      args: [
+        {
+          hint: t('annotateBarHint'),
+          capture: t('annotateCapture'),
+          cancel: t('annotateCancel'),
+          notePlaceholder: t('annotateNotePlaceholder'),
+          logoSvg: MEXERICA_SYMBOL_SVG,
+        },
+      ],
+      world: 'ISOLATED',
+    })
+  } catch (err) {
+    annotating = false
+    errorBanner = err instanceof Error ? err.message : String(err)
+    renderComposerTray()
+    updateErrorBanner()
+  }
+}
+
+async function toggleVoice(): Promise<void> {
+  const btn = document.getElementById('btn-voice') as HTMLButtonElement | null
+
+  if (recorder) {
+    const active = recorder
+
+    recorder = null
+    if (btn) btn.textContent = '…'
+    try {
+      const blob = await active.stop()
+
+      if (client && activeTeamId) {
+        const text = await client.transcribeAudio(activeTeamId, blob)
+        const input = document.getElementById('composer-input') as HTMLTextAreaElement | null
+
+        if (input && text) {
+          input.value = input.value ? `${input.value} ${text}` : text
+          input.focus()
+        }
+      }
+    } catch (err) {
+      errorBanner = err instanceof Error ? err.message : String(err)
+      updateErrorBanner()
+    } finally {
+      if (btn) btn.textContent = '🎤'
+    }
+
+    return
+  }
+
+  try {
+    recorder = await startVoiceRecording()
+    if (btn) btn.textContent = '⏹'
+  } catch (err) {
+    errorBanner = err instanceof Error ? err.message : String(err)
+    updateErrorBanner()
+  }
+}
+
+async function handleSendOrStop(): Promise<void> {
+  if (activeRun) {
+    const run = activeRun
+
+    if (client) void client.abortChat(run.streamId)
+    run.abort.abort()
+    postBg({ type: 'stop-session' })
+
+    return
+  }
+  if (!client || !activeTeamId) return
+
+  const input = document.getElementById('composer-input') as HTMLTextAreaElement
+  const userText = input.value.trim()
+
+  if (!userText && !attachedPage && attachedFiles.length === 0) return
+
+  const capturedPage = attachedPage
+  const capturedFiles = [...attachedFiles]
+  const turnTeamId = activeTeamId
+  const turnSessionId = activeSessionId
+  const turnRuntimeId = isExistingConversation ? undefined : activeRuntimeId || undefined
+  const turnInitialConfig =
+    !isExistingConversation && selectedModelValue ? { model: selectedModelValue } : undefined
+
+  const runToken = crypto.randomUUID()
+  const runStreamId = crypto.randomUUID()
+  const runCtx: ActiveRunContext = {
+    token: runToken,
+    teamId: turnTeamId,
+    sessionId: turnSessionId,
+    streamId: runStreamId,
+    abort: new AbortController(),
+    state: createStreamTurnState(),
+    statusNotice: capturedFiles.length > 0 ? t('uploadingAttachments') : '',
+  }
+
+  activeRun = runCtx
+  errorBanner = ''
+  input.value = ''
+  attachedPage = null
+  attachedFiles = []
+  renderComposerTray()
+  updateErrorBanner()
+  updateSendButton()
+  refreshChatArea()
+
+  const isCurrentRun = () =>
+    activeRun?.token === runToken &&
+    activeTeamId === turnTeamId &&
+    activeSessionId === turnSessionId
+
+  let committedUserMsg: ChatMessage | null = null
+
+  try {
+    let transferPart: TransferUploadPart | null = null
+
+    if (capturedFiles.length > 0) {
+      transferPart = await client.uploadFileTransfer(
+        turnTeamId,
+        capturedFiles,
+        capturedPage?.annotations?.length ? 'Anotações de tela' : undefined,
+      )
+      if (!isCurrentRun()) return
+      runCtx.statusNotice = ''
+    }
+
+    const parts: ChatMessagePart[] = []
+    const textBlocks: string[] = []
+
+    if (capturedPage) textBlocks.push(formatPageContextForPrompt(capturedPage))
+    if (userText) textBlocks.push(userText)
+    if (textBlocks.length > 0) parts.push({ type: 'text', text: textBlocks.join('\n\n') })
+    if (transferPart) parts.push(transferPart)
+
+    const userMsg: ChatMessage = { id: crypto.randomUUID(), role: 'user', parts }
+
+    committedUserMsg = userMsg
+    messages = [...messages, userMsg]
+    refreshChatArea()
+
+    const tab = await resolveCurrentTab()
+
+    await bridge.syncMeta({
+      sessionId: turnSessionId,
+      pageUrl: tab?.url && isWebUrl(tab.url) ? tab.url : undefined,
+      pageTitle: tab?.title,
+    })
+
+    const wireTail = [toChatWireMessage(userMsg)]
+    const sendResult = await client.sendChatTurn({
+      sessionId: turnSessionId,
+      teamId: turnTeamId,
+      streamId: runStreamId,
+      messages: wireTail,
+      runtimeId: turnRuntimeId,
+      initialSessionConfig: turnInitialConfig,
+      internalAtlasUrl: tab?.url && isWebUrl(tab.url) ? tab.url : undefined,
+      signal: runCtx.abort.signal,
+      onFrame: (frame) => {
+        if (!isCurrentRun()) return
+        runCtx.state = applyChatSseFrame(runCtx.state, frame, t('serverApprovalTitle'))
+        if (runCtx.state.errorText) {
+          errorBanner = runCtx.state.errorText
+          updateErrorBanner()
+        }
+        refreshChatArea()
+      },
+    })
+
+    if (!isCurrentRun()) return
+
+    if (sendResult.status === 'queued') {
+      await followQueuedTurn(runCtx)
+    } else if (
+      runCtx.state.terminal === 'none' &&
+      !runCtx.abort.signal.aborted &&
+      !runCtx.state.errorText
+    ) {
+      await recoverInterruptedStream(runCtx)
+    }
+
+    if (!isCurrentRun()) return
+    await finalizeCompletedRun(runCtx)
+  } catch (err) {
+    if (!isCurrentRun()) return
+    if (!runCtx.abort.signal.aborted) {
+      const msg = err instanceof Error ? err.message : String(err)
+
+      // If no stream frames ever arrived, roll back the optimistic user bubble and restore draft
+      // so retrying never submits two unpersisted user turns (`invalid_message_batch`).
+      if (runCtx.state.receivedFrames === 0 && committedUserMsg) {
+        messages = messages.filter((m) => m.id !== committedUserMsg!.id)
+        if (!input.value) input.value = userText
+        if (!attachedPage && capturedPage) attachedPage = capturedPage
+        if (attachedFiles.length === 0 && capturedFiles.length > 0) attachedFiles = capturedFiles
+        renderComposerTray()
+      } else {
+        await reconcileConversation(turnTeamId, turnSessionId)
+      }
+      errorBanner = msg
+      updateErrorBanner()
+    }
+  } finally {
+    if (activeRun?.token === runToken) {
+      activeRun = null
+      updateSendButton()
+      refreshChatArea()
+    }
+  }
+}
+
+async function followQueuedTurn(runCtx: ActiveRunContext): Promise<void> {
+  if (!client) return
+  runCtx.statusNotice = t('queuedStatus')
+  refreshChatArea()
+
+  const deadline = Date.now() + 90_000
+
+  while (
+    activeRun?.token === runCtx.token &&
+    !runCtx.abort.signal.aborted &&
+    Date.now() < deadline
+  ) {
+    await sleepAbortable(1500, runCtx.abort.signal)
+    if (runCtx.abort.signal.aborted || activeRun?.token !== runCtx.token) return
+
+    const detail = await client
+      .getConversation(runCtx.sessionId, runCtx.teamId, { omitMessages: true })
+      .catch(() => null)
+
+    if (detail?.activeRun?.streamId) {
+      runCtx.streamId = detail.activeRun.streamId
+      runCtx.statusNotice = ''
+      await resumeStreamLoop(runCtx, 0)
+
+      return
+    }
+    const full = await client.getConversation(runCtx.sessionId, runCtx.teamId).catch(() => null)
+
+    if (full && full.messages.length > messages.length) {
+      messages = full.messages
+      runCtx.state.terminal = 'complete'
+      runCtx.statusNotice = ''
+
+      return
+    }
+  }
+}
+
+async function recoverInterruptedStream(runCtx: ActiveRunContext): Promise<void> {
+  if (!client) return
+  await resumeStreamLoop(runCtx, runCtx.state.receivedFrames)
+}
+
+async function resumeStreamLoop(runCtx: ActiveRunContext, initialOffset: number): Promise<void> {
+  if (!client) return
+  let offset = initialOffset
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (activeRun?.token !== runCtx.token || runCtx.abort.signal.aborted) return
+    runCtx.statusNotice = attempt > 0 ? t('reconnectingStatus') : ''
+    refreshChatArea()
+
+    try {
+      await client.sendChatTurn({
+        sessionId: runCtx.sessionId,
+        teamId: runCtx.teamId,
+        streamId: runCtx.streamId,
+        messages: [],
+        resume: true,
+        resumeFrom: offset,
+        signal: runCtx.abort.signal,
+        onFrame: (frame) => {
+          if (activeRun?.token !== runCtx.token) return
+          runCtx.statusNotice = ''
+          runCtx.state = applyChatSseFrame(runCtx.state, frame, t('serverApprovalTitle'))
+          if (runCtx.state.errorText) {
+            errorBanner = runCtx.state.errorText
+            updateErrorBanner()
+          }
+          refreshChatArea()
+        },
+      })
+    } catch {
+      // Transient drop or run finished on server; check status below.
+    }
+
+    if (runCtx.state.terminal !== 'none' || runCtx.state.errorText) return
+    offset = runCtx.state.receivedFrames
+    await sleepAbortable(1000 * (attempt + 1), runCtx.abort.signal)
+
+    const status = await client
+      .getConversation(runCtx.sessionId, runCtx.teamId, { omitMessages: true })
+      .catch(() => null)
+
+    if (!status?.activeRun) {
+      await reconcileConversation(runCtx.teamId, runCtx.sessionId)
+      runCtx.state.terminal = 'complete'
+
+      return
+    }
+    runCtx.streamId = status.activeRun.streamId
+  }
+}
+
+async function attachToActiveServerRun(
+  teamId: string,
+  sessionId: string,
+  activeStreamId: string,
+  resumeFrom: number,
+): Promise<void> {
+  if (!client) return
+  const runToken = crypto.randomUUID()
+  const runCtx: ActiveRunContext = {
+    token: runToken,
+    teamId,
+    sessionId,
+    streamId: activeStreamId,
+    abort: new AbortController(),
+    state: createStreamTurnState(),
+    statusNotice: t('reconnectingStatus'),
+  }
+
+  activeRun = runCtx
+  updateSendButton()
+  refreshChatArea()
+
+  try {
+    await resumeStreamLoop(runCtx, resumeFrom)
+    if (activeRun?.token === runToken) await finalizeCompletedRun(runCtx)
+  } finally {
+    if (activeRun?.token === runToken) {
+      activeRun = null
+      updateSendButton()
+      refreshChatArea()
+    }
+  }
+}
+
+async function finalizeCompletedRun(runCtx: ActiveRunContext): Promise<void> {
+  if (!client) return
+  isExistingConversation = true
+  if (runCtx.state.text.trim()) {
+    messages = [
+      ...messages,
+      {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        parts: [{ type: 'text', text: runCtx.state.text }],
+      },
+    ]
+  } else if (runCtx.state.errorText) {
+    messages = [
+      ...messages,
+      {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        parts: [{ type: 'text', text: `⚠️ ${runCtx.state.errorText}` }],
+      },
+    ]
+  } else if (runCtx.state.terminal === 'paused') {
+    errorBanner = runCtx.state.pauseReason || t('turnPaused')
+    updateErrorBanner()
+  }
+
+  await saveSettings({ lastSessionId: runCtx.sessionId })
+  if (!conversations.some((c) => c.sessionId === runCtx.sessionId)) {
+    conversations = await client.listConversations(runCtx.teamId).catch(() => conversations)
+  }
+  const detail = await client
+    .getConversation(runCtx.sessionId, runCtx.teamId, { omitMessages: true })
+    .catch(() => null)
+
+  if (detail?.runtimeId) conversationLockedRuntimeId = detail.runtimeId
+  await refreshModelOptions()
+  populateSelectors()
+}
+
+async function reconcileConversation(teamId: string, sessionId: string): Promise<void> {
+  if (!client || activeTeamId !== teamId || activeSessionId !== sessionId) return
+  const loaded = await client.getConversation(sessionId, teamId).catch(() => null)
+
+  if (loaded && activeTeamId === teamId && activeSessionId === sessionId) {
+    messages = loaded.messages
+    refreshChatArea()
+  }
+}
+
+function allPendingApprovals(): ApprovalCardData[] {
+  const fromRun = activeRun?.state.serverApprovals ?? []
+  const seen = new Set<string>()
+  const merged: ApprovalCardData[] = []
+
+  for (const card of [...browserApprovals, ...fromRun, ...loadedServerApprovals]) {
+    const key = `${card.kind}:${card.callId}`
+
+    if (seen.has(key)) continue
+    seen.add(key)
+    merged.push(card)
+  }
+
+  return merged
+}
+
+async function handleApprovalDecision(card: ApprovalCardData, approved: boolean): Promise<void> {
+  if (card.kind === 'browser') {
+    browserApprovals = browserApprovals.filter((a) => a.callId !== card.callId)
+    postBg({ type: 'approval-reply', callId: card.callId, approved })
+    refreshChatArea()
+
+    return
+  }
+
+  if (!client || !activeTeamId) return
+  const targetSessionId = activeRun?.sessionId ?? activeSessionId
+  const targetTeamId = activeRun?.teamId ?? activeTeamId
+
+  setServerApprovalBusy(card.callId, true)
+  refreshChatArea()
+
+  try {
+    await client.decideToolApproval(
+      targetSessionId,
+      targetTeamId,
+      card.callId,
+      approved ? 'allow' : 'reject',
+      card.waitId,
+      crypto.randomUUID(),
+    )
+    removeServerApproval(card.callId)
+  } catch (err) {
+    if (err instanceof MexericaApiError && err.status === 409) {
+      removeServerApproval(card.callId)
+      errorBanner = t('approvalExpired')
+    } else {
+      setServerApprovalBusy(card.callId, false)
+      errorBanner = err instanceof Error ? err.message : String(err)
+    }
+    updateErrorBanner()
+  }
+  refreshChatArea()
+}
+
+function setServerApprovalBusy(callId: string, busy: boolean): void {
+  if (activeRun) {
+    activeRun.state = {
+      ...activeRun.state,
+      serverApprovals: activeRun.state.serverApprovals.map((a) =>
+        a.callId === callId ? { ...a, busy } : a,
+      ),
+    }
+  }
+  loadedServerApprovals = loadedServerApprovals.map((a) =>
+    a.callId === callId ? { ...a, busy } : a,
+  )
+}
+
+function removeServerApproval(callId: string): void {
+  if (activeRun) {
+    activeRun.state = {
+      ...activeRun.state,
+      serverApprovals: activeRun.state.serverApprovals.filter((a) => a.callId !== callId),
+    }
+  }
+  loadedServerApprovals = loadedServerApprovals.filter((a) => a.callId !== callId)
+}
+
+function refreshChatArea(): void {
+  const list = document.getElementById('chat-list')
+
+  if (!list) return
+  renderMessagesList({
+    container: list,
+    messages,
+    streamingText: activeRun?.state.text ?? '',
+    statusNotice: activeRun?.statusNotice ?? '',
+    tools: activeRun?.state.tools ?? [],
+    approvals: allPendingApprovals(),
+    handoffs: pendingHandoffs,
+    onApprove: (card, approved) => {
+      void handleApprovalDecision(card, approved)
+    },
+    onHandoffContinue: (callId) => {
+      pendingHandoffs = pendingHandoffs.filter((h) => h.callId !== callId)
+      postBg({ type: 'handoff-continue', callId })
+      refreshChatArea()
+    },
+  })
+}
+
+function renderComposerTray(): void {
+  const tray = document.getElementById('composer-tray')
+  const annotateBtn = document.getElementById('btn-annotate') as HTMLButtonElement | null
+
+  if (annotateBtn) annotateBtn.textContent = annotating ? t('annotating') : t('annotate')
+  if (!tray) return
+  tray.replaceChildren()
+
+  if (attachedPage) {
+    const pill = document.createElement('span')
+
+    pill.className = 'tray-pill'
+    const label = attachedPage.annotations?.length
+      ? `${attachedPage.title} · ${t('annotationsAttached', { n: attachedPage.annotations.length })}`
+      : attachedPage.title
+    const text = document.createElement('span')
+
+    text.textContent = label
+    const x = document.createElement('button')
+
+    x.type = 'button'
+    x.textContent = '×'
+    x.addEventListener('click', () => {
+      attachedPage = null
+      renderComposerTray()
+    })
+    pill.append(text, x)
+    tray.appendChild(pill)
+  }
+
+  for (let i = 0; i < attachedFiles.length; i++) {
+    const file = attachedFiles[i]!
+    const pill = document.createElement('span')
+
+    pill.className = 'tray-pill'
+    const text = document.createElement('span')
+
+    text.textContent = file.name
+    const x = document.createElement('button')
+
+    x.type = 'button'
+    x.textContent = '×'
+    x.addEventListener('click', () => {
+      attachedFiles.splice(i, 1)
+      renderComposerTray()
+    })
+    pill.append(text, x)
+    tray.appendChild(pill)
+  }
+}
+
+function renderTabsBar(): void {
+  const bar = document.getElementById('bg-tabs-bar')
+
+  if (!bar) return
+  if (managedTabs.length === 0) {
+    bar.hidden = true
+    bar.replaceChildren()
+
+    return
+  }
+  bar.hidden = false
+  bar.replaceChildren()
+  const label = document.createElement('span')
+
+  label.className = 'bg-tabs-label'
+  label.textContent = t('bgTabsCount', { n: managedTabs.length })
+  bar.appendChild(label)
+
+  for (const tab of managedTabs.slice(0, 4)) {
+    const btn = document.createElement('button')
+
+    btn.type = 'button'
+    btn.className = 'bg-tab-chip'
+    btn.textContent = (tab.title || tab.url).slice(0, 22)
+    btn.title = tab.url
+    btn.addEventListener('click', () => postBg({ type: 'focus-tab', tabId: tab.tabId }))
+    bar.appendChild(btn)
+  }
+
+  const closeAll = document.createElement('button')
+
+  closeAll.type = 'button'
+  closeAll.className = 'bg-tab-close'
+  closeAll.textContent = '×'
+  closeAll.title = t('closeBgTabs')
+  closeAll.addEventListener('click', () => postBg({ type: 'close-session-tabs' }))
+  bar.appendChild(closeAll)
+}
+
+function updateStatusIndicator(): void {
+  const dot = document.getElementById('status-dot')
+
+  if (!dot) return
+  const fullyOnline = bridgeStatus === 'connected' && bgPortConnected
+  const isConnecting =
+    bridgeStatus === 'connecting' || (bridgeStatus === 'connected' && !bgPortConnected)
+
+  dot.classList.toggle('online', fullyOnline)
+  dot.classList.toggle('connecting', !fullyOnline && isConnecting)
+  dot.title = fullyOnline ? t('connected') : isConnecting ? t('connecting') : t('disconnected')
+}
+
+function updateWorkingBanner(): void {
+  const banner = document.getElementById('working-banner')
+  const text = document.getElementById('working-text')
+
+  if (!banner || !text) return
+  banner.hidden = !workingLabel
+  text.textContent = workingLabel
+}
+
+function updateErrorBanner(): void {
+  const banner = document.getElementById('error-banner')
+
+  if (!banner) return
+  banner.hidden = !errorBanner
+  banner.textContent = errorBanner
+}
+
+function updateSendButton(): void {
+  const btn = document.getElementById('btn-send')
+
+  if (btn) btn.textContent = activeRun ? t('stop') : t('send')
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+
+    reader.onload = () => resolve(String(reader.result ?? ''))
+    reader.onerror = () => reject(new Error('Failed to read file'))
+    reader.readAsDataURL(file)
+  })
+}
+
+function dataUrlToBlob(dataUrl: string, fallbackType: string): Blob {
+  const [header, payload] = dataUrl.split(',', 2)
+  const mimeMatch = /^data:([^;]+)/.exec(header ?? '')
+  const mime = mimeMatch?.[1] || fallbackType
+  const raw = atob(payload ?? '')
+  const bytes = new Uint8Array(raw.length)
+
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i)
+
+  return new Blob([bytes], { type: mime })
+}
+
+function sleepAbortable(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve()
+
+      return
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    const onAbort = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
+void init()

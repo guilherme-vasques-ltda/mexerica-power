@@ -1,0 +1,147 @@
+/* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
+/* Official Mexerica palette (brand/assets/logo/LEIA-ME.txt):
+   Laranja #F58A1F | Folha #5C9B3A | Marrom #2A1C14 | Creme #FFF8EE | Noite #1B1511 */
+
+:root,
+html[data-theme='dark'] {
+  --mx-bg: #1b1511;
+  --mx-panel: #251d18;
+  --mx-raised: #30251f;
+  --mx-sunken: #140f0c;
+  --mx-border: rgba(255, 248, 238, 0.14);
+  --mx-border-strong: rgba(245, 138, 31, 0.45);
+  --mx-text: #fff8ee;
+  --mx-text-muted: #cbb9a8;
+  --mx-orange: #f58a1f;
+  --mx-orange-hover: #ff9a36;
+  --mx-orange-ink: #1b1511;
+  --mx-leaf: #5c9b3a;
+  --mx-danger: #ffa7ab;
+  --mx-danger-bg: rgba(255, 167, 171, 0.14);
+  --mx-radius: 12px;
+  --mx-font: 'Nunito', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+html[data-theme='light'] {
+  --mx-bg: #fff8ee;
+  --mx-panel: #ffffff;
+  --mx-raised: #f8efe2;
+  --mx-sunken: #f2e6d6;
+  --mx-border: rgba(42, 28, 20, 0.14);
+  --mx-border-strong: rgba(245, 138, 31, 0.55);
+  --mx-text: #2a1c14;
+  --mx-text-muted: #6c5749;
+  --mx-orange: #f58a1f;
+  --mx-orange-hover: #dc750f;
+  --mx-orange-ink: #2a1c14;
+  --mx-leaf: #4a832d;
+  --mx-danger: #a83245;
+  --mx-danger-bg: rgba(168, 50, 69, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--mx-bg);
+  color: var(--mx-text);
+  font-family: var(--mx-font);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+.btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    opacity 120ms ease;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--mx-orange);
+  color: var(--mx-orange-ink);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--mx-orange-hover);
+}
+
+.btn-ghost {
+  background: var(--mx-raised);
+  color: var(--mx-text);
+  border: 1px solid var(--mx-border);
+}
+
+.btn-stop-sm {
+  background: var(--mx-danger-bg);
+  color: var(--mx-danger);
+  border: 1px solid rgba(255, 167, 171, 0.35);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.full {
+  width: 100%;
+}
+
+.muted {
+  color: var(--mx-text-muted);
+  margin: 0;
+}
+
+.error-text {
+  color: var(--mx-danger);
+  font-size: 12px;
+  margin: 4px 0;
+  min-height: 16px;
+}
+
+.brand-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.brand-header h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.brand-icon--lg svg {
+  width: 36px;
+  height: 36px;
+}
