@@ -58,6 +58,7 @@ import { setupTelegramIndexes } from '@/lib/telegram/store'
 import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
+import { setupMcpElicitationIndexes } from '@/mexerica/mcp-extras/elicitation-store'
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
 import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
 import { setupVaultEntryIndexes } from '@/mexerica/vault-entries/store'
@@ -168,6 +169,7 @@ export async function setupIndexes(): Promise<void> {
     ['runtime-auth-refusals', setupRuntimeAuthRefusalIndexes],
     ['agent-instructions', setupAgentInstructionIndexes],
     ['team-mcp-servers', setupTeamMcpServerIndexes],
+    ['mcp-elicitations', setupMcpElicitationIndexes],
     ['team-webhooks', setupWebhookIndexes],
     // Idempotent cleanup, not an index; remove once every deployment ran it.
     ['slack-external-chats-unwatched', unwatchExternalChats],

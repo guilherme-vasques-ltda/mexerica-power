@@ -23,6 +23,8 @@ const SESSION_ONLY: [RegExp, RegExp][] = [
   [/^POST$/, /^\/agent\/conversations\/[^/]+\/channel-messages\/?$/],
   // A Gmail message the owner reviews is theirs to read and send, from their own sign-in (MEP-805).
   [/./, /^\/agent\/conversations\/[^/]+\/gmail-reviews(\/|$)/],
+  // MCP elicitation responses and prompt reads require a live human session (MEP-897).
+  [/./, /^\/agent\/conversations\/[^/]+\/mcp-(elicitations|prompts)(\/|$)/],
 ]
 
 /**

@@ -18,6 +18,7 @@ import { chatConnectAvailable } from '@/mexerica/chat-connect'
 import { retestChatMcp } from '@/mexerica/chat-mcp-status'
 import { resolveLanguage } from '@/mexerica/error-copy'
 import { forgetDeviceGrant } from '@/mexerica/mcp-assist/grants'
+import { invalidateMcpPromptsCache } from '@/mexerica/mcp-extras/prompts-client'
 import { queryRegistrationRevision } from '@/mexerica/mcp-query-profile'
 import { requireTeamRole } from '@/middleware/auth'
 
@@ -279,11 +280,10 @@ teamMcpServersRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
     }
     throw err
   }
-
   if (!updated)
     throw new AppError(409, 'mcp_server_changed', 'MCP server changed; reload and retry.')
-
   await forgetDeviceGrant({ teamId: server.teamId, serverId: server._id.toHexString() })
+  invalidateMcpPromptsCache(server.teamId, server._id.toHexString())
 
   return c.json({ mcpServer: view(updated) })
 })
@@ -293,6 +293,7 @@ teamMcpServersRoutes.delete('/:id', async (c) => {
 
   await teamMcpServers().deleteOne({ _id: server._id, teamId: server.teamId })
   await forgetDeviceGrant({ teamId: server.teamId, serverId: server._id.toHexString() })
+  invalidateMcpPromptsCache(server.teamId, server._id.toHexString())
 
   return c.json({ ok: true })
 })

@@ -7,6 +7,7 @@ import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
+import { mcpExtrasPreloadApi } from './mcp-extras-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
 import { sealedPreloadApi } from './sealed-preload'
@@ -52,6 +53,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:removeAccountSocialLink', provider),
     ...catalogPreloadApi,
     ...gmailReviewPreloadApi,
+    ...mcpExtrasPreloadApi,
     atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>
       ipcRenderer.invoke('atlas:chatConnectAnswer', teamId, answer),
     mexericaChatSettingsCapabilities: () => ipcRenderer.invoke('mexerica:chatSettingsCapabilities'),

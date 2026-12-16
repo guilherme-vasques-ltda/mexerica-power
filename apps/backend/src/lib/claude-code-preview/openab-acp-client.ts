@@ -150,6 +150,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     this.cancelledSessions.delete(sessionId)
     const meta = promptMeta(Boolean(onAccepted), context)
     const watchdog = promptWatchdog(onAgentUpdate)
+    const unregisterWatchdog = context?.onWatchdog?.(watchdog)
 
     return this.call(
       'session/prompt',
@@ -166,7 +167,10 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
       this.promptTimeoutMs,
       false,
       ...this.promptWindows,
-    ).finally(watchdog.dispose)
+    ).finally(() => {
+      unregisterWatchdog?.()
+      watchdog.dispose()
+    })
   }
   cancel(sessionId: string, requireDelivery = false): void {
     if (this.sessionUpdateHandlers.has(sessionId)) this.cancelledSessions.add(sessionId)
