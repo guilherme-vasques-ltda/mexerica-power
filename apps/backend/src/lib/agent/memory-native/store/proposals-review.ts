@@ -64,7 +64,8 @@ function findDuplicate(
       (q) =>
         q.sessionId === other.conversationId &&
         q.text === other.text.trim() &&
-        afterHumanEdit(row, q),
+        afterHumanEdit(row, q) &&
+        afterHumanEdit(other, q),
     )
 
     if (second) return { other, second }
@@ -76,14 +77,12 @@ function findUpdate(row: AgentMemoryRecord, original: Quote, quotes: Quote[]): D
   const key = keyOf(old)
 
   if (!key) return
-  const updates = quotes
-    .filter(
-      (q) =>
-        q.at.getTime() > row.updatedAt.getTime() &&
-        q.at.getTime() > original.at.getTime() &&
-        keyOf(q.text) === key,
-    )
-    .sort((a, b) => a.at.getTime() - b.at.getTime())
+  const updates = quotes.filter(
+    (q) =>
+      q.at.getTime() > row.updatedAt.getTime() &&
+      q.at.getTime() > original.at.getTime() &&
+      keyOf(q.text) === key,
+  )
   const latest = updates.at(-1)
 
   if (!latest || canonical(latest.text) === old) return
@@ -94,8 +93,7 @@ function findUpdate(row: AgentMemoryRecord, original: Quote, quotes: Quote[]): D
     : draft(row, 'conflict', [original, latest])
 }
 
-function isStale(row: AgentMemoryRecord, original: Quote, now: Date) {
-  if (!afterHumanEdit(row, original)) return false
+function isStaleRecord(row: AgentMemoryRecord, now: Date) {
   const last = Math.max(row.updatedAt.getTime(), row.lastFetchedAt?.getTime() ?? 0)
 
   return (
@@ -112,19 +110,25 @@ export function propose(
   now = new Date(),
 ): Draft | undefined {
   if (!row.conversationId || row.disabledAt || row.forgottenAt || row.feedback === 'wrong') return
-  const original = quotes.find(
+  const ordered = [...quotes].sort((a, b) => a.at.getTime() - b.at.getTime())
+  const originals = ordered.filter(
     (q) => q.sessionId === row.conversationId && q.text === row.text.trim(),
   )
+  const original = originals[0]
 
   if (!original) return
-  const duplicate = findDuplicate(row, rows, quotes, now)
+  const duplicate = findDuplicate(row, rows, ordered, now)
 
   if (duplicate) return draft(row, 'duplicate', [original, duplicate.second], duplicate.other)
-  const update = findUpdate(row, original, quotes)
+  const update = findUpdate(row, original, ordered)
 
   if (update) return update
-  if (isStale(row, original, now)) return draft(row, 'stale', [original])
-  const again = quotes.find(
+  if (isStaleRecord(row, now)) {
+    const staleQuote = originals.find((q) => afterHumanEdit(row, q))
+
+    if (staleQuote) return draft(row, 'stale', [staleQuote])
+  }
+  const again = ordered.find(
     (q) => q.sessionId !== original.sessionId && q.text === original.text && afterHumanEdit(row, q),
   )
 

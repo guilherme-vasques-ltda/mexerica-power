@@ -4,32 +4,51 @@ import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 
 import { sweepPlaybookMethods } from '../memory-methods/cleanup'
-import { sweepOrphanNotebooks } from '../notebooks/cleanup'
 import { flushRevokedSkills } from '../memory-methods/revoke'
+import { sweepOrphanNotebooks } from '../notebooks/cleanup'
 
 import { settings } from './settings'
+
+import type { MemoryControls } from '@/lib/agent/memory-slots/types-records'
 
 let timer: ReturnType<typeof setInterval> | undefined
 let running = false
 
+export type ReviewDueDeps = {
+  controls: () => Pick<MemoryControls, 'scan'> | undefined
+  now: () => Date
+  settings: typeof settings
+}
+
 /** Claim at most four opted-in accounts each minute, one page per account
  * per hour. A crashed worker's claim expires without a manual unlock. */
-export async function reviewDue() {
-  const controls = resolveRecordsProvider()?.provider.records?.controls
+export async function reviewDue(overrides?: Partial<ReviewDueDeps>) {
+  const deps: ReviewDueDeps = {
+    controls: () => resolveRecordsProvider()?.provider.records?.controls,
+    now: () => new Date(),
+    settings,
+    ...overrides,
+  }
+  const controls = deps.controls()
 
   if (!controls || running) return
   running = true
   try {
     for (let n = 0; n < 4; n++) {
-      const now = new Date()
-      const account = await settings().findOneAndUpdate(
-        { reviewEnabled: true, paused: false, nextReview: { $lte: now } },
-        { $set: { nextReview: new Date(now.getTime() + 3600000) }, $inc: { reviewSeq: 1 } },
-        { sort: { nextReview: 1 } },
-      )
+      const now = deps.now()
+      const account = await deps
+        .settings()
+        .findOneAndUpdate(
+          { reviewEnabled: true, paused: false, nextReview: { $lte: now } },
+          { $set: { nextReview: new Date(now.getTime() + 3600000) }, $inc: { reviewSeq: 1 } },
+          { sort: { nextReview: 1 }, returnDocument: 'after' },
+        )
 
       if (!account) break
-      await controls.scan({ userId: account.userId, teamId: account.teamId })
+      await controls.scan(
+        { userId: account.userId, teamId: account.teamId },
+        { revision: account.revision, reviewSeq: account.reviewSeq },
+      )
     }
   } finally {
     running = false

@@ -213,6 +213,79 @@ describe('propose() — human-corrected memories (MEP-908)', () => {
 
     expect(recurring).toMatchObject({ kind: 'recurring', memoryId: recurringRow._id.toHexString() })
   })
+
+  test('does not propose duplicate when counterpart was human-edited at or after its citation', () => {
+    const olderId = new ObjectId('650000000000000000000001')
+    const newerId = new ObjectId('650000000000000000000002')
+    const editedAt = t(-5_000)
+    const row = makeRecord({ _id: olderId, text: 'Prefer short titles', updatedAt: t(-10_000) })
+    const humanOther = makeRecord({
+      _id: newerId,
+      text: 'Prefer short titles.',
+      conversationId: 'sess-2',
+      origin: 'human',
+      revision: 1,
+      updatedAt: editedAt,
+    })
+    const preEditQuotes = [
+      makeQuote('Prefer short titles', 'sess-1', t(-10_000)),
+      makeQuote('Prefer short titles.', 'sess-2', editedAt),
+    ]
+
+    expect(propose(row, [row, humanOther], preEditQuotes, now)).toBeUndefined()
+
+    const postEditQuote = makeQuote('Prefer short titles.', 'sess-2', t(-1_000))
+    const dup = propose(row, [row, humanOther], [...preEditQuotes, postEditQuote], now)
+
+    expect(dup).toMatchObject({
+      kind: 'duplicate',
+      memoryId: olderId.toHexString(),
+      otherId: newerId.toHexString(),
+      refs: [preEditQuotes[0]!.pointer, postEditQuote.pointer],
+    })
+  })
+
+  test('does not let an earlier pre-edit quote mask a later eligible stale or recurring citation', () => {
+    const editedAt = t(-5_000)
+    const staleRow = makeRecord({
+      text: 'Run tests before deploy',
+      origin: 'human',
+      revision: 1,
+      updatedAt: editedAt,
+      validUntil: t(-1_000),
+    })
+    const earlySame = makeQuote('Run tests before deploy', 'sess-1', t(-10_000))
+    const lateSame = makeQuote('Run tests before deploy', 'sess-1', t(-2_000))
+    const staleDraft = propose(staleRow, [staleRow], [earlySame, lateSame], now)
+
+    expect(staleDraft).toMatchObject({
+      kind: 'stale',
+      memoryId: staleRow._id.toHexString(),
+      refs: [lateSame.pointer],
+    })
+    // Re-verifying with only the cited quote reproduces the exact same draft.
+    expect(propose(staleRow, [staleRow], [lateSame], now)).toEqual(staleDraft)
+
+    const recurringRow = makeRecord({
+      text: 'Run tests before deploy',
+      origin: 'human',
+      revision: 1,
+      updatedAt: editedAt,
+    })
+    const earlyOther = makeQuote('Run tests before deploy', 'sess-2', t(-8_000))
+    const lateOther = makeQuote('Run tests before deploy', 'sess-2', t(-1_000))
+    const recurringDraft = propose(
+      recurringRow,
+      [recurringRow],
+      [earlySame, earlyOther, lateOther],
+      now,
+    )
+
+    expect(recurringDraft).toMatchObject({
+      kind: 'recurring',
+      refs: [earlySame.pointer, lateOther.pointer],
+    })
+  })
 })
 
 describe('propose() — baseline behavior for saved memories', () => {

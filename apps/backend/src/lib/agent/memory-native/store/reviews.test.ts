@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { reviewDue } from '@/mexerica/memory-control/scheduler'
 
 import { proposalId, propose } from './proposals-review'
 import { createReviewControls } from './reviews'
@@ -17,6 +18,19 @@ import type { ClientSession } from 'mongodb'
 const now = new Date('2026-10-01T12:00:00.000Z')
 const t = (offsetMs: number) => new Date(now.getTime() + offsetMs)
 const owner: Owner = { userId: 'user-1', teamId: 'team-1' }
+
+function cloneValue<T>(value: T): T {
+  if (value instanceof ObjectId) return new ObjectId(value.toHexString()) as T
+  if (value instanceof Date) return new Date(value.getTime()) as T
+  if (Array.isArray(value)) return (value as unknown[]).map((item) => cloneValue(item)) as T
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, cloneValue(v)]),
+    ) as T
+  }
+
+  return value
+}
 
 function valuesEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true
@@ -46,6 +60,14 @@ function compareLt(actual: unknown, val: unknown): boolean {
   return false
 }
 
+function compareLte(actual: unknown, val: unknown): boolean {
+  if (actual instanceof ObjectId && val instanceof ObjectId)
+    return actual.toHexString() <= val.toHexString()
+  if (actual instanceof Date && val instanceof Date) return actual.getTime() <= val.getTime()
+
+  return false
+}
+
 function matchOperator(actual: unknown, op: string, val: unknown): boolean {
   switch (op) {
     case '$exists':
@@ -58,6 +80,8 @@ function matchOperator(actual: unknown, op: string, val: unknown): boolean {
       return !(val as unknown[]).some((item) => valuesEqual(actual, item))
     case '$lt':
       return compareLt(actual, val)
+    case '$lte':
+      return compareLte(actual, val)
     case '$type':
       return val !== 'string' || typeof actual === 'string'
     default:
@@ -104,59 +128,131 @@ function compareValues(av: unknown, bv: unknown): number {
   return 0
 }
 
-function makeFakeCollection<T extends Record<string, unknown>>(initial: T[] = []) {
-  const docs: T[] = initial.map((d) => ({ ...d }))
+type UpdateDoc = {
+  $set?: Record<string, unknown>
+  $unset?: Record<string, unknown>
+  $inc?: Record<string, number>
+  $setOnInsert?: Record<string, unknown>
+}
+
+function applyDocUpdate<T extends Record<string, unknown>>(doc: T, update: UpdateDoc): T {
+  const unsetKeys = new Set(Object.keys(update.$unset ?? {}))
+  const next: Record<string, unknown> = Object.fromEntries(
+    Object.entries({ ...cloneValue(doc), ...(update.$set ?? {}) }).filter(
+      ([k]) => !unsetKeys.has(k),
+    ),
+  )
+
+  if (update.$inc) {
+    for (const [k, delta] of Object.entries(update.$inc)) {
+      next[k] = Number(next[k] ?? 0) + delta
+    }
+  }
+
+  return next as T
+}
+
+function makeFakeCollection<T extends Record<string, unknown>>(
+  initial: T[] = [],
+  hooks: {
+    beforeQueueUpdate?: () => Promise<void> | void
+    beforeFind?: () => Promise<void> | void
+  } = {},
+) {
+  const docs: T[] = initial.map((d) => cloneValue(d))
 
   return {
     docs,
+    snapshot: () => docs.map((d) => cloneValue(d)),
+    restore: (saved: T[]) => {
+      docs.splice(0, docs.length, ...saved.map((d) => cloneValue(d)))
+    },
     findOne: (filter: Record<string, unknown>) => {
       const hit = docs.find((d) => matchesFilter(d, filter))
 
-      return Promise.resolve(hit ? { ...hit } : null)
+      return Promise.resolve(hit ? cloneValue(hit) : null)
     },
     find: (filter: Record<string, unknown>) => {
-      let matched = docs.filter((d) => matchesFilter(d, filter)).map((d) => ({ ...d }))
+      let sortSpec: Record<string, 1 | -1> | undefined
+      let limitVal: number | undefined
 
       const cursor = {
         sort: (spec: Record<string, 1 | -1>) => {
-          const entry = Object.entries(spec)[0]
-
-          if (entry) {
-            const [field, dir] = entry
-
-            matched = matched.sort((a, b) => {
-              const cmp = compareValues(a[field], b[field])
-
-              return dir === -1 ? -cmp : cmp
-            })
-          }
+          sortSpec = spec
 
           return cursor
         },
         limit: (n: number) => {
-          matched = matched.slice(0, n)
+          limitVal = n
 
           return cursor
         },
-        toArray: () => Promise.resolve(matched),
+        toArray: async () => {
+          await hooks.beforeFind?.()
+          let matched = docs.filter((d) => matchesFilter(d, filter)).map((d) => cloneValue(d))
+
+          if (sortSpec) {
+            const entry = Object.entries(sortSpec)[0]
+
+            if (entry) {
+              const [field, dir] = entry
+
+              matched = matched.sort((a, b) => {
+                const cmp = compareValues(a[field], b[field])
+
+                return dir === -1 ? -cmp : cmp
+              })
+            }
+          }
+          if (limitVal !== undefined) matched = matched.slice(0, limitVal)
+
+          return matched
+        },
       }
 
       return cursor
     },
-    updateOne: (
+    findOneAndUpdate: (
       filter: Record<string, unknown>,
-      update: {
-        $set?: Record<string, unknown>
-        $unset?: Record<string, unknown>
-        $inc?: Record<string, number>
-        $setOnInsert?: Record<string, unknown>
-      },
+      update: UpdateDoc,
+      opts?: { sort?: Record<string, 1 | -1>; returnDocument?: 'before' | 'after' },
+    ) => {
+      let candidates = docs.filter((d) => matchesFilter(d, filter))
+
+      if (opts?.sort) {
+        const entry = Object.entries(opts.sort)[0]
+
+        if (entry) {
+          const [field, dir] = entry
+
+          candidates = [...candidates].sort((a, b) => {
+            const cmp = compareValues(a[field], b[field])
+
+            return dir === -1 ? -cmp : cmp
+          })
+        }
+      }
+      const target = candidates[0]
+
+      if (!target) return Promise.resolve(null)
+      const idx = docs.indexOf(target)
+      const before = cloneValue(target)
+      const after = applyDocUpdate(target, update)
+
+      docs[idx] = after
+
+      return Promise.resolve(opts?.returnDocument === 'after' ? cloneValue(after) : before)
+    },
+    updateOne: async (
+      filter: Record<string, unknown>,
+      update: UpdateDoc,
       opts?: { upsert?: boolean },
     ) => {
+      await hooks.beforeQueueUpdate?.()
       const idx = docs.findIndex((d) => matchesFilter(d, filter))
 
       if (idx === -1) {
-        if (!opts?.upsert) return Promise.resolve({ matchedCount: 0, modifiedCount: 0 })
+        if (!opts?.upsert) return { matchedCount: 0, modifiedCount: 0 }
         const inserted: Record<string, unknown> = {
           ...filter,
           ...(update.$setOnInsert ?? {}),
@@ -168,23 +264,13 @@ function makeFakeCollection<T extends Record<string, unknown>>(initial: T[] = []
             inserted[k] = Number(inserted[k] ?? 0) + delta
           }
         }
-        docs.push(inserted as T)
+        docs.push(cloneValue(inserted) as T)
 
-        return Promise.resolve({ matchedCount: 0, modifiedCount: 0, upsertedCount: 1 })
+        return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 }
       }
-      const unsetKeys = new Set(Object.keys(update.$unset ?? {}))
-      const next: Record<string, unknown> = Object.fromEntries(
-        Object.entries({ ...docs[idx], ...(update.$set ?? {}) }).filter(([k]) => !unsetKeys.has(k)),
-      )
+      docs[idx] = applyDocUpdate(docs[idx]!, update)
 
-      if (update.$inc) {
-        for (const [k, delta] of Object.entries(update.$inc)) {
-          next[k] = Number(next[k] ?? 0) + delta
-        }
-      }
-      docs[idx] = next as T
-
-      return Promise.resolve({ matchedCount: 1, modifiedCount: 1 })
+      return { matchedCount: 1, modifiedCount: 1 }
     },
     deleteOne: (filter: Record<string, unknown>) => {
       const idx = docs.findIndex((d) => matchesFilter(d, filter))
@@ -258,15 +344,51 @@ function buildHarness(opts: {
   setting?: Setting
   proposals?: Proposal[]
   member?: boolean
-  onCollectQuotes?: () => void
-  onVerifiedQuotes?: () => void
+  onCollectQuotes?: () => Promise<void> | void
+  onVerifiedQuotes?: () => Promise<void> | void
+  onQueueFind?: () => Promise<void> | void
+  onQueueUpdate?: () => Promise<void> | void
   onRevise?: (change: unknown) => void
 }) {
   const memoriesCol = makeFakeCollection<AgentMemoryRecord>(opts.memories)
   const settingsCol = makeFakeCollection<Setting>([opts.setting ?? makeSetting()])
-  const queueCol = makeFakeCollection<Proposal>(opts.proposals ?? [])
+  const queueCol = makeFakeCollection<Proposal>(opts.proposals ?? [], {
+    beforeFind: opts.onQueueFind,
+    beforeQueueUpdate: opts.onQueueUpdate,
+  })
   let isMember = opts.member ?? true
   const reviseCalls: unknown[] = []
+  const poolLocks = new Map<string, Promise<void>>()
+
+  /** Simulates MongoDB pool-counter serialization + transaction rollback. */
+  const inMemoryPool: ReviewDeps['inMemoryPool'] = async (pool, operation) => {
+    const key = `${pool.scope}:${pool.userId ?? ''}:${pool.teamId ?? ''}:${pool.restrictedToSessionId ?? ''}`
+    const prev = poolLocks.get(key) ?? Promise.resolve()
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const tail = prev.then(() => gate)
+
+    poolLocks.set(key, tail)
+    await prev
+    const memSnap = memoriesCol.snapshot()
+    const setSnap = settingsCol.snapshot()
+    const qSnap = queueCol.snapshot()
+
+    try {
+      return await operation({} as ClientSession)
+    } catch (error) {
+      memoriesCol.restore(memSnap)
+      settingsCol.restore(setSnap)
+      queueCol.restore(qSnap)
+      throw error
+    } finally {
+      release()
+      if (poolLocks.get(key) === tail) poolLocks.delete(key)
+    }
+  }
+
   const deps: Partial<ReviewDeps> = {
     agentMemories: () => memoriesCol as unknown as ReturnType<ReviewDeps['agentMemories']>,
     settings: () => settingsCol as unknown as ReturnType<ReviewDeps['settings']>,
@@ -281,18 +403,18 @@ function buildHarness(opts: {
         revision: row?.revision ?? 0,
         paused: row?.paused ?? false,
         reviewEnabled: row?.reviewEnabled ?? false,
-        ignoredSources: row?.ignoredSources ?? [],
-        temporaryTasks: row?.temporaryTasks ?? [],
+        ignoredSources: row?.ignoredSources ? [...row.ignoredSources] : [],
+        temporaryTasks: row?.temporaryTasks ? [...row.temporaryTasks] : [],
       })
     },
-    inMemoryPool: async (_pool, operation) => operation({} as ClientSession),
-    collectQuotes: () => {
-      opts.onCollectQuotes?.()
+    inMemoryPool,
+    collectQuotes: async () => {
+      await opts.onCollectQuotes?.()
 
-      return Promise.resolve(opts.quotes)
+      return opts.quotes
     },
-    verifiedQuotes: (_owner, _prefs, refs) => {
-      opts.onVerifiedQuotes?.()
+    verifiedQuotes: async (_owner, _prefs, refs) => {
+      await opts.onVerifiedQuotes?.()
       const found: Quote[] = []
 
       for (const ref of refs) {
@@ -300,11 +422,11 @@ function buildHarness(opts: {
           (q) => q.pointer.id.equals(ref.id) && q.pointer.hash === ref.hash,
         )
 
-        if (!hit) return Promise.resolve(undefined)
+        if (!hit) return
         found.push(hit)
       }
 
-      return Promise.resolve(found)
+      return found
     },
     revise: (_viewer, change) => {
       reviseCalls.push(change)
@@ -316,6 +438,7 @@ function buildHarness(opts: {
 
   return {
     controls: createReviewControls(deps),
+    inMemoryPool,
     memoriesCol,
     settingsCol,
     queueCol,
@@ -383,7 +506,6 @@ describe('scan() transaction fencing (MEP-908)', () => {
       quotes,
       proposals: [existingPending],
       onCollectQuotes: () => {
-        // Even if revision were not incremented, feedback === 'wrong' must block and purge.
         h.memoriesCol.docs[0] = { ...h.memoriesCol.docs[0]!, feedback: 'wrong' }
       },
     })
@@ -421,6 +543,58 @@ describe('scan() transaction fencing (MEP-908)', () => {
       await h.controls.scan(owner)
       expect(h.queueCol.docs).toEqual([])
     }
+  })
+
+  test('pool barrier serializes concurrent personal DELETE with an in-flight scan transaction', async () => {
+    const row = makeRecord()
+    const quotes = [
+      makeQuote('Idioma: inglês', 'sess-1', t(-10_000)),
+      makeQuote('Idioma: português', 'sess-1', t(-1_000)),
+    ]
+    let reachedScanWrite!: () => void
+    const scanAtWrite = new Promise<void>((resolve) => {
+      reachedScanWrite = resolve
+    })
+    let releaseScanWrite!: () => void
+    const allowScanWrite = new Promise<void>((resolve) => {
+      releaseScanWrite = resolve
+    })
+    const h = buildHarness({
+      memories: [row],
+      quotes,
+      onQueueUpdate: async () => {
+        reachedScanWrite()
+        await allowScanWrite
+      },
+    })
+
+    const scanPromise = h.controls.scan(owner)
+
+    await scanAtWrite
+    // Personal DELETE enters the same inMemoryPool while scan() holds the pool lock.
+    let deleteStartedInsideTx = false
+    const deletePromise = h.inMemoryPool({ ...owner, scope: 'personal' }, async () => {
+      deleteStartedInsideTx = true
+      await h.memoriesCol.updateOne(
+        { _id: row._id, scope: 'personal' },
+        { $inc: { revision: 1 }, $set: { disabledAt: now, disabledBy: owner.userId } },
+      )
+      await h.queueCol.deleteMany({
+        userId: owner.userId,
+        teamId: owner.teamId,
+        state: { $ne: 'dismissed' },
+        $or: [{ memoryId: row._id.toHexString() }, { otherId: row._id.toHexString() }],
+      })
+    })
+
+    // Barrier holds personal DELETE until scan() commits, preventing write skew.
+    await Promise.resolve()
+    expect(deleteStartedInsideTx).toBe(false)
+    releaseScanWrite()
+    await Promise.all([scanPromise, deletePromise])
+    expect(deleteStartedInsideTx).toBe(true)
+    expect(h.memoriesCol.docs[0]?.disabledAt).toEqual(now)
+    expect(h.queueCol.docs).toEqual([])
   })
 
   test('does not write a duplicate proposal if the newer counterpart becomes wrong during scan', async () => {
@@ -475,28 +649,34 @@ describe('scan() transaction fencing (MEP-908)', () => {
     }
   })
 
-  test('aborts scan when decide() or another scan bumps reviewSeq/nextReview during read', async () => {
+  test('aborts scan when concurrent decide() dismisses a proposal during read', async () => {
     const row = makeRecord()
     const quotes = [
       makeQuote('Idioma: inglês', 'sess-1', t(-10_000)),
       makeQuote('Idioma: português', 'sess-1', t(-1_000)),
     ]
+    const draft = propose(row, [row], quotes, now)!
+    const id = proposalId(owner, draft)
+    const pending: Proposal = {
+      _id: id,
+      ...owner,
+      ...draft,
+      state: 'pending',
+      createdAt: t(-5_000),
+    }
     const h = buildHarness({
       memories: [row],
       quotes,
-      onCollectQuotes: () => {
-        // Concurrent decide() or scheduler claim advances nextReview and reviewSeq
-        // even though cursor stays unset and revision stays unchanged.
-        h.settingsCol.docs[0] = {
-          ...h.settingsCol.docs[0]!,
-          nextReview: t(3_600_000),
-          reviewSeq: 2,
-        }
+      proposals: [pending],
+      onCollectQuotes: async () => {
+        // Real concurrent decide() runs during scan() read phase.
+        expect(await h.controls.decide(owner, id, 0, 'dismiss')).toBe('dismissed')
       },
     })
 
     await h.controls.scan(owner)
-    expect(h.queueCol.docs).toEqual([])
+    expect(h.queueCol.docs).toHaveLength(1)
+    expect(h.queueCol.docs[0]?.state).toBe('dismissed')
     expect(h.settingsCol.docs[0]?.reviewSeq).toBe(2)
   })
 
@@ -545,24 +725,32 @@ describe('scan() transaction fencing (MEP-908)', () => {
     expect(h.queueCol.docs[0]?.state).toBe('dismissed')
   })
 
-  test('never reopens a dismissed proposal matching the same kind and evidence refs', async () => {
+  test('removes a coexisting pending proposal for the same _id when a legacy dismissal matches kind and refs', async () => {
     const row = makeRecord()
     const quotes = [
       makeQuote('Idioma: inglês', 'sess-1', t(-10_000)),
       makeQuote('Idioma: português', 'sess-1', t(-1_000)),
     ]
     const draft = propose(row, [row], quotes, now)!
-    const dismissed: Proposal = {
+    const id = proposalId(owner, draft)
+    const legacyDismissed: Proposal = {
       _id: 'legacy-dismissed-id',
       ...owner,
       ...draft,
       state: 'dismissed',
+      createdAt: t(-6_000),
+    }
+    const duplicatePending: Proposal = {
+      _id: id,
+      ...owner,
+      ...draft,
+      state: 'pending',
       createdAt: t(-5_000),
     }
     const h = buildHarness({
       memories: [row],
       quotes,
-      proposals: [dismissed],
+      proposals: [legacyDismissed, duplicatePending],
     })
 
     await h.controls.scan(owner)
@@ -604,8 +792,8 @@ describe('scan() transaction fencing (MEP-908)', () => {
   })
 })
 
-describe('decide() and reviews() fencing (MEP-908)', () => {
-  test('decide() rejects with 409 conflict if account is paused before settings lock commits', async () => {
+describe('decide(), list() and reviewDue() fencing (MEP-908)', () => {
+  test('decide() rolls back queue state and rejects with 409 if account is paused mid-transaction', async () => {
     const row = makeRecord()
     const quotes = [
       makeQuote('Idioma: inglês', 'sess-1', t(-10_000)),
@@ -635,6 +823,8 @@ describe('decide() and reviews() fencing (MEP-908)', () => {
 
     await expect(h.controls.decide(owner, id, 0, 'accept')).rejects.toBeInstanceOf(AppError)
     expect(h.reviseCalls).toEqual([])
+    // Transaction rollback guarantees the proposal is NOT left marked dismissed.
+    expect(h.queueCol.docs[0]?.state).toBe('pending')
   })
 
   test('decide() bumps reviewSeq and nextReview when dismissing a proposal', async () => {
@@ -664,7 +854,45 @@ describe('decide() and reviews() fencing (MEP-908)', () => {
     expect(h.settingsCol.docs[0]?.nextReview?.getTime()).toBe(now.getTime() + 3_600_000)
   })
 
-  test('reviews() purges a legacy pending proposal for a memory marked wrong', async () => {
+  test('list/reviews is strictly read-only and never deletes a valid proposal created after a preference change', async () => {
+    const row = makeRecord()
+    const quotes = [
+      makeQuote('Idioma: inglês', 'sess-1', t(-10_000)),
+      makeQuote('Idioma: português', 'sess-1', t(-1_000)),
+    ]
+    const draft = propose(row, [row], quotes, now)!
+    const id = proposalId(owner, draft)
+    const freshPending: Proposal = {
+      _id: id,
+      ...owner,
+      ...draft,
+      state: 'pending',
+      createdAt: t(-100),
+    }
+    const h = buildHarness({
+      memories: [row],
+      quotes,
+      setting: makeSetting({ revision: 1, ignoredSources: ['sess-1'] }),
+      proposals: [freshPending],
+      onQueueFind: () => {
+        // After list() read stale prefs (sess-1 ignored), owner un-ignored sess-1.
+        h.settingsCol.docs[0] = {
+          ...h.settingsCol.docs[0]!,
+          revision: 2,
+          ignoredSources: [],
+          reviewSeq: 2,
+        }
+      },
+    })
+
+    expect(await h.controls.reviews(owner)).toEqual([])
+    // Read-only listing must preserve the newly valid pending proposal.
+    expect(h.queueCol.docs).toHaveLength(1)
+    expect(h.queueCol.docs[0]?._id).toBe(id)
+    expect(h.queueCol.docs[0]?.state).toBe('pending')
+  })
+
+  test('reviews() purges a legacy pending proposal for a memory marked wrong via fenced scan', async () => {
     const row = makeRecord({ feedback: 'wrong' })
     const quotes = [
       makeQuote('Idioma: inglês', 'sess-1', t(-10_000)),
@@ -688,5 +916,50 @@ describe('decide() and reviews() fencing (MEP-908)', () => {
 
     expect(await h.controls.reviews(owner)).toEqual([])
     expect(h.queueCol.docs).toEqual([])
+  })
+
+  test('reviewDue() binds its reservation token to scan() and aborts if settings change in between', async () => {
+    const row = makeRecord()
+    const quotes = [
+      makeQuote('Idioma: inglês', 'sess-1', t(-10_000)),
+      makeQuote('Idioma: português', 'sess-1', t(-1_000)),
+    ]
+    const h = buildHarness({
+      memories: [row],
+      quotes,
+      setting: makeSetting({ revision: 1, reviewSeq: 1, nextReview: t(-1_000) }),
+    })
+
+    // Window race: between reviewDue() claiming reviewSeq=2 and scan() starting,
+    // preferences changed (revision=2, reviewSeq=3).
+    await reviewDue({
+      now: () => now,
+      settings: () => h.settingsCol as unknown as ReturnType<ReviewDeps['settings']>,
+      controls: () => ({
+        scan: async (target, expected) => {
+          expect(expected).toEqual({ revision: 1, reviewSeq: 2 })
+          h.settingsCol.docs[0] = {
+            ...h.settingsCol.docs[0]!,
+            revision: 2,
+            reviewSeq: 3,
+          }
+          await h.controls.scan(target, expected)
+        },
+      }),
+    })
+    expect(h.queueCol.docs).toEqual([])
+
+    // Clean pass: no concurrent change between reservation and scan -> writes proposal.
+    h.settingsCol.docs[0] = {
+      ...h.settingsCol.docs[0]!,
+      nextReview: t(-1_000),
+    }
+    await reviewDue({
+      now: () => now,
+      settings: () => h.settingsCol as unknown as ReturnType<ReviewDeps['settings']>,
+      controls: () => h.controls,
+    })
+    expect(h.queueCol.docs).toHaveLength(1)
+    expect(h.queueCol.docs[0]?.kind).toBe('conflict')
   })
 })

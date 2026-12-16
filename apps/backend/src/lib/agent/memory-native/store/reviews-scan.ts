@@ -11,6 +11,7 @@ import { agentMemories, LIVE_RECORD_FILTER } from './shared'
 
 import type { Proposal } from './proposals-review'
 import type { AgentMemoryRecord } from '../types'
+import type { ScanFence } from '@/lib/agent/memory-slots/types-records'
 import type { Quote } from '@/mexerica/memory-control/evidence'
 import type { Owner } from '@/mexerica/memory-control/settings'
 import type { ClientSession } from 'mongodb'
@@ -155,7 +156,21 @@ async function reconcileRow(ctx: ReconcileContext, row: AgentMemoryRecord): Prom
   const item = propose(row, rows, quotes, now)
 
   if (!item) {
-    if (row.origin === 'human') await clearPendingForRow(ctx, memoryId, rowRevision)
+    if (row.origin === 'human') {
+      await clearPendingForRow(ctx, memoryId, rowRevision)
+    } else {
+      await deps.queue().deleteMany(
+        {
+          userId: owner.userId,
+          teamId: owner.teamId,
+          memoryId,
+          revision: rowRevision,
+          state: 'pending',
+          kind: { $ne: 'duplicate' },
+        },
+        { session },
+      )
+    }
 
     return
   }
@@ -172,6 +187,19 @@ async function reconcileRow(ctx: ReconcileContext, row: AgentMemoryRecord): Prom
     { session, projection: { _id: 1 } },
   )
 
+  if (closed) {
+    await deps.queue().deleteMany(
+      {
+        userId: owner.userId,
+        teamId: owner.teamId,
+        memoryId: item.memoryId,
+        state: 'pending',
+      },
+      { session },
+    )
+
+    return
+  }
   await deps.queue().deleteMany(
     {
       userId: owner.userId,
@@ -182,7 +210,6 @@ async function reconcileRow(ctx: ReconcileContext, row: AgentMemoryRecord): Prom
     },
     { session },
   )
-  if (closed) return
   await deps.queue().updateOne(
     { _id },
     {
@@ -200,12 +227,18 @@ async function reconcileRow(ctx: ReconcileContext, row: AgentMemoryRecord): Prom
 
 /** One bounded page per pass, ordered on a stable key. The cursor wraps so
  * previously reviewed records are revisited as messages change or facts age. */
-export async function scanWithDeps(owner: Owner, deps: ReviewDeps): Promise<void> {
+export async function scanWithDeps(
+  owner: Owner,
+  deps: ReviewDeps,
+  expected?: ScanFence,
+): Promise<void> {
   const account = await deps.settings().findOne({
     userId: owner.userId,
     teamId: owner.teamId,
     reviewEnabled: true,
     paused: false,
+    ...(expected?.revision === undefined ? {} : { revision: expected.revision }),
+    ...(expected?.reviewSeq === undefined ? {} : { reviewSeq: expected.reviewSeq }),
   })
 
   if (!account || !(await deps.getTeamMembership(owner.userId, owner.teamId))) return

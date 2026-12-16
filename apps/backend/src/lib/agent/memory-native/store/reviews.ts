@@ -73,7 +73,6 @@ async function listWithDeps(owner: Owner, state: 'pending' | 'candidate', deps: 
     const verified = await resolveWithDeps(owner, prefs, p, deps)
 
     if (verified) result.push(verified)
-    else if (state === 'pending') await deps.queue().deleteOne({ _id: p._id, state: 'pending' })
   }
 
   return (await allowed(owner, deps))?.revision === prefs.revision ? result : []
@@ -149,7 +148,7 @@ export function createReviewControls(overrides: Partial<ReviewDeps> = {}): Memor
   return {
     history: deps.history,
     manage: deps.manage,
-    scan: (owner) => scanWithDeps(owner, deps),
+    scan: (owner, expected) => scanWithDeps(owner, deps, expected),
     decide: (owner, _id, revision, action) => decideWithDeps(owner, _id, revision, action, deps),
     async reviews(owner) {
       await scanWithDeps(owner, deps)
