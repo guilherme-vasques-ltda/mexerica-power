@@ -39,6 +39,10 @@ sources:
     resource: repo://apps/backend/src/config/mexerica-vault-entries.ts
   - id: openwiki-source-777deb6c028f7784ddddad09
     resource: repo://apps/backend/src/lib/meetings/meetings-join.test.ts
+  - id: openwiki-source-5cc06334eb06d1f46550a80b
+    resource: repo://apps/backend/src/lib/meetings/recall.test.ts
+  - id: openwiki-source-9404a09545525b671ebb879b
+    resource: repo://apps/backend/src/lib/meetings/recall.ts
   - id: openwiki-source-446f635f2fd4957faed4cf70
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
@@ -216,6 +220,10 @@ server feature: existing embedded sessions will be refused, not migrated.
 See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-separate-from-installation).
 
 ### Meeting settings
+
+Meeting transcription defaults to multilingual recognition on one mixed
+audio stream, with speaker identification. A call can specify its language.
+Separate speaker streams are optional. See [spoken mentions](../backend/acp-runtime-bridge.md#meeting-participation).
 
 An empty `RECALL_ALLOWED_TEAMS` list excludes all teams. Meeting tools are
 hidden for excluded teams. The defaults allow one concurrent Bot and 20

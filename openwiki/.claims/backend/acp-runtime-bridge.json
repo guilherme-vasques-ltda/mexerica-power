@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e8cdc1c3bf961bafce36fef41d7b85ac7a6e356a2e609cfaa1ded0d71b6b86ed",
+  "pageVersion": "sha256:6a88ebfde4f5c3a4c7c2fe333e5bbeecb9b9b1da1845494b6b4b1849a5223a3e",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -246,11 +246,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts",
-          "version": "repo-file-v1:sha256:b414cc6248276060aa027eb6f8c863dd48c5b07a916272fe48d38b801b4b0d65"
+          "version": "repo-file-v1:sha256:d883fcd9bbb7301b4a85f24477f30765201fb97d81f49c500e553a5bfb21aa82"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/recall.test.ts",
-          "version": "repo-file-v1:sha256:94ecab0b872adc280d29ae3e575edc48cad5d0ac7111efbae2d3945f1293b1ad"
+          "version": "repo-file-v1:sha256:3266f6f4854062bd0b6f59383c71c0a7e5f396b7d94bb8b74eb6a9b9221dc9e6"
         }
       ]
     },
@@ -260,7 +260,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:f7be7cc8fff54154f873c9dbb1ef61ea5e54dbe20b93aadeeec2d1af9dc72696"
+          "version": "repo-file-v1:sha256:ba431a190fc115afcb60c609e78ec8fa4069c852125abcafeaea9f9a86956b93"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
@@ -268,17 +268,17 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.test.ts",
-          "version": "repo-file-v1:sha256:04ac459c8790a496a8f0c6122eed22b9d42a646f42c8c73a68ee78e88911b83a"
+          "version": "repo-file-v1:sha256:f26d268a329917d5f4644601b963adf09bbedecf2cb33c90cbc5de6668fbd4a2"
         }
       ]
     },
     {
       "id": "claim_71d4d0da3320bb7b43b5b0ac48913c94",
-      "statement": "Meetings buffer speech and ordinary chat without waking a Task. Direct mentions can wake it and the end event requests one review. Private operations require owner approval even with Full Access.",
+      "statement": "Ordinary meeting speech and chat are buffered. Explicit spoken or chat mentions can wake the Task and the end event requests one review. Private operations require owner approval even with Full Access.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
-          "version": "repo-file-v1:sha256:adbc780f9552f1581df65b3c2d737893d21604a9604eaf13354d908c4b28947f"
+          "version": "repo-file-v1:sha256:27b33ad96f09fab5ba9ee583e065fac173102f3d2202112309982d450a43fef4"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/restricted-profile.ts",
@@ -286,7 +286,25 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:f7be7cc8fff54154f873c9dbb1ef61ea5e54dbe20b93aadeeec2d1af9dc72696"
+          "version": "repo-file-v1:sha256:ba431a190fc115afcb60c609e78ec8fa4069c852125abcafeaea9f9a86956b93"
+        }
+      ]
+    },
+    {
+      "id": "claim_63c57bebf232eee4eb151037d093d5cc",
+      "statement": "Spoken Bot mentions support all ten app languages, with one active wake, a default fifteen-second cooldown and echo suppression.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/wake-detector.ts",
+          "version": "repo-file-v1:sha256:8f4c790c7d3d6a6b5007245391a62c40a647475681ee0600614fb2c6bca8d89b"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/wake-detector.test.ts",
+          "version": "repo-file-v1:sha256:d20f13bd3fde0b863676715dd397fd2d11cd356656316f4eb286f68a8f7fb0e4"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/wake-phrases.ts",
+          "version": "repo-file-v1:sha256:9a2d83b92b1f08fa23b5553e737d4f7cb9e388183ade4f4d6d82e1c43f265809"
         }
       ]
     }
