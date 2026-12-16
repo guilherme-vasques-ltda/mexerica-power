@@ -207,12 +207,9 @@ async function restoreLost(wait: ComputerWait, now: Date, wallStart = Date.now()
         _id: wait._id,
         status: 'waiting',
         promotionPending: true,
-        $or: [
-          { reorderPendingOp: { $exists: false } },
-          { reorderPendingAt: { $lte: staleFenceBefore } },
-        ],
+        reorderFences: { $not: { $elemMatch: { at: { $gt: staleFenceBefore } } } },
       },
-      { $unset: { promotionPending: '', reorderPendingOp: '', reorderPendingAt: '' } },
+      { $unset: { promotionPending: '', reorderFences: '' } },
       { returnDocument: 'after' },
     )
 

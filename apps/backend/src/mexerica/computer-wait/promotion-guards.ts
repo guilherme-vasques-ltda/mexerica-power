@@ -25,11 +25,7 @@ export const expiredWait = () =>
 export const REORDER_FENCE_MS = 10_000
 
 export const reorderFenced = (wait: ComputerWait, wallNow = Date.now()) =>
-  Boolean(
-    wait.reorderPendingOp &&
-    wait.reorderPendingAt &&
-    wallNow - wait.reorderPendingAt.getTime() < REORDER_FENCE_MS,
-  )
+  Boolean(wait.reorderFences?.some((f) => wallNow - f.at.getTime() < REORDER_FENCE_MS))
 
 export async function rollbackRepaired(
   wait: ComputerWait,
@@ -39,13 +35,12 @@ export async function rollbackRepaired(
 ) {
   const current = await findComputerWait(wait._id)
 
-  if (
-    copy &&
-    ((current?.status === 'failed' && current.terminalReason === 'promotion_conflict') ||
-      (current?.status === 'waiting' && reorderFenced(current)))
-  ) {
+  const live = current?.status === 'waiting' && current.expiresAt > now
+  const conflicted = current?.status === 'failed' && current.terminalReason === 'promotion_conflict'
+
+  if (copy && (conflicted || live)) {
     await replacePendingEntry(wait.ownerUserId, wait.sessionId, ref, copy)
-  } else if (!current || current.status !== 'waiting' || current.expiresAt <= now) {
+  } else if (!live) {
     await removePendingUserMessage(wait.ownerUserId, wait.sessionId, wait.messageId, wait._id)
   }
 }
@@ -91,6 +86,8 @@ export async function lockReorderedPromotions(
   )
 
   if (committed) throw computerWaitPinned()
+  const now = new Date()
+  const staleBefore = new Date(now.getTime() - REORDER_FENCE_MS)
   const op = randomUUID()
   const res = await computerWaits().updateMany(
     {
@@ -100,7 +97,23 @@ export async function lockReorderedPromotions(
       status: 'waiting',
       promotionPending: true,
     },
-    { $set: { reorderPendingOp: op, reorderPendingAt: new Date() } },
+    [
+      {
+        $set: {
+          reorderFences: {
+            $concatArrays: [
+              {
+                $filter: {
+                  input: { $ifNull: ['$reorderFences', []] },
+                  cond: { $gt: ['$$this.at', staleBefore] },
+                },
+              },
+              [{ op, at: now }],
+            ],
+          },
+        },
+      },
+    ],
   )
 
   return res.modifiedCount > 0 ? op : null
@@ -114,8 +127,8 @@ export async function unlockReorderedPromotions(
 ): Promise<void> {
   if (!op || movedIds.length === 0) return
   await computerWaits().updateMany(
-    { ownerUserId, sessionId, messageId: { $in: [...movedIds] }, reorderPendingOp: op },
-    { $unset: { reorderPendingOp: '', reorderPendingAt: '' } },
+    { ownerUserId, sessionId, messageId: { $in: [...movedIds] } },
+    { $pull: { reorderFences: { op } } },
   )
 }
 
@@ -161,15 +174,6 @@ function assertPriorUsable(prior: ComputerWait, messageId: string) {
 
 /** Closes a newly committed wait when the Redis swap loses to an ordinary send. */
 export async function abandonPromotion(wait: ComputerWait): Promise<boolean> {
-  if (wait.item) {
-    // Revert any already-stamped queue reference before closing Mongo so deletes see the ordinary copy.
-    await replacePendingEntry(
-      wait.ownerUserId,
-      wait.sessionId,
-      stampComputerWait(wait.item, wait),
-      wait.item,
-    )
-  }
   const now = new Date()
   const closed = await computerWaits().findOneAndUpdate(
     { _id: wait._id, status: 'waiting', promotionPending: true },
@@ -179,15 +183,14 @@ export async function abandonPromotion(wait: ComputerWait): Promise<boolean> {
         item: '',
         promotionPending: '',
         queueSequence: '',
-        reorderPendingOp: '',
-        reorderPendingAt: '',
+        reorderFences: '',
       },
     },
   )
 
   if (!closed) return false
   if (closed.item) {
-    // If sweeper stamped Redis between step 1 and the atomic close, restore the ordinary entry.
+    // If sweeper stamped Redis before closing, restore the ordinary entry after closing Mongo.
     await replacePendingEntry(
       closed.ownerUserId,
       closed.sessionId,
@@ -220,6 +223,17 @@ export async function abandonReorderedPromotions(
   for (const wait of pending) await abandonPromotion(wait)
 }
 
+async function loadUsablePrior(
+  filter: { teamId: string; sessionId: string; actorUserId: string; intentId: string },
+  messageId: string,
+) {
+  const prior = await computerWaits().findOne(filter)
+
+  if (prior) assertPriorUsable(prior, messageId)
+
+  return prior
+}
+
 /** Waits briefly for an in-flight promotion of the same intent to finish its Redis swap. */
 export async function resolvePriorPromotion(args: {
   teamId: string
@@ -231,29 +245,19 @@ export async function resolvePriorPromotion(args: {
 }) {
   const { teamId, sessionId, owner, userId, messageId, intentId } = args
   const filter = { teamId, sessionId, actorUserId: userId, intentId }
-  let prior = await computerWaits().findOne(filter)
+  let prior = await loadUsablePrior(filter, messageId)
 
-  if (!prior) return null
-  for (
-    let attempt = 0;
-    attempt < 25 && prior?.status === 'waiting' && prior.promotionPending;
-    attempt++
-  ) {
-    assertPriorUsable(prior, messageId)
+  for (let i = 0; i < 25 && prior?.status === 'waiting' && prior.promotionPending; i++) {
     await delay(20)
-    prior = await computerWaits().findOne(filter)
+    prior = await loadUsablePrior(filter, messageId)
   }
   if (!prior) return null
-  assertPriorUsable(prior, messageId)
   if (prior.status === 'waiting' && prior.promotionPending) {
-    const live = (await listPendingUserMessages(owner, sessionId)).find(
-      (entry) => entry.id === messageId,
-    )
+    const live = (await listPendingUserMessages(owner, sessionId)).find((e) => e.id === messageId)
 
     if (live?.computerWait?.waitId !== prior._id) {
-      prior = await computerWaits().findOne(filter)
+      prior = await loadUsablePrior(filter, messageId)
       if (!prior) return null
-      assertPriorUsable(prior, messageId)
       if (prior.status === 'waiting' && prior.promotionPending) {
         throw new AppError(
           409,
@@ -269,11 +273,9 @@ export async function resolvePriorPromotion(args: {
       { $unset: { promotionPending: '' } },
       { returnDocument: 'after' },
     )
+    const next = updated ?? (await loadUsablePrior(filter, messageId))
 
-    if (updated) return receipt(updated)
-    prior = await computerWaits().findOne(filter)
-    if (!prior) return null
-    assertPriorUsable(prior, messageId)
+    return next ? receipt(next) : null
   }
 
   return receipt(prior)

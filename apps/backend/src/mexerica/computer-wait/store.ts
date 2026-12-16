@@ -77,9 +77,8 @@ export type ComputerWait = {
   promoted?: true
   /** Promotion wrote Mongo before finishing the Redis queue swap; cleared once visible there. */
   promotionPending?: true
-  /** Active queue reorder claiming this pre-swap promotion until the swap commits or aborts. */
-  reorderPendingOp?: string
-  reorderPendingAt?: Date
+  /** Active queue reorders fencing this pre-swap promotion until each swap commits or aborts. */
+  reorderFences?: { op: string; at: Date }[]
   /** The queued send in full; dropped once it ran or its draft was discarded. */
   item?: PendingUserMessage
   draftDismissedAt?: Date

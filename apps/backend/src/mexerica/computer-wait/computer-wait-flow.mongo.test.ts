@@ -2109,4 +2109,62 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       clearTimeout(timer)
     }
   })
+
+  test('unlocking a losing reorder fence preserves a concurrent winning reorder fence', async () => {
+    const target = sendOf('Duas cercas')
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-multi-fence-${target.id}`,
+      runtimeId,
+      item: target,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+    const op1 = await promotionGuards.lockReorderedPromotions(owner, sessionId, [target.id])
+    const op2 = await promotionGuards.lockReorderedPromotions(owner, sessionId, [target.id])
+
+    expect(op1).toBeTruthy()
+    expect(op2).toBeTruthy()
+    await promotionGuards.unlockReorderedPromotions(owner, sessionId, [target.id], op2)
+
+    const current = await findComputerWait(wait._id)
+
+    expect(promotionGuards.reorderFenced(current!)).toBe(true)
+    await sweepComputerWaits(new Date(Date.now() + 15_000))
+    expect((await findComputerWait(wait._id))?.promotionPending).toBe(true)
+
+    await promotionGuards.unlockReorderedPromotions(owner, sessionId, [target.id], op1)
+    expect(promotionGuards.reorderFenced((await findComputerWait(wait._id))!)).toBe(false)
+  })
+
+  test('rollbackRepaired restores ordinary copy when aborted reorder unlocks just before reread', async () => {
+    const target = sendOf('Rollback apos desbloqueio')
+
+    await enqueuePendingUserMessage(owner, sessionId, target)
+    const wait = await acceptComputerWait({
+      teamId,
+      sessionId,
+      ownerUserId: owner,
+      actorUserId: owner,
+      intentId: `i-rollback-unlock-${target.id}`,
+      runtimeId,
+      item: target,
+      queueSequence: await nextQueueSequence(owner, sessionId, teamId),
+      promoted: true,
+    })
+    const ref = stampComputerWait(target, wait)
+
+    await pendingReplace.replacePendingEntry(owner, sessionId, target, ref)
+    await promotionGuards.rollbackRepaired(wait, ref, target, new Date())
+
+    const queue = await listPendingUserMessages(owner, sessionId)
+
+    expect(queue.find((e) => e.id === target.id)?.computerWait).toBeUndefined()
+    expect(queue.find((e) => e.id === target.id)?.renderedText).toBe('Rollback apos desbloqueio')
+  })
 })
