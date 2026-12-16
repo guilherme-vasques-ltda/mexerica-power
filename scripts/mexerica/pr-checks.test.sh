@@ -481,6 +481,18 @@ expect_output "receita: diz qual reuniao falta vazia no env.exemplo" "falta vazi
 printf 'RECALL_FICTICIA_KEY=\nRECALL_FICTICIO_TETO=\n' >"$reuniao/deploy/mexerica/env.exemplo"
 expect 0 "receita: configuracoes de reuniao repassadas vazias passam" bash "$flags" "$reuniao"
 
+printf "const paused = optional('MEETING_NEW_JOINS_PAUSED')\n" >>"$reuniao/apps/backend/src/config/meetings.ts"
+expect 1 "receita: exige o repasse da pausa de entradas" bash "$flags" "$reuniao"
+expect_output "receita: indica a pausa ausente" "receita nao pausa novas entradas por padrao: MEETING_NEW_JOINS_PAUSED"
+printf '      MEETING_NEW_JOINS_PAUSED: ${MEETING_NEW_JOINS_PAUSED:-false}\n' >>"$reuniao/deploy/mexerica/docker-compose.override.yml"
+printf 'MEETING_NEW_JOINS_PAUSED=true\n' >>"$reuniao/deploy/mexerica/env.exemplo"
+expect 1 "receita: recusa pausa desativada no override" bash "$flags" "$reuniao"
+printf 'services:\n  backend:\n    environment:\n      MEXERICA_REUNIAO_OK: x\n      RECALL_FICTICIA_KEY: ${RECALL_FICTICIA_KEY:-}\n      RECALL_FICTICIO_TETO: ${RECALL_FICTICIO_TETO:-}\n      MEETING_NEW_JOINS_PAUSED: ${MEETING_NEW_JOINS_PAUSED:-true}\n' >"$reuniao/deploy/mexerica/docker-compose.override.yml"
+printf 'RECALL_FICTICIA_KEY=\nRECALL_FICTICIO_TETO=\nMEETING_NEW_JOINS_PAUSED=\n' >"$reuniao/deploy/mexerica/env.exemplo"
+expect 1 "receita: recusa pausa vazia no exemplo" bash "$flags" "$reuniao"
+printf 'RECALL_FICTICIA_KEY=\nRECALL_FICTICIO_TETO=\nMEETING_NEW_JOINS_PAUSED=true\n' >"$reuniao/deploy/mexerica/env.exemplo"
+expect 0 "receita: aceita pausa por padrao no override e no exemplo" bash "$flags" "$reuniao"
+
 admin="$work/receita-admin"
 mkdir -p "$admin/apps/backend/src" "$admin/apps/backend/scripts" "$admin/deploy/mexerica" "$admin/deploy/compose"
 printf "const a = bool('MEXERICA_ADMIN_OK', false)\n" >"$admin/apps/backend/src/c.ts"

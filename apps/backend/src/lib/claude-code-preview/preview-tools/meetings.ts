@@ -14,6 +14,7 @@ import {
 } from '@/lib/meetings/meetings'
 import { MEETING_SPEECH_MAX_CHARS } from '@/lib/meetings/voice-output'
 import { logEvent } from '@/lib/observability'
+import { meetingJoinsPausedError } from '@/mexerica/meeting-maintenance'
 
 import { toolInputJsonSchema } from './ai-sdk-adapter'
 import { approvedFirst } from './local-cua-approval'
@@ -107,6 +108,8 @@ export function meetingToolModule(
   if (!options?.forceEnable && (!recall || (ctx && !isTeamAllowedGlobalRecall(ctx.teamId, recall))))
     return { definitions: [], handlers: () => ({}) }
 
+  const joinsPaused = config.meetings.newJoinsPaused
+
   return approvedFirst(
     {
       definitions: [
@@ -147,9 +150,11 @@ export function meetingToolModule(
             'Read the chronological transcript segments buffered for this meeting Task (speech and chat).',
           inputSchema: toolInputJsonSchema(leave),
         },
-      ],
+      ].filter(({ name }) => !joinsPaused || name !== 'meeting_join'),
       handlers: (toolCtx) => ({
         meeting_join: async (args) => {
+          if (config.meetings.newJoinsPaused)
+            return toolError(meetingJoinsPausedError(toolCtx.locale).message)
           const parsed = join.safeParse(args)
 
           if (!parsed.success) return toolError(parsed.error.message)
@@ -204,7 +209,7 @@ export function meetingToolModule(
         },
       }),
     },
-    ['meeting_join'],
+    joinsPaused ? [] : ['meeting_join'],
   )
 }
 
