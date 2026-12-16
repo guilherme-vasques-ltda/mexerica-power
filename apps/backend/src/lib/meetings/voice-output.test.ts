@@ -188,10 +188,10 @@ describe('MEP-832: meeting voice output V1 (output_audio + Google TTS)', () => {
       const body = JSON.parse(init.body as string) as Record<string, unknown>
 
       calls.push({ url, body })
-      if (url.includes('texttospeech.googleapis.com')) {
+      if (new URL(url).hostname === 'texttospeech.googleapis.com') {
         return Promise.resolve(new Response(JSON.stringify({ audioContent: fakeMp3 })))
       }
-      if (url.includes('/output_audio/')) {
+      if (new URL(url).pathname.endsWith('/output_audio/')) {
         suppressedWhenAudioSent = speechWakeLimiter.isSuppressed('bot-voice-1')
 
         return Promise.resolve(new Response('', { status: 200 }))
@@ -263,10 +263,10 @@ describe('MEP-832: meeting voice output V1 (output_audio + Google TTS)', () => {
     globalThis.fetch = ((url: string, init: RequestInit) => {
       const body = JSON.parse(init.body as string) as { message?: string }
 
-      if (url.includes('texttospeech.googleapis.com')) {
+      if (new URL(url).hostname === 'texttospeech.googleapis.com') {
         return Promise.resolve(new Response('tts down', { status: 503 }))
       }
-      if (url.includes('/send_chat_message/')) {
+      if (new URL(url).pathname.endsWith('/send_chat_message/')) {
         chatMessages.push(body.message ?? '')
 
         return Promise.resolve(new Response(JSON.stringify({ ok: true })))

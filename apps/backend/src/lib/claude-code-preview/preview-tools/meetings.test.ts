@@ -39,7 +39,13 @@ describe('meetingToolModule', () => {
       meetingToolModule({ teamId: 'team-allowed' }).definitions.map(
         (d) => (d as { name: string }).name,
       ),
-    ).toEqual(['meeting_join', 'meeting_chat', 'meeting_leave', 'meeting_transcript_read'])
+    ).toEqual([
+      'meeting_join',
+      'meeting_chat',
+      'meeting_speak',
+      'meeting_leave',
+      'meeting_transcript_read',
+    ])
   })
 
   test('approvedFirst never bypasses meeting_join even under Full Access on non-asking runtimes', async () => {
