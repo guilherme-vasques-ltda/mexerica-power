@@ -68,11 +68,18 @@ struct PoolState {
     /// Used at runtime to decide which thread can be resumed via `session/load`
     /// because it no longer has a live in-memory connection.
     suspended: HashMap<String, String>,
-    /// Whether each suspended session came from an agent that advertised
-    /// `loadSession`. Entries loaded from legacy `thread_map.json` default to
-    /// `true`; entries explicitly recorded as `false` fall back cleanly to
-    /// `session/new` (`session_reset = true`) instead of getting stuck.
-    suspended_resumable: HashMap<String, bool>,
+    /// Recorded `loadSession` capability per persisted/suspended thread_key,
+    /// mirrored into the `thread_resumable.json` sidecar while keeping
+    /// `thread_map.json` a flat `thread_key -> session_id` map.
+    /// - `Some(true)`: confirmed `loadSession`-capable (`Resumable`)
+    /// - `Some(false)`: confirmed non-`loadSession` (`NonResumable`)
+    /// - `None`: legacy entry from a flat `thread_map.json` (`LegacyUnknown`)
+    persisted_resumable: HashMap<String, bool>,
+    /// Suspended threads whose predecessor died unexpectedly (`!conn.alive()`).
+    /// Stored under `state.write()` alongside the teardown barrier so if the
+    /// initiating caller is cancelled mid-teardown, the next caller preserves
+    /// the dead-connection `session/new` fallback on non-`session_lost` load errors.
+    suspended_dead_rebuild: std::collections::HashSet<String>,
     /// In-flight proactive hibernation teardowns: thread_key → watch receiver
     /// that transitions from `InProgress` to `Completed` (or `Failed`) once the
     /// old child process group has exited and its admission permit is released.
@@ -115,7 +122,19 @@ impl OrderedFile {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SuspendedResumability {
+    Resumable,
+    NonResumable,
+    LegacyUnknown,
+}
+
 type MapSnapshot = (u64, HashMap<String, String>);
+type PersistedMappingSnapshot = (u64, HashMap<String, String>, Option<HashMap<String, bool>>);
+
+fn resumable_path_for(mapping_path: &Path) -> PathBuf {
+    mapping_path.with_file_name("thread_resumable.json")
+}
 
 pub struct SessionPool {
     state: Arc<RwLock<PoolState>>,
@@ -187,13 +206,17 @@ fn take_pause(
 }
 
 #[cfg(test)]
-fn take_any_pause(
+fn take_matching_pause(
     slot: &std::sync::Mutex<Option<TestPauseEntry>>,
+    keys: impl IntoIterator<Item = impl AsRef<str>>,
 ) -> Option<(Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>)> {
-    slot.lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .take()
-        .map(|(_, reached, resume)| (reached, resume))
+    let mut guard = slot.lock().unwrap_or_else(|e| e.into_inner());
+    let registered_key = guard.as_ref().map(|(key, _, _)| key.as_str())?;
+    if keys.into_iter().any(|k| k.as_ref() == registered_key) {
+        guard.take().map(|(_, reached, resume)| (reached, resume))
+    } else {
+        None
+    }
 }
 
 /// `meta` plus, under `ai.nuphos/spawnEnv`, what the session's spawn env adds to the pool's:
@@ -455,7 +478,7 @@ fn prepare_barriered_teardown(
     key: String,
     conn: Arc<Mutex<AcpConnection>>,
     sid: Option<&str>,
-    resumable: bool,
+    resumable: Option<bool>,
 ) -> PreparedTeardown {
     let teardown = state.teardown_handles.remove(&key);
     let permit = state.admission_permits.remove(&key);
@@ -468,8 +491,9 @@ fn prepare_barriered_teardown(
         state.activity.remove(&key);
         state.pgids.remove(&key);
         state.persisted.remove(&key);
+        state.persisted_resumable.remove(&key);
         state.suspended.remove(&key);
-        state.suspended_resumable.remove(&key);
+        state.suspended_dead_rebuild.remove(&key);
     }
     let (done_tx, done_rx) = tokio::sync::watch::channel(TeardownStatus::InProgress);
     state.hibernating.insert(key.clone(), done_rx.clone());
@@ -846,28 +870,32 @@ async fn setup_facade_session(
 /// stayed in `suspended`/`persisted`, the next message would `session/load` the same session while
 /// the old process still owns an in-flight turn.
 /// Forgets a thread's live connection state and records its suspended session id
-/// along with whether the agent advertised `loadSession`. Only resumable
-/// sessions are written to `state.persisted` (`thread_map.json`) so agents
-/// without `loadSession` never get stuck across a restart.
-fn suspend_entry(state: &mut PoolState, thread_id: &str, sid: &str, resumable: bool) {
+/// alongside its `loadSession` capability (`resumable`) for runtime and
+/// post-restart recovery. Keeps `thread_map.json` flat while mirroring
+/// capability into `thread_resumable.json`.
+fn suspend_entry(state: &mut PoolState, thread_id: &str, sid: &str, resumable: Option<bool>) {
     state.cancel_handles.remove(thread_id);
     state.steering_handles.remove(thread_id);
     state.activity.remove(thread_id);
     state.pgids.remove(thread_id);
     state.teardown_handles.remove(thread_id);
-    if resumable {
-        state
-            .persisted
-            .insert(thread_id.to_string(), sid.to_string());
-    } else {
-        state.persisted.remove(thread_id);
+    state.suspended_dead_rebuild.remove(thread_id);
+    state
+        .persisted
+        .insert(thread_id.to_string(), sid.to_string());
+    match resumable {
+        Some(flag) => {
+            state
+                .persisted_resumable
+                .insert(thread_id.to_string(), flag);
+        }
+        None => {
+            state.persisted_resumable.remove(thread_id);
+        }
     }
     state
         .suspended
         .insert(thread_id.to_string(), sid.to_string());
-    state
-        .suspended_resumable
-        .insert(thread_id.to_string(), resumable);
 }
 
 fn purge_session_entries(state: &mut PoolState, key: &str) {
@@ -878,8 +906,9 @@ fn purge_session_entries(state: &mut PoolState, key: &str) {
     state.pgids.remove(key);
     state.teardown_handles.remove(key);
     state.suspended.remove(key);
-    state.suspended_resumable.remove(key);
+    state.suspended_dead_rebuild.remove(key);
     state.persisted.remove(key);
+    state.persisted_resumable.remove(key);
     if state
         .hibernating
         .get(key)
@@ -1224,7 +1253,7 @@ impl SessionPool {
         let mapping_path = openab_dir.join("thread_map.json");
         let meta_path = openab_dir.join("session_meta.json");
         let credentials_root = openab_dir.join("credentials");
-        let suspended = Self::load_mapping(&mapping_path);
+        let (suspended, persisted_resumable) = Self::load_persisted_state(&mapping_path);
         let session_workdirs = Self::load_mapping(&meta_path);
         Self {
             state: Arc::new(RwLock::new(PoolState {
@@ -1237,8 +1266,9 @@ impl SessionPool {
                 pgids: HashMap::new(),
                 teardown_handles: HashMap::new(),
                 persisted: suspended.clone(),
-                suspended_resumable: suspended.keys().map(|k| (k.clone(), true)).collect(),
+                persisted_resumable,
                 suspended,
+                suspended_dead_rebuild: std::collections::HashSet::new(),
                 hibernating: HashMap::new(),
                 creating: HashMap::new(),
                 stopped_at: HashMap::new(),
@@ -1329,6 +1359,25 @@ impl SessionPool {
         }
     }
 
+    fn load_resumable_mapping(path: &Path) -> HashMap<String, bool> {
+        match std::fs::read_to_string(path) {
+            Ok(data) => serde_json::from_str(&data).unwrap_or_else(|e| {
+                warn!(path = %path.display(), error = %e, "corrupt resumable sidecar, treating entries as unknown");
+                HashMap::new()
+            }),
+            Err(_) => HashMap::new(),
+        }
+    }
+
+    fn load_persisted_state(
+        mapping_path: &Path,
+    ) -> (HashMap<String, String>, HashMap<String, bool>) {
+        let suspended = Self::load_mapping(mapping_path);
+        let mut resumable = Self::load_resumable_mapping(&resumable_path_for(mapping_path));
+        resumable.retain(|k, _| suspended.contains_key(k));
+        (suspended, resumable)
+    }
+
     fn credentials_lock(&self, thread_id: &str) -> Arc<Mutex<()>> {
         let mut locks = self
             .credentials_locks
@@ -1363,8 +1412,17 @@ impl SessionPool {
         }
     }
 
-    fn snapshot_mapping(&self, persisted: &HashMap<String, String>) -> MapSnapshot {
-        self.mapping_order.snapshot(persisted.clone())
+    #[cfg(test)]
+    fn snapshot_mapping(&self, persisted: &HashMap<String, String>) -> PersistedMappingSnapshot {
+        let (seq, map) = self.mapping_order.snapshot(persisted.clone());
+        (seq, map, None)
+    }
+
+    fn snapshot_mapping_state(&self, state: &PoolState) -> PersistedMappingSnapshot {
+        let (seq, persisted) = self.mapping_order.snapshot(state.persisted.clone());
+        let mut resumable = state.persisted_resumable.clone();
+        resumable.retain(|k, _| persisted.contains_key(k));
+        (seq, persisted, Some(resumable))
     }
 
     fn snapshot_meta(&self, workdirs: &HashMap<String, String>) -> MapSnapshot {
@@ -1395,8 +1453,48 @@ impl SessionPool {
         }
     }
 
-    async fn save_mapping(&self, snapshot: MapSnapshot) {
-        Self::write_snapshot(
+    async fn write_mapping_snapshot(
+        path: PathBuf,
+        order: Arc<OrderedFile>,
+        (seq, snapshot, resumable): PersistedMappingSnapshot,
+    ) {
+        let task = tokio::task::spawn_blocking(move || {
+            let mut written = order.written.lock().unwrap_or_else(|e| e.into_inner());
+            if seq <= *written {
+                return;
+            }
+            let result = serde_json::to_string_pretty(&snapshot)
+                .map_err(std::io::Error::other)
+                .and_then(|data| {
+                    let tmp = path.with_extension("json.tmp");
+                    std::fs::write(&tmp, data).and_then(|_| std::fs::rename(&tmp, &path))
+                });
+            if let Err(error) = result {
+                warn!(path = %path.display(), %error, "failed to persist session state");
+                return;
+            }
+            if let Some(resumable) = resumable {
+                let sidecar_path = resumable_path_for(&path);
+                let sidecar_res = serde_json::to_string_pretty(&resumable)
+                    .map_err(std::io::Error::other)
+                    .and_then(|data| {
+                        let tmp = sidecar_path.with_extension("json.tmp");
+                        std::fs::write(&tmp, data)
+                            .and_then(|_| std::fs::rename(&tmp, &sidecar_path))
+                    });
+                if let Err(error) = sidecar_res {
+                    warn!(path = %sidecar_path.display(), %error, "failed to persist session resumability sidecar");
+                }
+            }
+            *written = seq;
+        });
+        if let Err(error) = task.await {
+            warn!(%error, "session state writer failed");
+        }
+    }
+
+    async fn save_mapping(&self, snapshot: PersistedMappingSnapshot) {
+        Self::write_mapping_snapshot(
             self.mapping_path.clone(),
             Arc::clone(&self.mapping_order),
             snapshot,
@@ -1499,9 +1597,9 @@ impl SessionPool {
                                 key,
                                 removed,
                                 evict_sid.as_deref(),
-                                evict_resumable,
+                                Some(evict_resumable),
                             ));
-                            mapping = Some(self.snapshot_mapping(&state.persisted));
+                            mapping = Some(self.snapshot_mapping_state(&state));
                         } else {
                             warn!(evicted = %crate::redact::redact_session_ids(&key), "pool full but eviction candidate changed before removal");
                             conns_to_drop.push(expected_conn);
@@ -1671,9 +1769,9 @@ impl SessionPool {
                 thread_id.to_string(),
                 removed,
                 Some(&should_suspend),
-                true,
+                Some(true),
             );
-            let mapping = self.snapshot_mapping(&state.persisted);
+            let mapping = self.snapshot_mapping_state(&state);
             (should_suspend, prepared, mapping)
         };
         let (sid, prepared, mapping) = prepared;
@@ -1748,7 +1846,7 @@ impl SessionPool {
                             .get(thread_id)
                             .map(|(_, sid)| sid.clone())
                     }),
-                conn.supports_load_session,
+                Some(conn.supports_load_session),
             ),
             Err(_) => (
                 state.persisted.get(thread_id).cloned().or_else(|| {
@@ -1757,7 +1855,7 @@ impl SessionPool {
                         .get(thread_id)
                         .map(|(_, sid)| sid.clone())
                 }),
-                state.persisted.contains_key(thread_id),
+                state.persisted_resumable.get(thread_id).copied(),
             ),
         };
         if sid.is_some() {
@@ -1771,9 +1869,7 @@ impl SessionPool {
             sid.as_deref(),
             resumable,
         );
-        let mapping = sid
-            .is_some()
-            .then(|| self.snapshot_mapping(&state.persisted));
+        let mapping = sid.is_some().then(|| self.snapshot_mapping_state(&state));
         drop(state);
 
         // Release `guard_conn` before spawning teardown so `prepared.conn` is the sole Arc
@@ -1880,9 +1976,8 @@ impl SessionPool {
         // (or fail closed on `Failed`/closed) and recover `state.suspended`.
         const MAX_RESTORE_RETRIES: usize = 16;
         let mut had_existing = false;
-        let mut dead_connection_rebuilt = false;
         let mut attempts = 0usize;
-        let (saved_session_id, preserve_saved_sid) = loop {
+        let (saved_session_id, saved_resumability, preserve_saved_sid) = loop {
             attempts += 1;
             if attempts > MAX_RESTORE_RETRIES {
                 return Err(anyhow!(
@@ -1894,7 +1989,10 @@ impl SessionPool {
 
             enum RestoreSnapshot {
                 Wait(tokio::sync::watch::Receiver<TeardownStatus>),
-                Ready(Option<SessionGuard>, Option<(String, bool)>),
+                Ready(
+                    Option<SessionGuard>,
+                    Option<(String, SuspendedResumability, bool)>,
+                ),
             }
 
             let snapshot = {
@@ -1913,12 +2011,13 @@ impl SessionPool {
                         })
                     });
                     let suspended = state.suspended.get(thread_id).cloned().map(|sid| {
-                        let resumable = state
-                            .suspended_resumable
-                            .get(thread_id)
-                            .copied()
-                            .unwrap_or(true);
-                        (sid, resumable)
+                        let resumability = match state.persisted_resumable.get(thread_id).copied() {
+                            Some(true) => SuspendedResumability::Resumable,
+                            Some(false) => SuspendedResumability::NonResumable,
+                            None => SuspendedResumability::LegacyUnknown,
+                        };
+                        let from_dead_rebuild = state.suspended_dead_rebuild.contains(thread_id);
+                        (sid, resumability, from_dead_rebuild)
                     });
                     RestoreSnapshot::Ready(existing, suspended)
                 }
@@ -1949,15 +2048,19 @@ impl SessionPool {
             };
 
             let Some(guard) = existing else {
-                let (saved_sid, resumable) = match suspended_entry {
-                    Some((sid, resumable)) => (Some(sid), resumable),
-                    None => (None, false),
+                let (saved_sid, resumability, from_dead_rebuild) = match suspended_entry {
+                    Some((sid, resumability, from_dead_rebuild)) => {
+                        (Some(sid), resumability, from_dead_rebuild)
+                    }
+                    None => (None, SuspendedResumability::LegacyUnknown, false),
                 };
-                // Preserve the saved SID only when the suspended session came from
-                // a `loadSession`-capable agent and was cleanly suspended (not a
-                // dead-connection crash rebuild where a failing load must still
-                // fall back to `session/new`).
-                break (saved_sid, resumable && !dead_connection_rebuilt);
+                // Preserve the saved SID on transient `session/load` failures when
+                // the suspended session was cleanly suspended (not a dead-connection
+                // crash rebuild, even if the initiating caller was cancelled) and
+                // not known to be non-resumable.
+                let preserve =
+                    !from_dead_rebuild && resumability != SuspendedResumability::NonResumable;
+                break (saved_sid, resumability, preserve);
             };
 
             had_existing = true;
@@ -1996,7 +2099,7 @@ impl SessionPool {
                     .await?
                 {
                     ContextChangeSuspension::Suspended(sid) => {
-                        break (Some(sid), true);
+                        break (Some(sid), SuspendedResumability::Resumable, true);
                     }
                     ContextChangeSuspension::Reuse(guard) => {
                         return Ok(guard);
@@ -2019,9 +2122,10 @@ impl SessionPool {
                 }
                 // Under a single `state.write()`, verify this exact dead entry is
                 // still registered in `state.active`, remove it, install a
-                // barriered `PreparedTeardown` (retaining `admission_permit` and
-                // publishing `state.hibernating`), then await exit confirmation
-                // before looping back to read the authoritative SID.
+                // barriered `PreparedTeardown` (retaining `admission_permit`,
+                // publishing `state.hibernating`, and recording `suspended_dead_rebuild`
+                // so fallback semantics survive caller cancellation), then await exit
+                // confirmation before looping back to read the authoritative SID.
                 let prepared_dead = {
                     let mut state = self.state.write().await;
                     if let Some(removed) =
@@ -2033,11 +2137,14 @@ impl SessionPool {
                             thread_id.to_string(),
                             removed,
                             dead_sid.as_deref(),
-                            dead_resumable,
+                            Some(dead_resumable),
                         );
+                        if dead_sid.is_some() {
+                            state.suspended_dead_rebuild.insert(thread_id.to_string());
+                        }
                         let mapping = dead_sid
                             .is_some()
-                            .then(|| self.snapshot_mapping(&state.persisted));
+                            .then(|| self.snapshot_mapping_state(&state));
                         Some((prepared, mapping))
                     } else {
                         None
@@ -2061,7 +2168,6 @@ impl SessionPool {
                         )
                         .into());
                     }
-                    dead_connection_rebuilt = true;
                 } else {
                     // A concurrent path (`suspend_session_with_guard`, `cleanup_idle`,
                     // `reset_session`) already removed this dead connection; release
@@ -2328,7 +2434,15 @@ impl SessionPool {
         let mut resumed = false;
         if let Some(ref sid) = saved_session_id {
             if !new_conn.supports_load_session {
-                if preserve_saved_sid || restore_only {
+                // Only fail closed when restoring explicitly (`restore_only`) or
+                // when the saved session is *known* to be resumable (confirmed
+                // `loadSession: true`). Known non-resumable sessions and legacy
+                // flat-map entries with unknown capability fall back cleanly to
+                // `session/new` (`session_reset = true`, `is_fresh = false`).
+                if restore_only
+                    || (preserve_saved_sid
+                        && saved_resumability == SuspendedResumability::Resumable)
+                {
                     warn!(
                         thread_id = %crate::redact::redact_session_ids(thread_id),
                         session_id = %crate::redact::redact_session_ids(sid),
@@ -2525,15 +2639,19 @@ impl SessionPool {
                 conns_to_drop.push(new_conn);
                 (existing_guard, None, None)
             } else {
-                if cancel_session_id.is_empty() || !supports_load_session {
+                if cancel_session_id.is_empty() {
                     state.persisted.remove(thread_id);
+                    state.persisted_resumable.remove(thread_id);
                 } else {
                     state
                         .persisted
                         .insert(thread_id.to_string(), cancel_session_id.clone());
+                    state
+                        .persisted_resumable
+                        .insert(thread_id.to_string(), supports_load_session);
                 }
                 state.suspended.remove(thread_id);
-                state.suspended_resumable.remove(thread_id);
+                state.suspended_dead_rebuild.remove(thread_id);
                 state
                     .admission_permits
                     .insert(thread_id.to_string(), admission_permit);
@@ -2576,7 +2694,7 @@ impl SessionPool {
                         self.session_registrar.as_ref(),
                     );
                 }
-                let mapping = self.snapshot_mapping(&state.persisted);
+                let mapping = self.snapshot_mapping_state(&state);
 
                 // Persist workspace override only after session spawn succeeded (口渡 F2).
                 let meta = if working_dir_override.is_some() {
@@ -2967,7 +3085,7 @@ impl SessionPool {
             // Resetting a hung session drops the map's Arc but not the one the stuck task holds, so the
             // guard cannot revoke — do it synchronously here too (F3).
             revoke_facade_token_for_key(&mut state, thread_id, self.session_registrar.as_ref());
-            let mapping = self.snapshot_mapping(&state.persisted);
+            let mapping = self.snapshot_mapping_state(&state);
             let meta = self.snapshot_meta(&state.session_workdirs);
             (removed, had_active, mapping, meta)
         };
@@ -3042,9 +3160,9 @@ impl SessionPool {
                 key.clone(),
                 removed,
                 Some(&sid),
-                true,
+                Some(true),
             );
-            let mapping = self.snapshot_mapping(&state.persisted);
+            let mapping = self.snapshot_mapping_state(&state);
             (key, prepared, mapping)
         };
         let teardown_task = spawn_prepared_teardown(Arc::clone(&self.state), prepared);
@@ -3252,7 +3370,7 @@ impl SessionPool {
                             key,
                             removed_conn,
                             Some(&sid),
-                            true,
+                            Some(true),
                         );
                         hibernated.push((sid, prepared));
                     } else {
@@ -3263,7 +3381,7 @@ impl SessionPool {
                 if hibernated.is_empty() {
                     None
                 } else {
-                    Some(self.snapshot_mapping(&state.persisted))
+                    Some(self.snapshot_mapping_state(&state))
                 }
             }
         };
@@ -3412,7 +3530,10 @@ impl SessionPool {
 
         if !stale.is_empty() || !hung.is_empty() {
             #[cfg(test)]
-            if let Some((reached, resume)) = take_any_pause(&CLEANUP_IDLE_BEFORE_WRITE_PAUSE) {
+            if let Some((reached, resume)) = take_matching_pause(
+                &CLEANUP_IDLE_BEFORE_WRITE_PAUSE,
+                stale.iter().map(|(k, _, _)| k.as_str()),
+            ) {
                 reached.notify_one();
                 resume.notified().await;
             }
@@ -3478,7 +3599,7 @@ impl SessionPool {
                             key,
                             removed,
                             sid.as_deref(),
-                            resumable,
+                            Some(resumable),
                         ));
                     } else {
                         conns_to_drop.push(expected_conn);
@@ -3503,7 +3624,7 @@ impl SessionPool {
                         warn!(thread_id = %crate::redact::redact_session_ids(&key), "hung session was replaced before eviction; maps untouched");
                     }
                 }
-                let mapping = self.snapshot_mapping(&state.persisted);
+                let mapping = self.snapshot_mapping_state(&state);
                 let meta = self.snapshot_meta(&state.session_workdirs);
                 (mapping, meta)
             };
@@ -3556,15 +3677,12 @@ impl SessionPool {
         let (drained, pending_hibernations, mapping, count) = {
             let mut state = self.state.write().await;
             for (key, sid, resumable) in session_ids {
-                if resumable {
-                    state.persisted.insert(key.clone(), sid.clone());
-                } else {
-                    state.persisted.remove(&key);
-                }
-                state.suspended_resumable.insert(key.clone(), resumable);
+                state.persisted.insert(key.clone(), sid.clone());
+                state.persisted_resumable.insert(key.clone(), resumable);
+                state.suspended_dead_rebuild.remove(&key);
                 state.suspended.insert(key, sid);
             }
-            let mapping = self.snapshot_mapping(&state.persisted);
+            let mapping = self.snapshot_mapping_state(&state);
             let drained: Vec<Arc<Mutex<AcpConnection>>> =
                 state.active.drain().map(|(_, conn)| conn).collect();
             let count = drained.len();
@@ -3677,7 +3795,8 @@ mod tests {
             pgids: HashMap::new(),
             teardown_handles: HashMap::new(),
             suspended: HashMap::new(),
-            suspended_resumable: HashMap::new(),
+            persisted_resumable: HashMap::new(),
+            suspended_dead_rebuild: std::collections::HashSet::new(),
             hibernating: HashMap::new(),
             persisted: HashMap::new(),
             creating: HashMap::new(),
@@ -4417,10 +4536,11 @@ mod tests {
                 ("hung".to_string(), "session-hung".to_string()),
                 ("other".to_string(), "session-other".to_string()),
             ]),
-            suspended_resumable: HashMap::from([
+            persisted_resumable: HashMap::from([
                 ("hung".to_string(), true),
                 ("other".to_string(), true),
             ]),
+            suspended_dead_rebuild: std::collections::HashSet::new(),
             hibernating: HashMap::new(),
             persisted: HashMap::from([
                 ("hung".to_string(), "session-hung".to_string()),
@@ -5539,9 +5659,11 @@ for line in sys.stdin:
         let build_restarted_pool = |script_src: &str| {
             let script = dir.path().join("restarted_agent.py");
             std::fs::write(&script, script_src).unwrap();
-            let loaded_suspended = super::SessionPool::load_mapping(&mapping_path);
+            let (loaded_suspended, loaded_resumable) =
+                super::SessionPool::load_persisted_state(&mapping_path);
             let mut state = empty_pool_state();
             state.persisted = loaded_suspended.clone();
+            state.persisted_resumable = loaded_resumable;
             state.suspended = loaded_suspended;
             super::SessionPool {
                 state: Arc::new(tokio::sync::RwLock::new(state)),
@@ -7301,6 +7423,10 @@ for raw in sys.stdin:
             .acquire_session(key_ttl, None, &[], None)
             .await
             .expect("non-resumable agent must fall back cleanly to session/new after TTL");
+        assert!(
+            !g2.is_fresh(),
+            "post-TTL fallback for non-resumable session must report is_fresh == false"
+        );
         let (sid2, reset2) = pool
             .with_leased_connection(&g2, |conn| {
                 Box::pin(
@@ -7324,6 +7450,10 @@ for raw in sys.stdin:
             .acquire_session(key_ttl, None, &[], None)
             .await
             .expect("non-resumable agent must fall back cleanly after capacity eviction");
+        assert!(
+            !g3.is_fresh(),
+            "post-eviction fallback for non-resumable session must report is_fresh == false"
+        );
         let (sid3, reset3) = pool
             .with_leased_connection(&g3, |conn| {
                 Box::pin(
@@ -7336,27 +7466,256 @@ for raw in sys.stdin:
         assert_ne!(sid3, sid2);
         assert!(reset3);
 
-        // 3. Shutdown + restart from `thread_map.json`: non-resumable sessions must
-        //    not be persisted on disk and must start cleanly after restart.
+        // 3. Shutdown + restart from flat `thread_map.json` + `thread_resumable.json` sidecar:
+        //    known non-resumable session must stay in flat `thread_map.json`, record `false`
+        //    in the sidecar, and restore via `session/new` with `session_reset == true` and
+        //    `is_fresh == false`.
         pool.shutdown().await;
-        let persisted_on_disk =
-            super::SessionPool::load_mapping(&dir.path().join("thread_map.json"));
-        assert!(
-            !persisted_on_disk.contains_key(key_ttl),
-            "non-resumable sessions must not be persisted into thread_map.json"
-        );
+        let mapping_path = dir.path().join("thread_map.json");
+        let (persisted_on_disk, resumable_on_disk) =
+            super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(persisted_on_disk.get(key_ttl), Some(&sid3));
+        assert_eq!(resumable_on_disk.get(key_ttl), Some(&false));
+
         let restarted = test_pool_with_mock_agent(&dir, 1, None, None, false);
         {
             let mut state = restarted.state.write().await;
             state.persisted = persisted_on_disk.clone();
+            state.persisted_resumable = resumable_on_disk;
             state.suspended = persisted_on_disk;
         }
         let g4 = restarted
             .acquire_session(key_ttl, None, &[], None)
             .await
-            .expect("restarted pool must start cleanly for non-resumable agent");
+            .expect("restarted pool must fall back cleanly for known non-resumable session");
+        assert!(
+            !g4.is_fresh(),
+            "restarted known non-resumable session must report is_fresh == false"
+        );
+        let (sid4, reset4) = restarted
+            .with_leased_connection(&g4, |conn| {
+                Box::pin(
+                    async move { Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset)) },
+                )
+            })
+            .await
+            .unwrap();
         drop(g4);
+        assert_ne!(sid4, sid3);
+        assert!(
+            reset4,
+            "restarted known non-resumable session must report session_reset == true"
+        );
         restarted.shutdown().await;
+
+        // 4. Legacy flat `thread_map.json` with NO sidecar (`LegacyUnknown`) on a
+        //    non-`loadSession` agent must fall back cleanly instead of getting stuck,
+        //    reporting `session_reset == true` and `is_fresh == false`.
+        let legacy_dir = tempfile::tempdir().unwrap();
+        let legacy_key = "acp:legacy_no_load";
+        let legacy_sid = "sess_legacy_flat_1".to_string();
+        let legacy_mapping_path = legacy_dir.path().join("thread_map.json");
+        std::fs::write(
+            &legacy_mapping_path,
+            serde_json::to_string(&HashMap::from([(legacy_key, &legacy_sid)])).unwrap(),
+        )
+        .unwrap();
+        let (legacy_suspended, legacy_resumable) =
+            super::SessionPool::load_persisted_state(&legacy_mapping_path);
+        assert!(legacy_resumable.is_empty());
+        let legacy_pool = test_pool_with_mock_agent(&legacy_dir, 1, None, None, false);
+        {
+            let mut state = legacy_pool.state.write().await;
+            state.persisted = legacy_suspended.clone();
+            state.persisted_resumable = legacy_resumable;
+            state.suspended = legacy_suspended;
+        }
+        let g_legacy = legacy_pool
+            .acquire_session(legacy_key, None, &[], None)
+            .await
+            .expect("legacy flat entry on non-loadSession agent must fall back cleanly");
+        assert!(
+            !g_legacy.is_fresh(),
+            "legacy flat fallback must report is_fresh == false"
+        );
+        let (sid_legacy, reset_legacy) = legacy_pool
+            .with_leased_connection(&g_legacy, |conn| {
+                Box::pin(
+                    async move { Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset)) },
+                )
+            })
+            .await
+            .unwrap();
+        drop(g_legacy);
+        assert_ne!(sid_legacy, legacy_sid);
+        assert!(
+            reset_legacy,
+            "legacy flat fallback must report session_reset == true"
+        );
+        legacy_pool.shutdown().await;
+    }
+
+    /// Reproduces Important #2 (R9): if the first acquisition that initiates a
+    /// dead-connection rebuild is cancelled while teardown is blocked behind
+    /// `state.hibernating`, the next caller must STILL observe the recorded
+    /// `suspended_dead_rebuild` disposition and fall back cleanly to `session/new`
+    /// on a non-`session_lost` `session/load` error (`session_reset == true`,
+    /// `is_fresh == false`).
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn cancelled_dead_connection_rebuild_preserves_session_new_fallback_for_next_caller() {
+        use crate::acp::connection::ProcessTeardownHandle;
+
+        const FAILING_LOAD_MOCK: &str = r#"#!/usr/bin/env python3
+import json, os, sys
+
+counter_path = os.path.join(os.getcwd(), "sid_counter")
+def next_sid():
+    n = 0
+    if os.path.exists(counter_path):
+        n = int(open(counter_path).read().strip() or "0")
+    n += 1
+    with open(counter_path, "w") as f:
+        f.write(str(n))
+    return f"sess_dead_cancel_{n}"
+
+for raw in sys.stdin:
+    msg = json.loads(raw)
+    mid = msg.get("id")
+    method = msg.get("method")
+    if method == "initialize":
+        resp = {
+            "jsonrpc": "2.0",
+            "id": mid,
+            "result": {
+                "protocolVersion": 1,
+                "agentCapabilities": {"loadSession": True},
+                "agentInfo": {"name": "failing-load-mock", "version": "1.0"},
+            },
+        }
+    elif method == "session/new":
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {"sessionId": next_sid()}}
+    elif method == "session/load":
+        resp = {
+            "jsonrpc": "2.0",
+            "id": mid,
+            "error": {
+                "code": -32603,
+                "message": "Internal error",
+                "data": {"details": "thread already has an active writer"},
+            },
+        }
+    else:
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    sys.stdout.write(json.dumps(resp) + "\n")
+    sys.stdout.flush()
+"#;
+
+        let dir = tempfile::tempdir().unwrap();
+        let pool = Arc::new(test_pool_with_custom_agent(
+            &dir,
+            FAILING_LOAD_MOCK,
+            2,
+            60,
+            None,
+        ));
+        let key = "acp:cancelled_dead_rebuild";
+
+        let g1 = pool.acquire_session(key, None, &[], None).await.unwrap();
+        let (sid1, pgid1) = pool
+            .with_leased_connection(&g1, |conn| {
+                Box::pin(async move {
+                    conn.retire();
+                    Ok((
+                        conn.acp_session_id.clone().unwrap(),
+                        conn.child_pgid().unwrap(),
+                    ))
+                })
+            })
+            .await
+            .unwrap();
+        drop(g1);
+
+        // Hold dead-connection teardown in progress so we can cancel Caller 1 mid-teardown.
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel::<()>();
+        let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+        let entered_tx = std::sync::Mutex::new(Some(entered_tx));
+        let release_rx = std::sync::Mutex::new(release_rx);
+        let gated = ProcessTeardownHandle::mock(move || {
+            if let Some(tx) = entered_tx.lock().unwrap().take() {
+                let _ = tx.send(());
+            }
+            let _ = release_rx
+                .lock()
+                .unwrap()
+                .recv_timeout(std::time::Duration::from_secs(5));
+            crate::acp::connection::kill_process_group(pgid1);
+            true
+        });
+        {
+            let mut state = pool.state.write().await;
+            state
+                .teardown_handles
+                .insert(key.to_string(), gated.clone());
+            let conn = state.active.get(key).cloned().unwrap();
+            drop(state);
+            conn.lock().await.replace_teardown_handle(gated);
+        }
+
+        // Caller 1 initiates dead-connection rebuild and is cancelled while teardown is blocked.
+        let pool1 = Arc::clone(&pool);
+        let caller1 =
+            tokio::spawn(async move { pool1.acquire_session(key, None, &[], None).await });
+        tokio::task::spawn_blocking(move || {
+            entered_rx
+                .recv_timeout(std::time::Duration::from_secs(5))
+                .expect("caller 1 must start dead-connection teardown");
+        })
+        .await
+        .unwrap();
+        caller1.abort();
+        let _ = caller1.await;
+
+        // Release teardown -> detached task completes and clears `state.hibernating`,
+        // leaving `suspended` + `suspended_dead_rebuild` recorded for Caller 2.
+        release_tx.send(()).unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        loop {
+            if !pool.state.read().await.hibernating.contains_key(key) {
+                break;
+            }
+            assert!(std::time::Instant::now() < deadline);
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        assert!(
+            pool.state.read().await.suspended_dead_rebuild.contains(key),
+            "dead-connection rebuild disposition must survive caller cancellation"
+        );
+
+        // Caller 2 encounters the non-`session_lost` `-32603` error on `session/load`
+        // and must still fall back cleanly to `session/new` (`session_reset == true`, `is_fresh == false`).
+        let g2 = pool
+            .acquire_session(key, None, &[], None)
+            .await
+            .expect("second caller must preserve dead-connection session/new fallback");
+        assert!(!g2.is_fresh());
+        let (sid2, reset2) = pool
+            .with_leased_connection(&g2, |conn| {
+                Box::pin(
+                    async move { Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset)) },
+                )
+            })
+            .await
+            .unwrap();
+        drop(g2);
+        assert_ne!(sid2, sid1);
+        assert!(reset2);
+        assert!(
+            !pool.state.read().await.suspended_dead_rebuild.contains(key),
+            "dead-connection rebuild disposition must clear once replaced"
+        );
+
+        pool.shutdown().await;
     }
 
     /// Reproduces Important #3 (R8): if an autonomous `session/update` arrives
