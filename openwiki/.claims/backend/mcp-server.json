@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a7ab66fa07cfa1409b7b4cdc35bb94f78f506d08052e13d4f1afba4a18a68ce9",
+  "pageVersion": "sha256:e538b871bbde6c8a7c03dc860f16379d2fe2147ed898fcdb26ee694e25e94985",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -110,7 +110,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/mcp-editor-validation.ts",
-          "version": "repo-file-v1:sha256:2039b77456dc70c36fa80b98a55adf0be9adfa69923d64560436ad66d3c4926e"
+          "version": "repo-file-v1:sha256:bf763c3a99836a84590d5cbf0b616fbdad688a2e2acdd58b96cca3b9887f28bd"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/mcp-editor-validation.test.ts",
@@ -154,7 +154,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/mcp/remote-declaration.ts",
-          "version": "repo-file-v1:sha256:5dd9ff6fa5c8b65921c3a425346590ae33106bce656fbbc1245eb451418f5f95"
+          "version": "repo-file-v1:sha256:87a284cb9e7c82960a932f9bfbacf8d0c299484eb96f22b25f7578198b0ce0cc"
         }
       ]
     },
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
-          "version": "repo-file-v1:sha256:07e15ede30aa58e7d6a6536613c16a36b6a6db49f6f9315953792175b912db6f"
+          "version": "repo-file-v1:sha256:30bf89c9ad1960e6756a048a12dd8089e34e78b9b2bfb048f21b4d8574adff6e"
         }
       ]
     },
@@ -320,7 +320,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
-          "version": "repo-file-v1:sha256:07e15ede30aa58e7d6a6536613c16a36b6a6db49f6f9315953792175b912db6f"
+          "version": "repo-file-v1:sha256:30bf89c9ad1960e6756a048a12dd8089e34e78b9b2bfb048f21b4d8574adff6e"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
@@ -468,7 +468,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
-          "version": "repo-file-v1:sha256:07e15ede30aa58e7d6a6536613c16a36b6a6db49f6f9315953792175b912db6f"
+          "version": "repo-file-v1:sha256:30bf89c9ad1960e6756a048a12dd8089e34e78b9b2bfb048f21b4d8574adff6e"
         },
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-step-up.test.ts",
@@ -482,7 +482,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/mcp/remote-declaration.ts",
-          "version": "repo-file-v1:sha256:5dd9ff6fa5c8b65921c3a425346590ae33106bce656fbbc1245eb451418f5f95"
+          "version": "repo-file-v1:sha256:87a284cb9e7c82960a932f9bfbacf8d0c299484eb96f22b25f7578198b0ce0cc"
         },
         {
           "resource": "repo://apps/backend/src/lib/mcp/session-servers.ts",
@@ -491,6 +491,28 @@
         {
           "resource": "repo://apps/backend/src/lib/mcp/session-servers.test.ts",
           "version": "repo-file-v1:sha256:b7851859ce02126f74de9e41b57a4e8990d2264c5ae6485f4d2a1b2316fe678c"
+        }
+      ]
+    },
+    {
+      "id": "claim_93b44bfd678a5e79ef7602cdb46ea9cf",
+      "statement": "Desktop can test an MCP draft before saving, preview tool discovery and clear stale results on edit.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/probe.ts",
+          "version": "repo-file-v1:sha256:a4742a534ef11a42d2983216550a561d57a0dd5f66ec847dfb196b67a678b099"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/probe.test.ts",
+          "version": "repo-file-v1:sha256:395e662668d6559a14c60e92bdb99dc090fc5faf257452b732360fd7b362126d"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/connector-info/McpServerEditorDialog.probe.test.tsx",
+          "version": "repo-file-v1:sha256:db2222ff67a693e18d622b2aa55e6bd41b2f46c5634d6c9fc0b3cbf044ea9233"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/team-mcp-probe-auth.test.ts",
+          "version": "repo-file-v1:sha256:fa56c8cbad605f53e9c4fb47e2c565c42459c10955da26a0062facaee67bf2c1"
         }
       ]
     }

@@ -9,10 +9,10 @@ verified:
 sources:
   - id: openwiki-source-dd585fac04b577a955b69bc3
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/RuntimeEngine.kt
-  - id: openwiki-source-5a9f133fa13f1ee2fffaf711
-    resource: repo://apps/backend/bin/nuphos-admin
   - id: openwiki-source-faf9b23d544f7b940f16665f
     resource: repo://apps/backend/Dockerfile
+  - id: openwiki-source-5a9f133fa13f1ee2fffaf711
+    resource: repo://apps/backend/bin/nuphos-admin
   - id: openwiki-source-9cbadc6dcb63392414974201
     resource: repo://apps/backend/src/config.ts
   - id: openwiki-source-dfc3f3d00be60b2fcf4da454
@@ -91,12 +91,14 @@ sources:
     resource: repo://deploy/compose/README.md
   - id: openwiki-source-e90c01a336ac6b199c016e6b
     resource: repo://deploy/helm/README.md
+  - id: openwiki-source-502f218d23390c966904f648
+    resource: repo://deploy/mexerica/README.md
+  - id: openwiki-source-555b712697d7337c79673626
+    resource: repo://deploy/mexerica/backup/README.md
   - id: openwiki-source-b91cc9a9e395ed2f7bee2b8d
     resource: repo://deploy/mexerica/backup/backup.sh
   - id: openwiki-source-36804fffab892e468fd6ab51
     resource: repo://deploy/mexerica/backup/lib.sh
-  - id: openwiki-source-555b712697d7337c79673626
-    resource: repo://deploy/mexerica/backup/README.md
   - id: openwiki-source-4c2c2c55296cd9c7fd482dbd
     resource: repo://deploy/mexerica/backup/restaurar.sh
   - id: openwiki-source-6f9e7d679ce15a2c9c685b12
@@ -105,8 +107,6 @@ sources:
     resource: repo://deploy/mexerica/docker-compose.override.yml
   - id: openwiki-source-be356e181b38160067d73766
     resource: repo://deploy/mexerica/env.exemplo
-  - id: openwiki-source-502f218d23390c966904f648
-    resource: repo://deploy/mexerica/README.md
   - id: openwiki-source-17b8000b91e4fbc4d5feb938
     resource: repo://deploy/railway/README.md
   - id: openwiki-source-67805057d6901175c74f9b78
