@@ -236,7 +236,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:f2a284087ae448afd01b5f9f110158a8169d6c6f6d256a11801f79d4ca50db96"
+          "version": "repo-file-v1:sha256:3da3e0679b7c377519f86f4500c1d57ebd7bc42e45e4f842e7cb5adc48822f12"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
@@ -628,7 +628,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:f2a284087ae448afd01b5f9f110158a8169d6c6f6d256a11801f79d4ca50db96"
+          "version": "repo-file-v1:sha256:3da3e0679b7c377519f86f4500c1d57ebd7bc42e45e4f842e7cb5adc48822f12"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",

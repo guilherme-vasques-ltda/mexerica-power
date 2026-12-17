@@ -19,6 +19,10 @@ sources:
     resource: repo://apps/backend/src/index-app.ts
   - id: openwiki-source-78369e1a6b03f9e3861b48e2
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-connect.ts
+  - id: openwiki-source-349afaad567912d44edc1a0d
+    resource: repo://apps/backend/src/mexerica/area-preferences/routes.mongo.test.ts
+  - id: openwiki-source-cea03329499064efde729311
+    resource: repo://apps/backend/src/mexerica/area-preferences/store.ts
   - id: openwiki-source-7c9f476566def309c697869c
     resource: repo://apps/backend/src/mexerica/berga/agent-queues-tool.test.ts
   - id: openwiki-source-ccb6a9bf7e9b99088db4dc2e
@@ -167,6 +171,10 @@ sources:
     resource: repo://apps/desktop/src/lib/teamOverviewNav.test.ts
   - id: openwiki-source-816248b78f771ce7a184df3b
     resource: repo://apps/desktop/src/lib/teamOverviewNav.ts
+  - id: openwiki-source-f7e3ca53045358297e4136ac
+    resource: repo://apps/desktop/src/mexerica/areas/visibility.test.ts
+  - id: openwiki-source-ccf14677ab8c071cd6003630
+    resource: repo://apps/desktop/src/mexerica/areas/visibility.ts
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-e08f92b301f7df985ec582f1
@@ -437,6 +445,11 @@ check asks the server again. If access is denied, it does not send the edit.
 The server enables each area by default. An optional pilot list narrows
 access for that area. Account and team erasure remove the corresponding
 records. Personal tasks are separate from the two-person assignments below.
+
+Each person can turn **My tasks**, **People**, **Notes** and the calendar off.
+The choice is stored on the server for that person; the device is used only
+as a fallback. Turning an area off hides it on this device without deleting
+its records, and the switch is not visible to other members.
 
 ### Human shared tasks
 
