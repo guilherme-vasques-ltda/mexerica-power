@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:a14e70f4e6b5230543c911a41795676bfb970903ebcfc8a27548b9a352481fc8"
+          "version": "repo-file-v1:sha256:1085030cf8df42a1c580a396a4b00707e3991850ff32de6c07fc8dddf9bac041"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
@@ -305,6 +305,20 @@
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
           "version": "repo-file-v1:sha256:74045a0252395418ee78d1db4a0e17f82a6325b1bee786c1e7d70800360d4f0c"
+        }
+      ]
+    },
+    {
+      "id": "claim_126e18fe06c6e49eb232f171210dcfaf",
+      "statement": "Desktop tests run with Node's test runner using type stripping and module mocks over electron, src and local-runtime tests, and component tests run via scripts/test-ui.mjs with each file in its own bun test process.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/package.json",
+          "version": "repo-file-v1:sha256:1085030cf8df42a1c580a396a4b00707e3991850ff32de6c07fc8dddf9bac041"
+        },
+        {
+          "resource": "repo://apps/desktop/scripts/test-ui.mjs",
+          "version": "repo-file-v1:sha256:e940cdd423e752e1f6a322a651bff418d363e50e15100b2030398348b47fba90"
         }
       ]
     }
