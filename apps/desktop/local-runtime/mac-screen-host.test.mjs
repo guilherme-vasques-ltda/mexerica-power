@@ -253,7 +253,7 @@ test(
 )
 
 /** What the host's permission checks, as they ship, say on a Mac that has granted only `granted`. */
-function permissionFailure(granted, ownPermissions = false) {
+function permissionFailure(granted, ownPermissions = false, grantOnRequest = false) {
   const dir = mkdtempSync(path.join(tmpdir(), 'mac-screen-host-'))
   const program = path.join(dir, 'main.swift')
 
@@ -263,8 +263,9 @@ function permissionFailure(granted, ownPermissions = false) {
       'import Foundation',
       source.slice(source.indexOf('func fail('), source.indexOf('let arguments')),
       'let parentKey = "NUPHOS_MAC_SCREEN_PARENT"',
-      `func CGPreflightScreenCaptureAccess() -> Bool { ${String(granted.includes('screen'))} }`,
-      '@discardableResult func CGRequestScreenCaptureAccess() -> Bool { false }',
+      `var screenAllowed = ${String(granted.includes('screen'))}`,
+      'func CGPreflightScreenCaptureAccess() -> Bool { screenAllowed }',
+      `@discardableResult func CGRequestScreenCaptureAccess() -> Bool { screenAllowed = ${String(grantOnRequest)}; return screenAllowed }`,
       'let kAXTrustedCheckOptionPrompt = Unmanaged.passUnretained("AXTrustedCheckOptionPrompt" as CFString)',
       `func AXIsProcessTrustedWithOptions(_ options: CFDictionary?) -> Bool { ${String(granted.includes('input'))} }`,
       source.slice(source.indexOf('let permissionHolder'), source.indexOf('// MARK: - Socket')),
@@ -287,13 +288,14 @@ test(
     assert.deepEqual(permissionFailure([]), {
       status: 20,
       message:
-        'mac-screen-host: Allow Screen Recording for Mexerica in System Settings > Privacy & Security > Screen & System Audio Recording. If Mexerica is not in the list, click + to add it and turn it on, then quit and reopen Mexerica.',
+        'mac-screen-host: Allow Screen Recording for Mexerica in System Settings > Privacy & Security > Screen & System Audio Recording.',
     })
     assert.deepEqual(permissionFailure(['screen']), {
       status: 21,
       message: 'mac-screen-host: Allow Accessibility under System Settings > Privacy & Security.',
     })
     assert.deepEqual(permissionFailure(['screen', 'input']), { status: 0, message: '' })
+    assert.deepEqual(permissionFailure(['input'], false, true), { status: 0, message: '' })
     assert.deepEqual(permissionFailure([], true), {
       status: 20,
       message:
