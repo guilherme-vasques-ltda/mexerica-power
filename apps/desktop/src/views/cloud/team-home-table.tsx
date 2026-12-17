@@ -93,7 +93,6 @@ export function IntegrationCatalog({
   const personal = useMemo(() => matchingPersonalConnectors(terms), [terms])
   const plugins = Plugins.useCatalogGrid({ teamId, filter, catalog, rows, onAdd, onOpen })
   const allCategories = plugins.categories(withVisibleConnectors(catalog, terms, personal))
-  const { sections: visibleCategories, rest: showRest } = plugins.pickFrom(allCategories)
   const [personalProvider, setPersonalProvider] = useState<PersonalCredentialProvider | null>(null)
   const credentialsQuery = useQuery({
     queryKey: ['catalog-personal-credentials', personalProvider],
@@ -139,6 +138,24 @@ export function IntegrationCatalog({
   const openPersonalCredentials = (provider: PersonalCredentialProvider) =>
     setPersonalProvider(provider)
 
+  const search = (
+    <ConnectorSearch
+      catalog={catalog}
+      filter={filter}
+      onFilterChange={onFilterChange}
+      installed={installedKeys}
+      personal={personal.filter((item) => item.provider in PERSONAL_CATEGORY)}
+      {...plugins.searchProps(openPersonalCredentials)}
+      onPick={(item) => {
+        const installed = rows.filter((row) => row.provider === item.key)
+
+        if (item.key === 'github' || item.key === 'linear') openPersonalCredentials(item.key)
+        else if (installed.length > 0) onOpen(installed)
+        else onAdd(item.key)
+      }}
+    />
+  )
+
   if (personalProvider)
     return (
       <ConnectorServiceDetail
@@ -156,34 +173,23 @@ export function IntegrationCatalog({
 
   return (
     <div className="connector-quiet-focus flex-1 overflow-y-auto">
-      <div className="w-full px-6 pb-8 pt-2 selectable">
-        <header className="mb-8">
+      <div className="@container w-full px-6 pb-8 pt-2 selectable">
+        <header className={catalogTab === 'browse' ? 'mb-2' : 'mb-8'}>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h1 className="text-[24px] font-medium tracking-[-0.025em] text-main">
               {catalogTab === 'browse' ? t('Connectors') : t('Manage connections')}
             </h1>
             {catalogTab === 'browse' && (
-              <BrowseActions onAdd={onOpenAddModal} onManage={() => setCatalogTab('mine')} />
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="w-64">{search}</div>
+                <BrowseActions onAdd={onOpenAddModal} onManage={() => setCatalogTab('mine')} />
+              </div>
             )}
           </div>
           <p className="mb-5 mt-1.5 text-[13.5px] text-secondary">
             {t('Connect Nuphos to your code, data, cloud, and everyday tools.')}
           </p>
-          <ConnectorSearch
-            catalog={catalog}
-            filter={filter}
-            onFilterChange={onFilterChange}
-            installed={installedKeys}
-            personal={personal.filter((item) => item.provider in PERSONAL_CATEGORY)}
-            {...plugins.searchProps(openPersonalCredentials)}
-            onPick={(item) => {
-              const installed = rows.filter((row) => row.provider === item.key)
-
-              if (item.key === 'github' || item.key === 'linear') openPersonalCredentials(item.key)
-              else if (installed.length > 0) onOpen(installed)
-              else onAdd(item.key)
-            }}
-          />
+          {catalogTab !== 'browse' && search}
           {catalogTab !== 'browse' && (
             <div className="mt-5 flex gap-2">
               {(['mine', 'shared'] as const).map((tab) => (
@@ -226,74 +232,66 @@ export function IntegrationCatalog({
         )}
         {loading && <InstalledList loading rows={[]} filter={filter} onOpen={onOpen} />}
 
-        {catalogTab === 'browse' &&
-        (visibleCategories.length > 0 || personal.length > 0 || plugins.hasRows) ? (
-          <div className="space-y-8 pt-4">
-            <Plugins.CategoryChips grid={plugins} sections={allCategories} />
-            {visibleCategories.map((category) => (
-              <section key={category.id}>
-                <h2 className="mb-1.5 border-b border-line-control/55 pb-2.5 text-[13px] font-medium text-main">
-                  {category.title}
-                </h2>
-                <div className="-mx-2 grid grid-cols-1 gap-x-5 gap-y-0.5 sm:grid-cols-2">
-                  {category.items.map((item) => {
-                    const installed = rows.filter((row) => row.provider === item.key)
+        {catalogTab === 'browse' && (
+          <Plugins.ConnectorBrowse
+            grid={plugins}
+            sections={allCategories.map((category) => ({
+              id: category.id,
+              title: category.title,
+              cards: [
+                ...category.items.map((item) => {
+                  const installed = rows.filter((row) => row.provider === item.key)
 
-                    const personalProvider =
-                      item.key === 'github' || item.key === 'linear' ? item.key : null
-                    const own =
-                      personalProvider &&
-                      credentialsFor(credentialsQuery.data ?? null, personalProvider, teamId).at(0)
-                    const summary = summarizeConnection(item, installed, githubInstallations)
+                  const personalProvider =
+                    item.key === 'github' || item.key === 'linear' ? item.key : null
+                  const own =
+                    personalProvider &&
+                    credentialsFor(credentialsQuery.data ?? null, personalProvider, teamId).at(0)
+                  const summary = summarizeConnection(item, installed, githubInstallations)
+                  const connectedSummary = plugins.summary(
+                    item.key,
+                    own
+                      ? {
+                          text: installed.length
+                            ? t('{n} connections', { n: installed.length + 1 })
+                            : `${t('Only me')} · ${own.login}`,
+                          attention: summary?.attention ?? false,
+                        }
+                      : summary,
+                  )
 
-                    return (
+                  return {
+                    key: item.key,
+                    name: item.name,
+                    connected: connectedSummary !== null,
+                    shared:
+                      installed.some((row) => sharing?.[row.key]?.shared === true) ||
+                      plugins.flags(item.key).shared,
+                    node: (
                       <CatalogConnector
                         key={item.key}
                         item={item}
                         installed={installed}
-                        connectedSummary={plugins.summary(
-                          item.key,
-                          own
-                            ? {
-                                text: installed.length
-                                  ? t('{n} connections', { n: installed.length + 1 })
-                                  : `${t('Only me')} · ${own.login}`,
-                                attention: summary?.attention ?? false,
-                              }
-                            : summary,
-                        )}
+                        connectedSummary={connectedSummary}
                         sharingSummary={connectionOwnership(installed, sharing, own ? 1 : 0)}
                         onActivate={plugins.activate(item, personalProvider, setPersonalProvider)}
                         onAdd={onAdd}
                         onOpen={onOpen}
                       />
-                    )
-                  })}
-                  {category.personalItems.length > 0 && (
-                    <Plugins.CatalogPersonal
-                      grid={plugins}
-                      hideHeading
-                      teamId={teamId}
-                      items={category.personalItems}
-                      onOpenAccount={openPersonalCredentials}
-                    />
-                  )}
-                  <Plugins.CatalogCategoryCards grid={plugins} category={category.id} />
-                </div>
-              </section>
-            ))}
-            <Plugins.CatalogGrid grid={plugins} showRest={showRest} />
-          </div>
-        ) : catalogTab === 'browse' ? (
-          <div
-            role="status"
-            className="flex min-h-44 items-center justify-center text-[12.5px] text-tertiary"
-          >
-            {plugins.searching
-              ? t('Loading…')
-              : t('No connectors match “{query}”.', { query: filter.trim() })}
-          </div>
-        ) : null}
+                    ),
+                  }
+                }),
+                ...Plugins.personalCards({
+                  grid: plugins,
+                  items: category.personalItems,
+                  credentials: credentialsQuery.data ?? null,
+                  onOpenAccount: openPersonalCredentials,
+                }),
+              ],
+            }))}
+            query={filter.trim()}
+          />
+        )}
       </div>
     </div>
   )

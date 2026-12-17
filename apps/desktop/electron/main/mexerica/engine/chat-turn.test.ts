@@ -12,6 +12,7 @@ const runtime = {
   revision: 1,
   check: () => {},
   discard: () => {},
+  readModels: () => ({ available: ['local'], visible: ['local'] }),
 } as unknown as Runtime
 
 function systemPrompt(value: unknown) {

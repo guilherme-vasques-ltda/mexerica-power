@@ -21,6 +21,7 @@ import { usePersonalTasksEnabled } from '../personal-tasks/client'
 import { PERSONAL_TASKS_PAGE } from '../personal-tasks/contract'
 
 import { AppRail } from './AppRail'
+import { ListTop } from './AreaTitle'
 import { railTabPicker } from './railActions'
 import { useSidebarArchive } from './useSidebarArchive'
 import { useSidebarCounts } from './useSidebarCounts'
@@ -180,7 +181,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
     />
   )
 
-  const berga =
+  const bergaRow =
     bergaEnabled && teamId && userId ? (
       <BergaRow
         key={`${userId}:${teamId}`}
@@ -193,6 +194,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
         onOpenComputers={props.onOpenComputers}
       />
     ) : undefined
+  const berga = <ListTop teamView={teamView} page={context.page} berga={bergaRow} />
 
   return { rail, berga, changePage, archive }
 }

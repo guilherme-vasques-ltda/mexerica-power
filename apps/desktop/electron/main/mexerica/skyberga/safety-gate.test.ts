@@ -100,6 +100,21 @@ function fixture() {
   }
 }
 
+test('the desktop-owned process is denied even if the window has a harmless name', () => {
+  const f = fixture()
+
+  f.setSurface({ appPid: process.pid })
+  const target = { ...intent.target, appPid: process.pid }
+
+  assert.deepEqual(f.gate.action({ ...intent, target }), denied)
+  assert.deepEqual(
+    f.gate.action({ ...intent, target, action: 'type_text', args: { text: 'Olá' } }),
+    denied,
+  )
+  f.setSurface({ appPid: intent.target.appPid, bundleId: 'computer.mexerica.desktop' })
+  assert.deepEqual(f.gate.action(intent), denied)
+})
+
 test('gate maps human contention to 409, denies policy at 403 and fails closed on comm errors', () => {
   const f = fixture()
 

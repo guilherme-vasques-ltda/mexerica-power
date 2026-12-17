@@ -40,7 +40,7 @@ Base layer (openab)
     Vendored in openab/ from zeabur/openab@9638d349, a fork of
     openabdev/openab. Copyright (c) 2026 openabdev. See openab/LICENSE.
 
-  Debian and node:22-trixie-slim base packages
+  Debian and node:26-trixie-slim base packages
     Various (mostly GPL, LGPL, MIT, BSD). See the copyright files under
     /usr/share/doc in the image.
 

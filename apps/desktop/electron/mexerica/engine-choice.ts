@@ -12,13 +12,14 @@ import { t } from '../main/i18n.ts'
 import { engineCatalog, engineIssue, getLocalRuntimeState } from '../main/local-runtime/index.ts'
 import { offeredModel } from '../main/mexerica/ai-gateway-config.ts'
 import { isCompatibleConnection } from '../main/mexerica/compatible-connection.ts'
-import { profileSwitchEnabled } from '../main/mexerica/engine/activation.ts'
+import { modelListEnabled, profileSwitchEnabled } from '../main/mexerica/engine/activation.ts'
 import { unavailable } from '../main/mexerica/engine/bindings.ts'
 import { verifiedCard } from '../main/mexerica/engine/provider-checks.ts'
 
 import { engineWindow } from './app-window.ts'
 import { readLinks } from './connect-ai.ts'
 import { capable } from './engine-capabilities.ts'
+import { engineModels } from './engine-models.ts'
 import { confirmedVps } from './vps-engine.ts'
 
 import type { EngineSetup, EngineSwitch } from '../../src/mexerica/engine/contract'
@@ -182,7 +183,10 @@ async function engineForNewBot(
 
   if (
     !state.profiles.some(
-      (row) => row.runtimeId === source && row.ready && (!model || row.model === model),
+      (row) =>
+        row.runtimeId === source &&
+        row.ready &&
+        (!model || (row.models ?? [row.model]).includes(model)),
     )
   )
     throw unavailable()
@@ -266,10 +270,15 @@ export const engineChannels = {
 
     stillCurrent(account)
 
-    return profileSwitchEnabled(account.signal) ? { ...state, canSwitchProfiles: true } : state
+    return {
+      ...state,
+      ...(profileSwitchEnabled(account.signal) && { canSwitchProfiles: true }),
+      ...(modelListEnabled(account.signal) && { canChooseModels: true }),
+    }
   },
   'agent:engineConnect': setup,
   'agent:engineAdoptLegacy': adoptLegacy,
+  'agent:engineModels': engineModels,
   'agent:engineRemove': async (event: IpcMainInvokeEvent, instanceId: string) => {
     check(event)
     if (!engineCatalog || !id(instanceId) || !(await capable(await agentAccount())))
