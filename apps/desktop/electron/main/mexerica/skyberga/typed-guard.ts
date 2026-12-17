@@ -172,9 +172,10 @@ export function detectSelfLaunch(text: string): SelfLaunchVerdict | null {
   return inspectSelfLaunch(normalizeBackspaces(text).replace(/\\\r?\n/gu, ''), 0)
 }
 
-function applyCommittedChunk(state: ScopeState, chunk: string): ScopeState {
+function applyChunk(state: ScopeState, chunk: string, rejectOverflow = false): ScopeState {
   let { buffer, overflow } = state
 
+  if (rejectOverflow && overflow) return state
   for (const ch of chunk) {
     if (ch === '\b' || ch === '\u007f') buffer = buffer.slice(0, -1)
     else if ((ch === '\n' || ch === '\r') && !buffer.endsWith('\\')) {
@@ -183,6 +184,7 @@ function applyCommittedChunk(state: ScopeState, chunk: string): ScopeState {
     } else {
       buffer += ch
       if (buffer.length > TYPED_LINE_CAP) {
+        if (rejectOverflow) return { buffer: state.buffer, overflow: true }
         overflow = true
         buffer = buffer.slice(-TYPED_LINE_CAP)
       }
@@ -204,10 +206,10 @@ export class TypedLineTracker {
   private readonly scopes = new Map<string, ScopeState>()
 
   preview(scopeKey: string, chunk: string): { text: string; overflow: boolean } {
-    const existing = this.scopes.get(scopeKey)
-    const combined = normalizeBackspaces((existing?.buffer ?? '') + chunk)
+    const existing = this.scopes.get(scopeKey) ?? { buffer: '', overflow: false }
+    const combined = normalizeBackspaces(existing.buffer + chunk)
 
-    return { text: combined, overflow: Boolean(existing?.overflow) }
+    return { text: combined, overflow: applyChunk(existing, chunk, true).overflow }
   }
 
   commit(scopeKey: string, chunk: string): void {
@@ -226,7 +228,7 @@ export class TypedLineTracker {
 
       if (victim !== undefined) this.scopes.delete(victim)
     }
-    this.scopes.set(scopeKey, applyCommittedChunk(existing, chunk))
+    this.scopes.set(scopeKey, applyChunk(existing, chunk))
   }
 
   isDenied(
