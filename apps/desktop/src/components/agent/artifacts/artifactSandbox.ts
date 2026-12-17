@@ -76,7 +76,7 @@ export const TRUSTED_TYPES_DEFAULT =
 /** Error, key and click reporting every sandboxed page runs first; ends with `<base target="_blank">`. */
 export function artifactBootstrap(channel: string, nonce = ''): string {
   // Kept ES5 and self-contained: it runs before any of the artifact's own code.
-  const script = `${SANDBOX_FRAME_GUARD}(function(){
+  const script = `(function(){
 ${TRUSTED_TYPES_DEFAULT}
 var channel=${JSON.stringify(channel)};
 function send(message){try{parent.postMessage({nuphosArtifact:channel,type:'error',message:String(message).slice(0,2000)},'*')}catch(e){}}
@@ -117,7 +117,7 @@ try{parent.postMessage({nuphosArtifact:channel,type:'click',message:JSON.stringi
 // A viewport when the page brought none, and defaults that keep media inside a
 // narrow pane or a phone screen. :where() gives them no specificity, so the
 // artifact's rules win. The downloaded file (artifactExport.ts) gets them too.
-const SANDBOX_FRAME_GUARD = `(function(){
+export const SANDBOX_FRAME_GUARD = `(function(){
 var uncurry=Function.prototype.bind.bind(Function.prototype.call),gop=Object.getOwnPropertyDescriptor,Watch=MutationObserver;
 function get(proto,name){return uncurry(gop(proto,name).get)}
 function fn(proto,name){return uncurry(proto[name])}
@@ -198,7 +198,9 @@ window.open=function(url){try{open(new URL(String(url)).href)}catch(e){}return n
   return (
     '<meta http-equiv="x-dns-prefetch-control" content="off">' +
     `<meta http-equiv="Content-Security-Policy" content="${policy}">` +
-    (nonce ? `<script nonce="${nonce}">${script}</script>` : `<script>${script}</script>`)
+    (nonce
+      ? `<script nonce="${nonce}">${script}${SANDBOX_FRAME_GUARD}</script>`
+      : `<script>${script}${SANDBOX_FRAME_GUARD}</script>`)
   )
 }
 

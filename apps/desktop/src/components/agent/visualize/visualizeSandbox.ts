@@ -8,6 +8,7 @@
 // (electron/main/visualize-frame-guard.ts).
 
 import {
+  SANDBOX_FRAME_GUARD,
   artifactBootstrap,
   stripDeclarativeShadowRoots,
   withArtifactHead,
@@ -119,7 +120,7 @@ window.addEventListener('load',size);
 document.documentElement.setAttribute('data-theme',api.theme);
 })();`
 
-  return `<script>${script}</script>`
+  return `<script>${script}${SANDBOX_FRAME_GUARD}</script>`
 }
 
 export function visualizeSrcDoc(html: string, channel: string, theme: VisualizeTheme): string {
