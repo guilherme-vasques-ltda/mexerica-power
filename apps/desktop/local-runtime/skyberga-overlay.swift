@@ -144,6 +144,66 @@ private struct PointAnnotation: Decodable {
     var badge: String? { index.flatMap { (1...5).contains($0) ? String($0) : nil } }
 }
 
+private struct InkWirePoint: Decodable {
+    let x: CGFloat
+    let y: CGFloat
+    var valid: Bool { x.isFinite && y.isFinite && abs(x) < 100_000 && abs(y) < 100_000 }
+    var point: CGPoint { CGPoint(x: x, y: y) }
+}
+
+private struct InkWireOp: Decodable {
+    let op: String
+    let id: String?
+    let rect: WireRect?
+    let x: CGFloat?
+    let y: CGFloat?
+    let r: CGFloat?
+    let x1: CGFloat?
+    let y1: CGFloat?
+    let x2: CGFloat?
+    let y2: CGFloat?
+    let k: Int?
+    let text: String?
+    let label: String?
+    let color: String?
+    let width: CGFloat?
+    let straight: Bool?
+    let speed: Double?
+    let keep: Bool?
+    let ttlMs: Double?
+    let icon: String?
+    let points: [InkWirePoint]?
+}
+
+private func inkColor(from value: String?) -> NSColor {
+    switch value ?? "orange" {
+    case "orange": return orange
+    case "red": return NSColor(srgbRed: 220 / 255, green: 56 / 255, blue: 44 / 255, alpha: 1)
+    case "amber": return NSColor(srgbRed: 235 / 255, green: 168 / 255, blue: 32 / 255, alpha: 1)
+    case "green": return green
+    case "blue": return NSColor(srgbRed: 46 / 255, green: 125 / 255, blue: 230 / 255, alpha: 1)
+    case "white": return cream
+    case "black": return night
+    default:
+        guard let hex = value, hex.hasPrefix("#"), (hex.count == 7 || hex.count == 9),
+              let parsed = UInt64(hex.dropFirst(), radix: 16) else { return orange }
+        if hex.count == 7 {
+            return NSColor(
+                srgbRed: CGFloat((parsed >> 16) & 0xff) / 255,
+                green: CGFloat((parsed >> 8) & 0xff) / 255,
+                blue: CGFloat(parsed & 0xff) / 255,
+                alpha: 1
+            )
+        }
+        return NSColor(
+            srgbRed: CGFloat((parsed >> 24) & 0xff) / 255,
+            green: CGFloat((parsed >> 16) & 0xff) / 255,
+            blue: CGFloat((parsed >> 8) & 0xff) / 255,
+            alpha: CGFloat(parsed & 0xff) / 255
+        )
+    }
+}
+
 private struct Command: Decodable {
     let op: String
     let displayId: String?
@@ -154,6 +214,9 @@ private struct Command: Decodable {
     let action: String?
     let step: Int?
     let id: Int?
+    let inkId: Int?
+    let reason: String?
+    let inkOps: [InkWireOp]?
     let sessionId: String?
     let generation: Int?
     let requestId: String?
@@ -179,11 +242,28 @@ private final class OverlayPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
+private final class InkEntry {
+    let id: String
+    let keep: Bool
+    let bounds: CGRect
+    let layer: CALayer
+    var timer: DispatchWorkItem?
+
+    init(id: String, keep: Bool, bounds: CGRect, layer: CALayer) {
+        self.id = id
+        self.keep = keep
+        self.bounds = bounds
+        self.layer = layer
+    }
+}
+
 private final class Display {
     let panel: OverlayPanel
     let canvas: CALayer
     private let annotations: CALayer
+    private let inkLayer: CALayer
     private var annotationTimers: [DispatchWorkItem] = []
+    private var inkEntries: [InkEntry] = []
     let global: CGRect
     let screenId: CGDirectDisplayID
     let scale: CGFloat
@@ -221,7 +301,8 @@ private final class Display {
         root.contentsScale = scale
         canvas = CALayer()
         annotations = CALayer()
-        for layer in [canvas, annotations] {
+        inkLayer = CALayer()
+        for layer in [canvas, annotations, inkLayer] {
             layer.frame = view.bounds
             layer.contentsScale = scale
             layer.isGeometryFlipped = true
@@ -246,7 +327,7 @@ private final class Display {
         if immediate {
             canvas.removeAllAnimations()
             canvas.sublayers = nil
-            if annotations.sublayers?.isEmpty != false { panel.orderOut(nil) }
+            if annotations.sublayers?.isEmpty != false && inkLayer.sublayers?.isEmpty != false { panel.orderOut(nil) }
         } else if canvas.sublayers?.isEmpty == false {
             let item = DispatchWorkItem { [weak self] in self?.hide(immediate: true) }
             dismiss = item
@@ -613,6 +694,217 @@ private final class Display {
         else if canvas.sublayers?.isEmpty != false { panel.orderOut(nil) }
     }
 
+    func clearInk() -> Int {
+        let removed = inkEntries.count
+        inkEntries.forEach { $0.timer?.cancel(); $0.layer.removeFromSuperlayer() }
+        inkEntries.removeAll()
+        if annotations.sublayers?.isEmpty != false && canvas.sublayers?.isEmpty != false {
+            panel.orderOut(nil)
+        }
+        return removed
+    }
+
+    func applyInk(_ ops: [InkWireOp]) -> (drawnIds: [String], erased: Int, cleared: Int) {
+        var drawnIds: [String] = []
+        var erased = 0
+        var cleared = 0
+        let localPt: (CGPoint) -> CGPoint = { CGPoint(x: $0.x - self.global.minX, y: $0.y - self.global.minY) }
+        let localRect: (CGRect) -> CGRect = { CGRect(x: $0.minX - self.global.minX, y: $0.minY - self.global.minY, width: $0.width, height: $0.height) }
+
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for op in ops {
+            if op.op == "clear" {
+                cleared += clearInk()
+                continue
+            }
+            if op.op == "erase" {
+                if let targetId = op.id {
+                    let before = inkEntries.count
+                    inkEntries.removeAll { entry in
+                        if entry.id == targetId {
+                            entry.timer?.cancel()
+                            entry.layer.removeFromSuperlayer()
+                            return true
+                        }
+                        return false
+                    }
+                    erased += before - inkEntries.count
+                } else if let r = op.rect, r.valid {
+                    let region = localRect(r.rect)
+                    let before = inkEntries.count
+                    inkEntries.removeAll { entry in
+                        if entry.bounds.intersects(region) {
+                            entry.timer?.cancel()
+                            entry.layer.removeFromSuperlayer()
+                            return true
+                        }
+                        return false
+                    }
+                    erased += before - inkEntries.count
+                }
+                continue
+            }
+
+            guard inkEntries.count < 48 else { continue }
+            let keep = op.keep == true
+            if keep && inkEntries.filter(\.keep).count >= 32 { continue }
+            let entryId = op.id ?? UUID().uuidString
+            inkEntries.removeAll { entry in
+                if entry.id == entryId {
+                    entry.timer?.cancel()
+                    entry.layer.removeFromSuperlayer()
+                    return true
+                }
+                return false
+            }
+
+            let color = inkColor(from: op.color)
+            let lineWidth = min(max(op.width ?? 3, 1), 24)
+            let group = CALayer()
+            group.frame = inkLayer.bounds
+            group.contentsScale = scale
+            var entryBounds = CGRect.zero
+
+            switch op.op {
+            case "box":
+                guard let r = op.rect, r.valid else { continue }
+                let f = localRect(r.rect)
+                entryBounds = f
+                _ = shape(round(f, 8), color, lineWidth, fill: color.withAlphaComponent(0.12), parent: group)
+                if let lbl = op.label { drawInkPill(lbl, at: CGPoint(x: f.minX, y: max(4, f.minY - 26)), color: color, parent: group) }
+            case "ellipse":
+                guard let r = op.rect, r.valid else { continue }
+                let f = localRect(r.rect)
+                entryBounds = f
+                _ = shape(CGPath(ellipseIn: f, transform: nil), color, lineWidth, fill: color.withAlphaComponent(0.10), parent: group)
+                if let lbl = op.label { drawInkPill(lbl, at: CGPoint(x: f.minX, y: max(4, f.minY - 26)), color: color, parent: group) }
+            case "circle":
+                guard let x = op.x, let y = op.y, let r = op.r, x.isFinite, y.isFinite, r.isFinite, r > 0 else { continue }
+                let c = localPt(CGPoint(x: x, y: y))
+                let f = CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)
+                entryBounds = f
+                _ = shape(CGPath(ellipseIn: f, transform: nil), color, lineWidth, fill: color.withAlphaComponent(0.10), parent: group)
+                if let lbl = op.label { drawInkPill(lbl, at: CGPoint(x: f.minX, y: max(4, f.minY - 26)), color: color, parent: group) }
+            case "line":
+                guard let x1 = op.x1, let y1 = op.y1, let x2 = op.x2, let y2 = op.y2 else { continue }
+                let p1 = localPt(CGPoint(x: x1, y: y1)), p2 = localPt(CGPoint(x: x2, y: y2))
+                let path = CGMutablePath()
+                path.move(to: p1); path.addLine(to: p2)
+                entryBounds = path.boundingBox.insetBy(dx: -lineWidth, dy: -lineWidth)
+                _ = shape(path, color, lineWidth, parent: group)
+            case "arrow":
+                guard let x1 = op.x1, let y1 = op.y1, let x2 = op.x2, let y2 = op.y2 else { continue }
+                let p1 = localPt(CGPoint(x: x1, y: y1)), p2 = localPt(CGPoint(x: x2, y: y2))
+                let path = CGMutablePath()
+                path.move(to: p1)
+                let mid = CGPoint(x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2)
+                let ctrl = op.straight == true ? mid : CGPoint(x: mid.x, y: mid.y - 18)
+                if op.straight == true { path.addLine(to: p2) } else { path.addQuadCurve(to: p2, control: ctrl) }
+                let angle = atan2(p2.y - ctrl.y, p2.x - ctrl.x)
+                let head: CGFloat = max(10, lineWidth * 3.2)
+                path.move(to: p2)
+                path.addLine(to: CGPoint(x: p2.x - head * cos(angle - 0.45), y: p2.y - head * sin(angle - 0.45)))
+                path.move(to: p2)
+                path.addLine(to: CGPoint(x: p2.x - head * cos(angle + 0.45), y: p2.y - head * sin(angle + 0.45)))
+                entryBounds = path.boundingBox.insetBy(dx: -lineWidth, dy: -lineWidth)
+                _ = shape(path, color, lineWidth, parent: group)
+                if let lbl = op.label { drawInkPill(lbl, at: CGPoint(x: p1.x, y: max(4, p1.y - 24)), color: color, parent: group) }
+            case "stroke", "pen", "marker":
+                guard let pts = op.points, pts.count >= 2, pts.allSatisfy(\.valid) else { continue }
+                let path = CGMutablePath()
+                let mapped = pts.map { localPt($0.point) }
+                path.move(to: mapped[0])
+                for pt in mapped.dropFirst() { path.addLine(to: pt) }
+                let strokeColor = op.op == "marker" ? color.withAlphaComponent(0.38) : color
+                let strokeLayer = shape(path, strokeColor, lineWidth, parent: group)
+                entryBounds = path.boundingBox.insetBy(dx: -lineWidth, dy: -lineWidth)
+                if !reduced && (op.op == "pen" || op.op == "marker") {
+                    let speed = max(50, min(op.speed ?? 750, 4000))
+                    let anim = CABasicAnimation(keyPath: "strokeEnd")
+                    anim.fromValue = 0; anim.toValue = 1
+                    anim.duration = max(0.08, min(1.8, Double(entryBounds.width + entryBounds.height) / speed))
+                    strokeLayer.add(anim, forKey: "inkDraw")
+                }
+            case "step":
+                guard let x = op.x, let y = op.y, let k = op.k else { continue }
+                let p = localPt(CGPoint(x: x, y: y))
+                let badge = CGRect(x: p.x - 13, y: p.y - 13, width: 26, height: 26)
+                entryBounds = badge
+                _ = shape(round(badge, 13), night, 1.5, fill: color, parent: group)
+                text(String(k), frame: badge.insetBy(dx: 1, dy: 4), color: night, size: 13, parent: group)
+                if let lbl = op.label { drawInkPill(lbl, at: CGPoint(x: badge.maxX + 6, y: badge.minY), color: color, parent: group) }
+            case "label":
+                guard let x = op.x, let y = op.y, let txt = op.text else { continue }
+                let p = localPt(CGPoint(x: x, y: y))
+                entryBounds = drawInkPill(txt, at: p, color: color, parent: group)
+            case "text":
+                guard let x = op.x, let y = op.y, let txt = op.text else { continue }
+                let p = localPt(CGPoint(x: x, y: y))
+                let box = CGRect(x: p.x, y: p.y, width: min(360, max(60, CGFloat(txt.count) * 8 + 16)), height: 24)
+                entryBounds = box
+                text(txt, frame: box, color: color, size: 14, parent: group)
+            case "card", "answer":
+                guard let x = op.x, let y = op.y, let txt = op.text else { continue }
+                let p = localPt(CGPoint(x: x, y: y))
+                let maxW: CGFloat = op.op == "answer" ? 420 : 320
+                let lines = max(1, min(18, Int(ceil(Double(txt.count) / 42.0)) + txt.filter({ $0 == "\n" }).count))
+                let box = CGRect(
+                    x: min(max(8, p.x), max(8, inkLayer.bounds.maxX - maxW - 8)),
+                    y: min(max(8, p.y), max(8, inkLayer.bounds.maxY - CGFloat(lines * 18 + 24) - 8)),
+                    width: maxW,
+                    height: CGFloat(lines * 18 + 24)
+                )
+                entryBounds = box
+                _ = shape(round(box, 12), color.withAlphaComponent(0.75), 1.5, fill: night.withAlphaComponent(0.92), parent: group)
+                let labelLayer = CATextLayer()
+                labelLayer.contentsScale = scale
+                labelLayer.frame = box.insetBy(dx: 12, dy: 10)
+                labelLayer.isWrapped = true
+                labelLayer.string = txt
+                labelLayer.fontSize = 12.5
+                labelLayer.foregroundColor = cream.cgColor
+                group.addSublayer(labelLayer)
+            default: continue
+            }
+
+            inkLayer.addSublayer(group)
+            let entry = InkEntry(id: entryId, keep: keep, bounds: entryBounds, layer: group)
+            if !keep {
+                let ttl = max(1.0, (op.ttlMs ?? 6000) / 1000.0)
+                let expire = DispatchWorkItem { [weak self, weak entry] in
+                    guard let self, let entry else { return }
+                    entry.layer.removeFromSuperlayer()
+                    self.inkEntries.removeAll { $0 === entry }
+                    if self.inkEntries.isEmpty && self.annotations.sublayers?.isEmpty != false && self.canvas.sublayers?.isEmpty != false {
+                        self.panel.orderOut(nil)
+                    }
+                }
+                entry.timer = expire
+                DispatchQueue.main.asyncAfter(deadline: .now() + ttl, execute: expire)
+            }
+            inkEntries.append(entry)
+            drawnIds.append(entryId)
+        }
+        CATransaction.commit()
+        if !inkEntries.isEmpty { panel.orderFrontRegardless() }
+        return (drawnIds, erased, cleared)
+    }
+
+    @discardableResult
+    private func drawInkPill(_ title: String, at origin: CGPoint, color: NSColor, parent: CALayer) -> CGRect {
+        let w = min(260, max(56, CGFloat(title.count) * 7.5 + 22))
+        let box = CGRect(
+            x: min(max(4, origin.x), max(4, inkLayer.bounds.maxX - w - 4)),
+            y: min(max(4, origin.y), max(4, inkLayer.bounds.maxY - 26)),
+            width: w,
+            height: 24
+        )
+        _ = shape(round(box, 12), color, 1.5, fill: night.withAlphaComponent(0.9), parent: parent)
+        text(middleEllipsis(title), frame: box.insetBy(dx: 8, dy: 3), color: cream, size: 12, parent: parent)
+        return box
+    }
+
     func pointer(_ position: CGPoint) {
         let now = ProcessInfo.processInfo.systemUptime
         let sample = filter.smooth(position, at: now)
@@ -656,6 +948,7 @@ private final class Overlay {
     func hide() {
         displays.forEach { display in
             display.clearAnnotations()
+            _ = display.clearInk()
             display.hide(immediate: true)
         }
     }
@@ -673,6 +966,22 @@ private final class Overlay {
         }
         switch command.op {
         case "hide": displays.forEach { $0.hide() }
+        case "clearInk":
+            let cleared = displays.reduce(0) { $0 + $1.clearInk() }
+            send(["inkCleared": cleared, "reason": command.reason ?? "user"])
+            return
+        case "ink":
+            let ops = command.inkOps ?? []
+            let target = displays.first { String($0.screenId) == command.displayId } ?? displays.first
+            if let target {
+                let res = target.applyInk(ops)
+                if let inkId = command.inkId {
+                    send(["inkAck": inkId, "ok": true, "drawnIds": res.drawnIds, "erased": res.erased, "cleared": res.cleared])
+                }
+            } else if let inkId = command.inkId {
+                send(["inkAck": inkId, "ok": false, "drawnIds": [], "erased": 0, "cleared": 0])
+            }
+            return
         case "annotations":
             let values = command.freshAnnotations()
             displays.forEach { $0.drawAnnotations(values) }
@@ -778,6 +1087,22 @@ DispatchQueue.main.async {
 Thread.sleep(forTimeInterval: 0.213)
 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
 precondition(queueTestRan)
+private let decodedInk = try JSONDecoder().decode(Command.self, from: JSONSerialization.data(withJSONObject: [
+    "op": "ink",
+    "inkId": 7,
+    "inkOps": [
+        ["op": "arrow", "id": "a1", "x1": 10, "y1": 10, "x2": 120, "y2": 80, "color": "orange", "keep": true],
+        ["op": "card", "id": "c1", "x": 40, "y": 40, "text": "Click Save", "color": "#F58A1F"],
+    ],
+]))
+precondition(decodedInk.op == "ink" && decodedInk.inkId == 7 && decodedInk.inkOps?.count == 2)
+private let decodedClearInk = try JSONDecoder().decode(Command.self, from: JSONSerialization.data(withJSONObject: [
+    "op": "clearInk",
+    "reason": "user",
+]))
+precondition(decodedClearInk.op == "clearInk" && decodedClearInk.reason == "user")
+precondition(inkColor(from: "#FF0000").redComponent > 0.9)
+print("Skyberga overlay ink decode and palette checks passed")
 print("Skyberga overlay discards expired geometry after a delayed main queue")
 print("Skyberga point badge and drag-region checks passed")
 print("Skyberga overlay layout and motion checks passed")
@@ -795,7 +1120,7 @@ if Array(CommandLine.arguments.dropFirst()) == ["--key-prompt", "openrouter"] {
     let spaces = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { _ in overlay.rebuild() }
     DispatchQueue.global(qos: .userInteractive).async {
         while let line = readLine() {
-            if line.utf8.count <= 8192, let command = try? JSONDecoder().decode(Command.self, from: Data(line.utf8)) {
+            if line.utf8.count <= 32768, let command = try? JSONDecoder().decode(Command.self, from: Data(line.utf8)) {
                 DispatchQueue.main.async { overlay.apply(command) }
             }
         }

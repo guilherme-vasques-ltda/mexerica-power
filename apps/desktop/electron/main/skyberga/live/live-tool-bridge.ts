@@ -1,6 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 import { isActionIntent, routeLiveTool } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import {
+  routeLiveToolV15,
+  validateInkRequest,
+} from '../../../../../../packages/skyberga/src/v1.5.ts'
 import type {
   ActionIntent,
   LiveSnapshot,
@@ -8,6 +12,10 @@ import type {
   OverlayTarget,
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import type {
+  LiveToolV15,
+  NormalizedInkRequest,
+} from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { sameGrant } from '../../mexerica/skyberga/safety-gate.ts'
 import { fields } from '../../mexerica/skyberga/settings-wire.ts'
 import { readTool } from './live-tools-schema.ts'
@@ -21,7 +29,14 @@ type Context = {
 type Options = {
   context: (grant: SkybergaGrant) => Context | null
   submit: (intent: ActionIntent, turnId: string) => Promise<boolean>
+  negotiatedVersion?: string
+  submitInk?: (
+    request: NormalizedInkRequest,
+    grant: SkybergaGrant,
+    turnId: string,
+  ) => Promise<boolean>
 }
+type LiveCall = Omit<ToolCall, 'tool'> & { tool: LiveToolV15 }
 
 // The provider proposes a semantic selector. Main supplies the window, geometry and grant.
 export function createLiveToolBridge(options: Options) {
@@ -31,7 +46,7 @@ export function createLiveToolBridge(options: Options) {
   return async (
     snapshot: LiveSnapshot,
     grant: SkybergaGrant,
-    call: ToolCall,
+    call: LiveCall,
     signal: AbortSignal,
   ) => {
     if (stream !== signal) {
@@ -41,11 +56,53 @@ export function createLiveToolBridge(options: Options) {
     const input = call.input
     const config = snapshot.config
 
+    if (!config || signal.aborted || seen.has(call.id) || seen.size >= 256) return false
+
+    if (call.tool === 'draw') {
+      if (!options.submitInk) return false
+      const validated = validateInkRequest(input)
+
+      if (!validated.ok) return false
+      const fresh = options.context(grant)
+
+      if (!fresh) return false
+      const inputRef = randomUUID()
+      const route = routeLiveToolV15(
+        snapshot,
+        {
+          sessionId: grant.sessionId,
+          generation: grant.generation,
+          provider: config.provider,
+          credentialSource: config.credentialSource,
+          requestId: call.id,
+          tool: 'draw',
+          inputRef,
+        },
+        {
+          currentGrant: fresh.grant,
+          streamGrant: grant,
+          allowAct: fresh.allowAct,
+          consent: true,
+          capture: {
+            systemForbidden: false,
+            userForbidden: false,
+            secureInput: false,
+            tapActive: true,
+          },
+        },
+        options.negotiatedVersion ?? '1.4',
+      )
+
+      if (!route || route.policy !== 'read_only') return false
+      seen.add(call.id)
+      const local = options.context(grant)
+
+      if (!local || !sameGrant(local.grant, grant) || signal.aborted) return false
+
+      return options.submitInk(validated.request, local.grant, inputRef)
+    }
+
     if (
-      !config ||
-      signal.aborted ||
-      seen.has(call.id) ||
-      seen.size >= 256 ||
       !fields(input, ['label', 'role']) ||
       typeof input.role !== 'string' ||
       !/^AX[A-Za-z]{1,60}$/.test(input.role) ||

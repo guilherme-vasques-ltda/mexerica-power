@@ -78,6 +78,9 @@ export type SkybergaHudViewProps = {
   /** The person said yes to the first-time explanation of this mode. */
   onAcknowledged?: (mode: ExecutionMode) => void
   onReleaseFocus?: () => void
+  /** Number of active screen annotations; when > 0 with `onClearInk`, HUD shows Clear drawings. */
+  inkCount?: number
+  onClearInk?: () => void
 }
 
 /** The first-time question of a mode that acts, and what a choice of mode turns into. */
@@ -210,6 +213,8 @@ export function SkybergaHudView(props: SkybergaHudViewProps) {
     >
       <HudHeader
         view={header}
+        inkCount={props.inkCount}
+        onClearInk={props.onClearInk}
         onPress={header.headerAction === 'stop' ? props.onStop : props.onClose}
       />
       <HudLine view={view} />

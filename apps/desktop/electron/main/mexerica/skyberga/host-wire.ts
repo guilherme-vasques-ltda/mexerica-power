@@ -8,8 +8,17 @@ export type CropOffer = { id: string; generation: number; selectionId: string } 
 export type PanelRequest =
   | { type: 'cropAck'; id: string; accepted: boolean }
   | { type: 'send'; text: string }
-  | { type: 'settings'; part: 'jev' | 'protectedApps' | 'live' }
-  | { type: 'startVoice' | 'stopVoice' | 'cancelVoice' | 'releaseFocus' | 'close' | 'context' }
+  | { type: 'settings'; part: 'jev' | 'protectedApps' | 'live' | 'quick' }
+  | {
+      type:
+        | 'startVoice'
+        | 'stopVoice'
+        | 'cancelVoice'
+        | 'releaseFocus'
+        | 'close'
+        | 'context'
+        | 'clearInk'
+    }
 export type VoiceUpdate =
   | { type: 'phase'; phase: 'idle' | 'recording' | 'transcribing' }
   | { type: 'transcript'; text: string }
@@ -54,11 +63,20 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
     (fields(v, ['type', 'text']) && v.type === 'send' && text(v.text)) ||
     (fields(v, ['type', 'part']) &&
       v.type === 'settings' &&
-      (v.part === 'jev' || v.part === 'protectedApps' || v.part === 'live')) ||
+      (v.part === 'jev' ||
+        v.part === 'protectedApps' ||
+        v.part === 'live' ||
+        v.part === 'quick')) ||
     (fields(v, ['type']) &&
-      ['startVoice', 'stopVoice', 'cancelVoice', 'releaseFocus', 'close', 'context'].some(
-        (t) => t === v.type,
-      ))
+      [
+        'startVoice',
+        'stopVoice',
+        'cancelVoice',
+        'releaseFocus',
+        'close',
+        'context',
+        'clearInk',
+      ].some((t) => t === v.type))
   )
 }
 export function isVoiceUpdate(v: unknown): v is VoiceUpdate {

@@ -1,10 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcMain } from 'electron'
+
 import { raiseWindow } from '../../../window-raise.ts'
+
 import { HOST_IPC, isPanelRequest, isVoiceUpdate } from './host-wire.ts'
 import { frameOf } from './ipc.ts'
 import { matches } from './session-link.ts'
 import { SETTINGS_IPC, fields } from './settings-wire.ts'
+
 import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { WebContents } from 'electron'
@@ -13,6 +16,7 @@ export function registerPanelHost(
   state: PanelState,
   { active, controller, stop, crops }: NonNullable<ReturnType<typeof createDesktopSession>>,
   trusted: (sender: WebContents) => TrustedFrame | undefined,
+  onClearInk?: () => void,
 ) {
   // Only the two current main frames can exchange these messages. The isolated HUD
   // has no account API, microphone permission, or way to target another conversation.
@@ -43,6 +47,11 @@ export function registerPanelHost(
       return null
     if (request.type === 'context') return context.conversationId
     if (request.type === 'close') return stop()
+    if (request.type === 'clearInk') {
+      onClearInk?.()
+
+      return null
+    }
     if (request.type === 'releaseFocus') return state.hud.setFocus('passive')
     if (request.type === 'settings') raiseWindow(state.source)
     const { teamId, conversationId } = context

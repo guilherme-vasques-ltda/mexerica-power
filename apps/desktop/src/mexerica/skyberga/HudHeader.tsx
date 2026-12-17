@@ -16,7 +16,17 @@ const LINE: Record<HudTone, string> = {
 }
 const DOT: Record<HudTone, string> = { ...LINE, neutral: 'bg-line-focus' }
 
-export function HudHeader({ view, onPress }: { view: HudView; onPress: () => void }) {
+export function HudHeader({
+  view,
+  onPress,
+  inkCount = 0,
+  onClearInk,
+}: {
+  view: HudView
+  onPress: () => void
+  inkCount?: number
+  onClearInk?: () => void
+}) {
   const stop = view.headerAction === 'stop'
 
   return (
@@ -41,6 +51,16 @@ export function HudHeader({ view, onPress }: { view: HudView; onPress: () => voi
         <p className="text-[13.5px] font-bold leading-5 text-main">{view.title}</p>
         {view.subtitle && <p className="text-[12px] leading-4 text-secondary">{view.subtitle}</p>}
       </div>
+      {stop && onClearInk && inkCount > 0 && (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="h-[30px] shrink-0 self-start"
+          onClick={() => onClearInk()}
+        >
+          {sky('Clear drawings')}
+        </Button>
+      )}
       {/* Same place and size in every state: the way out is never somewhere new. */}
       <Button
         variant="secondary"

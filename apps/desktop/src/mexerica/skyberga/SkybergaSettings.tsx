@@ -147,7 +147,7 @@ export function SkybergaSettings({
     if (!settings) return
     const part = settingsDestination()
 
-    if (part === 'jev' || part === 'protectedApps' || part === 'live') {
+    if (part === 'jev' || part === 'protectedApps' || part === 'live' || part === 'quick') {
       document.getElementById(`skyberga-${part}`)?.scrollIntoView({ block: 'start' })
     }
   }, [settings])

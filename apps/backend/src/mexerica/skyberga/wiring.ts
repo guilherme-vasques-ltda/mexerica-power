@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 350] -- Keep Skyberga HTTP routes and tool module wiring in one owner. */
 import { randomUUID } from 'node:crypto'
 import type { Hono } from 'hono'
 import { createLiveSessionHandler } from '@/skyberga/live/live-session'
@@ -16,6 +17,7 @@ import {
   isSkybergaGrant,
 } from '../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
+import { handleSkybergaInk, inkToolDefinition } from './ink-tool'
 import { sameGrant, sameOwner } from './session-grant'
 import type { SessionOwner } from './session-grant'
 import { createSkybergaPolicy } from './session-policy'
@@ -73,13 +75,23 @@ const connect: Link = async (ctx, device) => {
 
 type Device = NonNullable<Awaited<ReturnType<Link>>>
 async function status(link: Device, expected?: SkybergaGrant) {
-  const reply = (await link.request('status')) as { grant?: unknown; cloudConsent?: unknown } | null
+  const reply = (await link.request('status')) as {
+    grant?: unknown
+    cloudConsent?: unknown
+    contractVersion?: unknown
+    inkEnabled?: unknown
+  } | null
   const grant = reply?.grant
 
   return isSkybergaGrant(grant) &&
     sameOwner(link.owner, grant) &&
     (!expected || sameGrant(grant, expected))
-    ? { grant, consent: reply?.cloudConsent === true }
+    ? {
+        grant,
+        consent: reply?.cloudConsent === true,
+        contractVersion: typeof reply?.contractVersion === 'string' ? reply.contractVersion : '1.4',
+        inkEnabled: reply?.inkEnabled === true,
+      }
     : null
 }
 type App = Hono<{ Variables: TeamAuthVariables & ConversationTeamAuthVariables }>
@@ -191,6 +203,7 @@ async function prepareBrowser(link: Device, grant: SkybergaGrant, args: Record<s
 export function skybergaModules(
   on = enabled,
   open: Link = connect,
+  inkOn: () => boolean = () => false,
 ): (() => Promise<PreviewToolModule>)[] {
   if (!on()) return []
   const definitions = Object.entries(skybergaTools).map(([name, { description, actions }]) => ({
@@ -210,11 +223,13 @@ export function skybergaModules(
     },
   }))
 
+  const allDefinitions = inkOn() ? [...definitions, inkToolDefinition] : definitions
+
   return [
     async () => ({
-      definitions,
-      handlers: (ctx) =>
-        Object.fromEntries(
+      definitions: allDefinitions,
+      handlers: (ctx) => ({
+        ...Object.fromEntries(
           definitions.map(({ name }) => [
             name,
             async (raw: Record<string, unknown>) => {
@@ -294,6 +309,24 @@ export function skybergaModules(
             },
           ]),
         ),
+        ...(inkOn()
+          ? {
+              skyberga_ink: (raw: Record<string, unknown>) =>
+                handleSkybergaInk({
+                  raw,
+                  ctx,
+                  enabled: on,
+                  inkEnabled: inkOn,
+                  resolveLink: async (toolCtx, device) => {
+                    const link = await open(toolCtx, device)
+                    const live = link && (await status(link))
+
+                    return link && live ? { ...live, request: link.request } : null
+                  },
+                }),
+            }
+          : {}),
+      }),
     }),
   ]
 }

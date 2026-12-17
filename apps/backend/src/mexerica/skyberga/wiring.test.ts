@@ -139,3 +139,51 @@ test('only an authenticated team can check the selected desktop before session s
   expect((await app.request(url + 'different')).status).toBe(403)
   expect((await routes(false).request('/teams/team' + url + 'mac')).status).toBe(404)
 })
+
+test('skyberga_ink negotiates v1.5 + flag, blocks secrets server-side and relays valid batches', async () => {
+  let contractVersion = '1.4'
+  let inkEnabled = false
+  let relayed = 0
+  const mod = await skybergaModules(
+    () => true,
+    async () => ({
+      owner,
+      request: async (op) => {
+        if (op === 'status') return { grant, contractVersion, inkEnabled }
+        if (op === 'ink') {
+          relayed++
+
+          return { ok: true, drawnIds: ['a1'], modelMessage: 'Ink updated (drawn=1 [a1]).' }
+        }
+        throw new Error(`Unexpected op ${op}`)
+      },
+    }),
+    () => true,
+  )[0]!()
+  const handlers = mod.handlers(ctx)
+  const valid = { ops: [{ op: 'label', id: 'a1', target: '#save', text: 'Click Save' }] }
+
+  // Desktop on 1.4 refuses ink cleanly without relaying.
+  expect(await handlers.skyberga_ink!(valid)).toMatchObject({ isError: true })
+  expect(relayed).toBe(0)
+
+  // Desktop on 1.5 with ink flag still off refuses ink cleanly.
+  contractVersion = '1.5'
+  expect(await handlers.skyberga_ink!(valid)).toMatchObject({ isError: true })
+  expect(relayed).toBe(0)
+
+  // Secret request is blocked before touching desktop even with v1.5 + inkEnabled.
+  inkEnabled = true
+  expect(
+    await handlers.skyberga_ink!({
+      ops: [{ op: 'card', target: '#1', text: 'Digite sua senha para entrar' }],
+    }),
+  ).toMatchObject({ isError: true })
+  expect(relayed).toBe(0)
+
+  // Valid v1.5 request relays cleanly and returns drawnIds.
+  const ok = await handlers.skyberga_ink!(valid)
+
+  expect(ok.isError).toBeFalsy()
+  expect(relayed).toBe(1)
+})

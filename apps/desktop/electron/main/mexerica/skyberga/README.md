@@ -55,3 +55,9 @@ recovery once a second. Recovery never sends a command or starts another generat
 - `preferences.ts` persists optional `quick` feature flags (`enabled`, `ink`, `instant`, `instantInShow`, `voiceLocalOnly`, `voiceContinuous`, `wakeWord`, `verify`, `verifyRetryOnce`, `flow`), all defaulting to `false` (wake word `"skyberga"`). Older persisted preference files without `quick` remain valid and load with all Quick flags disabled.
 - Both `preferences.ts` and `effectiveQuickSettings` enforce the switch hierarchy: when the master Skyberga switch (`enabled`) is off, no Quick flag can be enabled or take effect; when `quick.enabled` is off, child Quick flags cannot be enabled or take effect.
 - `apps/desktop/local-runtime/skyberga-fixture.swift` adds the `Skyberga Practice` window (`--practice`, `--locale en|pt-BR`, and `practice:*` stdin commands) for local latency and verification tests alongside the existing fixture window, exercised by `skyberga-smoke.mjs` and `apps/desktop/scripts/mexerica/skyberga-bench.mjs`.
+
+## Screen annotations (`ink`, contract 1.5 — Phase 1)
+
+- `packages/skyberga/src/v1.5.ts` and `ink.ts` add contract version `1.5` additively without altering `1.1–1.4`, defining `INK_LIMITS`, `validateInkRequest`, `parseInkLines`, `checkInkBudget`, `LIVE_TOOLS_V15` (`draw`), and `supportsContractVersion`.
+- `ink-controller.ts` validates requests in main, checks `quick.ink` flag, active grant, pause/lock/protected-app/HUD boundaries, converts frame pixels and `#target` references to screen points, relays to `overlay-host.ts` (`ink`/`clearInk`), and notifies the model when the user clears drawings.
+- `skyberga-overlay.swift` renders ink ops on a dedicated `inkLayer` keeping `ignoresMouseEvents = true`, `sharingType = .none`, `reduce motion` support, and TTL/`keep` limits.
