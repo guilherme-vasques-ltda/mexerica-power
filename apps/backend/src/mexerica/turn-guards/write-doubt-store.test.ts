@@ -272,6 +272,15 @@ describe('write-doubt store atomic state transitions', () => {
 
     await recordOpenWriteStep(baseStep('o1', { canonicalTool: 'Edit', now }), {}, col)
     expect((await col.findOne({ toolCallId: 'o1' }))?.expiresAt).toBeInstanceOf(Date)
+    expect((await col.findOne({ toolCallId: 'o1' }))?.argSummary).toBe('{"command":"ls"}')
+    // Follow-up tool_call_update without rawInput must not blank existing argSummary/inputHash.
+    await recordOpenWriteStep(
+      baseStep('o1', { canonicalTool: 'Edit', inputHash: 'empty', argSummary: '', now }),
+      { inProgress: true },
+      col,
+    )
+    expect((await col.findOne({ toolCallId: 'o1' }))?.argSummary).toBe('{"command":"ls"}')
+    expect((await col.findOne({ toolCallId: 'o1' }))?.inputHash).toBe('abcd1234')
 
     await recordOpenWriteStep(baseStep('c1', { canonicalTool: 'channel_post', now }), {}, col)
     await promoteSessionOpenStepsToDoubt('t1', 's1', 'timeout', col, now)

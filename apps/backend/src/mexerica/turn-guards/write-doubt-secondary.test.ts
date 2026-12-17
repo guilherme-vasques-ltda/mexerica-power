@@ -6,6 +6,7 @@ import {
   approveAppForComputerUse,
 } from '@/lib/claude-code-preview/preview-tools/local-cua-approval'
 import { useDb } from '@/lib/test/doubles/db'
+import { askChatCardOutcome } from '@/mexerica/computer-access/access-card'
 import { commandApproval } from '@/mexerica/computer-access/command-approval'
 
 import { promoteSessionOpenStepsToDoubt, recordOpenWriteStep } from './write-doubt-store'
@@ -227,5 +228,90 @@ describe('secondary approval doors block Full Access under active write doubts',
 
     expect(out.isError).toBe(true)
     expect(waits).toBe(2)
+  })
+
+  test('commandApproval keeps doubt open on superseded, cancelled, or failing card outcomes', async () => {
+    await recordOpenWriteStep({
+      teamId: 't-sec',
+      sessionId: 's-cancel',
+      toolCallId: 'exec-cancel-1',
+      turnKey: 'turn-1',
+      canonicalTool: 'local_exec',
+      displayName: 'local_exec',
+      inputHash: 'hc',
+      argSummary: 'git push origin main',
+    })
+    await promoteSessionOpenStepsToDoubt('t-sec', 's-cancel', 'timeout')
+
+    const outcomes = [
+      {
+        status: 'decided' as const,
+        decision: { payload: { decision: 'rejected', reason: 'superseded_by_user_message' } },
+      },
+      { status: 'unanswered' as const, payload: {}, cardText: 'cancelled' },
+      { status: 'unanswered' as const, payload: { timedOut: true }, cardText: 'timed out' },
+      { status: 'decided' as const, decision: { payload: { decision: 'rejected' } } },
+    ]
+    let asks = 0
+    const askWith = async (
+      ctx: { userId: string; sessionId: string; conversationOwnerUserId?: string },
+      input: Parameters<typeof askChatCardOutcome>[1],
+    ) => {
+      asks++
+      const next = outcomes.shift()
+
+      if (!next) throw new Error('wait store error')
+
+      return askChatCardOutcome(ctx, input, {
+        publish: async () => {},
+        register: async () => {},
+        awaitDecision: async () => next,
+        timeoutMs: 1_000,
+      })
+    }
+    const approve = commandApproval(
+      { userId: 'u1', teamId: 't-sec', sessionId: 's-cancel', origin: 'user' },
+      undefined,
+      { bypass: async () => true, ask: askWith, ownerBotChat: async () => null },
+    )!
+
+    // 1. Superseded -> NOT_APPROVED, doubt stays open -> next call still prompts.
+    expect(await approve({ deviceId: 'd1', label: 'Mac' }, 'git push origin main')).toContain(
+      'not approved',
+    )
+    // 2. Non-timeout unanswered -> NOT_APPROVED, doubt stays open.
+    expect(await approve({ deviceId: 'd1', label: 'Mac' }, 'git push origin main')).toContain(
+      'not approved',
+    )
+    // 3. Timeout -> unanswered notice, doubt stays open.
+    expect(await approve({ deviceId: 'd1', label: 'Mac' }, 'git push origin main')).toContain(
+      'did not arrive in time',
+    )
+    expect(asks).toBe(3)
+    // Different command so unanswered cache does not short-circuit; explicit deny settles doubt.
+    expect(await approve({ deviceId: 'd1', label: 'Mac' }, 'git push origin feat')).toContain(
+      'not approved',
+    )
+    expect(asks).toBe(4)
+
+    // Thrown ask error while re-doubted also keeps doubt open.
+    await recordOpenWriteStep({
+      teamId: 't-sec',
+      sessionId: 's-cancel',
+      toolCallId: 'exec-cancel-2',
+      turnKey: 'turn-2',
+      canonicalTool: 'local_exec',
+      displayName: 'local_exec',
+      inputHash: 'hc2',
+      argSummary: 'git push',
+    })
+    await promoteSessionOpenStepsToDoubt('t-sec', 's-cancel', 'timeout')
+    expect(await approve({ deviceId: 'd1', label: 'Mac' }, 'git push origin x')).toContain(
+      'not approved',
+    )
+    expect(asks).toBe(5)
+    expect(
+      await col.findOne({ teamId: 't-sec', sessionId: 's-cancel', state: 'doubt' }),
+    ).not.toBeNull()
   })
 })

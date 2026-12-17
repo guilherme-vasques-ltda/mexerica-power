@@ -207,7 +207,7 @@ export function commandApproval(
           ...(protectedCard && { protectedCard }),
         },
       )
-      .catch(() => 'rejected' as const)
+      .catch(() => 'cancelled' as const)
 
     if (outcome === 'approved') {
       if (doubted)
@@ -221,25 +221,26 @@ export function commandApproval(
 
       return null
     }
-    if (outcome !== 'unanswered') {
-      if (doubted)
-        await settleWriteDoubtsForSecondaryApproval(
-          turn.teamId,
-          turn.sessionId,
-          toolName,
-          'rejected_by_user',
-          actor,
-        )
+    if (outcome === 'unanswered') {
+      unanswered.set(repeatKey, Date.now())
+      for (const oldest of unanswered.keys()) {
+        if (unanswered.size <= UNANSWERED_KEPT) break
+        unanswered.delete(oldest)
+      }
 
-      return NOT_APPROVED
+      return attended ? NOT_ANSWERED : NOT_ANSWERED_UNATTENDED
     }
-    unanswered.set(repeatKey, Date.now())
-    for (const oldest of unanswered.keys()) {
-      if (unanswered.size <= UNANSWERED_KEPT) break
-      unanswered.delete(oldest)
+    if (outcome === 'rejected' && doubted) {
+      await settleWriteDoubtsForSecondaryApproval(
+        turn.teamId,
+        turn.sessionId,
+        toolName,
+        'rejected_by_user',
+        actor,
+      )
     }
 
-    return attended ? NOT_ANSWERED : NOT_ANSWERED_UNATTENDED
+    return NOT_APPROVED
   }
 }
 

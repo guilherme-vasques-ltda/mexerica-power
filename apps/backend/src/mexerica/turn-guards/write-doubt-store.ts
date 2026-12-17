@@ -131,8 +131,9 @@ export async function recordOpenWriteStep(
           state: 'open',
           canonicalTool: input.canonicalTool,
           displayName: input.displayName,
-          inputHash: input.inputHash,
-          argSummary: input.argSummary,
+          ...(input.argSummary || !existing.argSummary
+            ? { inputHash: input.inputHash, argSummary: input.argSummary }
+            : {}),
           updatedAt: now,
           expiresAt: closedExpiry(now),
           ...(canOpenWaiting ? { startedAt: now } : {}),

@@ -137,13 +137,16 @@ describe('write-doubt classification', () => {
   test('redacts inline Bearer tokens, URL creds, CLI flags, and env vars in commands', () => {
     const summary = summarizeRedactedArgs({
       command:
-        'API_KEY=secret_val_123 GITHUB_TOKEN="ghp_tok456" curl -H "Authorization: Bearer tok_live_xyz789" --token cli_tok https://svc:pw99@api.example/x',
+        'API_KEY=secret_val_123 GITHUB_TOKEN="ghp_tok456" curl -H "Authorization: Bearer tok_live_xyz789" -H "X-Api-Key: hdr_key_55" -H "Authorization: Basic dXNlcjpwYXNz" --token cli_tok https://svc:pw99@api.example/x https://ghp_urltok@github.com/org/repo',
     })
 
     expect(summary).not.toContain('secret_val_123')
     expect(summary).not.toContain('ghp_tok456')
     expect(summary).not.toContain('tok_live_xyz789')
+    expect(summary).not.toContain('hdr_key_55')
+    expect(summary).not.toContain('dXNlcjpwYXNz')
     expect(summary).not.toContain('pw99')
+    expect(summary).not.toContain('ghp_urltok')
     expect(summary).not.toContain('cli_tok')
     expect(summary).toContain('[redacted]')
   })

@@ -10,7 +10,12 @@ const SENSITIVE_AUTH_RE =
   /api[-_]?key|auth(?:orization)?|private[-_]?key|credential|session[-_]?id/iu
 const CONTROL_CHARS = /\p{Cc}+/gu
 const INLINE_BEARER_RE = /\bbearer\s+[^\s"']{6,}/giu
+const INLINE_URL_TOKEN_RE = /(https?:\/\/)[^/\s:@]+@/giu
 const INLINE_URL_CREDS_RE = /(https?:\/\/[^/\s:@]+:)[^@\s/]+@/giu
+const INLINE_HEADER_KEY_RE =
+  /\b(x-api-key|x-auth-token|x-secret-key|x-api-secret)\s*:\s*(?:"[^"]*"|'[^']*'|[^\s"',}]+)/giu
+const INLINE_HEADER_BASIC_RE = /\bauthorization\s*:\s*basic\s+[^\s"',}]+/giu
+const INLINE_HEADER_AUTH_RE = /\bauthorization\s*:\s*(?!bearer\b)(?:"[^"]*"|'[^']*'|[^\s"',}]+)/giu
 const INLINE_ASSIGN_TOKEN_RE =
   /\b(\w*(?:key|token|secret)\w*)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
 const INLINE_ASSIGN_PASS_RE =
@@ -22,7 +27,11 @@ const INLINE_FLAG_SECRET_RE = /(--(?:secret|password|auth)[=\s]+)(?:"[^"]*"|'[^'
 export function redactInlineSecrets(text: string): string {
   return redactSignedTokens(text)
     .replace(INLINE_BEARER_RE, 'Bearer [redacted]')
+    .replace(INLINE_URL_TOKEN_RE, '$1[redacted]@')
     .replace(INLINE_URL_CREDS_RE, '$1[redacted]@')
+    .replace(INLINE_HEADER_KEY_RE, '$1: [redacted]')
+    .replace(INLINE_HEADER_BASIC_RE, 'Authorization: [redacted]')
+    .replace(INLINE_HEADER_AUTH_RE, 'Authorization: [redacted]')
     .replace(INLINE_ASSIGN_TOKEN_RE, '$1=[redacted]')
     .replace(INLINE_ASSIGN_PASS_RE, '$1=[redacted]')
     .replace(INLINE_FLAG_TOKEN_RE, '$1[redacted]')
