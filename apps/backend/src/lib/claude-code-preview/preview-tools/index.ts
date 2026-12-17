@@ -235,7 +235,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
         onlyTool(threadToolModule(), 'list_agent_runtimes'),
         onlyTool(decisionToolModule(), 'request_user_decision'),
         await personalAreasToolModule(ctx),
-        personalMemoryOnly(toolModuleFromAiSdkTools(await memoryTools(ctx))),
+        personalMemoryOnly(await memoryTools(ctx)),
       ]),
       ctx.agentRuntime,
     )

@@ -1,59 +1,85 @@
 import { expect, test } from 'bun:test'
 
-import { toolResult } from '@/lib/mcp/protocol'
+import { personalMemoryOnly, personalMemoryTools } from './memory'
 
-import { personalMemoryOnly } from './memory'
+type Tool = { description: string; execute: (input: unknown, options: unknown) => Promise<unknown> }
 
-import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+const calls: unknown[] = []
+let found: unknown = { ok: true, kind: 'search', results: [] }
+const native = {
+  save_memory: {
+    description: 'save',
+    execute: (input: unknown) => {
+      calls.push(['save', input])
 
-const ctx = {
-  teamId: 'team',
-  userId: 'owner',
-  sessionId: 'berga',
-  locale: 'pt-BR',
-} as PreviewToolContext
-const saved: unknown[] = []
-const all = {
-  definitions: ['save_memory', 'memory_get', 'memory_delete', 'team_playbook'].map((name) => ({
-    name,
-    description: name,
-  })),
-  handlers: () => ({
-    save_memory: (args: Record<string, unknown>) => {
-      saved.push(args)
-
-      return Promise.resolve(toolResult({ ok: true }))
+      return Promise.resolve({ ok: true, scope: 'personal' })
     },
-    memory_get: () => Promise.resolve(toolResult({ items: [] })),
-    memory_delete: () => Promise.resolve(toolResult({ ok: true })),
-  }),
+  },
+  memory_get: {
+    description: 'get',
+    execute: (input: unknown) => {
+      calls.push(['get', input])
+
+      return Promise.resolve(found)
+    },
+  },
+  memory_delete: { description: 'delete', execute: () => Promise.resolve({ ok: true }) },
+  team_playbook: { description: 'playbook' },
 }
+const tools = personalMemoryTools(native) as Record<string, Tool>
+const run = (name: string, input: unknown) => tools[name]!.execute(input, {})
+const refusedResult = expect.objectContaining({ ok: false })
 
-test('Berga gets only reading and saving its person’s own memories', async () => {
-  const module = personalMemoryOnly(all)
-
-  expect(module.definitions.map((d) => (d as { name: string }).name)).toEqual([
+test('Berga gets only searching and saving its person’s own memories', async () => {
+  expect(Object.keys(tools)).toEqual(['save_memory', 'memory_get'])
+  expect(tools.save_memory!.description).toContain('"personal"')
+  expect(tools.memory_get!.description).toContain('no memoryId')
+  expect(personalMemoryOnly(native).definitions.map((d) => (d as { name: string }).name)).toEqual([
     'save_memory',
     'memory_get',
   ])
-  expect((module.definitions[0] as { description: string }).description).toContain('"personal"')
-  const handlers = module.handlers(ctx)
 
-  expect(Object.keys(handlers).sort((a, b) => a.localeCompare(b))).toEqual([
-    'memory_get',
-    'save_memory',
+  calls.length = 0
+  expect(await run('save_memory', { scope: 'personal', text: 'Gosta de café' })).toEqual({
+    ok: true,
+    scope: 'personal',
+  })
+  expect(await run('save_memory', { scope: 'team', text: 'x' })).toEqual(refusedResult)
+  expect(await run('save_memory', { text: 'x' })).toEqual(refusedResult)
+  expect(calls).toEqual([['save', { scope: 'personal', text: 'Gosta de café' }]])
+})
+
+test('a memory read is a personal search; an id, tags, a team scope or no query never runs', async () => {
+  calls.length = 0
+  for (const input of [
+    {},
+    { query: 'café' },
+    { scope: 'team', query: 'café' },
+    { scope: 'personal', memoryId: 'm1' },
+    { scope: 'personal', query: 'café', memoryId: 'm1' },
+    { scope: 'personal', query: 'café', tags: ['x'] },
+    { scope: 'personal', query: '  ' },
   ])
-  expect(
-    (await handlers.save_memory?.({ scope: 'personal', text: 'Gosta de café' }))?.isError,
-  ).toBeUndefined()
-  expect((await handlers.save_memory?.({ scope: 'team', text: 'x' }))?.isError).toBe(true)
-  expect((await handlers.save_memory?.({ text: 'x' }))?.isError).toBe(true)
-  expect(saved).toEqual([{ scope: 'personal', text: 'Gosta de café' }])
+    expect(await run('memory_get', input)).toEqual(refusedResult)
+  expect(calls).toEqual([])
+
+  found = { ok: true, kind: 'search', results: [{ scope: 'personal', text: 'café' }] }
+  expect(await run('memory_get', { scope: 'personal', query: 'café' })).toEqual(found)
+})
+
+test('a result that is not only the person’s own memories never reaches the model', async () => {
+  for (const output of [
+    { ok: true, kind: 'search', results: [{ scope: 'personal' }, { scope: 'team' }] },
+    { ok: true, kind: 'record', scope: 'team' },
+    { ok: true, kind: 'gene' },
+    { kind: 'search', results: [] },
+  ]) {
+    found = output
+    expect(await run('memory_get', { scope: 'personal', query: 'café' })).toEqual(refusedResult)
+  }
 })
 
 test('no memory provider, no memory tools', () => {
-  const module = personalMemoryOnly({ definitions: [], handlers: () => ({}) })
-
-  expect(module.definitions).toEqual([])
-  expect(module.handlers(ctx)).toEqual({})
+  expect(personalMemoryTools({})).toEqual({})
+  expect(personalMemoryOnly({}).definitions).toEqual([])
 })

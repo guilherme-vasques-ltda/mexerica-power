@@ -5,9 +5,10 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { liveChannels } from '@/lib/agent/live-channels'
 
 import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
+import { inputs as personalInputs } from '../personal-areas-tools/schema'
 
 import { readWaitId } from './autonomy-read-click'
-import { BERGA_MEMORY_TOOLS } from './memory'
+import { BERGA_MEMORY_TOOLS, personalLookup } from './memory'
 
 import type { BergaRead } from './autonomy'
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
@@ -46,7 +47,8 @@ const tools = new Map<string, OwnerTool>(
     ...BERGA_MEMORY_TOOLS,
   ].map((tool) => [`mcp__nuphos-tools__${tool}`, tool as OwnerTool]),
 )
-const personal = (tool: OwnerTool) => tool in PERSONAL_AREA_TOOLS
+const personal = (tool: OwnerTool): tool is keyof typeof PERSONAL_AREA_TOOLS =>
+  tool in PERSONAL_AREA_TOOLS
 
 function readTool({ request, knownTool }: Permission) {
   const { name, title, rawInput } = request.toolCall
@@ -76,11 +78,20 @@ function readArguments(tool: OwnerTool, rawInput: unknown) {
     return
   const keys = Object.keys(rawInput)
 
-  // The personal area tools check their own arguments and owner on every call.
-  if (!keys.length || personal(tool) || tool === 'memory_get') return tool
+  // The personal area tools skip the card only with arguments their own schema accepts.
+  if (personal(tool)) return personalInputs[tool].safeParse(rawInput).success ? tool : undefined
+  // Only a search of the person's own memories skips the card; an id or a team read still asks.
+  if (tool === 'memory_get') {
+    const { label, ...lookup } = rawInput as Record<string, unknown>
+
+    return personalLookup(lookup) && (label === undefined || typeof label === 'string')
+      ? tool
+      : undefined
+  }
   // A personal memory is the person's own; a team memory still asks.
   if (tool === 'save_memory')
     return 'scope' in rawInput && rawInput.scope === 'personal' ? tool : undefined
+  if (!keys.length) return tool
   // Every tool takes a display label; it never reaches the read itself.
   if (keys.length !== 1 || !('label' in rawInput)) return
   const { label } = rawInput
