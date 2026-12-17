@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:85c67ffeac0f8045f21b19b5e84a92a2157a81b0d0135fea3f973cb72d30352d",
+  "pageVersion": "sha256:b90144ea9afa4addc01a58d76df3ec77bbea11adb371013d945d6481a95cd8f0",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -276,7 +276,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/ModelSelector.tsx",
-          "version": "repo-file-v1:sha256:65a17bb5fe8f8eff904981b85bd7cf911b98cb0007737c9ccbc11c309b760544"
+          "version": "repo-file-v1:sha256:7af14443e0927ab31b08a81f8292e0724a50075bc6216cec5b36941a4d908d1a"
         }
       ]
     },
@@ -317,6 +317,28 @@
         {
           "resource": "repo://apps/backend/src/mexerica/follow-up-end-sweep.test.ts",
           "version": "repo-file-v1:sha256:a384075df316505cf08cc27b7ef8da90a2dbab61f1f6ef6b5727997a6bff2890"
+        }
+      ]
+    },
+    {
+      "id": "claim_fd920ffe896c6cd728529e119ef0579c",
+      "statement": "Desktop shows each Bot's connection permissions in one list, grouped by service, with read, custom and all-actions choices. Services with many connections start closed. Confirmation is required before applying all actions to a service.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/BotConnectionPolicies.tsx",
+          "version": "repo-file-v1:sha256:82302eb127d7319bc8c76b6b76a46cdc4043849b512ff7b1724685784fb15263"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/BotConnectionPolicies.test.tsx",
+          "version": "repo-file-v1:sha256:d9e61d918ddc67ce320e553c1aa1510db31af2a387004f71d772120c4e87b768"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connection-policy-view.ts",
+          "version": "repo-file-v1:sha256:c5fceed9b23bb83ffaa55e63524de2d46324227f5821381f4ae15e4e59c44437"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connection-policy-view.test.ts",
+          "version": "repo-file-v1:sha256:2379379bed8acaed96a0924275a8a6bd79e42d9c4abd02c60337b055d1c2aa22"
         }
       ]
     }
