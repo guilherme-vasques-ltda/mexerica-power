@@ -4,7 +4,7 @@
 // every change pushed to the windows.
 import { BrowserWindow } from 'electron'
 
-import { isComponentId } from '../../src/mexerica/plugins/components-contract.ts'
+import { isComponentId } from '../../shared/mexerica/plugin-components.ts'
 
 import { ComponentError } from './plugin-components.ts'
 import { whatsappBridgeStore } from './whatsapp-bridge-component.ts'
@@ -14,7 +14,7 @@ import type {
   ComponentId,
   ComponentProblem,
   ComponentStatus,
-} from '../../src/mexerica/plugins/components-contract.ts'
+} from '../../shared/mexerica/plugin-components.ts'
 import type { ComponentRelease, ComponentStore } from './plugin-components.ts'
 
 const CHECK_EVERY_MS = 6 * 60 * 60_000

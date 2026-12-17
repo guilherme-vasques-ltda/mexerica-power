@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
-import type { PluginComponentsWindowApi } from '../../src/mexerica/plugins/components-contract'
+import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 
 /** The components on the Plugins page: the state is pushed on every change. */
 export const pluginComponentsPreloadApi: PluginComponentsWindowApi = {
