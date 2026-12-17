@@ -39,12 +39,6 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 
 let arguments = CommandLine.arguments
 if arguments.count == 2 && arguments[1] == "--pid-input" { runPidInput() }
-if arguments.count == 2 && ["--check-screen-permission", "--request-screen-permission"].contains(arguments[1]) {
-    if arguments[1] == "--request-screen-permission" && !CGPreflightScreenCaptureAccess() {
-        _ = CGRequestScreenCaptureAccess()
-    }
-    exit(CGPreflightScreenCaptureAccess() ? 0 : 20)
-}
 guard arguments.count == 2 || (arguments.count == 3 && arguments[2] == "--own-permissions") else {
     fputs("usage: mac-screen-host <socket-path> [--own-permissions]\n", stderr)
     exit(64)
@@ -1305,6 +1299,12 @@ private func runPidInput() -> Never {
         response.code = error
     } else if request.operation == "version" {
         response.ok = true
+    } else if request.operation == "screenPermission" || request.operation == "requestScreenPermission" {
+        if request.operation == "requestScreenPermission" && !CGPreflightScreenCaptureAccess() {
+            _ = CGRequestScreenCaptureAccess()
+        }
+        response.ok = CGPreflightScreenCaptureAccess()
+        if !response.ok { response.code = "SCREEN_RECORDING_REQUIRED" }
     } else if let pid = request.pid, pid <= 0 {
         response.code = "INVALID_PID"
     } else {

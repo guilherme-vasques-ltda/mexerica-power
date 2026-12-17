@@ -4,11 +4,11 @@
 // still checks them itself; this only reads and asks.
 
 import path from 'node:path'
-import { execFile } from 'node:child_process'
 
 import { app, shell, systemPreferences } from 'electron'
 
 import { askAccessibility } from './local-runtime/mac-screen-app.ts'
+import { screenPermission } from './local-runtime/screen-permission-probe.ts'
 
 export type MacPermission = 'screen' | 'accessibility'
 
@@ -30,17 +30,6 @@ export function readMacPermissions(): MacPermissions {
 }
 
 let pendingScreenCheck: Promise<boolean> | undefined
-
-function screenPermission(binary: string, request: boolean): Promise<boolean> {
-  return new Promise((resolve) => {
-    execFile(
-      binary,
-      [request ? '--request-screen-permission' : '--check-screen-permission'],
-      { timeout: request ? 30_000 : 1_500 },
-      (error) => resolve(!error),
-    )
-  })
-}
 
 export async function readDesktopMacPermissions(binary: string): Promise<MacPermissions> {
   if (process.platform !== 'darwin') return null
