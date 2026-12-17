@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { hasUpdate, isComponentId } from './components-contract.ts'
+import { hasUpdate, isComponentId } from '../../../shared/mexerica/plugin-components.ts'
 
 test('an update is offered only for a newer version of an installed component', () => {
   assert.equal(hasUpdate({ id: 'whatsapp-bridge', installed: '0.1.0', latest: '0.2.0' }), true)

@@ -9,7 +9,7 @@ import type {
   ComponentId,
   ComponentProblem,
   ComponentStatus,
-} from './components-contract'
+} from '../../../shared/mexerica/plugin-components'
 
 let current: ComponentStatus[] = []
 let started = false

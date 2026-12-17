@@ -152,7 +152,7 @@ const previewApi = {
 
 /** WhatsApp as the Plugins page sees it: `?whatsapp=installed` or `=update`; absent by default. */
 function componentsApi() {
-  type Status = import('../../src/mexerica/plugins/components-contract').ComponentStatus
+  type Status = import('../../shared/mexerica/plugin-components').ComponentStatus
   const mode = params.get('whatsapp')
   let status: Status = { id: 'whatsapp-bridge', latest: '0.2.0' }
 

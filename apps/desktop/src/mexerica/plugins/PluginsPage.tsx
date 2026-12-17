@@ -2,8 +2,9 @@
 import { Plus, Puzzle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
-import { Modal } from '../../components/Modal'
+import { componentName, hasUpdate } from '../../../shared/mexerica/plugin-components'
 import { openInApp } from '../../app/workspace/openInApp'
+import { Modal } from '../../components/Modal'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
@@ -11,7 +12,6 @@ import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { useServerProjects } from '../projects/queries'
 
 import { ComponentDetail, ComponentTile } from './ComponentTile'
-import { componentName, hasUpdate } from './components-contract'
 import { ConnectForm } from './ConnectForm'
 import { canViewProject, providerNames } from './model'
 import { PluginGroup, PluginTile } from './PluginTile'
@@ -22,7 +22,7 @@ import { PluginTask } from './Task'
 import { runComponentAction, usePluginComponents } from './use-plugin-components'
 import './plugins.css'
 
-import type { ComponentId } from './components-contract'
+import type { ComponentId } from '../../../shared/mexerica/plugin-components'
 import type { PluginOp, Provider } from './contract'
 
 type Tab = 'installed' | 'available' | 'updates'

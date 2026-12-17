@@ -5,7 +5,7 @@ import { test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { ComponentAction, ComponentStatus } from './components-contract'
+import type { ComponentAction, ComponentStatus } from '../../../shared/mexerica/plugin-components'
 
 const dom = new Window()
 

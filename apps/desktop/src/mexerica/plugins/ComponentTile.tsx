@@ -1,14 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
+import { componentName, hasUpdate } from '../../../shared/mexerica/plugin-components'
 import { t } from '../../i18n'
 
-import { componentName, hasUpdate } from './components-contract'
 import { PluginTile } from './PluginTile'
 import { PluginLogo } from './ProviderMark'
 import { problemText } from './use-plugin-components'
 
-import type { ComponentAction, ComponentId, ComponentStatus } from './components-contract'
+import type {
+  ComponentAction,
+  ComponentId,
+  ComponentStatus,
+} from '../../../shared/mexerica/plugin-components'
 
 const LINES: Record<ComponentId, () => string> = {
   'whatsapp-bridge': () => t('Your Bot reads and answers its own WhatsApp number.'),
