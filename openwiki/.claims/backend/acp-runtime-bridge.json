@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:eff29349918f0e40cf68b6a9731a7e2e7f1711092d68d355636709a12c27ac05",
+  "pageVersion": "sha256:e7484e54ee6e771174f53a945506d3e2bc9ba5277695faa5c382546c22989e15",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -336,7 +336,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts",
-          "version": "repo-file-v1:sha256:5fa8ba187697cf95a86acf81f18d6306b846143f149333b57251a319d6c873bf"
+          "version": "repo-file-v1:sha256:3eba099bc36b0c8beefa2dc81364aacefee90788df413a68aedb08320fc32226"
         }
       ]
     },
@@ -373,6 +373,16 @@
         {
           "resource": "repo://apps/backend/src/mexerica/meeting-maintenance.ts",
           "version": "repo-file-v1:sha256:4f2db934009b3b0da236efd8f4c74571dd6b27f73668f46773c664dad8b45661"
+        }
+      ]
+    },
+    {
+      "id": "claim_edee7f02eb26da94019721501a6d2d13",
+      "statement": "A successful transcript read adds a note without altering the segments; a refused read does not.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meeting-transcript-read.test.ts",
+          "version": "repo-file-v1:sha256:1e7ba8046f06a1a39b976202289ef4a91539dada4ddbd4dbefbb78fed253d292"
         }
       ]
     }

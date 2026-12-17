@@ -10,8 +10,8 @@
       "pageVersion": "sha256:27a38c2751ca859566ab578c6da396c44caa6a04edd19c4431691a77e385ee02"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
-      "gitHead": "8a836c3425f384006e6c61664341a836a5e91d05",
-      "pageVersion": "sha256:eff29349918f0e40cf68b6a9731a7e2e7f1711092d68d355636709a12c27ac05"
+      "gitHead": "b75c32f928a676c1264084aeef455e06a3c3c176",
+      "pageVersion": "sha256:e7484e54ee6e771174f53a945506d3e2bc9ba5277695faa5c382546c22989e15"
     },
     "/openwiki/backend/auth-and-identity.md": {
       "pageVersion": "sha256:196bfba363b81d93e180f8789d247c3992cd12a2a9ae6473691ce0b886bfcbbf",
@@ -42,15 +42,15 @@
       "gitHead": "7d2a006fdb0ce2e75db26dccec540f0115ecab38"
     },
     "/openwiki/backend/mcp-server.md": {
-      "gitHead": "816b26c8d15ff347c781c7f329c7378f7adad1d7",
-      "pageVersion": "sha256:e538b871bbde6c8a7c03dc860f16379d2fe2147ed898fcdb26ee694e25e94985"
+      "gitHead": "b75c32f928a676c1264084aeef455e06a3c3c176",
+      "pageVersion": "sha256:268b460987aa61af43deb37ff783b4b1fb55580885f8ceccbaf24ca6ddf7498b"
     },
     "/openwiki/backend/memory-and-skills.md": {
       "pageVersion": "sha256:ad3899202cf47bccd84b14e0cd5e454ba25e4ce40fd66f8ba9a91376f1ebc8e6",
       "gitHead": "facb9084d8f7cff1ef92a077a5179a4189ca2aa3"
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
-      "gitHead": "e8faf537b2f48b12a64b279f5d61b5f6f9818a10",
+      "gitHead": "b75c32f928a676c1264084aeef455e06a3c3c176",
       "pageVersion": "sha256:3319331cc71953e6e0edf5def8e87d3f87d09a742e39cf5bdda34ca56e62050e"
     },
     "/openwiki/backend/triggers-and-reminders.md": {
@@ -98,8 +98,8 @@
       "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "pageVersion": "sha256:22c2d82628540c1c5cfb0786f91cb81fbd565f8e3f88bee5c5f68876a353f7d3",
-      "gitHead": "e8faf537b2f48b12a64b279f5d61b5f6f9818a10"
+      "pageVersion": "sha256:44440ea7068793148b962f299aea0f0d580f1a170bb889ec0a30887e9b2f7789",
+      "gitHead": "b75c32f928a676c1264084aeef455e06a3c3c176"
     },
     "/openwiki/quickstart.md": {
       "pageVersion": "sha256:ea6c4a1642f919276daf76b1755eb3143a0d9726cec4b33bddd9ba6da88e2c64",
