@@ -17,10 +17,20 @@ const names = (module: { definitions: readonly unknown[] }) =>
   module.definitions.map((d) => (d as { name: string }).name)
 const text = (result: { content: { text: string }[] }) => result.content[0]?.text ?? ''
 
-test('no tools outside the person’s private turn', async () => {
-  const module = await personalAreasToolModule(ctx, { turn: () => Promise.resolve(false) })
+test('the same list in every turn; outside the person’s private turn every call is refused', async () => {
+  const closed = await personalAreasToolModule(ctx, {
+    turn: () => Promise.resolve(false),
+    area: () => true,
+    run: { personal_tasks_list: () => Promise.resolve({ tasks: [] }) },
+  })
+  const open = await personalAreasToolModule(ctx, {
+    turn: () => Promise.resolve(true),
+    area: () => true,
+  })
 
-  expect(module.definitions).toEqual([])
+  expect(names(closed)).toEqual(names(open))
+  expect(names(closed)).toHaveLength(Object.keys(PERSONAL_AREA_TOOLS).length)
+  expect((await closed.handlers(ctx).personal_tasks_list?.({}))?.isError).toBe(true)
 })
 
 test('an area that is off hides its tools; the rest stay', async () => {
@@ -29,11 +39,11 @@ test('an area that is off hides its tools; the rest stay', async () => {
     area: (_, area) => area !== 'notes',
   })
 
-  expect(names(module).sort()).toEqual(
+  expect(names(module).sort((a, b) => a.localeCompare(b))).toEqual(
     Object.entries(PERSONAL_AREA_TOOLS)
       .filter(([, area]) => area !== 'notes')
       .map(([name]) => name)
-      .sort(),
+      .sort((a, b) => a.localeCompare(b)),
   )
   const none = await personalAreasToolModule(ctx, { turn: open, area: () => false })
 

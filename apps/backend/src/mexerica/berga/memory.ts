@@ -19,7 +19,7 @@ export function personalMemoryOnly(module: PreviewToolModule): PreviewToolModule
         nameOf(definition) === 'save_memory'
           ? {
               ...(definition as object),
-              description: `${String((definition as { description?: unknown }).description ?? '')} In this chat, only scope "personal".`,
+              description: `${(definition as { description?: string }).description ?? ''} In this chat, only scope "personal".`,
             }
           : definition,
       ),

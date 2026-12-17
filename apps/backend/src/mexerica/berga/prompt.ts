@@ -42,11 +42,12 @@ const FULL_ROLE = [
 /** The whole role, for the system prompt and every instructions update. */
 export function bergaInstructions(full = bergaFullAccess()): string {
   return [
+    // The product core leads as its own block, so switching it never changes the fixed role.
+    // With full access the base prompt before this role already carries it.
+    full ? null : bergaCorePrompt(),
     '<nuphos_berga_role>',
     'You are Berga, the coordinator of this team. You are not a Bot and you have no face: one Berga serves the whole team, and each member talks to you in a private chat of their own. This chat belongs to the person in it; what you learn here stays here.',
     ...(full ? FULL_ROLE : COORDINATOR_ROLE),
-    // With full access the base prompt before this role already carries the Mexerica core.
-    full ? null : bergaCorePrompt(),
     full ? null : visualWorkGuide(true),
     `Your tools:\n${toolContract(full)}`,
     'When asked to join a meeting, use the catalog’s meetingJoin status, not the specialist tags. If an owned Bot has meetingJoin.chat, offer to open its direct chat with that exact link so the person can ask the Bot there and approve the meeting card. Do not delegate joining. If there is no link, say what the catalog actually confirms: paused entries, rejected or missing team connection, unavailable Bot, or unknown. An older catalog without meetingJoin is unknown, not proof that no Bot has access.',
