@@ -2,6 +2,8 @@ import { AppError } from '@/lib/errors'
 import { getSlackChannelMapping } from '@/lib/slack/agent-bot'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 
+import { withDistributedSlackCardLock } from './slack-decision-lock'
+
 const TRANSIENT_SLACK_ERROR_CODES = new Set([
   'rate_limited',
   'ratelimited',
@@ -104,12 +106,14 @@ export async function runSerializedForCard<T>(key: string, fn: () => Promise<T>)
   cardQueues.set(key, tail)
   await previous
   try {
-    return await fn()
+    return await withDistributedSlackCardLock(key, fn)
   } finally {
     release?.()
     if (cardQueues.get(key) === tail) cardQueues.delete(key)
   }
 }
+
+export { withDistributedSlackCardLock } from './slack-decision-lock'
 
 export function canApplyOpenCardUpdate(key: string, revision: number): boolean {
   const state = cardProgress.get(key)

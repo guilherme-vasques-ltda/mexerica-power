@@ -132,56 +132,65 @@ export async function updateVerifiedSlackDecisionMessages(args: {
     const isClicked =
       target.channel === args.clickedTarget.channel && target.ts === args.clickedTarget.ts
 
-    await runSerializedForCard(key, async () => {
-      const bot = await resolveVerifiedBotForTarget({
-        workspaceId: args.slackWorkspaceId,
-        channel: target.channel,
-        teamId: target.teamId,
-        conversationTeamId: args.teamId,
-      })
-
-      if (!bot?.botToken) {
-        logEvent('warn', 'slack.decision.update_access_revoked', {
-          request_id: args.requestId,
-          slack_workspace_id: args.slackWorkspaceId,
-          slack_channel_id: target.channel,
-          team_id: target.teamId,
-        })
-
-        return
-      }
-      try {
-        await updateSlackMessage({
-          token: bot.botToken,
+    try {
+      await runSerializedForCard(key, async () => {
+        const bot = await resolveVerifiedBotForTarget({
+          workspaceId: args.slackWorkspaceId,
           channel: target.channel,
-          ts: target.ts,
-          text: args.fallbackText,
-          blocks,
+          teamId: target.teamId,
+          conversationTeamId: args.teamId,
         })
-        noteCardProgress(key, { closed: true })
-      } catch (error) {
-        logError('slack.decision.update_error', error, {
-          slack_workspace_id: args.slackWorkspaceId,
-          slack_channel_id: target.channel,
-          slack_message_ts: target.ts,
-          request_id: args.requestId,
-        })
-        if (isClicked) {
-          await tryClickedResponseUrlFallback({
-            error,
-            slackWorkspaceId: args.slackWorkspaceId,
-            channel: target.channel,
-            teamId: target.teamId,
-            conversationTeamId: args.teamId,
-            requestId: args.requestId,
-            key,
-            fallbackText: args.fallbackText,
-            blocks,
-            repliers: args.repliers,
+
+        if (!bot?.botToken) {
+          logEvent('warn', 'slack.decision.update_access_revoked', {
+            request_id: args.requestId,
+            slack_workspace_id: args.slackWorkspaceId,
+            slack_channel_id: target.channel,
+            team_id: target.teamId,
           })
+
+          return
         }
-      }
-    })
+        try {
+          await updateSlackMessage({
+            token: bot.botToken,
+            channel: target.channel,
+            ts: target.ts,
+            text: args.fallbackText,
+            blocks,
+          })
+          noteCardProgress(key, { closed: true })
+        } catch (error) {
+          logError('slack.decision.update_error', error, {
+            slack_workspace_id: args.slackWorkspaceId,
+            slack_channel_id: target.channel,
+            slack_message_ts: target.ts,
+            request_id: args.requestId,
+          })
+          if (isClicked) {
+            await tryClickedResponseUrlFallback({
+              error,
+              slackWorkspaceId: args.slackWorkspaceId,
+              channel: target.channel,
+              teamId: target.teamId,
+              conversationTeamId: args.teamId,
+              requestId: args.requestId,
+              key,
+              fallbackText: args.fallbackText,
+              blocks,
+              repliers: args.repliers,
+            })
+          }
+        }
+      })
+    } catch (error) {
+      logError('slack.decision.update_error', error, {
+        slack_workspace_id: args.slackWorkspaceId,
+        slack_channel_id: target.channel,
+        slack_message_ts: target.ts,
+        request_id: args.requestId,
+      })
+    }
   }
 }
 
@@ -217,8 +226,8 @@ export async function reconcileSlackDecisionCards(
 
     if (seen.has(key)) continue
     seen.add(key)
-    await runSerializedForCard(key, async () => {
-      try {
+    try {
+      await runSerializedForCard(key, async () => {
         const effectiveTeamId = ref.teamId ?? request.teamId
         const bot = await resolveVerifiedBotForTarget({
           workspaceId: ref.workspaceId,
@@ -246,14 +255,14 @@ export async function reconcileSlackDecisionCards(
           blocks,
         })
         noteCardProgress(key, { closed: true })
-      } catch (error) {
-        logError('slack.decision.reconcile_update_error', error, {
-          slack_workspace_id: ref.workspaceId,
-          slack_channel_id: ref.channel,
-          slack_message_ts: ref.ts,
-          request_id: request.id,
-        })
-      }
-    })
+      })
+    } catch (error) {
+      logError('slack.decision.reconcile_update_error', error, {
+        slack_workspace_id: ref.workspaceId,
+        slack_channel_id: ref.channel,
+        slack_message_ts: ref.ts,
+        request_id: request.id,
+      })
+    }
   }
 }

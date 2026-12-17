@@ -5,7 +5,8 @@ import { randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { withDistributedSlackCardLock } from '@/mexerica/slack-decision-lock'
 
 import {
   findInputRequest,
@@ -258,6 +259,85 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('withdrawing a question on a real
         slackMessages: [ref],
       },
     ])
+
+    await agentConversations().deleteMany({ sessionId: session })
+  })
+
+  test('distributed Slack card lock serializes cross-replica refresh vs dismiss on real MongoDB with TTL index', async () => {
+    const [owner, session] = [randomUUID(), randomUUID()]
+    const id = `nuphos-${randomUUID()}`
+    const cardKey = `T1:C1:${randomUUID()}`
+    const slackTimeline: string[] = []
+
+    await agentConversations().insertOne({
+      sessionId: session,
+      userId: owner,
+      inputRequests: [
+        {
+          id,
+          category: 'approval',
+          question: 'Deploy release?',
+          askedAt: new Date(),
+          status: 'open',
+        },
+      ],
+    } as never)
+
+    let releaseA: (() => void) | undefined
+    const gateA = new Promise<void>((resolve) => {
+      releaseA = resolve
+    })
+
+    const replicaARefresh = withDistributedSlackCardLock(
+      cardKey,
+      async () => {
+        const live = await findInputRequest(session, owner, id)
+
+        if (!live) return
+        await gateA
+        slackTimeline.push('Decision needed')
+      },
+      { owner: `replica-a-${randomUUID()}`, leaseMs: 5_000, renewIntervalMs: 2_000 },
+    )
+
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    await resolveInputRequestRecord(session, owner, id, {
+      resolution: { source: 'mexerica', kind: 'dismissed' },
+      skipSlackReconcile: true,
+    })
+
+    const replicaBDismiss = withDistributedSlackCardLock(
+      cardKey,
+      async () => {
+        await Promise.resolve()
+        slackTimeline.push('Dismissed in Mexerica')
+      },
+      { owner: `replica-b-${randomUUID()}`, leaseMs: 5_000, renewIntervalMs: 2_000 },
+    )
+
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    expect(slackTimeline).toEqual([])
+    releaseA?.()
+    await Promise.all([replicaARefresh, replicaBDismiss])
+    expect(slackTimeline).toEqual(['Decision needed', 'Dismissed in Mexerica'])
+
+    // A late refresh entering after dismiss re-reads MongoDB inside the lock and skips Decision needed.
+    await withDistributedSlackCardLock(
+      cardKey,
+      async () => {
+        const live = await findInputRequest(session, owner, id)
+
+        if (!live) return
+        slackTimeline.push('Decision needed (stale)')
+      },
+      { owner: `replica-c-${randomUUID()}` },
+    )
+    expect(slackTimeline).toEqual(['Decision needed', 'Dismissed in Mexerica'])
+
+    const indexes = await db().collection('mexerica_slack_decision_card_locks').indexes()
+    const ttl = indexes.find((idx) => idx.key.until === 1)
+
+    expect(ttl?.expireAfterSeconds).toBe(0)
 
     await agentConversations().deleteMany({ sessionId: session })
   })
