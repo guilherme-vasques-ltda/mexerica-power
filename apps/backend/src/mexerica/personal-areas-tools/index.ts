@@ -276,8 +276,8 @@ export async function personalAreasToolModule(
   deps: Deps = {},
 ): Promise<PreviewToolModule> {
   const { turn = ownerTurn, area = areaOn, services: open = services } = deps
-
-  if (!(await turn(ctx).catch(() => false))) return none
+  // The list depends only on the server's switches, never on the turn: a list that changed from
+  // turn to turn would drop the prompt cache and restart the agent. The turn is checked per call.
   const owner = ownerOf(ctx)
   const all = Object.keys(PERSONAL_AREA_TOOLS) as PersonalAreaTool[]
   const on = await Promise.all(all.map((name) => area(owner, PERSONAL_AREA_TOOLS[name])))

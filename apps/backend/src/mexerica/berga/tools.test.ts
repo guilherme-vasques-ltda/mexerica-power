@@ -4,6 +4,8 @@ import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 import * as voiceOrigin from '@/mexerica/voice/relay/origin'
 
+import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
+
 import { bergaInstructions, withoutQuestionIds } from './prompt'
 import { coordinatorRole } from './role'
 import { leaderTools, specialistTools, withoutRequestId } from './tools'
@@ -34,9 +36,9 @@ test('a title grants no privileges and a nested task gets no handoff tool', () =
   expect(coordinatorRole({ ...row, metadata: { source: 'agent.berga' } }, ctx)).toBe('leader')
 })
 
-test('coordinator MCP offers and handles exactly the same six tools', async () => {
+test('coordinator MCP offers and handles the six coordination tools and the person’s own areas only', async () => {
   const { surface, tools } = await nuphosToolsMcp({ ...ctx, bergaRole: 'leader' })
-  const names = [
+  const coordination = [
     'berga_delegate',
     'berga_overview',
     'berga_propose_bot',
@@ -44,13 +46,14 @@ test('coordinator MCP offers and handles exactly the same six tools', async () =
     'list_agent_runtimes',
     'request_user_decision',
   ]
+  const own = new Set([...Object.keys(PERSONAL_AREA_TOOLS), 'save_memory', 'memory_get'])
+  const handled = Object.keys(tools).sort((a, b) => a.localeCompare(b))
+  const offered = surface.toolDefinitions
+    .map((d) => (d as { name: string }).name)
+    .sort((a, b) => a.localeCompare(b))
 
-  expect(Object.keys(tools).sort((a, b) => a.localeCompare(b))).toEqual(names)
-  expect(
-    surface.toolDefinitions
-      .map((d) => (d as { name: string }).name)
-      .sort((a, b) => a.localeCompare(b)),
-  ).toEqual(names)
+  expect(offered).toEqual(handled)
+  expect(handled.filter((name) => !own.has(name))).toEqual(coordination)
   expect(surface.instructions).not.toContain('create_thread')
 })
 
