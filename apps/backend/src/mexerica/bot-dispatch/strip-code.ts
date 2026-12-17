@@ -1,138 +1,114 @@
-function findLineEnd(text: string, from: number): number {
-  const nl = text.indexOf('\n', from)
+import { Lexer } from 'marked'
 
-  return nl === -1 ? text.length : nl
+import type { Token, Tokens } from 'marked'
+
+export const MAX_PARSE_INPUT_CHARS = 32_768
+export const MEXERICA_DISPATCH_MARKER = '<!-- mexerica:bot-dispatch -->'
+
+function isQuotedMexericaDispatchBlock(token: Tokens.Blockquote): boolean {
+  const raw = token.raw
+
+  return raw.includes(MEXERICA_DISPATCH_MARKER) || raw.includes('mexerica://thread/')
 }
 
-function readFenceAtLineStart(
-  text: string,
-  lineStart: number,
-): { char: '`' | '~'; length: number } | null {
-  let cursor = lineStart
-
-  while (cursor < text.length && (text[cursor] === ' ' || text[cursor] === '\t')) cursor += 1
-  const ch = text[cursor]
-
-  if (ch !== '`' && ch !== '~') return null
-  let length = 0
-
-  while (cursor + length < text.length && text[cursor + length] === ch) length += 1
-
-  return length >= 3 ? { char: ch, length } : null
-}
-
-function isClosingFenceLine(
-  text: string,
-  lineStart: number,
-  lineEnd: number,
-  fence: { char: '`' | '~'; length: number },
-): boolean {
-  let cursor = lineStart
-
-  while (cursor < lineEnd && (text[cursor] === ' ' || text[cursor] === '\t')) cursor += 1
-  let run = 0
-
-  while (cursor + run < lineEnd && text[cursor + run] === fence.char) run += 1
-  if (run < fence.length) return false
-  cursor += run
-  while (cursor < lineEnd) {
-    const ch = text[cursor]
-
-    if (ch !== ' ' && ch !== '\t' && ch !== '\r') return false
-    cursor += 1
-  }
-
-  return true
-}
-
-type CodeFence = { char: '`' | '~'; length: number }
-
-function processFencedLine(
-  text: string,
-  lineStart: number,
-  lineEnd: number,
-  activeFence: CodeFence | null,
-): { nextFence: CodeFence | null; chunk: string } {
-  const hasNewline = lineEnd < text.length
-
-  if (activeFence) {
-    const closed = isClosingFenceLine(text, lineStart, lineEnd, activeFence)
-
-    return { nextFence: closed ? null : activeFence, chunk: hasNewline ? '\n' : '' }
-  }
-  const opening = readFenceAtLineStart(text, lineStart)
-
-  if (opening) return { nextFence: opening, chunk: hasNewline ? '\n' : '' }
-
-  return {
-    nextFence: null,
-    chunk: text.slice(lineStart, hasNewline ? lineEnd + 1 : lineEnd),
+function collectTableCellText(cells: readonly Tokens.TableCell[], out: string[]): void {
+  for (const cell of cells) {
+    if (cell.tokens.length) collectNonCodeTokens(cell.tokens, out)
+    else if (cell.text) out.push(cell.text)
+    out.push(' ')
   }
 }
 
-function stripFencedCodeBlocks(text: string): string {
-  const out: string[] = []
-  let lineStart = 0
-  let activeFence: CodeFence | null = null
-
-  while (lineStart < text.length) {
-    const lineEnd = findLineEnd(text, lineStart)
-    const step = processFencedLine(text, lineStart, lineEnd, activeFence)
-
-    activeFence = step.nextFence
-    if (step.chunk) out.push(step.chunk)
-    lineStart = lineEnd < text.length ? lineEnd + 1 : text.length
+function collectListText(token: Tokens.List, out: string[]): void {
+  for (const item of token.items) {
+    if (item.tokens.length) collectNonCodeTokens(item.tokens, out)
+    else if (item.text) out.push(item.text)
+    out.push('\n')
   }
-
-  return out.join('')
 }
 
-function stripInlineCodeSpans(text: string): string {
-  const out: string[] = []
-  let i = 0
+function collectContainerTokens(token: Token, out: string[]): boolean {
+  if ('tokens' in token && Array.isArray(token.tokens) && token.tokens.length > 0) {
+    collectNonCodeTokens(token.tokens, out)
 
-  while (i < text.length) {
-    if (text[i] !== '`') {
-      out.push(text[i] ?? '')
-      i += 1
-      continue
-    }
-    let ticks = 0
-
-    while (i + ticks < text.length && text[i + ticks] === '`') ticks += 1
-    const delim = '`'.repeat(ticks)
-    let searchFrom = i + ticks
-    let closingIndex = -1
-
-    while (searchFrom < text.length) {
-      const candidate = text.indexOf(delim, searchFrom)
-
-      if (candidate === -1) break
-      const beforeIsTick = candidate > 0 && text[candidate - 1] === '`'
-      const afterIsTick = candidate + ticks < text.length && text[candidate + ticks] === '`'
-
-      if (!beforeIsTick && !afterIsTick) {
-        closingIndex = candidate
-        break
-      }
-      searchFrom = candidate + 1
-    }
-
-    if (closingIndex === -1) {
-      out.push(delim)
-      i += ticks
-    } else {
-      out.push(' ')
-      i = closingIndex + ticks
-    }
+    return true
   }
 
-  return out.join('')
+  return false
 }
 
-/** Remove Markdown fenced code blocks and inline code spans in linear time. */
+function collectTableText(table: Tokens.Table, out: string[]): void {
+  collectTableCellText(table.header, out)
+  for (const row of table.rows) collectTableCellText(row, out)
+}
+
+function collectLeafToken(token: Token, out: string[]): void {
+  if ((token.type === 'text' || token.type === 'escape') && 'text' in token) {
+    if (typeof token.text === 'string') out.push(token.text)
+
+    return
+  }
+  if (token.type === 'space' || token.type === 'br') out.push('\n')
+}
+
+function collectSingleToken(token: Token, out: string[]): void {
+  if (token.type === 'code' || token.type === 'codespan' || token.type === 'html') {
+    out.push(' ')
+
+    return
+  }
+  if (token.type === 'blockquote') {
+    const bq = token as Tokens.Blockquote
+
+    if (!isQuotedMexericaDispatchBlock(bq)) collectNonCodeTokens(bq.tokens, out)
+    out.push('\n')
+
+    return
+  }
+  if (token.type === 'list') {
+    collectListText(token as Tokens.List, out)
+
+    return
+  }
+  if (token.type === 'table') {
+    collectTableText(token as Tokens.Table, out)
+
+    return
+  }
+  if (collectContainerTokens(token, out)) {
+    if (token.type === 'paragraph' || token.type === 'heading') out.push('\n')
+
+    return
+  }
+  collectLeafToken(token, out)
+}
+
+function collectNonCodeTokens(tokens: readonly Token[], out: string[]): void {
+  for (const token of tokens) collectSingleToken(token, out)
+}
+
+/**
+ * Bound input size and strip Markdown code blocks (fenced, indented, and nested
+ * inside blockquotes/lists), inline codespans, HTML, and quoted Mexerica notices
+ * using marked's Lexer.
+ */
 export function stripMarkdownCode(text: string): string {
-  if (!text.includes('`') && !text.includes('~')) return text
+  const bounded = text.slice(0, MAX_PARSE_INPUT_CHARS)
+  const tokens = Lexer.lex(bounded)
+  const out: string[] = []
 
-  return stripInlineCodeSpans(stripFencedCodeBlocks(text))
+  collectNonCodeTokens(tokens, out)
+
+  return out.join('')
+}
+
+/** Check whether top-level (non-quoted) Markdown contains the server dispatch marker. */
+export function hasTopLevelDispatchMarker(text: string | null | undefined): boolean {
+  if (!text?.includes(MEXERICA_DISPATCH_MARKER)) return false
+  const bounded = text.slice(0, MAX_PARSE_INPUT_CHARS)
+  const tokens = Lexer.lex(bounded)
+
+  return tokens.some(
+    (token) => token.type !== 'blockquote' && token.raw.includes(MEXERICA_DISPATCH_MARKER),
+  )
 }

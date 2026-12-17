@@ -11,16 +11,11 @@ const linearActorSchema = z.object({
   email: z.string().optional(),
   isBot: z.boolean().optional(),
 })
-const linearLabelSchema = z.object({
-  id: z.string().optional(),
-  name: z.string(),
-})
-const linearStateSchema = z.object({
-  name: z.string(),
-  type: z.string().optional(),
-})
+const linearLabelSchema = z.object({ id: z.string().optional(), name: z.string() })
+const linearStateSchema = z.object({ name: z.string(), type: z.string().optional() })
 const linearIssueDataSchema = z.object({
   id: z.string().uuid(),
+  teamId: z.string().optional(),
   identifier: z.string().optional(),
   title: z.string().default(''),
   description: z.string().nullable().optional(),
@@ -32,6 +27,19 @@ const linearIssueDataSchema = z.object({
   labels: z.array(linearLabelSchema).optional(),
   labelIds: z.array(z.string()).optional(),
 })
+const linearUserSchema = z.object({
+  id: z.string().optional(),
+  name: z.string().optional(),
+  isMe: z.boolean().optional(),
+})
+const linearCommentIssueSchema = z.object({
+  id: z.string().uuid().optional(),
+  teamId: z.string().optional(),
+  identifier: z.string().optional(),
+  title: z.string().optional(),
+  url: z.string().optional(),
+  state: linearStateSchema.optional(),
+})
 const linearCommentDataSchema = z.object({
   id: z.string().uuid(),
   body: z.string().default(''),
@@ -39,22 +47,8 @@ const linearCommentDataSchema = z.object({
   url: z.string().optional(),
   userId: z.string().optional(),
   botActor: z.unknown().optional(),
-  user: z
-    .object({
-      id: z.string().optional(),
-      name: z.string().optional(),
-      isMe: z.boolean().optional(),
-    })
-    .optional(),
-  issue: z
-    .object({
-      id: z.string().uuid().optional(),
-      identifier: z.string().optional(),
-      title: z.string().optional(),
-      url: z.string().optional(),
-      state: linearStateSchema.optional(),
-    })
-    .optional(),
+  user: linearUserSchema.optional(),
+  issue: linearCommentIssueSchema.optional(),
 })
 const linearUpdatedFromSchema = z.object({
   labelIds: z.array(z.string()).optional(),
@@ -79,6 +73,9 @@ export type ParsedLinearDispatchEvent = {
   action: 'create' | 'update'
   organizationId: string
   deliveryId: string
+  actorId: string
+  linearTeamId?: string
+  commentId?: string
   issueId: string
   issueIdentifier?: string
   issueTitle?: string
@@ -86,13 +83,6 @@ export type ParsedLinearDispatchEvent = {
   issueStateName?: string
   issueStateType?: string
   authorLabel: string
-  actorCheck: {
-    actor?: z.infer<typeof linearActorSchema>
-    botActor?: unknown
-    user?: { id?: string; isMe?: boolean }
-    userId?: string
-    body?: string | null
-  }
   targets: BotDispatchTarget[]
   externalDetails: string
 }
@@ -132,11 +122,8 @@ function linearAuthorLabel(
   )
 }
 
-function formatIssueHeading(identifier: string | undefined, title: string): string {
-  const prefix = identifier ? `${identifier} ` : ''
-
-  return `Issue: ${prefix}${title}`.trim()
-}
+const formatIssueHeading = (identifier: string | undefined, title: string): string =>
+  (identifier ? `Issue: ${identifier} ${title}` : `Issue: ${title}`).trim()
 
 function buildLinearDeliveryId(args: {
   deliveryHeader: string
@@ -158,22 +145,10 @@ function buildLinearDeliveryId(args: {
   return `${prefix}:issue:${args.entityId}:update:${stamp}`
 }
 
-function parseLinearIssueEvent(
+function extractIssueTargetsAndDetails(
   envelope: LinearEnvelope,
-  deliveryHeader: string,
-): ParsedLinearDispatchEvent | null {
-  const issueParsed = linearIssueDataSchema.safeParse(envelope.data)
-
-  if (!issueParsed.success) return null
-  const issue = issueParsed.data
-  const actorCheck = {
-    actor: envelope.actor,
-    botActor: issue.botActor,
-    userId: issue.creatorId,
-    body: envelope.action === 'create' ? issue.description : null,
-  }
-
-  if (isLinearBotOrLoop(actorCheck)) return null
+  issue: z.infer<typeof linearIssueDataSchema>,
+) {
   const addedLabels =
     envelope.action === 'update'
       ? newlyAddedLinearLabels(issue.labels ?? [], envelope.updatedFrom)
@@ -182,10 +157,34 @@ function parseLinearIssueEvent(
     envelope.action === 'update'
       ? extractBotTargets({ labels: addedLabels })
       : extractBotTargets({ texts: [issue.title, issue.description], labels: addedLabels })
+  const parts = [formatIssueHeading(issue.identifier, issue.title)]
+
+  if (addedLabels.length) parts.push(`Labels: ${addedLabels.join(', ')}`)
+  if (issue.description) parts.push(`Description:\n${issue.description}`)
+
+  return { targets, externalDetails: parts.join('\n\n') }
+}
+
+function parseLinearIssueEvent(
+  envelope: LinearEnvelope,
+  deliveryHeader: string,
+): ParsedLinearDispatchEvent | null {
+  const issueParsed = linearIssueDataSchema.safeParse(envelope.data)
+  const actorId = envelope.actor?.id?.trim()
+
+  if (!issueParsed.success || !actorId) return null
+  const issue = issueParsed.data
+  const loopCheck = isLinearBotOrLoop({
+    actor: envelope.actor,
+    botActor: issue.botActor,
+    userId: issue.creatorId,
+    body: envelope.action === 'create' ? issue.description : null,
+  })
+
+  if (loopCheck) return null
+  const { targets, externalDetails } = extractIssueTargetsAndDetails(envelope, issue)
 
   if (!targets.length) return null
-  const labelLine = addedLabels.length ? [`Labels: ${addedLabels.join(', ')}`] : []
-  const descriptionLine = issue.description ? [`Description:\n${issue.description}`] : []
 
   return {
     type: 'Issue',
@@ -200,6 +199,8 @@ function parseLinearIssueEvent(
       updatedAt: issue.updatedAt,
       webhookTimestamp: envelope.webhookTimestamp,
     }),
+    actorId,
+    ...(issue.teamId ? { linearTeamId: issue.teamId } : {}),
     issueId: issue.id,
     issueIdentifier: issue.identifier,
     issueTitle: issue.title,
@@ -207,13 +208,8 @@ function parseLinearIssueEvent(
     issueStateName: issue.state?.name,
     issueStateType: issue.state?.type,
     authorLabel: linearAuthorLabel(envelope.actor, undefined, issue.creatorId),
-    actorCheck,
     targets,
-    externalDetails: [
-      formatIssueHeading(issue.identifier, issue.title),
-      ...labelLine,
-      ...descriptionLine,
-    ].join('\n\n'),
+    externalDetails,
   }
 }
 
@@ -225,6 +221,7 @@ function extractCommentIssueMeta(
   const issueLine = issue?.title ? [formatIssueHeading(issue.identifier, issue.title)] : []
 
   return {
+    ...(issue?.teamId ? { linearTeamId: issue.teamId } : {}),
     issueIdentifier: issue?.identifier,
     issueTitle: issue?.title,
     issueUrl: issue?.url ?? comment.url ?? fallbackUrl,
@@ -245,16 +242,20 @@ function parseLinearCommentEvent(
   const comment = commentParsed.data
   const issueId = comment.issueId ?? comment.issue?.id
 
-  if (!issueId) return null
-  const actorCheck = {
-    actor: envelope.actor,
-    botActor: comment.botActor,
-    user: comment.user,
-    userId: comment.userId,
-    body: comment.body,
-  }
+  const actorId = envelope.actor?.id?.trim()
 
-  if (isLinearBotOrLoop(actorCheck)) return null
+  if (!issueId || !actorId) return null
+  if (
+    isLinearBotOrLoop({
+      actor: envelope.actor,
+      botActor: comment.botActor,
+      user: comment.user,
+      userId: comment.userId,
+      body: comment.body,
+    })
+  ) {
+    return null
+  }
   const targets = extractBotTargets({ texts: [comment.body] })
 
   if (!targets.length) return null
@@ -271,9 +272,10 @@ function parseLinearCommentEvent(
       entityId: comment.id,
       webhookTimestamp: envelope.webhookTimestamp,
     }),
+    actorId,
+    commentId: comment.id,
     issueId,
     authorLabel: linearAuthorLabel(envelope.actor, comment.user, comment.userId),
-    actorCheck,
     targets,
     ...extractCommentIssueMeta(comment, envelope.url),
   }

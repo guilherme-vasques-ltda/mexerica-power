@@ -1,13 +1,21 @@
-import { linearGraphql, withLinearAccessToken } from '@/lib/byos/linear'
+import { canPrincipalsUseAllowList } from '@/lib/byos/access'
 import { logError, logEvent } from '@/lib/observability'
-import { teamByosBindings } from '@/models'
 
+import { resolveVerifiedActorUserId } from './auth'
+import { isOwnDispatchedComment, markBotDispatchConfirmed } from './idempotency'
+import {
+  buildLinearResource,
+  fetchLinearIssueSnapshot,
+  findLinearTeamsByOrganization,
+  postLinearConfirmationComment,
+} from './linear-api'
 import { parseLinearDispatchEvent } from './linear-parse'
-import { formatConfirmationComment, isLinearBotOrLoop, resolveBotByHandle } from './parser'
+import { formatConfirmationComment, resolveBotByHandle } from './parser'
 import { buildExternalWebhookPrompt, dispatchTurnToBot, listTeamBots } from './session'
 
+import type { LinearIssueSnapshot, LinearTeamMatch } from './linear-api'
 import type { ParsedLinearDispatchEvent } from './linear-parse'
-import type { BotTurnDeps, SessionResourceDraft } from './session'
+import type { BotTurnDeps } from './session'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { LinearWorkspaceBinding } from '@/models'
 import type { ObjectId } from 'mongodb'
@@ -15,133 +23,14 @@ import type { ObjectId } from 'mongodb'
 export { parseLinearDispatchEvent } from './linear-parse'
 export type { ParsedLinearDispatchEvent } from './linear-parse'
 
-type LinearTeamMatch = {
-  teamId: ObjectId
-  binding: LinearWorkspaceBinding
-}
-
-type LinearIssueSnapshot = {
-  identifier?: string
-  title?: string
-  url?: string
-  stateName?: string
-  stateType?: string
-}
-
-const ISSUE_LOOKUP_QUERY =
-  'query MexericaBotDispatchIssue($id: String!) { issue(id: $id) { id identifier title url state { name type } } }'
-const COMMENT_CREATE_MUTATION =
-  'mutation MexericaBotDispatchComment($issueId: String!, $body: String!) { commentCreate(input: { issueId: $issueId, body: $body }) { success } }'
-
-async function findLinearTeamsByOrganization(organizationId: string): Promise<LinearTeamMatch[]> {
-  const rows = await teamByosBindings()
-    .find(
-      { 'linearWorkspaces.workspaceId': organizationId },
-      { projection: { _id: 1, linearWorkspaces: 1 } },
-    )
-    .toArray()
-  const matches: LinearTeamMatch[] = []
-
-  for (const row of rows) {
-    const binding = row.linearWorkspaces.find((w) => w.workspaceId === organizationId)
-
-    if (binding) matches.push({ teamId: row._id, binding })
-  }
-
-  return matches
-}
-
-async function fetchLinearIssueSnapshot(
-  teamId: ObjectId,
-  binding: LinearWorkspaceBinding,
-  issueId: string,
-): Promise<LinearIssueSnapshot | null> {
-  const result = await withLinearAccessToken(teamId, binding, (token) =>
-    linearGraphql<{
-      issue: {
-        id: string
-        identifier: string
-        title: string
-        url: string
-        state?: { name: string; type: string } | null
-      } | null
-    }>(token, ISSUE_LOOKUP_QUERY, { id: issueId }),
-  )
-
-  if (!result.issue) return null
-
-  return {
-    identifier: result.issue.identifier,
-    title: result.issue.title,
-    url: result.issue.url,
-    stateName: result.issue.state?.name,
-    stateType: result.issue.state?.type,
-  }
-}
-
-async function postLinearConfirmationComment(
-  teamId: ObjectId,
-  binding: LinearWorkspaceBinding,
-  issueId: string,
-  body: string,
-): Promise<void> {
-  await withLinearAccessToken(teamId, binding, (token) =>
-    linearGraphql<{ commentCreate: { success: boolean } }>(token, COMMENT_CREATE_MUTATION, {
-      issueId,
-      body,
-    }),
-  )
-}
-
-function resolveLinearIssueUrl(
-  binding: LinearWorkspaceBinding,
-  rawUrl: string | undefined,
-  slugRef: string,
-): string {
-  if (rawUrl?.startsWith('https://linear.app/')) return rawUrl
-  if (binding.organizationUrlKey) {
-    return `https://linear.app/${binding.organizationUrlKey}/issue/${slugRef}`
-  }
-
-  return `https://linear.app/issue/${slugRef}`
-}
-
-function mergeLinearMeta(parsed: ParsedLinearDispatchEvent, fetched: LinearIssueSnapshot | null) {
-  const identifier = parsed.issueIdentifier ?? fetched?.identifier
-  const rawTitle = parsed.issueTitle ?? fetched?.title ?? parsed.issueId
-
-  return {
-    identifier,
-    title: (identifier ? `${identifier} ${rawTitle}` : rawTitle).slice(0, 300),
-    rawUrl: parsed.issueUrl ?? fetched?.url,
-    state: parsed.issueStateName ?? fetched?.stateName ?? 'Open',
-    stateType: parsed.issueStateType ?? fetched?.stateType,
-  }
-}
-
-function buildLinearResource(
-  binding: LinearWorkspaceBinding,
-  parsed: ParsedLinearDispatchEvent,
-  fetched: LinearIssueSnapshot | null,
-): SessionResourceDraft {
-  const integrationId = binding.id.toHexString()
-  const meta = mergeLinearMeta(parsed, fetched)
-  const url = resolveLinearIssueUrl(binding, meta.rawUrl, meta.identifier ?? parsed.issueId)
-
-  return {
-    key: `linear/${integrationId}/${parsed.issueId}`,
-    provider: 'linear',
-    integrationId,
-    resourceId: parsed.issueId,
-    title: meta.title,
-    url,
-    state: meta.state,
-    ...(meta.stateType ? { stateType: meta.stateType } : {}),
-  }
-}
-
 export type LinearDispatchDeps = {
   findTeamsByOrganization: (organizationId: string) => Promise<LinearTeamMatch[]>
+  isOwnComment: (commentId: string | undefined) => Promise<boolean>
+  resolveVerifiedActor: (
+    providerUserId: string,
+    teamId: string,
+    workspaceId: string,
+  ) => Promise<string | null>
   fetchIssueSnapshot: (
     teamId: ObjectId,
     binding: LinearWorkspaceBinding,
@@ -153,6 +42,10 @@ export type LinearDispatchDeps = {
     binding: LinearWorkspaceBinding,
     issueId: string,
     body: string,
+  ) => Promise<string | undefined>
+  markConfirmed: (
+    key: { provider: 'linear'; deliveryId: string; resourceKey: string; botId: string },
+    commentId?: string,
   ) => Promise<void>
   turnDeps?: Partial<BotTurnDeps>
 }
@@ -166,29 +59,46 @@ export type LinearDispatchedEntry = {
 
 export type LinearDispatchResult = {
   dispatched: LinearDispatchedEntry[]
-  skippedReason?: 'not_actionable' | 'no_team'
+  skippedReason?:
+    | 'not_actionable'
+    | 'own_comment'
+    | 'no_team'
+    | 'ambiguous_team'
+    | 'unverified_actor'
+    | 'unauthorized_actor'
+}
+
+function defaultLinearDeps(): LinearDispatchDeps {
+  return {
+    findTeamsByOrganization: findLinearTeamsByOrganization,
+    isOwnComment: (id) => isOwnDispatchedComment('linear', id),
+    resolveVerifiedActor: (providerUserId, teamId, workspaceId) =>
+      resolveVerifiedActorUserId({ provider: 'linear', providerUserId, teamId, workspaceId }),
+    fetchIssueSnapshot: fetchLinearIssueSnapshot,
+    listTeamBots,
+    postComment: postLinearConfirmationComment,
+    markConfirmed: markBotDispatchConfirmed,
+  }
+}
+
+function resolveLinearDeps(deps?: Partial<LinearDispatchDeps>): LinearDispatchDeps {
+  const base = defaultLinearDeps()
+
+  return {
+    ...base,
+    ...deps,
+    markConfirmed: deps?.markConfirmed ?? deps?.turnDeps?.markConfirmed ?? base.markConfirmed,
+  }
 }
 
 async function dispatchLinearTeamTargets(
   match: LinearTeamMatch,
   parsed: ParsedLinearDispatchEvent,
-  deps: Pick<
-    LinearDispatchDeps,
-    'fetchIssueSnapshot' | 'listTeamBots' | 'postComment' | 'turnDeps'
-  >,
+  verifiedActorUserId: string,
+  deps: LinearDispatchDeps,
 ): Promise<LinearDispatchedEntry[]> {
   const { teamId, binding } = match
   const teamIdHex = teamId.toHexString()
-
-  if (isLinearBotOrLoop({ ...parsed.actorCheck, bindingAccountId: binding.accountId })) {
-    logEvent('info', 'mexerica.bot_dispatch.linear.loop_ignored', {
-      team_id: teamIdHex,
-      issue_id: parsed.issueId,
-    })
-
-    return []
-  }
-
   const needsSnapshot = !parsed.issueTitle || !parsed.issueUrl?.startsWith('https://linear.app/')
   const snapshot = needsSnapshot
     ? await deps.fetchIssueSnapshot(teamId, binding, parsed.issueId).catch((error: unknown) => {
@@ -232,27 +142,44 @@ async function dispatchLinearTeamTargets(
       resourceKey: resource.key,
       resource,
       bot,
+      verifiedActorUserId,
+      requireVerifiedActor: true,
       sessionTitle: resource.title,
       promptText,
       deps: deps.turnDeps,
     })
 
-    if (!outcome.dispatched || !outcome.sessionId) continue
-    dispatched.push({
-      teamId: teamIdHex,
-      botId: bot.sessionId,
-      sessionId: outcome.sessionId,
-      handle: target.handle,
-    })
+    if (outcome.dispatched && outcome.sessionId) {
+      dispatched.push({
+        teamId: teamIdHex,
+        botId: bot.sessionId,
+        sessionId: outcome.sessionId,
+        handle: target.handle,
+      })
+    }
+    if (!outcome.commentNeeded || !outcome.sessionId) continue
     const commentBody = formatConfirmationComment(bot.title, outcome.sessionId)
 
-    await deps.postComment(teamId, binding, parsed.issueId, commentBody).catch((error: unknown) => {
-      logError('mexerica.bot_dispatch.linear.comment_failed', error, {
-        team_id: teamIdHex,
-        issue_id: parsed.issueId,
-        session_id: outcome.sessionId,
+    await deps
+      .postComment(teamId, binding, parsed.issueId, commentBody)
+      .then((commentId) =>
+        deps.markConfirmed(
+          {
+            provider: 'linear',
+            deliveryId: parsed.deliveryId,
+            resourceKey: resource.key,
+            botId: bot.sessionId,
+          },
+          commentId,
+        ),
+      )
+      .catch((error: unknown) => {
+        logError('mexerica.bot_dispatch.linear.comment_failed', error, {
+          team_id: teamIdHex,
+          issue_id: parsed.issueId,
+          session_id: outcome.sessionId,
+        })
       })
-    })
   }
 
   return dispatched
@@ -263,26 +190,57 @@ export async function dispatchLinearBotWebhook(
   deliveryHeader = '',
   deps?: Partial<LinearDispatchDeps>,
 ): Promise<LinearDispatchResult> {
+  const resolved = resolveLinearDeps(deps)
   const parsed = parseLinearDispatchEvent(payload, deliveryHeader)
 
   if (!parsed) return { dispatched: [], skippedReason: 'not_actionable' }
-
-  const findTeams = deps?.findTeamsByOrganization ?? findLinearTeamsByOrganization
-  const teams = await findTeams(parsed.organizationId)
-
-  if (!teams.length) return { dispatched: [], skippedReason: 'no_team' }
-
-  const teamDeps = {
-    fetchIssueSnapshot: deps?.fetchIssueSnapshot ?? fetchLinearIssueSnapshot,
-    listTeamBots: deps?.listTeamBots ?? listTeamBots,
-    postComment: deps?.postComment ?? postLinearConfirmationComment,
-    turnDeps: deps?.turnDeps,
+  if (await resolved.isOwnComment(parsed.commentId)) {
+    return { dispatched: [], skippedReason: 'own_comment' }
   }
-  const dispatched: LinearDispatchedEntry[] = []
 
-  for (const match of teams) {
-    dispatched.push(...(await dispatchLinearTeamTargets(match, parsed, teamDeps)))
+  const teams = await resolved.findTeamsByOrganization(parsed.organizationId)
+
+  if (teams.length === 0) return { dispatched: [], skippedReason: 'no_team' }
+  if (teams.length > 1) {
+    logEvent('warn', 'mexerica.bot_dispatch.linear.ambiguous_organization_teams', {
+      organization_id: parsed.organizationId,
+      linear_team_id: parsed.linearTeamId,
+      team_count: teams.length,
+    })
+
+    return { dispatched: [], skippedReason: 'ambiguous_team' }
   }
+
+  const [match] = teams
+
+  if (!match) return { dispatched: [], skippedReason: 'no_team' }
+  const teamIdHex = match.teamId.toHexString()
+  const verifiedActorUserId = await resolved.resolveVerifiedActor(
+    parsed.actorId,
+    teamIdHex,
+    parsed.organizationId,
+  )
+
+  if (!verifiedActorUserId) {
+    logEvent('warn', 'mexerica.bot_dispatch.linear.unverified_actor', {
+      team_id: teamIdHex,
+      organization_id: parsed.organizationId,
+      linear_actor_id: parsed.actorId,
+    })
+
+    return { dispatched: [], skippedReason: 'unverified_actor' }
+  }
+  if (!canPrincipalsUseAllowList(match.binding.access?.memberAllowList, [verifiedActorUserId])) {
+    logEvent('warn', 'mexerica.bot_dispatch.linear.unauthorized_actor', {
+      team_id: teamIdHex,
+      organization_id: parsed.organizationId,
+      user_id: verifiedActorUserId,
+    })
+
+    return { dispatched: [], skippedReason: 'unauthorized_actor' }
+  }
+
+  const dispatched = await dispatchLinearTeamTargets(match, parsed, verifiedActorUserId, resolved)
 
   return { dispatched }
 }

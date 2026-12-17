@@ -14,6 +14,7 @@ import { composioConnections } from '../composio-connections'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
+import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
@@ -77,6 +78,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
   ...APPROVAL_DATA,
+  ...BOT_DISPATCH_TEAM_DATA,
   {
     collection: 'mexerica_connection_names',
     holds: 'The names people give their connections',

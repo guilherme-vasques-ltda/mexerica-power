@@ -1,11 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
 import { z } from 'zod'
 
-import { getInstallationToken } from '@/lib/byos/github'
 import { getGithubAppSlug } from '@/lib/byos/github-app-auth'
-import { GITHUB_API, githubFetch } from '@/lib/byos/github-http'
-import { logEvent } from '@/lib/observability'
 
 import { getConversationBySessionId } from './db'
 import { commitPullKeys } from './github-commit-pulls'
@@ -212,13 +210,8 @@ export type ResourceTurn = {
   summary: string
 }
 
-/**
- * Refreshes the tags an event may change. Returns the open PRs of a status's or
- * fork suite's commit, resolved once so the wakeups can reuse them, and the PRs
- * whose CI has settled. A tag that can't refresh keeps its last health.
- */
+// Refreshes PR tags and settled CI once per event so wakeups can reuse them.
 async function refreshHealth(event: string, payload: unknown) {
-  // A fork PR's check suite names no PRs; like a status, its commit finds them.
   const commit = githubStatusCommit(event, payload) ?? githubUnattachedSuiteCommit(event, payload)
   const commitPulls = commit ? await commitPullKeys(commit) : []
   const settled = await refreshLinkedPullHealth(
@@ -228,13 +221,22 @@ async function refreshHealth(event: string, payload: unknown) {
   return { commitPulls, settled }
 }
 
-export async function routeResourceWebhook(event: string, payload: unknown, deliveryId: string) {
-  await wakeLinkedSessions(event, payload, deliveryId)
-  // After the wakeups, so a PR does not wake the session its own opening links.
+export async function routeResourceWebhook(
+  event: string,
+  payload: unknown,
+  deliveryId: string,
+  options?: { skipSessionIds?: ReadonlySet<string> },
+) {
+  await wakeLinkedSessions(event, payload, deliveryId, options?.skipSessionIds)
   await autoBindOpenedPull(event, payload)
 }
 
-async function wakeLinkedSessions(event: string, payload: unknown, deliveryId: string) {
+async function wakeLinkedSessions(
+  event: string,
+  payload: unknown,
+  deliveryId: string,
+  skip?: ReadonlySet<string>,
+) {
   const pullState = githubPullState(event, payload)
 
   if (pullState) {
@@ -257,6 +259,7 @@ async function wakeLinkedSessions(event: string, payload: unknown, deliveryId: s
     const conversations = linkedConversations(routed.key)
 
     for await (const conversation of conversations) {
+      if (skip?.has(conversation.sessionId)) continue
       const resource = conversation.linkedResources?.find((entry) => entry.key === routed.key)
 
       if (!resource) continue

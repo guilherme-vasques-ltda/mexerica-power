@@ -1,10 +1,17 @@
-import { appLink, publicProtocol } from '@/mexerica/app-link'
+import { appLink } from '@/mexerica/app-link'
 
-import { stripMarkdownCode } from './strip-code'
+import {
+  hasTopLevelDispatchMarker,
+  MEXERICA_DISPATCH_MARKER,
+  stripMarkdownCode,
+} from './strip-code'
 
-export { stripMarkdownCode } from './strip-code'
-
-export const MEXERICA_DISPATCH_MARKER = '<!-- mexerica:bot-dispatch -->'
+export {
+  hasTopLevelDispatchMarker,
+  MAX_PARSE_INPUT_CHARS,
+  MEXERICA_DISPATCH_MARKER,
+  stripMarkdownCode,
+} from './strip-code'
 
 const BOT_HANDLE_PATTERN = /^[a-z0-9][a-z0-9._-]{0,48}$/
 const MENTION_TRIGGER_PATTERN = /(?:^|[^\w@])@mexerica[ \t]+([^\s]+)/giu
@@ -182,16 +189,13 @@ export function resolveBotByHandle<T extends BotCandidate>(
   return { status: 'not_found' }
 }
 
-const THREAD_LINK_PREFIX = `${publicProtocol}//thread/`
-
+/**
+ * Only top-level occurrences of our hidden server marker signal an echo of our
+ * own outbound comment; a human merely citing a `mexerica://thread/...` URL or
+ * quoting our comment in a blockquote is NOT silenced.
+ */
 export function hasMexericaDispatchMarker(text: string | null | undefined): boolean {
-  if (!text) return false
-
-  return (
-    text.includes(MEXERICA_DISPATCH_MARKER) ||
-    text.includes(THREAD_LINK_PREFIX) ||
-    text.includes('mexerica://thread/')
-  )
+  return hasTopLevelDispatchMarker(text)
 }
 
 export function isGithubBotSender(
@@ -221,17 +225,15 @@ function isAutomatedLinearActor(input: LinearActorCheckInput): boolean {
   }
   const actorType = input.actor?.type?.toLowerCase()
 
-  return Boolean(actorType && actorType !== 'user')
+  return actorType !== 'user'
 }
 
+/** Fail closed unless the Linear event carries an explicit human user actor with a stable ID. */
 export function isLinearBotOrLoop(input: LinearActorCheckInput): boolean {
   if (hasMexericaDispatchMarker(input.body) || isAutomatedLinearActor(input)) return true
-  const authorId = input.actor?.id ?? input.user?.id ?? input.userId
+  const actorId = input.actor?.id?.trim()
 
-  if (!authorId) return true
-  const isExplicitHuman = input.actor?.type?.toLowerCase() === 'user'
-
-  return Boolean(input.bindingAccountId && authorId === input.bindingAccountId && !isExplicitHuman)
+  return !actorId
 }
 
 function sanitizeCommentLabel(value: string): string {

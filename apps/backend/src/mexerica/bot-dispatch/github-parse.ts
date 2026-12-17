@@ -8,7 +8,11 @@ import type { BotDispatchTarget } from './parser'
 import type { SessionResourceDraft } from './session'
 
 const labelSchema = z.object({ name: z.string() })
-const senderSchema = z.object({ login: z.string(), type: z.string().optional() })
+const senderSchema = z.object({
+  id: z.number().int().positive().optional(),
+  login: z.string(),
+  type: z.string().optional(),
+})
 const itemBase = {
   number: z.number().int().positive(),
   title: z.string().default(''),
@@ -24,6 +28,7 @@ const pullRequestSchema = z.object({
   draft: z.boolean().optional(),
 })
 const commentSchema = z.object({
+  id: z.number().int().positive().optional(),
   body: z.string().nullable().optional(),
   html_url: z.string().optional(),
   path: z.string().optional(),
@@ -53,6 +58,8 @@ export type ParsedGithubDispatchEvent = {
   repository: string
   issueNumber: number
   senderLogin: string
+  senderId?: string
+  commentId?: string
   targets: BotDispatchTarget[]
   resource: SessionResourceDraft
   sessionTitle: string
@@ -88,6 +95,8 @@ function formatCommentLocation(
 function buildParsedEvent(args: {
   body: GithubPayload
   senderLogin: string
+  senderId?: string
+  commentId?: string
   event: ParsedGithubDispatchEvent['event']
   action: ParsedGithubDispatchEvent['action']
   number: number
@@ -112,6 +121,8 @@ function buildParsedEvent(args: {
     repository,
     issueNumber: number,
     senderLogin,
+    ...(args.senderId ? { senderId: args.senderId } : {}),
+    ...(args.commentId ? { commentId: args.commentId } : {}),
     targets: args.targets,
     resource: {
       key: `github/${String(installationId)}/${String(repositoryId)}/${String(number)}`,
@@ -149,6 +160,7 @@ function parseOpenedOrLabeled(
   event: 'issues' | 'pull_request',
   body: GithubPayload,
   senderLogin: string,
+  senderId?: string,
 ): ParsedGithubDispatchEvent | null {
   const action = body.action
   const isIssue = event === 'issues'
@@ -166,6 +178,7 @@ function parseOpenedOrLabeled(
   return buildParsedEvent({
     body,
     senderLogin,
+    senderId,
     event,
     action,
     number: item.number,
@@ -179,10 +192,26 @@ function parseOpenedOrLabeled(
   })
 }
 
+function buildCommentDetails(
+  isReview: boolean,
+  title: string,
+  comment: NonNullable<GithubPayload['comment']>,
+): string {
+  const location = formatCommentLocation(isReview, comment)
+  const heading = isReview ? 'Review comment' : 'Comment'
+
+  return [
+    `Title: ${title}`,
+    ...(location ? [location] : []),
+    `${heading}:\n${comment.body ?? ''}`,
+  ].join('\n\n')
+}
+
 function parseCommentEvent(
   event: 'issue_comment' | 'pull_request_review_comment',
   body: GithubPayload,
   senderLogin: string,
+  senderId?: string,
 ): ParsedGithubDispatchEvent | null {
   if (body.action !== 'created' || !body.comment) return null
   if (hasMexericaDispatchMarker(body.comment.body)) return null
@@ -193,28 +222,22 @@ function parseCommentEvent(
   const targets = extractBotTargets({ texts: [body.comment.body] })
 
   if (!targets.length) return null
-  const isIssue = !isReview && !body.issue?.pull_request
-  const location = formatCommentLocation(isReview, body.comment)
-  const heading = isReview ? 'Review comment' : 'Comment'
-  const details = [
-    `Title: ${item.title}`,
-    ...(location ? [location] : []),
-    `${heading}:\n${body.comment.body ?? ''}`,
-  ].join('\n\n')
 
   return buildParsedEvent({
     body,
     senderLogin,
+    senderId,
+    commentId: body.comment.id ? String(body.comment.id) : undefined,
     event,
     action: 'created',
     number: item.number,
     title: item.title,
     state: resolvePullState(!isReview, item.state, body.pull_request?.merged),
     htmlUrl: item.html_url,
-    isIssue,
+    isIssue: !isReview && !body.issue?.pull_request,
     draft: isReview ? body.pull_request?.draft : undefined,
     targets,
-    externalDetails: details,
+    externalDetails: buildCommentDetails(isReview, item.title, body.comment),
   })
 }
 
@@ -232,11 +255,13 @@ export function parseGithubDispatchEvent(
   const senderLogin = body.sender?.login
 
   if (!senderLogin) return null
+  const senderId = body.sender?.id ? String(body.sender.id) : undefined
+
   if (event === 'issues' || event === 'pull_request') {
-    return parseOpenedOrLabeled(event, body, senderLogin)
+    return parseOpenedOrLabeled(event, body, senderLogin, senderId)
   }
   if (event === 'issue_comment' || event === 'pull_request_review_comment') {
-    return parseCommentEvent(event, body, senderLogin)
+    return parseCommentEvent(event, body, senderLogin, senderId)
   }
 
   return null

@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { createHmac } from 'node:crypto'
+
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -6,10 +8,15 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { signInstallFlowState, verifyInstallFlowState } from '@/lib/byos/github-install-flow'
 import { AppError } from '@/lib/errors'
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useByosGithub } from '@/lib/test/doubles/byos-github'
+import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
+import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useModels } from '@/lib/test/doubles/models'
 import { usePersonalCredentialsGithub } from '@/lib/test/doubles/personal-credentials-github'
+import { useThreadQueue } from '@/lib/test/doubles/thread-queue'
+import { buildSessionReservationKey } from '@/mexerica/bot-dispatch/idempotency'
 
 import { githubAppRoutes } from './github-app'
 import { githubInstallationsRoutes } from './github-installations'
@@ -21,10 +28,17 @@ const OWN_INSTALLATION = 42
 
 let bindings: { _id: ObjectId; githubInstallations?: { installationId: number }[] } | null
 let revoked: string[]
+let webhookConversations: Record<string, unknown>[] = []
+let startedTurns: { sessionId: string; messageId: string }[] = []
+let queuedResourceTurns: { sessionId: string; resourceId: string }[] = []
+let permissionStatus = 200
+const webhookDeliveries = new Map<string, Record<string, unknown>>()
+const webhookReservations = new Map<string, Record<string, unknown>>()
 
 useModels({
   teamByosBindings: () => ({
     findOne: () => Promise.resolve(bindings),
+    find: () => ({ toArray: () => Promise.resolve(bindings ? [bindings] : []) }),
     updateOne: (_filter: unknown, update: { $push: { githubInstallations: never } }) => {
       bindings ??= { _id: TEAM }
       bindings.githubInstallations = [
@@ -35,6 +49,123 @@ useModels({
       return Promise.resolve({ modifiedCount: 1, upsertedCount: 0 })
     },
   }),
+})
+useDb({
+  db: () => ({
+    collection: (name: string) => {
+      if (name === 'personal_credentials') {
+        return {
+          find: () => ({
+            limit: () => ({ toArray: () => Promise.resolve([{ userId: ADMIN }]) }),
+          }),
+        }
+      }
+      if (name === 'mexerica_bot_dispatch_deliveries') {
+        return {
+          insertOne: (doc: Record<string, unknown> & { _id: string }) => {
+            webhookDeliveries.set(doc._id, { ...doc })
+
+            return Promise.resolve({ insertedId: doc._id })
+          },
+          findOne: (filter: { _id?: string; commentId?: string }) => {
+            if (filter._id) return Promise.resolve(webhookDeliveries.get(filter._id) ?? null)
+
+            return Promise.resolve(null)
+          },
+          updateOne: (filter: { _id: string }, update: { $set?: Record<string, unknown> }) => {
+            const doc = webhookDeliveries.get(filter._id)
+
+            if (doc && update.$set) Object.assign(doc, update.$set)
+
+            return Promise.resolve({ matchedCount: doc ? 1 : 0 })
+          },
+          deleteOne: (filter: { _id: string }) => {
+            webhookDeliveries.delete(filter._id)
+
+            return Promise.resolve({ deletedCount: 1 })
+          },
+        }
+      }
+      if (name === 'mexerica_bot_dispatch_sessions') {
+        return {
+          findOneAndUpdate: (
+            filter: { _id: string },
+            update: { $setOnInsert?: Record<string, unknown> },
+          ) => {
+            let doc = webhookReservations.get(filter._id)
+
+            if (!doc && update.$setOnInsert) {
+              doc = { ...update.$setOnInsert }
+              webhookReservations.set(filter._id, doc)
+            }
+
+            return Promise.resolve(doc ? { ...doc } : null)
+          },
+        }
+      }
+
+      return {
+        find: () => ({
+          [Symbol.asyncIterator]: async function* () {},
+          toArray: () => Promise.resolve([]),
+        }),
+        findOne: () => Promise.resolve(null),
+        updateOne: () => Promise.resolve({ matchedCount: 0 }),
+      }
+    },
+  }),
+})
+useAgentDb({
+  agentConversations: () => ({
+    find: (filter: Record<string, unknown>) => {
+      const matched = webhookConversations.filter((doc) => {
+        if ('linkedResources.key' in filter) {
+          const links = (doc.linkedResources as { key: string }[] | undefined) ?? []
+
+          return links.some((entry) => entry.key === filter['linkedResources.key'])
+        }
+        if (filter.avatar) return typeof doc.avatar === 'string' && !doc.archivedAt
+
+        return true
+      })
+
+      return {
+        toArray: () => Promise.resolve(matched),
+        [Symbol.asyncIterator]: async function* () {
+          for (const row of matched) yield row
+        },
+      }
+    },
+    findOne: (filter: { sessionId?: string }) =>
+      Promise.resolve(
+        webhookConversations.find((doc) => doc.sessionId === filter.sessionId) ?? null,
+      ),
+    updateOne: () => Promise.resolve({ matchedCount: 1 }),
+  }),
+  resourceLinks: () => ({
+    find: () => ({
+      [Symbol.asyncIterator]: async function* () {},
+    }),
+  }),
+  getConversationBySessionId: (sessionId: string) =>
+    Promise.resolve(
+      (webhookConversations.find((doc) => doc.sessionId === sessionId) as never) ?? null,
+    ),
+  storeResource: (_actor: unknown, resource: unknown) => Promise.resolve(resource as never),
+})
+useConversationTurn({
+  startConversationTurn: (data: { targetSessionId: string; messageId: string }) => {
+    startedTurns.push({ sessionId: data.targetSessionId, messageId: data.messageId })
+
+    return Promise.resolve({ status: 'started' as const, run: Promise.resolve('stop') })
+  },
+})
+useThreadQueue({
+  enqueueResourceTurn: (data: { sessionId: string; resourceId: string }) => {
+    queuedResourceTurns.push({ sessionId: data.sessionId, resourceId: data.resourceId })
+
+    return Promise.resolve()
+  },
 })
 useIdentity({
   getTeamMembership: (userId: string) =>
@@ -49,6 +180,8 @@ useByosGithub({
       repositorySelection: 'all',
       id,
     } as never),
+  getInstallationToken: () =>
+    Promise.resolve({ token: 'ghs_test', expiresAt: new Date(Date.now() + 3600_000) }),
 })
 usePersonalCredentialsGithub({
   exchangeGithubCode: ({ code }: { code: string }) =>
@@ -65,12 +198,25 @@ usePersonalCredentialsGithub({
 const realFetch = globalThis.fetch
 let orgRole: string | null = 'admin'
 
-globalThis.fetch = ((input: string | URL) =>
-  Promise.resolve(
-    new URL(input).pathname === '/user/memberships/orgs/acme' && orgRole
-      ? new Response(JSON.stringify({ state: 'active', role: orgRole }))
-      : new Response('{}', { status: 404 }),
-  )) as unknown as typeof fetch
+globalThis.fetch = ((input: string | URL, init?: RequestInit) => {
+  const pathname = new URL(input).pathname
+
+  if (pathname === '/user/memberships/orgs/acme' && orgRole) {
+    return Promise.resolve(new Response(JSON.stringify({ state: 'active', role: orgRole })))
+  }
+  if (pathname === '/repos/acme/app/collaborators/alice/permission') {
+    if (permissionStatus !== 200) {
+      return Promise.resolve(new Response('{}', { status: permissionStatus }))
+    }
+
+    return Promise.resolve(new Response(JSON.stringify({ permission: 'write' })))
+  }
+  if (pathname === '/repos/acme/app/issues/56/comments' && init?.method === 'POST') {
+    return Promise.resolve(new Response(JSON.stringify({ id: 777 }), { status: 201 }))
+  }
+
+  return Promise.resolve(new Response('{}', { status: 404 }))
+}) as unknown as typeof fetch
 
 const saved = {
   github: { ...config.byos.github },
@@ -83,6 +229,7 @@ Object.assign(config.byos.github, {
   clientId: 'Iv1.client',
   clientSecret: 'gh-secret',
   setupRedirect: 'https://app.nuphos.test/github-callback',
+  webhookSecret: 'gh-webhook-secret',
 })
 Object.assign(config.auth, { jwtSecret: 'test-secret' })
 Object.assign(config.agent, { publicBackendUrl: 'https://api.nuphos.test' })
@@ -111,6 +258,12 @@ beforeEach(() => {
   orgRole = 'admin'
   bindings = null
   revoked = []
+  webhookConversations = []
+  startedTurns = []
+  queuedResourceTurns = []
+  permissionStatus = 200
+  webhookDeliveries.clear()
+  webhookReservations.clear()
 })
 
 function cookieOf(res: Response): string {
@@ -335,5 +488,106 @@ describe('POST /teams/:teamId/github-installations', () => {
       u: ADMIN,
       s: 'android-nonce',
     })
+  })
+})
+
+function signedWebhook(event: string, delivery: string, bodyObj: unknown) {
+  const body = JSON.stringify(bodyObj)
+  const key = config.byos.github.webhookSecret ?? ''
+  const sig = `sha256=${createHmac('sha256', key).update(body).digest('hex')}`
+
+  return app.request('/github-app/webhook', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-github-event': event,
+      'x-github-delivery': delivery,
+      'x-hub-signature-256': sig,
+    },
+    body,
+  })
+}
+
+describe('POST /github-app/webhook bot-dispatch coordination', () => {
+  test('starts at most one turn per (deliveryId, sessionId) while still waking other linked sessions', async () => {
+    const teamHex = TEAM.toHexString()
+    const resourceKey = `github/${String(OWN_INSTALLATION)}/99/56`
+
+    bindings = { _id: TEAM, githubInstallations: [{ installationId: OWN_INSTALLATION }] }
+    webhookConversations = [
+      {
+        sessionId: 'bot-qa',
+        userId: ADMIN,
+        teamId: teamHex,
+        title: 'QA Bot',
+        avatar: '05-rembrandt',
+        agentRuntime: 'claude-code',
+        credentialAccess: { githubInstallationIds: [String(OWN_INSTALLATION)] },
+      },
+      {
+        sessionId: 'work-qa',
+        userId: ADMIN,
+        teamId: teamHex,
+        parentSessionId: 'bot-qa',
+        credentialAccess: { githubInstallationIds: [String(OWN_INSTALLATION)] },
+        linkedResources: [
+          {
+            id: 'res-qa',
+            key: resourceKey,
+            provider: 'github',
+            integrationId: String(OWN_INSTALLATION),
+            state: 'open',
+          },
+        ],
+      },
+      {
+        sessionId: 'other-session',
+        userId: ADMIN,
+        teamId: teamHex,
+        credentialAccess: { githubInstallationIds: [String(OWN_INSTALLATION)] },
+        linkedResources: [
+          {
+            id: 'res-other',
+            key: resourceKey,
+            provider: 'github',
+            integrationId: String(OWN_INSTALLATION),
+            state: 'open',
+          },
+        ],
+      },
+    ]
+    webhookReservations.set(buildSessionReservationKey(teamHex, 'bot-qa', resourceKey), {
+      _id: buildSessionReservationKey(teamHex, 'bot-qa', resourceKey),
+      sessionId: 'work-qa',
+    })
+
+    const res = await signedWebhook('issue_comment', 'del-coord-1', {
+      action: 'created',
+      installation: { id: OWN_INSTALLATION },
+      repository: { id: 99, full_name: 'acme/app' },
+      sender: { id: 5001, type: 'User', login: 'alice' },
+      issue: { number: 56, title: 'Fix bug', state: 'open' },
+      comment: { id: 401, body: '@mexerica qa-bot verifique' },
+    })
+
+    expect(res.status).toBe(204)
+    expect(startedTurns.map((t) => t.sessionId)).toEqual(['work-qa'])
+    expect(queuedResourceTurns.map((t) => t.sessionId)).toEqual(['other-session'])
+  })
+
+  test('returns 503 on transient GitHub permission lookup errors so GitHub retries', async () => {
+    bindings = { _id: TEAM, githubInstallations: [{ installationId: OWN_INSTALLATION }] }
+    permissionStatus = 502
+
+    const res = await signedWebhook('issue_comment', 'del-503', {
+      action: 'created',
+      installation: { id: OWN_INSTALLATION },
+      repository: { id: 99, full_name: 'acme/app' },
+      sender: { id: 5001, type: 'User', login: 'alice' },
+      issue: { number: 56, title: 'Fix bug', state: 'open' },
+      comment: { id: 402, body: '@mexerica qa-bot verifique' },
+    })
+
+    expect(res.status).toBe(503)
   })
 })

@@ -40,6 +40,7 @@ import {
 } from '@/lib/personal-credentials/github'
 import { publicProtocol } from '@/mexerica/app-link'
 import { dispatchGithubBotWebhook } from '@/mexerica/bot-dispatch/github-dispatch'
+import { BotDispatchTransientError } from '@/mexerica/bot-dispatch/idempotency'
 import { requireInstallationAdmin } from '@/mexerica/github-installation-admin'
 
 import type { InstallFlowState } from '@/lib/byos/github-install-flow'
@@ -238,6 +239,77 @@ type InstallationEvent = {
   installation?: { id?: number; account?: { login?: string } | null }
 }
 
+const ROUTED_GITHUB_EVENTS = new Set([
+  'pull_request',
+  'issues',
+  'issue_comment',
+  'pull_request_review_comment',
+])
+
+async function handleGithubLifecycleEvent(
+  event: string,
+  payload: InstallationEvent,
+  delivery: string,
+): Promise<void> {
+  if (event === 'ping') {
+    logEvent('info', 'github.webhook.ping', { delivery })
+
+    return
+  }
+  if (ROUTED_GITHUB_EVENTS.has(event)) return
+  const installationId = payload.installation?.id
+
+  if (event === 'installation' && typeof installationId === 'number') {
+    await handleInstallationEvent(payload.action, installationId, delivery)
+
+    return
+  }
+  if (event === 'installation_repositories' && typeof installationId === 'number') {
+    logEvent('info', 'github.webhook.installation_repositories_ignored', {
+      delivery,
+      action: payload.action ?? 'unknown',
+      installation_id: installationId,
+    })
+
+    return
+  }
+  logEvent('info', 'github.webhook.ignored', { delivery, github_event: event })
+}
+
+async function handleInstallationEvent(
+  action: string | undefined,
+  installationId: number,
+  delivery: string,
+): Promise<void> {
+  if (action === 'deleted') {
+    const removed = await removeGithubInstallationFromAllTeams(installationId)
+
+    invalidateInstallationToken(installationId)
+    logEvent('info', 'github.webhook.installation_deleted', {
+      delivery,
+      installation_id: installationId,
+      unbound_teams: removed,
+    })
+
+    return
+  }
+  if (action === 'suspend' || action === 'unsuspend') {
+    invalidateInstallationToken(installationId)
+    logEvent('info', 'github.webhook.installation_token_invalidated', {
+      delivery,
+      action,
+      installation_id: installationId,
+    })
+
+    return
+  }
+  logEvent('info', 'github.webhook.installation_ignored', {
+    delivery,
+    action: action ?? 'unknown',
+    installation_id: installationId,
+  })
+}
+
 githubAppRoutes.post('/webhook', async (c) => {
   if (!config.byos.github.webhookSecret) {
     throw new AppError(503, 'webhook_not_configured', 'GITHUB_APP_WEBHOOK_SECRET is not set')
@@ -256,68 +328,27 @@ githubAppRoutes.post('/webhook', async (c) => {
   let payload: InstallationEvent
 
   try {
-    payload = JSON.parse(new TextDecoder().decode(rawBody))
+    payload = JSON.parse(new TextDecoder().decode(rawBody)) as InstallationEvent
   } catch {
     throw new AppError(400, 'invalid_payload', 'Webhook body is not valid JSON')
   }
 
-  if (event === 'installation') {
-    const installationId = payload.installation?.id
-    const action = payload.action
-
-    if (typeof installationId === 'number') {
-      if (action === 'deleted') {
-        const removed = await removeGithubInstallationFromAllTeams(installationId)
-
-        invalidateInstallationToken(installationId)
-        logEvent('info', 'github.webhook.installation_deleted', {
-          delivery,
-          installation_id: installationId,
-          unbound_teams: removed,
-        })
-      } else if (action === 'suspend' || action === 'unsuspend') {
-        invalidateInstallationToken(installationId)
-        logEvent('info', 'github.webhook.installation_token_invalidated', {
-          delivery,
-          action,
-          installation_id: installationId,
-        })
-      } else {
-        logEvent('info', 'github.webhook.installation_ignored', {
-          delivery,
-          action: action ?? 'unknown',
-          installation_id: installationId,
-        })
-      }
-    }
-  } else if (event === 'installation_repositories') {
-    const installationId = payload.installation?.id
-
-    if (typeof installationId === 'number') {
-      logEvent('info', 'github.webhook.installation_repositories_ignored', {
-        delivery,
-        action: payload.action ?? 'unknown',
-        installation_id: installationId,
-      })
-    }
-  } else if (
-    event === 'pull_request' ||
-    event === 'issues' ||
-    event === 'issue_comment' ||
-    event === 'pull_request_review_comment'
-  ) {
-    // Linked sessions and bot dispatches receive these below.
-  } else if (event === 'ping') {
-    logEvent('info', 'github.webhook.ping', { delivery })
-  } else {
-    logEvent('info', 'github.webhook.ignored', { delivery, github_event: event })
-  }
+  await handleGithubLifecycleEvent(event, payload, delivery)
 
   const deliveryId = delivery === '?' ? '' : delivery
+  let handledSessionIds: ReadonlySet<string> | undefined
 
-  // Preserve installation cleanup even if resource delivery fails.
-  await routeResourceWebhook(event, payload, deliveryId)
-  await dispatchGithubBotWebhook(event, payload, deliveryId)
+  try {
+    handledSessionIds = (await dispatchGithubBotWebhook(event, payload, deliveryId))
+      .handledSessionIds
+  } catch (error) {
+    if (error instanceof BotDispatchTransientError) {
+      throw new AppError(503, 'bot_dispatch_unavailable', error.message)
+    }
+    throw error
+  }
+  // Preserve installation cleanup even if resource delivery fails; skip sessions already woken above.
+  await routeResourceWebhook(event, payload, deliveryId, { skipSessionIds: handledSessionIds })
 
   return c.body(null, 204)
 })

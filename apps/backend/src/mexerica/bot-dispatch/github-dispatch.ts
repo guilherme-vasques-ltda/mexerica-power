@@ -1,64 +1,46 @@
-import { canPush } from '@/lib/agent/github-pull-autobind'
-import { getInstallationToken } from '@/lib/byos/github'
 import { getGithubAppSlug } from '@/lib/byos/github-app-auth'
-import { GITHUB_API, githubFetch } from '@/lib/byos/github-http'
 import { logError, logEvent } from '@/lib/observability'
-import { teamByosBindings } from '@/models'
 
+import { resolveVerifiedActorUserId } from './auth'
+import {
+  checkGithubWritePermission,
+  findTeamsForGithubInstallation,
+  postGithubConfirmationComment,
+} from './github-api'
 import { parseGithubDispatchEvent } from './github-parse'
+import { isOwnDispatchedComment, markBotDispatchConfirmed } from './idempotency'
 import { formatConfirmationComment, resolveBotByHandle } from './parser'
 import { buildExternalWebhookPrompt, dispatchTurnToBot, listTeamBots } from './session'
 
+import type { GithubPermissionVerdict } from './github-api'
 import type { ParsedGithubDispatchEvent } from './github-parse'
 import type { BotTurnDeps } from './session'
 import type { AgentConversation } from '@/lib/agent/db'
 
 export { parseGithubDispatchEvent } from './github-parse'
+export type { GithubPermissionVerdict } from './github-api'
 export type { ParsedGithubDispatchEvent } from './github-parse'
-
-async function findTeamsForInstallation(installationId: number): Promise<string[]> {
-  const rows = await teamByosBindings()
-    .find({ 'githubInstallations.installationId': installationId }, { projection: { _id: 1 } })
-    .toArray()
-
-  return rows.map((row) => row._id.toHexString())
-}
-
-async function postGithubConfirmationComment(
-  installationId: number,
-  repository: string,
-  issueNumber: number,
-  body: string,
-): Promise<void> {
-  const { token } = await getInstallationToken(installationId)
-  const response = await githubFetch(
-    `${GITHUB_API}/repos/${repository}/issues/${String(issueNumber)}/comments`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/vnd.github+json',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ body }),
-    },
-  )
-
-  if (!response.ok) {
-    throw new Error(`GitHub comment POST returned ${String(response.status)}`)
-  }
-}
 
 export type GithubDispatchDeps = {
   appSlug?: string
   findTeamsForInstallation: (installationId: number) => Promise<string[]>
-  canPush: (installationId: number, repository: string, login: string) => Promise<boolean>
+  checkWritePermission: (
+    installationId: number,
+    repository: string,
+    login: string,
+  ) => Promise<GithubPermissionVerdict>
+  isOwnComment: (commentId: string | undefined) => Promise<boolean>
+  resolveVerifiedActor: (providerUserId: string, teamId: string) => Promise<string | null>
   listTeamBots: (teamId: string) => Promise<AgentConversation[]>
   postComment: (
     installationId: number,
     repository: string,
     issueNumber: number,
     body: string,
+  ) => Promise<string | undefined>
+  markConfirmed: (
+    key: { provider: 'github'; deliveryId: string; resourceKey: string; botId: string },
+    commentId?: string,
   ) => Promise<void>
   turnDeps?: Partial<BotTurnDeps>
 }
@@ -72,17 +54,54 @@ export type GithubDispatchedEntry = {
 
 export type GithubDispatchResult = {
   dispatched: GithubDispatchedEntry[]
-  skippedReason?: 'not_actionable' | 'missing_delivery_id' | 'no_team' | 'unauthorized_sender'
+  handledSessionIds: ReadonlySet<string>
+  skippedReason?:
+    | 'not_actionable'
+    | 'own_comment'
+    | 'missing_delivery_id'
+    | 'no_team'
+    | 'ambiguous_team'
+    | 'unauthorized_sender'
+}
+
+const EMPTY_SESSIONS: ReadonlySet<string> = new Set()
+
+function defaultGithubDeps(): GithubDispatchDeps {
+  return {
+    appSlug: getGithubAppSlug(),
+    findTeamsForInstallation: findTeamsForGithubInstallation,
+    checkWritePermission: checkGithubWritePermission,
+    isOwnComment: (id) => isOwnDispatchedComment('github', id),
+    resolveVerifiedActor: (providerUserId, teamId) =>
+      resolveVerifiedActorUserId({ provider: 'github', providerUserId, teamId }),
+    listTeamBots,
+    postComment: postGithubConfirmationComment,
+    markConfirmed: markBotDispatchConfirmed,
+  }
+}
+
+function resolveGithubDeps(deps?: Partial<GithubDispatchDeps>): GithubDispatchDeps {
+  const base = defaultGithubDeps()
+
+  return {
+    ...base,
+    ...deps,
+    markConfirmed: deps?.markConfirmed ?? deps?.turnDeps?.markConfirmed ?? base.markConfirmed,
+  }
 }
 
 async function dispatchGithubTeamTargets(
   teamId: string,
   parsed: ParsedGithubDispatchEvent,
   deliveryId: string,
-  deps: Pick<GithubDispatchDeps, 'listTeamBots' | 'postComment' | 'turnDeps'>,
-): Promise<GithubDispatchedEntry[]> {
+  deps: GithubDispatchDeps,
+): Promise<{ dispatched: GithubDispatchedEntry[]; handledSessionIds: Set<string> }> {
+  const verifiedActorUserId = parsed.senderId
+    ? await deps.resolveVerifiedActor(parsed.senderId, teamId)
+    : null
   const bots = await deps.listTeamBots(teamId)
   const dispatched: GithubDispatchedEntry[] = []
+  const handledSessionIds = new Set<string>()
 
   for (const target of parsed.targets) {
     const resolution = resolveBotByHandle(bots, target.handle)
@@ -112,22 +131,38 @@ async function dispatchGithubTeamTargets(
       resourceKey: parsed.resource.key,
       resource: parsed.resource,
       bot,
+      verifiedActorUserId,
+      requireVerifiedActor: false,
       sessionTitle: parsed.sessionTitle,
       promptText,
       deps: deps.turnDeps,
     })
 
-    if (!outcome.dispatched || !outcome.sessionId) continue
-    dispatched.push({
-      teamId,
-      botId: bot.sessionId,
-      sessionId: outcome.sessionId,
-      handle: target.handle,
-    })
+    if (outcome.handledSessionId) handledSessionIds.add(outcome.handledSessionId)
+    if (outcome.dispatched && outcome.sessionId) {
+      dispatched.push({
+        teamId,
+        botId: bot.sessionId,
+        sessionId: outcome.sessionId,
+        handle: target.handle,
+      })
+    }
+    if (!outcome.commentNeeded || !outcome.sessionId) continue
     const commentBody = formatConfirmationComment(bot.title, outcome.sessionId)
 
     await deps
       .postComment(parsed.installationId, parsed.repository, parsed.issueNumber, commentBody)
+      .then((commentId) =>
+        deps.markConfirmed(
+          {
+            provider: 'github',
+            deliveryId,
+            resourceKey: parsed.resource.key,
+            botId: bot.sessionId,
+          },
+          commentId,
+        ),
+      )
       .catch((error: unknown) => {
         logError('mexerica.bot_dispatch.github.comment_failed', error, {
           installation_id: parsed.installationId,
@@ -138,46 +173,13 @@ async function dispatchGithubTeamTargets(
       })
   }
 
-  return dispatched
+  return { dispatched, handledSessionIds }
 }
 
-async function verifyGithubSenderCanPush(
-  parsed: ParsedGithubDispatchEvent,
-  checkPush: GithubDispatchDeps['canPush'],
-): Promise<boolean> {
-  const allowed = await checkPush(
-    parsed.installationId,
-    parsed.repository,
-    parsed.senderLogin,
-  ).catch((error: unknown) => {
-    logError('mexerica.bot_dispatch.github.permission_check_error', error, {
-      installation_id: parsed.installationId,
-      repository: parsed.repository,
-    })
-
-    return false
-  })
-
-  if (!allowed) {
-    logEvent('warn', 'mexerica.bot_dispatch.github.unauthorized_sender', {
-      installation_id: parsed.installationId,
-      repository: parsed.repository,
-      sender_login: parsed.senderLogin,
-    })
-  }
-
-  return allowed
-}
-
-function resolveGithubDeps(deps?: Partial<GithubDispatchDeps>): GithubDispatchDeps {
-  return {
-    appSlug: deps?.appSlug ?? getGithubAppSlug(),
-    findTeamsForInstallation: deps?.findTeamsForInstallation ?? findTeamsForInstallation,
-    canPush: deps?.canPush ?? canPush,
-    listTeamBots: deps?.listTeamBots ?? listTeamBots,
-    postComment: deps?.postComment ?? postGithubConfirmationComment,
-    turnDeps: deps?.turnDeps,
-  }
+function skipResult(
+  skippedReason: NonNullable<GithubDispatchResult['skippedReason']>,
+): GithubDispatchResult {
+  return { dispatched: [], handledSessionIds: EMPTY_SESSIONS, skippedReason }
 }
 
 export async function dispatchGithubBotWebhook(
@@ -189,28 +191,49 @@ export async function dispatchGithubBotWebhook(
   const resolved = resolveGithubDeps(deps)
   const parsed = parseGithubDispatchEvent(event, payload, resolved.appSlug)
 
-  if (!parsed) return { dispatched: [], skippedReason: 'not_actionable' }
+  if (!parsed) return skipResult('not_actionable')
   if (!deliveryId || deliveryId.length > 200) {
     logEvent('warn', 'mexerica.bot_dispatch.github.missing_delivery_id', {
       event: parsed.event,
       repository: parsed.repository,
     })
 
-    return { dispatched: [], skippedReason: 'missing_delivery_id' }
+    return skipResult('missing_delivery_id')
   }
+  if (await resolved.isOwnComment(parsed.commentId)) return skipResult('own_comment')
 
   const teamIds = await resolved.findTeamsForInstallation(parsed.installationId)
 
-  if (!teamIds.length) return { dispatched: [], skippedReason: 'no_team' }
-  if (!(await verifyGithubSenderCanPush(parsed, resolved.canPush))) {
-    return { dispatched: [], skippedReason: 'unauthorized_sender' }
+  if (teamIds.length === 0) return skipResult('no_team')
+  if (teamIds.length > 1) {
+    logEvent('warn', 'mexerica.bot_dispatch.github.ambiguous_installation_teams', {
+      installation_id: parsed.installationId,
+      repository: parsed.repository,
+      team_count: teamIds.length,
+    })
+
+    return skipResult('ambiguous_team')
   }
 
-  const dispatched: GithubDispatchedEntry[] = []
+  const verdict = await resolved.checkWritePermission(
+    parsed.installationId,
+    parsed.repository,
+    parsed.senderLogin,
+  )
 
-  for (const teamId of teamIds) {
-    dispatched.push(...(await dispatchGithubTeamTargets(teamId, parsed, deliveryId, resolved)))
+  if (verdict !== 'allowed') {
+    logEvent('warn', 'mexerica.bot_dispatch.github.unauthorized_sender', {
+      installation_id: parsed.installationId,
+      repository: parsed.repository,
+      sender_login: parsed.senderLogin,
+    })
+
+    return skipResult('unauthorized_sender')
   }
 
-  return { dispatched }
+  const [teamId] = teamIds
+
+  if (!teamId) return skipResult('no_team')
+
+  return await dispatchGithubTeamTargets(teamId, parsed, deliveryId, resolved)
 }

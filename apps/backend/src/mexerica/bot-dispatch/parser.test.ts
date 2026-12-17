@@ -11,6 +11,7 @@ import {
   isGithubBotSender,
   isLinearBotOrLoop,
   isValidBotHandle,
+  MAX_PARSE_INPUT_CHARS,
   MEXERICA_DISPATCH_MARKER,
   resolveBotByHandle,
   slugifyBotHandle,
@@ -29,25 +30,38 @@ describe('bot-dispatch parser', () => {
     ])
   })
 
-  test('ignores mentions inside fenced and inline code blocks', () => {
+  test('ignores mentions in fenced, indented, blockquote-fenced, HTML, and inline code via marked Lexer', () => {
     const body = [
-      'Exemplo em inline `@mexerica fake-inline` e ``@mexerica fake-double``.',
+      'Inline `@mexerica fake-inline` e ``@mexerica fake-double``.',
+      '',
+      '    @mexerica fake-indented-4-spaces',
+      '',
       '```ts',
       '// @mexerica fake-fenced',
       'const cmd = "@Mexerica fake-fenced-2"',
       '```',
-      '~~~markdown',
-      '@mexerica fake-tilde',
-      '~~~',
+      '',
+      '> ```',
+      '> @mexerica fake-quoted-fence',
+      '> ```',
+      '',
+      '<!-- @mexerica fake-html-comment -->',
+      '',
       'Agora sim: @mexerica real-bot!',
     ].join('\n')
 
     expect(extractMentionHandles(body)).toEqual(['real-bot'])
-    expect(stripMarkdownCode('unclosed ` tick @mexerica still-here')).toContain(
-      '@mexerica still-here',
-    )
-    expect(extractMentionHandles('unclosed ` tick @mexerica still-here')).toEqual(['still-here'])
+    expect(stripMarkdownCode('    @mexerica indented')).not.toContain('indented')
     expect(extractMentionHandles('```\n@mexerica unclosed-fence')).toEqual([])
+  })
+
+  test('bounds oversized input before lexing to prevent adversarial parser DoS', () => {
+    const padding = `${'`'.repeat(200)} `.repeat(200)
+    const huge = `${padding}\n@mexerica after-limit`
+
+    expect(huge.length).toBeGreaterThan(MAX_PARSE_INPUT_CHARS)
+    expect(extractMentionHandles(huge)).toEqual([])
+    expect(extractMentionHandles(`@mexerica before-limit\n${huge}`)).toEqual(['before-limit'])
   })
 
   test('rejects invalid handles, email addresses, and cross-line mentions', () => {
@@ -135,14 +149,27 @@ describe('bot handle resolution', () => {
 })
 
 describe('anti-loop guards and confirmation comment', () => {
-  test('detects Mexerica markers and deep links', () => {
+  test('detects top-level dispatch marker without silencing human mexerica://thread/ citations', () => {
     const comment = formatConfirmationComment('QA Bot', 'sess-123')
 
     expect(comment).toContain(MEXERICA_DISPATCH_MARKER)
     expect(comment).toContain('mexerica://thread/sess-123')
     expect(hasMexericaDispatchMarker(comment)).toBe(true)
-    expect(hasMexericaDispatchMarker('Veja mexerica://thread/abc')).toBe(true)
-    expect(hasMexericaDispatchMarker('Comentário normal @mexerica qa-bot')).toBe(false)
+    // Human referencing a Mexerica thread link must NOT be silenced!
+    expect(hasMexericaDispatchMarker('Veja mexerica://thread/abc — @mexerica qa-bot')).toBe(false)
+    expect(extractMentionHandles('Veja mexerica://thread/abc — @mexerica qa-bot')).toEqual([
+      'qa-bot',
+    ])
+    // Quoting a bot confirmation block ignores quoted mentions but preserves new mentions below.
+    const quotedReply = [
+      `> ${MEXERICA_DISPATCH_MARKER}`,
+      '> Mexerica acionou **QA Bot** (@mexerica old-bot) [Abrir](mexerica://thread/s1)',
+      '',
+      '@mexerica triage-bot pode olhar?',
+    ].join('\n')
+
+    expect(hasMexericaDispatchMarker(quotedReply)).toBe(false)
+    expect(extractMentionHandles(quotedReply)).toEqual(['triage-bot'])
   })
 
   test('filters GitHub bot senders and own app slug', () => {
@@ -153,7 +180,7 @@ describe('anti-loop guards and confirmation comment', () => {
     expect(isGithubBotSender({ type: 'User', login: 'alice' }, 'mexerica')).toBe(false)
   })
 
-  test('filters Linear bot/app actors, markers, and unattributed viewer echoes', () => {
+  test('Linear anti-loop requires explicit human user actor with stable ID', () => {
     expect(
       isLinearBotOrLoop({
         actor: { id: 'u1', type: 'application' },
@@ -169,41 +196,31 @@ describe('anti-loop guards and confirmation comment', () => {
     expect(
       isLinearBotOrLoop({
         botActor: { id: 'app-1' },
-        userId: 'u1',
+        actor: { id: 'u1', type: 'user' },
         body: '@mexerica qa-bot',
       }),
     ).toBe(true)
     expect(
       isLinearBotOrLoop({
         user: { id: 'u1', isMe: true },
+        actor: { id: 'u1', type: 'user' },
         body: '@mexerica qa-bot',
       }),
     ).toBe(true)
+    // Missing actor or missing actor.id fails closed.
+    expect(isLinearBotOrLoop({ userId: 'u1', body: '@mexerica qa-bot' })).toBe(true)
+    expect(isLinearBotOrLoop({ actor: { type: 'user' }, body: '@mexerica qa-bot' })).toBe(true)
+    // Top-level confirmation comment echo is blocked.
     expect(
       isLinearBotOrLoop({
-        userId: 'viewer-1',
-        bindingAccountId: 'viewer-1',
-        body: '@mexerica qa-bot',
-      }),
-    ).toBe(true)
-    expect(
-      isLinearBotOrLoop({
-        actor: { id: 'viewer-1', type: 'user' },
-        bindingAccountId: 'viewer-1',
+        actor: { id: 'u1', type: 'user' },
         body: formatConfirmationComment('QA Bot', 's1'),
       }),
     ).toBe(true)
-    expect(
-      isLinearBotOrLoop({
-        actor: { id: 'viewer-1', type: 'user' },
-        bindingAccountId: 'viewer-1',
-        body: '@mexerica qa-bot',
-      }),
-    ).toBe(false)
+    // Explicit human user actor with stable ID passes.
     expect(
       isLinearBotOrLoop({
         actor: { id: 'u2', type: 'user' },
-        bindingAccountId: 'viewer-1',
         body: '@mexerica qa-bot',
       }),
     ).toBe(false)
