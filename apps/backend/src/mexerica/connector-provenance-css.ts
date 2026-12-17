@@ -1,73 +1,72 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Fail-closed CSS lexer/parser for inline `style`, `<style>`, and `<link>` checks (MEP-900).
+// Fail-closed iterative CSS parser & explicit safe-literal validator for `style`/`<style>`/`<link>` (MEP-900).
 
-import { renderNoStrings, splitTopLevelCss, tokenizeCss } from './connector-provenance-css-lexer'
-import { decodeHtmlEntities, hasUnresolvedNamedEntity } from './connector-provenance-entities'
+import {
+  parseDeclarationRange,
+  renderNoStringsRange,
+  tokenizeCss,
+} from './connector-provenance-css-lexer'
+import {
+  asciiLower,
+  decodeHtmlEntities,
+  hasUnresolvedNamedEntity,
+  isUnsafeExternalStyleLink,
+} from './connector-provenance-entities'
 
-import type { CssToken } from './connector-provenance-css-lexer'
+import type { CssDecl, CssToken } from './connector-provenance-css-lexer'
 
-export { decodeHtmlEntities }
+export { asciiLower, decodeHtmlEntities, isUnsafeExternalStyleLink }
 
-type CssDecl = {
-  prop: string
-  val: string
+export const MAX_CSS_NESTING_DEPTH = 32
+
+type BlockFrame = {
+  allowDeclarations: boolean
+  hasPosOut: boolean
+  hasNegOffset: boolean
+  segmentStart: number
+  parenDepth: number
 }
 
-type ParsedDecl = { kind: 'empty' | 'invalid'; decl?: undefined } | { kind: 'decl'; decl: CssDecl }
-
 const CSS_IMPORTANT = /!\s*important\b/iu
+const CSS_DYNAMIC_FUNC = /\b(?:var|env|attr)\s*\(/iu
 const CSS_ALPHA_NUMBER = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/iu
 const CSS_ALPHA_PERCENT = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?%$/iu
-const HIDDEN_DISPLAY_VAL = /\bnone\b/iu
-const HIDDEN_VISIBILITY_VAL = /\b(?:hidden|collapse)\b/iu
-const HIDDEN_ZERO_VAL = /^0(?:\.0+)?(?:px|em|rem|pt|%)?(?:\s*!\s*important)?$/iu
+const HIDDEN_ZERO_VAL = /^0(?:\.0+)?(?:[a-z%]{1,4})?(?:\s*!\s*important)?$/iu
+const ZERO_SCALAR = /^0(?:\.0+)?$/u
 const HIDDEN_SCALE_ZERO = /\bscale[xy]?\s*\(\s*0(?:\.0+)?\s*[,)]/iu
 const HIDDEN_COLOR_TRANSPARENT = /\btransparent\b/iu
 const HIDDEN_RGBA_ZERO = /(?:rgba|hsla)\s*\([^()]{1,40},\s*0(?:\.0+)?%?\s*\)/iu
 const HIDDEN_SLASH_ALPHA_ZERO = /(?:rgb|hsl)a?\s*\([^()]{1,40}\/\s*0(?:\.0+)?%?\s*\)/iu
 const HIDDEN_HEX_ALPHA_ZERO = /^#[0-9a-f]{3}(?:0|[0-9a-f]{3}00)\b/iu
 const CSS_POSITION_OUT_VAL = /\b(?:absolute|fixed)\b/iu
+const NEGATIVE_OFFSET_VAL = /(?:^|\s)-\s*(?:\d|\.)/u
 const CSS_ATTR_UNSAFE = /\[\s*(?:data-|style\b)/iu
-const UNSAFE_EFFECT_PROPS = new Set(
-  'clip clip-path filter backdrop-filter zoom mix-blend-mode mask mask-image transform'.split(' '),
+const SAFE_DISPLAY_VALUES = new Set(
+  'block inline inline-block flex inline-flex grid inline-grid table table-row table-cell table-caption table-row-group table-header-group table-footer-group table-column table-column-group list-item flow-root contents'.split(
+    ' ',
+  ),
+)
+const UNSAFE_ALWAYS_PROPS = new Set(
+  'all clip clip-path filter backdrop-filter zoom mix-blend-mode mask mask-image transform translate'.split(
+    ' ',
+  ),
 )
 const ZERO_DIM_PROPS = new Set('font-size height width max-height max-width'.split(' '))
-const OFFSET_PROPS = new Set('left right top bottom'.split(' '))
+const OFFSET_PROPS = new Set(
+  'left right top bottom inset inset-inline inset-block inset-inline-start inset-inline-end inset-block-start inset-block-end'.split(
+    ' ',
+  ),
+)
+const SENSITIVE_STYLE_PROPS = new Set(
+  'display visibility content-visibility opacity all clip clip-path transform translate scale filter backdrop-filter mix-blend-mode mask mask-image zoom width height max-width max-height min-width min-height font-size position left right top bottom inset inset-inline inset-block inset-inline-start inset-inline-end inset-block-start inset-block-end overflow overflow-x overflow-y pointer-events text-indent color'.split(
+    ' ',
+  ),
+)
 const UNSAFE_CSS_SELECTOR_FRAGMENTS =
   '* ~ + [data- [style :root :last-child :last-of-type :nth-last-child :nth-last-of-type :is( :where( :has('.split(
     ' ',
   )
 const UNSAFE_CSS_TYPE_TAGS = new Set(['html', 'body', 'p'])
-
-/** 1:1 ASCII-only lowercasing so UTF-16 offsets stay exact (e.g. Turkish 'İ' never expands). */
-export function asciiLower(value: string): string {
-  return value.replace(/[A-Z]/gu, (ch) => String.fromCharCode(ch.charCodeAt(0) + 32))
-}
-
-/** Rejects `<link>` tags that load external stylesheets or CSS resources (after entity decoding). */
-export function isUnsafeExternalStyleLink(
-  rel: string | null,
-  asAttr: string | null,
-  typeAttr: string | null,
-): boolean {
-  const decodedRel = decodeHtmlEntities(rel ?? '')
-  const decodedAs = decodeHtmlEntities(asAttr ?? '')
-  const decodedType = decodeHtmlEntities(typeAttr ?? '')
-
-  if (
-    hasUnresolvedNamedEntity(decodedRel) ||
-    hasUnresolvedNamedEntity(decodedAs) ||
-    hasUnresolvedNamedEntity(decodedType)
-  ) {
-    return true
-  }
-  const relTokens = asciiLower(decodedRel).trim().split(/\s+/u).filter(Boolean)
-
-  if (relTokens.includes('stylesheet')) return true
-  if (asciiLower(decodedAs).trim() === 'style') return true
-
-  return asciiLower(decodedType).includes('css')
-}
 
 function isOpaqueAlphaValue(raw: string): boolean {
   const val = raw.trim()
@@ -95,62 +94,39 @@ function hasHiddenColorValue(val: string): boolean {
   )
 }
 
+function hasZeroScaleValue(val: string): boolean {
+  return (
+    HIDDEN_SCALE_ZERO.test(val) ||
+    val
+      .trim()
+      .split(/\s+/u)
+      .some((part) => ZERO_SCALAR.test(part))
+  )
+}
+
+function normalizeKeywordValue(val: string): string {
+  const lower = asciiLower(val).trim()
+  const bang = lower.lastIndexOf('!')
+
+  return bang >= 0 && lower.slice(bang + 1).trim() === 'important'
+    ? lower.slice(0, bang).trim()
+    : lower
+}
+
 function isUnsafeCssDeclaration({ prop, val }: CssDecl): boolean {
-  if (UNSAFE_EFFECT_PROPS.has(prop)) return true
-  if (prop === 'display') return HIDDEN_DISPLAY_VAL.test(val)
-  if (prop === 'visibility') return HIDDEN_VISIBILITY_VAL.test(val)
+  if (UNSAFE_ALWAYS_PROPS.has(prop)) return true
+  if (SENSITIVE_STYLE_PROPS.has(prop) && CSS_DYNAMIC_FUNC.test(val)) return true
+  const keyword = normalizeKeywordValue(val)
+
+  if (prop === 'display') return !SAFE_DISPLAY_VALUES.has(keyword)
+  if (prop === 'visibility' || prop === 'content-visibility') return keyword !== 'visible'
   if (prop === 'opacity') return !isOpaqueAlphaValue(val)
   if (ZERO_DIM_PROPS.has(prop)) return HIDDEN_ZERO_VAL.test(val)
-  if (prop === 'content-visibility') return /\bhidden\b/iu.test(val)
-  if (prop === 'scale') return /^0(?:\.0+)?(?:\s|$)/u.test(val) || HIDDEN_SCALE_ZERO.test(val)
+  if (prop === 'scale') return hasZeroScaleValue(val)
   if (prop === 'color') return hasHiddenColorValue(val)
-  if (prop === 'text-indent') return val.startsWith('-')
+  if (prop === 'text-indent') return NEGATIVE_OFFSET_VAL.test(val)
 
   return HIDDEN_SCALE_ZERO.test(val)
-}
-
-function hasUnsafeDeclarations(decls: readonly CssDecl[]): boolean {
-  let hasPosOut = false
-  let hasNegOffset = false
-
-  for (const decl of decls) {
-    if (isUnsafeCssDeclaration(decl)) return true
-    if (decl.prop === 'position' && CSS_POSITION_OUT_VAL.test(decl.val)) hasPosOut = true
-    if (OFFSET_PROPS.has(decl.prop) && decl.val.startsWith('-')) hasNegOffset = true
-  }
-
-  return hasPosOut && hasNegOffset
-}
-
-function parseDeclaration(stmtTokens: readonly CssToken[]): ParsedDecl {
-  if (!renderNoStrings(stmtTokens).trim()) return { kind: 'empty' }
-  let parenDepth = 0
-  let colonIdx = -1
-
-  for (let i = 0; i < stmtTokens.length; i += 1) {
-    const tok = stmtTokens[i]
-
-    if (tok?.kind !== 'punct') continue
-    if (tok.value === '(') parenDepth += 1
-    else if (tok.value === ')') {
-      parenDepth -= 1
-      if (parenDepth < 0) return { kind: 'invalid' }
-    } else if (tok.value === ':' && parenDepth === 0 && colonIdx < 0) {
-      colonIdx = i
-    }
-  }
-  if (parenDepth !== 0 || colonIdx < 0) return { kind: 'invalid' }
-  const propTokens = stmtTokens.slice(0, colonIdx)
-
-  if (propTokens.some((tok) => tok.kind === 'string')) return { kind: 'invalid' }
-  const prop = asciiLower(renderNoStrings(propTokens)).trim()
-
-  if (!prop) return { kind: 'invalid' }
-
-  return {
-    kind: 'decl',
-    decl: { prop, val: renderNoStrings(stmtTokens.slice(colonIdx + 1)).trim() },
-  }
 }
 
 function isUnsafeCssSelector(selector: string): boolean {
@@ -167,47 +143,123 @@ function isUnsafeCssSelector(selector: string): boolean {
   return false
 }
 
-function collectStatement(
-  stmtTokens: readonly CssToken[],
-  allowDeclarations: boolean,
-  decls: CssDecl[],
+function isUnsafeBlockPreludeRange(
+  tokens: readonly CssToken[],
+  start: number,
+  end: number,
 ): boolean {
-  const text = asciiLower(renderNoStrings(stmtTokens)).trim()
-
-  if (!text) return false
-  if (text.startsWith('@')) return text.startsWith('@import')
-  if (!allowDeclarations) return false
-  const parsed = parseDeclaration(stmtTokens)
-
-  if (parsed.kind === 'invalid') return true
-  if (parsed.kind === 'decl') decls.push(parsed.decl)
-
-  return false
-}
-
-function isUnsafeBlockPrelude(preludeTokens: readonly CssToken[]): boolean {
-  const prelude = asciiLower(renderNoStrings(preludeTokens)).trim()
+  const prelude = asciiLower(renderNoStringsRange(tokens, start, end)).trim()
 
   if (prelude.startsWith('@')) return prelude.startsWith('@import')
 
   return prelude.split(',').some(isUnsafeCssSelector)
 }
 
-function hasUnsafeRuleOrDeclList(tokens: readonly CssToken[], allowDeclarations: boolean): boolean {
-  const items = splitTopLevelCss(tokens)
+function checkStatementRange(
+  tokens: readonly CssToken[],
+  start: number,
+  end: number,
+  frame: BlockFrame,
+): boolean {
+  const text = asciiLower(renderNoStringsRange(tokens, start, end)).trim()
 
-  if (items === null) return true
-  const decls: CssDecl[] = []
+  if (!text) return false
+  if (text.startsWith('@')) return text.startsWith('@import')
+  if (!frame.allowDeclarations) return false
+  const parsed = parseDeclarationRange(tokens, start, end, asciiLower)
 
-  for (const item of items) {
-    if (item.kind === 'stmt') {
-      if (collectStatement(item.tokens, allowDeclarations, decls)) return true
-      continue
-    }
-    if (isUnsafeBlockPrelude(item.prelude) || hasUnsafeRuleOrDeclList(item.body, true)) return true
+  if (parsed.kind === 'invalid') return true
+  if (parsed.kind === 'empty') return false
+  if (isUnsafeCssDeclaration(parsed.decl)) return true
+  if (parsed.decl.prop === 'position' && CSS_POSITION_OUT_VAL.test(parsed.decl.val)) {
+    frame.hasPosOut = true
+  }
+  if (OFFSET_PROPS.has(parsed.decl.prop) && NEGATIVE_OFFSET_VAL.test(parsed.decl.val)) {
+    frame.hasNegOffset = true
   }
 
-  return allowDeclarations && hasUnsafeDeclarations(decls)
+  return false
+}
+
+function openCssBlock(tokens: readonly CssToken[], stack: BlockFrame[], openIdx: number): boolean {
+  const frame = stack[stack.length - 1]
+
+  if (frame?.parenDepth !== 0 || stack.length > MAX_CSS_NESTING_DEPTH) return true
+  if (isUnsafeBlockPreludeRange(tokens, frame.segmentStart, openIdx)) return true
+  stack.push({
+    allowDeclarations: true,
+    hasPosOut: false,
+    hasNegOffset: false,
+    segmentStart: openIdx + 1,
+    parenDepth: 0,
+  })
+
+  return false
+}
+
+function closeCssBlock(
+  tokens: readonly CssToken[],
+  stack: BlockFrame[],
+  closeIdx: number,
+): boolean {
+  const frame = stack[stack.length - 1]
+
+  if (frame?.parenDepth !== 0 || stack.length <= 1) return true
+  if (checkStatementRange(tokens, frame.segmentStart, closeIdx, frame)) return true
+  if (frame.hasPosOut && frame.hasNegOffset) return true
+  stack.pop()
+  const parent = stack[stack.length - 1]
+
+  if (parent) parent.segmentStart = closeIdx + 1
+
+  return false
+}
+
+function stepPunctToken(
+  tokens: readonly CssToken[],
+  stack: BlockFrame[],
+  index: number,
+  punct: string,
+): boolean {
+  const frame = stack[stack.length - 1]
+
+  if (!frame) return true
+  if (punct === '(' || punct === ')') {
+    frame.parenDepth += punct === '(' ? 1 : -1
+
+    return frame.parenDepth < 0
+  }
+  if (punct === ';') {
+    if (frame.parenDepth !== 0) return false
+    const unsafe = checkStatementRange(tokens, frame.segmentStart, index, frame)
+
+    frame.segmentStart = index + 1
+
+    return unsafe
+  }
+  if (punct === '{') return openCssBlock(tokens, stack, index)
+  if (punct === '}') return closeCssBlock(tokens, stack, index)
+
+  return false
+}
+
+/** Iterative O(n) single-pass CSS block & declaration validator with bounded nesting depth. */
+function hasUnsafeCssTokens(tokens: readonly CssToken[], allowDeclarations: boolean): boolean {
+  const stack: BlockFrame[] = [
+    { allowDeclarations, hasPosOut: false, hasNegOffset: false, segmentStart: 0, parenDepth: 0 },
+  ]
+
+  for (let i = 0; i < tokens.length; i += 1) {
+    const tok = tokens[i]
+
+    if (tok?.kind === 'punct' && stepPunctToken(tokens, stack, i, tok.value)) return true
+  }
+  const root = stack[0]
+
+  if (root?.parenDepth !== 0 || stack.length !== 1) return true
+  if (checkStatementRange(tokens, root.segmentStart, tokens.length, root)) return true
+
+  return root.hasPosOut && root.hasNegOffset
 }
 
 /** Checks inline `style="..."` attributes (after HTML entity decoding) for hiding or visual effects. */
@@ -217,7 +269,7 @@ export function hasHiddenStyleValue(value: string): boolean {
   if (hasUnresolvedNamedEntity(decoded)) return true
   const tokens = tokenizeCss(decoded)
 
-  return tokens === null || hasUnsafeRuleOrDeclList(tokens, true)
+  return tokens === null || hasUnsafeCssTokens(tokens, true)
 }
 
 /** Rejects `<style>` sheets that target ancestors/footer or contain hiding/obfuscation rules. */
@@ -225,7 +277,7 @@ export function hasUnsafeStyleSheet(css: string): boolean {
   const tokens = tokenizeCss(css)
 
   if (tokens === null) return true
-  const noStringsLower = asciiLower(renderNoStrings(tokens))
+  const noStringsLower = asciiLower(renderNoStringsRange(tokens, 0, tokens.length))
 
   if (
     noStringsLower.includes('@import') ||
@@ -235,5 +287,5 @@ export function hasUnsafeStyleSheet(css: string): boolean {
     return true
   }
 
-  return hasUnsafeRuleOrDeclList(tokens, false)
+  return hasUnsafeCssTokens(tokens, false)
 }

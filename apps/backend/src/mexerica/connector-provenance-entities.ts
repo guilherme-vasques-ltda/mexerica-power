@@ -90,7 +90,37 @@ export function decodeHtmlEntities(value: string): string {
   return out + value.slice(cursor)
 }
 
+/** 1:1 ASCII-only lowercasing so UTF-16 offsets stay exact (e.g. Turkish 'İ' never expands). */
+export function asciiLower(value: string): string {
+  return value.replace(/[A-Z]/gu, (ch) => String.fromCharCode(ch.charCodeAt(0) + 32))
+}
+
 /** Returns true if any semicolon-terminated named entity remained undecoded (fail-closed guard). */
 export function hasUnresolvedNamedEntity(value: string): boolean {
   return UNRESOLVED_NAMED_ENTITY.test(value)
+}
+
+/** Rejects `<link>` tags that load external stylesheets or CSS resources (after entity decoding). */
+export function isUnsafeExternalStyleLink(
+  rel: string | null,
+  asAttr: string | null,
+  typeAttr: string | null,
+): boolean {
+  const decodedRel = decodeHtmlEntities(rel ?? '')
+  const decodedAs = decodeHtmlEntities(asAttr ?? '')
+  const decodedType = decodeHtmlEntities(typeAttr ?? '')
+
+  if (
+    hasUnresolvedNamedEntity(decodedRel) ||
+    hasUnresolvedNamedEntity(decodedAs) ||
+    hasUnresolvedNamedEntity(decodedType)
+  ) {
+    return true
+  }
+  const relTokens = asciiLower(decodedRel).trim().split(/\s+/u).filter(Boolean)
+
+  if (relTokens.includes('stylesheet')) return true
+  if (asciiLower(decodedAs).trim() === 'style') return true
+
+  return asciiLower(decodedType).includes('css')
 }
