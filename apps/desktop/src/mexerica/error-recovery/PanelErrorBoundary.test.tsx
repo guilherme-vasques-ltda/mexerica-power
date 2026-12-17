@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act, createElement, useState } from 'react'
+import { act, createElement, lazy, Suspense, useState } from 'react'
 
 const dom = new Window({ url: 'https://app.mexerica.test/' })
 const browser: Record<string, unknown> = {
@@ -190,13 +190,13 @@ test('supports manual Try again + onReset, modal Close, silent variant, and cust
     return createElement('div', { 'data-testid': 'healthy-child' }, 'Healthy panel')
   }
 
-  function Wrapper() {
+  function Wrapper({ resetKey }: { resetKey: string }) {
     return createElement(
       PanelErrorBoundary,
       {
         panel: 'settings',
         variant: 'modal',
-        resetKey: 'open',
+        resetKey,
         onReset: () => {
           resetCalls += 1
           shouldThrow = false
@@ -209,21 +209,28 @@ test('supports manual Try again + onReset, modal Close, silent variant, and cust
     )
   }
 
-  const view = await mount(createElement(Wrapper))
+  const view = await mount(createElement(Wrapper, { resetKey: 'open-1' }))
 
   try {
-    const buttons = [...view.container.querySelectorAll('button')]
-    const closeBtn = buttons.find((b) => b.textContent?.includes('Close'))
-    const tryAgainBtn = buttons.find((b) => b.textContent?.includes('Try again'))
+    const tryAgainBtn = [...view.container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Try again'),
+    )
 
-    assert.ok(closeBtn)
     assert.ok(tryAgainBtn)
-    await act(() => closeBtn.click())
-    assert.equal(closeCalls, 1)
-
     await act(() => tryAgainBtn.click())
     assert.equal(resetCalls, 1)
     assert.ok(view.container.querySelector('[data-testid="healthy-child"]'))
+
+    shouldThrow = true
+    await view.render(createElement(Wrapper, { resetKey: 'open-2' }))
+    const closeBtn = [...view.container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Close'),
+    )
+
+    assert.ok(closeBtn)
+    await act(() => closeBtn.click())
+    assert.equal(closeCalls, 1)
+    assert.equal(view.container.querySelector('[role="alert"]'), null)
   } finally {
     await view.unmount()
   }
@@ -314,5 +321,137 @@ test('triggers safe chunk reload once outside cooldown, and shows Reload fallbac
     assert.equal(reloadCalls, 2)
   } finally {
     await secondView.unmount()
+  }
+})
+
+test('modal without onClose can be dismissed via Close button and backdrop click', async () => {
+  const closeView = await mount(
+    createElement(
+      PanelErrorBoundary,
+      { panel: 'box-paywall', variant: 'modal', resetKey: 'u1' },
+      createElement(Bomb, { shouldThrow: true }),
+    ),
+  )
+
+  try {
+    const closeBtn = [...closeView.container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Close'),
+    )
+
+    assert.ok(closeBtn)
+    assert.ok(closeView.container.querySelector('[data-panel-error-backdrop]'))
+    await act(() => closeBtn.click())
+    assert.equal(closeView.container.querySelector('[role="alert"]'), null)
+    assert.equal(closeView.container.querySelector('[data-panel-error-backdrop]'), null)
+    assert.equal(closeView.container.innerHTML, '')
+  } finally {
+    await closeView.unmount()
+  }
+
+  const backdropView = await mount(
+    createElement(
+      PanelErrorBoundary,
+      { panel: 'step-up-prompt', variant: 'modal', resetKey: 'u1' },
+      createElement(Bomb, { shouldThrow: true }),
+    ),
+  )
+
+  try {
+    const backdrop = backdropView.container.querySelector(
+      '[data-panel-error-backdrop]',
+    ) as HTMLElement | null
+
+    assert.ok(backdrop)
+    await act(() => backdrop.click())
+    assert.equal(backdropView.container.querySelector('[role="alert"]'), null)
+    assert.equal(backdropView.container.innerHTML, '')
+  } finally {
+    await backdropView.unmount()
+  }
+})
+
+test('failed React.lazy chunk under reload cooldown stays dismissed when Close toggles resetKey to false', async () => {
+  dom.sessionStorage.setItem(CHUNK_RELOAD_STORAGE_KEY, String(Date.now()))
+
+  const BrokenLazyModal = lazy(() =>
+    Promise.reject(
+      new TypeError('Failed to fetch dynamically imported module: https://app/assets/Search.js'),
+    ),
+  )
+
+  function ModalHost({ useBooleanKey }: { useBooleanKey: boolean }) {
+    const [open, setOpen] = useState(true)
+    const stringKey = open ? 'team-1' : false
+
+    return createElement(
+      'div',
+      null,
+      createElement(
+        'button',
+        {
+          type: 'button',
+          'data-testid': 'reopen-btn',
+          onClick: () => setOpen(true),
+        },
+        open ? 'Opened' : 'Closed',
+      ),
+      createElement(
+        PanelErrorBoundary,
+        {
+          panel: useBooleanKey ? 'shortcuts-help' : 'workspace-search',
+          variant: 'modal',
+          resetKey: useBooleanKey ? open : stringKey,
+          onClose: () => setOpen(false),
+        },
+        createElement(Suspense, { fallback: null }, createElement(BrokenLazyModal)),
+      ),
+    )
+  }
+
+  for (const useBooleanKey of [false, true]) {
+    const view = await mount(createElement(ModalHost, { useBooleanKey }))
+
+    try {
+      await suppressReactErrorBoundaryLogs(() =>
+        act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 20))
+        }),
+      )
+      assert.equal(reloadCalls, 0)
+      assert.ok(view.container.querySelector('[role="alert"]'))
+
+      const closeBtn = [...view.container.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('Close'),
+      )
+
+      assert.ok(closeBtn)
+      await suppressReactErrorBoundaryLogs(() => act(() => closeBtn.click()))
+
+      assert.equal(view.container.querySelector('[role="alert"]'), null)
+      assert.equal(view.container.querySelector('[data-panel-error-backdrop]'), null)
+
+      const reopenBtn = view.container.querySelector(
+        '[data-testid="reopen-btn"]',
+      ) as HTMLButtonElement
+
+      assert.equal(reopenBtn.textContent, 'Closed')
+
+      // Reopening resets dismissed state so the user can try opening again.
+      await suppressReactErrorBoundaryLogs(() => act(() => reopenBtn.click()))
+      assert.equal(reopenBtn.textContent, 'Opened')
+      assert.ok(view.container.querySelector('[role="alert"]'))
+
+      // And backdrop click also dismisses without trapping.
+      const backdrop = view.container.querySelector(
+        '[data-panel-error-backdrop]',
+      ) as HTMLElement | null
+
+      assert.ok(backdrop)
+      await suppressReactErrorBoundaryLogs(() => act(() => backdrop.click()))
+      assert.equal(view.container.querySelector('[role="alert"]'), null)
+      assert.equal(reopenBtn.textContent, 'Closed')
+    } finally {
+      await view.unmount()
+    }
   }
 })

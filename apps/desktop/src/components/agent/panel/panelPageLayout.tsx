@@ -45,7 +45,7 @@ export function PanelPageLayout({ c, content }: { c: PanelViewCtx; content: Reac
             <PanelErrorBoundary
               panel="journal-panel"
               variant="compact"
-              resetKey={`${teamId ?? ''}:${activeTab.sessionId}:${String(journalPaneOpen)}`}
+              resetKey={`${teamId ?? ''}:${activeTab.sessionId}`}
               onClose={requestClose}
             >
               <Suspense fallback={null}>

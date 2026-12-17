@@ -43,7 +43,7 @@ export function WorkspaceSearch({
     <PanelErrorBoundary
       panel="workspace-search"
       variant="modal"
-      resetKey={`${scope.teamId}:${String(shown)}`}
+      resetKey={shown ? scope.teamId : false}
       onClose={() => ws.setSessionSearchOpen(false)}
     >
       <Suspense fallback={null}>

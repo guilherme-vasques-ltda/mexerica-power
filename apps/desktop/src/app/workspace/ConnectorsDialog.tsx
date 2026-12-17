@@ -27,7 +27,7 @@ export function ConnectorsDialog({ ws, user }: { ws: WorkspaceController; user: 
     <PanelErrorBoundary
       panel="connectors-dialog"
       variant="modal"
-      resetKey={`${teamId}:${String(open)}`}
+      resetKey={open ? teamId : false}
       onClose={() => ws.workspaceActions.setConnectorsDialog(null)}
     >
       <Suspense fallback={null}>

@@ -192,6 +192,7 @@ export function TopBarHost({ slot }: { slot: SidebarSlot }) {
   const node = useSyncExternalStore(slot.subscribe, slot.current, slot.current)
 
   return (
+    // Keep the bare titlebar (drag region + brand strip) alive if a pane's custom bar throws.
     <PanelErrorBoundary panel="topbar" fallback={<TopBar />} resetKey={node ? 'custom' : 'default'}>
       {node ?? <TopBar />}
     </PanelErrorBoundary>

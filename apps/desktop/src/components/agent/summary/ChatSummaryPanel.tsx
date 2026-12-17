@@ -86,7 +86,7 @@ export function ChatSummaryPanel({
       panel="chat-summary"
       variant="compact"
       className="w-[300px] shrink-0"
-      resetKey={`${props.teamId}:${props.sessionId}:${String(open)}`}
+      resetKey={open ? `${props.teamId}:${props.sessionId}` : false}
       onClose={close}
     >
       <SummaryBody {...props} onClose={close} onDismiss={onDismiss ?? close} motion={motion} />
