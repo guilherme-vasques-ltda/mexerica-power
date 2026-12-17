@@ -32,6 +32,7 @@ import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
+import { engineWorkspace, workspacePrompt } from '@/mexerica/engine/workspace-offer'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
@@ -265,6 +266,19 @@ export async function preparePreviewTurn(
   const conversation = await getConversationBySessionId(sessionId).catch(() => null)
   // If the full read failed, check the marker separately before allowing ordinary tools.
   const coordinationOnly = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
+  const workspace =
+    args.endpoint.provider === 'mexerica-engine' &&
+    args.humanTurn &&
+    actorUserId === userId &&
+    !coordinationOnly
+      ? engineWorkspace({
+          userId,
+          teamId,
+          sessionId,
+          turn: requestId,
+          runtime: args.endpoint.runtimeId ?? '',
+        })
+      : undefined
   const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
       resolvePreviewTurnMemory({
@@ -376,7 +390,7 @@ export async function preparePreviewTurn(
       memory?.turnMemory.resolution,
     ),
     attachments,
-    systemPrompt,
+    systemPrompt: workspace ? workspacePrompt(workspace, systemPrompt) : systemPrompt,
     accessOptions: {
       humanTurn: args.humanTurn,
       ...(coordinationOnly ? { coordinationOnly } : {}),
@@ -385,6 +399,7 @@ export async function preparePreviewTurn(
             engine: {
               turn: requestId,
               runtime: args.endpoint.runtimeId ?? '',
+              ...(workspace && { workspace }),
               channels: [...new Set(args.run.channelIds ?? [])],
             },
           }

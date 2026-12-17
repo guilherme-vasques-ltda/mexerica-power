@@ -10,6 +10,7 @@ import { macUsageDescriptions } from './mac-usage-descriptions.mjs'
 const installerArt = (file) =>
   fileURLToPath(new URL(`./assets/instalador/${file}`, import.meta.url))
 const publisher = { name: identity.profileName, email: 'support@mexerica.app' }
+const includeWorkspace = false
 
 const engineResource = {
   from: 'build/local-runtime/.cache/mexerica-engine',
@@ -24,7 +25,7 @@ export default {
 
     await prepareDesktopApp(packager.projectDir, electronPlatformName, arch)
   },
-  async afterPack({ electronPlatformName, packager, appOutDir }) {
+  async afterPack({ electronPlatformName, packager, appOutDir, arch }) {
     const { checkDesktopEngine } =
       await import('../apps/desktop/local-runtime/mexerica/engine/mac.mjs')
 
@@ -34,6 +35,25 @@ export default {
     if (electronPlatformName === 'darwin') {
       for (const file of engineResource.filter)
         chmodSync(join(resources, engineResource.to, file), 0o644)
+    }
+    if (includeWorkspace) {
+      const { packageWorkspace } =
+        await import('../apps/desktop/local-runtime/mexerica/engine/workspace-package.mjs')
+      await packageWorkspace(
+        resources,
+        electronPlatformName,
+        arch,
+        `${packager.projectDir}/build/local-runtime/.cache/search-inputs`,
+      )
+      if (electronPlatformName === 'linux') {
+        const { verifyInstalled } =
+          await import('../apps/desktop/local-runtime/mexerica/engine/verify-installed.mjs')
+
+        await verifyInstalled({
+          resources,
+          archives: `${packager.projectDir}/build/local-runtime/.cache/search-inputs`,
+        })
+      }
     }
   },
   protocols: [{ name: identity.profileName, schemes: [identity.publicScheme] }],

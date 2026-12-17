@@ -2,6 +2,7 @@ import { lstatSync } from 'node:fs'
 import path from 'node:path'
 
 import { engineProvider } from './inventory.ts'
+import { workspaceNames } from './workspace-tools.ts'
 
 import type { EngineTool } from './turn.ts'
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
@@ -51,11 +52,18 @@ export function projectSettings(home: string, current: () => string | undefined)
 
 const chatTools = new Set(['channel_read', 'channel_post', 'request_user_decision', 'update_self'])
 
-export function checkedTools(tools: readonly EngineTool[]) {
+export function checkedTools(tools: readonly EngineTool[], workspaceHash?: string) {
   const names = tools.map(({ name }) => name)
   const fixture = names.length === 1 && names[0] === 'list_projects'
 
-  if (
+  if (workspaceHash !== undefined) {
+    if (
+      !/^[a-f0-9]{64}$/u.test(workspaceHash) ||
+      names.length !== workspaceNames.length ||
+      names.some((name, index) => name !== workspaceNames[index])
+    )
+      throw invalid()
+  } else if (
     !fixture &&
     (new Set(names).size !== names.length || names.some((name) => !chatTools.has(name)))
   )
@@ -74,6 +82,7 @@ export function expectedSettings(
   protocol: CompatibleProtocol,
   model: string,
   tools: readonly EngineTool[],
+  workspaceHash?: string,
 ) {
   return {
     provider: engineProvider,
@@ -81,5 +90,13 @@ export function expectedSettings(
     api: protocol === 'anthropic-messages' ? 'anthropic-messages' : 'openai-completions',
     model,
     tools: tools.map(({ name }) => name),
+    ...(workspaceHash && {
+      workspaceHash,
+      definitions: tools.map(({ name, description, parameters }) => ({
+        name,
+        description,
+        parameters,
+      })),
+    }),
   }
 }

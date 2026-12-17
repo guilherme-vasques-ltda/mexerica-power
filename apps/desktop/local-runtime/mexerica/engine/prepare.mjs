@@ -10,15 +10,15 @@ import { enginePackage } from '../../../electron/main/mexerica/engine/inventory.
 
 import { buildTools, checked, collectSources } from './archives.mjs'
 
-export async function compile(root) {
-  const entry = path.join(root, 'worker.mjs')
+export async function compileStandalone(root, name, external = /^node:/u) {
+  const entry = path.join(root, name)
 
-  await copyFile(new URL('./worker.mjs', import.meta.url), entry)
+  await copyFile(new URL('./' + name, import.meta.url), entry)
   const { build, RUNTIME_MODULE_ID } = buildTools('rolldown')
   const { output: outputs } = await build({
     input: entry,
     platform: 'node',
-    external: /^node:/u,
+    external,
     transform: { target: 'node24', define: { 'process.env.NODE_ENV': '"production"' } },
     write: false,
     output: { format: 'es', codeSplitting: false, minify: true },
@@ -37,10 +37,28 @@ export async function compile(root) {
   )
     throw new Error('Expected a standalone engine module')
 
+  return chunk
+}
+
+export async function compile(root) {
+  const chunk = await compileStandalone(root, 'worker.mjs')
   const notice =
     '// SDK query handling and Anthropic partial JSON parsing modified by Guilherme Vasques Ltda for Mexerica.'
-
   return Buffer.from(notice + '\n' + chunk.code)
+}
+
+export async function writeDistribution(directory, entries) {
+  await mkdir(directory, { recursive: true })
+  const temp = await mkdtemp(path.join(directory, 'prepare-'))
+
+  try {
+    for (const [file, contents] of entries) {
+      await writeFile(path.join(temp, file), contents, { mode: 0o400, flag: 'wx' })
+      await rename(path.join(temp, file), path.join(directory, file))
+    }
+  } finally {
+    await rm(temp, { recursive: true, force: true })
+  }
 }
 
 export async function prepareEngine(directory) {
@@ -50,20 +68,10 @@ export async function prepareEngine(directory) {
     const notices = checked(await collectSources(root), enginePackage.noticesSha256)
     const bytes = checked(await compile(root), enginePackage.sha256)
 
-    await mkdir(directory, { recursive: true })
-    const temp = await mkdtemp(path.join(directory, 'prepare-'))
-
-    try {
-      for (const [file, contents] of [
-        [enginePackage.notices, notices],
-        [enginePackage.file, bytes],
-      ]) {
-        await writeFile(path.join(temp, file), contents, { mode: 0o400, flag: 'wx' })
-        await rename(path.join(temp, file), path.join(directory, file))
-      }
-    } finally {
-      await rm(temp, { recursive: true, force: true })
-    }
+    await writeDistribution(directory, [
+      [enginePackage.notices, notices],
+      [enginePackage.file, bytes],
+    ])
     console.log(
       `Verified ${Object.keys(enginePackage.sources).length} archives, ${bytes.length} bytes, SHA-256 ${enginePackage.sha256}`,
     )

@@ -178,6 +178,9 @@ export async function previewSessionAccess(
         NUPHOS_TOKEN: token,
         NUPHOS_TEAM_ID: teamId,
         NUPHOS_SESSION_ID: conversationId,
+        ...(options.engine.workspace && {
+          MEXERICA_WORKSPACE_OFFER: JSON.stringify(options.engine.workspace),
+        }),
       },
     }
   if (options?.coordinationOnly) {
