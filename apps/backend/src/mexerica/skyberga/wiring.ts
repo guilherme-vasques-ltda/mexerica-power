@@ -85,6 +85,7 @@ type App = Hono<{ Variables: TeamAuthVariables & ConversationTeamAuthVariables }
 export function registerSkybergaRoutes(app: App, on = enabled, open: Link = connect) {
   if (!on()) return
   const liveOn = () => on() && config.mexericaSkyberga.live
+
   // The main process checks the feature and device selection before opening a session.
   app.get('/skyberga/status', async (c) => {
     if (!on()) return c.notFound()
