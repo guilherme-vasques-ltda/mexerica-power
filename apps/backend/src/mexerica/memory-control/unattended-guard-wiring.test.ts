@@ -193,6 +193,61 @@ describe('the owner’s own post in their private chat with a Bot counts as thei
     }
   })
 
+  test('a proof revoked before the write stops it', async () => {
+    let checks = 0
+    const { calls, save: execute } = run(async () => ++checks === 1)
+
+    expect(((await execute()) as { ok: boolean }).ok).toBe(false)
+    expect(checks).toBe(2)
+    expect(calls).toEqual([])
+  })
+
+  test('an audience that leaves the private chat before the write stops it', async () => {
+    const p = provider()
+    let reads = 0
+    const tools = guardedMemoryTools(
+      'native',
+      p.provider,
+      ctx,
+      async () => (++reads === 1 ? 'private' : null),
+      async () => {},
+      'turn',
+      { origin: 'trigger', human: false, ownerPost: async () => true },
+    )
+
+    expect(((await tools.save_memory!.execute!(save, {} as never)) as { ok: boolean }).ok).toBe(
+      false,
+    )
+    expect(p.calls).toEqual([])
+  })
+
+  test('a person’s own turn never needs the proof', async () => {
+    const p = provider()
+    let checks = 0
+    const tools = guardedMemoryTools(
+      'native',
+      p.provider,
+      ctx,
+      async () => 'private',
+      async () => {},
+      'turn',
+      {
+        origin: 'user',
+        human: true,
+        ownerPost: async () => {
+          checks++
+
+          return false
+        },
+      },
+    )
+
+    expect(((await tools.save_memory!.execute!(save, {} as never)) as { ok: boolean }).ok).toBe(
+      true,
+    )
+    expect(checks).toBe(0)
+  })
+
   test('the proof does not open a group audience', async () => {
     const { calls, save: execute } = run(async () => true, 'team')
 

@@ -76,9 +76,10 @@ export function guardedMemoryTools(
       {
         ...tool,
         execute: async (input, options) => {
+          const byOwnerPost = name === 'save_memory' && memoryTurnOf(turn) !== 'attended'
+
           if (name === 'save_memory') {
-            const attended =
-              memoryTurnOf(turn) === 'attended' || (await turn.ownerPost?.().catch(() => false))
+            const attended = !byOwnerPost || (await turn.ownerPost?.().catch(() => false))
             const verdict = guardMemoryChange({
               turn: attended ? 'attended' : 'unattended',
               action: 'write',
@@ -160,6 +161,11 @@ export function guardedMemoryTools(
                 ok: false,
                 error: 'Stop repeating memory lookups. Continue with the available evidence.',
               }
+            if (
+              byOwnerPost &&
+              (!(await allowed()) || !(await turn.ownerPost?.().catch(() => false)))
+            )
+              return denied()
             const output: unknown = await execute(input, options)
             const result = object(output)
 
