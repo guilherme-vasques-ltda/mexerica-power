@@ -138,7 +138,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift",
-          "version": "repo-file-v1:sha256:ba69395274686d246b72fe95c8c379b11b88cfda695234cca8de4ad17f6bddd1"
+          "version": "repo-file-v1:sha256:764b22a2ea9483aae6531a6dfdf2ebf35a16cca474f84993b5e8f04687787e4c"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift",
@@ -146,7 +146,7 @@
         },
         {
           "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
-          "version": "repo-file-v1:sha256:bed7f438bad7dd694fde2036938ee9028311cab8328b8e51a2cade5506359523"
+          "version": "repo-file-v1:sha256:7611e868f48dc88704580f53984c9681dfa3231e828a5de1769c1d2ba82cdd2e"
         }
       ]
     },
@@ -156,11 +156,11 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
-          "version": "repo-file-v1:sha256:bed7f438bad7dd694fde2036938ee9028311cab8328b8e51a2cade5506359523"
+          "version": "repo-file-v1:sha256:7611e868f48dc88704580f53984c9681dfa3231e828a5de1769c1d2ba82cdd2e"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift",
-          "version": "repo-file-v1:sha256:32dd96a5605e8d3928717473e58091cb5a5baec451550febf48e57df26eeb1c9"
+          "version": "repo-file-v1:sha256:58ada5664989db059108f43eae7b3c1b5bfd820c28f2c6b9555afe91b509a636"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Chat/VisualizeBlock.swift",
@@ -370,11 +370,11 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift",
-          "version": "repo-file-v1:sha256:32dd96a5605e8d3928717473e58091cb5a5baec451550febf48e57df26eeb1c9"
+          "version": "repo-file-v1:sha256:58ada5664989db059108f43eae7b3c1b5bfd820c28f2c6b9555afe91b509a636"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift",
-          "version": "repo-file-v1:sha256:ba69395274686d246b72fe95c8c379b11b88cfda695234cca8de4ad17f6bddd1"
+          "version": "repo-file-v1:sha256:764b22a2ea9483aae6531a6dfdf2ebf35a16cca474f84993b5e8f04687787e4c"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift",
@@ -382,7 +382,7 @@
         },
         {
           "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
-          "version": "repo-file-v1:sha256:bed7f438bad7dd694fde2036938ee9028311cab8328b8e51a2cade5506359523"
+          "version": "repo-file-v1:sha256:7611e868f48dc88704580f53984c9681dfa3231e828a5de1769c1d2ba82cdd2e"
         }
       ]
     },
