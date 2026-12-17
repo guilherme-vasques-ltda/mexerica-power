@@ -21,7 +21,7 @@ const defaults = (): MutableSettings => ({
   openrouterModel: JEV_MODELS.openrouter,
   liveConfig: null,
   liveConsent: false,
-  allowAct: false,
+  allowAct: true,
   listenWhilePointing: false,
   userApps: [],
   shortcuts: { pointAndAsk: 'ctrl+shift', focusHud: 'ctrl+shift+space' },
@@ -49,6 +49,18 @@ export function preferences(dir: string) {
           reuseMexericaKey?: unknown
         }
         const { reuseMexericaKey: legacy, ...value } = stored
+        const oldModel: unknown = value.decision?.model
+
+        if (
+          value.decision?.source === 'byok' &&
+          (oldModel === 'jev-1.14.0' || oldModel === undefined)
+        )
+          value.decision = {
+            source: 'byok',
+            model: JEV_MODELS.byok,
+            consent: false,
+            availability: 'offline',
+          }
 
         if (legacy === true && value.decision) {
           // The old flag could be persisted before the account had an API key.
@@ -102,7 +114,11 @@ export function preferences(dir: string) {
             : (patch.liveConsent ?? prev.liveConsent ?? false),
         shortcuts: { ...prev.shortcuts, ...shortcuts },
         decision: {
-          ...(source === 'openrouter' ? { source, model: openrouterModel } : { source }),
+          ...(source === 'openrouter'
+            ? { source, model: openrouterModel }
+            : source === 'byok'
+              ? { source, model: JEV_MODELS.byok }
+              : { source }),
           consent: consent ?? (source === prev.decision.source && prev.decision.consent),
           availability: 'offline' as const,
         },

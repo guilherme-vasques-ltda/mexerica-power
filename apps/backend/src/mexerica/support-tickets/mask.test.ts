@@ -1,0 +1,28 @@
+import { describe, expect, test } from 'bun:test'
+
+import { maskReportText } from './mask'
+
+const KEY = 'Zx9Qw7Lm3Np5Rt8Vb2Kd6Hj4Fg1Sa0Ty'
+
+describe('maskReportText', () => {
+  test.each([
+    ['write to ana.souza@example.com today', 'ana.souza@example.com'],
+    ['call me at +55 11 98765-4321', '98765-4321'],
+    ['my CPF is 123.456.789-09', '123.456.789-09'],
+    ['company 12.345.678/0001-90', '12.345.678/0001-90'],
+    ['card 4111 1111 1111 1111 failed', '4111 1111 1111 1111'],
+    ['the server at 10.20.30.40 answered', '10.20.30.40'],
+    ['open https://user:hunter2@example.com/x', 'hunter2'],
+    ['callback https://example.com/cb?token=abc123def&x=1', 'abc123def'],
+    [`key sk-ant-api03-${KEY} leaked`, KEY],
+    ['Authorization: Bearer ' + 'b'.repeat(40), 'b'.repeat(40)],
+  ])('hides what %p holds', (input, hidden) => {
+    expect(maskReportText(input)).not.toContain(hidden)
+  })
+
+  test('keeps the ordinary words, versions and steps readable', () => {
+    const text = 'Version 0.172.0 on macOS 15.2: 1. open the chat 2. click Send. It froze for 30s.'
+
+    expect(maskReportText(text)).toBe(text)
+  })
+})

@@ -1,8 +1,8 @@
 import { t } from '../../i18n/index.ts'
 
-type Account = { label: string; attention: boolean }
+type Account = { label: string; attention: boolean; shared?: boolean }
 
-/** What a connected service's card says: one account by name, several by count. */
+/** What a connected service's card says: one account by name and who uses it, several by count. */
 export function catalogCardState(accounts: readonly Account[]): {
   summary: { text: string; attention: boolean } | null
   action: string
@@ -11,23 +11,31 @@ export function catalogCardState(accounts: readonly Account[]): {
   const needing = accounts.filter(({ attention }) => attention).length
   const text =
     accounts.length === 1
-      ? `${needing ? t('Reconnect required') : t('Only me')} · ${accounts[0].label}`
+      ? `${needing ? t('Reconnect required') : accounts[0].shared ? t('Shared with the team') : t('Only me')} · ${accounts[0].label}`
       : needing
         ? t('{n} of {total} connections need attention', { n: needing, total: accounts.length })
         : t('{n} connections', { n: accounts.length })
 
   return {
     summary: { text, attention: needing > 0 },
-    action: needing ? t('Reconnect') : t('Manage'),
+    action: needing
+      ? t('Reconnect')
+      : accounts.some(({ shared }) => !shared)
+        ? t('Manage')
+        : t('Connect'),
   }
 }
 
 export const CATALOG_GRID = 'grid grid-cols-1 gap-3 @md:grid-cols-2 @xl:grid-cols-3'
 
-export const accountsLines = (rows: readonly { displayName: string; status: string }[]) =>
+export const accountsLines = (
+  rows: readonly { displayName: string; status: string }[],
+  shared = false,
+) =>
   rows.map(({ displayName, status }) => ({
     label: displayName,
     attention: status === 'needs_reconnect',
+    ...(shared ? { shared } : {}),
   }))
 
 /** A steady colour per service name, so services without a logo still tell apart at a glance. */

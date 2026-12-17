@@ -5,6 +5,7 @@ import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profil
 import { logEvent } from '@/lib/observability'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
+import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
 import { rememberPermissionCard } from '@/mexerica/voice/relay/card-identity'
 
 import {
@@ -22,8 +23,6 @@ import {
   approvalOptionsForTool,
   deniedOutcome,
   isAlwaysAskTool,
-  optionById,
-  resolveRevealedToolName,
   unattendedDeniedText,
   unattendedTurn,
 } from './unattended-permission'
@@ -135,15 +134,16 @@ export async function handleOpenAbPermissionRequest(
     args.conversationOwnerUserId ?? args.userId,
   )
 
-  const revealedTool = resolveRevealedToolName(request.toolCall, args.knownTool)
+  const call = permissionCall(request.toolCall, args.knownTool)
+  const revealedTool = call.name
   const mustAsk =
     isAlwaysAskTool(revealedTool) ||
     (await requiresOwnerApprovalInMeeting(args.conversationId, revealedTool))
   const effectiveBypass = bypass && !mustAsk
-  const rawInput = request.toolCall.rawInput ?? args.knownTool?.input
-  const shownInput = shownCuaInput(revealedTool, request.toolCall.rawInput)
+  const rawInput = call.input
+  const shownInput = shownCuaInput(revealedTool, rawInput)
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(rawInput) : undefined
-  const shownOptions = approvalOptionsForTool(request.options, mustAsk)
+  const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
 
   args.handleTool({
     kind: 'tool',
@@ -187,9 +187,7 @@ export async function handleOpenAbPermissionRequest(
   // Headless turns can only ask in the owner's Bot chat.
   if (unattended.failFast && !(await askableInOwnerBotChat(args, deps.inOwnerBotChat)))
     return settleDenied(
-      mustAsk
-        ? alwaysAskDeniedText(request.toolCall.title)
-        : unattendedDeniedText(request.toolCall.title),
+      mustAsk ? alwaysAskDeniedText(call.shown.title) : unattendedDeniedText(call.shown.title),
       'reject',
     )
 
@@ -200,20 +198,20 @@ export async function handleOpenAbPermissionRequest(
   if (read && args.signal?.aborted) return cancelled()
   if (read?.allowed === true)
     return allow('berga_autonomy', 'The owner authorized this internal read.')
-  const approvalCard = approvalCardOf(request.toolCall, args.knownTool, Boolean(read))
+  const approvalCard = approvalCardOf(call.shown, call.known, Boolean(read))
   const wait = await deps.registerWait({
     ...(read ? { waitId: read.waitId } : {}),
     userId: args.userId,
     sessionId: args.conversationId,
     kind: 'agent-permission',
     ref: toolCallId,
-    toolCall: previewToolCall(request.toolCall.title, shownInput),
+    toolCall: previewToolCall(call.shown.title, shownInput),
     ...(summary ? { nativeCuaSummary: summary } : {}),
     approvalCard,
     timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
   })
 
-  rememberPermissionCard(wait.waitId, { ...request.toolCall, rawInput: shownInput })
+  rememberPermissionCard(wait.waitId, { ...call.shown, rawInput: shownInput })
   const conversationOwnerUserId = args.conversationOwnerUserId ?? args.userId
   const supersedePermissions = deps.supersedePermissions ?? supersedePendingAgentPermissions
 
@@ -285,7 +283,7 @@ export async function handleOpenAbPermissionRequest(
   const selected =
     payload.selectedOptionId === undefined
       ? allowOnce(shownOptions)
-      : optionById(shownOptions, payload.selectedOptionId)
+      : answeredOption(request.options, shownOptions, payload.selectedOptionId, call.dispatched)
 
   return selected
     ? { outcome: { outcome: 'selected', optionId: selected.optionId } }

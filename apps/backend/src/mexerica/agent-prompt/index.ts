@@ -12,9 +12,23 @@ const UPSTREAM_FILE = 'atlas-agent-system.md'
 const CORE_FILE = 'core.md'
 const CORE_DIR = new URL('./', import.meta.url)
 const ENGINE_FILE = 'core-engine.md'
+const REPORTING_FILE = 'reporting.md'
 
 export const UPSTREAM_OPENING = 'You are the Nuphos Agent.'
 export const UPSTREAM_ZEABUR_HEADING = '# Nuphos ≠ Zeabur'
+/** The origin's section on reporting problems: its body points at the origin's public route. */
+export const UPSTREAM_REPORTING_HEADING = '# Reporting Nuphos problems'
+
+/** The origin's reporting section with the body of Mexerica's own, which sends through a card. */
+export function withMexericaReporting(upstream: string, reporting: string): string {
+  const start = upstream.indexOf(`\n${UPSTREAM_REPORTING_HEADING}\n`)
+  const end = start < 0 ? -1 : upstream.indexOf('\n# ', start + 1)
+
+  if (end < 0) throw new Error(`Upstream prompt anchors missing: ${UPSTREAM_REPORTING_HEADING}`)
+  const head = start + UPSTREAM_REPORTING_HEADING.length + 2
+
+  return `${upstream.slice(0, head)}\n${reporting.trim()}\n${upstream.slice(end)}`
+}
 
 /** The origin's base prompt behind the Mexerica core, without what describes another product. */
 export function withMexericaCore(upstream: string, core: string): string {
@@ -59,7 +73,10 @@ export async function agentBasePrompt(locale: string, dir?: URL): Promise<Resolv
   let template: string
 
   try {
-    template = withMexericaCore(loadTemplate(UPSTREAM_FILE, dir), loadTemplate(CORE_FILE, CORE_DIR))
+    template = withMexericaReporting(
+      withMexericaCore(loadTemplate(UPSTREAM_FILE, dir), loadTemplate(CORE_FILE, CORE_DIR)),
+      loadTemplate(REPORTING_FILE, CORE_DIR),
+    )
   } catch (error) {
     logEvent('error', 'mexerica.agent_prompt.anchor_missing', { error: String(error) })
 

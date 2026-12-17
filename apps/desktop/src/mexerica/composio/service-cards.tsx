@@ -1,7 +1,6 @@
 import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
 
-import { accountsLines } from './catalog-card'
 import { CatalogPersonal } from './CatalogPersonal'
 import { ServiceRow } from './CatalogServiceRow'
 import { ConnectionLogo } from './ConnectionLogo'
@@ -35,7 +34,7 @@ export function serviceCards(grid: CatalogGridState, services: readonly Service[
             lazyImage
           />
         }
-        accounts={accountsLines(grid.accountsOf(service.slug))}
+        accounts={grid.linesOf(service.slug)}
         onActivate={() => grid.open(service)}
       />
     ),
