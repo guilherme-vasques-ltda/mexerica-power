@@ -1046,14 +1046,45 @@ describe('bidirectional reconciliation, transactions, atomic capture, and settin
       undefined,
       { cause: { httpStatus: 503 } },
     )
+    const nonTransientHttp501 = new AppError(
+      502,
+      'slack_api_error',
+      'Slack chat.update failed',
+      undefined,
+      { cause: { httpStatus: 501 } },
+    )
+    const nonTransientHttp511 = new AppError(
+      502,
+      'slack_api_error',
+      'Slack chat.update failed',
+      undefined,
+      { cause: { httpStatus: 511 } },
+    )
 
     expect(isTransientSlackUpdateError(permanentWrapped)).toBe(false)
     expect(isTransientSlackUpdateError(permanentAppError)).toBe(false)
     expect(isTransientSlackUpdateError(explicitNonTransientWith503)).toBe(false)
+    expect(isTransientSlackUpdateError(nonTransientHttp501)).toBe(false)
+    expect(isTransientSlackUpdateError(nonTransientHttp511)).toBe(false)
     expect(isTransientSlackUpdateError(transientNetwork)).toBe(true)
     expect(isTransientSlackUpdateError(transientHttp503)).toBe(true)
+    for (const status of [429, 500, 502, 503, 504]) {
+      expect(
+        isTransientSlackUpdateError(
+          new AppError(502, 'slack_api_error', 'Slack chat.update failed', undefined, {
+            cause: { httpStatus: status },
+          }),
+        ),
+      ).toBe(true)
+    }
 
-    for (const err of [permanentWrapped, permanentAppError, explicitNonTransientWith503]) {
+    for (const err of [
+      permanentWrapped,
+      permanentAppError,
+      explicitNonTransientWith503,
+      nonTransientHttp501,
+      nonTransientHttp511,
+    ]) {
       updates.length = 0
       responseUrls.length = 0
       testState.tsSeq += 1

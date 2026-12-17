@@ -26,10 +26,12 @@ const TRANSIENT_NETWORK_ERROR_CODES = new Set([
   'UND_ERR_SOCKET',
 ])
 
+const TRANSIENT_HTTP_STATUS_CODES = new Set([429, 500, 502, 503, 504])
+
 const MAX_ERROR_CAUSE_DEPTH = 5
 
 function isTransientHttpStatus(value: unknown): boolean {
-  return typeof value === 'number' && (value === 429 || (value >= 500 && value <= 599))
+  return typeof value === 'number' && TRANSIENT_HTTP_STATUS_CODES.has(value)
 }
 
 function classifyErrorNode(node: Record<string, unknown>): boolean | null {
