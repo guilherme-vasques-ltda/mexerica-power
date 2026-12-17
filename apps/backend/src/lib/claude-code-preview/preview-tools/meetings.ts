@@ -15,6 +15,7 @@ import {
 import { MEETING_SPEECH_MAX_CHARS } from '@/lib/meetings/voice-output'
 import { logEvent } from '@/lib/observability'
 import { meetingJoinsPausedError } from '@/mexerica/meeting-maintenance'
+import { withMeetingTranscriptNote } from '@/mexerica/outside-content'
 
 import { toolInputJsonSchema } from './ai-sdk-adapter'
 import { approvedFirst } from './local-cua-approval'
@@ -204,7 +205,7 @@ export function meetingToolModule(
 
           return answer(
             'meeting_transcript_read',
-            readMeetingTranscript(toolCtx, parsed.data.threadId),
+            readMeetingTranscript(toolCtx, parsed.data.threadId).then(withMeetingTranscriptNote),
           )
         },
       }),
