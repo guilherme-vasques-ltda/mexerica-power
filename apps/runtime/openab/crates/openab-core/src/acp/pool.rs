@@ -146,17 +146,45 @@ enum MappingWriteStatus {
 
 struct StagedMappingFiles {
     seq: u64,
-    map_src: PathBuf,
+    /// `None` when `map_dst` (`thread_map.json`) already matches `snapshot` on
+    /// disk, allowing a single atomic `rename(2)` of `sidecar_src` alone.
+    map_src: Option<PathBuf>,
     map_dst: PathBuf,
+    /// Pre-commit contents of `map_dst` (and optional staged rollback backup
+    /// file) captured whenever `map_src.is_some()` so a failed second rename
+    /// restores `map_dst` cleanly instead of leaving a partial publication.
+    prev_map_bytes: Option<Vec<u8>>,
+    prev_map_backup: Option<PathBuf>,
     sidecar_src: Option<PathBuf>,
     sidecar_dst: PathBuf,
 }
 
 impl StagedMappingFiles {
     fn cleanup(&self) {
-        let _ = std::fs::remove_file(&self.map_src);
+        if let Some(ref map_src) = self.map_src {
+            let _ = std::fs::remove_file(map_src);
+        }
+        if let Some(ref prev_map_backup) = self.prev_map_backup {
+            let _ = std::fs::remove_file(prev_map_backup);
+        }
         if let Some(ref sidecar_src) = self.sidecar_src {
             let _ = std::fs::remove_file(sidecar_src);
+        }
+    }
+
+    fn rollback_map_dst(&self) {
+        if let Some(ref backup) = self.prev_map_backup {
+            if std::fs::rename(backup, &self.map_dst).is_ok() {
+                return;
+            }
+        }
+        match self.prev_map_bytes.as_deref() {
+            Some(bytes) => {
+                let _ = std::fs::write(&self.map_dst, bytes);
+            }
+            None => {
+                let _ = std::fs::remove_file(&self.map_dst);
+            }
         }
     }
 }
@@ -167,10 +195,13 @@ impl StagedMappingFiles {
 /// Phase 1 writes ONLY `.tmp` staging files (`thread_map.json` and
 /// `thread_resumable.json` stay untouched). Phase 2 promotes them atomically
 /// via synchronous `rename(2)` inside [`Self::commit`] under `&mut PoolState`
-/// with zero `.await` points (zero cancellation window). If dropped before
-/// commit — including while queued unconsumed in a `oneshot` or after an
-/// `EISDIR` error — [`Drop`] cleans up only the unused `.tmp` files and
-/// releases `mapping_persist_mu`, keeping `on_disk` identical to `in_memory`.
+/// with zero `.await` points (zero cancellation window). When `thread_map.json`
+/// already matches on disk, only `thread_resumable.json` is renamed; when both
+/// files change, a failed second rename rolls `thread_map.json` back to its
+/// pre-commit contents. If dropped before commit — including while queued
+/// unconsumed in a `oneshot` or after an `EISDIR` error — [`Drop`] cleans up
+/// only the unused `.tmp` files and releases `mapping_persist_mu`, keeping
+/// `on_disk` identical to `in_memory`.
 struct StagedTransitionGuard {
     mapping_order: Arc<OrderedFile>,
     persist_guard: Option<tokio::sync::OwnedMutexGuard<()>>,
@@ -205,9 +236,11 @@ impl StagedTransitionGuard {
         self.staged.is_some()
     }
 
-    /// Synchronously promotes staged `.tmp` files onto `thread_resumable.json`
-    /// and `thread_map.json` via atomic POSIX `rename(2)` under `&mut PoolState`
-    /// (zero `.await` points), returning ownership of `persist_guard`.
+    /// Synchronously promotes staged `.tmp` files onto `thread_map.json` (when
+    /// changed) and `thread_resumable.json` via atomic POSIX `rename(2)` under
+    /// `&mut PoolState` (zero `.await` points), returning ownership of
+    /// `persist_guard`. If both files change and the second rename fails,
+    /// `thread_map.json` is restored to its pre-commit state before returning.
     fn commit(mut self) -> std::io::Result<tokio::sync::OwnedMutexGuard<()>> {
         if let Some(staged) = self.staged.take() {
             let mut written = self
@@ -222,15 +255,47 @@ impl StagedTransitionGuard {
                     "staged capability transition superseded before commit",
                 ));
             }
-            if let Err(error) = std::fs::rename(&staged.map_src, &staged.map_dst) {
-                staged.cleanup();
-                return Err(error);
-            }
             if let Some(ref sidecar_src) = staged.sidecar_src {
-                if let Err(error) = std::fs::rename(sidecar_src, &staged.sidecar_dst) {
-                    let _ = std::fs::remove_file(sidecar_src);
+                if !sidecar_src.is_file() {
+                    staged.cleanup();
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::NotFound,
+                        "staged session resumability sidecar missing before commit",
+                    ));
+                }
+                if staged.sidecar_dst.is_dir() {
+                    staged.cleanup();
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::IsADirectory,
+                        "session resumability sidecar target path is a directory",
+                    ));
+                }
+            }
+            let mut map_renamed = false;
+            if let Some(ref map_src) = staged.map_src {
+                if let Err(error) = std::fs::rename(map_src, &staged.map_dst) {
+                    staged.cleanup();
                     return Err(error);
                 }
+                map_renamed = true;
+            }
+            if let Some(ref sidecar_src) = staged.sidecar_src {
+                #[cfg(test)]
+                if map_renamed {
+                    if let Some(hook) = take_commit_after_map_rename_hook(&staged.map_dst) {
+                        hook(sidecar_src, &staged.sidecar_dst);
+                    }
+                }
+                if let Err(error) = std::fs::rename(sidecar_src, &staged.sidecar_dst) {
+                    if map_renamed {
+                        staged.rollback_map_dst();
+                    }
+                    staged.cleanup();
+                    return Err(error);
+                }
+            }
+            if let Some(ref backup) = staged.prev_map_backup {
+                let _ = std::fs::remove_file(backup);
             }
             *written = staged.seq;
         }
@@ -351,6 +416,25 @@ type StageConsumePauseEntry = (PathBuf, Arc<tokio::sync::Notify>, Arc<tokio::syn
 #[cfg(test)]
 static AFTER_STAGE_BEFORE_CONSUME_PAUSE: std::sync::Mutex<Option<StageConsumePauseEntry>> =
     std::sync::Mutex::new(None);
+
+#[cfg(test)]
+type CommitAfterMapRenameHook = Box<dyn FnOnce(&Path, &Path) + Send>;
+
+#[cfg(test)]
+static COMMIT_AFTER_MAP_RENAME_HOOK: std::sync::Mutex<Option<(PathBuf, CommitAfterMapRenameHook)>> =
+    std::sync::Mutex::new(None);
+
+#[cfg(test)]
+fn take_commit_after_map_rename_hook(path: &Path) -> Option<CommitAfterMapRenameHook> {
+    let mut guard = COMMIT_AFTER_MAP_RENAME_HOOK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if guard.as_ref().is_some_and(|(p, _)| p == path) {
+        guard.take().map(|(_, hook)| hook)
+    } else {
+        None
+    }
+}
 
 #[cfg(test)]
 fn take_stage_consume_pause(
@@ -1952,13 +2036,46 @@ impl SessionPool {
                         "session state target path is a directory",
                     ));
                 }
-                let map_tmp = path.with_extension("json.tmp");
-                let map_data =
-                    serde_json::to_string_pretty(&snapshot).map_err(std::io::Error::other)?;
-                if let Err(error) = std::fs::write(&map_tmp, map_data) {
-                    warn!(path = %path.display(), %error, "failed to stage session state");
-                    return Err(error);
-                }
+                let prev_map_bytes = match std::fs::read(&path) {
+                    Ok(bytes) => Some(bytes),
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+                    Err(error) => {
+                        warn!(path = %path.display(), %error, "failed to read existing session state before staging");
+                        return Err(error);
+                    }
+                };
+                let map_already_matches = prev_map_bytes
+                    .as_deref()
+                    .and_then(|bytes| serde_json::from_slice::<HashMap<String, String>>(bytes).ok())
+                    .is_some_and(|existing| existing == snapshot);
+
+                let (map_src, prev_map_bytes, prev_map_backup) = if map_already_matches {
+                    (None, None, None)
+                } else {
+                    let map_tmp = path.with_extension("json.tmp");
+                    let map_data =
+                        serde_json::to_string_pretty(&snapshot).map_err(std::io::Error::other)?;
+                    if let Err(error) = std::fs::write(&map_tmp, map_data) {
+                        warn!(path = %path.display(), %error, "failed to stage session state");
+                        return Err(error);
+                    }
+                    let backup = if let Some(ref prev_bytes) = prev_map_bytes {
+                        let backup_path = path.with_file_name(format!(
+                            "thread_map.rollback.{}.{}.tmp",
+                            std::process::id(),
+                            seq
+                        ));
+                        if let Err(error) = std::fs::write(&backup_path, prev_bytes) {
+                            warn!(path = %backup_path.display(), %error, "failed to stage session state rollback backup");
+                            let _ = std::fs::remove_file(&map_tmp);
+                            return Err(error);
+                        }
+                        Some(backup_path)
+                    } else {
+                        None
+                    };
+                    (Some(map_tmp), prev_map_bytes, backup)
+                };
 
                 let sidecar_src = if let Some(resumable) = resumable {
                     let sidecar_tmp = sidecar_path.with_extension("json.tmp");
@@ -1987,7 +2104,12 @@ impl SessionPool {
                                         error = %inv_err,
                                         "failed to stage selective invalidation for stale session resumability sidecar"
                                     );
-                                    let _ = std::fs::remove_file(&map_tmp);
+                                    if let Some(ref map_tmp) = map_src {
+                                        let _ = std::fs::remove_file(map_tmp);
+                                    }
+                                    if let Some(ref backup) = prev_map_backup {
+                                        let _ = std::fs::remove_file(backup);
+                                    }
                                     return Err(error);
                                 }
                             }
@@ -1999,8 +2121,10 @@ impl SessionPool {
 
                 Ok(Some(StagedMappingFiles {
                     seq,
-                    map_src: map_tmp,
+                    map_src,
                     map_dst: path,
+                    prev_map_bytes,
+                    prev_map_backup,
                     sidecar_src,
                     sidecar_dst: sidecar_path,
                 }))
@@ -10117,9 +10241,10 @@ for raw in sys.stdin:
         reached.notified().await;
 
         // Staging finished and `StagedTransitionGuard` is sitting unconsumed in `reply_rx`.
+        // Since `thread_map.json` already matches disk, only the sidecar `.tmp` is staged.
         assert!(
-            map_tmp.exists() && sidecar_tmp.exists(),
-            "staged .tmp files must exist before commit/drop"
+            !map_tmp.exists() && sidecar_tmp.exists(),
+            "single-rename fast path must stage only sidecar .tmp when thread_map.json matches"
         );
         let (_, r_mid) = super::SessionPool::load_persisted_state(&mapping_path);
         assert_eq!(
@@ -10401,6 +10526,345 @@ for raw in sys.stdin:
         assert_eq!(r_disk.get(key_a), None);
         assert_eq!(p_disk.get(key_b), Some(&sid_b));
         assert_eq!(r_disk.get(key_b), Some(&true));
+
+        pool.shutdown().await;
+    }
+
+    /// Reproduces Important #1 (R16, part 1): when a same-SID capability
+    /// transition runs and `thread_map.json` already matches disk, Phase 1
+    /// stages ONLY `thread_resumable.json.tmp` and Phase 2 performs a single
+    /// atomic `rename(2)` of the sidecar — leaving `thread_map.json`'s inode
+    /// untouched on both `EISDIR` abort and successful commit.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn same_sid_transition_with_unchanged_map_uses_single_sidecar_rename() {
+        use std::os::unix::fs::MetadataExt;
+
+        const LOAD_OK_MOCK: &str = r#"#!/usr/bin/env python3
+import json, sys
+
+for raw in sys.stdin:
+    req = json.loads(raw)
+    mid = req.get("id")
+    method = req.get("method")
+    if method == "initialize":
+        resp = {
+            "jsonrpc": "2.0",
+            "id": mid,
+            "result": {
+                "protocolVersion": 1,
+                "agentCapabilities": {"loadSession": True},
+                "agentInfo": {"name": "single-rename-mock", "version": "1.0"},
+            },
+        }
+    elif method == "session/load":
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    else:
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    sys.stdout.write(json.dumps(resp) + "\n")
+    sys.stdout.flush()
+"#;
+
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let sidecar_path = super::resumable_path_for(&mapping_path);
+        let map_tmp = mapping_path.with_extension("json.tmp");
+        let sidecar_tmp = sidecar_path.with_extension("json.tmp");
+        let key_a = "acp:single_rename_a";
+        let key_b = "acp:single_rename_b";
+        let sid_a = "sess_single_a".to_string();
+        let sid_b = "sess_single_b".to_string();
+        let initial_map_bytes =
+            serde_json::to_string_pretty(&HashMap::from([(key_a, &sid_a), (key_b, &sid_b)]))
+                .unwrap();
+        let initial_sidecar_bytes = serde_json::to_string_pretty(&HashMap::from([
+            (
+                key_a,
+                super::PersistedResumabilityEntry {
+                    session_id: sid_a.clone(),
+                    resumable: false,
+                },
+            ),
+            (
+                key_b,
+                super::PersistedResumabilityEntry {
+                    session_id: sid_b.clone(),
+                    resumable: true,
+                },
+            ),
+        ]))
+        .unwrap();
+        std::fs::write(&mapping_path, &initial_map_bytes).unwrap();
+        std::fs::write(&sidecar_path, &initial_sidecar_bytes).unwrap();
+        let orig_map_ino = std::fs::metadata(&mapping_path).unwrap().ino();
+
+        let pool = test_pool_with_custom_agent(&dir, LOAD_OK_MOCK, 2, 60, None);
+        let (p, r) = super::SessionPool::load_persisted_state(&mapping_path);
+        {
+            let mut state = pool.state.write().await;
+            state.persisted = p.clone();
+            state.persisted_resumable = r;
+            state.suspended = p;
+        }
+
+        // Pause after Phase 1 staging: verify `thread_map.json.tmp` was NOT created,
+        // then turn `thread_resumable.json` into a directory to trigger `EISDIR`.
+        let reached = Arc::new(tokio::sync::Notify::new());
+        let resume = Arc::new(tokio::sync::Notify::new());
+        *super::AFTER_STAGE_BEFORE_CONSUME_PAUSE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some((
+            mapping_path.clone(),
+            Arc::clone(&reached),
+            Arc::clone(&resume),
+        ));
+
+        let pool_a = Arc::clone(&pool);
+        let restore_task =
+            tokio::spawn(async move { pool_a.restore_for_config(key_a, &[], None).await });
+        reached.notified().await;
+
+        assert!(!map_tmp.exists());
+        assert!(sidecar_tmp.exists());
+        std::fs::remove_file(&sidecar_path).unwrap();
+        std::fs::create_dir(&sidecar_path).unwrap();
+        resume.notify_one();
+
+        let err = restore_task
+            .await
+            .unwrap()
+            .expect_err("EISDIR on sidecar_dst must abort commit");
+        assert!(err
+            .to_string()
+            .contains("Failed to commit updated session resumability state"));
+        assert_eq!(
+            std::fs::metadata(&mapping_path).unwrap().ino(),
+            orig_map_ino,
+            "thread_map.json inode must stay untouched on EISDIR abort"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            initial_map_bytes
+        );
+        assert!(!sidecar_tmp.exists());
+        assert_eq!(*pool.mapping_order.written.lock().unwrap(), 0);
+        {
+            let state = pool.state.read().await;
+            assert!(!state.active.contains_key(key_a));
+            assert_eq!(state.persisted_resumable.get(key_a), Some(&false));
+        }
+
+        // Restore sidecar file and run a succeeding commit: `thread_map.json`
+        // inode must STILL remain untouched (single atomic sidecar rename).
+        std::fs::remove_dir(&sidecar_path).unwrap();
+        std::fs::write(&sidecar_path, &initial_sidecar_bytes).unwrap();
+        pool.restore_for_config(key_a, &[], None).await.unwrap();
+
+        assert_eq!(
+            std::fs::metadata(&mapping_path).unwrap().ino(),
+            orig_map_ino,
+            "single-rename commit must not replace unchanged thread_map.json"
+        );
+        let (_, r_disk) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(r_disk.get(key_a), Some(&true));
+        assert_eq!(r_disk.get(key_b), Some(&true));
+
+        pool.shutdown().await;
+    }
+
+    /// Reproduces Important #1 (R16, part 2): when a capability transition must
+    /// update BOTH `thread_map.json` and `thread_resumable.json` and the second
+    /// `rename(sidecar_src, sidecar_dst)` fails (`ENOENT` or `EISDIR`) *after*
+    /// `thread_map.json` has already been replaced, `StagedTransitionGuard::commit()`
+    /// must roll `thread_map.json` back to its exact pre-commit state (or absent
+    /// if no file existed before), leave `*written == 0` and `PoolState`
+    /// unchanged, clean up all temp files, and release `mapping_persist_mu`.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn dual_file_transition_rolls_back_thread_map_when_second_rename_fails() {
+        const LOAD_OK_MOCK: &str = r#"#!/usr/bin/env python3
+import json, sys
+
+for raw in sys.stdin:
+    req = json.loads(raw)
+    mid = req.get("id")
+    method = req.get("method")
+    if method == "initialize":
+        resp = {
+            "jsonrpc": "2.0",
+            "id": mid,
+            "result": {
+                "protocolVersion": 1,
+                "agentCapabilities": {"loadSession": True},
+                "agentInfo": {"name": "dual-rollback-mock", "version": "1.0"},
+            },
+        }
+    elif method == "session/load":
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    else:
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    sys.stdout.write(json.dumps(resp) + "\n")
+    sys.stdout.flush()
+"#;
+
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let sidecar_path = super::resumable_path_for(&mapping_path);
+        let key_a = "acp:dual_rb_a";
+        let key_b = "acp:dual_rb_b";
+        let sid_a = "sess_dual_rb_a".to_string();
+        let sid_b = "sess_dual_rb_b".to_string();
+
+        // Disk `thread_map.json` intentionally differs from in-memory `persisted`
+        // (only `key_b` on disk, while in-memory has both `key_a` and `key_b`)
+        // so `stage_mapping_snapshot_cancellable` stages BOTH files.
+        let prev_map_bytes =
+            serde_json::to_string_pretty(&HashMap::from([(key_b, &sid_b)])).unwrap();
+        let prev_sidecar_bytes = serde_json::to_string_pretty(&HashMap::from([
+            (
+                key_a,
+                super::PersistedResumabilityEntry {
+                    session_id: sid_a.clone(),
+                    resumable: false,
+                },
+            ),
+            (
+                key_b,
+                super::PersistedResumabilityEntry {
+                    session_id: sid_b.clone(),
+                    resumable: true,
+                },
+            ),
+        ]))
+        .unwrap();
+        std::fs::write(&mapping_path, &prev_map_bytes).unwrap();
+        std::fs::write(&sidecar_path, &prev_sidecar_bytes).unwrap();
+
+        let pool = test_pool_with_custom_agent(&dir, LOAD_OK_MOCK, 2, 60, None);
+        {
+            let mut state = pool.state.write().await;
+            state.persisted.insert(key_a.to_string(), sid_a.clone());
+            state.persisted.insert(key_b.to_string(), sid_b.clone());
+            state.persisted_resumable.insert(key_a.to_string(), false);
+            state.persisted_resumable.insert(key_b.to_string(), true);
+            state.suspended.insert(key_a.to_string(), sid_a.clone());
+            state.suspended.insert(key_b.to_string(), sid_b.clone());
+        }
+
+        // Case 1: Second rename fails with `ENOENT` right after `map_src -> map_dst` succeeds.
+        *super::COMMIT_AFTER_MAP_RENAME_HOOK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some((
+            mapping_path.clone(),
+            Box::new(|sidecar_src, _sidecar_dst| {
+                let _ = std::fs::remove_file(sidecar_src);
+            }),
+        ));
+        let err_enoent = pool
+            .restore_for_config(key_a, &[], None)
+            .await
+            .expect_err("ENOENT on second rename must abort commit");
+        assert!(err_enoent
+            .to_string()
+            .contains("Failed to commit updated session resumability state"));
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            prev_map_bytes,
+            "thread_map.json must roll back to exact pre-commit contents after ENOENT"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&sidecar_path).unwrap(),
+            prev_sidecar_bytes
+        );
+        assert_eq!(*pool.mapping_order.written.lock().unwrap(), 0);
+        {
+            let guard = tokio::time::timeout(
+                std::time::Duration::from_secs(2),
+                pool.mapping_persist_mu.lock(),
+            )
+            .await
+            .expect("mapping_persist_mu must be released after ENOENT rollback");
+            drop(guard);
+            let state = pool.state.read().await;
+            assert!(!state.active.contains_key(key_a));
+            assert_eq!(state.persisted_resumable.get(key_a), Some(&false));
+        }
+        assert!(
+            std::fs::read_dir(dir.path())
+                .unwrap()
+                .filter_map(|e| e.ok())
+                .all(|e| !e.file_name().to_string_lossy().ends_with(".tmp")),
+            "no .tmp or rollback files may remain after ENOENT rollback"
+        );
+
+        // Case 2: Second rename fails with `EISDIR` right after `map_src -> map_dst` succeeds.
+        *super::COMMIT_AFTER_MAP_RENAME_HOOK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some((
+            mapping_path.clone(),
+            Box::new(|_sidecar_src, sidecar_dst| {
+                let _ = std::fs::remove_file(sidecar_dst);
+                let _ = std::fs::create_dir(sidecar_dst);
+            }),
+        ));
+        let err_eisdir = pool
+            .restore_for_config(key_a, &[], None)
+            .await
+            .expect_err("EISDIR on second rename must abort commit");
+        assert!(err_eisdir
+            .to_string()
+            .contains("Failed to commit updated session resumability state"));
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            prev_map_bytes,
+            "thread_map.json must roll back to exact pre-commit contents after EISDIR"
+        );
+        assert_eq!(*pool.mapping_order.written.lock().unwrap(), 0);
+        {
+            let guard = tokio::time::timeout(
+                std::time::Duration::from_secs(2),
+                pool.mapping_persist_mu.lock(),
+            )
+            .await
+            .expect("mapping_persist_mu must be released after EISDIR rollback");
+            drop(guard);
+            let state = pool.state.read().await;
+            assert!(!state.active.contains_key(key_a));
+            assert_eq!(state.persisted_resumable.get(key_a), Some(&false));
+        }
+        assert!(
+            std::fs::read_dir(dir.path())
+                .unwrap()
+                .filter_map(|e| e.ok())
+                .all(|e| !e.file_name().to_string_lossy().ends_with(".tmp")),
+            "no .tmp or rollback files may remain after EISDIR rollback"
+        );
+
+        // Case 3: `thread_map.json` was absent before commit -> ENOENT on second
+        // rename must remove the newly created `thread_map.json` back to absent.
+        std::fs::remove_dir(&sidecar_path).unwrap();
+        std::fs::write(&sidecar_path, &prev_sidecar_bytes).unwrap();
+        std::fs::remove_file(&mapping_path).unwrap();
+        *super::COMMIT_AFTER_MAP_RENAME_HOOK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some((
+            mapping_path.clone(),
+            Box::new(|sidecar_src, _sidecar_dst| {
+                let _ = std::fs::remove_file(sidecar_src);
+            }),
+        ));
+        let err_absent = pool
+            .restore_for_config(key_a, &[], None)
+            .await
+            .expect_err("ENOENT on second rename must abort when map was absent");
+        assert!(err_absent
+            .to_string()
+            .contains("Failed to commit updated session resumability state"));
+        assert!(
+            !mapping_path.exists(),
+            "thread_map.json must be removed back to absent on rollback"
+        );
+        assert_eq!(*pool.mapping_order.written.lock().unwrap(), 0);
 
         pool.shutdown().await;
     }
