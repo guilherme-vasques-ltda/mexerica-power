@@ -18,7 +18,42 @@ const HIDDEN_TEXT_INDENT = /text-indent\s*:\s*-/iu
 const CSS_POSITION_OUT = /position\s*:\s*(?:absolute|fixed)/iu
 const CSS_NEG_OFFSET = /(?:left|right|top|bottom)\s*:\s*-/iu
 const CSS_IMPORTANT = /!important/iu
-const CSS_VISUAL_OBFUSCATION = /(?:filter|backdrop-filter|zoom|mix-blend-mode)\s*:/iu
+const CSS_ANCESTOR_VISUAL_EFFECT =
+  /(?:filter|backdrop-filter|zoom|mix-blend-mode|mask(?:-image)?|transform)\s*:/iu
+const CSS_PARTIAL_OPACITY = /opacity\s*:\s*(?:0(?:\.\d+)?|\.\d+)(?:\s*[;!}"']|$)/iu
+const HTML_ENTITY_REF = /&(?:#[xX]([0-9a-fA-F]{1,6})|#(\d{1,7})|([a-zA-Z]{2,12}));?/gu
+const NAMED_HTML_ENTITIES: Readonly<Record<string, string>> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  colon: ':',
+  semi: ';',
+  tab: '\t',
+  newline: '\n',
+  nbsp: '\u00a0',
+  sol: '/',
+  bsol: '\\',
+  lpar: '(',
+  rpar: ')',
+  lsqb: '[',
+  rsqb: ']',
+  lcub: '{',
+  rcub: '}',
+  excl: '!',
+  num: '#',
+  percnt: '%',
+  ast: '*',
+  plus: '+',
+  comma: ',',
+  period: '.',
+  equals: '=',
+  tilde: '~',
+  lowbar: '_',
+  hyphen: '-',
+  dash: '-',
+}
 const UNSAFE_CSS_SELECTOR_FRAGMENTS = [
   '*',
   '~',
@@ -41,21 +76,47 @@ export function asciiLower(value: string): string {
   return value.replace(/[A-Z]/gu, (ch) => String.fromCharCode(ch.charCodeAt(0) + 32))
 }
 
-/** Rejects `<link>` tags that load external stylesheets or CSS resources. */
+function codePointFromEntity(raw: string, radix: number): string {
+  const cp = Number.parseInt(raw, radix)
+
+  if (!Number.isFinite(cp) || cp <= 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
+    return '\ufffd'
+  }
+
+  return String.fromCodePoint(cp)
+}
+
+/** Linear WHATWG HTML5 character-reference decoder for attribute normalization. */
+export function decodeHtmlEntities(value: string): string {
+  if (!value.includes('&')) return value
+
+  return value.replace(
+    HTML_ENTITY_REF,
+    (full, hex?: string, dec?: string, named?: string): string => {
+      if (hex) return codePointFromEntity(hex, 16)
+      if (dec) return codePointFromEntity(dec, 10)
+      if (named) return NAMED_HTML_ENTITIES[asciiLower(named)] ?? full
+
+      return full
+    },
+  )
+}
+
+/** Rejects `<link>` tags that load external stylesheets or CSS resources (after entity decoding). */
 export function isUnsafeExternalStyleLink(
   rel: string | null,
   asAttr: string | null,
   typeAttr: string | null,
 ): boolean {
-  const relTokens = asciiLower(rel ?? '')
+  const relTokens = asciiLower(decodeHtmlEntities(rel ?? ''))
     .trim()
     .split(/\s+/u)
     .filter(Boolean)
 
   if (relTokens.includes('stylesheet')) return true
-  if (asciiLower(asAttr ?? '').trim() === 'style') return true
+  if (asciiLower(decodeHtmlEntities(asAttr ?? '')).trim() === 'style') return true
 
-  return asciiLower(typeAttr ?? '').includes('css')
+  return asciiLower(decodeHtmlEntities(typeAttr ?? '')).includes('css')
 }
 
 function stripCssCommentsOrFail(value: string): string | null {
@@ -73,21 +134,37 @@ function hasHiddenColor(clean: string): boolean {
   )
 }
 
-export function hasHiddenStyleValue(value: string): boolean {
-  const clean = stripCssCommentsOrFail(value)
-
-  if (clean === null) return true
+function hasUnsafeCssDeclarations(clean: string): boolean {
+  const offscreen =
+    HIDDEN_TEXT_INDENT.test(clean) || (CSS_POSITION_OUT.test(clean) && CSS_NEG_OFFSET.test(clean))
 
   return (
     HIDDEN_DISPLAY.test(clean) ||
     HIDDEN_VISIBILITY.test(clean) ||
     HIDDEN_OPACITY.test(clean) ||
+    CSS_PARTIAL_OPACITY.test(clean) ||
     HIDDEN_FONT_SIZE.test(clean) ||
+    HIDDEN_ZERO_DIM.test(clean) ||
     HIDDEN_CONTENT_VISIBILITY.test(clean) ||
     HIDDEN_CLIP.test(clean) ||
     HIDDEN_SCALE_ZERO.test(clean) ||
-    hasHiddenColor(clean)
+    CSS_ANCESTOR_VISUAL_EFFECT.test(clean) ||
+    hasHiddenColor(clean) ||
+    offscreen
   )
+}
+
+/**
+ * Checks inline `style="..."` attribute values (after HTML character-reference decoding) for any
+ * hiding or ancestor-propagating visual effect (`filter`, `backdrop-filter`, `zoom`, `mask`,
+ * `mix-blend-mode`, `transform`, `opacity < 1`, `display:none`, `visibility`, CSS escapes, etc.).
+ */
+export function hasHiddenStyleValue(value: string): boolean {
+  const clean = stripCssCommentsOrFail(decodeHtmlEntities(value))
+
+  if (clean === null) return true
+
+  return hasUnsafeCssDeclarations(clean)
 }
 
 function isUnsafeCssSelector(selector: string): boolean {
@@ -154,13 +231,10 @@ export function hasUnsafeStyleSheet(css: string): boolean {
     lowered.includes('@import') ||
     lowered.includes('data-mexerica-provenance') ||
     CSS_IMPORTANT.test(clean) ||
-    CSS_VISUAL_OBFUSCATION.test(clean) ||
     hasUnsafeStyleSelectors(lowered)
   ) {
     return true
   }
-  const offscreen =
-    HIDDEN_TEXT_INDENT.test(clean) || (CSS_POSITION_OUT.test(clean) && CSS_NEG_OFFSET.test(clean))
 
-  return hasHiddenStyleValue(clean) || HIDDEN_ZERO_DIM.test(clean) || offscreen
+  return hasUnsafeCssDeclarations(clean)
 }

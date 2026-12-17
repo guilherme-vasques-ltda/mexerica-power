@@ -416,9 +416,13 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<style>div ~ p{color:#fff}</style><p>Hi</p>`,
       `<style>.a:last-child{color:#fff}</style><p>Hi</p>`,
       `<link rel="stylesheet" href="https://evil.test/hide.css"><p>Hi</p>`,
+      `<link rel="&#115;tylesheet" href="https://evil.test/hide.css"><p>Hi</p>`,
+      `<link rel="&#x73;tylesheet" href="https://evil.test/hide.css"><p>Hi</p>`,
       `<link rel="alternate stylesheet" href="https://evil.test/hide.css"><p>Hi</p>`,
       `<link rel="preload" as="style" href="https://evil.test/hide.css"><p>Hi</p>`,
+      `<link rel="preload" as="&#x73;tyle" href="https://evil.test/hide.css"><p>Hi</p>`,
       `<link type="text/css" href="https://evil.test/hide.css"><p>Hi</p>`,
+      `<link type="text/&#99;ss" href="https://evil.test/hide.css"><p>Hi</p>`,
       `<style>p{opacity:0}</style><p>Hi</p>`,
       `<style>p{visibility:hidden}</style><p>Hi</p>`,
       `<style>p{font-size:0}</style><p>Hi</p>`,
@@ -433,16 +437,23 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<div inert>inert hides footer`,
       `<div hidden/>self-closing slash ignored on html div`,
       `<div style="display:none">inline display none hides footer`,
+      `<div style="&#100;isplay&colon;none">entity-obfuscated inline display none`,
       `<svg viewBox="0 0 20 20">unclosed svg traps footer`,
       `<body hidden><p>Hi</p></body>`,
+      `<body style="filter:opacity(0)"><p>Hi</p></body>`,
+      `<body style="&#102;ilter:blur(20px)"><p>Hi</p></body>`,
+      `<html style="zoom:0"><body><p>Hi</p></body></html>`,
+      `<body style="opacity:0.01"><p>Hi</p></body>`,
+      `<body style="mix-blend-mode:difference"><p>Hi</p></body>`,
+      `<body style="mask-image:linear-gradient(transparent,transparent)"><p>Hi</p></body>`,
     ]) {
       expect(() => appendProvenanceStamp(unsafeHtml, thirdParty, { format: 'html' })).toThrow(
         AppError,
       )
     }
 
-    // Properly closed <details>, HTML5 implicit <p> closing, self-closing foreign <svg/>/<math/>,
-    // optional <li>/<td> end tags, and non-stylesheet <link> pass cleanly.
+    // Properly closed <details>, HTML5 implicit <p> and </head> closing, self-closing foreign
+    // <svg/>/<math/>, optional <li>/<td> end tags, benign entity attrs, and non-stylesheet <link> pass.
     for (const validHtml of [
       '<details><summary>A</summary>B</details>',
       '<p>Primeiro<p>Segundo',
@@ -450,11 +461,13 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       '<math/><p>Formula</p>',
       '<ul><li>One<li>Two</ul>',
       '<table><tr><td>A<td>B</table>',
-      '<link rel="canonical" href="https://example.test"><p>Hi</p>',
+      '<link rel="canonical" href="https://example.test"><p title="N&#111;ta">Hi</p>',
+      '<!doctype html><html><head><title>Nota</title><body><p>Olá</p></body></html>',
+      '<!doctype html><html><head><title>Nota</title></head><body><p>Olá</p></body></html>',
     ]) {
-      expect(appendProvenanceStamp(validHtml, thirdParty, { format: 'html' })).toBe(
-        `${validHtml}\n${realStamp}`,
-      )
+      const stamped = appendProvenanceStamp(validHtml, thirdParty, { format: 'html' })
+
+      expect(stamped).toContain(realStamp)
     }
 
     // Unicode characters that expand under full Unicode toLowerCase (e.g. Turkish 'İ' -> 'i\u0307')

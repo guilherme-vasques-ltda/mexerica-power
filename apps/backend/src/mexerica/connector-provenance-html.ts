@@ -8,6 +8,7 @@ import {
   isUnsafeExternalStyleLink,
 } from './connector-provenance-css'
 import {
+  HEAD_CONTENT_TAGS,
   P_CLOSING_TAGS,
   applyHtml5ImplicitClose,
   findRawTextClose,
@@ -143,6 +144,9 @@ function applyParsedTag(
   }
   if (tag.name === 'plaintext' || tag.hasUnsafeLinkStyle) {
     return { nextIndex: html.length, unclosed: true }
+  }
+  if (state.hiddenStack.at(-1) === 'head' && !HEAD_CONTENT_TAGS.has(tag.name)) {
+    state.hiddenStack.pop()
   }
   if (P_CLOSING_TAGS.has(tag.name) && state.hiddenStack.at(-1) === 'p') state.hiddenStack.pop()
   if (HTML5_VOID_ELEMENTS.has(tag.name) || isSelfClosingForeignTag(tag, state)) {

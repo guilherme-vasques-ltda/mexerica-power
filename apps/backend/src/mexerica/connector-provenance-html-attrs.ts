@@ -13,6 +13,9 @@ export const isSpace = (ch: string) =>
   ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f'
 export const isTagBoundary = (ch: string) => ch === '>' || ch === '/' || isSpace(ch)
 
+export const HEAD_CONTENT_TAGS = new Set(
+  'html base basefont bgsound link meta noframes script style template title'.split(' '),
+)
 export const P_CLOSING_TAGS = new Set(
   'address article aside blockquote details dialog dd div dl dt fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr li main menu nav ol p pre search section table ul'.split(
     ' ',
@@ -36,6 +39,7 @@ const IMPLICIT_SIBLING_CLOSERS: Readonly<Record<string, ReadonlySet<string>>> = 
 
 /** Applies WHATWG HTML5 §13.1.2 optional end-tag implicit closing to an open-element stack. */
 export function applyHtml5ImplicitClose(stack: { tag: string }[], incomingTag: string): void {
+  if (stack.at(-1)?.tag === 'head' && !HEAD_CONTENT_TAGS.has(incomingTag)) stack.pop()
   if (P_CLOSING_TAGS.has(incomingTag) && stack.at(-1)?.tag === 'p') stack.pop()
   const closable = IMPLICIT_SIBLING_CLOSERS[incomingTag]
 
