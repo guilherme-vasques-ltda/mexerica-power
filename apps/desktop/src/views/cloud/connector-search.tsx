@@ -1,10 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Autocomplete } from '@base-ui/react/autocomplete'
 import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { CloudLogo } from '../../components/CloudLogo'
 import {
-  Combobox,
   ComboboxContent,
   ComboboxEmpty,
   ComboboxInput,
@@ -91,28 +91,26 @@ export function ConnectorSearch({
   )
 
   return (
-    <Combobox<Suggestion>
+    <Autocomplete.Root<Suggestion>
       items={items}
       filter={null}
-      value={null}
+      value={filter}
       open={open}
       onOpenChange={setOpen}
-      inputValue={filter}
-      onInputValueChange={(value, details) => {
-        // Picking an item would write its name into the box; only typing changes the filter.
+      onValueChange={(value, details) => {
         if (details.reason === 'input-change' || details.reason === 'input-clear') {
           onFilterChange(value)
+        } else if (details.reason === 'item-press') {
+          details.cancel()
+          const suggestion = open ? items.find((item) => item.key === value) : undefined
+
+          if (suggestion?.kind === 'personal') onPickPersonal(suggestion.item.provider)
+          else if (suggestion?.kind === 'extra') suggestion.item.pick()
+          else if (suggestion?.kind === 'team') onPick(suggestion.item)
         }
       }}
-      onValueChange={(suggestion) => {
-        if (!suggestion) return
-        setOpen(false)
-        if (suggestion.kind === 'personal') onPickPersonal(suggestion.item.provider)
-        else if (suggestion.kind === 'extra') suggestion.item.pick()
-        else onPick(suggestion.item)
-      }}
-      itemToStringLabel={(item) => item.name}
-      autoHighlight
+      itemToStringValue={(item) => item.key}
+      autoHighlight={filter.trim() ? 'always' : true}
     >
       <div className="relative">
         <Search
@@ -163,6 +161,6 @@ export function ConnectorSearch({
           )}
         </ComboboxList>
       </ComboboxContent>
-    </Combobox>
+    </Autocomplete.Root>
   )
 }
