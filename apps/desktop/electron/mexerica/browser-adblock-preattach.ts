@@ -54,6 +54,7 @@ export type ProvisionalTracker = {
 
 type PreAttachEntry = {
   state: 'waiting' | 'awaiting-guest' | 'claimed' | 'done'
+  token: string
   targetSession?: AdblockSession
   expectedUrl: string | null
   env?: NodeJS.ProcessEnv
@@ -95,13 +96,6 @@ function detachHostIfIdle(host: AdblockHostWebContents, state: HostPreAttachStat
   host.off?.('will-attach-webview', state.onWillAttach)
   host.off?.('did-attach-webview', state.onDidAttach)
   preAttachByHost.delete(host)
-}
-
-function revertAwaiting(state: HostPreAttachState, entry: PreAttachEntry): void {
-  if (entry.state !== 'awaiting-guest') return
-  entry.state = 'waiting'
-  entry.willAttachEvent = undefined
-  syncAppListener(state)
 }
 
 function releaseEntryProvisional(entry: PreAttachEntry, tracker: ProvisionalTracker): void {
@@ -172,7 +166,7 @@ function claimAwaitingEntry(
   for (const entry of state.entries) {
     if (entry.state !== 'awaiting-guest') continue
     if (entry.willAttachEvent?.defaultPrevented) {
-      revertAwaiting(state, entry)
+      finishEntry(host, state, entry, tracker)
       continue
     }
     if (entry.targetSession && guest.session !== entry.targetSession) continue
@@ -217,22 +211,32 @@ function ensureHostPreAttachState(
       if (webPreferences && typeof webPreferences === 'object') {
         Reflect.deleteProperty(webPreferences, AGENT_TAB_PREF_KEY)
       }
-      if ((rawEvent as WillAttachEvent | undefined)?.defaultPrevented) return
       if (params?.partition !== BROWSER_PARTITION) return
-      if (!parseAgentTabToken(params.webpreferences)) return
+      const parsedToken = parseAgentTabToken(params.webpreferences)
+
+      if (!parsedToken) return
       const waiting = [...state.entries].find(
         (entry) =>
           entry.state === 'waiting' &&
+          entry.token === parsedToken &&
           (!entry.expectedUrl || urlsMatch(entry.expectedUrl, params.src)),
       )
 
       if (!waiting) return
+      // A vetoed will-attach-webview permanently discards its own reservation (never recycled to waiting).
+      if ((rawEvent as WillAttachEvent | undefined)?.defaultPrevented) {
+        finishEntry(host, state, waiting, tracker)
+
+        return
+      }
       waiting.state = 'awaiting-guest'
-      waiting.willAttachEvent = watchEventVeto(rawEvent, () => revertAwaiting(state, waiting))
+      waiting.willAttachEvent = watchEventVeto(rawEvent, () =>
+        finishEntry(host, state, waiting, tracker),
+      )
       syncAppListener(state)
-      // Electron creates the guest synchronously right after will-attach-webview; if vetoed/aborted, revert immediately.
+      // Electron creates the guest synchronously right after will-attach-webview; if vetoed/aborted, discard permanently.
       queueMicrotask(() => {
-        if (waiting.state === 'awaiting-guest') revertAwaiting(state, waiting)
+        if (waiting.state === 'awaiting-guest') finishEntry(host, state, waiting, tracker)
       })
     },
     onCreated: (_event, guest) => claimAwaitingEntry(host, state, guest, true, tracker),
@@ -252,19 +256,22 @@ export function createPreAttachRegistration(
     host?: AdblockHostWebContents
     session?: AdblockSession
     url?: string
+    token: string
     env?: NodeJS.ProcessEnv
     timeoutMs?: number
   },
   tracker: ProvisionalTracker,
 ): () => void {
-  const { app, host, session, url, env, timeoutMs = DEFAULT_PRE_ATTACH_TIMEOUT_MS } = options
+  const { app, host, session, url, token, env, timeoutMs = DEFAULT_PRE_ATTACH_TIMEOUT_MS } = options
+  const normalizedToken = token.trim()
 
-  if (!tracker.isEnabled(env)) return noop
+  if (!normalizedToken || !tracker.isEnabled(env)) return noop
   if (session) tracker.ensureSession(session, env)
   if (!host || typeof host.on !== 'function' || typeof host.off !== 'function') return noop
   const state = ensureHostPreAttachState(host, app, tracker)
   const entry: PreAttachEntry = {
     state: 'waiting',
+    token: normalizedToken,
     targetSession: session,
     expectedUrl: normalizeUrlForMatch(url),
     env,

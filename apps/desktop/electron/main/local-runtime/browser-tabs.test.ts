@@ -55,13 +55,15 @@ let closeDockTabOverride:
       options?: CloseDockTabOptions,
     ) => Promise<{ content: unknown[]; isError?: boolean }>)
   | null = null
-let askHook: ((window: Window, url: string, page: Page) => Promise<void> | void) | null = null
+let askHook:
+  ((window: Window, url: string, page: Page, token: string) => Promise<void> | void) | null = null
 
 let nextId = 1
 
 /** A tab's page, which loads whatever it is asked to and finishes when a test says so. */
 class Page extends EventEmitter {
   readonly id = nextId++
+  readonly mainFrame = { frameId: this.id }
   url = ''
   loading = false
   throttled = true
@@ -174,8 +176,16 @@ class Window extends EventEmitter {
 }
 
 /** Simulates the renderer's synchronous ipcRenderer.sendSync('browser:confirmIdleTabClose', ...). */
-function confirmIdleTabCloseIpc(tabId: string, requestId: string): boolean {
-  const event: { returnValue?: unknown } = {}
+function confirmIdleTabCloseIpc(
+  tabId: string,
+  requestId: string,
+  sender: Page | undefined = appWindow?.webContents,
+  senderFrame: unknown = sender?.mainFrame,
+): boolean {
+  const event: { sender?: unknown; senderFrame?: unknown; returnValue?: unknown } = {
+    sender,
+    senderFrame,
+  }
 
   ipc.get('browser:confirmIdleTabClose')?.(event, tabId, requestId)
 
@@ -194,7 +204,7 @@ async function ask(window: Window, fn: string, args: unknown[]) {
   const tab = `dock-${String(page.id)}`
 
   dockTabs.set(tab, page)
-  if (askHook) await askHook(window, args[2] as string, page)
+  if (askHook) await askHook(window, args[2] as string, page, String(args[3] ?? tab))
   void page.loadURL(args[2] as string)
 
   return { tab, id: page.id }
@@ -334,7 +344,9 @@ test('open loads the page in a dock tab of the window last focused, and opens no
   const page = [...dockTabs.values()].at(-1)
 
   assert.ok(page)
-  assert.deepEqual(opens.at(-1), { window: appWindow, args: ['s1', 't1', 'https://example.com'] })
+  assert.equal(opens.at(-1)?.window, appWindow)
+  assert.deepEqual(opens.at(-1)?.args.slice(0, 3), ['s1', 't1', 'https://example.com'])
+  assert.equal(typeof opens.at(-1)?.args[3], 'string')
   assert.equal(page.session, browserSession)
   assert.equal(windows.length, windowCount)
   assert.equal(done, false, 'the page is still loading')
@@ -429,7 +441,11 @@ test("a Bot answering a chat opens, shows and closes its tab in that chat's dock
   await result
   const dockTab = dockTabOf(page)
 
-  assert.deepEqual(opens.at(-1)?.args, ['bot-chat-1', 't1', 'https://example.com/sign-in'])
+  assert.deepEqual(opens.at(-1)?.args.slice(0, 3), [
+    'bot-chat-1',
+    't1',
+    'https://example.com/sign-in',
+  ])
   // The Bot still lists and drives the tab as its own; the chat does not.
   assert.deepEqual(await listed('bot-1'), [page.id])
   assert.deepEqual(await listed('bot-chat-1'), [])
@@ -888,7 +904,7 @@ test('tracker blocking activates on web-contents-created before loadURL and isol
   let fbTrBeforeLoad: { cancel?: boolean } = {}
   let userTabTracker: { cancel?: boolean } = {}
 
-  askHook = (window, url, page) => {
+  askHook = (window, url, page, token) => {
     const userPage = new Page(browserSession, window.webContents)
 
     // Concurrent normal user tab on the exact same URL carries no mexericaAgentTab token.
@@ -905,7 +921,7 @@ test('tracker blocking activates on web-contents-created before loadURL and isol
     app.emit('web-contents-created', {}, userPage)
     window.webContents.emit('did-attach-webview', {}, userPage)
 
-    // Agent tab carries mexericaAgentTab identity and attaches synchronously on web-contents-created BEFORE loadURL/did-attach-webview.
+    // Agent tab carries its exact mexericaAgentTab token and attaches synchronously on web-contents-created BEFORE loadURL/did-attach-webview.
     window.webContents.emit(
       'will-attach-webview',
       {},
@@ -913,7 +929,7 @@ test('tracker blocking activates on web-contents-created before loadURL and isol
       {
         partition: 'persist:browser',
         src: url,
-        webpreferences: `sandbox=yes,contextIsolation=yes,mexericaAgentTab=dock-${String(page.id)}`,
+        webpreferences: `sandbox=yes,contextIsolation=yes,mexericaAgentTab=${token}`,
       },
     )
     app.emit('web-contents-created', {}, page)
@@ -1070,11 +1086,16 @@ test('failed closeDockTab keeps the tab tracked for retry and idle close passes 
   const start = Date.now()
 
   t.mock.timers.enable({ apis: ['Date'], now: start })
-  const { page } = await opened('idle-retry-1')
+  const { page, dockTab } = await opened('idle-retry-1')
   const seenOnlyIfHidden: (boolean | undefined)[] = []
   let failClose = true
 
   closeDockTabOverride = (call, options) => {
+    if (call.dockTab !== dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return Promise.resolve({ content: [] })
+    }
     seenOnlyIfHidden.push(options?.onlyIfHidden)
     if (failClose) {
       return Promise.resolve({ isError: true, content: [{ type: 'text', text: 'visible' }] })
@@ -1365,5 +1386,154 @@ test('will-quit keeps reaper stopped through touch and finishing eval until expl
   assert.equal(isIdleBrowserReaperRunning(), true)
 
   page.destroy()
-  stopIdleBrowserReaper()
+})
+
+test('browser:confirmIdleTabClose rejects confirmations from another window or subframe (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const target = await opened('ipc-sender-check-1')
+  const otherWindow = new Window({ show: true })
+  let requestId: string | undefined
+  let releaseRenderer!: () => void
+  const rendererGate = new Promise<void>((resolve) => {
+    releaseRenderer = resolve
+  })
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== target.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    requestId = options?.closeRequestId
+    await rendererGate
+    if (requestId === undefined || !confirmIdleTabCloseIpc(call.dockTab, requestId)) {
+      return { isError: true, content: [{ type: 'text', text: 'denied' }] }
+    }
+    target.page.destroy()
+
+    return { content: [] }
+  }
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    const pendingSweep = sweepIdleBrowserTabs()
+
+    await tick()
+    assert.ok(requestId)
+    // Wrong window with identical { tabId, requestId } is rejected.
+    assert.equal(
+      confirmIdleTabCloseIpc(
+        target.dockTab,
+        requestId,
+        otherWindow.webContents,
+        otherWindow.webContents.mainFrame,
+      ),
+      false,
+    )
+    // Subframe inside the target window is also rejected.
+    assert.equal(
+      confirmIdleTabCloseIpc(target.dockTab, requestId, appWindow?.webContents, {
+        frameId: 999_999,
+      }),
+      false,
+    )
+    assert.equal(target.page.destroyed, false)
+
+    // Legitimate target window's mainFrame still commits and closes cleanly.
+    releaseRenderer()
+    assert.equal(await pendingSweep, 1)
+    assert.equal(target.page.destroyed, true)
+  } finally {
+    closeDockTabOverride = null
+    otherWindow.destroy()
+    target.page.destroy()
+  }
+})
+
+test('post-commit renderer hang bounds eval/focus safely and never blocks sweeping another idle tab (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const hungTarget = await opened('post-commit-hung-1')
+  const otherTarget = await opened('post-commit-other-1')
+  let releaseHungTimeout!: () => void
+  const hungTimeoutGate = new Promise<void>((resolve) => {
+    releaseHungTimeout = resolve
+  })
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab === hungTarget.dockTab) {
+      // Renderer commits via IPC, then hangs until bounded post-commit timeout expires with guest still alive.
+      assert.ok(options?.closeRequestId)
+      assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+      assert.equal(options.onTimeout?.(), false)
+      await hungTimeoutGate
+
+      return { isError: true, content: [{ type: 'text', text: 'post-commit timeout' }] }
+    }
+    if (
+      options?.closeRequestId !== undefined &&
+      !confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId)
+    ) {
+      return { isError: true, content: [{ type: 'text', text: 'denied' }] }
+    }
+    dockTabs.get(call.dockTab)?.destroy()
+
+    return { content: [] }
+  }
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    const pendingSweep = sweepIdleBrowserTabs()
+
+    await tick()
+    // Even while hungTarget is STILL waiting post-commit, otherTarget in the same sweep already closed!
+    assert.equal(otherTarget.page.destroyed, true)
+
+    // Another idle tab opened and swept while hungTarget is still stuck closes cleanly in a new sweep.
+    const laterTarget = await opened('post-commit-later-1')
+
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    assert.equal(await sweepIdleBrowserTabs(), 1)
+    assert.equal(laterTarget.page.destroyed, true)
+
+    // Once hungTarget's bounded post-commit timeout resolves with the guest still alive,
+    // eval and focus MUST fail fast with a bounded error and NEVER execute unprotected.
+    let evalExecuted = false
+
+    hungTarget.page.executeJavaScript = () => {
+      evalExecuted = true
+
+      return Promise.resolve('should-not-run')
+    }
+    releaseHungTimeout()
+    await pendingSweep
+
+    const evalRes = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'post-commit-hung-1',
+      tab: hungTarget.page.id,
+      script: '1',
+    })
+
+    assert.equal(evalRes.isError, true)
+    assert.equal(evalExecuted, false)
+    assert.match(textOf(evalRes), /closing after an idle sweep/)
+
+    const focusRes = await runBrowserCall({
+      action: 'focus',
+      team: 't1',
+      session: 'post-commit-hung-1',
+      dockTab: hungTarget.dockTab,
+    })
+
+    assert.equal(focusRes.isError, true)
+    assert.match(textOf(focusRes), /closing after an idle sweep/)
+  } finally {
+    closeDockTabOverride = null
+    hungTarget.page.destroy()
+    otherTarget.page.destroy()
+    stopIdleBrowserReaper()
+  }
 })

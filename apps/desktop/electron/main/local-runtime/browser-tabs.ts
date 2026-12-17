@@ -79,14 +79,23 @@ const awaited = new Map<string, () => void>()
 /** The app windows whose hiding, which the renderer never reports, wakes the agents waiting there. */
 const hideWatched = new WeakSet<BrowserWindow>()
 
+type IdleCloseLeaseRecord = {
+  dockTab: string
+  expectedSender: WebContents
+  commit: () => boolean
+}
+
 /** Active idle-close leases awaiting synchronous renderer IPC confirmation before tab removal. */
-const activeIdleCloseLeases = new Map<string, { dockTab: string; commit: () => boolean }>()
+const activeIdleCloseLeases = new Map<string, IdleCloseLeaseRecord>()
+/** Tabs whose idle close was committed by main/renderer; blocks commands until destroyed even on post-commit timeout. */
+const committedClosing = new WeakSet<WebContents>()
+let preAttachTokenSeq = 0
 
 const idleReaper = createBrowserIdleReaper<WebContents, Tab>({
   entries: () => tabs.entries(),
   isOnScreen: (_contents, tab) => isTrackedTabOnScreen(tabs, onScreen, tab),
   isAwaited: (_contents, tab) => isTrackedTabAwaited(tabs, awaited, tab),
-  isBusy: (contents) => isRecordingTab(contents),
+  isBusy: (contents) => isRecordingTab(contents) || committedClosing.has(contents),
   ancestors: (contents) => ancestorsOf(tabs, contents),
   descendants: (contents) => descendantsOf(tabs, contents),
   close: (contents, tab, lease) => closeIdleTab(contents, tab, lease),
@@ -119,7 +128,21 @@ function left(dockTab: string): void {
   awaited.delete(dockTab)
 }
 
-// Synchronous renderer gate: an idle tab close only executes if main atomically commits its lease.
+function isMainFrameOfExpectedSender(
+  event: { sender?: unknown; senderFrame?: unknown },
+  expectedSender: WebContents,
+): boolean {
+  if (event.sender !== expectedSender) return false
+  const expectedMainFrame = (expectedSender as { mainFrame?: unknown }).mainFrame
+
+  if (event.senderFrame !== undefined || expectedMainFrame !== undefined) {
+    return event.senderFrame === expectedMainFrame
+  }
+
+  return true
+}
+
+// Synchronous renderer gate: an idle tab close only executes if the target window's main frame commits its lease.
 ipcMain.on('browser:confirmIdleTabClose', (event, tabId: unknown, requestId: unknown) => {
   if (typeof tabId !== 'string' || typeof requestId !== 'string') {
     event.returnValue = false
@@ -128,7 +151,10 @@ ipcMain.on('browser:confirmIdleTabClose', (event, tabId: unknown, requestId: unk
   }
   const entry = activeIdleCloseLeases.get(requestId)
 
-  event.returnValue = entry?.dockTab === tabId ? entry.commit() : false
+  event.returnValue =
+    entry?.dockTab === tabId && isMainFrameOfExpectedSender(event, entry.expectedSender)
+      ? entry.commit()
+      : false
 })
 
 // The renderer reports the person coming to an agent's dock tab and leaving it, which closing it does too.
@@ -178,6 +204,7 @@ function track(contents: WebContents, tab: Tab): void {
   )
   contents.once('destroyed', () => {
     tabs.delete(contents)
+    committedClosing.delete(contents)
     idleReaper.forget(contents)
     discardRecording(contents)
     if (tab.dockTab) left(tab.dockTab)
@@ -214,12 +241,14 @@ async function openTab(url: string, conversation: string, dock: string, team: st
   const deadline = Date.now() + HOST_TIMEOUT_MS
 
   for (;;) {
-    // Pre-register before ask() so will-attach-webview / web-contents-created applies tracker blocking before loadURL.
+    const preAttachToken = `agent-tab-${String(++preAttachTokenSeq)}`
+    // Pre-register before ask() with exact token so will-attach-webview / web-contents-created applies adblock before loadURL.
     const disposePreAttach = prepareAgentWebviewAdblock({
       app,
       host: window.isDestroyed() ? undefined : window.webContents,
       session: browserSession(),
       url,
+      token: preAttachToken,
     })
 
     try {
@@ -227,7 +256,7 @@ async function openTab(url: string, conversation: string, dock: string, team: st
       const opened = await ask<{ tab: string; id: number }>(
         window,
         'nuphosOpenAgentTab',
-        [dock, team, url],
+        [dock, team, url, preAttachToken],
         ATTACH_TIMEOUT_MS,
       )
       const contents = opened && webContents.fromId(opened.id)
@@ -299,21 +328,32 @@ async function closeIdleTab(
   }
   if (!tab.dockTab) {
     if (!lease.commit()) return false
+    committedClosing.add(contents)
 
     return close(contents, tab, { onlyIfHidden: true })
   }
   const dockTabId = tab.dockTab
-
-  activeIdleCloseLeases.set(lease.requestId, {
+  const record: IdleCloseLeaseRecord = {
     dockTab: dockTabId,
-    commit: () => stillEligible() && lease.commit(),
-  })
+    expectedSender: tab.window.webContents,
+    commit: () => {
+      if (!stillEligible() || !lease.commit()) return false
+      committedClosing.add(contents)
+
+      return true
+    },
+  }
+
+  activeIdleCloseLeases.set(lease.requestId, record)
   try {
     return await close(contents, tab, {
       onlyIfHidden: true,
       closeRequestId: lease.requestId,
       signal: lease.signal,
       canClose: stillEligible,
+      onTargetWindow: (target) => {
+        record.expectedSender = target
+      },
       onTimeout: () => lease.revoke(),
       waitForCommittedExit: () => waitForDestroyed(contents),
     })
@@ -442,6 +482,9 @@ async function focusTrackedDockTab(call: BrowserCall): Promise<CuaToolResult> {
 
   if (!matched) return focusDockTab(call)
   if (idleReaper.hasPendingClose(matched)) await idleReaper.awaitPendingClose(matched)
+  if (committedClosing.has(matched)) {
+    return failed(`Tab ${String(call.dockTab)} is closing after an idle sweep.`)
+  }
   if (!tabs.has(matched) || matched.isDestroyed()) return focusDockTab(call)
 
   return idleReaper.withActivity(matched, () => focusDockTab(call))
@@ -481,6 +524,9 @@ export async function runBrowserCall(call: BrowserCall): Promise<CuaToolResult> 
     )
   // Serialize with any pending idle close so a command never starts on a closing tab.
   if (idleReaper.hasPendingClose(contents)) await idleReaper.awaitPendingClose(contents)
+  if (committedClosing.has(contents)) {
+    return failed(`Tab ${String(call.tab)} is closing after an idle sweep.`)
+  }
   const tab = tabs.get(contents)
 
   if (!tab || contents.isDestroyed())

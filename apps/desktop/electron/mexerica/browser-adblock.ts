@@ -115,6 +115,7 @@ export function prepareAgentWebviewAdblock(options: {
   host?: AdblockHostWebContents
   session?: AdblockSession
   url?: string
+  token: string
   env?: NodeJS.ProcessEnv
   timeoutMs?: number
 }): () => void {

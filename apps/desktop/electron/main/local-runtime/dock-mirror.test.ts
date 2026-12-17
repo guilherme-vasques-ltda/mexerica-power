@@ -210,12 +210,13 @@ test('closeDockTab revokes uncommitted lease on timeout and keeps waiting if alr
   assert.deepEqual(confirmCalls, ['req-timeout'])
   assert.equal(docks.mine.length, 1)
 
-  // Converse: once committed BEFORE timeout, onTimeout returns false and closeDockTab keeps waiting until completion.
+  // Converse: once committed BEFORE timeout, closeDockTab waits boundedly (postCommitTimeoutMs) and finishes when answered.
   leaseState = 'committed'
   let releaseCommitted!: () => void
   const committedGate = new Promise<void>((resolve) => {
     releaseCommitted = resolve
   })
+  let boundTarget: unknown
 
   window = {
     ...appWindow(docks),
@@ -238,6 +239,10 @@ test('closeDockTab revokes uncommitted lease on timeout and keeps waiting if alr
     onlyIfHidden: true,
     closeRequestId: 'req-committed',
     timeoutMs: 15,
+    postCommitTimeoutMs: 200,
+    onTargetWindow: (target) => {
+      boundTarget = target
+    },
     onTimeout: () => false,
   }).then((res) => {
     settled = true
@@ -246,10 +251,37 @@ test('closeDockTab revokes uncommitted lease on timeout and keeps waiting if alr
   })
 
   await new Promise((resolve) => setTimeout(resolve, 40))
+  assert.equal(boundTarget, window.webContents)
   assert.equal(settled, false)
   releaseCommitted()
   const finalResult = await committedClose
 
   assert.equal(finalResult.isError, undefined)
   assert.equal(docks.mine.length, 0)
+
+  // If the renderer hangs indefinitely AFTER commit, postCommitTimeoutMs bounds the wait cleanly.
+  docks.mine = [browser]
+  window = {
+    ...appWindow(docks),
+    webContents: {
+      send: () => 0,
+      executeJavaScript: async (script: string) => {
+        if (script.includes('nuphosDockMirror')) {
+          return { tabs: docks.mine, activeTabId: 'b1', recent: [] }
+        }
+
+        return new Promise<boolean | null>(() => {})
+      },
+    },
+  }
+
+  const hungResult = await closeDockTab(call({ action: 'close', dockTab: 'b1' }), {
+    onlyIfHidden: true,
+    closeRequestId: 'req-hung-post-commit',
+    timeoutMs: 10,
+    postCommitTimeoutMs: 20,
+    onTimeout: () => false,
+  })
+
+  assert.equal(hungResult.isError, true)
 })

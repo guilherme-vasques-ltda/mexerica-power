@@ -80,6 +80,7 @@ declare global {
       sessionId: string,
       teamId: string,
       url: string,
+      agentToken?: string,
     ) => Promise<{ tab: string; id: number } | null>
   }
 }
@@ -158,6 +159,7 @@ async function watchDockTab(
   width: number,
   height: number,
   agent = false,
+  agentToken?: string,
 ) {
   const store = [...stores].find((candidate) =>
     dockBrowserTabs(candidate.getState(), sessionId).some((tab) => tab.id === tabId),
@@ -165,8 +167,8 @@ async function watchDockTab(
 
   // One phone per tab: a second would resize the first's page and end its watch on leaving.
   if (!store || isWatchedDockTab(tabId)) return null
-  // Mark before mountTab so BrowserView sees `agent: true` when creating the <webview>.
-  setWatchedDockTab(tabId, { width, height, sessionId, agent })
+  // Mark before mountTab so BrowserView sees `agent: true` and its exact token when creating the <webview>.
+  setWatchedDockTab(tabId, { width, height, sessionId, agent, agentToken })
   store.actions.mountTab(sessionId, tabId)
   const id = await browserViewId(tabId, ATTACH_TIMEOUT_MS)
 
@@ -179,7 +181,7 @@ async function watchDockTab(
 /** The page size of an agent's tab, whatever the user's screen: sites lay out for a desktop. */
 const AGENT_PAGE = { width: 1440, height: 900 }
 
-async function openAgentTab(sessionId: string, teamId: string, url: string) {
+async function openAgentTab(sessionId: string, teamId: string, url: string, agentToken?: string) {
   const query = new URLSearchParams({ url })
   const tab = openDockTab(
     sessionId,
@@ -189,7 +191,14 @@ async function openAgentTab(sessionId: string, teamId: string, url: string) {
   )
 
   if (!tab) return null
-  const id = await watchDockTab(sessionId, tab, AGENT_PAGE.width, AGENT_PAGE.height, true)
+  const id = await watchDockTab(
+    sessionId,
+    tab,
+    AGENT_PAGE.width,
+    AGENT_PAGE.height,
+    true,
+    agentToken ?? tab,
+  )
 
   // A page that never attached is no tab the agent can drive.
   if (id === null) closeDockTab(sessionId, tab)

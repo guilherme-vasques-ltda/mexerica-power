@@ -315,6 +315,61 @@ test('committed lease cannot be revoked and awaitPendingClose waits until it set
   }
 })
 
+test('a hung close on one tab never blocks sweeping another idle tab in parallel or in a later sweep (MEP-909)', async () => {
+  let now = 1_000
+  const tabs = new Map<FakeContents, FakeTab>()
+  const hungTab: FakeContents = { id: 61 }
+  const otherTab: FakeContents = { id: 62 }
+  const laterTab: FakeContents = { id: 63 }
+  const closed: number[] = []
+  const hungGate = deferred()
+  const reaper = createBrowserIdleReaper<FakeContents, FakeTab>({
+    entries: () => tabs.entries(),
+    isOnScreen: () => false,
+    isAwaited: () => false,
+    close: async (contents, _tab, lease) => {
+      if (contents === hungTab) {
+        assert.equal(lease.commit(), true)
+        await hungGate.promise
+
+        return false
+      }
+      closed.push(contents.id)
+      tabs.delete(contents)
+
+      return true
+    },
+    ttlMs: () => 5_000,
+    intervalMs: 60_000,
+    now: () => now,
+  })
+
+  try {
+    tabs.set(hungTab, makeTab({ dockTab: 'd61' }))
+    tabs.set(otherTab, makeTab({ dockTab: 'd62' }))
+    reaper.touch(hungTab)
+    reaper.touch(otherTab)
+    now += 10_000
+
+    // First sweep hangs on hungTab, yet otherTab closes immediately without waiting for hungTab.
+    const firstSweep = reaper.sweep()
+
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.deepEqual(closed, [62])
+
+    // While hungTab is STILL stuck, a new tab becomes idle and a second sweep closes it cleanly.
+    tabs.set(laterTab, makeTab({ dockTab: 'd63' }))
+    reaper.touch(laterTab, now - 10_000)
+    assert.equal(await reaper.sweep(), 1)
+    assert.deepEqual(closed, [62, 63])
+
+    hungGate.resolve()
+    assert.equal(await firstSweep, 1)
+  } finally {
+    reaper.stop()
+  }
+})
+
 test('createBrowserIdleReaper periodic sweep runs on interval and continues if one close fails', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: 1_000 })
   const tabs = new Map<FakeContents, FakeTab>()

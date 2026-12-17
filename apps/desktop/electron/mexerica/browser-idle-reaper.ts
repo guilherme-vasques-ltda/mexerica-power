@@ -62,11 +62,10 @@ export function createBrowserIdleReaper<TContents extends object, TTab>(
   const getTtlMs = options.ttlMs ?? (() => resolveIdleTtlMs())
   const intervalMs = options.intervalMs ?? DEFAULT_SWEEP_INTERVAL_MS
   let timer: ReturnType<typeof setInterval> | null = null
-  let sweeping = false
   let stopped = false
   let epoch = 0
   let closeSeq = 0
-  let activeSweepController: AbortController | null = null
+  const activeSweepControllers = new Set<AbortController>()
 
   function clearTimer(): void {
     if (!timer) return
@@ -87,10 +86,8 @@ export function createBrowserIdleReaper<TContents extends object, TTab>(
   function stop(): void {
     stopped = true
     epoch += 1
-    if (activeSweepController) {
-      activeSweepController.abort()
-      activeSweepController = null
-    }
+    for (const controller of activeSweepControllers) controller.abort()
+    activeSweepControllers.clear()
     for (const pending of pendingCloses.values()) pending.lease.revoke()
     clearTimer()
   }
@@ -220,6 +217,8 @@ export function createBrowserIdleReaper<TContents extends object, TTab>(
     ttl: number
   }): Promise<boolean> {
     const { contents, tab, runEpoch, sweepSignal, at, ttl } = args
+
+    if (pendingCloses.has(contents)) return false
     const lease = createIdleCloseLease(
       `idle-close-${String(++closeSeq)}`,
       () =>
@@ -249,34 +248,27 @@ export function createBrowserIdleReaper<TContents extends object, TTab>(
   }
 
   async function sweep(at?: number): Promise<number> {
-    if (sweeping || stopped) return 0
+    if (stopped) return 0
     const ttl = getTtlMs()
 
     if (ttl <= 0) return 0
-    sweeping = true
     const runEpoch = epoch
     const sweepController = new AbortController()
 
-    activeSweepController = sweepController
-    let closed = 0
-
+    activeSweepControllers.add(sweepController)
     try {
-      const snapshot = [...options.entries()]
+      const snapshot = [...options.entries()].filter(([contents]) => !pendingCloses.has(contents))
+      const results = await Promise.all(
+        snapshot.map(([contents, tab]) =>
+          closeOne({ contents, tab, runEpoch, sweepSignal: sweepController.signal, at, ttl }),
+        ),
+      )
 
-      for (const [contents, tab] of snapshot) {
-        if (epoch !== runEpoch || sweepController.signal.aborted) break
-        if (
-          await closeOne({ contents, tab, runEpoch, sweepSignal: sweepController.signal, at, ttl })
-        )
-          closed += 1
-      }
+      return results.filter(Boolean).length
     } finally {
-      if (activeSweepController === sweepController) activeSweepController = null
-      sweeping = false
+      activeSweepControllers.delete(sweepController)
       if (activity.size === 0) clearTimer()
     }
-
-    return closed
   }
 
   return {

@@ -165,6 +165,19 @@ test("an agent's tab opens unseen in its conversation's dock, painting at a desk
     `sandbox=yes,contextIsolation=yes,mexericaAgentTab=${tab.id}`,
   )
   assert.equal(agentWebviewPreferences('shown'), 'sandbox=yes,contextIsolation=yes')
+  // An explicit agent token from main overrides the fallback tabId in webpreferences.
+  setWatchedDockTab('explicit-tok-tab', {
+    width: 1440,
+    height: 900,
+    sessionId: 'chat',
+    agent: true,
+    agentToken: 'agent-tab-99',
+  })
+  assert.equal(
+    agentWebviewPreferences('explicit-tok-tab'),
+    'sandbox=yes,contextIsolation=yes,mexericaAgentTab=agent-tab-99',
+  )
+  setWatchedDockTab('explicit-tok-tab', null)
   assert.deepEqual(watchedTabsOf('chat'), [])
   setWatchedDockTab(tab.id, null)
   unregister()

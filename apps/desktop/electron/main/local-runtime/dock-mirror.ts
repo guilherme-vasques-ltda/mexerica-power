@@ -12,6 +12,7 @@ import { failed } from './cua-host.ts'
 
 import type { BrowserCall } from './browser-stream.ts'
 import type { CuaToolResult } from './cua-host.ts'
+import type { WebContents } from 'electron'
 
 const text = (value: unknown): CuaToolResult => ({
   content: [{ type: 'text', text: JSON.stringify(value ?? null, null, 2) }],
@@ -19,6 +20,9 @@ const text = (value: unknown): CuaToolResult => ({
 
 /** How long a window's renderer may take to answer; one with no workspace yet never does. */
 const ANSWER_TIMEOUT_MS = 5_000
+
+/** Upper bound to wait after a renderer commits an idle close before returning cleanly. */
+export const POST_COMMIT_CLOSE_TIMEOUT_MS = 5_000
 
 type DockTabEntry = { id: string; kind: string; title: string; href: string; url?: string }
 type DockMirror = {
@@ -123,11 +127,14 @@ export type CloseDockTabOptions = {
   closeRequestId?: string
   signal?: AbortSignal
   canClose?: () => boolean
-  /** Revokes an uncommitted close on timeout; returns false when already committed so we keep waiting. */
+  /** Binds the idle-close lease to the exact target renderer WebContents before dispatching. */
+  onTargetWindow?: (target: WebContents) => void
+  /** Revokes an uncommitted close on timeout; returns false when already committed so we wait boundedly. */
   onTimeout?: () => boolean
   /** Resolves if a committed close destroys the page before executeJavaScript settles. */
   waitForCommittedExit?: () => Promise<void>
   timeoutMs?: number
+  postCommitTimeoutMs?: number
 }
 
 async function askClose(
@@ -139,11 +146,16 @@ async function askClose(
   const answer = (window.webContents.executeJavaScript(call) as Promise<boolean | null>).catch(
     () => null,
   )
-  let timer: ReturnType<typeof setTimeout> | undefined
+  let preCommitTimer: ReturnType<typeof setTimeout> | undefined
+  let postCommitTimer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<boolean | null>((resolve) => {
-    timer = setTimeout(() => {
+    preCommitTimer = setTimeout(() => {
       if (options?.onTimeout && !options.onTimeout()) {
         void options.waitForCommittedExit?.().then(() => resolve(true))
+        postCommitTimer = setTimeout(
+          () => resolve(null),
+          options.postCommitTimeoutMs ?? POST_COMMIT_CLOSE_TIMEOUT_MS,
+        )
 
         return
       }
@@ -154,7 +166,8 @@ async function askClose(
   try {
     return await Promise.race([answer, late])
   } finally {
-    clearTimeout(timer)
+    clearTimeout(preCommitTimer)
+    clearTimeout(postCommitTimer)
   }
 }
 
@@ -183,6 +196,7 @@ export async function closeDockTab(
 
     return notInDock(call)
   }
+  options?.onTargetWindow?.(window.webContents)
   const rendererOptions =
     options?.onlyIfHidden || options?.closeRequestId !== undefined
       ? {
