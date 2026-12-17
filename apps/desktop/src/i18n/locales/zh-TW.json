@@ -3494,7 +3494,6 @@
   "Install Nuphos in Slack, connect channels here, and choose the Bot that answers in each one.": "在 Slack 中安裝 Nuphos，在這裡連接頻道，並為每個頻道選擇負責回覆的 Bot。",
   "Install OpenSSH, or run the command on the machine yourself.": "請安裝 OpenSSH，或自行在該機器上執行指令。",
   "Install Slack App": "安裝 Slack App",
-  "Install WhatsApp in Plugins to use it on this computer": "在外掛中安裝 WhatsApp 後即可在這台電腦上使用",
   "Install a voice for your language in your system settings, or choose a provider voice in Settings > Voice.": "請在系統設定中安裝你所用語言的語音，或在「設定 > 語音」中選擇供應商語音。",
   "Install from GitHub": "從 GitHub 安裝",
   "Install skill packs from official sources": "從官方來源安裝技能包",
