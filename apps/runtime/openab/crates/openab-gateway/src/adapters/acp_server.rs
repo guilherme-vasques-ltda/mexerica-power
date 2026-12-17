@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! ACP (Agent Client Protocol) Server adapter.
 //!
 //! Exposes OAB as an ACP-compliant server over WebSocket at `GET /acp`.
@@ -869,6 +870,89 @@ pub type AcpReplyRegistry = Arc<std::sync::Mutex<HashMap<String, ReplySink>>>;
 
 pub fn new_reply_registry() -> AcpReplyRegistry {
     Arc::new(std::sync::Mutex::new(HashMap::new()))
+}
+
+/// Wire fencing payload extracted from `_meta["dev.openab/resumeFence"]`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ResumeFenceParam {
+    generation: u64,
+    reservation_token: Option<String>,
+}
+
+/// Process-wide monotonic fencing ledger for `session/new` and `session/resume`.
+///
+/// Shared across all WebSocket connections (multiple backend replicas) so a stale
+/// replica's `session/resume` carrying an older generation — or a conflicting
+/// `reservationToken` at the same generation — is refused BEFORE mutating stored
+/// credentials, `session_meta`, tunnels, or the idle reply sink.
+#[derive(Clone, Default)]
+pub struct ResumeFences {
+    entries: Arc<std::sync::Mutex<HashMap<String, ResumeFenceParam>>>,
+}
+
+impl ResumeFences {
+    fn admit(
+        &self,
+        channel_id: &str,
+        incoming: Option<&ResumeFenceParam>,
+    ) -> Result<(), &'static str> {
+        let mut guard = self.entries.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(fence) = incoming else {
+            if guard.contains_key(channel_id) {
+                return Err("Stale resume fence: missing fence for fenced session");
+            }
+            return Ok(());
+        };
+        if let Some(existing) = guard.get(channel_id) {
+            if fence.generation < existing.generation {
+                return Err("Stale resume fence: generation superseded");
+            }
+            if fence.generation == existing.generation
+                && existing.reservation_token.is_some()
+                && fence.reservation_token != existing.reservation_token
+            {
+                return Err("Stale resume fence: conflicting reservation token");
+            }
+        }
+        guard.insert(channel_id.to_string(), fence.clone());
+        Ok(())
+    }
+
+    fn record(&self, channel_id: &str, incoming: Option<&ResumeFenceParam>) {
+        if let Some(fence) = incoming {
+            let mut guard = self.entries.lock().unwrap_or_else(|e| e.into_inner());
+            let should_update = guard
+                .get(channel_id)
+                .is_none_or(|existing| fence.generation >= existing.generation);
+            if should_update {
+                guard.insert(channel_id.to_string(), fence.clone());
+            }
+        }
+    }
+
+    fn remove(&self, channel_id: &str) {
+        self.entries
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(channel_id);
+    }
+}
+
+fn parse_resume_fence(params: Option<&Value>) -> Option<ResumeFenceParam> {
+    let fence = params?
+        .get("_meta")?
+        .get("dev.openab/resumeFence")?
+        .as_object()?;
+    let generation = fence.get("generation")?.as_u64()?;
+    let reservation_token = fence
+        .get("reservationToken")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string);
+    Some(ResumeFenceParam {
+        generation,
+        reservation_token,
+    })
 }
 
 /// Install an idle connection-level route for `channel_id` without displacing an active turn.
@@ -2526,6 +2610,10 @@ async fn handle_acp_connection(
                 if let Some(session) = sessions.lock().await.get_mut(&session_id) {
                     session.permission_relay = permission_relay_handle.clone();
                 }
+                state.acp_resume_fences.record(
+                    &channel_id,
+                    parse_resume_fence(req.params.as_ref()).as_ref(),
+                );
                 if let Some(ref registry) = state.acp_reply_registry {
                     install_reply_sink(
                         registry,
@@ -2606,9 +2694,14 @@ async fn handle_acp_connection(
                     pending: pending_requests.clone(),
                     next_id: next_req_id.clone(),
                 });
-                let (mut resp, resumed_channel) =
-                    handle_session_resume(&sessions, id.clone(), req.params.as_ref(), mcp_enabled)
-                        .await;
+                let (mut resp, resumed_channel) = handle_session_resume_fenced(
+                    &sessions,
+                    &state.acp_resume_fences,
+                    id.clone(),
+                    req.params.as_ref(),
+                    mcp_enabled,
+                )
+                .await;
                 // Report whether the pool's inner agent session actually
                 // survived. Gateway-side resume is bookkeeping and always
                 // succeeds; without this signal a client cannot tell a live
@@ -3674,8 +3767,19 @@ async fn handle_session_new(
 /// `accepted` is the deduplicated, capped list, threaded in exactly as `session/new` receives it.
 /// Re-parsing the raw params here instead stored an unbounded list in the session record while the
 /// tunnels were opened from the accepted one, so the two disagreed about what the client declared.
+#[cfg(test)]
 async fn handle_session_resume(
     sessions: &Arc<tokio::sync::Mutex<HashMap<String, AcpSession>>>,
+    id: Value,
+    params: Option<&Value>,
+    mcp_enabled: bool,
+) -> (JsonRpcResponse, Option<String>) {
+    handle_session_resume_fenced(sessions, &ResumeFences::default(), id, params, mcp_enabled).await
+}
+
+async fn handle_session_resume_fenced(
+    sessions: &Arc<tokio::sync::Mutex<HashMap<String, AcpSession>>>,
+    resume_fences: &ResumeFences,
     id: Value,
     params: Option<&Value>,
     // OPENAB_ACP_MCP_SERVERS gate, read by the caller so tests never mutate env.
@@ -3723,6 +3827,9 @@ async fn handle_session_resume(
             ),
             None,
         );
+    }
+    if let Err(msg) = resume_fences.admit(&channel_id, parse_resume_fence(params).as_ref()) {
+        return (JsonRpcResponse::error(id, -32001, msg), None);
     }
     // Same ABSENT-vs-EMPTY reading as the tunnel withdrawal below: only a real
     // `mcpServers` ARRAY replaces the stored http entries; absent/null/malformed
@@ -3807,6 +3914,7 @@ async fn handle_session_close(
     if let Some(registry) = &state.acp_reply_registry {
         remove_idle_reply_sink(registry, &channel);
     }
+    state.acp_resume_fences.remove(&channel);
     JsonRpcResponse::success(id, json!({}))
 }
 
@@ -12140,6 +12248,244 @@ mod acp_ws_integration {
         )
         .await;
         assert_ne!(recv(&mut operator).await["error"]["code"], -32003);
+    }
+
+    #[tokio::test]
+    async fn resume_fence_rejects_stale_generation_and_token_conflict_across_connections() {
+        // Mexerica (MEP-902): prove cross-replica monotonic fencing in OpenAB gateway.
+        let store = Arc::new(CredentialStore::in_memory(None, None));
+        let binding = store
+            .create_pending("team-fence".into(), Default::default())
+            .unwrap();
+        let reply_registry = new_reply_registry();
+        let reg_for_state = reply_registry.clone();
+        let url = serve_with_credentials_and(store, move |state| {
+            state.acp_reply_registry = Some(reg_for_state.clone());
+        })
+        .await;
+
+        let mut replica_a = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        let mut replica_b = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        initialize(&mut replica_a).await;
+        initialize(&mut replica_b).await;
+
+        let sess_id = format!("sess_{}", Uuid::new_v4());
+        let channel_id = derive_channel_id(&sess_id).unwrap();
+
+        // Replica B resumes with generation 2 and reservationToken tok-2 -> succeeds and owns idle sink.
+        let gen2 = call(
+            &mut replica_b,
+            2,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": { "generation": 2, "reservationToken": "tok-2" },
+                    "ai.nuphos/session": { "env": { "TOKEN": "gen2-cred" } }
+                }
+            }),
+        )
+        .await;
+        assert!(gen2["result"].is_object(), "gen2 must succeed: {gen2}");
+        let owner_after_gen2 = reply_registry
+            .lock()
+            .unwrap()
+            .get(&channel_id)
+            .map(|sink| sink.owner.clone())
+            .expect("replica B must install idle reply sink");
+
+        // Replica A sends stale generation 1 -> MUST be rejected BEFORE altering idle reply sink or session state.
+        let stale_gen1 = call(
+            &mut replica_a,
+            3,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": { "generation": 1, "reservationToken": "tok-1" },
+                    "ai.nuphos/session": { "env": { "TOKEN": "gen1-stale" } }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(stale_gen1["error"]["code"], -32001, "{stale_gen1}");
+        assert_eq!(
+            reply_registry
+                .lock()
+                .unwrap()
+                .get(&channel_id)
+                .map(|sink| sink.owner.clone())
+                .as_deref(),
+            Some(owner_after_gen2.as_str()),
+            "stale gen1 resume must not overwrite idle reply sink"
+        );
+
+        // Replica A sends same generation 2 with a conflicting reservationToken -> MUST be rejected.
+        let conflict_tok = call(
+            &mut replica_a,
+            4,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": { "generation": 2, "reservationToken": "tok-rival" }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(conflict_tok["error"]["code"], -32001, "{conflict_tok}");
+        assert_eq!(
+            reply_registry
+                .lock()
+                .unwrap()
+                .get(&channel_id)
+                .map(|sink| sink.owner.clone())
+                .as_deref(),
+            Some(owner_after_gen2.as_str()),
+            "conflicting reservationToken at same generation must not overwrite idle reply sink"
+        );
+
+        // Replica A sends an unfenced resume on an already-fenced channel -> MUST be rejected.
+        let unfenced = call(
+            &mut replica_a,
+            40,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp"
+            }),
+        )
+        .await;
+        assert_eq!(unfenced["error"]["code"], -32001, "{unfenced}");
+
+        // Reconnect from the same holder carrying matching (generation: 2, reservationToken: tok-2) succeeds.
+        let mut replica_b_reconnected =
+            connect_bearer(&url, &binding.transport_key).await.unwrap();
+        initialize(&mut replica_b_reconnected).await;
+        let reconnect_ok = call(
+            &mut replica_b_reconnected,
+            5,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": { "generation": 2, "reservationToken": "tok-2" }
+                }
+            }),
+        )
+        .await;
+        assert!(
+            reconnect_ok["result"].is_object(),
+            "same-owner reconnect must succeed: {reconnect_ok}"
+        );
+        let owner_after_reconnect = reply_registry
+            .lock()
+            .unwrap()
+            .get(&channel_id)
+            .map(|sink| sink.owner.clone())
+            .expect("reconnected replica B must update idle reply sink");
+        assert_ne!(owner_after_reconnect, owner_after_gen2);
+
+        // Strictly newer generation 3 supersedes generation 2; then generation 2 reconnect is rejected.
+        let gen3 = call(
+            &mut replica_a,
+            6,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": { "generation": 3, "reservationToken": "tok-3" }
+                }
+            }),
+        )
+        .await;
+        assert!(gen3["result"].is_object(), "gen3 must succeed: {gen3}");
+        let owner_after_gen3 = reply_registry
+            .lock()
+            .unwrap()
+            .get(&channel_id)
+            .map(|sink| sink.owner.clone())
+            .expect("replica A gen3 must install idle reply sink");
+
+        let late_gen2 = call(
+            &mut replica_b_reconnected,
+            7,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": { "generation": 2, "reservationToken": "tok-2" }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(late_gen2["error"]["code"], -32001, "{late_gen2}");
+        assert_eq!(
+            reply_registry
+                .lock()
+                .unwrap()
+                .get(&channel_id)
+                .map(|sink| sink.owner.clone())
+                .as_deref(),
+            Some(owner_after_gen3.as_str()),
+            "superseded gen2 reconnect must not displace gen3 reply sink"
+        );
+    }
+
+    #[tokio::test]
+    async fn handle_session_resume_fenced_preserves_session_meta_and_credentials_on_rejection() {
+        let sessions = Arc::new(tokio::sync::Mutex::new(HashMap::new()));
+        let fences = ResumeFences::default();
+        let sess_id = format!("sess_{}", Uuid::new_v4());
+
+        let gen2 = json!({
+            "sessionId": sess_id,
+            "cwd": "/w",
+            "mcpServers": [{ "name": "s2", "type": "http", "url": "https://gen2.example/mcp", "headers": [] }],
+            "_meta": {
+                "dev.openab/resumeFence": { "generation": 2, "reservationToken": "tok-2" },
+                "ai.nuphos/session": { "env": { "SECRET": "gen2" } }
+            }
+        });
+        let (resp2, chan2) =
+            handle_session_resume_fenced(&sessions, &fences, json!(1), Some(&gen2), true).await;
+        assert!(resp2.error.is_none());
+        assert!(chan2.is_some());
+
+        let stale_gen1 = json!({
+            "sessionId": sess_id,
+            "cwd": "/w",
+            "mcpServers": [{ "name": "s1", "type": "http", "url": "https://gen1.example/mcp", "headers": [] }],
+            "_meta": {
+                "dev.openab/resumeFence": { "generation": 1, "reservationToken": "tok-1" },
+                "ai.nuphos/session": { "env": { "SECRET": "gen1" } }
+            }
+        });
+        let (resp1, chan1) =
+            handle_session_resume_fenced(&sessions, &fences, json!(2), Some(&stale_gen1), true)
+                .await;
+        assert_eq!(resp1.error.as_ref().map(|e| e.code), Some(-32001));
+        assert!(chan1.is_none());
+
+        // Stored session_meta and mcp_servers MUST still be gen2's — untouched by the rejected gen1 call.
+        let stored = sessions.lock().await;
+        let entry = stored.get(&sess_id).expect("gen2 session must remain");
+        assert_eq!(entry.mcp_servers.len(), 1);
+        assert_eq!(entry.mcp_servers[0]["url"], "https://gen2.example/mcp");
+        assert_eq!(
+            entry
+                .session_meta
+                .as_ref()
+                .and_then(|m| m.pointer("/ai.nuphos~1session/env/SECRET"))
+                .and_then(Value::as_str),
+            Some("gen2")
+        );
     }
 }
 

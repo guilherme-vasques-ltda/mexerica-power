@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationPreviewAttachment } from '@/lib/agent/db'
+import { setSessionResumeFence } from '@/mexerica/handoff-admission'
 
 import { registry, sessionsByConversation, sessionCreations } from './agent-chat-registry'
 import { attachOpenAbSession } from './openab-session-attach'
@@ -103,20 +104,22 @@ export async function openConversationSession(
     }
 
     try {
-      const { openabSessionId, fresh, defaults, workingDirectory } = await attachOpenAbSession(
-        client,
-        teamId,
-        conversationId,
-        endpoint,
-        mcpServers,
-        systemPrompt,
-        runtime,
-        observe,
-        turnIdentity?.confirmBeforeLoad,
-      )
+      const { openabSessionId, fresh, defaults, workingDirectory, resumeFence } =
+        await attachOpenAbSession(
+          client,
+          teamId,
+          conversationId,
+          endpoint,
+          mcpServers,
+          systemPrompt,
+          runtime,
+          observe,
+          turnIdentity?.confirmBeforeLoad,
+        )
 
       if (fresh) onFreshSession?.()
       if (!session) observe(openabSessionId, defaults, workingDirectory)
+      if (session && resumeFence) setSessionResumeFence(session, resumeFence)
     } catch (error) {
       session?.stopObserving?.()
       if (sessionsByConversation.get(key) === session) sessionsByConversation.delete(key)

@@ -94,25 +94,50 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
    * Creates the session. Its settings come up once the agent's own session
    * opens, as a `config_option_update` (see `createdSession`).
    */
+  private attachResumeFenceMeta(
+    systemPrompt: string | undefined,
+    runtime: OpenAbSessionRuntime | undefined,
+    fence?: SessionResumeFence,
+  ): Record<string, unknown> {
+    const baseMeta = sessionMeta(systemPrompt, runtime)
+
+    if (fence?.generation === undefined && !fence?.reservationToken) return baseMeta
+
+    return {
+      _meta: {
+        ...(baseMeta._meta as Record<string, unknown>),
+        'dev.openab/resumeFence': {
+          ...(fence.generation !== undefined ? { generation: fence.generation } : {}),
+          ...(fence.reservationToken ? { reservationToken: fence.reservationToken } : {}),
+        },
+      },
+    }
+  }
   async createSession(
     cwd: string,
     mcpServers: AcpHttpMcpServer[] = [],
     systemPrompt?: string,
     runtime?: OpenAbSessionRuntime,
+    fence?: SessionResumeFence,
   ): Promise<CreatedSession> {
     const result = await this.call(
       'session/new',
       {
         cwd,
         mcpServers,
-        ...sessionMeta(systemPrompt, runtime),
+        ...this.attachResumeFenceMeta(systemPrompt, runtime, fence),
       },
       {},
       this.callTimeoutMs,
       true,
     )
+    const created = createdSession(result)
 
-    return createdSession(result)
+    if (fence?.generation !== undefined) {
+      this.sessionResumeGenerations.set(created.sessionId, fence.generation)
+    }
+
+    return created
   }
   async loadSession(
     sessionId: string,
@@ -133,19 +158,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
       }
       this.sessionResumeGenerations.set(sessionId, fence.generation)
     }
-    const baseMeta = sessionMeta(systemPrompt, runtime)
-    const meta =
-      fence?.generation !== undefined || fence?.reservationToken
-        ? {
-            _meta: {
-              ...(baseMeta._meta as Record<string, unknown>),
-              'dev.openab/resumeFence': {
-                ...(fence.generation !== undefined ? { generation: fence.generation } : {}),
-                ...(fence.reservationToken ? { reservationToken: fence.reservationToken } : {}),
-              },
-            },
-          }
-        : baseMeta
+    const meta = this.attachResumeFenceMeta(systemPrompt, runtime, fence)
 
     return {
       alive: resumeSessionAlive(

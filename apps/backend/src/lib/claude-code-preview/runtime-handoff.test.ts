@@ -25,6 +25,7 @@ import {
 } from './runtime-handoff'
 import { publishLostSessionHandoff, sessionHandoff } from './runtime-handoff-store'
 import {
+  HANDOFF_CLAIM_LEASE_MS,
   HANDOFF_MAX_AGE_MS,
   HANDOFF_SETTLE_MS,
   claimRuntimeHandoffs,
@@ -51,6 +52,8 @@ let hasAttachment = true
 let attachedRuntimeUrl = endpoint.url
 let activeStream: string | null = null
 let forceRedisReservation = false
+let failRedisVerify = false
+let failRedisRequeue = false
 const reservationKeys = new Map<string, string>()
 let conversationGeneration: number | undefined
 let activePreviewContext:
@@ -104,11 +107,29 @@ useRedis({
 
         return 'OK'
       },
-      eval: async (script: string, _count: number, key: string, arg1: string, arg2: string) => {
+      eval: async (
+        script: string,
+        _count: number,
+        key: string,
+        arg1: string,
+        arg2: string,
+        arg3?: string,
+      ) => {
         if (script.includes("'DEL'")) {
           return reservationKeys.get(key) === arg1 && reservationKeys.delete(key) ? 1 : 0
         }
-        if (script.includes("'EXPIRE'")) return reservationKeys.get(key) === arg1 ? 1 : 0
+        if (script.includes("'EXPIRE'")) {
+          if (failRedisVerify) return null
+
+          return reservationKeys.get(key) === arg1 ? 1 : 0
+        }
+        if (script.includes("'HSET'")) {
+          if (failRedisRequeue && !arg3?.includes('claimToken')) return null
+          if (stored.get(arg1) !== arg2) return 0
+          stored.set(arg1, arg3!)
+
+          return 1
+        }
 
         return stored.get(arg1) === arg2 && stored.delete(arg1) ? 1 : 0
       },
@@ -286,6 +307,8 @@ beforeEach(() => {
   attachedRuntimeUrl = endpoint.url
   activeStream = null
   forceRedisReservation = false
+  failRedisVerify = false
+  failRedisRequeue = false
   reservationKeys.clear()
   conversationGeneration = undefined
   resetSessionResumeGenerations()
@@ -1357,4 +1380,81 @@ test('aborts pre-RPC with 0 loadSession calls when Redis reservation expires or 
   expect(outcome).toBe('contended')
   expect(loads).toHaveLength(0)
   expect(sessionsByConversation.has('team:conv')).toBe(false)
+})
+
+test('aborts pre-RPC with 0 loadSession calls when Redis verify returns null (timeout/error)', async () => {
+  forceRedisReservation = true
+  activePreviewContext = { handedOffTurnKey: 'turn-redis-null-verify' }
+  conversationGeneration = 1
+
+  onConfirmAdoption = async () => {
+    // Simulate Redis returning null (timeout/connection error) right when verify() runs post-MongoDB.
+    failRedisVerify = true
+  }
+
+  const outcome = await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-redis-null-verify',
+    turnOrigin: 'user',
+  })
+
+  expect(outcome).toBe('contended')
+  expect(loads).toHaveLength(0)
+  expect(sessionsByConversation.has('team:conv')).toBe(false)
+})
+
+test('failed Redis requeue during contention preserves leased handoff and recovers after lease expiry', async () => {
+  forceRedisReservation = true
+  activePreviewContext = { handedOffTurnKey: 'turn-requeue-fail' }
+  let now = Date.now()
+  const clock = spyOn(Date, 'now').mockImplementation(() => now)
+  const logged = spyOn(console, 'log')
+  const warned = spyOn(console, 'warn')
+
+  try {
+    stored.set(
+      'team:conv',
+      JSON.stringify({
+        ...handoff(now - HANDOFF_SETTLE_MS),
+        turnKey: 'turn-requeue-fail',
+        turnOrigin: 'user',
+      }),
+    )
+
+    // Hold a temporary session claim AND make Redis requeue return null (simulating Redis write outage).
+    const releaseTemp = await claimAgentRunForSession('owner', 'conv')
+
+    expect(releaseTemp).not.toBeNull()
+    failRedisRequeue = true
+    await adoptRuntimeHandoffs()
+    expect(loads).toHaveLength(0)
+
+    // Record MUST still be preserved in Redis with an in-flight claim lease (not dropped!).
+    expect(stored.has('team:conv')).toBe(true)
+    const preserved = JSON.parse(stored.get('team:conv')!) as RuntimeHandoff
+
+    expect(preserved.claimToken).toBeDefined()
+    expect(preserved.claimExpiresAt).toBe(now + HANDOFF_CLAIM_LEASE_MS)
+
+    // Must NOT falsely log contention_requeued when Redis failed to persist.
+    const infoEvents = logged.mock.calls.map(([line]) => String(line))
+    const warnEvents = warned.mock.calls.map(([line]) => String(line))
+
+    expect(infoEvents.some((line) => line.includes('contention_requeued'))).toBe(false)
+    expect(warnEvents.some((line) => line.includes('contention_requeue_failed'))).toBe(true)
+
+    // Release temporary contention, restore Redis, advance past claim lease expiry -> recovers cleanly!
+    releaseTemp?.()
+    await Bun.sleep(0)
+    failRedisRequeue = false
+    now += HANDOFF_CLAIM_LEASE_MS + 1
+    await adoptRuntimeHandoffs()
+    expect(loads).toHaveLength(1)
+    expect(stored.size).toBe(0)
+  } finally {
+    warned.mockRestore()
+    logged.mockRestore()
+    clock.mockRestore()
+  }
 })

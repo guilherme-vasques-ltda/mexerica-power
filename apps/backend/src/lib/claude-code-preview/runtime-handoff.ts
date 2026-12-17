@@ -23,9 +23,13 @@ import { previewSessionAccess } from './credentials-mcp'
 import { nuphosToolsVersion } from './nuphos-tools-mcp'
 import { openConversationSession } from './open-conversation-session'
 import { parseSessionExecutionState } from './runtime-execution-snapshot'
-import { HANDOFF_MAX_AGE_MS, claimRuntimeHandoffs } from './runtime-handoff-claim'
 import {
-  RUNTIME_HANDOFFS_KEY as HANDOFFS_KEY,
+  HANDOFF_MAX_AGE_MS,
+  ackRuntimeHandoff,
+  claimRuntimeHandoffs,
+  requeueRuntimeHandoff,
+} from './runtime-handoff-claim'
+import {
   advertiseRuntimeHandoffs,
   runtimeHandoffField as field,
   sessionHandoff,
@@ -249,15 +253,14 @@ export async function adoptRuntimeHandoffs(
   adopt: (handoff: RuntimeHandoff) => Promise<unknown> = adoptRuntimeHandoff,
 ): Promise<void> {
   if (isShuttingDown()) return
-  const enqueue = (next: RuntimeHandoff) =>
-    withRedis((redis) => redis.hsetnx(HANDOFFS_KEY, field(next), JSON.stringify(next)))
 
   for (const handoff of await claimRuntimeHandoffs()) {
     await admission.runHandoffAdoption(handoff, adopt, {
       maxAttempts: MAX_ADOPT_ATTEMPTS,
       maxAgeMs: HANDOFF_MAX_AGE_MS,
       offlineRetryDelayMs: OFFLINE_RETRY_DELAY_MS,
-      enqueue,
+      enqueue: (next) => requeueRuntimeHandoff(handoff, next),
+      ack: ackRuntimeHandoff,
     })
   }
 }

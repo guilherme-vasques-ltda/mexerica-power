@@ -26,6 +26,9 @@ export type RuntimeHandoff = {
   turnOrigin?: AgentSessionOrigin
   /** Prior adoption lease ID when re-handing off an already-adopted session for atomic transfer. */
   previousAdoptionId?: string
+  /** In-flight claim lease metadata stored in Redis until explicit ACK or requeue. */
+  claimToken?: string
+  claimExpiresAt?: number
   /** Crash recovery must never start a fresh session or replace a newer turn. */
   abandonedStreamId?: string
   /** Where the session ran, so an offline computer is waited for instead of tried. */

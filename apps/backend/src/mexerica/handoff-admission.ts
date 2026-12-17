@@ -19,22 +19,24 @@ import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { SessionRunClaim } from '@/lib/agent/run-admission'
 import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
 
+export {
+  admitSessionResumeGeneration,
+  getSessionResumeFence,
+  resetSessionResumeGenerations,
+  resolveRefreshResumeFence,
+  setSessionResumeFence,
+} from './handoff-turn-fence'
+
 export type HandoffAdoptionOutcome = 'adopted' | 'skipped' | 'contended'
 
 export type SessionResumeFence = {
-  /** Monotonic conversation generation; superseded generations are refused before `session/resume`. */
   generation?: number
-  /** Reservation lease token propagated on wire metadata (`_meta['dev.openab/resumeFence']`). */
   reservationToken?: string
-  /** Aborted immediately if the session reservation lease is lost or released. */
   signal?: AbortSignal
 }
 
-export type HandoffLoadFence = {
+export type HandoffLoadFence = SessionResumeFence & {
   release: () => void
-  generation?: number
-  reservationToken?: string
-  signal?: AbortSignal
   verify?: () => Promise<boolean>
 }
 
@@ -49,30 +51,10 @@ export class HandoffContentionError extends Error {
 export const CONTENTION_BASE_DELAY_MS = 1_000
 export const CONTENTION_MAX_DELAY_MS = 8_000
 
-const sessionResumeGenerations = new Map<string, number>()
-
-/**
- * Enforces monotonic generation admission per conversation/session on this replica.
- * Returns `false` if a strictly higher generation was already admitted (stale resume).
- */
-export function admitSessionResumeGeneration(scopeKey: string, generation: number): boolean {
-  const current = sessionResumeGenerations.get(scopeKey)
-
-  if (current !== undefined && generation < current) return false
-  if (current === undefined || generation > current)
-    sessionResumeGenerations.set(scopeKey, generation)
-
-  return true
-}
-
-/** Clears in-process session/resume generation high-water marks (for test isolation). */
-export function resetSessionResumeGenerations(): void {
-  sessionResumeGenerations.clear()
-}
-
 /**
  * Re-enqueues a valid handoff hit by temporary contention with exponential backoff,
- * bounded attempts, and max-age TTL cap. Logs clearly when exhausted instead of silent drop.
+ * bounded attempts, and max-age TTL cap. Logs `contention_requeued` ONLY when Redis
+ * explicitly confirms persistence; otherwise leaves the claimed lease recoverable in Redis.
  */
 export async function requeueContendedHandoff(
   handoff: RuntimeHandoff,
@@ -80,29 +62,40 @@ export async function requeueContendedHandoff(
     maxAttempts: number
     maxAgeMs: number
     now?: number
-    enqueue: (next: RuntimeHandoff) => Promise<unknown>
+    enqueue: (next: RuntimeHandoff) => Promise<boolean>
+    ack?: (handoff: RuntimeHandoff) => Promise<unknown>
   },
 ): Promise<boolean> {
+  const { teamId: team_id, conversationId: session_id } = handoff
   const now = options.now ?? Date.now()
   const attempts = (handoff.attempts ?? 0) + 1
-  const retry = now - handoff.at < options.maxAgeMs && attempts < options.maxAttempts
 
-  if (!retry) {
+  if (now - handoff.at >= options.maxAgeMs || attempts >= options.maxAttempts) {
     logEvent('warn', 'agent.runtime_handoff.contention_exhausted', {
-      team_id: handoff.teamId,
-      session_id: handoff.conversationId,
+      team_id,
+      session_id,
       attempts,
       age_ms: now - handoff.at,
     })
+    await options.ack?.(handoff)
 
     return false
   }
   const delayMs = Math.min(CONTENTION_BASE_DELAY_MS * 2 ** (attempts - 1), CONTENTION_MAX_DELAY_MS)
+  const persisted = await options.enqueue({ ...handoff, attempts, retryAfter: now + delayMs })
 
-  await options.enqueue({ ...handoff, attempts, retryAfter: now + delayMs })
+  if (!persisted) {
+    logEvent('warn', 'agent.runtime_handoff.contention_requeue_failed', {
+      team_id,
+      session_id,
+      attempts,
+    })
+
+    return false
+  }
   logEvent('info', 'agent.runtime_handoff.contention_requeued', {
-    team_id: handoff.teamId,
-    session_id: handoff.conversationId,
+    team_id,
+    session_id,
     attempts,
     retry_after_ms: delayMs,
   })
@@ -110,7 +103,7 @@ export async function requeueContendedHandoff(
   return true
 }
 
-/** Runs one claimed handoff adoption, handling contention requeueing and failure retries. */
+/** Runs one claimed handoff adoption, acknowledging only on completion/exhaustion and preserving leases on Redis failure. */
 export async function runHandoffAdoption(
   handoff: RuntimeHandoff,
   adopt: (handoff: RuntimeHandoff) => Promise<unknown>,
@@ -118,7 +111,8 @@ export async function runHandoffAdoption(
     maxAttempts: number
     maxAgeMs: number
     offlineRetryDelayMs: number
-    enqueue: (next: RuntimeHandoff) => Promise<unknown>
+    enqueue: (next: RuntimeHandoff) => Promise<boolean>
+    ack: (handoff: RuntimeHandoff) => Promise<unknown>
   },
 ): Promise<void> {
   const outcome = await adopt(handoff).catch(async (error: unknown) => {
@@ -134,23 +128,30 @@ export async function runHandoffAdoption(
       offline_cause: offline ? (error.details as { cause?: string } | undefined)?.cause : undefined,
     })
     if (retry) {
-      await options.enqueue({
+      const persisted = await options.enqueue({
         ...handoff,
         attempts,
         ...(offline ? { retryAfter: Date.now() + options.offlineRetryDelayMs } : {}),
       })
-    }
+
+      if (!persisted) {
+        logEvent('warn', 'agent.runtime_handoff.requeue_failed', {
+          team_id: handoff.teamId,
+          session_id: handoff.conversationId,
+          attempts,
+        })
+      }
+    } else await options.ack(handoff)
 
     return 'failed' as const
   })
 
   if (outcome === 'contended') {
-    await requeueContendedHandoff(handoff, {
-      maxAttempts: options.maxAttempts,
-      maxAgeMs: options.maxAgeMs,
-      enqueue: options.enqueue,
-    })
+    await requeueContendedHandoff(handoff, options)
+
+    return
   }
+  if (outcome !== 'failed') await options.ack(handoff)
 }
 
 async function isHandoffStillEligible(input: {

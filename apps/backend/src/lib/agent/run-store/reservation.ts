@@ -66,8 +66,9 @@ export async function reserveActiveAgentRunForSession(
     stopRefresh()
     abort.abort(new Error('reservation_lost'))
   }
-  const refresh = async (): Promise<boolean> => {
-    if (state.released || state.lost) return false
+  const stillActive = () => !state.released && !state.lost
+  const refresh = async (strict = false): Promise<boolean> => {
+    if (!stillActive()) return false
     const refreshed = await withRedis((c) =>
       c.eval(
         `
@@ -93,12 +94,23 @@ export async function reserveActiveAgentRunForSession(
 
       return false
     }
+    if (refreshed !== 1) {
+      if (strict && !state.released) {
+        logEvent('warn', 'agent.run.redis_reservation_verify_unconfirmed', {
+          user_id: userId,
+          session_id: sessionId,
+          redis_reservation_key: key,
+        })
+      }
 
-    return !state.released && !state.lost
+      return false
+    }
+
+    return stillActive()
   }
 
   const timer = setInterval(() => {
-    void refresh().catch((err: unknown) => {
+    void refresh(false).catch((err: unknown) => {
       logError('agent.run.redis_reservation_refresh_failed', err, {
         user_id: userId,
         session_id: sessionId,
@@ -139,7 +151,7 @@ export async function reserveActiveAgentRunForSession(
       token,
       signal: abort.signal,
       isLost: () => state.lost,
-      verify: () => refresh().catch(() => false),
+      verify: () => refresh(true).catch(() => false),
     },
   )
 }

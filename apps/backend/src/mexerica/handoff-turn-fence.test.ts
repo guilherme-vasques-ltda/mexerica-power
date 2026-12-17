@@ -404,11 +404,21 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
         enqueue: (next) => {
           queued.push(next)
 
-          return Promise.resolve()
+          return Promise.resolve(true)
         },
       }),
     ).toBe(true)
     expect(queued[0]).toMatchObject({ attempts: 1, retryAfter: now + CONTENTION_BASE_DELAY_MS })
+
+    // If Redis enqueue fails (returns false), requeueContendedHandoff reports false and does not claim success.
+    expect(
+      await requeueContendedHandoff(base, {
+        maxAttempts: 3,
+        maxAgeMs: 60_000,
+        now,
+        enqueue: () => Promise.resolve(false),
+      }),
+    ).toBe(false)
 
     // Exhausted attempts are not requeued.
     expect(
@@ -421,7 +431,7 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
           enqueue: (next) => {
             queued.push(next)
 
-            return Promise.resolve()
+            return Promise.resolve(true)
           },
         },
       ),

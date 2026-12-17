@@ -43,6 +43,7 @@ export async function attachOpenAbSession(
   fresh: boolean
   defaults: RuntimeDefaults
   workingDirectory?: string
+  resumeFence?: SessionResumeFence
 }> {
   await assertConversationRuntimeAvailable(conversationId)
   const stored = await getConversationPreviewAttachment(conversationId, teamId)
@@ -116,13 +117,30 @@ export async function attachOpenAbSession(
         await markConversationWorkLost(conversationId, teamId, 'session_lost')
       }
 
-      return { openabSessionId: stored.openabSessionId, fresh: !alive, defaults, workingDirectory }
+      return {
+        openabSessionId: stored.openabSessionId,
+        fresh: !alive,
+        defaults,
+        workingDirectory,
+        ...(resumeFence ? { resumeFence } : {}),
+      }
     }
+    const createGen = loadFence?.generation ?? conversation?.claudeCodePreviewGeneration
+    const createFence: SessionResumeFence | undefined =
+      createGen !== undefined || loadFence?.reservationToken
+        ? {
+            ...(createGen !== undefined ? { generation: createGen } : {}),
+            ...(loadFence?.reservationToken
+              ? { reservationToken: loadFence.reservationToken }
+              : {}),
+          }
+        : undefined
     const { sessionId: openabSessionId } = await client.createSession(
       RUNTIME_CWD,
       mcpServers,
       systemPrompt,
       sessionRuntime,
+      createFence,
     )
 
     // Placement is part of the conversation's durable identity. Never start a
@@ -135,7 +153,13 @@ export async function attachOpenAbSession(
       runtimeDefaults: defaults,
     })
 
-    return { openabSessionId, fresh: true, defaults, workingDirectory }
+    return {
+      openabSessionId,
+      fresh: true,
+      defaults,
+      workingDirectory,
+      ...(createFence ? { resumeFence: createFence } : {}),
+    }
   } finally {
     loadFence?.release()
   }
