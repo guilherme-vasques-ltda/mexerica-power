@@ -49,8 +49,10 @@ mock.module('../MexeriquinhaImage', () => ({ MexeriquinhaImage: () => <img alt="
 const { BergaDetails } = await import('./BergaDetails')
 
 const user = { id: 'u1', name: 'Ana' } as Parameters<typeof BergaDetails>[0]['user']
-const render = () =>
-  renderToStaticMarkup(<BergaDetails teamId="team-a" sessionId="berga-1" user={user} />)
+const render = (onOpenSession?: (id: string) => void) =>
+  renderToStaticMarkup(
+    <BergaDetails teamId="team-a" sessionId="berga-1" user={user} onOpenSession={onOpenSession} />,
+  )
 
 test("BERGA's details show a Bot's sections, with Runtime live for its owner", () => {
   offers = { botStorage: true, tools: true, privateRooms: true }
@@ -102,4 +104,15 @@ test('where the server lets BERGA use them, its Files, Bot tools and Private con
   assert.match(html, /data-private="berga-1"/)
   for (const why of ['Berga keeps no files', 'Berga runs no tools', 'already yours alone'])
     assert.ok(!html.includes(why), `no longer says: ${why}`)
+})
+
+test('where the server lets BERGA work as a Bot, its card offers its Task and says nothing is off', () => {
+  offers = { botStorage: true, tools: true, privateRooms: true }
+  bergaSections = true
+  const html = render(() => {})
+
+  bergaSections = false
+  assert.match(html, /<button[^>]*title="Open session"[^>]*>/)
+  assert.doesNotMatch(html, /<button[^>]*disabled=""/, 'nothing on the card is off')
+  assert.ok(!html.includes('Berga only coordinates'))
 })
