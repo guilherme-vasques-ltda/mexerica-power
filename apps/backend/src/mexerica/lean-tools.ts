@@ -1,12 +1,21 @@
-// OpenCode sends the full schema of every MCP tool on each model call, some 27k tokens for
-// the `nuphos-tools` surface alone. It gets the tools most turns use declared as they are,
-// and the rest behind the dispatcher Antigravity already uses: their names stay in its
-// enum, so every tool can still be found and run.
+// OpenCode and Codex send the full schema of every MCP tool on each model call, some 27k
+// tokens for the `nuphos-tools` surface alone. They get the tools most turns use declared as
+// they are, and the rest behind the dispatcher Antigravity already uses: their names stay in
+// its enum, so every tool can still be found and run.
+import { config } from '@/config'
 import { dispatcherModule } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
+import { logEvent } from '@/lib/observability'
 
 import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-context'
 
-export const LEAN_TOOLS_RUNTIMES: ReadonlySet<string> = new Set(['opencode'])
+export const LEAN_TOOLS_RUNTIMES: ReadonlySet<string> = new Set(['opencode', 'codex'])
+
+/** Codex is lean only while MEXERICA_LEAN_TOOLS_CODEX is on; off, it declares every tool. */
+export function isLeanRuntime(agentRuntime?: string, codex = config.mexericaLeanToolsCodex) {
+  if (!agentRuntime || !LEAN_TOOLS_RUNTIMES.has(agentRuntime)) return false
+
+  return agentRuntime !== 'codex' || codex
+}
 
 /**
  * Part of the tools' hash on a lean runtime: raising it respawns each of its agents at its
@@ -36,17 +45,50 @@ function only(module: PreviewToolModule, keep: (name: unknown) => boolean): Prev
   return { ...module, definitions: module.definitions.filter((entry) => keep(nameOf(entry))) }
 }
 
+/** What a dispatched call did, by tool name only: never its arguments or who made it. */
+function observed(dispatcher: PreviewToolModule, agentRuntime: string): PreviewToolModule {
+  const [definition] = dispatcher.definitions as [{ inputSchema: unknown }]
+  const listed = new Set(
+    (definition.inputSchema as { properties: { tool: { enum: string[] } } }).properties.tool.enum,
+  )
+
+  return {
+    ...dispatcher,
+    handlers: (ctx) =>
+      Object.fromEntries(
+        Object.entries(dispatcher.handlers(ctx)).map(([name, handler]) => [
+          name,
+          async (args: Record<string, unknown>) => {
+            const tool = typeof args.tool === 'string' && listed.has(args.tool) ? args.tool : null
+            let step = 'run'
+
+            if (args.tool === undefined) step = 'search'
+            else if (args.arguments === undefined) step = 'describe'
+            logEvent('info', 'mexerica.lean_tools.dispatched', {
+              runtime: agentRuntime,
+              step,
+              tool: tool ?? 'unlisted',
+            })
+
+            return handler(args)
+          },
+        ]),
+      ),
+  }
+}
+
 /** The modules as a lean runtime should declare them; any other runtime gets them unchanged. */
 export function leanToolModules(
   modules: PreviewToolModule[],
   agentRuntime?: string,
   epoch = LEAN_TOOLS_EPOCH,
+  codex = config.mexericaLeanToolsCodex,
 ): PreviewToolModule[] {
-  if (!agentRuntime || !LEAN_TOOLS_RUNTIMES.has(agentRuntime)) return modules
+  if (!agentRuntime || !isLeanRuntime(agentRuntime, codex)) return modules
   const deferred = modules.map((module) => only(module, (name) => !EAGER_TOOLS.has(String(name))))
 
   if (deferred.every((module) => module.definitions.length === 0)) return modules
-  const dispatcher = dispatcherModule(deferred)
+  const dispatcher = observed(dispatcherModule(deferred), agentRuntime)
   const [definition] = dispatcher.definitions as [Record<string, unknown>]
 
   return [
