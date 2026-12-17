@@ -51,6 +51,8 @@ sources:
     resource: repo://apps/backend/src/lib/meetings/recall.ts
   - id: openwiki-source-ba75cd839b15343ba78b2266
     resource: repo://apps/backend/src/lib/meetings/voice-output.test.ts
+  - id: openwiki-source-6719860b1600b915f87fb128
+    resource: repo://apps/backend/src/mexerica/agent-prompt/index.test.ts
   - id: openwiki-source-446f635f2fd4957faed4cf70
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
@@ -238,11 +240,17 @@ For image versions and signature verification, see [Releases](releases.md).
 
 ## Mexerica deployment settings
 
+### Bot base prompt
+
+`MEXERICA_AGENT_CORE_PROMPT` defaults to `true` in the backend and Compose
+overlay. Set it to `false` to use the original localized base template
+without changing individual Bot settings.
+
 ### Embedded engine availability
 
 `MEXERICA_ENGINE_ENABLED` defaults to false. Enabling it advertises
 `mexericaEngine: 1` and supported platforms. Desktop has a separate build
-switch: setting a runtime environment variable cannot change an installed
+switch, enabled by default: setting a runtime environment variable cannot change an installed
 build. Mobile catalog support and the CLI build feature are also off by
 default. Return trial Bots to their prior connection before disabling the
 server feature: existing embedded sessions will be refused, not migrated.
