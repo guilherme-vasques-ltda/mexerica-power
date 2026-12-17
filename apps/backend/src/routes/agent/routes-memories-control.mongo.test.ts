@@ -653,4 +653,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     expect(await get(first)).toBeNull()
     expect(await get(next)).not.toBeNull()
   })
+  test('wrong feedback, routine revisions and personal delete fence review proposals (MEP-908)', async () => {
+    await task(sessionId)
+    await update(0, { reviewEnabled: true })
+    const wrongId = await fact('Idioma: inglês', { feedback: 'wrong', validUntil: new Date(1) })
+
+    await said(sessionId, 'Idioma: inglês')
+    await said(sessionId, 'Idioma: português')
+    expect(await list()).toEqual([])
+    expect((await change(wrongId, 0, { action: 'feedback', feedback: 'useful' })).status).toBe(200)
+    const [pending] = await list()
+
+    expect(pending).toMatchObject({ kind: 'stale', memoryId: wrongId })
+    expect((await decide(pending!, 'dismiss')).status).toBe(200)
+    // A routine validity/feedback revision preserves the dismissal for unchanged evidence.
+    expect((await change(wrongId, 1, { action: 'feedback', feedback: 'useful' })).status).toBe(200)
+    expect(await list()).toEqual([])
+
+    const removable = await fact('Prefer concise logs', { validUntil: new Date(1) })
+
+    await said(sessionId, 'Prefer concise logs')
+    const [beforeDelete] = await list()
+
+    expect(beforeDelete).toMatchObject({ kind: 'stale', memoryId: removable })
+    expect(await records.delete!(removable, { ...owner, scope: 'personal' })).toBe(true)
+    expect(await queue().countDocuments({ userId, memoryId: removable, state: 'pending' })).toBe(0)
+    expect(await list()).toEqual([])
+  })
 })

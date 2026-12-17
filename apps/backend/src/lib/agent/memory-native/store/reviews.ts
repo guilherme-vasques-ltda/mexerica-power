@@ -57,22 +57,44 @@ async function resolveWithDeps(
   return { item: asItem(p, quotes), text: row.text }
 }
 
+const LIST_LIMIT = 16
+
 async function listWithDeps(owner: Owner, state: 'pending' | 'candidate', deps: ReviewDeps) {
   const prefs = await allowed(owner, deps)
 
   if (!prefs) return []
-  const rows = await deps
-    .queue()
-    .find({ userId: owner.userId, teamId: owner.teamId, state })
-    .sort({ createdAt: -1 })
-    .limit(16)
-    .toArray()
   const result: { item: ReviewItem; text: string }[] = []
+  let cursor: { createdAt: Date; _id: string } | undefined
 
-  for (const p of rows) {
-    const verified = await resolveWithDeps(owner, prefs, p, deps)
+  while (result.length < LIST_LIMIT) {
+    const cursorFilter = cursor
+      ? {
+          $or: [
+            { createdAt: { $lt: cursor.createdAt } },
+            { createdAt: cursor.createdAt, _id: { $lt: cursor._id } },
+          ],
+        }
+      : {}
+    const rows = await deps
+      .queue()
+      .find({ userId: owner.userId, teamId: owner.teamId, state, ...cursorFilter })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(LIST_LIMIT)
+      .toArray()
 
-    if (verified) result.push(verified)
+    if (!rows.length) break
+    for (const p of rows) {
+      const verified = await resolveWithDeps(owner, prefs, p, deps)
+
+      if (verified) {
+        result.push(verified)
+        if (result.length >= LIST_LIMIT) break
+      }
+    }
+    const last = rows.at(-1)
+
+    if (!last || rows.length < LIST_LIMIT) break
+    cursor = { createdAt: last.createdAt, _id: last._id }
   }
 
   return (await allowed(owner, deps))?.revision === prefs.revision ? result : []
