@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:266f0f568104fed2bca37947bb840d2480f69d11d80fd0ed6743a8f6e2fafadc",
+  "pageVersion": "sha256:8c36d66074dd8324ea99655597444aeabe080a2c70fb986fdb344ece96e3b31b",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -650,7 +650,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.test.ts",
-          "version": "repo-file-v1:sha256:0f62b8855c84660389da7e1ed4f89ba4e99e83761fec54d3d10dddaff8ce65ee"
+          "version": "repo-file-v1:sha256:a49ee4398a622addcae4e65c692a08a06d2c10e4bd285ba1085cd555378b35ae"
         }
       ]
     },
@@ -687,6 +687,60 @@
         {
           "resource": "repo://apps/desktop/electron/mexerica/computer-wait-files.test.ts",
           "version": "repo-file-v1:sha256:43ece90520255673b8f8e36e9598454966036252b47b86e17bcfb7a3a1a8da84"
+        }
+      ]
+    },
+    {
+      "id": "claim_b178de2379df4a3fb1ce73ca0ebf86d9",
+      "statement": "Waiting project cards open the task with a question, sign-in or approval label for a single native request kind, otherwise retaining Reply.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/model.test.ts",
+          "version": "repo-file-v1:sha256:97f861191de2bf69dfc7e8234a1181fbbfca5b95b12a33cc8674efb24142c015"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/views.test.tsx",
+          "version": "repo-file-v1:sha256:32cec364f97de9cbe3525070c2cbbaf9cfe0f3e247c77c55191f63a8cac84c80"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/views.tsx",
+          "version": "repo-file-v1:sha256:c78b188773e5165c2d8d02071ce8b7cd5235fb7498f5e28add3444f295eff7b4"
+        }
+      ]
+    },
+    {
+      "id": "claim_6832575ab9bb63134c126bd56bd3d3b1",
+      "statement": "Desktop search shows local recents before synchronization, imports history once, preserves local visits on older servers and replays offline changes across restarts.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/lib/sessionHistory.ts",
+          "version": "repo-file-v1:sha256:93b9553f7319031bc6af455e37bf8625eb7ba1a9b38a2c670a3cec9ee1c7b06f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/sessionHistory.test.ts",
+          "version": "repo-file-v1:sha256:6d781470d61c96d81ff2c508fdd88730bba8a776dc83e0e58a8c0b2ffbfa400f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/session-search/useSearchResults.test.ts",
+          "version": "repo-file-v1:sha256:6e1bee3270522e7e5675b3f6c89faa4e528cf7aad72cfa1a1ccfbe1e00726a77"
+        }
+      ]
+    },
+    {
+      "id": "claim_eef00a5b7a1356e7446f9c9390edadb3",
+      "statement": "Mexerica Light overrides shared light colors and uses peach outgoing bubbles in Task and Bot chats, separately from Classic and dark mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/lightPalette.ts",
+          "version": "repo-file-v1:sha256:34cd517c3da36553a25cf291182b2a2e442d37a39b499bb238aecdfc7fdc5295"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/chatBubble.test.ts",
+          "version": "repo-file-v1:sha256:f83cc01c035471f3a05f8168a3cd8e6b42a91e9cf5a4e8db8d77217db688f1c2"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/themeContrast.test.ts",
+          "version": "repo-file-v1:sha256:c9cb4b06d3c4b6407e6a3d0176eea2c8d53f527e2165298e0f89dce4cff8f1b8"
         }
       ]
     }

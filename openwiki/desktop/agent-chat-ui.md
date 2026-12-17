@@ -99,6 +99,8 @@ sources:
     resource: repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts
   - id: openwiki-source-53e300431cbbb78a0982feaa
     resource: repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts
+  - id: openwiki-source-9963ed045c9ac3b69cedbec2
+    resource: repo://apps/desktop/src/components/channels/chatBubble.test.ts
   - id: openwiki-source-cdde052e214c623ba6cdba59
     resource: repo://apps/desktop/src/components/channels/toolApprovals.test.ts
   - id: openwiki-source-0193b9c5bf62da40c7280a6b
@@ -109,6 +111,8 @@ sources:
     resource: repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx
   - id: openwiki-source-b0f25b3a3fddf128142efc97
     resource: repo://apps/desktop/src/components/channels/useStickToBottom.ts
+  - id: openwiki-source-2bf8bdc3cd244ff36578c819
+    resource: repo://apps/desktop/src/components/session-search/useSearchResults.test.ts
   - id: openwiki-source-37f00a6007c5953a79399e47
     resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
   - id: openwiki-source-579c5c517780070532c9cf2d
@@ -119,6 +123,12 @@ sources:
     resource: repo://apps/desktop/src/lib/atlasLinkMention.test.ts
   - id: openwiki-source-14a4a8533bd8089ff8a3a8f8
     resource: repo://apps/desktop/src/lib/query/client.ts
+  - id: openwiki-source-bdbbca9966eec9836f6b7fc9
+    resource: repo://apps/desktop/src/lib/sessionHistory.test.ts
+  - id: openwiki-source-64af8ba8697f5dc2ae0b29b0
+    resource: repo://apps/desktop/src/lib/sessionHistory.ts
+  - id: openwiki-source-425345c3261050d8305c60d7
+    resource: repo://apps/desktop/src/lib/themeContrast.test.ts
   - id: openwiki-source-49615844b2f6d189d3083808
     resource: repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts
   - id: openwiki-source-33a82ce2e31e232e9c89f3bb
@@ -175,6 +185,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx
   - id: openwiki-source-af0c6467c506629b79b52ad5
     resource: repo://apps/desktop/src/mexerica/projects-area/group-ask.test.tsx
+  - id: openwiki-source-9efb6baa460d989059578037
+    resource: repo://apps/desktop/src/mexerica/projects-area/model.test.ts
   - id: openwiki-source-9b234857182d6200dfad9cc8
     resource: repo://apps/desktop/src/mexerica/projects-area/next-action.test.tsx
   - id: openwiki-source-fb1f61926d940dc7c54af373
@@ -183,12 +195,18 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/useCaptainChat.ts
   - id: openwiki-source-64678db908c22a994d4dc73a
     resource: repo://apps/desktop/src/mexerica/projects-area/view-state.ts
+  - id: openwiki-source-f37849bd5b7b6145e30ce3f7
+    resource: repo://apps/desktop/src/mexerica/projects-area/views.test.tsx
+  - id: openwiki-source-35a3aaf41697535b8095a960
+    resource: repo://apps/desktop/src/mexerica/projects-area/views.tsx
   - id: openwiki-source-d4274d7dc6ede9a83e047558
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
   - id: openwiki-source-83f10d9cc679e95585934406
     resource: repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx
   - id: openwiki-source-4da64b1a648b2c18b9943db2
     resource: repo://apps/desktop/src/mexerica/theme/classic.test.ts
+  - id: openwiki-source-6686f13d921d8ff1c22b1300
+    resource: repo://apps/desktop/src/mexerica/theme/lightPalette.ts
   - id: openwiki-source-b539a1687a4003ae1bf84043
     resource: repo://apps/desktop/src/mexerica/theme/states.css
   - id: openwiki-source-6bdc5ccc5bd2e58e34159f21
@@ -355,6 +373,18 @@ fast-forwards the verified base. Review pending changes, including ignored
 files, before discarding; a changed file invalidates the confirmation.
 See [project commands](electron-architecture.md#project-commands).
 
+## Recent conversations in search
+
+Desktop shows local visits immediately, then refreshes the list in place
+from the [server history](../backend/data-model-and-persistence.md#recent-conversations).
+The first sync imports existing visits once per account and workspace.
+If an older server lacks the route, Desktop keeps the local history.
+
+Offline visits and removals survive a restart. Desktop replays them on
+reconnection, confirming removals in batches of up to 20. Windows share a
+revision so a late response cannot overwrite a newer confirmed visit.
+Missing or inaccessible conversations drop out of search history.
+
 ## Renderer conventions
 
 **Appearance** lets the person choose a style independently of light or dark
@@ -362,6 +392,11 @@ mode. Mexerica is the default. Classic uses Porcelain in light mode and
 Graphite in dark mode. Desktop applies the saved choice before first paint.
 If storage refuses a change, the window still applies it and warns that it
 could not be saved.
+
+Mexerica Light overrides the shared light palette with pale gray surfaces
+and white sheets. Task and Bot chats use peach outgoing message bubbles.
+These overrides do not apply to Classic or dark mode. Contrast tests cover
+chat text, sidebar states and keyboard focus.
 
 Projects and Plugins use separate theme colors for state labels and graphics.
 Contrast tests check task text across resting, hovered and selected states
@@ -482,6 +517,13 @@ channels and Bots themselves, so it does not expose hidden conversations or
 create another task.
 
 ## Project task actions
+
+When a native task is waiting for exactly one kind of input, its card
+offers **Answer question**, **Sign in** or **Review approval**. The action
+opens the task conversation rather than approving or answering on the
+board. The card shows the kind of request, not the question or proposed
+operation. Imported tasks and tasks with multiple or unknown reasons keep
+the generic **Reply** action while waiting.
 
 The project list hides zero counts. In a group, select the waiting count
 to show only work needing your attention. Clearing the filter restores all

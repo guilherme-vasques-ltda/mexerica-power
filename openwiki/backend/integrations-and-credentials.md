@@ -5,7 +5,7 @@ description: How Mexerica binds a team's cloud and SaaS accounts (BYOS), who may
 tags: [backend, byos, credentials, aws, gcp, connectors, security]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-16T19:42:30.984Z
 sources:
   - id: openwiki-source-e65bcdee0280ee3711819498
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/google-workspace/SKILL.md
@@ -41,14 +41,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/mail-sanitize.test.ts
   - id: openwiki-source-474db89add113588d9c7d0bc
     resource: repo://apps/backend/src/mexerica/owner-typed.mongo.test.ts
-  - id: openwiki-source-dcfcc6e08e2ce36b03cf2a9b
-    resource: repo://apps/backend/src/mexerica/plan-status-approval/README.md
   - id: openwiki-source-1a78e74f43ff99c0c15ecc45
     resource: repo://apps/backend/src/mexerica/plan-status-approval/adapter.test.ts
+  - id: openwiki-source-dcfcc6e08e2ce36b03cf2a9b
+    resource: repo://apps/backend/src/mexerica/plan-status-approval/README.md
   - id: openwiki-source-38492270c2e844dbd025a2bf
     resource: repo://apps/backend/src/mexerica/plan-status-approval/rules.ts
-  - id: openwiki-source-d5c45bc60dd8407bf05f6212
-    resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-1d65ef14163e6c296c856800
     resource: repo://apps/backend/src/mexerica/plugins/audience.mongo.test.ts
   - id: openwiki-source-8dc5efd6c7640c72302422cc
@@ -77,6 +75,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/read-cache.test.ts
   - id: openwiki-source-c74d7d4e8ce2ba1df1f38c0f
     resource: repo://apps/backend/src/mexerica/plugins/read-cache.ts
+  - id: openwiki-source-d5c45bc60dd8407bf05f6212
+    resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-f981f4a942e25de80c6f64a4
     resource: repo://apps/backend/src/mexerica/plugins/rest-capy-captains.ts
   - id: openwiki-source-64d39b7663559559d3449feb
@@ -121,8 +121,12 @@ sources:
     resource: repo://apps/desktop/src/components/agent/panel/mcpServerSelection.test.ts
   - id: openwiki-source-fd9fc9a32496cdbf0cac6a1b
     resource: repo://apps/desktop/src/mexerica/device-apps/AccessChoice.tsx
+  - id: openwiki-source-e45b80aeb81cf8bc699cc6f6
+    resource: repo://apps/desktop/src/mexerica/plugins/bot-grants.test.tsx
   - id: openwiki-source-ec602fc27f5652055786f6ae
     resource: repo://apps/desktop/src/mexerica/plugins/BotGrants.tsx
+  - id: openwiki-source-4657c2a69f09817d768babb7
+    resource: repo://apps/desktop/src/mexerica/plugins/connect-form.test.tsx
   - id: openwiki-source-3b1c504e05cd7f43ac1a8060
     resource: repo://apps/desktop/src/mexerica/plugins/ConnectForm.tsx
   - id: openwiki-source-edbf9466714cd29479061c77
@@ -131,14 +135,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
   - id: openwiki-source-ae812e0b59bfa56901bc6079
     resource: repo://apps/desktop/src/mexerica/plugins/ReadOverviewNotice.tsx
-  - id: openwiki-source-5c90e60fc033b4816531d713
-    resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
-  - id: openwiki-source-e45b80aeb81cf8bc699cc6f6
-    resource: repo://apps/desktop/src/mexerica/plugins/bot-grants.test.tsx
-  - id: openwiki-source-4657c2a69f09817d768babb7
-    resource: repo://apps/desktop/src/mexerica/plugins/connect-form.test.tsx
   - id: openwiki-source-8610e506189ab735deae1007
     resource: repo://apps/desktop/src/mexerica/plugins/save-error.test.ts
+  - id: openwiki-source-5c90e60fc033b4816531d713
+    resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
