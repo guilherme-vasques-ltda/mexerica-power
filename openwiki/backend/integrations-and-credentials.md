@@ -121,6 +121,14 @@ sources:
     resource: repo://apps/backend/src/routes/agent/routes-suggestions.test.ts
   - id: openwiki-source-c178a85fe33e26512e962dc4
     resource: repo://apps/backend/src/routes/agent/routes-suggestions.ts
+  - id: openwiki-source-39f43b4c4937e3480feaf218
+    resource: repo://apps/desktop/electron/mexerica/plugin-component-release.ts
+  - id: openwiki-source-8ceee3298347b9e9f4206ad5
+    resource: repo://apps/desktop/electron/mexerica/plugin-components.test.ts
+  - id: openwiki-source-b5484da4df1d81b5cbf734e2
+    resource: repo://apps/desktop/electron/mexerica/plugin-components.ts
+  - id: openwiki-source-474be2efcda39f51064f98a0
+    resource: repo://apps/desktop/shared/mexerica/plugin-components.ts
   - id: openwiki-source-a2cab3e9cbc5ed67a7f2bf3e
     resource: repo://apps/desktop/src/app/workspace/ConnectorsDialog.tsx
   - id: openwiki-source-b78eb51927461706d72972ff
@@ -133,8 +141,14 @@ sources:
     resource: repo://apps/desktop/src/mexerica/composio/ConnectionLogo.test.tsx
   - id: openwiki-source-d5df20a7d6ed6426cc2b544f
     resource: repo://apps/desktop/src/mexerica/composio/SourceTag.tsx
+  - id: openwiki-source-ac4ea5d9557492b98ffac466
+    resource: repo://apps/desktop/src/mexerica/composio/browse-card.test.ts
+  - id: openwiki-source-3236d12051fc86393786afab
+    resource: repo://apps/desktop/src/mexerica/composio/browse-card.ts
   - id: openwiki-source-74fa8801be73ba2d77addd62
     resource: repo://apps/desktop/src/mexerica/composio/catalog-index-store.test.ts
+  - id: openwiki-source-1ad01053325537ce844452a1
+    resource: repo://apps/desktop/src/mexerica/composio/service-cards.tsx
   - id: openwiki-source-18c2f19e7b263ace81ae6a03
     resource: repo://apps/desktop/src/mexerica/composio/use-catalog-source.ts
   - id: openwiki-source-fd9fc9a32496cdbf0cac6a1b
@@ -365,7 +379,8 @@ the policy layer checks which connections a conversation may use. See
 
 Open **Connectors** from the Desktop sidebar, not Settings. Source tags
 distinguish **Mexerica Native** from **Mexerica Plugins**. Desktop loads
-logos on demand and shows counts on category filters.
+logos on demand. The grid has tabs for all, connected and shared connectors,
+and a category side list. Cards sort by name, or show connected ones first.
 
 When the server advertises the [catalog index](../operations/self-hosting-deployment.md#connector-catalog-index),
 Desktop searches and filters the full list locally. It can show the last
@@ -399,6 +414,15 @@ A toolkit the provider marks as private to one user is never offered, even if
 the query asks for it. The server keeps a custom toolkit's provider auth
 configuration for at most ten minutes, so a replaced or disabled configuration
 stops being used and the next connection reads it again.
+
+### Downloadable plugin components
+
+Some Mexerica Plugins run as separately downloaded components. Desktop
+fetches them from a signed feed on demand. Only the installer chooses the
+component version, and running a component requires a signed proof that it
+matches the installed release. A component that cannot be verified is not run.
+Component contracts are shared between the Electron main process and the
+renderer without adding a new Electron dependency to the interface.
 
 ### Development plugins
 

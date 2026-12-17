@@ -24,6 +24,7 @@ import {
   useCatalogConnections,
   useStartCatalogConnection,
 } from './use-catalog'
+import { useCardView } from './use-card-view'
 
 import type { PluginCategoryId } from './catalog-categories'
 import type { CategoryPick } from './catalog-pick'
@@ -156,10 +157,14 @@ export function useCatalogGrid({
     : []
   const order = categoryOrder(catalog)
   const placed = new Set<PluginCategoryId | null>(order.map(({ id }) => id))
-  const byName = (a: Service, b: Service) => a.name.localeCompare(b.name)
-  const inCategory = (id: PluginCategoryId) =>
-    services.filter(({ category }) => category === id).sort(byName)
-  const rest = services.filter(({ category }) => !placed.has(category)).sort(byName)
+  const tabs = useCardView({
+    teamId,
+    teamConnections: caps?.teamConnections === true,
+    connections,
+    services,
+    placed,
+  })
+  const { inCategory, rest } = tabs
   const filterState = categoryFilter({ indexed: indexed !== undefined, picked, rest, inCategory })
 
   const accountsOf = (slug: string) => connections.filter(({ toolkit }) => toolkit === slug)
@@ -249,12 +254,11 @@ export function useCatalogGrid({
     caps,
     enabled,
     services,
-    rest,
-    inCategory,
     /** Whether the whole catalog is at hand, so the category filter can count it. */
     indexed: indexed !== undefined,
     picked,
     pick: setPicked,
+    ...tabs,
     ...filterState,
     pending,
     adminCards,
@@ -280,7 +284,7 @@ export function useCatalogGrid({
 
         if (shown) return [{ ...shown, id }]
 
-        return inCategory(id).length > 0 ? [{ id, title, items: [], personalItems: [] }] : []
+        return tabs.allIn(id).length > 0 ? [{ id, title, items: [], personalItems: [] }] : []
       }),
     /** The search box's extra props: catalog suggestions, and Google accounts routed here. */
     searchProps: (fallback: (provider: PersonalCredentialProvider) => void) => ({

@@ -39,6 +39,15 @@ Existing Bots are not moved automatically, and removing the Engine connection
 does not remove the original credential from an older Bot. An OpenCode program
 installed separately continues to be a separate runtime.
 
+Servers advertising `mexericaEngineModelList: 1` let this computer publish the
+models enabled for each connection. The preferences themselves are kept in
+that profile's local directory, not in the credential store. A refresh marks
+new models visible unless the owner disabled that behavior. An unchecked model
+is no longer a choice in the model picker; an existing Bot keeps its configured
+model as long as the provider still offers it. A new Bot selects a visible
+model; creation stops if the entire list is unchecked. Older servers retain the
+single-model behavior and do not expose these preferences.
+
 Run `bash scripts/mexerica/receita-flags.sh` at the repository root to check the
 recipe. The compatibility tests use local fixtures and do not require a deployment.
 

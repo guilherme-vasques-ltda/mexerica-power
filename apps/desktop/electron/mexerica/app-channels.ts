@@ -25,6 +25,7 @@ import {
 } from './google-link'
 import { homeChannels } from './home'
 import { pluginChannels } from './plugins'
+import { pluginComponentChannels } from './plugin-components-electron'
 import { botBridgeChannels } from './bot-bridge'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
@@ -71,6 +72,7 @@ export const mexericaAppChannels = {
   ...vaultTotpChannels(),
   ...vaultTrustChannels,
   ...engineUpdatesChannels,
+  ...pluginComponentChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
     readGmailAccounts(teamId, botId),
   'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>
