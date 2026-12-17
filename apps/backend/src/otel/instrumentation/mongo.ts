@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // mongo.ts — instruments the MongoClient by subscribing to driver-emitted
 // command monitoring events. This is the cleanest hook the driver offers; we
 // avoid prototype-patching every Collection method.
@@ -13,6 +14,7 @@
 import { SpanKind, SpanStatusCode } from '@opentelemetry/api'
 
 import { config } from '@/config'
+import { SHARED_TASKS_COLLECTION } from '@/mexerica/shared-tasks/privacy'
 import { getTracer } from '@/otel/api'
 import { metricsRegistry } from '@/otel/metrics'
 
@@ -88,6 +90,8 @@ export function instrumentMongoClient(client: MongoClient): void {
     const dbName = event.databaseName
     const collection =
       typeof event.command?.[cmdName] === 'string' ? (event.command[cmdName] as string) : undefined
+
+    if (collection === SHARED_TASKS_COLLECTION) return
 
     const span = tracer.startSpan(`mongodb.${cmdName}`, {
       kind: SpanKind.CLIENT,

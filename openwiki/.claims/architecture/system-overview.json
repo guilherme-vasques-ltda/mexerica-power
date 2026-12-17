@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4aa2a514beac9458d6c200bda4659250215ca2b729b816df07ef415d5df63140",
+  "pageVersion": "sha256:c66891c12c479e705ff4a0fa21ea7ea005f75ca591f536732e25d2f6be94e3c3",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:12e311e318c014e415e454e2438e9e52f3c60339b311f22313d70fecb818ac92"
+          "version": "repo-file-v1:sha256:fa2be48495c3f78dc99bdc67b6d459037a501fceee2521b8eff6eb3614058e14"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -547,10 +547,88 @@
           "version": "repo-file-v1:sha256:b3336ca23dda34408f7bacfa67033994d9e421ba22c699d11b61d7ab6c7c1a02"
         }
       ]
+    },
+    {
+      "id": "claim_0d007cdfec625075bfd4cbc712fd850f",
+      "statement": "Desktop has a separate team view for work one person assigns to one other eligible member of the same team. The backend requires a human session, binds access to the participant’s current membership, and does not grant visibility to other members or administrators. Shared tasks do not become Bot tasks or calendar items. The read and write settings both default off; write also requires read. Team exports omit these records; team or account erasure removes the task and its embedded history and operation receipts. The pilot also needs an explicit pair of distinct eligible accounts for each participating team. The list defaults to empty; invalid or duplicate entries leave the pilot closed. Neither an unlisted team nor an unlisted account gets task access, and the recipient selector only offers the configured counterpart when eligible. The sidebar discovers availability on mount, scope change, focus or reconnection; periodic refresh is limited to the open, authorized page. Writes confirm the human session before starting and fence the session record in the task transaction; the response checks the session again. Task writes check both participants' account deletion deadlines, regardless of whether the login or membership still exists. The check uses the MongoDB clock, not the application server clock. The transaction checks again before commit, and account erasure uses the same account fence to serialize with in-flight writes. From either participant's deletion deadline, neither can read a task or obtain its history, even before account erasure. Closed tasks stop appearing after 90 days and the periodic erasure job removes their entire records, including history and receipts. Open tasks do not expire. New closures use a MongoDB timestamp; older closed rows fall back to their last update time. The Desktop leaves no item-specific notice after a refresh removes a task. The shared-task HTTP failure count has only two outcome labels, conflict and error, and carries no task content or identifiers. The assignment form uses the desktop's labeled, keyboard-operable person selector.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-shared-tasks.ts",
+          "version": "repo-file-v1:sha256:977fec2aea3356e6fbe2377a07f27b86478547816a2b56fc6394b56454fe0efa"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/access.ts",
+          "version": "repo-file-v1:sha256:c70e6dc1a80cf2a37419bd0f619fa969508c690979bc8b05061d44de92111183"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/collection.ts",
+          "version": "repo-file-v1:sha256:fa1763c1006cf1dc71c6daa8b3f27848b8f1e528de5d21098d29e488c42ab704"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/erasure.ts",
+          "version": "repo-file-v1:sha256:a5e955cd521e4366f1b2474321b45c00f9d767c7e97fb30a5df1bb1700649991"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/routes.ts",
+          "version": "repo-file-v1:sha256:1ad3e1d5c8546e98e0fb4c7711446cec628e44f0de02e531c1fcd7050b558424"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/shared-tasks.mongo.test.ts",
+          "version": "repo-file-v1:sha256:cfebaa1978764902cf3438639b8fa7f2cd4531494bd1552a3fd7f097584275fd"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.tsx",
+          "version": "repo-file-v1:sha256:15c98b5410ae38d9ebe66aa52a660e9e82925454b9fe944c173dda74be39007a"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-shared-tasks.test.ts",
+          "version": "repo-file-v1:sha256:db677057e92eb7803e5e259429eab1947baa9fcdb0eb713bce9c63ca79e9bd05"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/useSharedTasks.ts",
+          "version": "repo-file-v1:sha256:a4843b6f7c47a48b607f8f02c25a6066822c31602ac11a91c6427e93a3c0e0c4"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/board.ts",
+          "version": "repo-file-v1:sha256:401a53c51f5695223dc3be4ae4ba81bd71ded2a38a885d9ba47c214e493f7058"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.test.tsx",
+          "version": "repo-file-v1:sha256:707bb8da78e49125b2c03465b22eef8e0229ef060632a2213f5e245ef310a81d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/store.ts",
+          "version": "repo-file-v1:sha256:f24d7dbfca1b1f8eff0141c5befca28d5daab79218f0fbb1f352160f85e532bd"
+        },
+        {
+          "resource": "repo://apps/backend/src/otel/metrics.ts",
+          "version": "repo-file-v1:sha256:7a4c14bc832dda65773a82b338b37ef03c2ecdc08fff467a3735b3ba6b94f076"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/TaskEditor.tsx",
+          "version": "repo-file-v1:sha256:5397e9b5f75ea530a3866edefe8539f06ca8f59e8f89803c34a9e4c0499738aa"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/teamOverviewNav.ts",
+          "version": "repo-file-v1:sha256:58d3a84f1c51c7ccac958edb64815d23c5dde21ff10aeb04e44740f1a4537bfd"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/teamOverviewNav.test.ts",
+          "version": "repo-file-v1:sha256:504176da727ab229c263686b0f4c4cea44657359f143f1cbeeee5cf3f6d7c946"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/departure.ts",
+          "version": "repo-file-v1:sha256:783f871769a8021cf1ea11c4f3cd8a8f655ceeb3dffc5912c99b4562eb81c3cf"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/reads.ts",
+          "version": "repo-file-v1:sha256:fa27cc3b12ee71015cb55975645ece6f968a1b8748ad98706fac1cb9ed97bea1"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-15T15:50:29.255Z"
+    "at": "2026-12-16T23:44:49.584Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c1465afe0aaa4007f20012c5787fb25113312613b6e6c3201bbd8a498c891a84",
+  "pageVersion": "sha256:feae9fc69fed96ebe7821c4949f3ef3682dbba812ef1290c7059e8822b9d16c4",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -126,7 +126,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:48d96e150a386a5c26c788f349ceec10d34f59705b777fd1dbd978595db1d020"
+          "version": "repo-file-v1:sha256:b441431dcd87a0322c5153a2c4be6806216d5c49ec690dcbc4b3f1eff2d0e21a"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
@@ -525,6 +525,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2026-12-16T19:42:30.984Z"
   }
 }
