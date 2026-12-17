@@ -57,6 +57,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.ts
   - id: openwiki-source-0f754ca49103d5deca3c1f2f
     resource: repo://apps/backend/src/mexerica/language-prompt.test.ts
+  - id: openwiki-source-e4c4afca0f394c6815c26743
+    resource: repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.test.ts
+  - id: openwiki-source-0f530f5a98eacd962b4e8307
+    resource: repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.ts
   - id: openwiki-source-cda91bd42a6630c2249d1dad
     resource: repo://apps/backend/src/mexerica/memory-control/unattended-guard.test.ts
   - id: openwiki-source-a87992aed9777d538d9893df
@@ -224,6 +228,13 @@ and select one of your own Bots. The server reads the original post, checks
 access and stores the channel and author with the quoted text. The Bot sees
 a quotation, not an instruction from its owner. No announcement is posted
 to the channel. Duplicate copies and posts containing credentials are refused.
+
+### Owner direct-message turns
+
+When the owner posts to a Bot in their own private chat in the signed-in app,
+the Bot's turn runs as a channel trigger. Memory access for that turn is
+granted only if the server verified the exact owner post. Group chats,
+delegations, schedules, Slack and guest access never receive this grant.
 
 ## Skills
 

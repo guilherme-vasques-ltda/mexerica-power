@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0a58c7171856fbf7bcf31f5584f205eceaae47193bdbe497d5bbae9198ba50d9",
+  "pageVersion": "sha256:c5ad10f0d5f583adae661c13d7f15c2e5f25b3a0c3e6dee4c6b65c4b6bb7f12b",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -88,7 +88,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:f57d919a58024184d524473196486182ed2fc656206128c64a0f197545bde465"
+          "version": "repo-file-v1:sha256:f2a284087ae448afd01b5f9f110158a8169d6c6f6d256a11801f79d4ca50db96"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts",
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/engine-choice.test.ts",
-          "version": "repo-file-v1:sha256:468b282f48586748ebe641c39f2d9218f29c9ac3b0b3f2e8548410934bbf28c5"
+          "version": "repo-file-v1:sha256:9802a1d1580cb5c9ffc7c0ace5d9b4cfd21854f86a831f0693a6d69017aefb43"
         }
       ]
     },
@@ -152,7 +152,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:0ea9e5d72cc78931bd3149e46f9342e5fcff5572601381b0e27b8c14a95af341"
+          "version": "repo-file-v1:sha256:2105a0578a22fa9aa08578256d25677970e371da86830fceb93daa99bd3ba9dc"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
@@ -290,7 +290,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/engine/newBot.test.ts",
-          "version": "repo-file-v1:sha256:36d4227a2142a73f76c974d5aea0d31be102a7a539b6612f763a80b6e08cf10b"
+          "version": "repo-file-v1:sha256:57cfaa96be1803778760d1b6ac313d131a6bd1740bc569b97f73e5823b379640"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/availability.ts",
@@ -335,6 +335,46 @@
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/chrome-agent/channels.ts",
           "version": "repo-file-v1:sha256:a50e8739ecbdcae83b5c17853dbc5e0da8420121bb53c0559f59e49e70461f84"
+        }
+      ]
+    },
+    {
+      "id": "claim_6dec5cd71ea44822472974a46ac7364c",
+      "statement": "The embedded connection flow creates embedded profiles only and does not install OpenCode when the server does not offer the engine.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
+          "version": "repo-file-v1:sha256:2105a0578a22fa9aa08578256d25677970e371da86830fceb93daa99bd3ba9dc"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
+          "version": "repo-file-v1:sha256:f6490514262cd3fa7f0f6faffca291eedf1ac1eb8db6c59d903ce98a03c457e0"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
+          "version": "repo-file-v1:sha256:3ec9125742fe5f656fee772211ab2aa202f676e2641270773ddf077a9a3c6005"
+        }
+      ]
+    },
+    {
+      "id": "claim_048276e63aaeebece61e3da8b11cac69",
+      "statement": "Each direct provider can have several numbered connections; an existing profile appears as connection 1 unchanged, and an idle Bot can switch between direct profiles on the same computer when the server allows it.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-desktop.md",
+          "version": "repo-file-v1:sha256:f2a284087ae448afd01b5f9f110158a8169d6c6f6d256a11801f79d4ca50db96"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
+          "version": "repo-file-v1:sha256:2105a0578a22fa9aa08578256d25677970e371da86830fceb93daa99bd3ba9dc"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/choice.ts",
+          "version": "repo-file-v1:sha256:e5ed26672c9c573738ba322a9ac09717dbc1d882d4d001ade0e5f86ed7fcbad9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
+          "version": "repo-file-v1:sha256:fc770764743add7ea799176ec0172af502b98186e8e79acbf4e2beeffaa072ee"
         }
       ]
     }

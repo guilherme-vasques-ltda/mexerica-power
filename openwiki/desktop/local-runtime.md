@@ -9,6 +9,10 @@ verified:
 sources:
   - id: openwiki-source-e4d43c1ed4057fb5a84a92a3
     resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts
+  - id: openwiki-source-86532929405859c57d97507a
+    resource: repo://apps/backend/src/mexerica/engine/choice.ts
+  - id: openwiki-source-b215886f407eca9a35f4591a
+    resource: repo://apps/backend/src/mexerica/engine/switch.test.ts
   - id: openwiki-source-c890698005169e0b1ac33da9
     resource: repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts
   - id: openwiki-source-50653d85dd136bcea03c759a
@@ -165,6 +169,18 @@ updating them. **Look again** repeats the check. The list shows versions
 and distinguishes installed programs from those that need sign-in, are
 ready or are already in use. **Use this** asks for confirmation before
 adding a signed-in program. Automatic updates have a separate switch.
+
+### Several direct connections
+
+Each direct provider can have several numbered connections. An existing
+direct profile appears as connection 1 with its stored credentials and runtime
+ID unchanged. Renaming changes only the label. Rotating a key keeps the
+profile and model. Adding or deleting a connection creates or removes a
+separate profile. Mexerica AI stays a single managed connection.
+
+When the server advertises profile switching, the owner can move an idle Bot
+between direct profiles on the same computer without moving its conversation
+history. Virtual machines and shared installations are not eligible.
 
 ## Running it
 
