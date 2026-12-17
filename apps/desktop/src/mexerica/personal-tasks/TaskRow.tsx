@@ -60,28 +60,27 @@ export function TaskRow({
         <small className="personal-task-row-tags">
           {item.type === 'appointment' && (
             <>
-              <CalendarClock size={13} aria-hidden /> {t('Appointment')} ·{' '}
+              <CalendarClock size={12} aria-hidden /> {t('Appointment')} ·{' '}
             </>
           )}
           {item.area ? `${areaName(item.area)} · ` : ''}
-          {t('Created by you')}
+          {label} · {t('Created by you')}
         </small>
       </button>
       <div className="personal-task-row-meta">
         {item.priority !== 'none' && (
-          <span>
-            <Flag size={14} aria-hidden />
+          <span data-priority={item.priority}>
+            <Flag size={13} aria-hidden />
             {priorityName(item.priority)}
           </span>
         )}
         {item.repeat && (
           <span title={repeatName(item.repeat.every)}>
-            <Repeat size={14} aria-hidden />
+            <Repeat size={13} aria-hidden />
             {repeatName(item.repeat.every)}
           </span>
         )}
-        <span>{label}</span>
-        {day ? (
+        {day && (
           <span>
             <time dateTime={day}>
               {new Intl.DateTimeFormat(locale, {
@@ -96,8 +95,6 @@ export function TaskRow({
               </time>
             )}
           </span>
-        ) : (
-          <small>{t('No date')}</small>
         )}
       </div>
     </li>

@@ -13,7 +13,6 @@ export function ChoiceGroup({
 }) {
   return (
     <div className="personal-task-choice" role="radiogroup" aria-label={label}>
-      <span>{label}</span>
       {options.map(([option, text]) => (
         <label key={option}>
           <input type="radio" name={name} value={option} defaultChecked={value === option} />

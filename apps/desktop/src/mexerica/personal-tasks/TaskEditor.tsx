@@ -1,13 +1,16 @@
+import { Repeat } from 'lucide-react'
 import { useState } from 'react'
 
-import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
 import { INBOX } from './contract'
-import { ChoiceGroup, DiscardNotice } from './ChoiceGroup'
-import { areaName, fieldText, priorities, priorityName, typeName } from './inputs'
+import { DiscardNotice } from './ChoiceGroup'
+import { dayIn } from './groups'
+import { fieldText } from './inputs'
 import { Panel } from './Panel'
 import { RepeatFields } from './RepeatFields'
+import { TaskAside, TaskFooter } from './TaskActions'
+import { DeadlineProperty, OrganizeProperties, Property } from './TaskProperties'
 
 import type { Every } from './RepeatFields'
 import type {
@@ -59,11 +62,13 @@ export function TaskEditor({
   const [offset, setOffset] = useState(fixed?.offset ?? '')
   const [chooseOffset, setChooseOffset] = useState(true)
   const [every, setEvery] = useState<Every>(item?.repeat?.every ?? 'none')
+  const [until, setUntil] = useState(item?.repeat?.until ?? '')
   const [priority, setPriority] = useState<Priority>(item?.priority ?? 'none')
   const [listId, setListId] = useState(item?.listId ?? initialList)
   const [dirty, setDirty] = useState(false)
   const [discarding, setDiscarding] = useState(false)
   const timeZone = fixed?.zone ?? zone
+  const today = dayIn(new Date(), zone)
   const choices = chooseOffset ? (offsets ?? []) : []
   const details = features.has('details')
   const repeats = features.has('repeat') && !item?.seriesId
@@ -74,6 +79,16 @@ export function TaskEditor({
   }
   const toggle = (kind: 'item.complete' | 'item.reopen' | 'item.archive' | 'item.unarchive') =>
     item && submit({ kind, id: item.id, baseRev: item.rev })
+  const changeDate = (value: string) => {
+    setDate(value)
+    setOffset('')
+    setChooseOffset(false)
+    setDirty(true)
+    if (!value) {
+      setTime('')
+      setEvery('none')
+    }
+  }
 
   return (
     <Panel
@@ -108,8 +123,6 @@ export function TaskEditor({
           fields.area = (fieldText(data, 'area') || null) as Area | null
         }
         if (repeats) {
-          const until = fieldText(data, 'until')
-
           fields.repeat =
             every !== 'none' && date
               ? {
@@ -128,170 +141,101 @@ export function TaskEditor({
             : { kind: 'item.create', id: crypto.randomUUID(), fields },
         )
       }}
-      actions={
-        <>
-          {item && (
-            <button
-              className="personal-task-danger"
-              type="button"
-              disabled={blocked}
-              onClick={() => remove(item)}
-            >
-              {t('Delete task')}
-            </button>
-          )}
-          {archives && item && (
-            <button
-              type="button"
-              disabled={blocked || dirty}
-              onClick={() => toggle(item.archivedAt ? 'item.unarchive' : 'item.archive')}
-            >
-              {item.archivedAt ? t('Restore from archive') : t('Archive')}
-            </button>
-          )}
-          <span className="personal-task-spacer" />
-          {item && !item.archivedAt && (
-            <button
-              type="button"
-              disabled={blocked || dirty}
-              onClick={() => toggle(item.completedAt ? 'item.reopen' : 'item.complete')}
-            >
-              {item.completedAt ? t('Reopen') : t('Mark as done')}
-            </button>
-          )}
-          <button className="personal-task-primary" disabled={blocked} type="submit">
-            {t('Save')}
-          </button>
-        </>
-      }
+      actions={<TaskFooter item={item} blocked={blocked} dirty={dirty} toggle={toggle} />}
     >
       {discarding && <DiscardNotice discard={close} keep={() => setDiscarding(false)} />}
       <fieldset disabled={blocked} onChange={() => setDirty(true)}>
-        <label>
-          {t('Title')}
-          <input
-            name="title"
-            required
-            pattern=".*\S.*"
-            maxLength={300}
-            defaultValue={item?.title}
-            data-task-focus=""
-          />
-        </label>
-        {details && (
-          <ChoiceGroup
-            name="type"
-            label={t('Type')}
-            value={item?.type ?? 'task'}
-            options={(['task', 'appointment'] as const).map((value) => [value, typeName(value)])}
-          />
-        )}
-        <div className="personal-task-fields">
-          <label>
-            {t('Date (optional)')}
-            <input
-              type="date"
-              value={date}
-              min="1000-01-01"
-              max="9999-12-31"
-              onChange={(event) => {
-                setDate(event.target.value)
-                setOffset('')
-                setChooseOffset(false)
-                if (!event.target.value) {
-                  setTime('')
-                  setEvery('none')
-                }
-              }}
-            />
-          </label>
-          <label>
-            {t('Time (optional)')}
-            <input
-              type="time"
-              value={time}
-              disabled={!date}
-              onChange={(event) => {
-                setTime(event.target.value)
-                setOffset('')
-                setChooseOffset(false)
-              }}
-            />
-          </label>
-        </div>
-        {time && <small>{t('Time zone: {zone}', { zone: timeZone })}</small>}
-        {choices.length > 0 && (
-          <div className="personal-task-field">
-            <span>{t('Choose the UTC offset')}</span>
-            <AppSelect
-              ariaLabel={t('Choose the UTC offset')}
-              value={offset}
-              placeholder={t('Choose an option')}
-              options={choices.map((value) => ({ value, label: `UTC${value}` }))}
-              onValueChange={(value) => {
-                setOffset(value)
-                setDirty(true)
-              }}
-            />
-          </div>
-        )}
-        {repeats && (
-          <RepeatFields
-            every={every}
+        <input
+          name="title"
+          required
+          pattern=".*\S.*"
+          maxLength={300}
+          aria-label={t('Title')}
+          placeholder={t('Title')}
+          autoComplete="off"
+          defaultValue={item?.title}
+          data-task-focus=""
+        />
+        <textarea
+          name="notes"
+          rows={4}
+          maxLength={2000}
+          aria-label={t('Notes (optional)')}
+          placeholder={t('Notes (optional)')}
+          defaultValue={item?.notes}
+        />
+        <div className="personal-task-properties">
+          <DeadlineProperty
             date={date}
-            until={item?.repeat?.until}
-            change={(value) => {
-              setEvery(value)
+            time={time}
+            today={today}
+            timeZone={timeZone}
+            offset={offset}
+            offsets={choices}
+            changeDate={changeDate}
+            changeTime={(value) => {
+              setTime(value)
+              setOffset('')
+              setChooseOffset(false)
+              setDirty(true)
+            }}
+            changeOffset={(value) => {
+              setOffset(value)
               setDirty(true)
             }}
           />
-        )}
-        <div className="personal-task-fields">
-          <div className="personal-task-field">
-            <span>{t('Priority')}</span>
-            <AppSelect
-              ariaLabel={t('Priority')}
-              value={priority}
-              disabled={blocked}
-              options={priorities.map((value) => ({ value, label: priorityName(value) }))}
-              onValueChange={(value) => {
-                setPriority(value as Priority)
-                setDirty(true)
-              }}
-            />
-          </div>
-          <div className="personal-task-field">
-            <span>{t('List')}</span>
-            <AppSelect
-              ariaLabel={t('List')}
-              value={listId}
-              disabled={blocked}
-              options={[
-                { value: INBOX, label: t('Inbox|personalTasks') },
-                ...lists.map((list) => ({ value: list.id, label: list.name })),
-              ]}
-              onValueChange={(value) => {
-                setListId(value)
-                setDirty(true)
-              }}
-            />
-          </div>
-        </div>
-        {details && (
-          <ChoiceGroup
-            name="area"
-            label={t('Personal or work')}
-            value={item?.area ?? ''}
-            options={(['', 'personal', 'work'] as const).map((value) => [value, areaName(value)])}
+          {repeats && date && (
+            <Property icon={Repeat} label={t('Repeat')}>
+              <RepeatFields
+                every={every}
+                date={date}
+                until={until}
+                change={(value) => {
+                  setEvery(value)
+                  setDirty(true)
+                }}
+                changeUntil={(value) => {
+                  setUntil(value)
+                  setDirty(true)
+                }}
+              />
+            </Property>
+          )}
+          <OrganizeProperties
+            item={item}
+            priority={priority}
+            listId={listId}
+            lists={lists}
+            blocked={blocked}
+            details={details}
+            changePriority={(value) => {
+              setPriority(value)
+              setDirty(true)
+            }}
+            changeList={(value) => {
+              setListId(value)
+              setDirty(true)
+            }}
           />
+        </div>
+        {item && (
+          <p className="personal-task-origin">
+            {t('Created by you')}
+            {item.seriesId && ` · ${t('Done occurrence of a repeating task.')}`}
+          </p>
         )}
-        <label>
-          {t('Notes (optional)')}
-          <textarea name="notes" rows={3} maxLength={2000} defaultValue={item?.notes} />
-        </label>
-        {item?.seriesId && <small>{t('Done occurrence of a repeating task.')}</small>}
       </fieldset>
       {notice}
+      {item && (
+        <TaskAside
+          item={item}
+          blocked={blocked}
+          dirty={dirty}
+          archives={archives}
+          toggle={toggle}
+          remove={remove}
+        />
+      )}
     </Panel>
   )
 }
