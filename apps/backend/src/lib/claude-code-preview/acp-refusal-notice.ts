@@ -76,6 +76,7 @@ const CLAUDE_AUTH_FAILED =
   /^(?:Failed to authenticate\b|Invalid API key\b|unexpected status 401 Unauthorized\b|.*Please run \/login\b|workspace routing discovery unauthorized\b|Your access token could not be refreshed\b|(?:The model provider refused the request: )?403 Forbidden, Authorization failed\b)/u
 const BALANCE_EXHAUSTED =
   /^(?:turn failed: )?Insufficient Balance(?: \(request_id: [^)\n]+\))?\.?$/u
+
 export const isBalanceExhaustedNotice = (notice: string) => BALANCE_EXHAUSTED.test(notice)
 const isProductStateNotice = (n: string) =>
   CLAUDE_USAGE_LIMIT.test(n) || CLAUDE_AUTH_FAILED.test(n) || isBalanceExhaustedNotice(n)
