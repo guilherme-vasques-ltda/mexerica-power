@@ -711,11 +711,10 @@ pub struct AcpConnection {
     _proc: Child,
     /// PID of the direct child, used as the process group ID for cleanup.
     child_pgid: Option<i32>,
-    /// Native Windows Job Object owning the agent leader and every descendant
-    /// process so teardown terminates and confirms exit of the entire tree
-    /// atomically even if the leader exits before its children.
-    #[cfg(windows)]
-    windows_job: Option<windows_job::JobHandle>,
+    /// Shared, idempotent process-tree teardown handle (Windows Job Object or
+    /// Unix process group) shared with `SessionPool` so concurrent `Drop` and
+    /// pool teardown always confirm exit against the exact same handle.
+    teardown: ProcessTeardownHandle,
     stdin: Arc<Mutex<ChildStdin>>,
     next_id: Arc<AtomicU64>,
     pending: Arc<Mutex<HashMap<u64, oneshot::Sender<JsonRpcMessage>>>>,
@@ -990,7 +989,7 @@ pub(crate) fn baseline_command(
     }
     #[cfg(windows)]
     {
-        cmd.creation_flags(0x00000200); // CREATE_NEW_PROCESS_GROUP
+        cmd.creation_flags(windows_job::CREATE_NEW_PROCESS_GROUP);
     }
     // Clear inherited env to prevent credential leakage (e.g. DISCORD_BOT_TOKEN).
     // Only explicit values + essential baseline vars are passed through.
@@ -1062,9 +1061,17 @@ mod windows_job {
     use std::ffi::c_void;
     use std::ptr::NonNull;
 
+    pub(crate) const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+    pub(crate) const CREATE_SUSPENDED: u32 = 0x0000_0004;
+    pub(crate) const SPAWN_CREATION_FLAGS: u32 = CREATE_NEW_PROCESS_GROUP | CREATE_SUSPENDED;
+
     const JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: u32 = 0x0000_2000;
     const JOB_OBJECT_BASIC_ACCOUNTING_INFORMATION: u32 = 1;
     const JOB_OBJECT_EXTENDED_LIMIT_INFORMATION: u32 = 9;
+    const TH32CS_SNAPTHREAD: u32 = 0x0000_0004;
+    const THREAD_SUSPEND_RESUME: u32 = 0x0002;
+    const ERROR_BAD_LENGTH: i32 = 24;
+    const INVALID_HANDLE_VALUE: *mut c_void = std::ptr::without_provenance_mut(usize::MAX);
 
     #[repr(C)]
     struct JobObjectBasicAccountingInformation {
@@ -1111,6 +1118,17 @@ mod windows_job {
         peak_job_memory_used: usize,
     }
 
+    #[repr(C)]
+    struct ThreadEntry32 {
+        dw_size: u32,
+        cnt_usage: u32,
+        th32_thread_id: u32,
+        th32_owner_process_id: u32,
+        tp_base_pri: i32,
+        tp_delta_pri: i32,
+        dw_flags: u32,
+    }
+
     #[link(name = "kernel32")]
     extern "system" {
         fn CreateJobObjectW(lp_job_attributes: *mut c_void, lp_name: *const u16) -> *mut c_void;
@@ -1129,7 +1147,81 @@ mod windows_job {
             cb_job_object_information_length: u32,
             lp_return_length: *mut u32,
         ) -> i32;
+        fn CreateToolhelp32Snapshot(dw_flags: u32, th32_process_id: u32) -> *mut c_void;
+        fn Thread32First(h_snapshot: *mut c_void, lpte: *mut ThreadEntry32) -> i32;
+        fn Thread32Next(h_snapshot: *mut c_void, lpte: *mut ThreadEntry32) -> i32;
+        fn OpenThread(
+            dw_desired_access: u32,
+            b_inherit_handle: i32,
+            dw_thread_id: u32,
+        ) -> *mut c_void;
+        fn ResumeThread(h_thread: *mut c_void) -> u32;
         fn CloseHandle(h_object: *mut c_void) -> i32;
+    }
+
+    struct AutoHandle(*mut c_void);
+
+    impl Drop for AutoHandle {
+        fn drop(&mut self) {
+            unsafe {
+                CloseHandle(self.0);
+            }
+        }
+    }
+
+    fn snapshot_threads() -> std::io::Result<AutoHandle> {
+        for attempt in 0..3 {
+            let raw = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) };
+            if !raw.is_null() && raw != INVALID_HANDLE_VALUE {
+                return Ok(AutoHandle(raw));
+            }
+            let err = std::io::Error::last_os_error();
+            if err.raw_os_error() == Some(ERROR_BAD_LENGTH) && attempt < 2 {
+                continue;
+            }
+            return Err(err);
+        }
+        Err(std::io::Error::other(
+            "failed to snapshot Windows threads for suspended child",
+        ))
+    }
+
+    /// Resume the suspended primary thread of a process spawned with
+    /// `CREATE_SUSPENDED` after `AssignProcessToJobObject` has bound it.
+    pub(crate) fn resume_process_threads(pid: u32) -> std::io::Result<()> {
+        let snap = snapshot_threads()?;
+        let mut entry: ThreadEntry32 = unsafe { std::mem::zeroed() };
+        entry.dw_size = std::mem::size_of::<ThreadEntry32>() as u32;
+        if unsafe { Thread32First(snap.0, &mut entry) } == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let mut resumed = 0usize;
+        loop {
+            if entry.dw_size >= 16 && entry.th32_owner_process_id == pid {
+                let raw_thread =
+                    unsafe { OpenThread(THREAD_SUSPEND_RESUME, 0, entry.th32_thread_id) };
+                if raw_thread.is_null() {
+                    return Err(std::io::Error::last_os_error());
+                }
+                let thread = AutoHandle(raw_thread);
+                let prev_suspend_count = unsafe { ResumeThread(thread.0) };
+                if prev_suspend_count == u32::MAX {
+                    return Err(std::io::Error::last_os_error());
+                }
+                resumed += 1;
+            }
+            entry.dw_size = std::mem::size_of::<ThreadEntry32>() as u32;
+            if unsafe { Thread32Next(snap.0, &mut entry) } == 0 {
+                break;
+            }
+        }
+        if resumed == 0 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("no suspended primary thread found for pid {pid}"),
+            ));
+        }
+        Ok(())
     }
 
     pub(crate) struct JobHandle(NonNull<c_void>);
@@ -1184,7 +1276,7 @@ mod windows_job {
 
         /// Terminate every process in the job (leader + all descendants) and poll
         /// until `active_processes == 0` within `limit`.
-        pub(crate) fn terminate_and_wait(self, limit: std::time::Duration) -> bool {
+        pub(crate) fn terminate_and_wait(&self, limit: std::time::Duration) -> bool {
             let terminated = unsafe { TerminateJobObject(self.0.as_ptr(), 1) } != 0;
             if !terminated && self.active_processes() != Some(0) {
                 return false;
@@ -1200,19 +1292,257 @@ mod windows_job {
                 std::thread::sleep(std::time::Duration::from_millis(20));
             }
         }
-
-        pub(crate) fn terminate_detached(self) {
-            let stopping = std::thread::spawn(move || {
-                let _ = self.terminate_and_wait(std::time::Duration::from_millis(3000));
-            });
-            super::track_stopping_thread(stopping);
-        }
     }
 
     impl Drop for JobHandle {
         fn drop(&mut self) {
             unsafe {
                 CloseHandle(self.0.as_ptr());
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TeardownPhase {
+    Idle,
+    InProgress,
+    Finished(bool),
+}
+
+enum TeardownBackend {
+    Os {
+        pgid: Option<i32>,
+        #[cfg(windows)]
+        job: Option<windows_job::JobHandle>,
+    },
+    #[cfg(test)]
+    Mock {
+        run: Arc<dyn Fn() -> bool + Send + Sync>,
+    },
+}
+
+struct ProcessTeardownInner {
+    backend: TeardownBackend,
+    state: std::sync::Mutex<TeardownPhase>,
+    condvar: std::sync::Condvar,
+}
+
+impl ProcessTeardownInner {
+    fn finish(&self, exited: bool) {
+        let mut phase = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        *phase = TeardownPhase::Finished(exited);
+        self.condvar.notify_all();
+    }
+
+    fn run_terminate_and_wait(&self) -> bool {
+        match &self.backend {
+            TeardownBackend::Os {
+                pgid,
+                #[cfg(windows)]
+                job,
+            } => {
+                #[cfg(windows)]
+                if let Some(job) = job {
+                    return job.terminate_and_wait(std::time::Duration::from_millis(3000));
+                }
+                match (*pgid).filter(|p| *p > 0) {
+                    Some(pgid) => {
+                        #[cfg(unix)]
+                        {
+                            kill_process_group_blocking(pgid)
+                        }
+                        #[cfg(windows)]
+                        {
+                            run_windows_taskkill(pgid)
+                        }
+                    }
+                    None => true,
+                }
+            }
+            #[cfg(test)]
+            TeardownBackend::Mock { run } => run(),
+        }
+    }
+}
+
+struct TeardownInProgressGuard<'a> {
+    inner: &'a ProcessTeardownInner,
+    completed: bool,
+}
+
+impl<'a> TeardownInProgressGuard<'a> {
+    fn new(inner: &'a ProcessTeardownInner) -> Self {
+        Self {
+            inner,
+            completed: false,
+        }
+    }
+
+    fn finish(mut self, exited: bool) {
+        self.completed = true;
+        self.inner.finish(exited);
+    }
+}
+
+impl Drop for TeardownInProgressGuard<'_> {
+    fn drop(&mut self) {
+        if !self.completed {
+            self.inner.finish(false);
+        }
+    }
+}
+
+/// Shared, idempotent process-tree teardown handle for an [`AcpConnection`].
+///
+/// Stored both on `AcpConnection` and lock-free in `SessionPool` so that even
+/// when a concurrent `Arc<Mutex<AcpConnection>>` clone prevents `Arc::try_unwrap`,
+/// `Drop` and the pool waiter coordinate on the exact same Windows Job Object
+/// (or Unix process group) and observe the same tree-exit confirmation.
+#[derive(Clone)]
+pub(crate) struct ProcessTeardownHandle {
+    inner: Arc<ProcessTeardownInner>,
+}
+
+impl ProcessTeardownHandle {
+    #[cfg(not(windows))]
+    fn new_unix(pgid: Option<i32>) -> Self {
+        Self {
+            inner: Arc::new(ProcessTeardownInner {
+                backend: TeardownBackend::Os { pgid },
+                state: std::sync::Mutex::new(TeardownPhase::Idle),
+                condvar: std::sync::Condvar::new(),
+            }),
+        }
+    }
+
+    #[cfg(windows)]
+    fn new_windows(pgid: Option<i32>, job: Option<windows_job::JobHandle>) -> Self {
+        Self {
+            inner: Arc::new(ProcessTeardownInner {
+                backend: TeardownBackend::Os { pgid, job },
+                state: std::sync::Mutex::new(TeardownPhase::Idle),
+                condvar: std::sync::Condvar::new(),
+            }),
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn mock(run: impl Fn() -> bool + Send + Sync + 'static) -> Self {
+        Self {
+            inner: Arc::new(ProcessTeardownInner {
+                backend: TeardownBackend::Mock { run: Arc::new(run) },
+                state: std::sync::Mutex::new(TeardownPhase::Idle),
+                condvar: std::sync::Condvar::new(),
+            }),
+        }
+    }
+
+    #[cfg(windows)]
+    fn has_process_target(&self) -> bool {
+        match &self.inner.backend {
+            TeardownBackend::Os { pgid, job } => job.is_some() || pgid.is_some_and(|p| p > 0),
+            #[cfg(test)]
+            TeardownBackend::Mock { .. } => true,
+        }
+    }
+
+    /// Synchronously terminate the process tree (if not already initiated) and
+    /// wait until teardown completes, returning `true` iff clean exit of the
+    /// entire tree was confirmed.
+    pub(crate) fn terminate_and_wait(&self) -> bool {
+        {
+            let mut phase = self.inner.state.lock().unwrap_or_else(|e| e.into_inner());
+            loop {
+                match *phase {
+                    TeardownPhase::Idle => {
+                        *phase = TeardownPhase::InProgress;
+                        break;
+                    }
+                    TeardownPhase::InProgress => {
+                        phase = self
+                            .inner
+                            .condvar
+                            .wait(phase)
+                            .unwrap_or_else(|e| e.into_inner());
+                    }
+                    TeardownPhase::Finished(exited) => return exited,
+                }
+            }
+        }
+        let guard = TeardownInProgressGuard::new(&self.inner);
+        let exited = self.inner.run_terminate_and_wait();
+        guard.finish(exited);
+        exited
+    }
+
+    /// Initiate idempotent, non-blocking process-tree teardown on a tracked
+    /// stopping thread. If teardown is already in progress or finished, this is
+    /// a no-op.
+    pub(crate) fn terminate_detached(&self) {
+        {
+            let mut phase = self.inner.state.lock().unwrap_or_else(|e| e.into_inner());
+            if *phase != TeardownPhase::Idle {
+                return;
+            }
+            *phase = TeardownPhase::InProgress;
+        }
+        match &self.inner.backend {
+            TeardownBackend::Os {
+                pgid,
+                #[cfg(windows)]
+                job,
+            } => {
+                #[cfg(windows)]
+                if job.is_none() && !pgid.is_some_and(|p| p > 0) {
+                    self.inner.finish(true);
+                    return;
+                }
+                #[cfg(unix)]
+                let unix_pgid = match (*pgid).filter(|p| *p > 0) {
+                    Some(pgid) => {
+                        unsafe {
+                            libc::kill(-pgid, libc::SIGTERM);
+                        }
+                        pgid
+                    }
+                    None => {
+                        self.inner.finish(true);
+                        return;
+                    }
+                };
+                let inner = Arc::clone(&self.inner);
+                match std::thread::Builder::new().spawn(move || {
+                    let guard = TeardownInProgressGuard::new(&inner);
+                    #[cfg(unix)]
+                    let exited =
+                        if group_gone_within(unix_pgid, std::time::Duration::from_millis(1500)) {
+                            true
+                        } else {
+                            unsafe {
+                                libc::kill(-unix_pgid, libc::SIGKILL);
+                            }
+                            group_gone_within(unix_pgid, std::time::Duration::from_millis(1500))
+                        };
+                    #[cfg(windows)]
+                    let exited = inner.run_terminate_and_wait();
+                    guard.finish(exited);
+                }) {
+                    Ok(stopping) => track_stopping_thread(stopping),
+                    Err(_) => self.inner.finish(false),
+                }
+            }
+            #[cfg(test)]
+            TeardownBackend::Mock { .. } => {
+                let inner = Arc::clone(&self.inner);
+                match std::thread::Builder::new().spawn(move || {
+                    let guard = TeardownInProgressGuard::new(&inner);
+                    let exited = inner.run_terminate_and_wait();
+                    guard.finish(exited);
+                }) {
+                    Ok(stopping) => track_stopping_thread(stopping),
+                    Err(_) => self.inner.finish(false),
+                }
             }
         }
     }
@@ -1258,6 +1588,7 @@ fn run_windows_taskkill(pgid: i32) -> bool {
 /// SIGTERM → SIGKILL a process group, for the agent connection's teardown.
 /// Uses std::thread (not tokio::spawn) so SIGKILL/taskkill fires even during
 /// runtime shutdown or panic unwinding without blocking an async worker in Drop.
+#[cfg(any(not(unix), test))]
 pub(crate) fn kill_process_group(pgid: i32) {
     if pgid <= 0 {
         return;
@@ -1307,43 +1638,21 @@ fn group_gone_within(pgid: i32, limit: std::time::Duration) -> bool {
 /// hibernation or lost-session retry so an immediate `session/load` resume never
 /// races with a still-exiting CLI holding its session lock.
 /// Returns `true` when the process group is confirmed gone.
-pub(crate) fn kill_process_group_blocking(pgid: i32) -> bool {
+#[cfg(unix)]
+fn kill_process_group_blocking(pgid: i32) -> bool {
     if pgid <= 0 {
         return true;
     }
-    #[cfg(unix)]
-    {
-        unsafe {
-            libc::kill(-pgid, libc::SIGTERM);
-        }
-        if group_gone_within(pgid, std::time::Duration::from_millis(1500)) {
-            return true;
-        }
-        unsafe {
-            libc::kill(-pgid, libc::SIGKILL);
-        }
-        group_gone_within(pgid, std::time::Duration::from_millis(1500))
+    unsafe {
+        libc::kill(-pgid, libc::SIGTERM);
     }
-    #[cfg(windows)]
-    {
-        run_windows_taskkill(pgid)
-    }
-}
-
-/// Wait on a blocking thread for an already-signalled process group to exit.
-/// Returns `true` when the process group is confirmed gone.
-pub(crate) fn wait_process_group_exit(pgid: i32) -> bool {
-    if pgid <= 0 {
+    if group_gone_within(pgid, std::time::Duration::from_millis(1500)) {
         return true;
     }
-    #[cfg(unix)]
-    {
-        group_gone_within(pgid, std::time::Duration::from_millis(3200))
+    unsafe {
+        libc::kill(-pgid, libc::SIGKILL);
     }
-    #[cfg(windows)]
-    {
-        run_windows_taskkill(pgid)
-    }
+    group_gone_within(pgid, std::time::Duration::from_millis(1500))
 }
 
 /// Blocks until every agent group signalled so far has exited.
@@ -1389,15 +1698,46 @@ impl AcpConnection {
                 "[agent].env/inherit_env is set -- these values are accessible to the agent and could be exfiltrated via prompt injection"
             );
         }
+        #[cfg(windows)]
+        cmd.creation_flags(windows_job::SPAWN_CREATION_FLAGS);
         let mut proc = cmd.spawn().map_err(|source| SessionStartError::Spawn {
             command: command.to_string(),
             source,
         })?;
-        let child_pgid = proc.id().and_then(|pid| i32::try_from(pid).ok());
+        let child_pid = proc.id();
+        let child_pgid = child_pid.and_then(|pid| i32::try_from(pid).ok());
         #[cfg(windows)]
-        let windows_job = proc
-            .raw_handle()
-            .and_then(windows_job::JobHandle::assign_process);
+        let teardown = {
+            let job = proc
+                .raw_handle()
+                .and_then(windows_job::JobHandle::assign_process);
+            if job.is_none() {
+                tracing::warn!(
+                    cmd = command,
+                    ?child_pid,
+                    "failed to attach Windows Job Object to suspended child; falling back to PID-based cleanup"
+                );
+            }
+            let resume_res = match child_pid {
+                Some(pid) => windows_job::resume_process_threads(pid),
+                None => Err(std::io::Error::other(
+                    "spawned Windows agent process had no PID to resume",
+                )),
+            };
+            if let Err(source) = resume_res {
+                if let Some(job) = job {
+                    let _ = job.terminate_and_wait(std::time::Duration::from_millis(1000));
+                }
+                let _ = proc.start_kill();
+                return Err(SessionStartError::Spawn {
+                    command: command.to_string(),
+                    source,
+                });
+            }
+            ProcessTeardownHandle::new_windows(child_pgid, job)
+        };
+        #[cfg(not(windows))]
+        let teardown = ProcessTeardownHandle::new_unix(child_pgid);
 
         let stdout = proc.stdout.take().ok_or_else(|| anyhow!("no stdout"))?;
         let stdin = proc.stdin.take().ok_or_else(|| anyhow!("no stdin"))?;
@@ -1458,8 +1798,7 @@ impl AcpConnection {
         Ok(Self {
             _proc: proc,
             child_pgid,
-            #[cfg(windows)]
-            windows_job,
+            teardown,
             stdin,
             next_id: Arc::new(AtomicU64::new(1)),
             pending,
@@ -1944,6 +2283,16 @@ impl AcpConnection {
         self.child_pgid
     }
 
+    /// Shared, idempotent process-tree teardown handle for this connection.
+    pub(crate) fn teardown_handle(&self) -> ProcessTeardownHandle {
+        self.teardown.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn replace_teardown_handle(&mut self, teardown: ProcessTeardownHandle) {
+        self.teardown = teardown;
+    }
+
     pub fn alive(&self) -> bool {
         !self.retired && !self._reader_handle.is_finished()
     }
@@ -1997,23 +2346,13 @@ impl AcpConnection {
     /// End the agent process now. Its stdout closes, so the connection stops
     /// reporting alive and the pool rebuilds it on the next message.
     pub(crate) fn kill_agent(&mut self) {
+        self.teardown.terminate_detached();
         #[cfg(windows)]
-        {
-            if let Some(job) = self.windows_job.take() {
-                self.child_pgid.take();
-                job.terminate_detached();
-            } else if let Some(pgid) = self.child_pgid.take() {
-                // Fallback when no Job Object was attached: `taskkill /T /F /PID`
-                // walks the child tree from the leader PID, so keep `_proc` alive
-                // until `/T` runs.
-                kill_process_group(pgid);
-            } else {
-                let _ = self._proc.start_kill();
-            }
+        if !self.teardown.has_process_target() {
+            let _ = self._proc.start_kill();
         }
         #[cfg(not(windows))]
         {
-            self.kill_process_group();
             let _ = self._proc.start_kill();
         }
     }
@@ -2027,32 +2366,9 @@ impl AcpConnection {
         if let Some(handle) = self._stderr_handle.take() {
             handle.abort();
         }
-        #[cfg(windows)]
-        let exited = {
-            if let Some(job) = self.windows_job.take() {
-                self.child_pgid.take();
-                job.terminate_and_wait(std::time::Duration::from_millis(3000))
-            } else {
-                match self.child_pgid.take() {
-                    Some(pgid) => kill_process_group_blocking(pgid),
-                    None => true,
-                }
-            }
-        };
-        #[cfg(not(windows))]
-        let exited = match self.child_pgid.take() {
-            Some(pgid) => kill_process_group_blocking(pgid),
-            None => true,
-        };
+        let exited = self.teardown.terminate_and_wait();
         drop(self);
         exited
-    }
-
-    /// Kill the entire process group: SIGTERM → SIGKILL, once per connection.
-    fn kill_process_group(&mut self) {
-        if let Some(pgid) = self.child_pgid.take() {
-            kill_process_group(pgid);
-        }
     }
 }
 
@@ -2115,13 +2431,7 @@ impl Drop for AcpConnection {
         if let Some(handle) = self._stderr_handle.take() {
             handle.abort();
         }
-        #[cfg(windows)]
-        if let Some(job) = self.windows_job.take() {
-            self.child_pgid.take();
-            job.terminate_detached();
-            return;
-        }
-        self.kill_process_group();
+        self.teardown.terminate_detached();
     }
 }
 
@@ -3388,6 +3698,122 @@ mod reader_loop_tests {
         assert!(!super::windows_taskkill_confirmed_gone(Some(1), false));
         assert!(!super::windows_taskkill_confirmed_gone(Some(5), false));
         assert!(!super::windows_taskkill_confirmed_gone(None, false));
+    }
+
+    #[test]
+    fn shared_teardown_handle_coordinates_detached_drop_and_blocking_waiters() {
+        use std::sync::{
+            atomic::{AtomicUsize, Ordering},
+            Arc, Barrier,
+        };
+
+        // Scenario 1: Drop calls `terminate_detached()` first while multiple waiters
+        // call `terminate_and_wait()`. Backend must run strictly once and all waiters
+        // must observe `true` (never falling back to PID-based exit-code-128 checks).
+        let calls = Arc::new(AtomicUsize::new(0));
+        let entered = Arc::new(Barrier::new(2));
+        let release = Arc::new(Barrier::new(2));
+
+        let calls_run = Arc::clone(&calls);
+        let entered_run = Arc::clone(&entered);
+        let release_run = Arc::clone(&release);
+        let handle = super::ProcessTeardownHandle::mock(move || {
+            calls_run.fetch_add(1, Ordering::SeqCst);
+            entered_run.wait();
+            release_run.wait();
+            true
+        });
+
+        handle.terminate_detached();
+        entered.wait();
+
+        let h1 = handle.clone();
+        let h2 = handle.clone();
+        let w1 = std::thread::spawn(move || h1.terminate_and_wait());
+        let w2 = std::thread::spawn(move || h2.terminate_and_wait());
+
+        // Calling terminate_detached() again while InProgress is a no-op.
+        handle.terminate_detached();
+        release.wait();
+
+        assert!(w1.join().unwrap());
+        assert!(w2.join().unwrap());
+        // Already Finished(true): subsequent waiter returns immediately without re-running.
+        assert!(handle.terminate_and_wait());
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        super::wait_for_stopping_agents();
+
+        // Scenario 2: Failure (`false`) from the shared handle propagates cleanly to all waiters.
+        let fail_calls = Arc::new(AtomicUsize::new(0));
+        let fail_calls_run = Arc::clone(&fail_calls);
+        let fail_handle = super::ProcessTeardownHandle::mock(move || {
+            fail_calls_run.fetch_add(1, Ordering::SeqCst);
+            std::thread::sleep(std::time::Duration::from_millis(25));
+            false
+        });
+        fail_handle.terminate_detached();
+        assert!(!fail_handle.terminate_and_wait());
+        assert!(!fail_handle.terminate_and_wait());
+        assert_eq!(fail_calls.load(Ordering::SeqCst), 1);
+        super::wait_for_stopping_agents();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_job_suspended_spawn_captures_descendants_and_confirms_exit() {
+        use std::os::windows::io::AsRawHandle;
+        use std::os::windows::process::CommandExt;
+
+        let marker = std::env::temp_dir().join(format!(
+            "openab-win-job-test-{}-{}.txt",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let script = format!(
+            "start /b cmd /c \"ping -n 30 127.0.0.1 >nul\" & echo ready>\"{}\" & ping -n 30 127.0.0.1 >nul",
+            marker.display()
+        );
+        let mut child = std::process::Command::new("cmd")
+            .args(["/C", &script])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .creation_flags(super::windows_job::SPAWN_CREATION_FLAGS)
+            .spawn()
+            .expect("spawn suspended cmd");
+
+        let pid = child.id();
+        let job = super::windows_job::JobHandle::assign_process(child.as_raw_handle())
+            .expect("assign suspended child to Job Object");
+        super::windows_job::resume_process_threads(pid)
+            .expect("resume suspended child primary thread");
+
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while !marker.exists() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "resumed child did not run and create marker"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+
+        let handle = super::ProcessTeardownHandle::new_windows(i32::try_from(pid).ok(), Some(job));
+        // Simulate Drop initiating detached teardown while pool waits on the same shared handle.
+        handle.terminate_detached();
+        assert!(
+            handle.terminate_and_wait(),
+            "shared Job Object handle must confirm active_processes == 0"
+        );
+        assert!(
+            handle.terminate_and_wait(),
+            "repeated confirmation on shared Job Object handle must stay true"
+        );
+        let _ = child.wait();
+        let _ = std::fs::remove_file(&marker);
+        super::wait_for_stopping_agents();
     }
 }
 

@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-use crate::acp::connection::{AcpConnection, AcpRequestError, SessionActivity};
+use crate::acp::connection::{
+    AcpConnection, AcpRequestError, ProcessTeardownHandle, SessionActivity,
+};
 use crate::acp::protocol::{ConfigOption, JsonRpcError};
 use crate::acp::session_credentials::{
     try_write_session_credentials, SESSION_CREDENTIALS_DIR_ENV, SESSION_CREDENTIALS_META_KEY,
@@ -56,6 +58,12 @@ struct PoolState {
     /// Child process-group ids, captured at insert time so hung eviction can
     /// kill the agent process without ever locking the connection.
     pgids: HashMap<String, i32>,
+    /// Shared, idempotent process-tree teardown handles, captured lock-free at
+    /// insert time so proactive hibernation, `suspend_session_with_guard`, reset,
+    /// and hung eviction always confirm exit via the exact same Windows Job Object
+    /// (or Unix process group) even when a concurrent `Arc` clone prevents
+    /// `Arc::try_unwrap`.
+    teardown_handles: HashMap<String, ProcessTeardownHandle>,
     /// Suspended sessions: thread_key → ACP sessionId.
     /// Used at runtime to decide which thread can be resumed via `session/load`
     /// because it no longer has a live in-memory connection.
@@ -277,7 +285,7 @@ struct HibernatedSession {
     key: String,
     session_id: String,
     conn: Arc<Mutex<AcpConnection>>,
-    pgid: Option<i32>,
+    teardown: Option<ProcessTeardownHandle>,
     permit: Option<OwnedSemaphorePermit>,
     done_tx: tokio::sync::watch::Sender<TeardownStatus>,
     done_rx: tokio::sync::watch::Receiver<TeardownStatus>,
@@ -308,11 +316,30 @@ async fn drop_connections_blocking(conns: Vec<Arc<Mutex<AcpConnection>>>) {
     let _ = tokio::task::spawn_blocking(move || drop(conns)).await;
 }
 
+async fn wait_until_dropped_or_grace(
+    still_open: &std::sync::Weak<Mutex<AcpConnection>>,
+    grace: std::time::Duration,
+) {
+    let deadline = Instant::now() + grace;
+    while still_open.strong_count() > 0 {
+        let now = Instant::now();
+        if now >= deadline {
+            break;
+        }
+        let step = (deadline - now).min(std::time::Duration::from_millis(25));
+        tokio::time::sleep(step).await;
+    }
+}
+
 /// Terminate a removed connection and wait on a blocking thread for its child
-/// process group to exit and be reaped. Returns `true` only when exit is
-/// confirmed so callers never start a conflicting `session/load` while the
-/// previous process still holds session locks.
-async fn terminate_connection_and_wait(conn: Arc<Mutex<AcpConnection>>, pgid: Option<i32>) -> bool {
+/// process tree (Windows Job Object or Unix process group) to exit and be
+/// reaped. Returns `true` only when exit is confirmed so callers never start a
+/// conflicting `session/load` while the previous process still holds session
+/// locks.
+async fn terminate_connection_and_wait(
+    conn: Arc<Mutex<AcpConnection>>,
+    teardown: Option<ProcessTeardownHandle>,
+) -> bool {
     match Arc::try_unwrap(conn) {
         Ok(mutex) => {
             let conn = mutex.into_inner();
@@ -324,24 +351,22 @@ async fn terminate_connection_and_wait(conn: Arc<Mutex<AcpConnection>>, pgid: Op
             let still_open = Arc::downgrade(&conn);
             let _ = tokio::task::spawn_blocking(move || drop(conn)).await;
             if still_open.strong_count() == 0 {
-                match pgid {
-                    Some(pgid) => tokio::task::spawn_blocking(move || {
-                        crate::acp::connection::wait_process_group_exit(pgid)
-                    })
-                    .await
-                    .unwrap_or(false),
+                match teardown {
+                    Some(teardown) => {
+                        tokio::task::spawn_blocking(move || teardown.terminate_and_wait())
+                            .await
+                            .unwrap_or(false)
+                    }
                     None => true,
                 }
             } else {
-                kill_pgid_after_grace(pgid, move || still_open.strong_count() > 0).await;
-                match pgid {
-                    Some(pgid) => tokio::task::spawn_blocking(move || {
-                        crate::acp::connection::wait_process_group_exit(pgid)
-                    })
+                let Some(teardown) = teardown else {
+                    return false;
+                };
+                wait_until_dropped_or_grace(&still_open, std::time::Duration::from_secs(10)).await;
+                tokio::task::spawn_blocking(move || teardown.terminate_and_wait())
                     .await
-                    .unwrap_or(false),
-                    None => false,
-                }
+                    .unwrap_or(false)
             }
         }
     }
@@ -359,13 +384,13 @@ fn spawn_teardown_task(
     state: Arc<RwLock<PoolState>>,
     key: String,
     conn: Arc<Mutex<AcpConnection>>,
-    pgid: Option<i32>,
+    teardown: Option<ProcessTeardownHandle>,
     permit: Option<OwnedSemaphorePermit>,
     done_tx: tokio::sync::watch::Sender<TeardownStatus>,
     done_rx: tokio::sync::watch::Receiver<TeardownStatus>,
 ) -> tokio::task::JoinHandle<bool> {
     tokio::spawn(async move {
-        let exited = terminate_connection_and_wait(conn, pgid).await;
+        let exited = terminate_connection_and_wait(conn, teardown).await;
         drop(permit);
         if exited {
             let _ = done_tx.send(TeardownStatus::Completed);
@@ -681,6 +706,7 @@ fn suspend_entry(state: &mut PoolState, thread_id: &str, sid: &str) {
     state.steering_handles.remove(thread_id);
     state.activity.remove(thread_id);
     state.pgids.remove(thread_id);
+    state.teardown_handles.remove(thread_id);
     state.persisted.insert(thread_id.to_string(), sid.to_string());
     state.suspended.insert(thread_id.to_string(), sid.to_string());
 }
@@ -691,6 +717,7 @@ fn purge_session_entries(state: &mut PoolState, key: &str) {
     state.steering_handles.remove(key);
     state.activity.remove(key);
     state.pgids.remove(key);
+    state.teardown_handles.remove(key);
     state.suspended.remove(key);
     state.persisted.remove(key);
     if state
@@ -789,6 +816,25 @@ async fn kill_pgid_after_grace(pgid: Option<i32>, still_needed: impl Fn() -> boo
     }
     #[cfg(not(unix))]
     crate::acp::connection::kill_process_group(pgid);
+}
+
+/// Grace-delayed escalation using the connection's shared [`ProcessTeardownHandle`]
+/// (Windows Job Object or Unix process group), falling back to `kill_pgid_after_grace`
+/// only when no shared handle is available.
+async fn kill_teardown_after_grace(
+    teardown: Option<ProcessTeardownHandle>,
+    pgid: Option<i32>,
+    still_needed: impl Fn() -> bool,
+) {
+    if let Some(teardown) = teardown {
+        tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+        if !still_needed() {
+            return;
+        }
+        teardown.terminate_detached();
+    } else {
+        kill_pgid_after_grace(pgid, still_needed).await;
+    }
 }
 
 /// Remove a hung session from all pool maps. Returns the removed connection
@@ -1029,6 +1075,7 @@ impl SessionPool {
                 facade_tokens: HashMap::new(),
                 activity: HashMap::new(),
                 pgids: HashMap::new(),
+                teardown_handles: HashMap::new(),
                 persisted: suspended.clone(),
                 suspended,
                 hibernating: HashMap::new(),
@@ -1280,6 +1327,7 @@ impl SessionPool {
                             state.steering_handles.remove(&key);
                             state.activity.remove(&key);
                             state.pgids.remove(&key);
+                            state.teardown_handles.remove(&key);
                             revoke_facade_token_for_key(
                                 &mut state,
                                 &key,
@@ -1461,7 +1509,7 @@ impl SessionPool {
             return Ok(());
         };
 
-        let pgid = state.pgids.get(thread_id).copied();
+        let teardown = state.teardown_handles.remove(thread_id);
         let sid = handle
             .try_lock()
             .ok()
@@ -1508,7 +1556,7 @@ impl SessionPool {
             Arc::clone(&self.state),
             thread_id.to_string(),
             handle,
-            pgid,
+            teardown,
             permit,
             done_tx,
             done_rx,
@@ -2116,6 +2164,7 @@ impl SessionPool {
         let steering_handle = new_conn.steering_handle();
         let activity_handle = new_conn.activity_handle();
         let child_pgid = new_conn.child_pgid();
+        let teardown_handle = new_conn.teardown_handle();
         let cancel_session_id = new_conn.acp_session_id.clone().unwrap_or_default();
         new_conn.set_facade_token_guard(facade_token_guard);
         let new_conn = Arc::new(Mutex::new(new_conn));
@@ -2156,6 +2205,7 @@ impl SessionPool {
                     state.steering_handles.remove(thread_id);
                     state.activity.remove(thread_id);
                     state.pgids.remove(thread_id);
+                    state.teardown_handles.remove(thread_id);
                 }
             }
 
@@ -2195,6 +2245,9 @@ impl SessionPool {
                 if let Some(pgid) = child_pgid {
                     state.pgids.insert(thread_id.to_string(), pgid);
                 }
+                state
+                    .teardown_handles
+                    .insert(thread_id.to_string(), teardown_handle);
                 if !cancel_session_id.is_empty() {
                     state
                         .cancel_handles
@@ -2587,8 +2640,11 @@ impl SessionPool {
             // within the grace drops the connection, which ends the agent itself, so the kill only
             // goes ahead if the connection is still held when the grace is over.
             if let Some(conn) = removed.as_ref().map(Arc::downgrade) {
+                let teardown = state.teardown_handles.get(thread_id).cloned();
                 let pgid = state.pgids.get(thread_id).copied();
-                tokio::spawn(kill_pgid_after_grace(pgid, move || conn.strong_count() > 0));
+                tokio::spawn(kill_teardown_after_grace(teardown, pgid, move || {
+                    conn.strong_count() > 0
+                }));
             }
             // Everything else a reset clears is exactly what hung eviction clears, including the rule
             // that the creating gate survives. Call the one implementation rather than keeping a second
@@ -2865,7 +2921,7 @@ impl SessionPool {
                         // `removed_conn` still holds one Arc, so dropping `expected_conn`
                         // decrements the strong count from 2 -> 1 without running Drop.
                         drop(expected_conn);
-                        let pgid = state.pgids.get(&key).copied();
+                        let teardown = state.teardown_handles.remove(&key);
                         let permit = state.admission_permits.remove(&key);
                         revoke_facade_token_for_key(
                             &mut state,
@@ -2882,7 +2938,7 @@ impl SessionPool {
                             key,
                             session_id: sid,
                             conn: removed_conn,
-                            pgid,
+                            teardown,
                             permit,
                             done_tx,
                             done_rx,
@@ -2914,7 +2970,7 @@ impl SessionPool {
             key,
             session_id,
             conn,
-            pgid,
+            teardown,
             permit,
             done_tx,
             done_rx,
@@ -2925,7 +2981,7 @@ impl SessionPool {
                 Arc::clone(&self.state),
                 key,
                 conn,
-                pgid,
+                teardown,
                 permit,
                 done_tx,
                 done_rx,
@@ -2951,7 +3007,7 @@ impl SessionPool {
         let hung_threshold = std::time::Duration::from_secs(self.hung_threshold_secs);
         let relay_grace = std::time::Duration::from_secs(AGENT_RELAY_GRACE_SECS);
 
-        let (snapshot, activity_map, cancel_map, pgid_map, stopped_map) = {
+        let (snapshot, activity_map, cancel_map, pgid_map, teardown_map, stopped_map) = {
             let state = self.state.read().await;
             let snapshot: ActiveSnapshot = state
                 .active
@@ -2963,6 +3019,7 @@ impl SessionPool {
                 state.activity.clone(),
                 state.cancel_handles.clone(),
                 state.pgids.clone(),
+                state.teardown_handles.clone(),
                 state.stop_began.clone(),
             )
         };
@@ -2999,6 +3056,7 @@ impl SessionPool {
                         // process group directly or the agent leaks forever (F4).
                         let stdin_handle = cancel_map.get(&key).map(|(stdin, _)| Arc::clone(stdin));
                         let pgid = pgid_map.get(&key).copied();
+                        let teardown = teardown_map.get(&key).cloned();
                         let still_open = Arc::downgrade(&conn_handle);
                         tokio::spawn(async move {
                             if let (Some(stdin), Some(session_id)) = (stdin_handle, session_id) {
@@ -3022,7 +3080,10 @@ impl SessionPool {
                                 )
                                 .await;
                             }
-                            kill_pgid_after_grace(pgid, move || still_open.strong_count() > 0).await;
+                            kill_teardown_after_grace(teardown, pgid, move || {
+                                still_open.strong_count() > 0
+                            })
+                            .await;
                         });
                         hung.push((key, conn_handle));
                     }
@@ -3076,6 +3137,7 @@ impl SessionPool {
                         state.steering_handles.remove(&key);
                         state.activity.remove(&key);
                         state.pgids.remove(&key);
+                        state.teardown_handles.remove(&key);
                         revoke_facade_token_for_key(
                             &mut state,
                             &key,
@@ -3172,6 +3234,7 @@ impl SessionPool {
             state.steering_handles.clear();
             state.activity.clear();
             state.pgids.clear();
+            state.teardown_handles.clear();
             (drained, pending_hibernations, mapping, count)
         };
         // Drop drained connections outside `state.write()` and off the async
@@ -3271,6 +3334,7 @@ mod tests {
             facade_tokens: HashMap::new(),
             activity: HashMap::new(),
             pgids: HashMap::new(),
+            teardown_handles: HashMap::new(),
             suspended: HashMap::new(),
             hibernating: HashMap::new(),
             persisted: HashMap::new(),
@@ -4006,6 +4070,7 @@ mod tests {
                 ("other".to_string(), Arc::new(SessionActivity::new())),
             ]),
             pgids: HashMap::from([("hung".to_string(), 1234), ("other".to_string(), 5678)]),
+            teardown_handles: HashMap::new(),
             suspended: HashMap::from([
                 ("hung".to_string(), "session-hung".to_string()),
                 ("other".to_string(), "session-other".to_string()),
@@ -5626,11 +5691,13 @@ for line in sys.stdin:
             .await
             .unwrap();
 
-        // Hold an extra Arc clone and clear pgid so `terminate_connection_and_wait`
-        // deterministically reports teardown failure (`false`) without blocking 10s.
+        // Hold an extra Arc clone and clear teardown handle so
+        // `terminate_connection_and_wait` deterministically reports teardown
+        // failure (`false`) without blocking 10s.
         let leaked_ref = {
             let mut state = pool.state.write().await;
             state.pgids.remove(key);
+            state.teardown_handles.remove(key);
             state.active.get(key).cloned().unwrap()
         };
 
@@ -5883,6 +5950,166 @@ for line in sys.stdin:
             "loop must re-read state.hibernating after barrier 1 and fail closed on barrier 2"
         );
 
+        pool.shutdown().await;
+    }
+
+    /// Reproduces the Windows `Arc::try_unwrap` fallback race (#6): when a
+    /// concurrent `Arc` clone prevents `Arc::try_unwrap`, the last holder's
+    /// `Drop` initiates teardown via the shared `ProcessTeardownHandle` (e.g.
+    /// Windows Job Object), and `terminate_connection_and_wait` observes the
+    /// exact same handle's confirmation (`true`) without falling back to a
+    /// root-PID `taskkill` probe that would fail with exit code `128`.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn suspend_with_concurrent_arc_clone_confirms_exit_via_shared_teardown_handle() {
+        use crate::acp::connection::ProcessTeardownHandle;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let dir = tempfile::tempdir().unwrap();
+        let pool = test_pool_with_mock_agent(&dir, 2, None, None, true);
+        let key = "acp:shared_teardown_concurrent_arc";
+
+        let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
+        let (original_sid, real_pgid) = pool
+            .with_leased_connection(&guard, |conn| {
+                Box::pin(async move {
+                    Ok((
+                        conn.acp_session_id.clone().unwrap(),
+                        conn.child_pgid().unwrap(),
+                    ))
+                })
+            })
+            .await
+            .unwrap();
+
+        let calls = Arc::new(AtomicUsize::new(0));
+        let calls_run = Arc::clone(&calls);
+        let shared_mock = ProcessTeardownHandle::mock(move || {
+            calls_run.fetch_add(1, Ordering::SeqCst);
+            // Terminate the real child process group and simulate Job Object exit poll.
+            crate::acp::connection::kill_process_group(real_pgid);
+            std::thread::sleep(std::time::Duration::from_millis(60));
+            true
+        });
+
+        // Install the shared teardown handle on both the connection and PoolState,
+        // and grab an extra Arc clone so `Arc::try_unwrap` in `terminate_connection_and_wait`
+        // deterministically fails.
+        let extra_arc = {
+            let mut state = pool.state.write().await;
+            state
+                .teardown_handles
+                .insert(key.to_string(), shared_mock.clone());
+            state.active.get(key).cloned().unwrap()
+        };
+        extra_arc.lock().await.replace_teardown_handle(shared_mock);
+
+        // Drop the extra Arc 40ms later so `AcpConnection::drop` initiates detached
+        // teardown while `terminate_connection_and_wait` is waiting on the shared handle.
+        let releaser = tokio::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(40)).await;
+            drop(extra_arc);
+        });
+
+        let started = std::time::Instant::now();
+        pool.suspend_session_with_guard(key, Some(guard))
+            .await
+            .expect(
+                "shared teardown handle must confirm Drop's Job Object exit without 128 false negative",
+            );
+        releaser.await.unwrap();
+
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(3),
+            "transient concurrent Arc clone must not stall for the 10s grace period"
+        );
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            1,
+            "shared teardown backend must execute strictly once across Drop and pool waiter"
+        );
+        assert!(
+            !pool.state.read().await.hibernating.contains_key(key),
+            "confirmed teardown must clear the hibernating barrier"
+        );
+
+        // Subsequent acquire resumes the original session cleanly with no reset.
+        let resumed = pool.acquire_session(key, None, &[], None).await.unwrap();
+        let (resumed_sid, was_reset) = pool
+            .with_leased_connection(&resumed, |conn| {
+                Box::pin(
+                    async move { Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset)) },
+                )
+            })
+            .await
+            .unwrap();
+        drop(resumed);
+        assert_eq!(resumed_sid, original_sid);
+        assert!(!was_reset);
+
+        pool.shutdown().await;
+    }
+
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn suspend_with_concurrent_arc_clone_propagates_shared_teardown_failure() {
+        use crate::acp::connection::ProcessTeardownHandle;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let dir = tempfile::tempdir().unwrap();
+        let pool = test_pool_with_mock_agent(&dir, 2, None, None, true);
+        let key = "acp:shared_teardown_failure";
+
+        let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
+        let real_pgid = pool
+            .with_leased_connection(&guard, |conn| {
+                Box::pin(async move { Ok(conn.child_pgid().unwrap()) })
+            })
+            .await
+            .unwrap();
+
+        let calls = Arc::new(AtomicUsize::new(0));
+        let calls_run = Arc::clone(&calls);
+        let failing_mock = ProcessTeardownHandle::mock(move || {
+            calls_run.fetch_add(1, Ordering::SeqCst);
+            crate::acp::connection::kill_process_group(real_pgid);
+            std::thread::sleep(std::time::Duration::from_millis(40));
+            false
+        });
+
+        let extra_arc = {
+            let mut state = pool.state.write().await;
+            state
+                .teardown_handles
+                .insert(key.to_string(), failing_mock.clone());
+            state.active.get(key).cloned().unwrap()
+        };
+        extra_arc.lock().await.replace_teardown_handle(failing_mock);
+
+        let releaser = tokio::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+            drop(extra_arc);
+        });
+
+        let err = pool
+            .suspend_session_with_guard(key, Some(guard))
+            .await
+            .expect_err("shared teardown returning false must fail closed");
+        releaser.await.unwrap();
+        assert!(err.to_string().contains("failed to terminate"));
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+
+        {
+            let state = pool.state.read().await;
+            let rx = state
+                .hibernating
+                .get(key)
+                .expect("Failed barrier must stay sticky until reset");
+            assert_eq!(*rx.borrow(), super::TeardownStatus::Failed);
+        }
+        assert!(pool.acquire_session(key, None, &[], None).await.is_err());
+
+        let _ = pool.reset_session(key).await;
         pool.shutdown().await;
     }
 }
