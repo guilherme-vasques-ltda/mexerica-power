@@ -79,6 +79,7 @@ export const config = {
   mexericaComputerUse: mexericaComputerUseConfig(),
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
   mexericaAgentCorePrompt: bool('MEXERICA_AGENT_CORE_PROMPT', true),
+  mexericaOutsideContentNotes: bool('MEXERICA_OUTSIDE_CONTENT_NOTES', true),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),
   mexericaGestao: mexericaGestaoConfig(),
   ...mexericaMemoryConfig(),
