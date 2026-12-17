@@ -31,13 +31,23 @@ function yamlQuotedStop(val: string, scanQuotedEnd: QuoteScanner): number {
   return end < val.length && val[end] === first ? end + 1 : end
 }
 
-function scanFlowCompositeEnd(text: string, start: number, scanQuotedEnd: QuoteScanner): number {
+export function scanFlowCompositeEnd(
+  text: string,
+  start: number,
+  scanQuotedEnd: QuoteScanner,
+  scanEscapedEnd?: (text: string, start: number) => number,
+): number {
   let depth = 0
   let i = start
 
   while (i < text.length) {
     const ch = text[i]
 
+    if (ch === '\r' || ch === '\n') return i
+    if (scanEscapedEnd && text.startsWith('\\"', i)) {
+      i = scanEscapedEnd(text, i + 2)
+      continue
+    }
     if (ch === '\\') {
       i += 2
       continue

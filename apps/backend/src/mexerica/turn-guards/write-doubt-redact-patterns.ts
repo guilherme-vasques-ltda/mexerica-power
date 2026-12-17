@@ -1,6 +1,6 @@
 import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 
-import { redactYamlSecrets } from './write-doubt-yaml'
+import { redactYamlSecrets, scanFlowCompositeEnd } from './write-doubt-yaml'
 
 const SENSITIVE_TOKEN_RE = /pass(?:word|phrase)?|secret|token|cookie|bearer/iu
 const SENSITIVE_AUTH_RE =
@@ -68,7 +68,11 @@ function scanBareJsonValueEnd(text: string, start: number): number {
   return i
 }
 
-function replaceJsonValue(text: string, afterColon: number): { end: number; text: string } | null {
+function replaceJsonValue(
+  text: string,
+  afterColon: number,
+  escapedKey: boolean,
+): { end: number; text: string } | null {
   let pos = afterColon
 
   while (pos < text.length && (text[pos] === ' ' || text[pos] === '\t')) pos++
@@ -88,7 +92,12 @@ function replaceJsonValue(text: string, afterColon: number): { end: number; text
 
     return { end: closed ? end + 1 : end, text: `${ws}${ch}[redacted]${closed ? ch : ''}` }
   }
-  if (ch === '{' || ch === '[') return null
+  if (ch === '{' || ch === '[') {
+    const end = scanFlowCompositeEnd(text, pos, scanQuotedEnd, scanEscapedQuotedEnd)
+    const q = escapedKey ? '\\"' : '"'
+
+    return { end, text: `${ws}${q}[redacted]${q}` }
+  }
   const end = scanBareJsonValueEnd(text, pos)
 
   return end > pos ? { end, text: `${ws}[redacted]` } : null
@@ -102,7 +111,7 @@ function redactJsonKeyValues(text: string): string {
   for (let m = JSON_KV_PREFIX_RE.exec(text); m; m = JSON_KV_PREFIX_RE.exec(text)) {
     if (!isSensitiveKey(m[2] ?? '')) continue
     const after = m.index + m[0].length
-    const rep = replaceJsonValue(text, after)
+    const rep = replaceJsonValue(text, after, m[1] === '\\"')
 
     if (!rep) continue
     out += `${text.slice(cursor, after)}${rep.text}`

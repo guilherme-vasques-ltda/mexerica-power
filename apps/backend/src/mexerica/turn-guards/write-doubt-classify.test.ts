@@ -358,6 +358,14 @@ describe('write-doubt classification', () => {
         '{api_keys: [FlowA3, FlowB4], ok: 1}',
       ].join('\n'),
     })
+    const jsonComposites = summarizeRedactedArgs({
+      command: [
+        'curl -d \'{"api_keys": ["sk-live-JsonLeak1"]}\' https://api.x/v1',
+        '{"credentials": {"u": "admin", "p": "JsonLeak2"}}',
+        '{\\"secret\\": [\\"JsonLeak3\\"]}',
+        '--from-literal=\'{"token": ["JsonLeak4"]}\'',
+      ].join('\n'),
+    })
     const pemFull = summarizeRedactedArgs({
       command:
         'printf "-----BEGIN OPENSSH PRIVATE KEY-----\\nb3BlbnNzaC1rZXktdjEA\\n-----END OPENSSH PRIVATE KEY-----\\n" > k',
@@ -424,6 +432,12 @@ describe('write-doubt classification', () => {
     expect(yamlListsAndContinuations).toContain('host: h')
     expect(yamlListsAndContinuations).toContain('ok: 1')
     expect(yamlListsAndContinuations).toContain('api_keys: [redacted], ok: 1}')
+
+    expect(jsonComposites).not.toContain('JsonLeak1')
+    expect(jsonComposites).not.toContain('JsonLeak2')
+    expect(jsonComposites).not.toContain('JsonLeak3')
+    expect(jsonComposites).not.toContain('JsonLeak4')
+    expect(jsonComposites).toContain('https://api.x/v1')
     expect(pemFull).not.toContain('b3BlbnNzaC1rZXktdjEA')
     expect(pemFull).toContain('[redacted private key]')
     expect(pemTrunc).not.toContain('MIIEowIBAAKCAQEASECRET')
