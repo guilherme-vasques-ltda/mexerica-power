@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { getGithubAppSlug } from '@/lib/byos/github-app-auth'
 import {
   authorizeGithubResourceWake,
-  buildResourceTurnJob,
+  enqueueGuardedResourceTurn,
+  resolvePushActor,
   revalidateResourceTurnActor,
 } from '@/mexerica/bot-dispatch/resource-guard'
 
@@ -103,7 +104,11 @@ export function githubResourceEvents(event: string, payload: unknown, commitPull
     event === 'pull_request' &&
     ['opened', 'reopened', 'closed', 'synchronize', 'ready_for_review'].includes(action)
   ) {
-    if (body.pull_request) numbers = [body.pull_request.number]
+    if (body.pull_request) {
+      numbers = [body.pull_request.number]
+      if (body.sender && body.sender.type !== 'Bot' && body.repository.full_name)
+        actor = { login: body.sender.login, repository: body.repository.full_name }
+    }
   } else if (event === 'pull_request_review' && ['submitted', 'dismissed'].includes(action)) {
     if (body.pull_request && body.sender?.type === 'Bot') {
       // Review Apps (council bots, Copilot) have no repository permission to check.
@@ -259,7 +264,7 @@ async function wakeLinkedSessions(
     const ci = routed.ci ? settled.get(routed.key) : undefined
 
     if (routed.ci && !ci) continue
-    const wakeCtx = { event, deliveryId, ci: routed.ci, payload, options }
+    const wakeCtx = { event, deliveryId, payload, options, ...routed }
 
     for await (const conversation of linkedConversations(routed.key)) {
       const resource = conversation.linkedResources?.find((entry) => entry.key === routed.key)
@@ -267,21 +272,17 @@ async function wakeLinkedSessions(
         resource && (await authorizeGithubResourceWake(conversation, resource, wakeCtx))
 
       if (!resource || !decision?.allow) continue
-      // A merged or closed PR hears the event that ended it, not late CI or redeliveries after.
       if (resource.state !== 'open' && pullState?.key !== routed.key) continue
       if (!(await resourceCredentialAllowed(conversation, resource))) continue
-      if (routed.actor) {
-        actorAllowed ??= canPush(routed.installationId, routed.actor.repository, routed.actor.login)
+      const pushActor = resolvePushActor(routed.actor, decision)
+
+      if (pushActor) {
+        actorAllowed ??= canPush(routed.installationId, pushActor.repository, pushActor.login)
         if (!(await actorAllowed)) return
       }
-      await enqueueResourceTurn(
-        buildResourceTurnJob(conversation.sessionId, resource.id, {
-          deliveryId,
-          ci,
-          summary: routed.summary,
-          decision,
-        }),
-      )
+      const meta = { deliveryId, ci, summary: routed.summary, decision }
+
+      await enqueueGuardedResourceTurn(conversation, resource, meta, enqueueResourceTurn)
     }
   }
 }

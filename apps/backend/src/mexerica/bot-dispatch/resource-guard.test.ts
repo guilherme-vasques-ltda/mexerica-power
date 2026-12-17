@@ -1,19 +1,24 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { ObjectId } from 'mongodb'
+import { MongoServerError, ObjectId } from 'mongodb'
 
 import { renderAttributedMessage } from '@/lib/agent/message-metadata'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useByosGithub } from '@/lib/test/doubles/byos-github'
 import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { useDb } from '@/lib/test/doubles/db'
+import { useGithubHttp } from '@/lib/test/doubles/github-http'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useModels } from '@/lib/test/doubles/models'
+import { useThreadQueue } from '@/lib/test/doubles/thread-queue'
 
 import { findAcceptedDelivery } from './idempotency'
 import {
   authorizeGithubResourceWake,
   canonicalGithubDeliveryMessageId,
+  enqueueGuardedResourceTurn,
   revalidateResourceTurnActor,
 } from './resource-guard'
+import { dispatchTurnToBot } from './session'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { ResourceTurn } from '@/lib/agent/resource-webhook'
@@ -29,11 +34,18 @@ const deliveries = new Map<string, Record<string, unknown>>()
 const activeMembers = new Set<string>()
 let linkedGithubActorId: string | null = OWNER_ID
 let bindingAllowList: string[] | undefined
+let githubRepoPermission: { status: number; permission?: string } = {
+  status: 200,
+  permission: 'write',
+}
+let turnBlocker: (() => Promise<void>) | null = null
 const executedTurns: {
   messageId: string
   renderedText: string
   metadata: unknown
 }[] = []
+const startedDirectTurns: { sessionId: string; messageId: string }[] = []
+const queuedTurns: ResourceTurn[] = []
 
 const RESOURCE: SessionResource = {
   id: 'res-1',
@@ -49,9 +61,52 @@ const RESOURCE: SessionResource = {
   linkedAt: '2026-12-17T00:00:00Z',
 }
 
+function dupKeyError(): MongoServerError {
+  return new MongoServerError({ message: 'E11000 duplicate key error', code: 11000 })
+}
+
+function matchesFilter(doc: Record<string, unknown>, filter: Record<string, unknown>): boolean {
+  if (filter.status) {
+    if (typeof filter.status === 'string' && doc.status !== filter.status) return false
+    if (typeof filter.status === 'object') {
+      const st = filter.status as { $ne?: string; $in?: string[] }
+
+      if (st.$ne && doc.status === st.$ne) return false
+      if (st.$in && !st.$in.includes(String(doc.status))) return false
+    }
+  }
+  if (filter.leaseToken && doc.leaseToken !== filter.leaseToken) return false
+  if (filter.leaseExpiresAt) {
+    const lte = (filter.leaseExpiresAt as { $lte: Date }).$lte
+    const exp = doc.leaseExpiresAt as Date | undefined
+
+    if (!exp || exp.getTime() > lte.getTime()) return false
+  }
+
+  return true
+}
+
 useIdentity({
   getTeamMembership: (userId: string) =>
     Promise.resolve(activeMembers.has(userId) ? ({ role: 'MEMBER' } as never) : null),
+})
+useByosGithub({
+  getInstallationToken: () =>
+    Promise.resolve({ token: 'ghs_test', expiresAt: new Date(Date.now() + 3600_000) }),
+})
+useGithubHttp({
+  githubFetch: (url: string) => {
+    if (url.includes('/collaborators/')) {
+      return Promise.resolve(
+        Response.json(
+          { permission: githubRepoPermission.permission },
+          { status: githubRepoPermission.status },
+        ),
+      )
+    }
+
+    return Promise.resolve(Response.json([], { status: 200 }))
+  },
 })
 useModels({
   teamByosBindings: () => ({
@@ -67,13 +122,49 @@ useModels({
       }),
   }),
 })
+function toAsyncIterator<T>(items: readonly T[]) {
+  let idx = 0
+
+  return {
+    next: () =>
+      Promise.resolve(
+        idx < items.length
+          ? { value: items[idx++]!, done: false as const }
+          : { value: undefined, done: true as const },
+      ),
+  }
+}
+
 useAgentDb({
   getConversationBySessionId: (sessionId: string) =>
     Promise.resolve(conversations.get(sessionId) ?? null),
+  resourceLinks: () => ({
+    find: () => ({
+      [Symbol.asyncIterator]: () => toAsyncIterator([]),
+    }),
+  }),
   agentConversations: () => ({
     findOne: (filter: { sessionId?: string }) =>
       Promise.resolve(filter.sessionId ? (conversations.get(filter.sessionId) ?? null) : null),
+    find: (filter: { 'linkedResources.key'?: string }) => {
+      const matched = [...conversations.values()].filter(
+        (conv) =>
+          !filter['linkedResources.key'] ||
+          conv.linkedResources?.some((r) => r.key === filter['linkedResources.key']),
+      )
+
+      return {
+        [Symbol.asyncIterator]: () => toAsyncIterator(matched),
+      }
+    },
   }),
+})
+useThreadQueue({
+  enqueueResourceTurn: (data: ResourceTurn) => {
+    queuedTurns.push(data)
+
+    return Promise.resolve()
+  },
 })
 function makePersonalCredentialsCollection() {
   return {
@@ -92,19 +183,17 @@ useDb({
       if (name === 'personal_credentials') return makePersonalCredentialsCollection()
       if (name === 'mexerica_bot_dispatch_deliveries') {
         return {
-          findOne: (filter: {
-            _id?: string
-            provider?: string
-            deliveryId?: string
-            sessionId?: string
-            status?: { $ne?: string; $in?: string[] }
-          }) => {
-            if (filter._id) {
+          insertOne: (doc: Record<string, unknown> & { _id: string }) => {
+            if (deliveries.has(doc._id)) return Promise.reject(dupKeyError())
+            deliveries.set(doc._id, { ...doc })
+
+            return Promise.resolve({ insertedId: doc._id })
+          },
+          findOne: (filter: Record<string, unknown>) => {
+            if (typeof filter._id === 'string') {
               const doc = deliveries.get(filter._id)
 
-              if (!doc) return Promise.resolve(null)
-              if (filter.status?.$ne && doc.status === filter.status.$ne)
-                return Promise.resolve(null)
+              if (!doc || !matchesFilter(doc, filter)) return Promise.resolve(null)
 
               return Promise.resolve({ ...doc })
             }
@@ -112,7 +201,8 @@ useDb({
               if (
                 doc.provider === filter.provider &&
                 doc.deliveryId === filter.deliveryId &&
-                doc.sessionId === filter.sessionId
+                doc.sessionId === filter.sessionId &&
+                matchesFilter(doc, filter)
               ) {
                 return Promise.resolve({ ...doc })
               }
@@ -120,16 +210,55 @@ useDb({
 
             return Promise.resolve(null)
           },
+          findOneAndUpdate: (
+            filter: Record<string, unknown> & { _id: string },
+            update: { $set?: Record<string, unknown> },
+          ) => {
+            const doc = deliveries.get(filter._id)
+
+            if (!doc || !matchesFilter(doc, filter)) return Promise.resolve(null)
+            if (update.$set) Object.assign(doc, update.$set)
+
+            return Promise.resolve({ ...doc })
+          },
           updateOne: (
-            filter: { _id: string },
-            update: { $setOnInsert?: Record<string, unknown> },
+            filter: Record<string, unknown> & { _id: string },
+            update: {
+              $setOnInsert?: Record<string, unknown>
+              $set?: Record<string, unknown>
+              $unset?: Record<string, unknown>
+            },
             opts?: { upsert?: boolean },
           ) => {
-            if (!deliveries.has(filter._id) && opts?.upsert && update.$setOnInsert) {
-              deliveries.set(filter._id, { ...update.$setOnInsert })
+            const doc = deliveries.get(filter._id)
+
+            if (!doc) {
+              if (opts?.upsert && update.$setOnInsert) {
+                deliveries.set(filter._id, { ...update.$setOnInsert })
+
+                return Promise.resolve({ matchedCount: 1 })
+              }
+
+              return Promise.resolve({ matchedCount: 0 })
+            }
+            if (!matchesFilter(doc, filter)) return Promise.resolve({ matchedCount: 0 })
+            if (update.$set) Object.assign(doc, update.$set)
+            if (update.$unset) {
+              for (const k of Object.keys(update.$unset)) Reflect.deleteProperty(doc, k)
             }
 
             return Promise.resolve({ matchedCount: 1 })
+          },
+          deleteOne: (filter: Record<string, unknown> & { _id: string }) => {
+            const doc = deliveries.get(filter._id)
+
+            if (doc && matchesFilter(doc, filter)) {
+              deliveries.delete(filter._id)
+
+              return Promise.resolve({ deletedCount: 1 })
+            }
+
+            return Promise.resolve({ deletedCount: 0 })
           },
         }
       }
@@ -142,14 +271,19 @@ useDb({
   }),
 })
 useConversationTurn({
-  executeConversationTurn: (data, _target, renderedText, _source, metadata) => {
+  executeConversationTurn: async (data, _target, renderedText, _source, metadata) => {
+    if (turnBlocker) await turnBlocker()
     executedTurns.push({ messageId: data.messageId, renderedText, metadata })
+  },
+  startConversationTurn: (data) => {
+    startedDirectTurns.push({ sessionId: data.targetSessionId, messageId: data.messageId })
 
-    return Promise.resolve()
+    return Promise.resolve({ status: 'started' as const, run: Promise.resolve('end_turn') })
   },
 })
 
 const { executeResourceBatch } = await import('@/lib/agent/resource-turn')
+const { githubResourceEvents, routeResourceWebhook } = await import('@/lib/agent/resource-webhook')
 
 function makeConversation(partial: Partial<AgentConversation> & { sessionId: string }) {
   return {
@@ -176,13 +310,27 @@ beforeEach(() => {
   activeMembers.add(OTHER_ID)
   linkedGithubActorId = OWNER_ID
   bindingAllowList = undefined
+  githubRepoPermission = { status: 200, permission: 'write' }
+  turnBlocker = null
   executedTurns.length = 0
+  startedDirectTurns.length = 0
+  queuedTurns.length = 0
 
   conversations.set(
     'private-bot',
     makeConversation({
       sessionId: 'private-bot',
       avatar: '05-rembrandt',
+      agentRuntime: 'claude-code',
+      credentialAccess: CRED_ACCESS,
+    }),
+  )
+  conversations.set(
+    'other-bot',
+    makeConversation({
+      sessionId: 'other-bot',
+      avatar: '06-vermeer',
+      agentRuntime: 'claude-code',
       credentialAccess: CRED_ACCESS,
     }),
   )
@@ -206,8 +354,54 @@ beforeEach(() => {
   )
 })
 
-describe('resource-guard ancestry, human PR actions, worker revalidation & batch receipts', () => {
-  test('enforces private Bot auth across 2+ ancestor levels AND for PR opened/synchronize without routed.actor', async () => {
+describe('resource-guard ancestry, human PR actions + canPush, worker revalidation & early reservation', () => {
+  test('populates routed.actor and enforces canPush for PR opened and synchronize', async () => {
+    const prPayload = {
+      action: 'opened',
+      installation: { id: 77 },
+      repository: { id: 900, full_name: 'acme/app' },
+      sender: { id: 9001, type: 'User', login: 'alice' },
+      pull_request: { number: 56 },
+    }
+
+    expect(githubResourceEvents('pull_request', prPayload)[0]?.actor).toEqual({
+      login: 'alice',
+      repository: 'acme/app',
+    })
+    expect(
+      githubResourceEvents('pull_request', { ...prPayload, action: 'synchronize' })[0]?.actor,
+    ).toEqual({ login: 'alice', repository: 'acme/app' })
+
+    // Human sender WITHOUT push permission is blocked on PR opened and synchronize.
+    githubRepoPermission = { status: 200, permission: 'read' }
+    await routeResourceWebhook('pull_request', prPayload, 'del-open-no-push')
+    await routeResourceWebhook(
+      'pull_request',
+      { ...prPayload, action: 'synchronize' },
+      'del-sync-no-push',
+    )
+    expect(queuedTurns).toEqual([])
+
+    // Human sender WITH write permission wakes and carries full GitHub/Bot metadata.
+    githubRepoPermission = { status: 200, permission: 'write' }
+    await routeResourceWebhook(
+      'pull_request',
+      { ...prPayload, action: 'synchronize' },
+      'del-sync-push-ok',
+    )
+    expect(queuedTurns).toHaveLength(1)
+    expect(queuedTurns[0]).toMatchObject({
+      sessionId: 'sub-task-2',
+      actorUserId: OWNER_ID,
+      githubActorLogin: 'alice',
+      githubSenderId: '9001',
+      repoFullName: 'acme/app',
+      installationId: 77,
+      botSessionId: 'private-bot',
+    })
+  })
+
+  test('enforces private Bot auth across 2+ ancestor levels for PR opened/synchronize', async () => {
     const subTask = conversations.get('sub-task-2')!
     const prSyncPayload = {
       action: 'synchronize',
@@ -217,7 +411,6 @@ describe('resource-guard ancestry, human PR actions, worker revalidation & batch
       pull_request: { number: 56 },
     }
 
-    // Teammate who is not owner of private-bot is denied on PR synchronize of sub-task-2.
     linkedGithubActorId = OTHER_ID
     expect(
       await authorizeGithubResourceWake(subTask, RESOURCE, {
@@ -228,7 +421,6 @@ describe('resource-guard ancestry, human PR actions, worker revalidation & batch
       }),
     ).toEqual({ allow: false })
 
-    // Unlinked GitHub user is denied on PR opened of sub-task-2.
     linkedGithubActorId = null
     expect(
       await authorizeGithubResourceWake(subTask, RESOURCE, {
@@ -239,7 +431,6 @@ describe('resource-guard ancestry, human PR actions, worker revalidation & batch
       }),
     ).toEqual({ allow: false })
 
-    // Verified owner of private-bot is allowed and carries actorUserId + botSessionId.
     linkedGithubActorId = OWNER_ID
     expect(
       await authorizeGithubResourceWake(subTask, RESOURCE, {
@@ -248,9 +439,16 @@ describe('resource-guard ancestry, human PR actions, worker revalidation & batch
         ci: false,
         payload: prSyncPayload,
       }),
-    ).toEqual({ allow: true, botSessionId: 'private-bot', actorUserId: OWNER_ID })
+    ).toEqual({
+      allow: true,
+      botSessionId: 'private-bot',
+      actorUserId: OWNER_ID,
+      githubActorLogin: 'external-or-teammate',
+      githubSenderId: '9001',
+      repoFullName: 'acme/app',
+      installationId: 77,
+    })
 
-    // Automated CI events remain allowed with automated: true.
     expect(
       await authorizeGithubResourceWake(subTask, RESOURCE, {
         event: 'check_suite',
@@ -261,7 +459,7 @@ describe('resource-guard ancestry, human PR actions, worker revalidation & batch
     ).toEqual({ allow: true, botSessionId: 'private-bot', automated: true })
   })
 
-  test('worker revalidates actor membership, Bot access, and allowlist before executing queued turn', async () => {
+  test('worker revalidates Bot ancestor match, canPush, actor binding, membership, and allowlist', async () => {
     const subTask = conversations.get('sub-task-2')!
     const job: ResourceTurn = {
       sessionId: 'sub-task-2',
@@ -270,15 +468,40 @@ describe('resource-guard ancestry, human PR actions, worker revalidation & batch
       summary: 'GitHub pull_request.synchronize.',
       deliveryId: 'del-q-1',
       actorUserId: OWNER_ID,
+      githubActorLogin: 'alice',
+      githubSenderId: '9001',
+      repoFullName: 'acme/app',
+      installationId: 77,
       botSessionId: 'private-bot',
     }
 
     expect(await revalidateResourceTurnActor(subTask, RESOURCE, job)).toBe(true)
 
-    // Missing actorUserId on non-automated Bot job fails closed.
+    // Ancestor Bot changed while job was queued -> fails closed.
+    conversations.get('task-1')!.parentSessionId = 'other-bot'
+    expect(await revalidateResourceTurnActor(subTask, RESOURCE, job)).toBe(false)
+    conversations.get('task-1')!.parentSessionId = 'private-bot'
+
+    // Repository push permission revoked while queued -> fails closed.
+    githubRepoPermission = { status: 200, permission: 'read' }
+    expect(await revalidateResourceTurnActor(subTask, RESOURCE, job)).toBe(false)
+    githubRepoPermission = { status: 200, permission: 'write' }
+
+    // Missing actorUserId or githubActorLogin on non-automated Bot job fails closed.
     expect(
       await revalidateResourceTurnActor(subTask, RESOURCE, { ...job, actorUserId: undefined }),
     ).toBe(false)
+    expect(
+      await revalidateResourceTurnActor(subTask, RESOURCE, {
+        ...job,
+        githubActorLogin: undefined,
+      }),
+    ).toBe(false)
+
+    // GitHub sender unlinked while queued -> fails closed.
+    linkedGithubActorId = null
+    expect(await revalidateResourceTurnActor(subTask, RESOURCE, job)).toBe(false)
+    linkedGithubActorId = OWNER_ID
 
     // Actor removed from integration allowlist while queued is rejected.
     bindingAllowList = ['someone-else']
@@ -290,27 +513,91 @@ describe('resource-guard ancestry, human PR actions, worker revalidation & batch
     expect(await revalidateResourceTurnActor(subTask, RESOURCE, job)).toBe(false)
   })
 
-  test('records per-delivery receipts for secondary batch events AND fences resource URLs for Bot batches', async () => {
-    const first: ResourceTurn = {
-      sessionId: 'sub-task-2',
-      resourceId: RESOURCE.id,
-      messageId: canonicalGithubDeliveryMessageId('sub-task-2', 'del-batch-1'),
-      summary: 'GitHub pull_request.synchronize.',
-      deliveryId: 'del-batch-1',
-      actorUserId: OWNER_ID,
+  test('early atomic (deliveryId, sessionId) reservation blocks concurrent direct bot-dispatch during resource-window and mid-batch turn', async () => {
+    const subTask = conversations.get('sub-task-2')!
+    const bot = conversations.get('private-bot')!
+    const decision = {
+      allow: true as const,
       botSessionId: 'private-bot',
-    }
-    const secondary: ResourceTurn = {
-      sessionId: 'sub-task-2',
-      resourceId: RESOURCE.id,
-      messageId: canonicalGithubDeliveryMessageId('sub-task-2', 'del-batch-2'),
-      summary: 'GitHub issue_comment.created.',
-      deliveryId: 'del-batch-2',
       actorUserId: OWNER_ID,
-      botSessionId: 'private-bot',
+      githubActorLogin: 'alice',
+      githubSenderId: '9001',
+      repoFullName: 'acme/app',
+      installationId: 77,
     }
 
-    await executeResourceBatch([first, secondary])
+    // 1. Primary and secondary deliveries enter the durable resource queue (simulating resource-window).
+    expect(
+      await enqueueGuardedResourceTurn(
+        subTask,
+        RESOURCE,
+        { deliveryId: 'del-win-1', summary: 'GitHub pull_request.synchronize.', decision },
+        (job) => {
+          queuedTurns.push(job)
+
+          return Promise.resolve()
+        },
+      ),
+    ).toBe(true)
+    expect(
+      await enqueueGuardedResourceTurn(
+        subTask,
+        RESOURCE,
+        { deliveryId: 'del-win-2', summary: 'GitHub issue_comment.created.', decision },
+        (job) => {
+          queuedTurns.push(job)
+
+          return Promise.resolve()
+        },
+      ),
+    ).toBe(true)
+    expect(queuedTurns).toHaveLength(2)
+
+    // 2. BEFORE executeResourceBatch even completes (while del-win-2 sits in resource-window AND mid-turn),
+    // a concurrent direct bot-dispatch for del-win-2 contends for the SAME atomic reservation -> blocked!
+    let finishTurn!: () => void
+    const midTurnGate = new Promise<void>((resolve) => {
+      finishTurn = resolve
+    })
+
+    turnBlocker = () => midTurnGate
+    const batchPromise = executeResourceBatch([queuedTurns[0]!, queuedTurns[1]!])
+
+    await new Promise((resolve) => setTimeout(resolve, 15))
+    const competingDirect = await dispatchTurnToBot({
+      provider: 'github',
+      deliveryId: 'del-win-2',
+      resourceKey: RESOURCE.key,
+      resource: {
+        key: RESOURCE.key,
+        provider: 'github',
+        integrationId: '77',
+        resourceId: '900/56',
+        repository: 'acme/app',
+        number: 56,
+        title: 'PR #56',
+        state: 'open',
+        url: RESOURCE.url,
+      },
+      bot,
+      verifiedActorUserId: OWNER_ID,
+      sessionTitle: 'PR #56',
+      promptText: 'prompt',
+      deps: {
+        ensureLinkedSession: () => Promise.resolve({ kind: 'ok', session: subTask }),
+      },
+    })
+
+    expect(competingDirect).toMatchObject({
+      dispatched: false,
+      handledSessionId: 'sub-task-2',
+      commentNeeded: false,
+      reason: 'duplicate_delivery',
+    })
+    expect(startedDirectTurns).toEqual([])
+
+    finishTurn()
+    await batchPromise
 
     expect(executedTurns).toHaveLength(1)
     const turn = executedTurns[0]!
@@ -321,11 +608,10 @@ describe('resource-guard ancestry, human PR actions, worker revalidation & batch
     expect(beforeFence).not.toContain('acme/app')
     expect(rendered).toContain('<github-resource-batch>')
 
-    // BOTH primary AND secondary batch deliveries have receipts so bot-dispatch deduplicates secondary redelivery.
     expect(
       await findAcceptedDelivery({
         provider: 'github',
-        deliveryId: 'del-batch-1',
+        deliveryId: 'del-win-1',
         resourceKey: RESOURCE.key,
         botId: 'private-bot',
       }),
@@ -333,7 +619,7 @@ describe('resource-guard ancestry, human PR actions, worker revalidation & batch
     expect(
       await findAcceptedDelivery({
         provider: 'github',
-        deliveryId: 'del-batch-2',
+        deliveryId: 'del-win-2',
         resourceKey: RESOURCE.key,
         botId: 'private-bot',
       }),

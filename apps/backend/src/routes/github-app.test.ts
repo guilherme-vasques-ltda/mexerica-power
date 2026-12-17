@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto'
 
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
-import { ObjectId } from 'mongodb'
+import { MongoServerError, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { signInstallFlowState, verifyInstallFlowState } from '@/lib/byos/github-install-flow'
@@ -36,6 +36,12 @@ let permissionHeaders: Record<string, string> = {}
 let linkedActorUserId: string | null = ADMIN
 const webhookDeliveries = new Map<string, Record<string, unknown>>()
 const webhookReservations = new Map<string, Record<string, unknown>>()
+const webhookMigratedLinks: {
+  conversationId: ObjectId
+  sessionId: string
+  teamId: string
+  resource: Record<string, unknown>
+}[] = []
 
 useModels({
   teamByosBindings: () => ({
@@ -68,6 +74,11 @@ useDb({
       if (name === 'mexerica_bot_dispatch_deliveries') {
         return {
           insertOne: (doc: Record<string, unknown> & { _id: string }) => {
+            if (webhookDeliveries.has(doc._id)) {
+              return Promise.reject(
+                new MongoServerError({ message: 'E11000 duplicate key error', code: 11000 }),
+              )
+            }
             webhookDeliveries.set(doc._id, { ...doc })
 
             return Promise.resolve({ insertedId: doc._id })
@@ -185,16 +196,37 @@ useAgentDb({
         },
       }
     },
-    findOne: (filter: { sessionId?: string }) =>
+    findOne: (filter: { _id?: ObjectId; sessionId?: string }) =>
       Promise.resolve(
-        webhookConversations.find((doc) => doc.sessionId === filter.sessionId) ?? null,
+        webhookConversations.find(
+          (doc) =>
+            (filter.sessionId && doc.sessionId === filter.sessionId) ||
+            (filter._id && String(doc._id) === filter._id.toHexString()),
+        ) ?? null,
       ),
     updateOne: () => Promise.resolve({ matchedCount: 1 }),
   }),
   resourceLinks: () => ({
-    find: () => ({
-      [Symbol.asyncIterator]: async function* () {},
-    }),
+    find: (filter: { 'resource.key'?: string; conversationId?: { $in?: ObjectId[] } }) => {
+      const matched = webhookMigratedLinks.filter((row) => {
+        if (filter['resource.key'] && row.resource.key !== filter['resource.key']) return false
+        if (filter.conversationId?.$in) {
+          return filter.conversationId.$in.some(
+            (id) => id.toHexString() === row.conversationId.toHexString(),
+          )
+        }
+
+        return true
+      })
+      const cursor = {
+        sort: () => cursor,
+        [Symbol.asyncIterator]: async function* () {
+          for (const row of matched) yield row
+        },
+      }
+
+      return cursor
+    },
   }),
   getConversationBySessionId: (sessionId: string) =>
     Promise.resolve(
@@ -317,6 +349,7 @@ beforeEach(() => {
   linkedActorUserId = ADMIN
   webhookDeliveries.clear()
   webhookReservations.clear()
+  webhookMigratedLinks.length = 0
 })
 
 function cookieOf(res: Response): string {
@@ -686,6 +719,83 @@ describe('POST /github-app/webhook bot-dispatch coordination', () => {
       sender: { id: 5001, type: 'User', login: 'alice' },
       issue: { number: 56, title: 'Private PR', state: 'open' },
       comment: { id: 405, body: '@mexerica qa-bot rode' },
+    })
+
+    expect(res.status).toBe(204)
+    expect(startedTurns).toEqual([])
+    expect(queuedResourceTurns).toEqual([])
+  })
+
+  test('blocks ALL ambiguous candidate work sessions (including migrated agent_resource_links) from waking via fallback', async () => {
+    const teamHex = TEAM.toHexString()
+    const resourceKey = `github/${String(OWN_INSTALLATION)}/99/56`
+    const oid1 = new ObjectId()
+    const oid2 = new ObjectId()
+
+    bindings = { _id: TEAM, githubInstallations: [{ installationId: OWN_INSTALLATION }] }
+    webhookConversations = [
+      {
+        sessionId: 'bot-qa',
+        userId: ADMIN,
+        teamId: teamHex,
+        title: 'QA Bot',
+        avatar: '05-rembrandt',
+        agentRuntime: 'claude-code',
+        credentialAccess: { githubInstallationIds: [String(OWN_INSTALLATION)] },
+      },
+      {
+        _id: oid1,
+        sessionId: 'work-cand-1',
+        userId: ADMIN,
+        teamId: teamHex,
+        parentSessionId: 'bot-qa',
+        resourceLinkRevision: 1,
+        credentialAccess: { githubInstallationIds: [String(OWN_INSTALLATION)] },
+      },
+      {
+        _id: oid2,
+        sessionId: 'work-cand-2',
+        userId: ADMIN,
+        teamId: teamHex,
+        parentSessionId: 'bot-qa',
+        resourceLinkRevision: 1,
+        credentialAccess: { githubInstallationIds: [String(OWN_INSTALLATION)] },
+      },
+    ]
+    webhookMigratedLinks.push(
+      {
+        conversationId: oid1,
+        sessionId: 'work-cand-1',
+        teamId: teamHex,
+        resource: {
+          id: 'res-cand-1',
+          key: resourceKey,
+          provider: 'github',
+          integrationId: String(OWN_INSTALLATION),
+          state: 'open',
+        },
+      },
+      {
+        conversationId: oid2,
+        sessionId: 'work-cand-2',
+        teamId: teamHex,
+        resource: {
+          id: 'res-cand-2',
+          key: resourceKey,
+          provider: 'github',
+          integrationId: String(OWN_INSTALLATION),
+          state: 'open',
+        },
+      },
+    )
+
+    const res = await signedWebhook('issue_comment', 'del-ambig-2', {
+      action: 'created',
+      installation: { id: OWN_INSTALLATION },
+      repository: { id: 99, full_name: 'acme/app' },
+      sender: { id: 5001, type: 'User', login: 'alice' },
+      issue: { number: 56, title: 'Ambiguous PR', state: 'open' },
+      comment: { id: 406, body: '@mexerica qa-bot verifique' },
     })
 
     expect(res.status).toBe(204)

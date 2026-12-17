@@ -1,13 +1,22 @@
 import { randomUUID } from 'node:crypto'
 
-import { botDispatchDeliveries, buildDeliveryKey } from './idempotency'
+import { logError } from '@/lib/observability'
+
+import { botDispatchDeliveries, BotDispatchTransientError, buildDeliveryKey } from './idempotency'
+import { formatConfirmationComment, formatConfirmationMarker } from './parser'
 
 import type { BotDispatchDeliveryKey } from './idempotency'
 
 const CONFIRMATION_LEASE_MS = 2 * 60_000
+const RECONCILE_SKEW_MS = 5 * 60_000
+
+function ignoreReleaseError(): void {
+  return
+}
 
 export type ClaimConfirmationOutcome =
-  { kind: 'claimed'; leaseToken: string; needsReconcile: boolean } | { kind: 'skip' }
+  | { kind: 'claimed'; leaseToken: string; needsReconcile: boolean; attemptedAt?: Date }
+  | { kind: 'skip' }
 
 export function buildConfirmationTag(input: BotDispatchDeliveryKey): string {
   return buildDeliveryKey(input).slice(0, 16)
@@ -48,7 +57,12 @@ export async function claimBotDispatchConfirmation(
   )
 
   return before
-    ? { kind: 'claimed', leaseToken, needsReconcile: Boolean(before.confirmationAttempted) }
+    ? {
+        kind: 'claimed',
+        leaseToken,
+        needsReconcile: Boolean(before.confirmationAttempted),
+        attemptedAt: before.confirmationAttemptedAt ?? before.createdAt,
+      }
     : { kind: 'skip' }
 }
 
@@ -91,4 +105,42 @@ export async function releaseBotDispatchConfirmation(
       $unset: { confirmationLeaseToken: '', confirmationLeaseExpiresAt: '' },
     },
   )
+}
+
+export async function runConfirmationOnce(args: {
+  deliveryKey: BotDispatchDeliveryKey
+  botTitle: string
+  sessionId: string
+  claimConfirmation: (key: BotDispatchDeliveryKey) => Promise<ClaimConfirmationOutcome>
+  markConfirmed: (
+    key: BotDispatchDeliveryKey,
+    leaseToken: string,
+    commentId?: string,
+  ) => Promise<void>
+  releaseConfirmation: (key: BotDispatchDeliveryKey, leaseToken: string) => Promise<void>
+  findExisting: (marker: string, since?: Date) => Promise<string | undefined>
+  postNew: (body: string) => Promise<string | undefined>
+  logEventName: string
+  logFields: Record<string, unknown>
+}): Promise<void> {
+  const claim = await args.claimConfirmation(args.deliveryKey)
+
+  if (claim.kind !== 'claimed') return
+  const deliveryTag = buildConfirmationTag(args.deliveryKey)
+  const marker = formatConfirmationMarker(deliveryTag)
+
+  try {
+    const since = claim.attemptedAt
+      ? new Date(claim.attemptedAt.getTime() - RECONCILE_SKEW_MS)
+      : undefined
+    const existingId = claim.needsReconcile ? await args.findExisting(marker, since) : undefined
+    const body = formatConfirmationComment(args.botTitle, args.sessionId, deliveryTag)
+    const commentId = existingId ?? (await args.postNew(body))
+
+    await args.markConfirmed(args.deliveryKey, claim.leaseToken, commentId)
+  } catch (error) {
+    await args.releaseConfirmation(args.deliveryKey, claim.leaseToken).catch(ignoreReleaseError)
+    logError(args.logEventName, error, { ...args.logFields, session_id: args.sessionId })
+    if (error instanceof BotDispatchTransientError) throw error
+  }
 }

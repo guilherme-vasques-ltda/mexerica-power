@@ -336,23 +336,22 @@ githubAppRoutes.post('/webhook', async (c) => {
   await handleGithubLifecycleEvent(event, payload, delivery)
 
   const deliveryId = delivery === '?' ? '' : delivery
-  let wakeOptions: { skipAll?: boolean; skipSessionIds?: ReadonlySet<string> }
 
   try {
     const dispatched = await dispatchGithubBotWebhook(event, payload, deliveryId)
-
-    wakeOptions = {
+    const wakeOptions = {
       skipAll: Boolean(dispatched.skipAllResourceWakes),
       skipSessionIds: dispatched.handledSessionIds,
     }
+
+    // Preserve installation cleanup even if resource delivery fails; skip sessions already handled or denied above.
+    await routeResourceWebhook(event, payload, deliveryId, wakeOptions)
   } catch (error) {
     if (error instanceof BotDispatchTransientError) {
       throw new AppError(503, 'bot_dispatch_unavailable', error.message)
     }
     throw error
   }
-  // Preserve installation cleanup even if resource delivery fails; skip sessions already handled or denied above.
-  await routeResourceWebhook(event, payload, deliveryId, wakeOptions)
 
   return c.body(null, 204)
 })

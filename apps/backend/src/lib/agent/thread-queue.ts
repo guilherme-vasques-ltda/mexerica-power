@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Queue } from 'bullmq'
 
 import { redisEnabled } from '@/lib/redis'
@@ -61,6 +62,33 @@ export async function enqueueResourceTurn(data: ResourceTurn): Promise<void> {
   if (!redisEnabled()) throw new Error('Resource event queue requires Redis.')
   queue ??= new Queue(AGENT_TRIGGER_QUEUE, { connection: buildBullMQConnection() })
   await queue.add('resource-session-turn', data, {
+    jobId: data.messageId,
+    attempts: 5,
+    backoff: { type: 'exponential', delay: 5000 },
+    removeOnComplete: { age: 30 * 86400 },
+    removeOnFail: false,
+  })
+}
+
+export type BotDispatchTurnJob = {
+  sessionId: string
+  userId: string
+  teamId: string
+  messageId: string
+  locale: string
+  promptText: string
+  provider: 'github' | 'linear'
+  senderName: string
+  botSessionId: string
+  deliveryId: string
+  resourceKey: string
+  verifiedActorUserId?: string
+}
+
+export async function enqueueBotDispatchTurn(data: BotDispatchTurnJob): Promise<void> {
+  if (!redisEnabled()) throw new Error('Bot dispatch queue requires Redis.')
+  queue ??= new Queue(AGENT_TRIGGER_QUEUE, { connection: buildBullMQConnection() })
+  await queue.add('bot-dispatch-turn', data, {
     jobId: data.messageId,
     attempts: 5,
     backoff: { type: 'exponential', delay: 5000 },

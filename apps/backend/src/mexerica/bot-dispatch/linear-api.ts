@@ -26,7 +26,8 @@ const ISSUE_LOOKUP_QUERY =
 const COMMENT_CREATE_MUTATION =
   'mutation MexericaBotDispatchComment($issueId: String!, $body: String!) { commentCreate(input: { issueId: $issueId, body: $body }) { success comment { id } } }'
 const ISSUE_COMMENTS_QUERY =
-  'query MexericaBotDispatchComments($id: String!) { issue(id: $id) { comments(last: 30) { nodes { id body } } } }'
+  'query MexericaBotDispatchComments($id: String!, $before: String) { viewer { id } issue(id: $id) { comments(last: 100, before: $before) { nodes { id body createdAt user { id } botActor { id } } pageInfo { hasPreviousPage startCursor } } } }'
+const LINEAR_RECONCILE_MAX_PAGES = 10
 const TRANSIENT_LINEAR_ERROR = /\b(429|500|502|503|504)\b|rate limit|timeout|network|fetch/i
 
 export async function findLinearTeamsByOrganization(
@@ -113,31 +114,122 @@ export async function postLinearConfirmationComment(
   }
 }
 
+type LinearCommentNode = {
+  id?: string
+  body?: string | null
+  createdAt?: string | null
+  user?: { id?: string | null } | null
+  botActor?: { id?: string | null } | null
+}
+
+type LinearCommentsPage = {
+  viewer?: { id?: string | null } | null
+  issue?: {
+    comments?: {
+      nodes?: LinearCommentNode[]
+      pageInfo?: { hasPreviousPage?: boolean; startCursor?: string | null } | null
+    } | null
+  } | null
+}
+
+function isExpectedLinearAuthor(node: LinearCommentNode, expectedAuthorId: string): boolean {
+  return node.user?.id === expectedAuthorId || node.botActor?.id === expectedAuthorId
+}
+
+function isPageOlderThanSince(nodes: LinearCommentNode[], sinceMs: number | undefined): boolean {
+  if (sinceMs === undefined) return false
+  const oldestRaw = nodes[0]?.createdAt
+  const oldestMs = typeof oldestRaw === 'string' ? Date.parse(oldestRaw) : Number.NaN
+
+  return !Number.isNaN(oldestMs) && oldestMs < sinceMs
+}
+
+async function fetchLinearCommentsPage(
+  teamId: ObjectId,
+  binding: LinearWorkspaceBinding,
+  issueId: string,
+  before: string | undefined,
+): Promise<{
+  expectedAuthorId: string
+  nodes: LinearCommentNode[]
+  hasPreviousPage: boolean
+  startCursor: string | null
+}> {
+  let result: LinearCommentsPage
+
+  try {
+    result = await withLinearAccessToken(teamId, binding, (token) =>
+      linearGraphql<LinearCommentsPage>(token, ISSUE_COMMENTS_QUERY, {
+        id: issueId,
+        ...(before ? { before } : {}),
+      }),
+    )
+  } catch (error) {
+    if (error instanceof BotDispatchTransientError) throw error
+    throw new BotDispatchTransientError(
+      error instanceof Error ? error.message : 'Linear confirmation reconciliation failed',
+    )
+  }
+  const expectedAuthorId = result.viewer?.id ?? binding.accountId
+
+  if (!expectedAuthorId) {
+    throw new BotDispatchTransientError(
+      'Linear viewer identity is required to verify confirmation comment authorship',
+    )
+  }
+  const comments = result.issue?.comments
+
+  if (!comments || !Array.isArray(comments.nodes)) {
+    throw new BotDispatchTransientError('Linear comment reconciliation returned no comments data')
+  }
+
+  return {
+    expectedAuthorId,
+    nodes: comments.nodes,
+    hasPreviousPage: Boolean(comments.pageInfo?.hasPreviousPage),
+    startCursor: comments.pageInfo?.startCursor ?? null,
+  }
+}
+
+/**
+ * Reconcile an ambiguous prior confirmation attempt by paginating backwards
+ * through issue comments (`last: 100`, `before: startCursor`) and verifying
+ * authorship against the authenticated Linear viewer/binding account.
+ * Fails closed (`BotDispatchTransientError`) on any lookup error or incomplete
+ * pagination so a retry never posts a duplicate comment.
+ */
 export async function findLinearConfirmationComment(
   teamId: ObjectId,
   binding: LinearWorkspaceBinding,
   issueId: string,
   marker: string,
+  options?: { since?: Date },
 ): Promise<string | undefined> {
-  try {
-    const result = await withLinearAccessToken(teamId, binding, (token) =>
-      linearGraphql<{
-        issue?: { comments?: { nodes?: { id?: string; body?: string | null }[] } | null } | null
-      }>(token, ISSUE_COMMENTS_QUERY, { id: issueId }),
+  const sinceMs = options?.since?.getTime()
+  let before: string | undefined
+
+  for (let page = 1; page <= LINEAR_RECONCILE_MAX_PAGES; page += 1) {
+    const data = await fetchLinearCommentsPage(teamId, binding, issueId, before)
+    const match = data.nodes.find(
+      (node) =>
+        isExpectedLinearAuthor(node, data.expectedAuthorId) &&
+        typeof node.body === 'string' &&
+        node.body.includes(marker),
     )
-    const nodes = result.issue?.comments?.nodes ?? []
-    const match = nodes.find((node) => typeof node.body === 'string' && node.body.includes(marker))
 
-    return match?.id
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-
-    if (TRANSIENT_LINEAR_ERROR.test(message)) {
-      throw new BotDispatchTransientError(message)
+    if (typeof match?.id === 'string' && match.id) return match.id
+    if (isPageOlderThanSince(data.nodes, sinceMs) || !data.hasPreviousPage) return undefined
+    if (!data.startCursor) {
+      throw new BotDispatchTransientError(
+        'Linear confirmation comment pagination missing startCursor',
+      )
     }
-
-    return undefined
+    before = data.startCursor
   }
+
+  throw new BotDispatchTransientError(
+    'Linear confirmation comment reconciliation exceeded maximum page limit',
+  )
 }
 
 function resolveLinearIssueUrl(

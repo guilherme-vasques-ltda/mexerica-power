@@ -13,8 +13,21 @@ export {
   claimBotDispatchConfirmation,
   markBotDispatchConfirmed,
   releaseBotDispatchConfirmation,
+  runConfirmationOnce,
 } from './confirmation-state'
 export type { ClaimConfirmationOutcome } from './confirmation-state'
+export {
+  buildSessionDeliveryKey,
+  claimSessionDelivery,
+  markSessionDeliveryAdmitted,
+  markSessionDeliveryConfirmed,
+  releaseSessionDelivery,
+} from './session-delivery'
+export type {
+  ClaimSessionDeliveryOutcome,
+  SessionDeliveryClaimInput,
+  SessionDeliverySource,
+} from './session-delivery'
 export {
   botDispatchSessions,
   buildSessionReservationKey,
@@ -39,6 +52,7 @@ export type BotDispatchDeliveryDoc = BotDispatchDeliveryKey & {
   teamId: string
   ownerId: string
   status: BotDispatchDeliveryStatus
+  admittedBy?: 'bot_dispatch' | 'resource_webhook'
   leaseToken?: string
   leaseExpiresAt?: Date
   sessionId?: string
@@ -46,6 +60,7 @@ export type BotDispatchDeliveryDoc = BotDispatchDeliveryKey & {
   confirmationLeaseToken?: string
   confirmationLeaseExpiresAt?: Date
   confirmationAttempted?: true
+  confirmationAttemptedAt?: Date
   commentId?: string
   createdAt: Date
   updatedAt: Date

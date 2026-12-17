@@ -223,7 +223,7 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<LinearDispa
         const rkey = `${bot.sessionId}:${resource.key}`
         const existing = state.reservedSessions.get(rkey)
 
-        if (existing) return Promise.resolve(existing)
+        if (existing) return Promise.resolve({ kind: 'ok' as const, session: existing })
         const created: AgentConversation = {
           sessionId: `lin-work-${String(state.reservedSessions.size + 1)}`,
           userId: bot.userId,
@@ -241,8 +241,11 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<LinearDispa
 
         state.reservedSessions.set(rkey, created)
 
-        return Promise.resolve(created)
+        return Promise.resolve({ kind: 'ok' as const, session: created })
       },
+      claimSessionDelivery: () => Promise.resolve({ kind: 'claimed' as const, leaseToken: 'sd-1' }),
+      markSessionDeliveryAdmitted: () => Promise.resolve(true),
+      releaseSessionDelivery: () => Promise.resolve(),
       startTurn: (data, _target, text, source, metadata) => {
         if (state.turnThrows) return Promise.reject(new Error('queue down'))
         state.startedTurns.push({

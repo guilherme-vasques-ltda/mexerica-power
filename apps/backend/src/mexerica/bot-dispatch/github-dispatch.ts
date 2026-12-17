@@ -1,5 +1,5 @@
 import { getGithubAppSlug } from '@/lib/byos/github-app-auth'
-import { logError, logEvent } from '@/lib/observability'
+import { logEvent } from '@/lib/observability'
 
 import { resolveVerifiedActorUserId } from './auth'
 import {
@@ -10,14 +10,13 @@ import {
 } from './github-api'
 import { parseGithubDispatchEvent } from './github-parse'
 import {
-  BotDispatchTransientError,
-  buildConfirmationTag,
   claimBotDispatchConfirmation,
   isOwnDispatchedComment,
   markBotDispatchConfirmed,
   releaseBotDispatchConfirmation,
+  runConfirmationOnce,
 } from './idempotency'
-import { formatConfirmationComment, formatConfirmationMarker, resolveBotByHandle } from './parser'
+import { resolveBotByHandle } from './parser'
 import {
   buildExternalWebhookPrompt,
   dispatchTurnToBot,
@@ -83,18 +82,14 @@ function defaultGithubDeps(): GithubDispatchDeps {
     listTeamBots: (teamId) => listTeamBots(teamId),
     findBotResourceSessionIds: (teamId, bot, resourceKey) =>
       findBotResourceSessionIds(teamId, bot, resourceKey),
-    findExistingComment: (id, repo, num, marker) =>
-      findGithubConfirmationComment(id, repo, num, marker),
+    findExistingComment: (id, repo, num, marker, opts) =>
+      findGithubConfirmationComment(id, repo, num, marker, opts),
     postComment: (id, repo, num, body) => postGithubConfirmationComment(id, repo, num, body),
     claimConfirmation: (key) => claimBotDispatchConfirmation(key),
     markConfirmed: (key, leaseToken, commentId) =>
       markBotDispatchConfirmed(key, leaseToken, commentId),
     releaseConfirmation: (key, leaseToken) => releaseBotDispatchConfirmation(key, leaseToken),
   }
-}
-
-function ignoreReleaseError(): void {
-  return
 }
 
 function resolveGithubDeps(deps?: Partial<GithubDispatchDeps>): GithubDispatchDeps {
@@ -120,30 +115,42 @@ async function postGithubConfirmationOnce(args: {
 }): Promise<void> {
   const { deps, parsed, deliveryKey, botTitle, sessionId } = args
   const { installationId, repository, issueNumber } = parsed
-  const claim = await deps.claimConfirmation(deliveryKey)
 
-  if (claim.kind !== 'claimed') return
-  const deliveryTag = buildConfirmationTag(deliveryKey)
-  const marker = formatConfirmationMarker(deliveryTag)
+  await runConfirmationOnce({
+    deliveryKey,
+    botTitle,
+    sessionId,
+    claimConfirmation: deps.claimConfirmation,
+    markConfirmed: deps.markConfirmed,
+    releaseConfirmation: deps.releaseConfirmation,
+    findExisting: (marker, since) =>
+      deps.findExistingComment(installationId, repository, issueNumber, marker, {
+        appSlug: deps.appSlug,
+        since,
+      }),
+    postNew: (body) => deps.postComment(installationId, repository, issueNumber, body),
+    logEventName: 'mexerica.bot_dispatch.github.comment_failed',
+    logFields: { installation_id: installationId, repository, issue_number: issueNumber },
+  })
+}
 
-  try {
-    const existingId = claim.needsReconcile
-      ? await deps.findExistingComment(installationId, repository, issueNumber, marker)
-      : undefined
-    const body = formatConfirmationComment(botTitle, sessionId, deliveryTag)
-    const commentId =
-      existingId ?? (await deps.postComment(installationId, repository, issueNumber, body))
+const BLOCK_FALLBACK_REASONS = new Set(['actor_denied', 'credential_denied', 'ambiguous_session'])
 
-    await deps.markConfirmed(deliveryKey, claim.leaseToken, commentId)
-  } catch (error) {
-    await deps.releaseConfirmation(deliveryKey, claim.leaseToken).catch(ignoreReleaseError)
-    logError('mexerica.bot_dispatch.github.comment_failed', error, {
-      installation_id: installationId,
-      repository,
-      issue_number: issueNumber,
-      session_id: sessionId,
-    })
-    if (error instanceof BotDispatchTransientError) throw error
+async function recordBlockedSessions(args: {
+  outcome: Awaited<ReturnType<typeof dispatchTurnToBot>>
+  teamId: string
+  bot: AgentConversation
+  resourceKey: string
+  deps: GithubDispatchDeps
+  handledSessionIds: Set<string>
+}): Promise<void> {
+  const { outcome, teamId, bot, resourceKey, deps, handledSessionIds } = args
+
+  if (outcome.handledSessionId) handledSessionIds.add(outcome.handledSessionId)
+  for (const sessionId of outcome.blockedSessionIds ?? []) handledSessionIds.add(sessionId)
+  if (!outcome.reason || !BLOCK_FALLBACK_REASONS.has(outcome.reason)) return
+  for (const sessionId of await deps.findBotResourceSessionIds(teamId, bot, resourceKey)) {
+    handledSessionIds.add(sessionId)
   }
 }
 
@@ -194,12 +201,14 @@ async function dispatchGithubTeamTargets(
       deps: deps.turnDeps,
     })
 
-    if (outcome.handledSessionId) handledSessionIds.add(outcome.handledSessionId)
-    if (outcome.reason === 'actor_denied' || outcome.reason === 'credential_denied') {
-      const blocked = await deps.findBotResourceSessionIds(teamId, bot, parsed.resource.key)
-
-      for (const sessionId of blocked) handledSessionIds.add(sessionId)
-    }
+    await recordBlockedSessions({
+      outcome,
+      teamId,
+      bot,
+      resourceKey: parsed.resource.key,
+      deps,
+      handledSessionIds,
+    })
     if (outcome.dispatched && outcome.sessionId) {
       dispatched.push({
         teamId,
@@ -209,17 +218,15 @@ async function dispatchGithubTeamTargets(
       })
     }
     if (!outcome.commentNeeded || !outcome.sessionId) continue
-    const deliveryKey = {
-      provider: 'github' as const,
-      deliveryId,
-      resourceKey: parsed.resource.key,
-      botId: bot.sessionId,
-    }
-
     await postGithubConfirmationOnce({
       deps,
       parsed,
-      deliveryKey,
+      deliveryKey: {
+        provider: 'github',
+        deliveryId,
+        resourceKey: parsed.resource.key,
+        botId: bot.sessionId,
+      },
       botTitle: bot.title,
       sessionId: outcome.sessionId,
     })

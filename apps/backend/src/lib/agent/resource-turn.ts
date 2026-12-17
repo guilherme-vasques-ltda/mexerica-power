@@ -4,6 +4,7 @@ import { logEvent } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
 import { noteBergaResourceEvent } from '@/mexerica/berga/brief-signals'
 import {
+  claimResourceBatchEvents,
   formatFencedResourceBatch,
   isBotResourceBatch,
   recordResourceBatchReceipts,
@@ -34,22 +35,26 @@ export async function executeResourceBatch(batch: ResourceTurn[], notify = notif
 
   for (const data of batch) {
     if (data.sessionId !== owner.sessionId) throw new Error('Mixed resource sessions')
-    const cacheKey = `${data.resourceId}:${data.actorUserId ?? ''}:${data.automated ? '1' : '0'}`
+    const cacheKey = `${data.resourceId}:${data.actorUserId ?? ''}:${data.githubActorLogin ?? ''}:${data.githubSenderId ?? ''}:${data.botSessionId ?? ''}:${data.automated ? '1' : '0'}`
 
     if (!checked.has(cacheKey)) checked.set(cacheKey, await authorizedResourceTurn(data))
     const authorized = checked.get(cacheKey)
 
     if (authorized) events.push({ ...authorized, data })
   }
-  const first = events[0]
+  const initial = events[0]
+
+  if (!initial) return
+  const admitted = await claimResourceBatchEvents(initial.conversation, events)
+  const first = admitted[0]
 
   if (!first) return
   const { conversation, resource } = first
-  const single = events.length === 1
-  const botBatch = isBotResourceBatch(conversation, events)
+  const single = admitted.length === 1
+  const botBatch = isBotResourceBatch(conversation, admitted)
   const summary = botBatch
-    ? formatFencedResourceBatch(conversation, events)
-    : events
+    ? formatFencedResourceBatch(conversation, admitted)
+    : admitted
         .map(
           ({ data, resource: link }) =>
             (single ? data.summary : link.url + ' — ' + data.summary) +
@@ -74,7 +79,7 @@ export async function executeResourceBatch(batch: ResourceTurn[], notify = notif
       'agent.resource',
       systemSender('github', 'GitHub', !botBatch && single ? resource.url : undefined),
     )
-    await recordResourceBatchReceipts(conversation, events)
+    await recordResourceBatchReceipts(conversation, admitted)
   } catch (error) {
     if (!(error instanceof AppError && error.code === 'runtime_not_found')) throw error
 

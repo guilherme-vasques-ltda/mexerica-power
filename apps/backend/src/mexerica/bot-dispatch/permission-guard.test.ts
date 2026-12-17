@@ -266,6 +266,7 @@ useDb({
       }
       if (name === 'mexerica_bot_dispatch_sessions') {
         return {
+          findOne: (filter: { _id: string }) => Promise.resolve(sessions.get(filter._id) ?? null),
           findOneAndUpdate: (
             filter: { _id: string },
             update: { $setOnInsert?: Record<string, unknown> },
@@ -462,7 +463,8 @@ describe('lease-token delivery recovery, confirmation reservation & existing ses
       'prompt',
     )
 
-    expect(adopted?.sessionId).toBe('pre-existing-work')
+    expect(adopted.kind).toBe('ok')
+    if (adopted.kind === 'ok') expect(adopted.session.sessionId).toBe('pre-existing-work')
 
     // Migrated session whose link lives ONLY in agent_resource_links (absent from agent_conversations.linkedResources) is also adopted.
     const migratedOid = new ObjectId()
@@ -498,6 +500,47 @@ describe('lease-token delivery recovery, confirmation reservation & existing ses
       'prompt',
     )
 
-    expect(adoptedMigrated?.sessionId).toBe('migrated-work')
+    expect(adoptedMigrated.kind).toBe('ok')
+    if (adoptedMigrated.kind === 'ok')
+      expect(adoptedMigrated.session.sessionId).toBe('migrated-work')
+
+    // Two active eligible sessions (including via agent_resource_links) return explicit ambiguity with ALL candidate IDs.
+    const secondMigratedOid = new ObjectId()
+
+    conversations.set('migrated-work-2', {
+      _id: secondMigratedOid,
+      sessionId: 'migrated-work-2',
+      userId: 'owner-1',
+      teamId: 'team-1',
+      parentSessionId: 'bot-1',
+      resourceLinkRevision: 1,
+    })
+    migratedLinks.push({
+      conversationId: secondMigratedOid,
+      sessionId: 'migrated-work-2',
+      teamId: 'team-1',
+      resource: { id: 'r-mig-2', key: 'github/1/2/100', provider: 'github', integrationId: '1' },
+    })
+    const ambiguous = await ensureBotWorkSession(
+      bot,
+      {
+        key: 'github/1/2/100',
+        provider: 'github',
+        integrationId: '1',
+        resourceId: '2/100',
+        repository: 'acme/app',
+        number: 100,
+        title: 'Ambiguous PR',
+        state: 'open',
+        url: 'https://github.com/acme/app/pull/100',
+      },
+      'acme/app#100',
+      'prompt',
+    )
+
+    expect(ambiguous).toEqual({
+      kind: 'ambiguous',
+      candidateSessionIds: ['migrated-work', 'migrated-work-2'],
+    })
   })
 })

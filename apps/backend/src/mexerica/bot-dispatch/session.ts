@@ -1,130 +1,21 @@
-import { createHash } from 'node:crypto'
-
-import { startConversationTurn } from '@/lib/agent/conversation-turn'
 import { systemSender } from '@/lib/agent/message-metadata'
-import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
-import { logError, logEvent } from '@/lib/observability'
+import { logEvent } from '@/lib/observability'
 
 import { canActorDispatchBot } from './auth'
-import {
-  BotDispatchTransientError,
-  claimBotDispatchConfirmation,
-  claimBotDispatchDelivery,
-  findAcceptedDelivery,
-  markBotDispatchConfirmed,
-  markBotDispatchDispatched,
-  releaseBotDispatchConfirmation,
-  releaseBotDispatchDelivery,
-  renewBotDispatchLease,
-} from './idempotency'
-import { canonicalGithubDeliveryMessageId } from './resource-guard'
-import { ensureBotWorkSession } from './work-session'
+import { BotDispatchTransientError } from './idempotency'
+import { buildTurnMessageId, defaultTurnDeps } from './session-deps'
 
-import type {
-  AcceptedDeliveryReceipt,
-  BotDispatchDeliveryKey,
-  BotDispatchProvider,
-  ClaimConfirmationOutcome,
-  ClaimDeliveryOutcome,
-} from './idempotency'
-import type { SessionResourceDraft } from './work-session'
+import type { BotDispatchDeliveryKey } from './idempotency'
+import type { BotTurnDeps, DispatchBotTurnResult, DispatchTurnInput } from './session-deps'
 import type { AgentConversation } from '@/lib/agent/db'
-import type { SessionResource } from '@/lib/agent/session-resources'
 
 export { buildExternalWebhookPrompt, MAX_TOTAL_PROMPT_CHARS } from './prompt'
+export type { BotTurnDeps, DispatchBotTurnResult, DispatchTurnInput } from './session-deps'
 export { ensureBotWorkSession, findBotResourceSessionIds, listTeamBots } from './work-session'
-export type { SessionResourceDraft } from './work-session'
+export type { EnsureBotWorkSessionResult, SessionResourceDraft } from './work-session'
 
 function ignoreNonFatalError(): void {
   return
-}
-
-export type BotTurnDeps = {
-  checkCredentialAllowed: (
-    bot: AgentConversation,
-    resource: Pick<SessionResource, 'provider' | 'integrationId'>,
-    actorId: string,
-  ) => Promise<boolean>
-  findAcceptedDelivery: (key: BotDispatchDeliveryKey) => Promise<AcceptedDeliveryReceipt | null>
-  claimDelivery: (
-    key: BotDispatchDeliveryKey & { teamId: string; ownerId: string },
-  ) => Promise<ClaimDeliveryOutcome>
-  renewLease: (key: BotDispatchDeliveryKey, leaseToken: string) => Promise<boolean>
-  releaseDelivery: (key: BotDispatchDeliveryKey, leaseToken: string) => Promise<void>
-  markDispatched: (
-    key: BotDispatchDeliveryKey,
-    sessionId: string,
-    leaseToken: string,
-  ) => Promise<boolean>
-  claimConfirmation: (key: BotDispatchDeliveryKey) => Promise<ClaimConfirmationOutcome>
-  markConfirmed: (
-    key: BotDispatchDeliveryKey,
-    leaseToken: string,
-    commentId?: string,
-  ) => Promise<void>
-  releaseConfirmation: (key: BotDispatchDeliveryKey, leaseToken: string) => Promise<void>
-  ensureLinkedSession: (
-    bot: AgentConversation,
-    resource: SessionResourceDraft,
-    sessionTitle: string,
-    firstMessage: string,
-  ) => Promise<AgentConversation | null>
-  startTurn: typeof startConversationTurn
-}
-
-// Wrap module imports in arrow calls so Bun test doubles resolve live bindings
-// regardless of file import order across shared test buckets.
-function defaultTurnDeps(): BotTurnDeps {
-  return {
-    checkCredentialAllowed: (bot, resource, actorId) =>
-      resourceCredentialAllowed(bot, resource, actorId),
-    findAcceptedDelivery: (key) => findAcceptedDelivery(key),
-    claimDelivery: (key) => claimBotDispatchDelivery(key),
-    renewLease: (key, leaseToken) => renewBotDispatchLease(key, leaseToken),
-    releaseDelivery: (key, leaseToken) => releaseBotDispatchDelivery(key, leaseToken),
-    markDispatched: (key, sessionId, leaseToken) =>
-      markBotDispatchDispatched(key, sessionId, leaseToken),
-    claimConfirmation: (key) => claimBotDispatchConfirmation(key),
-    markConfirmed: (key, leaseToken, commentId) =>
-      markBotDispatchConfirmed(key, leaseToken, commentId),
-    releaseConfirmation: (key, leaseToken) => releaseBotDispatchConfirmation(key, leaseToken),
-    ensureLinkedSession: (bot, resource, title, firstMessage) =>
-      ensureBotWorkSession(bot, resource, title, firstMessage),
-    startTurn: (...args) => startConversationTurn(...args),
-  }
-}
-
-export type DispatchBotTurnResult = {
-  dispatched: boolean
-  sessionId?: string
-  handledSessionId?: string
-  commentNeeded: boolean
-  reason?: 'actor_denied' | 'credential_denied' | 'duplicate_delivery' | 'session_unavailable'
-}
-
-export type DispatchTurnInput = {
-  provider: BotDispatchProvider
-  deliveryId: string
-  resourceKey: string
-  resource: SessionResourceDraft
-  bot: AgentConversation
-  verifiedActorUserId: string | null
-  sessionTitle: string
-  promptText: string
-  deps?: Partial<BotTurnDeps>
-}
-
-function buildTurnMessageId(
-  provider: BotDispatchProvider,
-  deliveryId: string,
-  sessionId: string,
-  botId: string,
-): string {
-  if (provider === 'github') return canonicalGithubDeliveryMessageId(sessionId, deliveryId)
-
-  return createHash('sha256')
-    .update(JSON.stringify(['mexerica-bot-dispatch', provider, deliveryId, sessionId, botId]))
-    .digest('hex')
 }
 
 async function authorizeTurnDispatch(
@@ -166,42 +57,46 @@ async function authorizeTurnDispatch(
   return null
 }
 
-async function runClaimedTurn(
+/**
+ * Durably persist or finish admission of the turn BEFORE marking the webhook
+ * delivery dispatched and returning HTTP 200/204, so process shutdown right
+ * after ACK can never lose an idle session's turn.
+ */
+async function admitTurnDurably(
   input: DispatchTurnInput,
   deps: BotTurnDeps,
-  deliveryKey: BotDispatchDeliveryKey,
-  leaseToken: string,
-): Promise<DispatchBotTurnResult> {
-  const session = await deps.ensureLinkedSession(
-    input.bot,
-    input.resource,
-    input.sessionTitle,
-    input.promptText,
-  )
-
-  if (!session?.teamId) {
-    await deps.releaseDelivery(deliveryKey, leaseToken).catch(ignoreNonFatalError)
-
-    return { dispatched: false, commentNeeded: false, reason: 'session_unavailable' }
-  }
-  if (!(await deps.renewLease(deliveryKey, leaseToken))) {
-    throw new BotDispatchTransientError('Lost webhook dispatch lease before starting turn')
-  }
-  const messageId = buildTurnMessageId(
-    input.provider,
-    input.deliveryId,
-    session.sessionId,
-    input.bot.sessionId,
-  )
+  session: AgentConversation & { teamId: string },
+  messageId: string,
+): Promise<void> {
   const senderName = input.provider === 'github' ? 'GitHub Webhook' : 'Linear Webhook'
+  const locale = session.metadata?.locale ?? 'en-US'
+
+  if (deps.enqueueTurn) {
+    await deps.enqueueTurn({
+      sessionId: session.sessionId,
+      userId: session.userId,
+      teamId: session.teamId,
+      messageId,
+      locale,
+      promptText: input.promptText,
+      provider: input.provider,
+      senderName,
+      botSessionId: input.bot.sessionId,
+      deliveryId: input.deliveryId,
+      resourceKey: input.resourceKey,
+      ...(input.verifiedActorUserId ? { verifiedActorUserId: input.verifiedActorUserId } : {}),
+    })
+
+    return
+  }
   // Omit provider resourceUrl from systemSender metadata so no external URL renders before fenceUntrusted.
-  const { run } = await deps.startTurn(
+  const { status, run } = await deps.startTurn(
     {
       userId: session.userId,
       teamId: session.teamId,
       targetSessionId: session.sessionId,
       messageId,
-      locale: session.metadata?.locale ?? 'en-US',
+      locale,
     },
     session,
     input.promptText,
@@ -209,13 +104,96 @@ async function runClaimedTurn(
     systemSender(`mexerica-webhook:${input.provider}`, senderName),
   )
 
-  void run.catch((error: unknown) => {
-    logError('mexerica.bot_dispatch.turn_run_failed', error, {
-      provider: input.provider,
-      session_id: session.sessionId,
-      bot_session_id: input.bot.sessionId,
-    })
+  // Idle sessions are not yet parked in a durable queue when startTurn returns 'started':
+  // await completion before ACKing so shutdown post-ACK cannot drop the turn.
+  if (status === 'started') await run
+}
+
+async function runClaimedTurn(
+  input: DispatchTurnInput,
+  deps: BotTurnDeps,
+  deliveryKey: BotDispatchDeliveryKey,
+  leaseToken: string,
+): Promise<DispatchBotTurnResult> {
+  const ensured = await deps.ensureLinkedSession(
+    input.bot,
+    input.resource,
+    input.sessionTitle,
+    input.promptText,
+  )
+
+  if (ensured.kind === 'ambiguous') {
+    await deps.releaseDelivery(deliveryKey, leaseToken).catch(ignoreNonFatalError)
+
+    return {
+      dispatched: false,
+      blockedSessionIds: ensured.candidateSessionIds,
+      commentNeeded: false,
+      reason: 'ambiguous_session',
+    }
+  }
+  if (ensured.kind !== 'ok' || !ensured.session.teamId) {
+    await deps.releaseDelivery(deliveryKey, leaseToken).catch(ignoreNonFatalError)
+
+    return { dispatched: false, commentNeeded: false, reason: 'session_unavailable' }
+  }
+  const session = ensured.session as AgentConversation & { teamId: string }
+  const sessionClaim = await deps.claimSessionDelivery({
+    provider: input.provider,
+    deliveryId: input.deliveryId,
+    sessionId: session.sessionId,
+    resourceKey: input.resourceKey,
+    botId: input.bot.sessionId,
+    teamId: session.teamId,
+    ownerId: session.userId,
+    source: 'bot_dispatch',
   })
+
+  if (sessionClaim.kind === 'already_admitted') {
+    await deps.releaseDelivery(deliveryKey, leaseToken).catch(ignoreNonFatalError)
+
+    return {
+      dispatched: false,
+      sessionId: session.sessionId,
+      handledSessionId: session.sessionId,
+      commentNeeded: false,
+      reason: 'duplicate_delivery',
+    }
+  }
+  if (sessionClaim.kind === 'in_flight') {
+    throw new BotDispatchTransientError('Webhook session delivery is currently in flight')
+  }
+
+  try {
+    if (!(await deps.renewLease(deliveryKey, leaseToken))) {
+      throw new BotDispatchTransientError('Lost webhook dispatch lease before starting turn')
+    }
+    const messageId = buildTurnMessageId(
+      input.provider,
+      input.deliveryId,
+      session.sessionId,
+      input.bot.sessionId,
+    )
+
+    await admitTurnDurably(input, deps, session, messageId)
+  } catch (error) {
+    await deps
+      .releaseSessionDelivery(
+        input.provider,
+        input.deliveryId,
+        session.sessionId,
+        sessionClaim.leaseToken,
+      )
+      .catch(ignoreNonFatalError)
+    throw error
+  }
+
+  await deps.markSessionDeliveryAdmitted(
+    input.provider,
+    input.deliveryId,
+    session.sessionId,
+    sessionClaim.leaseToken,
+  )
   const marked = await deps.markDispatched(deliveryKey, session.sessionId, leaseToken)
 
   if (!marked) {

@@ -34,29 +34,41 @@ export async function listTeamBots(teamId: string): Promise<AgentConversation[]>
     .toArray()
 }
 
+export type EnsureBotWorkSessionResult =
+  | { kind: 'ok'; session: AgentConversation }
+  | { kind: 'ambiguous'; candidateSessionIds: string[] }
+  | { kind: 'unavailable' }
+
 type ExistingSessionLookup =
-  { kind: 'none' } | { kind: 'unique'; sessionId: string } | { kind: 'ambiguous'; count: number }
+  | { kind: 'none' }
+  | { kind: 'unique'; sessionId: string }
+  | { kind: 'ambiguous'; candidateSessionIds: string[] }
 
 /**
  * Reuse `linkedConversations(resourceKey)` so both legacy `linkedResources` and
  * migrated `agent_resource_links` sessions are discovered before atomic upsert.
+ * Collects EVERY candidate ID on ambiguity so fallback wakeups can block them all.
  */
 async function findExistingActiveBotWorkSession(
   bot: AgentConversation,
   teamId: string,
   resourceKey: string,
 ): Promise<ExistingSessionLookup> {
-  const matches: string[] = []
+  const matches = new Set<string>()
 
   for await (const conv of linkedConversations(resourceKey)) {
     if (conv.archivedAt) continue
     if (conv.teamId !== teamId || conv.userId !== bot.userId) continue
     if (conv.parentSessionId !== bot.sessionId) continue
-    matches.push(conv.sessionId)
-    if (matches.length > 1) return { kind: 'ambiguous', count: matches.length }
+    matches.add(conv.sessionId)
   }
 
-  return matches[0] ? { kind: 'unique', sessionId: matches[0] } : { kind: 'none' }
+  if (matches.size === 0) return { kind: 'none' }
+  const [only] = matches
+
+  if (matches.size === 1 && only) return { kind: 'unique', sessionId: only }
+
+  return { kind: 'ambiguous', candidateSessionIds: [...matches] }
 }
 
 /** Collect any reserved or linked active session IDs for a Bot + resource (legacy and migrated links). */
@@ -142,25 +154,35 @@ export async function ensureBotWorkSession(
   resourceDraft: SessionResourceDraft,
   sessionTitle: string,
   firstMessage: string,
-): Promise<AgentConversation | null> {
+): Promise<EnsureBotWorkSessionResult> {
   if (!bot.teamId || !bot.agentRuntime) {
     logEvent('warn', 'mexerica.bot_dispatch.bot_missing_runtime', {
       bot_session_id: bot.sessionId,
       team_id: bot.teamId,
     })
 
-    return null
+    return { kind: 'unavailable' }
   }
   const existingLookup = await findExistingActiveBotWorkSession(bot, bot.teamId, resourceDraft.key)
 
   if (existingLookup.kind === 'ambiguous') {
+    const blocked = new Set(existingLookup.candidateSessionIds)
+    const reserved = await botDispatchSessions().findOne(
+      { _id: buildSessionReservationKey(bot.teamId, bot.sessionId, resourceDraft.key) },
+      { projection: { sessionId: 1 } },
+    )
+
+    if (reserved?.sessionId) blocked.add(reserved.sessionId)
+    const candidateSessionIds = [...blocked]
+
     logEvent('warn', 'mexerica.bot_dispatch.ambiguous_existing_sessions', {
       bot_session_id: bot.sessionId,
       team_id: bot.teamId,
       resource_key: resourceDraft.key,
+      candidate_count: candidateSessionIds.length,
     })
 
-    return null
+    return { kind: 'ambiguous', candidateSessionIds }
   }
   const candidateSessionId =
     existingLookup.kind === 'unique' ? existingLookup.sessionId : randomUUID()
@@ -186,7 +208,7 @@ export async function ensureBotWorkSession(
       resource,
     )
 
-    return { ...existing, webhookDispatched: true }
+    return { kind: 'ok', session: { ...existing, webhookDispatched: true } }
   }
   const sessionId = existing?.archivedAt
     ? await replaceArchivedBotResourceSession({
@@ -197,8 +219,7 @@ export async function ensureBotWorkSession(
         nextSessionId: randomUUID(),
       })
     : initialWinner
-
-  return openReservedWorkSession({
+  const session = await openReservedWorkSession({
     bot,
     teamId: bot.teamId,
     agentRuntime: bot.agentRuntime,
@@ -207,4 +228,6 @@ export async function ensureBotWorkSession(
     sessionTitle,
     firstMessage,
   })
+
+  return { kind: 'ok', session }
 }

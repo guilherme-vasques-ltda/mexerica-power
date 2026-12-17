@@ -3,12 +3,11 @@ import { logError, logEvent } from '@/lib/observability'
 
 import { resolveVerifiedActorUserId } from './auth'
 import {
-  BotDispatchTransientError,
-  buildConfirmationTag,
   claimBotDispatchConfirmation,
   isOwnDispatchedComment,
   markBotDispatchConfirmed,
   releaseBotDispatchConfirmation,
+  runConfirmationOnce,
 } from './idempotency'
 import {
   buildLinearResource,
@@ -18,7 +17,7 @@ import {
   postLinearConfirmationComment,
 } from './linear-api'
 import { parseLinearDispatchEvent } from './linear-parse'
-import { formatConfirmationComment, formatConfirmationMarker, resolveBotByHandle } from './parser'
+import { resolveBotByHandle } from './parser'
 import { buildExternalWebhookPrompt, dispatchTurnToBot, listTeamBots } from './session'
 
 import type { BotDispatchDeliveryKey } from './idempotency'
@@ -59,6 +58,7 @@ export type LinearDispatchedEntry = {
 
 export type LinearDispatchResult = {
   dispatched: LinearDispatchedEntry[]
+  blockedSessionIds?: ReadonlySet<string>
   skippedReason?:
     | 'not_actionable'
     | 'own_comment'
@@ -77,8 +77,8 @@ function defaultLinearDeps(): LinearDispatchDeps {
     fetchIssueSnapshot: (teamId, binding, issueId) =>
       fetchLinearIssueSnapshot(teamId, binding, issueId),
     listTeamBots: (teamId) => listTeamBots(teamId),
-    findExistingComment: (teamId, binding, issueId, marker) =>
-      findLinearConfirmationComment(teamId, binding, issueId, marker),
+    findExistingComment: (teamId, binding, issueId, marker, opts) =>
+      findLinearConfirmationComment(teamId, binding, issueId, marker, opts),
     postComment: (teamId, binding, issueId, body) =>
       postLinearConfirmationComment(teamId, binding, issueId, body),
     claimConfirmation: (key) => claimBotDispatchConfirmation(key),
@@ -86,10 +86,6 @@ function defaultLinearDeps(): LinearDispatchDeps {
       markBotDispatchConfirmed(key, leaseToken, commentId),
     releaseConfirmation: (key, leaseToken) => releaseBotDispatchConfirmation(key, leaseToken),
   }
-}
-
-function ignoreReleaseError(): void {
-  return
 }
 
 function resolveLinearDeps(deps?: Partial<LinearDispatchDeps>): LinearDispatchDeps {
@@ -117,35 +113,20 @@ async function postLinearConfirmationOnce(args: {
   sessionId: string
 }): Promise<void> {
   const { deps, teamId, teamIdHex, binding, issueId, deliveryKey, botTitle, sessionId } = args
-  const claim = await deps.claimConfirmation(deliveryKey)
 
-  if (claim.kind !== 'claimed') return
-  const deliveryTag = buildConfirmationTag(deliveryKey)
-  const marker = formatConfirmationMarker(deliveryTag)
-
-  try {
-    const existingId = claim.needsReconcile
-      ? await deps.findExistingComment(teamId, binding, issueId, marker)
-      : undefined
-    const commentId =
-      existingId ??
-      (await deps.postComment(
-        teamId,
-        binding,
-        issueId,
-        formatConfirmationComment(botTitle, sessionId, deliveryTag),
-      ))
-
-    await deps.markConfirmed(deliveryKey, claim.leaseToken, commentId)
-  } catch (error) {
-    await deps.releaseConfirmation(deliveryKey, claim.leaseToken).catch(ignoreReleaseError)
-    logError('mexerica.bot_dispatch.linear.comment_failed', error, {
-      team_id: teamIdHex,
-      issue_id: issueId,
-      session_id: sessionId,
-    })
-    if (error instanceof BotDispatchTransientError) throw error
-  }
+  await runConfirmationOnce({
+    deliveryKey,
+    botTitle,
+    sessionId,
+    claimConfirmation: deps.claimConfirmation,
+    markConfirmed: deps.markConfirmed,
+    releaseConfirmation: deps.releaseConfirmation,
+    findExisting: (marker, since) =>
+      deps.findExistingComment(teamId, binding, issueId, marker, { since }),
+    postNew: (body) => deps.postComment(teamId, binding, issueId, body),
+    logEventName: 'mexerica.bot_dispatch.linear.comment_failed',
+    logFields: { team_id: teamIdHex, issue_id: issueId },
+  })
 }
 
 async function dispatchLinearTeamTargets(
@@ -153,7 +134,7 @@ async function dispatchLinearTeamTargets(
   parsed: ParsedLinearDispatchEvent,
   verifiedActorUserId: string,
   deps: LinearDispatchDeps,
-): Promise<LinearDispatchedEntry[]> {
+): Promise<{ dispatched: LinearDispatchedEntry[]; blockedSessionIds: Set<string> }> {
   const { teamId, binding } = match
   const teamIdHex = teamId.toHexString()
   const needsSnapshot = !parsed.issueTitle || !parsed.issueUrl?.startsWith('https://linear.app/')
@@ -170,6 +151,7 @@ async function dispatchLinearTeamTargets(
   const resource = buildLinearResource(binding, parsed, snapshot)
   const bots = await deps.listTeamBots(teamIdHex)
   const dispatched: LinearDispatchedEntry[] = []
+  const blockedSessionIds = new Set<string>()
 
   for (const target of parsed.targets) {
     const resolution = resolveBotByHandle(bots, target.handle)
@@ -205,6 +187,9 @@ async function dispatchLinearTeamTargets(
       deps: deps.turnDeps,
     })
 
+    if (outcome.blockedSessionIds) {
+      for (const sessionId of outcome.blockedSessionIds) blockedSessionIds.add(sessionId)
+    }
     if (outcome.dispatched && outcome.sessionId) {
       dispatched.push({
         teamId: teamIdHex,
@@ -231,7 +216,7 @@ async function dispatchLinearTeamTargets(
     })
   }
 
-  return dispatched
+  return { dispatched, blockedSessionIds }
 }
 
 export async function dispatchLinearBotWebhook(
@@ -289,7 +274,15 @@ export async function dispatchLinearBotWebhook(
     return { dispatched: [], skippedReason: 'unauthorized_actor' }
   }
 
-  const dispatched = await dispatchLinearTeamTargets(match, parsed, verifiedActorUserId, resolved)
+  const { dispatched, blockedSessionIds } = await dispatchLinearTeamTargets(
+    match,
+    parsed,
+    verifiedActorUserId,
+    resolved,
+  )
 
-  return { dispatched }
+  return {
+    dispatched,
+    ...(blockedSessionIds.size > 0 ? { blockedSessionIds } : {}),
+  }
 }

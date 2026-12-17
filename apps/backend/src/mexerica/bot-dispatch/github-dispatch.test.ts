@@ -217,7 +217,7 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<GithubDispa
         const rkey = `${bot.sessionId}:${resource.key}`
         const existing = state.reservedSessions.get(rkey)
 
-        if (existing) return Promise.resolve(existing)
+        if (existing) return Promise.resolve({ kind: 'ok' as const, session: existing })
         const created: AgentConversation = {
           sessionId: `work-${String(state.reservedSessions.size + 1)}`,
           userId: bot.userId,
@@ -235,8 +235,11 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<GithubDispa
 
         state.reservedSessions.set(rkey, created)
 
-        return Promise.resolve(created)
+        return Promise.resolve({ kind: 'ok' as const, session: created })
       },
+      claimSessionDelivery: () => Promise.resolve({ kind: 'claimed' as const, leaseToken: 'sd-1' }),
+      markSessionDeliveryAdmitted: () => Promise.resolve(true),
+      releaseSessionDelivery: () => Promise.resolve(),
       startTurn: (data, _target, text, source, metadata) => {
         if (state.turnThrows) return Promise.reject(new Error('Redis unavailable'))
         state.startedTurns.push({
@@ -521,7 +524,9 @@ describe('GitHub bot dispatch — lease idempotency, retries, and anti-loop', ()
     ).rejects.toBeInstanceOf(BotDispatchTransientError)
     expect(state.postedComments).toEqual([])
 
-    // Provider accepts POST, then Mongo receipt write fails: retry reconciles existing comment without reposting!
+    // Provider accepts POST, then Mongo receipt write fails:
+    // if reconciliation lookup fails transiently, it MUST NOT repost a duplicate comment;
+    // once reconciliation succeeds, it reuses the existing comment without reposting!
     state.markDispatchedAllowed = true
     state.markConfirmedThrows = true
     await expect(
@@ -530,8 +535,89 @@ describe('GitHub bot dispatch — lease idempotency, retries, and anti-loop', ()
     expect(state.postedComments).toHaveLength(1)
 
     state.markConfirmedThrows = false
+    await expect(
+      dispatchGithubBotWebhook('issue_comment', payload, 'del-reconcile', {
+        ...makeDeps(),
+        findExistingComment: () =>
+          Promise.reject(new BotDispatchTransientError('GitHub comments API 503')),
+      }),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+    expect(state.postedComments).toHaveLength(1)
+
     await dispatchGithubBotWebhook('issue_comment', payload, 'del-reconcile', makeDeps())
     expect(state.postedComments).toHaveLength(1)
     expect(state.ownCommentIds.has('gh-comment-1')).toBe(true)
+  })
+
+  test('awaits durable turn admission (enqueueTurn or idle startTurn run) BEFORE markDispatched and ACK', async () => {
+    const payload = {
+      ...baseRepo,
+      action: 'created',
+      issue: { number: 42, title: 'Durable ACK' },
+      comment: { id: 302, body: '@mexerica qa-bot run' },
+    }
+    const events: string[] = []
+    let releaseRun!: () => void
+    const deferredRun = new Promise<string>((resolve) => {
+      releaseRun = () => resolve('end_turn')
+    })
+    const baseDeps = makeDeps()
+    const promise = dispatchGithubBotWebhook('issue_comment', payload, 'del-idle-ack', {
+      ...baseDeps,
+      turnDeps: {
+        ...baseDeps.turnDeps,
+        startTurn: () => {
+          events.push('startTurn')
+
+          return Promise.resolve({ status: 'started', run: deferredRun })
+        },
+        markDispatched: (key, sessionId, leaseToken) => {
+          events.push('markDispatched')
+
+          return baseDeps.turnDeps!.markDispatched!(key, sessionId, leaseToken)
+        },
+      },
+    })
+
+    await new Promise((resolve) => setTimeout(resolve, 15))
+    expect(events).toEqual(['startTurn'])
+    releaseRun()
+    const result = await promise
+
+    expect(result.dispatched).toHaveLength(1)
+    expect(events).toEqual(['startTurn', 'markDispatched'])
+
+    // With durable queue (`enqueueTurn`), enqueueTurn is awaited before markDispatched and fails closed on error.
+    const queueEvents: string[] = []
+    const queuedDeps = makeDeps()
+    const okQueued = await dispatchGithubBotWebhook('issue_comment', payload, 'del-queue-ack', {
+      ...queuedDeps,
+      turnDeps: {
+        ...queuedDeps.turnDeps,
+        enqueueTurn: () => {
+          queueEvents.push('enqueueTurn')
+
+          return Promise.resolve()
+        },
+        markDispatched: (key, sessionId, leaseToken) => {
+          queueEvents.push('markDispatched')
+
+          return queuedDeps.turnDeps!.markDispatched!(key, sessionId, leaseToken)
+        },
+      },
+    })
+
+    expect(okQueued.dispatched).toHaveLength(1)
+    expect(queueEvents).toEqual(['enqueueTurn', 'markDispatched'])
+
+    await expect(
+      dispatchGithubBotWebhook('issue_comment', payload, 'del-queue-fail', {
+        ...queuedDeps,
+        turnDeps: {
+          ...queuedDeps.turnDeps,
+          enqueueTurn: () => Promise.reject(new Error('Redis write timeout')),
+        },
+      }),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
   })
 })
