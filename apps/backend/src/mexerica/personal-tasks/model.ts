@@ -2,7 +2,10 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
+import { advanceDue, civilDay, due, resolveDue } from './due'
 import { nextDay, occurrenceId } from './recurrence'
+
+import type { Due } from './due'
 
 import type { Repeat } from './recurrence'
 
@@ -11,34 +14,6 @@ export const RECEIPT_WINDOW_MS = 86_400_000
 export const MAX_RECEIPTS = 4_000
 const MAX_LISTS = 50
 const MAX_ITEMS = 500
-
-const civilDay = z
-  .string()
-  .regex(/^[1-9]\d{3}-\d{2}-\d{2}$/u)
-  .refine((value) => {
-    const parsed = new Date(`${value}T00:00:00Z`)
-
-    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
-  })
-const due = z.union([
-  z.null(),
-  z.object({ date: civilDay }).strict(),
-  z
-    .object({
-      date: civilDay,
-      time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u),
-      zone: z
-        .string()
-        .min(1)
-        .max(64)
-        .regex(/^[A-Za-z][A-Za-z0-9_+/-]*$/u),
-      offset: z
-        .string()
-        .regex(/^[+-](?:[01]\d|2[0-3]):[0-5]\d$/u)
-        .optional(),
-    })
-    .strict(),
-])
 
 const id = z.string().uuid()
 const base = {
@@ -82,10 +57,6 @@ export const operation = z.discriminatedUnion('kind', [
 ])
 
 export type Operation = z.infer<typeof operation>
-type Due =
-  | null
-  | { date: string }
-  | { date: string; time: string; zone: string; offset: string; instant: string }
 type Fields = Omit<z.infer<typeof fields>, 'due' | 'repeat'> & { due: Due; repeat?: Repeat | null }
 export type Item = Fields & {
   id: string
@@ -122,77 +93,6 @@ export function capacity(): never {
   )
 }
 
-function clockError(details?: { offsets: string[] }): never {
-  throw new AppError(
-    400,
-    'personal_tasks_clock',
-    'Choose a valid local time and time zone.',
-    details,
-  )
-}
-
-function wallCandidates(date: string, time: string, zone: string) {
-  let formatter: Intl.DateTimeFormat
-
-  try {
-    formatter = new Intl.DateTimeFormat('en-GB', {
-      timeZone: zone,
-      timeZoneName: 'longOffset',
-    })
-  } catch {
-    return clockError()
-  }
-
-  const wall = Date.parse(`${date}T${time}:00Z`)
-  const hour = 3_600_000
-  const offsets = new Set<string>()
-  const offsetAt = (at: number) => {
-    const label = formatter.formatToParts(at).find((part) => part.type === 'timeZoneName')?.value
-
-    return label === 'GMT' ? '+00:00' : (label?.replace(/^GMT/u, '') ?? '+00:00')
-  }
-
-  for (const hours of [-48, -24, 0, 24, 48]) offsets.add(offsetAt(wall + hours * hour))
-
-  const candidates = [...offsets]
-    .flatMap((offset) => {
-      const at = Date.parse(`${date}T${time}:00${offset}`)
-
-      return Number.isFinite(at) && offsetAt(at) === offset ? [{ offset, at }] : []
-    })
-    .sort((a, b) => a.at - b.at)
-
-  return { candidates, before: offsetAt(wall - 24 * hour) }
-}
-
-function resolveDue(value: z.infer<typeof due>): Due {
-  if (!value || !('time' in value)) return value
-  const { date, time, zone } = value
-  const { candidates } = wallCandidates(date, time, zone)
-  const single = candidates.length === 1 ? candidates[0] : undefined
-  const selected = value.offset
-    ? candidates.find((option) => option.offset === value.offset)
-    : single
-
-  if (!selected) return clockError({ offsets: candidates.map((option) => option.offset) })
-
-  return { date, time, zone, offset: selected.offset, instant: new Date(selected.at).toISOString() }
-}
-
-/** The next occurrence keeps the series' wall time; a repeated hour takes its first instant and a skipped hour moves forward by the gap. */
-function advanceDue(current: NonNullable<Due>, date: string): NonNullable<Due> {
-  if (!('time' in current)) return { date }
-  const { time, zone } = current
-  const { candidates, before } = wallCandidates(date, time, zone)
-  const first = candidates[0]
-
-  if (first)
-    return { date, time, zone, offset: first.offset, instant: new Date(first.at).toISOString() }
-  const at = Date.parse(`${date}T${time}:00${before}`)
-
-  return { date, time, zone, offset: before, instant: new Date(at).toISOString() }
-}
-
 /** A monthly series keeps its anchor day (31 stays 31 through February) unless its date or frequency changes. */
 function anchorDay(resolved: NonNullable<Due>, next: Omit<Repeat, 'day'>, previous?: Item) {
   const kept = previous?.repeat
@@ -202,7 +102,7 @@ function anchorDay(resolved: NonNullable<Due>, next: Omit<Repeat, 'day'>, previo
     kept.day !== undefined &&
     previous?.due?.date === resolved.date
 
-  return unchanged ? (kept.day as number) : Number(resolved.date.slice(8, 10))
+  return unchanged && kept?.day !== undefined ? kept.day : Number(resolved.date.slice(8, 10))
 }
 
 function seriesRepeat(
@@ -242,10 +142,10 @@ function itemFields(snapshot: Snapshot, input: z.infer<typeof fields>, previous?
 
 function completeSeries(snapshot: Snapshot, index: number, now: number) {
   const { items, revision: rev } = snapshot
-  const item = items[index] as Item
-  const { repeat: series, due: current } = item
+  const item = items[index]
 
-  if (!series || !current) return false
+  if (!item?.repeat || !item.due) return false
+  const { repeat: series, due: current } = item
   const next = nextDay(current.date, series)
 
   if (series.until && next > series.until) return false
