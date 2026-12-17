@@ -46,3 +46,16 @@ export function quotableMessageAttrs(messageId: string, authorName: string) {
     'data-quotable-author': authorName,
   } as const
 }
+
+/** DOM attributes for quoting an assistant message, preferring Bot title in Bot chats. */
+export function assistantQuoteAttrs(
+  messageId: string,
+  tab: { isBot?: boolean; title?: string },
+  senderName?: string,
+  fallback = '',
+) {
+  return quotableMessageAttrs(
+    messageId,
+    senderName?.trim() || (tab.isBot && tab.title?.trim()) || fallback,
+  )
+}

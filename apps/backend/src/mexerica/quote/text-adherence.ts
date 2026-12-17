@@ -2,7 +2,6 @@
 export const MAX_QUOTE_TEXT_CHARS = 500
 
 const MAX_PART_SEARCH_CHARS = 50_000
-const MIN_TOKEN_MATCH_RATIO = 0.7
 // eslint-disable-next-line no-control-regex -- intentionally stripping ASCII control bytes
 const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g
 
@@ -158,19 +157,26 @@ export function isQuoteAdherentToOriginal(
   if (!originalRaw) return false
 
   const orig = normalizeForAdherence(originalRaw)
-  const claimed = normalizeForAdherence(candidateRaw)
+  const pieces = candidateRaw
+    .split(/[\r\n\t]+/)
+    .map((piece) => ({ raw: piece.trim(), compact: normalizeForAdherence(piece).compact }))
+    .filter((piece) => piece.raw.length > 0)
 
-  if (!claimed.compact) {
+  if (pieces.length === 0) return false
+  if (pieces.every((piece) => !piece.compact)) {
     return originalRaw.toLowerCase().includes(candidateRaw.toLowerCase())
   }
   if (!orig.compact) return false
-  if (orig.compact.includes(claimed.compact)) return true
 
-  const claimedTokens = claimed.spaced.split(' ').filter(Boolean)
+  let searchFrom = 0
 
-  if (claimedTokens.length < 2) return false
-  const origTokens = new Set(orig.spaced.split(' ').filter(Boolean))
-  const matched = claimedTokens.filter((token) => origTokens.has(token)).length
+  for (const piece of pieces) {
+    if (!piece.compact) continue
+    const found = orig.compact.indexOf(piece.compact, searchFrom)
 
-  return matched / claimedTokens.length >= MIN_TOKEN_MATCH_RATIO
+    if (found === -1) return false
+    searchFrom = found + piece.compact.length
+  }
+
+  return true
 }

@@ -259,6 +259,7 @@ export function useTurnDispatch(acc: Acc) {
       outbox?: OutboxDelivery,
       completeWait?: (accepted: boolean) => void,
       replyTo?: AgentMessageReply,
+      onSendFailed?: () => void,
     ) =>
       runDispatchTurn(
         {
@@ -267,6 +268,7 @@ export function useTurnDispatch(acc: Acc) {
           replyTo,
           outbox,
           completeWait,
+          onSendFailed,
           teamId,
           tabsRef,
           uploadingTabsRef,
@@ -325,6 +327,7 @@ export function useTurnDispatch(acc: Acc) {
       handoff?: CloudSetupHandoffPart,
       completeWait?: (accepted: boolean) => void,
       replyTo?: AgentMessageReply,
+      onSendFailed?: () => void,
       // A prepared worktree takes the draft only after IPC. Regular sends keep their synchronous result.
       // eslint-disable-next-line sonarjs/function-return-type
     ): boolean | Promise<boolean> => {
@@ -462,7 +465,8 @@ export function useTurnDispatch(acc: Acc) {
           undefined,
           completeWait,
           replyTo,
-        )
+          onSendFailed,
+        ).catch(() => onSendFailed?.())
 
         return true
       }

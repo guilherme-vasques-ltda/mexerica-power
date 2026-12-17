@@ -72,8 +72,10 @@ async function resolveSessionAuthorName(
   if (original.role === 'assistant') {
     if (conversationTitle?.trim()) return conversationTitle.trim()
     const conversation = await getConversationBySessionId(sessionId)
+    const isBotChat =
+      isBot(conversation) || Boolean((conversation as { berga?: unknown } | null)?.berga)
 
-    if (isBot(conversation) && conversation?.title.trim()) return conversation.title.trim()
+    if (isBotChat && conversation?.title.trim()) return conversation.title.trim()
 
     return 'Assistant'
   }

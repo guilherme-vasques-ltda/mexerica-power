@@ -37,6 +37,7 @@ export type DispatchTurnCtx = {
   replyTo?: AgentMessageReply
   outbox?: OutboxDelivery
   completeWait?: (accepted: boolean) => void
+  onSendFailed?: () => void
   confirmedCrop?: { chat: string; part: TransferUploadPart; accepted: () => void }
 } & Pick<
   PanelCtx,
@@ -61,36 +62,23 @@ export async function runDispatchTurn(
   turnKind?: Message['turnKind'],
   mentions?: AgentMessageMention[],
 ) {
-  const {
-    currentUser,
-    confirmedCrop: crop,
-    credentialAccessRef,
-    kubeContextRef,
-    sendableCredentialAccess,
-    setTabs,
-    stoppedRunIdsRef,
-    syncTranscriptNow,
-    tabsRef,
-    teamId,
-    urlRef,
-  } = ctx
-
-  const canvasContext = canvasAtSend(teamId)
+  const crop = ctx.confirmedCrop
+  const canvasContext = canvasAtSend(ctx.teamId)
   const trimmed = text.trim()
 
   if (!trimmed && filePaths.length === 0 && !crop) return
   // Every attachment, images included, goes via the transfer store; the runtime gets local files.
-  if (filePaths.length > 0 && !teamId) {
+  if (filePaths.length > 0 && !ctx.teamId) {
     toast.error(t('No team selected'), t('Select a team before attaching files.'))
 
     return
   }
-  const tab = tabsRef.current.find((t) => t.id === tabId)
+  const tab = ctx.tabsRef.current.find((t) => t.id === tabId)
 
   if (!tab || tab.readOnly) return
   if (
     crop &&
-    (!teamId ||
+    (!ctx.teamId ||
       ctx.outbox ||
       tab.slackThread ||
       tab.sessionId !== crop.chat ||
@@ -114,11 +102,11 @@ export async function runDispatchTurn(
       ctx.decisionReplyTo)
   )
     return
-  stoppedRunIdsRef.current.delete(tab.sessionId)
+  ctx.stoppedRunIdsRef.current.delete(tab.sessionId)
 
-  const draft = makeAttachmentTurn(text, filePaths, teamId!, {
+  const draft = makeAttachmentTurn(text, filePaths, ctx.teamId!, {
     turnKind,
-    currentUser,
+    currentUser: ctx.currentUser,
     mentions,
     replyTo: ctx.replyTo,
     draftMessageId: ctx.outbox?.id,
@@ -132,7 +120,12 @@ export async function runDispatchTurn(
     ? await prepareAttachmentTurn(ctx, tab, baseMessages, draft, filePaths, trimmed)
     : null
 
-  if (filePaths.length && !prepared) return ctx.completeWait?.(false)
+  if (filePaths.length && !prepared) {
+    ctx.completeWait?.(false)
+    ctx.onSendFailed?.()
+
+    return
+  }
   const attachmentScope = prepared?.attachmentScope ?? ctx.outbox?.scope
 
   track('agent_message_sent', {
@@ -150,14 +143,14 @@ export async function runDispatchTurn(
 
   if (!crop && !ctx.outbox) rememberDispatchedDraft(streamId, sendDraft)
   // Patch the optimistic message (already rendered for uploads), or append it.
-  const current = tabsRef.current.find((t) => t.id === tabId) ?? tab
+  const current = ctx.tabsRef.current.find((t) => t.id === tabId) ?? tab
   const nextMessages = current.messages.some((m) => m.id === messageId)
     ? current.messages.map((m) => (m.id === messageId ? userMsg : m))
     : [...baseMessages, userMsg]
   const held = Boolean(ctx.completeWait)
   const sideSend = held || Boolean(current.streaming && current.streamId)
-  const credentialAccess = sendableCredentialAccess(
-    credentialAccessRef.current.get(tab.sessionId) ?? tab.credentialAccess,
+  const credentialAccess = ctx.sendableCredentialAccess(
+    ctx.credentialAccessRef.current.get(tab.sessionId) ?? tab.credentialAccess,
   )
 
   // The Inbox badge drops the question this answers at once; a failed send shows it again.
@@ -172,12 +165,12 @@ export async function runDispatchTurn(
         runtimeId: tab.runtimeId,
         initialSessionConfig:
           (!sideSend || held) && !tab.stored ? tab.heldInitialSessionConfig : undefined,
-        teamId,
+        teamId: ctx.teamId,
         messages: toUiMessages(messages),
         baseIndex: tab.historyBaseIndex,
         locale: getAgentLocale(),
-        url: urlRef.current,
-        kubeContext: kubeContextRef.current ?? undefined,
+        url: ctx.urlRef.current,
+        kubeContext: ctx.kubeContextRef.current ?? undefined,
         canvasContext,
         credentialAccess,
         ...((attachmentScope ?? ctx.outbox?.scope)
@@ -196,7 +189,7 @@ export async function runDispatchTurn(
   // A fork's first turn may still be importing: start after that turn, never import.
   if (sideSend) {
     rememberSideSend(streamId, tabId)
-    setTabs((prev) =>
+    ctx.setTabs((prev) =>
       prev.map((t) =>
         t.id === tabId
           ? showQueued({ ...t, messages: t.messages.filter((m) => m.id !== messageId) }, sendDraft)
@@ -213,7 +206,8 @@ export async function runDispatchTurn(
       )
       .catch((err: unknown) => {
         ctx.completeWait?.(false)
-        setTabs((prev) => prev.map((t) => (t.id === tabId ? failQueued(t, messageId, err) : t)))
+        ctx.onSendFailed?.()
+        ctx.setTabs((prev) => prev.map((t) => (t.id === tabId ? failQueued(t, messageId, err) : t)))
       })
 
     return
@@ -232,7 +226,7 @@ export async function runDispatchTurn(
     credentialAccess,
   }
 
-  setTabs((prev) =>
+  ctx.setTabs((prev) =>
     prev.map((t) => {
       if (t.id !== tabId) return t
       // A fork stays unsaved until its history import lands.
@@ -241,13 +235,13 @@ export async function runDispatchTurn(
       return { ...t, ...running, bootQuiet: false, promptSuggestion: null, unsaved }
     }),
   )
-  if (!forkHistory && !ctx.outbox) syncTranscriptNow({ ...tab, ...running })
+  if (!forkHistory && !ctx.outbox) ctx.syncTranscriptNow({ ...tab, ...running })
   const importForkHistory = forkHistory
     ? window.api.agentSyncConversationTranscript({
         sessionId: tab.sessionId,
         agentRuntime: tab.agentRuntime,
         runtimeId: tab.runtimeId,
-        teamId,
+        teamId: ctx.teamId,
         title: tab.title,
         messages: toPersistedMessages(baseMessages),
         import: true,
@@ -258,7 +252,7 @@ export async function runDispatchTurn(
   const dispatched = importForkHistory
     .then(() => {
       if (forkHistory) {
-        setTabs((prev) => prev.map((t) => (t.id === tabId ? { ...t, unsaved: false } : t)))
+        ctx.setTabs((prev) => prev.map((t) => (t.id === tabId ? { ...t, unsaved: false } : t)))
       }
 
       return startTurn(nextMessages)
@@ -267,6 +261,7 @@ export async function runDispatchTurn(
     .catch((err: unknown) => {
       const message = err instanceof Error ? err.message : String(err)
 
+      ctx.onSendFailed?.()
       trackError(
         {
           source: 'agent_stream',
@@ -279,7 +274,7 @@ export async function runDispatchTurn(
       )
       // The Inbox shows no transcript: the question it put back needs a reason.
       if (ctx.decisionReplyTo) toast.apiError(t('Could not send your answer'), err)
-      setTabs((prev) =>
+      ctx.setTabs((prev) =>
         prev.map((t) =>
           t.streamId === streamId
             ? {

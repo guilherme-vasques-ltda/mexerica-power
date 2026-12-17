@@ -18,11 +18,13 @@ export function useConversationQuote({
   sessionId,
   readOnly,
   composerEl,
+  fallbackAuthorName,
   onSend,
 }: {
   sessionId: string
   readOnly: boolean
   composerEl: HTMLElement | null
+  fallbackAuthorName?: string
   onSend: (
     text: string,
     filePaths: string[],
@@ -30,6 +32,7 @@ export function useConversationQuote({
     mode?: ComposerSendMode,
     completeWait?: (accepted: boolean) => void,
     replyTo?: AgentMessageReply,
+    onSendFailed?: () => void,
   ) => boolean | Promise<boolean>
 }) {
   const [quotesBySession, setQuotesBySession] = useState<QuoteBySession>({})
@@ -61,14 +64,14 @@ export function useConversationQuote({
       if (readOnly || !sessionId) return
       const quote: AgentMessageReply = {
         id: selection.messageId,
-        authorName: selection.authorName || t('Assistant'),
+        authorName: selection.authorName || fallbackAuthorName || t('Assistant'),
         text: selection.text,
       }
 
       setQuotesBySession((prev) => ({ ...prev, [sessionId]: quote }))
       focusEditor()
     },
-    [focusEditor, readOnly, sessionId],
+    [fallbackAuthorName, focusEditor, readOnly, sessionId],
   )
 
   const handleComposerKeyDown = useCallback(
@@ -99,12 +102,25 @@ export function useConversationQuote({
         clearQuote(targetSession)
       }
 
-      const result = onSend(text, filePaths, mentions, options?.mode, options?.completeWait, quote)
+      let restored = false
+      const restoreQuote = () => {
+        if (restored || !quote || !targetSession) return
+        restored = true
+        setQuotesBySession((prev) => ({ ...prev, [targetSession]: prev[targetSession] ?? quote }))
+      }
+
+      const result = onSend(
+        text,
+        filePaths,
+        mentions,
+        options?.mode,
+        options?.completeWait,
+        quote,
+        quote ? restoreQuote : undefined,
+      )
 
       if (result === false) {
-        if (quote && targetSession) {
-          setQuotesBySession((prev) => ({ ...prev, [targetSession]: quote }))
-        }
+        restoreQuote()
 
         return false
       }
@@ -113,16 +129,12 @@ export function useConversationQuote({
 
       return result.then(
         (accepted) => {
-          if (!accepted && quote && targetSession) {
-            setQuotesBySession((prev) => ({ ...prev, [targetSession]: quote }))
-          }
+          if (!accepted) restoreQuote()
 
           return accepted
         },
         (error: unknown) => {
-          if (quote && targetSession) {
-            setQuotesBySession((prev) => ({ ...prev, [targetSession]: quote }))
-          }
+          restoreQuote()
           throw error
         },
       )

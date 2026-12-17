@@ -79,16 +79,27 @@ describe('QuoteBanner & useConversationQuote', () => {
     document.body.append(mount, composer)
 
     let sendResult: boolean | Promise<boolean> = false
+    let lastOnSendFailed: (() => void) | undefined
     const sentPayloads: { text: string; replyTo?: AgentMessageReply }[] = []
     let hookState: ReturnType<typeof useConversationQuote> | null = null
 
-    function Harness({ sessionId }: { sessionId: string }) {
+    function Harness({
+      sessionId,
+      fallbackAuthorName,
+    }: {
+      sessionId: string
+      fallbackAuthorName?: string
+    }) {
       hookState = useConversationQuote({
         sessionId,
         readOnly: false,
         composerEl: composer,
-        onSend: (text, _files, _mentions, _mode, _completeWait, replyTo) => {
+        fallbackAuthorName,
+        onSend: (...args) => {
+          const [text, , , , , replyTo, onSendFailed] = args
+
           sentPayloads.push({ text, replyTo })
+          lastOnSendFailed = onSendFailed
 
           return sendResult
         },
@@ -131,7 +142,7 @@ describe('QuoteBanner & useConversationQuote', () => {
     })
     assert.equal(hookState?.activeQuote?.id, 'm-1')
 
-    // Accepted send clears the quote.
+    // Accepted send clears the quote, and async failure after sync `true` restores it.
     sendResult = true
     await act(async () => {
       hookState?.sendWithQuote('follow up', [])
@@ -141,6 +152,27 @@ describe('QuoteBanner & useConversationQuote', () => {
       id: 'm-1',
       authorName: 'Assistant',
       text: 'Quoted line',
+    })
+    assert.ok(lastOnSendFailed)
+    await act(async () => {
+      lastOnSendFailed?.()
+    })
+    assert.equal(hookState?.activeQuote?.id, 'm-1')
+
+    // Fallback author uses Bot title when provided.
+    await act(async () => {
+      root.render(createElement(Harness, { sessionId: 'bot-1', fallbackAuthorName: 'FinOps Bot' }))
+    })
+    await act(async () => {
+      hookState?.handleQuoteSelection({
+        messageId: 'm-bot',
+        authorName: '',
+        text: 'Bot reply excerpt',
+      })
+    })
+    assert.equal(hookState?.activeQuote?.authorName, 'FinOps Bot')
+    await act(async () => {
+      root.render(createElement(Harness, { sessionId: 's1' }))
     })
 
     // Escape clears active quote.

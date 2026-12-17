@@ -16,6 +16,7 @@ import {
   resolveSessionReplyQuote,
   sanitizeQuoteText,
 } from './resolve-reply-quote'
+import { isQuoteAdherentToOriginal } from './text-adherence'
 
 import type { UIMessage } from 'ai'
 
@@ -182,6 +183,55 @@ describe('resolveSessionReplyQuote', () => {
     )
 
     expect(crossSession).toBeUndefined()
+  })
+
+  test('rejects omitted negations, inserted words, and reordered words while keeping in-order multi-line/table joins', async () => {
+    const wireOriginal = 'Do not approve the wire transfer to the vendor until finance signs off.'
+    const tableOriginal =
+      '| Service | Region |\n| --- | --- |\n| API Gateway | sa-east-1 |\n- Check latency\n- Check quota'
+    const wireParts = [{ type: 'text', text: wireOriginal }]
+
+    expect(isQuoteAdherentToOriginal('Do approve the wire transfer', wireParts)).toBe(false)
+    expect(
+      isQuoteAdherentToOriginal('approve the transfer to the vendor immediately', wireParts),
+    ).toBe(false)
+    expect(
+      isQuoteAdherentToOriginal('finance signs off: approve the wire transfer', wireParts),
+    ).toBe(false)
+    expect(isQuoteAdherentToOriginal('not approve the wire transfer', wireParts)).toBe(true)
+
+    const tableParts = [{ type: 'text', text: tableOriginal }]
+
+    expect(isQuoteAdherentToOriginal('API Gateway\tsa-east-1', tableParts)).toBe(true)
+    expect(isQuoteAdherentToOriginal('Check latency\nCheck quota', tableParts)).toBe(true)
+    expect(isQuoteAdherentToOriginal('sa-east-1\tAPI Gateway', tableParts)).toBe(false)
+    expect(isQuoteAdherentToOriginal('Check quota\nCheck latency', tableParts)).toBe(false)
+
+    await agentMessages().insertOne({
+      sessionId: 'channel-1',
+      userId: 'owner',
+      index: 1,
+      messageId: 'wire-1',
+      role: 'user',
+      parts: wireParts,
+      metadata: {
+        version: 1,
+        sender: { type: 'user', id: 'mei', displayName: 'Mei Chen' },
+        source: 'nuphos',
+        sentAt: '2026-12-16T00:00:00Z',
+      },
+    } as never)
+
+    const forged = await resolveChannelReplyQuote(
+      { sessionId: 'channel-1', userId: 'owner' },
+      { messageId: 'wire-1', text: 'Do approve the wire transfer' },
+    )
+
+    expect(forged).toEqual({
+      id: 'wire-1',
+      authorName: 'Mei Chen',
+      text: wireOriginal,
+    })
   })
 
   test('supports CJK substring quotes and bounds length at 500 codepoints', async () => {

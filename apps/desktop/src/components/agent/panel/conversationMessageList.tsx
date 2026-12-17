@@ -4,7 +4,7 @@ import { Fragment, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
-import { quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
+import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
 import { useReportVisibleError } from '../../VisibleErrorReporter'
 import {
@@ -101,7 +101,7 @@ function MessageList({
     <div
       key={m.id}
       data-message-id={m.id}
-      {...quotableMessageAttrs(m.id, t('Assistant'))}
+      {...assistantQuoteAttrs(m.id, tab, m.metadata?.sender.displayName, t('Assistant'))}
       className="transition-shadow"
       style={isLast ? undefined : DEFERRED_MESSAGE_STYLE}
     >

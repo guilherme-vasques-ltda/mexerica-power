@@ -161,7 +161,7 @@ export function ChannelPane({
   const handleQuoteSelection = useStableCallback((selection: QuoteSelectionTarget) => {
     setReplying({
       id: selection.messageId,
-      authorName: selection.authorName || t('Assistant'),
+      authorName: selection.authorName || (bot && chat?.title.trim()) || t('Assistant'),
       text: selection.text,
       excerpt: true,
     })
@@ -211,7 +211,7 @@ export function ChannelPane({
       setSending((posts) => posts.filter((post) => post.id !== id))
       toast.apiError(t('Could not send the message'), error)
       setRestore({ text, filePaths: paths, nonce: Date.now() })
-      setReplying(reply ?? null)
+      setReplying((current) => current ?? reply ?? null)
 
       return
     }

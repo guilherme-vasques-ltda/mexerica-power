@@ -173,6 +173,36 @@ describe('QuotePopover', () => {
     })
     assert.equal(document.body.querySelector('button[aria-label="Quote"]'), null)
 
+    // Keyboard selection opens popover via keyup and Tab moves focus onto Quote button.
+    await act(async () => {
+      selectText(textNode, 9, textNode, 16)
+      document.dispatchEvent(
+        new dom.KeyboardEvent('keyup', {
+          key: 'ArrowRight',
+          shiftKey: true,
+          bubbles: true,
+        }) as unknown as Event,
+      )
+      await new Promise((resolve) => setTimeout(resolve, 60))
+    })
+    const kbButton = document.body.querySelector<HTMLButtonElement>('button[aria-label="Quote"]')
+
+    assert.ok(kbButton)
+    await act(async () => {
+      document.dispatchEvent(
+        new dom.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }) as unknown as Event,
+      )
+    })
+    assert.equal(document.activeElement, kbButton)
+
+    // Pressing Tab again from the focused Quote button dismisses instead of trapping focus.
+    await act(async () => {
+      document.dispatchEvent(
+        new dom.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }) as unknown as Event,
+      )
+    })
+    assert.equal(document.body.querySelector('button[aria-label="Quote"]'), null)
+
     // Re-open via mouseup, then scroll closes it.
     await act(async () => {
       selectText(textNode, 9, textNode, 16)

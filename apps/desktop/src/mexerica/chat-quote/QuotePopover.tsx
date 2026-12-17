@@ -29,6 +29,7 @@ export function QuotePopover({
 }) {
   const [candidate, setCandidate] = useState<ReadSelectionResult | null>(null)
   const popoverRef = useRef<HTMLDivElement | null>(null)
+  const buttonRef = useRef<HTMLButtonElement | null>(null)
   const settleTimerRef = useRef<number | null>(null)
   const enabled = active && Boolean(onQuote)
   const shown = enabled ? candidate : null
@@ -72,49 +73,83 @@ export function QuotePopover({
     }
 
     const onKeyUp = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') return
+      if (event.key === 'Escape' || event.key === 'Tab') return
+      if (event.target instanceof Node && popoverRef.current?.contains(event.target)) return
       scheduleSync()
     }
 
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target
-
+    const dismissIfOutside = (target: EventTarget | null) => {
       if (target instanceof Node && popoverRef.current?.contains(target)) return
       clearSettleTimer()
       setCandidate(null)
     }
 
-    const onScrollOrResize = (event: Event) => {
+    const onFocusIn = (event: FocusEvent) => {
       const target = event.target
 
-      if (target instanceof Node && popoverRef.current?.contains(target)) return
+      if (
+        target instanceof Node &&
+        (popoverRef.current?.contains(target) || rootRef.current?.contains(target))
+      ) {
+        return
+      }
       clearSettleTimer()
       setCandidate(null)
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      clearSettleTimer()
-      setCandidate(null)
+      if (event.key === 'Escape') {
+        clearSettleTimer()
+        setCandidate(null)
+
+        return
+      }
+      if (event.key !== 'Tab' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) {
+        return
+      }
+      const btn = buttonRef.current
+
+      if (!btn || !popoverRef.current) return
+      const activeEl = document.activeElement
+
+      if (activeEl instanceof Node && popoverRef.current.contains(activeEl)) {
+        clearSettleTimer()
+        setCandidate(null)
+
+        return
+      }
+      const root = rootRef.current
+      const insideSelectionScope =
+        !activeEl ||
+        activeEl === document.body ||
+        (root ? root.contains(activeEl) || activeEl.contains(root) : false)
+
+      if (!insideSelectionScope) return
+      event.preventDefault()
+      btn.focus()
     }
+
+    const onDismiss = (event: Event) => dismissIfOutside(event.target)
 
     document.addEventListener('selectionchange', scheduleSync)
     document.addEventListener('mouseup', onMouseUp)
     document.addEventListener('keyup', onKeyUp)
-    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('pointerdown', onDismiss, true)
     document.addEventListener('keydown', onKeyDown)
-    window.addEventListener('scroll', onScrollOrResize, true)
-    window.addEventListener('resize', onScrollOrResize)
+    document.addEventListener('focusin', onFocusIn)
+    window.addEventListener('scroll', onDismiss, true)
+    window.addEventListener('resize', onDismiss)
 
     return () => {
       clearSettleTimer()
       document.removeEventListener('selectionchange', scheduleSync)
       document.removeEventListener('mouseup', onMouseUp)
       document.removeEventListener('keyup', onKeyUp)
-      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('pointerdown', onDismiss, true)
       document.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('scroll', onScrollOrResize, true)
-      window.removeEventListener('resize', onScrollOrResize)
+      document.removeEventListener('focusin', onFocusIn)
+      window.removeEventListener('scroll', onDismiss, true)
+      window.removeEventListener('resize', onDismiss)
     }
   }, [clearSettleTimer, enabled, syncSelection])
 
@@ -158,6 +193,7 @@ export function QuotePopover({
       className="surface-raised fixed z-50 flex items-center rounded-lg border border-line-control bg-composer p-0.5 shadow-md transition-opacity duration-100 motion-reduce:transition-none"
     >
       <button
+        ref={buttonRef}
         type="button"
         aria-label={t('Quote')}
         onMouseDown={(event) => event.preventDefault()}
