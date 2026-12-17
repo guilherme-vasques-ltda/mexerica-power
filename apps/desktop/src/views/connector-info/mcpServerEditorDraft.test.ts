@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { draftOf, inputOf, updateDraftUrl } from './mcpServerEditorDraft.ts'
+import { draftOf, inputOf, probeInputOf, updateDraftUrl } from './mcpServerEditorDraft.ts'
 
 import type { TeamMcpServer } from '../../types/mcp-servers.ts'
 
@@ -78,5 +78,37 @@ test('inputOf drops blank saved headers if URL differs from originalUrl even wit
     name: 'homelab',
     url: 'https://attacker.example.com/mcp',
     headers: [{ name: 'X-Tenant', value: 're-entered' }],
+  })
+})
+
+test('probeInputOf sends serverId only when editing with an unchanged URL', () => {
+  const freshDraft = draftOf('new')
+
+  freshDraft.url = 'https://new.example.com/mcp'
+  freshDraft.headers = [{ name: 'Authorization', value: 'Bearer abc', saved: false }]
+
+  assert.deepEqual(probeInputOf(freshDraft, 'new'), {
+    url: 'https://new.example.com/mcp',
+    headers: [{ name: 'Authorization', value: 'Bearer abc' }],
+  })
+
+  const editDraft = draftOf(existingServer)
+
+  assert.deepEqual(probeInputOf(editDraft, existingServer), {
+    serverId: existingServer.id,
+    url: existingServer.url,
+    headers: [{ name: 'Authorization' }, { name: 'X-Tenant' }],
+  })
+
+  const changedDraft = updateDraftUrl(
+    editDraft,
+    'https://other.example.com/mcp',
+    existingServer.url,
+  )
+
+  changedDraft.headers.push({ name: 'Authorization', value: 'Bearer rotated', saved: false })
+  assert.deepEqual(probeInputOf(changedDraft, existingServer), {
+    url: 'https://other.example.com/mcp',
+    headers: [{ name: 'Authorization', value: 'Bearer rotated' }],
   })
 })

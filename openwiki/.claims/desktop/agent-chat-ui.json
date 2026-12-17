@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:266f0f568104fed2bca37947bb840d2480f69d11d80fd0ed6743a8f6e2fafadc",
+  "pageVersion": "sha256:4dc77d349079aec41eb9dc182385bf89b0e2821f710bd6947f2d5aa6f5fed7d2",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -687,6 +687,24 @@
         {
           "resource": "repo://apps/desktop/electron/mexerica/computer-wait-files.test.ts",
           "version": "repo-file-v1:sha256:43ece90520255673b8f8e36e9598454966036252b47b86e17bcfb7a3a1a8da84"
+        }
+      ]
+    },
+    {
+      "id": "claim_b178de2379df4a3fb1ce73ca0ebf86d9",
+      "statement": "Waiting project cards open the task with a question, sign-in or approval label for a single native request kind, otherwise retaining Reply.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/model.test.ts",
+          "version": "repo-file-v1:sha256:97f861191de2bf69dfc7e8234a1181fbbfca5b95b12a33cc8674efb24142c015"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/views.test.tsx",
+          "version": "repo-file-v1:sha256:32cec364f97de9cbe3525070c2cbbaf9cfe0f3e247c77c55191f63a8cac84c80"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/views.tsx",
+          "version": "repo-file-v1:sha256:c78b188773e5165c2d8d02071ce8b7cd5235fb7498f5e28add3444f295eff7b4"
         }
       ]
     }
