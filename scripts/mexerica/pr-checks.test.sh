@@ -509,6 +509,107 @@ else
   echo "ok   - receita: comandos que existem ou estao em admin_antigo passam"
 fi
 
+# ---- visible branding --------------------------------------------------------
+brand="$root/scripts/mexerica/visible-brand.mjs"
+brand_baseline="scripts/mexerica/visible-brand-baseline.json"
+expect 0 "visible brand: scanner unit tests" node --test "$root/scripts/mexerica/visible-brand.test.mjs"
+expect 0 "visible brand: audit the tracked production tree" node "$brand" --check
+
+new_repo
+policy="$work/brand-policy"
+mkdir -p "$policy/scripts/mexerica" scripts/mexerica
+cp "$root"/scripts/mexerica/visible-brand*.mjs "$policy/scripts/mexerica/"
+ln -s "$root/node_modules" "$policy/node_modules"
+while IFS= read -r path; do
+  mkdir -p "$(dirname "$path")"
+  cp "$root/$path" "$path"
+done < <(cd "$root" && node --input-type=module -e 'import {contractPaths} from "./scripts/mexerica/visible-brand-contracts.mjs"; console.log(contractPaths.join("\n"))')
+brand="$policy/scripts/mexerica/visible-brand.mjs"
+welcome="apps/desktop/src/Welcome.tsx"
+printf '<h1>Open Mexerica</h1>\n' >"$welcome"
+printf '{"version":1,"entries":[]}\n' >"$brand_baseline"
+cp "$brand_baseline" "$policy/$brand_baseline"
+commit_brand() { git add -A && git commit --quiet -s -m "$1"; }
+check_brand() { node "$brand" --repo "$work/repo" --diff "$base" HEAD; }
+commit_brand "clean base"
+base="$(git rev-parse HEAD)"
+
+printf 'const key = "NUPHOS_API_URL"\n' >>"$welcome"
+commit_brand "technical key"
+expect 0 "visible brand: clean tree and a technical key pass" check_brand
+printf '<h1>Open Nuphos</h1>\n' >"$welcome"
+commit_brand "new visible copy"
+expect 1 "visible brand: new product copy fails" check_brand
+expect_output "visible brand: identifies the rule and path" "file=$welcome,line=1,col=5::VB001"
+
+cat >"$brand_baseline" <<'JSON'
+{"version":1,"entries":[{"rule":"VB001","path":"apps/desktop/src/Welcome.tsx","context":"JSX.h1.text","value":"Open Nuphos","count":1,"issue":"MEP-19","reason":"Existing fixture copy."}]}
+JSON
+printf 'process.exit(0)\n' >scripts/mexerica/visible-brand.mjs
+commit_brand "self-approved leak and patched scanner"
+expect 1 "visible brand: the head cannot approve its own leak" check_brand
+expect_output "visible brand: rejects the added exception" "Unauthorized baseline change"
+cp "$brand_baseline" "$policy/$brand_baseline"
+base="$(git rev-parse HEAD)"
+
+printf '\n<h1>Open Nuphos</h1>\n' >"$welcome"
+commit_brand "shift reviewed occurrence"
+expect 0 "visible brand: reviewed occurrence may shift lines" check_brand
+printf 'const a = <h1>Open Nuphos</h1>\nconst b = <h1>Open Nuphos</h1>\n' >"$welcome"
+commit_brand "duplicate reviewed occurrence"
+expect 1 "visible brand: duplicate debt fails" check_brand
+sed 's/"count":1/"count":2/' "$policy/$brand_baseline" >"$brand_baseline"
+commit_brand "increase reviewed count"
+expect 1 "visible brand: raising the approved count fails" check_brand
+expect_output "visible brand: reports an unauthorized increase" "Unauthorized baseline change"
+cp "$policy/$brand_baseline" "$brand_baseline"
+printf '<Button title="Open Nuphos" />\n' >"$welcome"
+commit_brand "move legacy copy into a new sink"
+expect 1 "visible brand: moving copy to another sink fails" check_brand
+printf '<h1>Open Nuphos<a href="https://nuphos.ai">Help</a></h1>\n' >"$welcome"
+commit_brand "add destination to debt file"
+expect 1 "visible brand: approved copy cannot mask a new destination" check_brand
+expect_output "visible brand: reports inherited destination" "VB002"
+printf '<h1>Open Nuphos</h1>\n' >"$welcome"
+git mv "$welcome" "apps/desktop/src/Tela ação.tsx"
+commit_brand "rename file with debt"
+expect 1 "visible brand: renamed Unicode path is still checked" check_brand
+expect_output "visible brand: reports renamed path" "Tela ação.tsx"
+printf '<h1>Open Mexerica</h1>\n' >"apps/desktop/src/Tela ação.tsx"
+commit_brand "remove visible debt"
+expect 1 "visible brand: cleaned up copy requires a baseline reduction" check_brand
+expect_output "visible brand: reports stale entry" "Stale baseline"
+printf '{"version":1,"entries":[]}\n' >"$brand_baseline"
+commit_brand "remove stale exception"
+expect 0 "visible brand: removal with matching reduction passes" check_brand
+
+android_view="apps/android/app/src/enterprise/java/Welcome.kt"
+mkdir -p "$(dirname "$android_view")"
+printf 'Text("Open Nuphos")\n' >"$android_view"
+commit_brand "Android-only leak"
+expect 1 "visible brand: Android-only leak fails" check_brand
+expect_output "visible brand: reports Android source set" "$android_view"
+git rm -q "$android_view"
+ios_view="apps/ios/NuphosWidgets/Welcome.swift"
+mkdir -p "$(dirname "$ios_view")"
+printf 'Text("Open Nuphos")\n' >"$ios_view"
+commit_brand "iOS-only leak"
+expect 1 "visible brand: iOS-only leak fails" check_brand
+expect_output "visible brand: reports widget" "$ios_view"
+git rm -q "$ios_view"
+sed -i.bak '/addGeneratedSourceDirectory(task, MexericaBrandStrings::output)/d' apps/android/app/build.gradle.kts
+rm apps/android/app/build.gradle.kts.bak
+commit_brand "remove Android branding registration"
+expect 1 "visible brand: removing a transformation fails without copy changes" check_brand
+expect_output "visible brand: reports broken transformation" "VB005"
+printf '{\n' >"$brand_baseline"
+commit_brand "malformed policy"
+expect 2 "visible brand: malformed head baseline fails closed" check_brand
+git rm -q "$brand_baseline"
+commit_brand "missing policy"
+expect 2 "visible brand: missing head baseline fails closed" check_brand
+expect 2 "visible brand: invalid revision fails closed" node "$brand" --repo "$work/repo" --diff "$base" no-such-revision
+
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."
   exit 1
