@@ -28,6 +28,7 @@ import {
   validateExpiresAt,
   validateMinInterval,
 } from './shared'
+import { resolveCreateWebhookConfig } from './webhook-config'
 
 import type { AgentTrigger, ComposioTriggerBinding } from '../trigger-db'
 import type { CreateTriggerInput, SerializedTrigger, TriggerCallerContext } from './shared'
@@ -91,6 +92,7 @@ export async function createTrigger(
           input.payloadFilters,
           (input.composio as { event?: unknown } | undefined)?.event,
         )
+  const { webhookAuthMode, webhookSigningSecret } = resolveCreateWebhookConfig(input)
   const { dedupeKey } = input
 
   // Idempotency: a dedupeKey that already exists returns the existing trigger
@@ -128,6 +130,8 @@ export async function createTrigger(
       ...(cronExpression ? { cronExpression } : {}),
       ...(input.timeZone ? { timeZone: input.timeZone } : {}),
       ...(webhookSecret ? { webhookSecret } : {}),
+      ...(webhookSigningSecret ? { webhookSigningSecret } : {}),
+      ...(webhookAuthMode ? { webhookAuthMode } : {}),
       ...(composio ? { composio } : {}),
       targetSessionId: input.targetSessionId,
       messageTemplate,
@@ -145,47 +149,54 @@ export async function createTrigger(
     }
 
     try {
-      await writeTrigger({ after: doc, by: changedBy(ctx) }, async (session) => {
-        const filter = {
-          sessionId: input.targetSessionId,
-          userId: ctx.userId,
-          teamId: ctx.teamId,
-          archivedAt: { $exists: false },
-          archiveTriggersPendingAt: { $exists: false },
-        }
-        // This write shares Mongo's transaction with the Trigger insert. Archive
-        // writes the same conversation, so either the Trigger lands before archive
-        // or creation retries and sees the archived/pending state.
-        const target = await agentConversations().findOne(filter, {
-          session,
-          projection: { triggerArchiveEpoch: 1 },
-        })
+      await writeTrigger(
+        {
+          after: doc,
+          by: changedBy(ctx),
+          ...(webhookSigningSecret ? { reason: 'webhook_signing_secret_set' } : {}),
+        },
+        async (session) => {
+          const filter = {
+            sessionId: input.targetSessionId,
+            userId: ctx.userId,
+            teamId: ctx.teamId,
+            archivedAt: { $exists: false },
+            archiveTriggersPendingAt: { $exists: false },
+          }
+          // This write shares Mongo's transaction with the Trigger insert. Archive
+          // writes the same conversation, so either the Trigger lands before archive
+          // or creation retries and sees the archived/pending state.
+          const target = await agentConversations().findOne(filter, {
+            session,
+            projection: { triggerArchiveEpoch: 1 },
+          })
 
-        if (!target)
-          throw new AppError(
-            409,
-            'invalid_target_session',
-            'The Task is archived or its Trigger cleanup is pending.',
+          if (!target)
+            throw new AppError(
+              409,
+              'invalid_target_session',
+              'The Task is archived or its Trigger cleanup is pending.',
+            )
+          const fence = await agentConversations().updateOne(
+            filter,
+            {
+              $set: { triggerBindingFence: randomUUID() },
+            },
+            { session },
           )
-        const fence = await agentConversations().updateOne(
-          filter,
-          {
-            $set: { triggerBindingFence: randomUUID() },
-          },
-          { session },
-        )
 
-        if (fence.matchedCount !== 1)
-          throw new AppError(
-            409,
-            'invalid_target_session',
-            'The Task is archived or its Trigger cleanup is pending.',
-          )
-        doc.archiveEpoch = target.triggerArchiveEpoch ?? 0
-        await agentTriggers().insertOne(doc, { session })
+          if (fence.matchedCount !== 1)
+            throw new AppError(
+              409,
+              'invalid_target_session',
+              'The Task is archived or its Trigger cleanup is pending.',
+            )
+          doc.archiveEpoch = target.triggerArchiveEpoch ?? 0
+          await agentTriggers().insertOne(doc, { session })
 
-        return true
-      })
+          return true
+        },
+      )
     } catch (err) {
       await releaseComposioInstanceLocked(composio)
       // Lost the dedupe race to a concurrent creator — return theirs.

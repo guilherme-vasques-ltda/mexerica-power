@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './db'
 import type { ComposioTriggerConfig, ComposioTriggerEvent } from '@/lib/composio-triggers'
+import type { EncryptedSecret } from '@/lib/byos/secrets'
+import type { WebhookAuthMode } from '@/mexerica/webhook-inbound/types'
 import type { TriggerCredentialMode } from './trigger-credential-access'
 import type { PayloadFilter } from './trigger-payload-filter'
 import type { ObjectId } from 'mongodb'
@@ -85,6 +87,8 @@ export type AgentTrigger = {
   cronExpression?: string
   timeZone?: string
   webhookSecret?: string
+  webhookSigningSecret?: EncryptedSecret | string
+  webhookAuthMode?: WebhookAuthMode
   composio?: ComposioTriggerBinding
   /**
    * The existing conversation every fire is delivered into. It must belong to

@@ -16,7 +16,7 @@ import {
   withClient,
 } from '@/routes/agent-triggers/shared'
 
-import type { TriggerType } from '@/lib/agent/trigger-db'
+import type { TriggerType, WebhookAuthMode } from '@/lib/agent/trigger-db'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
 
@@ -71,6 +71,12 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
           ? { minIntervalSeconds: body.minIntervalSeconds }
           : {}),
         ...(body.payloadFilters !== undefined ? { payloadFilters: body.payloadFilters } : {}),
+        ...(body.webhookAuthMode !== undefined
+          ? { webhookAuthMode: body.webhookAuthMode as WebhookAuthMode }
+          : {}),
+        ...(body.webhookSigningSecret !== undefined
+          ? { webhookSigningSecret: body.webhookSigningSecret as string }
+          : {}),
         ...(body.composio !== undefined ? { composio: body.composio } : {}),
       },
       {
@@ -131,6 +137,12 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       ...(expiresAt === null ? { expiresAt } : {}),
       ...(typeof expiresAt === 'string' ? { expiresAt: new Date(expiresAt) } : {}),
       ...(body.payloadFilters !== undefined ? { payloadFilters: body.payloadFilters } : {}),
+      ...(body.webhookAuthMode !== undefined
+        ? { webhookAuthMode: body.webhookAuthMode as WebhookAuthMode }
+        : {}),
+      ...(body.webhookSigningSecret !== undefined
+        ? { webhookSigningSecret: body.webhookSigningSecret as string | null }
+        : {}),
       ...(body.composioConfig !== undefined ? { composioConfig: body.composioConfig } : {}),
     })
 

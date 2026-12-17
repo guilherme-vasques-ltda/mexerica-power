@@ -8,7 +8,13 @@ import { entityLink } from '../entity-link'
 import { agentTriggers, isRetiredTriggerShape } from '../trigger-db'
 
 import type { TriggerActorContext } from '../trigger-access'
-import type { AgentTrigger, TriggerSource, TriggerSourceContext, TriggerType } from '../trigger-db'
+import type {
+  AgentTrigger,
+  TriggerSource,
+  TriggerSourceContext,
+  TriggerType,
+  WebhookAuthMode,
+} from '../trigger-db'
 
 /** Who is performing a trigger mutation, and on whose behalf. */
 export type TriggerCallerContext = {
@@ -33,6 +39,10 @@ export type CreateTriggerInput = {
   /** Webhook flood guard: min seconds between runs (default from config; 0 disables). */
   minIntervalSeconds?: number
   payloadFilters?: unknown
+  /** Webhook only: optional authentication pinning ('auto' by default). */
+  webhookAuthMode?: WebhookAuthMode
+  /** Webhook only (write-only): provider-issued signing secret for stripe/linear/sentry/standard-webhooks/hmac. */
+  webhookSigningSecret?: string
   /** Composio only: `{ event, credentialId?, config? }`; an omitted `credentialId` picks the only connected account. */
   composio?: unknown
 }
@@ -48,6 +58,10 @@ export type UpdateTriggerPatch = {
   expiresAt?: Date | null
   /** An empty list removes the rules. */
   payloadFilters?: unknown
+  /** Webhook only: optional authentication pinning ('auto' by default). */
+  webhookAuthMode?: WebhookAuthMode
+  /** Webhook only (write-only): provider-issued signing secret, or null to clear it. */
+  webhookSigningSecret?: string | null
   /** Composio only: the event's provider-side settings, replacing the current ones. */
   composioConfig?: unknown
 }
@@ -128,6 +142,7 @@ export function serializeTrigger(trigger: AgentTrigger, exposeSecret = false) {
   const {
     _id,
     webhookSecret,
+    webhookSigningSecret,
     dedupeKey: _dedupeKey,
     archiveEpoch: _archiveEpoch,
     executionCredentialAccess: _executionCredentialAccess,
@@ -148,6 +163,7 @@ export function serializeTrigger(trigger: AgentTrigger, exposeSecret = false) {
     ...(_id ? entityLink('trigger', _id.toString()) : {}),
     ...rest,
     ...(composio ? { composio } : {}),
+    ...(webhookSigningSecret ? { hasWebhookSigningSecret: true } : {}),
     ...(exposeSecret && webhookSecret ? { webhookSecret } : {}),
   }
 }

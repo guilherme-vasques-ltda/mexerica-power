@@ -26,6 +26,7 @@ import {
   validateMinInterval,
 } from './shared'
 import { rollbackTriggerUpdate } from './update-rollback'
+import { resolveUpdateWebhookConfig } from './webhook-config'
 
 import type { TriggerActor } from '../trigger-access'
 import type { AgentTrigger } from '../trigger-db'
@@ -88,6 +89,14 @@ export async function updateTrigger(
     patch.payloadFilters === undefined
       ? trigger.payloadFilters
       : parsePayloadFilters(trigger.triggerType, patch.payloadFilters, trigger.composio?.event)
+  const {
+    nextWebhookAuthMode,
+    webhookAuthModeChanged,
+    sealedSigningSecret,
+    webhookSigningSecretCleared,
+    webhookSigningSecretChanged,
+    reason,
+  } = resolveUpdateWebhookConfig(trigger, patch)
   let nextCronExpression = trigger.cronExpression
 
   if (trigger.triggerType === 'cron' && typeof patch.cronExpression === 'string') {
@@ -127,6 +136,8 @@ export async function updateTrigger(
     minIntervalChanged ||
     expiresAtChanged ||
     filtersChanged ||
+    webhookAuthModeChanged ||
+    webhookSigningSecretChanged ||
     composioConfigChanged
 
   if (expiresAtChanged && patch.expiresAt) validateExpiresAt(patch.expiresAt)
@@ -167,6 +178,10 @@ export async function updateTrigger(
       ...(minIntervalChanged ? { minIntervalSeconds: patch.minIntervalSeconds } : {}),
       ...(expiresAtChanged && patch.expiresAt ? { expiresAt: patch.expiresAt } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
+      ...(webhookAuthModeChanged && nextWebhookAuthMode
+        ? { webhookAuthMode: nextWebhookAuthMode }
+        : {}),
+      ...(sealedSigningSecret ? { webhookSigningSecret: sealedSigningSecret } : {}),
       ...(composioChanged && nextComposio ? { composio: nextComposio } : {}),
     }
     const updated: AgentTrigger = {
@@ -176,6 +191,7 @@ export async function updateTrigger(
     }
 
     if (expiresAtChanged && patch.expiresAt === null) delete updated.expiresAt
+    if (webhookSigningSecretCleared) delete updated.webhookSigningSecret
 
     // Re-assert the revision in the same write, so an update that raced another
     // edit or a deletion cannot apply on top of it.
@@ -192,12 +208,13 @@ export async function updateTrigger(
     Object.assign($unset, armed.$unset)
     if (expiresAtChanged && patch.expiresAt === null) $unset.expiresAt = true
     if (filtersChanged && !nextFilters?.length) $unset.payloadFilters = true
+    if (webhookSigningSecretCleared) $unset.webhookSigningSecret = true
     if (Object.keys($unset).length > 0) {
       update.$unset = $unset
     }
     update.$inc = { configRevision: 1 }
     const written = await writeTrigger(
-      { before: trigger, after: updated, by: changedBy(actor) },
+      { before: trigger, after: updated, by: changedBy(actor), ...(reason ? { reason } : {}) },
       async (session) =>
         (
           await agentTriggers().updateOne(

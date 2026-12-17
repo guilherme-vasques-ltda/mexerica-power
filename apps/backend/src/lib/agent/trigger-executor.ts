@@ -27,6 +27,9 @@ type TriggerFireOptions = {
    */
   runKind: ConversationTriggerRunKind
   deliveryId?: string
+  deliveryIds?: string[]
+  webhookSource?: string
+  webhookEvent?: string
   /** Stable per fire (the BullMQ job id), so a redelivered fire is not delivered twice. */
   fireId?: string
   /** A scheduled fire's slot, from its scheduler, however late it arrives (MEP-781). */
@@ -156,14 +159,34 @@ function templateContext(
   options: TriggerFireOptions,
   reportedStatus: ReturnType<typeof readReportedStatus>,
 ) {
+  const hasWebhookMeta = Boolean(
+    options.webhookSource ??
+    options.webhookEvent ??
+    options.deliveryId ??
+    options.deliveryIds?.length,
+  )
+
   return {
     trigger: {
       id: triggerId,
       name: trigger.name,
       firedAt: new Date().toISOString(),
       ...(options.deliveryId ? { deliveryId: options.deliveryId } : {}),
+      ...(options.deliveryIds?.length ? { deliveryIds: options.deliveryIds } : {}),
+      ...(options.webhookSource ? { source: options.webhookSource } : {}),
+      ...(options.webhookEvent ? { event: options.webhookEvent } : {}),
       ...(reportedStatus ? { reportedStatus } : {}),
     },
+    ...(hasWebhookMeta
+      ? {
+          webhook: {
+            ...(options.webhookSource ? { source: options.webhookSource } : {}),
+            ...(options.webhookEvent ? { event: options.webhookEvent } : {}),
+            ...(options.deliveryId ? { deliveryId: options.deliveryId } : {}),
+            ...(options.deliveryIds?.length ? { deliveryIds: options.deliveryIds } : {}),
+          },
+        }
+      : {}),
     ...(webhookPayload !== undefined ? { payload: webhookPayload } : {}),
   }
 }
