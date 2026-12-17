@@ -76,7 +76,7 @@ export const TRUSTED_TYPES_DEFAULT =
 /** Error, key and click reporting every sandboxed page runs first; ends with `<base target="_blank">`. */
 export function artifactBootstrap(channel: string, nonce = ''): string {
   // Kept ES5 and self-contained: it runs before any of the artifact's own code.
-  const script = `(function(){
+  const script = `${SANDBOX_FRAME_GUARD}(function(){
 ${TRUSTED_TYPES_DEFAULT}
 var channel=${JSON.stringify(channel)};
 function send(message){try{parent.postMessage({nuphosArtifact:channel,type:'error',message:String(message).slice(0,2000)},'*')}catch(e){}}
@@ -117,6 +117,25 @@ try{parent.postMessage({nuphosArtifact:channel,type:'click',message:JSON.stringi
 // A viewport when the page brought none, and defaults that keep media inside a
 // narrow pane or a phone screen. :where() gives them no specificity, so the
 // artifact's rules win. The downloaded file (artifactExport.ts) gets them too.
+const SANDBOX_FRAME_GUARD = `(function(){
+var uncurry=Function.prototype.bind.bind(Function.prototype.call),gop=Object.getOwnPropertyDescriptor,Watch=MutationObserver;
+function get(proto,name){return uncurry(gop(proto,name).get)}
+function fn(proto,name){return uncurry(proto[name])}
+var added=get(MutationRecord.prototype,'addedNodes'),nodeType=get(Node.prototype,'nodeType'),tag=get(Element.prototype,'tagName'),
+count=get(NodeList.prototype,'length'),remove=fn(Element.prototype,'remove'),find=fn(Element.prototype,'querySelectorAll'),
+observe=fn(Watch.prototype,'observe'),attach=fn(Element.prototype,'attachShadow');
+var FRAMES='iframe,frame,object,embed,fencedframe',deep={childList:true,subtree:true};
+function strip(node){
+if(nodeType(node)!==1)return;var t=tag(node);
+if(t==='IFRAME'||t==='FRAME'||t==='OBJECT'||t==='EMBED'||t==='FENCEDFRAME'){remove(node);return}
+var found=find(node,FRAMES);for(var i=0,n=count(found);i<n;i++)remove(found[i])}
+var watch=new Watch(function(records){for(var i=0;i<records.length;i++){var nodes=added(records[i]);for(var j=0,n=count(nodes);j<n;j++)strip(nodes[j])}});
+observe(watch,document,deep);
+Element.prototype.attachShadow=function(init){var root=attach(this,init);observe(watch,root,deep);return root};
+delete Element.prototype.setHTMLUnsafe;delete ShadowRoot.prototype.setHTMLUnsafe;delete Document.parseHTMLUnsafe;
+Document.prototype.write=Document.prototype.writeln=function(){};
+})();`
+
 const VIEWPORT =
   '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
 const RESPONSIVE_DEFAULTS =
@@ -124,6 +143,10 @@ const RESPONSIVE_DEFAULTS =
   ':where(img,video,canvas){max-width:100%;height:auto}' +
   ':where(svg,iframe,embed,object,table){max-width:100%}:where(pre){overflow-x:auto}</style>'
 const HAS_VIEWPORT = /<meta\b[^>]*\bname\s*=\s*["']?viewport\b/i
+
+export function stripDeclarativeShadowRoots(html: string): string {
+  return html.replace(/(?<![\w-])shadowrootmode(?=\s*=)/giu, 'data-removed-shadowrootmode')
+}
 
 /**
  * The artifact's markup after a fixed head: `head` first, so nothing the page
@@ -207,7 +230,7 @@ export function artifactSrcDoc(html: string, channel: string, simulation = false
   const nonce = simulation ? crypto.randomUUID().replaceAll('-', '') : ''
 
   return withArtifactHead(
-    html,
+    stripDeclarativeShadowRoots(html),
     artifactLockdown(channel, nonce) + artifactBootstrap(channel, nonce),
   )
 }
