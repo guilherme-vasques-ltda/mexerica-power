@@ -106,13 +106,7 @@ export function verificationError(error: unknown, scope?: Pick<Scope, 'teamId'>)
       'The Captain does not belong to this project. Check the Captain ID.',
     )
   if (isCredentialRejected(error)) return pluginReauthorizationError(scope)
-  if (isInsufficientScope(error))
-    return new AppError(
-      422,
-      'plugin_credential_rejected',
-      'The service refused this token. Check that it is correct and still valid.',
-      { reauthorizationRequired: false, insufficientScope: true },
-    )
+  if (isInsufficientScope(error)) return pluginPermissionError()
   if (error instanceof Rejected && error.status === 404)
     return new AppError(
       422,

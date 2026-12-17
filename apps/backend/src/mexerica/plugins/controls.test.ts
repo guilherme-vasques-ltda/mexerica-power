@@ -121,22 +121,22 @@ test('development skill discovery depends on the Bot grants, never on a generic 
 })
 
 test('a refused verification keeps a stable code and a translated text, never the service words', () => {
-  const cases: [unknown, string][] = [
-    [new Rejected('HTTP 401 secret detail', 401), 'plugin_credential_rejected'],
-    [new Rejected('HTTP 403', 403), 'plugin_credential_rejected'],
-    [new Rejected('HTTP 400 invalid_token', 400, true), 'plugin_credential_rejected'],
-    [new Rejected('HTTP 404', 404), 'plugin_target_not_found'],
-    [new Mismatch('Captain não pertence ao projeto.'), 'plugin_target_mismatch'],
-    [new Ambiguous('Mais de um projeto corresponde.', 404), 'plugin_target_ambiguous'],
-    [new Rejected('Configuração ou entrada inválida do plugin.'), 'plugin_target_invalid'],
-    [new Rejected('HTTP 429', 429), 'plugin_verification'],
-    [new Error('Serviço indisponível; resultado da operação incerto.'), 'plugin_verification'],
+  const cases: [unknown, string, 403 | 422][] = [
+    [new Rejected('HTTP 401 secret detail', 401), 'plugin_credential_rejected', 422],
+    [new Rejected('HTTP 403', 403), 'plugin_permission_denied', 403],
+    [new Rejected('HTTP 400 invalid_token', 400, true), 'plugin_credential_rejected', 422],
+    [new Rejected('HTTP 404', 404), 'plugin_target_not_found', 422],
+    [new Mismatch('Captain não pertence ao projeto.'), 'plugin_target_mismatch', 422],
+    [new Ambiguous('Mais de um projeto corresponde.', 404), 'plugin_target_ambiguous', 422],
+    [new Rejected('Configuração ou entrada inválida do plugin.'), 'plugin_target_invalid', 422],
+    [new Rejected('HTTP 429', 429), 'plugin_verification', 422],
+    [new Error('Serviço indisponível; resultado da operação incerto.'), 'plugin_verification', 422],
   ]
 
-  for (const [error, code] of cases) {
+  for (const [error, code, status] of cases) {
     const refused = verificationError(error)
 
-    expect(refused.status).toBe(422)
+    expect(refused.status).toBe(status)
     expect(refused.code).toBe(code)
     expect(refused.message).not.toContain('HTTP')
     expect(ERROR_COPY[code]?.en).toBe(refused.message)

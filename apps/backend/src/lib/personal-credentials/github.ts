@@ -57,9 +57,11 @@ async function tokenRequest(body: Record<string, string>): Promise<ProviderToken
     },
     body: new URLSearchParams(body).toString(),
   })
-  const raw = (await res.json().catch(() => ({}))) as RawToken
+  const parsed: unknown = await res.json().catch(() => ({}))
+  const raw: RawToken =
+    typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed : {}
 
-  if (!res.ok || !raw.access_token) {
+  if (!res.ok || typeof raw.access_token !== 'string' || !raw.access_token) {
     const code = extractOAuthErrorCode(raw)
     // GitHub reports OAuth errors inside HTTP 200 JSON; an HTTP 200 with neither
     // access_token nor an OAuth error code is a malformed/upstream fault, not a grant refusal.

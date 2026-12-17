@@ -55,6 +55,11 @@ describe('isRevokedRefreshError', () => {
     'Unsupported redirect_uri in request',
     'Token has insufficient_scope for this resource',
     'Malformed JSON body',
+    'Invalid token request format.',
+    'The refresh token is not expired, but the request format is malformed.',
+    'The refresh token is not revoked.',
+    'The token is not invalid.',
+    'Invalid token request',
   ])('does not treat ambiguous invalid_request (%p) as a revoked token', (desc) => {
     expect(isRevokedRefreshError('invalid_request', desc)).toBe(false)
   })
@@ -202,20 +207,27 @@ describe('github tokenRequest HTTP 200 error classification', () => {
     fallbackMessageCode: 'bad_refresh_token',
   }
 
-  test('HTTP 200 without access_token and without error is classified as 502 (non-revocation)', async () => {
-    spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({}))
+  test.each([
+    { label: 'empty object {}', body: {} },
+    { label: 'JSON null', body: null },
+    { label: 'JSON array []', body: [] },
+  ])(
+    'HTTP 200 with $label (no access_token, no error) is classified as 502 (non-revocation)',
+    async ({ body }) => {
+      spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(body))
 
-    const error = await exchangeGithubCode({
-      clientId: 'Iv1.client',
-      clientSecret: 'secret',
-      code: 'code-1',
-      redirectUri: 'https://api.example.com/callback',
-      codeVerifier: 'verifier',
-    }).catch((err: unknown) => err)
+      const error = await exchangeGithubCode({
+        clientId: 'Iv1.client',
+        clientSecret: 'secret',
+        code: 'code-1',
+        redirectUri: 'https://api.example.com/callback',
+        codeVerifier: 'verifier',
+      }).catch((err: unknown) => err)
 
-    expect(error).toMatchObject({ status: 502, code: undefined })
-    expect(isRevokedRefreshErrorObject(error, githubOpts)).toBe(false)
-  })
+      expect(error).toMatchObject({ status: 502, code: undefined })
+      expect(isRevokedRefreshErrorObject(error, githubOpts)).toBe(false)
+    },
+  )
 
   test('HTTP 200 with explicit bad_refresh_token is classified as revocation only for GitHub', async () => {
     spyOn(globalThis, 'fetch').mockResolvedValue(

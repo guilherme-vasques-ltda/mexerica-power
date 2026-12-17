@@ -8,6 +8,8 @@ import { createT3Adapter } from './mcp'
 import { call } from './overview'
 import { pluginTools } from './tools'
 import {
+  isPluginPermissionError,
+  isPluginReauthorizationError,
   pluginReauthorizationError,
   pluginReauthorizationPath,
   pluginReauthorizationToolError,
@@ -219,12 +221,14 @@ describe('plugin reauthorization path and error guidance', () => {
       { teamId: TEAM_ID },
     )
 
-    expect(forbidden.status).toBe(422)
-    expect(forbidden.code).toBe('plugin_credential_rejected')
+    expect(forbidden.status).toBe(403)
+    expect(forbidden.code).toBe('plugin_permission_denied')
     expect(forbidden.details).toEqual({
       reauthorizationRequired: false,
       insufficientScope: true,
     })
+    expect(isPluginReauthorizationError(forbidden)).toBe(false)
+    expect(isPluginPermissionError(forbidden)).toBe(true)
   })
 
   test('overview call distinguishes 401 credential rejection from 403 insufficient scope', async () => {
