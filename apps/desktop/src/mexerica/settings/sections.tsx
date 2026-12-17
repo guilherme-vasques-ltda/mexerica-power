@@ -11,10 +11,8 @@ import { CHANGELOG_INDEX_URL } from '../../lib/whatsNew'
 import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { UpdatesSection } from '../../views/settings/UpdatesSection'
 import { AutonomyPanel } from '../berga/AutonomyPanel'
-import { BriefSettings } from '../berga/BriefSettings'
 import { towerQuery } from '../berga/queries'
 import { mergePages } from '../berga/tower-model'
-import { useBrief } from '../berga/useBrief'
 import { BotsSettings } from '../bot-settings/BotsSettings'
 import { EngineUpdatesCard } from '../engine-updates/EngineUpdatesCard'
 import { useEngineUpdates } from '../engine-updates/use-engine-updates'
@@ -24,18 +22,20 @@ import { useStorageCapabilities, useStorageQuota } from '../files/use-bot-files'
 import { SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 import { DesktopSettings } from '../skyberga/DesktopSettings'
 
+import { AppearanceWithParts } from './AppearanceParts'
 import {
   APPROVALS_SECTION,
   BOTS_SECTION,
   ENGINES_SECTION,
   FILES_SECTION,
+  APPEARANCE_SECTION,
   HELP_SECTION,
-  NOTICES_SECTION,
 } from './catalog'
 
 import type { ReactNode } from 'react'
 
 export type SectionContext = {
+  anchor?: string
   teamId: string | undefined
   userId: string
   onSelect: (section: string) => void
@@ -44,33 +44,6 @@ export type SectionContext = {
 }
 
 const ROW = 'flex items-center justify-between gap-3 py-3'
-
-function NoticesSection({ teamId, userId }: { teamId: string; userId: string }) {
-  const { brief, write } = useBrief({ teamId, userId }, true)
-
-  return (
-    <div>
-      <SectionHeader
-        title={t('Notices and focus')}
-        description={t('When Berga tells you something, and when it waits.')}
-      />
-      {brief.isPending && <p className="text-[13px] text-tertiary">{t('Loading…')}</p>}
-      {brief.isError && (
-        <LoadFailed
-          message={t('Could not load your notices.')}
-          onRetry={() => void brief.refetch()}
-        />
-      )}
-      {brief.data && (
-        <BriefSettings
-          brief={brief.data}
-          pending={write.isPending}
-          onChange={(prefs) => write.mutate({ kind: 'prefs', prefs })}
-        />
-      )}
-    </div>
-  )
-}
 
 function ApprovalsSection({
   teamId,
@@ -228,8 +201,15 @@ export function MexericaSettingsSection({
   if (section === HELP_SECTION) return <HelpSection {...context} />
   if (section === ENGINES_SECTION) return <EnginesSection />
   if (section === 'device.updates') return <UpdatesWithEngines {...context} />
-  if (teamId && section === NOTICES_SECTION)
-    return <NoticesSection teamId={teamId} userId={context.userId} />
+  if (section === APPEARANCE_SECTION)
+    return (
+      <AppearanceWithParts
+        teamId={teamId}
+        userId={context.userId}
+        anchor={context.anchor}
+        appearance={fallback}
+      />
+    )
   if (teamId && section === APPROVALS_SECTION)
     return <ApprovalsSection {...context} teamId={teamId} />
   if (teamId && section === FILES_SECTION) return <FilesSection teamId={teamId} />
