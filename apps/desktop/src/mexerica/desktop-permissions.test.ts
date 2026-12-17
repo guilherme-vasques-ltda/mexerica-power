@@ -63,6 +63,20 @@ test('older hosts do not leak the old brand and unrelated errors are not reclass
   assert.equal(localizeDesktopOpenError(unrelated), unrelated)
 })
 
+test('permission failure identifies the installed private pilot and allows retry', () => {
+  setMessages(MESSAGES['pt-BR'])
+  const failure = screenHostPermissionError(20, true)
+
+  assert.ok(failure)
+  const shown = parseAtlasError(
+    localizeDesktopOpenError(buildAtlasError(failure.message, 'agent_instance_failed')),
+  )
+
+  assert.equal(shown.code, SCREEN_RECORDING_REQUIRED)
+  assert.match(shown.message, /Mexerica Piloto Privado/)
+  assert.match(shown.message, /tente de novo/)
+})
+
 test(
   'the bundled helper exit status becomes a permission diagnostic without reading stderr',
   {
@@ -89,7 +103,7 @@ test('native screen, automation and microphone permission text stays free of the
   )
   const permissionChecks = captureSource
     .split('// MARK: - Socket')[0]
-    .split('if !CGPreflightScreenCaptureAccess()')[1]
+    .split('let permissionHolder')[1]
   const automation = readFileSync(
     new URL('../../local-runtime/computer-use-permission.swift', import.meta.url),
     'utf8',

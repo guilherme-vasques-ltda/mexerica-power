@@ -39,6 +39,12 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 
 let arguments = CommandLine.arguments
 if arguments.count == 2 && arguments[1] == "--pid-input" { runPidInput() }
+if arguments.count == 2 && ["--check-screen-permission", "--request-screen-permission"].contains(arguments[1]) {
+    if arguments[1] == "--request-screen-permission" && !CGPreflightScreenCaptureAccess() {
+        _ = CGRequestScreenCaptureAccess()
+    }
+    exit(CGPreflightScreenCaptureAccess() ? 0 : 20)
+}
 guard arguments.count == 2 || (arguments.count == 3 && arguments[2] == "--own-permissions") else {
     fputs("usage: mac-screen-host <socket-path> [--own-permissions]\n", stderr)
     exit(64)
@@ -103,10 +109,11 @@ func leave() -> Never {
 if kill(parent, 0) != 0 { exit(0) }
 
 let permissionHolder = ProcessInfo.processInfo.environment[parentKey] == nil ? "Mexerica" : "mac-screen-host"
-let screenRecordingFallback = permissionHolder == "Mexerica" ? " If Mexerica is not in the list, click + to add it and turn it on, then quit and reopen Mexerica." : ""
 if !CGPreflightScreenCaptureAccess() {
-    CGRequestScreenCaptureAccess()
-    fail("Allow Screen Recording for \(permissionHolder) in System Settings > Privacy & Security > Screen & System Audio Recording.\(screenRecordingFallback)", code: 20)
+    _ = CGRequestScreenCaptureAccess()
+    if !CGPreflightScreenCaptureAccess() {
+        fail("Allow Screen Recording for \(permissionHolder) in System Settings > Privacy & Security > Screen & System Audio Recording.", code: 20)
+    }
 }
 // Without it macOS drops every event the viewer sends, silently: a screen nobody can use.
 if !AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary) {
