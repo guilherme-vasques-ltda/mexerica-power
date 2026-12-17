@@ -1,6 +1,7 @@
 // The apps' home (MEP-413), mounted at /teams/:teamId/mexerica-home: each person's Sessions,
 // folders that group their Bots, and a read-only calendar of scheduled automations. Announced on
 // /capabilities; a server without them answers 404 and the apps keep the plain Bots list.
+// Loops (MEP-994) live under /loops while they are switched on.
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
@@ -8,6 +9,9 @@ import { z } from 'zod'
 import { listTriggers } from '@/lib/agent/trigger-service/read'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
+
+import { mexericaLoopsEnabled } from '@/config/mexerica-loops'
+import { createLoopRoutes } from '../loops/routes'
 
 import { MAX_WINDOW_DAYS, automationRuns, calendarAutomation } from './automation-runs'
 import { MAX_SECTIONS_BODY_BYTES, replaceSectionsSchema, serializeSections } from './sections'
@@ -20,16 +24,22 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 /** What this server supports: an app that finds a key missing hides that part. */
 export const MEXERICA_HOME_CAPABILITIES = { botSections: 1, automationCalendar: 1 } as const
 
+/** The capabilities, with `loops` only while Loops are switched on. */
+export const homeCapabilities = (loops: boolean) =>
+  loops ? { ...MEXERICA_HOME_CAPABILITIES, loops: 1 } : MEXERICA_HOME_CAPABILITIES
+
 export type MexericaHomeDeps = {
   store: BotSectionsStore
   triggers: (scope: { userId: string; teamId: string }) => Promise<CalendarTrigger[]>
   now: () => Date
+  loops: boolean
 }
 
 const liveDeps: MexericaHomeDeps = {
   store: mongoBotSectionsStore,
   triggers: (scope) => listTriggers(scope),
   now: () => new Date(),
+  loops: mexericaLoopsEnabled(),
 }
 
 const sectionsBodyLimit = bodyLimit({
@@ -52,10 +62,11 @@ const windowSchema = z
   })
 
 export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
-  const { store, triggers, now } = { ...liveDeps, ...deps }
+  const { store, triggers, now, loops } = { ...liveDeps, ...deps }
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
-  app.get('/capabilities', (c) => c.json(MEXERICA_HOME_CAPABILITIES))
+  app.get('/capabilities', (c) => c.json(homeCapabilities(loops)))
+  if (loops) app.route('/loops', createLoopRoutes())
 
   app.get('/sections', async (c) =>
     c.json(serializeSections(await store.read(c.get('teamId'), c.get('userId')))),

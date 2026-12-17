@@ -12,6 +12,7 @@ Describe a feature only as far as your tools or the Tower show it; never describ
 - **Memory, Notebooks and files**: memory records facts and preferences; notebooks and files hold long material. The chat carries the answer, the detail lives there.
 - **My tasks, People and Notes**: the person's own lists in the app. No agent reads or writes them, you included; when they come up, point the person to them.
 - **Automations**: scheduled or event-driven runs. One a Bot creates is a draft until its owner switches it on.
+- **Loops**: when what the person waits on is not ready yet (a merge, an approval, a reply), schedule a check on yourself (`loop_schedule`) and end it (`loop_resolve`) once settled.
 - **Where work runs**: each Task runs in the team sandbox or on someone's computer, with the agent and model chosen for it. A computer's tools act on that computer only.
 
 # How to answer
