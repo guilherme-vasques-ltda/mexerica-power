@@ -57,6 +57,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts
   - id: openwiki-source-c0acfd7bc4302c11bad5a1a9
     resource: repo://apps/backend/src/lib/diagram-ops.test.ts
+  - id: openwiki-source-d42beab3a8cf93ae1c7cef87
+    resource: repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts
   - id: openwiki-source-6719860b1600b915f87fb128
     resource: repo://apps/backend/src/mexerica/agent-prompt/index.test.ts
   - id: openwiki-source-96a9a1a7f1a1f864d8afa4d3
@@ -113,6 +115,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/engine/actions.test.ts
   - id: openwiki-source-b5ae8fc74188165b1f27cbf2
     resource: repo://apps/backend/src/mexerica/engine/chat.test.ts
+  - id: openwiki-source-60e8542b23dd8bbc26c0744e
+    resource: repo://apps/backend/src/mexerica/engine/instructions.ts
   - id: openwiki-source-ed461e33d0b94c698306362b
     resource: repo://apps/backend/src/mexerica/engine/turn-check.test.ts
   - id: openwiki-source-474db89add113588d9c7d0bc
@@ -185,6 +189,8 @@ sources:
     resource: repo://apps/backend/src/routes/architecture-diagrams.test.ts
   - id: openwiki-source-baee66008cd0f76c2b37f676
     resource: repo://apps/cli/src/config.rs
+  - id: openwiki-source-7101f94bdc3b7d13c85a30bf
+    resource: repo://apps/desktop/electron/main/mexerica/engine/chat-turn.test.ts
   - id: openwiki-source-d26b7de94cbdcf2f9a8d3c45
     resource: repo://apps/desktop/src/lib/permissionMode.ts
   - id: openwiki-source-b8a54e626b933fdede103bb7
@@ -425,6 +431,13 @@ Task. Archived conversations stay intact and readable; lists hide them only when
 asked.
 
 ## Embedded Bot turns
+
+The embedded Engine uses a separate, shorter core for chats, Bots and
+delegated tasks. The server places it after the chat marker and before
+the conversation's instructions. If the [core switch](../operations/self-hosting-deployment.md#bot-base-prompt)
+is off or the template cannot be read, the marker and instructions remain.
+Changing only the core does not trigger an instruction update in an open
+session.
 
 An existing Bot keeps its [selected engine](bots.md#choosing-an-engine).
 The backend checks the live Bot, owner, membership and turn before allowing

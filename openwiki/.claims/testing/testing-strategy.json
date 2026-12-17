@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cbd050b38134546d9fb531e27f55172a42ba691ab423b833e235539ff4eb254a",
+  "pageVersion": "sha256:e0e4761c30e2f3e472064301354a789d54057e0264754c05b3bd656142527d77",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -238,7 +238,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:7966b46286c704c2b4e4175638dd60787e8be0284dca6bc537d54a7b45349d9c"
+          "version": "repo-file-v1:sha256:82670a8e12bcd40538483b81503b6821cf226de788622bd03a971b3906469993"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
@@ -261,6 +261,20 @@
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts",
           "version": "repo-file-v1:sha256:289d31695828af907c0bb91c197d68dd1fa951979dced75f6ed3cbb3d371b11c"
+        }
+      ]
+    },
+    {
+      "id": "claim_09fea5ceef47a5804a3a4538bde19a1b",
+      "statement": "Embedded prompt tests cover assembly and fallback, and scenarios require explicit reasons for exclusions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts",
+          "version": "repo-file-v1:sha256:fa547f0c4452d7f288f825e35d46b9bab4caa6b2975bb07d93eef60af6b0c574"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
+          "version": "repo-file-v1:sha256:82670a8e12bcd40538483b81503b6821cf226de788622bd03a971b3906469993"
         }
       ]
     }
