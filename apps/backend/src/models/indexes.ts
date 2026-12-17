@@ -62,6 +62,7 @@ import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
 import { setupSessionRecentsIndexes } from '@/mexerica/session-recents/store'
 import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
 import { setupVaultEntryIndexes } from '@/mexerica/vault-entries/store'
+import { setupWriteDoubtIndexes } from '@/mexerica/turn-guards/write-doubt-store'
 import { ensureBoardFolderIndexes } from '@/models/board-folders'
 import { ensureBoardIndexes } from '@/models/boards'
 import { setupCoreIndexes } from '@/models/indexes-core'
@@ -173,6 +174,7 @@ export async function setupIndexes(): Promise<void> {
     ['team-webhooks', setupWebhookIndexes],
     // Idempotent cleanup, not an index; remove once every deployment ran it.
     ['slack-external-chats-unwatched', unwatchExternalChats],
+    ['mexerica-write-doubts', setupWriteDoubtIndexes],
   ]
 
   // Build every group in parallel. The groups are independent, and on a

@@ -15,6 +15,11 @@ import {
 } from '@/lib/claude-code-preview/preview-transcript'
 import { logError } from '@/lib/observability'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
+import { recordAutonomousToolWriteGuard } from '@/mexerica/turn-guards/write-doubt-lifecycle'
+import {
+  isDatabaseDisconnectedError,
+  promoteSessionOpenStepsToDoubt,
+} from '@/mexerica/turn-guards/write-doubt-store'
 
 import { CONNECTION_LOST_TOOL_ERROR } from './chat-preview-handoff'
 
@@ -185,6 +190,18 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
         })
 
         turn.emit(part)
+        void trackAgentProducer(() =>
+          promoteSessionOpenStepsToDoubt(
+            turn.context.teamId,
+            turn.context.conversationId,
+            'error',
+          ).catch((err: unknown) => {
+            if (!isDatabaseDisconnectedError(err))
+              logError('mexerica.write_doubt.autonomous_interrupt_failed', err, {
+                session_id: turn.context.conversationId,
+              })
+          }),
+        )
         void finishTurn(turn, part)
 
         return
@@ -209,6 +226,14 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
         const toolUpdate = update.update.update
 
         turn.handleTool(toolUpdate)
+        void trackAgentProducer(() =>
+          recordAutonomousToolWriteGuard(
+            turn.context.teamId,
+            turn.context.conversationId,
+            turn.messageId,
+            toolUpdate,
+          ),
+        )
         if (turn.toolSteps().some((step) => step.toolCallId === toolUpdate.toolCallId)) {
           turn.orderedParts.appendTool(toolUpdate.toolCallId)
         }
@@ -225,6 +250,7 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
 
       // Mexerica: after a plugin read, native and MCP calls ask the person here too (MEP-593).
       return (deps.authorize ?? permissionAfterPluginRead)({
+        teamId: permission.teamId,
         userId: permission.userId,
         conversationOwnerUserId: permission.conversationOwnerUserId,
         conversationId: permission.conversationId,

@@ -2,11 +2,6 @@ import '@/routes/agent'
 
 import { expect, test } from 'bun:test'
 
-import { persistHandedOffPreviewTurn } from './chat-preview-finish'
-import { runClaudeCodePreviewChatTurn } from './chat-preview-turn'
-import { createAgentRun } from './run-registry'
-import { streamAgentRunResponse } from './run-stream'
-
 import {
   OpenAbConnectionLostError,
   OpenAbRpcError,
@@ -14,7 +9,14 @@ import {
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
+import { real as realDbModule, useDb } from '@/lib/test/doubles/db'
 import { useRedis } from '@/lib/test/doubles/redis'
+import { activeExclusionsForSession } from '@/mexerica/turn-guards/write-doubt-store'
+
+import { persistHandedOffPreviewTurn } from './chat-preview-finish'
+import { runClaudeCodePreviewChatTurn } from './chat-preview-turn'
+import { createAgentRun } from './run-registry'
+import { streamAgentRunResponse } from './run-stream'
 
 import type { appendTranscriptMessages } from '@/lib/agent/db'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
@@ -32,7 +34,12 @@ let carried: PendingUserMessage[] = []
 let stopBeforeSend: ReturnType<typeof createAgentRun> | null = null
 /** Set to lose the connection before the turn ran any tool. */
 let beforeAnyTool = false
+let failPrepare: Error | null = null
+let guardDb: ReturnType<typeof realDbModule.db> | null = null
 
+useDb({
+  db: () => guardDb ?? realDbModule.db(),
+})
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 /** Messages a requeue took back out of the transcript. */
 const unstored: string[][] = []
@@ -67,17 +74,21 @@ useAgentDb({
   },
 })
 useChatPreviewPrepare({
-  preparePreviewTurn: async () => ({
-    memory: null,
-    systemPrompt: undefined,
-    message: 'fix it',
-    freshSessionMessage: () => 'fix it',
-    carried,
-    openPromptSuggestion: () => Promise.resolve(),
-    clearActiveTurn: async () => {
-      cleared++
-    },
-  }),
+  preparePreviewTurn: async () => {
+    if (failPrepare) throw failPrepare
+
+    return {
+      memory: null,
+      systemPrompt: undefined,
+      message: 'fix it',
+      freshSessionMessage: () => 'fix it',
+      carried,
+      openPromptSuggestion: () => Promise.resolve(),
+      clearActiveTurn: async () => {
+        cleared++
+      },
+    }
+  },
   carriedUserMessages: () => [],
 })
 useClaudeCodePreviewRuntime({
@@ -584,4 +595,115 @@ test('Stop before the agent receives a direct send records the stop and keeps wh
   expect(await drainPendingUserMessages('user-failure', 'session-failure')).toEqual([
     expect.objectContaining({ id: 'queued-behind' }),
   ])
+})
+
+function createGuardTestDb() {
+  const docs = new Map<string, Record<string, unknown>>()
+  const matches = (doc: Record<string, unknown>, filter: Record<string, unknown>) =>
+    Object.entries(filter).every(([k, v]) => {
+      if (v && typeof v === 'object' && '$in' in v && Array.isArray(v.$in)) {
+        return v.$in.includes(doc[k])
+      }
+
+      return doc[k] === v
+    })
+  const col = {
+    findOne: (filter: Record<string, unknown>) =>
+      Promise.resolve([...docs.values()].find((doc) => matches(doc, filter)) ?? null),
+    countDocuments: (filter: Record<string, unknown>) =>
+      Promise.resolve([...docs.values()].filter((doc) => matches(doc, filter)).length),
+    updateOne: (
+      filter: Record<string, unknown>,
+      update: { $set?: Record<string, unknown>; $setOnInsert?: Record<string, unknown> },
+      opts?: { upsert?: boolean },
+    ) => {
+      const hit = [...docs.values()].find((doc) => matches(doc, filter))
+
+      if (hit) {
+        if (update.$set) Object.assign(hit, update.$set)
+
+        return Promise.resolve({ modifiedCount: 1, upsertedCount: 0 })
+      }
+      if (!opts?.upsert) return Promise.resolve({ modifiedCount: 0, upsertedCount: 0 })
+      const doc = { ...filter, ...update.$setOnInsert, ...update.$set }
+
+      docs.set(String(doc.toolCallId), doc)
+
+      return Promise.resolve({ modifiedCount: 0, upsertedCount: 1 })
+    },
+    updateMany: (filter: Record<string, unknown>, update: { $set?: Record<string, unknown> }) => {
+      let modifiedCount = 0
+
+      for (const doc of docs.values()) {
+        if (!matches(doc, filter)) continue
+        if (update.$set) Object.assign(doc, update.$set)
+        modifiedCount++
+      }
+
+      return Promise.resolve({ modifiedCount })
+    },
+    find: () => ({
+      sort: () => ({
+        limit: () => ({
+          toArray: () => Promise.resolve([]),
+        }),
+      }),
+    }),
+  }
+
+  return {
+    docs,
+    db: { collection: () => col } as unknown as ReturnType<typeof realDbModule.db>,
+  }
+}
+
+test('resent failed turns still promote open writes to doubt and release tracking', async () => {
+  const { enqueuePendingUserMessage } = await import('@/lib/agent/pending-messages')
+  const guard = createGuardTestDb()
+  const sessionId = 'session-resent-doubt'
+  const queued = waiting('user-message', 'fix it')
+
+  guardDb = guard.db
+  cause = outOfUsage()
+  await enqueuePendingUserMessage('user-failure', sessionId, queued)
+  const run = createAgentRun('user-failure', sessionId, 'run-resent-doubt', {
+    requestId: 'turn-resent-doubt',
+    userId: 'user-failure',
+    sessionId,
+    streamId: 'run-resent-doubt',
+    route: '/agent/chat',
+    method: 'POST',
+  })
+
+  try {
+    await expect(
+      runClaudeCodePreviewChatTurn({ ...turnArgs(run), sessionId, queued }),
+    ).rejects.toMatchObject({ code: 'message_queued' })
+  } finally {
+    guardDb = null
+  }
+  expect(guard.docs.get('pending')?.state).toBe('doubt')
+  expect(activeExclusionsForSession(sessionId)).toEqual({ turnKeys: [], toolCallIds: [] })
+})
+
+test('early throws in preparePreviewTurn still release write-doubt turn tracking', async () => {
+  const sessionId = 'session-early-throw'
+  const run = createAgentRun('user-failure', sessionId, 'run-early-throw', {
+    requestId: 'turn-early-throw',
+    userId: 'user-failure',
+    sessionId,
+    streamId: 'run-early-throw',
+    route: '/agent/chat',
+    method: 'POST',
+  })
+
+  failPrepare = new Error('prepare blew up')
+  try {
+    await expect(runClaudeCodePreviewChatTurn({ ...turnArgs(run), sessionId })).rejects.toThrow(
+      'prepare blew up',
+    )
+  } finally {
+    failPrepare = null
+  }
+  expect(activeExclusionsForSession(sessionId)).toEqual({ turnKeys: [], toolCallIds: [] })
 })

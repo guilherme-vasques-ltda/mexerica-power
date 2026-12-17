@@ -22,6 +22,7 @@ import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-modu
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
+import { guardMcpWriteDoubts } from '@/mexerica/turn-guards/write-doubt-permission'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
@@ -243,15 +244,18 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
   return toolModulesForRuntime(
     heldBrandModules(
       ctx,
-      // Mexerica: a turn that read a project through Mexerica Plugins keeps it private.
-      guardProjectReads(
-        [
-          ...Object.values(sets)
-            .filter((tools) => Object.keys(tools).length > 0)
-            .map((tools) => toolModuleFromAiSdkTools(tools)),
-          ...(await withReactionTools(extras, ctx)),
-          ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
-        ],
+      // Mexerica: block blind MCP retries under open write doubts, and keep plugin reads private.
+      guardMcpWriteDoubts(
+        guardProjectReads(
+          [
+            ...Object.values(sets)
+              .filter((tools) => Object.keys(tools).length > 0)
+              .map((tools) => toolModuleFromAiSdkTools(tools)),
+            ...(await withReactionTools(extras, ctx)),
+            ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
+          ],
+          ctx,
+        ),
         ctx,
       ),
     ),

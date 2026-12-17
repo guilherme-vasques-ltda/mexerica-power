@@ -13,6 +13,7 @@ export type PromptTurnArgs = {
   /** Durable conversation owner, when it differs from the turn's actor. */
   conversationOwnerUserId?: string
   locale: string
+  turnKey?: string
   /** What Nuphos adds to the turn, sent in the blocks before the user's own text. */
   message: string
   personalMemory?: (session: TeamSession) => Promise<string | undefined>

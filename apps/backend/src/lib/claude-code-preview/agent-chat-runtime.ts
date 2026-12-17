@@ -5,6 +5,7 @@ import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
 import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { RunHandoff } from '@/lib/lifecycle'
+import { loadWriteDoubtLead } from '@/mexerica/turn-guards/write-doubt-lifecycle'
 
 import { registry } from './agent-chat-registry'
 import {
@@ -204,6 +205,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
       await retractedPrompt(session, fresh),
       session.endpoint.provider === 'codex' ? '' : update.text,
       await backgroundWorkPrompt(session, fresh, args),
+      await loadWriteDoubtLead(session.teamId, session.conversationId, args.turnKey),
     ]
       .filter(Boolean)
       .join('\n\n')

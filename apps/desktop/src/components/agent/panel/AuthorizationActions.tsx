@@ -6,12 +6,25 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { t } from '../../../i18n'
 import { comboText } from '../../../lib/platform'
 import { externalMcpCopy } from '../../../mexerica/mcp-external-copy'
+import { writeDoubtApprovalCopy } from '../../../mexerica/turn-guards/write-doubt-copy'
 import { Button } from '../../ui/button'
 
 import { AuthorizationActionContext } from './parts'
 import { useDecisionKeys } from './useDecisionKeys'
 
 import type { NativeCuaApprovalSummary } from '../../../api/agent-chat-types'
+
+function authorizationMessage(reason?: string): string {
+  if (reason === 'after_external_read') return externalMcpCopy()[2]
+  if (reason === 'interrupted_write_doubt') return writeDoubtApprovalCopy()
+  if (reason === 'after_plugin_read') {
+    return t(
+      'Authorization required — this request came after the Bot read conversations of a project. Check it before allowing.',
+    )
+  }
+
+  return reason ? t('Authorization required — {reason}', { reason }) : t('Authorization required')
+}
 
 export function AuthorizationApprovalActions({
   toolCallId,
@@ -66,16 +79,8 @@ export function AuthorizationApprovalActions({
       <div className="flex items-start gap-1.5 text-[12px] text-main">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-warning" strokeWidth={2} />
         <span>
-          {/* Mexerica: asked because the Bot read plugin data in this turn (MEP-593). */}
-          {reason === 'after_external_read'
-            ? externalMcpCopy()[2]
-            : reason === 'after_plugin_read'
-              ? t(
-                  'Authorization required — this request came after the Bot read conversations of a project. Check it before allowing.',
-                )
-              : reason
-                ? t('Authorization required — {reason}', { reason })
-                : t('Authorization required')}
+          {/* Mexerica: asked because the Bot read plugin data or had an uncertain write (MEP-593, MEP-896). */}
+          {authorizationMessage(reason)}
         </span>
       </div>
       {nativeApprovalId && (

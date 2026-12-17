@@ -116,6 +116,8 @@ export function turnPermissions(
   // Mexerica: after a plugin read, every native or MCP call asks the person (MEP-593).
   return (request) =>
     permissionAfterPluginRead({
+      teamId: args.teamId,
+      turnKey: args.run.trace?.requestId,
       userId: args.actorUserId ?? args.userId,
       conversationOwnerUserId: args.userId,
       conversationId: args.sessionId,

@@ -13,6 +13,7 @@ import { refuseExecution } from '@/mexerica/berga/permission'
 import { externalReadRevision } from '@/mexerica/mcp-discovery/external-read'
 import { ownerTypedSince } from '@/mexerica/owner-typed'
 import { onceOnly } from '@/mexerica/turn-guards/once-only'
+import { guardPermissionAgainstWriteDoubt } from '@/mexerica/turn-guards/write-doubt-permission'
 import { heldByVoice } from '@/mexerica/voice/relay/origin'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 
@@ -25,6 +26,10 @@ import type {
 } from '@/lib/claude-code-preview/preview-tool-context'
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
 import type { ToolHandler } from '@/lib/mcp/protocol'
+import type {
+  PermissionGuardDeps,
+  PermissionGuardInput,
+} from '@/mexerica/turn-guards/write-doubt-permission'
 
 type Reads = Pick<typeof mongoStore, 'readInTurn' | 'sessionReadAt'>
 
@@ -189,11 +194,12 @@ async function readExternalData(sessionId: string) {
  * an automatic turn read and answer where it was called does not apply to it.
  */
 export async function permissionAfterPluginRead(
-  input: PermissionInput,
+  input: PermissionGuardInput,
   deps: {
     turnRead?: (conversationId: string) => Promise<boolean>
     held?: (conversationId: string) => Promise<boolean>
     bridge?: PermissionDeps
+    writeDoubt?: PermissionGuardDeps
   } = {},
 ) {
   const turnRead = deps.turnRead ?? pluginTurnRead
@@ -204,24 +210,34 @@ export async function permissionAfterPluginRead(
   const held = await (deps.held ?? heldByVoice)(input.conversationId).catch(() => true)
   const bridge = deps.bridge ?? bridgeDeps
 
-  if (!afterRead && !held) return handleOpenAbPermissionRequest(input, bridge)
-  const { reads: _reads, ...asked } = input
-  // A held conversation is never an automatic turn that may act where it was called: it asks.
-  const { run: _run, ...attended } = asked
-  const rest = held ? attended : asked
+  return guardPermissionAgainstWriteDoubt(
+    input,
+    (guardedInput, bypassOverride) => {
+      const effectiveBridge = bypassOverride ? { ...bridge, ...bypassOverride } : bridge
 
-  return handleOpenAbPermissionRequest(
-    {
-      ...rest,
-      request: { ...input.request, options: onceOnly(input.request.options) },
-      emit: (frame) =>
-        input.emit(
-          read && frame.type === 'authorization-decision' && frame.decision === 'require_auth'
-            ? { ...frame, reason: external ? 'after_external_read' : 'after_plugin_read' }
-            : frame,
-        ),
+      if (!afterRead && !held) return handleOpenAbPermissionRequest(guardedInput, effectiveBridge)
+      const { reads: _reads, ...asked } = guardedInput
+      // A held conversation is never an automatic turn that may act where it was called: it asks.
+      const { run: _run, ...attended } = asked
+      const rest = held ? attended : asked
+
+      return handleOpenAbPermissionRequest(
+        {
+          ...rest,
+          request: { ...guardedInput.request, options: onceOnly(guardedInput.request.options) },
+          emit: (frame) =>
+            guardedInput.emit(
+              read && frame.type === 'authorization-decision' && frame.decision === 'require_auth'
+                ? { ...frame, reason: external ? 'after_external_read' : 'after_plugin_read' }
+                : frame,
+            ),
+        },
+        // Full Access does not skip this question.
+        read || held
+          ? { ...effectiveBridge, getSessionBypass: async () => false }
+          : effectiveBridge,
+      )
     },
-    // Full Access does not skip this question.
-    read || held ? { ...bridge, getSessionBypass: async () => false } : bridge,
+    deps.writeDoubt,
   )
 }

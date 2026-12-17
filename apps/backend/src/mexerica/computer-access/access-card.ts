@@ -102,8 +102,8 @@ export type CardInput = {
   protectedCard?: boolean
 }
 
-/** How a card ended: a yes, a no (or a cancel), or no answer before the wait ran out. */
-export type CardOutcome = 'approved' | 'rejected' | 'unanswered'
+/** How a card ended: a yes, an explicit deny, a cancel/supersede, or no answer before timeout. */
+export type CardOutcome = 'approved' | 'rejected' | 'cancelled' | 'unanswered'
 
 /** The same card, telling a no apart from no answer, so the agent can be told which. */
 export async function askChatCardOutcome(
@@ -159,6 +159,10 @@ export async function askChatCardOutcome(
     timeoutMs: deps.timeoutMs,
   })
   const approved = outcome.status === 'decided' && outcome.decision.payload.decision === 'approved'
+  const explicitReject =
+    outcome.status === 'decided' &&
+    outcome.decision.payload.decision !== 'approved' &&
+    (outcome.decision.payload as { reason?: string }).reason === undefined
 
   await publish(
     approved
@@ -171,10 +175,9 @@ export async function askChatCardOutcome(
   )
 
   if (approved) return 'approved'
+  if (outcome.status === 'unanswered' && outcome.payload.timedOut === true) return 'unanswered'
 
-  return outcome.status === 'unanswered' && outcome.payload.timedOut === true
-    ? 'unanswered'
-    : 'rejected'
+  return explicitReject ? 'rejected' : 'cancelled'
 }
 
 /** The standing-access question: one card per access kind and computer. */

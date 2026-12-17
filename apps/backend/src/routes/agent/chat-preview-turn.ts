@@ -40,6 +40,7 @@ import {
 } from '@/lib/claude-code-preview/openab-acp-errors'
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
+import { createWriteDoubtTracker } from '@/mexerica/turn-guards/write-doubt-lifecycle'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
 import {
@@ -70,9 +71,24 @@ import type { UIMessage } from 'ai'
 export type { PreviewChatTurnArgs } from './chat-preview-run'
 
 export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): Promise<TurnEnd> {
+  const { run, sessionId, teamId } = args
+  const requestId = run.trace?.requestId ?? randomUUID()
+  const writeDoubts = createWriteDoubtTracker({ teamId, sessionId, turnKey: requestId })
+
+  try {
+    return await runTrackedPreviewChatTurn(args, requestId, writeDoubts)
+  } finally {
+    writeDoubts.releaseTracking()
+  }
+}
+
+async function runTrackedPreviewChatTurn(
+  args: PreviewChatTurnArgs,
+  requestId: string,
+  writeDoubts: ReturnType<typeof createWriteDoubtTracker>,
+): Promise<TurnEnd> {
   const { run, sessionId, teamId, userId } = args
   const actorUserId = args.actorUserId ?? userId
-  const requestId = run.trace?.requestId ?? randomUUID()
   const startedAt = Date.now()
   const acc = { text: '', reasoning: '' }
   const orderedParts = createPreviewAssistantPartAccumulator()
@@ -150,6 +166,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     repeats.tool(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
+    writeDoubts.onToolUpdate(update, toolLog.states.get(update.toolCallId))
     if (toolLog.list().some((step) => step.toolCallId === update.toolCallId)) {
       orderedParts.appendTool(update.toolCallId)
     }
@@ -165,6 +182,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       userId: actorUserId,
       conversationOwnerUserId: userId,
       locale: args.locale,
+      turnKey: requestId,
       message: prepared.message,
       text: prepared.text,
       personalMemory: prepared.personalMemory,
@@ -268,8 +286,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       }),
     })
 
-  const persistInterrupted = async (error: unknown) =>
-    persistInterruptedPreviewTurn({
+  const persistInterrupted = async (error: unknown, promoteDoubts = true) => {
+    if (promoteDoubts) await writeDoubts.onInterrupted(error, state.signal.aborted)
+
+    return persistInterruptedPreviewTurn({
       ...args,
       run: state.current(),
       text: acc.text,
@@ -285,6 +305,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       emit: state.emit,
       provider: args.endpoint.provider ?? 'claude-code',
     })
+  }
   const prompt = promptOnce()
 
   void prompt.then(repeats.clear, repeats.clear)
@@ -295,6 +316,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       state.unbind()
       // The turn runs on here until shutdown hands it on with this replica's connection.
       prompt.catch(() => {})
+      await writeDoubts.onHandedOff()
       await receipt.accepted
       if (!wait || receipt.accepted)
         await persistHandedOffPreviewTurn({
@@ -327,6 +349,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         receipt.deliveryId,
       )
     if (lostToReattach(err, state.signal)) {
+      await writeDoubts.onHandedOff()
       await persistHandedOffPreviewTurn({
         ...args,
         onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
@@ -353,9 +376,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         (agentHostAway(err) || err instanceof OpenAbConnectionLostError),
       ) ||
         resentAfter(err, args, { ...acc, tools: toolLog.list().length }))
+
+    await writeDoubts.onInterrupted(err, state.signal.aborted)
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
-    if (!resent && (!wait || receipt.accepted)) await persistInterrupted(err)
+    if (!resent && (!wait || receipt.accepted)) await persistInterrupted(err, false)
 
     state.unbind()
     await clearActiveTurn()
@@ -390,6 +415,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   await receipt.accepted
   await prepared.openPromptSuggestion()
   try {
+    await writeDoubts.onCleanFinish()
     await finishPreviewTurn({
       ...args,
       requestId,

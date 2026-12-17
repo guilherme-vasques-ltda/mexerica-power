@@ -7,6 +7,10 @@ import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-reg
 import { logError, logEvent } from '@/lib/observability'
 import { keepUndeliveredComputerWait } from '@/mexerica/computer-wait/notice'
 import { isLateApprovalNotice, markLateApprovalDelivery } from '@/mexerica/decision-cards/store'
+import {
+  hasBlockingWriteDoubts,
+  isDatabaseDisconnectedError,
+} from '@/mexerica/turn-guards/write-doubt-store'
 
 import { channelIdOf } from './channel-wake'
 import { noteReplyFailed } from './reply-failed'
@@ -214,10 +218,25 @@ export async function requeuedAfter(
   data: { userId: string; teamId?: string; targetSessionId: string },
   messages: readonly PendingUserMessage[],
   ranTools: boolean,
+  hasDoubts: (teamId: string, sessionId: string) => Promise<boolean> = (teamId, sessionId) =>
+    hasBlockingWriteDoubts(teamId, sessionId),
 ) {
-  if (ranTools) await recordFiresDropped(messages)
+  const blockedByDoubts =
+    Boolean(data.teamId) &&
+    (await hasDoubts(data.teamId!, data.targetSessionId).catch((err: unknown) => {
+      if (isDatabaseDisconnectedError(err)) return false
+      logError('mexerica.write_doubt.requeue_check_failed', err, {
+        session_id: data.targetSessionId,
+      })
+
+      return true
+    }))
+
+  if (ranTools || blockedByDoubts) await recordFiresDropped(messages)
   const again = (message: PendingUserMessage) =>
-    channelIdOf(message) ?? (ranTools ? undefined : triggerIdOf(message))
+    blockedByDoubts
+      ? undefined
+      : (channelIdOf(message) ?? (ranTools ? undefined : triggerIdOf(message)))
   const kept = messages.filter((message) => !again(message))
 
   if (kept.some((m) => m.answers) && !kept.some((m) => m.chat))

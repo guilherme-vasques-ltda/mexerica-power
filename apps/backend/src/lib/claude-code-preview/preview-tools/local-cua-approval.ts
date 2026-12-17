@@ -11,6 +11,10 @@ import { getLocalActiveAgentRun, runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
 import { nativeCuaApprovalSummary, safeCuaInput } from '@/mexerica/computer-use/native-cua'
 import { toolError } from '@/lib/mcp/protocol'
+import {
+  hasActiveWriteDoubtForTool,
+  settleWriteDoubtsForSecondaryApproval,
+} from '@/mexerica/turn-guards/write-doubt-permission'
 
 import { registerPreviewWait } from '../decision-waiter'
 import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '../openab-permission-bridge'
@@ -92,6 +96,10 @@ function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps, toolName: 
     })
     const approved =
       outcome.status === 'decided' && outcome.decision.payload.decision === 'approved'
+    const decidedRejected =
+      outcome.status === 'decided' &&
+      outcome.decision.payload.decision !== 'approved' &&
+      (outcome.decision.payload as { reason?: string }).reason === undefined
 
     await publish(
       approved
@@ -101,6 +109,22 @@ function approvalCard(ctx: PreviewToolContext, deps: AppApprovalDeps, toolName: 
             errorText: outcome.status === 'unanswered' ? outcome.cardText : 'Not approved',
           },
     )
+    if (approved)
+      await settleWriteDoubtsForSecondaryApproval(
+        ctx.teamId,
+        ctx.sessionId,
+        toolName,
+        'redone_by_user',
+        ctx.userId,
+      )
+    else if (decidedRejected)
+      await settleWriteDoubtsForSecondaryApproval(
+        ctx.teamId,
+        ctx.sessionId,
+        toolName,
+        'rejected_by_user',
+        ctx.userId,
+      )
 
     return approved
   }
@@ -127,7 +151,9 @@ export async function approveAppForComputerUse(
       ? { title: 'Screen control' }
       : { title: request.message, app: request.meta.tool_params },
   })
-  if (await fullAccess(ctx, deps)) {
+  const doubted = await hasActiveWriteDoubtForTool(ctx.teamId, ctx.sessionId, 'local_cua')
+
+  if (!doubted && (await fullAccess(ctx, deps))) {
     // The transcript keeps what the agent was allowed to control without asking.
     await card.publish({
       type: 'authorization-decision',
@@ -162,8 +188,9 @@ async function refusal(
 ): Promise<string | undefined> {
   if (name === 'local_cua' && args.tool === 'chrome_stop') return undefined
   const alwaysAsk = isAlwaysAskTool(name)
+  const doubted = await hasActiveWriteDoubtForTool(ctx.teamId, ctx.sessionId, name)
 
-  if (!alwaysAsk && (await fullAccess(ctx, deps))) return undefined
+  if (!alwaysAsk && !doubted && (await fullAccess(ctx, deps))) return undefined
   const title = APPROVAL_TITLES[name] ?? 'This action'
   const shown = name === 'local_cua' ? safeCuaInput(args) : args
 
