@@ -1,5 +1,6 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
+import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 
 import { buildDecisionCardBlocks, buildDecisionFallbackText } from './slack-decision-blocks'
 import {
@@ -222,4 +223,35 @@ export async function resolveAuthoritativePayload(
   }
 
   return resolveOpenOrFallbackPayload(job, fresh, effectiveTeamId, conversationTeamId)
+}
+
+export function isOrphanRetryJob(job: SlackDecisionReconcileJob): boolean {
+  return job.kind === 'orphan_open' || job.kind === 'orphan_closed'
+}
+
+export async function hasMatchingOrphanThreadBinding(
+  job: SlackDecisionReconcileJob,
+  effectiveTeamId: string | undefined,
+): Promise<boolean> {
+  if (!job.ref.threadTs) return false
+  let thread: Awaited<ReturnType<typeof getSlackAgentThreadBySessionId>>
+
+  try {
+    thread = await getSlackAgentThreadBySessionId(job.sessionId)
+  } catch (error) {
+    throw new AppError(
+      503,
+      'slack_reconcile_db_error',
+      'Transient error reading Slack thread binding for orphan reconciliation retry',
+      undefined,
+      { cause: error },
+    )
+  }
+  if (!thread) return false
+  if (thread.slackWorkspaceId !== job.ref.workspaceId) return false
+  if (thread.slackChannelId !== job.ref.channel) return false
+  if (thread.slackThreadTs !== job.ref.threadTs) return false
+  if (effectiveTeamId && thread.teamId && thread.teamId !== effectiveTeamId) return false
+
+  return true
 }

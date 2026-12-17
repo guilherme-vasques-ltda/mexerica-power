@@ -227,9 +227,25 @@ const slackMessagesSent: { text: string; blocks?: unknown[]; signal?: AbortSigna
 let sharedConversation: AgentConversation | null = null
 let onSlackUpdate: ((args: { signal?: AbortSignal }) => Promise<void>) | null = null
 let onGetConversation: (() => Promise<void>) | null = null
+let failNextConversationWrite = false
+let failNextClosedAttachWrite = false
+let activeSlackThread:
+  | {
+      slackWorkspaceId: string
+      slackChannelId: string
+      slackThreadTs: string
+      teamId?: string
+    }
+  | null
+  | undefined
 
 const agentConversationsDouble = {
   updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
+    if (failNextConversationWrite) {
+      failNextConversationWrite = false
+
+      return Promise.reject(new Error('MongoNetworkError: write interrupted'))
+    }
     if (
       !sharedConversation ||
       sharedConversation.sessionId !== filter.sessionId ||
@@ -261,6 +277,11 @@ const agentConversationsDouble = {
     const closedId = filter['closedInputRequests.id'] as string | undefined
 
     if (addToSet?.['closedInputRequests.$.slackMessages'] && closedId) {
+      if (failNextClosedAttachWrite) {
+        failNextClosedAttachWrite = false
+
+        return Promise.reject(new Error('MongoNetworkError: closed attach write interrupted'))
+      }
       const closed = sharedConversation.closedInputRequests?.find((entry) => entry.id === closedId)
 
       if (!closed) return Promise.resolve({ matchedCount: 0 })
@@ -295,17 +316,20 @@ useAgentDb({
   },
 })
 useSlackAgentBot({
-  getSlackAgentThreadBySessionId: (sessionId) =>
-    Promise.resolve({
+  getSlackAgentThreadBySessionId: (sessionId) => {
+    if (activeSlackThread === null) return Promise.resolve(null)
+
+    return Promise.resolve({
       sessionId,
-      teamId: sharedConversation?.teamId ?? 'team-1',
-      slackWorkspaceId: 'T1',
-      slackChannelId: 'C1',
-      slackThreadTs: '1700.0',
+      teamId: activeSlackThread?.teamId ?? sharedConversation?.teamId ?? 'team-1',
+      slackWorkspaceId: activeSlackThread?.slackWorkspaceId ?? 'T1',
+      slackChannelId: activeSlackThread?.slackChannelId ?? 'C1',
+      slackThreadTs: activeSlackThread?.slackThreadTs ?? '1700.0',
       ownerUserId: sharedConversation?.userId ?? 'owner-1',
       createdAt: new Date(),
       updatedAt: new Date(),
-    }),
+    })
+  },
 })
 useSlackInstallations({
   resolveSlackBotForWorkspace: () =>
@@ -352,6 +376,9 @@ beforeEach(() => {
   onGetConversation = null
   onLockRenew = null
   failNextLockRenew = false
+  failNextConversationWrite = false
+  failNextClosedAttachWrite = false
+  activeSlackThread = undefined
 })
 
 describe('distributed Slack decision card lock across replicas', () => {
@@ -1278,5 +1305,202 @@ describe('distributed Slack decision card lock across replicas', () => {
     ).find((block) => block.type === 'actions')
 
     expect(parseDecisionChoiceValue(actionsBlock?.elements?.[0]?.value ?? '')?.revision).toBe(1)
+  })
+
+  test('orphan_open and orphan_closed retries drop via CAS when session thread binding moved (1.1 -> 2.2) or is unbound', async () => {
+    // Session moved to thread 2.2 in the exact same workspace & channel.
+    activeSlackThread = {
+      slackWorkspaceId: 'T1',
+      slackChannelId: 'C1',
+      slackThreadTs: '2.2',
+      teamId: 'team-1',
+    }
+    const oldOpenRef: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1.91',
+      threadTs: '1.1',
+      teamId: 'team-1',
+    }
+    const oldClosedRef: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1.92',
+      threadTs: '1.1',
+      teamId: 'team-1',
+    }
+
+    sharedConversation = {
+      sessionId: 'sess-moved',
+      userId: 'owner-moved',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-open-moved',
+          category: 'approval',
+          question: 'Approve?',
+          options: ['Yes', 'No'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 1,
+          slackMessages: [],
+        },
+      ],
+      closedInputRequests: [
+        {
+          id: 'req-closed-moved',
+          question: 'Deploy?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [],
+        },
+      ],
+    } as unknown as AgentConversation
+
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-open-moved',
+      sessionId: 'sess-moved',
+      ownerUserId: 'owner-moved',
+      teamId: 'team-1',
+      kind: 'orphan_open',
+      ref: oldOpenRef,
+      delayMs: 0,
+    })
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-closed-moved',
+      sessionId: 'sess-moved',
+      ownerUserId: 'owner-moved',
+      teamId: 'team-1',
+      kind: 'orphan_closed',
+      ref: oldClosedRef,
+      fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
+      delayMs: 0,
+    })
+
+    const droppedMoved = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
+
+    expect(droppedMoved).toBe(2)
+    expect(retryStore.size).toBe(0)
+    expect(sharedConversation.inputRequests?.[0]?.slackMessages).toEqual([])
+    expect(sharedConversation.closedInputRequests?.[0]?.slackMessages).toEqual([])
+    expect(slackMessagesSent).toEqual([])
+
+    // Also verify unbound session (thread === null) drops without attaching or updating.
+    activeSlackThread = null
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-open-moved',
+      sessionId: 'sess-moved',
+      ownerUserId: 'owner-moved',
+      teamId: 'team-1',
+      kind: 'orphan_open',
+      ref: oldOpenRef,
+      delayMs: 0,
+    })
+    const droppedUnbound = await processDueSlackDecisionReconcileRetries(
+      new Date(Date.now() + 1_000),
+    )
+
+    expect(droppedUnbound).toBe(1)
+    expect(retryStore.size).toBe(0)
+    expect(sharedConversation.inputRequests?.[0]?.slackMessages).toEqual([])
+    expect(slackMessagesSent).toEqual([])
+  })
+
+  test('transient Mongo write failure persisting orphan ref reschedules both orphan_open and orphan_closed and succeeds on next sweep without double-posting', async () => {
+    const openRef: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.db-open',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+    const closedRef: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.db-closed',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    sharedConversation = {
+      sessionId: 'sess-write-retry',
+      userId: 'owner-write-retry',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-write-open',
+          category: 'approval',
+          question: 'Ship v3?',
+          options: ['Ship', 'Cancel'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 1,
+          slackMessages: [],
+        },
+      ],
+      closedInputRequests: [
+        {
+          id: 'req-write-closed',
+          question: 'Old question?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [],
+        },
+      ],
+    } as unknown as AgentConversation
+
+    // 1) orphan_open: transient DB error during ref persistence -> rescheduled (not dropped, not posted).
+    const openJobId = `${openRef.workspaceId}:${openRef.channel}:${openRef.ts}:req-write-open`
+
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-write-open',
+      sessionId: 'sess-write-retry',
+      ownerUserId: 'owner-write-retry',
+      teamId: 'team-1',
+      kind: 'orphan_open',
+      ref: openRef,
+      delayMs: 0,
+    })
+    failNextConversationWrite = true
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))).toBe(0)
+    expect(retryStore.size).toBe(1)
+    expect(retryStore.get(openJobId)?.attempts).toBe(1)
+    expect(sharedConversation.inputRequests?.[0]?.slackMessages).toEqual([])
+    expect(slackMessagesSent).toEqual([])
+
+    // Next sweep succeeds: persists ref and posts exactly once.
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))).toBe(1)
+    expect(retryStore.size).toBe(0)
+    expect(sharedConversation.inputRequests?.[0]?.slackMessages).toEqual([openRef])
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.text).toBe('Decision needed: Ship v3?')
+
+    // 2) orphan_closed: transient DB error during closed ref persistence -> rescheduled (not dropped, not posted).
+    slackMessagesSent.length = 0
+    const closedJobId = `${closedRef.workspaceId}:${closedRef.channel}:${closedRef.ts}:req-write-closed`
+
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-write-closed',
+      sessionId: 'sess-write-retry',
+      ownerUserId: 'owner-write-retry',
+      teamId: 'team-1',
+      kind: 'orphan_closed',
+      ref: closedRef,
+      fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
+      delayMs: 0,
+    })
+    failNextClosedAttachWrite = true
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))).toBe(0)
+    expect(retryStore.size).toBe(1)
+    expect(retryStore.get(closedJobId)?.attempts).toBe(1)
+    expect(sharedConversation.closedInputRequests?.[0]?.slackMessages).toEqual([])
+    expect(slackMessagesSent).toEqual([])
+
+    // Next sweep succeeds: persists closed ref and updates Slack card exactly once.
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))).toBe(1)
+    expect(retryStore.size).toBe(0)
+    expect(sharedConversation.closedInputRequests?.[0]?.slackMessages).toEqual([closedRef])
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.text).toBe('Dismissed in Mexerica')
   })
 })
