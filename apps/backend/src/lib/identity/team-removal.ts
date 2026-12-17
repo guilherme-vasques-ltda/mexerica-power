@@ -6,6 +6,7 @@ import { teams } from '@/lib/identity/shared'
 import { revokeComposioOnTeamDeletion } from '@/mexerica/composio-departures'
 import { revokeDriveMembership } from '@/mexerica/drive/departure'
 import { revokeProjectMembership } from '@/mexerica/shared-projects/store'
+import { revokeSharedTaskMembership } from '@/mexerica/shared-tasks/departure'
 import { protectTeamBoxes } from '@/mexerica/vault-readers'
 
 export type RemoveUserFromTeamResult =
@@ -57,6 +58,7 @@ export async function removeUserFromTeam(
   let removed = false
 
   await withTransaction(async (session) => {
+    const at = new Date()
     const result = await teams().updateOne(
       {
         _id: teamObjectId,
@@ -65,14 +67,15 @@ export async function removeUserFromTeam(
         members: {
           $elemMatch: {
             userId: userObjectId,
+            joinedAt: target.joinedAt,
             deletedAt: { $exists: false },
           },
         },
       },
       {
         $set: {
-          'members.$.deletedAt': new Date(),
-          updatedAt: new Date(),
+          'members.$.deletedAt': at,
+          updatedAt: at,
         },
       },
       { session },
@@ -80,6 +83,7 @@ export async function removeUserFromTeam(
 
     removed = result.modifiedCount > 0
     if (removed) {
+      await revokeSharedTaskMembership(teamObjectId, target, at, session)
       await revokeDriveMembership(teamId, userId, session)
       await revokeProjectMembership(teamId, userId, session)
     }
@@ -209,6 +213,7 @@ export async function leaveTeam(teamId: string, actorUserId: string): Promise<Le
   let removed = false
 
   await withTransaction(async (session) => {
+    const at = new Date()
     const result = await teams().updateOne(
       {
         _id: teamObjectId,
@@ -217,6 +222,7 @@ export async function leaveTeam(teamId: string, actorUserId: string): Promise<Le
         members: {
           $elemMatch: {
             userId: actorObjectId,
+            joinedAt: self.joinedAt,
             deletedAt: { $exists: false },
           },
         },
@@ -224,8 +230,8 @@ export async function leaveTeam(teamId: string, actorUserId: string): Promise<Le
       },
       {
         $set: {
-          'members.$.deletedAt': new Date(),
-          updatedAt: new Date(),
+          'members.$.deletedAt': at,
+          updatedAt: at,
         },
       },
       { session },
@@ -233,6 +239,7 @@ export async function leaveTeam(teamId: string, actorUserId: string): Promise<Le
 
     removed = result.modifiedCount > 0
     if (removed) {
+      await revokeSharedTaskMembership(teamObjectId, self, at, session)
       await revokeDriveMembership(teamId, actorUserId, session)
       await revokeProjectMembership(teamId, actorUserId, session)
     }
