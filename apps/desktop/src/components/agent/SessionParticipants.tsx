@@ -1,6 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Popover } from '@base-ui/react/popover'
-import clsx from 'clsx'
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
@@ -10,7 +8,6 @@ import { toast } from '../ui/toast'
 import { agentPeople, leaveSession } from './channelPeople'
 import { TIMELINE_CHANGED_EVENT, announceTimelineChange } from './panel/timelineEvents'
 import { SessionParticipantsPopup } from './SessionParticipantsPopup'
-import { ShareButtonFace } from './ShareCard'
 import { useComputerSharing } from './useComputerSharing'
 import { useJoinableBots } from './useJoinableBots'
 import {
@@ -268,45 +265,34 @@ export function SessionParticipants({
   const canPick = canInvite || addable.length > 0
 
   return (
-    <Popover.Root onOpenChange={onOpenChange}>
-      <Popover.Trigger
-        className={clsx(
-          'titlebar-no-drag flex h-7 flex-shrink-0 items-center gap-2 rounded-md px-1.5',
-          'text-[12px] font-medium text-secondary transition-colors',
-          'data-[popup-open]:bg-state-selected data-[popup-open]:text-main hover:bg-state-hover hover:text-main',
-        )}
-        title={label}
-        aria-label={label}
-      >
-        <ShareButtonFace participants={everyone} compact={compact} label={label} />
-      </Popover.Trigger>
-      <SessionParticipantsPopup
-        {...{
-          added,
-          pending,
-          undo,
-          label,
-          teamId,
-          sessionId,
-          generalAccess,
-          canManage,
-          channel,
-          changeGeneralAccess,
-          everyone,
-          currentUserId,
-          allowReply,
-          remove,
-          agents,
-          participants,
-          canPick,
-          members,
-          invitable,
-          picked,
-          togglePicked,
-          invite,
-        }}
-      />
-      {sharing.dialog}
-    </Popover.Root>
+    <SessionParticipantsPopup
+      {...{
+        compact,
+        onOpenChange,
+        sharingDialog: sharing.dialog,
+        added,
+        pending,
+        undo,
+        label,
+        teamId,
+        sessionId,
+        generalAccess,
+        canManage,
+        channel,
+        changeGeneralAccess,
+        everyone,
+        currentUserId,
+        allowReply,
+        remove,
+        agents,
+        participants,
+        canPick,
+        members,
+        invitable,
+        picked,
+        togglePicked,
+        invite,
+      }}
+    />
   )
 }
