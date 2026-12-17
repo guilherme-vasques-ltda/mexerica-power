@@ -26,6 +26,7 @@ import { createPersonalTasksRoutes } from '@/mexerica/personal-tasks/routes'
 import { createPersonalNotesRoutes } from '@/mexerica/personal-notes/routes'
 import { createPersonalPeopleRoutes } from '@/mexerica/personal-people/routes'
 import { createProjectRoutes } from '@/mexerica/projects/routes'
+import { createSkillLinkRoutes } from '@/mexerica/skill-links/routes'
 import { createSkillPackRoutes } from '@/mexerica/skill-packs/routes'
 import { createTaskPlanRoutes } from '@/mexerica/task-plan/routes'
 import { createSharedTaskRoutes } from '@/mexerica/shared-tasks/routes'
@@ -316,6 +317,7 @@ teamScoped.route('/file-transfers', fileTransfersRoutes)
 teamScoped.route('/skills', teamSkillsRoutes)
 teamScoped.route('/berga', createBergaRoutes())
 teamScoped.route('/mexerica-skill-packs', createSkillPackRoutes())
+teamScoped.route('/mexerica-skill-links', createSkillLinkRoutes())
 teamScoped.route('/mexerica-home', createMexericaHomeRoutes())
 teamScoped.route('/personal-tasks/v1', createPersonalTasksRoutes())
 teamScoped.route('/personal-people/v1', createPersonalPeopleRoutes())

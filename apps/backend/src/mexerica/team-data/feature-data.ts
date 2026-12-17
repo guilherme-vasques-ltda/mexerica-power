@@ -284,6 +284,23 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     keptBecause: PUBLIC_PACK,
   },
   {
+    collection: 'mexerica_skill_links',
+    holds: 'How each skill linked to GitHub takes new versions, and the newest one found',
+    exported: false,
+    why: 'Skills travel in the ZIP without their GitHub link',
+    eraseTeam: (teamId) =>
+      collection('mexerica_skill_links').deleteMany({ _id: teamScope(teamId) }),
+    eraseAccount: (userId) =>
+      collection('mexerica_skill_links').deleteMany({ _id: personScope(userId) }),
+  },
+  {
+    collection: 'mexerica_skill_link_checks',
+    holds: 'When each public GitHub source of linked skills was last checked',
+    exported: false,
+    why: 'A record of this server, not of a team',
+    keptBecause: 'It holds only a public repository, branch and commit',
+  },
+  {
     collection: 'mexerica_connection_share_requests',
     holds: "A member's own connection offered to the team, until an administrator decides",
     exported: false,

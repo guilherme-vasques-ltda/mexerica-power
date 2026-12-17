@@ -1,0 +1,184 @@
+// Skills page with made-up data, for screenshots: vite --config vite.skills-preview.config.mjs
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createRoot } from 'react-dom/client'
+
+const params = new URLSearchParams(location.search)
+const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
+
+localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
+localStorage.setItem('nuphos.theme', theme)
+document.documentElement.classList.add(theme)
+
+const OLD = 'a41f9c2e8d7b6a5c4d3e2f1a0b9c8d7e6f5a4b3c'
+const NEW = 'c88e01d4b2a3f5e6d7c8b9a0e1f2d3c4b5a6e7f8'
+const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
+const meta = (revision: number) => ({
+  createdAt: day(41),
+  createdByUserId: 'u1',
+  createdSource: 'import',
+  updatedAt: day(6),
+  updatedByUserId: 'u1',
+  updatedSource: 'import',
+  revision,
+  status: 'active',
+  deletedAt: null,
+  deletedByUserId: null,
+  legacy: false,
+})
+const skill = (
+  name: string,
+  description: string,
+  fileCount: number,
+  totalBytes: number,
+  revision: number,
+) => ({
+  name,
+  displayName: name,
+  description,
+  fileCount,
+  hasSkillMd: true,
+  totalBytes,
+  lastModified: day(6),
+  metadata: meta(revision),
+})
+const skills = [
+  skill(
+    'apple-design',
+    'Jeito da Apple de desenhar interfaces e movimento físico e fluido.',
+    1,
+    22_860,
+    1,
+  ),
+  skill(
+    'impeccable',
+    'Use quando quiser desenhar, redesenhar, criticar ou auditar uma interface.',
+    62,
+    2_254_000,
+    62,
+  ),
+  skill('pdf', 'Use sempre que precisar ler, criar ou conferir arquivos PDF.', 12, 68_600, 12),
+  skill('use-spark', 'Usa a CLI do Spark para listar e ler e-mails da pessoa.', 1, 54_400, 1),
+]
+const links = [
+  {
+    name: 'impeccable',
+    repo: 'exemplo-org/impeccable',
+    ref: null,
+    path: 'skills/impeccable',
+    commitSha: OLD,
+    fromPack: false,
+    mode: 'notify',
+    update: {
+      latestCommit: NEW,
+      changes: {
+        added: ['reference/spacing.md'],
+        changed: ['SKILL.md', 'reference/motion.md'],
+        removed: [],
+      },
+      executables: [],
+    },
+    missing: false,
+    checkedAt: day(0.08),
+  },
+  {
+    name: 'pdf',
+    repo: 'exemplo-org/skills',
+    ref: 'main',
+    path: 'skills/pdf',
+    commitSha: OLD,
+    fromPack: false,
+    mode: 'auto',
+    update: null,
+    missing: false,
+    checkedAt: day(0.08),
+  },
+]
+const members = [{ id: 'u1', name: 'Guilherme', username: 'gui', role: 'ADMINISTRATOR' }]
+const known: Record<string, (...args: unknown[]) => unknown> = {
+  atlasListTeamMembers: () => members,
+  teamSkillsGetManifest: () => ({
+    scope: 'teams/demo',
+    skills,
+    orphans: [],
+    truncated: false,
+    limit: 5000,
+  }),
+  teamSkillsListObjects: () => ({
+    scope: 'teams/demo',
+    objects: skills.map((s) => ({
+      key: `skills/${s.name}/SKILL.md`,
+      size: 4000,
+      etag: 'e',
+      lastModified: day(6),
+    })),
+    truncated: false,
+    limit: 5000,
+  }),
+  teamSkillsGetHistory: (_t: unknown, name: unknown) => ({
+    scope: 'teams/demo',
+    name,
+    metadata: meta(62),
+    events: [],
+    origin: null,
+  }),
+  teamSkillsGetObject: (_t: unknown, key: unknown) => ({
+    scope: 'teams/demo',
+    key,
+    size: 4000,
+    etag: 'e',
+    contentType: 'text/markdown',
+    lastModified: day(6),
+    presignedUrl: 'about:blank',
+    text: '---\nname: exemplo\ndescription: Skill de exemplo\n---\n# Exemplo',
+    textTruncated: false,
+  }),
+  teamSkillsGithubUpdates: () => ({
+    updates: [
+      {
+        name: 'impeccable',
+        repo: 'exemplo-org/impeccable',
+        ref: null,
+        path: 'skills/impeccable',
+        installedCommit: OLD,
+        latestCommit: NEW,
+        status: 'update_available',
+        edited: false,
+        changes: links[0]!.update!.changes,
+        problem: null,
+      },
+    ],
+  }),
+  localSetupSources: () => ({}),
+  mexericaSkillPackCapabilities: () => false,
+  mexericaSkillLinkCapabilities: () => true,
+  mexericaSkillLinks: () => links,
+}
+const api = new Proxy(known, {
+  get:
+    (target, key: string) =>
+    (...args: unknown[]) =>
+      Promise.resolve(target[key]?.(...args) ?? null),
+})
+
+Object.assign(window, { api })
+await import('../../src/index.css')
+await import('../../src/mexerica/theme/classic.css')
+document.documentElement.setAttribute('data-mexerica-style', 'classic')
+const { queryClient } = await import('../../src/lib/query/client')
+const { SkillsSection } = await import('../../src/views/settings/TeamPageSections')
+const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
+
+const root = document.getElementById('root')
+
+if (!root) throw new Error('Missing preview mount point')
+createRoot(root).render(
+  <QueryClientProvider client={queryClient}>
+    <ToastProvider>
+      <div className="flex h-screen bg-appBg text-main">
+        <main className="m-2 flex flex-1 flex-col overflow-hidden rounded-2xl border border-main bg-main">
+          <SkillsSection teamId="demo" currentUserId="u1" initialFilter={params.get('q') ?? ''} />
+        </main>
+      </div>
+    </ToastProvider>
+  </QueryClientProvider>,
+)
