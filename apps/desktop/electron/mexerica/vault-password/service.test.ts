@@ -431,3 +431,44 @@ test('a fresh Vault key replaces the old one: the old key stops opening the new 
 
 type PreloadApi = (typeof import('./preload.ts'))['vaultPasswordPreloadApi']
 export const preloadMatchesWindow: PreloadApi extends VaultPasswordWindowApi ? true : never = true
+
+test('a list that names a device twice is refused before anything is endorsed or stored', async () => {
+  const me = device('laptop')
+  const twin = { ...device('laptop'), name: 'laptop twin' }
+  const creating = world({ me, others: [twin] })
+
+  await assert.rejects(
+    vaultPassword(creating.deps).create('password', 'café na varanda às sete'),
+    /does not match/,
+  )
+  assert.deepEqual(creating.calls, [])
+  assert.equal(creating.kept(), null)
+
+  const record = await recordFor('café na varanda às sete')
+  const joining = world({ me: { ...me, state: 'pending' }, others: [twin], record })
+
+  await assert.rejects(
+    vaultPassword(joining.deps).unlock('café na varanda às sete'),
+    /does not match/,
+  )
+  assert.deepEqual(joining.calls, [])
+})
+
+test('this device is endorsed once, under the key it holds', async () => {
+  const me = device('laptop')
+  const w = world({ me, others: [device('phone')] })
+
+  await vaultPassword(w.deps).create('password', 'café na varanda às sete')
+  const put = w.calls.find((c) => c.name === 'put')!.args[0] as PasswordRecord
+  const own = put.endorsements.filter((one) => one.deviceId === 'laptop')
+  const vaultKey = Buffer.from(w.kept()!.privateKey, 'base64')
+
+  assert.equal(own.length, 1)
+  assert.ok(
+    endorsementMatches(vaultKey, own[0].mac, {
+      userId: USER,
+      deviceId: 'laptop',
+      devicePublicKey: me.publicKey,
+    }),
+  )
+})

@@ -73,6 +73,7 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
     listed: Awaited<ReturnType<typeof devices>>,
     mine: { deviceId: string; publicKey: string },
   ) {
+    if (new Set(listed.map((one) => one.id)).size !== listed.length) throw mismatch()
     const me = listed.find((one) => one.id === mine.deviceId)
 
     if (me && me.publicKey !== mine.publicKey) throw mismatch()
@@ -179,23 +180,27 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
       })
       const listed = await d.devices()
 
-      if (!listedSelf(listed, mine)) throw fail(t('Add this computer to your vault first.'))
+      if (listedSelf(listed, mine)?.state !== 'enrolled')
+        throw fail(t('Add this computer to your vault first.'))
       const trusted = await d.trusted()
-      const endorsements = listed
-        .filter(
-          (one) =>
-            one.state === 'enrolled' &&
-            !one.computer &&
-            (one.id === mine.deviceId || trusted.has(`${one.id}\t${printOf(one.publicKey)}`)),
-        )
-        .map((one) => ({
+      const others = listed.filter(
+        (one) =>
+          one.id !== mine.deviceId &&
+          one.state === 'enrolled' &&
+          !one.computer &&
+          trusted.has(`${one.id}\t${printOf(one.publicKey)}`),
+      )
+      const endorsements = [
+        { id: mine.deviceId, publicKey: mine.publicKey },
+        ...others.map((one) => ({ id: one.id, publicKey: one.publicKey })),
+      ].map((one) => ({
+        deviceId: one.id,
+        mac: endorsementMac(pair.privateKey, {
+          userId,
           deviceId: one.id,
-          mac: endorsementMac(pair.privateKey, {
-            userId,
-            deviceId: one.id,
-            devicePublicKey: one.publicKey,
-          }),
-        }))
+          devicePublicKey: one.publicKey,
+        }),
+      }))
       const { password } = await d.api.put({
         kind,
         kdf: DEFAULT_KDF,
