@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { AppError } from '@/lib/errors'
 import { getConversationPreviewAttachment } from '@/lib/agent/db'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
@@ -37,11 +38,8 @@ import {
 import { renewTurnCredentials } from './turn-credential-renewal'
 import { probeFailure } from './turn-diagnostics'
 
-import type { AcpHttpMcpServer, PreviewAgentUpdate } from './openab-acp-client'
-import type { OpenAbPermissionHandler, OpenAbSessionRuntime } from './openab-acp-session'
-import type { ProjectMemoryGrant } from './private-task'
-import type { RuntimeAttachment } from './runtime-attachments'
-import type { TeamRuntimeEndpoint, TeamSession } from './team-openab-runtime'
+import type { PromptTurnArgs } from './prompt-turn-args'
+import type { TeamSession } from './team-openab-runtime'
 
 export {
   previewRuntimeObservability,
@@ -72,38 +70,7 @@ export {
 export const runClaudeCodePreviewPrompt = (args: Parameters<typeof promptTurn>[0]) =>
   noteTurnSignIn(args.teamId, args.endpoint.runtimeId, promptTurn(args))
 
-async function promptTurn(args: {
-  teamId: string
-  conversationId: string
-  userId: string
-  /** Durable conversation owner, when it differs from the turn's actor. */
-  conversationOwnerUserId?: string
-  locale: string
-  /** What Nuphos adds to the turn, sent in the blocks before the user's own text. */
-  message: string
-  personalMemory?: (session: TeamSession) => Promise<string | undefined>
-  projectMemory?: (session: TeamSession) => Promise<ProjectMemoryGrant | undefined>
-  /** The user's own words, sent last so a leading slash command reaches the agent. */
-  text: string
-  attachments?: RuntimeAttachment[]
-  endpoint: TeamRuntimeEndpoint
-  mcpServers?: AcpHttpMcpServer[]
-  /** Nuphos context appended to Claude Code's system prompt (session-scoped). */
-  systemPrompt?: string
-  /** Session-scoped environment and native skills materialized before discovery. */
-  runtime?: OpenAbSessionRuntime
-  /** History preamble, resolved lazily when creating a fresh inner session. */
-  freshSessionMessage?: (uncertain?: boolean) => string
-  signal: AbortSignal
-  onTextDelta: (
-    text: string,
-    metadata?: import('./preview-agent-update').PreviewTextMetadata,
-  ) => void
-  onAgentUpdate?: (update: PreviewAgentUpdate) => void
-  onPermissionRequest?: OpenAbPermissionHandler
-  /** Mints this turn's runtime env again; the running session gets it every 10 minutes. */
-  renewRuntimeEnv?: Parameters<typeof renewTurnCredentials>[0]['mint']
-}): Promise<{ stopReason: string; unsent?: true }> {
+async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; unsent?: true }> {
   if (args.conversationId.length > MAX_PREVIEW_CONVERSATION_ID_LENGTH) {
     throw new Error('Conversation id is invalid.')
   }
@@ -264,6 +231,19 @@ async function promptTurn(args: {
       personal = undefined
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
+    const computerWaitDelivery = args.authorizeComputerWait
+      ? await (client.supportsComputerWait
+          ? args.authorizeComputerWait()
+          : Promise.reject(
+              new AppError(
+                409,
+                'computer_wait_unsupported',
+                'Update the target computer to send this message',
+              ),
+            ))
+      : undefined
+
+    if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     const result = await client
       .prompt(
         session.openabSessionId,
@@ -272,13 +252,14 @@ async function promptTurn(args: {
         text.onAgentUpdate,
         args.onPermissionRequest,
         () => {
+          args.onPromptAccepted?.()
           if (!activeTurn.cancelled) admitDelta(session, personal)
           Object.assign(session, nextContext)
           void update.given()
           session.activeTurn = activeTurn
           if (activeTurn.cancelled) client.cancel(session.openabSessionId)
         },
-        { ...nextContext, instructionsUpdate: update.text, projectMemory },
+        { ...nextContext, instructionsUpdate: update.text, projectMemory, computerWaitDelivery },
         attachments,
         personal ? [personal, lead].filter(Boolean).join('\n\n') : lead,
       )

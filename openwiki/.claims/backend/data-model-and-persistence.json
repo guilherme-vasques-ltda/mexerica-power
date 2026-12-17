@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:88c09fa7dde35099d33e462a049462f3892fcc4d3d5cf304f60a07531fb1ff16",
+  "pageVersion": "sha256:e3e5e02beb77cdfda8d3a204e67fd2a1f32016a50d61611e17783612e02413b5",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:c8bdf97059fe14d8f1ad848349380c926feb57b7faa6abfa468a588063e68b56"
+          "version": "repo-file-v1:sha256:0c9428e63ecaeb7877899a041cdc30c835b15bf15a80299ddfbba8486ea04907"
         }
       ]
     },
@@ -526,11 +526,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts",
-          "version": "repo-file-v1:sha256:9e2d00b1c027266366911d03538c7a82ab9ef26d95ee7f3ce8f5bc26783e0c6d"
+          "version": "repo-file-v1:sha256:491c5ca7e5abaf91e009560a6d9afb07aad25793316395d0bfb647eace4dc203"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/meetings-data.ts",
-          "version": "repo-file-v1:sha256:37170d793aad3deb93f61821cf7c98d9544645047c1b1d93e12b62f54b86f2f3"
+          "version": "repo-file-v1:sha256:459553993b2fc8f253b10dbfb96e2aa008cecae0d37cb715f549bd5816464605"
         }
       ]
     },
@@ -548,7 +548,57 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
-          "version": "repo-file-v1:sha256:adbc780f9552f1581df65b3c2d737893d21604a9604eaf13354d908c4b28947f"
+          "version": "repo-file-v1:sha256:27b33ad96f09fab5ba9ee583e065fac173102f3d2202112309982d450a43fef4"
+        }
+      ]
+    },
+    {
+      "id": "claim_b0d68008f96340ac931e06ff192558c2",
+      "statement": "Workspace meeting credentials are encrypted at rest, presented masked to administrators and linked to meeting Bot records.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/byok-store.ts",
+          "version": "repo-file-v1:sha256:87856d3bf92776d7b0c47c283745e01e9df9d157ad9874053bcf01e172ec3504"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts",
+          "version": "repo-file-v1:sha256:491c5ca7e5abaf91e009560a6d9afb07aad25793316395d0bfb647eace4dc203"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
+          "version": "repo-file-v1:sha256:a7d130cc10a0defd9dff7b7c5516724a2e7cf3e70cc1642cd451abe242b7b573"
+        }
+      ]
+    },
+    {
+      "id": "claim_38cd72935f39bb92fec3bf388219a3c0",
+      "statement": "The Desktop chat and Inbox distinguish Vault storage from runtime files. A Bot needs access to the item on its computer.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/vault-card/VaultSecretCard.tsx#L110-L120",
+          "version": "repo-lines-v1:sha256:35b6806556980cbbb6a291723d156dd5cf4c131d5b5fe22ece6720b56df1f977:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZjNjZmQxMWRhNjE1MDE5N2FjZWVkMDg0MDZhYzY0YjA1MDM0MGRlN2JjMDQxMjRhNGNiN2VmYTY3MTM0MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4YWQwZTgwYTdlNWE3YWZkOTVmNjcwYWY3MDFiYjAxODdhNzc2YTkzZTg4MTc1NjgyYzY5OTE5ZGQ1MjMxY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiYWRjZTZjNmE5ODc4YjcwNWRkZjVlZWM3ZWFkYjRjYzk4ZTQwMTkwMzE0OWQzYTM3NTM2MTZkN2FlMWUwZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkZWJiYWU0OTA0YzgxYmFkYzkxNGFmNTcwYzY0Njc1NzNjZGRhOWY2YmQ0MTJhMDRlM2E3MjcyYjEyYWJhNjAifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/ConnectCard.test.tsx#L30-L72",
+          "version": "repo-lines-v1:sha256:351ec1f1da8840cec1b9a5f44c8d3bc9e1a753d1c60d09f7a93dae23d86a0d62:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNjhkNTA3MWQyMTc5OGFjNWZiZWZhOWQ4NWRkZDMxZjI5ZGNmZDFkZmU1M2ZjNzY4OTg0NDVlZmJhNWFhMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwNWZhODAwMTRjYzRjZGQzYzQwMDViMmMzYWU2MWRmMjAyNzI0NjhlZjk1YWJiMmRjOTRjNzg2MDNlN2IzZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwNGM5ZWE3N2M0ZTE4YjhhMjkxNTU5YzA1MjllYmMwYWMxMGUxOWNkODQxZjVmYmUyYzA3ZGMzNGZkYzA2NjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_94086e27d006bb7b9cb1411403aad8d8",
+      "statement": "MongoDB retains the held message and outcome, with admission order shared across replicas.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts",
+          "version": "repo-file-v1:sha256:0aca0faf1db20a43b90da2a7f9858e80978a2577158e67e23b70eb9f81f3335f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/sequence.ts",
+          "version": "repo-file-v1:sha256:dd76a5a38526bd51f259949518281c9ba294d3fa6f3d005ade4eaf4354b635e7"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/computer-wait-flow.mongo.test.ts",
+          "version": "repo-file-v1:sha256:3ab2ea32a4899fca032e9bd4dc2a5f186ba379323090c10dc5c3948cf30056a5"
         }
       ]
     }

@@ -101,6 +101,12 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
   { method: 'PUT', path: /^\/mexerica-storage\/objects\/[^/]+$/ },
   // A sealed typed-Vault file: 10 MiB with its nonce and tag (vault-entries/files.ts).
   { method: 'PUT', path: /^\/mexerica-vault\/files\/[^/]+$/, maxMiB: 11 },
+  // Chrome extension tool call results can carry a base64 JPEG viewport capture (routes.ts).
+  {
+    method: 'POST',
+    path: /^\/mexerica-chrome\/links\/[^/]+\/results\/[^/]+$/,
+    maxMiB: 5,
+  },
 ]
 
 function matchesConversationDispatch(method: string, path: string): boolean {

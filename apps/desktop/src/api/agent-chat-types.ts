@@ -16,6 +16,10 @@ export type ToolApprovalResult = {
 }
 
 export type AgentStartArgs = {
+  /** Mexerica (MEP-796): wait up to 24 hours on the server for an offline computer. */
+  computerWait?: { intentId: string }
+  /** Mexerica (MEP-796): an offline computer answers with an offer to wait, not a failure. */
+  offlineComputerPolicy?: 'ask'
   attachmentScope?: string
   noFreshReplay?: boolean
   decisionReplyTo?: string

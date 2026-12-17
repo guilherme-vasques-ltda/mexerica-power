@@ -7,7 +7,7 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
 import { countText } from './labels'
-import { actionLabel, sinceLabel, stateLabel } from './model'
+import { cardActionLabel, sinceLabel, stateLabel } from './model'
 import { StateWord, WhoCell } from './parts'
 import { boardStates, dragHintSeen, markDragHintSeen } from './view-state'
 
@@ -112,7 +112,7 @@ export function TaskCard({ task, now, onAct, move, draggable, inStateColumn }: C
           className={task.state === 'waiting' ? 'plugin-button primary' : 'projects-act'}
           onClick={() => onAct(task)}
         >
-          {actionLabel(task.state)}
+          {cardActionLabel(task)}
         </button>
       </span>
     </article>

@@ -9,6 +9,7 @@ import { shouldResumeRuntimeWakeup, wakeupTranscriptTail } from '../../../lib/ru
 import {
   adoptStoredTranscript,
   fetchWakeupTranscriptTail,
+  probesBeforeAttach,
   shouldDeferTranscriptCatchUp,
 } from './conversationCatchUp.ts'
 import { listsRuntimeState } from './listedRuntimeState.ts'
@@ -60,12 +61,13 @@ export function useConversationCatchUp(acc: Acc): void {
 
   useEffect(() => {
     if (!visible || !activeTab?.sessionId) return
-    // Until a runtime is attached, the backend has nothing to report: a turn this
-    // tab is starting creates the session itself, and its first runtime frame
-    // attaches the tab. Probing earlier reads "disconnected" ("Connection lost").
     if (
-      !activeTab.claudeCodeRuntimeAttached &&
-      (activeTab.messages.length === 0 || activeTab.streaming)
+      !probesBeforeAttach({
+        attached: activeTab.claudeCodeRuntimeAttached,
+        stored: activeTab.stored,
+        streaming: activeTab.streaming,
+        messageCount: activeTab.messages.length,
+      })
     )
       return
     const sessionId = activeTab.sessionId
@@ -269,6 +271,7 @@ export function useConversationCatchUp(acc: Acc): void {
     activeTab?.claudeCodeRuntimeAttached,
     activeTab?.messages.length,
     activeTab?.streaming,
+    activeTab?.stored,
     kubeContextRef,
     lastSyncedRef,
     setTabs,

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3bc99e4e196687d1d34cff4d5d5fd5d6f5e1e37a30ad0ff0d36e6fb063ecdbec",
+  "pageVersion": "sha256:286beedaba85f872b0ecd64f9e138af507b43a010a3ebbcb0660bf77dc86d714",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -48,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/pending-messages.ts#L1-L40",
-          "version": "repo-lines-v1:sha256:2775e053c4957b28f22825a5329b23ae80e68926956ccca64235b95a76cb02e1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYTFlZGVlYjBhYzg1YjlkYzZjMzhjOTIxOGUzNDA1MWQyZjA1YjgxZDJmODdmOTU4ZjdlOTQ0ZjI1MTZkZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzZGZjZjBiOTRkMzBhNGQwMmU1NWE1NDUxMjdkY2Y4ZmEwNDNmN2JmOTMwZmFmMDg0NjdjMTM2YzRkOWMxZTkifQ"
+          "version": "repo-lines-v1:sha256:c8e50082335038f4a11f74ddf071755c8a9d790f4d58c716393b525c5986a62d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxYzgyYzVmZjhkOGYzMzg5Yzg4NGE1OWYxMGU3ZTY1ZjJmMDEyMDNjYWM0NzcwM2YwNjhmMDJjMjczM2JjMGIifQ"
         }
       ]
     },
@@ -57,12 +57,12 @@
       "statement": "POST /agent/chat stores a brand-new conversation before accepting the run because clients treat the run's first frame as proof the chat exists, and queues messages when sign-in is pending or the computer is offline.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L175-L261",
-          "version": "repo-lines-v1:sha256:964290cb83351f587398e3e54fa02d00358de6e78b72c93f10933d5a698bd8f9:eyJzZWxlY3RlZExpbmVDb3VudCI6ODcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyNjk0NzA0NjliZGY2YTgxZDIyYzNmNGM2Y2MyZWFjZjVlY2U3NGRkZjJlZjllZjI1Y2ZmODI2MmI3ZGQxZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjZWVhZTIyYmI4ODE0ZjY4NGEwZDdhM2FmNmM0MmM5MTgyNDY1MWMyODk1NWQ4OGE4Mzk1Y2QyOTdjNGMwZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmODMxYmEwOTRjNjE1M2QyNzJkOGYyZjdhYTk2ODc4YzNjM2RjMzg2MDRlNzcxYTk0M2QzYTBiMDhiNThhNWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4ZGViMjI2OTExY2YwYjA4OGFhNGIwM2FiMjk2NGNkYWEzNGY4ZWIwMDJkMDg4MzFmNDEwODdmMDY0ZjZhNjIifQ"
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L124-L192",
+          "version": "repo-lines-v1:sha256:30085ff25aa130af7a394656275b05a175ef49d05e224a3bc2b97ce585cd1006:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5M2Y2M2Y0ZDM5MmQ1ODMzZDc2NWU0ODU1ODVjNTI5M2NlNGEwOTlhMTY1YmUwOTNlM2IwNTJiM2Y2ZmY1NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2MmQ2ZTI5MjE5YWZjNGY3Yzg1MjFmNDA0MDIwNDcyYTQzMWI1MmI0MjRiYTQzNWM1Y2Q1ZmQ2YjExNTViNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZWFiMTZiNjlhNTc1MWMxMWEzOTgxNTBmYjY0MDljMzQyZTk0NzQ1OGU0YmY2ZDQ3NWZlMWJjMWQzMWI0OWIifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:830f9ab284bf1624bc546cd250b5f4c6e68acf19a054509dae1c3412955732b5"
+          "version": "repo-file-v1:sha256:e1911156a16f1965e0eb312ac7242ff100671cbb6c5d5f317a5a2cd9f7a05251"
         }
       ]
     },
@@ -286,7 +286,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/session-queue-turn.test.ts",
-          "version": "repo-file-v1:sha256:510e8d2b3745d18a11da7817801e5e1cb5438c4683f2e7ee40d97c0972f98f62"
+          "version": "repo-file-v1:sha256:d2e82ee5ed4600e88b3a1d615c1fcddadc3c2f24088013b0ac6c00a35f9cd892"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts",
@@ -565,6 +565,52 @@
         {
           "resource": "repo://apps/backend/src/mexerica/ai-gateway-routes.mongo.test.ts",
           "version": "repo-file-v1:sha256:75753cb34a13169a3e33b5862c3cb4d05f7eeccc40c337098fb5d0ba769a1439"
+        }
+      ]
+    },
+    {
+      "id": "claim_39122f17646c9c9ba03568d620ca1a36",
+      "statement": "An opt-in computer wait lasts up to 24 hours, pins queue order and is rechecked within a minute or at expiry.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/rules.test.ts",
+          "version": "repo-file-v1:sha256:90cd7da14eb8e60baea43bee286059a5f9ed05fb9b5fc256990c602eff961ade"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts",
+          "version": "repo-file-v1:sha256:0aca0faf1db20a43b90da2a7f9858e80978a2577158e67e23b70eb9f81f3335f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/barrier.ts",
+          "version": "repo-file-v1:sha256:283a3be4416d46692a5190de71383cbf5c186095cc5dadf89a1467c316b17e7b"
+        }
+      ]
+    },
+    {
+      "id": "claim_8de6c9fdbb2605a9ee9d714afff065af",
+      "statement": "An uncertain runtime receipt requires manual recovery.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/receipts.ts",
+          "version": "repo-file-v1:sha256:d4cff0ea888d544878754e43f796d892ff2168b83de06406bdc0a06bff68bba3"
+        },
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/computer_wait.rs",
+          "version": "repo-file-v1:sha256:907e15194c5a88cf012b84929640e146b096148b02569eae564c3bcbc8127a56"
+        }
+      ]
+    },
+    {
+      "id": "claim_82dce5ea4f6dc81103b29322a0244174",
+      "statement": "Chat admission checks sign-in and runtime availability before starting a turn.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-post-admission.ts",
+          "version": "repo-file-v1:sha256:a5e2306ad10183b3a4e98a278dbcea79f5a56301e9a53a4c3597f2ee698d1d79"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post-new-conversation.test.ts",
+          "version": "repo-file-v1:sha256:a7861acc789e86de90f566924c026f0c70d813b8639581f9eb23b08df539c6f4"
         }
       ]
     }

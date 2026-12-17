@@ -22,6 +22,8 @@ function createBucket(endpoint: string, bucket: string): boolean {
       '%{http_code}',
       '-X',
       'PUT',
+      '-H',
+      'x-amz-content-sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
       '--aws-sigv4',
       'aws:amz:us-east-1:s3',
       '--user',
@@ -60,6 +62,9 @@ export async function startStorage(port: number): Promise<Record<string, string>
     NUPHOS_FILE_TRANSFER_S3_ACCESS_KEY_ID: ACCESS_KEY,
     NUPHOS_FILE_TRANSFER_S3_SECRET_ACCESS_KEY: SECRET_KEY,
     NUPHOS_FILE_TRANSFER_S3_ENDPOINT: endpoint,
+    // Every client in a run (the app, the computers) reaches the store at this same loopback
+    // address, which s3-provider.ts counts as internal unless it is also named public.
+    NUPHOS_FILE_TRANSFER_S3_PUBLIC_ENDPOINT: endpoint,
     ATLAS_SKILLS_BUCKET: SKILLS_BUCKET,
     ATLAS_SKILLS_S3_ACCESS_KEY_ID: ACCESS_KEY,
     ATLAS_SKILLS_S3_SECRET_ACCESS_KEY: SECRET_KEY,

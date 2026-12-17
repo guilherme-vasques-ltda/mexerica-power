@@ -106,6 +106,41 @@ for nome in "${listas_exigidas[@]}"; do
   fi
 done
 
+# Configuracoes de reuniao (Recall.ai) lidas em config/meetings.ts. Sem elas no
+# override, o .env nao chega ao conteiner. As credenciais ficam vazias e o
+# controle de novas entradas fica pausado na receita.
+reunioes="$root/apps/backend/src/config/meetings.ts"
+if [[ -f $reunioes ]]; then
+  # shellcheck disable=SC2016 # o $1 e do perl, nao do shell
+  reuniao_lidas="$(perl -0777 -ne 'while (/\b(?:optional|optionalList|boundedInt)\(\s*'"'"'([A-Z0-9_]+)'"'"'/g) { print "$1\n" }' "$reunioes" | sort -u)"
+  exemplo="$root/deploy/mexerica/env.exemplo"
+  while IFS= read -r nome; do
+    [[ -z $nome ]] && continue
+    if [[ $nome == MEETING_NEW_JOINS_PAUSED ]]; then
+      if ! grep -qE "^[[:space:]]+$nome:[[:space:]]*\\\$\\{$nome:-true\\}[[:space:]]*$" "$root/deploy/mexerica/docker-compose.override.yml"; then
+        echo "receita nao pausa novas entradas por padrao: $nome; use \${$nome:-true} no override do backend"
+        faltam=$((faltam + 1))
+      fi
+      if ! grep -qsx -- "$nome=true" "$exemplo"; then
+        echo "receita nao pausa novas entradas por padrao: $nome; deixe $nome=true no env.exemplo"
+        faltam=$((faltam + 1))
+      fi
+      continue
+    fi
+    if ! grep -qE "^[[:space:]]+$nome:" <<<"$receita"; then
+      echo "falta na receita: $nome (configuracao de reuniao; ponha \${$nome:-} no environment do backend em deploy/mexerica/docker-compose.override.yml e $nome= no env.exemplo)"
+      faltam=$((faltam + 1))
+    elif ! grep -qE "^[[:space:]]+$nome:[[:space:]]*\\\$\\{$nome:-\\}[[:space:]]*$" <<<"$receita"; then
+      echo "receita liga por padrao: $nome (configuracao de reuniao); use \${$nome:-} em deploy/mexerica/docker-compose.override.yml"
+      faltam=$((faltam + 1))
+    fi
+    if [[ -f $exemplo ]] && ! grep -qx -- "$nome=" "$exemplo"; then
+      echo "falta vazia no env.exemplo: $nome (configuracao de reuniao; deixe $nome= em deploy/mexerica/env.exemplo)"
+      faltam=$((faltam + 1))
+    fi
+  done <<<"$reuniao_lidas"
+fi
+
 # Todo subcomando do mexerica-admin (ou do nome antigo nuphos-admin) citado nas
 # receitas de deploy tem de existir no script. Os que a receita cita so para
 # versoes antigas ficam listados aqui, cada um com o motivo.

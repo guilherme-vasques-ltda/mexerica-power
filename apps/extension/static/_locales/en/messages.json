@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Mexerica for Chrome"
+  },
+  "extDescription": {
+    "message": "Chat beside any webpage, annotate visual elements, and let Mexerica help in separate background tabs under your control."
+  },
+  "actionTitle": {
+    "message": "Open Mexerica side panel"
+  }
+}

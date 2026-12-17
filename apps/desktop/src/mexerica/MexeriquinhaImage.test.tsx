@@ -114,6 +114,90 @@ test('animated, it cycles through the frames of its state', async () => {
   await view.unmount()
 })
 
+test('registers the working frames on every loop without changing the avatar scale', async () => {
+  for (const [size, source] of [
+    [28, 64],
+    [38, 128],
+    [96, 256],
+  ]) {
+    const view = await mount({
+      art: 'chefe',
+      state: 'trabalhando',
+      size,
+      animate: true,
+      style: { width: size, height: size, scale: 1 / 1.18 },
+    })
+    const img = view.container.querySelector('img')
+
+    assert.ok(img)
+    for (let loop = 0; loop < 3; loop++) {
+      assert.equal(view.img(), `/mexerica/mexeriquinhas/chefe/${source}/trabalhando-1.webp`)
+      assert.equal(img.style.transform, '')
+      await advance(450)
+      assert.equal(view.img(), `/mexerica/mexeriquinhas/chefe/${source}/trabalhando-2.webp`)
+      assert.equal(img.style.transform, 'translateX(4.6875%)')
+      assert.equal(img.style.width, `${size}px`)
+      assert.equal(img.style.height, `${size}px`)
+      assert.equal(img.style.scale, String(1 / 1.18))
+      await advance(450)
+    }
+    assert.match(view.img(), /\/trabalhando-1\.webp$/)
+    assert.equal(img.style.transform, '')
+    await view.unmount()
+  }
+})
+
+test('registers a hover blink, then restores the original placement', async () => {
+  const view = await mount({ art: 'pesquisa', blinkOnHover: true })
+  const img = view.container.querySelector('img')
+
+  assert.ok(img)
+  assert.equal(img.style.transform, '')
+  await act(() => {
+    img.dispatchEvent(new dom.PointerEvent('pointerover', { bubbles: true }))
+  })
+  await settle()
+  assert.match(view.img(), /\/piscar\.webp$/)
+  assert.equal(img.style.transform, 'translateX(6.640625%)')
+  await advance(160)
+  assert.match(view.img(), /\/livre-1\.webp$/)
+  assert.equal(img.style.transform, '')
+  await view.unmount()
+})
+
+test('keeps the anchor when changing between sleeping, waiting, and error poses', async () => {
+  const view = await mount({ art: 'chefe', state: 'dormindo', animate: true })
+  const img = view.container.querySelector('img')
+
+  assert.ok(img)
+  assert.equal(img.style.transform, 'translateX(4.6875%)')
+  await advance(1600)
+  assert.match(view.img(), /\/dormindo-2\.webp$/)
+  assert.equal(img.style.transform, 'translateX(9.765625%)')
+  await advance(1600)
+  assert.match(view.img(), /\/dormindo-1\.webp$/)
+  assert.equal(img.style.transform, 'translateX(4.6875%)')
+  await view.rerender({ state: 'precisa-resposta' })
+  assert.equal(img.style.transform, 'translateX(9.765625%)')
+  await view.rerender({ state: 'erro' })
+  assert.equal(img.style.transform, '')
+  await view.unmount()
+})
+
+test('does not shift Berga or Amazon frames that already share an anchor', async () => {
+  for (const art of ['berga', 'amazon']) {
+    const view = await mount({ art, state: 'dormindo', animate: true })
+    const img = view.container.querySelector('img')
+
+    assert.ok(img)
+    assert.equal(img.style.transform, '')
+    await advance(1600)
+    assert.match(view.img(), /\/dormindo-2\.webp$/)
+    assert.equal(img.style.transform, '')
+    await view.unmount()
+  }
+})
+
 test('a state with one frame holds it even when animated', async () => {
   const view = await mount({ state: 'precisa-resposta', animate: true })
 

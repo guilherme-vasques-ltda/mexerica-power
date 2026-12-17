@@ -52,18 +52,29 @@ export function encodePastedText(text: string): string {
   return `\n${fence}${INFO}\n${text}\n${fence}\n`
 }
 
-/** Split sent or saved text back into what was typed and what was pasted. */
-export function splitPastedText(text: string): PastedTextSegment[] {
-  if (!text.includes(INFO)) return [{ pasted: false, text }]
-  const out: PastedTextSegment[] = []
+export type PastedTextSegmentWithOffset = PastedTextSegment & { start: number; end: number }
+
+/** Same segments as `splitPastedText`, carrying each segment's slice offsets in `text`. */
+export function splitPastedTextWithOffsets(text: string): PastedTextSegmentWithOffset[] {
+  if (!text.includes(INFO)) return [{ pasted: false, text, start: 0, end: text.length }]
+  const out: PastedTextSegmentWithOffset[] = []
   let at = 0
 
   for (const m of text.matchAll(BLOCK)) {
-    if (m.index > at) out.push({ pasted: false, text: text.slice(at, m.index) })
-    out.push({ pasted: true, text: m[2] })
-    at = m.index + m[0].length
+    if (m.index > at)
+      out.push({ pasted: false, text: text.slice(at, m.index), start: at, end: m.index })
+    const end = m.index + m[0].length
+
+    out.push({ pasted: true, text: m[2], start: m.index, end })
+    at = end
   }
-  if (at < text.length) out.push({ pasted: false, text: text.slice(at) })
+  if (at < text.length)
+    out.push({ pasted: false, text: text.slice(at), start: at, end: text.length })
 
   return out
+}
+
+/** Split sent or saved text back into what was typed and what was pasted. */
+export function splitPastedText(text: string): PastedTextSegment[] {
+  return splitPastedTextWithOffsets(text).map(({ pasted, text: body }) => ({ pasted, text: body }))
 }

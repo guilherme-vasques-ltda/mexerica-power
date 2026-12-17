@@ -14,7 +14,7 @@ import { ComposerAttachmentMenu } from './composerMenus'
 import { ComposerOverlays } from './ComposerOverlays'
 import { ComposerPlan } from './ComposerPlan'
 import { ModelSelector } from './ModelSelector'
-import { OfflineComposeAction } from './offlineCompose'
+import { OfflineComposeActions } from './offlineCompose'
 import { runtimeSendRefusal } from './queuedAutoSend'
 import { ReadOnlyConversationNotice } from './ReadOnlyNotice'
 import { runtimeControlSendBlock, shouldSwitchAgent } from './runtimeControlSignOut'
@@ -130,7 +130,7 @@ export function Composer({
   const hero = variant === 'hero'
   const agentSendBlock = runtimeControlSendBlock(runtimeControl)
   const steersOnSend = useSteersOnSend(runtimeState)
-  const ownAgentMenu = useState(false) // the banner can open it
+  const ownAgentMenu = useState(false)
   const [agentMenuOpen, setAgentMenuOpen] = agentMenu ?? ownAgentMenu
   const switchAgent =
     newChat || (!runtimeControl?.statusOnly && shouldSwitchAgent(runtimeControl))
@@ -148,7 +148,7 @@ export function Composer({
     placeholder,
   })
 
-  useComposerDraft(state, readOnly ? undefined : draftKey)
+  const clearStoredDraft = useComposerDraft(state, readOnly ? undefined : draftKey)
   const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId)
   const mentions = useComposerMentions(state.ref, state.syncEmpty, mentionScope, credentialSelector)
   const slash = useComposerSlashCommands(
@@ -163,9 +163,11 @@ export function Composer({
   const send: ComposerSend = (text, paths, people, options) =>
     onSend(text, paths, people, { ...options, imageThumbs: state.imageThumbs })
   const actions = useComposerActions(state, {
+    draftKey: readOnly ? undefined : draftKey,
     sendBlocked,
     readOnly,
     streaming,
+    clearStoredDraft,
     onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(send))),
     onSendWhenOnline: outbox?.queue,
     pendingSeed,
@@ -174,7 +176,6 @@ export function Composer({
     recall,
   })
   const { filePaths, isEmpty } = state
-
   const picker = modelSession ? modelControl : newConversationModelControl
   const sendDisabled = sendBlocked || (isEmpty && filePaths.length === 0) || readOnly
 
@@ -188,8 +189,11 @@ export function Composer({
     >
       <div className="relative w-full">
         {queued}
-        {outbox?.isOffline && outbox.queue && !isEmpty && !filePaths.length && !readOnly && (
-          <OfflineComposeAction submit={actions.submitOffline} />
+        {!readOnly && (
+          <OfflineComposeActions
+            {...{ outbox, actions, isEmpty, filePaths, control: runtimeControl }}
+            waitBlocked={modelControl.saving || Boolean(runtimeSendBlock) || streaming}
+          />
         )}
         <ComposerOverlays
           {...{ aboveStatus, readOnly, runtimeControl, hero, switchAgent, modelControl }}
@@ -277,9 +281,7 @@ export function Composer({
           )}
           {runtimeControl && (
             <ComposerPlan
-              control={runtimeControl}
-              picker={picker}
-              open={agentMenuOpen}
+              {...{ control: runtimeControl, picker, open: agentMenuOpen }}
               onOpen={() => setAgentMenuOpen(true)}
             />
           )}

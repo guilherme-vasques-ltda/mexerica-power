@@ -7,6 +7,7 @@ import { useStableCallback } from '../../../hooks/useStableCallback.ts'
 import { t } from '../../../i18n/index.ts'
 import { runtimeAllows, runtimeStateLabel } from '../../../lib/runtimeExecution.ts'
 import { markTaskWorkspacePreparing, nextTaskIntent } from '../../../lib/taskProjects.ts'
+import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields.ts'
 import {
   knownConversationWorktree,
   refreshWorktrees,
@@ -17,6 +18,7 @@ import { toast } from '../../ui/toast.ts'
 import { makeAttachmentTurn } from './attachments.ts'
 import { awaitListedAgent } from './awaitListedAgent.ts'
 import { runDispatchTurn } from './dispatchTurn.ts'
+import { finishHeldConversation, openHeldConversation } from './heldConversation.ts'
 import { HOME_TAB_ID } from './model.ts'
 import { runtimeMayAcceptLater } from './queuedAutoSend.ts'
 import { canQueuePastApproval, routeSend } from './sendRouting.ts'
@@ -28,6 +30,7 @@ import { useSteering } from './useSteering.ts'
 
 import type { AgentMessageMention } from '../../../api/agent-types'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
+import type { ComposerSendMode } from './composerMentionChips'
 import type { PanelCtx } from './ctx'
 import type { OutboxDelivery } from './dispatchTurn'
 import type { Message } from './model'
@@ -100,6 +103,7 @@ export function useTurnDispatch(acc: Acc) {
       deferredUpload?: {
         messageId: string
         run: () => Promise<TransferUploadPart>
+        filePaths?: string[]
       },
       // A prepared worktree takes the draft only after IPC. Regular sends keep their synchronous result.
       // eslint-disable-next-line sonarjs/function-return-type
@@ -253,12 +257,14 @@ export function useTurnDispatch(acc: Acc) {
       questionId?: string,
       mentions?: AgentMessageMention[],
       outbox?: OutboxDelivery,
+      completeWait?: (accepted: boolean) => void,
     ) =>
       runDispatchTurn(
         {
           currentUser,
           decisionReplyTo: questionId,
           outbox,
+          completeWait,
           teamId,
           tabsRef,
           uploadingTabsRef,
@@ -313,8 +319,9 @@ export function useTurnDispatch(acc: Acc) {
       turnKind?: Message['turnKind'],
       questionId?: string,
       mentions?: AgentMessageMention[],
-      mode?: 'queue',
+      mode?: ComposerSendMode,
       handoff?: CloudSetupHandoffPart,
+      completeWait?: (accepted: boolean) => void,
       // A prepared worktree takes the draft only after IPC. Regular sends keep their synchronous result.
       // eslint-disable-next-line sonarjs/function-return-type
     ): boolean | Promise<boolean> => {
@@ -325,6 +332,54 @@ export function useTurnDispatch(acc: Acc) {
         toast.error(t('No team selected'), t('Select a team before attaching files.'))
 
         return false
+      }
+      if (activeId === HOME_TAB_ID && mode === 'computerWait') {
+        if (
+          !completeWait ||
+          !teamId ||
+          !newConversationRuntime ||
+          turnKind ||
+          questionId ||
+          nextTaskIntent(teamId)?.path
+        )
+          return false
+        const heldContext = {
+          credentialAccessRef,
+          newConversationCredentialAccess,
+          newConversationRuntime,
+          newConversationSessionConfig,
+          setTabs,
+          tabsRef,
+          teamId,
+          uploadingTabsRef,
+        }
+        const heldTab = openHeldConversation(
+          heldContext,
+          trimmed || filePaths.map(fileNameFromPath).join(', '),
+        )
+
+        if (!heldTab) return false
+        void dispatchTurn(
+          heldTab,
+          trimmed,
+          filePaths,
+          undefined,
+          undefined,
+          mentions,
+          undefined,
+          (accepted) => {
+            completeWait(accepted)
+            const activate =
+              accepted && selectionCurrent(teamId, newConversationRuntime.id, currentUser)
+
+            // A different tab may have been opened while the request was pending.
+            if (!accepted || activate) finishHeldConversation(heldContext, heldTab, accepted)
+            if (activate) setActiveId(heldTab)
+            if (!accepted) toast.error(t('Could not send the message'))
+          },
+        )
+
+        return true
       }
       if (activeId === HOME_TAB_ID) {
         const title = trimmed || filePaths.map(fileNameFromPath).join(', ')
@@ -341,14 +396,20 @@ export function useTurnDispatch(acc: Acc) {
         return startChatWith(
           title,
           buildUserMsg(filePaths.length > 0 ? optimisticPart() : null),
-          filePaths.length > 0 ? { messageId, run: runUpload } : undefined,
+          filePaths.length > 0 ? { messageId, run: runUpload, filePaths } : undefined,
         )
       }
       const tab = tabsRef.current.find((t) => t.id === activeId)
 
       if (!tab || tab.readOnly) return false
+      if (
+        mode === 'computerWait' &&
+        (!completeWait || !onLocalRuntime(tab.runtimeId) || tab.unsaved || turnKind || questionId)
+      )
+        return false
       const send = () => {
-        const route = routeSend(tab.runtimeState, turnKind, questionId, mode)
+        // A send held for an offline computer (MEP-796) waits its own turn, as a queued one does.
+        const route = routeSend(tab.runtimeState, turnKind, questionId, mode && 'queue')
 
         // A refused steer falls back to the same server queue as an explicit queued send.
         if (route.steer) {
@@ -367,6 +428,7 @@ export function useTurnDispatch(acc: Acc) {
           return true
         }
         if (
+          mode !== 'computerWait' &&
           !runtimeAllows(tab.runtimeState, 'reply') &&
           !runtimeMayAcceptLater(tab.runtimeState) &&
           !(trimmed && !questionId && !turnKind && canQueuePastApproval(tab.approvalCards))
@@ -382,7 +444,16 @@ export function useTurnDispatch(acc: Acc) {
         }
         // Past the checks above, dispatchTurn renders the message or queues it
         // before anything it awaits; a later failure shows in the conversation.
-        void dispatchTurn(activeId, trimmed, filePaths, turnKind, route.decisionReplyTo, mentions)
+        void dispatchTurn(
+          activeId,
+          trimmed,
+          filePaths,
+          turnKind,
+          route.decisionReplyTo,
+          mentions,
+          undefined,
+          completeWait,
+        )
 
         return true
       }
@@ -402,7 +473,24 @@ export function useTurnDispatch(acc: Acc) {
         },
       )
     },
-    [activeId, startChatWith, dispatchTurn, sendSteering, teamId, currentUser, stillOnTab],
+    [
+      activeId,
+      startChatWith,
+      dispatchTurn,
+      sendSteering,
+      teamId,
+      currentUser,
+      stillOnTab,
+      selectionCurrent,
+      newConversationSessionConfig,
+      credentialAccessRef,
+      newConversationCredentialAccess,
+      newConversationRuntime,
+      setActiveId,
+      setTabs,
+      tabsRef,
+      uploadingTabsRef,
+    ],
   )
 
   const { steerQueued, removeQueued, moveQueuedUp } = useQueueActions({

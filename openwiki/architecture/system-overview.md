@@ -91,6 +91,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/run-crash.mongo.test.ts
   - id: openwiki-source-09a724b345604678783c7503
     resource: repo://apps/backend/src/mexerica/berga/tools.ts
+  - id: openwiki-source-e44f342fcf8b3d66f74d3075
+    resource: repo://apps/backend/src/mexerica/chrome-extension/chrome-extension-awareness.test.ts
+  - id: openwiki-source-e8928fa660596691f86f1ec4
+    resource: repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts
+  - id: openwiki-source-11a8bea539ff221f0ce78146
+    resource: repo://apps/backend/src/mexerica/chrome-extension/hub.ts
   - id: openwiki-source-2a4f0f6c66e18bbd9e8a8d71
     resource: repo://apps/backend/src/mexerica/drive/access.ts
   - id: openwiki-source-59d66e6315250f88e44a91b6
@@ -139,6 +145,12 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx
   - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
     resource: repo://apps/desktop/src/mexerica/berga/name.ts
+  - id: openwiki-source-d333aedc67e10982de271e9f
+    resource: repo://apps/extension/README.md
+  - id: openwiki-source-43be30e9c8082e9c93aec3bd
+    resource: repo://apps/extension/src/panel.ts
+  - id: openwiki-source-6e32808a125d03889786e533
+    resource: repo://apps/extension/test/berga-and-regressions.test.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
     resource: repo://apps/runtime/README.md
   - id: openwiki-source-e0b7c93db4c6cce84aa6f856
@@ -221,6 +233,22 @@ All clients reach the same conversation endpoint, `POST /agent/chat`
 (Desktop in `apps/desktop/electron/agent/chat-attempt.ts`, Android in
 `AgentChatApi.kt`, iOS in `Services/Chat/AgentChatAPI.swift`, the CLI in
 `apps/cli/src/api.rs`).
+
+### Chrome side panel
+
+`apps/extension` is a standalone Manifest V3 client. Sign in directly to
+the hosted or self-hosted server, select a workspace and choose a Bot or
+conversation. The panel prefers Berga when available. It streams replies,
+accepts file attachments and can record voice for transcription.
+**Use this page** attaches the title, URL, selection and readable text, not
+form values. Annotation mode can attach a screenshot with up to ten pins.
+
+The backend bridge in `apps/backend/src/mexerica/chrome-extension/` reports
+connected panels and their conversation match. A specified panel must
+exist; the server does not silently substitute another. Disconnecting or
+replacing the event stream cancels outstanding requests. Browser content
+is treated as external data. The panel and its background tabs are distinct
+from [Desktop profile pairing](../desktop/local-runtime.md#chrome-profile).
 
 ## Which backend a client talks to
 

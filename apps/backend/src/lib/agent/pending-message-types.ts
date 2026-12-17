@@ -2,6 +2,7 @@
 import type { InputRequest } from './db/pending-decision'
 import type { AgentCredentialAccess } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
+import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { UIMessage } from 'ai'
 
 /** An app send the backend queued. It runs later as its sender's own chat turn,
@@ -11,6 +12,7 @@ export type QueuedChatTurn = {
   message: UIMessage
   locale: string
   localTools: boolean
+  initialSessionConfig?: RuntimeDefaults
   /** The sender's client draws the secure input card. */
   secretCard?: boolean
   /** The question this message answers, resolved when the queued turn is admitted. */
@@ -59,6 +61,17 @@ export type PendingUserMessage = {
   answers?: InputRequest
   /** A chat the turn speaks in though no post woke it there, such as a new Bot's first words: it shows the Bot typing. */
   speaksIn?: string
+  /**
+   * Mexerica (MEP-796): its sender chose to hold it for an offline computer until `expiresAt`.
+   * Its record (mexerica/computer-wait) decides whether it may still run.
+   */
+  computerWait?: { waitId: string; expiresAt: string; runtimeLabel?: string }
+  /**
+   * Mexerica (MEP-796): its place in the session's durable order, shared by every replica. A
+   * sequenced message is inserted before any entry with a higher one, so a held send restored
+   * from its record never lands behind messages admitted after it.
+   */
+  queueSequence?: number
 }
 
 // A resource wake-up is only "<event> on <PR>"; the session reads the PR itself.
@@ -66,7 +79,7 @@ export type PendingUserMessage = {
 // events keep one each, and the parked one keeps its acknowledged id. An app
 // message keeps its client id, so a resent copy of one already waiting is the same.
 export function wakeUpKey(message: PendingUserMessage): string {
-  if (message.source === 'app') return `app ${message.id}`
+  if (message.source === 'app' || message.computerWait) return `app ${message.id}`
   const url = message.source === 'agent.resource' ? message.metadata?.resourceUrl : undefined
 
   return url ? `${url} ${message.renderedText}` : ''
@@ -88,7 +101,13 @@ export const speaksInOf = (message: PendingUserMessage) =>
 
 // Answered in the transcript, so any turn can take them. A channel message
 // (Slack, Lark, Discord) is answered in its channel by the handler that got it.
-export const TRANSCRIPT_SOURCES = ['agent.thread', 'agent.resource', 'mcp', 'app'] as const
+export const TRANSCRIPT_SOURCES = [
+  'agent.thread',
+  'agent.resource',
+  'mcp',
+  'app',
+  'app.computer_wait',
+] as const
 
 // The queue owner's own messages may predate actor stamping.
 export function parkedFor(userId: string, actorUserId: string, sources?: readonly string[]) {
