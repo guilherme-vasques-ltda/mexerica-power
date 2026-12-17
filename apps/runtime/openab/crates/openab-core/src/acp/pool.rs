@@ -281,14 +281,18 @@ impl Drop for SessionGuard {
     }
 }
 
-struct HibernatedSession {
+struct PreparedTeardown {
     key: String,
-    session_id: String,
     conn: Arc<Mutex<AcpConnection>>,
     teardown: Option<ProcessTeardownHandle>,
     permit: Option<OwnedSemaphorePermit>,
     done_tx: tokio::sync::watch::Sender<TeardownStatus>,
     done_rx: tokio::sync::watch::Receiver<TeardownStatus>,
+}
+
+enum ContextChangeSuspension {
+    Suspended(String),
+    Unchanged(Arc<Mutex<AcpConnection>>),
 }
 
 /// Effective last-active timestamp combining the last client prompt timestamp
@@ -372,27 +376,81 @@ async fn terminate_connection_and_wait(
     }
 }
 
-/// Spawn a non-cancellable teardown task that waits for `conn`'s process group
-/// to exit, then releases `permit` and publishes `TeardownStatus` in strict
-/// order:
-/// - On success: `drop(permit)` -> `send(Completed)` -> remove `key` from
-///   `state.hibernating` (only if the registered receiver still matches).
+/// Prepare a barriered teardown for an already-removed connection while still
+/// holding `state.write()`:
+/// - Extracts its `ProcessTeardownHandle` and `admission_permit` (retaining the
+///   permit until the old process tree is confirmed exited).
+/// - Revokes its facade token synchronously.
+/// - Publishes `sid` into `suspended`/`persisted` (when `Some`) or clears its
+///   live map entries (when `None`).
+/// - Registers a `TeardownStatus::InProgress` barrier in `state.hibernating`
+///   BEFORE the write lock is released so no concurrent `acquire_session` can
+///   run `session/load` while the previous process still holds session locks.
+fn prepare_barriered_teardown(
+    state: &mut PoolState,
+    registrar: Option<&Arc<dyn crate::acp_mcp::SessionTokenRegistrar>>,
+    key: String,
+    conn: Arc<Mutex<AcpConnection>>,
+    sid: Option<&str>,
+) -> PreparedTeardown {
+    let teardown = state.teardown_handles.remove(&key);
+    let permit = state.admission_permits.remove(&key);
+    revoke_facade_token_for_key(state, &key, registrar);
+    if let Some(sid) = sid {
+        suspend_entry(state, &key, sid);
+    } else {
+        state.cancel_handles.remove(&key);
+        state.steering_handles.remove(&key);
+        state.activity.remove(&key);
+        state.pgids.remove(&key);
+        state.persisted.remove(&key);
+    }
+    let (done_tx, done_rx) = tokio::sync::watch::channel(TeardownStatus::InProgress);
+    state.hibernating.insert(key.clone(), done_rx.clone());
+    PreparedTeardown {
+        key,
+        conn,
+        teardown,
+        permit,
+        done_tx,
+        done_rx,
+    }
+}
+
+/// Spawn a non-cancellable teardown task that waits for `conn`'s process tree
+/// to exit, then releases (or transfers) `permit` and publishes `TeardownStatus`
+/// in strict order:
+/// - On success: release/transfer `permit` -> `send(Completed)` -> remove `key`
+///   from `state.hibernating` (only if the registered receiver still matches).
 /// - On failure: `drop(permit)` -> `send(Failed)` and **retain** the `Failed`
 ///   barrier in `state.hibernating` so no subsequent acquisition skips past a
 ///   potentially live process until an explicit `reset_session` clears it.
-fn spawn_teardown_task(
+fn spawn_teardown_task_inner(
     state: Arc<RwLock<PoolState>>,
-    key: String,
-    conn: Arc<Mutex<AcpConnection>>,
-    teardown: Option<ProcessTeardownHandle>,
-    permit: Option<OwnedSemaphorePermit>,
-    done_tx: tokio::sync::watch::Sender<TeardownStatus>,
-    done_rx: tokio::sync::watch::Receiver<TeardownStatus>,
+    prepared: PreparedTeardown,
+    return_permit_tx: Option<tokio::sync::oneshot::Sender<OwnedSemaphorePermit>>,
 ) -> tokio::task::JoinHandle<bool> {
+    let PreparedTeardown {
+        key,
+        conn,
+        teardown,
+        permit,
+        done_tx,
+        done_rx,
+    } = prepared;
     tokio::spawn(async move {
         let exited = terminate_connection_and_wait(conn, teardown).await;
-        drop(permit);
         if exited {
+            if let Some(permit) = permit {
+                if let Some(tx) = return_permit_tx {
+                    // Hand the freed slot directly to the evictor when still waiting;
+                    // if the evictor was cancelled, `Err(permit)` drops it immediately
+                    // BEFORE `send(Completed)`.
+                    let _ = tx.send(permit);
+                } else {
+                    drop(permit);
+                }
+            }
             let _ = done_tx.send(TeardownStatus::Completed);
             let mut state = state.write().await;
             if state
@@ -403,10 +461,30 @@ fn spawn_teardown_task(
                 state.hibernating.remove(&key);
             }
         } else {
+            drop(permit);
             let _ = done_tx.send(TeardownStatus::Failed);
         }
         exited
     })
+}
+
+fn spawn_prepared_teardown(
+    state: Arc<RwLock<PoolState>>,
+    prepared: PreparedTeardown,
+) -> tokio::task::JoinHandle<bool> {
+    spawn_teardown_task_inner(state, prepared, None)
+}
+
+fn spawn_prepared_teardown_transferring_permit(
+    state: Arc<RwLock<PoolState>>,
+    prepared: PreparedTeardown,
+) -> (
+    tokio::task::JoinHandle<bool>,
+    tokio::sync::oneshot::Receiver<OwnedSemaphorePermit>,
+) {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let task = spawn_teardown_task_inner(state, prepared, Some(tx));
+    (task, rx)
 }
 
 fn remove_if_same_handle<T>(
@@ -1265,7 +1343,7 @@ impl SessionPool {
         skipped_locked_candidates: usize,
     ) -> Result<OwnedSemaphorePermit, SessionStartError> {
         let mut conns_to_drop: Vec<Arc<Mutex<AcpConnection>>> = Vec::new();
-        let (permit, mapping) = {
+        let (permit, prepared_eviction, mapping) = {
             let mut state = self.state.write().await;
 
             // Rebuilding a dead connection consumes the same logical slot. Move
@@ -1274,15 +1352,16 @@ impl SessionPool {
                 if let Some((_, expected_conn, _, _)) = eviction_candidate {
                     conns_to_drop.push(expected_conn);
                 }
-                (Ok(permit), None)
+                (Some(Ok(permit)), None, None)
             } else if let Ok(permit) = Arc::clone(&self.admission).try_acquire_owned() {
                 if let Some((_, expected_conn, _, _)) = eviction_candidate {
                     conns_to_drop.push(expected_conn);
                 }
-                (Ok(permit), None)
+                (Some(Ok(permit)), None, None)
             } else {
                 let mut mapping = None;
                 let mut early_err = None;
+                let mut prepared_eviction = None;
                 if let Some((key, expected_conn, _, sid)) = eviction_candidate {
                     // The candidate was idle when scanned, but it may have started a
                     // turn or been leased since then. Never evict a connection that is busy now.
@@ -1321,31 +1400,25 @@ impl SessionPool {
                         if let Some(removed) =
                             remove_if_same_handle(&mut state.active, &key, &expected_conn)
                         {
-                            conns_to_drop.push(removed);
-                            state.admission_permits.remove(&key);
-                            state.cancel_handles.remove(&key);
-                            state.steering_handles.remove(&key);
-                            state.activity.remove(&key);
-                            state.pgids.remove(&key);
-                            state.teardown_handles.remove(&key);
-                            revoke_facade_token_for_key(
-                                &mut state,
-                                &key,
-                                self.session_registrar.as_ref(),
-                            );
+                            // `removed` holds one Arc, so dropping `expected_conn` decrements
+                            // 2 -> 1 without triggering Drop on the async worker.
+                            drop(expected_conn);
                             info!(evicted = %crate::redact::redact_session_ids(&key), "pool full, suspending oldest idle session before replacement spawn");
-                            if let Some(sid) = sid {
-                                state.persisted.insert(key.clone(), sid.clone());
-                                state.suspended.insert(key, sid);
-                            } else {
-                                state.persisted.remove(&key);
-                            }
+                            prepared_eviction = Some(prepare_barriered_teardown(
+                                &mut state,
+                                self.session_registrar.as_ref(),
+                                key,
+                                removed,
+                                sid.as_deref(),
+                            ));
                             mapping = Some(self.snapshot_mapping(&state.persisted));
                         } else {
                             warn!(evicted = %crate::redact::redact_session_ids(&key), "pool full but eviction candidate changed before removal");
+                            conns_to_drop.push(expected_conn);
                         }
+                    } else {
+                        conns_to_drop.push(expected_conn);
                     }
-                    conns_to_drop.push(expected_conn);
                 } else if skipped_locked_candidates > 0 {
                     warn!(
                         max_sessions = self.max_sessions,
@@ -1354,20 +1427,42 @@ impl SessionPool {
                     );
                 }
 
-                let permit = match early_err {
-                    Some(err) => Err(err),
-                    None => Arc::clone(&self.admission)
-                        .try_acquire_owned()
-                        .map_err(|_| SessionStartError::PoolExhausted(self.max_sessions)),
+                let immediate_permit = if prepared_eviction.is_some() {
+                    None
+                } else {
+                    Some(match early_err {
+                        Some(err) => Err(err),
+                        None => Arc::clone(&self.admission)
+                            .try_acquire_owned()
+                            .map_err(|_| SessionStartError::PoolExhausted(self.max_sessions)),
+                    })
                 };
-                (permit, mapping)
+                (immediate_permit, prepared_eviction, mapping)
             }
         };
+
+        // Spawn non-cancellable barriered teardown *before* any `.await` so the
+        // evicted session's process tree exits cleanly and its permit is never
+        // leaked if this future is cancelled during `save_mapping`.
+        let evicted_teardown = prepared_eviction.map(|prepared| {
+            spawn_prepared_teardown_transferring_permit(Arc::clone(&self.state), prepared)
+        });
         drop_connections_blocking(conns_to_drop).await;
         if let Some(mapping) = mapping {
             self.save_mapping(mapping).await;
         }
-        permit
+        if let Some((teardown_task, permit_rx)) = evicted_teardown {
+            let exited = teardown_task.await.unwrap_or(false);
+            if !exited {
+                return Err(SessionStartError::PoolExhausted(self.max_sessions));
+            }
+            return permit_rx
+                .await
+                .ok()
+                .or_else(|| Arc::clone(&self.admission).try_acquire_owned().ok())
+                .ok_or(SessionStartError::PoolExhausted(self.max_sessions));
+        }
+        permit.unwrap_or_else(|| Err(SessionStartError::PoolExhausted(self.max_sessions)))
     }
 
     /// Check if session state exists for this thread (active, suspended, or persisted).
@@ -1420,28 +1515,31 @@ impl SessionPool {
     }
 
     /// Removes an idle live connection whose MCP declaration or env is out of date, keeping its
-    /// native session resumable and its admission slot for the replacement spawn.
-    /// Returns that session id, or `None` and leaves the agent running when nothing changed,
-    /// it cannot resume its session, or a turn is still live.
+    /// native session resumable behind a teardown barrier and waiting for the previous process
+    /// tree to exit before returning the resumable session id.
     async fn suspend_for_context_change(
         &self,
         thread_id: &str,
-        handle: &Arc<Mutex<AcpConnection>>,
+        handle: Arc<Mutex<AcpConnection>>,
         declared: &[serde_json::Value],
         session_meta: Option<&serde_json::Value>,
-    ) -> Option<String> {
-        let (sid, removed, mapping) = {
+    ) -> Result<ContextChangeSuspension, SessionStartError> {
+        let prepared = {
             let mut state = self.state.write().await;
-            let conn = handle.try_lock().ok()?;
-            let sid = conn.acp_session_id.clone()?;
-            // Without session/load the replacement would start a new conversation.
-            if !conn.supports_load_session
-                || !(mcp_declaration_changed(&conn.mcp_servers, declared)
-                    || env_changed(conn.stable_env.as_ref(), session_meta))
-            {
-                return None;
-            }
-            drop(conn);
+            let maybe_sid = handle.try_lock().ok().and_then(|conn| {
+                let sid = conn.acp_session_id.clone()?;
+                // Without session/load the replacement would start a new conversation.
+                if !conn.supports_load_session
+                    || !(mcp_declaration_changed(&conn.mcp_servers, declared)
+                        || env_changed(conn.stable_env.as_ref(), session_meta))
+                {
+                    return None;
+                }
+                Some(sid)
+            });
+            let Some(should_suspend) = maybe_sid else {
+                return Ok(ContextChangeSuspension::Unchanged(handle));
+            };
             let activity = state.activity.get(thread_id).map(Arc::as_ref);
             if candidate_in_flight(activity)
                 || candidate_relaying(
@@ -1455,17 +1553,38 @@ impl SessionPool {
                 || activity.is_some_and(SessionActivity::has_pending_approval)
                 || activity.is_some_and(SessionActivity::has_active_lease)
             {
-                return None;
+                return Ok(ContextChangeSuspension::Unchanged(handle));
             }
-            let removed = remove_if_same_handle(&mut state.active, thread_id, handle)?;
+            let Some(removed) = remove_if_same_handle(&mut state.active, thread_id, &handle) else {
+                return Ok(ContextChangeSuspension::Unchanged(handle));
+            };
             info!(thread_id = %crate::redact::redact_session_ids(thread_id), "MCP servers or env changed, respawning idle session");
-            suspend_entry(&mut state, thread_id, &sid);
+            let prepared = prepare_barriered_teardown(
+                &mut state,
+                self.session_registrar.as_ref(),
+                thread_id.to_string(),
+                removed,
+                Some(&should_suspend),
+            );
             let mapping = self.snapshot_mapping(&state.persisted);
-            (sid, removed, mapping)
+            (should_suspend, prepared, mapping)
         };
-        drop_connections_blocking(vec![removed]).await;
+        let (sid, prepared, mapping) = prepared;
+        // Release our duplicate Arc (strong count 2 -> 1 without triggering Drop)
+        // and launch non-cancellable teardown *before* any `.await`.
+        drop(handle);
+        let teardown_task = spawn_prepared_teardown(Arc::clone(&self.state), prepared);
         self.save_mapping(mapping).await;
-        Some(sid)
+        let exited = teardown_task.await.unwrap_or(false);
+        if exited {
+            Ok(ContextChangeSuspension::Suspended(sid))
+        } else {
+            Err(anyhow!(
+                "failed to terminate previous session process for {}",
+                crate::redact::redact_session_ids(thread_id)
+            )
+            .into())
+        }
     }
 
     /// Drops a thread's connection and waits for its child process group to exit,
@@ -1509,7 +1628,6 @@ impl SessionPool {
             return Ok(());
         };
 
-        let teardown = state.teardown_handles.remove(thread_id);
         let sid = handle
             .try_lock()
             .ok()
@@ -1521,29 +1639,25 @@ impl SessionPool {
                     .get(thread_id)
                     .map(|(_, sid)| sid.clone())
             });
-        let permit = state.admission_permits.remove(thread_id);
-        revoke_facade_token_for_key(&mut state, thread_id, self.session_registrar.as_ref());
-        let mapping = if let Some(sid) = sid {
+        if sid.is_some() {
             info!(thread_id = %crate::redact::redact_session_ids(thread_id), "agent lost its session, restoring it");
-            suspend_entry(&mut state, thread_id, &sid);
-            Some(self.snapshot_mapping(&state.persisted))
-        } else {
-            state.cancel_handles.remove(thread_id);
-            state.steering_handles.remove(thread_id);
-            state.activity.remove(thread_id);
-            state.pgids.remove(thread_id);
-            None
-        };
-        let (done_tx, done_rx) = tokio::sync::watch::channel(TeardownStatus::InProgress);
-        state
-            .hibernating
-            .insert(thread_id.to_string(), done_rx.clone());
+        }
+        let prepared = prepare_barriered_teardown(
+            &mut state,
+            self.session_registrar.as_ref(),
+            thread_id.to_string(),
+            handle,
+            sid.as_deref(),
+        );
+        let mapping = sid
+            .is_some()
+            .then(|| self.snapshot_mapping(&state.persisted));
         drop(state);
 
-        // Release `guard_conn` before spawning teardown so `handle` is the sole Arc
+        // Release `guard_conn` before spawning teardown so `prepared.conn` is the sole Arc
         // (strong count 2 -> 1 without triggering Drop on the async worker).
         let stale_drop_task = match guard_conn {
-            Some(conn) if Arc::ptr_eq(&conn, &handle) => {
+            Some(conn) if Arc::ptr_eq(&conn, &prepared.conn) => {
                 drop(conn);
                 None
             }
@@ -1552,15 +1666,7 @@ impl SessionPool {
         };
         // Spawn detached teardown *before* any `.await` so cancelling this future
         // during `save_mapping` still tears down the old process and resolves the barrier.
-        let teardown_task = spawn_teardown_task(
-            Arc::clone(&self.state),
-            thread_id.to_string(),
-            handle,
-            teardown,
-            permit,
-            done_tx,
-            done_rx,
-        );
+        let teardown_task = spawn_prepared_teardown(Arc::clone(&self.state), prepared);
 
         if let Some(task) = stale_drop_task {
             let _ = task.await;
@@ -1732,30 +1838,32 @@ impl SessionPool {
                 }
                 let handle = conn_handle;
                 drop(guard);
-                if let Some(sid) = self
-                    .suspend_for_context_change(thread_id, &handle, mcp_servers, session_meta)
-                    .await
+                match self
+                    .suspend_for_context_change(thread_id, handle, mcp_servers, session_meta)
+                    .await?
                 {
-                    drop_connections_blocking(vec![handle]).await;
-                    saved_session_id = Some(sid);
-                    preserve_saved_sid = true;
-                } else {
-                    let reacquired = {
-                        let state = self.state.read().await;
-                        state.active.get(thread_id).cloned().and_then(|conn| {
-                            let activity = state.activity.get(thread_id).cloned()?;
-                            activity.acquire_lease();
-                            Some(SessionGuard {
-                                thread_id: thread_id.to_string(),
-                                conn: Some(conn),
-                                activity,
-                                is_fresh: false,
+                    ContextChangeSuspension::Suspended(sid) => {
+                        saved_session_id = Some(sid);
+                        preserve_saved_sid = true;
+                    }
+                    ContextChangeSuspension::Unchanged(handle) => {
+                        let reacquired = {
+                            let state = self.state.read().await;
+                            state.active.get(thread_id).cloned().and_then(|conn| {
+                                let activity = state.activity.get(thread_id).cloned()?;
+                                activity.acquire_lease();
+                                Some(SessionGuard {
+                                    thread_id: thread_id.to_string(),
+                                    conn: Some(conn),
+                                    activity,
+                                    is_fresh: false,
+                                })
                             })
-                        })
-                    };
-                    drop_connections_blocking(vec![handle]).await;
-                    if let Some(guard) = reacquired {
-                        return Ok(guard);
+                        };
+                        drop_connections_blocking(vec![handle]).await;
+                        if let Some(guard) = reacquired {
+                            return Ok(guard);
+                        }
                     }
                 }
             } else {
@@ -2677,7 +2785,7 @@ impl SessionPool {
     /// Suspend the oldest idle, resumable worker idle at least `min_idle_secs` seconds.
     pub async fn reclaim_idle_session(&self, min_idle_secs: u64) -> bool {
         let min_idle = std::time::Duration::from_secs(min_idle_secs);
-        let (key, removed, mapping) = {
+        let (key, prepared, mapping) = {
             let mut state = self.state.write().await;
             let mut oldest = None;
             for (key, handle) in &state.active {
@@ -2720,17 +2828,22 @@ impl SessionPool {
             let Some((key, sid, _)) = oldest else {
                 return false;
             };
-            let removed = state.active.remove(&key);
-            state.admission_permits.remove(&key);
-            revoke_facade_token_for_key(&mut state, &key, self.session_registrar.as_ref());
-            suspend_entry(&mut state, &key, &sid);
+            let Some(removed) = state.active.remove(&key) else {
+                return false;
+            };
+            let prepared = prepare_barriered_teardown(
+                &mut state,
+                self.session_registrar.as_ref(),
+                key.clone(),
+                removed,
+                Some(&sid),
+            );
             let mapping = self.snapshot_mapping(&state.persisted);
-            (key, removed, mapping)
+            (key, prepared, mapping)
         };
-        if let Some(conn) = removed {
-            drop_connections_blocking(vec![conn]).await;
-        }
+        let teardown_task = spawn_prepared_teardown(Arc::clone(&self.state), prepared);
         self.save_mapping(mapping).await;
+        let _ = teardown_task.await;
         info!(thread_id = %crate::redact::redact_session_ids(&key), "suspended idle session under host memory pressure");
         true
     }
@@ -2819,7 +2932,7 @@ impl SessionPool {
             return 0;
         }
 
-        let mut hibernated: Vec<HibernatedSession> = Vec::new();
+        let mut hibernated: Vec<(String, PreparedTeardown)> = Vec::new();
         let mut skipped_handles: Vec<Arc<Mutex<AcpConnection>>> = Vec::new();
         let mapping = {
             let mut state = self.state.write().await;
@@ -2921,28 +3034,16 @@ impl SessionPool {
                         // `removed_conn` still holds one Arc, so dropping `expected_conn`
                         // decrements the strong count from 2 -> 1 without running Drop.
                         drop(expected_conn);
-                        let teardown = state.teardown_handles.remove(&key);
-                        let permit = state.admission_permits.remove(&key);
-                        revoke_facade_token_for_key(
-                            &mut state,
-                            &key,
-                            self.session_registrar.as_ref(),
-                        );
-                        suspend_entry(&mut state, &key, &sid);
-                        let (done_tx, done_rx) =
-                            tokio::sync::watch::channel(TeardownStatus::InProgress);
-                        state.hibernating.insert(key.clone(), done_rx.clone());
                         // Preserve `session_workdirs`, `session_mcp_servers`, and `session_meta`
                         // intact for the next `session/load` resumption.
-                        hibernated.push(HibernatedSession {
+                        let prepared = prepare_barriered_teardown(
+                            &mut state,
+                            self.session_registrar.as_ref(),
                             key,
-                            session_id: sid,
-                            conn: removed_conn,
-                            teardown,
-                            permit,
-                            done_tx,
-                            done_rx,
-                        });
+                            removed_conn,
+                            Some(&sid),
+                        );
+                        hibernated.push((sid, prepared));
                     } else {
                         skipped_handles.push(expected_conn);
                     }
@@ -2966,26 +3067,9 @@ impl SessionPool {
             .then(|| tokio::spawn(drop_connections_blocking(skipped_handles)));
         let count = hibernated.len();
         let mut teardown_tasks = Vec::with_capacity(count);
-        for HibernatedSession {
-            key,
-            session_id,
-            conn,
-            teardown,
-            permit,
-            done_tx,
-            done_rx,
-        } in hibernated
-        {
-            info_hibernating_session(&key, &session_id, idle_secs);
-            teardown_tasks.push(spawn_teardown_task(
-                Arc::clone(&self.state),
-                key,
-                conn,
-                teardown,
-                permit,
-                done_tx,
-                done_rx,
-            ));
+        for (session_id, prepared) in hibernated {
+            info_hibernating_session(&prepared.key, &session_id, idle_secs);
+            teardown_tasks.push(spawn_prepared_teardown(Arc::clone(&self.state), prepared));
         }
 
         if let Some(task) = skipped_drop_task {
@@ -3115,6 +3199,7 @@ impl SessionPool {
 
         if !stale.is_empty() || !hung.is_empty() {
             let mut conns_to_drop: Vec<Arc<Mutex<AcpConnection>>> = Vec::new();
+            let mut prepared_teardowns: Vec<PreparedTeardown> = Vec::new();
             let (mapping, meta) = {
                 let mut state = self.state.write().await;
                 for (key, expected_conn, sid) in stale {
@@ -3129,27 +3214,20 @@ impl SessionPool {
                     if let Some(removed) =
                         remove_if_same_handle(&mut state.active, &key, &expected_conn)
                     {
-                        conns_to_drop.push(removed);
-                        conns_to_drop.push(expected_conn);
+                        // `removed` still holds one Arc, so dropping `expected_conn`
+                        // decrements 2 -> 1 without triggering Drop on the async worker.
+                        drop(expected_conn);
                         info!(thread_id = %crate::redact::redact_session_ids(&key), "cleaning up idle session");
-                        state.admission_permits.remove(&key);
-                        state.cancel_handles.remove(&key);
-                        state.steering_handles.remove(&key);
-                        state.activity.remove(&key);
-                        state.pgids.remove(&key);
-                        state.teardown_handles.remove(&key);
-                        revoke_facade_token_for_key(
-                            &mut state,
-                            &key,
-                            self.session_registrar.as_ref(),
-                        );
-                        if let Some(sid) = sid {
-                            state.persisted.insert(key.clone(), sid.clone());
-                            state.suspended.insert(key, sid);
-                        } else {
-                            state.persisted.remove(&key);
+                        if sid.is_none() {
                             state.session_workdirs.remove(&key);
                         }
+                        prepared_teardowns.push(prepare_barriered_teardown(
+                            &mut state,
+                            self.session_registrar.as_ref(),
+                            key,
+                            removed,
+                            sid.as_deref(),
+                        ));
                     } else {
                         conns_to_drop.push(expected_conn);
                     }
@@ -3177,12 +3255,18 @@ impl SessionPool {
                 let meta = self.snapshot_meta(&state.session_workdirs);
                 (mapping, meta)
             };
-            // Drop removed connections outside `state.write()` and off the async
-            // runtime worker so synchronous teardown I/O (e.g. Windows `taskkill`)
-            // never stalls pool operations.
+            // Spawn detached barriered teardowns *before* any `.await` so an
+            // immediate resume waits for process exit before `session/load`.
+            let teardown_tasks: Vec<_> = prepared_teardowns
+                .into_iter()
+                .map(|prepared| spawn_prepared_teardown(Arc::clone(&self.state), prepared))
+                .collect();
             drop_connections_blocking(conns_to_drop).await;
             self.save_mapping(mapping).await;
             self.save_meta(meta).await;
+            for task in teardown_tasks {
+                let _ = task.await;
+            }
         }
 
         if self.idle_hibernate_secs.is_some() {
@@ -6014,9 +6098,7 @@ for line in sys.stdin:
         let started = std::time::Instant::now();
         pool.suspend_session_with_guard(key, Some(guard))
             .await
-            .expect(
-                "shared teardown handle must confirm Drop's Job Object exit without 128 false negative",
-            );
+            .expect("shared teardown handle must confirm Drop exit");
         releaser.await.unwrap();
 
         assert!(
@@ -6111,5 +6193,291 @@ for line in sys.stdin:
 
         let _ = pool.reset_session(key).await;
         pool.shutdown().await;
+    }
+
+    /// Verifies that all four remaining suspension paths register a `hibernating`
+    /// teardown barrier and retain the admission permit until the previous CLI
+    /// process exits, so an immediate `acquire_session` never hits
+    /// `temporarily locked by previous process` during `session/load`:
+    /// 1. TTL cleanup (`cleanup_idle`)
+    /// 2. Memory-pressure eviction (`suspend_oldest_idle_for_pressure`)
+    /// 3. Capacity eviction (`reserve_admission`)
+    /// 4. MCP/env context-change respawn (`suspend_for_context_change`)
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn all_four_suspension_paths_enforce_teardown_barrier_before_session_load() {
+        let dir = tempfile::tempdir().unwrap();
+        let script = dir.path().join("slow_lock_agent.py");
+        std::fs::write(
+            &script,
+            r#"#!/usr/bin/env python3
+import fcntl, json, os, signal, sys, time
+
+lock_dir = sys.argv[1]
+lock_file = None
+current_sid = None
+
+def acquire_lock(sid):
+    global lock_file, current_sid
+    path = os.path.join(lock_dir, f"{sid}.lock")
+    f = open(path, "a+")
+    try:
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        f.close()
+        with open(os.path.join(lock_dir, "lock_errors.log"), "a") as err:
+            err.write(f"LOCK_BUSY:{sid}\n")
+        return False
+    lock_file = f
+    current_sid = sid
+    return True
+
+def on_term(_sig, _frame):
+    # Hold the session lock briefly during shutdown to expose any barrier gap.
+    time.sleep(0.20)
+    if lock_file is not None:
+        lock_file.close()
+    os._exit(0)
+
+signal.signal(signal.SIGTERM, on_term)
+
+counter_path = os.path.join(lock_dir, "sid_counter")
+def next_sid():
+    n = 0
+    if os.path.exists(counter_path):
+        n = int(open(counter_path).read().strip() or "0")
+    n += 1
+    with open(counter_path, "w") as f:
+        f.write(str(n))
+    return f"sess_four_paths_{n}"
+
+for raw in sys.stdin:
+    msg = json.loads(raw)
+    mid = msg.get("id")
+    method = msg.get("method")
+    if method == "initialize":
+        resp = {
+            "jsonrpc": "2.0",
+            "id": mid,
+            "result": {
+                "protocolVersion": 1,
+                "agentCapabilities": {"loadSession": True},
+                "agentInfo": {"name": "slow-lock-mock", "version": "1.0"},
+            },
+        }
+    elif method == "session/new":
+        sid = next_sid()
+        acquire_lock(sid)
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {"sessionId": sid}}
+    elif method == "session/load":
+        sid = msg["params"]["sessionId"]
+        if acquire_lock(sid):
+            resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+        else:
+            resp = {
+                "jsonrpc": "2.0",
+                "id": mid,
+                "error": {"code": -32000, "message": "temporarily locked by previous process"},
+            }
+    else:
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    sys.stdout.write(json.dumps(resp) + "\n")
+    sys.stdout.flush()
+"#,
+        )
+        .unwrap();
+
+        let make_pool = |max_sessions: usize| {
+            let mut config = crate::config::AgentConfig::default();
+            config.command = "python3".into();
+            config.args = vec![
+                script.to_string_lossy().to_string(),
+                dir.path().to_string_lossy().to_string(),
+            ];
+            config.working_dir = dir.path().to_string_lossy().to_string();
+            Arc::new(super::SessionPool::new(
+                config,
+                max_sessions,
+                60,
+                HashMap::new(),
+            ))
+        };
+
+        // Helper: wait until `state.hibernating` shows `InProgress` for `key` (proving
+        // the barrier was registered before teardown completed), then immediately call
+        // `acquire_session` so it must wait on the barrier before `session/load`.
+        let wait_for_barrier = |pool: Arc<super::SessionPool>, key: &'static str| async move {
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+            loop {
+                {
+                    let state = pool.state.read().await;
+                    if state
+                        .hibernating
+                        .get(key)
+                        .is_some_and(|rx| *rx.borrow() == super::TeardownStatus::InProgress)
+                    {
+                        return;
+                    }
+                }
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "expected InProgress hibernating barrier for {key}"
+                );
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            }
+        };
+
+        // 1. TTL cleanup (`cleanup_idle`) + immediate concurrent resume.
+        {
+            let pool = make_pool(2);
+            let key = "acp:barrier_ttl";
+            let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
+            let sid = pool
+                .with_leased_connection(&guard, |conn| {
+                    Box::pin(async move {
+                        conn.last_active = Instant::now() - std::time::Duration::from_secs(10);
+                        Ok(conn.acp_session_id.clone().unwrap())
+                    })
+                })
+                .await
+                .unwrap();
+            drop(guard);
+
+            let p_clean = Arc::clone(&pool);
+            let clean_task = tokio::spawn(async move { p_clean.cleanup_idle(1).await });
+            wait_for_barrier(Arc::clone(&pool), key).await;
+            let resumed = pool.acquire_session(key, None, &[], None).await.unwrap();
+            clean_task.await.unwrap();
+
+            let (resumed_sid, was_reset) = pool
+                .with_leased_connection(&resumed, |conn| {
+                    Box::pin(async move {
+                        Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset))
+                    })
+                })
+                .await
+                .unwrap();
+            drop(resumed);
+            assert_eq!(resumed_sid, sid, "TTL cleanup must preserve SID");
+            assert!(!was_reset, "TTL cleanup resume must not reset session");
+            pool.shutdown().await;
+        }
+
+        // 2. Memory-pressure eviction (`suspend_oldest_idle_for_pressure`) + immediate resume.
+        {
+            let pool = make_pool(2);
+            let key = "acp:barrier_pressure";
+            let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
+            let sid = pool
+                .with_leased_connection(&guard, |conn| {
+                    Box::pin(async move {
+                        conn.last_active = Instant::now() - std::time::Duration::from_secs(10);
+                        Ok(conn.acp_session_id.clone().unwrap())
+                    })
+                })
+                .await
+                .unwrap();
+            drop(guard);
+
+            let p_press = Arc::clone(&pool);
+            let press_task = tokio::spawn(async move { p_press.reclaim_idle_session(1).await });
+            wait_for_barrier(Arc::clone(&pool), key).await;
+            let resumed = pool.acquire_session(key, None, &[], None).await.unwrap();
+            assert!(press_task.await.unwrap());
+
+            let (resumed_sid, was_reset) = pool
+                .with_leased_connection(&resumed, |conn| {
+                    Box::pin(async move {
+                        Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset))
+                    })
+                })
+                .await
+                .unwrap();
+            drop(resumed);
+            assert_eq!(resumed_sid, sid, "pressure suspend must preserve SID");
+            assert!(!was_reset, "pressure suspend resume must not reset session");
+            pool.shutdown().await;
+        }
+
+        // 3. Capacity eviction (`reserve_admission`, max_sessions = 1) + immediate resume.
+        {
+            let pool = make_pool(1);
+            let key_a = "acp:barrier_cap_a";
+            let key_b = "acp:barrier_cap_b";
+            let guard_a = pool.acquire_session(key_a, None, &[], None).await.unwrap();
+            let sid_a = pool
+                .with_leased_connection(&guard_a, |conn| {
+                    Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
+                })
+                .await
+                .unwrap();
+            drop(guard_a);
+
+            let p_b = Arc::clone(&pool);
+            let b_task =
+                tokio::spawn(async move { p_b.acquire_session(key_b, None, &[], None).await });
+            wait_for_barrier(Arc::clone(&pool), key_a).await;
+            // While `key_a` is tearing down behind its barrier, its admission permit
+            // must remain held so the pool never oversubscribes.
+            assert_eq!(pool.admission.available_permits(), 0);
+            let guard_b = b_task.await.unwrap().unwrap();
+            drop(guard_b);
+
+            let resumed_a = pool.acquire_session(key_a, None, &[], None).await.unwrap();
+            let (resumed_sid, was_reset) = pool
+                .with_leased_connection(&resumed_a, |conn| {
+                    Box::pin(async move {
+                        Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset))
+                    })
+                })
+                .await
+                .unwrap();
+            drop(resumed_a);
+            assert_eq!(resumed_sid, sid_a, "capacity eviction must preserve SID");
+            assert!(!was_reset, "capacity eviction resume must not reset");
+            pool.shutdown().await;
+        }
+
+        // 4. MCP/env context change (`suspend_for_context_change`) waits for old process exit
+        //    before spawning the replacement and issuing `session/load`.
+        {
+            let pool = make_pool(1);
+            let key = "acp:barrier_mcp_change";
+            let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
+            let sid = pool
+                .with_leased_connection(&guard, |conn| {
+                    Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
+                })
+                .await
+                .unwrap();
+            drop(guard);
+
+            let new_mcp = vec![serde_json::json!({
+                "name": "extra-tool",
+                "type": "http",
+                "url": "https://example.invalid/mcp"
+            })];
+            let resumed = pool
+                .acquire_session(key, None, &new_mcp, None)
+                .await
+                .unwrap();
+            let (resumed_sid, was_reset) = pool
+                .with_leased_connection(&resumed, |conn| {
+                    Box::pin(async move {
+                        Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset))
+                    })
+                })
+                .await
+                .unwrap();
+            drop(resumed);
+            assert_eq!(resumed_sid, sid, "context-change respawn must preserve SID");
+            assert!(!was_reset, "context-change respawn must not reset session");
+            pool.shutdown().await;
+        }
+
+        assert!(
+            !dir.path().join("lock_errors.log").exists(),
+            "none of the 4 suspension paths may run session/load before previous process exits"
+        );
     }
 }

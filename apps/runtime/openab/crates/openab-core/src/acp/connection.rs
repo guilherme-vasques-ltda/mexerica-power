@@ -1056,6 +1056,39 @@ fn windows_taskkill_confirmed_gone(exit_code: Option<i32>, process_still_alive: 
     exit_code == Some(0) && !process_still_alive
 }
 
+#[cfg(any(windows, test))]
+fn validate_resume_thread_count(
+    prev_suspend_count: u32,
+    os_error: impl FnOnce() -> std::io::Error,
+) -> std::io::Result<()> {
+    if prev_suspend_count == u32::MAX {
+        return Err(os_error());
+    }
+    if prev_suspend_count != 1 {
+        return Err(std::io::Error::other(format!(
+            "unexpected ResumeThread previous suspend count {prev_suspend_count} (expected 1)"
+        )));
+    }
+    Ok(())
+}
+
+/// Fail-closed coordinator for Windows suspended spawn: bind the suspended
+/// child to its Job Object BEFORE resuming its primary thread. If attaching the
+/// Job Object fails, `resume` is never called and the caller tears down the
+/// still-suspended child. If resuming fails, the attached Job Object is
+/// returned alongside the error so the caller can terminate the job and child.
+#[cfg(any(windows, test))]
+fn try_attach_job_and_resume<J>(
+    attach: impl FnOnce() -> std::io::Result<J>,
+    resume: impl FnOnce() -> std::io::Result<()>,
+) -> Result<J, (Option<J>, std::io::Error)> {
+    let job = attach().map_err(|err| (None, err))?;
+    if let Err(err) = resume() {
+        return Err((Some(job), err));
+    }
+    Ok(job)
+}
+
 #[cfg(windows)]
 mod windows_job {
     use std::ffi::c_void;
@@ -1205,9 +1238,10 @@ mod windows_job {
                 }
                 let thread = AutoHandle(raw_thread);
                 let prev_suspend_count = unsafe { ResumeThread(thread.0) };
-                if prev_suspend_count == u32::MAX {
-                    return Err(std::io::Error::last_os_error());
-                }
+                super::validate_resume_thread_count(
+                    prev_suspend_count,
+                    std::io::Error::last_os_error,
+                )?;
                 resumed += 1;
             }
             entry.dw_size = std::mem::size_of::<ThreadEntry32>() as u32;
@@ -1231,9 +1265,11 @@ mod windows_job {
     unsafe impl Sync for JobHandle {}
 
     impl JobHandle {
-        pub(crate) fn assign_process(process_handle: *mut c_void) -> Option<Self> {
+        pub(crate) fn assign_process(process_handle: *mut c_void) -> std::io::Result<Self> {
             let raw = unsafe { CreateJobObjectW(std::ptr::null_mut(), std::ptr::null()) };
-            let job = NonNull::new(raw)?;
+            let Some(job) = NonNull::new(raw) else {
+                return Err(std::io::Error::last_os_error());
+            };
             let mut info: JobObjectExtendedLimitInformation = unsafe { std::mem::zeroed() };
             info.basic_limit_information.limit_flags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
             let configured = unsafe {
@@ -1245,19 +1281,21 @@ mod windows_job {
                 )
             };
             if configured == 0 {
+                let err = std::io::Error::last_os_error();
                 unsafe {
                     CloseHandle(job.as_ptr());
                 }
-                return None;
+                return Err(err);
             }
             let assigned = unsafe { AssignProcessToJobObject(job.as_ptr(), process_handle) };
             if assigned == 0 {
+                let err = std::io::Error::last_os_error();
                 unsafe {
                     CloseHandle(job.as_ptr());
                 }
-                return None;
+                return Err(err);
             }
-            Some(Self(job))
+            Ok(Self(job))
         }
 
         fn active_processes(&self) -> Option<u32> {
@@ -1708,33 +1746,41 @@ impl AcpConnection {
         let child_pgid = child_pid.and_then(|pid| i32::try_from(pid).ok());
         #[cfg(windows)]
         let teardown = {
-            let job = proc
-                .raw_handle()
-                .and_then(windows_job::JobHandle::assign_process);
-            if job.is_none() {
-                tracing::warn!(
-                    cmd = command,
-                    ?child_pid,
-                    "failed to attach Windows Job Object to suspended child; falling back to PID-based cleanup"
-                );
-            }
-            let resume_res = match child_pid {
-                Some(pid) => windows_job::resume_process_threads(pid),
-                None => Err(std::io::Error::other(
-                    "spawned Windows agent process had no PID to resume",
-                )),
-            };
-            if let Err(source) = resume_res {
-                if let Some(job) = job {
-                    let _ = job.terminate_and_wait(std::time::Duration::from_millis(1000));
+            let attached = try_attach_job_and_resume(
+                || {
+                    let handle = proc.raw_handle().ok_or_else(|| {
+                        std::io::Error::other(
+                            "spawned Windows agent process had no raw handle for Job Object",
+                        )
+                    })?;
+                    windows_job::JobHandle::assign_process(handle)
+                },
+                || {
+                    let pid = child_pid.ok_or_else(|| {
+                        std::io::Error::other("spawned Windows agent process had no PID to resume")
+                    })?;
+                    windows_job::resume_process_threads(pid)
+                },
+            );
+            let job = match attached {
+                Ok(job) => job,
+                Err((job, source)) => {
+                    if let Some(job) = job {
+                        let _ = tokio::task::spawn_blocking(move || {
+                            job.terminate_and_wait(std::time::Duration::from_millis(1000))
+                        })
+                        .await;
+                    }
+                    let _ = proc.start_kill();
+                    let _ =
+                        tokio::time::timeout(std::time::Duration::from_secs(2), proc.wait()).await;
+                    return Err(SessionStartError::Spawn {
+                        command: command.to_string(),
+                        source,
+                    });
                 }
-                let _ = proc.start_kill();
-                return Err(SessionStartError::Spawn {
-                    command: command.to_string(),
-                    source,
-                });
-            }
-            ProcessTeardownHandle::new_windows(child_pgid, job)
+            };
+            ProcessTeardownHandle::new_windows(child_pgid, Some(job))
         };
         #[cfg(not(windows))]
         let teardown = ProcessTeardownHandle::new_unix(child_pgid);
@@ -3698,6 +3744,69 @@ mod reader_loop_tests {
         assert!(!super::windows_taskkill_confirmed_gone(Some(1), false));
         assert!(!super::windows_taskkill_confirmed_gone(Some(5), false));
         assert!(!super::windows_taskkill_confirmed_gone(None, false));
+    }
+
+    #[test]
+    fn windows_attach_job_and_resume_fails_closed_and_validates_resume_count() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        // 1. ResumeThread validation: accept ONLY previous suspend count == 1.
+        assert!(super::validate_resume_thread_count(1, || {
+            panic!("os_error must not be queried on success")
+        })
+        .is_ok());
+        for bad in [0u32, 2, 3] {
+            let err = super::validate_resume_thread_count(bad, || {
+                panic!("os_error must not be queried for non-MAX count")
+            })
+            .expect_err("non-1 ResumeThread suspend count must fail closed");
+            assert!(err.to_string().contains("expected 1"), "unexpected: {err}");
+        }
+        let max_err =
+            super::validate_resume_thread_count(u32::MAX, || std::io::Error::from_raw_os_error(5))
+                .expect_err("u32::MAX must surface OS error");
+        assert_eq!(max_err.raw_os_error(), Some(5));
+
+        // 2. When Job Object assignment fails, resume must NEVER be invoked.
+        let resume_calls = AtomicUsize::new(0);
+        let err = super::try_attach_job_and_resume::<u32>(
+            || Err(std::io::Error::other("AssignProcessToJobObject failed")),
+            || {
+                resume_calls.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            },
+        )
+        .expect_err("failed job attachment must fail closed");
+        assert!(err.0.is_none(), "no job handle should be returned");
+        assert_eq!(
+            resume_calls.load(Ordering::SeqCst),
+            0,
+            "suspended child must never be resumed when Job Object attachment fails"
+        );
+
+        // 3. When ResumeThread returns != 1, error carries the attached job for teardown.
+        let err = super::try_attach_job_and_resume(
+            || Ok(42u32),
+            || {
+                super::validate_resume_thread_count(2, || {
+                    std::io::Error::other("unexpected os error")
+                })
+            },
+        )
+        .expect_err("ResumeThread count != 1 must fail closed");
+        assert_eq!(err.0, Some(42u32));
+
+        // 4. Happy path: attach succeeds and ResumeThread == 1 returns the Job handle.
+        let job = super::try_attach_job_and_resume(
+            || Ok(99u32),
+            || {
+                super::validate_resume_thread_count(1, || {
+                    std::io::Error::other("unexpected os error")
+                })
+            },
+        )
+        .expect("attach + ResumeThread == 1 must succeed");
+        assert_eq!(job, 99u32);
     }
 
     #[test]
