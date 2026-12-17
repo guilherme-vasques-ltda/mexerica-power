@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { test } from 'bun:test'
+import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
@@ -10,11 +10,15 @@ for (const [key, value] of Object.entries({
   window: dom,
   document: dom.document,
   navigator: dom.navigator,
+  HTMLElement: dom.HTMLElement,
+  Element: dom.Element,
+  Node: dom.Node,
   localStorage: { getItem: () => 'en' },
   IS_REACT_ACT_ENVIRONMENT: true,
 }))
   Object.defineProperty(globalThis, key, { configurable: true, value })
 
+mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => null }))
 const { createRoot } = await import('react-dom/client')
 const { CardGrid } = await import('./CardGrid')
 

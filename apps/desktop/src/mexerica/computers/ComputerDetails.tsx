@@ -149,7 +149,11 @@ export function ComputerRuntimes({
         {t('Starting runtimes…')}
       </p>
     )
-  const visible = agents
+  const visible = agents.filter(
+    (agent) =>
+      agent.provider !== 'opencode' &&
+      !(agent.provider === 'mexerica-engine' && agent.local?.engine?.kind === 'card'),
+  )
 
   if (visible.length === 0 && (dim || (!canAdd && !ask))) return null
 

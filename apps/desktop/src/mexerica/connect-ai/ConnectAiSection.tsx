@@ -22,6 +22,7 @@ import { ConnectionChecks } from './ConnectionChecks'
 import { ConnectionModels } from './ConnectionModels'
 import { LegacyConnectionAction, RemoveAiConnection } from './LegacyConnectionActions'
 import { useMexericaAiModels } from './mexerica-ai-offer'
+import { PlanRuntimeCards } from './PlanRuntimeCards'
 import { useCardProfiles } from './useCardProfiles'
 import { hostOf, useConnectionChecks } from './verifyKey'
 
@@ -32,6 +33,7 @@ type Props = {
   teamId: string | undefined
   /** Inside a step that has its own heading: no title and no intro. */
   bare?: boolean
+  showPlans?: boolean
   /** A card was just connected, as the runtime it added. */
   onConnected?: (runtimeId: string) => void
 }
@@ -42,7 +44,7 @@ export function ConnectAiSection(props: Props) {
   return <Cards key={user?.id} {...props} />
 }
 
-function Cards({ teamId, bare = false, onConnected }: Props) {
+function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
   const here = useThisComputer()
   const offer = useEngineOffer()
   const { profiles, confirmed, pending } = useCardProfiles(teamId, offer.data, here)
@@ -144,16 +146,21 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
             saved={profiles.map((item) => item.card)}
             legacy={offer.data?.legacy?.map((item) => item.card) ?? []}
             offered={models.length > 0 || profiles.some((item) => item.card === 'mexerica')}
+            teamId={teamId}
+            showPlans={showPlans}
             onPick={pick}
           />
         ) : (
-          <p role="status">
-            {checking
-              ? t('Checking connection…')
-              : t(
-                  'This server is not offering Mexerica Engine for this computer. Ask your server administrator to check that it is enabled and supports your system.',
-                )}
-          </p>
+          <>
+            <p role="status">
+              {checking
+                ? t('Checking connection…')
+                : t(
+                    'This server is not offering Mexerica Engine for this computer. Ask your server administrator to check that it is enabled and supports your system.',
+                  )}
+            </p>
+            {showPlans && <PlanRuntimeCards teamId={teamId} />}
+          </>
         )}
         {selected === 'mexerica' && enabled && (
           <p className="text-xs leading-5 text-secondary">

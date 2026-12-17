@@ -3,11 +3,14 @@ import { useState } from 'react'
 
 import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
+import { programName } from '../ai-for-bots/model'
 
 import { cardName } from './cardName'
 import { CONNECT_AI_PROVIDERS } from './catalog'
 import { ProviderLogo } from './logos/ProviderLogo'
 import { PENDING_PI_PROVIDERS } from './piCatalog'
+import { PLAN_PROGRAMS } from './planPrograms'
+import { PlanRuntimeCards } from './PlanRuntimeCards'
 
 import type { CardId } from './connectAiDraft'
 
@@ -25,6 +28,8 @@ export function CardGrid({
   saved,
   legacy,
   offered,
+  teamId,
+  showPlans = true,
   onPick,
 }: {
   selected: CardId | null
@@ -34,6 +39,8 @@ export function CardGrid({
   legacy: readonly CardId[]
   /** IA do Mexerica shows only once the server offers it. */
   offered: boolean
+  teamId?: string
+  showPlans?: boolean
   onPick: (id: CardId) => void
 }) {
   const [query, setQuery] = useState('')
@@ -46,7 +53,12 @@ export function CardGrid({
   ]
   const pending = PENDING_PI_PROVIDERS.filter(([, name]) => matches(name))
   const mexerica = matches(cardName('mexerica'))
-  const account = matches(t('Sign in with an account (subscription plans)'))
+  const programs = PLAN_PROGRAMS.filter(
+    (provider) =>
+      showPlans &&
+      (matches(t('Sign in with an account (subscription plans)')) ||
+        matches(programName(provider))),
+  )
   const cardState = (id: CardId) => {
     if (id === 'mexerica')
       return connected.includes(id) ? t('Ready with your account') : t('Not connected')
@@ -123,7 +135,7 @@ export function CardGrid({
           {pending.length > 0 && (
             <details open={query.trim() ? true : undefined} className="text-xs text-secondary">
               <summary className="cursor-pointer py-1">
-                {t('Other providers in the Pi catalogue')}
+                {t('Other providers in the Mexerica catalogue')}
               </summary>
               <p className="my-2">
                 {t('This version cannot verify a connection for these providers.')}
@@ -161,19 +173,8 @@ export function CardGrid({
           )}
         </section>
       )}
-      {account && (
-        <section className="space-y-2">
-          <h3 className="text-sm font-medium text-main">
-            {t('Sign in with an account (subscription plans)')}
-          </h3>
-          <p className="text-xs text-secondary">
-            {t(
-              'This Engine version does not sign in to subscription accounts. You can still use a separate program for a plan you already have.',
-            )}
-          </p>
-        </section>
-      )}
-      {!keys.length && !pending.length && !mexerica && !account && (
+      {programs.length > 0 && <PlanRuntimeCards teamId={teamId} programs={programs} />}
+      {!keys.length && !pending.length && !mexerica && programs.length === 0 && (
         <p role="status" className="text-xs text-secondary">
           {t('No matching AI providers')}
         </p>

@@ -73,7 +73,12 @@ mock.module('../../hooks/useLocalRuntimeState', () => ({
 mock.module('../engine/useEngineOffer', () => ({
   useEngineOffer: () => ({ data: engine, isError: false, isLoading: false, refetch: mock() }),
 }))
-mock.module('./state', () => ({ useConnectAiLinks: () => [link], setConnectAiLinks: mock() }))
+mock.module('./state', () => ({
+  useConnectAiLinks: () => [link],
+  useConnectAiCard: () => undefined,
+  useLegacyAiLinks: () => ({ data: [link] }),
+  setConnectAiLinks: mock(),
+}))
 mock.module('./bots', () => ({ useBotsOn: () => [] }))
 mock.module('../engine/useEngineEnabled', () => ({
   useEngineCapability: () => ({ available: enabled, checking: false }),
