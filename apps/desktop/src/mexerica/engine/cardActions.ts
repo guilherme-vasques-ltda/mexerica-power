@@ -51,11 +51,13 @@ export function cardActions({
       const profile = await window.api.engineConnect(teamId, {
         card: selected,
         label: selected === 'other' ? name : cardName(selected),
-        ...(selected === 'mexerica' ? { model: managedModel } : { value }),
+        ...(selected === 'mexerica'
+          ? { model: managedModel }
+          : { value, instanceId: embedded?.instanceId }),
       })
 
       await offer.refetch()
-      onConnected?.(profile.runtimeId)
+      if (!embedded) onConnected?.(profile.runtimeId)
       done()
     } catch (cause) {
       toast.apiError(t('Could not connect {name}', { name }), cause, {
@@ -66,12 +68,30 @@ export function cardActions({
     }
   }
 
-  const remove = async () => {
-    if (!embedded || !here || !teamId) return
-    await window.api.engineRemove(embedded.instanceId)
+  const remove = async (instanceId: string) => {
+    if (!here || !teamId) return
+    await window.api.engineRemove(instanceId)
     await offer.refetch()
     done()
   }
 
-  return { save, remove }
+  const rename = async (instanceId: string, label: string) => {
+    if (!here || !teamId || !offer.data || !label.trim()) return false
+    setSaving(true)
+    try {
+      await window.api.engineRename(instanceId, label.trim())
+      await offer.refetch()
+      done()
+
+      return true
+    } catch (cause) {
+      toast.apiError(t('Rename connection'), cause, { fallback: t('Try again in a moment.') })
+
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return { save, remove, rename }
 }

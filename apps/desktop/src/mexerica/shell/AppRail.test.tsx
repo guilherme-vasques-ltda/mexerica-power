@@ -71,7 +71,7 @@ const team = (calls: string[]): AppRailProps => ({
   onLogout: () => {},
 })
 
-test('the rail has the three tabs, Stats, Connectors, Settings and the profile', async () => {
+test('the rail has the three tabs, Connectors, Settings and the profile', async () => {
   const calls: string[] = []
   const view = await render(team(calls))
 
@@ -85,7 +85,7 @@ test('the rail has the three tabs, Stats, Connectors, Settings and the profile',
       view.container.querySelector('[role="tablist"]')?.getAttribute('aria-orientation'),
       'vertical',
     )
-    assert.ok(view.button('Stats'))
+    assert.equal(view.button('Stats'), undefined, 'Stats moved to the profile menu')
     assert.equal(view.button('Drive'), undefined)
     assert.equal(view.button('My tasks'), undefined)
     const connectors = view.button('Connectors')
@@ -194,6 +194,39 @@ test('People and Notes appear only when each is offered, and open their own page
     assert.ok(notesOnly.button('Notes'))
   } finally {
     await notesOnly.unmount()
+  }
+})
+
+test('the profile menu opens Stats, between the accounts and Settings', async () => {
+  const opened: string[] = []
+  const view = await render({
+    ...team([]),
+    stats: {
+      teamId: 't',
+      active: 'team.agent',
+      agentSessionId: null,
+      onSelect: (key) => opened.push(key),
+    },
+  })
+  const api = { authListAccounts: () => Promise.resolve([]) }
+
+  Object.defineProperty(dom, 'api', { configurable: true, value: api })
+  try {
+    await act(() => view.button('Example Person')?.click())
+    const items = [...dom.document.querySelectorAll('[role="menuitem"]')]
+    const names = items.map((item) => item.textContent?.trim())
+    const stats = items.find((item) => item.textContent?.trim() === 'Stats') as
+      HTMLElement | undefined
+
+    assert.ok(stats, 'a Stats item')
+    const at = (name: string) => names.findIndex((text) => text?.startsWith(name))
+
+    assert.ok(at('Add account') >= 0 && at('Add account') < at('Stats'), names.join(' | '))
+    assert.ok(at('Stats') < at('Settings'), names.join(' | '))
+    await act(() => stats.click())
+    assert.deepEqual(opened, ['team.home'])
+  } finally {
+    await view.unmount()
   }
 })
 

@@ -64,6 +64,9 @@ export const CONNECT_AI_PROVIDERS: readonly ConnectAiProvider[] = [
   },
 ]
 
+export const validModel = (model: unknown): model is string =>
+  typeof model === 'string' && /^[\w.:/@[\]-]{1,200}$/u.test(model)
+
 /** The address without the trailing slashes a pasted one may carry. */
 export function withoutTrailingSlash(baseUrl: string) {
   let end = baseUrl.length

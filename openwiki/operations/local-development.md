@@ -13,6 +13,8 @@ sources:
     resource: repo://package.json
   - id: openwiki-source-b9bee0a5b4c346a45e20be17
     resource: repo://scripts/check-layer-imports.mjs
+  - id: openwiki-source-f0edebba50a6337f12a6a314
+    resource: repo://scripts/check-path-case.mjs
   - id: openwiki-source-5e0eae69700fe7f32ec9dd9a
     resource: repo://scripts/dev-backend.ts
   - id: openwiki-source-7aed29c655868472d0c4cc07
@@ -122,6 +124,9 @@ uncommitted changes alone. An e2e harness must attach to the CDP port
 `dev:instances` lists, never a fixed one.
 
 ## Commands
+
+After adding or renaming files, run `bun run check:path-case` at the root
+to catch [path collisions](../architecture/repository-layout-and-tooling.md#path-collisions).
 
 Run `bun run check:layers` from the repository root to check
 [cross-layer imports](../architecture/repository-layout-and-tooling.md#layer-imports)

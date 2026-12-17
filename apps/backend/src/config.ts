@@ -80,6 +80,7 @@ export const config = {
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
   mexericaAgentCorePrompt: bool('MEXERICA_AGENT_CORE_PROMPT', true),
   mexericaOutsideContentNotes: bool('MEXERICA_OUTSIDE_CONTENT_NOTES', true),
+  mexericaFollowUpEndNote: bool('MEXERICA_FOLLOW_UP_END_NOTE', true),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),
   mexericaGestao: mexericaGestaoConfig(),
   ...mexericaMemoryConfig(),

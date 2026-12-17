@@ -21,10 +21,12 @@ import { modelChoiceLabel } from '../../lib/configLabels'
 import { concreteModelChoices } from '../../lib/modelChoices'
 import { claudeModelGroups, isClaudeCatalog } from '../../lib/modelGroups'
 
+import { ChatEngineRow } from './ChatEngineRow'
 import { chatModelOrigin, chatModelProvider } from './chatModelOrigin'
 import { ChatProviderRail } from './ChatProviderRail'
 
 import type { SessionConfigOption } from '../../api/session-config-types'
+import type { ChatEngine } from './ChatEngineRow'
 import type { ReactNode, RefObject } from 'react'
 
 export function ChatModelPicker({
@@ -40,6 +42,7 @@ export function ChatModelPicker({
   menuRef,
   finalFocus,
   footer,
+  engine,
 }: {
   model: SessionConfigOption
   open: boolean
@@ -53,6 +56,8 @@ export function ChatModelPicker({
   menuRef: RefObject<HTMLDivElement | null>
   finalFocus: () => boolean | HTMLElement
   footer: ReactNode
+  /** The runtime, offered above the models so it is picked first. */
+  engine?: ChatEngine
 }) {
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -84,6 +89,7 @@ export function ChatModelPicker({
             }
             style={{ transformOrigin: 'var(--transform-origin)' }}
           >
+            {engine && <ChatEngineRow engine={engine} onLeave={() => setOpen(false)} />}
             <ChatModelChoices {...{ model, blocked, onSelect, runtimeId, teamId, searchRef }} />
             {footer}
           </Popover.Popup>

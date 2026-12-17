@@ -8,7 +8,9 @@ import { readDeviceIdentity } from '../main/device-identity.ts'
 import { engineCatalog, engineIssue, getLocalRuntimeState } from '../main/local-runtime/index.ts'
 import { offeredModel } from '../main/mexerica/ai-gateway-config.ts'
 import { isCompatibleConnection } from '../main/mexerica/compatible-connection.ts'
+import { profileSwitchEnabled } from '../main/mexerica/engine/activation.ts'
 import { unavailable } from '../main/mexerica/engine/bindings.ts'
+import { verifiedCard } from '../main/mexerica/engine/provider-checks.ts'
 
 import { engineWindow } from './app-window.ts'
 import { readLinks } from './connect-ai.ts'
@@ -54,7 +56,9 @@ async function setup(event: IpcMainInvokeEvent, team: string, setup: EngineSetup
 
   if (!id(team) || !engineCatalog || !(await capable(account))) throw unavailable()
   const model =
-    setup.card === 'mexerica' ? await offeredModel(account, setup.model) : setup.value?.models[0]
+    setup.card === 'mexerica'
+      ? await offeredModel(account, setup.model)
+      : await verifiedCard(setup, account.signal)
 
   if (!model) throw unavailable()
   stillCurrent(account)
@@ -160,6 +164,18 @@ async function change(event: IpcMainInvokeEvent, input: EngineSwitch) {
     (fromRuntimeId.includes('_mexerica-engine_') && !target.includes('_mexerica-engine_'))
   )
     throw unavailable()
+  if (!input.recover && fromRuntimeId.includes('_mexerica-engine_')) {
+    const direct = engineCatalog
+      ?.current()
+      ?.profiles.filter(
+        (row) => row.primary && row.ready && row.kind === 'card' && !row.sourceInstanceId,
+      )
+    const from = direct?.find((row) => row.runtimeId === fromRuntimeId)
+    const to = direct?.find((row) => row.runtimeId === target)
+
+    if (!profileSwitchEnabled(account.signal) || !from || to?.card !== from.card || from === to)
+      throw unavailable()
+  }
   stillCurrent(account)
 
   return callJson(
@@ -197,7 +213,7 @@ export const engineChannels = {
 
     stillCurrent(account)
 
-    return state
+    return profileSwitchEnabled(account.signal) ? { ...state, canSwitchProfiles: true } : state
   },
   'agent:engineConnect': setup,
   'agent:engineRemove': async (event: IpcMainInvokeEvent, instanceId: string) => {
@@ -205,6 +221,15 @@ export const engineChannels = {
     if (!engineCatalog || !id(instanceId) || !(await capable(await agentAccount())))
       throw unavailable()
     await engineCatalog.remove(instanceId)
+  },
+  'agent:engineRename': async (event: IpcMainInvokeEvent, instanceId: string, label: string) => {
+    check(event)
+    const account = await agentAccount()
+
+    if (!engineCatalog || !id(instanceId) || !(await capable(account))) throw unavailable()
+    stillCurrent(account)
+    await engineCatalog.rename(instanceId, label)
+    stillCurrent(account)
   },
   'agent:engineChange': change,
 }

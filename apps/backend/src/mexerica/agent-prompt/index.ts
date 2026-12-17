@@ -38,11 +38,16 @@ export function withMexericaCore(upstream: string, core: string): string {
  * actions, so it reads a core of its own; once it has the other runtimes' tools, it reads CORE_FILE.
  */
 export function agentCorePrompt(): string {
+  return corePromptFile(ENGINE_FILE)
+}
+
+/** A core file of this folder, trimmed; empty with the core prompt off or the file unreadable. */
+export function corePromptFile(file: string): string {
   if (!config.mexericaAgentCorePrompt) return ''
   try {
-    return loadTemplate(ENGINE_FILE, CORE_DIR).trim()
+    return loadTemplate(file, CORE_DIR).trim()
   } catch (error) {
-    logEvent('error', 'mexerica.agent_prompt.core_missing', { error: String(error) })
+    logEvent('error', 'mexerica.agent_prompt.core_missing', { file, error: String(error) })
 
     return ''
   }
