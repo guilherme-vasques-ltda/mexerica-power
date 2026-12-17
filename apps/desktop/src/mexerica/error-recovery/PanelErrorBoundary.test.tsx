@@ -455,3 +455,80 @@ test('failed React.lazy chunk under reload cooldown stays dismissed when Close t
     }
   }
 })
+
+test('dismissing a popup clears when a new request ID arrives, while mandatory panel has no Close', async () => {
+  type Req = { id: number; fail: boolean } | null
+
+  function PopupHost() {
+    const [request, setRequest] = useState<Req>({ id: 1, fail: true })
+
+    return createElement(
+      'div',
+      null,
+      createElement(
+        'button',
+        {
+          type: 'button',
+          'data-testid': 'new-request-btn',
+          onClick: () => setRequest({ id: 2, fail: false }),
+        },
+        'Open next',
+      ),
+      createElement(
+        PanelErrorBoundary,
+        {
+          panel: 'box-paywall',
+          variant: 'modal',
+          resetKey: request ? request.id : false,
+          onClose: () => setRequest(null),
+        },
+        request
+          ? createElement(Bomb, { shouldThrow: request.fail })
+          : createElement('div', { 'data-testid': 'idle' }),
+      ),
+    )
+  }
+
+  const popupView = await mount(createElement(PopupHost))
+
+  try {
+    const closeBtn = [...popupView.container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Close'),
+    )
+
+    assert.ok(closeBtn)
+    await suppressReactErrorBoundaryLogs(() => act(() => closeBtn.click()))
+    assert.equal(popupView.container.querySelector('[role="alert"]'), null)
+
+    const nextBtn = popupView.container.querySelector(
+      '[data-testid="new-request-btn"]',
+    ) as HTMLButtonElement
+
+    await act(() => nextBtn.click())
+    assert.ok(popupView.container.querySelector('[data-testid="healthy-child"]'))
+  } finally {
+    await popupView.unmount()
+  }
+
+  const mandatoryView = await mount(
+    createElement(
+      PanelErrorBoundary,
+      { panel: 'onboarding', variant: 'panel', resetKey: 'u1' },
+      createElement(Bomb, { shouldThrow: true }),
+    ),
+  )
+
+  try {
+    const buttons = [...mandatoryView.container.querySelectorAll('button')]
+
+    assert.equal(
+      buttons.find((b) => b.textContent?.includes('Close')),
+      undefined,
+    )
+    assert.equal(mandatoryView.container.querySelector('[data-panel-error-backdrop]'), null)
+    assert.ok(buttons.find((b) => b.textContent?.includes('Try again')))
+    assert.ok(buttons.find((b) => b.textContent?.includes('Reload')))
+  } finally {
+    await mandatoryView.unmount()
+  }
+})

@@ -183,21 +183,13 @@ function SignedInApp() {
             onLogout={() => logout()}
           />
         </PanelErrorBoundary>
-        <PanelErrorBoundary panel="box-paywall" variant="modal" resetKey={auth.user.id}>
-          <BoxPaywallHost />
-        </PanelErrorBoundary>
-        <PanelErrorBoundary panel="agent-setup" variant="modal" resetKey={auth.user.id}>
-          <AgentSetupHost />
-        </PanelErrorBoundary>
-        <PanelErrorBoundary panel="change-bot-avatar" variant="modal" resetKey={auth.user.id}>
-          <ChangeBotAvatarHost />
-        </PanelErrorBoundary>
+        <BoxPaywallHost />
+        <AgentSetupHost />
+        <ChangeBotAvatarHost />
         <PanelErrorBoundary panel="local-pressure-notice" variant="silent" resetKey={auth.user.id}>
           <LocalPressureNotice active={adding === null} />
         </PanelErrorBoundary>
-        <PanelErrorBoundary panel="step-up-prompt" variant="modal" resetKey={auth.user.id}>
-          <StepUpPrompt />
-        </PanelErrorBoundary>
+        <StepUpPrompt />
       </div>
       {/* Over the workspace, which stays mounted: Cancel returns to it as it was. */}
       {adding && (

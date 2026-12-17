@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Suspense, lazy, useSyncExternalStore } from 'react'
 
+import { PanelErrorBoundary } from '../../../mexerica/error-recovery/PanelErrorBoundary'
+
 import { agentSetup } from './agentSetupStore'
 
 const LazyAgentSetupContent = lazy(() =>
@@ -10,11 +12,18 @@ const LazyAgentSetupContent = lazy(() =>
 export function AgentSetupHost() {
   const request = useSyncExternalStore(agentSetup.subscribe, agentSetup.current)
 
-  if (!request) return null
-
   return (
-    <Suspense fallback={null}>
-      <LazyAgentSetupContent request={request} />
-    </Suspense>
+    <PanelErrorBoundary
+      panel="agent-setup"
+      variant="modal"
+      resetKey={request ? `${request.kind}:${request.teamId ?? ''}` : false}
+      onClose={agentSetup.close}
+    >
+      {request ? (
+        <Suspense fallback={null}>
+          <LazyAgentSetupContent request={request} />
+        </Suspense>
+      ) : null}
+    </PanelErrorBoundary>
   )
 }

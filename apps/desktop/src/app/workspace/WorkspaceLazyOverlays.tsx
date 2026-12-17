@@ -50,7 +50,8 @@ export function LazyOnboardingFlow(props: ComponentProps<typeof OnboardingFlow>)
   return (
     <PanelErrorBoundary
       panel="onboarding"
-      variant="modal"
+      variant={props.dismissable ? 'modal' : 'panel'}
+      className={props.dismissable ? undefined : 'bg-main'}
       resetKey={props.user.id}
       onClose={props.dismissable ? props.onClose : undefined}
     >
