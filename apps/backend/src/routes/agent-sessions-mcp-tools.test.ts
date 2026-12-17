@@ -75,9 +75,8 @@ usePreviewTools({
   },
 })
 
-async function rpc(
-  method: string,
-  params?: unknown,
+async function postMcp(
+  body: unknown,
   turn?: { turnKey?: string; turnOrigin?: 'user' | 'trigger' },
 ) {
   const token = await mintPreviewMcpToken({
@@ -90,10 +89,18 @@ async function rpc(
   const response = await agentSessions.request(`/conv-1/teams/${TEAM}/mcp-tools`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    body: JSON.stringify(body),
   })
 
-  return { status: response.status, body: (await response.json()) as { result?: any } }
+  return { status: response.status, body: (await response.json()) as { result?: any; error?: any } }
+}
+
+async function rpc(
+  method: string,
+  params?: unknown,
+  turn?: { turnKey?: string; turnOrigin?: 'user' | 'trigger' },
+) {
+  return await postMcp({ jsonrpc: '2.0', id: 1, method, params }, turn)
 }
 
 test('/mcp-tools answers the handshake without building tools, then lists and calls them', async () => {
@@ -149,6 +156,28 @@ test('/mcp-tools forwards immutable token turnKey and turnOrigin and rejects sta
   expect(staleCall.status).toBe(403)
   expect(probeCalls).toBe(1)
   expect(built).toBe(builtBeforeStale)
+
+  // JSON-RPC batch array containing tools/call with stale turn 1 token is also rejected with 403.
+  const staleBatch = await postMcp(
+    [
+      { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'probe', arguments: {} } },
+    ],
+    { turnKey: 'turn-1-immutable', turnOrigin: 'trigger' },
+  )
+
+  expect(staleBatch.status).toBe(403)
+  expect(probeCalls).toBe(1)
+  expect(built).toBe(builtBeforeStale)
+
+  // Matching turn 2 batch with tools/call still succeeds.
+  const liveBatch = await postMcp(
+    [{ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'probe', arguments: {} } }],
+    { turnKey: 'turn-2-active', turnOrigin: 'user' },
+  )
+
+  expect(liveBatch.status).toBe(200)
+  expect(probeCalls).toBe(2)
 
   // Verify guardProjectReads reads the active turnKey (turn-2-active), never the stale callerTurnKey.
   const staleCtx = {

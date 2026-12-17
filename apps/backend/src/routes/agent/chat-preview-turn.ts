@@ -111,7 +111,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     preparePreviewTurn(args, requestId).then(brandPreparedTurn),
     tracking,
   ])
-  const clearActiveTurn = () => prepared.clearActiveTurn()
+  const clearActiveTurn = (options?: { preserveHandoff?: boolean }) =>
+    prepared.clearActiveTurn(options)
 
   if (args.observeRepeatedFailures && !prepared.carried.every(isAutomationQueueEntry))
     repeats.stopFailures()
@@ -308,7 +309,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
           ),
           steered,
         })
-      await clearActiveTurn()
+      await clearActiveTurn({ preserveHandoff: true })
 
       return
     }
@@ -339,7 +340,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         ),
         steered,
       })
-      await clearActiveTurn()
+      await clearActiveTurn({ preserveHandoff: true })
       state.finish()
 
       if (args.endpoint.local) return 'local-connection-lost'

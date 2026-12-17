@@ -21,7 +21,7 @@ import {
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
 import { answerMcp } from '@/lib/mcp/http-answer'
-import { calledToolName, fail, handleMcpHttpPayload } from '@/lib/mcp/protocol'
+import { calledToolName, callsTools, fail, handleMcpHttpPayload } from '@/lib/mcp/protocol'
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { chatTools } from '@/mexerica/engine/chat'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
@@ -185,7 +185,7 @@ teamScoped.post('/mcp-tools', (c) =>
       tokenTurnOrigin: c.get('previewTurnOrigin'),
     })
 
-    if (calledToolName(payload) && isStaleTurnBoundContext(ctx))
+    if (callsTools(payload) && isStaleTurnBoundContext(ctx))
       throw new AppError(403, 'stale_turn_token', 'Turn token no longer matches the active turn')
 
     return chatTools(

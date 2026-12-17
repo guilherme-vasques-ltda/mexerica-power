@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Pure MCP (Model Context Protocol) protocol layer for the Nuphos Agent server.
 //
 // This module is intentionally dependency-free (no config, no DB, no agent
@@ -63,6 +64,13 @@ export function calledToolName(payload: unknown): string | undefined {
   return call?.method === 'tools/call' && typeof call.params?.name === 'string'
     ? call.params.name
     : undefined
+}
+
+/** Whether a single JSON-RPC message or batch contains at least one `tools/call` request. */
+export function callsTools(payload: unknown): boolean {
+  return (Array.isArray(payload) ? payload : [payload]).some(
+    (message) => (message as { method?: unknown } | null)?.method === 'tools/call',
+  )
 }
 
 /**

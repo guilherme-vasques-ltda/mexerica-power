@@ -25,10 +25,14 @@ export async function clearConversationPreviewTurn(
   sessionId: string,
   teamId: string,
   turnKey: string,
+  options?: { preserveHandoff?: boolean },
 ): Promise<void> {
   await agentConversations().updateOne(
     { sessionId, teamId, 'claudeCodePreviewContext.activeTurnKey': turnKey },
     {
+      ...(options?.preserveHandoff
+        ? { $set: { 'claudeCodePreviewContext.handedOffTurnKey': turnKey } }
+        : {}),
       $unset: {
         'claudeCodePreviewContext.activeTurnKey': '',
         'claudeCodePreviewContext.activeTurnOrigin': '',
@@ -36,6 +40,7 @@ export async function clearConversationPreviewTurn(
         'claudeCodePreviewContext.notebookSource': '',
         'claudeCodePreviewContext.pluginWake': '',
         'claudeCodePreviewContext.activeScheduledTriggerId': '',
+        ...(options?.preserveHandoff ? {} : { 'claudeCodePreviewContext.handedOffTurnKey': '' }),
       },
     },
   )

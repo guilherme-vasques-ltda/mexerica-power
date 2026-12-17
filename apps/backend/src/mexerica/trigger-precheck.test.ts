@@ -859,10 +859,16 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
     })
     const store = createInMemoryTriggerStore(trigger)
 
+    const firstKeys: string[] = []
+
     await expect(
       runCronTriggerPrecheck(
         trigger,
-        () => Promise.reject(new Error('target session unavailable')),
+        (_onAccepted, deliveryKey) => {
+          firstKeys.push(deliveryKey)
+
+          return Promise.reject(new Error('target session unavailable'))
+        },
         {
           authorize: allowAuthorized,
           lookup: publicLookup,
@@ -874,14 +880,19 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
     ).rejects.toThrow('target session unavailable')
 
     expect(store.doc.precheckState?.lastHash).toBe(oldHash)
-    expect(store.doc.precheckState?.inFlight).toBeUndefined()
+    expect(store.doc.precheckState?.inFlight?.deliveryKey).toBe(firstKeys[0])
+    expect(store.doc.precheckState?.inFlight?.hash).toBe(sha256(body))
+    expect(store.doc.precheckState?.inFlight?.expiresAt.getTime()).toBe(0)
 
-    // Because the lease was released and lastHash kept intact, the next tick retries cleanly.
+    // Because active lease ownership was released while preserving deliveryKey/hash,
+    // the next tick retries cleanly with the exact same deliveryKey.
     let retryDispatched = 0
+    let retryKey: string | undefined
     const retryOutcome = await runCronTriggerPrecheck(
       cloneTrigger(store.doc),
-      async (onAccepted) => {
+      async (onAccepted, deliveryKey) => {
         retryDispatched += 1
+        retryKey = deliveryKey
         await onAccepted()
       },
       {
@@ -895,7 +906,167 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
 
     expect(retryOutcome).toEqual({ status: 'changed', hash: sha256(body) })
     expect(retryDispatched).toBe(1)
+    expect(retryKey).toBe(firstKeys[0])
     expect(store.doc.precheckState?.lastHash).toBe(sha256(body))
+    expect(store.doc.precheckState?.inFlight).toBeUndefined()
+  })
+
+  test('reclaiming worker failing pre-acceptance preserves deliveryKey for worker 3 and for late worker 1 acceptance', async () => {
+    const body = '{"status":"outage-3"}'
+    const nextHash = sha256(body)
+    const oldHash = sha256('{"status":"ok"}')
+    const t0 = new Date('2026-12-16T12:20:00.000Z')
+    const tExpired = new Date(t0.getTime() + PRECHECK_LEASE_MS + 5_000)
+    const tLater = new Date(tExpired.getTime() + 1_000)
+
+    // Case A: worker 1 stalls >60s -> worker 2 reclaims same deliveryKey and fails pre-accept -> worker 3 reuses same deliveryKey.
+    const storeA = createInMemoryTriggerStore(
+      makeCronTrigger({
+        configRevision: 1,
+        precheckRevision: 1,
+        precheckState: { lastHash: oldHash, lastCheckedAt: t0, lastStatus: 'unchanged' },
+      }),
+    )
+    const keysA: string[] = []
+    let releaseWorker1A!: () => void
+    const gate1A = new Promise<void>((resolve) => {
+      releaseWorker1A = resolve
+    })
+
+    const worker1A = runCronTriggerPrecheck(
+      cloneTrigger(storeA.doc),
+      async (onAccepted, deliveryKey) => {
+        keysA.push(deliveryKey)
+        await gate1A
+        await onAccepted()
+      },
+      {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
+        now: () => t0,
+        triggers: storeA.collection,
+      },
+    )
+
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    await expect(
+      runCronTriggerPrecheck(
+        cloneTrigger(storeA.doc),
+        (_onAccepted, deliveryKey) => {
+          keysA.push(deliveryKey)
+
+          return Promise.reject(new Error('worker 2 dispatch failed'))
+        },
+        {
+          authorize: allowAuthorized,
+          lookup: publicLookup,
+          request: () => Promise.resolve(new Response(body, { status: 200 })),
+          now: () => tExpired,
+          triggers: storeA.collection,
+        },
+      ),
+    ).rejects.toThrow('worker 2 dispatch failed')
+
+    expect(storeA.doc.precheckState?.inFlight?.deliveryKey).toBe(keysA[0])
+    expect(storeA.doc.precheckState?.inFlight?.expiresAt.getTime()).toBe(0)
+
+    const worker3A = await runCronTriggerPrecheck(
+      cloneTrigger(storeA.doc),
+      async (onAccepted, deliveryKey) => {
+        keysA.push(deliveryKey)
+        await onAccepted()
+      },
+      {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
+        now: () => tLater,
+        triggers: storeA.collection,
+      },
+    )
+
+    expect(worker3A).toEqual({ status: 'changed', hash: nextHash })
+    expect(keysA).toEqual([keysA[0]!, keysA[0]!, keysA[0]!])
+    expect(storeA.doc.precheckState?.lastHash).toBe(nextHash)
+    expect(storeA.doc.precheckState?.inFlight).toBeUndefined()
+    releaseWorker1A()
+    await worker1A
+
+    // Case B: worker 1 stalls >60s -> worker 2 reclaims and fails pre-accept -> worker 1 accepts late
+    // -> commits lastHash so worker 3 sees unchanged and never refires.
+    const storeB = createInMemoryTriggerStore(
+      makeCronTrigger({
+        configRevision: 1,
+        precheckRevision: 1,
+        precheckState: { lastHash: oldHash, lastCheckedAt: t0, lastStatus: 'unchanged' },
+      }),
+    )
+    let releaseWorker1B!: () => void
+    const gate1B = new Promise<void>((resolve) => {
+      releaseWorker1B = resolve
+    })
+    const keysB: string[] = []
+
+    const worker1B = runCronTriggerPrecheck(
+      cloneTrigger(storeB.doc),
+      async (onAccepted, deliveryKey) => {
+        keysB.push(deliveryKey)
+        await gate1B
+        await onAccepted()
+      },
+      {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
+        now: () => t0,
+        triggers: storeB.collection,
+      },
+    )
+
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    await expect(
+      runCronTriggerPrecheck(
+        cloneTrigger(storeB.doc),
+        (_onAccepted, deliveryKey) => {
+          keysB.push(deliveryKey)
+
+          return Promise.reject(new Error('worker 2 failed'))
+        },
+        {
+          authorize: allowAuthorized,
+          lookup: publicLookup,
+          request: () => Promise.resolve(new Response(body, { status: 200 })),
+          now: () => tExpired,
+          triggers: storeB.collection,
+        },
+      ),
+    ).rejects.toThrow('worker 2 failed')
+
+    expect(keysB[1]).toBe(keysB[0])
+    releaseWorker1B()
+    expect(await worker1B).toEqual({ status: 'changed', hash: nextHash })
+    expect(storeB.doc.precheckState?.lastHash).toBe(nextHash)
+    expect(storeB.doc.precheckState?.inFlight).toBeUndefined()
+
+    let worker3Dispatched = 0
+    const worker3B = await runCronTriggerPrecheck(
+      cloneTrigger(storeB.doc),
+      async (onAccepted) => {
+        worker3Dispatched += 1
+        await onAccepted()
+      },
+      {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
+        now: () => tLater,
+        triggers: storeB.collection,
+      },
+    )
+
+    expect(worker3B).toEqual({ status: 'unchanged', hash: nextHash })
+    expect(worker3Dispatched).toBe(0)
   })
 
   test('records sanitized error state and skips executeTrigger on non-2xx HTTP status', async () => {

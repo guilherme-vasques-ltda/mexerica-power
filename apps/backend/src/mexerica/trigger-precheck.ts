@@ -222,7 +222,7 @@ async function claimAndDispatchPrecheck(input: ClaimDispatchInput): Promise<Prec
       await triggers
         .updateOne(
           { _id: trigger._id, 'precheckState.inFlight.token': leaseToken },
-          { $unset: { 'precheckState.inFlight': '' } },
+          { $set: { 'precheckState.inFlight.expiresAt': new Date(0) } },
         )
         .catch(() => null)
     }

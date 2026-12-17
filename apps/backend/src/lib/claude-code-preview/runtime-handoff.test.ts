@@ -50,7 +50,8 @@ let hasAttachment = true
 let attachedRuntimeUrl = endpoint.url
 let activeStream: string | null = null
 let activePreviewContext:
-  { activeTurnKey?: string; activeTurnOrigin?: 'user' | 'trigger' } | undefined
+  | { activeTurnKey?: string; activeTurnOrigin?: 'user' | 'trigger'; handedOffTurnKey?: string }
+  | undefined
 let restoredOwner = false
 let emit: (update: OpenAbSessionUpdate) => void = noop
 let acquire: ReturnType<typeof spyOn>
@@ -757,6 +758,42 @@ test('delayed handoff without abandonedStreamId is refused once a newer turn own
       tky: 'turn-1',
       tor: 'trigger',
     })
+
+    // Forced-pause / shutdown clears activeTurnKey/activeTurnOrigin and records handedOffTurnKey:
+    // adoption resumes the attachment (calls loadSession) WITHOUT leaking active-turn tky/tor claims.
+    loads.length = 0
+    activePreviewContext = { handedOffTurnKey: 'turn-1' }
+    await adoptRuntimeHandoff({
+      ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+      actorUserId: 'actor-turn-1',
+      turnKey: 'turn-1',
+      turnOrigin: 'user',
+    })
+    expect(loads).toHaveLength(1)
+    const resumedServers = loads[0]!.servers as {
+      name: string
+      headers?: { name: string; value: string }[]
+    }[]
+    const resumedAuth =
+      resumedServers
+        .find((server) => server.name === 'nuphos-tools')
+        ?.headers?.find((header) => header.name === 'Authorization')?.value ?? ''
+    const resumedClaims = verifyPreviewMcpToken(resumedAuth.replace(/^Bearer /u, ''))
+
+    expect(resumedClaims).toMatchObject({ sub: 'actor-turn-1', own: 'owner' })
+    expect(resumedClaims?.tky).toBeUndefined()
+    expect(resumedClaims?.tor).toBeUndefined()
+
+    // Once a normal turn ends (no activeTurnKey, no handedOffTurnKey), stale handoff is refused.
+    loads.length = 0
+    activePreviewContext = {}
+    await adoptRuntimeHandoff({
+      ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+      actorUserId: 'actor-turn-1',
+      turnKey: 'turn-1',
+      turnOrigin: 'user',
+    })
+    expect(loads).toHaveLength(0)
   } finally {
     if (prevBackendUrl === undefined) delete (endpoint as { backendUrl?: string }).backendUrl
     else (endpoint as { backendUrl?: string }).backendUrl = prevBackendUrl

@@ -112,13 +112,18 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
     throw new Error('The handed-off conversation is not in this team')
   const activeTurnKey = conversation.claudeCodePreviewContext?.activeTurnKey
   const activeTurnOrigin = conversation.claudeCodePreviewContext?.activeTurnOrigin
+  const handedOffTurnKey = conversation.claudeCodePreviewContext?.handedOffTurnKey
+  const activeTurnMatches = Boolean(
+    handoff.turnKey &&
+    activeTurnKey === handoff.turnKey &&
+    (!handoff.turnOrigin || activeTurnOrigin === handoff.turnOrigin),
+  )
+  const handedOffContinuationMatches = Boolean(
+    handoff.turnKey && !activeTurnKey && handedOffTurnKey === handoff.turnKey,
+  )
   const turnMatches =
     handoff.turnKey || handoff.turnOrigin
-      ? Boolean(
-          handoff.turnKey &&
-          activeTurnKey === handoff.turnKey &&
-          (!handoff.turnOrigin || activeTurnOrigin === handoff.turnOrigin),
-        )
+      ? activeTurnMatches || handedOffContinuationMatches
       : !activeTurnKey
 
   if (!turnMatches) {
@@ -154,8 +159,8 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
       external: endpoint.external,
       backendUrl: endpoint.backendUrl,
       humanTurn: handoff.humanTurn,
-      ...(handoff.turnKey ? { turnKey: handoff.turnKey } : {}),
-      ...(handoff.turnKey && (handoff.turnOrigin ?? activeTurnOrigin)
+      ...(activeTurnMatches && handoff.turnKey ? { turnKey: handoff.turnKey } : {}),
+      ...(activeTurnMatches && handoff.turnKey && (handoff.turnOrigin ?? activeTurnOrigin)
         ? { turnOrigin: handoff.turnOrigin ?? activeTurnOrigin }
         : {}),
       parentSessionId: conversation.parentSessionId,
