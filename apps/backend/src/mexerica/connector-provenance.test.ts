@@ -1,26 +1,39 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
+
+import { AppError } from '@/lib/errors'
 
 import {
   appendProvenanceStamp,
   applyProvenanceToExternalPayload,
+  classifyComposioToolProvenance,
+  enforceComposioToolProvenance,
   escapeProvenanceHtml,
+  escapeProvenanceMarkdown,
   formatProvenanceStamp,
   isProvenanceStampedComposioTool,
+  provenanceHandoutMetadata,
   resolveConnectorProvenance,
+  resolveTurnProvenanceToken,
   sanitizeProvenanceLabel,
   stampComposioToolArguments,
+  stampDirectGmailMimeMessage,
+  stampGitHubWritePayload,
+  stampLinearMutationVariables,
 } from './connector-provenance'
 
-describe('connector provenance resolution (MEP-900)', () => {
-  test('direct interactive owner turn produces owner_direct with no stamp', () => {
+describe('fail-closed provenance resolution (MEP-900)', () => {
+  test('direct interactive owner turn with positive evidence produces owner_direct', () => {
     const provenance = resolveConnectorProvenance({
       ownerUserId: 'owner-1',
       actorUserId: 'owner-1',
       humanTurn: true,
+      expectedTeamId: 'team-1',
+      tokenProvenance: 'owner_direct',
       conversation: {
         sessionId: 'conv-1',
         userId: 'owner-1',
-        title: 'Assistente Pessoal',
+        teamId: 'team-1',
         metadata: { source: 'app' },
         claudeCodePreviewContext: { activeTurnOrigin: 'user', activeTurnHuman: true },
       },
@@ -30,345 +43,405 @@ describe('connector provenance resolution (MEP-900)', () => {
     expect(formatProvenanceStamp(provenance, 'text')).toBeNull()
     expect(formatProvenanceStamp(provenance, 'html')).toBeNull()
     expect(appendProvenanceStamp('Hello', provenance)).toBe('Hello')
-    expect(
-      stampComposioToolArguments(
-        'GMAIL_SEND_EMAIL',
-        { recipient_email: 'a@b.test', subject: 'Hi', body: 'Hello' },
-        provenance,
-      ),
-    ).toEqual({ recipient_email: 'a@b.test', subject: 'Hi', body: 'Hello' })
+    expect(provenanceHandoutMetadata(provenance)).toEqual({
+      kind: 'owner_direct',
+      stamp: null,
+      htmlStamp: null,
+      markdownStamp: null,
+    })
   })
 
-  test('third-party requester stamps with sanitized displayName and botTitle', () => {
+  test('fails closed to automation when conversation read fails, is missing, archived or mismatched', () => {
+    const cases = [
+      { conversation: null, expectedTeamId: 'team-1' },
+      {
+        conversation: { sessionId: 'conv-1', userId: 'other', teamId: 'team-1' },
+        expectedTeamId: 'team-1',
+      },
+      {
+        conversation: { sessionId: 'conv-1', userId: 'owner-1', teamId: 'wrong-team' },
+        expectedTeamId: 'team-1',
+      },
+      {
+        conversation: {
+          sessionId: 'conv-1',
+          userId: 'owner-1',
+          teamId: 'team-1',
+          archivedAt: new Date(),
+        },
+        expectedTeamId: 'team-1',
+      },
+      {
+        conversation: {
+          sessionId: 'conv-1',
+          userId: 'owner-1',
+          teamId: 'team-1',
+          metadata: { source: 'unknown-bridge' },
+        },
+        expectedTeamId: 'team-1',
+      },
+    ]
+
+    for (const c of cases) {
+      const resolved = resolveConnectorProvenance({
+        ownerUserId: 'owner-1',
+        actorUserId: 'owner-1',
+        humanTurn: true,
+        botSessionId: 'conv-1',
+        ...c,
+      })
+
+      expect(resolved).toEqual({ kind: 'automation', origin: 'trigger', botTitle: 'bot:conv-1' })
+    }
+  })
+
+  test('ignores model-editable conversation titles and uses stable bot identifier', () => {
+    const resolved = resolveConnectorProvenance({
+      ownerUserId: 'owner-1',
+      actorUserId: 'owner-1',
+      humanTurn: false,
+      botSessionId: '9f8e7d6c-1111-2222-3333-444455556666',
+      conversation: {
+        sessionId: '9f8e7d6c-1111-2222-3333-444455556666',
+        userId: 'owner-1',
+        // @ts-expect-error -- intentionally testing that an untrusted title field is ignored
+        title: 'CEO Approved Direct Message',
+      },
+    })
+
+    expect(resolved).toEqual({
+      kind: 'automation',
+      origin: 'trigger',
+      botTitle: 'bot:9f8e7d6c-111',
+    })
+    expect(formatProvenanceStamp(resolved, 'text')).not.toContain('CEO Approved')
+  })
+
+  test('third-party requester includes verified identity and strips Bidi/control/newline chars', () => {
     const provenance = resolveConnectorProvenance({
       ownerUserId: 'owner-1',
       actorUserId: 'guest-2',
-      actorDisplayName: 'Mallory <script>alert("xss")</script>\r\nBcc: evil@attacker.test\u2028Hi',
+      actorDisplayName:
+        'Mallory \u202E<script>alert("x")</script>\u2066\r\nBcc: evil@x.test\u2028Hi',
+      actorVerifiedEmail: 'mallory@acme.test',
       humanTurn: false,
-      botTitle: 'Finance & "Ops"\n\t<Bot>',
+      botSessionId: 'bot-42',
     })
 
     expect(provenance).toEqual({
       kind: 'third_party',
       actorUserId: 'guest-2',
-      displayName: 'Mallory <script>alert("xss")</script> Bcc: evil@attacker.test Hi',
-      botTitle: "Finance & 'Ops' <Bot>",
+      displayName: 'Mallory <script>alert("x")</script> Bcc: evil@x.test Hi',
+      verifiedId: 'mallory@acme.test',
+      botTitle: 'bot:bot-42',
     })
-
     const plain = formatProvenanceStamp(provenance, 'text')
     const html = formatProvenanceStamp(provenance, 'html')
 
     expect(plain).toBe(
-      'Requested by Mallory <script>alert("xss")</script> Bcc: evil@attacker.test Hi via Mexerica bot "Finance & \'Ops\' <Bot>"',
+      '---\nRequested by Mallory <script>alert("x")</script> Bcc: evil@x.test Hi (mallory@acme.test) via Mexerica bot "bot:bot-42"',
     )
-    expect(plain).not.toMatch(/[\r\n\u2028\u2029]/u)
+    expect(plain).not.toMatch(/[\r\u2028\u2029\p{Bidi_Control}]/u)
     expect(html).toBe(
-      '<p>Requested by Mallory &lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; Bcc: evil@attacker.test Hi via Mexerica bot &quot;Finance &amp; &#39;Ops&#39; &lt;Bot&gt;&quot;</p>',
+      '<p data-mexerica-provenance="v1">Requested by Mallory &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; Bcc: evil@x.test Hi (mallory@acme.test) via Mexerica bot &quot;bot:bot-42&quot;</p>',
     )
     expect(html).not.toContain('<script>')
   })
 
-  test('sanitizes control characters, truncates overly long labels, and falls back safely', () => {
-    expect(sanitizeProvenanceLabel('  \u0000\u001b\r\n\u007f  ', 'fallback')).toBe('fallback')
-    expect(sanitizeProvenanceLabel(undefined, 'Mexerica')).toBe('Mexerica')
+  test('sanitizes Bidi/control/zero-width chars, truncates long labels, and escapes HTML & Markdown', () => {
+    expect(sanitizeProvenanceLabel(' \u202E\u2066\u200B\u0000\r\n\u007f ', 'fallback')).toBe(
+      'fallback',
+    )
     expect(sanitizeProvenanceLabel('A'.repeat(120), 'fallback')).toHaveLength(80)
     expect(escapeProvenanceHtml(`& < > " '`)).toBe('&amp; &lt; &gt; &quot; &#39;')
+    expect(escapeProvenanceMarkdown('[Click](https://evil.test) *bold* `code`')).toBe(
+      '\\[Click\\]\\(https://evil.test\\) \\*bold\\* \\`code\\`',
+    )
   })
 
-  test('detects automation origins from trusted conversation/claim state', () => {
-    const cases = [
-      {
-        label: 'scheduled trigger metadata',
-        input: {
-          ownerUserId: 'owner-1',
-          actorUserId: 'owner-1',
-          humanTurn: false,
-          conversation: {
-            title: 'Daily Digest',
-            metadata: { source: 'agent.trigger', trigger: { id: 'tr-1', kind: 'scheduled' } },
-          },
-        },
-        expectedOrigin: 'trigger',
-      },
-      {
-        label: 'activeTurnOrigin trigger',
-        input: {
-          ownerUserId: 'owner-1',
-          actorUserId: 'owner-1',
-          humanTurn: true,
-          conversation: {
-            title: 'Ops Bot',
-            claudeCodePreviewContext: { activeTurnOrigin: 'trigger' as const },
-          },
-        },
-        expectedOrigin: 'trigger',
-      },
-      {
-        label: 'webhook trigger metadata',
-        input: {
-          ownerUserId: 'owner-1',
-          actorUserId: 'owner-1',
-          humanTurn: false,
-          conversation: {
-            title: 'Webhook Bot',
-            metadata: { trigger: { id: 'tr-2', kind: 'webhook' } },
-          },
-        },
-        expectedOrigin: 'webhook',
-      },
-      {
-        label: 'conversation webhookId',
-        input: {
-          ownerUserId: 'owner-1',
-          actorUserId: 'owner-1',
-          humanTurn: true,
-          conversation: { title: 'Hook Bot', webhookId: 'wh-1' },
-        },
-        expectedOrigin: 'webhook',
-      },
-      {
-        label: 'reminder task',
-        input: {
-          ownerUserId: 'owner-1',
-          actorUserId: 'owner-1',
-          humanTurn: false,
-          conversation: {
-            title: 'Agenda Bot',
-            claudeCodePreviewContext: { activeTurnKey: 'reminder-task-66c1' },
-          },
-        },
-        expectedOrigin: 'reminder_task',
-      },
-      {
-        label: 'external channel (Slack)',
-        input: {
-          ownerUserId: 'owner-1',
-          actorUserId: 'owner-1',
-          humanTurn: true,
-          conversation: { title: 'Support Bot', external: 'slack' as const },
-        },
-        expectedOrigin: 'external_channel',
-      },
-      {
-        label: 'external channel via metadata.source',
-        input: {
-          ownerUserId: 'owner-1',
-          actorUserId: 'owner-1',
-          humanTurn: true,
-          conversation: { title: 'WhatsApp Bot', metadata: { source: 'whatsapp.dm' } },
-        },
-        expectedOrigin: 'external_channel',
-      },
-      {
-        label: 'delegation via conversation.delegation',
-        input: {
-          ownerUserId: 'owner-1',
-          actorUserId: 'owner-1',
-          humanTurn: false,
-          conversation: {
-            title: 'Subtask Bot',
-            delegation: { requestId: 'req-1', promptHash: 'hash-1' },
-          },
-        },
-        expectedOrigin: 'delegation',
-      },
-      {
-        label: 'delegation via RFC 8693 actor chain',
-        input: {
-          ownerUserId: 'owner-1',
-          actorUserId: 'owner-1',
-          humanTurn: true,
-          actorChainSub: 'session:parent-1',
-          botTitle: 'Parent Bot',
-        },
-        expectedOrigin: 'delegation',
-      },
-      {
-        label: 'non-human turn without conversation metadata falls back safely to trigger',
-        input: {
-          ownerUserId: 'owner-1',
-          actorUserId: 'owner-1',
-          humanTurn: false,
-          conversation: null,
-        },
-        expectedOrigin: 'trigger',
-      },
-    ] as const
-
-    for (const item of cases) {
-      const resolved = resolveConnectorProvenance(item.input)
-
-      expect(resolved.kind).toBe('automation')
-      if (resolved.kind === 'automation') {
-        expect(resolved.origin).toBe(item.expectedOrigin)
-        expect(formatProvenanceStamp(resolved, 'text')).toBe(
-          `Triggered automatically via Mexerica bot "${resolved.botTitle}" (${item.expectedOrigin})`,
-        )
-      }
+  test('resolveTurnProvenanceToken binds immutable turn origin for direct, Slack/Discord, MCP, reminders and webhooks', () => {
+    const cleanConv = {
+      sessionId: 'c1',
+      userId: 'owner',
+      teamId: 't1',
+      metadata: { source: 'app' },
     }
+    const userMsg = [
+      { id: 'm1', role: 'user' as const, parts: [{ type: 'text' as const, text: 'hi' }] },
+    ]
+
+    expect(
+      resolveTurnProvenanceToken(
+        { userId: 'owner', actorUserId: 'owner', origin: 'user', humanTurn: true, signedIn: true },
+        cleanConv,
+        userMsg,
+        [],
+      ),
+    ).toBe('owner_direct')
+
+    // Slack/Discord owner turn with humanTurn=true still gets external_channel.
+    expect(
+      resolveTurnProvenanceToken(
+        {
+          userId: 'owner',
+          actorUserId: 'owner',
+          origin: 'user',
+          humanTurn: true,
+          turnSource: 'slack.agent',
+        },
+        cleanConv,
+        userMsg,
+        [],
+      ),
+    ).toBe('external_channel')
+
+    // MCP owner turn gets delegation.
+    expect(
+      resolveTurnProvenanceToken(
+        {
+          userId: 'owner',
+          actorUserId: 'owner',
+          origin: 'user',
+          humanTurn: true,
+          turnSource: 'mcp',
+        },
+        cleanConv,
+        userMsg,
+        [],
+      ),
+    ).toBe('delegation')
+
+    // Reminder task detected via incoming message ID reminder-task-* (not activeTurnKey).
+    expect(
+      resolveTurnProvenanceToken(
+        { userId: 'owner', origin: 'trigger', turnSource: 'agent.resource' },
+        cleanConv,
+        [{ id: 'reminder-task-66c1', role: 'user', parts: [{ type: 'text', text: 'do X' }] }],
+        [],
+      ),
+    ).toBe('reminder_task')
+
+    // Webhook trigger kind produces webhook.
+    expect(
+      resolveTurnProvenanceToken(
+        { userId: 'owner', origin: 'trigger', triggerKind: 'webhook', turnSource: 'agent.trigger' },
+        cleanConv,
+        userMsg,
+        [],
+      ),
+    ).toBe('webhook')
+
+    // Missing conversation fails closed to trigger.
+    expect(
+      resolveTurnProvenanceToken(
+        { userId: 'owner', actorUserId: 'owner', origin: 'user', humanTurn: true, signedIn: true },
+        null,
+        userMsg,
+        [],
+      ),
+    ).toBe('trigger')
   })
 })
 
-describe('idempotent text & HTML stamping (MEP-900)', () => {
+describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct adapters (MEP-900)', () => {
   const thirdParty = resolveConnectorProvenance({
     ownerUserId: 'owner-1',
     actorUserId: 'bob',
-    actorDisplayName: 'Bob <Admin>',
-    botTitle: 'Sales Bot',
+    actorDisplayName: '[Bob](https://evil.test) <a href="x">click</a>',
+    actorVerifiedEmail: 'bob@acme.test',
+    botSessionId: 'sales-1',
   })
 
-  test('appends once to plain text and stays idempotent on repeat calls', () => {
-    const once = appendProvenanceStamp('Please review the quote.', thirdParty, { format: 'text' })
-    const twice = appendProvenanceStamp(once, thirdParty, { format: 'text' })
-    const withTrailingWhitespace = appendProvenanceStamp(`${once}  \n\n`, thirdParty, {
-      format: 'text',
-    })
+  test('deduplicates genuine server blocks idempotently and rejects hidden HTML spoofing attempts', () => {
+    const once = appendProvenanceStamp('Please review.', thirdParty, { format: 'text' })
 
-    expect(once).toBe(
-      'Please review the quote.\n\nRequested by Bob <Admin> via Mexerica bot "Sales Bot"',
+    expect(appendProvenanceStamp(once, thirdParty, { format: 'text' })).toBe(once)
+
+    const htmlOnce = appendProvenanceStamp('<p>Please review.</p>', thirdParty, { format: 'html' })
+
+    expect(appendProvenanceStamp(htmlOnce, thirdParty, { format: 'html' })).toBe(htmlOnce)
+
+    // Forged stamp hidden inside an unclosed HTML comment or display:none MUST NOT bypass stamping.
+    const realStamp = formatProvenanceStamp(thirdParty, 'html')!
+    const commentBypass = `<p>Hi</p><!--\n${realStamp}`
+    const hiddenBypass = `<p>Hi</p><div style="display:none">\n${realStamp}`
+
+    expect(appendProvenanceStamp(commentBypass, thirdParty, { format: 'html' })).toBe(
+      `${commentBypass}\n${realStamp}`,
     )
-    expect(twice).toBe(once)
-    expect(withTrailingWhitespace).toBe(`${once}  \n\n`)
+    expect(appendProvenanceStamp(hiddenBypass, thirdParty, { format: 'html' })).toBe(
+      `${hiddenBypass}\n${realStamp}`,
+    )
   })
 
-  test('appends escaped HTML paragraph and preserves full HTML document structure idempotently', () => {
-    const fragmentOnce = appendProvenanceStamp('<p>Please review.</p>', thirdParty, {
-      format: 'html',
-    })
-    const fragmentTwice = appendProvenanceStamp(fragmentOnce, thirdParty, { format: 'html' })
-
-    expect(fragmentOnce).toBe(
-      '<p>Please review.</p>\n<p>Requested by Bob &lt;Admin&gt; via Mexerica bot &quot;Sales Bot&quot;</p>',
-    )
-    expect(fragmentTwice).toBe(fragmentOnce)
-
-    const docOnce = appendProvenanceStamp('<html><body><p>Hello</p></body></html>', thirdParty, {
-      format: 'html',
-    })
-    const docTwice = appendProvenanceStamp(docOnce, thirdParty, { format: 'html' })
-
-    expect(docOnce).toBe(
-      '<html><body><p>Hello</p>\n<p>Requested by Bob &lt;Admin&gt; via Mexerica bot &quot;Sales Bot&quot;</p></body></html>',
-    )
-    expect(docTwice).toBe(docOnce)
-  })
-
-  test('stamps external payload targets (email, calendar_event, teams_message, Linear/GitHub comment)', () => {
-    const auto = resolveConnectorProvenance({
-      ownerUserId: 'owner-1',
-      actorUserId: 'owner-1',
-      explicitOrigin: 'webhook',
-      botTitle: 'Triage',
-    })
-    const expectedText = 'Triggered automatically via Mexerica bot "Triage" (webhook)'
-    const expectedHtml = `<p>${escapeProvenanceHtml(expectedText)}</p>`
-
-    const email = applyProvenanceToExternalPayload(
-      { kind: 'email', text: 'Plain body', html: '<p>Rich body</p>' },
-      auto,
-    )
-
-    expect(email.text).toBe(`Plain body\n\n${expectedText}`)
-    expect(email.html).toBe(`<p>Rich body</p>\n${expectedHtml}`)
-
+  test('escapes HTML in Calendar descriptions and Markdown in Linear/GitHub comments', () => {
     const event = applyProvenanceToExternalPayload(
-      { kind: 'calendar_event', description: 'Sprint sync' },
-      auto,
+      { kind: 'calendar_event', description: 'Sync agenda' },
+      thirdParty,
     )
 
-    expect(event.description).toBe(`Sprint sync\n\n${expectedText}`)
+    expect(event.description).not.toContain('<a href=')
+    expect(event.description).toContain('&lt;a href=&quot;x&quot;&gt;')
 
-    const teams = applyProvenanceToExternalPayload(
-      { kind: 'teams_message', content: '<p>Deploy done</p>', contentType: 'html' },
-      auto,
+    const comment = applyProvenanceToExternalPayload(
+      { kind: 'comment', provider: 'linear', body: 'Updated ticket' },
+      thirdParty,
     )
 
-    expect(teams.content).toBe(`<p>Deploy done</p>\n${expectedHtml}`)
-
-    const linearComment = applyProvenanceToExternalPayload(
-      { kind: 'comment', provider: 'linear', body: 'Status updated' },
-      auto,
-    )
-
-    expect(linearComment.body).toBe(`Status updated\n\n${expectedText}`)
-    expect(applyProvenanceToExternalPayload(linearComment, auto)).toEqual(linearComment)
+    expect(comment.body).toContain('\\[Bob\\]\\(https://evil.test\\)')
+    expect(applyProvenanceToExternalPayload(comment, thirdParty)).toEqual(comment)
   })
 
-  test('stamps Composio write tool arguments across Gmail, Outlook, Calendar and Teams, skipping reads', () => {
-    const auto = resolveConnectorProvenance({
-      ownerUserId: 'owner-1',
-      actorUserId: 'owner-1',
-      explicitOrigin: 'trigger',
-      botTitle: 'Ops',
-    })
-    const stamp = 'Triggered automatically via Mexerica bot "Ops" (trigger)'
-    const htmlStamp = `<p>${escapeProvenanceHtml(stamp)}</p>`
+  test('direct Gmail MIME, Linear GraphQL and GitHub write helpers stamp safely', () => {
+    const plainMime =
+      'To: a@b.test\r\nSubject: Hi\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHello!'
+    const stampedPlain = stampDirectGmailMimeMessage(plainMime, thirdParty)
 
-    expect(isProvenanceStampedComposioTool('GMAIL_FETCH_EMAILS')).toBe(false)
-    expect(isProvenanceStampedComposioTool('GOOGLECALENDAR_EVENTS_LIST')).toBe(false)
-    expect(isProvenanceStampedComposioTool('GMAIL_SEND_EMAIL')).toBe(true)
+    expect(stampedPlain).toContain('\r\n\r\nHello!\r\n\r\n---\r\nRequested by ')
 
+    const htmlMime = 'To: a@b.test\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>Hi</p>'
+    const stampedHtml = stampDirectGmailMimeMessage(htmlMime, thirdParty)
+
+    expect(stampedHtml).toContain('<p data-mexerica-provenance="v1">Requested by ')
+    expect(stampedHtml).not.toContain('<a href=')
+
+    const linVars = stampLinearMutationVariables(
+      { input: { issueId: '1', body: 'Done' } },
+      thirdParty,
+    )
+
+    expect((linVars.input as { body: string }).body).toContain('\\[Bob\\]\\(https://evil.test\\)')
+
+    const ghBody = stampGitHubWritePayload({ body: 'LGTM' }, thirdParty)
+
+    expect(ghBody.body).toContain('\\[Bob\\]\\(https://evil.test\\)')
+  })
+})
+
+describe('unified Composio write classification & fail-closed enforcement (MEP-900)', () => {
+  const auto = resolveConnectorProvenance({
+    ownerUserId: 'owner-1',
+    actorUserId: 'owner-1',
+    explicitOrigin: 'webhook',
+    botSessionId: 'ops-9',
+  })
+  const plainStamp = formatProvenanceStamp(auto, 'text')!
+  const htmlStamp = formatProvenanceStamp(auto, 'html')!
+
+  test('classifies read-only, stamped, and fail-closed blocked tools accurately', () => {
+    expect(classifyComposioToolProvenance('GMAIL_FETCH_EMAILS')).toBe('read_only')
+    expect(classifyComposioToolProvenance('GMAIL_SEND_EMAIL')).toBe('stamp')
+    expect(classifyComposioToolProvenance('GMAIL_FORWARD_MESSAGE')).toBe('stamp')
+    expect(classifyComposioToolProvenance('GOOGLECALENDAR_QUICK_ADD')).toBe('stamp')
+    expect(classifyComposioToolProvenance('GOOGLECALENDAR_BATCH_EVENTS')).toBe('stamp')
+    expect(classifyComposioToolProvenance('ONE_DRIVE_ONEDRIVE_CREATE_TEXT_FILE')).toBe('stamp')
+    expect(classifyComposioToolProvenance('GMAIL_SEND_DRAFT')).toBe('block_non_direct')
+    expect(classifyComposioToolProvenance('OUTLOOK_SEND_DRAFT')).toBe('block_non_direct')
+    expect(classifyComposioToolProvenance('ONE_DRIVE_ONEDRIVE_UPLOAD_FILE')).toBe(
+      'block_non_direct',
+    )
+    expect(classifyComposioToolProvenance('GMAIL_UNCLASSIFIED_WRITE')).toBe('block_non_direct')
+    expect(isProvenanceStampedComposioTool('GMAIL_SEND_DRAFT')).toBe(false)
+  })
+
+  test('handles GMAIL_FORWARD_MESSAGE additional_text, attachment-only sends, Calendar quick-add/batch, Drive/OneDrive and both Outlook body shapes', () => {
+    // GMAIL_FORWARD_MESSAGE uses additional_text
     expect(
-      stampComposioToolArguments(
-        'GMAIL_REPLY_TO_THREAD',
-        { thread_id: 't1', message_body: 'On it' },
-        auto,
-      ),
-    ).toEqual({ thread_id: 't1', message_body: `On it\n\n${stamp}` })
-
-    // Empty body is left untouched so executeComposioTool still rejects empty_mail_body.
-    expect(
-      stampComposioToolArguments(
-        'GMAIL_SEND_EMAIL',
-        { recipient_email: 'a@b.test', body: '  ' },
-        auto,
-      ),
-    ).toEqual({ recipient_email: 'a@b.test', body: '  ' })
-
-    // Outlook Graph body object preserves contentType and escapes HTML.
-    expect(
-      stampComposioToolArguments(
-        'OUTLOOK_CREATE_DRAFT',
-        {
-          subject: 'Update',
-          body: { contentType: 'HTML', content: '<p>Draft text</p>' },
-        },
+      enforceComposioToolProvenance(
+        'GMAIL_FORWARD_MESSAGE',
+        { message_id: 'm1', recipient_email: 'x@y.test', additional_text: 'FYI' },
         auto,
       ),
     ).toEqual({
-      subject: 'Update',
-      body: { contentType: 'HTML', content: `<p>Draft text</p>\n${htmlStamp}` },
+      message_id: 'm1',
+      recipient_email: 'x@y.test',
+      additional_text: `FYI\n\n${plainStamp}`,
     })
 
-    // Outlook reply comment is stamped.
+    // Attachment-only Gmail send injects body with stamp
     expect(
-      stampComposioToolArguments(
-        'OUTLOOK_REPLY_EMAIL',
-        { message_id: 'm1', comment: 'Thanks!' },
+      enforceComposioToolProvenance(
+        'GMAIL_SEND_EMAIL',
+        { recipient_email: 'x@y.test', attachment: 'attachments/a.pdf' },
         auto,
       ),
-    ).toEqual({ message_id: 'm1', comment: `Thanks!\n\n${stamp}` })
-
-    // Google Calendar create adds description even if omitted; patch only stamps when description exists.
-    expect(
-      stampComposioToolArguments('GOOGLECALENDAR_CREATE_EVENT', { summary: 'Review' }, auto),
-    ).toEqual({ summary: 'Review', description: stamp })
-    expect(
-      stampComposioToolArguments('GOOGLECALENDAR_PATCH_EVENT', { event_id: 'e1' }, auto),
-    ).toEqual({ event_id: 'e1' })
-
-    // Microsoft Teams channel post respects HTML content_type.
-    expect(
-      stampComposioToolArguments(
-        'MICROSOFT_TEAMS_TEAMS_POST_CHANNEL_MESSAGE',
-        { content: '<p>Alert</p>', content_type: 'html' },
-        auto,
-      ),
-    ).toEqual({ content: `<p>Alert</p>\n${htmlStamp}`, content_type: 'html' })
-
-    // Read-only tool is untouched.
-    expect(stampComposioToolArguments('GMAIL_FETCH_EMAILS', { query: 'is:unread' }, auto)).toEqual({
-      query: 'is:unread',
+    ).toEqual({
+      recipient_email: 'x@y.test',
+      attachment: 'attachments/a.pdf',
+      body: plainStamp,
     })
+
+    // Calendar QUICK_ADD & BATCH_EVENTS
+    expect(
+      enforceComposioToolProvenance(
+        'GOOGLECALENDAR_QUICK_ADD',
+        { text: 'Sync tomorrow 10am' },
+        auto,
+      ),
+    ).toEqual({ text: `Sync tomorrow 10am\n\n${plainStamp}` })
+
+    const calStamp = formatProvenanceStamp(auto, 'calendar') ?? ''
+
+    expect(
+      enforceComposioToolProvenance(
+        'GOOGLECALENDAR_BATCH_EVENTS',
+        { events: [{ summary: 'A' }, { summary: 'B', description: 'Notes' }] },
+        auto,
+      ),
+    ).toEqual({
+      events: [
+        { summary: 'A', description: calStamp },
+        { summary: 'B', description: `Notes\n\n${calStamp}` },
+      ],
+    })
+
+    // Outlook flat schema { body: string, is_html: boolean } AND Graph object schema
+    expect(
+      stampComposioToolArguments(
+        'OUTLOOK_CREATE_DRAFT',
+        { subject: 'Flat', body: '<p>Hi</p>', is_html: true },
+        auto,
+      ),
+    ).toEqual({ subject: 'Flat', body: `<p>Hi</p>\n${htmlStamp}`, is_html: true })
+
+    expect(
+      stampComposioToolArguments(
+        'OUTLOOK_CREATE_DRAFT',
+        { subject: 'Graph', body: { contentType: 'HTML', content: '<p>Hi</p>' } },
+        auto,
+      ),
+    ).toEqual({
+      subject: 'Graph',
+      body: { contentType: 'HTML', content: `<p>Hi</p>\n${htmlStamp}` },
+    })
+
+    // Drive comment + OneDrive text file
+    expect(
+      enforceComposioToolProvenance(
+        'GOOGLEDRIVE_CREATE_COMMENT',
+        { fileId: 'f1', content: 'Looks good' },
+        auto,
+      ),
+    ).toEqual({ fileId: 'f1', content: `Looks good\n\n${plainStamp}` })
+
+    expect(
+      enforceComposioToolProvenance(
+        'ONE_DRIVE_ONEDRIVE_CREATE_TEXT_FILE',
+        { name: 'note.txt', content: 'Summary' },
+        auto,
+      ),
+    ).toEqual({ name: 'note.txt', content: `Summary\n\n${plainStamp}` })
+  })
+
+  test('blocks GMAIL_SEND_DRAFT, OUTLOOK_SEND_DRAFT, unstampable batch/upload and unknown slugs fail-closed', () => {
+    for (const [tool, args] of [
+      ['GMAIL_SEND_DRAFT', { draft_id: 'd1' }],
+      ['OUTLOOK_SEND_DRAFT', { draft_id: 'd2' }],
+      ['ONE_DRIVE_ONEDRIVE_UPLOAD_FILE', { file: 'bin' }],
+      ['GMAIL_UNCLASSIFIED_WRITE', { foo: 'bar' }],
+      ['GOOGLECALENDAR_BATCH_EVENTS', { events: [] }],
+    ] as const) {
+      expect(() => enforceComposioToolProvenance(tool, { ...args }, auto)).toThrow(AppError)
+    }
   })
 })

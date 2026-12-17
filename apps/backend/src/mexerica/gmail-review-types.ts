@@ -49,6 +49,8 @@ export type GmailReview = ReviewScope & {
   content?: MailContent
   /** The content as stored: address, subject and text in one envelope. */
   sealed?: EncryptedSecret
+  /** Deterministic provenance footer bound at proposal time, preserved across edit_allow (MEP-900). */
+  provenanceStamp?: string
   createdAt: Date
   expiresAt: Date
   /** The receipt goes then, by TTL. */

@@ -5,18 +5,20 @@ import { logEvent } from '@/lib/observability'
 
 import {
   applyDecision,
+  checkBody,
   digestOf,
   executionBody,
   finalDigestOf,
   readDecision,
 } from './approval-edit'
+import { appendProvenanceBlock } from './connector-provenance-format'
 import { ReviewChanged } from './gmail-review-composio'
 import { OutOfTime, before } from './gmail-review-deadline'
 import { buildSnapshot, sendTargetOf, snapshotHashOf } from './gmail-review-snapshot'
 
 import type { ReviewDecision } from './approval-edit'
-import type { GmailReview, OriginBinding, ReviewScope, ReviewStatus } from './gmail-review-store'
 import type { ReviewDeps } from './gmail-review-service'
+import type { GmailReview, OriginBinding, ReviewScope, ReviewStatus } from './gmail-review-store'
 
 /** Everything between winning a decision and starting the send must fit in this. */
 export const EXECUTION_BUDGET_MS = 20_000
@@ -189,7 +191,20 @@ async function approve(
 
     return { status: 422, body: { code, field, problem } }
   }
-  const body = executionBody(sendTargetOf(review.snapshot), applied.mail)
+  let mail = applied.mail
+
+  if (review.provenanceStamp) {
+    const stamped = checkBody(appendProvenanceBlock(mail.body, review.provenanceStamp))
+
+    if (!stamped.ok) {
+      return {
+        status: 422,
+        body: { code: 'invalid_field', field: stamped.field, problem: stamped.problem },
+      }
+    }
+    mail = { ...mail, body: stamped.value }
+  }
+  const body = executionBody(sendTargetOf(review.snapshot), mail)
   const finalDigest = finalDigestOf({
     revision: review.revision,
     snapshotHash: review.snapshotHash,

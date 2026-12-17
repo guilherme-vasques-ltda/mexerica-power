@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // POST /teams/:teamId/composio/gmail-reviews (MEP-805): the agent's conversation
 // token proposes a new Gmail message for its owner to review. Nothing is sent here;
 // the answer carries no message text, only the proposal's id, status and deadline.
@@ -7,7 +8,7 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 
 import { LIMITS } from './approval-edit'
-import { appendProvenanceStamp, resolveProvenanceForClaims } from './connector-provenance'
+import { formatProvenanceStamp, resolveProvenanceForClaims } from './connector-provenance'
 import { gmailReviewEnabled, liveGmailReviewService } from './gmail-review-live'
 import { ownerClaims } from './personal-owner-access'
 import { readCappedBody, readStrictJsonObject } from './strict-json'
@@ -67,9 +68,7 @@ export function createGmailReviewProposalRoutes(deps: ProposalRouteDeps = liveDe
     }
     if (!claims.jti) throw new AppError(403, 'forbidden', 'This token cannot propose a review')
     const provenance = await (deps.provenance ?? resolveProvenanceForClaims)(claims)
-    const body = input.body.trim()
-      ? appendProvenanceStamp(input.body, provenance, { format: 'text' })
-      : input.body
+    const provenanceStamp = formatProvenanceStamp(provenance, 'text') ?? undefined
     const created = await deps.service.propose({
       origin: {
         sub: claims.sub,
@@ -84,7 +83,8 @@ export function createGmailReviewProposalRoutes(deps: ProposalRouteDeps = liveDe
       },
       selection: input.connectionId ?? null,
       requestId: input.requestId,
-      mail: { to: input.recipient_email, subject: input.subject, body },
+      mail: { to: input.recipient_email, subject: input.subject, body: input.body },
+      ...(provenanceStamp ? { provenanceStamp } : {}),
     })
 
     return c.json(

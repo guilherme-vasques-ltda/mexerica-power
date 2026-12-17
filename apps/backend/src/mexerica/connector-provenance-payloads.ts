@@ -1,7 +1,29 @@
-// Idempotent provenance stamping for Composio tool arguments and backend external payloads (MEP-900).
-import { appendProvenanceStamp, detectProvenanceFormat } from './connector-provenance-format'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Fail-closed Composio tool argument stamping and enforcement (MEP-900).
+import { AppError } from '@/lib/errors'
 
-import type { ResolvedProvenance } from './connector-provenance-format'
+import {
+  injectField,
+  resolveArgsFormat,
+  stampBodyOrGraph,
+  stampCalendarArgs,
+  stampTextField,
+} from './connector-provenance-direct'
+import { appendProvenanceStamp, detectProvenanceFormat } from './connector-provenance-format'
+import {
+  DRIVE_COMMENT_TOOLS,
+  DRIVE_FILE_WRITE_TOOLS,
+  GMAIL_BODY_TOOLS,
+  OUTLOOK_BODY_TOOLS,
+  OUTLOOK_CONTACT_TOOLS,
+  OUTLOOK_REPLY_TOOLS,
+  TEAMS_MEETING_TOOLS,
+  TEAMS_MESSAGE_TOOLS,
+  classifyComposioToolProvenance,
+} from './connector-provenance-tools'
+
+import type { StampOutcome } from './connector-provenance-direct'
+import type { ProvenanceFormat, ResolvedProvenance } from './connector-provenance-format'
 
 export type ExternalPayloadTarget =
   | { kind: 'email'; text?: string; html?: string; body?: string; isHtml?: boolean }
@@ -9,60 +31,45 @@ export type ExternalPayloadTarget =
   | { kind: 'teams_message'; content: string; contentType?: 'text' | 'html' }
   | { kind: 'comment'; body: string; provider?: 'linear' | 'github' }
 
-const GMAIL_BODY_TOOLS = new Set([
-  'GMAIL_SEND_EMAIL',
-  'GMAIL_CREATE_EMAIL_DRAFT',
-  'GMAIL_UPDATE_DRAFT',
-  'GMAIL_FORWARD_MESSAGE',
-])
-const OUTLOOK_BODY_TOOLS = new Set([
-  'OUTLOOK_SEND_EMAIL',
-  'OUTLOOK_CREATE_DRAFT',
-  'OUTLOOK_UPDATE_EMAIL',
-])
-const OUTLOOK_REPLY_TOOLS = new Set([
-  'OUTLOOK_REPLY_EMAIL',
-  'OUTLOOK_REPLY_ALL',
-  'OUTLOOK_FORWARD_MESSAGE',
-  'OUTLOOK_CREATE_DRAFT_REPLY',
-  'OUTLOOK_CREATE_FORWARD_DRAFT',
-  'OUTLOOK_CREATE_REPLY_ALL_DRAFT',
-])
-const GCAL_CREATE_TOOLS = new Set(['GOOGLECALENDAR_CREATE_EVENT', 'GOOGLECALENDAR_EVENTS_IMPORT'])
-const GCAL_UPDATE_TOOLS = new Set(['GOOGLECALENDAR_UPDATE_EVENT', 'GOOGLECALENDAR_PATCH_EVENT'])
-const OUTLOOK_CAL_EVENT_TOOLS = new Set([
-  'OUTLOOK_CREATE_CALENDAR_EVENT',
-  'OUTLOOK_CALENDAR_CREATE_EVENT',
-  'OUTLOOK_CREATE_CALENDAR_EVENT_IN_CALENDAR',
-  'OUTLOOK_UPDATE_CALENDAR_EVENT',
-  'OUTLOOK_UPDATE_CALENDAR_EVENT_IN_CALENDAR',
-])
-const OUTLOOK_CAL_COMMENT_TOOLS = new Set([
-  'OUTLOOK_CANCEL_EVENT',
-  'OUTLOOK_CANCEL_CALENDAR_EVENT',
-  'OUTLOOK_ACCEPT_EVENT',
-  'OUTLOOK_DECLINE_EVENT',
-])
-const TEAMS_MESSAGE_TOOLS = new Set([
-  'MICROSOFT_TEAMS_TEAMS_POST_CHANNEL_MESSAGE',
-  'MICROSOFT_TEAMS_TEAMS_POST_CHAT_MESSAGE',
-  'MICROSOFT_TEAMS_TEAMS_POST_MESSAGE_REPLY',
-  'MICROSOFT_TEAMS_POST_MESSAGE_REPLY',
-])
-const ALL_STAMPED_COMPOSIO_TOOLS = new Set([
-  ...GMAIL_BODY_TOOLS,
-  'GMAIL_REPLY_TO_THREAD',
-  ...OUTLOOK_BODY_TOOLS,
-  ...OUTLOOK_REPLY_TOOLS,
-  ...GCAL_CREATE_TOOLS,
-  ...GCAL_UPDATE_TOOLS,
-  ...OUTLOOK_CAL_EVENT_TOOLS,
-  ...OUTLOOK_CAL_COMMENT_TOOLS,
-  ...TEAMS_MESSAGE_TOOLS,
-])
+function applyCalendarProvenance(
+  target: Extract<ExternalPayloadTarget, { kind: 'calendar_event' }>,
+  provenance: ResolvedProvenance,
+) {
+  const next = { ...target }
 
-export function isProvenanceStampedComposioTool(tool: string): boolean {
-  return ALL_STAMPED_COMPOSIO_TOOLS.has(tool)
+  if (typeof next.body === 'string' && next.body.trim()) {
+    const format = detectProvenanceFormat(next.isHtml, next.body) === 'html' ? 'html' : 'calendar'
+
+    next.body = appendProvenanceStamp(next.body, provenance, { format })
+  } else if (typeof next.description === 'string') {
+    const format =
+      detectProvenanceFormat(next.isHtml, next.description) === 'html' ? 'html' : 'calendar'
+
+    next.description = appendProvenanceStamp(next.description, provenance, { format })
+  }
+
+  return next
+}
+
+function applyEmailProvenance(
+  target: Extract<ExternalPayloadTarget, { kind: 'email' }>,
+  provenance: ResolvedProvenance,
+) {
+  const next = { ...target }
+
+  if (typeof next.text === 'string' && next.text.trim()) {
+    next.text = appendProvenanceStamp(next.text, provenance, { format: 'text' })
+  }
+  if (typeof next.html === 'string' && next.html.trim()) {
+    next.html = appendProvenanceStamp(next.html, provenance, { format: 'html' })
+  }
+  if (typeof next.body === 'string' && next.body.trim()) {
+    next.body = appendProvenanceStamp(next.body, provenance, {
+      format: detectProvenanceFormat(next.isHtml, next.body),
+    })
+  }
+
+  return next
 }
 
 export function applyProvenanceToExternalPayload<T extends ExternalPayloadTarget>(
@@ -83,146 +90,158 @@ export function applyProvenanceToExternalPayload<T extends ExternalPayloadTarget
   if (target.kind === 'comment') {
     return {
       ...target,
-      body: appendProvenanceStamp(target.body, provenance, { format: 'text' }),
+      body: appendProvenanceStamp(target.body, provenance, { format: 'markdown' }),
     } as T
   }
   if (target.kind === 'calendar_event') {
-    const next = { ...target }
-
-    if (typeof next.body === 'string' && next.body.trim()) {
-      next.body = appendProvenanceStamp(next.body, provenance, {
-        format: detectProvenanceFormat(next.isHtml, next.body),
-      })
-    } else if (typeof next.description === 'string') {
-      next.description = appendProvenanceStamp(next.description, provenance, {
-        format: detectProvenanceFormat(next.isHtml, next.description),
-      })
-    }
-
-    return next as T
-  }
-  const next = { ...target }
-
-  if (typeof next.text === 'string' && next.text.trim()) {
-    next.text = appendProvenanceStamp(next.text, provenance, { format: 'text' })
-  }
-  if (typeof next.html === 'string' && next.html.trim()) {
-    next.html = appendProvenanceStamp(next.html, provenance, { format: 'html' })
-  }
-  if (typeof next.body === 'string' && next.body.trim()) {
-    next.body = appendProvenanceStamp(next.body, provenance, {
-      format: detectProvenanceFormat(next.isHtml, next.body),
-    })
+    return applyCalendarProvenance(target, provenance) as T
   }
 
-  return next as T
+  return applyEmailProvenance(target, provenance) as T
 }
 
-function resolveArgsFormat(args: Record<string, unknown>, text: string): 'text' | 'html' {
-  if (typeof args.is_html === 'boolean') return detectProvenanceFormat(args.is_html, text)
-  const rawType = typeof args.content_type === 'string' ? args.content_type : args.contentType
-
-  if (typeof rawType === 'string') {
-    const lowered = rawType.toLowerCase()
-
-    if (lowered === 'html' || lowered === 'text') return lowered
-  }
-
-  return detectProvenanceFormat(undefined, text)
-}
-
-function stampTextField(
+function firstStamped(
   args: Record<string, unknown>,
-  key: string,
+  keys: readonly string[],
   provenance: ResolvedProvenance,
-  forcedFormat?: 'text' | 'html',
-): Record<string, unknown> | null {
-  const value = args[key]
+  forcedFormat?: ProvenanceFormat,
+): StampOutcome | null {
+  for (const key of keys) {
+    const res = stampTextField(args, key, provenance, forcedFormat)
 
-  if (typeof value !== 'string' || !value.trim()) return null
-  const format = forcedFormat ?? resolveArgsFormat(args, value)
-
-  return { ...args, [key]: appendProvenanceStamp(value, provenance, { format }) }
-}
-
-function stampBodyOrGraph(
-  args: Record<string, unknown>,
-  provenance: ResolvedProvenance,
-): Record<string, unknown> | null {
-  const value = args.body
-
-  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-    const body = value as Record<string, unknown>
-
-    if (typeof body.content === 'string' && body.content.trim()) {
-      const ct = typeof body.contentType === 'string' ? body.contentType.toLowerCase() : undefined
-      const format = detectProvenanceFormat(
-        ct === 'html' || ct === 'text' ? ct : undefined,
-        body.content,
-      )
-
-      return {
-        ...args,
-        body: { ...body, content: appendProvenanceStamp(body.content, provenance, { format }) },
-      }
-    }
-  }
-
-  return stampTextField(args, 'body', provenance)
-}
-
-function stampOutlookArgs(
-  args: Record<string, unknown>,
-  provenance: ResolvedProvenance,
-  includeComment: boolean,
-): Record<string, unknown> {
-  const html = stampTextField(args, 'html_body', provenance, 'html')
-  const text = stampTextField(html ?? args, 'text_body', provenance, 'text')
-
-  if (html || text) return text ?? html ?? args
-  const body = stampBodyOrGraph(args, provenance)
-
-  if (body) return body
-  if (!includeComment) return args
-
-  return (
-    stampTextField(args, 'comment', provenance) ??
-    stampTextField(args, 'message_body', provenance) ??
-    args
-  )
-}
-
-function stampCalendarArgs(
-  tool: string,
-  args: Record<string, unknown>,
-  provenance: ResolvedProvenance,
-): Record<string, unknown> | null {
-  if (GCAL_CREATE_TOOLS.has(tool)) {
-    const current = typeof args.description === 'string' ? args.description : ''
-    const format = current ? resolveArgsFormat(args, current) : 'text'
-
-    return { ...args, description: appendProvenanceStamp(current, provenance, { format }) }
-  }
-  if (GCAL_UPDATE_TOOLS.has(tool)) {
-    return typeof args.description === 'string'
-      ? {
-          ...args,
-          description: appendProvenanceStamp(args.description, provenance, {
-            format: resolveArgsFormat(args, args.description),
-          }),
-        }
-      : args
-  }
-  if (OUTLOOK_CAL_EVENT_TOOLS.has(tool)) {
-    return (
-      stampBodyOrGraph(args, provenance) ?? stampTextField(args, 'description', provenance) ?? args
-    )
-  }
-  if (OUTLOOK_CAL_COMMENT_TOOLS.has(tool)) {
-    return stampTextField(args, 'comment', provenance) ?? args
+    if (res) return res
   }
 
   return null
+}
+
+function stampGmailArgs(
+  tool: string,
+  args: Record<string, unknown>,
+  provenance: ResolvedProvenance,
+): StampOutcome | null {
+  if (tool === 'GMAIL_REPLY_TO_THREAD') {
+    return (
+      stampTextField(args, 'message_body', provenance) ??
+      (args.attachment
+        ? injectField(args, 'message_body', provenance, resolveArgsFormat(args, ''))
+        : { args, stamped: false, deferValidation: true })
+    )
+  }
+  if (tool === 'GMAIL_FORWARD_MESSAGE') {
+    if (typeof args.additional_text === 'string') {
+      const format = resolveArgsFormat(args, args.additional_text)
+
+      return {
+        args: {
+          ...args,
+          additional_text: appendProvenanceStamp(args.additional_text, provenance, { format }),
+        },
+        stamped: true,
+      }
+    }
+
+    return (
+      firstStamped(args, ['body', 'message_body'], provenance) ??
+      injectField(args, 'additional_text', provenance, resolveArgsFormat(args, ''))
+    )
+  }
+  if (!GMAIL_BODY_TOOLS.has(tool)) return null
+
+  return (
+    firstStamped(args, ['body', 'message_body'], provenance) ??
+    (args.attachment || tool !== 'GMAIL_SEND_EMAIL'
+      ? injectField(args, 'body', provenance, resolveArgsFormat(args, ''))
+      : { args, stamped: false, deferValidation: true })
+  )
+}
+
+function stampOutlookMessageArgs(
+  args: Record<string, unknown>,
+  isReply: boolean,
+  provenance: ResolvedProvenance,
+): StampOutcome {
+  const html = stampTextField(args, 'html_body', provenance, 'html')
+  const text = stampTextField(html?.args ?? args, 'text_body', provenance, 'text')
+
+  if (html || text) return { args: text?.args ?? html?.args ?? args, stamped: true }
+  const body = stampBodyOrGraph(args, provenance)
+
+  if (body) return body
+  if (isReply) {
+    return (
+      firstStamped(args, ['comment', 'message_body'], provenance) ??
+      injectField(args, 'comment', provenance, resolveArgsFormat(args, ''))
+    )
+  }
+
+  return injectField(args, 'body', provenance, resolveArgsFormat(args, ''))
+}
+
+function stampOutlookArgs(
+  tool: string,
+  args: Record<string, unknown>,
+  provenance: ResolvedProvenance,
+): StampOutcome | null {
+  if (OUTLOOK_CONTACT_TOOLS.has(tool)) {
+    return (
+      firstStamped(args, ['personalNotes', 'notes'], provenance, 'text') ??
+      (tool === 'OUTLOOK_CREATE_CONTACT'
+        ? injectField(args, 'personalNotes', provenance, 'text')
+        : { args, stamped: false })
+    )
+  }
+  const isReply = OUTLOOK_REPLY_TOOLS.has(tool)
+
+  if (!OUTLOOK_BODY_TOOLS.has(tool) && !isReply) return null
+
+  return stampOutlookMessageArgs(args, isReply, provenance)
+}
+
+function stampDriveOrTeamsArgs(
+  tool: string,
+  args: Record<string, unknown>,
+  provenance: ResolvedProvenance,
+): StampOutcome | null {
+  if (DRIVE_COMMENT_TOOLS.has(tool) || tool === 'ONE_DRIVE_ONEDRIVE_CREATE_TEXT_FILE') {
+    return stampTextField(args, 'content', provenance, 'text') ?? { args, stamped: false }
+  }
+  if (DRIVE_FILE_WRITE_TOOLS.has(tool)) {
+    return (
+      firstStamped(args, ['text_content', 'content', 'description'], provenance, 'text') ??
+      (tool === 'GOOGLEDRIVE_CREATE_FILE' || tool === 'GOOGLEDRIVE_UPLOAD_FILE'
+        ? injectField(args, 'description', provenance, 'text')
+        : { args, stamped: false })
+    )
+  }
+  if (TEAMS_MESSAGE_TOOLS.has(tool)) {
+    return (
+      firstStamped(args, ['content', 'message'], provenance) ??
+      stampBodyOrGraph(args, provenance) ?? { args, stamped: false }
+    )
+  }
+  if (TEAMS_MEETING_TOOLS.has(tool)) {
+    return (
+      stampBodyOrGraph(args, provenance) ??
+      stampTextField(args, 'description', provenance) ??
+      firstStamped(args, ['topic', 'subject'], provenance, 'text') ?? { args, stamped: false }
+    )
+  }
+
+  return null
+}
+
+function runComposioAdapter(
+  tool: string,
+  args: Record<string, unknown>,
+  provenance: ResolvedProvenance,
+): StampOutcome | null {
+  return (
+    stampGmailArgs(tool, args, provenance) ??
+    stampOutlookArgs(tool, args, provenance) ??
+    stampCalendarArgs(tool, args, provenance) ??
+    stampDriveOrTeamsArgs(tool, args, provenance)
+  )
 }
 
 export function stampComposioToolArguments(
@@ -230,27 +249,35 @@ export function stampComposioToolArguments(
   args: Record<string, unknown>,
   provenance: ResolvedProvenance,
 ): Record<string, unknown> {
-  if (provenance.kind === 'owner_direct' || !isProvenanceStampedComposioTool(tool)) return args
-  if (tool === 'GMAIL_REPLY_TO_THREAD') {
-    return stampTextField(args, 'message_body', provenance) ?? args
-  }
-  if (GMAIL_BODY_TOOLS.has(tool)) {
-    return (
-      stampTextField(args, 'body', provenance) ??
-      stampTextField(args, 'message_body', provenance) ??
-      args
+  if (provenance.kind === 'owner_direct') return args
+
+  return runComposioAdapter(tool, args, provenance)?.args ?? args
+}
+
+export function enforceComposioToolProvenance(
+  tool: string,
+  args: Record<string, unknown>,
+  provenance: ResolvedProvenance,
+): Record<string, unknown> {
+  const action = classifyComposioToolProvenance(tool)
+
+  if (provenance.kind === 'owner_direct' || action === 'read_only') return args
+  if (action === 'block_non_direct') {
+    throw new AppError(
+      403,
+      'provenance_stamp_required',
+      `${tool} cannot run in an automated or third-party turn without deterministic provenance stamping`,
     )
   }
-  if (OUTLOOK_BODY_TOOLS.has(tool)) return stampOutlookArgs(args, provenance, false)
-  if (OUTLOOK_REPLY_TOOLS.has(tool)) return stampOutlookArgs(args, provenance, true)
-  const calendar = stampCalendarArgs(tool, args, provenance)
+  const outcome = runComposioAdapter(tool, args, provenance)
 
-  if (calendar) return calendar
+  if (!outcome || (!outcome.stamped && !outcome.deferValidation)) {
+    throw new AppError(
+      403,
+      'provenance_stamp_required',
+      `${tool} requires a stampable text field in an automated or third-party turn`,
+    )
+  }
 
-  return (
-    stampTextField(args, 'content', provenance) ??
-    stampTextField(args, 'message', provenance) ??
-    stampBodyOrGraph(args, provenance) ??
-    args
-  )
+  return outcome.args
 }

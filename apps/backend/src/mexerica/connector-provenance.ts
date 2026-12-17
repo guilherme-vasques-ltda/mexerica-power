@@ -1,113 +1,129 @@
-// Deterministic server-side provenance resolution for external connector writes (MEP-900).
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Fail-closed server-side provenance resolution for external connector writes (MEP-900).
 // Provenance is derived strictly from verified token claims and trusted server/DB state,
-// never from text supplied by the model or tool arguments.
+// never from model-editable titles or tool arguments.
 import { normalizeConversationTriggerRun } from '@/lib/agent/conversation-trigger-run'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { getNuphosUserById } from '@/lib/identity'
 
 import {
+  provenanceHandoutMetadata,
+  stampDirectGmailMimeMessage,
+  stampGitHubWritePayload,
+  stampLinearMutationVariables,
+} from './connector-provenance-direct'
+import {
+  appendProvenanceBlock,
   appendProvenanceStamp,
   escapeProvenanceHtml,
+  escapeProvenanceMarkdown,
+  formatProvenanceLine,
   formatProvenanceStamp,
+  isTokenProvenance,
   sanitizeProvenanceLabel,
 } from './connector-provenance-format'
 import {
   applyProvenanceToExternalPayload,
-  isProvenanceStampedComposioTool,
+  enforceComposioToolProvenance,
   stampComposioToolArguments,
 } from './connector-provenance-payloads'
+import {
+  classifyComposioToolProvenance,
+  isProvenanceStampedComposioTool,
+} from './connector-provenance-tools'
+import {
+  DIRECT_APP_SOURCES,
+  originFromSource,
+  resolveTurnProvenanceToken,
+} from './connector-provenance-turn'
 
-import type { AutomationProvenanceOrigin, ResolvedProvenance } from './connector-provenance-format'
+import type { ProvenanceHandoutMetadata } from './connector-provenance-direct'
+import type {
+  AutomationProvenanceOrigin,
+  ProvenanceFormat,
+  ResolvedProvenance,
+  TokenProvenance,
+} from './connector-provenance-format'
 import type { ExternalPayloadTarget } from './connector-provenance-payloads'
-import type { AgentConversation } from '@/lib/agent/db'
+import type { ComposioProvenanceAction } from './connector-provenance-tools'
+import type {
+  ProvenanceConversationSnapshot,
+  TurnProvenanceArgs,
+} from './connector-provenance-turn'
 import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
 
 export {
+  appendProvenanceBlock,
   appendProvenanceStamp,
   applyProvenanceToExternalPayload,
+  classifyComposioToolProvenance,
+  enforceComposioToolProvenance,
   escapeProvenanceHtml,
+  escapeProvenanceMarkdown,
+  formatProvenanceLine,
   formatProvenanceStamp,
   isProvenanceStampedComposioTool,
+  isTokenProvenance,
+  provenanceHandoutMetadata,
+  resolveTurnProvenanceToken,
   sanitizeProvenanceLabel,
   stampComposioToolArguments,
+  stampDirectGmailMimeMessage,
+  stampGitHubWritePayload,
+  stampLinearMutationVariables,
 }
-export type { AutomationProvenanceOrigin, ExternalPayloadTarget, ResolvedProvenance }
-
-export type ProvenanceConversationSnapshot = Pick<
-  Partial<AgentConversation>,
-  | 'sessionId'
-  | 'userId'
-  | 'title'
-  | 'kind'
-  | 'external'
-  | 'delegation'
-  | 'webhookId'
-  | 'claudeCodePreviewContext'
-> & { metadata?: { source?: string; trigger?: unknown } | null }
+export type {
+  AutomationProvenanceOrigin,
+  ComposioProvenanceAction,
+  ExternalPayloadTarget,
+  ProvenanceConversationSnapshot,
+  ProvenanceFormat,
+  ProvenanceHandoutMetadata,
+  ResolvedProvenance,
+  TokenProvenance,
+  TurnProvenanceArgs,
+}
 
 export type ResolveProvenanceInput = {
   ownerUserId: string
   actorUserId?: string | null
   actorDisplayName?: string | null
+  actorVerifiedEmail?: string | null
   humanTurn?: boolean
   actorChainSub?: string | null
+  expectedTeamId?: string | null
+  tokenProvenance?: TokenProvenance | null
   conversation?: ProvenanceConversationSnapshot | null
-  botTitle?: string | null
+  botSessionId?: string | null
+  /** Only server-approved labels (never model-editable conversation.title). */
+  trustedBotLabel?: string | null
   explicitOrigin?: AutomationProvenanceOrigin | null
 }
 
-export type ProvenanceClaims = Pick<PreviewMcpClaims, 'sub' | 'own' | 'sid' | 'tid' | 'act'> & {
-  hum?: boolean
-  botId?: string
+export type ProvenanceClaims = Pick<
+  PreviewMcpClaims,
+  'sub' | 'own' | 'sid' | 'tid' | 'act' | 'prv'
+> & { hum?: boolean; botId?: string }
+
+function shortStableId(value: string | null | undefined): string {
+  if (typeof value !== 'string') return ''
+
+  return value
+    .trim()
+    .replace(/[^A-Za-z0-9_-]/gu, '')
+    .slice(0, 12)
 }
 
-const EXTERNAL_CHANNEL_PREFIXES = ['slack', 'discord', 'whatsapp', 'telegram', 'lark'] as const
+function resolveBotLabel(
+  botSessionId: string | null | undefined,
+  trustedBotLabel: string | null | undefined,
+): string {
+  if (typeof trustedBotLabel === 'string' && trustedBotLabel.trim()) {
+    return sanitizeProvenanceLabel(trustedBotLabel, 'Mexerica', { replaceDoubleQuotes: true })
+  }
+  const tag = shortStableId(botSessionId)
 
-function originFromSource(source: string | undefined): AutomationProvenanceOrigin | null {
-  if (!source) return null
-  const normalized = source.trim().toLowerCase()
-
-  if (
-    ['webhook', 'agent.webhook', 'resource.webhook'].includes(normalized) ||
-    normalized.startsWith('webhook.')
-  )
-    return 'webhook'
-  if (
-    ['reminder_task', 'reminder', 'agent.reminder'].includes(normalized) ||
-    normalized.startsWith('reminder.')
-  )
-    return 'reminder_task'
-  if (
-    ['trigger', 'agent.trigger', 'agent.resource'].includes(normalized) ||
-    normalized.startsWith('trigger.')
-  )
-    return 'trigger'
-  if (['delegation', 'create_thread', 'agent.thread'].includes(normalized)) return 'delegation'
-  if (
-    normalized === 'external_channel' ||
-    EXTERNAL_CHANNEL_PREFIXES.some((p) => normalized === p || normalized.startsWith(`${p}.`))
-  )
-    return 'external_channel'
-
-  return null
-}
-
-function isWebhookContext(
-  conv: ProvenanceConversationSnapshot | null | undefined,
-  triggerRun: ReturnType<typeof normalizeConversationTriggerRun>,
-  sourceOrigin: AutomationProvenanceOrigin | null,
-): boolean {
-  return triggerRun?.kind === 'webhook' || Boolean(conv?.webhookId) || sourceOrigin === 'webhook'
-}
-
-function isReminderContext(
-  conv: ProvenanceConversationSnapshot | null | undefined,
-  sourceOrigin: AutomationProvenanceOrigin | null,
-): boolean {
-  return (
-    sourceOrigin === 'reminder_task' ||
-    Boolean(conv?.claudeCodePreviewContext?.activeTurnKey?.startsWith('reminder-task-'))
-  )
+  return tag ? `bot:${tag}` : 'Mexerica'
 }
 
 function isTriggerContext(
@@ -126,17 +142,6 @@ function isTriggerContext(
   )
 }
 
-function isDelegationContext(
-  input: ResolveProvenanceInput,
-  sourceOrigin: AutomationProvenanceOrigin | null,
-): boolean {
-  return (
-    Boolean(input.conversation?.delegation) ||
-    Boolean(input.actorChainSub) ||
-    sourceOrigin === 'delegation'
-  )
-}
-
 function isExternalChannelContext(
   conv: ProvenanceConversationSnapshot | null | undefined,
   sourceOrigin: AutomationProvenanceOrigin | null,
@@ -149,75 +154,108 @@ function isExternalChannelContext(
   )
 }
 
-function detectAutomationOrigin(input: ResolveProvenanceInput): AutomationProvenanceOrigin | null {
-  if (input.explicitOrigin) return input.explicitOrigin
-  const conv = input.conversation
+function isWebhookConversation(
+  conv: ProvenanceConversationSnapshot | null | undefined,
+  triggerRun: ReturnType<typeof normalizeConversationTriggerRun>,
+  sourceOrigin: AutomationProvenanceOrigin | null,
+): boolean {
+  return triggerRun?.kind === 'webhook' || Boolean(conv?.webhookId) || sourceOrigin === 'webhook'
+}
+
+function isReminderConversation(
+  conv: ProvenanceConversationSnapshot | null | undefined,
+  sourceOrigin: AutomationProvenanceOrigin | null,
+): boolean {
+  const activeKey = conv?.claudeCodePreviewContext?.activeTurnKey
+
+  return sourceOrigin === 'reminder_task' || Boolean(activeKey?.startsWith('reminder-task-'))
+}
+
+function detectConversationOrigin(
+  conv: ProvenanceConversationSnapshot | null | undefined,
+  actorChainSub: string | null | undefined,
+): AutomationProvenanceOrigin | null {
   const triggerRun = normalizeConversationTriggerRun(conv?.metadata)
   const sourceOrigin = originFromSource(conv?.metadata?.source)
 
-  if (isWebhookContext(conv, triggerRun, sourceOrigin)) return 'webhook'
-  if (isReminderContext(conv, sourceOrigin)) return 'reminder_task'
+  if (isWebhookConversation(conv, triggerRun, sourceOrigin)) return 'webhook'
+  if (isReminderConversation(conv, sourceOrigin)) return 'reminder_task'
   if (isTriggerContext(conv, triggerRun, sourceOrigin)) return 'trigger'
-  if (isDelegationContext(input, sourceOrigin)) return 'delegation'
+  if (conv?.delegation || actorChainSub || sourceOrigin === 'delegation') return 'delegation'
   if (isExternalChannelContext(conv, sourceOrigin)) return 'external_channel'
 
   return null
 }
 
+function detectAutomationOrigin(input: ResolveProvenanceInput): AutomationProvenanceOrigin | null {
+  if (input.explicitOrigin) return input.explicitOrigin
+  if (input.tokenProvenance && input.tokenProvenance !== 'owner_direct') {
+    return input.tokenProvenance
+  }
+
+  return detectConversationOrigin(input.conversation, input.actorChainSub)
+}
+
+function hasPositiveDirectOwnerProof(
+  input: ResolveProvenanceInput,
+  actorUserId: string,
+  origin: AutomationProvenanceOrigin | null,
+): boolean {
+  if (origin || input.humanTurn !== true || actorUserId !== input.ownerUserId) return false
+  if (input.tokenProvenance && input.tokenProvenance !== 'owner_direct') return false
+  const conv = input.conversation
+
+  if (!conv || conv.archivedAt || conv.userId !== input.ownerUserId) return false
+  if (input.expectedTeamId && conv.teamId !== input.expectedTeamId) return false
+  const rawSource = conv.metadata?.source?.trim().toLowerCase()
+
+  return !rawSource || DIRECT_APP_SOURCES.has(rawSource)
+}
+
 export function resolveConnectorProvenance(input: ResolveProvenanceInput): ResolvedProvenance {
   const origin = detectAutomationOrigin(input)
-  const botTitle = sanitizeProvenanceLabel(
-    input.botTitle ?? input.conversation?.title,
-    'Mexerica',
-    {
-      replaceDoubleQuotes: true,
-    },
+  const botTitle = resolveBotLabel(
+    input.botSessionId ?? input.conversation?.sessionId,
+    input.trustedBotLabel,
   )
   const actorUserId = typeof input.actorUserId === 'string' ? input.actorUserId.trim() : ''
 
   if (actorUserId && actorUserId !== input.ownerUserId) {
-    const displayName = sanitizeProvenanceLabel(
-      input.actorDisplayName ?? actorUserId,
-      'another user',
-    )
+    const email = sanitizeProvenanceLabel(input.actorVerifiedEmail, '')
+    const verifiedId = email || `id:${shortStableId(actorUserId) || 'unknown'}`
+    const displayName = sanitizeProvenanceLabel(input.actorDisplayName, verifiedId)
 
     return {
       kind: 'third_party',
       actorUserId,
       displayName,
+      verifiedId,
       botTitle,
       ...(origin ? { origin } : {}),
     }
   }
-  if (origin) return { kind: 'automation', origin, botTitle }
-  if (input.humanTurn === false) return { kind: 'automation', origin: 'trigger', botTitle }
+  if (hasPositiveDirectOwnerProof(input, actorUserId, origin)) return { kind: 'owner_direct' }
 
-  return { kind: 'owner_direct' }
-}
-
-function firstNonEmpty(...values: (string | null | undefined)[]): string | undefined {
-  return values.find((value) => typeof value === 'string' && value.trim().length > 0) ?? undefined
+  return { kind: 'automation', origin: origin ?? 'trigger', botTitle }
 }
 
 export async function resolveProvenanceForClaims(
   claims: ProvenanceClaims,
 ): Promise<ResolvedProvenance> {
   const conversation = await getConversationBySessionId(claims.sid).catch(() => null)
-  const botConversation =
-    claims.botId && claims.botId !== claims.sid
-      ? await getConversationBySessionId(claims.botId).catch(() => null)
-      : null
   const actor =
     claims.sub !== claims.own ? await getNuphosUserById(claims.sub).catch(() => null) : null
-  const actorDisplayName = firstNonEmpty(actor?.name, actor?.username, actor?.email, claims.sub)
 
   return resolveConnectorProvenance({
     ownerUserId: claims.own,
     actorUserId: claims.sub,
-    actorDisplayName,
+    actorDisplayName: actor?.name ?? actor?.username ?? null,
+    actorVerifiedEmail: actor?.email ?? null,
     humanTurn: claims.hum === true,
     actorChainSub: claims.act?.sub ?? null,
+    expectedTeamId: claims.tid,
+    tokenProvenance: claims.prv ?? null,
     conversation,
-    botTitle: botConversation?.title ?? conversation?.title,
+    botSessionId: claims.botId ?? claims.sid,
   })
 }

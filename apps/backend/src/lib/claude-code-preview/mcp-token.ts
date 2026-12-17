@@ -20,7 +20,9 @@ import {
   verifiedInternalPayload,
 } from '@/lib/internal-token'
 import { logEvent } from '@/lib/observability'
+import { isTokenProvenance } from '@/mexerica/connector-provenance-format'
 
+import type { TokenProvenance } from '@/mexerica/connector-provenance-format'
 import type { ChatGrant } from '@/mexerica/engine/actions'
 
 const AUDIENCE = 'nuphos-preview-mcp'
@@ -57,6 +59,8 @@ export type PreviewMcpClaims = {
   act?: TokenActor
   /** Set on exchanged tokens: the only credentials they may vend. */
   lim?: CredentialLimit
+  /** Immutable server-resolved turn provenance (MEP-900). */
+  prv?: TokenProvenance
   iat: number
   exp: number
 }
@@ -96,6 +100,8 @@ export async function mintPreviewMcpToken(args: {
   /** Exchanged tokens: the credentials they may vend, and the matching resources. */
   credentialLimit?: CredentialLimit
   resources?: string[]
+  /** Immutable server-resolved turn provenance (MEP-900). */
+  provenance?: TokenProvenance
 }): Promise<string> {
   if (args.engine && !config.mexericaEngineEnabled) throw new Error('Engine unavailable')
   const origin = args.apiOrigin && args.apiOrigin.trim().replace(/\/$/u, '')
@@ -121,6 +127,7 @@ export async function mintPreviewMcpToken(args: {
     jti: randomUUID(),
     ...(actor ? { act: actor } : {}),
     ...(args.credentialLimit ? { lim: args.credentialLimit } : {}),
+    ...(args.provenance ? { prv: args.provenance } : {}),
     iat: now,
     exp: args.expiresAt === undefined ? ttlExpiry : Math.min(ttlExpiry, args.expiresAt),
   }
@@ -241,6 +248,7 @@ export function verifyPreviewMcpToken(token: string, toolsPath?: string): Previe
   } else if (Array.isArray(claims.aud) ? claims.aud[0] !== AUDIENCE : claims.aud !== AUDIENCE)
     return null
   if (claims.lim !== undefined && !validLimit(claims.lim)) return null
+  if (claims.prv !== undefined && !isTokenProvenance(claims.prv)) return null
   if (typeof claims.sub !== 'string' || !claims.sub) return null
   // Tokens minted before the owner/actor split are same-principal tokens.
   // Normalize them here so a rolling deploy does not strand active turns.

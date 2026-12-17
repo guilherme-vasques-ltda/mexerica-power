@@ -23,9 +23,10 @@ import { pluginsBrandText } from '@/mexerica/brand'
 import { assertOlderRecordCurrent } from '@/mexerica/composio-google-migrated'
 import { enforcePersonalConnectionPolicy } from '@/mexerica/connection-policy-store'
 import {
-  isProvenanceStampedComposioTool,
+  classifyComposioToolProvenance,
+  enforceComposioToolProvenance,
+  provenanceHandoutMetadata,
   resolveProvenanceForClaims,
-  stampComposioToolArguments,
 } from '@/mexerica/connector-provenance'
 import { createGmailReviewProposalRoutes } from '@/mexerica/gmail-review-proposal-routes'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
@@ -54,10 +55,14 @@ const notConnected = (name: string) =>
     `This member has not connected ${name}, or must reconnect it. Ask for it with request_user_decision \`credentials\`: the card lets them connect it.`,
   )
 
-const handedOut = (personal: { token: string; expiresAt: Date | null; login: string }) => ({
+const handedOut = (
+  personal: { token: string; expiresAt: Date | null; login: string },
+  provenance: ReturnType<typeof provenanceHandoutMetadata>,
+) => ({
   token: personal.token,
   expiresAt: personal.expiresAt?.toISOString() ?? null,
   login: personal.login,
+  provenance,
 })
 
 personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
@@ -69,13 +74,15 @@ personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
     const personal = await personalOwnToken(claims.own, provider, c.req.query('connectionId'))
 
     if (!personal) throw notConnected(NAMES[provider])
+    const provenance = provenanceHandoutMetadata(await resolveProvenanceForClaims(claims))
+
     // In the shape each skill's setup script already reads for the team handout.
     if (provider === 'linear')
-      return c.json({ ...handedOut(personal), accessToken: personal.token })
+      return c.json({ ...handedOut(personal, provenance), accessToken: personal.token })
     const owner = await getNuphosUserById(claims.own)
 
     return c.json({
-      ...handedOut(personal),
+      ...handedOut(personal, provenance),
       accountLogin: personal.login,
       actor: { kind: 'personal', login: personal.login },
       commitCoAuthor: owner ? { name: owner.name, email: owner.email } : null,
@@ -118,8 +125,9 @@ personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
   const personal = credential && (await personalGoogleTokenOf(credential))
 
   if (!personal) throw notConnected(NAMES[provider])
+  const provenance = provenanceHandoutMetadata(await resolveProvenanceForClaims(claims))
 
-  return c.json(handedOut(personal))
+  return c.json(handedOut(personal, provenance))
 })
 
 // Mounted under /teams/:teamId for conversation tokens: runs one Gmail or
@@ -162,9 +170,10 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   await enforcePersonalConnectionPolicy(claims, credential)
   await assertOlderRecordCurrent(credential)
 
-  const stampedArguments = isProvenanceStampedComposioTool(tool)
-    ? stampComposioToolArguments(tool, args, await resolveProvenanceForClaims(claims))
-    : args
+  const stampedArguments =
+    classifyComposioToolProvenance(tool) === 'read_only'
+      ? args
+      : enforceComposioToolProvenance(tool, args, await resolveProvenanceForClaims(claims))
 
   const source: MailSource = { channel: 'personal', toolkit: provider, action: tool }
   const raw = await executeComposioTool({

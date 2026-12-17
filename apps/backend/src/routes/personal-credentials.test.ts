@@ -585,7 +585,7 @@ const turn = (actor: string, humanTurn: boolean, teamId = TEAM) =>
   })
 
 // conv-1's selection, as the conversation document stores it.
-let conversation: { userId: string; credentialAccess?: Doc } | null = null
+let conversation: { userId: string; teamId?: string; credentialAccess?: Doc } | null = null
 
 useAgentDb({
   getConversationBySessionId: async (id) =>
@@ -989,5 +989,44 @@ describe('GitHub and Linear handout without a team binding', () => {
 
     expect(res.status).toBe(404)
     expect(await res.json()).toEqual({ code: 'personal_credential_not_connected' })
+  })
+
+  test('attaches server-computed provenance metadata on Linear and GitHub token handouts (MEP-900)', async () => {
+    conversation = {
+      userId: 'owner',
+      teamId: TEAM,
+      credentialAccess: { personalCredentialIds: ['github', 'linear'] },
+    }
+    const directToken = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
+      userId: 'owner',
+      conversationOwnerUserId: 'owner',
+      sessionId: 'conv-1',
+      teamId: TEAM,
+      humanTurn: true,
+      provenance: 'owner_direct',
+    })
+    const directRes = await fetchToken('linear', directToken)
+
+    expect(directRes.status).toBe(200)
+    expect(await directRes.json()).toMatchObject({
+      token: 'owner-lin',
+      provenance: { kind: 'owner_direct', stamp: null, htmlStamp: null, markdownStamp: null },
+    })
+
+    // Automated turns and conversations missing team proof fail closed with server-computed stamps.
+    const automatedRes = await fetchToken('github', await turn('owner', false))
+
+    expect(automatedRes.status).toBe(200)
+    expect(await automatedRes.json()).toMatchObject({
+      token: 'owner-gh',
+      provenance: {
+        kind: 'automation',
+        stamp: '---\nTriggered automatically via Mexerica bot "bot:conv-1" (trigger)',
+        htmlStamp:
+          '<p data-mexerica-provenance="v1">Triggered automatically via Mexerica bot &quot;bot:conv-1&quot; (trigger)</p>',
+        markdownStamp: '---\nTriggered automatically via Mexerica bot "bot:conv-1" \\(trigger\\)',
+      },
+    })
   })
 })

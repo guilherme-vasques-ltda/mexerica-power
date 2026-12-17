@@ -1,8 +1,13 @@
-// Pure formatting, sanitization, HTML escaping and idempotent stamping for provenance (MEP-900).
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Pure formatting, sanitization, escaping and anti-spoofing idempotent stamping (MEP-900).
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 
 export type AutomationProvenanceOrigin =
   'trigger' | 'webhook' | 'reminder_task' | 'external_channel' | 'delegation'
+
+export type TokenProvenance = 'owner_direct' | AutomationProvenanceOrigin
+
+export type ProvenanceFormat = 'text' | 'html' | 'markdown' | 'calendar'
 
 export type ResolvedProvenance =
   | { kind: 'owner_direct' }
@@ -10,13 +15,28 @@ export type ResolvedProvenance =
       kind: 'third_party'
       actorUserId: string
       displayName: string
+      verifiedId: string
       botTitle: string
       origin?: AutomationProvenanceOrigin
     }
   | { kind: 'automation'; origin: AutomationProvenanceOrigin; botTitle: string }
 
+const TOKEN_PROVENANCE_VALUES = new Set<string>([
+  'owner_direct',
+  'trigger',
+  'webhook',
+  'reminder_task',
+  'external_channel',
+  'delegation',
+])
+
+export function isTokenProvenance(value: unknown): value is TokenProvenance {
+  return typeof value === 'string' && TOKEN_PROVENANCE_VALUES.has(value)
+}
+
 const MAX_LABEL_CHARS = 80
 const LINE_BREAK_OR_TAB = /[\r\n\t\u2028\u2029]+/gu
+const BIDI_OR_INVISIBLE = /[\p{Bidi_Control}\u200B-\u200D\uFEFF]/gu
 const HTML_CLOSING_TAIL = /<\/body>\s*(?:<\/html>\s*)?$|<\/html>\s*$/iu
 const HTML_TAG_PATTERN = /<(!doctype|[a-z][a-z0-9]*)\b[^>]*>/giu
 const HTML_TAG_NAMES = new Set([
@@ -46,6 +66,23 @@ const HTML_TAG_NAMES = new Set([
   'b',
   'i',
 ])
+const HIDING_BLOCK_TAGS = new Set(['style', 'script', 'template', 'noscript'])
+const OPEN_HTML_TAG = /<([a-z][a-z0-9]*)\b([^>]*)>/giu
+const HIDDEN_ATTR = /\bhidden\b/iu
+const HIDDEN_DISPLAY = /display\s*:\s*none/iu
+const HIDDEN_VISIBILITY = /visibility\s*:\s*hidden/iu
+const HIDDEN_OPACITY = /opacity\s*:\s*0(?:\.0+)?(?:\s*[;"']|$)/iu
+const HIDDEN_FONT_SIZE = /font-size\s*:\s*0(?:\.0+)?/iu
+const MARKDOWN_SPECIAL = /[\\`*_[\]()<>#!|~]/gu
+
+function hasHiddenStyle(attrs: string): boolean {
+  return (
+    HIDDEN_DISPLAY.test(attrs) ||
+    HIDDEN_VISIBILITY.test(attrs) ||
+    HIDDEN_OPACITY.test(attrs) ||
+    HIDDEN_FONT_SIZE.test(attrs)
+  )
+}
 
 function looksLikeHtml(text: string): boolean {
   for (const match of text.matchAll(HTML_TAG_PATTERN)) {
@@ -63,7 +100,8 @@ export function sanitizeProvenanceLabel(
   options?: { replaceDoubleQuotes?: boolean },
 ): string {
   if (typeof value !== 'string') return fallback
-  const normalized = stripPromptControlChars(value.replace(LINE_BREAK_OR_TAB, ' '))
+  const withoutBidi = value.replace(BIDI_OR_INVISIBLE, '').replace(LINE_BREAK_OR_TAB, ' ')
+  const normalized = stripPromptControlChars(withoutBidi)
   const quoted = options?.replaceDoubleQuotes ? normalized.replaceAll('"', "'") : normalized
   const collapsed = quoted.replace(/\s+/gu, ' ').trim()
 
@@ -81,6 +119,10 @@ export function escapeProvenanceHtml(value: string): string {
     .replaceAll("'", '&#39;')
 }
 
+export function escapeProvenanceMarkdown(value: string): string {
+  return value.replace(MARKDOWN_SPECIAL, (ch) => `\\${ch}`)
+}
+
 export function detectProvenanceFormat(
   hint: boolean | 'text' | 'html' | undefined,
   text: string,
@@ -91,23 +133,75 @@ export function detectProvenanceFormat(
   return looksLikeHtml(text) ? 'html' : 'text'
 }
 
+export function formatProvenanceLine(provenance: ResolvedProvenance): string | null {
+  if (provenance.kind === 'owner_direct') return null
+  if (provenance.kind === 'third_party') {
+    const requester =
+      provenance.displayName === provenance.verifiedId
+        ? provenance.verifiedId
+        : `${provenance.displayName} (${provenance.verifiedId})`
+
+    return `Requested by ${requester} via Mexerica bot "${provenance.botTitle}"`
+  }
+
+  return `Triggered automatically via Mexerica bot "${provenance.botTitle}" (${provenance.origin})`
+}
+
 export function formatProvenanceStamp(
   provenance: ResolvedProvenance,
-  format: 'text' | 'html' = 'text',
+  format: ProvenanceFormat = 'text',
 ): string | null {
-  if (provenance.kind === 'owner_direct') return null
-  const plain =
-    provenance.kind === 'third_party'
-      ? `Requested by ${provenance.displayName} via Mexerica bot "${provenance.botTitle}"`
-      : `Triggered automatically via Mexerica bot "${provenance.botTitle}" (${provenance.origin})`
+  const plain = formatProvenanceLine(provenance)
 
-  return format === 'html' ? `<p>${escapeProvenanceHtml(plain)}</p>` : plain
+  if (!plain) return null
+  if (format === 'html') {
+    return `<p data-mexerica-provenance="v1">${escapeProvenanceHtml(plain)}</p>`
+  }
+  if (format === 'markdown') return `---\n${escapeProvenanceMarkdown(plain)}`
+  if (format === 'calendar') return `---\n${escapeProvenanceHtml(plain)}`
+
+  return `---\n${plain}`
+}
+
+function hasUnclosedHtmlHidingContext(prefix: string): boolean {
+  const lastCommentOpen = prefix.lastIndexOf('<!--')
+  const lastCommentClose = prefix.lastIndexOf('-->')
+
+  if (lastCommentOpen > lastCommentClose) return true
+  const lower = prefix.toLowerCase()
+
+  for (const match of prefix.matchAll(OPEN_HTML_TAG)) {
+    const tagName = match[1]?.toLowerCase()
+    const attrs = match[2] ?? ''
+
+    if (!tagName) continue
+    const hides = HIDING_BLOCK_TAGS.has(tagName) || HIDDEN_ATTR.test(attrs) || hasHiddenStyle(attrs)
+
+    if (hides && lower.lastIndexOf(`</${tagName}`) < match.index) return true
+  }
+
+  return false
+}
+
+function endsWithDelimitedBlock(trimmed: string, block: string): boolean {
+  const normalized = trimmed.replaceAll('\r\n', '\n')
+
+  return normalized === block || normalized.endsWith(`\n\n${block}`)
+}
+
+export function appendProvenanceBlock(content: string, plainBlock: string): string {
+  const trimmed = content.trimEnd()
+
+  if (!trimmed) return plainBlock
+  if (endsWithDelimitedBlock(trimmed, plainBlock)) return content
+
+  return `${trimmed}\n\n${plainBlock}`
 }
 
 export function appendProvenanceStamp(
   content: string,
   provenance: ResolvedProvenance,
-  options?: { format?: 'text' | 'html' },
+  options?: { format?: ProvenanceFormat },
 ): string {
   const format = options?.format ?? 'text'
   const stamp = formatProvenanceStamp(provenance, format)
@@ -118,15 +212,18 @@ export function appendProvenanceStamp(
   if (!trimmed) return stamp
   if (format === 'html') {
     const tailMatch = HTML_CLOSING_TAIL.exec(trimmed)
+    const bodyPart = tailMatch ? trimmed.slice(0, tailMatch.index).trimEnd() : trimmed
+    const tail = tailMatch ? tailMatch[0] : ''
 
-    if (tailMatch) {
-      const before = trimmed.slice(0, tailMatch.index).trimEnd()
+    if (bodyPart.endsWith(stamp)) {
+      const prefix = bodyPart.slice(0, -stamp.length)
+      const boundary = prefix.length === 0 || prefix.endsWith('\n')
 
-      return before.endsWith(stamp) ? content : `${before}\n${stamp}${tailMatch[0]}`
+      if (boundary && !hasUnclosedHtmlHidingContext(prefix)) return content
     }
 
-    return trimmed.endsWith(stamp) ? content : `${trimmed}\n${stamp}`
+    return `${bodyPart}\n${stamp}${tail}`
   }
 
-  return trimmed.endsWith(stamp) ? content : `${trimmed}\n\n${stamp}`
+  return appendProvenanceBlock(content, stamp)
 }

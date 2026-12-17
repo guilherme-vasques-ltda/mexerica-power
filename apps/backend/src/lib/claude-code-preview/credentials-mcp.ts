@@ -15,6 +15,7 @@ import { runtimeBackendUrl } from './runtime-backend-url'
 import { skillSyncEnv } from './runtime-skills-token'
 
 import type { PreviewSessionAccess } from '@/lib/mcp/session-servers'
+import type { TokenProvenance } from '@/mexerica/connector-provenance-format'
 import type { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
 
 export {
@@ -123,6 +124,8 @@ export type PreviewSessionAccessOptions = {
   backendUrl?: string
   /** The actor sent this turn's message; otherwise the turn acts as the session owner. */
   humanTurn?: boolean
+  /** Immutable server-resolved turn provenance minted into the conversation JWT (MEP-900). */
+  turnProvenance?: TokenProvenance
   /** From `nuphosToolsVersion`; a change makes the runtime respawn an idle agent. */
   toolsVersion?: string
   /** Set for a sub-agent thread: its tokens name the parent as the RFC 8693 actor. */
@@ -164,6 +167,7 @@ export async function previewSessionAccess(
     teamId,
     apiOrigin: base,
     humanTurn: options?.humanTurn,
+    ...(options?.turnProvenance ? { provenance: options.turnProvenance } : {}),
     engine: options?.engine,
     coordinationOnly: options?.coordinationOnly,
     ...(options?.parentSessionId ? { actor: `session:${options.parentSessionId}` } : {}),

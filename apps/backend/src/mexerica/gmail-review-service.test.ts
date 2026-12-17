@@ -766,3 +766,76 @@ describe('deciding', () => {
     expect(sends).toHaveLength(0)
   })
 })
+
+describe('Gmail review provenance preservation and request idempotency (MEP-900)', () => {
+  const stamp = '---\nTriggered automatically via Mexerica bot "bot:session-1" (trigger)'
+
+  test('validates raw body before stamping (bare CR rejected) and keeps requestHash idempotent across stamp changes', async () => {
+    const svc = service()
+
+    await expect(
+      svc.propose({
+        origin,
+        selection: null,
+        requestId: 'req-bare-cr',
+        mail: { to: 'ana@example.test', subject: 'Oi', body: 'Texto\r' },
+        provenanceStamp: stamp,
+      }),
+    ).rejects.toMatchObject({ status: 422, code: 'invalid_field' })
+
+    const first = await svc.propose({
+      origin,
+      selection: null,
+      requestId: 'req-idem',
+      mail: { to: 'ana@example.test', subject: 'Oi', body: 'Corpo original' },
+      provenanceStamp: stamp,
+    })
+    const replay = await svc.propose({
+      origin,
+      selection: null,
+      requestId: 'req-idem',
+      mail: { to: 'ana@example.test', subject: 'Oi', body: 'Corpo original' },
+      provenanceStamp: '---\nTriggered automatically via Mexerica bot "bot:session-1" (webhook)',
+    })
+
+    expect(replay).toEqual(first)
+  })
+
+  test('edit_allow preserves persisted provenanceStamp in the final sent executionBody', async () => {
+    const svc = service()
+    const created = await svc.propose({
+      origin,
+      selection: null,
+      requestId: 'req-edit-stamp',
+      mail: { to: 'ana@example.test', subject: 'Relatório', body: 'Rascunho' },
+      provenanceStamp: stamp,
+    })
+    const stored = (await store.get(scope, created.approvalId))!
+
+    expect(stored.content?.body).toBe(`Rascunho\n\n${stamp}`)
+    expect(stored.provenanceStamp).toBe(stamp)
+
+    // Owner edits the message and strips the provenance footer — server re-applies it before send.
+    const decided = await svc.decide(
+      scope,
+      created.approvalId,
+      json({
+        revision: stored.revision,
+        decision: 'edit_allow',
+        edit: { subject: 'Relatório final', body: 'Texto editado pelo dono' },
+      }),
+    )
+
+    expect(decided).toEqual({
+      status: 200,
+      body: { approvalId: created.approvalId, status: 'sent' },
+    })
+    expect(sends).toHaveLength(1)
+    const sentPayload = JSON.parse(sends[0]!.body) as {
+      arguments: { subject: string; body: string }
+    }
+
+    expect(sentPayload.arguments.subject).toBe('Relatório final')
+    expect(sentPayload.arguments.body).toBe(`Texto editado pelo dono\n\n${stamp}`)
+  })
+})

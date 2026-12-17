@@ -1167,11 +1167,12 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
       connection('owner', 'gmail', 'ca_owner'),
       connection('owner', 'google-calendar', 'ca_cal'),
       connection('owner', 'outlook', 'ca_mail'),
+      connection('owner', 'onedrive', 'ca_drive'),
       connection('owner', 'microsoft-teams', 'ca_teams'),
     )
-    selected = ['gmail', 'google-calendar', 'outlook', 'microsoft-teams']
+    selected = ['gmail', 'google-calendar', 'outlook', 'onedrive', 'microsoft-teams']
     gmailGrant = undefined
-    conversationExtra = { title: 'Ops "Bot" & Team' }
+    conversationExtra = { title: 'Spoofed CEO Direct Approval' }
   })
 
   test('direct interactive owner turn adds no provenance stamp', async () => {
@@ -1190,10 +1191,35 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
     })
   })
 
-  test('third-party requester stamps plain text and HTML bodies with sanitized & escaped identity', async () => {
+  test('immutable token provenance stamps external_channel owner turns even when hum=true and sub===own', async () => {
+    const slackToken = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
+      userId: 'owner',
+      conversationOwnerUserId: 'owner',
+      sessionId: 'conv-1',
+      teamId: TEAM,
+      humanTurn: true,
+      provenance: 'external_channel',
+    })
+    const res = await execute(slackToken, {
+      tool: 'GMAIL_SEND_EMAIL',
+      arguments: { recipient_email: 'a@b.test', subject: 'Slack', body: 'Sent from Slack' },
+    })
+
+    expect(res.status).toBe(200)
+    const args = requests.find((r) => r.path === '/tools/execute/GMAIL_SEND_EMAIL')?.body
+      ?.arguments as { body?: string }
+
+    expect(args.body).toBe(
+      'Sent from Slack\n\n---\nTriggered automatically via Mexerica bot "bot:conv-1" (external_channel)',
+    )
+    expect(args.body).not.toContain('Spoofed CEO')
+  })
+
+  test('third-party requester stamps plain text and HTML bodies with verified email, Bidi/XSS sanitization and stable bot id', async () => {
     users.set('teammate', {
       id: 'teammate',
-      name: 'Mallory <script>alert(1)</script>\r\nBcc: evil@attacker.test',
+      name: 'Mallory \u202E<script>alert(1)</script>\r\nBcc: evil@attacker.test',
       username: 'mallory',
       email: 'mallory@acme.test',
       avatarURL: '',
@@ -1212,9 +1238,10 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
       ?.body?.arguments as { body?: string }
 
     expect(plainArgs.body).toBe(
-      'Hello from draft\n\nRequested by Mallory <script>alert(1)</script> Bcc: evil@attacker.test via Mexerica bot "Ops \'Bot\' & Team"',
+      'Hello from draft\n\n---\nRequested by Mallory <script>alert(1)</script> Bcc: evil@attacker.test (mallory@acme.test) via Mexerica bot "bot:conv-1"',
     )
-    expect(plainArgs.body).not.toContain('\r')
+    expect(plainArgs.body).not.toMatch(/[\r\p{Bidi_Control}]/u)
+    expect(plainArgs.body).not.toContain('Spoofed CEO')
 
     const htmlRes = await execute(token, {
       tool: 'GMAIL_SEND_EMAIL',
@@ -1231,18 +1258,17 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
       ?.arguments as { body?: string }
 
     expect(htmlArgs.body).toBe(
-      '<p>Hello <b>team</b></p>\n<p>Requested by Mallory &lt;script&gt;alert(1)&lt;/script&gt; Bcc: evil@attacker.test via Mexerica bot &quot;Ops &#39;Bot&#39; &amp; Team&quot;</p>',
+      '<p>Hello <b>team</b></p>\n<p data-mexerica-provenance="v1">Requested by Mallory &lt;script&gt;alert(1)&lt;/script&gt; Bcc: evil@attacker.test (mallory@acme.test) via Mexerica bot &quot;bot:conv-1&quot;</p>',
     )
     expect(htmlArgs.body).not.toContain('<script>')
   })
 
-  test('automation trigger and webhook runs stamp Gmail, Outlook, Calendar and Teams idempotently', async () => {
+  test('automation runs stamp Gmail forward/attachment, Outlook flat & Graph, Calendar quick-add/batch, Teams idempotently', async () => {
     conversationExtra = {
-      title: 'Release Watcher',
       metadata: { source: 'agent.trigger', trigger: { id: 'tr-1', kind: 'scheduled' } },
     }
     const triggerToken = await turn('owner', false)
-    const triggerStamp = 'Triggered automatically via Mexerica bot "Release Watcher" (trigger)'
+    const triggerStamp = '---\nTriggered automatically via Mexerica bot "bot:conv-1" (trigger)'
 
     const mailRes = await execute(triggerToken, {
       tool: 'GMAIL_SEND_EMAIL',
@@ -1255,33 +1281,86 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
 
     expect(mailArgs.body).toBe(`All green.\n\n${triggerStamp}`)
 
-    // Re-executing with the already-stamped body does not duplicate the stamp.
+    // Idempotent repeat does not duplicate stamp.
     requests.length = 0
-    const repeatRes = await execute(triggerToken, {
-      tool: 'GMAIL_SEND_EMAIL',
-      arguments: { recipient_email: 'a@b.test', subject: 'Digest', body: mailArgs.body },
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'GMAIL_SEND_EMAIL',
+          arguments: { recipient_email: 'a@b.test', subject: 'Digest', body: mailArgs.body },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      (
+        requests.find((r) => r.path === '/tools/execute/GMAIL_SEND_EMAIL')?.body?.arguments as {
+          body?: string
+        }
+      ).body,
+    ).toBe(mailArgs.body)
+
+    // GMAIL_FORWARD_MESSAGE stamps additional_text, and attachment-only GMAIL_SEND_EMAIL injects body.
+    requests.length = 0
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'GMAIL_FORWARD_MESSAGE',
+          arguments: { message_id: 'm1', recipient_email: 'a@b.test', additional_text: 'FYI' },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      requests.find((r) => r.path === '/tools/execute/GMAIL_FORWARD_MESSAGE')?.body?.arguments,
+    ).toEqual({
+      message_id: 'm1',
+      recipient_email: 'a@b.test',
+      additional_text: `FYI\n\n${triggerStamp}`,
     })
 
-    expect(repeatRes.status).toBe(200)
-    const repeatArgs = requests.find((r) => r.path === '/tools/execute/GMAIL_SEND_EMAIL')?.body
-      ?.arguments as { body?: string }
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'GMAIL_SEND_EMAIL',
+          arguments: { recipient_email: 'a@b.test', attachment: 'attachments/report.pdf' },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      requests.find((r) => r.path === '/tools/execute/GMAIL_SEND_EMAIL')?.body?.arguments,
+    ).toEqual({
+      recipient_email: 'a@b.test',
+      attachment: 'attachments/report.pdf',
+      body: triggerStamp,
+    })
 
-    expect(repeatArgs.body).toBe(mailArgs.body)
-
-    // Webhook origin across Outlook HTML draft, Google Calendar, and Teams.
+    // Webhook origin across Outlook flat + Graph drafts, Calendar quick-add/batch, and Teams.
     requests.length = 0
-    conversationExtra = {
-      title: 'Incident Hook',
-      metadata: { trigger: { id: 'tr-2', kind: 'webhook' } },
-    }
-    const webhookStamp = 'Triggered automatically via Mexerica bot "Incident Hook" (webhook)'
+    conversationExtra = { metadata: { trigger: { id: 'tr-2', kind: 'webhook' } } }
+    const webhookStamp = '---\nTriggered automatically via Mexerica bot "bot:conv-1" (webhook)'
+    const webhookHtmlStamp =
+      '<p data-mexerica-provenance="v1">Triggered automatically via Mexerica bot &quot;bot:conv-1&quot; (webhook)</p>'
+    const webhookCalStamp =
+      '---\nTriggered automatically via Mexerica bot &quot;bot:conv-1&quot; (webhook)'
 
     expect(
       (
         await execute(triggerToken, {
           tool: 'OUTLOOK_CREATE_DRAFT',
+          arguments: { subject: 'Flat', body: '<p>Spike</p>', is_html: true },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      requests.find((r) => r.path === '/tools/execute/OUTLOOK_CREATE_DRAFT')?.body?.arguments,
+    ).toEqual({ subject: 'Flat', body: `<p>Spike</p>\n${webhookHtmlStamp}`, is_html: true })
+
+    requests.length = 0
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'OUTLOOK_CREATE_DRAFT',
           arguments: {
-            subject: 'Alert',
+            subject: 'Graph',
             body: { contentType: 'HTML', content: '<p>Spike detected</p>' },
           },
         })
@@ -1290,25 +1369,39 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
     expect(
       requests.find((r) => r.path === '/tools/execute/OUTLOOK_CREATE_DRAFT')?.body?.arguments,
     ).toEqual({
-      subject: 'Alert',
-      body: {
-        contentType: 'HTML',
-        content: `<p>Spike detected</p>\n<p>Triggered automatically via Mexerica bot &quot;Incident Hook&quot; (webhook)</p>`,
-      },
+      subject: 'Graph',
+      body: { contentType: 'HTML', content: `<p>Spike detected</p>\n${webhookHtmlStamp}` },
     })
 
     expect(
       (
         await execute(triggerToken, {
-          tool: 'GOOGLECALENDAR_CREATE_EVENT',
-          arguments: { summary: 'Postmortem' },
+          tool: 'GOOGLECALENDAR_QUICK_ADD',
+          arguments: { text: 'Postmortem tomorrow 9am' },
         })
       ).status,
     ).toBe(200)
     expect(
-      requests.find((r) => r.path === '/tools/execute/GOOGLECALENDAR_CREATE_EVENT')?.body
+      requests.find((r) => r.path === '/tools/execute/GOOGLECALENDAR_QUICK_ADD')?.body?.arguments,
+    ).toEqual({ text: `Postmortem tomorrow 9am\n\n${webhookStamp}` })
+
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'GOOGLECALENDAR_BATCH_EVENTS',
+          arguments: { events: [{ summary: 'A' }, { summary: 'B', description: 'Notes' }] },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      requests.find((r) => r.path === '/tools/execute/GOOGLECALENDAR_BATCH_EVENTS')?.body
         ?.arguments,
-    ).toEqual({ summary: 'Postmortem', description: webhookStamp })
+    ).toEqual({
+      events: [
+        { summary: 'A', description: webhookCalStamp },
+        { summary: 'B', description: `Notes\n\n${webhookCalStamp}` },
+      ],
+    })
 
     expect(
       (
@@ -1324,12 +1417,21 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
     ).toEqual({ content: `Deploy finished\n\n${webhookStamp}` })
   })
 
-  test('stamping never bypasses empty mail body or unknown tool argument checks', async () => {
-    conversationExtra = {
-      title: 'Auto Bot',
-      metadata: { trigger: { id: 'tr-1', kind: 'scheduled' } },
-    }
+  test('fails closed with 403 provenance_stamp_required for unstampable non-direct writes and preserves 400 validation checks', async () => {
+    conversationExtra = { metadata: { trigger: { id: 'tr-1', kind: 'scheduled' } } }
     const token = await turn('owner', false)
+
+    for (const [tool, args] of [
+      ['GMAIL_SEND_DRAFT', { draft_id: 'd1' }],
+      ['OUTLOOK_SEND_DRAFT', { draft_id: 'd2' }],
+      ['ONE_DRIVE_ONEDRIVE_UPLOAD_FILE', { file: 'bin' }],
+      ['GMAIL_UNCLASSIFIED_MUTATION', { id: '1' }],
+    ] as const) {
+      const blocked = await execute(token, { tool, arguments: { ...args } })
+
+      expect(blocked.status).toBe(403)
+      expect(await blocked.json()).toEqual({ code: 'provenance_stamp_required' })
+    }
 
     const empty = await execute(token, {
       tool: 'GMAIL_SEND_EMAIL',

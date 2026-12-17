@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
 import { GMAIL_SEND_KIND, checkMail, digestOf, revisionOf } from './approval-edit'
+import { appendProvenanceBlock } from './connector-provenance-format'
 import { ReviewChanged } from './gmail-review-composio'
 import { decideReview, readSnapshot } from './gmail-review-decide'
 import { snapshotHashOf, unusableReason } from './gmail-review-snapshot'
@@ -65,6 +66,7 @@ export function createGmailReviewService(deps: ReviewDeps) {
     selection: string | null
     requestId: string
     mail: MailContent
+    provenanceStamp?: string
   }): Promise<{ approvalId: string; status: ReviewStatus; expiresAt: Date }> {
     const { origin, selection } = input
 
@@ -77,8 +79,8 @@ export function createGmailReviewService(deps: ReviewDeps) {
         problem: checked.problem,
       })
     }
-    const mail = checked.value
-    const requestHash = digestOf([GMAIL_SEND_KIND, 'request', selection, mail])
+    const normalizedMail = checked.value
+    const requestHash = digestOf([GMAIL_SEND_KIND, 'request', selection, normalizedMail])
     // A replay is answered from the record, before any account read: the same
     // request gets the first proposal back, another message under its id a 409.
     const earlier = await deps.store.findRequest(
@@ -90,6 +92,23 @@ export function createGmailReviewService(deps: ReviewDeps) {
       if (earlier.requestHash !== requestHash) throw requestReused()
 
       return { approvalId: earlier._id, status: earlier.status, expiresAt: earlier.expiresAt }
+    }
+    const provenanceStamp = input.provenanceStamp?.trim() ? input.provenanceStamp : undefined
+    let mail = normalizedMail
+
+    if (provenanceStamp) {
+      const stamped = checkMail({
+        ...normalizedMail,
+        body: appendProvenanceBlock(normalizedMail.body, provenanceStamp),
+      })
+
+      if (!stamped.ok) {
+        throw new AppError(422, 'invalid_field', 'A field of the message is not accepted', {
+          field: stamped.field,
+          problem: stamped.problem,
+        })
+      }
+      mail = stamped.value
     }
     const now = deps.now()
     const expiresAt = new Date(Math.min(now + REVIEW_TTL_MS, origin.exp * 1000))
@@ -110,7 +129,9 @@ export function createGmailReviewService(deps: ReviewDeps) {
     if (unusable) throw changedState(unusable)
     const approvalId = deps.newId()
     const snapshotHash = snapshotHashOf(read.snapshot)
-    const proposalDigest = digestOf([GMAIL_SEND_KIND, 'proposal', mail])
+    const proposalDigest = provenanceStamp
+      ? digestOf([GMAIL_SEND_KIND, 'proposal', mail, provenanceStamp])
+      : digestOf([GMAIL_SEND_KIND, 'proposal', mail])
     const created = await deps.store.create({
       _id: approvalId,
       kind: GMAIL_SEND_KIND,
@@ -128,6 +149,7 @@ export function createGmailReviewService(deps: ReviewDeps) {
       selection,
       from: read.local.login,
       content: mail,
+      ...(provenanceStamp ? { provenanceStamp } : {}),
       createdAt: new Date(now),
       expiresAt,
       purgeAt: new Date(Math.max(now + RECEIPT_MS, origin.exp * 1000 + 3_600_000)),

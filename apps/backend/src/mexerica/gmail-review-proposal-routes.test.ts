@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
@@ -47,6 +48,7 @@ const deps: ProposalRouteDeps = {
     },
   },
   enabled: () => enabled,
+  provenance: () => Promise.resolve({ kind: 'owner_direct' as const }),
 }
 
 const app = new Hono()
@@ -179,13 +181,13 @@ describe('proposing a reviewed Gmail message', () => {
     expect(proposals).toHaveLength(0)
   })
 
-  test('stamps automated and third-party Gmail review proposals deterministically (MEP-900)', async () => {
+  test('passes provenanceStamp separately without mutating original mail body (MEP-900)', async () => {
     const stampedApp = new Hono()
     const stampedProposals: unknown[] = []
     let nextProvenance: Awaited<ReturnType<NonNullable<ProposalRouteDeps['provenance']>>> = {
       kind: 'automation',
       origin: 'trigger',
-      botTitle: 'Finance Bot',
+      botTitle: 'bot:session-1',
     }
 
     stampedApp.route(
@@ -215,18 +217,16 @@ describe('proposing a reviewed Gmail message', () => {
 
     expect(autoRes.status).toBe(202)
     expect(stampedProposals[0]).toMatchObject({
-      mail: {
-        to: 'ana@example.test',
-        subject: 'Relatório',
-        body: 'Olá\n\nTriggered automatically via Mexerica bot "Finance Bot" (trigger)',
-      },
+      mail: { to: 'ana@example.test', subject: 'Relatório', body: 'Olá' },
+      provenanceStamp: '---\nTriggered automatically via Mexerica bot "bot:session-1" (trigger)',
     })
 
     nextProvenance = {
       kind: 'third_party',
       actorUserId: 'guest-1',
       displayName: 'Bob',
-      botTitle: 'Finance Bot',
+      verifiedId: 'bob@acme.test',
+      botTitle: 'bot:session-1',
     }
     const guestRes = await stampedApp.request(`/teams/${TEAM}/composio/gmail-reviews`, {
       method: 'POST',
@@ -236,9 +236,8 @@ describe('proposing a reviewed Gmail message', () => {
 
     expect(guestRes.status).toBe(202)
     expect(stampedProposals[1]).toMatchObject({
-      mail: {
-        body: 'Olá\n\nRequested by Bob via Mexerica bot "Finance Bot"',
-      },
+      mail: { body: 'Olá' },
+      provenanceStamp: '---\nRequested by Bob (bob@acme.test) via Mexerica bot "bot:session-1"',
     })
   })
 })
