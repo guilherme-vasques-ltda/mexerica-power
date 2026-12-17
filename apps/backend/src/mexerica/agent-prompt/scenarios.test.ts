@@ -36,7 +36,14 @@ const FIRE = {
 memory.rows('agent_conversations').push(
   { sessionId: 'chat', userId: 'owner', teamId: TEAM, title: 'Conversa' },
   { sessionId: 'bot', userId: 'owner', teamId: TEAM, title: 'Lia', avatar: 'a' },
-  { sessionId: 'task', userId: 'owner', teamId: TEAM, title: 'Relatório', parentSessionId: 'bot' },
+  {
+    sessionId: 'task',
+    userId: 'owner',
+    teamId: TEAM,
+    title: 'Relatório',
+    parentSessionId: 'bot',
+    metadata: { source: 'agent.thread' },
+  },
   { sessionId: 'channel-bot', userId: 'owner', teamId: TEAM, title: 'Ana', avatar: 'b' },
   {
     sessionId: 'room',

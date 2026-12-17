@@ -12,7 +12,11 @@ const fromTrigger = (metadata: unknown) => {
   )
 }
 
-/** A turn's lead, with the unattended role ahead of it when every input is an automation's fire. */
+/**
+ * A turn's lead, with the unattended role ahead of it when every message the turn delivers
+ * (its inputs and the queue it carries) is an automation's fire.
+ * Scheduled work is left out on purpose: only a trigger's fire counts.
+ */
 export function withUnattendedRun(
   lead: string | undefined,
   origin: string,

@@ -13,14 +13,17 @@ Confere, sem IA, se o texto que o agente recebe dá apoio a cada comportamento e
 
 O teste prova que a regra está no texto. Não prova que o modelo a segue.
 
-- `src/mexerica/agent-prompt/roles.test.ts`: confere os papéis de Bot, de Tarefa e de execução sem ninguém olhando: cada um só no tipo certo, nenhum com a chave desligada, o Berga sem mudança, a atualização para sessão já aberta e que as instruções do próprio Bot não abrem nem fecham esses blocos.
+- `src/mexerica/agent-prompt/roles.test.ts`: confere os papéis de Bot, de Tarefa e de execução sem ninguém olhando: cada um só no tipo certo (Tarefa é só a conversa criada por delegação; um Bot só agrupado sob outra conversa continua Bot), nenhum com a chave desligada, o Berga sem mudança, a atualização para sessão já aberta e que as instruções do próprio Bot não abrem nem fecham esses blocos.
+- `src/mexerica/agent-prompt/unattended-turn.test.ts`: monta o turno real de uma automação e confere que o aviso de execução sem ninguém olhando só entra quando todas as mensagens entregues no turno, inclusive as que estavam na fila, são disparos da automação.
+
+Desligar a chave vale para sessão nova: o texto-base e os papéis que uma sessão aberta já leu ficam com ela até ela recomeçar.
 
 ## Como rodar
 
 A partir de `apps/backend`:
 
 ```sh
-bun test src/mexerica/agent-prompt/scenarios.test.ts src/mexerica/agent-prompt/roles.test.ts
+bun test src/mexerica/agent-prompt
 ```
 
 Se o texto mudar de propósito e passar do teto, ajuste o teto no teste no mesmo PR, dizendo o tamanho novo.
