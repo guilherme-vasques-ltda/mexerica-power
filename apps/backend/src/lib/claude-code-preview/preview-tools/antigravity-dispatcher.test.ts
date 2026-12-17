@@ -132,6 +132,7 @@ describe('Antigravity tools', () => {
         .properties.tool.enum,
     ).toEqual(all)
     const leanCodex = config.mexericaLeanToolsCodex
+
     config.mexericaLeanToolsCodex = false
     try {
       expect(names(nuphosToolsSurface(toolModulesForRuntime(modules(), 'codex')).toolDefinitions)) //
