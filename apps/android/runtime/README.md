@@ -59,7 +59,7 @@ bundle (`phone/phone-lib.ts`); without it, git's certificate verification fails.
 
 `scripts/container/node.sh` builds Node.js from the official source tarball with the NDK, using the
 environment Node's `android-configure` sets up, with zlib and OpenSSL from the pins above linked in
-statically. Node's own `android-patches/trap-handler.h.patch` no longer applies to Node 24, so
+statically. Node's own `android-patches/trap-handler.h.patch` no longer applies to Node 24 or 26, so
 `scripts/container/node-trap-handler.py` makes the equivalent change. node links the NDK's
 `libc++_shared.so` dynamically; it is packaged as `libc++_shared_so.so`, which the runtime maps back
 to `libc++_shared.so`.

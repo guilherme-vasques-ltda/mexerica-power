@@ -43,7 +43,7 @@ part_node() {
   fetch "$ZLIB_URL" "$ZLIB_SHA256" >/dev/null
   fetch "$OPENSSL_URL" "$OPENSSL_SHA256" >/dev/null
   fetch "$NODE_URL" "$NODE_SHA256" >/dev/null
-  in_container "$NDK_IMAGE" linux/amd64 node.sh
+  in_container "$NODE_IMAGE" linux/amd64 node.sh
 }
 
 [ $# -gt 0 ] || set -- busybox ripgrep jq npm ndk node
