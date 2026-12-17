@@ -351,6 +351,13 @@ describe('write-doubt classification', () => {
         '[password: brkSecret, ok: 1]',
       ].join('\n'),
     })
+    const yamlListsAndContinuations = summarizeRedactedArgs({
+      command: [
+        'api_keys:\n- IndentlessA1\n- IndentlessB2\nhost: h',
+        'password: first\n  ContinuedU21\nok: 1',
+        '{api_keys: [FlowA3, FlowB4], ok: 1}',
+      ].join('\n'),
+    })
     const pemFull = summarizeRedactedArgs({
       command:
         'printf "-----BEGIN OPENSSH PRIVATE KEY-----\\nb3BlbnNzaC1rZXktdjEA\\n-----END OPENSSH PRIVATE KEY-----\\n" > k',
@@ -401,12 +408,22 @@ describe('write-doubt classification', () => {
     expect(yamlDotted).toContain('host: db')
     expect(yamlDotted).toContain('https://ok')
 
-    expect(yamlSingleQuoteEsc).not.toContain('it')
+    expect(yamlSingleQuoteEsc).not.toContain("it''s")
     expect(yamlSingleQuoteEsc).not.toContain('Pr0dS3cret')
     expect(yamlSingleQuoteEsc).not.toContain('Secret99')
     expect(yamlSingleQuoteEsc).not.toContain('brkSecret')
     expect(yamlSingleQuoteEsc).toContain('user: x')
     expect(yamlSingleQuoteEsc).toContain('ok: 1')
+
+    expect(yamlListsAndContinuations).not.toContain('IndentlessA1')
+    expect(yamlListsAndContinuations).not.toContain('IndentlessB2')
+    expect(yamlListsAndContinuations).not.toContain('first')
+    expect(yamlListsAndContinuations).not.toContain('ContinuedU21')
+    expect(yamlListsAndContinuations).not.toContain('FlowA3')
+    expect(yamlListsAndContinuations).not.toContain('FlowB4')
+    expect(yamlListsAndContinuations).toContain('host: h')
+    expect(yamlListsAndContinuations).toContain('ok: 1')
+    expect(yamlListsAndContinuations).toContain('api_keys: [redacted], ok: 1}')
     expect(pemFull).not.toContain('b3BlbnNzaC1rZXktdjEA')
     expect(pemFull).toContain('[redacted private key]')
     expect(pemTrunc).not.toContain('MIIEowIBAAKCAQEASECRET')

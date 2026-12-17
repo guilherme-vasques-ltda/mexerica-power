@@ -31,6 +31,35 @@ function yamlQuotedStop(val: string, scanQuotedEnd: QuoteScanner): number {
   return end < val.length && val[end] === first ? end + 1 : end
 }
 
+function scanFlowCompositeEnd(text: string, start: number, scanQuotedEnd: QuoteScanner): number {
+  let depth = 0
+  let i = start
+
+  while (i < text.length) {
+    const ch = text[i]
+
+    if (ch === '\\') {
+      i += 2
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      const qEnd =
+        ch === "'" ? scanYamlSingleQuotedEnd(text, i + 1) : scanQuotedEnd(text, i + 1, ch)
+
+      i = qEnd < text.length ? qEnd + 1 : text.length
+      continue
+    }
+    if (ch === '[' || ch === '{') depth++
+    else if (ch === ']' || ch === '}') {
+      depth--
+      if (depth === 0) return i + 1
+    }
+    i++
+  }
+
+  return text.length
+}
+
 function lineFlowDepth(text: string, pos: number): number {
   const lineStart = text.lastIndexOf('\n', pos - 1) + 1
   let depth = 0
@@ -68,6 +97,12 @@ function yamlInlineStop(
     if (/^\[redacted(?: private key)?\](?:[ \t]*[,}\]]|[ \t]*$)/u.test(val)) {
       return { stop: 0, alreadyRedacted: true }
     }
+    const leadSpace = val.length - val.trimStart().length
+    const first = val[leadSpace]
+
+    if (first === '[' || first === '{') {
+      return { stop: scanFlowCompositeEnd(val, leadSpace, scanQuotedEnd), alreadyRedacted: false }
+    }
     const idx = val.search(/[,}\]]/u)
     const stop = idx >= 0 ? idx : val.length
 
@@ -77,25 +112,36 @@ function yamlInlineStop(
   return { stop: val.length, alreadyRedacted: val.trimEnd() === '[redacted]' }
 }
 
+function isYamlBlockContinuation(
+  line: string,
+  leadWs: number,
+  blockIndent: number | null,
+): boolean {
+  if (blockIndent === null) return false
+  if (leadWs > blockIndent) return true
+
+  return leadWs === blockIndent && /^-(?:[ \t]|$)/u.test(line.slice(leadWs))
+}
+
 function redactMatchedYamlLine(
   match: RegExpExecArray,
   line: string,
   raw: string,
   cr: string,
   scanQuotedEnd: QuoteScanner,
-): { text: string; startsBlock: boolean } {
+): string {
   const indentStr = match[1] ?? ''
   const key = match[2] ?? ''
   const rest = line.slice(match[0].length)
   const val = rest.length > 0 ? rest : undefined
 
   if (val === undefined || YAML_BLOCK_VAL_RE.test(val.trim())) {
-    return { text: `${indentStr}${key}: [redacted]${cr}`, startsBlock: true }
+    return `${indentStr}${key}: [redacted]${cr}`
   }
-  if (val.trim() === '[redacted]') return { text: raw, startsBlock: false }
+  if (val.trim() === '[redacted]') return raw
   const stop = yamlQuotedStop(val, scanQuotedEnd)
 
-  return { text: `${indentStr}${key}: [redacted]${val.slice(stop)}${cr}`, startsBlock: false }
+  return `${indentStr}${key}: [redacted]${val.slice(stop)}${cr}`
 }
 
 function redactYamlLines(
@@ -115,7 +161,7 @@ function redactYamlLines(
       out.push(raw)
       continue
     }
-    if (blockIndent !== null && leadWs > blockIndent) {
+    if (isYamlBlockContinuation(line, leadWs, blockIndent)) {
       out.push(`${line.slice(0, leadWs)}[redacted]${cr}`)
       continue
     }
@@ -126,10 +172,8 @@ function redactYamlLines(
       out.push(raw)
       continue
     }
-    const next = redactMatchedYamlLine(m, line, raw, cr, scanQuotedEnd)
-
-    if (next.startsBlock) blockIndent = (m[1] ?? '').length
-    out.push(next.text)
+    out.push(redactMatchedYamlLine(m, line, raw, cr, scanQuotedEnd))
+    blockIndent = (m[1] ?? '').length
   }
 
   return out.join('\n')
