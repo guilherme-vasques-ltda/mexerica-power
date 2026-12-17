@@ -192,6 +192,26 @@ static CLEANUP_IDLE_BEFORE_WRITE_PAUSE: std::sync::Mutex<Option<TestPauseEntry>>
     std::sync::Mutex::new(None);
 
 #[cfg(test)]
+static FAIL_SIDECAR_REMOVE_PATHS: std::sync::Mutex<Option<std::collections::HashSet<PathBuf>>> =
+    std::sync::Mutex::new(None);
+
+fn remove_resumable_sidecar(sidecar_path: &Path) -> std::io::Result<()> {
+    #[cfg(test)]
+    if FAIL_SIDECAR_REMOVE_PATHS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .is_some_and(|paths| paths.contains(sidecar_path))
+    {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "simulated sidecar invalidation failure",
+        ));
+    }
+    std::fs::remove_file(sidecar_path)
+}
+
+#[cfg(test)]
 fn arm_pause(
     slot: &std::sync::Mutex<Option<TestPauseEntry>>,
     thread_id: &str,
@@ -1433,12 +1453,16 @@ impl SessionPool {
         (seq, map, None)
     }
 
-    fn snapshot_mapping_state(&self, state: &PoolState) -> PersistedMappingSnapshot {
-        let (seq, persisted) = self.mapping_order.snapshot(state.persisted.clone());
+    fn snapshot_mapping_parts(
+        &self,
+        persisted: HashMap<String, String>,
+        persisted_resumable: &HashMap<String, bool>,
+    ) -> PersistedMappingSnapshot {
+        let (seq, persisted) = self.mapping_order.snapshot(persisted);
         let resumable = persisted
             .iter()
             .filter_map(|(k, sid)| {
-                state.persisted_resumable.get(k).map(|&resumable| {
+                persisted_resumable.get(k).map(|&resumable| {
                     (
                         k.clone(),
                         PersistedResumabilityEntry {
@@ -1450,6 +1474,38 @@ impl SessionPool {
             })
             .collect();
         (seq, persisted, Some(resumable))
+    }
+
+    fn snapshot_mapping_state(&self, state: &PoolState) -> PersistedMappingSnapshot {
+        self.snapshot_mapping_parts(state.persisted.clone(), &state.persisted_resumable)
+    }
+
+    /// Returns a mapping snapshot when `thread_id` keeps the same persisted or
+    /// suspended `sid` while changing its recorded `loadSession` capability
+    /// (`false -> true` or `true -> false`). Callers persist this BEFORE
+    /// committing the state transition so a stale conflicting sidecar flag
+    /// cannot survive on disk.
+    fn same_sid_capability_transition_snapshot(
+        &self,
+        state: &PoolState,
+        thread_id: &str,
+        sid: &str,
+        next_resumable: bool,
+    ) -> Option<PersistedMappingSnapshot> {
+        let same_sid = state.persisted.get(thread_id).map(String::as_str) == Some(sid)
+            || state.suspended.get(thread_id).map(String::as_str) == Some(sid);
+        let capability_changed = state
+            .persisted_resumable
+            .get(thread_id)
+            .is_some_and(|&prev| prev != next_resumable);
+        if !(same_sid && capability_changed) {
+            return None;
+        }
+        let mut persisted = state.persisted.clone();
+        persisted.insert(thread_id.to_string(), sid.to_string());
+        let mut resumable_map = state.persisted_resumable.clone();
+        resumable_map.insert(thread_id.to_string(), next_resumable);
+        Some(self.snapshot_mapping_parts(persisted, &resumable_map))
     }
 
     fn snapshot_meta(&self, workdirs: &HashMap<String, String>) -> MapSnapshot {
@@ -1484,11 +1540,11 @@ impl SessionPool {
         path: PathBuf,
         order: Arc<OrderedFile>,
         (seq, snapshot, resumable): PersistedMappingSnapshot,
-    ) {
-        let task = tokio::task::spawn_blocking(move || {
+    ) -> std::io::Result<()> {
+        let task = tokio::task::spawn_blocking(move || -> std::io::Result<()> {
             let mut written = order.written.lock().unwrap_or_else(|e| e.into_inner());
             if seq <= *written {
-                return;
+                return Ok(());
             }
             let result = serde_json::to_string_pretty(&snapshot)
                 .map_err(std::io::Error::other)
@@ -1498,7 +1554,7 @@ impl SessionPool {
                 });
             if let Err(error) = result {
                 warn!(path = %path.display(), %error, "failed to persist session state");
-                return;
+                return Err(error);
             }
             if let Some(resumable) = resumable {
                 let sidecar_path = resumable_path_for(&path);
@@ -1511,22 +1567,48 @@ impl SessionPool {
                     });
                 if let Err(error) = sidecar_res {
                     warn!(path = %sidecar_path.display(), %error, "failed to persist session resumability sidecar");
+                    match remove_resumable_sidecar(&sidecar_path) {
+                        Ok(()) => {
+                            warn!(
+                                path = %sidecar_path.display(),
+                                "invalidated stale session resumability sidecar after write failure"
+                            );
+                        }
+                        Err(rm_err) if rm_err.kind() == std::io::ErrorKind::NotFound => {}
+                        Err(rm_err) => {
+                            warn!(
+                                path = %sidecar_path.display(),
+                                error = %rm_err,
+                                "failed to invalidate stale session resumability sidecar"
+                            );
+                            return Err(error);
+                        }
+                    }
                 }
             }
             *written = seq;
+            Ok(())
         });
-        if let Err(error) = task.await {
-            warn!(%error, "session state writer failed");
+        match task.await {
+            Ok(res) => res,
+            Err(error) => {
+                warn!(%error, "session state writer failed");
+                Err(std::io::Error::other(error))
+            }
         }
     }
 
-    async fn save_mapping(&self, snapshot: PersistedMappingSnapshot) {
+    async fn try_save_mapping(&self, snapshot: PersistedMappingSnapshot) -> std::io::Result<()> {
         Self::write_mapping_snapshot(
             self.mapping_path.clone(),
             Arc::clone(&self.mapping_order),
             snapshot,
         )
-        .await;
+        .await
+    }
+
+    async fn save_mapping(&self, snapshot: PersistedMappingSnapshot) {
+        let _ = self.try_save_mapping(snapshot).await;
     }
 
     async fn save_meta(&self, snapshot: MapSnapshot) {
@@ -1748,6 +1830,37 @@ impl SessionPool {
         let Some(handle) = guard.conn_handle().cloned() else {
             return Ok(ContextChangeSuspension::Removed(guard));
         };
+        let pre_suspend_mapping = {
+            let state = self.state.read().await;
+            let same_active = state
+                .active
+                .get(thread_id)
+                .is_some_and(|current| Arc::ptr_eq(current, &handle));
+            if same_active {
+                handle
+                    .try_lock()
+                    .ok()
+                    .and_then(|conn| {
+                        let sid = conn.acp_session_id.clone()?;
+                        (conn.supports_load_session
+                            && (mcp_declaration_changed(&conn.mcp_servers, declared)
+                                || env_changed(conn.stable_env.as_ref(), session_meta)))
+                        .then_some(sid)
+                    })
+                    .and_then(|sid| {
+                        self.same_sid_capability_transition_snapshot(&state, thread_id, &sid, true)
+                    })
+            } else {
+                None
+            }
+        };
+        if let Some(mapping) = pre_suspend_mapping {
+            if let Err(error) = self.try_save_mapping(mapping).await {
+                return Err(anyhow::Error::new(error)
+                    .context("Failed to persist updated session resumability state")
+                    .into());
+            }
+        }
         let prepared = {
             let mut state = self.state.write().await;
             let same_active = state
@@ -1847,6 +1960,47 @@ impl SessionPool {
         guard: Option<SessionGuard>,
     ) -> Result<()> {
         let guard_conn = guard.and_then(SessionGuard::into_conn_handle);
+        let pre_suspend_mapping = {
+            let state = self.state.read().await;
+            let target = match guard_conn.as_ref() {
+                Some(expected) => state
+                    .active
+                    .get(thread_id)
+                    .filter(|h| Arc::ptr_eq(h, expected))
+                    .cloned(),
+                None => state.active.get(thread_id).cloned(),
+            };
+            target.and_then(|handle| {
+                let Ok(conn) = handle.try_lock() else {
+                    return None;
+                };
+                let sid = conn
+                    .acp_session_id
+                    .clone()
+                    .or_else(|| state.persisted.get(thread_id).cloned())
+                    .or_else(|| {
+                        state
+                            .cancel_handles
+                            .get(thread_id)
+                            .map(|(_, sid)| sid.clone())
+                    })?;
+                self.same_sid_capability_transition_snapshot(
+                    &state,
+                    thread_id,
+                    &sid,
+                    conn.supports_load_session,
+                )
+            })
+        };
+        if let Some(mapping) = pre_suspend_mapping {
+            if let Err(error) = self.try_save_mapping(mapping).await {
+                if let Some(conn) = guard_conn {
+                    drop_connections_blocking(vec![conn]).await;
+                }
+                return Err(anyhow::Error::new(error)
+                    .context("Failed to persist updated session resumability state"));
+            }
+        }
         let prepared = {
             let mut state = self.state.write().await;
             let removed = match guard_conn.as_ref() {
@@ -2631,6 +2785,36 @@ impl SessionPool {
         let supports_load_session = new_conn.supports_load_session;
         let cancel_session_id = new_conn.acp_session_id.clone().unwrap_or_default();
         new_conn.set_facade_token_guard(facade_token_guard);
+
+        // If an existing persisted/suspended SID changed its `loadSession`
+        // capability (`false -> true` or `true -> false`), update or invalidate
+        // `thread_resumable.json` BEFORE committing the transition so a stale
+        // conflicting flag cannot remain on disk.
+        let pre_commit_mapping = if !cancel_session_id.is_empty() {
+            let state = self.state.read().await;
+            self.same_sid_capability_transition_snapshot(
+                &state,
+                thread_id,
+                &cancel_session_id,
+                supports_load_session,
+            )
+        } else {
+            None
+        };
+        if let Some(mapping) = pre_commit_mapping {
+            if let Err(error) = self.try_save_mapping(mapping).await {
+                warn!(
+                    thread_id = %crate::redact::redact_session_ids(thread_id),
+                    session_id = %crate::redact::redact_session_ids(&cancel_session_id),
+                    %error,
+                    "failed to persist or invalidate resumability sidecar on same-SID capability transition; aborting"
+                );
+                drop_connection_blocking(new_conn).await;
+                return Err(anyhow::Error::new(error)
+                    .context("Failed to persist updated session resumability state")
+                    .into());
+            }
+        }
         let new_conn = Arc::new(Mutex::new(new_conn));
 
         let mut conns_to_drop: Vec<Arc<Mutex<AcpConnection>>> = Vec::new();
@@ -7851,18 +8035,30 @@ for raw in sys.stdin:
 
         std::fs::remove_dir(&sidecar_tmp).unwrap();
 
-        // `thread_map.json` has `sid2`, while `thread_resumable.json` still has
-        // stale `{ session_id: sid1, resumable: true }`.
+        // `thread_map.json` has `sid2`, and the failed sidecar write invalidated
+        // the stale `thread_resumable.json` on disk.
         let raw_map = super::SessionPool::load_mapping(&mapping_path);
         assert_eq!(raw_map.get(key), Some(&sid2));
-        let raw_sidecar = super::SessionPool::load_resumable_mapping(&sidecar_path);
-        assert_eq!(
-            raw_sidecar.get(key),
-            Some(&super::PersistedResumabilityEntry {
+        assert!(
+            !sidecar_path.exists(),
+            "failed sidecar write must invalidate stale thread_resumable.json"
+        );
+
+        // Even if a process crash left behind a stale sidecar from `sid1` next
+        // to `sid2` in `thread_map.json`, `load_persisted_state` still rejects
+        // the mismatched SID entry (`LegacyUnknown`) on restart.
+        let stale_sidecar = HashMap::from([(
+            key.to_string(),
+            super::PersistedResumabilityEntry {
                 session_id: sid1.clone(),
                 resumable: true,
-            })
-        );
+            },
+        )]);
+        std::fs::write(
+            &sidecar_path,
+            serde_json::to_string_pretty(&stale_sidecar).unwrap(),
+        )
+        .unwrap();
 
         // 3. On restart, `load_persisted_state` rejects the mismatched SID entry
         //    (`LegacyUnknown`), so the non-`loadSession` agent falls back cleanly.
@@ -7908,6 +8104,296 @@ for raw in sys.stdin:
             reset3,
             "post-restart fallback with stale sidecar must report session_reset == true"
         );
+        pool3.shutdown().await;
+    }
+
+    /// Reproduces Important #1 (R11): when an existing SID transitions
+    /// resumability capability (`false -> true` or `true -> false`) and writing
+    /// `thread_resumable.json` fails:
+    /// 1. If invalidating/removing the stale sidecar succeeds, `restore_for_config`
+    ///    succeeds and a subsequent restart (`LegacyUnknown`) resumes the exact
+    ///    same SID via `session/load` instead of replacing it.
+    /// 2. If BOTH updating and invalidating the sidecar fail, `restore_for_config`
+    ///    (and `suspend_session_with_guard` for `true -> false`) aborts and
+    ///    propagates the error without committing a silent mismatch.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn same_sid_capability_transition_invalidates_or_aborts_on_sidecar_write_failure() {
+        struct FailRemoveGuard(std::path::PathBuf);
+        impl FailRemoveGuard {
+            fn arm(path: std::path::PathBuf) -> Self {
+                let mut guard = super::FAIL_SIDECAR_REMOVE_PATHS
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner());
+                guard
+                    .get_or_insert_with(std::collections::HashSet::new)
+                    .insert(path.clone());
+                Self(path)
+            }
+        }
+        impl Drop for FailRemoveGuard {
+            fn drop(&mut self) {
+                let mut guard = super::FAIL_SIDECAR_REMOVE_PATHS
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner());
+                if let Some(set) = guard.as_mut() {
+                    set.remove(&self.0);
+                }
+            }
+        }
+
+        const CONSTANT_SID_LOAD_MOCK: &str = r#"#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+
+log_path = Path(os.environ["RPC_LOG_PATH"])
+expected_sid = os.environ["EXPECTED_SID"]
+
+for raw in sys.stdin:
+    req = json.loads(raw)
+    mid = req.get("id")
+    method = req.get("method")
+    if method:
+        with open(log_path, "a") as f:
+            f.write(method + "\n")
+    if method == "initialize":
+        resp = {
+            "jsonrpc": "2.0",
+            "id": mid,
+            "result": {
+                "protocolVersion": 1,
+                "agentCapabilities": {"loadSession": True},
+                "agentInfo": {"name": "const-sid-load-mock", "version": "1.0"},
+            },
+        }
+    elif method == "session/load":
+        sid = req["params"]["sessionId"]
+        assert sid == expected_sid, f"unexpected sid {sid}"
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    elif method == "session/new":
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {"sessionId": "sess_unexpected_new"}}
+    else:
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    sys.stdout.write(json.dumps(resp) + "\n")
+    sys.stdout.flush()
+"#;
+
+        // 1. `resumable: false -> true` with constant SID across `restore_for_config`:
+        //    `thread_resumable.json.tmp` fails with EISDIR, invalidation removes the
+        //    stale sidecar, and restart resumes the exact same SID via `session/load`.
+        let dir1 = tempfile::tempdir().unwrap();
+        let mapping_path1 = dir1.path().join("thread_map.json");
+        let sidecar_path1 = super::resumable_path_for(&mapping_path1);
+        let key1 = "acp:same_sid_invalidate";
+        let const_sid1 = "sess_const_invalidate_1".to_string();
+        std::fs::write(
+            &mapping_path1,
+            serde_json::to_string_pretty(&HashMap::from([(key1, &const_sid1)])).unwrap(),
+        )
+        .unwrap();
+        std::fs::write(
+            &sidecar_path1,
+            serde_json::to_string_pretty(&HashMap::from([(
+                key1,
+                super::PersistedResumabilityEntry {
+                    session_id: const_sid1.clone(),
+                    resumable: false,
+                },
+            )]))
+            .unwrap(),
+        )
+        .unwrap();
+
+        let sidecar_tmp1 = sidecar_path1.with_extension("json.tmp");
+        std::fs::create_dir(&sidecar_tmp1).unwrap();
+
+        let log1 = dir1.path().join("rpc_log1.txt");
+        let mut pool1 = test_pool_with_custom_agent(&dir1, CONSTANT_SID_LOAD_MOCK, 1, 60, None);
+        {
+            let env = &mut Arc::get_mut(&mut pool1).unwrap().config.env;
+            env.insert("RPC_LOG_PATH".into(), log1.to_string_lossy().into_owned());
+            env.insert("EXPECTED_SID".into(), const_sid1.clone());
+        }
+        let (p1, r1) = super::SessionPool::load_persisted_state(&mapping_path1);
+        assert_eq!(p1.get(key1), Some(&const_sid1));
+        assert_eq!(r1.get(key1), Some(&false));
+        {
+            let mut state = pool1.state.write().await;
+            state.persisted = p1.clone();
+            state.persisted_resumable = r1;
+            state.suspended = p1;
+        }
+
+        pool1
+            .restore_for_config(key1, &[], None)
+            .await
+            .expect("restore_for_config must succeed when stale sidecar invalidation succeeds");
+        assert!(
+            !sidecar_path1.exists(),
+            "stale thread_resumable.json must be removed when update fails"
+        );
+        pool1.shutdown().await;
+        std::fs::remove_dir(&sidecar_tmp1).unwrap();
+
+        // Restart from disk: sidecar is gone (`LegacyUnknown`), so normal
+        // `acquire_session` calls `session/load` and resumes `const_sid1` without reset.
+        let (p1_after, r1_after) = super::SessionPool::load_persisted_state(&mapping_path1);
+        assert_eq!(p1_after.get(key1), Some(&const_sid1));
+        assert_eq!(r1_after.get(key1), None);
+
+        let log1_restart = dir1.path().join("rpc_log1_restart.txt");
+        let mut restarted1 =
+            test_pool_with_custom_agent(&dir1, CONSTANT_SID_LOAD_MOCK, 1, 60, None);
+        {
+            let env = &mut Arc::get_mut(&mut restarted1).unwrap().config.env;
+            env.insert(
+                "RPC_LOG_PATH".into(),
+                log1_restart.to_string_lossy().into_owned(),
+            );
+            env.insert("EXPECTED_SID".into(), const_sid1.clone());
+        }
+        {
+            let mut state = restarted1.state.write().await;
+            state.persisted = p1_after.clone();
+            state.persisted_resumable = r1_after;
+            state.suspended = p1_after;
+        }
+        let g_restarted = restarted1
+            .acquire_session(key1, None, &[], None)
+            .await
+            .expect("restarted pool must resume const_sid1 cleanly after sidecar invalidation");
+        assert!(!g_restarted.is_fresh());
+        let (resumed_sid, resumed_reset) = restarted1
+            .with_leased_connection(&g_restarted, |conn| {
+                Box::pin(
+                    async move { Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset)) },
+                )
+            })
+            .await
+            .unwrap();
+        drop(g_restarted);
+        assert_eq!(resumed_sid, const_sid1);
+        assert!(
+            !resumed_reset,
+            "restarted session must be resumed via session/load, not replaced"
+        );
+        let restart_methods: Vec<String> = std::fs::read_to_string(&log1_restart)
+            .unwrap()
+            .lines()
+            .map(str::to_string)
+            .collect();
+        assert!(restart_methods.iter().any(|m| m == "session/load"));
+        assert!(!restart_methods.iter().any(|m| m == "session/new"));
+        restarted1.shutdown().await;
+
+        // 2. `resumable: false -> true` when BOTH sidecar update (`EISDIR`) AND
+        //    invalidation (`PermissionDenied`) fail: `restore_for_config` must
+        //    abort and propagate the persistence error without committing state.
+        let dir2 = tempfile::tempdir().unwrap();
+        let mapping_path2 = dir2.path().join("thread_map.json");
+        let sidecar_path2 = super::resumable_path_for(&mapping_path2);
+        let key2 = "acp:same_sid_abort";
+        let const_sid2 = "sess_const_abort_2".to_string();
+        std::fs::write(
+            &mapping_path2,
+            serde_json::to_string_pretty(&HashMap::from([(key2, &const_sid2)])).unwrap(),
+        )
+        .unwrap();
+        std::fs::write(
+            &sidecar_path2,
+            serde_json::to_string_pretty(&HashMap::from([(
+                key2,
+                super::PersistedResumabilityEntry {
+                    session_id: const_sid2.clone(),
+                    resumable: false,
+                },
+            )]))
+            .unwrap(),
+        )
+        .unwrap();
+
+        let sidecar_tmp2 = sidecar_path2.with_extension("json.tmp");
+        std::fs::create_dir(&sidecar_tmp2).unwrap();
+        let _fail_remove2 = FailRemoveGuard::arm(sidecar_path2.clone());
+
+        let log2 = dir2.path().join("rpc_log2.txt");
+        let mut pool2 = test_pool_with_custom_agent(&dir2, CONSTANT_SID_LOAD_MOCK, 1, 60, None);
+        {
+            let env = &mut Arc::get_mut(&mut pool2).unwrap().config.env;
+            env.insert("RPC_LOG_PATH".into(), log2.to_string_lossy().into_owned());
+            env.insert("EXPECTED_SID".into(), const_sid2.clone());
+        }
+        let (p2, r2) = super::SessionPool::load_persisted_state(&mapping_path2);
+        {
+            let mut state = pool2.state.write().await;
+            state.persisted = p2.clone();
+            state.persisted_resumable = r2;
+            state.suspended = p2;
+        }
+
+        let err2 = pool2.restore_for_config(key2, &[], None).await.expect_err(
+            "restore_for_config must abort when both sidecar update and invalidation fail",
+        );
+        assert!(
+            err2.to_string()
+                .contains("Failed to persist updated session resumability state"),
+            "unexpected error: {err2}"
+        );
+        {
+            let state = pool2.state.read().await;
+            assert!(
+                !state.active.contains_key(key2),
+                "aborted restore_for_config must not commit connection into active"
+            );
+            assert_eq!(state.suspended.get(key2), Some(&const_sid2));
+            assert_eq!(state.persisted_resumable.get(key2), Some(&false));
+        }
+        drop(_fail_remove2);
+        std::fs::remove_dir(&sidecar_tmp2).unwrap();
+        pool2.shutdown().await;
+
+        // 3. `resumable: true -> false` with constant SID on `suspend_session_with_guard`
+        //    when both sidecar update and invalidation fail: aborts without tearing
+        //    down or leaving a silent mismatch.
+        let dir3 = tempfile::tempdir().unwrap();
+        let mapping_path3 = dir3.path().join("thread_map.json");
+        let sidecar_path3 = super::resumable_path_for(&mapping_path3);
+        let key3 = "acp:same_sid_suspend_abort";
+        let pool3 = test_pool_with_mock_agent(&dir3, 1, None, None, true);
+        let g3 = pool3.acquire_session(key3, None, &[], None).await.unwrap();
+        pool3
+            .with_leased_connection(&g3, |conn| {
+                Box::pin(async move {
+                    conn.supports_load_session = false;
+                    Ok(())
+                })
+            })
+            .await
+            .unwrap();
+
+        let sidecar_tmp3 = sidecar_path3.with_extension("json.tmp");
+        std::fs::create_dir(&sidecar_tmp3).unwrap();
+        let _fail_remove3 = FailRemoveGuard::arm(sidecar_path3.clone());
+
+        let err3 = pool3
+            .suspend_session_with_guard(key3, Some(g3))
+            .await
+            .expect_err("suspend must abort on true->false same-SID transition when both update and invalidation fail");
+        assert!(
+            err3.to_string()
+                .contains("Failed to persist updated session resumability state"),
+            "unexpected suspend error: {err3}"
+        );
+        {
+            let state = pool3.state.read().await;
+            assert!(
+                state.active.contains_key(key3),
+                "aborted suspend must keep session active rather than committing stale sidecar"
+            );
+            assert_eq!(state.persisted_resumable.get(key3), Some(&true));
+        }
+        drop(_fail_remove3);
+        std::fs::remove_dir(&sidecar_tmp3).unwrap();
         pool3.shutdown().await;
     }
 
