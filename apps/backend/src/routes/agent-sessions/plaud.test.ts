@@ -174,6 +174,7 @@ describe('GET plaud-accounts/:id/credentials (session)', () => {
       expect(res.status).toBe(409)
       expect(text).toContain('plaud_reconnect_required')
       expect(text).not.toContain(MARKER)
+      expect(text).not.toContain('The refresh token has expired.')
     },
   )
 

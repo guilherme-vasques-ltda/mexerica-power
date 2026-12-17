@@ -10,6 +10,8 @@ import {
   isRevokedRefreshError,
   isRevokedRefreshErrorObject,
   isRevokedRefreshFailure,
+  isRevokedTokenDescription,
+  isRevokedTokenResponse,
   isTransientRefreshStatus,
 } from './oauth-refresh-errors'
 
@@ -72,6 +74,28 @@ describe('isRevokedRefreshError', () => {
     'Invalid token request',
   ])('does not treat ambiguous invalid_request (%p) as a revoked token', (desc) => {
     expect(isRevokedRefreshError('invalid_request', desc)).toBe(false)
+  })
+
+  test('treats descriptions longer than 512 characters as inconclusive without truncating', () => {
+    const paddedCaveat = `Token has been expired or revoked${' '.repeat(500)}— actually no, request format invalid`
+    const paddedRefresh = `The refresh token has expired.${' '.repeat(500)}caveat`
+
+    for (const longDesc of [paddedCaveat, paddedRefresh]) {
+      expect(longDesc.length).toBeGreaterThan(512)
+      expect(isRevokedTokenDescription(longDesc)).toBe(false)
+      expect(isRevokedRefreshError('invalid_request', longDesc)).toBe(false)
+      expect(
+        extractOAuthErrorDescription({ error: 'invalid_request', error_description: longDesc }),
+      ).toBeUndefined()
+      expect(
+        isRevokedTokenResponse(400, { error: 'invalid_request', error_description: longDesc }),
+      ).toBe(false)
+      expect(
+        extractWwwAuthenticateErrorDescription(
+          `Bearer error="invalid_request", error_description="${longDesc}"`,
+        ),
+      ).toBeUndefined()
+    }
   })
 
   test.each([

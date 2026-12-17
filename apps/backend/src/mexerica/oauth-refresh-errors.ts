@@ -15,6 +15,7 @@
 
 const UNCONDITIONAL_REVOKED_CODES: ReadonlySet<string> = new Set(['invalid_grant', 'invalid_token'])
 
+const MAX_ERROR_DESCRIPTION_LENGTH = 512
 const OAUTH_ERROR_CODE_PATTERN = /^[a-z][a-z0-9_]{0,63}$/iu
 const WWW_AUTHENTICATE_ERROR_PATTERN = /(?:^|[\s,])error=(?:"([^"]+)"|([^\s,;]+))/iu
 const WWW_AUTHENTICATE_DESC_PATTERN = /(?:^|[\s,])error_description="([^"]{1,512})"/iu
@@ -81,9 +82,10 @@ export function isTransientRefreshStatus(status: number | undefined): boolean {
  */
 export function isRevokedTokenDescription(description: unknown): boolean {
   if (typeof description !== 'string') return false
-  let text = description
-    .trim()
-    .slice(0, 512)
+  const trimmed = description.trim()
+
+  if (!trimmed || trimmed.length > MAX_ERROR_DESCRIPTION_LENGTH) return false
+  let text = trimmed
     .toLowerCase()
     .replaceAll(/[_-]+/g, ' ')
     .replaceAll(/[,;]+/g, ' ')
@@ -140,7 +142,9 @@ export function extractOAuthErrorDescription(payload: unknown): string | undefin
   if (typeof raw !== 'string') return undefined
   const trimmed = raw.trim()
 
-  return trimmed ? trimmed.slice(0, 512) : undefined
+  if (!trimmed || trimmed.length > MAX_ERROR_DESCRIPTION_LENGTH) return undefined
+
+  return trimmed
 }
 
 /** Extract an OAuth `error` parameter from an HTTP `WWW-Authenticate` header, if present. */
@@ -161,7 +165,9 @@ export function extractWwwAuthenticateErrorDescription(
   const match = WWW_AUTHENTICATE_DESC_PATTERN.exec(header)
   const trimmed = match?.[1]?.trim()
 
-  return trimmed ? trimmed.slice(0, 512) : undefined
+  if (!trimmed || trimmed.length > MAX_ERROR_DESCRIPTION_LENGTH) return undefined
+
+  return trimmed
 }
 
 export type RevokedRefreshFailureInput = {
