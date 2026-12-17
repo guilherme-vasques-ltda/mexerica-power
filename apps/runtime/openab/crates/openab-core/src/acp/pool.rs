@@ -143,19 +143,52 @@ fn restore_map_from_record(
     mapping_path: &Path,
     record: &PendingMapRollbackRecord,
 ) -> std::io::Result<()> {
-    if let Some(ref backup) = record.prev_map_backup {
-        if std::fs::rename(backup, mapping_path).is_ok() {
-            return Ok(());
-        }
-    }
     if record.prev_map_exists {
-        if let Some(bytes) = record.prev_map_bytes.as_deref() {
-            std::fs::write(mapping_path, bytes)
-        } else {
-            Err(std::io::Error::other(
-                "missing pre-commit map bytes for rollback",
-            ))
+        let confirmed = record
+            .prev_map_bytes
+            .as_deref()
+            .ok_or_else(|| std::io::Error::other("missing pre-commit map bytes for rollback"))?;
+        // Promote `prev_map_backup` ONLY after verifying its bytes match the
+        // confirmed `prev_map_bytes` captured in the durable rollback record.
+        if let Some(ref backup) = record.prev_map_backup {
+            if std::fs::read(backup)
+                .ok()
+                .is_some_and(|backup_bytes| backup_bytes.as_slice() == confirmed)
+                && std::fs::rename(backup, mapping_path).is_ok()
+            {
+                return Ok(());
+            }
         }
+        // Fallback: atomically restore from `confirmed` via a unique temp file
+        // in the same directory (`flush` + `sync_all` + `rename`), never
+        // truncating `thread_map.json` in place.
+        static RESTORE_TMP_SEQ: AtomicU64 = AtomicU64::new(0);
+        let restore_seq = RESTORE_TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let restore_tmp = mapping_path.with_file_name(format!(
+            "thread_map.restore.{}.{}.tmp",
+            std::process::id(),
+            restore_seq
+        ));
+        let write_and_sync = (|| -> std::io::Result<()> {
+            use std::io::Write;
+            let mut file = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&restore_tmp)?;
+            file.write_all(confirmed)?;
+            file.flush()?;
+            file.sync_all()?;
+            Ok(())
+        })();
+        if let Err(error) = write_and_sync {
+            let _ = std::fs::remove_file(&restore_tmp);
+            return Err(error);
+        }
+        if let Err(error) = std::fs::rename(&restore_tmp, mapping_path) {
+            let _ = std::fs::remove_file(&restore_tmp);
+            return Err(error);
+        }
+        Ok(())
     } else {
         match std::fs::remove_file(mapping_path) {
             Ok(()) => Ok(()),
@@ -176,7 +209,17 @@ fn parse_prev_map_from_record(record: &PendingMapRollbackRecord) -> HashMap<Stri
         .unwrap_or_default()
 }
 
-fn is_partial_dual_commit(
+/// Returns `Ok(false)` ONLY when cleaning up `thread_map.rollback.json` and
+/// `prev_map_backup` is strictly safe:
+/// - the dual-file commit completed (`thread_map.json == expected_map_json` AND
+///   `thread_resumable.json == expected_sidecar_json`), OR
+/// - the dual-file commit never modified `thread_map.json` / already rolled it
+///   back (`thread_map.json == prev_map_bytes`, or `!prev_map_exists && !exists`).
+///
+/// Any partial commit or truncated/divergent `thread_map.json` while
+/// `thread_resumable.json != expected_sidecar_json` returns `Ok(true)` so the
+/// durable rollback record is preserved until atomic restoration succeeds.
+fn rollback_record_needs_recovery(
     mapping_path: &Path,
     record: &PendingMapRollbackRecord,
 ) -> std::io::Result<bool> {
@@ -185,23 +228,37 @@ fn is_partial_dual_commit(
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(error) => return Err(error),
     };
-    if current_map.as_deref() != Some(record.expected_map_json.as_bytes()) {
-        return Ok(false);
-    }
     let sidecar_path = resumable_path_for(mapping_path);
     let current_sidecar = match std::fs::read(&sidecar_path) {
         Ok(bytes) => Some(bytes),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(error) => return Err(error),
     };
-    Ok(current_sidecar.as_deref() != record.expected_sidecar_json.as_deref().map(str::as_bytes))
+
+    let dual_commit_completed = current_map.as_deref() == Some(record.expected_map_json.as_bytes())
+        && current_sidecar.as_deref() == record.expected_sidecar_json.as_deref().map(str::as_bytes);
+    if dual_commit_completed {
+        return Ok(false);
+    }
+
+    let unchanged_from_pre_commit = if record.prev_map_exists {
+        record.prev_map_bytes.is_some()
+            && current_map.as_deref() == record.prev_map_bytes.as_deref()
+    } else {
+        current_map.is_none()
+    };
+    if unchanged_from_pre_commit {
+        return Ok(false);
+    }
+
+    Ok(true)
 }
 
 /// Reconciles any durable `thread_map.rollback.json` before loading persisted
-/// session state on restart. If a partial dual-file commit is detected,
-/// attempts to restore `thread_map.json` on disk; even if the directory/file is
-/// still read-only (`PermissionDenied`), returns the pre-commit map so restart
-/// never observes an unconfirmed partial SID.
+/// session state on restart. If a partial dual-file commit or truncated /
+/// divergent `thread_map.json` is detected, attempts atomic restoration on
+/// disk; even if the directory/file is still read-only (`PermissionDenied`),
+/// preserves the rollback record and returns the confirmed pre-commit map.
 fn load_map_reconciling_rollback(mapping_path: &Path) -> Option<HashMap<String, String>> {
     let record_path = rollback_record_path_for(mapping_path);
     let bytes = match std::fs::read(&record_path) {
@@ -220,15 +277,15 @@ fn load_map_reconciling_rollback(mapping_path: &Path) -> Option<HashMap<String, 
         }
     };
 
-    let partial = match is_partial_dual_commit(mapping_path, &record) {
-        Ok(partial) => partial,
+    let needs_recovery = match rollback_record_needs_recovery(mapping_path, &record) {
+        Ok(needs) => needs,
         Err(error) => {
             warn!(path = %mapping_path.display(), %error, "failed to inspect map rollback state");
             return Some(parse_prev_map_from_record(&record));
         }
     };
 
-    if partial {
+    if needs_recovery {
         match restore_map_from_record(mapping_path, &record) {
             Ok(()) => {
                 if let Some(ref backup) = record.prev_map_backup {
@@ -240,7 +297,7 @@ fn load_map_reconciling_rollback(mapping_path: &Path) -> Option<HashMap<String, 
                 warn!(
                     path = %mapping_path.display(),
                     %error,
-                    "failed to reconcile partial thread_map.json during load; preserving rollback record and using pre-commit map"
+                    "failed to reconcile thread_map.json during load; preserving rollback record and using pre-commit map"
                 );
             }
         }
@@ -285,7 +342,7 @@ fn resolve_pending_map_rollback_for_write(
         return Ok(());
     };
 
-    if is_partial_dual_commit(mapping_path, &record)? {
+    if rollback_record_needs_recovery(mapping_path, &record)? {
         restore_map_from_record(mapping_path, &record)?;
     }
     if let Some(ref backup) = record.prev_map_backup {
@@ -11415,6 +11472,265 @@ for raw in sys.stdin:
         );
 
         pool.shutdown().await;
+    }
+
+    /// Reproduces Important #1 (R18): if `thread_map.json` is truncated or
+    /// diverges from both `expected_map_json` and `prev_map_bytes` while
+    /// `thread_map.rollback.json` is present (`sidecar != expected_sidecar_json`),
+    /// load and write reconciliation must NEVER delete the rollback record while
+    /// restoration fails, must recover the confirmed pre-commit state
+    /// (`recovered_key`), and must atomically repair `thread_map.json` once
+    /// writable.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn truncated_map_with_rollback_record_preserves_record_recovers_state_and_repairs_disk() {
+        use std::os::unix::fs::PermissionsExt;
+
+        struct RestorePermsOnDrop {
+            dir: std::path::PathBuf,
+            map: std::path::PathBuf,
+        }
+        impl Drop for RestorePermsOnDrop {
+            fn drop(&mut self) {
+                let _ = std::fs::set_permissions(&self.dir, std::fs::Permissions::from_mode(0o755));
+                let _ = std::fs::set_permissions(&self.map, std::fs::Permissions::from_mode(0o644));
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let sidecar_path = super::resumable_path_for(&mapping_path);
+        let rollback_record_path = super::rollback_record_path_for(&mapping_path);
+        let _restore_guard = RestorePermsOnDrop {
+            dir: dir.path().to_path_buf(),
+            map: mapping_path.clone(),
+        };
+
+        let key = "recovered_key";
+        let old_sid = "sess_recovered_old".to_string();
+        let new_sid = "sess_unconfirmed_new".to_string();
+        let confirmed_map_bytes =
+            serde_json::to_string_pretty(&HashMap::from([(key, &old_sid)])).unwrap();
+        let expected_map_json =
+            serde_json::to_string_pretty(&HashMap::from([(key, &new_sid)])).unwrap();
+        let old_sidecar_json = serde_json::to_string_pretty(&HashMap::from([(
+            key,
+            super::PersistedResumabilityEntry {
+                session_id: old_sid.clone(),
+                resumable: false,
+            },
+        )]))
+        .unwrap();
+        let expected_sidecar_json = serde_json::to_string_pretty(&HashMap::from([(
+            key,
+            super::PersistedResumabilityEntry {
+                session_id: new_sid.clone(),
+                resumable: true,
+            },
+        )]))
+        .unwrap();
+
+        let pool = test_pool_with_mock_agent(&dir, 2, None, None, true);
+
+        let record = super::PendingMapRollbackRecord {
+            expected_map_json,
+            expected_sidecar_json: Some(expected_sidecar_json),
+            prev_map_exists: true,
+            prev_map_bytes: Some(confirmed_map_bytes.as_bytes().to_vec()),
+            prev_map_backup: None,
+        };
+        // Simulate a truncated/corrupted `thread_map.json` alongside a valid rollback record.
+        std::fs::write(&mapping_path, "{\"recovered_key\":").unwrap();
+        std::fs::write(&sidecar_path, &old_sidecar_json).unwrap();
+        std::fs::write(
+            &rollback_record_path,
+            serde_json::to_string_pretty(&record).unwrap(),
+        )
+        .unwrap();
+
+        // Part A: while read-only (`0500/0444`), load must preserve the rollback
+        // record and recover `recovered_key`; subsequent writes must fail closed.
+        std::fs::set_permissions(&mapping_path, std::fs::Permissions::from_mode(0o444)).unwrap();
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o500)).unwrap();
+
+        let (p_ro, r_ro) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(
+            p_ro.get(key),
+            Some(&old_sid),
+            "read-only load must recover confirmed pre-commit state despite truncated thread_map.json"
+        );
+        assert_eq!(r_ro.get(key), Some(&false));
+        assert!(
+            rollback_record_path.exists(),
+            "thread_map.rollback.json must NOT be deleted when truncated map cannot yet be restored"
+        );
+
+        let snap = pool.snapshot_mapping(&HashMap::from([(key.to_string(), old_sid.clone())]));
+        let write_err = pool.try_save_mapping(snap).await.expect_err(
+            "subsequent write must fail closed while truncated map rollback is unresolved",
+        );
+        assert_eq!(write_err.kind(), std::io::ErrorKind::PermissionDenied);
+        assert!(rollback_record_path.exists());
+
+        // Part B: once writable (`0755/0644`), load repairs `thread_map.json`
+        // atomically (temp + sync + rename) and removes `thread_map.rollback.json`.
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(&mapping_path, std::fs::Permissions::from_mode(0o644)).unwrap();
+
+        let (p_fixed, r_fixed) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(p_fixed.get(key), Some(&old_sid));
+        assert_eq!(r_fixed.get(key), Some(&false));
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            confirmed_map_bytes,
+            "thread_map.json must be atomically restored to exact confirmed bytes"
+        );
+        assert!(!rollback_record_path.exists());
+        assert!(
+            std::fs::read_dir(dir.path())
+                .unwrap()
+                .filter_map(|e| e.ok())
+                .all(|e| !e.file_name().to_string_lossy().ends_with(".tmp")),
+            "no leftover restore .tmp files may remain"
+        );
+
+        // Second load without rollback record reads repaired `thread_map.json` directly.
+        let (p_second, r_second) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(p_second.get(key), Some(&old_sid));
+        assert_eq!(r_second.get(key), Some(&false));
+
+        // Part C: `!prev_map_exists` with truncated `thread_map.json` must also
+        // preserve the record while read-only and delete the truncated file once writable.
+        let absent_record = super::PendingMapRollbackRecord {
+            expected_map_json: serde_json::to_string_pretty(&HashMap::from([(key, &new_sid)]))
+                .unwrap(),
+            expected_sidecar_json: Some(
+                serde_json::to_string_pretty(&HashMap::from([(
+                    key,
+                    super::PersistedResumabilityEntry {
+                        session_id: new_sid,
+                        resumable: true,
+                    },
+                )]))
+                .unwrap(),
+            ),
+            prev_map_exists: false,
+            prev_map_bytes: None,
+            prev_map_backup: None,
+        };
+        std::fs::write(&mapping_path, "{trunc").unwrap();
+        std::fs::write(
+            &rollback_record_path,
+            serde_json::to_string_pretty(&absent_record).unwrap(),
+        )
+        .unwrap();
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o500)).unwrap();
+
+        let (p_abs_ro, r_abs_ro) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert!(p_abs_ro.is_empty());
+        assert!(r_abs_ro.is_empty());
+        assert!(rollback_record_path.exists());
+
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+        let (p_abs_fixed, r_abs_fixed) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert!(p_abs_fixed.is_empty());
+        assert!(r_abs_fixed.is_empty());
+        assert!(!mapping_path.exists());
+        assert!(!rollback_record_path.exists());
+
+        pool.shutdown().await;
+    }
+
+    /// Reproduces Important #2 (R18): if `prev_map_backup` on disk has bytes
+    /// diverging from `prev_map_bytes` in `PendingMapRollbackRecord`, rollback
+    /// must ignore the tampered/stale backup and atomically restore
+    /// `prev_map_bytes` so both the first and second `load_persisted_state`
+    /// return `confirmed`.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn divergent_prev_map_backup_is_ignored_and_confirmed_prev_map_bytes_restored_atomically()
+    {
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let sidecar_path = super::resumable_path_for(&mapping_path);
+        let rollback_record_path = super::rollback_record_path_for(&mapping_path);
+        let backup_path = dir.path().join("thread_map.rollback.divergent.tmp");
+
+        let confirmed_key = "confirmed";
+        let confirmed_sid = "sess_confirmed_1".to_string();
+        let partial_sid = "sess_partial_new_2".to_string();
+        let confirmed_map_bytes =
+            serde_json::to_string_pretty(&HashMap::from([(confirmed_key, &confirmed_sid)]))
+                .unwrap();
+        let expected_map_json =
+            serde_json::to_string_pretty(&HashMap::from([(confirmed_key, &partial_sid)])).unwrap();
+        let confirmed_sidecar_json = serde_json::to_string_pretty(&HashMap::from([(
+            confirmed_key,
+            super::PersistedResumabilityEntry {
+                session_id: confirmed_sid.clone(),
+                resumable: true,
+            },
+        )]))
+        .unwrap();
+        let expected_sidecar_json = serde_json::to_string_pretty(&HashMap::from([(
+            confirmed_key,
+            super::PersistedResumabilityEntry {
+                session_id: partial_sid,
+                resumable: false,
+            },
+        )]))
+        .unwrap();
+
+        // Write partial new map on disk, old confirmed sidecar, AND a divergent
+        // `prev_map_backup` whose contents do NOT match `prev_map_bytes`.
+        std::fs::write(&mapping_path, &expected_map_json).unwrap();
+        std::fs::write(&sidecar_path, &confirmed_sidecar_json).unwrap();
+        std::fs::write(
+            &backup_path,
+            serde_json::to_string_pretty(&HashMap::from([("tampered", "sess_wrong")])).unwrap(),
+        )
+        .unwrap();
+
+        let record = super::PendingMapRollbackRecord {
+            expected_map_json,
+            expected_sidecar_json: Some(expected_sidecar_json),
+            prev_map_exists: true,
+            prev_map_bytes: Some(confirmed_map_bytes.as_bytes().to_vec()),
+            prev_map_backup: Some(backup_path.clone()),
+        };
+        std::fs::write(
+            &rollback_record_path,
+            serde_json::to_string_pretty(&record).unwrap(),
+        )
+        .unwrap();
+
+        // 1st load: must ignore divergent backup, restore `prev_map_bytes`
+        // atomically, clean up backup + rollback record, and return `confirmed`.
+        let (p1, r1) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(p1.get(confirmed_key), Some(&confirmed_sid));
+        assert_eq!(p1.get("tampered"), None);
+        assert_eq!(r1.get(confirmed_key), Some(&true));
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            confirmed_map_bytes,
+            "thread_map.json must contain exact confirmed prev_map_bytes, never divergent backup"
+        );
+        assert!(!rollback_record_path.exists());
+        assert!(!backup_path.exists());
+        assert!(
+            std::fs::read_dir(dir.path())
+                .unwrap()
+                .filter_map(|e| e.ok())
+                .all(|e| !e.file_name().to_string_lossy().ends_with(".tmp")),
+            "no leftover .tmp files may remain after atomic fallback restoration"
+        );
+
+        // 2nd load (directly from restored disk without rollback record):
+        // must STILL return `confirmed`.
+        let (p2, r2) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(p2.get(confirmed_key), Some(&confirmed_sid));
+        assert_eq!(p2.get("tampered"), None);
+        assert_eq!(r2.get(confirmed_key), Some(&true));
     }
 
     /// Reproduces Important #2 (R9): if the first acquisition that initiates a
