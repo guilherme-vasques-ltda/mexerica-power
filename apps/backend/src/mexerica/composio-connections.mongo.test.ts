@@ -12,6 +12,7 @@ import {
   startComposioPendingSweep,
 } from './composio-connection-routes'
 import * as connectionsModule from './composio-connections'
+import { forgetCustomAuthConfig } from './composio-custom-toolkits'
 import {
   MAX_CONNECTIONS_PER_MEMBER,
   MAX_PENDING_PER_MEMBER,
@@ -50,6 +51,8 @@ let duringLink: (() => Promise<void>) | undefined
 let duringGet: (() => Promise<void>) | undefined
 let duringFind: (() => Promise<void>) | undefined
 let duringDelete: (() => Promise<void>) | undefined
+let customConfigId = 'ac_custom_pomar'
+let disabledConfigId: string | undefined
 const authStates: Record<string, 'composio_managed' | 'personal_key' | 'needs_setup'> = {
   notion: 'composio_managed',
   airtable: 'composio_managed',
@@ -61,13 +64,19 @@ const request = <T>(method: string, path: string, body?: unknown): Promise<T> =>
   if (method === 'GET' && path.startsWith('/auth_configs?toolkit_slug=custom_')) {
     return Promise.resolve({
       items: [
-        { id: 'ac_custom_pomar', auth_scheme: 'DCR_OAUTH', created_at: '2026-01-01' },
+        { id: customConfigId, auth_scheme: 'DCR_OAUTH', created_at: '2026-01-01' },
         { id: 'ac_custom_pomar_key', auth_scheme: 'API_KEY', created_at: '2025-01-01' },
       ],
     } as T)
   }
   if (method === 'POST' && path === '/connected_accounts/link') {
     const { user_id, auth_config_id } = body as { user_id: string; auth_config_id: string }
+
+    if (auth_config_id === disabledConfigId) {
+      return Promise.reject(
+        new AppError(400, 'composio_request_failed', 'disabled', { upstreamStatus: 400 }),
+      )
+    }
     const id = `ca_test${String(++nextAccount)}`
 
     accounts.set(id, {
@@ -216,6 +225,9 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     duringGet = undefined
     duringFind = undefined
     duringDelete = undefined
+    customConfigId = 'ac_custom_pomar'
+    disabledConfigId = undefined
+    forgetCustomAuthConfig('custom_pomar')
     await db()
       .collection('mexerica_composio_members')
       .deleteMany({ _id: { $in: [alice, bob] } } as never)
@@ -272,6 +284,23 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     expect(accounts.get(first.accountId)?.auth_config).toEqual({ id: 'ac_custom_pomar' })
     expect(saved.status).toBe(200)
     expect(await saved.json()).toMatchObject({ toolkit: 'custom_pomar', status: 'active' })
+  })
+
+  test("a disabled sign-in config of a project's own toolkit is read again on the next try", async () => {
+    await connect(alice, 'custom_pomar')
+    customConfigId = 'ac_custom_pomar_new'
+    disabledConfigId = 'ac_custom_pomar'
+    const app = appFor(alice)
+
+    expect((await app.request('/c/start', json({ toolkit: 'custom_pomar' }))).status).not.toBe(200)
+    const retried = await app.request('/c/start', json({ toolkit: 'custom_pomar' }))
+
+    expect(retried.status).toBe(200)
+    const { authorizeUrl } = (await retried.json()) as { authorizeUrl: string }
+
+    expect(accounts.get(authorizeUrl.split('/').pop()!)?.auth_config).toEqual({
+      id: 'ac_custom_pomar_new',
+    })
   })
 
   test('two connections without identity are two records', async () => {

@@ -38,7 +38,11 @@ import {
   redactPersonalKeyError,
   requirePersonalKeyConfig,
 } from './composio-personal-key'
-import { customAuthConfigId, isCustomSlug } from './composio-custom-toolkits'
+import {
+  customAuthConfigId,
+  forgetCustomAuthConfig,
+  isCustomSlug,
+} from './composio-custom-toolkits'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { leavingAmong } from './composio-team-connections'
 import { closeRemovedCatalogPolicies } from './composio-removed-policies'
@@ -158,6 +162,7 @@ export function createComposioConnectionStore(
         ...(reserved.personalKeyAlias ? { alias: reserved.personalKeyAlias } : {}),
       },
     ).catch(async (error: unknown) => {
+      if (isCustomSlug(toolkit)) forgetCustomAuthConfig(toolkit)
       if (!reserved.personalKeyAlias || definitivePersonalKeyRefusal(error))
         await discardReservation(state)
       throw reserved.personalKeyAlias ? redactPersonalKeyError(error) : error
