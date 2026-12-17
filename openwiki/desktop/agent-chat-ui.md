@@ -201,6 +201,12 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/views.tsx
   - id: openwiki-source-d4274d7dc6ede9a83e047558
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
+  - id: openwiki-source-caada99c9df1bbc71d123f2c
+    resource: repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx
+  - id: openwiki-source-a97d0ea3266f26aab53e5f80
+    resource: repo://apps/desktop/src/mexerica/settings/catalog.test.ts
+  - id: openwiki-source-04b9334d838c4b34074d80f9
+    resource: repo://apps/desktop/src/mexerica/settings/catalog.ts
   - id: openwiki-source-83f10d9cc679e95585934406
     resource: repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx
   - id: openwiki-source-4da64b1a648b2c18b9943db2
@@ -392,6 +398,12 @@ mode. Mexerica is the default. Classic uses Porcelain in light mode and
 Graphite in dark mode. Desktop applies the saved choice before first paint.
 If storage refuses a change, the window still applies it and warns that it
 could not be saved.
+
+In **Settings → You → Appearance**, **Bot reactions and emoji** appears
+below the style controls. Teams with Berga enabled also see **Notices and
+focus** above the reaction settings. Neither is a separate sidebar entry.
+Searching for “quiet hours” or “emoji” finds Appearance, and older links
+open the corresponding subsection.
 
 Mexerica Light overrides the shared light palette with pale gray surfaces
 and white sheets. Task and Bot chats use peach outgoing message bubbles.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8c36d66074dd8324ea99655597444aeabe080a2c70fb986fdb344ece96e3b31b",
+  "pageVersion": "sha256:8e67ce2ec1091100ea4d9631f7fe9c547e567e328a61598315d63e6a45b211d6",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -741,6 +741,24 @@
         {
           "resource": "repo://apps/desktop/src/lib/themeContrast.test.ts",
           "version": "repo-file-v1:sha256:c9cb4b06d3c4b6407e6a3d0176eea2c8d53f527e2165298e0f89dce4cff8f1b8"
+        }
+      ]
+    },
+    {
+      "id": "claim_36cad6009dd8f62645a9868aa29f4d15",
+      "statement": "Desktop groups Bot reactions and emoji and the Berga-dependent Notices and focus under Appearance, preserving search and older links.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx",
+          "version": "repo-file-v1:sha256:2c9fdcd31b8589791082f56f67b3c7e900a6f229f2e1c5e692a798f4177f4d40"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
+          "version": "repo-file-v1:sha256:0427fe8626168be09a2f43558510b4bbf1d2793c3952befc7cdc222ead1d006f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
+          "version": "repo-file-v1:sha256:dfb23c2cf0032d2c97982b137db2ac2c439a10794d9397452be6e09a2d4593bf"
         }
       ]
     }
