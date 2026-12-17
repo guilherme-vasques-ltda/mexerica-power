@@ -126,6 +126,8 @@ export type PreviewSessionAccessOptions = {
   humanTurn?: boolean
   /** Immutable server-resolved turn provenance minted into the conversation JWT (MEP-900). */
   turnProvenance?: TokenProvenance
+  /** Live ownerRequestId bound at turn start; invalidated on unsigned steer (MEP-900). */
+  ownerRequestId?: string
   /** From `nuphosToolsVersion`; a change makes the runtime respawn an idle agent. */
   toolsVersion?: string
   /** Set for a sub-agent thread: its tokens name the parent as the RFC 8693 actor. */
@@ -168,6 +170,7 @@ export async function previewSessionAccess(
     apiOrigin: base,
     humanTurn: options?.humanTurn,
     ...(options?.turnProvenance ? { provenance: options.turnProvenance } : {}),
+    ...(options?.ownerRequestId ? { ownerRequestId: options.ownerRequestId } : {}),
     engine: options?.engine,
     coordinationOnly: options?.coordinationOnly,
     ...(options?.parentSessionId ? { actor: `session:${options.parentSessionId}` } : {}),

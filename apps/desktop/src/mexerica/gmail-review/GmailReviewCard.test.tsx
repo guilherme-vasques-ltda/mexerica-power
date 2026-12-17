@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Window } from 'happy-dom'
@@ -421,6 +422,31 @@ test('the newest outcome is shown, whatever order the receipts come in', async (
 
   expect(host.textContent).toBe(
     'Could not confirm the email was sent. Check Sent before trying again.',
+  )
+  await close(root)
+})
+
+test('shows provenanceStamp as an immutable footer outside the editable textarea (MEP-900)', async () => {
+  const stamp = '---\nRequested by Bob (bob@acme.test) via Mexerica bot "bot:s1"'
+  const stampedReview: PendingReview = { ...review, provenanceStamp: stamp }
+
+  list = { version: 1, enabled: true, pending: [stampedReview], nextCursor: null, receipts: [] }
+  const { host, root } = await render()
+  const footer = host.querySelector('[data-testid="gmail-review-provenance"]')
+
+  expect(footer?.textContent).toContain('Provenance footer (always appended)')
+  expect(footer?.textContent).toContain(stamp)
+
+  // Enter edit mode: textarea holds only the editable body; immutable provenance footer stays visible.
+  await act(async () => {
+    button(host, 'Edit')?.click()
+  })
+  const textarea = host.querySelector('textarea')
+
+  expect(textarea?.value).toBe(review.body)
+  expect(textarea?.value).not.toContain(stamp)
+  expect(host.querySelector('[data-testid="gmail-review-provenance"]')?.textContent).toContain(
+    stamp,
   )
   await close(root)
 })

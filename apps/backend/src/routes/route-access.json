@@ -1412,5 +1412,11 @@
   "GET /agent/conversations/:sessionId/computer-waits/by-intent/:intentId": "user",
   "GET /agent/conversations/:sessionId/computer-waits/:waitId/draft": "user",
   "DELETE /agent/conversations/:sessionId/computer-waits/:waitId/draft": "user",
-  "POST /agent/conversations/:sessionId/queue/:messageId/computer-wait": "user"
+  "POST /agent/conversations/:sessionId/queue/:messageId/computer-wait": "user",
+  "POST /teams/:teamId/personal-credentials/gmail/send": "member",
+  "POST /teams/:teamId/personal-credentials/linear/graphql": "member",
+  "POST /teams/:teamId/personal-credentials/github/write": "member",
+  "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/gmail/send": "user",
+  "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/linear/graphql": "user",
+  "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/github/write": "user"
 }

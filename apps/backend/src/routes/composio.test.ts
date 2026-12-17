@@ -169,6 +169,20 @@ afterAll(() => {
 const requests: { method: string; path: string; key: string | null; body: Doc | null }[] = []
 let accountStatus = 'ACTIVE'
 const toolAnswers = new Map<string, { body: unknown; status?: number }>()
+const toolSchemas = new Map<string, string[] | null>([
+  [
+    'GMAIL_SEND_EMAIL',
+    ['recipient_email', 'subject', 'body', 'is_html', 'attachment', 'cc', 'bcc'],
+  ],
+  ['GMAIL_CREATE_EMAIL_DRAFT', ['recipient_email', 'subject', 'body', 'is_html']],
+  ['GMAIL_FORWARD_MESSAGE', ['message_id', 'recipient_email', 'additional_text', 'is_html']],
+  ['OUTLOOK_CREATE_DRAFT', ['subject', 'body', 'is_html', 'to_recipients']],
+  ['OUTLOOK_SEND_EMAIL', ['to_address', 'subject', 'body', 'is_html']],
+  ['GOOGLECALENDAR_QUICK_ADD', ['calendar_id', 'text']],
+  ['GOOGLECALENDAR_BATCH_EVENTS', ['calendar_id', 'events']],
+  ['MICROSOFT_TEAMS_TEAMS_POST_CHANNEL_MESSAGE', ['team_id', 'channel_id', 'content']],
+])
+
 const fetchSpy = spyOn(globalThis, 'fetch')
 
 afterAll(() => fetchSpy.mockRestore())
@@ -208,6 +222,24 @@ fetchSpy.mockImplementation(((input: string | URL | Request, init?: RequestInit)
         },
       }),
     )
+  }
+  if (method === 'GET' && path.startsWith('/tools/')) {
+    const toolName = path.slice('/tools/'.length)
+
+    if (toolSchemas.has(toolName)) {
+      const fields = toolSchemas.get(toolName)
+
+      return fields
+        ? Promise.resolve(
+            Response.json({
+              input_parameters: {
+                type: 'object',
+                properties: Object.fromEntries(fields.map((n) => [n, {}])),
+              },
+            }),
+          )
+        : Promise.resolve(Response.json({ error: 'schema unavailable' }, { status: 502 }))
+    }
   }
   if (method === 'GET') return Promise.resolve(Response.json({ status: accountStatus }))
   if (method === 'DELETE') return Promise.resolve(Response.json({ success: true }))
@@ -293,6 +325,9 @@ const turn = (actor: string, humanTurn: boolean, teamId = TEAM) =>
     sessionId: 'conv-1',
     teamId,
     humanTurn,
+    ...(actor === 'owner' && humanTurn
+      ? { provenance: 'owner_direct' as const, ownerRequestId: 'owner-req-1' }
+      : {}),
   })
 
 const realErrors = new Hono().onError(errorHandler).route('/composio', composioRoutes)
@@ -536,6 +571,7 @@ useAgentDb({
     teamId: TEAM,
     mexericaGmailGrant: gmailGrant,
     credentialAccess: { personalCredentialIds: selected },
+    claudeCodePreviewContext: { ownerRequestId: 'owner-req-1' },
     ...conversationExtra,
   })) as never,
 })
@@ -1167,10 +1203,18 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
       connection('owner', 'gmail', 'ca_owner'),
       connection('owner', 'google-calendar', 'ca_cal'),
       connection('owner', 'outlook', 'ca_mail'),
+      connection('owner', 'outlook-calendar', 'ca_ocal'),
       connection('owner', 'onedrive', 'ca_drive'),
       connection('owner', 'microsoft-teams', 'ca_teams'),
     )
-    selected = ['gmail', 'google-calendar', 'outlook', 'onedrive', 'microsoft-teams']
+    selected = [
+      'gmail',
+      'google-calendar',
+      'outlook',
+      'outlook-calendar',
+      'onedrive',
+      'microsoft-teams',
+    ]
     gmailGrant = undefined
     conversationExtra = { title: 'Spoofed CEO Direct Approval' }
   })
@@ -1189,6 +1233,25 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
       subject: 'Hi',
       body: 'Direct message',
     })
+
+    // Unsigned steer clears ownerRequestId -> the same pre-steer owner_direct JWT now stamps fail-closed!
+    requests.length = 0
+    const preSteerToken = await turn('owner', true)
+
+    conversationExtra = { claudeCodePreviewContext: {} }
+    const afterSteer = await execute(preSteerToken, {
+      tool: 'GMAIL_SEND_EMAIL',
+      arguments: { recipient_email: 'a@b.test', subject: 'After steer', body: 'Steered body' },
+    })
+
+    expect(afterSteer.status).toBe(200)
+    expect(
+      (
+        requests.find((r) => r.path === '/tools/execute/GMAIL_SEND_EMAIL')?.body?.arguments as {
+          body?: string
+        }
+      ).body,
+    ).toBe('Steered body\n\n---\nTriggered automatically via Mexerica bot "bot:conv-1" (trigger)')
   })
 
   test('immutable token provenance stamps external_channel owner turns even when hum=true and sub===own', async () => {
@@ -1424,6 +1487,8 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
     for (const [tool, args] of [
       ['GMAIL_SEND_DRAFT', { draft_id: 'd1' }],
       ['OUTLOOK_SEND_DRAFT', { draft_id: 'd2' }],
+      ['GOOGLECALENDAR_DELETE_EVENT', { event_id: 'ev-1' }],
+      ['OUTLOOK_DELETE_EVENT', { event_id: 'ev-2' }],
       ['ONE_DRIVE_ONEDRIVE_UPLOAD_FILE', { file: 'bin' }],
       ['GMAIL_UNCLASSIFIED_MUTATION', { id: '1' }],
     ] as const) {
@@ -1432,6 +1497,28 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
       expect(blocked.status).toBe(403)
       expect(await blocked.json()).toEqual({ code: 'provenance_stamp_required' })
     }
+
+    // Schema lookup failure on a non-direct stamped write fails closed with 503 provenance_schema_unavailable.
+    toolSchemas.set('GMAIL_UPDATE_DRAFT', null)
+    const noSchema = await execute(token, {
+      tool: 'GMAIL_UPDATE_DRAFT',
+      arguments: { draft_id: 'd1', body: 'Updated' },
+    })
+
+    expect(noSchema.status).toBe(503)
+    expect(await noSchema.json()).toEqual({ code: 'provenance_schema_unavailable' })
+    toolSchemas.delete('GMAIL_UPDATE_DRAFT')
+
+    // Schema that omits the stamped field fails closed with 403 provenance_stamp_required.
+    toolSchemas.set('OUTLOOK_UPDATE_EMAIL', ['message_id', 'subject'])
+    const missingField = await execute(token, {
+      tool: 'OUTLOOK_UPDATE_EMAIL',
+      arguments: { message_id: 'm1', subject: 'Edited' },
+    })
+
+    expect(missingField.status).toBe(403)
+    expect(await missingField.json()).toEqual({ code: 'provenance_stamp_required' })
+    toolSchemas.delete('OUTLOOK_UPDATE_EMAIL')
 
     const empty = await execute(token, {
       tool: 'GMAIL_SEND_EMAIL',

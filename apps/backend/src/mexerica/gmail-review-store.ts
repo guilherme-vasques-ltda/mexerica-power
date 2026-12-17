@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // One document per Gmail review (MEP-805). The message text lives here only while
 // the proposal is pending, and only sealed; every way out of pending removes it. Leaving pending is
 // one conditional write, so of any number of racing decisions on any number of
@@ -72,9 +73,9 @@ const reviewIndexes = (collection: () => Collection<GmailReview>) =>
     ),
   ])
 
-/** Leaving pending drops the content, in clear or sealed. */
-const DROP_CONTENT = { content: '', sealed: '' } as const
-const DROP_CONTENT_PROJECTION = { content: 0, sealed: 0 } as const
+/** Leaving pending drops the content and provenance stamp, in clear or sealed. */
+const DROP_CONTENT = { content: '', sealed: '', provenanceStamp: '' } as const
+const DROP_CONTENT_PROJECTION = { content: 0, sealed: 0, provenanceStamp: 0 } as const
 
 /** Outcomes newest first by when they happened, then by id; never any message text. */
 const receiptsPipeline = (scope: ReviewScope, limit: number) => [

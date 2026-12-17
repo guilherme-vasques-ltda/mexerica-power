@@ -25,6 +25,7 @@ import {
 import {
   applyProvenanceToExternalPayload,
   enforceComposioToolProvenance,
+  enforceComposioToolProvenanceWithFields,
   stampComposioToolArguments,
 } from './connector-provenance-payloads'
 import {
@@ -34,6 +35,7 @@ import {
 import {
   DIRECT_APP_SOURCES,
   originFromSource,
+  resolveTurnOwnerRequestId,
   resolveTurnProvenanceToken,
 } from './connector-provenance-turn'
 
@@ -58,6 +60,7 @@ export {
   applyProvenanceToExternalPayload,
   classifyComposioToolProvenance,
   enforceComposioToolProvenance,
+  enforceComposioToolProvenanceWithFields,
   escapeProvenanceHtml,
   escapeProvenanceMarkdown,
   formatProvenanceLine,
@@ -65,6 +68,7 @@ export {
   isProvenanceStampedComposioTool,
   isTokenProvenance,
   provenanceHandoutMetadata,
+  resolveTurnOwnerRequestId,
   resolveTurnProvenanceToken,
   sanitizeProvenanceLabel,
   stampComposioToolArguments,
@@ -93,6 +97,8 @@ export type ResolveProvenanceInput = {
   actorChainSub?: string | null
   expectedTeamId?: string | null
   tokenProvenance?: TokenProvenance | null
+  /** Live `ownerRequestId` from JWT `req` claim; must match `conversation.claudeCodePreviewContext.ownerRequestId`. */
+  ownerRequestId?: string | null
   conversation?: ProvenanceConversationSnapshot | null
   botSessionId?: string | null
   /** Only server-approved labels (never model-editable conversation.title). */
@@ -102,7 +108,7 @@ export type ResolveProvenanceInput = {
 
 export type ProvenanceClaims = Pick<
   PreviewMcpClaims,
-  'sub' | 'own' | 'sid' | 'tid' | 'act' | 'prv'
+  'sub' | 'own' | 'sid' | 'tid' | 'act' | 'prv' | 'req'
 > & { hum?: boolean; botId?: string }
 
 function shortStableId(value: string | null | undefined): string {
@@ -162,15 +168,6 @@ function isWebhookConversation(
   return triggerRun?.kind === 'webhook' || Boolean(conv?.webhookId) || sourceOrigin === 'webhook'
 }
 
-function isReminderConversation(
-  conv: ProvenanceConversationSnapshot | null | undefined,
-  sourceOrigin: AutomationProvenanceOrigin | null,
-): boolean {
-  const activeKey = conv?.claudeCodePreviewContext?.activeTurnKey
-
-  return sourceOrigin === 'reminder_task' || Boolean(activeKey?.startsWith('reminder-task-'))
-}
-
 function detectConversationOrigin(
   conv: ProvenanceConversationSnapshot | null | undefined,
   actorChainSub: string | null | undefined,
@@ -179,7 +176,7 @@ function detectConversationOrigin(
   const sourceOrigin = originFromSource(conv?.metadata?.source)
 
   if (isWebhookConversation(conv, triggerRun, sourceOrigin)) return 'webhook'
-  if (isReminderConversation(conv, sourceOrigin)) return 'reminder_task'
+  if (sourceOrigin === 'reminder_task') return 'reminder_task'
   if (isTriggerContext(conv, triggerRun, sourceOrigin)) return 'trigger'
   if (conv?.delegation || actorChainSub || sourceOrigin === 'delegation') return 'delegation'
   if (isExternalChannelContext(conv, sourceOrigin)) return 'external_channel'
@@ -196,20 +193,33 @@ function detectAutomationOrigin(input: ResolveProvenanceInput): AutomationProven
   return detectConversationOrigin(input.conversation, input.actorChainSub)
 }
 
+function conversationMatchesOwner(
+  conv: ProvenanceConversationSnapshot | null | undefined,
+  ownerUserId: string,
+  reqId: string,
+  expectedTeamId: string | null | undefined,
+): boolean {
+  if (!conv || conv.archivedAt || conv.userId !== ownerUserId) return false
+  if (conv.claudeCodePreviewContext?.ownerRequestId !== reqId) return false
+  if (expectedTeamId && conv.teamId !== expectedTeamId) return false
+  const rawSource = conv.metadata?.source?.trim().toLowerCase()
+
+  return !rawSource || DIRECT_APP_SOURCES.has(rawSource)
+}
+
 function hasPositiveDirectOwnerProof(
   input: ResolveProvenanceInput,
   actorUserId: string,
   origin: AutomationProvenanceOrigin | null,
 ): boolean {
   if (origin || input.humanTurn !== true || actorUserId !== input.ownerUserId) return false
-  if (input.tokenProvenance && input.tokenProvenance !== 'owner_direct') return false
-  const conv = input.conversation
+  if (input.tokenProvenance !== 'owner_direct') return false
+  const reqId = typeof input.ownerRequestId === 'string' ? input.ownerRequestId.trim() : ''
 
-  if (!conv || conv.archivedAt || conv.userId !== input.ownerUserId) return false
-  if (input.expectedTeamId && conv.teamId !== input.expectedTeamId) return false
-  const rawSource = conv.metadata?.source?.trim().toLowerCase()
-
-  return !rawSource || DIRECT_APP_SOURCES.has(rawSource)
+  return (
+    reqId.length > 0 &&
+    conversationMatchesOwner(input.conversation, input.ownerUserId, reqId, input.expectedTeamId)
+  )
 }
 
 export function resolveConnectorProvenance(input: ResolveProvenanceInput): ResolvedProvenance {
@@ -255,6 +265,7 @@ export async function resolveProvenanceForClaims(
     actorChainSub: claims.act?.sub ?? null,
     expectedTeamId: claims.tid,
     tokenProvenance: claims.prv ?? null,
+    ownerRequestId: claims.req ?? null,
     conversation,
     botSessionId: claims.botId ?? claims.sid,
   })

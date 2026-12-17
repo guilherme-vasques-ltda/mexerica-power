@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -53,6 +54,12 @@ test('a pending review keeps only the known fields', () => {
 
   assert.deepEqual(state, pending)
   assert.deepEqual(parseReviewState(fixture.list.receipts[0]), fixture.list.receipts[0])
+
+  const stamp = '---\nTriggered automatically via Mexerica bot "bot:s1" (trigger)'
+  const stamped = parseReviewState({ ...pending, provenanceStamp: stamp })
+
+  assert.deepEqual(stamped, { ...pending, provenanceStamp: stamp })
+  assert.equal(parseReviewState({ ...pending, provenanceStamp: 123 }), null)
 })
 
 test('a decision is rebuilt with exactly its own keys', () => {

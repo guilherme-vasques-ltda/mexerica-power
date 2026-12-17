@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
@@ -77,7 +78,16 @@ useCredentialOptions({
 
 let conversation: { userId: string; credentialAccess?: Doc } | null = null
 
-useAgentDb({ getConversationBySessionId: async () => conversation })
+useAgentDb({
+  getConversationBySessionId: async () =>
+    conversation
+      ? {
+          teamId: TEAM,
+          claudeCodePreviewContext: { ownerRequestId: 'owner-req-1' },
+          ...conversation,
+        }
+      : null,
+})
 
 const TEAM = '64b000000000000000000001'
 const OTHER_TEAM = '64b000000000000000000002'
@@ -93,6 +103,9 @@ const turn = (actor: string, overrides: { sessionId?: string; teamId?: string } 
     sessionId: overrides.sessionId ?? 'conv-1',
     teamId: overrides.teamId ?? TEAM,
     humanTurn: true,
+    ...(actor === 'owner'
+      ? { provenance: 'owner_direct' as const, ownerRequestId: 'owner-req-1' }
+      : {}),
   })
 
 // The path get_credential dispatches for `personal` / `github` (credential-hints.ts).

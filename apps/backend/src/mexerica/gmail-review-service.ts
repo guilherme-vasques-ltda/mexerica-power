@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A Gmail message the owner reviews before it goes (MEP-805). The agent proposes;
 // only the owner's own click, on this server, sends. At most one attempt per
 // proposal: a single conditional write decides it, the account and tool are checked
@@ -94,7 +95,6 @@ export function createGmailReviewService(deps: ReviewDeps) {
       return { approvalId: earlier._id, status: earlier.status, expiresAt: earlier.expiresAt }
     }
     const provenanceStamp = input.provenanceStamp?.trim() ? input.provenanceStamp : undefined
-    let mail = normalizedMail
 
     if (provenanceStamp) {
       const stamped = checkMail({
@@ -108,8 +108,8 @@ export function createGmailReviewService(deps: ReviewDeps) {
           problem: stamped.problem,
         })
       }
-      mail = stamped.value
     }
+    const mail = normalizedMail
     const now = deps.now()
     const expiresAt = new Date(Math.min(now + REVIEW_TTL_MS, origin.exp * 1000))
 

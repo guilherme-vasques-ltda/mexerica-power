@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The Gmail review (MEP-805) as the server sends it. Everything from the server is
 // checked here before the panel shows it; a server that answers in another shape is
 // treated as one without the feature, and the panel stops asking.
@@ -12,6 +13,8 @@ export type PendingReview = {
   to: string
   subject: string
   body: string
+  /** Immutable provenance footer always appended on send (MEP-900). */
+  provenanceStamp?: string
   status: 'pending'
 }
 
@@ -56,7 +59,18 @@ const date = (value: unknown): value is string => text(value) && !Number.isNaN(D
 
 export function parsePendingReview(value: unknown): PendingReview | null {
   if (!isRecord(value)) return null
-  const { approvalId, kind, revision, expiresAt, from, to, subject, body, status } = value
+  const {
+    approvalId,
+    kind,
+    revision,
+    expiresAt,
+    from,
+    to,
+    subject,
+    body,
+    provenanceStamp,
+    status,
+  } = value
 
   if (
     !reviewIdOk(approvalId) ||
@@ -68,12 +82,24 @@ export function parsePendingReview(value: unknown): PendingReview | null {
     !text(to) ||
     !text(subject) ||
     !text(body) ||
+    (provenanceStamp !== undefined && !text(provenanceStamp)) ||
     status !== 'pending'
   ) {
     return null
   }
 
-  return { approvalId, kind, revision, expiresAt, from, to, subject, body, status }
+  return {
+    approvalId,
+    kind,
+    revision,
+    expiresAt,
+    from,
+    to,
+    subject,
+    body,
+    ...(provenanceStamp ? { provenanceStamp } : {}),
+    status,
+  }
 }
 
 export function parseReceipt(value: unknown): ReviewReceipt | null {

@@ -1,8 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { memoryReviewStore } from '@/lib/test/fake-gmail-review-store'
+import { testReviewSealer } from '@/lib/test/gmail-review-test-sealer'
 
 import { ReviewChanged, ReviewUnavailable } from './gmail-review-composio'
+import { openContent, sealContent } from './gmail-review-sealing'
 import { createGmailReviewService } from './gmail-review-service'
 
 import type { SendOutcome } from './gmail-review-composio'
@@ -801,7 +804,7 @@ describe('Gmail review provenance preservation and request idempotency (MEP-900)
     expect(replay).toEqual(first)
   })
 
-  test('edit_allow preserves persisted provenanceStamp in the final sent executionBody', async () => {
+  test('keeps editable body separate from provenanceStamp, seals stamp at rest, and appends it on allow and edit_allow', async () => {
     const svc = service()
     const created = await svc.propose({
       origin,
@@ -812,10 +815,20 @@ describe('Gmail review provenance preservation and request idempotency (MEP-900)
     })
     const stored = (await store.get(scope, created.approvalId))!
 
-    expect(stored.content?.body).toBe(`Rascunho\n\n${stamp}`)
+    // Editable body stays clean for Desktop UI; provenanceStamp is stored separately.
+    expect(stored.content?.body).toBe('Rascunho')
     expect(stored.provenanceStamp).toBe(stamp)
 
-    // Owner edits the message and strips the provenance footer — server re-applies it before send.
+    // Sealing hides BOTH content and provenanceStamp (requester identity) from stored document bytes.
+    const sealedDoc = sealContent(stored, testReviewSealer)
+    const serialized = JSON.stringify(sealedDoc)
+
+    expect(serialized).not.toContain('Rascunho')
+    expect(serialized).not.toContain('provenanceStamp')
+    expect(serialized).not.toContain('bot:session-1')
+    expect(openContent(sealedDoc, testReviewSealer).provenanceStamp).toBe(stamp)
+
+    // Owner edits the message (without touching the immutable footer) — server appends it before send.
     const decided = await svc.decide(
       scope,
       created.approvalId,
@@ -837,5 +850,28 @@ describe('Gmail review provenance preservation and request idempotency (MEP-900)
 
     expect(sentPayload.arguments.subject).toBe('Relatório final')
     expect(sentPayload.arguments.body).toBe(`Texto editado pelo dono\n\n${stamp}`)
+
+    // Plain allow also appends provenanceStamp on send.
+    const second = await svc.propose({
+      origin,
+      selection: null,
+      requestId: 'req-allow-stamp',
+      mail: { to: 'ana@example.test', subject: 'Oi', body: 'Corpo direto' },
+      provenanceStamp: stamp,
+    })
+    const storedSecond = (await store.get(scope, second.approvalId))!
+    const allowed = await svc.decide(
+      scope,
+      second.approvalId,
+      json({ revision: storedSecond.revision, decision: 'allow' }),
+    )
+
+    expect(allowed).toEqual({
+      status: 200,
+      body: { approvalId: second.approvalId, status: 'sent' },
+    })
+    const sentSecond = JSON.parse(sends[1]!.body) as { arguments: { body: string } }
+
+    expect(sentSecond.arguments.body).toBe(`Corpo direto\n\n${stamp}`)
   })
 })

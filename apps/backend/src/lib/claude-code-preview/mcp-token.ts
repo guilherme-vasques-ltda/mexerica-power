@@ -61,6 +61,8 @@ export type PreviewMcpClaims = {
   lim?: CredentialLimit
   /** Immutable server-resolved turn provenance (MEP-900). */
   prv?: TokenProvenance
+  /** Live ownerRequestId bound at turn start; invalidated on unsigned steer (MEP-900). */
+  req?: string
   iat: number
   exp: number
 }
@@ -100,8 +102,8 @@ export async function mintPreviewMcpToken(args: {
   /** Exchanged tokens: the credentials they may vend, and the matching resources. */
   credentialLimit?: CredentialLimit
   resources?: string[]
-  /** Immutable server-resolved turn provenance (MEP-900). */
   provenance?: TokenProvenance
+  ownerRequestId?: string
 }): Promise<string> {
   if (args.engine && !config.mexericaEngineEnabled) throw new Error('Engine unavailable')
   const origin = args.apiOrigin && args.apiOrigin.trim().replace(/\/$/u, '')
@@ -128,6 +130,7 @@ export async function mintPreviewMcpToken(args: {
     ...(actor ? { act: actor } : {}),
     ...(args.credentialLimit ? { lim: args.credentialLimit } : {}),
     ...(args.provenance ? { prv: args.provenance } : {}),
+    ...(args.ownerRequestId ? { req: args.ownerRequestId } : {}),
     iat: now,
     exp: args.expiresAt === undefined ? ttlExpiry : Math.min(ttlExpiry, args.expiresAt),
   }
@@ -249,6 +252,7 @@ export function verifyPreviewMcpToken(token: string, toolsPath?: string): Previe
     return null
   if (claims.lim !== undefined && !validLimit(claims.lim)) return null
   if (claims.prv !== undefined && !isTokenProvenance(claims.prv)) return null
+  if (claims.req !== undefined && (typeof claims.req !== 'string' || !claims.req)) return null
   if (typeof claims.sub !== 'string' || !claims.sub) return null
   // Tokens minted before the owner/actor split are same-principal tokens.
   // Normalize them here so a rolling deploy does not strand active turns.

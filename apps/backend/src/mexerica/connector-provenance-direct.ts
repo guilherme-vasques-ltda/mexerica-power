@@ -18,6 +18,7 @@ import type { ProvenanceFormat, ResolvedProvenance } from './connector-provenanc
 export type StampOutcome = {
   args: Record<string, unknown>
   stamped: boolean
+  stampedFields?: readonly string[]
   deferValidation?: boolean
 }
 
@@ -51,6 +52,7 @@ export function stampTextField(
   return {
     args: { ...args, [key]: appendProvenanceStamp(value, provenance, { format }) },
     stamped: true,
+    stampedFields: [key],
   }
 }
 
@@ -63,6 +65,7 @@ export function injectField(
   return {
     args: { ...args, [key]: appendProvenanceStamp('', provenance, { format }) },
     stamped: true,
+    stampedFields: [key],
   }
 }
 
@@ -85,6 +88,7 @@ export function stampBodyOrGraph(
         body: { ...value, content: appendProvenanceStamp(value.content, provenance, { format }) },
       },
       stamped: true,
+      stampedFields: ['body'],
     }
   }
 
@@ -119,6 +123,20 @@ function stampCalendarEventRecord(
   }
 }
 
+const UNSTAMPABLE_BATCH_OPS = new Set(['delete', 'remove', 'cancel', 'move'])
+
+function isStampableBatchEntry(entry: Record<string, unknown>): boolean {
+  for (const opKey of ['method', 'action', 'operation', 'type']) {
+    const raw = entry[opKey]
+
+    if (typeof raw === 'string' && UNSTAMPABLE_BATCH_OPS.has(raw.trim().toLowerCase())) {
+      return false
+    }
+  }
+
+  return true
+}
+
 function stampCalendarBatch(
   args: Record<string, unknown>,
   provenance: ResolvedProvenance,
@@ -126,26 +144,40 @@ function stampCalendarBatch(
   const listKey = ['events', 'items', 'requests'].find((key) => Array.isArray(args[key]))
   const entries = listKey ? (args[listKey] as unknown[]) : []
 
-  if (!listKey || entries.length === 0 || !entries.every(isRecord)) return { args, stamped: false }
+  if (
+    !listKey ||
+    entries.length === 0 ||
+    !entries.every((e): e is Record<string, unknown> => isRecord(e) && isStampableBatchEntry(e))
+  ) {
+    return { args, stamped: false }
+  }
 
   return {
     args: { ...args, [listKey]: entries.map((e) => stampCalendarEventRecord(e, provenance)) },
     stamped: true,
+    stampedFields: [listKey],
   }
 }
 
 function stampOutlookCalendarEvent(
-  tool: string,
   args: Record<string, unknown>,
   provenance: ResolvedProvenance,
 ): StampOutcome {
-  return (
-    stampBodyOrGraph(args, provenance) ??
-    stampTextField(args, 'description', provenance) ??
-    (tool.includes('CREATE')
-      ? injectField(args, 'body', provenance, resolveArgsFormat(args, ''))
-      : { args, stamped: true })
-  )
+  const existing =
+    stampBodyOrGraph(args, provenance) ?? stampTextField(args, 'description', provenance)
+
+  if (existing) return existing
+  const format = resolveArgsFormat(args, '')
+  const stamp = appendProvenanceStamp('', provenance, { format })
+
+  return {
+    args: {
+      ...args,
+      body: { contentType: format === 'html' ? 'HTML' : 'Text', content: stamp },
+    },
+    stamped: true,
+    stampedFields: ['body'],
+  }
 }
 
 export function stampCalendarArgs(
@@ -157,15 +189,17 @@ export function stampCalendarArgs(
     return stampTextField(args, 'text', provenance, 'text') ?? { args, stamped: false }
   }
   if (tool === 'GOOGLECALENDAR_BATCH_EVENTS') return stampCalendarBatch(args, provenance)
-  if (GCAL_CREATE_TOOLS.has(tool)) {
-    return { args: stampCalendarEventRecord(args, provenance), stamped: true }
+  if (GCAL_CREATE_TOOLS.has(tool) || GCAL_UPDATE_TOOLS.has(tool)) {
+    const stampedField =
+      isRecord(args.body) && typeof args.body.description === 'string' ? 'body' : 'description'
+
+    return {
+      args: stampCalendarEventRecord(args, provenance),
+      stamped: true,
+      stampedFields: [stampedField],
+    }
   }
-  if (GCAL_UPDATE_TOOLS.has(tool)) {
-    return typeof args.description === 'string' || tool === 'GOOGLECALENDAR_UPDATE_EVENT'
-      ? { args: stampCalendarEventRecord(args, provenance), stamped: true }
-      : { args, stamped: true }
-  }
-  if (OUTLOOK_CAL_EVENT_TOOLS.has(tool)) return stampOutlookCalendarEvent(tool, args, provenance)
+  if (OUTLOOK_CAL_EVENT_TOOLS.has(tool)) return stampOutlookCalendarEvent(args, provenance)
   if (OUTLOOK_CAL_COMMENT_TOOLS.has(tool)) {
     return (
       stampTextField(args, 'comment', provenance) ??
@@ -178,38 +212,24 @@ export function stampCalendarArgs(
 
 export type ProvenanceHandoutMetadata =
   | { kind: 'owner_direct'; stamp: null; htmlStamp: null; markdownStamp: null }
-  | {
-      kind: 'third_party' | 'automation'
-      stamp: string
-      htmlStamp: string
-      markdownStamp: string
-    }
+  | { kind: 'third_party' | 'automation'; stamp: string; htmlStamp: string; markdownStamp: string }
 
-/** Server-computed provenance metadata returned beside direct token handouts. */
-export function provenanceHandoutMetadata(
-  provenance: ResolvedProvenance,
-): ProvenanceHandoutMetadata {
-  if (provenance.kind === 'owner_direct') {
+export function provenanceHandoutMetadata(p: ResolvedProvenance): ProvenanceHandoutMetadata {
+  if (p.kind === 'owner_direct') {
     return { kind: 'owner_direct', stamp: null, htmlStamp: null, markdownStamp: null }
   }
 
   return {
-    kind: provenance.kind,
-    stamp: formatProvenanceStamp(provenance, 'text') ?? '',
-    htmlStamp: formatProvenanceStamp(provenance, 'html') ?? '',
-    markdownStamp: formatProvenanceStamp(provenance, 'markdown') ?? '',
+    kind: p.kind,
+    stamp: formatProvenanceStamp(p, 'text') ?? '',
+    htmlStamp: formatProvenanceStamp(p, 'html') ?? '',
+    markdownStamp: formatProvenanceStamp(p, 'markdown') ?? '',
   }
 }
 
-/**
- * Stamps a raw RFC 2822 / MIME Gmail message server-side before serialization/send.
- * Preserves headers intact, respects text/html vs text/plain Content-Type, and keeps CRLF framing.
- */
-export function stampDirectGmailMimeMessage(
-  rawMime: string,
-  provenance: ResolvedProvenance,
-): string {
-  if (provenance.kind === 'owner_direct') return rawMime
+/** Stamps a raw RFC 2822 / MIME Gmail message server-side, preserving headers and CRLF framing. */
+export function stampDirectGmailMimeMessage(rawMime: string, p: ResolvedProvenance): string {
+  if (p.kind === 'owner_direct') return rawMime
   const crlfSplit = rawMime.indexOf('\r\n\r\n')
   const lfSplit = rawMime.indexOf('\n\n')
   const usesCrlf = crlfSplit >= 0 && (lfSplit < 0 || crlfSplit <= lfSplit)
@@ -220,7 +240,7 @@ export function stampDirectGmailMimeMessage(
   const headers = rawMime.slice(0, splitIndex)
   const body = rawMime.slice(splitIndex + sep.length)
   const isHtml = /^content-type:\s*text\/html\b/imu.test(headers)
-  const stamped = appendProvenanceStamp(body, provenance, { format: isHtml ? 'html' : 'text' })
+  const stamped = appendProvenanceStamp(body, p, { format: isHtml ? 'html' : 'text' })
   const framed = usesCrlf ? stamped.replace(/\r?\n/gu, '\r\n') : stamped
 
   return `${headers}${sep}${framed}`

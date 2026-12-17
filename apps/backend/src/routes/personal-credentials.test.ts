@@ -582,14 +582,31 @@ const turn = (actor: string, humanTurn: boolean, teamId = TEAM) =>
     sessionId: 'conv-1',
     teamId,
     humanTurn,
+    ...(actor === 'owner' && humanTurn
+      ? { provenance: 'owner_direct' as const, ownerRequestId: 'owner-req-1' }
+      : {}),
   })
 
 // conv-1's selection, as the conversation document stores it.
-let conversation: { userId: string; teamId?: string; credentialAccess?: Doc } | null = null
+let conversation: {
+  userId: string
+  teamId?: string
+  credentialAccess?: Doc
+  claudeCodePreviewContext?: Doc
+} | null = null
 
 useAgentDb({
-  getConversationBySessionId: async (id) =>
-    bots.find((bot) => bot.sessionId === id) ?? conversation,
+  getConversationBySessionId: async (id) => {
+    const found = bots.find((bot) => bot.sessionId === id) ?? conversation
+
+    return found
+      ? {
+          teamId: TEAM,
+          claudeCodePreviewContext: { ownerRequestId: 'owner-req-1' },
+          ...found,
+        }
+      : null
+  },
 })
 
 describe('Google token handout', () => {
@@ -635,21 +652,27 @@ describe('Google token handout', () => {
     }
   })
 
-  test('the owner’s own and automated turns get the owner’s token', async () => {
-    for (const humanTurn of [true, false]) {
-      const res = await fetchToken('gmail', await turn('owner', humanTurn))
+  test('the owner’s own direct turn gets the owner’s token, while automated turns are blocked from raw write bearer handouts (MEP-900)', async () => {
+    const directRes = await fetchToken('gmail', await turn('owner', true))
 
-      expect(res.status).toBe(200)
-      expect(await res.json()).toMatchObject({ token: 'owner-mail', login: 'owner@example.com' })
-    }
-    // An agent's turn on the owner's behalf, e.g. a thread message.
-    expect(await (await fetchToken('gmail', await turn('teammate', false))).json()).toMatchObject({
+    expect(directRes.status).toBe(200)
+    expect(await directRes.json()).toMatchObject({
       token: 'owner-mail',
+      login: 'owner@example.com',
     })
+
+    // Automated and third-party turns must use server-side write proxies, never raw bearer tokens.
+    for (const bearer of [await turn('owner', false), await turn('teammate', false)]) {
+      const blocked = await fetchToken('gmail', bearer)
+
+      expect(blocked.status).toBe(403)
+      expect(await blocked.json()).toEqual({ code: 'provenance_stamp_required' })
+    }
   })
 
   test('each team’s conversations get that team’s grant', async () => {
     saved.push({ ...googleGrant('owner', 'gmail', 'owner-mail-b'), teamId: TEAM_B })
+    conversation = { ...conversation!, teamId: TEAM_B }
     const res = await fetchToken('gmail', await turn('owner', true, TEAM_B))
 
     expect(await res.json()).toMatchObject({ token: 'owner-mail-b' })
@@ -797,6 +820,9 @@ test('older clients keep using their original Gmail account and cannot overwrite
       sessionId: sid,
       teamId: team,
       humanTurn: true,
+      ...(actor === 'owner'
+        ? { provenance: 'owner_direct' as const, ownerRequestId: 'owner-req-1' }
+        : {}),
     })
 
     const query = id ? `?connectionId=${id}` : ''
@@ -943,10 +969,11 @@ describe('GitHub and Linear handout without a team binding', () => {
     expect(await res.json()).toEqual({ code: 'personal_credential_owner_only' })
   })
 
-  test('an automated turn uses the owner’s grant, never the actor’s', async () => {
+  test('an automated turn cannot receive a raw write bearer token and must use server-side write proxies (MEP-900)', async () => {
     const res = await fetchToken('github', await turn('teammate', false))
 
-    expect(await res.json()).toMatchObject({ token: 'owner-gh' })
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ code: 'provenance_stamp_required' })
   })
 
   test('nothing without the conversation’s selection', async () => {
@@ -991,10 +1018,11 @@ describe('GitHub and Linear handout without a team binding', () => {
     expect(await res.json()).toEqual({ code: 'personal_credential_not_connected' })
   })
 
-  test('attaches server-computed provenance metadata on Linear and GitHub token handouts (MEP-900)', async () => {
+  test('allows direct owner token handouts with owner_direct provenance and blocks non-direct handouts fail-closed (MEP-900)', async () => {
     conversation = {
       userId: 'owner',
       teamId: TEAM,
+      claudeCodePreviewContext: { ownerRequestId: 'owner-req-1' },
       credentialAccess: { personalCredentialIds: ['github', 'linear'] },
     }
     const directToken = await mintPreviewMcpToken({
@@ -1005,6 +1033,7 @@ describe('GitHub and Linear handout without a team binding', () => {
       teamId: TEAM,
       humanTurn: true,
       provenance: 'owner_direct',
+      ownerRequestId: 'owner-req-1',
     })
     const directRes = await fetchToken('linear', directToken)
 
@@ -1014,19 +1043,16 @@ describe('GitHub and Linear handout without a team binding', () => {
       provenance: { kind: 'owner_direct', stamp: null, htmlStamp: null, markdownStamp: null },
     })
 
-    // Automated turns and conversations missing team proof fail closed with server-computed stamps.
+    // Automated turns and pre-steer tokens whose ownerRequestId was cleared are blocked fail-closed.
     const automatedRes = await fetchToken('github', await turn('owner', false))
 
-    expect(automatedRes.status).toBe(200)
-    expect(await automatedRes.json()).toMatchObject({
-      token: 'owner-gh',
-      provenance: {
-        kind: 'automation',
-        stamp: '---\nTriggered automatically via Mexerica bot "bot:conv-1" (trigger)',
-        htmlStamp:
-          '<p data-mexerica-provenance="v1">Triggered automatically via Mexerica bot &quot;bot:conv-1&quot; (trigger)</p>',
-        markdownStamp: '---\nTriggered automatically via Mexerica bot "bot:conv-1" \\(trigger\\)',
-      },
-    })
+    expect(automatedRes.status).toBe(403)
+    expect(await automatedRes.json()).toEqual({ code: 'provenance_stamp_required' })
+
+    conversation = { ...conversation, claudeCodePreviewContext: {} }
+    const afterSteerRes = await fetchToken('linear', directToken)
+
+    expect(afterSteerRes.status).toBe(403)
+    expect(await afterSteerRes.json()).toEqual({ code: 'provenance_stamp_required' })
   })
 })

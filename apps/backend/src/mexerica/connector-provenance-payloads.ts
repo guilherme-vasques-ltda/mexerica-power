@@ -36,16 +36,15 @@ function applyCalendarProvenance(
   provenance: ResolvedProvenance,
 ) {
   const next = { ...target }
+  const calFmt = (text: string) =>
+    detectProvenanceFormat(next.isHtml, text) === 'html' ? 'html' : 'calendar'
 
   if (typeof next.body === 'string' && next.body.trim()) {
-    const format = detectProvenanceFormat(next.isHtml, next.body) === 'html' ? 'html' : 'calendar'
-
-    next.body = appendProvenanceStamp(next.body, provenance, { format })
+    next.body = appendProvenanceStamp(next.body, provenance, { format: calFmt(next.body) })
   } else if (typeof next.description === 'string') {
-    const format =
-      detectProvenanceFormat(next.isHtml, next.description) === 'html' ? 'html' : 'calendar'
-
-    next.description = appendProvenanceStamp(next.description, provenance, { format })
+    next.description = appendProvenanceStamp(next.description, provenance, {
+      format: calFmt(next.description),
+    })
   }
 
   return next
@@ -129,22 +128,17 @@ function stampGmailArgs(
     )
   }
   if (tool === 'GMAIL_FORWARD_MESSAGE') {
-    if (typeof args.additional_text === 'string') {
-      const format = resolveArgsFormat(args, args.additional_text)
+    const existing = typeof args.additional_text === 'string' ? args.additional_text : ''
+    const format = resolveArgsFormat(args, existing)
 
-      return {
-        args: {
-          ...args,
-          additional_text: appendProvenanceStamp(args.additional_text, provenance, { format }),
-        },
-        stamped: true,
-      }
+    return {
+      args: {
+        ...args,
+        additional_text: appendProvenanceStamp(existing, provenance, { format }),
+      },
+      stamped: true,
+      stampedFields: ['additional_text'],
     }
-
-    return (
-      firstStamped(args, ['body', 'message_body'], provenance) ??
-      injectField(args, 'additional_text', provenance, resolveArgsFormat(args, ''))
-    )
   }
   if (!GMAIL_BODY_TOOLS.has(tool)) return null
 
@@ -164,7 +158,11 @@ function stampOutlookMessageArgs(
   const html = stampTextField(args, 'html_body', provenance, 'html')
   const text = stampTextField(html?.args ?? args, 'text_body', provenance, 'text')
 
-  if (html || text) return { args: text?.args ?? html?.args ?? args, stamped: true }
+  if (html || text) {
+    const fields = [...(html ? ['html_body'] : []), ...(text ? ['text_body'] : [])]
+
+    return { args: text?.args ?? html?.args ?? args, stamped: true, stampedFields: fields }
+  }
   const body = stampBodyOrGraph(args, provenance)
 
   if (body) return body
@@ -249,35 +247,48 @@ export function stampComposioToolArguments(
   args: Record<string, unknown>,
   provenance: ResolvedProvenance,
 ): Record<string, unknown> {
-  if (provenance.kind === 'owner_direct') return args
-
-  return runComposioAdapter(tool, args, provenance)?.args ?? args
+  return provenance.kind === 'owner_direct'
+    ? args
+    : (runComposioAdapter(tool, args, provenance)?.args ?? args)
 }
 
-export function enforceComposioToolProvenance(
+export type EnforcedComposioProvenance = {
+  arguments: Record<string, unknown>
+  requireSchema: boolean
+  stampedFields: readonly string[]
+}
+
+const blockedError = (message: string) => new AppError(403, 'provenance_stamp_required', message)
+
+export function enforceComposioToolProvenanceWithFields(
   tool: string,
   args: Record<string, unknown>,
   provenance: ResolvedProvenance,
-): Record<string, unknown> {
+): EnforcedComposioProvenance {
   const action = classifyComposioToolProvenance(tool)
 
-  if (provenance.kind === 'owner_direct' || action === 'read_only') return args
+  if (provenance.kind === 'owner_direct' || action === 'read_only') {
+    return { arguments: args, requireSchema: false, stampedFields: [] }
+  }
   if (action === 'block_non_direct') {
-    throw new AppError(
-      403,
-      'provenance_stamp_required',
-      `${tool} cannot run in an automated or third-party turn without deterministic provenance stamping`,
-    )
+    throw blockedError(`${tool} cannot run in a non-direct turn without deterministic provenance`)
   }
   const outcome = runComposioAdapter(tool, args, provenance)
 
   if (!outcome || (!outcome.stamped && !outcome.deferValidation)) {
-    throw new AppError(
-      403,
-      'provenance_stamp_required',
-      `${tool} requires a stampable text field in an automated or third-party turn`,
-    )
+    throw blockedError(`${tool} requires a stampable text field in a non-direct turn`)
   }
 
-  return outcome.args
+  return {
+    arguments: outcome.args,
+    requireSchema: outcome.stamped,
+    stampedFields: outcome.stampedFields ?? [],
+  }
 }
+
+export const enforceComposioToolProvenance = (
+  tool: string,
+  args: Record<string, unknown>,
+  provenance: ResolvedProvenance,
+): Record<string, unknown> =>
+  enforceComposioToolProvenanceWithFields(tool, args, provenance).arguments

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The shapes of a Gmail review (MEP-805), as the store keeps them.
 import type { GMAIL_SEND_KIND, MailContent } from './approval-edit'
 import type { ReviewSnapshot } from './gmail-review-snapshot'

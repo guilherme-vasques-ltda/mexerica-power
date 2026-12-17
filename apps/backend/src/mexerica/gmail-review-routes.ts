@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The owner's side of the Gmail review (MEP-805), under /agent: list and read the
 // proposals of their own live conversation, and decide one. Only a person signed in
 // with a session may call these: no CLI token (personal ones included), agent token,
@@ -79,6 +80,7 @@ const pendingView = (review: GmailReview) => ({
   to: review.content?.to ?? '',
   subject: review.content?.subject ?? '',
   body: review.content?.body ?? '',
+  ...(review.provenanceStamp ? { provenanceStamp: review.provenanceStamp } : {}),
   status: 'pending' as const,
 })
 

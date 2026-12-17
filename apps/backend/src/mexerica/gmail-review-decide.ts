@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Deciding a reviewed Gmail message (MEP-805): reject, approve or edit and approve.
 // One conditional write picks the winner; only the winner checks the account and the
 // tool again and sends, once. A decision that loses, or cannot be confirmed, sends nothing.

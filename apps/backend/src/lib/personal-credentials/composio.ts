@@ -6,6 +6,7 @@
 // its own server-side API key. https://docs.composio.dev/docs/authenticating-users
 import { composioAuthConfigId, composioRequest as call } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
+import { assertComposioProvenanceSchema } from '@/mexerica/connector-provenance-tools'
 import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
 import { personalCredentialPendingOAuth } from '@/models'
 
@@ -141,8 +142,14 @@ export async function executeComposioTool(args: {
   connectedAccountId: string
   composioUserId: string
   arguments: Record<string, unknown>
+  requireSchema?: boolean
+  requiredDeclaredFields?: readonly string[]
 }): Promise<ComposioResult> {
   const declared = await toolArguments(args.tool)
+
+  if (args.requireSchema) {
+    assertComposioProvenanceSchema(args.tool, declared, args.requiredDeclaredFields)
+  }
   const unknown = declared ? Object.keys(args.arguments).filter((k) => !declared.has(k)) : []
 
   if (declared && unknown.length > 0) {

@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Single source of truth for Composio tool write classification (MEP-900).
+import { AppError } from '@/lib/errors'
+
 export type ComposioProvenanceAction = 'read_only' | 'stamp' | 'block_non_direct'
 
 export const READ_ONLY_COMPOSIO_TOOLS = new Set([
@@ -32,16 +34,13 @@ export const READ_ONLY_COMPOSIO_TOOLS = new Set([
   'GMAIL_MOVE_TO_TRASH',
   'GMAIL_PATCH_LABEL',
   'GMAIL_UNTRASH_MESSAGE',
-  // Google Calendar reads & structural operations without outbound prose.
-  'GOOGLECALENDAR_DELETE_EVENT',
+  // Google Calendar reads (deletes/moves/attendee removals can notify guests -> block_non_direct).
   'GOOGLECALENDAR_EVENTS_GET',
   'GOOGLECALENDAR_EVENTS_INSTANCES',
   'GOOGLECALENDAR_EVENTS_LIST',
-  'GOOGLECALENDAR_EVENTS_MOVE',
   'GOOGLECALENDAR_FIND_EVENT',
   'GOOGLECALENDAR_GET_CURRENT_DATE_TIME',
   'GOOGLECALENDAR_GET_CURRENT_USER',
-  'GOOGLECALENDAR_REMOVE_ATTENDEE',
   'GOOGLECALENDAR_SYNC_EVENTS',
   // Google Drive reads.
   'GOOGLEDRIVE_DOWNLOAD_FILE',
@@ -58,8 +57,7 @@ export const READ_ONLY_COMPOSIO_TOOLS = new Set([
   'GOOGLEDRIVE_LIST_FILES',
   'GOOGLEDRIVE_LIST_REVISIONS',
   'GOOGLEDRIVE_LIST_SHARED_DRIVES',
-  // Outlook Mail reads & folder management.
-  'OUTLOOK_ADD_MAIL_ATTACHMENT',
+  // Outlook Mail reads & folder management (draft attachment mutations -> block_non_direct).
   'OUTLOOK_BATCH_MOVE_MESSAGES',
   'OUTLOOK_BATCH_UPDATE_MESSAGES',
   'OUTLOOK_CREATE_MAIL_FOLDER',
@@ -80,9 +78,7 @@ export const READ_ONLY_COMPOSIO_TOOLS = new Set([
   'OUTLOOK_SEARCH_EMAILS',
   'OUTLOOK_SEARCH_MESSAGES',
   'OUTLOOK_SEARCH_PEOPLE',
-  // Outlook Calendar reads & deletes.
-  'OUTLOOK_DELETE_CALENDAR_EVENT',
-  'OUTLOOK_DELETE_EVENT',
+  // Outlook Calendar reads (deletes can notify attendees -> block_non_direct).
   'OUTLOOK_GET_CALENDAR',
   'OUTLOOK_GET_CALENDAR_EVENT',
   'OUTLOOK_GET_CALENDAR_SCHEDULE',
@@ -235,4 +231,28 @@ export function classifyComposioToolProvenance(tool: string): ComposioProvenance
 
 export function isProvenanceStampedComposioTool(tool: string): boolean {
   return ALL_STAMPED_COMPOSIO_TOOLS.has(tool)
+}
+
+/** Fail-closed schema verification before dispatching a stamped non-direct Composio write. */
+export function assertComposioProvenanceSchema(
+  tool: string,
+  declared: ReadonlySet<string> | null,
+  requiredFields: readonly string[] | undefined,
+): void {
+  if (!declared) {
+    throw new AppError(
+      503,
+      'provenance_schema_unavailable',
+      `Could not verify ${tool} argument schema required for provenance stamping`,
+    )
+  }
+  const missing = (requiredFields ?? []).filter((f) => !declared.has(f))
+
+  if (missing.length > 0) {
+    throw new AppError(
+      403,
+      'provenance_stamp_required',
+      `${tool} does not declare stamped provenance field(s): ${missing.join(', ')}`,
+    )
+  }
 }

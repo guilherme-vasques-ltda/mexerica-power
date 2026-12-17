@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
+import { SCHEDULED_WORK_SENDER, systemSender } from '@/lib/agent/message-system-sender'
 import { AppError } from '@/lib/errors'
 
 import {
@@ -30,12 +31,17 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
       humanTurn: true,
       expectedTeamId: 'team-1',
       tokenProvenance: 'owner_direct',
+      ownerRequestId: 'msg-1',
       conversation: {
         sessionId: 'conv-1',
         userId: 'owner-1',
         teamId: 'team-1',
         metadata: { source: 'app' },
-        claudeCodePreviewContext: { activeTurnOrigin: 'user', activeTurnHuman: true },
+        claudeCodePreviewContext: {
+          activeTurnOrigin: 'user',
+          activeTurnHuman: true,
+          ownerRequestId: 'msg-1',
+        },
       },
     })
 
@@ -51,34 +57,49 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
     })
   })
 
-  test('fails closed to automation when conversation read fails, is missing, archived or mismatched', () => {
+  test('fails closed to automation when prv/ownerRequestId is missing, invalidated by steer, or conversation read fails', () => {
+    const activeConv = {
+      sessionId: 'conv-1',
+      userId: 'owner-1',
+      teamId: 'team-1',
+      metadata: { source: 'app' },
+      claudeCodePreviewContext: { ownerRequestId: 'msg-1' },
+    }
     const cases = [
-      { conversation: null, expectedTeamId: 'team-1' },
+      // Missing prv claim fails closed even if conversation looks direct.
+      { tokenProvenance: null, ownerRequestId: 'msg-1', conversation: activeConv },
+      // Missing ownerRequestId in JWT fails closed.
+      { tokenProvenance: 'owner_direct' as const, ownerRequestId: null, conversation: activeConv },
+      // Unsigned steer clears ownerRequestId on conversation -> pre-steer JWT fails closed!
       {
-        conversation: { sessionId: 'conv-1', userId: 'other', teamId: 'team-1' },
-        expectedTeamId: 'team-1',
+        tokenProvenance: 'owner_direct' as const,
+        ownerRequestId: 'msg-1',
+        conversation: { ...activeConv, claudeCodePreviewContext: {} },
       },
       {
-        conversation: { sessionId: 'conv-1', userId: 'owner-1', teamId: 'wrong-team' },
-        expectedTeamId: 'team-1',
+        tokenProvenance: 'owner_direct' as const,
+        ownerRequestId: 'msg-1',
+        conversation: null,
       },
       {
-        conversation: {
-          sessionId: 'conv-1',
-          userId: 'owner-1',
-          teamId: 'team-1',
-          archivedAt: new Date(),
-        },
-        expectedTeamId: 'team-1',
+        tokenProvenance: 'owner_direct' as const,
+        ownerRequestId: 'msg-1',
+        conversation: { ...activeConv, userId: 'other' },
       },
       {
-        conversation: {
-          sessionId: 'conv-1',
-          userId: 'owner-1',
-          teamId: 'team-1',
-          metadata: { source: 'unknown-bridge' },
-        },
-        expectedTeamId: 'team-1',
+        tokenProvenance: 'owner_direct' as const,
+        ownerRequestId: 'msg-1',
+        conversation: { ...activeConv, teamId: 'wrong-team' },
+      },
+      {
+        tokenProvenance: 'owner_direct' as const,
+        ownerRequestId: 'msg-1',
+        conversation: { ...activeConv, archivedAt: new Date() },
+      },
+      {
+        tokenProvenance: 'owner_direct' as const,
+        ownerRequestId: 'msg-1',
+        conversation: { ...activeConv, metadata: { source: 'unknown-bridge' } },
       },
     ]
 
@@ -87,6 +108,7 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
         ownerUserId: 'owner-1',
         actorUserId: 'owner-1',
         humanTurn: true,
+        expectedTeamId: 'team-1',
         botSessionId: 'conv-1',
         ...c,
       })
@@ -211,15 +233,32 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
       ),
     ).toBe('delegation')
 
-    // Reminder task detected via incoming message ID reminder-task-* (not activeTurnKey).
+    // Reminder task detected strictly via server-issued system sender metadata (never raw message ID).
     expect(
       resolveTurnProvenanceToken(
         { userId: 'owner', origin: 'trigger', turnSource: 'agent.resource' },
         cleanConv,
-        [{ id: 'reminder-task-66c1', role: 'user', parts: [{ type: 'text', text: 'do X' }] }],
+        [
+          {
+            id: 'reminder-task-66c1',
+            role: 'user',
+            metadata: systemSender(`${SCHEDULED_WORK_SENDER}66c1`, 'Scheduled work'),
+            parts: [{ type: 'text', text: 'do X' }],
+          },
+        ],
         [],
       ),
     ).toBe('reminder_task')
+
+    // Client-supplied message ID prefix without server metadata does NOT spoof reminder_task.
+    expect(
+      resolveTurnProvenanceToken(
+        { userId: 'owner', actorUserId: 'owner', origin: 'user', humanTurn: true, signedIn: true },
+        cleanConv,
+        [{ id: 'reminder-task-fake', role: 'user', parts: [{ type: 'text', text: 'spoof' }] }],
+        [],
+      ),
+    ).toBe('owner_direct')
 
     // Webhook trigger kind produces webhook.
     expect(
@@ -261,16 +300,26 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
 
     expect(appendProvenanceStamp(htmlOnce, thirdParty, { format: 'html' })).toBe(htmlOnce)
 
-    // Forged stamp hidden inside an unclosed HTML comment or display:none MUST NOT bypass stamping.
+    // Unclosed HTML comments or open hiding containers (including nested tags) MUST be rejected,
+    // never appended inside an invisible context.
     const realStamp = formatProvenanceStamp(thirdParty, 'html')!
-    const commentBypass = `<p>Hi</p><!--\n${realStamp}`
-    const hiddenBypass = `<p>Hi</p><div style="display:none">\n${realStamp}`
 
-    expect(appendProvenanceStamp(commentBypass, thirdParty, { format: 'html' })).toBe(
-      `${commentBypass}\n${realStamp}`,
-    )
-    expect(appendProvenanceStamp(hiddenBypass, thirdParty, { format: 'html' })).toBe(
-      `${hiddenBypass}\n${realStamp}`,
+    for (const unsafeHtml of [
+      `<p>Hi</p><!--\n${realStamp}`,
+      `<p>Hi</p><div style="display:none">\n${realStamp}`,
+      `<p>Hi</p><div style="display:none"><div>inner</div>`,
+      `<p>Hi</p><style>.x{display:none}`,
+    ]) {
+      expect(() => appendProvenanceStamp(unsafeHtml, thirdParty, { format: 'html' })).toThrow(
+        AppError,
+      )
+    }
+
+    // Properly closed hiding container before visible body succeeds and appends visibly.
+    const closedHidden = '<div style="display:none">preheader</div><p>Hello</p>'
+
+    expect(appendProvenanceStamp(closedHidden, thirdParty, { format: 'html' })).toBe(
+      `${closedHidden}\n${realStamp}`,
     )
   })
 
@@ -337,6 +386,12 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
     expect(classifyComposioToolProvenance('ONE_DRIVE_ONEDRIVE_CREATE_TEXT_FILE')).toBe('stamp')
     expect(classifyComposioToolProvenance('GMAIL_SEND_DRAFT')).toBe('block_non_direct')
     expect(classifyComposioToolProvenance('OUTLOOK_SEND_DRAFT')).toBe('block_non_direct')
+    expect(classifyComposioToolProvenance('OUTLOOK_ADD_MAIL_ATTACHMENT')).toBe('block_non_direct')
+    expect(classifyComposioToolProvenance('GOOGLECALENDAR_DELETE_EVENT')).toBe('block_non_direct')
+    expect(classifyComposioToolProvenance('GOOGLECALENDAR_REMOVE_ATTENDEE')).toBe(
+      'block_non_direct',
+    )
+    expect(classifyComposioToolProvenance('OUTLOOK_DELETE_EVENT')).toBe('block_non_direct')
     expect(classifyComposioToolProvenance('ONE_DRIVE_ONEDRIVE_UPLOAD_FILE')).toBe(
       'block_non_direct',
     )
@@ -344,8 +399,8 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
     expect(isProvenanceStampedComposioTool('GMAIL_SEND_DRAFT')).toBe(false)
   })
 
-  test('handles GMAIL_FORWARD_MESSAGE additional_text, attachment-only sends, Calendar quick-add/batch, Drive/OneDrive and both Outlook body shapes', () => {
-    // GMAIL_FORWARD_MESSAGE uses additional_text
+  test('handles GMAIL_FORWARD_MESSAGE additional_text, attachment-only sends, Calendar patch/quick-add/batch, Drive/OneDrive and Outlook Mail vs Calendar schemas', () => {
+    // GMAIL_FORWARD_MESSAGE always stamps additional_text (never falls back to unconsumed body).
     expect(
       enforceComposioToolProvenance(
         'GMAIL_FORWARD_MESSAGE',
@@ -356,6 +411,17 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
       message_id: 'm1',
       recipient_email: 'x@y.test',
       additional_text: `FYI\n\n${plainStamp}`,
+    })
+    expect(
+      enforceComposioToolProvenance(
+        'GMAIL_FORWARD_MESSAGE',
+        { message_id: 'm1', recipient_email: 'x@y.test' },
+        auto,
+      ),
+    ).toEqual({
+      message_id: 'm1',
+      recipient_email: 'x@y.test',
+      additional_text: plainStamp,
     })
 
     // Attachment-only Gmail send injects body with stamp
@@ -371,7 +437,17 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
       body: plainStamp,
     })
 
-    // Calendar QUICK_ADD & BATCH_EVENTS
+    // Calendar PATCH (even without description), QUICK_ADD & BATCH_EVENTS
+    const calStamp = formatProvenanceStamp(auto, 'calendar') ?? ''
+
+    expect(
+      enforceComposioToolProvenance(
+        'GOOGLECALENDAR_PATCH_EVENT',
+        { event_id: 'e1', summary: 'Moved' },
+        auto,
+      ),
+    ).toEqual({ event_id: 'e1', summary: 'Moved', description: calStamp })
+
     expect(
       enforceComposioToolProvenance(
         'GOOGLECALENDAR_QUICK_ADD',
@@ -379,8 +455,6 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
         auto,
       ),
     ).toEqual({ text: `Sync tomorrow 10am\n\n${plainStamp}` })
-
-    const calStamp = formatProvenanceStamp(auto, 'calendar') ?? ''
 
     expect(
       enforceComposioToolProvenance(
@@ -395,7 +469,7 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
       ],
     })
 
-    // Outlook flat schema { body: string, is_html: boolean } AND Graph object schema
+    // Outlook Mail flat schema { body: string, is_html: boolean }
     expect(
       stampComposioToolArguments(
         'OUTLOOK_CREATE_DRAFT',
@@ -404,15 +478,29 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
       ),
     ).toEqual({ subject: 'Flat', body: `<p>Hi</p>\n${htmlStamp}`, is_html: true })
 
+    // Outlook Calendar create/update without body injects Graph ItemBody object { contentType, content }
     expect(
-      stampComposioToolArguments(
-        'OUTLOOK_CREATE_DRAFT',
-        { subject: 'Graph', body: { contentType: 'HTML', content: '<p>Hi</p>' } },
+      enforceComposioToolProvenance(
+        'OUTLOOK_CREATE_CALENDAR_EVENT',
+        { subject: 'Sync', start: { dateTime: '2026-12-20T10:00:00Z' } },
         auto,
       ),
     ).toEqual({
-      subject: 'Graph',
-      body: { contentType: 'HTML', content: `<p>Hi</p>\n${htmlStamp}` },
+      subject: 'Sync',
+      start: { dateTime: '2026-12-20T10:00:00Z' },
+      body: { contentType: 'Text', content: plainStamp },
+    })
+
+    expect(
+      enforceComposioToolProvenance(
+        'OUTLOOK_UPDATE_CALENDAR_EVENT',
+        { event_id: 'ev-1', subject: 'Rescheduled' },
+        auto,
+      ),
+    ).toEqual({
+      event_id: 'ev-1',
+      subject: 'Rescheduled',
+      body: { contentType: 'Text', content: plainStamp },
     })
 
     // Drive comment + OneDrive text file
@@ -433,13 +521,19 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
     ).toEqual({ name: 'note.txt', content: `Summary\n\n${plainStamp}` })
   })
 
-  test('blocks GMAIL_SEND_DRAFT, OUTLOOK_SEND_DRAFT, unstampable batch/upload and unknown slugs fail-closed', () => {
+  test('blocks GMAIL_SEND_DRAFT, OUTLOOK_SEND_DRAFT, guest-notifying deletes, unstampable batch/upload and unknown slugs fail-closed', () => {
     for (const [tool, args] of [
       ['GMAIL_SEND_DRAFT', { draft_id: 'd1' }],
       ['OUTLOOK_SEND_DRAFT', { draft_id: 'd2' }],
+      ['GOOGLECALENDAR_DELETE_EVENT', { event_id: 'e1' }],
+      ['OUTLOOK_DELETE_EVENT', { event_id: 'e2' }],
       ['ONE_DRIVE_ONEDRIVE_UPLOAD_FILE', { file: 'bin' }],
       ['GMAIL_UNCLASSIFIED_WRITE', { foo: 'bar' }],
       ['GOOGLECALENDAR_BATCH_EVENTS', { events: [] }],
+      [
+        'GOOGLECALENDAR_BATCH_EVENTS',
+        { events: [{ summary: 'OK' }, { method: 'DELETE', eventId: 'e1' }] },
+      ],
     ] as const) {
       expect(() => enforceComposioToolProvenance(tool, { ...args }, auto)).toThrow(AppError)
     }

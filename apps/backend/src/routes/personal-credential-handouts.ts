@@ -24,10 +24,11 @@ import { assertOlderRecordCurrent } from '@/mexerica/composio-google-migrated'
 import { enforcePersonalConnectionPolicy } from '@/mexerica/connection-policy-store'
 import {
   classifyComposioToolProvenance,
-  enforceComposioToolProvenance,
+  enforceComposioToolProvenanceWithFields,
   provenanceHandoutMetadata,
   resolveProvenanceForClaims,
 } from '@/mexerica/connector-provenance'
+import { directConnectorWriteRoutes } from '@/mexerica/direct-connector-write-routes'
 import { createGmailReviewProposalRoutes } from '@/mexerica/gmail-review-proposal-routes'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { mailDispatchError, sanitizeMailResult } from '@/mexerica/mail-sanitize'
@@ -65,6 +66,23 @@ const handedOut = (
   provenance,
 })
 
+const requireDirectTokenHandout = (
+  providerName: string,
+  provenance: Awaited<ReturnType<typeof resolveProvenanceForClaims>>,
+) => {
+  if (provenance.kind !== 'owner_direct') {
+    throw new AppError(
+      403,
+      'provenance_stamp_required',
+      `Direct ${providerName} bearer tokens with write scope are not handed out in automated or third-party turns; use the server-side write endpoint so provenance is stamped on the server.`,
+    )
+  }
+
+  return provenanceHandoutMetadata(provenance)
+}
+
+personalCredentialTokenRoutes.route('/', directConnectorWriteRoutes)
+
 personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
   const provider = c.req.param('provider')
   const authorization = c.req.header('Authorization') ?? ''
@@ -74,7 +92,10 @@ personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
     const personal = await personalOwnToken(claims.own, provider, c.req.query('connectionId'))
 
     if (!personal) throw notConnected(NAMES[provider])
-    const provenance = provenanceHandoutMetadata(await resolveProvenanceForClaims(claims))
+    const provenance = requireDirectTokenHandout(
+      NAMES[provider],
+      await resolveProvenanceForClaims(claims),
+    )
 
     // In the shape each skill's setup script already reads for the team handout.
     if (provider === 'linear')
@@ -125,7 +146,10 @@ personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
   const personal = credential && (await personalGoogleTokenOf(credential))
 
   if (!personal) throw notConnected(NAMES[provider])
-  const provenance = provenanceHandoutMetadata(await resolveProvenanceForClaims(claims))
+  const provenance = requireDirectTokenHandout(
+    NAMES[provider],
+    await resolveProvenanceForClaims(claims),
+  )
 
   return c.json(handedOut(personal, provenance))
 })
@@ -170,17 +194,23 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   await enforcePersonalConnectionPolicy(claims, credential)
   await assertOlderRecordCurrent(credential)
 
-  const stampedArguments =
+  const enforced =
     classifyComposioToolProvenance(tool) === 'read_only'
-      ? args
-      : enforceComposioToolProvenance(tool, args, await resolveProvenanceForClaims(claims))
+      ? { arguments: args, requireSchema: false, stampedFields: [] as readonly string[] }
+      : enforceComposioToolProvenanceWithFields(
+          tool,
+          args,
+          await resolveProvenanceForClaims(claims),
+        )
 
   const source: MailSource = { channel: 'personal', toolkit: provider, action: tool }
   const raw = await executeComposioTool({
     tool,
     connectedAccountId: credential.composioAccountId,
     composioUserId: composioUserId(claims.tid, claims.own),
-    arguments: stampedArguments,
+    arguments: enforced.arguments,
+    requireSchema: enforced.requireSchema,
+    requiredDeclaredFields: enforced.stampedFields,
   }).catch((error: unknown) => {
     throw mailDispatchError(source, error)
   })

@@ -31,6 +31,7 @@ export type TurnProvenanceArgs = {
   origin: 'user' | 'trigger'
   humanTurn?: boolean
   signedIn?: boolean
+  resume?: unknown
   queued?: { id: string; chat?: { signedIn?: true } }
   scheduledTriggerId?: string
   channelTurn?: boolean
@@ -74,11 +75,14 @@ export function originFromSource(source: string | undefined): AutomationProvenan
   return 'trigger'
 }
 
-function isReminderMessage(message: { id: string; metadata?: unknown }): boolean {
-  if (message.id.startsWith('reminder-task-')) return true
-  const senderId = parseMessageMetadata(message.metadata)?.sender.id ?? ''
+function isReminderMessage(message: { metadata?: unknown }): boolean {
+  const meta = parseMessageMetadata(message.metadata)
 
-  return senderId.startsWith(SCHEDULED_WORK_SENDER) || senderId.startsWith('reminder:')
+  return (
+    meta?.source === 'agent.resource' &&
+    meta.sender.type === 'system' &&
+    meta.sender.id.startsWith(SCHEDULED_WORK_SENDER)
+  )
 }
 
 function messageExternalOrigin(
@@ -142,6 +146,27 @@ function isTriggerTurn(
   )
 }
 
+/** Returns the live `ownerRequestId` bound to this turn when typed directly by the signed-in owner. */
+export function resolveTurnOwnerRequestId(
+  args: TurnProvenanceArgs,
+  inputs: readonly UIMessage[],
+  carried: readonly PendingUserMessage[],
+): string | undefined {
+  if (
+    args.signedIn !== true ||
+    args.humanTurn !== true ||
+    Boolean(args.resume) ||
+    args.origin !== 'user' ||
+    (args.actorUserId ?? args.userId) !== args.userId ||
+    carried.length > 0
+  ) {
+    return undefined
+  }
+  const last = inputs.at(-1)
+
+  return last?.role === 'user' && last.id ? last.id : undefined
+}
+
 function isDirectOwnerTurn(
   args: TurnProvenanceArgs,
   conversation: ProvenanceConversationSnapshot | null,
@@ -149,7 +174,7 @@ function isDirectOwnerTurn(
   carried: readonly PendingUserMessage[],
 ): boolean {
   if (!conversation || conversation.archivedAt || conversation.userId !== args.userId) return false
-  if ((args.actorUserId ?? args.userId) !== args.userId || carried.length > 0) return false
+  if (!resolveTurnOwnerRequestId(args, inputs, carried)) return false
   if (originFromSource(conversation.metadata?.source) !== null) return false
 
   return personsOwnTurn(

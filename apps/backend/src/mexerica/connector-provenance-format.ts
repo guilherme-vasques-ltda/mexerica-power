@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Pure formatting, sanitization, escaping and anti-spoofing idempotent stamping (MEP-900).
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
+import { AppError } from '@/lib/errors'
 
 export type AutomationProvenanceOrigin =
   'trigger' | 'webhook' | 'reminder_task' | 'external_channel' | 'delegation'
@@ -67,7 +68,7 @@ const HTML_TAG_NAMES = new Set([
   'i',
 ])
 const HIDING_BLOCK_TAGS = new Set(['style', 'script', 'template', 'noscript'])
-const OPEN_HTML_TAG = /<([a-z][a-z0-9]*)\b([^>]*)>/giu
+const ANY_HTML_TAG = /<(\/?)([a-z][a-z0-9]*)\b([^>]*)>/giu
 const HIDDEN_ATTR = /\bhidden\b/iu
 const HIDDEN_DISPLAY = /display\s*:\s*none/iu
 const HIDDEN_VISIBILITY = /visibility\s*:\s*hidden/iu
@@ -163,24 +164,45 @@ export function formatProvenanceStamp(
   return `---\n${plain}`
 }
 
-function hasUnclosedHtmlHidingContext(prefix: string): boolean {
-  const lastCommentOpen = prefix.lastIndexOf('<!--')
-  const lastCommentClose = prefix.lastIndexOf('-->')
+function isHidingOpenTag(tagName: string, attrs: string): boolean {
+  return HIDING_BLOCK_TAGS.has(tagName) || HIDDEN_ATTR.test(attrs) || hasHiddenStyle(attrs)
+}
+
+function hasUnclosedHtmlHidingContext(html: string): boolean {
+  const lastCommentOpen = html.lastIndexOf('<!--')
+  const lastCommentClose = html.lastIndexOf('-->')
 
   if (lastCommentOpen > lastCommentClose) return true
-  const lower = prefix.toLowerCase()
+  const hiddenStack: string[] = []
+  const nestedDepth = new Map<string, number>()
 
-  for (const match of prefix.matchAll(OPEN_HTML_TAG)) {
-    const tagName = match[1]?.toLowerCase()
-    const attrs = match[2] ?? ''
+  for (const match of html.matchAll(ANY_HTML_TAG)) {
+    const isClose = match[1] === '/'
+    const tagName = match[2]?.toLowerCase()
+    const attrs = match[3] ?? ''
 
     if (!tagName) continue
-    const hides = HIDING_BLOCK_TAGS.has(tagName) || HIDDEN_ATTR.test(attrs) || hasHiddenStyle(attrs)
+    if (isClose) {
+      const depth = nestedDepth.get(tagName) ?? 0
 
-    if (hides && lower.lastIndexOf(`</${tagName}`) < match.index) return true
+      if (depth > 0) {
+        nestedDepth.set(tagName, depth - 1)
+      } else {
+        const idx = hiddenStack.lastIndexOf(tagName)
+
+        if (idx >= 0) hiddenStack.splice(idx, 1)
+      }
+      continue
+    }
+    if (attrs.trimEnd().endsWith('/')) continue
+    if (isHidingOpenTag(tagName, attrs)) {
+      hiddenStack.push(tagName)
+    } else if (hiddenStack.includes(tagName)) {
+      nestedDepth.set(tagName, (nestedDepth.get(tagName) ?? 0) + 1)
+    }
   }
 
-  return false
+  return hiddenStack.length > 0
 }
 
 function endsWithDelimitedBlock(trimmed: string, block: string): boolean {
@@ -198,6 +220,27 @@ export function appendProvenanceBlock(content: string, plainBlock: string): stri
   return `${trimmed}\n\n${plainBlock}`
 }
 
+function appendHtmlProvenanceStamp(content: string, trimmed: string, stamp: string): string {
+  const tailMatch = HTML_CLOSING_TAIL.exec(trimmed)
+  const bodyPart = tailMatch ? trimmed.slice(0, tailMatch.index).trimEnd() : trimmed
+  const tail = tailMatch ? tailMatch[0] : ''
+
+  if (hasUnclosedHtmlHidingContext(bodyPart)) {
+    throw new AppError(
+      422,
+      'unsafe_html_provenance_context',
+      'HTML body contains an unclosed comment or hidden container that would conceal the provenance stamp',
+    )
+  }
+  if (bodyPart.endsWith(stamp)) {
+    const prefix = bodyPart.slice(0, -stamp.length)
+
+    if (prefix.length === 0 || prefix.endsWith('\n')) return content
+  }
+
+  return `${bodyPart}\n${stamp}${tail}`
+}
+
 export function appendProvenanceStamp(
   content: string,
   provenance: ResolvedProvenance,
@@ -210,20 +253,7 @@ export function appendProvenanceStamp(
   const trimmed = content.trimEnd()
 
   if (!trimmed) return stamp
-  if (format === 'html') {
-    const tailMatch = HTML_CLOSING_TAIL.exec(trimmed)
-    const bodyPart = tailMatch ? trimmed.slice(0, tailMatch.index).trimEnd() : trimmed
-    const tail = tailMatch ? tailMatch[0] : ''
-
-    if (bodyPart.endsWith(stamp)) {
-      const prefix = bodyPart.slice(0, -stamp.length)
-      const boundary = prefix.length === 0 || prefix.endsWith('\n')
-
-      if (boundary && !hasUnclosedHtmlHidingContext(prefix)) return content
-    }
-
-    return `${bodyPart}\n${stamp}${tail}`
-  }
+  if (format === 'html') return appendHtmlProvenanceStamp(content, trimmed, stamp)
 
   return appendProvenanceBlock(content, stamp)
 }
