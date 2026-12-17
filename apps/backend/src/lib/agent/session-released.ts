@@ -1,17 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { config } from '@/config'
 import { isUpstreamRateLimit } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
-import { claimRun } from '@/lib/redis'
+import { claimRun, pingRedis } from '@/lib/redis'
+import { computerWaitRecheckAt } from '@/mexerica/computer-wait/rules'
 import { sweepStaleClaims } from '@/mexerica/steer-claim-store'
 
 import { getConversationBySessionId } from './db'
 import { enqueuePendingUserMessage } from './pending-messages'
 import {
   hasQueuedTranscriptMessage,
+  readPendingUserMessages,
   requeuePendingAtHead,
   scanQueuedSessions,
 } from './pending-queue'
@@ -101,6 +104,29 @@ export function queuedTurnSettled(userId: string, sessionId: string): void {
   if (!backoff.get(key)?.timer) backoff.delete(key)
 }
 
+/** Retries if anything is queued or Redis cannot be read; otherwise marks the queue settled. */
+export async function settleQueueEpochFailure(
+  userId: string,
+  sessionId: string,
+  pending: readonly PendingUserMessage[],
+): Promise<void> {
+  if (pending.length > 0 || (await readPendingUserMessages(userId, sessionId))?.length !== 0)
+    retryQueuedTurn(userId, sessionId)
+  else queuedTurnSettled(userId, sessionId)
+}
+
+/** Schedules a retry when claiming a session fails during a Redis read/write outage. */
+export async function retryOnRedisOutage(userId: string, sessionId: string): Promise<boolean> {
+  if (
+    !config.redis.enabled ||
+    ((await readPendingUserMessages(userId, sessionId)) !== null && (await pingRedis()))
+  )
+    return false
+  retryQueuedTurn(userId, sessionId)
+
+  return true
+}
+
 /**
  * A turn took these messages and could not run them. They go back to the
  * front, each counted, and the queue retries after a wait rather than on the
@@ -115,6 +141,7 @@ export async function requeueTurnQueue(
   queued?: PendingUserMessage,
   usage?: PendingUserMessage['usageHold'] | false,
   waiting = false,
+  expectedEpoch?: number,
 ): Promise<void> {
   if (!queued) {
     for (const entry of carried) await enqueuePendingUserMessage(userId, sessionId, entry)
@@ -128,10 +155,14 @@ export async function requeueTurnQueue(
   // A known end of the wait, such as a usage reset, is waited out from the first try.
   const waited = !queued.offlineSince && attempts >= QUICK_REFUSALS
   const reset = Math.min(Date.parse((usage || undefined)?.until ?? ''), now + USAGE_WAIT_MS)
+  // A send held for an offline computer (MEP-796) looks again now and then; its reconnect wakes it sooner.
+  const held = queued.computerWait && queued.offlineSince ? queued.computerWait : undefined
   const retryAfter =
     reset > now
       ? new Date(reset).toISOString()
-      : (waited && new Date(now + REFUSED_WAIT_MS).toISOString()) || undefined
+      : (held && computerWaitRecheckAt(held, now)) ||
+        (waited && new Date(now + REFUSED_WAIT_MS).toISOString()) ||
+        undefined
 
   // A refused turn already closed its stream with `queued` + `atlas-stream-done`,
   // and clients ignore any activeRun whose streamId already ended. Rotate the
@@ -157,6 +188,7 @@ export async function requeueTurnQueue(
       ...carried.map((entry) => ({ ...entry, attempts: (entry.attempts ?? 0) + 1 })),
     ],
     waiting,
+    expectedEpoch,
   )
 }
 

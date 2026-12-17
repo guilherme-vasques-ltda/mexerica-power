@@ -49,9 +49,43 @@ export function useQueueActions({
     async (tabId: string, queuedId: string) => {
       const tab = tabsRef.current.find((candidate) => candidate.id === tabId)
 
-      if (!tab) return false
+      if (!tab || tab.readOnly) return false
       const item = tab.queued?.find((candidate) => candidate.id === queuedId)
 
+      if (item?.pendingComputerWait || item?.cancellingComputerWait || item?.computerWait?.sending)
+        return false
+      if (item?.computerWait) {
+        const update = (cancelling: boolean, cancelled = false) =>
+          setTabs((previous) =>
+            previous.map((candidate) => {
+              if (candidate.id !== tabId) return candidate
+              if (cancelled) return withoutQueued(candidate, queuedId)
+
+              return {
+                ...candidate,
+                queued: candidate.queued?.map((message) =>
+                  message.id === queuedId
+                    ? { ...message, cancellingComputerWait: cancelling }
+                    : message,
+                ),
+              }
+            }),
+          )
+
+        update(true)
+        try {
+          await api.agentUnqueueMessage(tab.sessionId, queuedId, teamId)
+          rememberTakenBack(queuedId)
+          update(false, true)
+
+          return true
+        } catch (error) {
+          update(false)
+          toast.apiError(t('Could not take the message back'), error)
+
+          return false
+        }
+      }
       setTabs((previous) =>
         previous.map((candidate) =>
           candidate.id === tabId ? withoutQueued(candidate, queuedId) : candidate,
@@ -103,7 +137,10 @@ export function useQueueActions({
         toast.apiError(t('Could not move the message'), error)
         const read = await api.agentListQueue(tab.sessionId, teamId).catch(() => null)
 
-        if (read) apply((candidate) => syncQueued(candidate, read.messages, read.held))
+        if (read)
+          apply((candidate) =>
+            syncQueued(candidate, read.messages, read.held, undefined, read.serverNow),
+          )
       }
     },
     [tabsRef, setTabs, teamId],

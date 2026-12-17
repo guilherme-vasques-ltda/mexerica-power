@@ -314,3 +314,29 @@ test('an older backend that omits the count (no conversation) gets the tail on a
   assert.equal(state.rebaseBaseIndex, 0)
   assert.equal(await resumeAfterReconnect(state, outOfSync()), 'stop')
 })
+
+test('an offline computer mid-send becomes the offer to hold it, never a stream failure', () => {
+  const details = {
+    reason: 'computer_offline',
+    runtimeId: 'local_mac',
+    computerName: 'Mac',
+    maxWaitSeconds: 86_400,
+    accepted: false,
+  }
+
+  assert.deepEqual(
+    agentHttpProductEvent({ code: 'computer_wait_available', message: 'Offline', details }),
+    {
+      type: 'computer-wait-offer',
+      message: 'Offline',
+      offer: {
+        reason: 'computer_offline',
+        runtimeId: 'local_mac',
+        computerName: 'Mac',
+        maxWaitSeconds: 86_400,
+      },
+    },
+  )
+  // Without its details it is not the offer: the ordinary failure path reports it.
+  assert.equal(agentHttpProductEvent({ code: 'computer_wait_available', message: 'x' }), null)
+})

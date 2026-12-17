@@ -184,6 +184,7 @@ pub struct AppState {
     pub acp_session_operations: Arc<adapters::session_operations::SessionOperations>,
     pub acp_session_states: adapters::session_snapshot::SessionSnapshots,
     pub acp_session_requests: adapters::session_requests::SessionRequests,
+    pub acp_wait_deliveries: Arc<adapters::acp_server::PendingDeliveries>,
     pub acp_reply_registry: Option<adapters::acp_server::AcpReplyRegistry>,
     pub acp_tunnel_registry: Option<adapters::acp_server::AcpTunnelRegistry>,
     #[cfg(feature = "lineworks")]
@@ -268,6 +269,7 @@ impl AppState {
             acp_session_operations: Default::default(),
             acp_session_states: Default::default(),
             acp_session_requests: Default::default(),
+            acp_wait_deliveries: Default::default(),
             acp_reply_registry: None,
             acp_tunnel_registry: None,
             acp_pool_cancel: None,
@@ -288,6 +290,11 @@ impl AppState {
             trust_probe: None,
             client: crate::http_client::client(),
         }
+    }
+
+    pub fn settle_forwarded_wait(&self, event_json: &str, forwarded: bool) {
+        self.acp_wait_deliveries
+            .settle_event_json(event_json, forwarded);
     }
 
     /// Build AppState from environment variables.
@@ -406,6 +413,7 @@ impl AppState {
             acp_session_operations: Default::default(),
             acp_session_states: Default::default(),
             acp_session_requests: Default::default(),
+            acp_wait_deliveries: Default::default(),
             acp_reply_registry,
             acp_tunnel_registry,
             acp_pool_cancel: None,
@@ -1041,6 +1049,7 @@ pub async fn serve(config: ServeConfig) -> anyhow::Result<()> {
         acp_session_operations: Default::default(),
         acp_session_states: Default::default(),
         acp_session_requests: Default::default(),
+        acp_wait_deliveries: Default::default(),
         acp_reply_registry,
         acp_tunnel_registry,
         acp_pool_cancel: None,
@@ -1178,17 +1187,33 @@ async fn handle_oab_connection(state: Arc<AppState>, socket: axum::extract::ws::
 
     let (mut ws_tx, mut ws_rx) = socket.split();
     let mut event_rx = state.event_tx.subscribe();
+    let send_state = state.clone();
 
     info!("OAB client connected via WebSocket");
 
     let send_task = tokio::spawn(async move {
         loop {
-            tokio::select! {
-                Ok(event_json) = event_rx.recv() => {
-                    if ws_tx.send(Message::Text(event_json.into())).await.is_err() {
+            match event_rx.recv().await {
+                Ok(event_json) => {
+                    if ws_tx
+                        .send(Message::Text(event_json.clone().into()))
+                        .await
+                        .is_ok()
+                    {
+                        send_state.settle_forwarded_wait(&event_json, true);
+                    } else {
+                        // Drop our receiver first so another live WS connection can still deliver.
+                        drop(event_rx);
+                        if send_state.event_tx.receiver_count() == 0 {
+                            send_state.settle_forwarded_wait(&event_json, false);
+                        }
                         break;
                     }
                 }
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
+                    warn!(skipped = n, "OAB event_rx lagged");
+                }
+                Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
             }
         }
     });

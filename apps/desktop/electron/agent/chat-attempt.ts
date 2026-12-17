@@ -83,8 +83,12 @@ export async function postChatAttempt(
       base_index: baseIndex ?? 0,
     },
   )
+  const path = args.computerWait
+    ? `/agent/conversations/${encodeURIComponent(sessionId)}/computer-waits`
+    : '/agent/chat'
+
   try {
-    res = await fetch(`${account.api}/agent/chat`, {
+    res = await fetch(`${account.api}${path}`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -105,6 +109,10 @@ export async function postChatAttempt(
         mexericaProjectGroupId: args.mexericaProjectGroupId,
         // Resolved by the server when this turn is admitted; a resume admits nothing.
         decisionReplyTo: shouldResume ? undefined : args.decisionReplyTo,
+        // The same intent on every retry, so the server holds the send once (MEP-796).
+        computerWait: shouldResume ? undefined : args.computerWait,
+        offlineComputerPolicy:
+          shouldResume || args.computerWait ? undefined : args.offlineComputerPolicy,
         // A busy session queues the message on the server (202); a refusal
         // mid-start puts it back at the head of that queue (message_queued).
         clientCapabilities: { localTools: true, serverQueue: true },
@@ -135,7 +143,7 @@ export async function postChatAttempt(
         },
         'warn',
       )
-      throw backendFailure(fetchErr, '/agent/chat', requestId)
+      throw backendFailure(fetchErr, path, requestId)
     }
     state.firstByteTimeouts += 1
     traceStream(
@@ -157,6 +165,7 @@ export async function postChatAttempt(
         },
         'warn',
       )
+      if (await recoverHeldReceipt(ctx, args, account)) return null
       ctx.emit({
         type: 'error',
         error: formatAgentLocalError(
@@ -202,4 +211,42 @@ export async function postChatAttempt(
   )
 
   return res
+}
+
+/** A lost HTTP reply can still be an accepted hold. Read back the same intent. */
+export async function recoverHeldReceipt(
+  ctx: ChatStreamCtx,
+  args: StartChatArgs,
+  account: SignedIn,
+) {
+  const intent = args.computerWait?.intentId
+
+  if (!intent || ctx.signal.aborted) return false
+  const session = encodeURIComponent(ctx.sessionId)
+  const query = new URLSearchParams(ctx.teamId ? { teamId: ctx.teamId } : {})
+  const receipt = await fetch(
+    `${account.api}/agent/conversations/${session}/computer-waits/by-intent/${encodeURIComponent(intent)}?${query}`,
+    {
+      headers: { authorization: `Bearer ${account.token}` },
+      signal: AbortSignal.any([ctx.signal, AbortSignal.timeout(5_000)]),
+    },
+  )
+    .then(async (response) =>
+      response.ok ? ((await response.json()) as Record<string, unknown>) : null,
+    )
+    .catch(() => null)
+
+  const message = args.messages.at(-1) as { id?: unknown } | undefined
+
+  if (
+    ctx.signal.aborted ||
+    !receipt ||
+    receipt.intentId !== intent ||
+    typeof receipt.waitId !== 'string' ||
+    receipt.messageId !== message?.id
+  )
+    return false
+  ctx.emit({ type: 'queued' })
+
+  return true
 }

@@ -57,7 +57,9 @@ import { setupWebhookIndexes } from '@/lib/webhooks/store'
 import { setupTelegramIndexes } from '@/lib/telegram/store'
 import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
+import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
+import { setupSessionRecentsIndexes } from '@/mexerica/session-recents/store'
 import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
 import { setupVaultEntryIndexes } from '@/mexerica/vault-entries/store'
 import { ensureBoardFolderIndexes } from '@/models/board-folders'
@@ -106,6 +108,7 @@ export async function setupIndexes(): Promise<void> {
     ['vault generations', setupVaultGenerationIndexes],
     ['berga', setupBergaIndexes],
     ['private-rooms', setupPrivateRoomIndexes],
+    ['session-recents', setupSessionRecentsIndexes],
     ['vault-entries', setupVaultEntryIndexes],
     ['vault-files', setupVaultFileIndexes],
     ['token-revocation', setupTokenRevocationIndexes],
@@ -128,6 +131,7 @@ export async function setupIndexes(): Promise<void> {
     ['triggers', setupTriggerIndexes],
     ['trigger-history', setupTriggerHistoryIndexes],
     ['reminders', setupReminderIndexes],
+    ['computer-waits', setupComputerWaitIndexes],
     ['todos', setupTodoIndexes],
     ['plans', setupPlanIndexes],
     ['skill-metadata', setupSkillMetadataIndexes],

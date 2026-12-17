@@ -15,6 +15,7 @@ import {
 import { startQueuedTurn } from '@/lib/agent/queued-turn'
 import { installQueuedTurnStarter, sessionReleased } from '@/lib/agent/session-released'
 import { AppError, errorHandler } from '@/lib/errors'
+import { useDb } from '@/lib/test/doubles/db'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
@@ -29,6 +30,15 @@ import {
 } from '@/mexerica/steer-claim-store'
 
 import { agent } from './router'
+
+useDb({
+  db: () => ({
+    collection: () => ({
+      findOne: async () => null,
+      updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }),
+    }),
+  }),
+})
 
 const teamId = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const userId = 'bbbbbbbbbbbbbbbbbbbbbbbb'

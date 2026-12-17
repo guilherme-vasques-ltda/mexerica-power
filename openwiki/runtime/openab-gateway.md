@@ -13,6 +13,8 @@ sources:
     resource: repo://apps/cli/README.md
   - id: openwiki-source-43ded3425891edfd2c4b6a7e
     resource: repo://apps/runtime/openab/Cargo.toml
+  - id: openwiki-source-e1c80946b9727f58d4dba088
+    resource: repo://apps/runtime/openab/README.md
   - id: openwiki-source-a3eec0198ec94fd16e53333d
     resource: repo://apps/runtime/openab/crates/openab-core/src/acp/pool.rs
   - id: openwiki-source-c99bbf7bdf094e8bdc7e7d0b
@@ -33,8 +35,6 @@ sources:
     resource: repo://apps/runtime/openab/crates/openab-mcp/src/lib.rs
   - id: openwiki-source-9115e84d8b793b426e1914eb
     resource: repo://apps/runtime/openab/crates/openab-mcp/src/mcp/meta_tool.rs
-  - id: openwiki-source-e1c80946b9727f58d4dba088
-    resource: repo://apps/runtime/openab/README.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 

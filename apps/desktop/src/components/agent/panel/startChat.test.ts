@@ -92,6 +92,8 @@ test('each new conversation sends its chosen runtime and stamps the first transc
     // Accepted: the conversation holds the message, so the composer is clear.
     assert.equal(runStartChatWith(state.ctx, 'hello'), true)
     assert.equal(state.tabs()[0].agentRuntime, runtime)
+    assert.equal(state.tabs()[0].stored, false)
+    assert.equal(state.tabs()[0].heldInitialSessionConfig, undefined)
     assert.equal(state.synced[0].agentRuntime, runtime)
     assert.equal(state.synced[0].runtimeId, `instance-${runtime}`)
     assert.equal(requests.at(-1)?.runtimeId, `instance-${runtime}`)
@@ -191,6 +193,8 @@ test('the first message carries the model settings picked before the session exi
   state.ctx.newConversationSessionConfig = { model: 'gpt-6.1', effort: 'high' }
   runStartChatWith(state.ctx, 'hello')
   assert.deepEqual(requests.at(-1)?.initialSessionConfig, { model: 'gpt-6.1', effort: 'high' })
+  assert.equal(state.tabs()[0].stored, false)
+  assert.deepEqual(state.tabs()[0].heldInitialSessionConfig, { model: 'gpt-6.1', effort: 'high' })
 })
 
 test('the first transcript and turn use the session reserved for the prepared worktree', () => {
@@ -222,4 +226,47 @@ test('the first transcript and turn use the session reserved for the prepared wo
   assert.equal(state.synced[0].sessionId, sessionId)
   assert.equal(requests[0]?.sessionId, sessionId)
   assert.deepEqual(requests[0]?.workspace, { kind: 'folder', path: directory })
+})
+
+test('deferred uploads remember attached file paths on the dispatched draft for offline offers', async () => {
+  requests.length = 0
+  const state = context('codex')
+  const { dispatchedDraft } = await import('./queuedAutoSend.ts')
+  const { offeredComputerWait } = await import('./computerWaitOffer.ts')
+  const upload = Promise.withResolvers<TransferUploadPart>()
+  const userMessage: Message = {
+    id: 'msg-first-att',
+    role: 'user',
+    parts: [
+      { type: 'text', text: 'Envie o relatorio' },
+      { type: 'transfer-upload', groupId: '', status: 'uploading', files: [] },
+    ],
+  }
+
+  runStartChatWith(state.ctx, 'Envie o relatorio', userMessage, {
+    messageId: userMessage.id,
+    filePaths: ['/fixtures/relatorio.pdf'],
+    run: () => upload.promise,
+  })
+  upload.resolve({
+    type: 'transfer-upload',
+    groupId: 'group-1',
+    status: 'ready',
+    files: [{ fileName: 'relatorio.pdf', size: 12, status: 'ready' }],
+  })
+  await upload.promise
+  await Promise.resolve()
+
+  const streamId = requests[0]?.streamId
+
+  assert.ok(streamId)
+  const draft = dispatchedDraft(streamId)
+
+  assert.equal(draft?.text, 'Envie o relatorio')
+  assert.deepEqual(draft?.filePaths, ['/fixtures/relatorio.pdf'])
+  const offered = offeredComputerWait(state.tabs()[0], draft, {
+    offer: { reason: 'computer_offline', runtimeId: 'instance-codex', maxWaitSeconds: 86_400 },
+  })
+
+  assert.deepEqual(offered.computerWaitOffer?.filePaths, ['/fixtures/relatorio.pdf'])
 })

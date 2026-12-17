@@ -2,11 +2,15 @@
 
 import { useLayoutEffect } from 'react'
 
+import type { AgentMessageMention } from '../../../api/agent-types'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { AgentPromptSeed } from './model'
 import type { ComposerState } from './useComposerState'
 
-type InsertInto = (text: string, opts?: { appendToEnd?: boolean }) => void
+type InsertInto = (
+  text: string,
+  opts?: { appendToEnd?: boolean; mentions?: AgentMessageMention[] },
+) => void
 
 /** Seeds the editor when a row link is "Open in chat"'d, or sends the seed outright. */
 export function useComposerSeed(
@@ -58,7 +62,10 @@ export function useComposerSeed(
           if (accepted) clearDraft()
           else {
             addSeedFiles()
-            insertText(pendingSeed.text, { appendToEnd: true })
+            insertText(pendingSeed.text, {
+              appendToEnd: true,
+              ...(pendingSeed.mentions?.length ? { mentions: pendingSeed.mentions } : {}),
+            })
           }
           onSeedConsumed?.()
         }
@@ -79,7 +86,10 @@ export function useComposerSeed(
         if (pendingSeed.mode === 'mention') {
           insertMention(pendingSeed.text, { appendToEnd: true })
         } else {
-          insertText(pendingSeed.text, { appendToEnd: true })
+          insertText(pendingSeed.text, {
+            appendToEnd: true,
+            ...(pendingSeed.mentions?.length ? { mentions: pendingSeed.mentions } : {}),
+          })
         }
       }
       onSeedConsumed?.()

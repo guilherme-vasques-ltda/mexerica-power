@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { sessionCredentials } from './openab-acp-session'
 
 import type { OpenAbPermissionHandler, PendingCallContext } from './openab-acp-session'
@@ -78,6 +79,14 @@ export abstract class OpenAbAcpLifecycle {
 
   getRuntimeExecutionState(): Promise<Record<string, unknown>> {
     return this.call('_openab/runtime/state', {})
+  }
+
+  /**
+   * Mexerica (MEP-796): what became of a held send's delivery id. An id the runtime never saw is
+   * revoked by the question, so `unsent` is final. Needs a runtime-control connection.
+   */
+  computerWaitReceipt(deliveryId: string): Promise<Record<string, unknown>> {
+    return this.call('_mexerica/computerWait/receipt', { deliveryId })
   }
 
   /**

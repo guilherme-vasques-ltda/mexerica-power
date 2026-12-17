@@ -33,12 +33,20 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
   - id: openwiki-source-fd1d93a0ca90140f1b91efd1
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts
+  - id: openwiki-source-c5b8396f84cef8ff839d2ad0
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts
   - id: openwiki-source-d377c76cdf0361df7b6e3dcf
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts
   - id: openwiki-source-a8e45670913cbdbfd8b232bb
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts
   - id: openwiki-source-3a3b0691cab6d4c386dbfc63
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts
+  - id: openwiki-source-ddcc452f58ca32e914c00ec0
+    resource: repo://apps/backend/src/lib/meetings/byok-recall.test.ts
+  - id: openwiki-source-c3df7a11f4c330313568b718
+    resource: repo://apps/backend/src/lib/meetings/credits.test.ts
+  - id: openwiki-source-d2bd21ff519acfbee0c5ecfb
+    resource: repo://apps/backend/src/lib/meetings/credits.ts
   - id: openwiki-source-7911ebeef16e0bddc6aced60
     resource: repo://apps/backend/src/lib/meetings/meetings.ts
   - id: openwiki-source-fe3d32dc3ad178dd4f1989bd
@@ -51,8 +59,22 @@ sources:
     resource: repo://apps/backend/src/lib/meetings/reconciler.ts
   - id: openwiki-source-fce5bf5280784d289b68a3b3
     resource: repo://apps/backend/src/lib/meetings/restricted-profile.ts
+  - id: openwiki-source-ba75cd839b15343ba78b2266
+    resource: repo://apps/backend/src/lib/meetings/voice-output.test.ts
+  - id: openwiki-source-79ee89c23abda7fffbbdd004
+    resource: repo://apps/backend/src/lib/meetings/voice-output.ts
+  - id: openwiki-source-9a190b37a59f32e6f0e656f3
+    resource: repo://apps/backend/src/lib/meetings/wake-detector.test.ts
+  - id: openwiki-source-1096f50f6334c3a3d0eef2be
+    resource: repo://apps/backend/src/lib/meetings/wake-detector.ts
+  - id: openwiki-source-9ba002f63b2d9b9fedc07cd1
+    resource: repo://apps/backend/src/lib/meetings/wake-phrases.ts
+  - id: openwiki-source-ccd06a76d2e8e1d482f4cd45
+    resource: repo://apps/backend/src/lib/meetings/webhook-auth.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
+  - id: openwiki-source-37e997c61eef7379dc910960
+    resource: repo://apps/backend/src/mexerica/meeting-maintenance.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
     resource: repo://apps/backend/src/mexerica/plugins/turn-guard.ts
   - id: openwiki-source-0d4bd593ed2d862eb4b5e686
@@ -195,8 +217,35 @@ A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
 
 ### Meeting participation
 
-Speech and ordinary chat are buffered in order without starting an agent
-turn. An explicit mention of the Bot in meeting chat can wake the Task.
+The [maintenance pause](../operations/self-hosting-deployment.md#meeting-settings)
+applies to both managed and team-owned accounts. It hides `meeting_join`
+and rejects new join requests with HTTP 503. Existing calls can still be
+reconciled and the leave tool remains available.
+
+When [workspace tool credits](../operations/self-hosting-deployment.md#meeting-settings)
+are configured, a managed meeting Bot checks the available balance before
+joining. Insufficient credit prevents the join. The balance can shorten the
+call limit, and the reconciler makes the Bot leave if credits run out.
+Waiting-room time counts toward usage. Retrying a pending settlement does
+not count the same call twice. Team-owned meeting accounts are separate.
+
+A [team-owned meeting account](../operations/self-hosting-deployment.md#meeting-settings)
+can enable meeting tools independently of the shared account's team list.
+Callbacks must match the account used to create the Bot. A connection
+change does not transfer existing Bots to another account.
+
+Ordinary speech and chat are buffered in order without starting an agent
+turn. A direct chat mention or explicitly calling the Bot by name can wake
+the Task with recent context. Spoken calls are recognized across all ten
+app languages. Only one spoken request runs at a time, with a default
+15-second cooldown. Playback echoes do not trigger another response.
+
+With `voiceMode` enabled, the Bot stays silent until addressed. The
+`meeting_speak` tool delivers a concise spoken reply, limited to 350
+characters (roughly 20 seconds). Text is shortened at a sentence or word
+boundary where possible. If synthesis or audio delivery fails, the reply
+goes to meeting chat without ending the call. Voice output does not expand
+access to private tools.
 The end event requests one final review of the
 [transcript](data-model-and-persistence.md#meeting-bot-records).
 The restricted meeting profile requires owner approval for private email,

@@ -14,8 +14,11 @@ import {
 } from '@/mexerica/berga/autopilot-scheduler'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
+import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
+import { startComputerWaitSweep } from '@/mexerica/computer-wait/delivery'
+import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-receipt'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
@@ -147,6 +150,7 @@ app.route('/composio-catalog', createComposioCatalogRoutes())
 app.route('/composio-connections', composioConnectionRoutes.callback)
 app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
+app.route('/mexerica-chrome', createChromeExtensionRoutes())
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
@@ -212,8 +216,12 @@ app.route('/admin', adminRoutes)
 app.notFound(notFoundHandler)
 app.onError(errorHandler)
 
+let stopComputerWaitSweep: (() => void) | undefined
+
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
+  setupComputerWaitReceipts()
+  stopComputerWaitSweep = startComputerWaitSweep()
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()
@@ -222,5 +230,7 @@ export async function startMexericaJobs(): Promise<void> {
 }
 
 export function stopMexericaJobs(): Promise<void> {
+  stopComputerWaitSweep?.()
+
   return stopAutopilotScheduler()
 }

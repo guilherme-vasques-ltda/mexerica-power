@@ -54,7 +54,8 @@ export async function prepareAttachmentTurn(
           id: messageId,
           teamId,
           userId: currentUser.id,
-          sessionId: tab.unsaved ? undefined : tab.sessionId,
+          // A held first message's conversation is not on the server yet (MEP-796): team-scoped.
+          sessionId: tab.unsaved || tab.stored === false ? undefined : tab.sessionId,
           paths: filePaths,
           changed: (part) =>
             setTabs((prev) =>

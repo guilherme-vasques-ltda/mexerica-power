@@ -7,6 +7,7 @@ import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
 import { options } from '@/lib/test/credential-options-fixture'
+import { useDb } from '@/lib/test/doubles/db'
 import { useAgentTranscript } from '@/lib/test/doubles/agent-transcript'
 import { useAuthMiddleware } from '@/lib/test/doubles/auth-middleware'
 import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
@@ -30,6 +31,7 @@ let prompted: number
 // The credential selection each turn was stored with.
 let selections: unknown[]
 
+useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 useAuthMiddleware({
   requireAuth: async (c: { set: (k: string, v: unknown) => void }, next: () => Promise<void>) => {
     c.set('userId', USER)
