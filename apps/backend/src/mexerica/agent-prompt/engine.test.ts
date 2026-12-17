@@ -1,15 +1,16 @@
 import '@/routes/agent'
 
-import { afterAll, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import * as systemPrompt from '@/lib/agent/system-prompt'
 import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { ENGINE } from '@/mexerica/engine/report'
 import { brandSystemPrompt } from '@/mexerica/model-brand'
 
-import { agentCorePrompt, ENGINE_CORE_HEADINGS, withEngineCore } from '.'
+import { agentCorePrompt } from '.'
 
 const memory = portabilityDb()
 
@@ -36,9 +37,24 @@ memory.rows('agent_conversations').push(
 
 const previous = config.mexericaAgentCorePrompt
 
+const realTemplate = systemPrompt.loadTemplate
+const loadTemplate = spyOn(systemPrompt, 'loadTemplate')
+
+afterEach(() => {
+  loadTemplate.mockImplementation(realTemplate)
+})
+
 afterAll(() => {
   config.mexericaAgentCorePrompt = previous
+  loadTemplate.mockRestore()
 })
+
+/** Serves `core` in place of the Engine core file, leaving every other template as it is. */
+function engineCoreReads(core: () => string) {
+  loadTemplate.mockImplementation((file, dir) =>
+    file === 'core-engine.md' ? core() : realTemplate(file, dir),
+  )
+}
 
 async function engine(sessionId: string, corePrompt: boolean) {
   config.mexericaAgentCorePrompt = corePrompt
@@ -52,25 +68,52 @@ async function engine(sessionId: string, corePrompt: boolean) {
   })
 }
 
+const blockOf = async (sessionId: string) =>
+  (await loadInstructionsBlock(TEAM, 'owner', sessionId)) ?? ''
+
+const botDigest = (): unknown =>
+  memory.rows('agent_conversations').find((row) => row.sessionId === 'bot')?.instructionsDigest
+
 describe('an Engine conversation with the core prompt on', () => {
-  test('reads the chat marker, then the core, then its instructions and role', async () => {
+  test('a Bot reads the chat marker, then the core, then its identity and role', async () => {
+    config.mexericaAgentCorePrompt = true
+    const core = agentCorePrompt()
+    const block = await blockOf('bot')
+    const text = await engine('bot', true)
+
+    expect(core.startsWith('Mexerica is a workspace')).toBe(true)
+    expect(text).toBe(`${MARKER}${core}\n\n${block}`)
+    expect(text).toContain('Your actions here are the only ones you have.')
+    expect(block.indexOf('<nuphos_bot_role>')).toBeGreaterThan(
+      block.indexOf('<nuphos_bot_identity>'),
+    )
+  })
+
+  test('a Task and a plain chat read the core the same way', async () => {
+    const core = agentCorePrompt()
+    const block = await blockOf('task')
+
+    expect(block).toContain('<nuphos_task_reporting>')
+    expect(await engine('task', true)).toBe(`${MARKER}${core}\n\n${block}`)
+    expect(await engine('chat', true)).toBe(`${MARKER}${core}`)
+  })
+
+  test('the Engine core names none of the tools and places it lacks', () => {
     config.mexericaAgentCorePrompt = true
     const core = agentCorePrompt()
 
-    expect(core.startsWith('Mexerica is a workspace')).toBe(true)
-    for (const [sessionId, blocks] of [
-      ['bot', ['<nuphos_bot_identity>', '<nuphos_bot_role>']],
-      ['task', ['<nuphos_task_reporting>', '<nuphos_task_role>']],
-    ] as const) {
-      const text = await engine(sessionId, true)
-      const after = text.slice(MARKER.length + core.length)
-      const at = blocks.map((block) => after.indexOf(block))
+    for (const absent of ['create_thread', 'report_task', 'secretName', 'artifact', 'sandbox'])
+      expect(core).not.toContain(absent)
+  })
 
-      expect(text.startsWith(`${MARKER}${core}\n\n`)).toBe(true)
-      expect(at[0]).toBeGreaterThan(0)
-      expect(at[1]).toBeGreaterThan(at[0] ?? 0)
-    }
-    expect(await engine('chat', true)).toBe(`${MARKER}${core}`)
+  test('an unreadable core leaves the marker and the instructions, as before', async () => {
+    const block = await blockOf('bot')
+
+    engineCoreReads(() => {
+      throw new Error('unreadable')
+    })
+    expect(block).toBeTruthy()
+    expect(await engine('bot', true)).toBe(`${MARKER}${block}`)
   })
 
   test('names no other product outside block tags and code names', async () => {
@@ -79,29 +122,6 @@ describe('an Engine conversation with the core prompt on', () => {
 
       expect(text.replaceAll(/<\/?nuphos_[a-z_]+>|`[^`\n]*`/gu, '')).not.toMatch(/nuphos|zeabur/iu)
     }
-  })
-})
-
-describe('the Engine core', () => {
-  test('keeps its own map and the core sections it can follow, and leaves out the tools it lacks', () => {
-    config.mexericaAgentCorePrompt = true
-    const core = agentCorePrompt()
-    const headings = core.split('\n').filter((line) => line.startsWith('# '))
-
-    expect(headings).toEqual(['# Where you are', ...ENGINE_CORE_HEADINGS])
-    expect(core).toContain('never show an internal id')
-    for (const absent of ['# How Mexerica is organized', 'create_thread', 'secretName', 'sandbox'])
-      expect(core).not.toContain(absent)
-  })
-
-  test('a core section that loses its heading fails instead of going missing', () => {
-    const core = ENGINE_CORE_HEADINGS.map((heading) => `${heading}\n\ntext`).join('\n\n')
-
-    expect(withEngineCore('head', `\n${core}`)).toBe(`head\n\n${core}`)
-    for (const heading of ENGINE_CORE_HEADINGS)
-      expect(() => withEngineCore('head', `\n${core.replace(heading, '# Renamed')}`)).toThrow(
-        heading,
-      )
   })
 })
 
@@ -115,11 +135,21 @@ test('with the core prompt off, an Engine conversation reads what it read before
   expect(agentCorePrompt()).toBe('')
 })
 
-test('the core is not part of the instructions digest, so an open session hears no update', async () => {
-  config.mexericaAgentCorePrompt = false
-  await (await instructionsUpdate(TEAM, 'owner', 'chat', true)).given()
-
-  expect(await engine('chat', true)).not.toBe(await engine('chat', false))
+test('a different core leaves a Bot’s digest alone, so an open session hears no update', async () => {
   config.mexericaAgentCorePrompt = true
-  expect((await instructionsUpdate(TEAM, 'owner', 'chat', false)).text).toBe('')
+  let core = 'First core.'
+
+  engineCoreReads(() => core)
+  await (await instructionsUpdate(TEAM, 'owner', 'bot', true)).given()
+  const before = botDigest()
+  const first = await engine('bot', true)
+
+  core = 'Second core.'
+  const update = await instructionsUpdate(TEAM, 'owner', 'bot', false)
+
+  await update.given()
+  expect(before).toBeTruthy()
+  expect(await engine('bot', true)).not.toBe(first)
+  expect(update.text).toBe('')
+  expect(botDigest()).toBe(before)
 })
