@@ -37,6 +37,12 @@ type ProofDoc = {
   /** Answered or tried once: never again. Kept until `purgeAt` so attempts are counted. */
   used?: true
   purgeAt: Date
+  /**
+   * Set for a challenge to the Vault key a pending device enrolls with (MEP-1017): answered only
+   * there, never as a device proof. `vaultKey` is the public key the challenge was made for.
+   */
+  purpose?: 'vault-password'
+  vaultKey?: string
 }
 
 export const proofs = (): Collection<ProofDoc> => db().collection('mexerica_vault_proofs')
@@ -84,22 +90,19 @@ export function proofAnswer(
 
 const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
 
-/** A challenge for an enrolled device: only its key opens `ephemeral`, and answers for this session. */
-export async function challengeDevice(
-  userId: string,
-  sessionId: string | undefined,
-  deviceId: string,
+/**
+ * A challenge only the holder of `publicKey` answers, kept for `at.sessionId` alone: the attempts
+ * of a session, for any purpose, are limited together.
+ */
+export async function issueChallenge(
+  publicKey: string,
+  at: { userId: string; sessionId: string; deviceId: string; purpose?: 'vault-password' },
 ) {
-  if (!approvalEnabled()) throw new AppError(404, 'not_found', 'Not found')
-  if (!sessionId)
-    throw new AppError(403, 'vault_session_required', 'Sign in on this device to do this')
-  const device = await devices().findOne({ _id: deviceId, userId, state: 'enrolled' })
-
-  if (!device) throw new AppError(404, 'not_found', 'Device not found')
   const since = new Date(Date.now() - PROOF_WINDOW_MS)
 
   if (
-    (await proofs().countDocuments({ sessionId, createdAt: { $gte: since } })) >= PROOFS_PER_WINDOW
+    (await proofs().countDocuments({ sessionId: at.sessionId, createdAt: { $gte: since } })) >=
+    PROOFS_PER_WINDOW
   )
     throw new AppError(429, 'vault_proof_limit', 'Too many attempts; try again in a few minutes')
   const pair = generateKeyPairSync('x25519')
@@ -107,13 +110,14 @@ export async function challengeDevice(
   const shared = diffieHellman({
     privateKey: pair.privateKey,
     publicKey: createPublicKey({
-      key: Buffer.concat([X25519_SPKI, Buffer.from(device.publicKey, 'base64')]),
+      key: Buffer.concat([X25519_SPKI, Buffer.from(publicKey, 'base64')]),
       format: 'der',
       type: 'spki',
     }),
   })
   const now = new Date()
   const challengeId = randomUUID()
+  const { userId, sessionId, deviceId, purpose } = at
   const doc: ProofDoc = {
     _id: challengeId,
     userId,
@@ -123,6 +127,7 @@ export async function challengeDevice(
     createdAt: now,
     expiresAt: new Date(now.getTime() + PROOF_TTL_MS),
     purgeAt: new Date(now.getTime() + PROOF_WINDOW_MS),
+    ...(purpose ? { purpose, vaultKey: publicKey } : {}),
   }
 
   await proofs().insertOne(doc)
@@ -138,6 +143,48 @@ export async function challengeDevice(
   }
 }
 
+/**
+ * Takes the challenge once, for this session and purpose, and checks the answer in constant time:
+ * the challenge, or null when it was not this session's, was spent, expired or answered wrong.
+ */
+export async function takeAnswered(
+  at: { userId: string; sessionId: string; purpose?: 'vault-password' },
+  challengeId: string,
+  answer: string,
+) {
+  const proof = await proofs().findOneAndUpdate(
+    {
+      _id: challengeId,
+      userId: at.userId,
+      sessionId: at.sessionId,
+      used: { $exists: false },
+      purpose: at.purpose ?? { $exists: false },
+    },
+    { $set: { used: true } },
+  )
+  const given = Buffer.from(answer, 'base64')
+  const expected = proof ? Buffer.from(proof.expected, 'hex') : Buffer.alloc(32)
+  const matches = timingSafeEqual(Buffer.from(sha256(given), 'hex'), expected)
+
+  return proof && proof.expiresAt.getTime() >= Date.now() && matches ? proof : null
+}
+
+/** A challenge for an enrolled device: only its key opens `ephemeral`, and answers for this session. */
+export async function challengeDevice(
+  userId: string,
+  sessionId: string | undefined,
+  deviceId: string,
+) {
+  if (!approvalEnabled()) throw new AppError(404, 'not_found', 'Not found')
+  if (!sessionId)
+    throw new AppError(403, 'vault_session_required', 'Sign in on this device to do this')
+  const device = await devices().findOne({ _id: deviceId, userId, state: 'enrolled' })
+
+  if (!device) throw new AppError(404, 'not_found', 'Device not found')
+
+  return issueChallenge(device.publicKey, { userId, sessionId, deviceId })
+}
+
 /** Ties this session to the device whose key answered; once, while fresh, for this session only. */
 export async function proveDevice(
   userId: string,
@@ -148,15 +195,9 @@ export async function proveDevice(
   if (!approvalEnabled()) throw new AppError(404, 'not_found', 'Not found')
   if (!sessionId)
     throw new AppError(403, 'vault_session_required', 'Sign in on this device to do this')
-  const proof = await proofs().findOneAndUpdate(
-    { _id: challengeId, userId, sessionId, used: { $exists: false } },
-    { $set: { used: true } },
-  )
-  const given = Buffer.from(answer, 'base64')
-  const expected = proof ? Buffer.from(proof.expected, 'hex') : Buffer.alloc(32)
-  const matches = timingSafeEqual(Buffer.from(sha256(given), 'hex'), expected)
+  const proof = await takeAnswered({ userId, sessionId }, challengeId, answer)
 
-  if (!proof || proof.expiresAt.getTime() < Date.now() || !matches)
+  if (!proof)
     throw new AppError(403, 'vault_proof_failed', 'This device could not be confirmed; try again')
   const tied = await devices().updateOne(
     { _id: proof.deviceId, userId, state: 'enrolled' },

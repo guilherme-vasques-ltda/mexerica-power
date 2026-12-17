@@ -1,0 +1,169 @@
+{
+  "about": "Vault password (MEP-1017): what the server answers and every app reads, and how an app seals the Vault key. Fictional values only. The server's tests check its real answers against these shapes; each app parses the examples and checks the vectors.",
+  "version": 1,
+  "capability": {
+    "vaultPassword": 1
+  },
+  "kdf": {
+    "default": {
+      "name": "argon2id",
+      "memoryKiB": 65536,
+      "iterations": 3,
+      "parallelism": 1
+    },
+    "limits": {
+      "minMemoryKiB": 19456,
+      "maxMemoryKiB": 262144,
+      "minIterations": 2,
+      "maxIterations": 10,
+      "maxParallelism": 4
+    },
+    "saltBytes": 16,
+    "keyBytes": 32
+  },
+  "password": {
+    "minLength": 12,
+    "normalize": "NFC, then UTF-8"
+  },
+  "generated": {
+    "alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",
+    "characters": 24,
+    "groupsOf": 4,
+    "separator": "-",
+    "normalize": "upper case, keep only the alphabet, then UTF-8"
+  },
+  "seal": {
+    "cipher": "AES-256-GCM, key = Argon2id(normalized secret, salt, kdf), 12-byte random nonce; sealed = base64(nonce || ciphertext || tag) of the Vault key's 32-byte X25519 private half",
+    "aad": "field('mexerica-vault-password-v1') || field(userId) || field(kind) || field('argon2id:m=<memoryKiB>,t=<iterations>,p=<parallelism>') || field(salt base64) || field(publicKey base64); field(x) = 4-byte big-endian length || UTF-8 bytes"
+  },
+  "endorsement": {
+    "key": "HKDF-SHA256(ikm = Vault private key, salt = empty, info = 'mexerica-vault-endorse-v1', 32 bytes)",
+    "mac": "base64 HMAC-SHA256(key, field('mexerica-vault-endorse-v1') || field(userId) || field(deviceId) || field(device publicKey base64))"
+  },
+  "enrollAnswer": "The device proof answer (vault-approval/proof-vectors.json) computed with the Vault private key, deviceId = the pending device",
+  "recoveryWrap": "The item or entry key wrapped for the Vault public key exactly as for a device",
+  "vectors": {
+    "userId": "64b5f1c2e4b0a1d2c3e4f5a6",
+    "kdf": {
+      "name": "argon2id",
+      "memoryKiB": 65536,
+      "iterations": 3,
+      "parallelism": 1
+    },
+    "salt": "AwMDAwMDAwMDAwMDAwMDAw==",
+    "nonce": "BQUFBQUFBQUFBQUF",
+    "vaultPrivateKey": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk=",
+    "vaultPublicKey": "V9tLNZ8jrl4Ubk4lEgVnBHIlBjSMFQwUdT0Mkz0E1CE=",
+    "password": {
+      "kind": "password",
+      "secret": "Café na varanda às sete horas",
+      "normalized": "Café na varanda às sete horas",
+      "derivedKey": "FQpb0H7a8pv4QvkjqG+8WwMnF9edoFBNmWb3fTXxnaE=",
+      "aad": "AAAAGm1leGVyaWNhLXZhdWx0LXBhc3N3b3JkLXYxAAAAGDY0YjVmMWMyZTRiMGExZDJjM2U0ZjVhNgAAAAhwYXNzd29yZAAAABhhcmdvbjJpZDptPTY1NTM2LHQ9MyxwPTEAAAAYQXdNREF3TURBd01EQXdNREF3TURBdz09AAAALFY5dExOWjhqcmw0VWJrNGxFZ1ZuQkhJbEJqU01GUXdVZFQwTWt6MEUxQ0U9",
+      "sealed": "BQUFBQUFBQUFBQUFOGDLIzf2smQo8SaIu6jD5CnCO1xFNzu1UMG6cdNC0OaDP4oZzgtH9BLrQPkp/EQd"
+    },
+    "generated": {
+      "kind": "generated",
+      "secret": "abcd-efgh-ijkl-mnop-qrst-uvwx",
+      "normalized": "ABCDEFGHIJKLMNOPQRSTUVWX",
+      "derivedKey": "x7LSIIJ1o91ljIx4/qt+nqbSrd/I6ypLxbWT4/akzvA=",
+      "aad": "AAAAGm1leGVyaWNhLXZhdWx0LXBhc3N3b3JkLXYxAAAAGDY0YjVmMWMyZTRiMGExZDJjM2U0ZjVhNgAAAAlnZW5lcmF0ZWQAAAAYYXJnb24yaWQ6bT02NTUzNix0PTMscD0xAAAAGEF3TURBd01EQXdNREF3TURBd01EQXc9PQAAACxWOXRMTlo4anJsNFViazRsRWdWbkJISWxCalNNRlF3VWRUME1rejBFMUNFPQ==",
+      "sealed": "BQUFBQUFBQUFBQUFdz+5WD+kVIe8mJokLLLhKU/L3Q0Bh5SNA56szZCJwPJkLsRjXEtMPDsbaxvEPjWt"
+    },
+    "endorsement": {
+      "deviceId": "0a1b2c3d-4e5f-4a6b-8c7d-8e9f00112233",
+      "devicePublicKey": "E75P6uryBMf9M1j8nAByGIHRdCeBKCJ+xnTzf3/pe20=",
+      "endorseKey": "bl2e4asxcddh7ZVuPB2bcJIO6h9N2ddTvpWCzbVLEug=",
+      "mac": "Nj1cfTZoKTJYVSzGbbeayAXVLvG8ZkqxtRElo6LQzZE="
+    }
+  },
+  "examples": {
+    "password": {
+      "password": {
+        "id": "2c9d1e7a-5b3f-4a8e-9c6d-1f2e3a4b5c6d",
+        "version": 1,
+        "kind": "password",
+        "kdf": {
+          "name": "argon2id",
+          "memoryKiB": 65536,
+          "iterations": 3,
+          "parallelism": 1
+        },
+        "salt": "AwMDAwMDAwMDAwMDAwMDAw==",
+        "publicKey": "V9tLNZ8jrl4Ubk4lEgVnBHIlBjSMFQwUdT0Mkz0E1CE=",
+        "sealed": "BQUFBQUFBQUFBQUFOGDLIzf2smQo8SaIu6jD5CnCO1xFNzu1UMG6cdNC0OaDP4oZzgtH9BLrQPkp/EQd",
+        "endorsements": [
+          {
+            "deviceId": "0a1b2c3d-4e5f-4a6b-8c7d-8e9f00112233",
+            "mac": "Nj1cfTZoKTJYVSzGbbeayAXVLvG8ZkqxtRElo6LQzZE="
+          }
+        ],
+        "createdAt": "2026-01-01T00:00:00.000Z",
+        "updatedAt": "2026-01-01T00:00:00.000Z"
+      }
+    },
+    "passwordNone": {
+      "password": null
+    },
+    "challenge": {
+      "challengeId": "1f0e2d3c-4b5a-4968-8776-655443322110",
+      "ephemeral": "E75P6uryBMf9M1j8nAByGIHRdCeBKCJ+xnTzf3/pe20=",
+      "nonce": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU=",
+      "expiresAt": "2026-01-01T00:05:00.000Z"
+    },
+    "enroll": {
+      "device": {
+        "id": "8b3e4c1a-3d6f-4e50-9c91-4f7a0d3e2c33",
+        "name": "New phone",
+        "publicKey": "ZmljdGlvbmFsLXB1YmxpYy1rZXktMzItYnl0ZXMhISE=",
+        "state": "enrolled",
+        "computer": false,
+        "createdAt": "2026-01-01T00:04:00.000Z",
+        "enrolledAt": "2026-01-01T00:04:30.000Z"
+      }
+    },
+    "wraps": {
+      "publicKey": "V9tLNZ8jrl4Ubk4lEgVnBHIlBjSMFQwUdT0Mkz0E1CE=",
+      "wraps": [
+        {
+          "target": "item",
+          "ref": "OPENAI_API_KEY",
+          "revision": "2026-01-01T00:00:00.000Z",
+          "wrapped": "ZmljdGlvbmFsLXdyYXBwZWQta2V5",
+          "stale": false
+        },
+        {
+          "target": "entry",
+          "ref": "3c2b1a09-8f7e-4d6c-9b5a-0123456789ab",
+          "revision": "2",
+          "wrapped": "ZmljdGlvbmFsLXdyYXBwZWQta2V5",
+          "stale": true
+        }
+      ]
+    },
+    "wrapsNone": {
+      "publicKey": null,
+      "wraps": []
+    },
+    "putWraps": {
+      "written": 1,
+      "stale": [
+        {
+          "target": "entry",
+          "ref": "3c2b1a09-8f7e-4d6c-9b5a-0123456789ab"
+        }
+      ]
+    }
+  },
+  "errors": [
+    "vault_password_changed",
+    "vault_password_not_set",
+    "vault_password_proof_failed",
+    "vault_password_device_not_yours",
+    "vault_proof_limit",
+    "vault_approver_required",
+    "vault_devices_changed",
+    "vault_device_enrolled",
+    "vault_entry_person_only"
+  ]
+}

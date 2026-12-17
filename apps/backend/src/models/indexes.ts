@@ -65,6 +65,7 @@ import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
 import { setupSessionRecentsIndexes } from '@/mexerica/session-recents/store'
 import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
 import { setupVaultEntryIndexes } from '@/mexerica/vault-entries/store'
+import { setupVaultPasswordIndexes } from '@/mexerica/vault-password/store'
 import { ensureBoardFolderIndexes } from '@/models/board-folders'
 import { ensureBoardIndexes } from '@/models/boards'
 import { setupCoreIndexes } from '@/models/indexes-core'
@@ -116,6 +117,7 @@ export async function setupIndexes(): Promise<void> {
     ['private-rooms', setupPrivateRoomIndexes],
     ['session-recents', setupSessionRecentsIndexes],
     ['vault-entries', setupVaultEntryIndexes],
+    ['vault-password', setupVaultPasswordIndexes],
     ['vault-files', setupVaultFileIndexes],
     ['token-revocation', setupTokenRevocationIndexes],
     ['password-login', setupPasswordIndexes],

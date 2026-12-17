@@ -72,6 +72,19 @@ async function enrolledHere(userId: string, sessionId: string | undefined, targe
 const notAllowed = () =>
   new AppError(403, 'vault_approver_required', 'Do this from another device already in your Vault')
 
+/**
+ * Acting for the person's Vault as a device in it does (setting its password, MEP-1017): with
+ * approval on, the calling session must be tied to an enrolled device of their own; with it off,
+ * a signed-in session does, as approving a device does then.
+ */
+export async function assertVaultHolder(userId: string, sessionId: string | undefined) {
+  if (!approvalEnabled()) return
+  const holder =
+    !!sessionId && (await devices().findOne({ userId, state: 'enrolled', sessionId, ...APPROVER }))
+
+  if (!holder) throw notAllowed()
+}
+
 /** Approving takes another enrolled device; the pending device's own session never approves it. */
 export async function assertApprover(
   userId: string,
