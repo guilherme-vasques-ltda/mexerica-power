@@ -9,9 +9,8 @@ import {
 import { availableRuntimeProgram } from '../../mexerica/cli-host-paths.ts'
 import { sentAllowedApps, evaluateCuaCall, cuaModeOf } from '../../mexerica/cua-policy.ts'
 import { appNameFromPath } from '../../mexerica/cua-sensitive-apps.ts'
-
+import { isOwnDesktop } from '../../mexerica/own-desktop.ts'
 import { failed } from './cua-host.ts'
-
 import type { CuaCall, CuaToolResult } from './cua-host.ts'
 import type { MacInputArgs } from '../../../src/mexerica/chrome-agent/arguments.ts'
 
@@ -198,6 +197,7 @@ export class MacPidInput {
     const target = targetOf(lookup)
 
     if (!target || (args.pid !== undefined && target.pid !== args.pid)) return failure(lookup)
+    if (isOwnDesktop(target.pid, target.bundleId)) return failure({ code: 'SENSITIVE_TARGET' })
     const allowed = this.authorize(call, target)
 
     if (!allowed.allow) return failed(allowed.reason)

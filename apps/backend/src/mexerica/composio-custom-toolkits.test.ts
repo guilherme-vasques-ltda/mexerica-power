@@ -2,7 +2,12 @@ import { expect, mock, test } from 'bun:test'
 
 import { createComposioCatalog } from './composio-catalog'
 import { createCatalogIndex } from './composio-catalog-index'
-import { createCustomToolkits, customAuthConfigId, customService } from './composio-custom-toolkits'
+import {
+  createCustomToolkits,
+  customAuthConfigId,
+  customService,
+  forgetCustomAuthConfig,
+} from './composio-custom-toolkits'
 
 const page = (items: unknown[]) => ({ items, next_cursor: null, total_pages: 1, current_page: 1 })
 
@@ -118,6 +123,37 @@ test('a custom toolkit connects through the oldest sign-in auth config the provi
     status: 503,
     code: 'composio_auth_config_missing',
   })
+})
+
+test('a custom toolkit marked as private to one user is never offered', () => {
+  expect(customService(custom('custom_mine', { access: 'user' }))).toEqual([])
+  expect(customService(custom('custom_mine', { access: 'USER' }))).toEqual([])
+  expect(customService(custom('custom_mine', { user_id: 'someone' }))).toEqual([])
+  expect(customService(custom('custom_mine', { access: 'all', user_id: 'someone' }))).toEqual([])
+  expect(customService(custom('custom_team', { access: 'all' }))).toHaveLength(1)
+  expect(customService(custom('custom_team', { access: null, user_id: null }))).toHaveLength(1)
+})
+
+test('the kept auth config is read again once forgotten or after ten minutes', async () => {
+  let current = 'ac_first'
+  const request = mock(() =>
+    Promise.resolve({ items: [{ id: current, auth_scheme: 'OAUTH2', created_at: '2026-01-01' }] }),
+  )
+  const start = 1_000_000
+
+  expect(await customAuthConfigId('custom_cache', request, start)).toBe('ac_first')
+  current = 'ac_second'
+  expect(await customAuthConfigId('custom_cache', request, start + 60_000)).toBe('ac_first')
+  expect(request).toHaveBeenCalledTimes(1)
+
+  forgetCustomAuthConfig('custom_cache')
+  expect(await customAuthConfigId('custom_cache', request, start + 60_000)).toBe('ac_second')
+  expect(request).toHaveBeenCalledTimes(2)
+
+  current = 'ac_third'
+  expect(await customAuthConfigId('custom_cache', request, start + 11 * 60_000)).toBe('ac_third')
+  expect(request).toHaveBeenCalledTimes(3)
+  forgetCustomAuthConfig('custom_cache')
 })
 
 test('the whole catalog lists the custom toolkits first; failing to read them hides only them', async () => {

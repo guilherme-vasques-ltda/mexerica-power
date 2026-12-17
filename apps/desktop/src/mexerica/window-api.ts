@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { LocalRuntimeState } from '../api/device-types'
 import type { AdminOp } from './admin/contract'
 import type { ComputerWaitWindowApi } from './computer-wait/window-api'
@@ -73,6 +74,7 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = SealedWindowApi &
+  PluginComponentsWindowApi &
   SessionRecentsWindowApi &
   StorageWindowApi &
   DraftWindowApi &

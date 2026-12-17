@@ -272,7 +272,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/BotRuntimeSection.tsx",
-          "version": "repo-file-v1:sha256:f89ef2199c571bf22acee3267d8b006bdba562d2cc80976621f62489c3c20549"
+          "version": "repo-file-v1:sha256:a0faf51b55c8e29d3a81e132cb81aae15a4965808fd2b7bd4c6c7c898f7eb991"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/ModelSelector.tsx",

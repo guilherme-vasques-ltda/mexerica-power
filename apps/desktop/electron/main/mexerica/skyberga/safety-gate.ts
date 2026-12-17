@@ -20,9 +20,9 @@ import {
   safeExec,
   systemApps,
 } from './surface-policy.ts'
-export { isTerminal, matchesProtectedApp } from './surface-policy.ts'
-
+import { isOwnDesktop } from '../../../mexerica/own-desktop.ts'
 import type { LivePointPaste } from './point-reply.ts'
+export { isTerminal, matchesProtectedApp } from './surface-policy.ts'
 
 const ALLOWED = Object.freeze({ kind: 'allowed' } as const)
 const DENIED = Object.freeze({ kind: 'policy_denied', status: 403 } as const)
@@ -152,10 +152,10 @@ export class SafetyGate {
   constructor(deps: SafetyDependencies) {
     this.deps = deps
   }
-
   private restricted(surface: Surface) {
     return {
       systemForbidden:
+        isOwnDesktop(surface.appPid, surface.bundleId) ||
         surface.category !== 'ordinary' ||
         matchesProtectedApp(systemApps, surface) ||
         matchesProtectedApp(this.deps.mandatoryApps?.() ?? [], surface) ||

@@ -25,6 +25,8 @@ sources:
     resource: repo://apps/desktop/electron/main/local-runtime/device-credential.ts
   - id: openwiki-source-2b69b94ebd4065d08953c3b2
     resource: repo://apps/desktop/electron/main/local-runtime/mac-pid-input.test.ts
+  - id: openwiki-source-4efaca6e8acf99676036fdaf
+    resource: repo://apps/desktop/electron/main/local-runtime/mac-pid-input.ts
   - id: openwiki-source-73906fac8b6515cd5c734008
     resource: repo://apps/desktop/electron/main/local-runtime/shell-guard.ts
   - id: openwiki-source-100c177aac075b38fe5e8795
@@ -41,6 +43,8 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/engine/updates.test.ts
   - id: openwiki-source-8a5dfc06a14bbd0d90a78922
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
+  - id: openwiki-source-e8c17c0a3f0d6b75946f5b2f
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts
   - id: openwiki-source-2a0ad4af496f0ca54f89e5cd
     resource: repo://apps/desktop/electron/mexerica/cua-browser-policy.test.ts
   - id: openwiki-source-e6437f32cdedd2179375d84b
@@ -49,6 +53,8 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/engine-choice.test.ts
   - id: openwiki-source-82251cbbab0550e6f9c318f8
     resource: repo://apps/desktop/electron/mexerica/engine-updates.test.ts
+  - id: openwiki-source-c30541910350ccd3eef2c82b
+    resource: repo://apps/desktop/electron/mexerica/own-desktop.ts
   - id: openwiki-source-ca1ec6f5a8d733eb85bf1e71
     resource: repo://apps/desktop/local-runtime/bundle-stamp.mjs
   - id: openwiki-source-c22740e303d3810ecef5ed9c
@@ -69,6 +75,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-2418f8d01d4c52268aae2415
     resource: repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx
+  - id: openwiki-source-2f1f4df716c70b7b5042af04
+    resource: repo://apps/desktop/src/mexerica/connect-ai/LegacyConnectionActions.tsx
   - id: openwiki-source-e80d3a0991ed10049e3fed6a
     resource: repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx
   - id: openwiki-source-98c7bba24485f13345d6e20a
@@ -182,6 +190,16 @@ When the server advertises profile switching, the owner can move an idle Bot
 between direct profiles on the same computer without moving its conversation
 history. Virtual machines and shared installations are not eligible.
 
+### Reusing an older AI key
+
+An older API connection backed by OpenCode is not offered as an OpenCode choice
+for a new Bot. In **Connect your AI**, the owner can approve reusing its saved
+key with the embedded Engine on a current server. That creates an Engine
+profile that refers to the original credential rather than copying it. Existing
+Bots are not moved automatically, and removing the Engine connection leaves the
+original credential in place for older Bots. A separately installed OpenCode
+program remains a separate runtime.
+
 ## Running it
 
 The remote desktop view retries a stalled handshake a limited number of
@@ -285,6 +303,9 @@ Process-targeted keyboard input requires Accessibility and defaults to the
 background. Browsers are excluded. A foreground fallback needs an explicit
 request and a separate Desktop setting that expires on session change or
 app exit. A successful event post does not guarantee the app acted on it.
+
+Input to a process is refused when its target is Desktop itself, and the
+safety gate requires a verified destination before sending computer input.
 
 ## Skyberga on macOS
 

@@ -82,6 +82,8 @@ test('unknown, sensitive, restricted and browser targets never reach input', asy
   for (const target of [
     null,
     { ...identity, pid: 43 },
+    { ...identity, bundleId: 'computer.mexerica.desktop' },
+    { ...identity, bundleId: 'computer.mexerica.desktop.helper' },
     { ...identity, bundleId: 'com.apple.Passwords' },
     { ...identity, bundleId: 'com.google.Chrome' },
     { ...identity, bundleId: 'com.duckduckgo.macos.browser' },

@@ -312,7 +312,7 @@ test('the stream forwards approval prompts and returns one result', async () => 
   } as unknown as CuaHost
   const stream = new LocalCuaStream({
     gate: () => true,
-    config: () => fakeServer(),
+    driver: () => fakeServer(),
     host: () => fake,
     // The relay is under test here; Mexerica's guard has its own tests (cua-policy.test.ts).
     policy: async () => ({ allow: true }),
@@ -327,7 +327,7 @@ test('the stream forwards approval prompts and returns one result', async () => 
       stream.send(JSON.stringify({ t: 'elicit-reply', id: message.id, accept: true }))
   })
   await tick()
-  stream.send(JSON.stringify({ t: 'call', session: 'stream-s', turn: 't', code: '1' }))
+  stream.send(JSON.stringify({ t: 'call', session: 'stream-s', turn: 't', tool: 'get_guide' }))
   await tick()
   await tick()
   assert.equal(sent[0]?.t, 'elicit')
@@ -352,11 +352,40 @@ test('the local computer policy still runs before driver startup and may deny a 
   assert.match(await result, /denied by local policy/)
 })
 
+test('unverifiable desktop input never reaches either legacy transport', async () => {
+  for (const request of [
+    { tool: 'click', arguments: { pid: process.pid, window_id: 1 } },
+    { tool: 'type_text', arguments: { pid: 123, text: 'Olá' } },
+    { code: 'test fixture' },
+  ]) {
+    const stream = new LocalCuaStream({
+      gate: () => true,
+      policy: async () => ({ allow: true }),
+      driver: () => assert.fail('no raw driver'),
+      host: () => assert.fail('no dispatch'),
+    })
+    const result = new Promise<CuaToolResult>((resolve) =>
+      stream.addEventListener('message', (event) => resolve(JSON.parse(String(event.data)).result)),
+    )
+
+    await tick()
+    stream.send(
+      JSON.stringify({
+        t: 'call',
+        session: 'check-only',
+        turn: 't',
+        approvedInChat: true,
+        ...request,
+      }),
+    )
+    assert.match(JSON.stringify(await result), /destination cannot be verified/)
+  }
+})
+
 test('without the App the call fails with an explanation', async () => {
   const stream = new LocalCuaStream({
     gate: () => true,
     policy: async () => ({ allow: true }),
-    config: () => null,
     host: () => assert.fail('no host'),
   })
   const sent: { t: string; result: { isError: boolean } }[] = []
@@ -385,7 +414,6 @@ test('without the Codex App a tool call runs on the bundled Cua Driver', async (
   let driver: CuaHost | undefined
   const stream = new LocalCuaStream({
     gate: () => true,
-    config: () => null,
     driver: () => ({ command: process.execPath, args: [path.join(dir, 'driver.cjs')], env: {} }),
     // The relay is under test here; Mexerica's guard has its own tests (cua-policy.test.ts).
     policy: async () => ({ allow: true }),
@@ -405,8 +433,8 @@ test('without the Codex App a tool call runs on the bundled Cua Driver', async (
       t: 'call',
       session: 'driver-s',
       turn: 't',
-      tool: 'click',
-      arguments: { pid: 1, x: 2, y: 3 },
+      tool: 'get_window_state',
+      arguments: { pid: 1, window_id: 1 },
     }),
   )
   assert.deepEqual(await result, {
@@ -415,7 +443,7 @@ test('without the Codex App a tool call runs on the bundled Cua Driver', async (
       content: [
         {
           type: 'text',
-          text: JSON.stringify({ name: 'click', arguments: { pid: 1, x: 2, y: 3 } }),
+          text: JSON.stringify({ name: 'get_window_state', arguments: { pid: 1, window_id: 1 } }),
         },
       ],
     },
@@ -450,13 +478,14 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', (l
     return
   }
   if (m.method !== 'tools/call') return
-  appendFileSync(process.argv[2], m.params.name + '\\n')
-  if (m.params.name === 'die') process.exit(12)
-  if (m.params.name === 'broken') {
+  const fixture = m.params.arguments.fixture
+  appendFileSync(process.argv[2], fixture + '\\n')
+  if (fixture === 'die') process.exit(12)
+  if (fixture === 'broken') {
     send({ id: m.id, result: {} })
     return
   }
-  if (m.params.name === 'hold') {
+  if (fixture === 'hold') {
     hold = m.id
     send({ id: 'ready', method: 'elicitation/create', params: { _meta: { pid: process.pid } } })
   } else {
@@ -505,7 +534,8 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', (l
         t: 'call',
         session,
         turn: 't',
-        tool,
+        tool: 'get_window_state',
+        arguments: { fixture: tool },
         computerAccess,
         approvedInChat: true,
       }),
