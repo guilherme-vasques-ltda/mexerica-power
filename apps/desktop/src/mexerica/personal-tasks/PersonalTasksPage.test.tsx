@@ -507,3 +507,145 @@ test('editing other fields of a repeating task keeps its frequency and interval'
     await view.close()
   }
 })
+
+const submitDetail = (detail: Element | null) =>
+  act(() => {
+    detail
+      ?.querySelector('form')
+      ?.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }) as never)
+  })
+const field = (detail: Element | null, label: string) => {
+  const input = detail?.querySelector<HTMLInputElement>(`input[type="text"][aria-label="${label}"]`)
+
+  assert.ok(input, label)
+
+  return input
+}
+const blur = (input: HTMLInputElement) =>
+  act(() => void input.dispatchEvent(new dom.Event('focusout', { bubbles: true }) as never))
+const series = {
+  id: 'series-2',
+  rev: 2,
+  title: 'Regar plantas fictícias',
+  listId: 'inbox',
+  priority: 'none',
+  due: {
+    date: '2027-03-10',
+    time: '16:30',
+    zone: 'America/Sao_Paulo',
+    offset: '-03:00',
+    instant: '2027-03-10T19:30:00Z',
+  },
+  repeat: { every: 'week', interval: 1, until: '2027-12-31' },
+  completedAt: null,
+}
+
+async function openSaved(container: ReturnType<typeof dom.document.createElement>, title: string) {
+  await act(() => button(container, 'All').click())
+  await act(() =>
+    container.querySelector<HTMLButtonElement>(`button[aria-label="Edit ${title}"]`)?.click(),
+  )
+
+  return container.querySelector('dialog[open]')
+}
+
+test('the deadline is typed and shown in the app language and saved as civil date and time', async () => {
+  const { view, applied } = await mountWith(v2, [series])
+
+  try {
+    const detail = await openSaved(view.container, series.title)
+    const date = field(detail, 'Date (optional)')
+    const time = field(detail, 'Time (optional)')
+
+    assert.equal(date.value, '03/10/2027')
+    assert.equal(time.value, '16:30')
+    assert.equal(field(detail, 'Ends on (optional)').value, '12/31/2027')
+    assert.match(detail?.textContent ?? '', /Time zone: America\/Sao_Paulo/u)
+    await typeInto(date, '3/12/27')
+    await blur(date)
+    assert.equal(date.value, '03/12/2027')
+    await typeInto(time, '9h15')
+    await blur(time)
+    assert.equal(time.value, '09:15')
+    await submitDetail(detail)
+    assert.deepEqual(applied[0]?.fields?.due, {
+      date: '2027-03-12',
+      time: '09:15',
+      zone: 'America/Sao_Paulo',
+    })
+    assert.deepEqual(applied[0]?.fields?.repeat, {
+      every: 'week',
+      interval: 1,
+      until: '2027-12-31',
+    })
+  } finally {
+    await view.close()
+  }
+})
+
+test('an unreadable date is flagged, keeps the saved one and the typed text', async () => {
+  const { view, applied } = await mountWith(v2, [series])
+
+  try {
+    const detail = await openSaved(view.container, series.title)
+    const date = field(detail, 'Date (optional)')
+
+    await typeInto(date, '02/31/2027')
+    await blur(date)
+    assert.equal(date.value, '02/31/2027')
+    assert.equal(date.getAttribute('aria-invalid'), 'true')
+    assert.equal(applied.length, 0)
+    await typeInto(date, '02/28/2027')
+    assert.equal(date.getAttribute('aria-invalid'), null)
+    await submitDetail(detail)
+    assert.equal((applied[0]?.fields?.due as { date: string }).date, '2027-02-28')
+  } finally {
+    await view.close()
+  }
+})
+
+test('repeat appears only with a date, and removing the date clears time and repeat', async () => {
+  const { view, applied } = await mountWith(v2, [series])
+
+  try {
+    const detail = await openSaved(view.container, series.title)
+    const labels = () =>
+      [...(detail?.querySelectorAll('.personal-task-property > span') ?? [])].map((label) =>
+        label.textContent.trim(),
+      )
+
+    assert.ok(labels().includes('Repeat'))
+    await act(() => button(view.container, 'Tomorrow').click())
+    assert.notEqual(field(detail, 'Date (optional)').value, '03/10/2027')
+    await act(() => button(view.container, 'Remove date').click())
+    assert.equal(field(detail, 'Date (optional)').value, '')
+    assert.equal(field(detail, 'Time (optional)').disabled, true)
+    assert.ok(!labels().includes('Repeat'))
+    await submitDetail(detail)
+    assert.equal(applied[0]?.fields?.due, null)
+    assert.equal(applied[0]?.fields?.repeat, null)
+  } finally {
+    await view.close()
+  }
+})
+
+test('delete and archive stay apart from save and complete, and delete still asks first', async () => {
+  const { view, applied } = await mountWith(v2, [series])
+
+  try {
+    const detail = await openSaved(view.container, series.title)
+    const names = (selector: string) =>
+      [...(detail?.querySelectorAll(`${selector} button`) ?? [])].map((entry) =>
+        entry.textContent.trim(),
+      )
+
+    assert.deepEqual(names('footer'), ['Mark as done', 'Save'])
+    assert.deepEqual(names('.personal-task-aside'), ['Archive', 'Delete task'])
+    assert.match(detail?.textContent ?? '', /Created by you/u)
+    await act(() => button(view.container, 'Delete task').click())
+    assert.match(view.container.textContent, /This cannot be undone/u)
+    assert.equal(applied.length, 0)
+  } finally {
+    await view.close()
+  }
+})
