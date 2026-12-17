@@ -32,6 +32,18 @@ export function withMexericaCore(upstream: string, core: string): string {
   return `${core.trim()}\n\n${rest}`
 }
 
+/** The Mexerica core alone, for a runtime that reads none of the origin's base prompt. */
+export function agentCorePrompt(): string {
+  if (!config.mexericaAgentCorePrompt) return ''
+  try {
+    return loadTemplate(CORE_FILE, CORE_DIR).trim()
+  } catch (error) {
+    logEvent('error', 'mexerica.agent_prompt.core_missing', { error: String(error) })
+
+    return ''
+  }
+}
+
 /** The base prompt every conversation's system prompt starts with. */
 export async function agentBasePrompt(locale: string, dir?: URL): Promise<ResolvedPrompt> {
   if (!config.mexericaAgentCorePrompt) return getSystemPrompt(locale)

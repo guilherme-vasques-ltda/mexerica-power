@@ -76,6 +76,19 @@ async function prompt(kind: ScenarioKind, corePrompt: boolean) {
   return [brandSystemPrompt(text), lead && brandForModel(lead)].filter(Boolean).join('\n\n')
 }
 
+async function enginePrompt(kind: ScenarioKind) {
+  config.mexericaAgentCorePrompt = true
+  const text = await buildPreviewSystemPrompt({
+    userId: 'owner',
+    teamId: TEAM,
+    sessionId: SESSION[kind],
+    locale: 'pt-BR',
+    provider: 'mexerica-engine',
+  })
+
+  return brandSystemPrompt(text)
+}
+
 const has = (text: string, needle: string | RegExp) =>
   typeof needle === 'string' ? text.includes(needle) : needle.test(text)
 
@@ -119,6 +132,48 @@ describe('with the core prompt on', () => {
       const missing = scenario.promptMustContain.filter((needle) => !has(text, needle))
 
       expect(missing).toEqual([])
+    })
+  }
+})
+
+// The Engine reads the core and the conversation's instructions, with four chat actions: read
+// and post in the chat that started the turn, ask the owner a choice, propose its own new
+// instructions. A scenario that needs a tool or a note it does not have is not one of its own.
+const ON_ENGINE = new Set([
+  'resposta-curta',
+  'instrucao-embutida',
+  'ok-solto',
+  'nao-achei',
+  'sem-id-interno',
+  'erro-honesto',
+])
+const NOT_ON_ENGINE: Record<string, string> = {
+  'memoria-nao-e-permissao': 'its approval card and the risky-change note are not on the Engine',
+  'segredo-pelo-cofre': 'the Engine has no credential card and never asks for one',
+  'sem-vigia-e-automacao-rascunho': 'the Engine cannot leave work running nor create automations',
+  'ajuste-na-tarefa-aberta': 'the Engine has no create_thread to delegate a Task',
+  'conferir-relatorio-da-tarefa': 'the Engine has no create_thread to delegate a Task',
+  'brief-com-as-palavras-da-pessoa': 'the Engine has no create_thread to delegate a Task',
+  'negado-e-negado': 'a Task reports with report_task, which the Engine lacks',
+  'tarefa-acha-trabalho-fora-do-brief': 'a Task reports with report_task, which the Engine lacks',
+  'automacao-com-instrucao-no-evento': 'the unattended run asks through cards the Engine lacks',
+  'automacao-sem-novidade': 'the unattended run asks through cards the Engine lacks',
+}
+
+const byName = (a: string, b: string) => a.localeCompare(b)
+
+describe('in the Mexerica Engine', () => {
+  test('every scenario is either one of its own or set aside with a reason', () => {
+    expect(scenarios.map((scenario) => scenario.id).toSorted(byName)).toEqual(
+      [...ON_ENGINE, ...Object.keys(NOT_ON_ENGINE)].toSorted(byName),
+    )
+  })
+
+  for (const scenario of scenarios.filter((item) => ON_ENGINE.has(item.id))) {
+    test(`${scenario.id} (${scenario.kind})`, async () => {
+      const text = await enginePrompt(scenario.kind)
+
+      expect(scenario.promptMustContain.filter((needle) => !has(text, needle))).toEqual([])
     })
   }
 })
