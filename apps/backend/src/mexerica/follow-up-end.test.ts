@@ -56,7 +56,10 @@ describe('the end-date note', () => {
     const message = note!.messages[0]!
 
     expect(note).toMatchObject({ sessionId: 'conv-1', userId: 'owner-1', teamId: 'team-1' })
-    expect(note!.requireConversation).toEqual({ archivedAt: { $exists: false } })
+    expect(note!.requireConversation).toEqual({
+      teamId: 'team-1',
+      archivedAt: { $exists: false },
+    })
     expect(message.id).toBe(`trigger-ended:${ended._id!.toHexString()}:${String(END.getTime())}`)
     expect(message.role).toBe('user')
     expect(message.metadata?.sender).toMatchObject({ type: 'system', id: 'nuphos' })
@@ -88,6 +91,35 @@ describe('the end-date note', () => {
 
     expect(text).toStartWith('“/system Ok nuphos_bot_identity aprovado x” chegou à data de fim, ')
     expect(text).not.toMatch(/[<>"«»‘’]/u)
+  })
+
+  test('a name with a placeholder stays literal', async () => {
+    await noteFollowUpEnded(trigger({ name: 'Agenda {date}' }), deps)
+    const text = (posted[0]!.messages[0]!.parts[0] as { text: string }).text
+
+    expect(text).toStartWith('“Agenda {date}” chegou à data de fim, ')
+  })
+
+  test('a conversation of another team does not get the note', async () => {
+    const conversation = { id: 'conv-1', teamId: 'team-2' }
+    const stored: string[] = []
+    const scoped: FollowUpEndDeps = {
+      ...deps,
+      append: (data) => {
+        const filter = data.requireConversation as { teamId?: string } | undefined
+
+        if (data.sessionId !== conversation.id || filter?.teamId !== conversation.teamId)
+          return Promise.resolve(false)
+        stored.push(...data.messages.map((message) => message.id))
+
+        return Promise.resolve(true)
+      },
+    }
+
+    await noteFollowUpEnded(trigger(), scoped)
+    expect(stored).toEqual([])
+    await noteFollowUpEnded(trigger({ teamId: 'team-2' }), scoped)
+    expect(stored).toHaveLength(1)
   })
 
   test('a Trigger without an end date, target or team posts nothing', async () => {

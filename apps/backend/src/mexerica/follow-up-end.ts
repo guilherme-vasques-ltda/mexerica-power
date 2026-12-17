@@ -66,7 +66,7 @@ export async function noteFollowUpEnded(
           metadata: systemSender('nuphos', 'Nuphos'),
         },
       ],
-      requireConversation: { archivedAt: { $exists: false } },
+      requireConversation: { teamId, archivedAt: { $exists: false } },
     })
 
     logEvent('info', 'mexerica.trigger.end_note', { trigger_id: triggerId, posted })
