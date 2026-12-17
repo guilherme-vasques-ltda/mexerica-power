@@ -2,7 +2,7 @@
 // They act only on the conversation the turn runs in, and a check's wake-up approves nothing.
 import { z } from 'zod'
 
-import { mexericaLoopsEnabled } from '@/config/mexerica-loops'
+import { config } from '@/config'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
@@ -112,7 +112,7 @@ const guarded =
   }
 
 /** The loop tools; none while Loops are switched off on this server. */
-export function loopToolModule(enabled = mexericaLoopsEnabled()): PreviewToolModule {
+export function loopToolModule(enabled = config.mexericaLoops): PreviewToolModule {
   if (!enabled) return { definitions: [], handlers: () => ({}) }
 
   return {

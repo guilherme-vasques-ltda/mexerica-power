@@ -1,6 +1,6 @@
 // Loops (MEP-994): follows the checks Bots scheduled on themselves. A plain interval like the
 // reminders' own sweep, so it runs without Redis; every step is idempotent across replicas.
-import { mexericaLoopsEnabled } from '@/config/mexerica-loops'
+import { config } from '@/config'
 import { logError } from '@/lib/observability'
 
 import { advanceLoops, countLoopTokens } from './advance'
@@ -16,7 +16,7 @@ export async function sweepLoops(now = new Date()): Promise<void> {
 }
 
 /** Starts the sweep unless Loops are switched off: then every loop waits where it is. */
-export function startLoopSweeper(enabled = mexericaLoopsEnabled()): void {
+export function startLoopSweeper(enabled = config.mexericaLoops): void {
   if (timer || !enabled) return
   const sweep = () => {
     if (sweeping) return

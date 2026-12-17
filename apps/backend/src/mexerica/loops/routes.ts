@@ -6,7 +6,6 @@ import { isForgotten, WEEK_MS } from './policy'
 import { listLoops, pauseLoop, removeLoop, resumeLoop } from './service'
 
 import type { Loop } from './store'
-import type { TeamAuthVariables } from '@/middleware/auth'
 
 /** Tokens of the checks that ran in the week before `now`. */
 export function weekTokens(loop: Pick<Loop, 'wakes'>, now: Date): number {
@@ -37,6 +36,9 @@ export function presentLoop(loop: Loop, now: Date) {
   }
 }
 
+/** What the team route sets before these: the signed-in person and the team. */
+export type OwnerVariables = { userId: string; teamId: string }
+
 export type LoopRouteDeps = {
   now: () => Date
   list: typeof listLoops
@@ -55,7 +57,7 @@ const liveDeps: LoopRouteDeps = {
 
 export function createLoopRoutes(deps: Partial<LoopRouteDeps> = {}) {
   const { now, list, pause, resume, remove } = { ...liveDeps, ...deps }
-  const app = new Hono<{ Variables: TeamAuthVariables }>()
+  const app = new Hono<{ Variables: OwnerVariables }>()
   const owner = (c: { get: (key: 'userId' | 'teamId') => string }) => ({
     userId: c.get('userId'),
     teamId: c.get('teamId'),

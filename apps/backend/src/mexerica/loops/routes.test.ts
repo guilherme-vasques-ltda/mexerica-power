@@ -6,8 +6,9 @@ import { errorHandler } from '@/lib/errors'
 
 import { createLoopRoutes, presentLoop, weekTokens } from './routes'
 
+import type { OwnerVariables } from './routes'
+
 import type { Loop } from './store'
-import type { TeamAuthVariables } from '@/middleware/auth'
 
 const NOW = new Date('2026-12-17T21:00:00Z')
 const DAY = 86_400_000
@@ -40,7 +41,7 @@ function loop(over: Partial<Loop> = {}): Loop {
 
 function harness(rows: Loop[]) {
   const seen: { op: string; owner: unknown; id?: string }[] = []
-  const app = new Hono<{ Variables: TeamAuthVariables }>()
+  const app = new Hono<{ Variables: OwnerVariables }>()
 
   app.onError(errorHandler)
   app.use('*', async (c, next) => {

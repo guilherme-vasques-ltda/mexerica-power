@@ -10,7 +10,7 @@ import { listTriggers } from '@/lib/agent/trigger-service/read'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
-import { mexericaLoopsEnabled } from '@/config/mexerica-loops'
+import { config } from '@/config'
 import { createLoopRoutes } from '../loops/routes'
 
 import { MAX_WINDOW_DAYS, automationRuns, calendarAutomation } from './automation-runs'
@@ -39,7 +39,7 @@ const liveDeps: MexericaHomeDeps = {
   store: mongoBotSectionsStore,
   triggers: (scope) => listTriggers(scope),
   now: () => new Date(),
-  loops: mexericaLoopsEnabled(),
+  loops: config.mexericaLoops,
 }
 
 const sectionsBodyLimit = bodyLimit({
