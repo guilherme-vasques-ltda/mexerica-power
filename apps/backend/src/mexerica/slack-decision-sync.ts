@@ -143,9 +143,13 @@ export function noteCardProgress(key: string, next: { closed?: boolean; revision
   const prev = cardProgress.get(key) ?? { closed: false, maxRevision: -1 }
 
   cardProgress.set(key, {
-    closed: prev.closed || Boolean(next.closed),
+    closed: next.closed ?? prev.closed,
     maxRevision: Math.max(prev.maxRevision, next.revision ?? -1),
   })
+}
+
+export function resetCardProgress(key: string): void {
+  cardProgress.delete(key)
 }
 
 export async function hasActiveSlackTeamAccess(args: {

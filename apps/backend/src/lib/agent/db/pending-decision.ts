@@ -1,7 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
+import { Collection } from 'mongodb'
+
 import { ownBody, withQuestionsInBody } from '@/lib/agent/tools-skilled/decision-tools'
+import { logError } from '@/lib/observability'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
+import { enqueueSlackDecisionReconcileRetry } from '@/mexerica/slack-decision-retry-store'
+import { resetCardProgress, slackCardKey } from '@/mexerica/slack-decision-sync'
 
 import {
   closeInputRequest,
@@ -16,7 +21,7 @@ import type { SecretField } from '@/lib/agent/tools-skilled/decision-secrets'
 import type { PersonalCredentialRef } from '@/lib/agent/tools-skilled/decision-tools'
 import type { ExplicitUserDecision } from '@/lib/agent/tools-skilled/types'
 import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
-import type { Filter } from 'mongodb'
+import type { Document, Filter } from 'mongodb'
 
 /**
  * A request_user_decision card the owner has to answer, kept on the conversation
@@ -392,15 +397,191 @@ export async function recordClosedInputRequestSlackMessage(
   return result.matchedCount > 0
 }
 
+function mergeUniqueSlackRefs(
+  ...lists: (readonly SlackDecisionMessageRef[] | undefined)[]
+): SlackDecisionMessageRef[] {
+  const merged: SlackDecisionMessageRef[] = []
+  const seen = new Set<string>()
+
+  for (const list of lists) {
+    for (const ref of list ?? []) {
+      const key = slackCardKey(ref)
+
+      if (seen.has(key)) continue
+      seen.add(key)
+      merged.push(ref)
+    }
+  }
+
+  return merged
+}
+
+function buildReopenInputRequestPipeline(request: InputRequest): Document[] {
+  const closedRefs = {
+    $reduce: {
+      input: {
+        $filter: {
+          input: { $ifNull: ['$closedInputRequests', []] },
+          as: 'c',
+          cond: { $eq: ['$$c.id', request.id] },
+        },
+      },
+      initialValue: [],
+      in: { $concatArrays: ['$$value', { $ifNull: ['$$this.slackMessages', []] }] },
+    },
+  }
+  const mergedRefs = {
+    $reduce: {
+      input: { $concatArrays: [{ $literal: request.slackMessages ?? [] }, closedRefs] },
+      initialValue: [],
+      in: {
+        $cond: [
+          {
+            $anyElementTrue: {
+              $map: {
+                input: '$$value',
+                as: 'seen',
+                in: {
+                  $and: [
+                    { $eq: ['$$seen.workspaceId', '$$this.workspaceId'] },
+                    { $eq: ['$$seen.channel', '$$this.channel'] },
+                    { $eq: ['$$seen.ts', '$$this.ts'] },
+                  ],
+                },
+              },
+            },
+          },
+          '$$value',
+          { $concatArrays: ['$$value', ['$$this']] },
+        ],
+      },
+    },
+  }
+  const restoredEntry = {
+    $let: {
+      vars: { refs: mergedRefs },
+      in: {
+        $cond: [
+          { $gt: [{ $size: '$$refs' }, 0] },
+          { $mergeObjects: [{ $literal: request }, { slackMessages: '$$refs' }] },
+          { $literal: request },
+        ],
+      },
+    },
+  }
+
+  return [
+    {
+      $set: {
+        inputRequests: { $concatArrays: [{ $ifNull: ['$inputRequests', []] }, [restoredEntry]] },
+        closedInputRequests: {
+          $filter: {
+            input: { $ifNull: ['$closedInputRequests', []] },
+            as: 'c',
+            cond: { $ne: ['$$c.id', request.id] },
+          },
+        },
+      },
+    },
+  ]
+}
+
+async function scheduleReopenedSlackCardSync(args: {
+  sessionId: string
+  userId: string
+  requestId: string
+  teamId?: string
+  refs: readonly SlackDecisionMessageRef[]
+}): Promise<void> {
+  for (const ref of args.refs) {
+    resetCardProgress(slackCardKey(ref))
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: args.requestId,
+      sessionId: args.sessionId,
+      ownerUserId: args.userId,
+      teamId: ref.teamId ?? args.teamId,
+      ref,
+      delayMs: 0,
+    }).catch((error: unknown) => {
+      logError('agent.decision.reopen_slack_enqueue_failed', error, {
+        session_id: args.sessionId,
+        request_id: args.requestId,
+      })
+    })
+  }
+  void import('@/mexerica/slack-decision-refresh')
+    .then(({ refreshSingleSlackDecisionCard }) =>
+      Promise.all(
+        args.refs.map((ref) =>
+          refreshSingleSlackDecisionCard({
+            sessionId: args.sessionId,
+            ownerUserId: args.userId,
+            requestId: args.requestId,
+            teamId: ref.teamId ?? args.teamId ?? '',
+            ref,
+          }),
+        ),
+      ),
+    )
+    .catch((error: unknown) => {
+      logError('agent.decision.reopen_slack_refresh_failed', error, {
+        session_id: args.sessionId,
+        request_id: args.requestId,
+      })
+    })
+}
+
 /** An answer whose agent could not be told: the question goes back on the list. */
 export async function reopenInputRequest(sessionId: string, userId: string, request: InputRequest) {
-  await agentConversations().updateOne(
-    { sessionId, userId, 'inputRequests.id': { $ne: request.id } },
-    {
-      $push: { inputRequests: { $each: [request] } },
+  const collection = agentConversations()
+  const filter = { sessionId, userId, 'inputRequests.id': { $ne: request.id } }
+  const isMongoCollection = (collection as unknown) instanceof Collection
+  let mergedRefs: SlackDecisionMessageRef[]
+  let teamId: string | undefined
+
+  if (isMongoCollection) {
+    const afterDoc = await collection.findOneAndUpdate(
+      filter,
+      buildReopenInputRequestPipeline(request),
+      { projection: { teamId: 1, inputRequests: 1 }, returnDocument: 'after' },
+    )
+
+    if (!afterDoc) return
+    teamId = afterDoc.teamId
+    mergedRefs =
+      afterDoc.inputRequests?.find((entry) => entry.id === request.id)?.slackMessages ?? []
+  } else {
+    const existing =
+      typeof collection.findOne === 'function'
+        ? await collection.findOne(
+            { sessionId, userId },
+            { projection: { teamId: 1, closedInputRequests: 1 } },
+          )
+        : null
+    const closedRefs = existing?.closedInputRequests
+      ?.filter((entry) => entry.id === request.id)
+      .flatMap((entry) => entry.slackMessages ?? [])
+
+    mergedRefs = mergeUniqueSlackRefs(request.slackMessages, closedRefs)
+    teamId = existing?.teamId
+    const restoredRequest =
+      mergedRefs.length > 0 ? { ...request, slackMessages: mergedRefs } : request
+    const result = await collection.updateOne(filter, {
+      $push: { inputRequests: { $each: [restoredRequest] } },
       $pull: { closedInputRequests: { id: request.id } },
-    },
-  )
+    })
+
+    if (result.matchedCount === 0) return
+  }
+  if (mergedRefs.length > 0) {
+    await scheduleReopenedSlackCardSync({
+      sessionId,
+      userId,
+      requestId: request.id,
+      teamId,
+      refs: mergedRefs,
+    })
+  }
 }
 
 /** A plan decided anywhere (its card, the Plans page, Slack) is no longer asked about. */

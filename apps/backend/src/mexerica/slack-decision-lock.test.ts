@@ -230,6 +230,8 @@ let onGetConversation: (() => Promise<void>) | null = null
 let failNextConversationWrite = false
 let failNextClosedAttachWrite = false
 let onBeforeClosedAttach: (() => void) | null = null
+let onAfterClosedAttach: (() => Promise<void> | void) | null = null
+let onAfterOpenAttach: (() => Promise<void> | void) | null = null
 let activeSlackThread:
   | {
       slackWorkspaceId: string
@@ -241,21 +243,36 @@ let activeSlackThread:
   | undefined
 
 const agentConversationsDouble = {
-  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
+  findOne: (filter: Record<string, unknown>) => {
+    if (
+      !sharedConversation ||
+      sharedConversation.sessionId !== filter.sessionId ||
+      sharedConversation.userId !== filter.userId
+    ) {
+      return Promise.resolve(null)
+    }
+
+    return Promise.resolve(structuredClone(sharedConversation))
+  },
+  updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
     if (failNextConversationWrite) {
       failNextConversationWrite = false
 
-      return Promise.reject(new Error('MongoNetworkError: write interrupted'))
+      throw new Error('MongoNetworkError: write interrupted')
     }
     if (
       !sharedConversation ||
       sharedConversation.sessionId !== filter.sessionId ||
       sharedConversation.userId !== filter.userId
     ) {
-      return Promise.resolve({ matchedCount: 0 })
+      return { matchedCount: 0 }
     }
     const push = update.$push as
-      { 'inputRequests.$.slackMessages'?: SlackDecisionMessageRef } | undefined
+      | {
+          'inputRequests.$.slackMessages'?: SlackDecisionMessageRef
+          inputRequests?: { $each?: NonNullable<AgentConversation['inputRequests']> }
+        }
+      | undefined
     const elemMatch = (filter.inputRequests as { $elemMatch?: Record<string, unknown> } | undefined)
       ?.$elemMatch
 
@@ -268,10 +285,36 @@ const agentConversationsDouble = {
         return true
       })
 
-      if (!req) return Promise.resolve({ matchedCount: 0 })
+      if (!req) return { matchedCount: 0 }
       req.slackMessages = [...(req.slackMessages ?? []), push['inputRequests.$.slackMessages']]
+      if (onAfterOpenAttach) {
+        const hook = onAfterOpenAttach
 
-      return Promise.resolve({ matchedCount: 1 })
+        onAfterOpenAttach = null
+        await hook()
+      }
+
+      return { matchedCount: 1 }
+    }
+    if (push?.inputRequests?.$each) {
+      const pullId = (update.$pull as { closedInputRequests?: { id?: string } } | undefined)
+        ?.closedInputRequests?.id
+      const notId = (filter['inputRequests.id'] as { $ne?: string } | undefined)?.$ne
+
+      if (notId && sharedConversation.inputRequests?.some((entry) => entry.id === notId)) {
+        return { matchedCount: 0 }
+      }
+      sharedConversation.inputRequests = [
+        ...(sharedConversation.inputRequests ?? []),
+        ...push.inputRequests.$each,
+      ]
+      if (pullId) {
+        sharedConversation.closedInputRequests = (
+          sharedConversation.closedInputRequests ?? []
+        ).filter((entry) => entry.id !== pullId)
+      }
+
+      return { matchedCount: 1 }
     }
     const addToSet = update.$addToSet as
       { 'closedInputRequests.$.slackMessages'?: SlackDecisionMessageRef } | undefined
@@ -281,7 +324,7 @@ const agentConversationsDouble = {
       if (failNextClosedAttachWrite) {
         failNextClosedAttachWrite = false
 
-        return Promise.reject(new Error('MongoNetworkError: closed attach write interrupted'))
+        throw new Error('MongoNetworkError: closed attach write interrupted')
       }
       if (onBeforeClosedAttach) {
         const hook = onBeforeClosedAttach
@@ -291,16 +334,22 @@ const agentConversationsDouble = {
       }
       const closed = sharedConversation.closedInputRequests?.find((entry) => entry.id === closedId)
 
-      if (!closed) return Promise.resolve({ matchedCount: 0 })
+      if (!closed) return { matchedCount: 0 }
       closed.slackMessages = [
         ...(closed.slackMessages ?? []),
         addToSet['closedInputRequests.$.slackMessages'],
       ]
+      if (onAfterClosedAttach) {
+        const hook = onAfterClosedAttach
 
-      return Promise.resolve({ matchedCount: 1 })
+        onAfterClosedAttach = null
+        await hook()
+      }
+
+      return { matchedCount: 1 }
     }
 
-    return Promise.resolve({ matchedCount: 0 })
+    return { matchedCount: 0 }
   },
 }
 
@@ -356,6 +405,7 @@ useSlackApi({
   },
 })
 
+const { reopenInputRequest } = await import('@/lib/agent/db/pending-decision')
 const { parseDecisionChoiceValue } = await import('./slack-decision-blocks')
 const { withDistributedSlackCardLock } = await import('./slack-decision-lock')
 const { reconcileSlackDecisionCards, updateVerifiedSlackDecisionMessages } =
@@ -386,6 +436,8 @@ beforeEach(() => {
   failNextConversationWrite = false
   failNextClosedAttachWrite = false
   onBeforeClosedAttach = null
+  onAfterClosedAttach = null
+  onAfterOpenAttach = null
   activeSlackThread = undefined
 })
 
@@ -1685,5 +1737,136 @@ describe('distributed Slack decision card lock across replicas', () => {
     expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))).toBe(1)
     expect(retryStore.size).toBe(0)
     expect(slackMessagesSent).toEqual([])
+  })
+
+  test('reopenInputRequest right after closedInputRequests.$addToSet (matchedCount: 1) preserves slackMessages ref and renders open card instead of Dismissed in Mexerica', async () => {
+    const ref: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.after-addtoset',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    sharedConversation = {
+      sessionId: 'sess-after-add',
+      userId: 'owner-after-add',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-after-add',
+          question: 'Deploy after reopen?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [],
+        },
+      ],
+    } as unknown as AgentConversation
+
+    // Right AFTER closedInputRequests.$addToSet succeeds (matchedCount: 1) and BEFORE chat.update,
+    // reopenInputRequest runs with the original snapshot that had NO slackMessages ref.
+    onAfterClosedAttach = async () => {
+      await reopenInputRequest('sess-after-add', 'owner-after-add', {
+        id: 'req-after-add',
+        category: 'approval',
+        question: 'Deploy after reopen?',
+        options: ['Deploy', 'Cancel'],
+        askedAt: new Date(),
+        status: 'open',
+        revision: 4,
+      })
+    }
+
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-after-add',
+      sessionId: 'sess-after-add',
+      ownerUserId: 'owner-after-add',
+      teamId: 'team-1',
+      kind: 'orphan_closed',
+      ref,
+      fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
+      delayMs: 0,
+    })
+
+    // Worker re-reads live MongoDB after $addToSet, sees the reopened open revision with the
+    // preserved ref, and renders the active open card (never Dismissed in Mexerica).
+    await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
+
+    expect(sharedConversation.closedInputRequests).toEqual([])
+    expect(sharedConversation.inputRequests?.[0]?.slackMessages).toEqual([ref])
+    expect(slackMessagesSent.length).toBeGreaterThanOrEqual(1)
+    expect(slackMessagesSent.some((m) => m.text.includes('Dismissed'))).toBe(false)
+    expect(slackMessagesSent.at(-1)?.text).toBe('Decision needed: Deploy after reopen?')
+    const actionsBlock = (
+      slackMessagesSent.at(-1)?.blocks as { type: string; elements?: { value: string }[] }[]
+    ).find((block) => block.type === 'actions')
+
+    expect(parseDecisionChoiceValue(actionsBlock?.elements?.[0]?.value ?? '')?.revision).toBe(4)
+
+    // Also verify symmetric close race: request dismissed right AFTER inputRequests.$push (matchedCount: 1)
+    // renders Dismissed in Mexerica instead of stale open buttons.
+    slackMessagesSent.length = 0
+    retryStore.clear()
+    const refCloseRace: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.after-push',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    sharedConversation = {
+      sessionId: 'sess-after-push',
+      userId: 'owner-after-push',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-after-push',
+          category: 'approval',
+          question: 'Ship before dismiss?',
+          options: ['Ship', 'Cancel'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 1,
+          slackMessages: [],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation
+
+    onAfterOpenAttach = () => {
+      sharedConversation = {
+        sessionId: 'sess-after-push',
+        userId: 'owner-after-push',
+        teamId: 'team-1',
+        inputRequests: [],
+        closedInputRequests: [
+          {
+            id: 'req-after-push',
+            question: 'Ship before dismiss?',
+            outcome: 'answered',
+            resolution: { source: 'mexerica', kind: 'dismissed' },
+            slackMessages: [refCloseRace],
+          },
+        ],
+      } as unknown as AgentConversation
+    }
+
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-after-push',
+      sessionId: 'sess-after-push',
+      ownerUserId: 'owner-after-push',
+      teamId: 'team-1',
+      kind: 'orphan_open',
+      ref: refCloseRace,
+      delayMs: 0,
+    })
+
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))).toBe(1)
+    expect(retryStore.size).toBe(0)
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.text).toBe('Dismissed in Mexerica')
+    expect(JSON.stringify(slackMessagesSent[0]?.blocks)).not.toContain('"actions"')
   })
 })

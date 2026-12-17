@@ -4,7 +4,6 @@ import { logError, logEvent } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
 
 import {
-  buildOpenJobPayload,
   hasMatchingOrphanThreadBinding,
   isOrphanRetryJob,
   persistOrphanClosedRef,
@@ -51,28 +50,21 @@ async function attachOrphanRefIfNeeded(
   job: SlackDecisionReconcileJob,
   resolved: AttachOrphanOpenPayload | UpdatePayload,
   lease: SlackCardLeaseGuard,
-): Promise<UpdatePayload | 'retry' | 're_resolve'> {
+): Promise<'ready' | 'retry' | 're_resolve'> {
   if (resolved.kind === 'attach_orphan_open') {
     if (!(await lease.verifyLease()) || lease.isLost()) return 'retry'
-    const attached = await persistOrphanOpenRef(job, resolved.open.revision ?? 0)
+    await persistOrphanOpenRef(job, resolved.open.revision ?? 0)
 
-    if (!attached) return 're_resolve'
-
-    return buildOpenJobPayload(
-      job.sessionId,
-      resolved.open,
-      resolved.effectiveTeamId,
-      resolved.conversationTeamId,
-    )
+    return 're_resolve'
   }
   if (resolved.attachClosedOrphan) {
     if (!(await lease.verifyLease()) || lease.isLost()) return 'retry'
-    const persisted = await persistOrphanClosedRef(job)
+    await persistOrphanClosedRef(job)
 
-    if (!persisted) return 're_resolve'
+    return 're_resolve'
   }
 
-  return resolved
+  return 'ready'
 }
 
 async function resolveAndAttachUnderLock(
@@ -83,7 +75,7 @@ async function resolveAndAttachUnderLock(
   | { action: 'retry' }
   | { action: 'ready'; botToken: string; payload: UpdatePayload }
 > {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
     const resolved = await resolveAuthoritativePayload(job)
 
     if (resolved.kind === 'drop') return { action: 'drop' }
@@ -120,12 +112,14 @@ async function resolveAndAttachUnderLock(
         return { action: 'drop' }
       }
     }
-    const payload = await attachOrphanRefIfNeeded(job, resolved, lease)
+    const status = await attachOrphanRefIfNeeded(job, resolved, lease)
 
-    if (payload === 'retry') return { action: 'retry' }
-    if (payload === 're_resolve') continue
+    if (status === 'retry') return { action: 'retry' }
+    // Always re-read live MongoDB state after any attach before sending chat.update so a
+    // concurrent reopen or close right after $addToSet/$push never renders a stale card.
+    if (status === 're_resolve' || resolved.kind !== 'update') continue
 
-    return { action: 'ready', botToken: bot.botToken, payload }
+    return { action: 'ready', botToken: bot.botToken, payload: resolved }
   }
 
   return { action: 'retry' }
@@ -181,7 +175,9 @@ async function runSingleReconcileJob(
       if (del?.deletedCount === 0) return false
       noteCardProgress(
         key,
-        outcome.payload.closed ? { closed: true } : { revision: outcome.payload.revision },
+        outcome.payload.closed
+          ? { closed: true }
+          : { closed: false, revision: outcome.payload.revision },
       )
 
       return true
