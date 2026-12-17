@@ -20,3 +20,9 @@ html.light [data-app-rail] .personal-tasks-rail-button[aria-pressed='true'] {
     flex-shrink: 0;
   }
 }
+
+/* Where BERGA is offered, the Mexerica symbol at the top of the rail opens the Bots list, so the
+   Bots tab itself is not drawn; it keeps its place in the tab order and its shortcut. */
+[data-app-rail]:has([data-berga-rail]) .sidebar-page-tab:has(#sidebar-bots-tab) {
+  display: none;
+}
