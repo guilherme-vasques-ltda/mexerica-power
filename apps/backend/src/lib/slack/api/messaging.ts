@@ -25,6 +25,8 @@ export async function fetchSlackThreadReplies(args: {
   threadTs: string
   // Total messages to collect across pages.
   maxMessages?: number
+  /** Slack ts lower bound (inclusive); limits replies to messages at/after this timestamp. */
+  oldest?: string
 }): Promise<{ messages: Record<string, unknown>[]; hasMore: boolean }> {
   const maxMessages = Math.min(args.maxMessages ?? 200, 1000)
   const messages: Record<string, unknown>[] = []
@@ -39,6 +41,7 @@ export async function fetchSlackThreadReplies(args: {
         channel: args.channel,
         ts: args.threadTs,
         limit: Math.min(maxMessages - messages.length, 200),
+        ...(args.oldest ? { oldest: args.oldest } : {}),
         ...(cursor ? { cursor } : {}),
       })
     } catch (err) {

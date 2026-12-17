@@ -10,10 +10,15 @@ import { postSlackMessage } from '@/lib/slack/api'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 
 import { buildDecisionCardBlocks, buildDecisionFallbackText } from './slack-decision-blocks'
+import { enqueuePublishIntent } from './slack-decision-publish-intent'
 import { reconcileOrphanedPost, refreshSingleSlackDecisionCard } from './slack-decision-refresh'
 import {
+  deleteSlackDecisionReconcileJob,
+  shouldRetryCardUpdateError,
+} from './slack-decision-retry-store'
+import {
   hasActiveSlackTeamAccess,
-  runSerializedForSession,
+  runSerializedForSessionAndRequest,
   slackCardKey,
 } from './slack-decision-sync'
 
@@ -139,6 +144,59 @@ async function isLiveOpenPublishRequest(
   return Boolean(live.inputRequests?.some((entry) => entry.id === requestId))
 }
 
+async function recordOrReconcilePostedRef(args: {
+  sessionId: string
+  ownerUserId: string
+  teamId: string
+  request: DecisionCardRequest
+  ref: SlackDecisionMessageRef
+}): Promise<SlackDecisionMessageRef | null> {
+  const recorded = await recordInputRequestSlackMessage(
+    args.sessionId,
+    args.ownerUserId,
+    args.request.id,
+    args.ref,
+    args.request.revision ?? 0,
+  ).catch((error: unknown) => {
+    logError('slack.decision.record_ref_error', error, {
+      session_id: args.sessionId,
+      request_id: args.request.id,
+    })
+
+    return false
+  })
+
+  if (!recorded) {
+    return await reconcileOrphanedPost({
+      sessionId: args.sessionId,
+      ownerUserId: args.ownerUserId,
+      teamId: args.teamId,
+      request: args.request,
+      ref: args.ref,
+      allowRefreshOpen: true,
+    })
+  }
+  const verify = await getConversationBySessionId(args.sessionId).catch(() => null)
+
+  if (verify && !verify.inputRequests?.some((entry) => entry.id === args.request.id)) {
+    await reconcileOrphanedPost({
+      sessionId: args.sessionId,
+      ownerUserId: args.ownerUserId,
+      teamId: args.teamId,
+      request: args.request,
+      ref: args.ref,
+      allowRefreshOpen: false,
+    })
+  }
+
+  return args.ref
+}
+
+const clearIntentJob = (id: string) =>
+  deleteSlackDecisionReconcileJob(id).catch(() => {
+    // Best-effort cleanup of resolved publish intent.
+  })
+
 export async function publishDecisionToSlack(args: {
   sessionId: string
   ownerUserId: string
@@ -146,81 +204,79 @@ export async function publishDecisionToSlack(args: {
   request: DecisionCardRequest
 }): Promise<SlackDecisionMessageRef | null> {
   try {
-    return await runSerializedForSession(args.sessionId, async (sessionLease) => {
-      const target = await resolveAuthorizedPublishTarget({
-        sessionId: args.sessionId,
-        ownerUserId: args.ownerUserId,
-        teamId: args.teamId,
-        requestId: args.request.id,
-      })
-
-      if (!target) return null
-      if (!(await isLiveOpenPublishRequest(args.sessionId, args.ownerUserId, args.request.id))) {
-        return null
-      }
-      if (!(await sessionLease.verifyLease()) || sessionLease.isLost()) return null
-      const { thread, botToken } = target
-      const posted = await postSlackMessage({
-        token: botToken,
-        channel: thread.slackChannelId,
-        threadTs: thread.slackThreadTs,
-        text: buildDecisionFallbackText(args.request),
-        blocks: buildDecisionCardBlocks({
+    return await runSerializedForSessionAndRequest(
+      args.sessionId,
+      args.request.id,
+      async (lease) => {
+        const target = await resolveAuthorizedPublishTarget({
           sessionId: args.sessionId,
-          teamId: thread.teamId || args.teamId,
-          request: args.request,
-        }),
-        signal: sessionLease.signal,
-      })
-
-      if (!posted.ts) return null
-      const ref: SlackDecisionMessageRef = {
-        workspaceId: thread.slackWorkspaceId,
-        channel: thread.slackChannelId,
-        ts: posted.ts,
-        threadTs: thread.slackThreadTs,
-        teamId: thread.teamId,
-      }
-      const recorded = await recordInputRequestSlackMessage(
-        args.sessionId,
-        args.ownerUserId,
-        args.request.id,
-        ref,
-        args.request.revision ?? 0,
-      ).catch((error: unknown) => {
-        logError('slack.decision.record_ref_error', error, {
-          session_id: args.sessionId,
-          request_id: args.request.id,
+          ownerUserId: args.ownerUserId,
+          teamId: args.teamId,
+          requestId: args.request.id,
         })
 
-        return false
-      })
+        if (!target) return null
+        if (!(await isLiveOpenPublishRequest(args.sessionId, args.ownerUserId, args.request.id))) {
+          return null
+        }
+        if (!(await lease.verifyLease()) || lease.isLost()) return null
+        const { thread, botToken } = target
+        const { correlationId, intentId } = await enqueuePublishIntent({
+          sessionId: args.sessionId,
+          ownerUserId: args.ownerUserId,
+          request: args.request,
+          thread,
+        })
 
-      if (!recorded) {
-        return await reconcileOrphanedPost({
+        if (!(await lease.verifyLease()) || lease.isLost()) return null
+        let posted: Awaited<ReturnType<typeof postSlackMessage>>
+
+        try {
+          posted = await postSlackMessage({
+            token: botToken,
+            channel: thread.slackChannelId,
+            threadTs: thread.slackThreadTs,
+            text: buildDecisionFallbackText(args.request),
+            blocks: buildDecisionCardBlocks({
+              sessionId: args.sessionId,
+              teamId: thread.teamId || args.teamId,
+              request: args.request,
+              correlationId,
+            }),
+            signal: lease.signal,
+          })
+        } catch (error) {
+          if (!lease.isLost() && !shouldRetryCardUpdateError(error)) await clearIntentJob(intentId)
+          throw error
+        }
+
+        // Never write to MongoDB under a lost lease; the durable publish_intent outbox job will recover.
+        if (lease.isLost()) return null
+        if (!posted.ts) {
+          await clearIntentJob(intentId)
+
+          return null
+        }
+        const ref: SlackDecisionMessageRef = {
+          workspaceId: thread.slackWorkspaceId,
+          channel: thread.slackChannelId,
+          ts: posted.ts,
+          threadTs: thread.slackThreadTs,
+          teamId: thread.teamId,
+        }
+        const result = await recordOrReconcilePostedRef({
           sessionId: args.sessionId,
           ownerUserId: args.ownerUserId,
           teamId: thread.teamId,
           request: args.request,
           ref,
-          allowRefreshOpen: true,
         })
-      }
-      const verify = await getConversationBySessionId(args.sessionId).catch(() => null)
 
-      if (verify && !verify.inputRequests?.some((entry) => entry.id === args.request.id)) {
-        await reconcileOrphanedPost({
-          sessionId: args.sessionId,
-          ownerUserId: args.ownerUserId,
-          teamId: thread.teamId,
-          request: args.request,
-          ref,
-          allowRefreshOpen: false,
-        })
-      }
+        if (!lease.isLost()) await clearIntentJob(intentId)
 
-      return ref
-    })
+        return result
+      },
+    )
   } catch (error) {
     logError('slack.decision.publish_failed', error, {
       session_id: args.sessionId,

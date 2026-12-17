@@ -169,13 +169,23 @@ export function buildDecisionFallbackText(request: DecisionCardRequest): string 
   return clampEscapedMrkdwn(brandPayload(raw), SLACK_MRKDWN_BLOCK_MAX)
 }
 
+export const PUBLISH_CORRELATION_BLOCK_PREFIX = 'mx_dec_pub_'
+
+export const buildPublishCorrelationBlockId = (correlationId: string): string =>
+  `${PUBLISH_CORRELATION_BLOCK_PREFIX}${correlationId}`
+
 function buildLinkOnlyBlocks(
   sessionId: string,
   teamId: string | undefined,
   request: DecisionCardRequest,
+  correlationId?: string,
 ): unknown[] {
   return [
-    { type: 'section', text: { type: 'mrkdwn', text: buildMainSectionText(request) } },
+    {
+      type: 'section',
+      ...(correlationId ? { block_id: buildPublishCorrelationBlockId(correlationId) } : {}),
+      text: { type: 'mrkdwn', text: buildMainSectionText(request) },
+    },
     {
       type: 'context',
       elements: [
@@ -203,8 +213,9 @@ export function buildDecisionCardBlocks(args: {
   sessionId: string
   teamId?: string
   request: DecisionCardRequest
+  correlationId?: string
 }): unknown[] {
-  const { sessionId, teamId, request } = args
+  const { sessionId, teamId, request, correlationId } = args
 
   if (canAnswerInlineInSlack(request, sessionId) && request.options) {
     const optionSections = buildInlineOptionSections(request.options)
@@ -231,7 +242,11 @@ export function buildDecisionCardBlocks(args: {
         ? 'Only the conversation owner can answer this decision. Open in Mexerica to reply with custom text.'
         : 'Choose an option above, or open in Mexerica to reply with custom text.'
       const inlineBlocks: unknown[] = [
-        { type: 'section', text: { type: 'mrkdwn', text: buildMainSectionText(request) } },
+        {
+          type: 'section',
+          ...(correlationId ? { block_id: buildPublishCorrelationBlockId(correlationId) } : {}),
+          text: { type: 'mrkdwn', text: buildMainSectionText(request) },
+        },
         ...optionSections,
         { type: 'actions', elements: buttons },
         {
@@ -249,5 +264,29 @@ export function buildDecisionCardBlocks(args: {
     }
   }
 
-  return buildLinkOnlyBlocks(sessionId, teamId, request)
+  return buildLinkOnlyBlocks(sessionId, teamId, request, correlationId)
+}
+
+export function collectUniqueSlackCardTargets(
+  slackWorkspaceId: string,
+  teamId: string,
+  clickedTarget: { channel: string; ts: string },
+  recordedRefs: readonly { workspaceId: string; channel: string; ts: string; teamId?: string }[],
+): { channel: string; ts: string; teamId: string }[] {
+  const targets: { channel: string; ts: string; teamId: string }[] = []
+  const seen = new Set<string>()
+  const pushTarget = (channel: string, ts: string, targetTeamId: string) => {
+    const key = `${channel}:${ts}`
+
+    if (seen.has(key)) return
+    seen.add(key)
+    targets.push({ channel, ts, teamId: targetTeamId })
+  }
+
+  pushTarget(clickedTarget.channel, clickedTarget.ts, teamId)
+  for (const ref of recordedRefs) {
+    if (ref.workspaceId === slackWorkspaceId) pushTarget(ref.channel, ref.ts, ref.teamId ?? teamId)
+  }
+
+  return targets
 }

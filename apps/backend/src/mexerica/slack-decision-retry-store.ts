@@ -20,7 +20,8 @@ import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
 import type { ClientSession } from 'mongodb'
 
-export type SlackDecisionReconcileJobKind = 'standard' | 'orphan_open' | 'orphan_closed'
+export type SlackDecisionReconcileJobKind =
+  'standard' | 'orphan_open' | 'orphan_closed' | 'publish_intent'
 
 export type SlackDecisionReconcileJob = {
   _id: string
@@ -33,6 +34,9 @@ export type SlackDecisionReconcileJob = {
   kind?: SlackDecisionReconcileJobKind
   ref: SlackDecisionMessageRef
   fallbackResolution?: DecisionClosureMeta
+  correlationId?: string
+  publishStartedAt?: Date
+  publishRevision?: number
   enqueueToken?: string
   attempts: number
   nextAttemptAt: Date
@@ -103,75 +107,88 @@ export function ensureRetryIndexes(col: RetryCollection, canIndex: boolean): Pro
   return pending
 }
 
-export function reconcileJobId(ref: SlackDecisionMessageRef, requestId: string): string {
-  return `${slackCardKey(ref)}:${requestId}`
-}
+export const reconcileJobId = (ref: SlackDecisionMessageRef, requestId: string): string =>
+  `${slackCardKey(ref)}:${requestId}`
 
-export function jobCasFilter(job: SlackDecisionReconcileJob): Record<string, unknown> {
-  return job.enqueueToken === undefined
+export const jobCasFilter = (job: SlackDecisionReconcileJob): Doc =>
+  job.enqueueToken === undefined
     ? { _id: job._id, enqueueToken: { $exists: false } }
     : { _id: job._id, enqueueToken: job.enqueueToken }
-}
 
-/**
- * Durably enqueues an idempotent Slack decision card reconciliation retry in MongoDB
- * (`mexerica_slack_decision_reconcile_jobs`). Stamps a fresh unique `enqueueToken` on every
- * upsert so older sweeps cannot delete or overwrite a recreated job on the same `_id`.
- */
 export async function ensureSlackDecisionRetryIndexes(): Promise<void> {
   const resolved = resolveRetryCollection()
 
-  if (!resolved) return
-  await ensureRetryIndexes(resolved.col, resolved.canIndex)
+  if (resolved) await ensureRetryIndexes(resolved.col, resolved.canIndex)
 }
 
-export async function enqueueSlackDecisionReconcileRetry(args: {
-  requestId: string
-  sessionId: string
-  ownerUserId: string
-  teamId?: string
-  question?: string
-  sensitive?: boolean
-  kind?: SlackDecisionReconcileJobKind
-  ref: SlackDecisionMessageRef
-  fallbackResolution?: DecisionClosureMeta
-  delayMs?: number
-  session?: ClientSession
-}): Promise<boolean> {
+export type ReconcileRetryArgs = Pick<
+  SlackDecisionReconcileJob,
+  | 'requestId'
+  | 'sessionId'
+  | 'ownerUserId'
+  | 'teamId'
+  | 'question'
+  | 'sensitive'
+  | 'kind'
+  | 'ref'
+  | 'fallbackResolution'
+  | 'correlationId'
+  | 'publishStartedAt'
+  | 'publishRevision'
+> & { delayMs?: number; session?: ClientSession }
+
+function buildRetryJobSetFields(args: ReconcileRetryArgs, now: number): Doc {
+  const effectiveTeamId = args.teamId ?? args.ref.teamId
+  const fields: Doc = {
+    enqueueToken: randomUUID(),
+    attempts: 0,
+    requestId: args.requestId,
+    sessionId: args.sessionId,
+    ownerUserId: args.ownerUserId,
+    kind: args.kind ?? 'standard',
+    ref: args.ref,
+    nextAttemptAt: new Date(now + (args.delayMs ?? RETRY_BASE_DELAY_MS)),
+    expiresAt: new Date(now + RETRY_TTL_MS),
+    updatedAt: new Date(now),
+  }
+  const optional = {
+    teamId: effectiveTeamId?.length ? effectiveTeamId : undefined,
+    question: args.question,
+    sensitive: args.sensitive,
+    fallbackResolution: args.fallbackResolution,
+    correlationId: args.correlationId,
+    publishStartedAt: args.publishStartedAt,
+    publishRevision: args.publishRevision,
+  }
+
+  for (const [key, value] of Object.entries(optional)) {
+    if (value !== undefined) fields[key] = value
+  }
+
+  return fields
+}
+
+export async function enqueueSlackDecisionReconcileRetry(
+  args: ReconcileRetryArgs,
+): Promise<boolean> {
   if (!args.sessionId.trim() || !args.ownerUserId.trim()) return false
   const resolved = resolveRetryCollection()
 
   if (!resolved) return false
-  const { col, canIndex } = resolved
-
-  if (!args.session) await ensureRetryIndexes(col, canIndex)
-  const now = Date.now()
-  const effectiveTeamId = args.teamId ?? args.ref.teamId
-
-  await col.updateOne(
+  if (!args.session) await ensureRetryIndexes(resolved.col, resolved.canIndex)
+  await resolved.col.updateOne(
     { _id: reconcileJobId(args.ref, args.requestId) },
-    {
-      $set: {
-        enqueueToken: randomUUID(),
-        attempts: 0,
-        requestId: args.requestId,
-        sessionId: args.sessionId,
-        ownerUserId: args.ownerUserId,
-        kind: args.kind ?? 'standard',
-        ...(effectiveTeamId ? { teamId: effectiveTeamId } : {}),
-        ...(args.question !== undefined ? { question: args.question } : {}),
-        ...(args.sensitive !== undefined ? { sensitive: args.sensitive } : {}),
-        ref: args.ref,
-        ...(args.fallbackResolution ? { fallbackResolution: args.fallbackResolution } : {}),
-        nextAttemptAt: new Date(now + (args.delayMs ?? RETRY_BASE_DELAY_MS)),
-        expiresAt: new Date(now + RETRY_TTL_MS),
-        updatedAt: new Date(now),
-      },
-    },
+    { $set: buildRetryJobSetFields(args, Date.now()) },
     { upsert: true, ...(args.session && { session: args.session }) },
   )
 
   return true
+}
+
+export async function deleteSlackDecisionReconcileJob(id: string): Promise<void> {
+  const resolved = resolveRetryCollection()
+
+  if (resolved) await resolved.col.deleteOne({ _id: id })
 }
 
 export const eraseTeamSlackDecisionReconcileJobs = (teamId: string) =>
@@ -186,8 +203,6 @@ export const eraseSessionSlackDecisionReconcileJobs = (
   sessionId: string,
   session?: ClientSession,
 ) => reconcileJobs().deleteMany({ sessionId }, session ? { session } : undefined)
-
-export type ReconcileRetryArgs = Parameters<typeof enqueueSlackDecisionReconcileRetry>[0]
 
 export function shouldRetryCardUpdateError(error: unknown, leaseLost = false): boolean {
   return (
@@ -272,17 +287,9 @@ export async function handleVerifiedTargetError(args: {
   })
   const fallback = args.isClicked
     ? await tryClickedResponseUrlFallback({
-        error: args.error,
-        lease: args.lease,
-        slackWorkspaceId: args.slackWorkspaceId,
+        ...args,
         channel: args.target.channel,
         teamId: args.target.teamId,
-        conversationTeamId: args.conversationTeamId,
-        requestId: args.requestId,
-        key: args.key,
-        fallbackText: args.fallbackText,
-        blocks: args.blocks,
-        repliers: args.repliers,
       })
     : 'skip'
 

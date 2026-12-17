@@ -3,6 +3,7 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
 
+import { executePublishIntentJob } from './slack-decision-publish-intent'
 import {
   hasMatchingOrphanThreadBinding,
   isOrphanRetryJob,
@@ -165,7 +166,10 @@ async function runSingleReconcileJob(
   const casFilter = jobCasFilter(job)
 
   try {
-    const outcome = await executeLockedReconcileJob(key, job)
+    const outcome =
+      job.kind === 'publish_intent'
+        ? await executePublishIntentJob(job)
+        : await executeLockedReconcileJob(key, job)
 
     if (outcome.action === 'drop') {
       const del = (await col.deleteOne(casFilter)) as { deletedCount?: number } | undefined

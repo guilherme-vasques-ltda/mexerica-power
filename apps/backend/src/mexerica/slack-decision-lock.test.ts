@@ -225,7 +225,8 @@ const retryCollectionDouble = {
 }
 
 const slackMessagesSent: { text: string; blocks?: unknown[]; signal?: AbortSignal }[] = []
-const slackPostsSent: { signal?: AbortSignal }[] = []
+const slackPostsSent: { blocks?: unknown[]; signal?: AbortSignal }[] = []
+const slackThreadReplies: Record<string, unknown>[] = []
 const deletedMessageSessions: string[] = []
 let sharedConversation: AgentConversation | null = null
 let onSlackUpdate: ((args: { signal?: AbortSignal }) => Promise<void>) | null = null
@@ -233,7 +234,9 @@ let onGetConversation: (() => Promise<void>) | null = null
 let failNextConversationWrite = false
 let failNextClosedAttachWrite = false
 let lockAcquireError: Error | null = null
-let onPostSlackMessage: (() => Promise<void> | void) | null = null
+let failNextRepliesError: Error | null = null
+let onPostSlackMessage:
+  ((args: { blocks?: unknown[]; signal?: AbortSignal }) => Promise<void> | void) | null = null
 let onAfterMarkPublishPending: (() => Promise<void> | void) | null = null
 let onBeforeMessageDelete: (() => Promise<void> | void) | null = null
 let nextPostTs = '1700.posted-1'
@@ -517,9 +520,20 @@ useSlackInstallations({
   },
 })
 useSlackApi({
+  fetchSlackThreadReplies: () => {
+    if (failNextRepliesError) {
+      const err = failNextRepliesError
+
+      failNextRepliesError = null
+
+      return Promise.reject(err)
+    }
+
+    return Promise.resolve({ messages: [...slackThreadReplies], hasMore: false })
+  },
   postSlackMessage: async (args) => {
-    slackPostsSent.push({ signal: args.signal })
-    await onPostSlackMessage?.()
+    slackPostsSent.push({ blocks: args.blocks, signal: args.signal })
+    await onPostSlackMessage?.({ blocks: args.blocks, signal: args.signal })
 
     return { ok: true, ts: nextPostTs }
   },
@@ -559,6 +573,7 @@ beforeEach(() => {
   retryStore.clear()
   slackMessagesSent.length = 0
   slackPostsSent.length = 0
+  slackThreadReplies.length = 0
   deletedMessageSessions.length = 0
   sharedConversation = null
   onSlackUpdate = null
@@ -568,6 +583,7 @@ beforeEach(() => {
   failNextConversationWrite = false
   failNextClosedAttachWrite = false
   lockAcquireError = null
+  failNextRepliesError = null
   onPostSlackMessage = null
   onAfterMarkPublishPending = null
   onBeforeMessageDelete = null
@@ -3750,5 +3766,308 @@ describe('distributed Slack decision card lock across replicas', () => {
     })
     expect(sharedConversation?.sessionId).toBe('sess-rm-a')
     expect(retryStore.size).toBe(1)
+  })
+
+  test('publishDecisionToSlack holds session and request locks in canonical order so concurrent closeInputRequestRecord waits or blocks postSlackMessage', async () => {
+    const req = {
+      id: 'req-pub-close',
+      category: 'approval' as const,
+      question: 'Approve before close race?',
+      options: ['Approve', 'Deny'],
+      askedAt: new Date(),
+      status: 'open' as const,
+      revision: 0,
+    }
+
+    // Part A: Pause publishDecisionToSlack between live re-read and verifyLease();
+    // closeInputRequestRecord blocks on req:<sessionId>:<requestId> until publish completes, then reconciles card.
+    setSharedConversation({
+      sessionId: 'sess-pub-close-a',
+      userId: 'owner-pc',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+
+    let rereadDone!: () => void
+    let resumePublish!: () => void
+    const reachedReread = new Promise<void>((resolve) => {
+      rereadDone = resolve
+    })
+    const publishGate = new Promise<void>((resolve) => {
+      resumePublish = resolve
+    })
+    let getCalls = 0
+
+    onGetConversation = async () => {
+      getCalls += 1
+      if (getCalls === 1) {
+        rereadDone()
+        await publishGate
+      }
+    }
+
+    const publishPromise = publishDecisionToSlack({
+      sessionId: 'sess-pub-close-a',
+      ownerUserId: 'owner-pc',
+      teamId: 'team-1',
+      request: req,
+    })
+
+    await reachedReread
+    let closeFinished = false
+    const closePromise = closeInputRequestRecord(
+      {
+        sessionId: 'sess-pub-close-a',
+        userId: 'owner-pc',
+        'inputRequests.id': 'req-pub-close',
+      },
+      'req-pub-close',
+      'answered',
+      undefined,
+      undefined,
+      { resolution: { source: 'mexerica', kind: 'answered' } },
+    ).then((res) => {
+      closeFinished = true
+
+      return res
+    })
+
+    await sleep(40)
+    expect(closeFinished).toBe(false)
+    expect(sharedConversation?.closedInputRequests).toEqual([])
+
+    resumePublish()
+    const [publishedRef, closedRecord] = await Promise.all([publishPromise, closePromise])
+
+    expect(publishedRef?.ts).toBe('1700.posted-1')
+    expect(closeFinished).toBe(true)
+    expect(closedRecord?.slackMessages?.[0]?.ts).toBe('1700.posted-1')
+    expect(slackPostsSent).toHaveLength(1)
+    // Wait for fire-and-forget reconcileSlackDecisionCards triggered by closeInputRequestRecord to settle.
+    await sleep(20)
+    expect(slackMessagesSent.map((m) => m.text)).toEqual(['✓ Answered in Mexerica'])
+
+    // Part B: Lease on req:<sessionId>:<requestId> expires while paused between live re-read and verifyLease();
+    // closeInputRequestRecord steals req lock and closes request -> publish aborts with ZERO postSlackMessage calls.
+    slackPostsSent.splice(0)
+    retryStore.clear()
+    lockStore.clear()
+    setSharedConversation({
+      sessionId: 'sess-pub-close-b',
+      userId: 'owner-pc',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onGetConversation = () => {
+      lockStore.set('req:sess-pub-close-b:req-pub-close', {
+        _id: 'req:sess-pub-close-b:req-pub-close',
+        owner: 'remote-closer',
+        until: new Date(Date.now() + 15_000),
+      })
+      setSharedConversation({
+        sessionId: 'sess-pub-close-b',
+        userId: 'owner-pc',
+        teamId: 'team-1',
+        inputRequests: [],
+        closedInputRequests: [
+          {
+            id: 'req-pub-close',
+            question: req.question,
+            outcome: 'withdrawn',
+            resolution: { source: 'mexerica', kind: 'dismissed' },
+            slackMessages: [],
+          },
+        ],
+      } as unknown as AgentConversation)
+
+      return Promise.resolve()
+    }
+
+    const abortedRef = await publishDecisionToSlack({
+      sessionId: 'sess-pub-close-b',
+      ownerUserId: 'owner-pc',
+      teamId: 'team-1',
+      request: req,
+    })
+
+    expect(abortedRef).toBeNull()
+    expect(slackPostsSent).toEqual([])
+    expect(retryStore.size).toBe(0)
+  })
+
+  test('publishDecisionToSlack recovers ts via conversations.replies correlationId when lease loss aborts HTTP after Slack accepted post', async () => {
+    const req = {
+      id: 'req-intent-1',
+      category: 'approval' as const,
+      question: 'Deploy after slow Slack HTTP?',
+      options: ['Deploy', 'Cancel'],
+      askedAt: new Date(),
+      status: 'open' as const,
+      revision: 0,
+    }
+
+    // Part A: Slack accepts chat.postMessage and assigns ts, but holds HTTP response until lease loss aborts fetch.
+    setSharedConversation({
+      sessionId: 'sess-intent-a',
+      userId: 'owner-intent',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = ({ blocks }) => {
+      // Slack persisted the message with its real ts and our correlation block_id.
+      slackThreadReplies.push({ ts: '1700.accepted-before-abort', blocks })
+      // Simulate lease loss aborting the HTTP client before response arrives.
+      lockStore.set('sess:sess-intent-a', {
+        _id: 'sess:sess-intent-a',
+        owner: 'remote-takeover',
+        until: new Date(Date.now() + 15_000),
+      })
+      throw Object.assign(new Error('Aborted'), { name: 'AbortError' })
+    }
+
+    const resA = await publishDecisionToSlack({
+      sessionId: 'sess-intent-a',
+      ownerUserId: 'owner-intent',
+      teamId: 'team-1',
+      request: req,
+    })
+
+    expect(resA).toBeNull()
+    expect(slackPostsSent).toHaveLength(1)
+    expect(sharedConversation?.inputRequests?.[0]?.slackMessages).toEqual([])
+    expect(retryStore.size).toBe(1)
+    expect([...retryStore.values()][0]?.kind).toBe('publish_intent')
+    expect([...retryStore.values()][0]?.correlationId).toBeTruthy()
+
+    // Release remote takeover so sweep acquires a fresh lease; first sweep hits transient Slack rate_limited -> retries!
+    lockStore.clear()
+    failNextRepliesError = Object.assign(new Error('rate_limited'), { slackError: 'rate_limited' })
+    const settledRateLimited = await processDueSlackDecisionReconcileRetries(
+      new Date(Date.now() + 60_000),
+    )
+
+    expect(settledRateLimited).toBe(0)
+    expect(retryStore.size).toBe(1)
+    expect([...retryStore.values()][0]?.attempts).toBe(1)
+    expect(slackPostsSent).toHaveLength(1)
+
+    // Next sweep queries conversations.replies, finds ts by correlationId, attaches ref with ZERO duplicate post!
+    const settledRecovered = await processDueSlackDecisionReconcileRetries(
+      new Date(Date.now() + 120_000),
+    )
+
+    expect(settledRecovered).toBe(1)
+    expect(slackPostsSent).toHaveLength(1)
+    expect(sharedConversation?.inputRequests?.[0]?.slackMessages?.[0]?.ts).toBe(
+      '1700.accepted-before-abort',
+    )
+    expect(retryStore.size).toBe(0)
+
+    // Part B: Slack accepted chat.postMessage before HTTP abort AND request closed before sweep ran ->
+    // sweep attaches closed ref and updates Slack to Dismissed without posting a duplicate card.
+    slackPostsSent.length = 0
+    slackMessagesSent.length = 0
+    slackThreadReplies.length = 0
+    retryStore.clear()
+    lockStore.clear()
+    setSharedConversation({
+      sessionId: 'sess-intent-b',
+      userId: 'owner-intent',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, id: 'req-intent-b', slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = ({ blocks }) => {
+      slackThreadReplies.push({ ts: '1700.accepted-then-closed', blocks })
+      lockStore.set('sess:sess-intent-b', {
+        _id: 'sess:sess-intent-b',
+        owner: 'remote-takeover-b',
+        until: new Date(Date.now() + 15_000),
+      })
+      throw Object.assign(new Error('Aborted'), { name: 'AbortError' })
+    }
+
+    await publishDecisionToSlack({
+      sessionId: 'sess-intent-b',
+      ownerUserId: 'owner-intent',
+      teamId: 'team-1',
+      request: { ...req, id: 'req-intent-b' },
+    })
+
+    lockStore.clear()
+    setSharedConversation({
+      sessionId: 'sess-intent-b',
+      userId: 'owner-intent',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-intent-b',
+          question: req.question,
+          outcome: 'withdrawn',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [],
+        },
+      ],
+    } as unknown as AgentConversation)
+
+    const settledClosed = await processDueSlackDecisionReconcileRetries(
+      new Date(Date.now() + 60_000),
+    )
+
+    expect(settledClosed).toBe(1)
+    expect(slackPostsSent).toHaveLength(1)
+    expect(sharedConversation?.closedInputRequests?.[0]?.slackMessages?.[0]?.ts).toBe(
+      '1700.accepted-then-closed',
+    )
+    expect(slackMessagesSent.map((m) => m.text)).toEqual(['Dismissed in Mexerica'])
+    expect(retryStore.size).toBe(0)
+
+    // Part C: Uncertain network error where message NEVER reached Slack (absent in replies) ->
+    // sweep confirms absence and reposts once with the same correlationId.
+    slackPostsSent.length = 0
+    slackThreadReplies.length = 0
+    retryStore.clear()
+    lockStore.clear()
+    nextPostTs = '1700.reposted-once'
+    setSharedConversation({
+      sessionId: 'sess-intent-c',
+      userId: 'owner-intent',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, id: 'req-intent-c', slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = () => {
+      throw Object.assign(new Error('socket reset'), { code: 'ECONNRESET' })
+    }
+
+    await publishDecisionToSlack({
+      sessionId: 'sess-intent-c',
+      ownerUserId: 'owner-intent',
+      teamId: 'team-1',
+      request: { ...req, id: 'req-intent-c' },
+    })
+
+    expect(retryStore.size).toBe(1)
+    const firstBlockId = (slackPostsSent[0]?.blocks?.[0] as { block_id?: string } | undefined)
+      ?.block_id
+
+    onPostSlackMessage = null
+    const settledRepost = await processDueSlackDecisionReconcileRetries(
+      new Date(Date.now() + 60_000),
+    )
+
+    expect(settledRepost).toBe(1)
+    expect(slackPostsSent).toHaveLength(2)
+    expect((slackPostsSent[1]?.blocks?.[0] as { block_id?: string } | undefined)?.block_id).toBe(
+      firstBlockId,
+    )
+    expect(sharedConversation?.inputRequests?.[0]?.slackMessages?.[0]?.ts).toBe(
+      '1700.reposted-once',
+    )
+    expect(retryStore.size).toBe(0)
   })
 })

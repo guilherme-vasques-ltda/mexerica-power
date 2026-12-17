@@ -8,10 +8,10 @@ import { isTransientSlackUpdateError } from './slack-decision-errors'
 import { withDistributedSlackCardLock } from './slack-decision-lock'
 
 import type { SlackCardLeaseGuard } from './slack-decision-lock'
-import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
 import type { ClientSession } from 'mongodb'
 
+export { collectUniqueSlackCardTargets } from './slack-decision-blocks'
 export { isTransientSlackUpdateError } from './slack-decision-errors'
 
 const cardQueues = new Map<string, Promise<unknown>>()
@@ -72,24 +72,20 @@ export async function runSerializedForCard<T>(
   }
 }
 
-export function runSerializedForSession<T>(
+export const runSerializedForSession = <T>(
   sessionId: string,
   fn: (lease: SlackCardLeaseGuard) => Promise<T>,
   options?: CardLockOptions,
-): Promise<T> {
-  return runSerializedForCard(slackSessionLockKey(sessionId), fn, options)
-}
+) => runSerializedForCard(slackSessionLockKey(sessionId), fn, options)
 
-export function runSerializedForRequest<T>(
+export const runSerializedForRequest = <T>(
   sessionId: string,
   requestId: string,
   fn: (lease: SlackCardLeaseGuard) => Promise<T>,
   options?: CardLockOptions,
-): Promise<T> {
-  return runSerializedForCard(slackRequestLockKey(sessionId, requestId), fn, options)
-}
+) => runSerializedForCard(slackRequestLockKey(sessionId, requestId), fn, options)
 
-function combineLeaseGuards(leases: readonly SlackCardLeaseGuard[]): SlackCardLeaseGuard {
+export function combineLeaseGuards(leases: readonly SlackCardLeaseGuard[]): SlackCardLeaseGuard {
   const primary = leases.at(-1)
 
   return {
@@ -110,32 +106,49 @@ function combineLeaseGuards(leases: readonly SlackCardLeaseGuard[]): SlackCardLe
   }
 }
 
-export function runSerializedForRequestAndCard<T>(
+async function runLockChain<T>(
+  keys: readonly string[],
+  fn: (lease: SlackCardLeaseGuard) => Promise<T>,
+  options?: CardLockOptions,
+  held: readonly SlackCardLeaseGuard[] = [],
+): Promise<T> {
+  const [head, ...rest] = keys
+
+  if (!head) return fn(combineLeaseGuards(held))
+
+  return runSerializedForCard(
+    head,
+    (lease) => runLockChain(rest, fn, options, [...held, lease]),
+    options,
+  )
+}
+
+export const runSerializedForSessionAndRequest = <T>(
+  sessionId: string,
+  requestId: string,
+  fn: (lease: SlackCardLeaseGuard) => Promise<T>,
+  options?: CardLockOptions,
+) =>
+  runLockChain(
+    [slackSessionLockKey(sessionId), slackRequestLockKey(sessionId, requestId)],
+    fn,
+    options,
+  )
+
+export const runSerializedForRequestAndCard = <T>(
   sessionId: string,
   requestId: string,
   cardKey: string,
   fn: (lease: SlackCardLeaseGuard) => Promise<T>,
   options?: CardLockOptions,
-): Promise<T> {
-  if (!sessionId || !requestId) return runSerializedForCard(cardKey, fn, options)
-
-  return runSerializedForSession(
-    sessionId,
-    (sessionLease) =>
-      runSerializedForRequest(
-        sessionId,
-        requestId,
-        (reqLease) =>
-          runSerializedForCard(
-            cardKey,
-            (cardLease) => fn(combineLeaseGuards([sessionLease, reqLease, cardLease])),
-            options,
-          ),
+) =>
+  !sessionId || !requestId
+    ? runSerializedForCard(cardKey, fn, options)
+    : runLockChain(
+        [slackSessionLockKey(sessionId), slackRequestLockKey(sessionId, requestId), cardKey],
+        fn,
         options,
-      ),
-    options,
-  )
-}
+      )
 
 export { isSlackCardLockError, withDistributedSlackCardLock } from './slack-decision-lock'
 export type { SlackCardLeaseGuard } from './slack-decision-lock'
@@ -172,7 +185,7 @@ export function noteCardProgress(key: string, next: { closed?: boolean; revision
   })
 }
 
-export function resetCardProgress(key: string): void {
+export const resetCardProgress = (key: string) => {
   cardProgress.delete(key)
 }
 
@@ -216,32 +229,6 @@ export async function resolveVerifiedBotForTarget(args: {
   })
 
   return allowed ? bot : null
-}
-
-export function collectUniqueSlackCardTargets(
-  slackWorkspaceId: string,
-  teamId: string,
-  clickedTarget: { channel: string; ts: string },
-  recordedRefs: readonly SlackDecisionMessageRef[],
-): { channel: string; ts: string; teamId: string }[] {
-  const targets: { channel: string; ts: string; teamId: string }[] = []
-  const seen = new Set<string>()
-  const pushTarget = (channel: string, ts: string, targetTeamId: string) => {
-    const key = `${channel}:${ts}`
-
-    if (seen.has(key)) return
-    seen.add(key)
-    targets.push({ channel, ts, teamId: targetTeamId })
-  }
-
-  pushTarget(clickedTarget.channel, clickedTarget.ts, teamId)
-  for (const ref of recordedRefs) {
-    if (ref.workspaceId === slackWorkspaceId) {
-      pushTarget(ref.channel, ref.ts, ref.teamId ?? teamId)
-    }
-  }
-
-  return targets
 }
 
 export async function tryClickedResponseUrlFallback(args: {
