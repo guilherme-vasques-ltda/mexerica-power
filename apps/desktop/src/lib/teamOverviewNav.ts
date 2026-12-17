@@ -23,12 +23,14 @@ import {
   Puzzle,
   FolderKanban,
   ListTodo,
+  ListChecks,
 } from 'lucide-react'
 
 import { t } from '../i18n/index.ts'
 import { BERGA_TOWER_NAV_ITEM } from '../mexerica/berga/nav.ts'
 import { BERGA_TOWER_PAGE } from '../mexerica/berga/page.ts'
 import { SHARED_TASKS_PAGE } from '../mexerica/shared-tasks/contract.ts'
+import { PERSONAL_TASKS_PAGE } from '../mexerica/personal-tasks/contract.ts'
 
 import type { LucideIcon } from 'lucide-react'
 
@@ -99,6 +101,7 @@ export function isFullWidthTeamPage(active: string): boolean {
   return (
     active === 'team.home' ||
     active === 'team.schedule' ||
+    active === PERSONAL_TASKS_PAGE ||
     active === 'team.plugins' ||
     active === 'team.projects' ||
     active === BERGA_TOWER_PAGE ||
@@ -115,6 +118,7 @@ const MAIN_PANE_NAV_ITEMS = [
   HOME_NAV_ITEM,
   BERGA_TOWER_NAV_ITEM,
   { key: 'team.schedule', label: t('Automation calendar'), icon: CalendarDays },
+  { key: PERSONAL_TASKS_PAGE, label: t('My tasks'), icon: ListChecks },
   ARCHIVED_CHATS_NAV_ITEM,
   LEGACY_INBOX_NAV_ITEM,
   { key: 'team.plans', label: t('Plans'), icon: ClipboardList },

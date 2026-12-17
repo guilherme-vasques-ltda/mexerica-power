@@ -1,0 +1,317 @@
+.personal-tasks,
+.personal-task-dialog,
+.personal-tasks-placeholder {
+  --pt-ink: rgb(var(--color-text-primary, 49 38 30));
+  --pt-muted: rgb(var(--color-text-secondary, 105 93 81));
+  --pt-line: color-mix(in srgb, var(--pt-ink) 16%, transparent);
+  --pt-action: #b2460e;
+  --pt-paper: rgb(var(--color-surface-sheet, 254 251 245));
+  --pt-sidebar: color-mix(in srgb, var(--pt-paper) 84%, rgb(var(--color-appBg, 248 244 236)));
+  --pt-tint: color-mix(in srgb, #ee8c49 19%, transparent);
+  color: var(--pt-ink);
+}
+
+html.light :is(.personal-tasks, .personal-task-dialog, .personal-tasks-placeholder) {
+  --pt-ink: #30251e;
+  --pt-muted: #655b50;
+  --pt-paper: #fffdf9;
+  --pt-sidebar: #faf6ee;
+}
+
+.personal-tasks {
+  display: grid;
+  grid-template-columns: clamp(10rem, 25%, 19rem) minmax(0, 1fr);
+  gap: 1rem;
+  block-size: 100%;
+  min-block-size: 0;
+  padding: 0.75rem;
+}
+
+.personal-task-sidebar,
+.personal-task-content {
+  border: 1px solid var(--pt-line);
+  background: var(--pt-paper);
+  border-radius: 1rem;
+  overflow: auto;
+  min-block-size: 0;
+}
+
+.personal-task-sidebar {
+  padding: 1.25rem 0.85rem;
+  background: var(--pt-sidebar);
+}
+.personal-task-content {
+  padding: clamp(1rem, 4vw, 3rem);
+}
+.personal-tasks-placeholder {
+  padding: 2rem;
+}
+.personal-task-sidebar h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin: 0 0.6rem;
+}
+.personal-task-context {
+  font-size: 0.78rem;
+  color: var(--pt-muted);
+  margin: 0.3rem 0.6rem 1.25rem;
+}
+
+.personal-tasks button,
+.personal-task-dialog button,
+.personal-tasks-placeholder button {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  border-radius: 0.55rem;
+  padding: 0.45rem 0.65rem;
+  font: inherit;
+  min-block-size: 2rem;
+}
+
+.personal-tasks button:hover:not(:disabled),
+.personal-task-dialog button:hover:not(:disabled) {
+  background-color: var(--pt-tint);
+}
+.personal-tasks button:disabled,
+.personal-task-dialog button:disabled {
+  opacity: 0.55;
+}
+.personal-tasks button:focus-visible,
+.personal-task-dialog :focus-visible,
+.personal-tasks-placeholder :focus-visible {
+  outline: 2px solid #dc752e;
+  outline-offset: 2px;
+}
+
+.personal-task-sidebar > button {
+  text-align: start;
+  justify-content: flex-start;
+  inline-size: 100%;
+  min-block-size: 2.65rem;
+  margin-block-end: 0.2rem;
+  overflow-wrap: anywhere;
+}
+.personal-task-sidebar > button svg,
+.personal-task-content button svg {
+  flex-shrink: 0;
+}
+.personal-task-sidebar > button[aria-pressed='true'] {
+  background: var(--pt-tint);
+  font-weight: 650;
+}
+.personal-task-sidebar > button small {
+  margin-inline-start: auto;
+}
+.personal-task-lists-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 1rem 0.6rem 0.25rem;
+  color: var(--pt-muted);
+}
+.personal-task-header {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-end: 1.8rem;
+}
+.personal-task-header h1 {
+  font-size: clamp(1.65rem, 3.8vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.personal-task-header p,
+.personal-task-empty {
+  color: var(--pt-muted);
+  margin-block-start: 0.45rem;
+}
+.personal-tasks button.personal-task-primary,
+.personal-task-dialog button.personal-task-primary,
+.personal-task-dialog button.personal-task-destructive {
+  color: white;
+  background: var(--pt-action);
+  padding: 0.6rem 0.9rem;
+  font-weight: 650;
+}
+.personal-tasks button.personal-task-primary:hover:not(:disabled),
+.personal-task-dialog button.personal-task-primary:hover:not(:disabled),
+.personal-task-dialog button.personal-task-destructive:hover:not(:disabled) {
+  background: #8c3107;
+}
+.personal-task-danger {
+  color: var(--pt-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.personal-task-list-actions,
+.personal-task-dialog footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.personal-task-list-actions {
+  margin-block-end: 1rem;
+}
+.personal-task-spacer {
+  flex: 1;
+}
+.personal-task-group + .personal-task-group {
+  margin-block-start: 2rem;
+}
+.personal-task-group h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 1.1rem;
+  font-weight: 680;
+  padding-block-end: 0.6rem;
+}
+.personal-task-group h2 svg,
+.personal-task-row-meta svg {
+  color: #d0773e;
+}
+.personal-task-group small {
+  color: var(--pt-muted);
+  font-weight: 400;
+}
+.personal-task-row {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-block: 0.65rem;
+  border-block-start: 1px solid var(--pt-line);
+}
+.personal-tasks button.personal-task-check {
+  padding: 0;
+  min-block-size: 1.6rem;
+  inline-size: 1.6rem;
+  border-radius: 50%;
+  border: 1px solid var(--pt-muted);
+}
+.personal-task-check[aria-pressed='true'] {
+  background: var(--pt-tint);
+}
+.personal-tasks button.personal-task-row-title {
+  display: grid;
+  text-align: start;
+  justify-content: start;
+  min-inline-size: 0;
+  flex: 1 1 8rem;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.personal-task-row-title small {
+  font-size: 0.75rem;
+}
+.personal-task-done {
+  text-decoration: line-through;
+}
+.personal-task-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  font-size: 0.8rem;
+  color: var(--pt-muted);
+}
+.personal-task-row-meta span {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.personal-task-notice {
+  background: var(--pt-tint);
+  padding: 0.65rem;
+  border-radius: 0.5rem;
+  margin-block: 0.5rem;
+}
+
+.personal-task-dialog {
+  background: var(--pt-paper);
+  inline-size: min(31rem, 94vw);
+  max-block-size: 92dvh;
+  margin: auto;
+  border: 1px solid var(--pt-line);
+  border-radius: 1.1rem;
+  padding: 1.25rem;
+  box-shadow: 0 1.2rem 3rem #0004;
+  overscroll-behavior: contain;
+}
+.personal-task-dialog::backdrop {
+  background: #30221166;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.personal-task-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1rem;
+}
+.personal-task-dialog h2 {
+  font-weight: 700;
+  font-size: 1.3rem;
+}
+.personal-task-dialog fieldset {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+.personal-task-dialog label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--pt-muted);
+  font-size: 0.85rem;
+  min-inline-size: 0;
+}
+.personal-task-dialog input,
+.personal-task-dialog textarea,
+.personal-task-dialog select {
+  border: 1px solid var(--pt-line);
+  background: transparent;
+  color: var(--pt-ink);
+  padding: 0.55rem;
+  border-radius: 0.5rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.personal-task-dialog input[name='title'] {
+  font-size: 1.1rem;
+}
+.personal-task-dialog textarea {
+  resize: vertical;
+}
+.personal-task-dialog footer {
+  justify-content: flex-end;
+  margin-block-start: 1.3rem;
+}
+.personal-task-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+@media (max-width: 670px) {
+  .personal-tasks {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 31%) minmax(0, 1fr);
+  }
+  .personal-task-sidebar > button {
+    inline-size: fit-content;
+    margin-inline-end: 0.25rem;
+  }
+  .personal-task-lists-heading {
+    margin-block-start: 0.25rem;
+  }
+  .personal-task-content {
+    padding: 1rem;
+  }
+}

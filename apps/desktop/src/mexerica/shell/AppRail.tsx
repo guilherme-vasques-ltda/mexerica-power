@@ -47,6 +47,7 @@ export type AppRailProps = SettingsMenuProps &
     drive?: { active: boolean; onOpen: () => void }
     calendar?: { active: boolean; onOpen: () => void }
     sharedTasks?: { active: boolean; onOpen: () => void }
+    personalTasks?: { active: boolean; onOpen: () => void }
     plugins?: { active: boolean; onOpen: () => void }
     /** The Connectors dialog: whether it is open, and opening it. Left out with no team. */
     connectors?: { open: boolean; onOpen: () => void }
@@ -64,6 +65,7 @@ export function AppRail({
   stats,
   calendar,
   sharedTasks,
+  personalTasks,
   drive,
   connectors,
   plugins,
@@ -81,6 +83,7 @@ export function AppRail({
     // vibrancy, so rail, desk and the gaps round the card read as one canvas.
     <div
       data-app-rail=""
+      data-personal-tasks-rail={personalTasks ? '' : undefined}
       style={{ width: RAIL_WIDTH }}
       className="sidebar-surface relative z-50 flex shrink-0 flex-col items-center gap-1 py-2"
     >
@@ -93,6 +96,7 @@ export function AppRail({
             stats?.active === 'team.home' ||
             calendar?.active ||
             sharedTasks?.active ||
+            personalTasks?.active ||
             plugins?.active ||
             drive?.active ||
             stats?.active === BERGA_TOWER_PAGE
@@ -116,6 +120,15 @@ export function AppRail({
           icon={<CalendarDays strokeWidth={1.8} aria-hidden />}
           aria-pressed={calendar.active}
           onClick={calendar.onOpen}
+        />
+      )}
+      {personalTasks && (
+        <RailButton
+          label={t('My tasks')}
+          className="personal-tasks-rail-button"
+          icon={<ListChecks strokeWidth={1.8} aria-hidden />}
+          aria-pressed={personalTasks.active}
+          onClick={personalTasks.onOpen}
         />
       )}
       {drive && (

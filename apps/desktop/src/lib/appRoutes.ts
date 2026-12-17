@@ -141,6 +141,7 @@ export function navigationFromAppPath(path: string): NavigationSnapshot | null {
     case 'projects':
     case 'berga':
     case 'shared-tasks':
+    case 'personal-tasks':
       return mexericaNavigation(teamScope, rest)
     case 'monitoring':
       return emptyNavigation(teamScope, 'team.monitoring')

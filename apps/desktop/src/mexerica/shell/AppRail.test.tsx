@@ -87,6 +87,7 @@ test('the rail has the three tabs, Stats, Connectors, Settings and the profile',
     )
     assert.ok(view.button('Stats'))
     assert.equal(view.button('Drive'), undefined)
+    assert.equal(view.button('My tasks'), undefined)
     const connectors = view.button('Connectors')
 
     assert.ok(connectors, 'a Connectors button')
@@ -96,6 +97,35 @@ test('the rail has the three tabs, Stats, Connectors, Settings and the profile',
     assert.deepEqual(calls, ['connectors', 'page 1'])
     assert.ok(view.button('Example Person'), 'the profile menu')
     assert.equal(view.container.querySelector('button[aria-label$="team invitation"]'), null)
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('the personal tasks entry sits after Agenda and before Drive without adding a tab', async () => {
+  const calls: string[] = []
+  const view = await render({
+    ...team(calls),
+    calendar: { active: false, onOpen: () => {} },
+    personalTasks: { active: true, onOpen: () => calls.push('my tasks') },
+    drive: { active: false, onOpen: () => {} },
+  })
+
+  try {
+    const button = view.button('My tasks')
+
+    assert.equal(button?.getAttribute('aria-pressed'), 'true')
+    const railPages = [...view.container.querySelectorAll('button[aria-label]')]
+      .map((element) => element.getAttribute('aria-label'))
+      .filter(
+        (label) => label === 'Automation calendar' || label === 'My tasks' || label === 'Drive',
+      )
+    const at = railPages.indexOf('My tasks')
+
+    assert.deepEqual(railPages.slice(at - 1, at + 2), ['Automation calendar', 'My tasks', 'Drive'])
+    assert.equal(view.tabs().length, 3)
+    await act(() => button?.click())
+    assert.deepEqual(calls, ['my tasks'])
   } finally {
     await view.unmount()
   }

@@ -22,6 +22,7 @@ import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { MEMORY_DATA } from './memory-data'
+import { PERSONAL_TASKS_TEAM_DATA } from './personal-tasks-data'
 import {
   eraseDepartureMarks,
   eraseTeamLock,
@@ -75,6 +76,7 @@ export const identityGone = async (userId: string) =>
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   SHARED_TASK_DATA,
+  PERSONAL_TASKS_TEAM_DATA,
   ...SKYBERGA_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,

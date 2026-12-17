@@ -67,6 +67,7 @@ const UNFILTERABLE_PAGE_KEYS = new Set([
   'team.agent',
   'team.home',
   'team.schedule',
+  'team.personalTasks',
   BERGA_TOWER_PAGE,
   ...DRIVE_NAV_ITEMS.map((item) => item.key),
   // Cloudflare IAM is a status panel: summary card, warnings and granted-scope

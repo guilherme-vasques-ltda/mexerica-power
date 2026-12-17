@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { shell } from 'electron'
 
 import { openExternal } from '../main/open-external'
@@ -33,6 +34,7 @@ import { vaultFileChannels } from './vault-entries/file-channels'
 import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
 import { projectChannels } from './projects'
+import { personalTasksChannels } from './personal-tasks'
 import { voiceChannels } from './voice-realtime'
 
 import type {
@@ -53,6 +55,7 @@ export const mexericaAppChannels = {
   ...pluginChannels,
   ...homeChannels,
   ...projectChannels,
+  ...personalTasksChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),
