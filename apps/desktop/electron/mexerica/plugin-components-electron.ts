@@ -104,7 +104,7 @@ async function check(id: ComponentId) {
   const entry = entries[id]
 
   await run(id, 'check', async () => {
-    entry.latest = (await entry.store().latest()) ?? entry.store().spec.bundled
+    entry.latest = await entry.store().available()
     entry.checkedAt = Date.now()
   })
 }
@@ -126,8 +126,7 @@ export async function componentAction(id: ComponentId, action: ComponentAction) 
     const store = entry.store()
 
     if (action === 'install' || action === 'update') {
-      entry.latest = (await store.latest()) ?? entry.latest
-      await store.install(entry.latest)
+      entry.latest = (await store.install()).installed
     } else if (action === 'rollback') store.rollback()
     else store.uninstall()
   })

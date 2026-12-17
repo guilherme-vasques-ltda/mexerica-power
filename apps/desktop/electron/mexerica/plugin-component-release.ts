@@ -2,6 +2,11 @@
 //
 // What a component release is (MEP-980): its version and files as a signed feed names them, the
 // errors the store reports, and the one download helper. plugin-components.ts keeps them.
+import { readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+
+import { signedByRelease } from './release-signing.ts'
+
 export const COMPONENT_DOWNLOADS = 'https://download.mexerica.app'
 
 export const MAX_FEED_BYTES = 64 * 1024
@@ -36,7 +41,13 @@ export type ComponentState = {
 export type Fetch = (
   url: string,
   init?: { signal?: AbortSignal; redirect?: 'error' },
-) => Promise<{ ok: boolean; status: number; arrayBuffer(): Promise<ArrayBuffer> }>
+) => Promise<{
+  ok: boolean
+  status: number
+  headers?: { get(name: string): string | null }
+  body?: { getReader(): ReadableStreamDefaultReader<Uint8Array> } | null
+  arrayBuffer(): Promise<ArrayBuffer>
+}>
 
 export type ComponentDeps = {
   fetch?: Fetch
@@ -110,9 +121,88 @@ export async function download(
   if (response.status === 404) return null
   if (!response.ok)
     throw new ComponentError('download', `${url} answered HTTP ${String(response.status)}`)
-  const bytes = Buffer.from(await response.arrayBuffer())
+  const tooLarge = () => new ComponentError('download', `${url} is too large`)
 
-  if (bytes.length > max) throw new ComponentError('download', `${url} is too large`)
+  if (Number(response.headers?.get('content-length') ?? 0) > max) throw tooLarge()
+  if (!response.body) {
+    const bytes = Buffer.from(await response.arrayBuffer())
 
-  return bytes
+    if (bytes.length > max) throw tooLarge()
+
+    return bytes
+  }
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+
+  for (;;) {
+    const { done, value } = await reader.read().catch(() => {
+      throw new ComponentError('download', `could not download ${url}`)
+    })
+
+    if (done) return Buffer.concat(chunks)
+    total += value.length
+    if (total > max) {
+      await reader.cancel().catch(() => {})
+      throw tooLarge()
+    }
+    chunks.push(value)
+  }
+}
+
+export const sameRelease = (a: ComponentRelease, b: ComponentRelease) =>
+  a.version === b.version &&
+  a.files.length === b.files.length &&
+  a.files.every(
+    (file, i) =>
+      file.name === b.files[i].name &&
+      file.sha256 === b.files[i].sha256 &&
+      file.size === b.files[i].size,
+  )
+
+/** The release a feed names once its release signature for that file checks out. */
+export function verifiedRelease(
+  name: string,
+  bytes: Buffer,
+  signature: string,
+  maxFileBytes: number,
+  publicKey?: string,
+): ComponentRelease {
+  if (!signedByRelease(name, bytes, signature, publicKey))
+    throw new ComponentError('unsigned', `${name} is not signed with the release key`)
+  let parsed: unknown
+
+  try {
+    parsed = JSON.parse(bytes.toString('utf8'))
+  } catch {
+    parsed = null
+  }
+  const release = parseRelease(parsed, maxFileBytes)
+
+  if (!release) throw new ComponentError('invalid-feed', `${name} is not a valid release`)
+
+  return release
+}
+
+const FEED_PROOF = '.feed.json'
+
+/** Keeps the signed feed beside the version it named, so the version can be proven before a run. */
+export function writeFeedProof(dir: string, bytes: Buffer, signature: string) {
+  const proof = { bytes: bytes.toString('base64'), signature }
+
+  writeFileSync(path.join(dir, FEED_PROOF), JSON.stringify(proof), { mode: 0o600 })
+}
+
+export function readFeedProof(dir: string): { bytes: Buffer; signature: string } | null {
+  try {
+    const { bytes, signature } = JSON.parse(
+      readFileSync(path.join(dir, FEED_PROOF), 'utf8'),
+    ) as Record<string, unknown>
+
+    if (typeof bytes !== 'string' || typeof signature !== 'string') return null
+
+    return { bytes: Buffer.from(bytes, 'base64'), signature }
+  } catch {
+    return null
+  }
 }

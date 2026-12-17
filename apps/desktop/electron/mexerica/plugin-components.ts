@@ -7,6 +7,8 @@
 // version only after the feed signature and every file's size and sha256 check out, keeps it in
 // its own folder, and switches versions by rewriting one state file. A component's files are
 // checked again against that state before each run, so a changed file is refused, never run.
+// Which version may be installed is decided here alone: never older than one installed or one a
+// signed feed named on this computer, except by the deliberate rollback.
 import { createHash, randomBytes } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -18,9 +20,12 @@ import {
   MAX_FEED_BYTES,
   newerVersion,
   parseRelease,
+  readFeedProof,
+  sameRelease,
   SEMVER,
+  verifiedRelease,
+  writeFeedProof,
 } from './plugin-component-release.ts'
-import { signedByRelease } from './release-signing.ts'
 import { highestVersionFile } from './signed-update-feed.ts'
 
 import type {
@@ -33,6 +38,8 @@ import type {
 export * from './plugin-component-release.ts'
 
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
+
+type SignedFeed = { release: ComponentRelease; bytes: Buffer; signature: string }
 
 /** One component's folder on this computer: a folder per version and the state that names one. */
 export class ComponentStore {
@@ -50,6 +57,7 @@ export class ComponentStore {
   #highest = () => highestVersionFile(path.join(this.root, 'latest-seen.json'))
   #versionDir = (version: string) => path.join(this.root, version)
   #url = (name: string) => `${this.deps.base ?? COMPONENT_DOWNLOADS}/${this.spec.path}/${name}`
+  #feedName = () => `${this.spec.path}/latest.json`
 
   /** What is installed. A folder from before this state file, matching the bundled pin, counts. */
   state(): ComponentState {
@@ -110,28 +118,26 @@ export class ComponentStore {
    * without a valid release signature, or naming a version older than one seen before, fails.
    */
   async latest(): Promise<ComponentRelease | null> {
-    const name = `${this.spec.path}/latest.json`
+    return (await this.#signedFeed())?.release ?? null
+  }
+
+  /** The version an install or update would take now, by the same rule the install applies. */
+  async available(): Promise<ComponentRelease> {
+    return (await this.latest()) ?? this.#bundledFallback()
+  }
+
+  async #signedFeed(): Promise<SignedFeed | null> {
+    const name = this.#feedName()
     const [bytes, signature] = await Promise.all([
       download(this.#url('latest.json'), this.deps, MAX_FEED_BYTES),
       download(this.#url('latest.json.sig'), this.deps, 1024),
     ])
 
     if (!bytes) return null
-    if (
-      !signature ||
-      !signedByRelease(name, bytes, signature.toString('utf8'), this.deps.publicKey)
-    )
+    if (!signature)
       throw new ComponentError('unsigned', `${name} is not signed with the release key`)
-    let parsed: unknown
+    const release = this.#verify(bytes, signature.toString('utf8'))
 
-    try {
-      parsed = JSON.parse(bytes.toString('utf8'))
-    } catch {
-      parsed = null
-    }
-    const release = parseRelease(parsed, this.spec.maxFileBytes)
-
-    if (!release) throw new ComponentError('invalid-feed', `${name} is not a valid release`)
     mkdirSync(this.root, { recursive: true, mode: 0o700 })
     const highest = this.#highest()
     const seen = highest.read()
@@ -140,7 +146,24 @@ export class ComponentStore {
       throw new ComponentError('older', `${name} names ${release.version}, older than ${seen}`)
     if (!seen || newerVersion(release.version, seen)) highest.write(release.version)
 
-    return release
+    return { release, bytes, signature: signature.toString('utf8') }
+  }
+
+  #verify = (bytes: Buffer, signature: string) =>
+    verifiedRelease(this.#feedName(), bytes, signature, this.spec.maxFileBytes, this.deps.publicKey)
+
+  /** Whether a release is the pinned one or the one its folder's signed feed copy names. */
+  #authentic(release: ComponentRelease): boolean {
+    if (!release.files.some((file) => file.name === this.spec.entry)) return false
+    if (sameRelease(release, this.spec.bundled)) return true
+    const proof = readFeedProof(this.#versionDir(release.version))
+
+    if (!proof) return false
+    try {
+      return sameRelease(this.#verify(proof.bytes, proof.signature), release)
+    } catch {
+      return false
+    }
   }
 
   /** Downloads a version into a fresh folder and gives it the version's name once all files match. */
@@ -178,12 +201,20 @@ export class ComponentStore {
    * takes the version's name only when all match. The state then names it, and the version it
    * replaces stays as the one to go back to. Older folders are removed.
    */
-  async install(release?: ComponentRelease): Promise<ComponentState> {
-    const target = release ?? (await this.latest()) ?? this.#bundledFallback()
+  async install(): Promise<ComponentState> {
+    const feed = await this.#signedFeed()
+    const target = feed?.release ?? this.#bundledFallback()
+    const before = this.state()
+
+    if (before.installed && newerVersion(before.installed.version, target.version))
+      throw new ComponentError(
+        'older',
+        `${this.spec.id} ${target.version} is older than the installed ${before.installed.version}`,
+      )
     const dir = this.#versionDir(target.version)
 
     if (!this.#matches(target, dir)) await this.#fetchVersion(target, dir)
-    const before = this.state()
+    if (feed) writeFeedProof(dir, feed.bytes, feed.signature)
     const previous = [before.installed, before.previous].find(
       (kept) => kept && kept.version !== target.version,
     )
@@ -228,6 +259,11 @@ export class ComponentStore {
     const { installed } = this.state()
 
     if (!installed) throw new ComponentError('not-installed', `${this.spec.id} is not installed`)
+    if (!this.#authentic(installed))
+      throw new ComponentError(
+        'unsigned',
+        `${this.spec.id} ${installed.version} on this computer is not a signed release`,
+      )
     if (!this.#matches(installed))
       throw new ComponentError(
         'checksum',
