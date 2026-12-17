@@ -151,7 +151,7 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
       )}
       <Button variant="ghost" size="xs" disabled={waiting} onClick={() => void open()}>
         <Accessibility className="size-3.5" aria-hidden />
-        {sky('Skyberga')}
+        {sky('Open Skyberga')}
       </Button>
     </div>
   )

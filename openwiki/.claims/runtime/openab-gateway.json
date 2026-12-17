@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/antigravity-dispatcher.test.ts",
-          "version": "repo-file-v1:sha256:8759355eb20c9554bf505b3ccd43d4baa006559e9f2c885730024af18f786668"
+          "version": "repo-file-v1:sha256:51402e54fed53b630deff5844efa1a0ebff79ab8088119b8e0ee4f87bc7c0c00"
         }
       ]
     },

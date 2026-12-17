@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9616d3043b70cf8b588e10bb64aee6148265bdb467e5da453a66a521b19ae63f",
+  "pageVersion": "sha256:e31bff07954a9f081545ec435ff5c5f9e7ad61b3474cd66b38b57e3274d0b363",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -234,7 +234,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
+          "version": "repo-file-v1:sha256:f0296a1f3e90cc2b237b83acf531261c15598e48192c1517a5c2b6e92091352f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
+          "version": "repo-file-v1:sha256:f0296a1f3e90cc2b237b83acf531261c15598e48192c1517a5c2b6e92091352f"
         }
       ]
     },
@@ -457,6 +457,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
           "version": "repo-file-v1:sha256:412bf3700c4d56d0be8e35169121c961066df760b9e3623783c584086cc1ed57"
+        }
+      ]
+    },
+    {
+      "id": "claim_6a71dfb34e1dfe9d1ef0c276487621ad",
+      "statement": "Skyberga opens from a corner panel; Jev can be offered with a personal key checked before storage, cloud decisions are not offered, and new profiles start in Show me.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:f0296a1f3e90cc2b237b83acf531261c15598e48192c1517a5c2b6e92091352f"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
+          "version": "repo-file-v1:sha256:5f623d3570374f0fa23f9eb51885d6a835230a4b62c50dcc9b662b7beb83ce97"
         }
       ]
     }

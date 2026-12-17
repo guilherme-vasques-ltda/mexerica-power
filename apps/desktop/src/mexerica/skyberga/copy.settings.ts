@@ -8,6 +8,9 @@ export const SETTINGS_PT_BR = {
 
   General: 'Geral',
   'Use Skyberga on this Mac': 'Usar o Skyberga neste Mac',
+  'Change or remove key': 'Trocar ou remover chave',
+  'Only filtered screen labels go to TypeSafe. Never what you typed.':
+    'Só os rótulos filtrados da tela vão para a TypeSafe. O que você digitou nunca é enviado.',
   'Turns on the floating panel and the pointing shortcut.':
     'Liga o painel flutuante e o atalho de apontar.',
   'Listen while you point': 'Ouvir enquanto você aponta',

@@ -74,7 +74,7 @@ const answerTest = (
   Promise.resolve(
     {
       cloud: { ok: true, latencyMs: 87 },
-      byok: { ok: true, latencyMs: 211.6, model: 'jev-1.14.0' },
+      byok: { ok: true, latencyMs: 211.6, model: 'jev-1.16.0' },
       openrouter: { ok: true, latencyMs: 152.2, model: 'typesafe/jev-1.14' },
       gemini: { ok: true, latencyMs: 183.6, model: 'gemini-decision-2' },
       openai: { ok: true, latencyMs: 240.2, model: 'gpt-6-luna' },
@@ -372,7 +372,7 @@ test('with consent a test is one click and one call, to the chosen source only',
     side.called('testConnection').map((call) => call.args),
     [['byok']],
   )
-  assert.match(container.textContent, /Connection working · jev-1\.14\.0 answered in 212 ms/)
+  assert.match(container.textContent, /Connection working · jev-1\.16\.0 answered in 212 ms/)
 })
 
 test('the source in use and this month’s spend are in plain sight', async () => {
@@ -533,11 +533,11 @@ test('an OpenRouter test answered by another source’s model is not a working c
   const side = main({ openrouterKeySaved: true, decision: OPENROUTER })
 
   side.raw.settings.testConnection = () =>
-    Promise.resolve({ ok: true, latencyMs: 9, model: 'jev-1.14.0' })
+    Promise.resolve({ ok: true, latencyMs: 9, model: 'jev-1.16.0' })
   const { container, button, click, alerts, inUse } = await mount(side)
 
   await click(button('Test connection'))
-  assert.doesNotMatch(container.textContent, /Connection working|jev-1\.14\.0/)
+  assert.doesNotMatch(container.textContent, /Connection working|jev-1\.16\.0/)
   assert.deepEqual(alerts(), ['No answer'])
   assert.equal(inUse()?.textContent, 'In use now: OpenRouter', 'and the choice is left alone')
 })
@@ -546,7 +546,7 @@ test('settings main sends wrong about OpenRouter are refused whole, never half b
   const wrong: [string, Initial, Record<string, unknown>][] = [
     [
       'a model of another source',
-      { decision: { ...OPENROUTER, model: 'jev-1.14.0' } as never },
+      { decision: { ...OPENROUTER, model: 'jev-1.16.0' } as never },
       {},
     ],
     ['a key status that is not a yes or a no', {}, { openrouterKeySaved: 'yes' }],
@@ -655,7 +655,7 @@ test('Gemini and OpenAI as main sends them: chosen, their model, their key by na
 
 test('a Gemini or OpenAI test answered by another source’s model is not a working connection', async () => {
   for (const source of DIRECT) {
-    for (const model of ['jev-1.14.0', 'typesafe/jev-1.14', DIRECT_MODEL[OTHER_DIRECT[source]]]) {
+    for (const model of ['jev-1.16.0', 'typesafe/jev-1.14', DIRECT_MODEL[OTHER_DIRECT[source]]]) {
       const side = main({ [`${source}KeySaved`]: true, decision: direct(source) })
 
       side.raw.settings.testConnection = () => Promise.resolve({ ok: true, latencyMs: 9, model })
@@ -673,7 +673,7 @@ test('settings main sends wrong about Gemini or OpenAI are refused whole, never 
   const wrong: [string, Initial, Record<string, unknown>][] = DIRECT.flatMap((source) => [
     [
       `${source}: a model of another source`,
-      { decision: { ...direct(source), model: 'jev-1.14.0' } as never },
+      { decision: { ...direct(source), model: 'jev-1.16.0' } as never },
       {},
     ],
     [
