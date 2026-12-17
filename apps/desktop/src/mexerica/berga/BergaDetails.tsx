@@ -14,11 +14,15 @@ import { useOpenedConversation } from '../../lib/openedConversation'
 import { botToolsText } from '../bot-tools/texts'
 import { useBotToolsOffer } from '../bot-tools/use-bot-tools'
 import { useStorageCapabilities } from '../files/use-bot-files'
+import { BotToolsSection } from '../bot-tools/BotToolsSection'
+import { BotFilesSection } from '../files/BotFiles'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
+import { PrivateConversationSection } from '../private-room/PrivateConversation'
 import { usePrivateCapabilities } from '../private-room/use-private-room'
 import { SwitchRow } from '../whatsapp/WhatsappTranscription'
 
 import { BERGA_NAME } from './name'
+import { useBergaBotSections } from './queries'
 
 import type { UserInfo } from '../../types'
 import type { ReactNode } from 'react'
@@ -41,8 +45,8 @@ function Why({ children }: { children: ReactNode }) {
 
 /**
  * BERGA's details beside its chat, as a Bot's are: its card, Runtime, Files, Bot tools and
- * Private conversation. BERGA only coordinates, so what would run, store or open a computer is
- * shown off with the reason; each appears where the server offers it to Bots.
+ * Private conversation. Where the server lets BERGA use them, they work as a Bot's; an older
+ * server keeps them off, with the reason. Each appears where the server offers it to Bots.
  */
 export function BergaDetails({
   teamId,
@@ -56,9 +60,7 @@ export function BergaDetails({
   const paneId = usePaneId()
   const opened = useOpenedConversation(sessionId)
   const runtime = useBotRuntimeControl(teamId, sessionId, true, user, () => {})
-  const storage = useStorageCapabilities()
-  const tools = useBotToolsOffer(true)
-  const rooms = usePrivateCapabilities()
+  const sections = useBergaBotSections(teamId)
 
   return (
     <>
@@ -100,6 +102,27 @@ export function BergaDetails({
         owned
         readable
       />
+      {sections ? (
+        <>
+          <BotFilesSection teamId={teamId} bot={sessionId} owned />
+          <BotToolsSection teamId={teamId} bot={sessionId} owned />
+          <PrivateConversationSection botSessionId={sessionId} botRuntimeId={opened?.runtimeId} />
+        </>
+      ) : (
+        <BergaSectionsOff />
+      )}
+    </>
+  )
+}
+
+/** An older server keeps BERGA out of a Bot's Files, tools and rooms: shown off, with why. */
+function BergaSectionsOff() {
+  const storage = useStorageCapabilities()
+  const tools = useBotToolsOffer(true)
+  const rooms = usePrivateCapabilities()
+
+  return (
+    <>
       {storage.botStorage && (
         <SummarySection title={t('Files')}>
           <Off>
