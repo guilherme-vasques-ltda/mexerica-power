@@ -16,7 +16,7 @@ import { queryCatalogCards } from './contract'
 import { useRequestCatalogSetup } from './use-catalog'
 
 import type { PluginCategoryId } from './catalog-categories'
-import type { CatalogGridState } from './use-catalog-grid'
+import type { CatalogGridState, CategoryPick } from './use-catalog-grid'
 
 type Service = CatalogGridState['services'][number]
 
@@ -129,6 +129,18 @@ function ServiceCards({ grid, services }: { grid: CatalogGridState; services: Se
   ))
 }
 
+function ShowMore({ grid, id, more }: { grid: CatalogGridState; id: CategoryPick; more: number }) {
+  if (more === 0) return null
+
+  return (
+    <div className="col-span-full px-2 pt-1">
+      <Button type="button" variant="ghost" size="sm" onClick={() => grid.pick(id)}>
+        {t('Show {n} more', { n: more })}
+      </Button>
+    </div>
+  )
+}
+
 /** The catalog services filed in one category of the grid, after its native cards. */
 export function CatalogCategoryCards({
   grid,
@@ -137,28 +149,44 @@ export function CatalogCategoryCards({
   grid: CatalogGridState
   category: PluginCategoryId
 }) {
-  return <ServiceCards grid={grid} services={grid.inCategory(category)} />
+  const { services, more } = grid.shownIn(category)
+
+  return (
+    <>
+      <ServiceCards grid={grid} services={services} />
+      <ShowMore grid={grid} id={category} more={more} />
+    </>
+  )
 }
 
 /**
  * What no category takes, under "More services"; the administrator-only list of services that
  * still need setup; and a service's accounts once it is opened.
  */
-export function CatalogGrid({ grid }: { grid: CatalogGridState }) {
+export function CatalogGrid({
+  grid,
+  showRest = true,
+}: {
+  grid: CatalogGridState
+  /** False while the category filter shows another category. */
+  showRest?: boolean
+}) {
   const { caps, pages, detail } = grid
 
   if (!caps) return null
   const waiting = grid.pending.length + grid.adminCards.length
+  const rest = grid.shownIn('more')
 
   return (
     <>
-      {grid.rest.length > 0 && (
+      {showRest && rest.services.length > 0 && (
         <section>
           <h2 className="mb-1.5 border-b border-line-control/55 pb-2.5 text-[13px] font-medium text-main">
             {t('More services')}
           </h2>
           <div className={CATALOG_GRID}>
-            <ServiceCards grid={grid} services={grid.rest} />
+            <ServiceCards grid={grid} services={rest.services} />
+            <ShowMore grid={grid} id="more" more={rest.more} />
           </div>
         </section>
       )}

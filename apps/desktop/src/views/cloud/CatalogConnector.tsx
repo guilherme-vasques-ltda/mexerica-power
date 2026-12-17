@@ -4,6 +4,8 @@ import clsx from 'clsx'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
 
+import { SourceTag } from '../../mexerica/composio/SourceTag'
+
 import { CatalogLogo } from './catalog-logo'
 import { CONNECTOR_HOVER } from './connector-actions'
 import { OverflowMarquee } from './overflow-marquee'
@@ -25,7 +27,10 @@ export function CatalogConnector({
   onActivate,
   logo,
   actionLabel,
+  tag = <SourceTag source="native" />,
 }: {
+  /** Where the connector comes from; the grid's own cards are native. */
+  tag?: ReactNode
   onActivate?: () => void
   logo?: ReactNode
   actionLabel?: string
@@ -62,7 +67,10 @@ export function CatalogConnector({
           {logo ?? <CatalogLogo provider={item.key} />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13.5px] font-medium text-main">{item.name}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[13.5px] font-medium text-main">{item.name}</span>
+            {tag}
+          </span>
           {connectedSummary ? (
             <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-secondary">
               <Tooltip content={connectedSummary.attention ? t('Needs attention') : t('Connected')}>
