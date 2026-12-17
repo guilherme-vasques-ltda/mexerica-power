@@ -172,20 +172,16 @@ function readConfirmedExecutionId(result: unknown): string | undefined {
 
 function isDefinitePreDeliveryRefusal(result: unknown): boolean {
   if (!result || typeof result !== 'object') return false
-  const { preDeliveryRefusal, outcome } = result as {
-    preDeliveryRefusal?: unknown
-    outcome?: unknown
-  }
 
-  return preDeliveryRefusal === true || outcome === 'promptRequired' || outcome === 'noRunningTurn'
+  return (result as { preDeliveryRefusal?: unknown }).preDeliveryRefusal === true
 }
 
 /**
  * Runs an execution-bound runtime steer inside the durable provenance fence.
- * Only explicit gateway pre-delivery refusals (`preDeliveryRefusal: true`, `promptRequired`,
- * `noRunningTurn`) release the fence; ALL thrown errors (including post-write provider JSON-RPC
- * errors, timeouts, and transport drops) and any unconfirmed/mismatched `executionId` stay
- * durably latched as `uncertain`.
+ * Only OpenAB's own pre-write refusal (`preDeliveryRefusal: true`, emitted before `stdin.write_all`
+ * and stripped from any provider response) releases the fence; ALL post-write outcomes without
+ * `preDeliveryRefusal: true` (including `promptRequired`), ALL thrown errors, and any omitted or
+ * mismatched `executionId` stay durably latched as `uncertain`.
  */
 export async function deliverFencedSteer<T>(params: {
   sessionId: string

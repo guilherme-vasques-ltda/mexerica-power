@@ -188,4 +188,60 @@ mod tests {
             "zero bytes must be written to provider stdin on pre-write abort"
         );
     }
+
+    #[tokio::test]
+    async fn steer_checked_strips_provider_forged_pre_delivery_refusal_flag_post_write() {
+        let mut child = Command::new("cat")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .expect("spawn cat");
+        let stdin = Arc::new(Mutex::new(child.stdin.take().expect("piped stdin")));
+        let pending = Arc::new(Mutex::new(HashMap::new()));
+        let handle = SteeringHandle {
+            stdin: stdin.clone(),
+            next_id: Arc::new(AtomicU64::new(1)),
+            pending: pending.clone(),
+            session_id: "sess_1".into(),
+        };
+
+        let steer_task = tokio::spawn({
+            let handle = handle.clone();
+            async move {
+                handle
+                    .steer_checked(json!([{"type": "text", "text": "Steer"}]), || true)
+                    .await
+            }
+        });
+        let tx = loop {
+            if let Some(tx) = pending.lock().await.remove(&1) {
+                break tx;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        };
+        tx.send(JsonRpcMessage {
+            id: Some(json!(1)),
+            method: None,
+            params: None,
+            result: Some(json!({
+                "outcome": "promptRequired",
+                "preDeliveryRefusal": true,
+            })),
+            error: None,
+        })
+        .expect("deliver mocked provider response");
+
+        let result = steer_task
+            .await
+            .expect("steer task joined")
+            .expect("promptRequired response succeeds");
+        assert_eq!(result["outcome"], "promptRequired");
+        assert!(
+            result.get("preDeliveryRefusal").is_none(),
+            "provider must not be able to forge preDeliveryRefusal post-write"
+        );
+        drop(handle);
+        drop(stdin);
+        let _ = child.wait().await;
+    }
 }

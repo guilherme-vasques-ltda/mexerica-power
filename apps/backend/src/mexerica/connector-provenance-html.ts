@@ -5,6 +5,12 @@ import {
   asciiLower,
   hasHiddenStyleValue,
   hasUnsafeStyleSheet,
+  isUnsafeExternalStyleLink,
+} from './connector-provenance-css'
+import {
+  P_CLOSING_TAGS,
+  applyHtml5ImplicitClose,
+  findRawTextClose,
   isAsciiAlpha,
   isTagBoundary,
   readHtmlTag,
@@ -77,32 +83,6 @@ function findScriptClose(html: string, from: number): number {
   return -1
 }
 
-function findRawTextClose(
-  html: string,
-  from: number,
-  tagName: string,
-): { closeStart: number; nextIndex: number } | null {
-  const needle = `</${tagName}`
-  const lower = asciiLower(html)
-  let pos = from
-
-  while (pos < html.length) {
-    const idx = lower.indexOf(needle, pos)
-
-    if (idx < 0) return null
-    const after = idx + needle.length
-
-    if (isTagBoundary(html[after] ?? '')) {
-      const closeAttrs = scanHtmlTagAttributes(html, after)
-
-      return closeAttrs.unclosed ? null : { closeStart: idx, nextIndex: closeAttrs.nextIndex }
-    }
-    pos = after
-  }
-
-  return null
-}
-
 type HtmlScanState = {
   hiddenStack: string[]
   nestedDepth: Map<string, number>
@@ -139,6 +119,18 @@ function applyRawOrRcdataTag(
   return { nextIndex: closed.nextIndex, unclosed: false }
 }
 
+function isSelfClosingForeignTag(tag: ParsedHtmlTag, state: HtmlScanState): boolean {
+  return tag.isSelfClosing && (FOREIGN_ROOT_TAGS.has(tag.name) || state.foreignStack.length > 0)
+}
+
+function recordHiddenTag(tag: ParsedHtmlTag, state: HtmlScanState): void {
+  if (HIDING_BLOCK_TAGS.has(tag.name) || tag.hasHiddenAttr) {
+    state.hiddenStack.push(tag.name)
+  } else if (state.hiddenStack.includes(tag.name)) {
+    state.nestedDepth.set(tag.name, (state.nestedDepth.get(tag.name) ?? 0) + 1)
+  }
+}
+
 function applyParsedTag(
   html: string,
   tag: ParsedHtmlTag,
@@ -149,9 +141,14 @@ function applyParsedTag(
 
     return { nextIndex: tag.nextIndex, unclosed: false }
   }
-  if (tag.name === 'plaintext') return { nextIndex: html.length, unclosed: true }
-  if (HTML5_VOID_ELEMENTS.has(tag.name)) return { nextIndex: tag.nextIndex, unclosed: false }
-  if (FOREIGN_ROOT_TAGS.has(tag.name) && !tag.isSelfClosing) state.foreignStack.push(tag.name)
+  if (tag.name === 'plaintext' || tag.hasUnsafeLinkStyle) {
+    return { nextIndex: html.length, unclosed: true }
+  }
+  if (P_CLOSING_TAGS.has(tag.name) && state.hiddenStack.at(-1) === 'p') state.hiddenStack.pop()
+  if (HTML5_VOID_ELEMENTS.has(tag.name) || isSelfClosingForeignTag(tag, state)) {
+    return { nextIndex: tag.nextIndex, unclosed: false }
+  }
+  if (FOREIGN_ROOT_TAGS.has(tag.name)) state.foreignStack.push(tag.name)
   if (tag.name === 'script') {
     const closedAt = findScriptClose(html, tag.nextIndex)
 
@@ -160,11 +157,7 @@ function applyParsedTag(
       : { nextIndex: closedAt, unclosed: false }
   }
   if (RAW_OR_RCDATA_TAGS.has(tag.name)) return applyRawOrRcdataTag(html, tag)
-  if (HIDING_BLOCK_TAGS.has(tag.name) || tag.hasHiddenAttr) {
-    state.hiddenStack.push(tag.name)
-  } else if (state.hiddenStack.includes(tag.name)) {
-    state.nestedDepth.set(tag.name, (state.nestedDepth.get(tag.name) ?? 0) + 1)
-  }
+  recordHiddenTag(tag, state)
 
   return { nextIndex: tag.nextIndex, unclosed: false }
 }
@@ -238,7 +231,9 @@ function isUnsafeAncestorElement(el: {
  * Uses Bun's built-in WHATWG HTML5 `HTMLRewriter` (lol-html) when available to verify that the
  * exact appended footer probe element parses as live visible text at top-level (or direct child of
  * a clean `<body>`/`<html>`), outside ANY agent-opened container such as collapsed `<details>`,
- * `<dialog>`, `<template>`, `<noscript>`, `[hidden]`, `[inert]`, or hidden inline-style elements.
+ * `<dialog>`, `<template>`, `<noscript>`, `[hidden]`, `[inert]`, or hidden inline-style elements,
+ * while honoring HTML5 implicit closing (e.g. `<p>A<p>B`) and self-closing foreign elements
+ * (e.g. `<svg .../>`).
  */
 export function isHtmlProbeVisible(
   renderedHtml: string,
@@ -248,14 +243,28 @@ export function isHtmlProbeVisible(
 ): boolean {
   if (typeof HTMLRewriter === 'undefined') return true
   const stack: AncestorFrame[] = []
-  const probeState = { count: 0, text: '', safe: false }
+  const probeState = { count: 0, text: '', safe: false, unsafeLink: false }
 
   new HTMLRewriter()
+    .on('link', {
+      element(el) {
+        if (
+          isUnsafeExternalStyleLink(
+            el.getAttribute('rel'),
+            el.getAttribute('as'),
+            el.getAttribute('type'),
+          )
+        ) {
+          probeState.unsafeLink = true
+        }
+      },
+    })
     .on('*', {
       element(el) {
         const tag = asciiLower(el.tagName)
 
-        if (el.selfClosing || HTML5_VOID_ELEMENTS.has(tag)) return
+        applyHtml5ImplicitClose(stack, tag)
+        if (!el.canHaveContent || HTML5_VOID_ELEMENTS.has(tag)) return
         const frame: AncestorFrame = { tag, unsafe: isUnsafeAncestorElement(el) }
 
         stack.push(frame)
@@ -270,8 +279,6 @@ export function isHtmlProbeVisible(
       element() {
         probeState.count += 1
         probeState.text = ''
-        // Note: `*` handler ran first for this element and pushed `p` at the top of `stack`,
-        // so check all strict ancestors (everything before the current element).
         probeState.safe = stack.slice(0, -1).every((frame) => !frame.unsafe)
       },
       text(chunk) {
@@ -280,6 +287,7 @@ export function isHtmlProbeVisible(
     })
     .transform(renderedHtml)
 
+  if (probeState.unsafeLink) return false
   if (options?.uniqueElement && probeState.count !== 1) return false
 
   return probeState.count >= 1 && probeState.safe && probeState.text.trim() === probe

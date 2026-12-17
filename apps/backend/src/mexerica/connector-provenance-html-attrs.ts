@@ -1,28 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Low-level HTML5 tag/attribute & comment/special-markup scanners for provenance safety (MEP-900).
-
-const CSS_COMMENT = /\/\*[\s\S]*?\*\//gu
-const HIDDEN_DISPLAY = /display\s*:\s*none/iu
-const HIDDEN_VISIBILITY = /visibility\s*:\s*(?:hidden|collapse)/iu
-const HIDDEN_OPACITY = /opacity\s*:\s*0(?:\.0+)?(?:\s*[;!}"']|$)/iu
-const HIDDEN_FONT_SIZE = /font-size\s*:\s*0(?:\.0+)?(?:px|em|rem|pt|%)?(?:\s*[;!}"']|$)/iu
-const HIDDEN_ZERO_DIM =
-  /(?:max-)?(?:height|width)\s*:\s*0(?:\.0+)?(?:px|em|rem|pt|%)?(?:\s*[;!}"']|$)/iu
-const HIDDEN_CONTENT_VISIBILITY = /content-visibility\s*:\s*hidden/iu
-const HIDDEN_CLIP = /clip(?:-path)?\s*:/iu
-const HIDDEN_SCALE_ZERO = /scale[xy]?\s*\(\s*0(?:\.0+)?\s*[,)]/iu
-const HIDDEN_COLOR_TRANSPARENT = /color\s*:\s*transparent\b/iu
-const HIDDEN_RGBA_ZERO = /rgba\s*\([^()]{1,40},\s*0(?:\.0+)?\s*\)/iu
-const HIDDEN_HEX_ALPHA_ZERO = /color\s*:\s*#[0-9a-f]{3}(?:0|[0-9a-f]{3}00)\b/iu
-const HIDDEN_TEXT_INDENT = /text-indent\s*:\s*-/iu
-const CSS_POSITION_OUT = /position\s*:\s*(?:absolute|fixed)/iu
-const CSS_NEG_OFFSET = /(?:left|right|top|bottom)\s*:\s*-/iu
-const CSS_IMPORTANT = /!important/iu
-
-/** 1:1 ASCII-only lowercasing so UTF-16 offsets stay exact (e.g. Turkish 'İ' never expands). */
-export function asciiLower(value: string): string {
-  return value.replace(/[A-Z]/gu, (ch) => String.fromCharCode(ch.charCodeAt(0) + 32))
-}
+// Low-level HTML5 tag/attribute, comment, special-markup, and implicit-close helpers (MEP-900).
+import {
+  asciiLower,
+  hasHiddenStyleValue,
+  isUnsafeExternalStyleLink,
+} from './connector-provenance-css'
 
 export const isAsciiAlpha = (ch: string) => (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')
 export const isTagNameChar = (ch: string) =>
@@ -31,61 +13,34 @@ export const isSpace = (ch: string) =>
   ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f'
 export const isTagBoundary = (ch: string) => ch === '>' || ch === '/' || isSpace(ch)
 
-function stripCssCommentsOrFail(value: string): string | null {
-  if (value.includes('\\')) return null
-  const stripped = value.replace(CSS_COMMENT, '')
-
-  return stripped.includes('/*') ? null : stripped
+export const P_CLOSING_TAGS = new Set(
+  'address article aside blockquote details dialog dd div dl dt fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr li main menu nav ol p pre search section table ul'.split(
+    ' ',
+  ),
+)
+const IMPLICIT_SIBLING_CLOSERS: Readonly<Record<string, ReadonlySet<string>>> = {
+  li: new Set(['li']),
+  dt: new Set(['dt', 'dd']),
+  dd: new Set(['dt', 'dd']),
+  option: new Set(['option']),
+  optgroup: new Set(['option', 'optgroup']),
+  td: new Set(['td', 'th']),
+  th: new Set(['td', 'th']),
+  tr: new Set(['td', 'th', 'tr']),
+  thead: new Set(['td', 'th', 'tr', 'thead', 'tbody', 'tfoot']),
+  tbody: new Set(['td', 'th', 'tr', 'thead', 'tbody', 'tfoot']),
+  tfoot: new Set(['td', 'th', 'tr', 'thead', 'tbody', 'tfoot']),
+  rp: new Set(['rp', 'rt']),
+  rt: new Set(['rp', 'rt']),
 }
 
-function hasHiddenColor(clean: string): boolean {
-  return (
-    HIDDEN_COLOR_TRANSPARENT.test(clean) ||
-    HIDDEN_RGBA_ZERO.test(clean) ||
-    HIDDEN_HEX_ALPHA_ZERO.test(clean)
-  )
-}
+/** Applies WHATWG HTML5 §13.1.2 optional end-tag implicit closing to an open-element stack. */
+export function applyHtml5ImplicitClose(stack: { tag: string }[], incomingTag: string): void {
+  if (P_CLOSING_TAGS.has(incomingTag) && stack.at(-1)?.tag === 'p') stack.pop()
+  const closable = IMPLICIT_SIBLING_CLOSERS[incomingTag]
 
-export function hasHiddenStyleValue(value: string): boolean {
-  const clean = stripCssCommentsOrFail(value)
-
-  if (clean === null) return true
-
-  return (
-    HIDDEN_DISPLAY.test(clean) ||
-    HIDDEN_VISIBILITY.test(clean) ||
-    HIDDEN_OPACITY.test(clean) ||
-    HIDDEN_FONT_SIZE.test(clean) ||
-    HIDDEN_CONTENT_VISIBILITY.test(clean) ||
-    HIDDEN_CLIP.test(clean) ||
-    HIDDEN_SCALE_ZERO.test(clean) ||
-    hasHiddenColor(clean)
-  )
-}
-
-/**
- * Returns true if a `<style>` sheet contains CSS rules that could hide, obscure, or override the
- * stamped provenance footer: escapes, unclosed comments, `@import`, `!important` (which could
- * compete with the footer's inline `!important` isolation), targeting `data-mexerica-provenance`,
- * or hiding declarations. Benign typography/color styles without `!important` pass.
- */
-export function hasUnsafeStyleSheet(css: string): boolean {
-  const clean = stripCssCommentsOrFail(css)
-
-  if (clean === null) return true
-  const lowered = asciiLower(clean)
-
-  if (
-    lowered.includes('@import') ||
-    lowered.includes('data-mexerica-provenance') ||
-    CSS_IMPORTANT.test(clean)
-  ) {
-    return true
-  }
-  const offscreen =
-    HIDDEN_TEXT_INDENT.test(clean) || (CSS_POSITION_OUT.test(clean) && CSS_NEG_OFFSET.test(clean))
-
-  return hasHiddenStyleValue(clean) || HIDDEN_ZERO_DIM.test(clean) || offscreen
+  if (!closable) return
+  while (closable.has(stack.at(-1)?.tag ?? '')) stack.pop()
 }
 
 export type ParsedHtmlTag = {
@@ -93,6 +48,7 @@ export type ParsedHtmlTag = {
   isSelfClosing: boolean
   name: string
   hasHiddenAttr: boolean
+  hasUnsafeLinkStyle: boolean
   nextIndex: number
   unclosed: boolean
 }
@@ -164,13 +120,28 @@ function isHidingAttr(name: string, value: string): boolean {
   return name === 'hidden' || name === 'inert' || (name === 'style' && hasHiddenStyleValue(value))
 }
 
+type LinkAttrBag = { rel: string; as: string; type: string }
+
+function recordLinkAttr(bag: LinkAttrBag, name: string, value: string): void {
+  if (name === 'rel') bag.rel = bag.rel ? `${bag.rel} ${value}` : value
+  else if (name === 'as') bag.as = value
+  else if (name === 'type') bag.type = value
+}
+
 export function scanHtmlTagAttributes(
   html: string,
   start: number,
-): { hasHiddenAttr: boolean; isSelfClosing: boolean; nextIndex: number; unclosed: boolean } {
+): {
+  hasHiddenAttr: boolean
+  hasUnsafeLinkStyle: boolean
+  isSelfClosing: boolean
+  nextIndex: number
+  unclosed: boolean
+} {
   let i = start
   let hasHiddenAttr = false
   let lastNonSpace = ''
+  const linkBag: LinkAttrBag = { rel: '', as: '', type: '' }
 
   while (i < html.length) {
     const ch = html[i] ?? ''
@@ -178,6 +149,7 @@ export function scanHtmlTagAttributes(
     if (ch === '>') {
       return {
         hasHiddenAttr,
+        hasUnsafeLinkStyle: isUnsafeExternalStyleLink(linkBag.rel, linkBag.as, linkBag.type),
         isSelfClosing: lastNonSpace === '/',
         nextIndex: i + 1,
         unclosed: false,
@@ -199,17 +171,28 @@ export function scanHtmlTagAttributes(
       const read = readAttrValue(html, i + 1)
 
       if (read.unclosed) {
-        return { hasHiddenAttr: true, isSelfClosing: false, nextIndex: html.length, unclosed: true }
+        return {
+          hasHiddenAttr: true,
+          hasUnsafeLinkStyle: false,
+          isSelfClosing: false,
+          nextIndex: html.length,
+          unclosed: true,
+        }
       }
       attrValue = read.value
       i = read.next
     }
-    if (isHidingAttr(attr.name, attrValue)) {
-      hasHiddenAttr = true
-    }
+    recordLinkAttr(linkBag, attr.name, attrValue)
+    if (isHidingAttr(attr.name, attrValue)) hasHiddenAttr = true
   }
 
-  return { hasHiddenAttr: true, isSelfClosing: false, nextIndex: html.length, unclosed: true }
+  return {
+    hasHiddenAttr: true,
+    hasUnsafeLinkStyle: false,
+    isSelfClosing: false,
+    nextIndex: html.length,
+    unclosed: true,
+  }
 }
 
 export function readHtmlTag(html: string, start: number): ParsedHtmlTag | null {
@@ -222,7 +205,41 @@ export function readHtmlTag(html: string, start: number): ParsedHtmlTag | null {
 
   while (i < html.length && isTagNameChar(html[i] ?? '')) i += 1
   const name = asciiLower(html.slice(nameStart, i))
-  const { hasHiddenAttr, isSelfClosing, nextIndex, unclosed } = scanHtmlTagAttributes(html, i)
+  const attrs = scanHtmlTagAttributes(html, i)
 
-  return { isClose, isSelfClosing, name, hasHiddenAttr, nextIndex, unclosed }
+  return {
+    isClose,
+    isSelfClosing: attrs.isSelfClosing,
+    name,
+    hasHiddenAttr: attrs.hasHiddenAttr,
+    hasUnsafeLinkStyle: name === 'link' && attrs.hasUnsafeLinkStyle,
+    nextIndex: attrs.nextIndex,
+    unclosed: attrs.unclosed,
+  }
+}
+
+export function findRawTextClose(
+  html: string,
+  from: number,
+  tagName: string,
+): { closeStart: number; nextIndex: number } | null {
+  const needle = `</${tagName}`
+  const lower = asciiLower(html)
+  let pos = from
+
+  while (pos < html.length) {
+    const idx = lower.indexOf(needle, pos)
+
+    if (idx < 0) return null
+    const after = idx + needle.length
+
+    if (isTagBoundary(html[after] ?? '')) {
+      const closeAttrs = scanHtmlTagAttributes(html, after)
+
+      return closeAttrs.unclosed ? null : { closeStart: idx, nextIndex: closeAttrs.nextIndex }
+    }
+    pos = after
+  }
+
+  return null
 }

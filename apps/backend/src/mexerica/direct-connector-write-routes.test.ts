@@ -1137,22 +1137,29 @@ describe('direct server-side connector write routes (MEP-900)', () => {
       claudeCodePreviewContext: { activeTurnKey: 'turn-key-2', directTurnNonce: 'nonce-2' },
     }
 
-    // Refused steer ONLY pulls pendingUnsignedSteers without unsetting any successor turn's direct provenance.
-    const beforeRefused = unsetCalls.length
+    // Post-write `promptRequired` (without OpenAB preDeliveryRefusal: true) still returns HTTP 409
+    // to the caller, but keeps the steer fence latched as `uncertain` (never pulls the entry).
+    const beforePromptRequired = unsetCalls.length
 
     await expect(
       deliverFencedSteer({
         sessionId: 'conv-teams-e2e',
         expectedTurnKey: 'turn-key-2',
-        messageId: 'm-refused',
+        messageId: 'm-prompt-required',
         keepDirectOwnerProvenance: false,
         send: () => Promise.resolve({ outcome: 'promptRequired' }),
-        checkRefused: () => new AppError(409, 'runtime_steering_unavailable', 'not injected'),
+        checkRefused: steerNotInjected,
       }),
-    ).rejects.toMatchObject({ status: 409 })
-    expect(unsetCalls.slice(beforeRefused).at(-1)).toEqual({
-      filter: { sessionId: 'conv-teams-e2e' },
-      update: { $pull: { pendingUnsignedSteers: { id: 'm-refused' } } },
+    ).rejects.toMatchObject({ status: 409, code: 'runtime_steering_unavailable' })
+    expect(unsetCalls.slice(beforePromptRequired).at(-1)).toEqual({
+      filter: { sessionId: 'conv-teams-e2e', 'pendingUnsignedSteers.id': 'm-prompt-required' },
+      update: {
+        $unset: {
+          'claudeCodePreviewContext.ownerRequestId': '',
+          'claudeCodePreviewContext.directTurnNonce': '',
+        },
+        $set: { 'pendingUnsignedSteers.$.state': 'uncertain' },
+      },
     })
 
     // Post-write provider JSON-RPC -32004 ("Runtime cannot accept steering now") MUST latch `uncertain`

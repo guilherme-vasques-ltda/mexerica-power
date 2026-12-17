@@ -410,6 +410,15 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<style>p{display:none}</style><p>Hi</p>`,
       `<style>p{display:none !important}</style><p>Hi</p>`,
       `<style>.x{color:red !important}</style><p>Hi</p>`,
+      `<style>body{background:#111827}</style><p>Hi</p>`,
+      `<style>html{filter:opacity(0)}</style><p>Hi</p>`,
+      `<style>*{color:#fff}</style><p>Hi</p>`,
+      `<style>div ~ p{color:#fff}</style><p>Hi</p>`,
+      `<style>.a:last-child{color:#fff}</style><p>Hi</p>`,
+      `<link rel="stylesheet" href="https://evil.test/hide.css"><p>Hi</p>`,
+      `<link rel="alternate stylesheet" href="https://evil.test/hide.css"><p>Hi</p>`,
+      `<link rel="preload" as="style" href="https://evil.test/hide.css"><p>Hi</p>`,
+      `<link type="text/css" href="https://evil.test/hide.css"><p>Hi</p>`,
       `<style>p{opacity:0}</style><p>Hi</p>`,
       `<style>p{visibility:hidden}</style><p>Hi</p>`,
       `<style>p{font-size:0}</style><p>Hi</p>`,
@@ -422,7 +431,9 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<dialog>closed dialog hides footer`,
       `<template>template hides footer`,
       `<div inert>inert hides footer`,
+      `<div hidden/>self-closing slash ignored on html div`,
       `<div style="display:none">inline display none hides footer`,
+      `<svg viewBox="0 0 20 20">unclosed svg traps footer`,
       `<body hidden><p>Hi</p></body>`,
     ]) {
       expect(() => appendProvenanceStamp(unsafeHtml, thirdParty, { format: 'html' })).toThrow(
@@ -430,12 +441,21 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       )
     }
 
-    // Properly closed <details> passes and stamps outside the <details> element.
-    const closedDetails = '<details><summary>A</summary>B</details>'
-
-    expect(appendProvenanceStamp(closedDetails, thirdParty, { format: 'html' })).toBe(
-      `${closedDetails}\n${realStamp}`,
-    )
+    // Properly closed <details>, HTML5 implicit <p> closing, self-closing foreign <svg/>/<math/>,
+    // optional <li>/<td> end tags, and non-stylesheet <link> pass cleanly.
+    for (const validHtml of [
+      '<details><summary>A</summary>B</details>',
+      '<p>Primeiro<p>Segundo',
+      '<svg viewBox="0 0 20 20"/> <p>Nota</p>',
+      '<math/><p>Formula</p>',
+      '<ul><li>One<li>Two</ul>',
+      '<table><tr><td>A<td>B</table>',
+      '<link rel="canonical" href="https://example.test"><p>Hi</p>',
+    ]) {
+      expect(appendProvenanceStamp(validHtml, thirdParty, { format: 'html' })).toBe(
+        `${validHtml}\n${realStamp}`,
+      )
+    }
 
     // Unicode characters that expand under full Unicode toLowerCase (e.g. Turkish 'İ' -> 'i\u0307')
     // must NOT shift HTML scanner offsets and trigger false 422s on closed rawtext/script tags.
