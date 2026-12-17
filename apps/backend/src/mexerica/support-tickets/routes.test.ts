@@ -11,6 +11,17 @@ import type { NewReport } from './store'
 import type { AuthVariables } from '@/lib/identity/request-variables'
 
 const ANA = 'user-ana'
+const segment = (marker: number, payload: number[]) => [
+  0xff,
+  marker,
+  (payload.length + 2) >> 8,
+  (payload.length + 2) & 0xff,
+  ...payload,
+]
+const EXIF = segment(0xe1, [0x45, 0x78, 0x69, 0x66, 0, 0, 7])
+const SCAN = [...segment(0xda, [1]), 5, 0xff, 0xd9]
+const shot = (fill = 0, size = 0) =>
+  Buffer.from([0xff, 0xd8, ...EXIF, ...segment(0xdb, Array<number>(size).fill(fill)), ...SCAN])
 const T0 = Date.UTC(2026, 11, 17, 12)
 const MIN = 60_000
 
@@ -28,7 +39,7 @@ const draft = (userId = ANA): NewReport => ({
 })
 
 function setup(over: Partial<SupportRouteDeps> = {}, caller: Caller = {}) {
-  const { store, docs } = memoryReportStore()
+  const { store, docs, images } = memoryReportStore()
   const clock = { at: T0 }
   const issues: string[] = []
   const root = new Hono<{ Variables: AuthVariables }>()
@@ -69,13 +80,13 @@ function setup(over: Partial<SupportRouteDeps> = {}, caller: Caller = {}) {
       body: JSON.stringify(body),
     })
 
-  return { root, store, docs, clock, issues, propose, post }
+  return { root, store, docs, images, clock, issues, propose, post }
 }
 
 describe('capabilities', () => {
   test('announced only where the server takes reports', async () => {
     expect(await (await setup().root.request('/mexerica-support/capabilities')).json()).toEqual({
-      supportTickets: 1,
+      supportTickets: 2,
     })
     const off = setup({ available: () => false })
 
@@ -232,5 +243,101 @@ describe('limits per person', () => {
     expect((await post(`/mexerica-support/reports/${big._id.toHexString()}/send`)).status).toBe(413)
     expect(docs[0]?.status).toBe('proposed')
     expect((await store.consumeQuota(ANA, new Date(clock.at))).ok).toBe(true)
+  })
+})
+
+describe('screenshots the person marked', () => {
+  test('go with the send, cleaned, and the card and the issue count them', async () => {
+    const { post, propose, docs, images, root } = setup()
+    const id = await propose()
+    const response = await post(`/mexerica-support/reports/${id}/send`, {
+      images: [shot(1).toString('base64'), shot(2).toString('base64')],
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ images: 2, progress: { state: 'received' } })
+    expect(docs[0]?.images).toBe(2)
+    expect(images.get(id)?.map((image) => image.includes(Buffer.from('Exif')))).toEqual([
+      false,
+      false,
+    ])
+    expect(await (await root.request(`/mexerica-support/reports/${id}`)).json()).toMatchObject({
+      images: 2,
+    })
+  })
+
+  test('anything but a JPEG is refused and nothing is taken', async () => {
+    const { post, propose, docs, images, clock, store } = setup()
+    const id = await propose()
+
+    for (const image of [
+      Buffer.from('#!/bin/sh\nrm -rf /').toString('base64'),
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString('base64'),
+      'not base64',
+    ])
+      expect((await post(`/mexerica-support/reports/${id}/send`, { images: [image] })).status).toBe(
+        400,
+      )
+    expect(docs[0]?.status).toBe('proposed')
+    expect(images.size).toBe(0)
+    expect((await store.consumeQuota(ANA, new Date(clock.at))).ok).toBe(true)
+  })
+
+  test('at most three, and 1 MB with the text', async () => {
+    const { post, propose, docs, store, clock } = setup()
+    const id = await propose()
+    const small = shot().toString('base64')
+    const heavy = (bytes: number) =>
+      Buffer.from([
+        0xff,
+        0xd8,
+        ...Array.from({ length: Math.ceil(bytes / 60_000) }, () =>
+          segment(0xdb, Array<number>(60_000).fill(9)),
+        ).flat(),
+        ...SCAN,
+      ]).toString('base64')
+
+    expect(
+      (await post(`/mexerica-support/reports/${id}/send`, { images: [small, small, small, small] }))
+        .status,
+    ).toBe(400)
+    expect(
+      (
+        await post(`/mexerica-support/reports/${id}/send`, {
+          images: Array(3).fill(heavy(340_000)),
+        })
+      ).status,
+    ).toBe(413)
+    expect(docs[0]?.status).toBe('proposed')
+    expect((await store.consumeQuota(ANA, new Date(clock.at))).ok).toBe(true)
+    clock.at += 6 * MIN
+    expect(
+      (
+        await post(`/mexerica-support/reports/${id}/send`, {
+          images: Array(3).fill(heavy(300_000)),
+        })
+      ).status,
+    ).toBe(200)
+  })
+})
+
+describe('the person follows a sent report', () => {
+  test('received, in review, then fixed in a version', async () => {
+    const { post, propose, store, root } = setup()
+    const id = await propose()
+    const read = async () =>
+      (
+        (await (await root.request(`/mexerica-support/reports/${id}`)).json()) as {
+          progress?: unknown
+        }
+      ).progress
+
+    expect(await read()).toBeUndefined()
+    await post(`/mexerica-support/reports/${id}/send`)
+    expect(await read()).toEqual({ state: 'received' })
+    await store.setStatus(id, 'in_review', 'admin', new Date(T0))
+    expect(await read()).toEqual({ state: 'in_review' })
+    await store.setStatus(id, 'resolved', 'admin', new Date(T0), '0.173.0')
+    expect(await read()).toEqual({ state: 'resolved', fixedIn: '0.173.0' })
   })
 })

@@ -21,6 +21,16 @@ export const SUPPORT_TICKET_DATA: TeamDataEntry[] = [
     eraseAccount: (userId) => collection('mexerica_support_tickets').deleteMany({ userId }),
   },
   {
+    collection: 'mexerica_support_ticket_images',
+    holds: 'Screenshots a person marked and sent with a report',
+    exported: false,
+    why: 'A report to the team that runs this server, not the team’s own work',
+    expiresWithin: 'Kept with its report',
+    eraseTeam: (teamId) =>
+      collection('mexerica_support_ticket_images').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => collection('mexerica_support_ticket_images').deleteMany({ userId }),
+  },
+  {
     collection: 'mexerica_support_ticket_quota',
     holds: 'When each person sent their reports in the last day',
     exported: false,

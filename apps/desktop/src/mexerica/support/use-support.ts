@@ -2,6 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 
 import { queryClient } from '../../lib/query/client'
 
+import type { SupportReport } from '../../../shared/mexerica/support'
+
+const HOUR = 60 * 60 * 1000
+
+/** A sent report the team has not resolved yet: the card asks about it once an hour. */
+const following = (report: SupportReport | undefined) =>
+  report?.status === 'sent' && report.progress !== undefined && report.progress.state !== 'resolved'
+
 export const reportKey = (id: string) => ['mexerica', 'support', 'report', id]
 
 export function useSupportCapabilities() {
@@ -33,6 +41,7 @@ export function useSupportReport(id: string, enabled: boolean) {
       queryFn: () => window.api.mexericaSupportReport(id),
       enabled,
       retry: false,
+      refetchInterval: (query) => (following(query.state.data) ? HOUR : false),
     },
     queryClient,
   )

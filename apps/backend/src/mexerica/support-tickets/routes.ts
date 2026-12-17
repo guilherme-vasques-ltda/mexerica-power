@@ -10,6 +10,7 @@ import { supportTicketsAvailable } from '@/config/mexerica-support-tickets'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
+import { MAX_REPORT_IMAGES, reportImage } from './image'
 import { linearIssueCreator } from './issue'
 import { requireSignedInPerson } from './session'
 import { mongoSupportReportStore } from './store'
@@ -20,8 +21,11 @@ import type { CreateIssue } from './issue'
 import type { SupportReport, SupportReportStore } from './store'
 import type { AuthVariables } from '@/lib/identity/request-variables'
 
-/** The card version this server draws; an app draws the card only from this version up. */
-export const SUPPORT_TICKETS_VERSION = 1
+/**
+ * The card version this server draws; an app draws the card only from version 1 up. Version 2
+ * takes screenshots with a send and returns where a sent report stands.
+ */
+export const SUPPORT_TICKETS_VERSION = 2
 
 export type SupportRouteDeps = {
   store: SupportReportStore
@@ -37,7 +41,13 @@ const liveDeps: SupportRouteDeps = {
   now: () => new Date(),
 }
 
-const sendBody = z.strictObject({ platform: z.enum(PLATFORMS).optional() })
+/** Base64 of a 1 MB report, at most. */
+const IMAGE_MAX_CHARS = Math.ceil(REPORT_MAX_BYTES / 3) * 4
+
+const sendBody = z.strictObject({
+  platform: z.enum(PLATFORMS).optional(),
+  images: z.array(z.string().max(IMAGE_MAX_CHARS)).max(MAX_REPORT_IMAGES).optional(),
+})
 
 export function createSupportTicketRoutes(overrides: Partial<SupportRouteDeps> = {}) {
   const deps = { ...liveDeps, ...overrides }
@@ -117,8 +127,16 @@ export function createSupportTicketRoutes(overrides: Partial<SupportRouteDeps> =
         : {}),
       ...(body.data.platform ? { platform: body.data.platform } : {}),
     }
+    const images = (body.data.images ?? []).map(reportImage)
 
-    if (Buffer.byteLength(JSON.stringify({ ...report, ...facts })) > REPORT_MAX_BYTES)
+    if (images.some((image) => image === null))
+      throw new AppError(400, 'support_report_image', 'Screenshots go as JPEG images only')
+    const kept = images as Buffer[]
+    const size =
+      Buffer.byteLength(JSON.stringify({ ...report, ...facts })) +
+      kept.reduce((sum, image) => sum + image.length, 0)
+
+    if (size > REPORT_MAX_BYTES)
       throw new AppError(413, 'support_report_too_large', 'This report is over 1 MB')
     const quota = await deps.store.consumeQuota(userId, now)
 
@@ -135,15 +153,28 @@ export function createSupportTicketRoutes(overrides: Partial<SupportRouteDeps> =
           : 'Up to 5 reports a day: try again tomorrow',
       )
     }
-    const sent = await deps.store.decide(report._id.toHexString(), userId, 'new', facts, now)
+    const id = report._id.toHexString()
 
-    if (!sent) throw new AppError(409, 'support_report_decided', 'This report was already decided')
+    await deps.store.saveImages(report, kept, now)
+    const sent = await deps.store.decide(
+      id,
+      userId,
+      'new',
+      { ...facts, ...(kept.length ? { images: kept.length } : {}) },
+      now,
+    )
+
+    if (!sent) {
+      await deps.store.dropImages(id).catch(() => {})
+      throw new AppError(409, 'support_report_decided', 'This report was already decided')
+    }
     const issue = await deps.createIssue(sent).catch(() => ({ state: 'failed' as const }))
 
     await deps.store.setIssue(sent._id.toHexString(), issue).catch(() => {})
     logEvent('info', 'mexerica.support_ticket.sent', {
       report_id: sent._id.toHexString(),
       issue: issue.state,
+      images: kept.length,
     })
 
     return c.json(cardView(sent, now))

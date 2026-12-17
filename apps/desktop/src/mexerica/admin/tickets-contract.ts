@@ -2,6 +2,8 @@ import { list, record, str } from './parse.ts'
 
 const ID = /^[a-f0-9]{24}$/
 
+export const FIXED_IN = /^\d{1,4}\.\d{1,4}\.\d{1,6}$/u
+
 export const TICKET_STATUSES = ['new', 'in_review', 'resolved'] as const
 export type TicketStatus = (typeof TICKET_STATUSES)[number]
 
@@ -17,6 +19,10 @@ export type SupportTicket = {
   client?: string
   platform?: string
   status: TicketStatus
+  /** The app version the team fixed it in. */
+  fixedIn?: string
+  /** How many screenshots came with it. */
+  images?: number
   userId: string
   sentAt: string
   issue?: { identifier: string; url: string }
@@ -57,6 +63,12 @@ export function parseTicket(value: unknown): SupportTicket | null {
     client: optional(row.client),
     platform: optional(row.platform),
     status,
+    ...(typeof row.fixedIn === 'string' && FIXED_IN.test(row.fixedIn)
+      ? { fixedIn: row.fixedIn }
+      : {}),
+    ...(typeof row.images === 'number' && Number.isInteger(row.images) && row.images > 0
+      ? { images: Math.min(row.images, 3) }
+      : {}),
     userId: str(row.userId),
     sentAt: str(row.sentAt),
     ...(typeof issue.identifier === 'string' &&

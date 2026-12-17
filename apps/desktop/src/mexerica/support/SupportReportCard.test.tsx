@@ -20,6 +20,12 @@ mock.module('../../components/ui/toast', () => ({
   },
 }))
 
+mock.module('./screenshots', () => ({
+  screenshotBudget: () => 300_000,
+  prepareScreenshot: async (file: { name: string }) =>
+    file.name.endsWith('.sh') ? null : { base64: `jpeg-${file.name}`, url: 'blob:shot', bytes: 9 },
+}))
+
 const windowApi = {
   mexericaSupportCapabilities: async () => capabilities,
   mexericaSupportFacts: async () => ({ client: 'mexerica-desktop/0.172.0', platform: 'macos' }),
@@ -28,7 +34,16 @@ const windowApi = {
     calls.push({ name: 'decide', args })
     if (failing) throw new Error('too soon')
 
-    return { ...report, status: args[1] === 'send' ? 'sent' : 'dismissed' }
+    return {
+      ...report,
+      status: args[1] === 'send' ? 'sent' : 'dismissed',
+      ...(args[1] === 'send' && capabilities.supportTickets > 1
+        ? {
+            progress: { state: 'received' },
+            ...(args[2] ? { images: (args[2] as []).length } : {}),
+          }
+        : {}),
+    }
   },
 }
 
@@ -89,7 +104,31 @@ async function render() {
     })
   }
 
-  return { text: () => container.textContent ?? '', click }
+  const pick = async (...names: string[]) => {
+    const input = container.querySelector('input[type="file"]') as unknown as HTMLInputElement
+
+    assert.ok(input, 'file input')
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: names.map((name) => ({ name })),
+    })
+    await act(async () => {
+      input.dispatchEvent(new dom.Event('change', { bubbles: true }) as unknown as Event)
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    })
+  }
+  const toggle = async (index: number) => {
+    const box = container.querySelectorAll('input[type="checkbox"]')[
+      index
+    ] as unknown as HTMLInputElement
+
+    await act(async () => {
+      box.click()
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    })
+  }
+
+  return { text: () => container.textContent ?? '', click, pick, toggle }
 }
 
 beforeEach(() => {
@@ -157,4 +196,36 @@ test('a server that does not take reports shows nothing', async () => {
 test('the app name reads as people say it', () => {
   assert.equal(appName('mexerica-desktop/0.172.0'), 'Mexerica Desktop 0.172.0')
   assert.equal(appName(null), null)
+})
+
+test('an older server takes no screenshots: the card offers none', async () => {
+  const card = await render()
+
+  assert.equal(card.text().includes('Add screenshot'), false)
+})
+
+test('only the screenshots the person marks go with the send', async () => {
+  capabilities = { supportTickets: 2 }
+  const card = await render()
+
+  assert.match(card.text(), /Only the images you mark are sent/)
+  await card.pick('a.png', 'run.sh', 'b.png')
+  assert.ok(calls.length === 0)
+  await card.toggle(0)
+  await card.click('Send')
+  assert.deepEqual(calls.find((c) => c.name === 'decide')?.args, [ID, 'send', ['jpeg-b.png']])
+  assert.match(card.text(), /Screenshots sent: 1\./)
+  assert.match(card.text(), /Received by the Mexerica team\./)
+})
+
+test('the person follows the report until the fix reaches their app', async () => {
+  capabilities = { supportTickets: 2 }
+  report = { ...report, status: 'sent', progress: { state: 'in_review' } }
+  assert.match((await render()).text(), /looking into it/)
+  queryClient.clear()
+  report = { ...report, progress: { state: 'resolved', fixedIn: '0.173.0' } }
+  assert.match((await render()).text(), /Fixed in version 0\.173\.0\. Update the app/)
+  queryClient.clear()
+  report = { ...report, progress: { state: 'resolved', fixedIn: '0.172.0' } }
+  assert.match((await render()).text(), /Your app already has it: try again/)
 })

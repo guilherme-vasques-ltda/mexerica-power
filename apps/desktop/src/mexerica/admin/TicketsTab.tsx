@@ -5,7 +5,7 @@ import { toast } from '../../components/ui/toast'
 
 import { appName } from '../../../shared/mexerica/support'
 
-import { TICKET_STATUSES } from './contract'
+import { FIXED_IN, TICKET_STATUSES } from './contract'
 import { Block, Loaded } from './parts'
 import { adminText, adminTime, shortId } from './text'
 import { moveTicket, useAdminTickets } from './use-admin'
@@ -21,16 +21,64 @@ const STATUS_LABEL: Record<TicketStatus, AdminTextKey> = {
 
 const PRE = 'max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-[12.5px] text-main'
 
+/** A report's screenshots, read only when an admin asks to see them. */
+function Screenshots({ ticket }: { ticket: SupportTicket }) {
+  const [shots, setShots] = useState<{ n: number; url: string }[] | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const show = async () => {
+    setBusy(true)
+    try {
+      setShots(
+        await Promise.all(
+          Array.from({ length: ticket.images ?? 0 }, async (_, index) => ({
+            n: index + 1,
+            url: await window.api.mexericaAdminTicketImage(ticket.id, index),
+          })),
+        ),
+      )
+    } catch (err) {
+      toast.apiError(adminText('ticketScreenshotsFailed'), err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!shots)
+    return (
+      <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void show()}>
+        {`${adminText('ticketShowScreenshots')} (${String(ticket.images ?? 0)})`}
+      </Button>
+    )
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {shots.map((shot) => (
+        <img
+          key={shot.n}
+          src={shot.url}
+          alt={`${adminText('ticketScreenshots')} ${String(shot.n)}`}
+          className="max-h-48 max-w-[320px] rounded border border-main object-contain"
+        />
+      ))}
+    </div>
+  )
+}
+
 function Ticket({ ticket }: { ticket: SupportTicket }) {
   const [busy, setBusy] = useState(false)
+  const [resolving, setResolving] = useState(false)
+  const [version, setVersion] = useState('')
+  const fixedIn = version.trim()
   const app = [appName(ticket.client ?? null), ticket.platform, ticket.runtime]
     .filter(Boolean)
     .join(' · ')
 
-  const move = async (status: TicketStatus) => {
+  const move = async (status: TicketStatus, fix?: string) => {
     setBusy(true)
     try {
-      await moveTicket(ticket.id, status)
+      await moveTicket(ticket.id, status, fix)
+      setResolving(false)
     } catch (err) {
       toast.apiError(adminText('ticketMoveFailed'), err)
     } finally {
@@ -74,7 +122,18 @@ function Ticket({ ticket }: { ticket: SupportTicket }) {
             adminText('ticketNoIssue')
           )}
         </dd>
+        {ticket.fixedIn && (
+          <>
+            <dt className="text-tertiary">{adminText('ticketFixedIn')}</dt>
+            <dd className="text-main">{ticket.fixedIn}</dd>
+          </>
+        )}
       </dl>
+      {ticket.images ? (
+        <div className="mt-2">
+          <Screenshots ticket={ticket} />
+        </div>
+      ) : null}
       <div role="radiogroup" className="mt-2.5 flex flex-wrap gap-1.5">
         {TICKET_STATUSES.map((status) => (
           <Button
@@ -84,13 +143,35 @@ function Ticket({ ticket }: { ticket: SupportTicket }) {
             aria-checked={ticket.status === status}
             size="sm"
             variant={ticket.status === status ? 'secondary' : 'ghost'}
-            disabled={busy || ticket.status === status}
-            onClick={() => void move(status)}
+            disabled={busy || (ticket.status === status && status !== 'resolved')}
+            onClick={() => (status === 'resolved' ? setResolving(true) : void move(status))}
           >
             {adminText(STATUS_LABEL[status])}
           </Button>
         ))}
       </div>
+      {resolving && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <input
+            value={version}
+            onChange={(event) => setVersion(event.currentTarget.value)}
+            placeholder={adminText('ticketFixedInPlaceholder')}
+            aria-label={adminText('ticketFixedIn')}
+            className="h-7 w-56 rounded-md border border-main bg-transparent px-2 text-[12.5px] text-main focus:border-line-focus focus:outline-none"
+          />
+          <Button
+            type="button"
+            size="sm"
+            disabled={busy || (fixedIn !== '' && !FIXED_IN.test(fixedIn))}
+            onClick={() => void move('resolved', fixedIn || undefined)}
+          >
+            {adminText('ticketResolve')}
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setResolving(false)}>
+            {adminText('ticketCancel')}
+          </Button>
+        </div>
+      )}
     </li>
   )
 }

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
 
+import { supportImages } from './image-store'
 import { mongoSupportReportStore as store, supportQuotas, supportReports } from './store'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
@@ -27,6 +28,7 @@ describe.skipIf(!mongoEnabled)('support reports in Mongo', () => {
   })
   afterAll(async () => {
     await supportReports().deleteMany({ teamId: draft.teamId })
+    await supportImages().deleteMany({ teamId: draft.teamId })
     await supportQuotas().deleteMany({ _id: { $regex: tag } })
     await closeDb()
   })
@@ -86,5 +88,27 @@ describe.skipIf(!mongoEnabled)('support reports in Mongo', () => {
       expect((await store.consumeQuota(who, at(minute))).ok).toBe(true)
     expect(await store.consumeQuota(who, at(30))).toMatchObject({ ok: false, reason: 'day' })
     expect((await store.consumeQuota(who, at(24 * 60 + 1))).ok).toBe(true)
+  })
+
+  test('screenshots are kept apart, in order, and the fix version only goes with resolved', async () => {
+    const report = await store.create(draft, at(0), 60 * 60_000)
+    const id = report._id.toHexString()
+    const shots = [
+      Buffer.from([0xff, 0xd8, 1, 0xff, 0xd9]),
+      Buffer.from([0xff, 0xd8, 2, 0xff, 0xd9]),
+    ]
+
+    await store.saveImages(report, shots, at(1))
+    expect((await store.image(id, 1))?.equals(shots[1]!)).toBe(true)
+    expect(await store.image(id, 2)).toBeNull()
+    await store.decide(id, person, 'new', { images: 2 }, at(1))
+    expect((await store.setStatus(id, 'resolved', 'admin', at(2), '0.173.0'))?.fixedIn).toBe(
+      '0.173.0',
+    )
+    expect(
+      (await store.setStatus(id, 'in_review', 'admin', at(3), '0.173.0'))?.fixedIn,
+    ).toBeUndefined()
+    await store.dropImages(id)
+    expect(await store.image(id, 0)).toBeNull()
   })
 })
