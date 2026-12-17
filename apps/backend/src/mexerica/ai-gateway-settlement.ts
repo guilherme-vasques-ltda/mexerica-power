@@ -6,6 +6,7 @@ import { L2_PRESSURE_BYTES } from './context-budget'
 import { isObject } from './context-budget-content'
 
 import type { AiReservation, AiUsage, ForwardInput } from './ai-gateway'
+import type { GatewayPrefixStats } from './cache-prefix'
 import type { ContextBudgetStats } from './context-budget'
 
 type Json = Record<string, unknown>
@@ -48,6 +49,24 @@ function recordContextL2(stats: ContextBudgetStats, outcome: ContextL2Outcome, u
   }
 }
 
+function recordCachePrefix(
+  prefixStats: GatewayPrefixStats | undefined,
+  outcome: { delivery: 'responded' | 'unconfirmed'; success: boolean },
+  usage?: Json,
+): void {
+  if (!prefixStats?.enabled) return
+
+  try {
+    logEvent('info', 'mexerica_ai.cache_prefix', {
+      ...prefixStats,
+      ...outcome,
+      ...(outcome.success ? usageForLog(usage) : {}),
+    })
+  } catch {
+    // Logging is best effort.
+  }
+}
+
 export function refuseChatCompletion(
   stats: ContextBudgetStats,
   refusal: Refusal,
@@ -66,6 +85,7 @@ type Settlement = {
   id: string
   hosted: boolean
   stats: ContextBudgetStats
+  prefixStats?: GatewayPrefixStats
 }
 
 export function chatSettlement({
@@ -76,6 +96,7 @@ export function chatSettlement({
   id,
   hosted,
   stats,
+  prefixStats,
 }: Settlement) {
   const { caller, settings, store } = input
   let recorded = false
@@ -105,10 +126,12 @@ export function chatSettlement({
       logError('mexerica_ai.usage_record.failed', error, { request_id: id })
     })
     void input.meter?.(entry, caller)
-    recordContextL2(
-      stats,
-      { delivery: responded ? 'responded' : 'unconfirmed', success: status >= 200 && status < 300 },
-      usage,
-    )
+    const outcome = {
+      delivery: responded ? ('responded' as const) : ('unconfirmed' as const),
+      success: status >= 200 && status < 300,
+    }
+
+    recordContextL2(stats, outcome, usage)
+    recordCachePrefix(prefixStats, outcome, usage)
   }
 }

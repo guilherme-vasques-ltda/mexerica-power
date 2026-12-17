@@ -9,6 +9,7 @@ import { teams } from '@/lib/identity/shared'
 import { forwardChatCompletion } from '../ai-gateway'
 import { mexericaAiAllowed } from '../ai-gateway-account'
 import { mongoAiGatewayStore } from '../ai-gateway-store'
+import { buildStableChatMessages } from '../cache-prefix'
 import { meterAiUsage } from '../metering/sources'
 
 import type { AiGatewaySettings, AiGatewayStore } from '../ai-gateway'
@@ -68,6 +69,10 @@ export async function completeViaMexericaAi(
   const isAllowed = overrides.allowed ?? mexericaAiAllowed(settings.allowedUsers)
 
   if (!(await isAllowed(scope.userId))) return null
+  const { messages } = buildStableChatMessages({
+    staticSystemSegments: [systemPrompt],
+    history: [{ role: 'user', content: userPrompt }],
+  })
   const response = await forwardChatCompletion({
     settings,
     store: overrides.store ?? mongoAiGatewayStore(),
@@ -81,10 +86,7 @@ export async function completeViaMexericaAi(
       model: route.id,
       stream: false,
       max_tokens: MAX_TOKENS,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
+      messages,
     },
     signal,
     ...(overrides.fetch ? { fetch: overrides.fetch } : {}),
