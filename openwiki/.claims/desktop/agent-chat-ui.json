@@ -650,7 +650,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.test.ts",
-          "version": "repo-file-v1:sha256:0f62b8855c84660389da7e1ed4f89ba4e99e83761fec54d3d10dddaff8ce65ee"
+          "version": "repo-file-v1:sha256:a49ee4398a622addcae4e65c692a08a06d2c10e4bd285ba1085cd555378b35ae"
         }
       ]
     },
