@@ -131,6 +131,13 @@ export const sealers = {
     keyId: () => config.byos.posthog.encryptionKeyId,
     recovery: 'Re-bind the PostHog integration.',
   }),
+  // Workspace BYOK Recall.ai API keys share the Linode/Cloudflare key fallback.
+  recall: createSealer({
+    subject: 'Recall.ai API key',
+    keyEnvs: [LINODE, CLOUDFLARE],
+    keyId: () => config.byos.linode.encryptionKeyId,
+    recovery: 'Re-enter the Recall.ai API key in Workspace Settings.',
+  }),
   resend: createSealer({
     subject: 'Resend credentials',
     keyEnvs: byok('RESEND_BYOK_ENCRYPTION_KEY'),
@@ -233,6 +240,7 @@ export const { seal: encryptNotionSecret, open: decryptNotionSecret } = sealers.
 export const { seal: encryptOnpremKubeconfig, open: decryptOnpremKubeconfig } = sealers.onprem
 export const { seal: encryptPlaudSecret, open: decryptPlaudSecret } = sealers.plaud
 export const { seal: encryptPosthogSecret, open: decryptPosthogSecret } = sealers.posthog
+export const { seal: encryptRecallApiKey, open: decryptRecallApiKey } = sealers.recall
 export const { seal: encryptResendSecret, open: decryptResendSecret } = sealers.resend
 export const { seal: encryptSecureframeSecret, open: decryptSecureframeSecret } =
   sealers.secureframe

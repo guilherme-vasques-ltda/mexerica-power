@@ -23,9 +23,12 @@ import {
   turnPromptMessages,
 } from './chat-preview-prepare'
 
+import { useDb } from '@/lib/test/doubles/db'
 import type { PreparedPreviewTurn } from './chat-preview-prepare'
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
 import type { UIMessage } from 'ai'
+
+useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 
 const msg = (role: 'user' | 'assistant', parts: UIMessage['parts']): UIMessage => ({
   id: '1',

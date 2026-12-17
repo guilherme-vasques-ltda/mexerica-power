@@ -74,6 +74,7 @@ export type PreviewChatTurnArgs = {
   queued?: PendingUserMessage
   /** `queued` was sent just now and never waited there, so a Stop is aimed at it. */
   direct?: boolean
+  onComputerWaitAccepted?: () => Promise<void>
   onRunHandoff?: (next: AgentRun) => void
   /** The usage the runtime reported for this turn, for per-turn accounting. */
   onTurnUsage?: (report: TurnUsageReport) => void

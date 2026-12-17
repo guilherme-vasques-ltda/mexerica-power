@@ -22,6 +22,8 @@ export type BoxConfig = {
   freeDeleteAfterDays?: number
   /** The billing service clients open to buy or change a plan; unset shows no Upgrade. */
   billingUrl?: string
+  /** Optional server-to-server bearer token for backend pre-checks/settlement against `billingUrl`. */
+  billingServiceToken?: string
   /** Whether the backend updates idle Boxes whose CLI does not update itself between turns (#2104). */
   autoUpdate: boolean
   /** Makes each new account's free Box an OpenRouter key for its OpenCode; unset makes none. */
@@ -77,6 +79,9 @@ export function boxConfig(): BoxConfig {
       ? { openRouterManagementKey: optional('OPENROUTER_MANAGEMENT_KEY') }
       : {}),
     ...(optional('MEXERICA_BILLING_URL') ? { billingUrl: optional('MEXERICA_BILLING_URL') } : {}),
+    ...(optional('MEXERICA_BILLING_SERVICE_TOKEN')
+      ? { billingServiceToken: optional('MEXERICA_BILLING_SERVICE_TOKEN') }
+      : {}),
     instabox: apiKey
       ? {
           apiKey,
@@ -95,12 +100,13 @@ function onlyTeamAccounts(
   box: Omit<BoxConfig, 'teamAccountOnly'>,
 ): BoxConfig {
   if (!teamAccountOnly) return { ...box, teamAccountOnly }
-  const { autoUpdate, downloadUrl, billingUrl } = box
+  const { autoUpdate, downloadUrl, billingUrl, billingServiceToken } = box
 
   return {
     autoUpdate,
     ...(downloadUrl ? { downloadUrl } : {}),
     ...(billingUrl ? { billingUrl } : {}),
+    ...(billingServiceToken ? { billingServiceToken } : {}),
     instabox: null,
     teamAccountOnly,
   }

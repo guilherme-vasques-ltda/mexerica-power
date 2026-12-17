@@ -1,15 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { canQueuePastApproval } from './sendRouting'
 import { useMemo, useState } from 'react'
 
 import { api } from '../../../api'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
+import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
+import { promoteQueued } from '../../../mexerica/computer-wait/promote'
+import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
 import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
+import { useQueueCapabilities } from '../../../mexerica/queue/state'
 import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
 import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
 import { ConversationControl } from '../../../mexerica/skyberga/ConversationControl'
@@ -36,9 +39,11 @@ import { AuthorizationActionContext } from './parts'
 import { ownsPermissionMode } from './permissionModeMenu'
 import { canStopTurn, usageHoldNotice, waitingMessages } from './queuedAutoSend'
 import { cardReplyId } from './replyTarget'
+import { canQueuePastApproval } from './sendRouting'
 import { serverHasConversation } from './sessionActions'
 import { TurnSwitchAgentContext } from './turnFailureActions'
 import { TurnRetryContext, useFailedTurnRetry } from './turnRetryContext'
+import { useOfferedSend } from './useOfferedSend'
 import { useOfflineOutbox } from './useOfflineOutbox'
 import { useSignInHold } from './useSignInHold'
 import { useSkybergaCropHost } from './useSkybergaCropHost'
@@ -78,6 +83,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     resumePermissionTurn,
     selectBypassMode,
     sendInActive,
+    setTabs,
     stopActive,
     switchingConversation,
     teamId,
@@ -103,17 +109,15 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const foreignChat = Boolean(activeTab?.foreign)
   const currentUserId = useCurrentUser()?.id
   const offline = useOfflineOutbox(c, currentUserId)
-  const localDelivery = {
-    isOffline: offline.isOffline,
-    queue: offline.canQueue ? (text: string) => offline.queue(text) : undefined,
-  }
+  // Mexerica (MEP-796): a stored conversation can hold a send on the server for its offline computer.
+  const queueCapabilities = useQueueCapabilities()
   const activeMessages = activeTab?.messages
   const history = useMemo(
     () => sentHistory(activeMessages ?? [], currentUserId, foreignChat),
     [activeMessages, currentUserId, foreignChat],
   )
   const turnRetry = useFailedTurnRetry(activeTab, currentUserId, foreignChat, (...args) => {
-    Promise.resolve(sendInActive(...args)).catch(() => undefined)
+    Promise.resolve(sendInActive(...args)).catch(() => {})
   })
   // Visualizations and follow-up chips seed this conversation's own composer.
   const prompt = useLocalPromptSeed(
@@ -122,6 +126,19 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     Boolean(activeTab && !activeTab.readOnly),
     JSON.stringify([teamId, activeTab?.sessionId]),
   )
+  // A send refused mid-way because its computer went offline, with the server's offer (MEP-796).
+  const offered = useOfferedSend(activeTab, setTabs, sendInActive, prompt.actions?.insert)
+  const localDelivery = {
+    isOffline: offline.isOffline,
+    queue: offline.canQueue ? (text: string) => offline.queue(text) : undefined,
+    computerWait: Boolean(
+      queueCapabilities.computerWait &&
+      activeTab &&
+      onLocalRuntime(activeTab.runtimeId) &&
+      serverHasConversation(activeTab),
+    ),
+    offered,
+  }
   // Every message in the transcript receives these handlers. Stable identities
   // keep the messages memoized when this page renders again — opening the dock,
   // a background refresh — instead of rendering the whole transcript each time.
@@ -217,17 +234,28 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       onRemove={(queuedId) => void removeQueued(shown.id, queuedId)}
       onMoveUp={(queuedId) => void moveQueuedUp(shown.id, queuedId)}
       onSteer={(queuedId) => void steerQueued(shown.id, queuedId)}
+      onPromote={(item) => void promoteQueued(setTabs, shown, teamId, item)}
       onRetry={(item) => {
         // The request may have reached the server, so take it back before sending again.
         removeQueued(shown.id, item.id)
           .then(async (gone) => {
             if (gone) await sendInActive(item.text, item.filePaths, item.turnKind)
           })
-          .catch(() => undefined)
+          .catch(() => {})
       }}
     />
   )
   const voiceHeld = shown && <VoiceSuspendedNotice suspension={voiceSuspension} />
+  const heldRecovery =
+    !shown?.readOnly && shown?.computerWaitRecovery?.length ? (
+      <ComputerWaitRecoveryCards
+        key={JSON.stringify([currentUserId, teamId, shown.sessionId])}
+        items={shown.computerWaitRecovery}
+        sessionId={shown.sessionId}
+        teamId={teamId}
+        insert={prompt.actions?.insert}
+      />
+    ) : null
   const queued = offline.items.length ? (
     <>
       <OfflineQueuedStrip
@@ -238,11 +266,13 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
         onDiscard={(id) => offline.discard(id)}
       />
       {serverQueue}
+      {heldRecovery}
       {voiceHeld}
     </>
   ) : (
     <>
       {serverQueue}
+      {heldRecovery}
       {voiceHeld}
     </>
   )
@@ -336,8 +366,17 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     <DelayedPanelReveal>
                       <Composer
                         outbox={localDelivery}
-                        onSend={(text, filePaths, mentions, { mode } = {}) =>
-                          sendInActive(text, filePaths, undefined, undefined, mentions, mode)
+                        onSend={(text, filePaths, mentions, { mode, completeWait } = {}) =>
+                          sendInActive(
+                            text,
+                            filePaths,
+                            undefined,
+                            undefined,
+                            mentions,
+                            mode,
+                            undefined,
+                            completeWait,
+                          )
                         }
                         onStop={stopActive}
                         autoFocus={focusComposerOnOpen}
@@ -366,8 +405,17 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   ) : (
                     <Composer
                       outbox={localDelivery}
-                      onSend={(text, filePaths, mentions, { mode } = {}) =>
-                        sendInActive(text, filePaths, undefined, undefined, mentions, mode)
+                      onSend={(text, filePaths, mentions, { mode, completeWait } = {}) =>
+                        sendInActive(
+                          text,
+                          filePaths,
+                          undefined,
+                          undefined,
+                          mentions,
+                          mode,
+                          undefined,
+                          completeWait,
+                        )
                       }
                       onStop={stopActive}
                       promptSuggestion={

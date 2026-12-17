@@ -1,12 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations } from '@/lib/agent/db'
 import { keepFirstSessionPick } from '@/lib/agent/db/conversations-runtime'
-import { takeLaunched } from '@/lib/agent/pending-queue'
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
 import { recordRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { noteLostTurn } from '@/lib/agent/undelivered-send'
 import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 import { offeredSessionConfig } from '@/lib/claude-code-preview/session-config-catalog'
+import { queuedTurnEnded } from '@/mexerica/computer-wait/delivery'
 import { placeNewTask } from '@/mexerica/projects/conversation'
 import { chatTurnOrReaction } from '@/mexerica/reactions/social-turn'
 import { mirrorAppTurnToDiscord } from '@/routes/discord/turn'
@@ -104,21 +104,20 @@ export function launchAcceptedChatTurn(args: {
   }
 
   void trackAgentProducer(async () => {
-    // Set up in parallel with the user-turn persist below; resolved (and the
-    // frame sink attached — buffered frames replay) before the model request
-    // needs the slackReply context.
-    const slackDeliveryPromise = slack
-      ? beginSlackBoundTurnDelivery({
-          thread: slack.thread,
-          userId: slack.runOwnerUserId,
-          userName: slack.userName,
-          streamId: chatCtx.streamId,
-          mirror: slack.mirror,
-          attach: (sink) => {
-            attachFrameSink(run, sink)
-          },
-        })
-      : Promise.resolve(null)
+    const held = args.queued?.computerWait
+    const slackDeliveryPromise =
+      slack && !held
+        ? beginSlackBoundTurnDelivery({
+            thread: slack.thread,
+            userId: slack.runOwnerUserId,
+            userName: slack.userName,
+            streamId: chatCtx.streamId,
+            mirror: slack.mirror,
+            attach: (sink) => {
+              attachFrameSink(run, sink)
+            },
+          })
+        : Promise.resolve(null)
 
     let slackDelivery: Awaited<typeof slackDeliveryPromise> = null
     let discordSink: Awaited<ReturnType<typeof mirrorAppTurnToDiscord>> = null
@@ -127,14 +126,12 @@ export function launchAcceptedChatTurn(args: {
     try {
       appendAgentRunPhase(run, 'saving-turn')
       void restoreArchivedSession(sessionId, { source: 'turn', userId: chatCtx.userId })
-      // The user-turn persist joins the parallel prep group: handleChatRequest
-      // awaits it before anything that needs the write to have landed
-      // (default-credential persist on a new conversation, telemetry, title
-      // generation), overlapping it with the rest of turn prep.
       const persisted =
         args.storedTurn !== undefined
           ? Promise.resolve(args.storedTurn)
-          : persistAppTurn(run.userId, args)
+          : held
+            ? Promise.resolve(null)
+            : persistAppTurn(run.userId, args)
       const isNewConversationPromise = persisted
         .then(async (acceptedTurn) => {
           if (acceptedTurn) await args.onPersisted?.()
@@ -146,8 +143,6 @@ export function launchAcceptedChatTurn(args: {
             credential_access_requested: args.credentialAccessRequested,
             message_count: messages.length,
           })
-          // The runtime cannot run on a process-local guess: the durable
-          // conversation runtime binding must exist before ACP is prompted.
           throw err
         })
 
@@ -170,17 +165,16 @@ export function launchAcceptedChatTurn(args: {
             )
           : undefined
 
-      // The sink must be attached before frames flow; the claim release and
-      // finalize in `finally` then close the Slack turn.
       slackDelivery = await slackDeliveryPromise
       // A session bound to a Discord thread mirrors what is said in the app.
-      discordSink = await mirrorAppTurnToDiscord({
-        sessionId,
-        teamId,
-        ...(body.continueAfterInterruption
-          ? {}
-          : { message: messages.findLast((message) => message.role === 'user') }),
-      }).catch(() => null)
+      if (!held)
+        discordSink = await mirrorAppTurnToDiscord({
+          sessionId,
+          teamId,
+          ...(body.continueAfterInterruption
+            ? {}
+            : { message: messages.findLast((message) => message.role === 'user') }),
+        }).catch(() => null)
       if (discordSink) attachFrameSink(run, discordSink.frameSink)
       await isNewConversationPromise
       const kept = await initialPick
@@ -219,6 +213,13 @@ export function launchAcceptedChatTurn(args: {
         firstMessage: args.firstMessage,
         locale: args.locale,
         endpoint: chatRuntime.endpoint,
+        ...(held
+          ? {
+              onComputerWaitAccepted: async () => {
+                await persistAppTurn(run.userId, args)
+              },
+            }
+          : {}),
         onRunHandoff: (next) => {
           if (slackDelivery) attachFrameSink(next, slackDelivery.frameSink)
           if (discordSink) attachFrameSink(next, discordSink.frameSink)
@@ -282,7 +283,7 @@ export function launchAcceptedChatTurn(args: {
     } finally {
       // Before the release starts the queue again: a send launched from it is done.
       if (args.queued && !args.direct)
-        await takeLaunched(run.userId, sessionId, args.queued).catch(() => {})
+        await queuedTurnEnded(run.userId, sessionId, args.queued, pumpError)
       // Release BEFORE finalize's serial Slack I/O: the claim exists to stop
       // two RUNS overlapping, and this run is over — holding it through the
       // card/transcript tail would 409 the desktop's machine-speed

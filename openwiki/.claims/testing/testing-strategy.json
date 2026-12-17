@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:59809e2a38e9c88401b0a8558579c5bbb978344b483cba0919301bc3f2002fd1",
+  "pageVersion": "sha256:e083b135e005f9d9989454816cdc635eda44a6776835b0cb556800ac42969964",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -201,6 +201,34 @@
         {
           "resource": "repo://scripts/e2e/browser-hand-back-scenarios.ts",
           "version": "repo-file-v1:sha256:cfe13ab3e3b539c8e64b4722d255b07d0d67e44e76d344bea168dc9c9f8e9300"
+        }
+      ]
+    },
+    {
+      "id": "claim_aa5cbaf02cf3b6d88e3a795a851d3a5c",
+      "statement": "The extension supports local typechecking, tests, unpacked builds and ZIP packaging. Backend tests cover panel lifecycle and membership.",
+      "evidence": [
+        {
+          "resource": "repo://apps/extension/package.json",
+          "version": "repo-file-v1:sha256:dd5201e45042d3e8ba2a33a06a8b3930f15caea6d6e2a7f7a2af79dcedc64e69"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts",
+          "version": "repo-file-v1:sha256:019897a127a202e7bd50b0af712148a3b7e845805c5e8cfc5017db7c38e89128"
+        }
+      ]
+    },
+    {
+      "id": "claim_cb361d3a4249e22cea6f03f4f196cc8e",
+      "statement": "The computer wait scenarios exercise lost acknowledgements and multiple replicas.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/e2e/run-computer-wait.ts",
+          "version": "repo-file-v1:sha256:ae40da0da8ee6685a977337b90d9098b65210d8e175479e63f834ec727b052b0"
+        },
+        {
+          "resource": "repo://scripts/e2e/computer-wait-replicas.ts",
+          "version": "repo-file-v1:sha256:4f022acb2da598676522ebbc7a4c95f906e749d7b59e3a479921136c1e2f112a"
         }
       ]
     }

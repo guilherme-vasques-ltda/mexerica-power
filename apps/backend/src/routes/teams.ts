@@ -55,6 +55,8 @@ import { hetznerAccountsRoutes } from '@/routes/hetzner-accounts'
 import { homeLayoutRoutes } from '@/routes/home-layout'
 import { huaweiAccountsRoutes } from '@/routes/huawei-accounts'
 import { instaboxAccountsRoutes } from '@/routes/instabox-accounts'
+import { meetingRecallAccountRoutes } from '@/routes/meeting-recall-account'
+import { toolCreditsRoutes } from '@/routes/tool-credits'
 import { instructionsRoutes } from '@/routes/instructions'
 import { jiraSitesRoutes } from '@/routes/jira-sites'
 import { knowledgeRoutes } from '@/routes/knowledge'
@@ -292,6 +294,8 @@ teamScoped.route('/sonarqube-integrations', sonarqubeIntegrationsRoutes)
 registerTokenConnectorRoutes(teamScoped)
 teamScoped.route('/trello-integrations', trelloIntegrationsRoutes)
 teamScoped.route('/instabox-accounts', instaboxAccountsRoutes)
+teamScoped.route('/meetings/recall-account', meetingRecallAccountRoutes)
+teamScoped.route('/tool-credits', toolCreditsRoutes)
 teamScoped.route('/posthog-integrations', posthogIntegrationsRoutes)
 teamScoped.route('/plaud-accounts', plaudAccountsRoutes)
 teamScoped.route('/personal-credentials', personalCredentialTokenRoutes)

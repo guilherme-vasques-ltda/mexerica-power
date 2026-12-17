@@ -1,0 +1,42 @@
+import type { AcpHttpMcpServer, PreviewAgentUpdate } from './openab-acp-client'
+import type { OpenAbPermissionHandler, OpenAbSessionRuntime } from './openab-acp-session'
+import type { ProjectMemoryGrant } from './private-task'
+import type { ComputerWaitDelivery } from '@/mexerica/computer-wait/dispatch'
+import type { RuntimeAttachment } from './runtime-attachments'
+import type { TeamRuntimeEndpoint, TeamSession } from './team-openab-runtime'
+import type { renewTurnCredentials } from './turn-credential-renewal'
+
+export type PromptTurnArgs = {
+  teamId: string
+  conversationId: string
+  userId: string
+  /** Durable conversation owner, when it differs from the turn's actor. */
+  conversationOwnerUserId?: string
+  locale: string
+  /** What Nuphos adds to the turn, sent in the blocks before the user's own text. */
+  message: string
+  personalMemory?: (session: TeamSession) => Promise<string | undefined>
+  projectMemory?: (session: TeamSession) => Promise<ProjectMemoryGrant | undefined>
+  /** The user's own words, sent last so a leading slash command reaches the agent. */
+  text: string
+  attachments?: RuntimeAttachment[]
+  endpoint: TeamRuntimeEndpoint
+  mcpServers?: AcpHttpMcpServer[]
+  /** Nuphos context appended to Claude Code's system prompt (session-scoped). */
+  systemPrompt?: string
+  /** Session-scoped environment and native skills materialized before discovery. */
+  runtime?: OpenAbSessionRuntime
+  /** History preamble, resolved lazily when creating a fresh inner session. */
+  freshSessionMessage?: (uncertain?: boolean) => string
+  signal: AbortSignal
+  onTextDelta: (
+    text: string,
+    metadata?: import('./preview-agent-update').PreviewTextMetadata,
+  ) => void
+  onAgentUpdate?: (update: PreviewAgentUpdate) => void
+  onPermissionRequest?: OpenAbPermissionHandler
+  authorizeComputerWait?: () => Promise<ComputerWaitDelivery>
+  onPromptAccepted?: () => void
+  /** Mints this turn's runtime env again; the running session gets it every 10 minutes. */
+  renewRuntimeEnv?: Parameters<typeof renewTurnCredentials>[0]['mint']
+}

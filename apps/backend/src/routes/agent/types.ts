@@ -45,6 +45,16 @@ export type AgentChatBody = {
   mexericaProjectGroupId?: string
   /** The open question this message answers; it is resolved when the turn is admitted. */
   decisionReplyTo?: string
+  /**
+   * Mexerica (MEP-796): its sender chose to wait up to 24 hours for an offline computer. Used
+   * only when the computer is offline; `intentId` makes a retried request the same wait.
+   */
+  computerWait?: { intentId: string }
+  /**
+   * Mexerica (MEP-796): `ask` makes a send that would queue for an offline computer answer
+   * `409 computer_wait_available` instead, with nothing queued, so the sender can choose.
+   */
+  offlineComputerPolicy?: 'ask'
   clientCapabilities?: {
     localTools?: boolean
     /** The client draws the secure input card for a secret the agent asks for, as the phone apps do. */
