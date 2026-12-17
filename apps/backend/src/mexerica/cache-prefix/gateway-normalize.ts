@@ -1,7 +1,15 @@
 import { attachDynamicStateToLastUser } from './builder'
-import { mergeVolatileState, renderDynamicState } from './dynamic-state'
-import { MAX_VOLATILE_BLOCKS, shortHash, stripVolatileSystemBlocks } from './system-hygiene'
+import { DEFAULT_MAX_DYNAMIC_STATE_BYTES, renderDynamicStateDetailed } from './dynamic-state'
+import { isObject, isUnknownArray, validateGatewayMessages } from './gateway-validate'
+import {
+  MAX_EXTRACTED_TURN_NOTES,
+  MAX_VOLATILE_BLOCKS,
+  mergeVolatileState,
+  shortHash,
+  stripVolatileSystemBlocks,
+} from './system-hygiene'
 
+import type { JsonRecord } from './gateway-validate'
 import type {
   ChatMessage,
   GatewayPrefixReason,
@@ -9,12 +17,12 @@ import type {
   VolatileStateInput,
 } from './types'
 
-const MAX_MESSAGES = 8_192
-const MAX_CALLS = 2_048
 const MAX_SYSTEM_BYTES = 512 * 1024
-const ALLOWED_ROLES = new Set(['system', 'developer', 'user', 'assistant', 'tool'])
+const WRAPPER_OVERHEAD_BYTES = Buffer.byteLength(
+  '<mexerica_turn_state>\n</mexerica_turn_state>',
+  'utf8',
+)
 
-type Json = Readonly<Record<string, unknown>>
 type Policy = Readonly<{ enabled: boolean; hosted: boolean }>
 
 const DISABLED_STATS: GatewayPrefixStats = {
@@ -34,105 +42,7 @@ const HOSTED_STATS: GatewayPrefixStats = {
   reason: 'hosted',
 }
 
-const isObject = (value: unknown): value is Json =>
-  value !== null && typeof value === 'object' && !Array.isArray(value)
-
-const isUnknownArray = (value: unknown): value is readonly unknown[] => Array.isArray(value)
-
-const nonemptyText = (value: unknown): value is string => typeof value === 'string' && value !== ''
-
-function hasValidTextContent(content: unknown): boolean {
-  if (content === undefined || content === null || typeof content === 'string') return true
-  if (!isUnknownArray(content)) return false
-
-  return content.every(
-    (part) => isObject(part) && part.type === 'text' && typeof part.text === 'string',
-  )
-}
-
-function collectPendingCalls(
-  calls: readonly unknown[],
-  seenIds: Set<string>,
-): Map<string, string> | undefined {
-  const pending = new Map<string, string>()
-
-  for (const call of calls) {
-    if (!isObject(call) || call.type !== 'function' || 'custom' in call) return undefined
-    const { id, function: fn } = call
-
-    if (!nonemptyText(id) || seenIds.has(id) || !isObject(fn)) return undefined
-    if (!nonemptyText(fn.name) || typeof fn.arguments !== 'string') return undefined
-    seenIds.add(id)
-    pending.set(id, fn.name)
-  }
-
-  return pending
-}
-
-function verifyToolResults(
-  messages: readonly unknown[],
-  start: number,
-  pending: Map<string, string>,
-): number | undefined {
-  const count = pending.size
-
-  for (let offset = 0; offset < count; offset++) {
-    const message = messages[start + offset]
-
-    if (!isObject(message) || message.role !== 'tool' || 'audio' in message) return undefined
-    if ('tool_calls' in message || 'function_call' in message) return undefined
-    if (!hasValidTextContent(message.content)) return undefined
-    const id = message.tool_call_id
-
-    if (!nonemptyText(id)) return undefined
-    const name = pending.get(id)
-
-    if (name === undefined || ('name' in message && message.name !== name)) return undefined
-    pending.delete(id)
-  }
-
-  return count
-}
-
-function isValidMessageHeader(msg: unknown): msg is Json {
-  if (!isObject(msg) || typeof msg.role !== 'string' || !ALLOWED_ROLES.has(msg.role)) {
-    return false
-  }
-  if ('audio' in msg || 'function_call' in msg || 'tool_call_id' in msg) {
-    return false
-  }
-
-  return hasValidTextContent(msg.content) && msg.role !== 'tool'
-}
-
-function validateGatewayMessages(
-  messages: readonly unknown[],
-): 'ok' | 'ambiguous_history' | 'analysis_limit' {
-  if (messages.length > MAX_MESSAGES) return 'analysis_limit'
-  const seenIds = new Set<string>()
-
-  for (let index = 0; index < messages.length; index++) {
-    const msg = messages[index]
-
-    if (!isValidMessageHeader(msg)) return 'ambiguous_history'
-    if (msg.tool_calls === undefined) continue
-    const calls = msg.tool_calls
-
-    if (msg.role !== 'assistant' || !isUnknownArray(calls) || calls.length === 0) {
-      return 'ambiguous_history'
-    }
-    if (seenIds.size + calls.length > MAX_CALLS) return 'analysis_limit'
-    const pending = collectPendingCalls(calls, seenIds)
-    const stepCount = pending ? verifyToolResults(messages, index + 1, pending) : undefined
-
-    if (stepCount === undefined) return 'ambiguous_history'
-    index += stepCount
-  }
-
-  return 'ok'
-}
-
-function systemTextOf(message: Json | undefined): string {
+function systemTextOf(message: JsonRecord | undefined): string {
   if (message?.role !== 'system') return ''
   if (typeof message.content === 'string') return message.content
   if (!isUnknownArray(message.content)) return ''
@@ -144,55 +54,104 @@ function systemTextOf(message: Json | undefined): string {
 }
 
 type StrippedSystem = {
-  updated: Json | null
+  updated: JsonRecord | null
   staticText: string
   dynamicBlock: string
   moved: number
+  overflowed: boolean
+}
+
+function rawExtractedBytesExceedCap(state: VolatileStateInput): boolean {
+  const rawBlocks = state.rawTurnStateBlocks ?? []
+
+  if (rawBlocks.length > MAX_EXTRACTED_TURN_NOTES) return true
+  let total = WRAPPER_OVERHEAD_BYTES
+
+  for (const block of rawBlocks) {
+    total += Buffer.byteLength(block, 'utf8') + 1
+    if (total > DEFAULT_MAX_DYNAMIC_STATE_BYTES) return true
+  }
+
+  return false
+}
+
+function finalizeExtractedState(
+  state: VolatileStateInput,
+  moved: number,
+  overflowed: boolean,
+): { dynamicBlock: string; overflowed: boolean } {
+  if (overflowed || moved > MAX_VOLATILE_BLOCKS || rawExtractedBytesExceedCap(state)) {
+    return { dynamicBlock: '', overflowed: true }
+  }
+  const rendered = renderDynamicStateDetailed(state, DEFAULT_MAX_DYNAMIC_STATE_BYTES)
+
+  if (rendered.trimmed) return { dynamicBlock: '', overflowed: true }
+
+  return { dynamicBlock: rendered.text, overflowed: false }
+}
+
+function carryDroppedCacheControl(nextParts: JsonRecord[], droppedCacheControl: unknown): void {
+  if (droppedCacheControl === undefined || nextParts.length === 0) return
+  const last = nextParts[nextParts.length - 1]
+
+  if (last && !('cache_control' in last && last.cache_control !== undefined)) {
+    nextParts[nextParts.length - 1] = { ...last, cache_control: droppedCacheControl }
+  }
 }
 
 function stripSystemArrayParts(parts: readonly unknown[]): StrippedSystem {
   let mergedState: VolatileStateInput = {}
   let moved = 0
-  const nextParts: Json[] = []
+  let overflowed = false
+  let droppedCacheControl: unknown
+  const nextParts: JsonRecord[] = []
   const staticTexts: string[] = []
 
   for (const part of parts) {
     if (!isObject(part) || part.type !== 'text' || typeof part.text !== 'string') continue
-    if (moved >= MAX_VOLATILE_BLOCKS) {
-      nextParts.push(part)
-      if (part.text) staticTexts.push(part.text)
-      continue
-    }
-    const hygiene = stripVolatileSystemBlocks(part.text)
+    const hygiene = stripVolatileSystemBlocks(part.text, MAX_VOLATILE_BLOCKS - moved)
 
     moved += hygiene.volatileBlocksMoved
+    if (hygiene.overflowed || moved > MAX_VOLATILE_BLOCKS) {
+      overflowed = true
+      break
+    }
     mergedState = mergeVolatileState(mergedState, hygiene.extractedState) ?? {}
     if (hygiene.staticSystem !== '') {
       nextParts.push({ ...part, text: hygiene.staticSystem })
       staticTexts.push(hygiene.staticSystem)
+    } else if ('cache_control' in part && part.cache_control !== undefined) {
+      droppedCacheControl = part.cache_control
     }
   }
 
-  const staticText = staticTexts.join('\n\n')
+  carryDroppedCacheControl(nextParts, droppedCacheControl)
+  const finalized = finalizeExtractedState(mergedState, moved, overflowed)
 
   return {
     updated: nextParts.length > 0 ? { role: 'system', content: nextParts } : null,
-    staticText,
-    dynamicBlock: renderDynamicState(mergedState),
+    staticText: staticTexts.join('\n\n'),
+    dynamicBlock: finalized.dynamicBlock,
     moved,
+    overflowed: finalized.overflowed,
   }
 }
 
-function stripSystemMessage(message: Json): StrippedSystem {
+function stripSystemMessage(message: JsonRecord): StrippedSystem {
   if (typeof message.content === 'string') {
-    const hygiene = stripVolatileSystemBlocks(message.content)
-    const dynamicBlock = renderDynamicState(hygiene.extractedState)
+    const hygiene = stripVolatileSystemBlocks(message.content, MAX_VOLATILE_BLOCKS)
+    const finalized = finalizeExtractedState(
+      hygiene.extractedState,
+      hygiene.volatileBlocksMoved,
+      hygiene.overflowed,
+    )
 
     return {
       updated: hygiene.staticSystem !== '' ? { ...message, content: hygiene.staticSystem } : null,
       staticText: hygiene.staticSystem,
-      dynamicBlock,
+      dynamicBlock: finalized.dynamicBlock,
       moved: hygiene.volatileBlocksMoved,
+      overflowed: finalized.overflowed,
     }
   }
 
@@ -230,7 +189,7 @@ function unchangedStats(
  * known volatile blocks from the system prompt to the final user turn.
  * Fail-open: returns the exact input reference when disabled, hosted, or invalid.
  */
-export function stabilizeGatewayPayload<T extends Json>(
+export function stabilizeGatewayPayload<T extends JsonRecord>(
   payload: T,
   policy: Policy,
 ): { payload: T; stats: GatewayPrefixStats } {
@@ -261,6 +220,9 @@ export function stabilizeGatewayPayload<T extends Json>(
 
   const stripped = stripSystemMessage(firstSystem)
 
+  if (stripped.overflowed) {
+    return { payload, stats: unchangedStats('analysis_limit', rawSystemText, messages) }
+  }
   if (stripped.moved === 0) {
     return { payload, stats: unchangedStats('unchanged', rawSystemText, messages) }
   }

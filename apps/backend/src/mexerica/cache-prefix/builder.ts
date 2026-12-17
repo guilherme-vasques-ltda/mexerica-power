@@ -4,8 +4,8 @@ import {
   normalizeAlternation,
   resolvePolicy,
 } from './block-window'
-import { mergeVolatileState, renderDynamicState } from './dynamic-state'
-import { composeStaticSystem, sha256Hex } from './system-hygiene'
+import { renderDynamicState } from './dynamic-state'
+import { composeStaticSystem, mergeVolatileState, sha256Hex } from './system-hygiene'
 
 import type { ChatMessage, StablePayloadInput, StablePayloadResult, UserChatMessage } from './types'
 

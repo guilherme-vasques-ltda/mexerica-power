@@ -19,6 +19,7 @@ export type SystemHygieneResult = {
   readonly staticSystem: string
   readonly extractedState: VolatileStateInput
   readonly volatileBlocksMoved: number
+  readonly overflowed: boolean
 }
 
 export function sha256Hex(value: string): string {
@@ -48,6 +49,8 @@ type ExtractionBuffer = {
   clientTime?: string
   rawTurnStateBlocks: string[]
   moved: number
+  maxBlocks: number
+  overflowed: boolean
 }
 
 function extractClientTimeBlock(inner: string, state: ExtractionBuffer): string {
@@ -86,19 +89,32 @@ function extractClientTimeBlock(inner: string, state: ExtractionBuffer): string 
 function stripSegmentVolatileBlocks(segment: string, state: ExtractionBuffer): string {
   const normalized = normalizeNewlines(segment)
   let cleaned = normalized.replace(CLIENT_TIME_BLOCK, (match, inner: string) => {
-    if (state.moved >= MAX_VOLATILE_BLOCKS) return match
+    if (state.moved >= state.maxBlocks) {
+      state.overflowed = true
+
+      return match
+    }
     state.moved++
 
     return extractClientTimeBlock(inner, state)
   })
 
   cleaned = cleaned.replace(TURN_STATE_BLOCK, (match, inner: string) => {
-    if (state.moved >= MAX_VOLATILE_BLOCKS) return match
-    state.moved++
-    if (state.rawTurnStateBlocks.length < MAX_EXTRACTED_TURN_NOTES) {
-      const preserved = sanitizeMultilineStructure(inner)
+    if (state.moved >= state.maxBlocks) {
+      state.overflowed = true
 
-      if (preserved) state.rawTurnStateBlocks.push(preserved)
+      return match
+    }
+    state.moved++
+    const preserved = sanitizeMultilineStructure(inner)
+
+    if (preserved) {
+      if (state.rawTurnStateBlocks.length >= MAX_EXTRACTED_TURN_NOTES) {
+        state.overflowed = true
+
+        return match
+      }
+      state.rawTurnStateBlocks.push(preserved)
     }
 
     return ''
@@ -149,8 +165,16 @@ function joinPreservingProtectedEdges(parts: readonly string[]): string {
  * instructions and leaving `<nuphos_instructions>` / `<nuphos_bot_identity>`
  * byte-for-byte untouched.
  */
-export function stripVolatileSystemBlocks(systemText: string): SystemHygieneResult {
-  const state: ExtractionBuffer = { rawTurnStateBlocks: [], moved: 0 }
+export function stripVolatileSystemBlocks(
+  systemText: string,
+  maxBlocks = MAX_VOLATILE_BLOCKS,
+): SystemHygieneResult {
+  const state: ExtractionBuffer = {
+    rawTurnStateBlocks: [],
+    moved: 0,
+    maxBlocks: Math.max(0, maxBlocks),
+    overflowed: false,
+  }
   const parts = systemText.split(PROTECTED_BRAND_BLOCKS).map((part, index) => {
     if (index % 2 === 1) return part
 
@@ -172,6 +196,7 @@ export function stripVolatileSystemBlocks(systemText: string): SystemHygieneResu
     staticSystem,
     extractedState,
     volatileBlocksMoved: state.moved,
+    overflowed: state.overflowed,
   }
 }
 
@@ -196,8 +221,39 @@ export function composeStaticSystem(segments: readonly string[]): SystemHygieneR
       staticSystem: '',
       extractedState: {},
       volatileBlocksMoved: 0,
+      overflowed: false,
     }
   }
 
   return stripVolatileSystemBlocks(joined)
+}
+
+function pickFields(source: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+
+  for (const [key, value] of Object.entries(source)) {
+    if (value !== undefined) out[key] = value
+  }
+
+  return out
+}
+
+/** Merges explicit dynamic state over any blocks stripped from a legacy system prompt. */
+export function mergeVolatileState(
+  extracted: VolatileStateInput,
+  explicit: VolatileStateInput | undefined,
+): VolatileStateInput | undefined {
+  const mergedNotes = [...(extracted.turnNotes ?? []), ...(explicit?.turnNotes ?? [])]
+  const mergedRawBlocks = [
+    ...(extracted.rawTurnStateBlocks ?? []),
+    ...(explicit?.rawTurnStateBlocks ?? []),
+  ]
+  const combined = {
+    ...pickFields(extracted),
+    ...(explicit ? pickFields(explicit) : {}),
+    ...(mergedNotes.length > 0 ? { turnNotes: mergedNotes } : {}),
+    ...(mergedRawBlocks.length > 0 ? { rawTurnStateBlocks: mergedRawBlocks } : {}),
+  } as VolatileStateInput
+
+  return Object.keys(combined).length > 0 ? combined : undefined
 }

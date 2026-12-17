@@ -14,6 +14,13 @@ function deepFreeze<T>(value: T): T {
   return value
 }
 
+function makeTurnStateBlocks(prefix: string, count: number): string {
+  return Array.from(
+    { length: count },
+    (_, i) => `<mexerica_turn_state><tag>${prefix}${String(i)}</tag></mexerica_turn_state>`,
+  ).join('\n')
+}
+
 describe('cache-prefix gateway normalization', () => {
   test('returns the exact payload reference early when disabled or hosted without hashing', () => {
     const payload = deepFreeze({
@@ -159,6 +166,39 @@ describe('cache-prefix gateway normalization', () => {
       { type: 'text', text: 'Multipart prompt' },
       { type: 'text', text: expect.stringContaining('<mexerica_turn_state>') },
     ])
+
+    const volatileCacheBreakpointSystem = deepFreeze({
+      model: 'dynamic/mexerica',
+      max_tokens: 100,
+      messages: [
+        {
+          role: 'system',
+          content: [
+            { type: 'text', text: 'Static rules without cache marker.' },
+            {
+              type: 'text',
+              text: '<mexerica_client_time><timezone>UTC</timezone><current_date>2026-12-16</current_date></mexerica_client_time>',
+              cache_control: { type: 'ephemeral' },
+            },
+          ],
+        },
+        { role: 'user', content: 'hi' },
+      ],
+    })
+
+    const carried = stabilizeGatewayPayload(volatileCacheBreakpointSystem, {
+      enabled: true,
+      hosted: false,
+    })
+
+    expect(carried.stats.changed).toBe(true)
+    expect((carried.payload.messages as { content: unknown }[])[0]?.content).toEqual([
+      {
+        type: 'text',
+        text: 'Static rules without cache marker.',
+        cache_control: { type: 'ephemeral' },
+      },
+    ])
   })
 
   test('composes cleanly before L2 prepareChatPayload on large tool-call payloads', () => {
@@ -256,5 +296,44 @@ describe('cache-prefix gateway normalization', () => {
     expect(r3.stats.reason).toBe('analysis_limit')
     expect(r4.payload).toBe(oversizedSystem)
     expect(r4.stats.reason).toBe('analysis_limit')
+  })
+
+  test('fails open without dropping content when extracted volatile blocks exceed 16 KiB or 32 blocks across array parts', () => {
+    const twentyKbTurnState = deepFreeze({
+      model: 'dynamic/mexerica',
+      max_tokens: 100,
+      messages: [
+        {
+          role: 'system',
+          content: `Static rules.\n\n<mexerica_turn_state>\n${'k'.repeat(20 * 1024)}\n</mexerica_turn_state>`,
+        },
+        { role: 'user', content: 'hi' },
+      ],
+    })
+
+    const largeRes = stabilizeGatewayPayload(twentyKbTurnState, { enabled: true, hosted: false })
+
+    expect(largeRes.payload).toBe(twentyKbTurnState)
+    expect(largeRes.stats).toMatchObject({ changed: false, reason: 'analysis_limit' })
+
+    const splitArrayOverflow = deepFreeze({
+      model: 'dynamic/mexerica',
+      max_tokens: 100,
+      messages: [
+        {
+          role: 'system',
+          content: [
+            { type: 'text', text: `Static\n${makeTurnStateBlocks('a', 20)}` },
+            { type: 'text', text: makeTurnStateBlocks('b', 20) },
+          ],
+        },
+        { role: 'user', content: 'hi' },
+      ],
+    })
+
+    const splitRes = stabilizeGatewayPayload(splitArrayOverflow, { enabled: true, hosted: false })
+
+    expect(splitRes.payload).toBe(splitArrayOverflow)
+    expect(splitRes.stats).toMatchObject({ changed: false, reason: 'analysis_limit' })
   })
 })
