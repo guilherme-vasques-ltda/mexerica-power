@@ -75,6 +75,28 @@ test('only the signed offer and authored instructions contribute to inspection p
   expect(prompt).not.toMatch(/PI_|channel_post|local_exec|.pi\/extensions/u)
 })
 
+test('an explicit editing grant does not upgrade inspection or allow external actions', () => {
+  const workspace = workspaceOffer(scope, 2)
+  const access = { ...grant, workspace }
+
+  expect(workspace.tools).toEqual(['read', 'ls', 'find', 'grep', 'edit', 'write'])
+  expect(workspace.hash).not.toBe(workspaceOffer(scope).hash)
+  expect(workspacePrompt(workspace, 'Team instructions')).toContain('Only change files')
+  expect(engineChat(ctx, access, 'engine_authorize').tools.engine_authorize).toBeFunction()
+  for (const action of [
+    'edit',
+    'write',
+    'bash',
+    'local_exec',
+    'channel_post',
+    'plugin_destinations',
+  ])
+    expect(engineChat(ctx, access, action).tools).toEqual({})
+  const changed = { ...access, workspace: { ...workspace, version: 1 as const } }
+
+  expect(engineChat(ctx, changed, 'engine_authorize').tools).toEqual({})
+})
+
 test('the signed workspace grant authorizes exactly the active read, never an outbound tool', async () => {
   const workspace = workspaceOffer(scope)
   const engine = { ...grant, workspace }

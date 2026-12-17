@@ -22,7 +22,7 @@ export type DesktopSelection = {
     instanceId: string,
     team: string,
     chat: string,
-  ) => { root: string; folder: string } | undefined
+  ) => { root: string; folder: string; change?: Workspace['change'] } | undefined
   tools?: readonly EngineTool[]
   box?: Parameters<typeof runTurn>[0]['box']
 }
@@ -34,10 +34,12 @@ export function hostWorkspace(options: DesktopSelection & Sources, id: string) {
   return (team: string, chat: string) => {
     const selected = options.workspace?.(id, team, chat)
 
-    return (
-      selected &&
-      desktopWorkspace(directory, selected.root, selected.folder, options.nativeReaderSha256)
-    )
+    if (!selected) return
+
+    return {
+      ...desktopWorkspace(directory, selected.root, selected.folder, options.nativeReaderSha256),
+      change: process.platform === 'linux' ? selected.change : undefined,
+    }
   }
 }
 

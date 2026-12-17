@@ -53,12 +53,26 @@ export async function stageWorkspace(directory, platform, arch, inputs) {
   ])
 }
 
-export async function packageWorkspace(resources, platform, arch, inputs) {
+export async function stageEditor(directory, platform, arch) {
+  if (platform !== 'linux' || !['x64', 'arm64'].includes(arch))
+    throw new Error('Unsupported editor target')
+  const { prepareEditor } = await import('./edit-prepare.mjs')
+  const { stageMutation } = await import('./mutation-package.mjs')
+  const { editPackage } = await import('../../../electron/main/mexerica/engine/edit-inventory.ts')
+
+  await prepareEditor(directory)
+  await stageMutation(directory)
+  for (const file of [editPackage.file, editPackage.notices])
+    await chmod(path.join(directory, file), 0o444)
+}
+
+export async function packageWorkspace(resources, platform, arch, inputs, editor = false) {
   const { Arch } = createRequire(import.meta.url)('electron-builder')
   const temp = await mkdtemp(path.join(resources, 'workspace-package-'))
 
   try {
     await stageWorkspace(temp, platform, Arch[arch], inputs)
+    if (editor) await stageEditor(temp, platform, Arch[arch])
     for (const [file, hash] of [
       [workspacePackage.file, workspacePackage.sha256],
       [readerPackage.notices, readerPackage.noticesSha256],
