@@ -5317,6 +5317,7 @@
   "Protect against low memory": "Proteger contra pouca memória",
   "Protocol": "Protocolo",
   "Provenance": "Procedência",
+  "Provenance footer (always appended)": "Rodapé de origem (sempre anexado)",
   "Provide at least one Better Stack API token.": "Informe pelo menos um token da API do Better Stack.",
   "Provide either an auth token or username/password.": "Informe um token de autenticação ou usuário e senha.",
   "Provider": "Provedor",

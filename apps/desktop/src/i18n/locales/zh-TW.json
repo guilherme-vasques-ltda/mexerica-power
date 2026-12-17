@@ -5317,6 +5317,7 @@
   "Protect against low memory": "低記憶體自動保護",
   "Protocol": "通訊協定",
   "Provenance": "來源",
+  "Provenance footer (always appended)": "來源頁尾（一律附加）",
   "Provide at least one Better Stack API token.": "請至少提供一個 Better Stack API 權杖。",
   "Provide either an auth token or username/password.": "請提供驗證權杖或使用者名稱／密碼。",
   "Provider": "提供者",

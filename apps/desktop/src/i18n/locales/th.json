@@ -5317,6 +5317,7 @@
   "Protect against low memory": "ป้องกันหน่วยความจำเหลือน้อย",
   "Protocol": "โปรโตคอล",
   "Provenance": "แหล่งที่มา",
+  "Provenance footer (always appended)": "ส่วนท้ายระบุแหล่งที่มา (แนบไว้เสมอ)",
   "Provide at least one Better Stack API token.": "ระบุโทเค็น Better Stack API อย่างน้อยหนึ่งรายการ",
   "Provide either an auth token or username/password.": "ระบุโทเค็นการยืนยันตัวตน หรือชื่อผู้ใช้/รหัสผ่าน",
   "Provider": "ผู้ให้บริการ",

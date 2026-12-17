@@ -5317,6 +5317,7 @@
   "Protect against low memory": "メモリ不足から保護",
   "Protocol": "プロトコル",
   "Provenance": "由来",
+  "Provenance footer (always appended)": "送信元フッター（常に付与）",
   "Provide at least one Better Stack API token.": "Better Stack API トークンを少なくとも 1 つ指定してください。",
   "Provide either an auth token or username/password.": "認証トークンまたはユーザー名とパスワードを指定してください。",
   "Provider": "プロバイダー",

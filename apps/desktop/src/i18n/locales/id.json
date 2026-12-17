@@ -5317,6 +5317,7 @@
   "Protect against low memory": "Lindungi dari memori rendah",
   "Protocol": "Protokol",
   "Provenance": "Asal-usul",
+  "Provenance footer (always appended)": "Catatan kaki asal (selalu dilampirkan)",
   "Provide at least one Better Stack API token.": "Berikan setidaknya satu token API Better Stack.",
   "Provide either an auth token or username/password.": "Berikan token autentikasi atau nama pengguna/kata sandi.",
   "Provider": "Penyedia",
