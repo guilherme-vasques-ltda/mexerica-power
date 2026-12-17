@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test'
 import { deflateSync } from 'node:zlib'
 
-import { extractDocumentText } from './extract'
+import { extractDocumentText, extractDocumentTextSafe } from './extract'
 import { extractPdf } from './pdf'
 import { DEFAULT_DOC_LIMITS } from './types'
 
@@ -275,5 +275,98 @@ endcmap`,
     // Verify bounded inflate limit catches stream expansion exceeding pdfMaxStreamBytes
     expect(() => extractPdf(bombPdf, { ...DEFAULT_DOC_LIMITS, pdfMaxStreamBytes: 1024 })).toThrow()
     expect(extractDocumentText(bombPdf, 'ok-small.pdf')?.status).toBe('empty')
+  })
+
+  test('halts quickly on malformed xref delimiter or huge xref entry count', () => {
+    const delimPdf = Buffer.from('%PDF-1.4\nxref\n<\nstartxref\n9\n%%EOF\n', 'latin1')
+    const t0 = Date.now()
+    const delimRes = extractDocumentText(delimPdf, 'xref-delim.pdf', { timeoutMs: 2000 })
+
+    expect(delimRes?.status).toBe('error')
+    expect(Date.now() - t0).toBeLessThan(1000)
+
+    const hugePdf = Buffer.from(
+      '%PDF-1.4\nxref\n0 9999999999\ntrailer << /Size 1 /Root 1 0 R >>\nstartxref\n9\n%%EOF\n',
+      'latin1',
+    )
+    const t1 = Date.now()
+    const hugeRes = extractDocumentText(hugePdf, 'xref-huge.pdf', { timeoutMs: 2000 })
+
+    expect(hugeRes?.status).toBe('error')
+    expect(Date.now() - t1).toBeLessThan(1000)
+  })
+
+  test('blocks repeated /Contents amplification and Flate->ASCII85 z-fill bombs cleanly', () => {
+    const zInput = Buffer.from('z'.repeat(8000), 'latin1')
+    const zFlate = deflateSync(zInput)
+    const zObj = Buffer.concat([
+      Buffer.from(
+        `<< /Filter [/FlateDecode /ASCII85Decode] /Length ${String(zFlate.length)} >>\nstream\n`,
+        'latin1',
+      ),
+      zFlate,
+      Buffer.from('\nendstream', 'latin1'),
+    ])
+    const zPdf = buildClassicPdf({
+      1: '<< /Type /Catalog /Pages 2 0 R >>',
+      2: '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      3: '<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>',
+      4: zObj,
+    })
+
+    // Flate output (8KB) <= 12KB limit, but z-expansion (32KB) exceeds 12KB A85 cap
+    expect(() => extractPdf(zPdf, { ...DEFAULT_DOC_LIMITS, pdfMaxStreamBytes: 12_000 })).toThrow(
+      'ASCII85Decode',
+    )
+
+    const repeatedContent = Buffer.from(`BT (Hello) Tj ET ${' '.repeat(4000)}`, 'latin1')
+    const repeatedRefs = Array.from({ length: 20 }, () => '4 0 R').join(' ')
+    const repeatedPdf = buildClassicPdf({
+      1: '<< /Type /Catalog /Pages 2 0 R >>',
+      2: '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      3: `<< /Type /Page /Parent 2 0 R /Contents [${repeatedRefs}] >>`,
+      4: pdfStreamObj('', repeatedContent, true),
+    })
+
+    // 4KB stream decoded once via streamCache, then content budget catches 20x repetition
+    expect(() =>
+      extractPdf(repeatedPdf, { ...DEFAULT_DOC_LIMITS, pdfMaxTotalStreamBytes: 20_000 }),
+    ).toThrow('budget exceeded')
+
+    const multiStreamPdf = buildClassicPdf({
+      1: '<< /Type /Catalog /Pages 2 0 R >>',
+      2: '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      3: '<< /Type /Page /Parent 2 0 R /Contents [4 0 R 5 0 R] >>',
+      4: pdfStreamObj('', Buffer.from(`BT (A) Tj ET ${' '.repeat(9000)}`, 'latin1'), true),
+      5: pdfStreamObj('', Buffer.from(`BT (B) Tj ET ${' '.repeat(9000)}`, 'latin1'), true),
+    })
+
+    expect(() =>
+      extractPdf(multiStreamPdf, {
+        ...DEFAULT_DOC_LIMITS,
+        pdfMaxStreamBytes: 10_000,
+        pdfMaxTotalStreamBytes: 15_000,
+      }),
+    ).toThrow(/budget|size limit/u)
+  })
+
+  test('extractDocumentTextSafe runs in a Worker and honors hard deadline without blocking', async () => {
+    const pdf = buildClassicPdf({
+      1: '<< /Type /Catalog /Pages 2 0 R >>',
+      2: '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      3: '<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>',
+      4: pdfStreamObj('', Buffer.from('BT (Worker extraction ok) Tj ET', 'latin1')),
+    })
+    const okRes = await extractDocumentTextSafe(pdf, 'worker.pdf', { timeoutMs: 5000 })
+
+    expect(okRes?.status).toBe('ok')
+    expect(okRes?.segments[0]?.text).toContain('Worker extraction ok')
+
+    const expiredRes = await extractDocumentTextSafe(pdf, 'expired.pdf', {
+      deadlineAt: Date.now() - 10,
+    })
+
+    expect(expiredRes?.status).toBe('error')
+    expect(expiredRes?.note).toContain('timed out')
   })
 })

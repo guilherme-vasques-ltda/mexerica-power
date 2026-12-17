@@ -33,20 +33,17 @@ function streamMetaFromDict(
   const filter = Array.isArray(f)
     ? f.map((x) => pdfNameValue(x) ?? '').filter(Boolean)
     : pdfNameValue(f)
-  const toParms = (v: PdfVal | undefined): Record<string, number | undefined> | undefined => {
-    if (!isPdfDict(v)) return undefined
-
-    return {
-      Predictor:
-        typeof v.get('Predictor') === 'number' ? (v.get('Predictor') as number) : undefined,
-      Columns: typeof v.get('Columns') === 'number' ? (v.get('Columns') as number) : undefined,
-      Colors: typeof v.get('Colors') === 'number' ? (v.get('Colors') as number) : undefined,
-      BitsPerComponent:
-        typeof v.get('BitsPerComponent') === 'number'
-          ? (v.get('BitsPerComponent') as number)
-          : undefined,
-    }
-  }
+  const num = (d: PdfDict, key: string) =>
+    typeof d.get(key) === 'number' ? (d.get(key) as number) : undefined
+  const toParms = (v: PdfVal | undefined): Record<string, number | undefined> | undefined =>
+    isPdfDict(v)
+      ? {
+          Predictor: num(v, 'Predictor'),
+          Columns: num(v, 'Columns'),
+          Colors: num(v, 'Colors'),
+          BitsPerComponent: num(v, 'BitsPerComponent'),
+        }
+      : undefined
 
   return {
     filter,
@@ -77,6 +74,36 @@ export function openPdfDocument(
   const xrefEntries = new Map<number, XrefEntry>()
   const objCache = new Map<number, PdfVal>()
   const objStmLoaded = new Set<number>()
+  const streamCache = new WeakMap<PdfStream, Uint8Array>()
+  let totalDecodedBytes = 0
+
+  const decodeBounded = (
+    stream: PdfStream,
+    resolveFn: (v: PdfVal | undefined) => PdfVal | undefined,
+  ): Uint8Array => {
+    const cached = streamCache.get(stream)
+
+    if (cached) return cached
+    const remainingBudget = Math.max(0, limits.pdfMaxTotalStreamBytes - totalDecodedBytes)
+    const perStreamCap = Math.min(limits.pdfMaxStreamBytes, remainingBudget)
+
+    if (perStreamCap <= 0) {
+      throw new DocExtractError('error', 'PDF decoded stream budget exceeded')
+    }
+    const decoded = decodePdfStreamBytes(
+      stream.raw,
+      streamMetaFromDict(stream.dict, resolveFn),
+      perStreamCap,
+    )
+
+    totalDecodedBytes += decoded.byteLength
+    if (totalDecodedBytes > limits.pdfMaxTotalStreamBytes) {
+      throw new DocExtractError('error', 'PDF decoded stream budget exceeded')
+    }
+    streamCache.set(stream, decoded)
+
+    return decoded
+  }
 
   const resolve = (val: PdfVal | undefined, depth = 0): PdfVal | undefined => {
     if (depth > 32) throw new DocExtractError('error', 'PDF reference recursion limit exceeded')
@@ -104,11 +131,7 @@ export function openPdfDocument(
         if (isPdfStream(stmObj)) {
           const n = Number(stmObj.dict.get('N') ?? 0)
           const first = Number(stmObj.dict.get('First') ?? 0)
-          const decoded = decodePdfStreamBytes(
-            stmObj.raw,
-            streamMetaFromDict(stmObj.dict, (v) => resolve(v, depth + 1)),
-            limits.pdfMaxStreamBytes,
-          )
+          const decoded = decodeBounded(stmObj, (v) => resolve(v, depth + 1))
           const pairs: { num: number; off: number }[] = []
           let cur = 0
 
@@ -119,6 +142,7 @@ export function openPdfDocument(
             if (typeof numTok.val === 'number' && typeof offTok.val === 'number') {
               pairs.push({ num: numTok.val, off: first + offTok.val })
             }
+            if (offTok.next <= cur) break
             cur = offTok.next
           }
           for (const p of pairs) {
@@ -153,10 +177,13 @@ export function openPdfDocument(
 
     if (bytes.subarray(pos, pos + 4).toString('latin1') === 'xref') {
       let cur = skipPdfWs(bytes, pos + 4)
+      let parsedPrev: number | null = null
 
       while (cur < bytes.length) {
+        checkDeadline(deadlineAt)
         const w1 = readPdfWord(bytes, cur)
 
+        if (w1.next <= cur) break
         if (w1.word === 'trailer') {
           const tr = parsePdfVal(bytes, w1.next)
 
@@ -164,15 +191,22 @@ export function openPdfDocument(
           if (!primaryTrailer) primaryTrailer = tr.val
           const prev = tr.val.get('Prev')
 
-          nextOffset = typeof prev === 'number' ? prev : null
+          parsedPrev = typeof prev === 'number' ? prev : null
           break
         }
         const w2 = readPdfWord(bytes, skipPdfWs(bytes, w1.next))
-        const startNum = Number(w1.word)
-        const count = Number(w2.word)
 
+        if (w2.next <= w1.next) break
+        const startNum = Number(w1.word)
+        const rawCount = Number(w2.word)
+
+        if (!Number.isSafeInteger(startNum) || !Number.isSafeInteger(rawCount) || rawCount < 0)
+          break
         cur = skipPdfWs(bytes, w2.next)
-        for (let k = 0; k < count; k++) {
+        const count = Math.min(rawCount, Math.floor(Math.max(0, bytes.length - cur) / 20) + 1)
+
+        for (let k = 0; k < count && cur + 20 <= bytes.length; k++) {
+          if ((k & 0xff) === 0) checkDeadline(deadlineAt)
           const off = Number(bytes.subarray(cur, cur + 10).toString('latin1'))
 
           if (bytes[cur + 17] === 0x6e && !xrefEntries.has(startNum + k)) {
@@ -180,7 +214,9 @@ export function openPdfDocument(
           }
           cur += 20
         }
+        if (rawCount > count) break
       }
+      nextOffset = parsedPrev
       continue
     }
 
@@ -200,6 +236,8 @@ export function openPdfDocument(
     if (wArr.length !== 3) throw new DocExtractError('error', 'Invalid PDF XRef /W array')
     const [w0, w1, w2] = [wArr[0]!, wArr[1]!, wArr[2]!]
     const stride = w0 + w1 + w2
+
+    if (stride <= 0) throw new DocExtractError('error', 'Invalid PDF XRef /W widths')
     const idxRaw = dict.get('Index') as PdfVal[] | undefined
     const ranges: [number, number][] = idxRaw
       ? Array.from({ length: Math.floor(idxRaw.length / 2) }, (_, idx) => [
@@ -207,15 +245,14 @@ export function openPdfDocument(
           Number(idxRaw[idx * 2 + 1]),
         ])
       : [[0, Number(dict.get('Size') ?? 0)]]
-    const decoded = decodePdfStreamBytes(
-      stmRes.val.raw,
-      streamMetaFromDict(dict, (v) => resolve(v)),
-      limits.pdfMaxStreamBytes,
-    )
+    const decoded = decodeBounded(stmRes.val, (v) => resolve(v))
     let cursor = 0
 
-    for (const [startObj, count] of ranges) {
+    for (const [startObj, rawCount] of ranges) {
+      const count = Number.isSafeInteger(rawCount) && rawCount > 0 ? rawCount : 0
+
       for (let k = 0; k < count && cursor + stride <= decoded.length; k++) {
+        if ((k & 0xff) === 0) checkDeadline(deadlineAt)
         const type = w0 === 0 ? 1 : readUintBe(decoded, cursor, w0)
         const f1 = readUintBe(decoded, cursor + w0, w1)
         const f2 = readUintBe(decoded, cursor + w0 + w1, w2)
@@ -244,11 +281,6 @@ export function openPdfDocument(
   return {
     trailer: primaryTrailer,
     resolve,
-    decodeStream: (stream) =>
-      decodePdfStreamBytes(
-        stream.raw,
-        streamMetaFromDict(stream.dict, (v) => resolve(v)),
-        limits.pdfMaxStreamBytes,
-      ),
+    decodeStream: (stream) => decodeBounded(stream, (v) => resolve(v)),
   }
 }

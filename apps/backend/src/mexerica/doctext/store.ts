@@ -78,7 +78,7 @@ export async function resolveAuthorizedDoc(
   if (record.groupId && (await isGroupAuthorizedForScope(scope, record.groupId, deps))) {
     return record
   }
-  if (!scope.sessionId && !scope.userId) return record
+  if (scope.allowTeamWide) return record
 
   return null
 }

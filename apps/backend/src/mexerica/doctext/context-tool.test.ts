@@ -159,6 +159,26 @@ describe('turn document formatting & prompt injection neutralization', () => {
 
     expect(stale).not.toContain('Secret old text')
     expect(stale).toContain('use read_document to inspect')
+
+    const guestLong = formatDocumentsForTurn(
+      [
+        {
+          ref: 'doc-long',
+          fileName: 'long.pdf',
+          kind: 'pdf',
+          status: 'ok',
+          note: '',
+          segments: [
+            { index: 1, label: 'Page 1', text: 'A'.repeat(4500), charCount: 4500 },
+            { index: 2, label: 'Page 2', text: 'More text', charCount: 9 },
+          ],
+          totalChars: 4509,
+        },
+      ],
+      { allowReadTool: false },
+    )
+
+    expect(guestLong).not.toContain('read_document')
   })
 })
 
@@ -270,7 +290,43 @@ describe('read_document MCP tool & MEP-898 FTS contract', () => {
     )
 
     expect(fts?.fullText.length).toBe(100)
-    expect(await getDocumentFullTextForIndex({ teamId: teamB }, { docId }, 100, deps)).toBeNull()
+    expect(await getDocumentFullTextForIndex({ teamId: teamA }, { docId }, 100, deps)).toBeNull()
+    expect(
+      (
+        await getDocumentFullTextForIndex(
+          { teamId: teamA, allowTeamWide: true },
+          { docId },
+          100,
+          deps,
+        )
+      )?.fullText.length,
+    ).toBe(100)
+    expect(
+      await getDocumentFullTextForIndex(
+        { teamId: teamB, allowTeamWide: true },
+        { docId },
+        100,
+        deps,
+      ),
+    ).toBeNull()
+
+    const { resolveChannelDocuments } = await import('./channel-docs')
+    const deniedChannelDocs = await resolveChannelDocuments(
+      {
+        teamId: teamA,
+        sessionId: 'sess-1',
+        groupId: groupId.toHexString(),
+        channel: { sessionId: 'chan-1', userId: 'u1', teamId: teamA },
+      },
+      {
+        ...deps,
+        resolveChannelFiles: async () => {
+          throw new Error('not posted to channel')
+        },
+      },
+    )
+
+    expect(deniedChannelDocs).toEqual([])
 
     const garbled = await upsertExtractedDocument(
       {

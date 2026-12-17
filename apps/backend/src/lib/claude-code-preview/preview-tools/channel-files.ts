@@ -34,6 +34,7 @@ export async function withFiles(
                   teamId: channel.teamId!,
                   sessionId: self.sessionId,
                   groupId,
+                  channel,
                 }).catch(() => []),
               ),
             )

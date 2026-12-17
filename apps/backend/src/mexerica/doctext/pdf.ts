@@ -22,6 +22,8 @@ type RunStats = {
   chunks: string[]
   mapped: number
   unmapped: number
+  tokenizedBytes: number
+  maxTokenizedBytes: number
 }
 
 function executeContentTokens(
@@ -116,7 +118,13 @@ function executeContentTokens(
         if (isPdfStream(xObj) && pdfNameValue(doc.resolve(xObj.dict.get('Subtype'))) === 'Form') {
           const formResVal = doc.resolve(xObj.dict.get('Resources'))
           const formRes = mergePdfResources(resources, isPdfDict(formResVal) ? formResVal : null)
-          const formTokens = tokenizePdfContent(doc.decodeStream(xObj), deadlineAt)
+          const formBytes = doc.decodeStream(xObj)
+
+          stats.tokenizedBytes += formBytes.byteLength
+          if (stats.tokenizedBytes > stats.maxTokenizedBytes) {
+            throw new DocExtractError('error', 'PDF content stream budget exceeded')
+          }
+          const formTokens = tokenizePdfContent(formBytes, deadlineAt)
 
           executeContentTokens(
             formTokens,
@@ -159,17 +167,29 @@ export function extractPdf(
   const emptyPages: number[] = []
   let totalMapped = 0
   let totalUnmapped = 0
+  let totalTokenizedBytes = 0
 
   pages.forEach((page, idx) => {
     checkDeadline(deadlineAt)
-    const stats: RunStats = { chunks: [], mapped: 0, unmapped: 0 }
+    const stats: RunStats = {
+      chunks: [],
+      mapped: 0,
+      unmapped: 0,
+      tokenizedBytes: totalTokenizedBytes,
+      maxTokenizedBytes: limits.pdfMaxTotalStreamBytes,
+    }
     const streams = readPageContentBytes(doc, page.dict.get('Contents'))
 
     for (const contentBytes of streams) {
+      stats.tokenizedBytes += contentBytes.byteLength
+      if (stats.tokenizedBytes > limits.pdfMaxTotalStreamBytes) {
+        throw new DocExtractError('error', 'PDF content stream budget exceeded')
+      }
       const tokens = tokenizePdfContent(contentBytes, deadlineAt)
 
       executeContentTokens(tokens, doc, page.resources, stats, new Set<number>(), 0, deadlineAt)
     }
+    totalTokenizedBytes = stats.tokenizedBytes
     totalMapped += stats.mapped
     totalUnmapped += stats.unmapped
     const pageText = stats.chunks.join('').trim()

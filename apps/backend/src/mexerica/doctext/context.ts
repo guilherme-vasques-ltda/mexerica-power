@@ -63,7 +63,11 @@ function snippet48(text: string): string {
   return firstLine.length > 48 ? `${firstLine.slice(0, 48)}…` : firstLine
 }
 
-function formatReadableDoc(doc: TurnDocumentContext, budget: number): string {
+function formatReadableDoc(
+  doc: TurnDocumentContext,
+  budget: number,
+  allowReadTool: boolean,
+): string {
   if (doc.totalChars <= budget) {
     const full = doc.segments.map((seg) => `[${seg.label}]\n${seg.text}`).join('\n\n')
     const header = doc.status === 'partial' && doc.note ? `Note: ${doc.note}\n\n` : ''
@@ -101,10 +105,13 @@ function formatReadableDoc(doc: TurnDocumentContext, budget: number): string {
   if (remaining.length > MAX_TOC_SEGMENTS) {
     tocLines.push(`- … (${String(remaining.length - MAX_TOC_SEGMENTS)} more segment(s))`)
   }
+  const toolHint = allowReadTool
+    ? `Use read_document(ref="${doc.ref}", segment=<N>) or read_document(ref="${doc.ref}", find="...") to read more without touching any runtime.`
+    : '[Preview truncated; additional pages are omitted in guest view.]'
   const footer = [
     doc.status === 'partial' && doc.note ? `Note: ${doc.note}` : '',
     tocLines.length > 0 ? `Remaining segments:\n${tocLines.join('\n')}` : '',
-    `Use read_document(ref="${doc.ref}", segment=<N>) or read_document(ref="${doc.ref}", find="...") to read more without touching any runtime.`,
+    toolHint,
   ]
     .filter(Boolean)
     .join('\n\n')
@@ -112,8 +119,12 @@ function formatReadableDoc(doc: TurnDocumentContext, budget: number): string {
   return wrapUntrusted(doc, `${headParts.join('\n\n')}\n\n${footer}`)
 }
 
-export function formatDocumentsForTurn(docs: readonly TurnDocumentContext[]): string | null {
+export function formatDocumentsForTurn(
+  docs: readonly TurnDocumentContext[],
+  options?: { allowReadTool?: boolean },
+): string | null {
   if (docs.length === 0) return null
+  const allowReadTool = options?.allowReadTool ?? true
   const freshReadable = docs.filter(
     (d) => !d.stale && isReadableStatus(d.status) && d.segments.length > 0,
   )
@@ -127,13 +138,15 @@ export function formatDocumentsForTurn(docs: readonly TurnDocumentContext[]): st
 
   const blocks = docs.map((doc) => {
     if (doc.stale) {
-      return `[Document: ${sanitizeAttr(doc.fileName)} (ref=${sanitizeAttr(doc.ref)}, kind=${doc.kind}, status=${doc.status}, ${String(doc.segments.length)} segment(s)) — use read_document to inspect]`
+      const actionNote = allowReadTool ? ' — use read_document to inspect' : ''
+
+      return `[Document: ${sanitizeAttr(doc.fileName)} (ref=${sanitizeAttr(doc.ref)}, kind=${doc.kind}, status=${doc.status}, ${String(doc.segments.length)} segment(s))${actionNote}]`
     }
     if (!isReadableStatus(doc.status) || doc.segments.length === 0) {
       return wrapUntrusted(doc, `[Unavailable (${doc.status}): ${doc.note}]`)
     }
 
-    return formatReadableDoc(doc, perDocBudget)
+    return formatReadableDoc(doc, perDocBudget, allowReadTool)
   })
 
   return [

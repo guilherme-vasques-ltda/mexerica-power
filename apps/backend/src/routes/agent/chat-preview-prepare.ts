@@ -361,17 +361,19 @@ export async function preparePreviewTurn(
         skipMaterializeGroups: new Set<string>(),
         docIdsByGroup: new Map<string, string[]>(),
       }))
-  const skipRuntimeMaterialize = coordinationOnly || args.endpoint.provider === 'mexerica-engine'
-  const materializeParts = skipRuntimeMaterialize
-    ? []
-    : inputs.flatMap((m) =>
-        m.parts.filter((part) => {
-          if (!config.mexericaDoctext.skipMaterialize) return true
-          const transfers = extractTransferParts([part])
+  const skipDocsOnRuntime =
+    config.mexericaDoctext.enabled &&
+    (config.mexericaDoctext.skipMaterialize ||
+      coordinationOnly ||
+      args.endpoint.provider === 'mexerica-engine')
+  const materializeParts = inputs.flatMap((m) =>
+    m.parts.filter((part) => {
+      if (!skipDocsOnRuntime) return true
+      const transfers = extractTransferParts([part])
 
-          return !transfers.some((t) => docPrep.skipMaterializeGroups.has(t.groupId))
-        }),
-      )
+      return !transfers.some((t) => docPrep.skipMaterializeGroups.has(t.groupId))
+    }),
+  )
   const attachments =
     args.resume || materializeParts.length === 0
       ? []

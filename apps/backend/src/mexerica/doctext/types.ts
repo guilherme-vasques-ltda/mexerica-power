@@ -26,6 +26,7 @@ export type DocLimits = {
   maxExtractedChars: number
   pdfMaxPages: number
   pdfMaxStreamBytes: number
+  pdfMaxTotalStreamBytes: number
   zipMaxEntries: number
   zipMaxEntryBytes: number
   zipMaxTotalBytes: number
@@ -40,6 +41,7 @@ export const DEFAULT_DOC_LIMITS: DocLimits = {
   maxExtractedChars: 1_000_000,
   pdfMaxPages: 500,
   pdfMaxStreamBytes: 20 * 1024 * 1024,
+  pdfMaxTotalStreamBytes: 64 * 1024 * 1024,
   zipMaxEntries: 20_000,
   zipMaxEntryBytes: 40 * 1024 * 1024,
   zipMaxTotalBytes: 150 * 1024 * 1024,

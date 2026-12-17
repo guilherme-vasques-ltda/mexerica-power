@@ -170,7 +170,10 @@ export function parsePdfVal(
       ) {
         rawEnd = rawStart + lenVal
       } else {
-        const foundEnd = Buffer.from(buf).indexOf('endstream', rawStart)
+        const view = Buffer.isBuffer(buf)
+          ? buf
+          : Buffer.from(buf.buffer, buf.byteOffset, buf.byteLength)
+        const foundEnd = view.indexOf('endstream', rawStart)
 
         rawEnd = foundEnd < 0 ? buf.length : foundEnd
       }

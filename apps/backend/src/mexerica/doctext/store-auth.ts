@@ -23,6 +23,7 @@ export type DocAccessScope = {
   sessionId?: string
   userId?: string
   channelIds?: readonly string[]
+  allowTeamWide?: boolean
 }
 
 export type DocTextStoreDeps = {
@@ -141,7 +142,7 @@ export async function isGroupAuthorizedForScope(
   if (group) {
     if (scope.sessionId && group.sessionId === scope.sessionId) return true
     if (!group.sessionId && scope.userId && group.userId === scope.userId) return true
-    if (!scope.sessionId && !scope.userId) return true
+    if (scope.allowTeamWide) return true
   }
   if (!scope.sessionId) return false
 

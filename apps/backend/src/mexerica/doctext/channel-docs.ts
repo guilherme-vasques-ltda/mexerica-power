@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import { resolveChannelFiles } from '@/lib/agent/channel-attachments'
+
 import { neutralizeDocText } from './context'
 import { ensureGroupItemDoc } from './store'
 import { defaultDocStoreDeps } from './store-auth'
@@ -21,16 +23,36 @@ export type ChannelDocumentSummary = {
   previewText?: string
 }
 
+export type ChannelFileChannel = {
+  sessionId: string
+  userId: string
+  teamId?: string
+}
+
+export type ChannelDocsDeps = DocTextStoreDeps & {
+  resolveChannelFiles?: (channel: ChannelFileChannel, groupId: string) => Promise<unknown>
+}
+
 export async function resolveChannelDocuments(
   args: {
     teamId: string
     sessionId: string
     groupId: string
+    channel?: ChannelFileChannel
     items?: readonly FileTransferItem[]
   },
-  deps: DocTextStoreDeps = defaultDocStoreDeps(),
+  deps: ChannelDocsDeps = defaultDocStoreDeps(),
 ): Promise<ChannelDocumentSummary[]> {
   if (!deps.settings().enabled) return []
+  if (args.channel) {
+    const verify = deps.resolveChannelFiles ?? resolveChannelFiles
+
+    try {
+      await verify(args.channel, args.groupId)
+    } catch {
+      return []
+    }
+  }
   const items =
     args.items ??
     (ObjectId.isValid(args.groupId) && ObjectId.isValid(args.teamId)

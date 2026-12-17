@@ -9,32 +9,67 @@ export type PdfStreamLike = {
     Record<string, number | undefined> | (Record<string, number | undefined> | undefined)[]
 }
 
-function decodeAsciiHex(input: Uint8Array): Uint8Array {
-  const hex: number[] = []
+function hexNibble(byte: number): number {
+  if (byte >= 0x30 && byte <= 0x39) return byte - 0x30
+  if (byte >= 0x41 && byte <= 0x46) return byte - 0x41 + 10
+  if (byte >= 0x61 && byte <= 0x66) return byte - 0x61 + 10
+
+  return -1
+}
+
+function decodeAsciiHex(input: Uint8Array, maxBytes: number): Uint8Array {
+  const cap = Math.min(maxBytes, Math.ceil(input.length / 2) + 1)
+  const buf = new Uint8Array(cap)
+  let outLen = 0
+  let hi = -1
 
   for (const byte of input) {
     if (byte === 0x3e) break
-    if (
-      (byte >= 0x30 && byte <= 0x39) ||
-      (byte >= 0x41 && byte <= 0x46) ||
-      (byte >= 0x61 && byte <= 0x66)
-    ) {
-      hex.push(byte)
+    const nib = hexNibble(byte)
+
+    if (nib < 0) continue
+    if (hi < 0) {
+      hi = nib
+      continue
     }
+    if (outLen >= maxBytes) {
+      throw new DocExtractError('error', 'PDF ASCIIHexDecode stream exceeds size limit')
+    }
+    buf[outLen++] = (hi << 4) | nib
+    hi = -1
   }
-  if (hex.length % 2 === 1) hex.push(0x30)
-  const out = new Uint8Array(hex.length / 2)
-
-  for (let i = 0; i < hex.length; i += 2) {
-    out[i / 2] = Number.parseInt(String.fromCharCode(hex[i]!, hex[i + 1]!), 16)
+  if (hi >= 0) {
+    if (outLen >= maxBytes) {
+      throw new DocExtractError('error', 'PDF ASCIIHexDecode stream exceeds size limit')
+    }
+    buf[outLen++] = hi << 4
   }
 
-  return out
+  return buf.subarray(0, outLen)
 }
 
-function decodeAscii85(input: Uint8Array): Uint8Array {
-  const out: number[] = []
-  let group: number[] = []
+function appendBounded(
+  state: { buf: Uint8Array; len: number; cap: number },
+  byte: number,
+  maxBytes: number,
+): void {
+  if (state.len >= maxBytes) {
+    throw new DocExtractError('error', 'PDF ASCII85Decode stream exceeds size limit')
+  }
+  if (state.len >= state.cap) {
+    state.cap = Math.min(maxBytes, Math.max(256, state.cap * 2))
+    const next = new Uint8Array(state.cap)
+
+    next.set(state.buf)
+    state.buf = next
+  }
+  state.buf[state.len++] = byte
+}
+
+function decodeAscii85(input: Uint8Array, maxBytes: number): Uint8Array {
+  const initialCap = Math.min(maxBytes, Math.max(256, input.length))
+  const state = { buf: new Uint8Array(initialCap), len: 0, cap: initialCap }
+  const group: number[] = []
 
   for (let i = 0; i < input.length; i++) {
     const ch = input[i]!
@@ -42,7 +77,10 @@ function decodeAscii85(input: Uint8Array): Uint8Array {
     if (ch <= 0x20) continue
     if (ch === 0x7e && input[i + 1] === 0x3e) break
     if (ch === 0x7a && group.length === 0) {
-      out.push(0, 0, 0, 0)
+      if (state.len + 4 > maxBytes) {
+        throw new DocExtractError('error', 'PDF ASCII85Decode stream exceeds size limit')
+      }
+      for (let z = 0; z < 4; z++) appendBounded(state, 0, maxBytes)
       continue
     }
     if (ch < 0x21 || ch > 0x75) continue
@@ -51,8 +89,14 @@ function decodeAscii85(input: Uint8Array): Uint8Array {
       let val = 0
 
       for (const d of group) val = val * 85 + d
-      out.push((val >>> 24) & 0xff, (val >>> 16) & 0xff, (val >>> 8) & 0xff, val & 0xff)
-      group = []
+      if (state.len + 4 > maxBytes) {
+        throw new DocExtractError('error', 'PDF ASCII85Decode stream exceeds size limit')
+      }
+      appendBounded(state, (val >>> 24) & 0xff, maxBytes)
+      appendBounded(state, (val >>> 16) & 0xff, maxBytes)
+      appendBounded(state, (val >>> 8) & 0xff, maxBytes)
+      appendBounded(state, val & 0xff, maxBytes)
+      group.length = 0
     }
   }
   if (group.length >= 2) {
@@ -62,10 +106,12 @@ function decodeAscii85(input: Uint8Array): Uint8Array {
     let val = 0
 
     for (const d of group) val = val * 85 + d
-    for (let j = 0; j < count - 1; j++) out.push((val >>> (24 - j * 8)) & 0xff)
+    for (let j = 0; j < count - 1; j++) {
+      appendBounded(state, (val >>> (24 - j * 8)) & 0xff, maxBytes)
+    }
   }
 
-  return Uint8Array.from(out)
+  return state.buf.subarray(0, state.len)
 }
 
 function paethPredictor(a: number, b: number, c: number): number {
@@ -80,11 +126,25 @@ function paethPredictor(a: number, b: number, c: number): number {
   return c
 }
 
-function unfilterPng(data: Uint8Array, columns: number, colors: number, bpc: number): Uint8Array {
+function unfilterPng(
+  data: Uint8Array,
+  columns: number,
+  colors: number,
+  bpc: number,
+  maxBytes: number,
+): Uint8Array {
   const bpp = Math.max(1, Math.ceil((colors * bpc) / 8))
   const rowBytes = Math.ceil((columns * colors * bpc) / 8)
   const stride = rowBytes + 1
+
+  if (rowBytes <= 0 || rowBytes > maxBytes) {
+    throw new DocExtractError('error', 'PDF PNG predictor columns exceed size limit')
+  }
   const rows = Math.floor(data.length / stride)
+
+  if (rows * rowBytes > maxBytes) {
+    throw new DocExtractError('error', 'PDF PNG predictor output exceeds size limit')
+  }
   const out = new Uint8Array(rows * rowBytes)
   let prevRow = new Uint8Array(rowBytes)
 
@@ -113,7 +173,11 @@ function unfilterPng(data: Uint8Array, columns: number, colors: number, bpc: num
   return out
 }
 
-function applyPredictor(data: Uint8Array, parms?: Record<string, number | undefined>): Uint8Array {
+function applyPredictor(
+  data: Uint8Array,
+  maxBytes: number,
+  parms?: Record<string, number | undefined>,
+): Uint8Array {
   const predictor = parms?.Predictor ?? 1
 
   if (predictor <= 1) return data
@@ -121,9 +185,13 @@ function applyPredictor(data: Uint8Array, parms?: Record<string, number | undefi
   const colors = Math.max(1, parms?.Colors ?? 1)
   const bpc = Math.max(1, parms?.BitsPerComponent ?? 8)
 
-  if (predictor >= 10) return unfilterPng(data, columns, colors, bpc)
+  if (predictor >= 10) return unfilterPng(data, columns, colors, bpc, maxBytes)
   if (predictor === 2 && bpc === 8) {
     const rowBytes = columns * colors
+
+    if (rowBytes <= 0 || data.length > maxBytes) {
+      throw new DocExtractError('error', 'PDF TIFF predictor output exceeds size limit')
+    }
     const out = new Uint8Array(data.length)
 
     for (let i = 0; i < data.length; i++) {
@@ -155,6 +223,9 @@ export function decodePdfStreamBytes(
   meta: PdfStreamLike,
   maxBytes: number,
 ): Uint8Array {
+  if (raw.byteLength > maxBytes) {
+    throw new DocExtractError('error', 'PDF stream input exceeds size limit')
+  }
   const filters = meta.filter ? (Array.isArray(meta.filter) ? meta.filter : [meta.filter]) : []
   const parmsList = Array.isArray(meta.decodeParms) ? meta.decodeParms : [meta.decodeParms]
   let current = raw
@@ -164,13 +235,16 @@ export function decodePdfStreamBytes(
     const parms = parmsList[i]
 
     if (filter === 'FlateDecode' || filter === 'Fl') {
-      current = applyPredictor(inflateBounded(current, maxBytes), parms)
+      current = applyPredictor(inflateBounded(current, maxBytes), maxBytes, parms)
     } else if (filter === 'ASCIIHexDecode' || filter === 'AHx') {
-      current = decodeAsciiHex(current)
+      current = decodeAsciiHex(current, maxBytes)
     } else if (filter === 'ASCII85Decode' || filter === 'A85') {
-      current = decodeAscii85(current)
+      current = decodeAscii85(current, maxBytes)
     } else {
       throw new DocExtractError('error', `Unsupported PDF stream filter: ${filter}`)
+    }
+    if (current.byteLength > maxBytes) {
+      throw new DocExtractError('error', 'PDF decoded stream exceeds size limit')
     }
   }
 

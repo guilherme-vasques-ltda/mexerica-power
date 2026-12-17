@@ -101,6 +101,7 @@ async function guestPrompt({ bot, channel }: GuestScene): Promise<string> {
                     teamId: channel.teamId!,
                     sessionId: bot.sessionId,
                     groupId,
+                    channel,
                   }).catch(() => []),
                 ),
               )
@@ -128,6 +129,7 @@ async function guestPrompt({ bot, channel }: GuestScene): Promise<string> {
                 : [],
               totalChars: doc.previewText?.length ?? 0,
             })),
+            { allowReadTool: false },
           )
 
           if (rendered) attachmentLine = [rendered]

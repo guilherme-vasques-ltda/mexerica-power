@@ -6,11 +6,12 @@ import type { DocAccessScope, DocTextStoreDeps } from './store-auth'
 import type { DocSummary, IndexableDocumentText } from './types'
 
 export async function getDocumentFullTextForIndex(
-  scope: { teamId: string; sessionId?: string },
+  scope: { teamId: string; sessionId?: string; allowTeamWide?: boolean },
   ref: { docId?: string; groupId?: string; itemId?: string },
   maxChars = 1_000_000,
   deps: DocTextStoreDeps = defaultDocStoreDeps(),
 ): Promise<IndexableDocumentText | null> {
+  if (!scope.sessionId && !scope.allowTeamWide) return null
   const target =
     ref.docId ?? (ref.groupId && ref.itemId ? `${ref.groupId}:${ref.itemId}` : undefined)
 
