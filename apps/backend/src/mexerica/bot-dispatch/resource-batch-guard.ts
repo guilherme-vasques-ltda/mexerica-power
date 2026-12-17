@@ -9,6 +9,7 @@ import {
   claimSessionDelivery,
   markSessionDeliveryAdmitted,
   markSessionDeliveryConfirmed,
+  reconcilePendingSessionDelivery,
   recordBatchDeliveryReceipt,
   releaseSessionDelivery,
 } from './idempotency'
@@ -116,6 +117,7 @@ export async function enqueueGuardedResourceTurn(
     teamId: conversation.teamId,
     ownerId: conversation.userId,
     source: 'resource_webhook',
+    jobId: job.messageId,
   })
 
   if (claim.kind === 'already_admitted') return false
@@ -136,7 +138,7 @@ export async function enqueueGuardedResourceTurn(
     throw error
   }
 
-  await markSessionDeliveryAdmitted(
+  const admitted = await markSessionDeliveryAdmitted(
     'github',
     job.deliveryId,
     conversation.sessionId,
@@ -144,18 +146,92 @@ export async function enqueueGuardedResourceTurn(
     'dispatched',
   )
 
+  if (!admitted) {
+    const reconciled = await reconcilePendingSessionDelivery(
+      'github',
+      job.deliveryId,
+      conversation.sessionId,
+      'resource_webhook',
+      job.messageId,
+    )
+
+    if (reconciled === 'conflict') {
+      throw new BotDispatchTransientError('Lost resource session delivery lease after enqueue')
+    }
+  }
+
+  return true
+}
+
+async function admitBatchEventReservation(
+  conversation: AgentConversation & { teamId: string },
+  resource: SessionResource,
+  data: ResourceTurn & { deliveryId: string; botSessionId: string },
+): Promise<boolean> {
+  const claim = await claimSessionDelivery({
+    provider: 'github',
+    deliveryId: data.deliveryId,
+    sessionId: conversation.sessionId,
+    resourceKey: resource.key,
+    botId: data.botSessionId,
+    teamId: conversation.teamId,
+    ownerId: conversation.userId,
+    source: 'resource_webhook',
+    jobId: data.messageId,
+  })
+
+  if (claim.kind === 'already_admitted') return claim.admittedBy === 'resource_webhook'
+  if (claim.kind === 'in_flight') {
+    if (claim.admittedBy === 'bot_dispatch') return false
+    if (claim.admittedBy === 'resource_webhook' && claim.jobId === data.messageId) {
+      const reconciled = await reconcilePendingSessionDelivery(
+        'github',
+        data.deliveryId,
+        conversation.sessionId,
+        'resource_webhook',
+        data.messageId,
+      )
+
+      if (reconciled !== 'conflict') return true
+    }
+    throw new BotDispatchTransientError('GitHub resource batch delivery is currently in flight')
+  }
+
+  const marked = await markSessionDeliveryAdmitted(
+    'github',
+    data.deliveryId,
+    conversation.sessionId,
+    claim.leaseToken,
+    'dispatched',
+  )
+
+  if (marked) return true
+  const reconciled = await reconcilePendingSessionDelivery(
+    'github',
+    data.deliveryId,
+    conversation.sessionId,
+    'resource_webhook',
+    data.messageId,
+  )
+
+  if (reconciled === 'conflict') {
+    throw new BotDispatchTransientError('Lost resource batch session delivery lease')
+  }
+
   return true
 }
 
 /**
  * Ensure every Bot-scoped event in a resource batch holds the shared atomic
  * `(github, deliveryId, sessionId)` reservation BEFORE `executeConversationTurn`
- * begins, excluding any event already claimed by direct `bot_dispatch`.
+ * begins, reconciling pending reservations matching this durable BullMQ `jobId`
+ * and excluding any event already claimed by direct `bot_dispatch`.
  */
 export async function claimResourceBatchEvents<
   T extends { data: ResourceTurn; resource: SessionResource },
 >(conversation: AgentConversation, events: readonly T[]): Promise<T[]> {
   if (!conversation.teamId) return [...events]
+  const scoped = conversation as AgentConversation & { teamId: string }
   const admitted: T[] = []
 
   for (const entry of events) {
@@ -165,34 +241,13 @@ export async function claimResourceBatchEvents<
       admitted.push(entry)
       continue
     }
-    const claim = await claimSessionDelivery({
-      provider: 'github',
-      deliveryId: data.deliveryId,
-      sessionId: conversation.sessionId,
-      resourceKey: resource.key,
-      botId: data.botSessionId,
-      teamId: conversation.teamId,
-      ownerId: conversation.userId,
-      source: 'resource_webhook',
-    })
-
-    if (claim.kind === 'already_admitted') {
-      if (claim.admittedBy === 'resource_webhook') admitted.push(entry)
-      continue
-    }
-    if (claim.kind === 'in_flight') {
-      if (claim.admittedBy === 'bot_dispatch') continue
-      throw new BotDispatchTransientError('GitHub resource batch delivery is currently in flight')
-    }
-
-    await markSessionDeliveryAdmitted(
-      'github',
-      data.deliveryId,
-      conversation.sessionId,
-      claim.leaseToken,
-      'dispatched',
+    const ok = await admitBatchEventReservation(
+      scoped,
+      resource,
+      data as ResourceTurn & { deliveryId: string; botSessionId: string },
     )
-    admitted.push(entry)
+
+    if (ok) admitted.push(entry)
   }
 
   return admitted

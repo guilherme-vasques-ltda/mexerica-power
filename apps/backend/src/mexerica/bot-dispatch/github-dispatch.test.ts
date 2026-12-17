@@ -11,6 +11,7 @@ import { MAX_TOTAL_PROMPT_CHARS } from './prompt'
 import { canonicalGithubDeliveryMessageId } from './resource-guard'
 
 import type { GithubDispatchDeps, GithubPermissionVerdict } from './github-dispatch'
+import type { BotDispatchDeliveryKey } from './idempotency'
 import type { SessionResourceDraft } from './session'
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -549,7 +550,7 @@ describe('GitHub bot dispatch — lease idempotency, retries, and anti-loop', ()
     expect(state.ownCommentIds.has('gh-comment-1')).toBe(true)
   })
 
-  test('awaits durable turn admission (enqueueTurn or idle startTurn run) BEFORE markDispatched and ACK', async () => {
+  test('awaits durable turn admission (enqueueTurn or idle startTurn run) BEFORE markDispatched and ACK, carrying externalActor and resourceScope', async () => {
     const payload = {
       ...baseRepo,
       action: 'created',
@@ -587,15 +588,17 @@ describe('GitHub bot dispatch — lease idempotency, retries, and anti-loop', ()
     expect(result.dispatched).toHaveLength(1)
     expect(events).toEqual(['startTurn', 'markDispatched'])
 
-    // With durable queue (`enqueueTurn`), enqueueTurn is awaited before markDispatched and fails closed on error.
+    // With durable queue (`enqueueTurn`), job carries full externalActor + resourceScope and awaits before markDispatched.
     const queueEvents: string[] = []
+    const enqueuedJobs: unknown[] = []
     const queuedDeps = makeDeps()
     const okQueued = await dispatchGithubBotWebhook('issue_comment', payload, 'del-queue-ack', {
       ...queuedDeps,
       turnDeps: {
         ...queuedDeps.turnDeps,
-        enqueueTurn: () => {
+        enqueueTurn: (job) => {
           queueEvents.push('enqueueTurn')
+          enqueuedJobs.push(job)
 
           return Promise.resolve()
         },
@@ -609,6 +612,21 @@ describe('GitHub bot dispatch — lease idempotency, retries, and anti-loop', ()
 
     expect(okQueued.dispatched).toHaveLength(1)
     expect(queueEvents).toEqual(['enqueueTurn', 'markDispatched'])
+    expect(enqueuedJobs[0]).toMatchObject({
+      verifiedActorUserId: OWNER_ID,
+      externalActor: {
+        provider: 'github',
+        providerUserId: '5001',
+        login: 'alice',
+        installationId: 77,
+        repository: 'acme/app',
+      },
+      resourceScope: {
+        key: 'github/77/900/42',
+        provider: 'github',
+        integrationId: '77',
+      },
+    })
 
     await expect(
       dispatchGithubBotWebhook('issue_comment', payload, 'del-queue-fail', {
@@ -619,5 +637,93 @@ describe('GitHub bot dispatch — lease idempotency, retries, and anti-loop', ()
         },
       }),
     ).rejects.toBeInstanceOf(BotDispatchTransientError)
+  })
+
+  test('recovers confirmation after post-markSessionDeliveryAdmitted/pre-markDispatched failure WITHOUT running a second turn, and propagates plain Mongo errors in markConfirmed', async () => {
+    const payload = {
+      ...baseRepo,
+      action: 'created',
+      issue: { number: 42, title: 'Confirmation recovery' },
+      comment: { id: 303, body: '@mexerica qa-bot run' },
+    }
+    const sessionDeliveries = new Map<string, 'pending' | 'dispatched'>()
+    const makeRecoveryDeps = (opts: {
+      failMarkDispatched?: boolean
+      failMarkConfirmedPlain?: boolean
+    }) => {
+      const base = makeDeps()
+
+      return {
+        ...base,
+        markConfirmed: (
+          key: Parameters<NonNullable<GithubDispatchDeps['markConfirmed']>>[0],
+          token: string,
+          commentId?: string,
+        ) => {
+          if (opts.failMarkConfirmedPlain) {
+            return Promise.reject(new Error('MongoNetworkError: connection closed'))
+          }
+
+          return base.markConfirmed!(key, token, commentId)
+        },
+        turnDeps: {
+          ...base.turnDeps,
+          claimSessionDelivery: (input: { deliveryId: string; sessionId: string }) => {
+            const k = `${input.deliveryId}:${input.sessionId}`
+
+            if (sessionDeliveries.get(k) === 'dispatched') {
+              return Promise.resolve({
+                kind: 'already_admitted' as const,
+                admittedBy: 'bot_dispatch' as const,
+                sessionId: input.sessionId,
+              })
+            }
+            sessionDeliveries.set(k, 'pending')
+
+            return Promise.resolve({ kind: 'claimed' as const, leaseToken: 'sd-rec-1' })
+          },
+          markSessionDeliveryAdmitted: (_p: unknown, deliveryId: string, sessionId: string) => {
+            sessionDeliveries.set(`${deliveryId}:${sessionId}`, 'dispatched')
+
+            return Promise.resolve(true)
+          },
+          markDispatched: (key: BotDispatchDeliveryKey, sid: string, token: string) => {
+            if (opts.failMarkDispatched) return Promise.resolve(false)
+
+            return base.turnDeps!.markDispatched!(key, sid, token)
+          },
+        },
+      }
+    }
+
+    // Attempt 1: turn admitted + session-delivery marked dispatched, then markDispatched fails -> 503 retry!
+    await expect(
+      dispatchGithubBotWebhook(
+        'issue_comment',
+        payload,
+        'del-post-admit',
+        makeRecoveryDeps({ failMarkDispatched: true }),
+      ),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+    expect(state.startedTurns).toHaveLength(1)
+    expect(state.postedComments).toHaveLength(0)
+
+    // Attempt 2: recovers delivery receipt WITHOUT starting a second turn, posts comment, then plain Mongo Error in markConfirmed MUST throw BotDispatchTransientError!
+    await expect(
+      dispatchGithubBotWebhook(
+        'issue_comment',
+        payload,
+        'del-post-admit',
+        makeRecoveryDeps({ failMarkConfirmedPlain: true }),
+      ),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+    expect(state.startedTurns).toHaveLength(1)
+    expect(state.postedComments).toHaveLength(1)
+
+    // Attempt 3: reconciles existing comment and persists confirmed without reposting or running a second turn!
+    await dispatchGithubBotWebhook('issue_comment', payload, 'del-post-admit', makeRecoveryDeps({}))
+    expect(state.startedTurns).toHaveLength(1)
+    expect(state.postedComments).toHaveLength(1)
+    expect(state.ownCommentIds.has('gh-comment-1')).toBe(true)
   })
 })

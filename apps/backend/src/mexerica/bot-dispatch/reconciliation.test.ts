@@ -147,13 +147,31 @@ describe('GitHub confirmation comment reconciliation (pagination, authorship, fa
   })
 })
 
-function makeLinearMockFetch(mode: 'paginate' | 'error' | 'exhaust', marker: string) {
+function makeLinearMockFetch(
+  mode: 'paginate' | 'error' | 'exhaust' | 'missing_page_info',
+  marker: string,
+) {
   let pagesSeen = 0
   const mockFetch = ((_url: string | URL, init?: RequestInit) => {
     pagesSeen += 1
     if (mode === 'error') {
       return Promise.resolve(
         new Response(JSON.stringify({ errors: [{ message: 'GraphQL boom' }] }), { status: 200 }),
+      )
+    }
+    if (mode === 'missing_page_info') {
+      return Promise.resolve(
+        Response.json({
+          data: {
+            viewer: { id: 'linear-app-viewer' },
+            issue: {
+              comments: {
+                nodes: [],
+                pageInfo: {},
+              },
+            },
+          },
+        }),
       )
     }
     if (mode === 'exhaust') {
@@ -282,5 +300,14 @@ describe('Linear confirmation comment reconciliation (pagination, authorship, fa
       ),
     ).rejects.toBeInstanceOf(BotDispatchTransientError)
     expect(exhausted.getPagesSeen()).toBe(10)
+
+    // Missing/non-boolean pageInfo.hasPreviousPage fails closed instead of treating pagination as complete.
+    const missingPageInfo = makeLinearMockFetch('missing_page_info', marker)
+
+    await expect(
+      withMockFetch(missingPageInfo.mockFetch, () =>
+        findLinearConfirmationComment(TEAM_OID, binding, 'issue-1', marker),
+      ),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
   })
 })

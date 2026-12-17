@@ -21,7 +21,9 @@ export {
   claimSessionDelivery,
   markSessionDeliveryAdmitted,
   markSessionDeliveryConfirmed,
+  reconcilePendingSessionDelivery,
   releaseSessionDelivery,
+  SESSION_DELIVERY_LEASE_MS,
 } from './session-delivery'
 export type {
   ClaimSessionDeliveryOutcome,
@@ -53,6 +55,7 @@ export type BotDispatchDeliveryDoc = BotDispatchDeliveryKey & {
   ownerId: string
   status: BotDispatchDeliveryStatus
   admittedBy?: 'bot_dispatch' | 'resource_webhook'
+  jobId?: string
   leaseToken?: string
   leaseExpiresAt?: Date
   sessionId?: string

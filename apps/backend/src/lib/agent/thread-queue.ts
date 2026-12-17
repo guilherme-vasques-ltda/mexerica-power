@@ -63,11 +63,31 @@ export async function enqueueResourceTurn(data: ResourceTurn): Promise<void> {
   queue ??= new Queue(AGENT_TRIGGER_QUEUE, { connection: buildBullMQConnection() })
   await queue.add('resource-session-turn', data, {
     jobId: data.messageId,
-    attempts: 5,
+    attempts: 6,
     backoff: { type: 'exponential', delay: 5000 },
     removeOnComplete: { age: 30 * 86400 },
     removeOnFail: false,
   })
+}
+
+export type BotDispatchExternalActor =
+  | {
+      provider: 'github'
+      providerUserId: string
+      login: string
+      installationId: number
+      repository: string
+    }
+  | {
+      provider: 'linear'
+      providerUserId: string
+      organizationId: string
+    }
+
+export type BotDispatchResourceScope = {
+  key: string
+  provider: 'github' | 'linear'
+  integrationId: string
 }
 
 export type BotDispatchTurnJob = {
@@ -82,7 +102,9 @@ export type BotDispatchTurnJob = {
   botSessionId: string
   deliveryId: string
   resourceKey: string
-  verifiedActorUserId?: string
+  verifiedActorUserId: string
+  externalActor: BotDispatchExternalActor
+  resourceScope: BotDispatchResourceScope
 }
 
 export async function enqueueBotDispatchTurn(data: BotDispatchTurnJob): Promise<void> {
@@ -90,7 +112,7 @@ export async function enqueueBotDispatchTurn(data: BotDispatchTurnJob): Promise<
   queue ??= new Queue(AGENT_TRIGGER_QUEUE, { connection: buildBullMQConnection() })
   await queue.add('bot-dispatch-turn', data, {
     jobId: data.messageId,
-    attempts: 5,
+    attempts: 6,
     backoff: { type: 'exponential', delay: 5000 },
     removeOnComplete: { age: 30 * 86400 },
     removeOnFail: false,

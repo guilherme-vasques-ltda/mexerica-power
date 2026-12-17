@@ -2,10 +2,14 @@ import { createHash } from 'node:crypto'
 
 import { config } from '@/config'
 import { startConversationTurn } from '@/lib/agent/conversation-turn'
+import { systemSender } from '@/lib/agent/message-metadata'
 import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
 import { enqueueBotDispatchTurn } from '@/lib/agent/thread-queue'
+import { logEvent } from '@/lib/observability'
 
+import { canActorDispatchBot } from './auth'
 import {
+  BotDispatchTransientError,
   claimBotDispatchConfirmation,
   claimBotDispatchDelivery,
   claimSessionDelivery,
@@ -33,7 +37,7 @@ import type {
 import type { EnsureBotWorkSessionResult, SessionResourceDraft } from './work-session'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { SessionResource } from '@/lib/agent/session-resources'
-import type { BotDispatchTurnJob } from '@/lib/agent/thread-queue'
+import type { BotDispatchExternalActor, BotDispatchTurnJob } from '@/lib/agent/thread-queue'
 
 export type BotTurnDeps = {
   checkCredentialAllowed: (
@@ -103,6 +107,7 @@ export type DispatchTurnInput = {
   resource: SessionResourceDraft
   bot: AgentConversation
   verifiedActorUserId: string | null
+  externalActor?: BotDispatchExternalActor
   sessionTitle: string
   promptText: string
   deps?: Partial<BotTurnDeps>
@@ -150,4 +155,106 @@ export function buildTurnMessageId(
   return createHash('sha256')
     .update(JSON.stringify(['mexerica-bot-dispatch', provider, deliveryId, sessionId, botId]))
     .digest('hex')
+}
+
+export async function authorizeTurnDispatch(
+  input: DispatchTurnInput,
+  deps: BotTurnDeps,
+): Promise<DispatchBotTurnResult | null> {
+  if (!canActorDispatchBot({ bot: input.bot, verifiedActorUserId: input.verifiedActorUserId })) {
+    logEvent('warn', 'mexerica.bot_dispatch.bot_actor_denied', {
+      provider: input.provider,
+      bot_session_id: input.bot.sessionId,
+      team_id: input.bot.teamId,
+    })
+
+    return { dispatched: false, commentNeeded: false, reason: 'actor_denied' }
+  }
+  if (!input.verifiedActorUserId) {
+    return { dispatched: false, commentNeeded: false, reason: 'actor_denied' }
+  }
+  const allowed = await deps.checkCredentialAllowed(
+    input.bot,
+    { provider: input.resource.provider, integrationId: input.resource.integrationId },
+    input.verifiedActorUserId,
+  )
+
+  if (!allowed) {
+    logEvent('warn', 'mexerica.bot_dispatch.credential_denied', {
+      provider: input.provider,
+      bot_session_id: input.bot.sessionId,
+      team_id: input.bot.teamId,
+      resource_key: input.resourceKey,
+    })
+
+    return { dispatched: false, commentNeeded: false, reason: 'credential_denied' }
+  }
+  if (!input.bot.teamId) {
+    return { dispatched: false, commentNeeded: false, reason: 'session_unavailable' }
+  }
+
+  return null
+}
+
+/**
+ * Durably persist or finish admission of the turn BEFORE marking the webhook
+ * delivery dispatched and returning HTTP 200/204, so process shutdown right
+ * after ACK can never lose an idle session's turn.
+ */
+export async function admitTurnDurably(
+  input: DispatchTurnInput,
+  deps: BotTurnDeps,
+  session: AgentConversation & { teamId: string },
+  messageId: string,
+): Promise<void> {
+  const senderName = input.provider === 'github' ? 'GitHub Webhook' : 'Linear Webhook'
+  const locale = session.metadata?.locale ?? 'en-US'
+
+  if (deps.enqueueTurn) {
+    if (!input.verifiedActorUserId || !input.externalActor) {
+      throw new BotDispatchTransientError(
+        'Verified external actor identity is required for durable bot dispatch',
+      )
+    }
+    await deps.enqueueTurn({
+      sessionId: session.sessionId,
+      userId: session.userId,
+      teamId: session.teamId,
+      messageId,
+      locale,
+      promptText: input.promptText,
+      provider: input.provider,
+      senderName,
+      botSessionId: input.bot.sessionId,
+      deliveryId: input.deliveryId,
+      resourceKey: input.resourceKey,
+      verifiedActorUserId: input.verifiedActorUserId,
+      externalActor: input.externalActor,
+      resourceScope: {
+        key: input.resource.key,
+        provider: input.provider,
+        integrationId: input.resource.integrationId,
+      },
+    })
+
+    return
+  }
+  // Omit provider resourceUrl from systemSender metadata so no external URL renders before fenceUntrusted.
+  const { status, run } = await deps.startTurn(
+    {
+      userId: session.userId,
+      teamId: session.teamId,
+      targetSessionId: session.sessionId,
+      messageId,
+      locale,
+    },
+    session,
+    input.promptText,
+    'agent.resource',
+    systemSender(`mexerica-webhook:${input.provider}`, senderName),
+  )
+
+  // Idle sessions are not yet parked in a durable queue when startTurn returns 'started':
+  // await completion before ACKing so shutdown post-ACK cannot drop the turn.
+  if (status === 'started') await run
 }

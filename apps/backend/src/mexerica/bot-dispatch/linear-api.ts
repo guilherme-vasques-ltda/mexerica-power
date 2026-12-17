@@ -182,12 +182,17 @@ async function fetchLinearCommentsPage(
   if (!comments || !Array.isArray(comments.nodes)) {
     throw new BotDispatchTransientError('Linear comment reconciliation returned no comments data')
   }
+  if (typeof comments.pageInfo?.hasPreviousPage !== 'boolean') {
+    throw new BotDispatchTransientError(
+      'Linear comment reconciliation missing valid pageInfo.hasPreviousPage',
+    )
+  }
 
   return {
     expectedAuthorId,
     nodes: comments.nodes,
-    hasPreviousPage: Boolean(comments.pageInfo?.hasPreviousPage),
-    startCursor: comments.pageInfo?.startCursor ?? null,
+    hasPreviousPage: comments.pageInfo.hasPreviousPage,
+    startCursor: comments.pageInfo.startCursor ?? null,
   }
 }
 

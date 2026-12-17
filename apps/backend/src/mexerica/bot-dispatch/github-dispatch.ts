@@ -106,14 +106,13 @@ function resolveGithubDeps(deps?: Partial<GithubDispatchDeps>): GithubDispatchDe
   }
 }
 
-async function postGithubConfirmationOnce(args: {
-  deps: GithubDispatchDeps
-  parsed: ParsedGithubDispatchEvent
-  deliveryKey: BotDispatchDeliveryKey
-  botTitle: string
-  sessionId: string
-}): Promise<void> {
-  const { deps, parsed, deliveryKey, botTitle, sessionId } = args
+async function postGithubConfirmationOnce(
+  deps: GithubDispatchDeps,
+  parsed: ParsedGithubDispatchEvent,
+  deliveryKey: BotDispatchDeliveryKey,
+  botTitle: string,
+  sessionId: string,
+): Promise<void> {
   const { installationId, repository, issueNumber } = parsed
 
   await runConfirmationOnce({
@@ -136,22 +135,29 @@ async function postGithubConfirmationOnce(args: {
 
 const BLOCK_FALLBACK_REASONS = new Set(['actor_denied', 'credential_denied', 'ambiguous_session'])
 
-async function recordBlockedSessions(args: {
-  outcome: Awaited<ReturnType<typeof dispatchTurnToBot>>
-  teamId: string
-  bot: AgentConversation
-  resourceKey: string
-  deps: GithubDispatchDeps
-  handledSessionIds: Set<string>
-}): Promise<void> {
-  const { outcome, teamId, bot, resourceKey, deps, handledSessionIds } = args
-
+async function recordBlockedSessions(
+  outcome: Awaited<ReturnType<typeof dispatchTurnToBot>>,
+  ctx: { teamId: string; bot: AgentConversation; resourceKey: string; deps: GithubDispatchDeps },
+  handledSessionIds: Set<string>,
+): Promise<void> {
   if (outcome.handledSessionId) handledSessionIds.add(outcome.handledSessionId)
-  for (const sessionId of outcome.blockedSessionIds ?? []) handledSessionIds.add(sessionId)
+  for (const id of outcome.blockedSessionIds ?? []) handledSessionIds.add(id)
   if (!outcome.reason || !BLOCK_FALLBACK_REASONS.has(outcome.reason)) return
-  for (const sessionId of await deps.findBotResourceSessionIds(teamId, bot, resourceKey)) {
-    handledSessionIds.add(sessionId)
-  }
+  const blocked = await ctx.deps.findBotResourceSessionIds(ctx.teamId, ctx.bot, ctx.resourceKey)
+
+  for (const id of blocked) handledSessionIds.add(id)
+}
+
+function buildGithubExternalActor(parsed: ParsedGithubDispatchEvent) {
+  return parsed.senderId
+    ? {
+        provider: 'github' as const,
+        providerUserId: parsed.senderId,
+        login: parsed.senderLogin,
+        installationId: parsed.installationId,
+        repository: parsed.repository,
+      }
+    : undefined
 }
 
 async function dispatchGithubTeamTargets(
@@ -163,6 +169,7 @@ async function dispatchGithubTeamTargets(
   const verifiedActorUserId = parsed.senderId
     ? await deps.resolveVerifiedActor(parsed.senderId, teamId)
     : null
+  const externalActor = buildGithubExternalActor(parsed)
   const bots = await deps.listTeamBots(teamId)
   const dispatched: GithubDispatchedEntry[] = []
   const handledSessionIds = new Set<string>()
@@ -171,11 +178,13 @@ async function dispatchGithubTeamTargets(
     const resolution = resolveBotByHandle(bots, target.handle)
 
     if (resolution.status !== 'matched') {
-      logEvent(
-        resolution.status === 'ambiguous' ? 'warn' : 'info',
-        'mexerica.bot_dispatch.github.bot_unresolved',
-        { team_id: teamId, handle: target.handle, status: resolution.status },
-      )
+      const level = resolution.status === 'ambiguous' ? 'warn' : 'info'
+
+      logEvent(level, 'mexerica.bot_dispatch.github.bot_unresolved', {
+        team_id: teamId,
+        handle: target.handle,
+        status: resolution.status,
+      })
       continue
     }
     const bot = resolution.bot
@@ -196,19 +205,14 @@ async function dispatchGithubTeamTargets(
       resource: parsed.resource,
       bot,
       verifiedActorUserId,
+      ...(externalActor ? { externalActor } : {}),
       sessionTitle: parsed.sessionTitle,
       promptText,
       deps: deps.turnDeps,
     })
+    const ctx = { teamId, bot, resourceKey: parsed.resource.key, deps }
 
-    await recordBlockedSessions({
-      outcome,
-      teamId,
-      bot,
-      resourceKey: parsed.resource.key,
-      deps,
-      handledSessionIds,
-    })
+    await recordBlockedSessions(outcome, ctx, handledSessionIds)
     if (outcome.dispatched && outcome.sessionId) {
       dispatched.push({
         teamId,
@@ -218,18 +222,13 @@ async function dispatchGithubTeamTargets(
       })
     }
     if (!outcome.commentNeeded || !outcome.sessionId) continue
-    await postGithubConfirmationOnce({
+    await postGithubConfirmationOnce(
       deps,
       parsed,
-      deliveryKey: {
-        provider: 'github',
-        deliveryId,
-        resourceKey: parsed.resource.key,
-        botId: bot.sessionId,
-      },
-      botTitle: bot.title,
-      sessionId: outcome.sessionId,
-    })
+      { provider: 'github', deliveryId, resourceKey: parsed.resource.key, botId: bot.sessionId },
+      bot.title,
+      outcome.sessionId,
+    )
   }
 
   return { dispatched, handledSessionIds }

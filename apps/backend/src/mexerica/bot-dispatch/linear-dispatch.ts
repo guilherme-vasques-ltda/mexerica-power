@@ -182,6 +182,11 @@ async function dispatchLinearTeamTargets(
       resource,
       bot,
       verifiedActorUserId,
+      externalActor: {
+        provider: 'linear',
+        providerUserId: parsed.actorId,
+        organizationId: parsed.organizationId,
+      },
       sessionTitle: resource.title,
       promptText,
       deps: deps.turnDeps,

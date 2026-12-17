@@ -11,7 +11,12 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useModels } from '@/lib/test/doubles/models'
 import { useThreadQueue } from '@/lib/test/doubles/thread-queue'
 
-import { findAcceptedDelivery } from './idempotency'
+import {
+  buildSessionDeliveryKey,
+  claimSessionDelivery,
+  findAcceptedDelivery,
+  SESSION_DELIVERY_LEASE_MS,
+} from './idempotency'
 import {
   authorizeGithubResourceWake,
   canonicalGithubDeliveryMessageId,
@@ -75,6 +80,8 @@ function matchesFilter(doc: Record<string, unknown>, filter: Record<string, unkn
       if (st.$in && !st.$in.includes(String(doc.status))) return false
     }
   }
+  if (filter.admittedBy && doc.admittedBy !== filter.admittedBy) return false
+  if (filter.jobId && doc.jobId !== filter.jobId) return false
   if (filter.leaseToken && doc.leaseToken !== filter.leaseToken) return false
   if (filter.leaseExpiresAt) {
     const lte = (filter.leaseExpiresAt as { $lte: Date }).$lte
@@ -212,12 +219,15 @@ useDb({
           },
           findOneAndUpdate: (
             filter: Record<string, unknown> & { _id: string },
-            update: { $set?: Record<string, unknown> },
+            update: { $set?: Record<string, unknown>; $unset?: Record<string, unknown> },
           ) => {
             const doc = deliveries.get(filter._id)
 
             if (!doc || !matchesFilter(doc, filter)) return Promise.resolve(null)
             if (update.$set) Object.assign(doc, update.$set)
+            if (update.$unset) {
+              for (const k of Object.keys(update.$unset)) Reflect.deleteProperty(doc, k)
+            }
 
             return Promise.resolve({ ...doc })
           },
@@ -624,5 +634,47 @@ describe('resource-guard ancestry, human PR actions + canPush, worker revalidati
         botId: 'private-bot',
       }),
     ).toEqual({ sessionId: 'sub-task-2', commentPosted: true })
+  })
+
+  test('worker reconciles pending session-delivery left after post-enqueue crash without deadlocking BullMQ jobId', async () => {
+    const jobMessageId = canonicalGithubDeliveryMessageId('sub-task-2', 'del-crash-post-add')
+    const job: ResourceTurn = {
+      sessionId: 'sub-task-2',
+      resourceId: RESOURCE.id,
+      messageId: jobMessageId,
+      summary: 'GitHub pull_request.synchronize.',
+      deliveryId: 'del-crash-post-add',
+      actorUserId: OWNER_ID,
+      githubActorLogin: 'alice',
+      githubSenderId: '9001',
+      repoFullName: 'acme/app',
+      installationId: 77,
+      botSessionId: 'private-bot',
+    }
+
+    // Simulate producer claiming session-delivery and enqueuing job in BullMQ, then crashing BEFORE markSessionDeliveryAdmitted.
+    const claimed = await claimSessionDelivery({
+      provider: 'github',
+      deliveryId: 'del-crash-post-add',
+      sessionId: 'sub-task-2',
+      resourceKey: RESOURCE.key,
+      botId: 'private-bot',
+      teamId: TEAM_ID,
+      ownerId: OWNER_ID,
+      source: 'resource_webhook',
+      jobId: jobMessageId,
+    })
+
+    expect(claimed.kind).toBe('claimed')
+    const key = buildSessionDeliveryKey('github', 'del-crash-post-add', 'sub-task-2')
+
+    expect(deliveries.get(key)?.status).toBe('pending')
+
+    // Worker executes immediately (lease STILL active!): reconciles pending -> dispatched -> confirmed on attempt 1!
+    await executeResourceBatch([job])
+    expect(executedTurns).toHaveLength(1)
+    expect(deliveries.get(key)?.status).toBe('confirmed')
+    // Lease duration is strictly shorter than BullMQ's 6-attempt exponential backoff window (~155s).
+    expect(SESSION_DELIVERY_LEASE_MS).toBeLessThanOrEqual(30_000)
   })
 })

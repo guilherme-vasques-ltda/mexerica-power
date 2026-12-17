@@ -129,18 +129,32 @@ export async function runConfirmationOnce(args: {
   const deliveryTag = buildConfirmationTag(args.deliveryKey)
   const marker = formatConfirmationMarker(deliveryTag)
 
+  let commentId: string | undefined
+
   try {
     const since = claim.attemptedAt
       ? new Date(claim.attemptedAt.getTime() - RECONCILE_SKEW_MS)
       : undefined
     const existingId = claim.needsReconcile ? await args.findExisting(marker, since) : undefined
     const body = formatConfirmationComment(args.botTitle, args.sessionId, deliveryTag)
-    const commentId = existingId ?? (await args.postNew(body))
 
+    commentId = existingId ?? (await args.postNew(body))
+  } catch (error) {
+    await args.releaseConfirmation(args.deliveryKey, claim.leaseToken).catch(ignoreReleaseError)
+    logError(args.logEventName, error, { ...args.logFields, session_id: args.sessionId })
+    if (error instanceof BotDispatchTransientError) throw error
+
+    return
+  }
+
+  try {
     await args.markConfirmed(args.deliveryKey, claim.leaseToken, commentId)
   } catch (error) {
     await args.releaseConfirmation(args.deliveryKey, claim.leaseToken).catch(ignoreReleaseError)
     logError(args.logEventName, error, { ...args.logFields, session_id: args.sessionId })
     if (error instanceof BotDispatchTransientError) throw error
+    throw new BotDispatchTransientError(
+      error instanceof Error ? error.message : 'Failed to persist confirmation receipt',
+    )
   }
 }

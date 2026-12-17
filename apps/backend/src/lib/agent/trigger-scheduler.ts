@@ -80,7 +80,7 @@ export async function initTriggerScheduler(): Promise<boolean> {
         if (job.name === 'bot-dispatch-turn') {
           const { executeBotDispatchTurn } = await import('@/mexerica/bot-dispatch/turn-executor')
 
-          await executeBotDispatchTurn(job.data as Parameters<typeof executeBotDispatchTurn>[0])
+          await executeBotDispatchTurn(job, token)
 
           return
         }
