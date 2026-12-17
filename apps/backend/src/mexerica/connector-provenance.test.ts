@@ -437,6 +437,10 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<style>[data-mexerica-provenance]{color:white}</style><p>Hi</p>`,
       `<style>p{d\\69 splay:none}</style><p>Hi</p>`,
       `<style>p{display/*x*/:none}</style><p>Hi</p>`,
+      `<style>.nota::before{content:"/*"} body{display:none}</style><p>Hi</p>`,
+      `<style>.a{content:"/*"} .b{opacity:0}</style><p>Hi</p>`,
+      `<style>.a{content:"unclosed}</style><p>Hi</p>`,
+      `<body style="content:'/*'; display:none"><p>Hi</p></body>`,
       `<p data-mexerica-probe="1">MEXERICA_HTML_PROVENANCE_PROBE_900</p><script>`,
       `<details>collapsed hides footer`,
       `<details><summary>A</summary>still open`,
@@ -465,16 +469,19 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       )
     }
 
-    // WHATWG HTML5 attribute entity decoding: unlimited leading zeros, &eacute;, C1 mapping, and literal &amp=.
+    // WHATWG HTML5 attribute entity decoding: unlimited leading zeros, legacy un-semicoloned entities, C1 mapping, and literal &amp= / &notit.
     expect(decodeHtmlEntities('N&#00000000111;ta')).toBe('Nota')
     expect(decodeHtmlEntities('Caf&eacute;')).toBe('Café')
+    expect(decodeHtmlEntities('&eacute')).toBe('é')
+    expect(decodeHtmlEntities('&Ccedil')).toBe('Ç')
+    expect(decodeHtmlEntities('&notit')).toBe('&notit')
     expect(decodeHtmlEntities('a=1&amp=2')).toBe('a=1&amp=2')
     expect(decodeHtmlEntities('&#x80;')).toBe('\u20ac')
     expect(decodeHtmlEntities('&#999999999999999999;')).toBe('\ufffd')
 
     // Properly closed <details>, HTML5 implicit <p> and </head> closing, self-closing foreign
-    // <svg/>/<math/>, optional <li>/<td> end tags, opaque opacity (100% / 1), benign entity attrs,
-    // and non-stylesheet <link> pass.
+    // <svg/>/<math/>, optional <li>/<td> end tags, opaque opacity (100% / 1), benign CSS strings,
+    // benign entity attrs, and non-stylesheet <link> pass.
     for (const validHtml of [
       '<details><summary>A</summary>B</details>',
       '<p>Primeiro<p>Segundo',
@@ -483,6 +490,8 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       '<ul><li>One<li>Two</ul>',
       '<table><tr><td>A<td>B</table>',
       '<link rel="canonical" href="https://example.test/?a=1&amp=2"><p title="N&#00000000111;ta Caf&eacute;">Hi</p>',
+      '<style>.nota::before{content:"Sobre opacity: alpha"}</style><p>Hi</p>',
+      '<body style="content:\'Sobre opacity: alpha\'"><p>Hi</p></body>',
       '<style>.x{opacity:100%}</style><body style="opacity:100%"><p>Opaque</p></body>',
       '<style>.x{opacity:1}</style><body style="opacity:1"><p>Opaque</p></body>',
       '<!doctype html><html><head><title>Nota</title><body><p>Olá</p></body></html>',
