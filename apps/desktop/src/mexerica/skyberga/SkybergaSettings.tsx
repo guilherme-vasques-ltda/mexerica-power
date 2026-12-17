@@ -142,12 +142,10 @@ export function SkybergaSettings({
   const revision = useRef(0)
 
   useEffect(() => {
-    if (!settings) return
-    const part = settingsDestination()
+    const part = settings ? settingsDestination() : null
 
-    if (part === 'jev' || part === 'protectedApps' || part === 'live' || part === 'quick') {
+    if (part === 'jev' || part === 'protectedApps' || part === 'live')
       document.getElementById(`skyberga-${part}`)?.scrollIntoView({ block: 'start' })
-    }
   }, [settings])
 
   useEffect(() => {
@@ -296,7 +294,6 @@ export function SkybergaSettings({
           />
         </>
       )}
-      <div id="skyberga-quick" />
       <QuickSettings settings={settings} disabled={off} onSave={save} />
     </div>
   )
