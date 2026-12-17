@@ -202,21 +202,17 @@ ENV OPENAB_AGENT_COMMAND="node /opt/acp-shim.mjs hermes" \
     OPENAB_ADAPTER_VERSION="hermes@0.23.1" \
     HERMES_DISABLE_LAZY_INSTALLS=1
 
-# DeepSeek Harness (MIT, npm) needs Node 24, so this stage alone carries it beside the
-# image's Node 26, which every other process keeps using. `dsh` runs on Node 24.
-FROM node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143 AS node24
+# DeepSeek Harness (MIT, npm) needs Node 24.22.3 or newer (or 26.13.1 or newer), which the
+# image's own Node 26 meets, so `dsh` runs on it like everything else.
 FROM common AS dsh
 ARG DSH_VERSION=0.2.2-rc.1
-COPY --from=node24 /usr/local/bin/node /opt/nuphos-node24/bin/node
-COPY --from=node24 /usr/local/lib/node_modules/npm /opt/nuphos-node24/lib/node_modules/npm
-RUN PATH="/opt/nuphos-node24/bin:${PATH}" \
-    node /opt/nuphos-node24/lib/node_modules/npm/bin/npm-cli.js install \
+RUN npm install \
       --prefix /opt/nuphos-dsh --omit=dev --no-audit --no-fund "@deepseek-ai/dsh@${DSH_VERSION}" \
- && rm -rf /opt/nuphos-node24/lib/node_modules/npm /root/.npm \
- && printf '#!/bin/sh\nexec /opt/nuphos-node24/bin/node /opt/nuphos-dsh/node_modules/@deepseek-ai/dsh/lib/bin.js "$@"\n' \
+ && rm -rf /root/.npm \
+ && printf '#!/bin/sh\nexec node /opt/nuphos-dsh/node_modules/@deepseek-ai/dsh/lib/bin.js "$@"\n' \
       > /usr/local/bin/dsh \
  && chmod 755 /usr/local/bin/dsh \
- && chmod -R a+rX /opt/nuphos-node24 /opt/nuphos-dsh \
+ && chmod -R a+rX /opt/nuphos-dsh \
  && test "$(dsh --version)" = "${DSH_VERSION}"
 ENV OPENAB_AGENT_COMMAND="node /opt/acp-shim.mjs dsh" \
     OPENAB_ADAPTER_VERSION="dsh@${DSH_VERSION}" \
