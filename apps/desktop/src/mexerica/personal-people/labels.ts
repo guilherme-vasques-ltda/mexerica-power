@@ -1,0 +1,80 @@
+import { locale, t } from '../../i18n'
+
+import { PeopleError } from './client'
+import { nextDate, nextRoutine } from './dates'
+
+import type { Person, PersonFields } from './contract'
+
+export const denied = (error: unknown) =>
+  error instanceof PeopleError && error.status >= 401 && error.status <= 404
+export const transient = (error: unknown) =>
+  !(error instanceof PeopleError) ||
+  error.status === 0 ||
+  error.status === 408 ||
+  error.status === 429 ||
+  error.status >= 500 ||
+  error.code === 'personal_people_busy'
+
+export function failure(error: unknown) {
+  if (error instanceof PeopleError && error.code === 'personal_people_conflict')
+    return t('This person changed elsewhere. Your changes are still here.')
+  if (error instanceof PeopleError && error.code === 'personal_people_capacity')
+    return t('You reached the limit of people for this pilot.')
+  if (transient(error)) return t('Not saved. Check your connection and try again.')
+
+  return t('This change was refused. Reload and try again.')
+}
+
+export const emptyFields = (name: string): PersonFields => ({
+  name,
+  relation: '',
+  notes: '',
+  dates: [],
+  routines: [],
+})
+
+export function formatDay(day: string) {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+}
+
+export function upcoming(person: Person, today: string) {
+  const dates = [
+    ...person.dates.map((date) => nextDate(date, today)?.date),
+    ...person.routines.map((routine) => nextRoutine(routine, today)?.date),
+  ].filter((day): day is string => Boolean(day))
+
+  return dates.toSorted((a, b) => a.localeCompare(b))[0]
+}
+
+export const UNITS = () => [
+  { value: 'day', label: t('Days') },
+  { value: 'week', label: t('Weeks') },
+  { value: 'month', label: t('Months') },
+  { value: 'year', label: t('Years') },
+]
+export const MONTHS = () =>
+  Array.from({ length: 12 }, (_, index) => ({
+    value: String(index + 1),
+    label: new Date(Date.UTC(2001, index, 1)).toLocaleDateString(locale, {
+      month: 'long',
+      timeZone: 'UTC',
+    }),
+  }))
+export const fieldsOf = ({
+  name,
+  relation,
+  notes,
+  dates,
+  routines,
+}: PersonFields): PersonFields => ({
+  name,
+  relation,
+  notes,
+  dates,
+  routines,
+})
