@@ -230,6 +230,54 @@ describe('write-doubt classification', () => {
     expect(summarizeRedactedArgs({ command: 'ls -u file' })).toContain('ls -u file')
   })
 
+  test('redacts JSON-style quoted secrets, escaped quotes in -u, and argv flag-value pairs', () => {
+    const jsonCmd = summarizeRedactedArgs({
+      command: 'curl -d \'{"password":"jpw24"}\' https://t',
+    })
+    const escapedJson = summarizeRedactedArgs({
+      command: 'curl -d "{\\"Authorization\\": \\"Basic jw25\\"}" https://t',
+    })
+    const escapedFlag = summarizeRedactedArgs({
+      command: 'curl -u "user:p\\"ss19" https://t',
+    })
+    const argvCmd = summarizeRedactedArgs({
+      args: [
+        'curl',
+        '-u',
+        'user:argvpw16',
+        'https://t',
+        'mysql',
+        '--password',
+        'argvpw17',
+        '-p',
+        'argvpw18',
+      ],
+    })
+    const mkdirSafe = summarizeRedactedArgs({ args: ['mkdir', '-p', 'dir/sub'] })
+    const lsSafe = summarizeRedactedArgs({ args: ['ls', '-u', 'file.txt'] })
+
+    expect(jsonCmd).not.toContain('jpw24')
+    expect(jsonCmd).toContain('[redacted]')
+    expect(jsonCmd).toContain('https://t')
+
+    expect(escapedJson).not.toContain('jw25')
+    expect(escapedJson).toContain('[redacted]')
+    expect(escapedJson).toContain('https://t')
+
+    expect(escapedFlag).not.toContain('ss19')
+    expect(escapedFlag).toContain('-u [redacted]')
+    expect(escapedFlag).toContain('https://t')
+
+    expect(argvCmd).not.toContain('argvpw16')
+    expect(argvCmd).not.toContain('argvpw17')
+    expect(argvCmd).not.toContain('argvpw18')
+    expect(argvCmd).toContain('[redacted]')
+    expect(argvCmd).toContain('https://t')
+
+    expect(mkdirSafe).toContain('dir/sub')
+    expect(lsSafe).toContain('file.txt')
+  })
+
   test('scopes verification reads and excludes ask_user and schema checks', () => {
     const ask = classifyToolUpdate({ title: 'ask_user', rawInput: { question: 'ok?' } })
     const search = classifyToolUpdate({ title: 'ToolSearch', rawInput: { query: 'slack' } })

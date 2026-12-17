@@ -22,11 +22,26 @@ const INLINE_ASSIGN_PASS_RE =
 const INLINE_FLAG_TOKEN_RE =
   /(--(?:api-key|api_key|key|token|user)[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
 const INLINE_FLAG_SECRET_RE = /(--(?:secret|password|auth)[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
-const INLINE_FLAG_USER_RE = /((?:^|\s)-u\s+)("[^"\r\n]{0,256}"|'[^'\r\n]{0,256}'|[^\s"']+)/gu
-const INLINE_FLAG_USER_NOSPACE_RE = /((?:^|\s)-u)("[^"\r\n]{1,256}"|'[^'\r\n]{1,256}'|[^\s"']+)/gu
+const INLINE_FLAG_USER_QUOTED_RE =
+  /((?:^|\s)-u)(\s*)(?:"((?:\\.|[^"\\\r\n]){1,256})"|'((?:\\.|[^'\\\r\n]){1,256})')/gu
+const INLINE_FLAG_USER_BARE_RE = /((?:^|\s)-u\s?)([^\s"':]{1,64}:[^\s"']+)/gu
+const JSON_KV_DQ_RE = /"([\w-]{1,64})"\s*:\s*"(?:\\.|[^"\\\r\n]){1,512}"/gu
+const JSON_KV_ESC_RE = /\\"([\w-]{1,64})\\"\s*:\s*\\"[^"\r\n]{1,512}\\"/gu
+const JSON_KV_SQ_RE = /'([\w-]{1,64})'\s*:\s*'(?:\\.|[^'\\\r\n]){1,512}'/gu
+const ARGV_SECRET_FLAG_RE = /^--(?:api-key|api_key|key|token|user|secret|password|auth)$/iu
+const ARGV_DB_CMD_RE = /(?:^|[/\\])(?:mysql\w*|mariadb\w*|mongo(?:sh)?)(?:\.exe)?$/iu
 const MYSQL_CMD_RE = /\b(?:mysql|mariadb)/iu
 const MYSQL_PASS_FLAG_RE = /(\s-p)(?:"[^"]*"|'[^']*'|[^\s"'-][^\s"']*)/gu
 const JSON_ESCAPED_REDACTED_RE = /^\s*\[redacted\]\\"/iu
+
+function redactJsonKeyValues(text: string): string {
+  return text
+    .replace(JSON_KV_DQ_RE, (m, key: string) => (isSensitiveKey(key) ? `"${key}":"[redacted]"` : m))
+    .replace(JSON_KV_ESC_RE, (m, key: string) =>
+      isSensitiveKey(key) ? `\\"${key}\\":\\"[redacted]\\"` : m,
+    )
+    .replace(JSON_KV_SQ_RE, (m, key: string) => (isSensitiveKey(key) ? `'${key}':'[redacted]'` : m))
+}
 
 function findAuthValueEnd(text: string, start: number, quote: string | null): number {
   if (quote) {
@@ -64,7 +79,7 @@ function redactHeaderAuth(text: string): string {
       const quote = (prev === '"' || prev === "'") && !jsonQuoted ? prev : null
       const end = findAuthValueEnd(text, after, quote)
 
-      out += `${text.slice(cursor, start)}${match[1]}: [redacted]`
+      out += `${text.slice(cursor, start)}${match[1] ?? match[0]}: [redacted]`
       cursor = end
       INLINE_HEADER_AUTH_PREFIX_RE.lastIndex = end
     }
@@ -75,7 +90,7 @@ function redactHeaderAuth(text: string): string {
 }
 
 export function redactInlineSecrets(text: string): string {
-  const step1 = redactSignedTokens(text)
+  const step1 = redactJsonKeyValues(redactSignedTokens(text))
     .replace(INLINE_BEARER_RE, 'Bearer [redacted]')
     .replace(INLINE_URL_CREDS_RE, '$1[redacted]@')
     .replace(INLINE_HEADER_KEY_RE, '$1: [redacted]')
@@ -85,12 +100,15 @@ export function redactInlineSecrets(text: string): string {
     .replace(INLINE_ASSIGN_PASS_RE, '$1=[redacted]')
     .replace(INLINE_FLAG_TOKEN_RE, '$1[redacted]')
     .replace(INLINE_FLAG_SECRET_RE, '$1[redacted]')
-    .replace(INLINE_FLAG_USER_RE, (m, prefix: string, val: string) =>
-      val.includes(':') ? `${prefix}[redacted]` : m,
+    .replace(
+      INLINE_FLAG_USER_QUOTED_RE,
+      (m, prefix: string, sp: string, dq: string | undefined, sq: string | undefined) => {
+        const inner = dq ?? sq ?? ''
+
+        return sp === '' || inner.includes(':') ? `${prefix}${sp}[redacted]` : m
+      },
     )
-    .replace(INLINE_FLAG_USER_NOSPACE_RE, (m, prefix: string, val: string) =>
-      val.startsWith('"') || val.startsWith("'") || val.includes(':') ? `${prefix}[redacted]` : m,
-    )
+    .replace(INLINE_FLAG_USER_BARE_RE, '$1[redacted]')
 
   return MYSQL_CMD_RE.test(out) ? out.replace(MYSQL_PASS_FLAG_RE, '$1[redacted]') : out
 }
@@ -121,6 +139,43 @@ function redactObject(
   return { ok: true, value: out }
 }
 
+function isNextArgvSecret(flag: unknown, nextVal: unknown, dbCmdSeen: boolean): boolean {
+  if (typeof flag !== 'string' || typeof nextVal !== 'string') return false
+  if (ARGV_SECRET_FLAG_RE.test(flag)) return true
+  if (flag === '-u') return nextVal.includes(':')
+  if (flag === '-p') return dbCmdSeen
+
+  return false
+}
+
+function redactArray(
+  items: unknown[],
+  budget: { remaining: number },
+  depth: number,
+): { ok: boolean; value: unknown[] } {
+  if (items.length > budget.remaining) return { ok: false, value: ['[truncated]'] }
+  const out: unknown[] = []
+  let dbCmdSeen = false
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]
+
+    if (typeof item === 'string' && ARGV_DB_CMD_RE.test(item)) dbCmdSeen = true
+    const next = redactAndBound(item, budget, depth + 1)
+
+    out.push(next.value)
+    if (!next.ok) return { ok: false, value: out }
+    if (i + 1 < items.length && isNextArgvSecret(item, items[i + 1], dbCmdSeen)) {
+      budget.remaining -= '[redacted]'.length
+      out.push('[redacted]')
+      i++
+      if (budget.remaining < 0) return { ok: false, value: out }
+    }
+  }
+
+  return { ok: true, value: out }
+}
+
 function redactAndBound(
   value: unknown,
   budget: { remaining: number },
@@ -137,19 +192,7 @@ function redactAndBound(
 
     return { ok: true, value: redacted }
   }
-  if (Array.isArray(value)) {
-    if (value.length > budget.remaining) return { ok: false, value: '[truncated]' }
-    const out: unknown[] = []
-
-    for (const item of value) {
-      const next = redactAndBound(item, budget, depth + 1)
-
-      out.push(next.value)
-      if (!next.ok) return { ok: false, value: out }
-    }
-
-    return { ok: true, value: out }
-  }
+  if (Array.isArray(value)) return redactArray(value, budget, depth)
   if (typeof value === 'object') {
     return redactObject(value as Record<string, unknown>, budget, depth)
   }
