@@ -41,7 +41,7 @@ const SAFE_DISPLAY_VALUES = new Set(
     ' ',
   ),
 )
-const SAFE_POSITION_VALUES = new Set('static relative absolute fixed sticky'.split(' '))
+const SAFE_POSITION_VALUES = new Set(['static', 'relative'])
 const SAFE_BOX_DIM_KEYWORDS = new Set('auto max-content min-content fit-content'.split(' '))
 const SAFE_MAX_DIM_KEYWORDS = new Set('none max-content min-content fit-content'.split(' '))
 const SAFE_FONT_SIZE_KEYWORDS = new Set(
@@ -62,7 +62,7 @@ const GEOMETRY_PROPS = new Set(
   ),
 )
 const SENSITIVE_STYLE_PROPS = new Set(
-  'display visibility content-visibility contain opacity all clip clip-path transform translate scale filter backdrop-filter mix-blend-mode mask mask-image zoom width height max-width max-height min-width min-height inline-size block-size max-inline-size max-block-size min-inline-size min-block-size font font-size line-height position left right top bottom inset overflow overflow-x overflow-y overflow-inline overflow-block pointer-events text-indent color text-fill-color box-sizing'.split(
+  'display visibility content-visibility contain opacity all clip clip-path transform translate scale filter backdrop-filter mix-blend-mode mask mask-image zoom width height max-width max-height min-width min-height inline-size block-size max-inline-size max-block-size min-inline-size min-block-size font font-size line-height position z-index left right top bottom inset overflow overflow-x overflow-y overflow-inline overflow-block pointer-events text-indent color text-fill-color box-sizing'.split(
     ' ',
   ),
 )
@@ -248,6 +248,7 @@ function isUnsafeDimensionOrTextProp(prop: string, normVal: string): boolean | n
   if (prop === 'font') return !isSafeFontShorthand(normVal)
   if (prop === 'text-indent') return !isSafeTextIndentValue(normVal)
   if (prop === 'contain') return normVal !== 'none'
+  if (prop === 'z-index') return normVal !== 'auto'
   if (prop === 'overflow' || OVERFLOW_SINGLE_PROPS.has(prop)) {
     return !isSafeOverflowValue(prop, normVal)
   }
