@@ -98,7 +98,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/whatsapp/WhatsappPane.tsx",
-          "version": "repo-file-v1:sha256:be02d01837c5975cca4a16a2cf16cb7297b8fab3120796297eef4e4f054ba0a6"
+          "version": "repo-file-v1:sha256:028906cbfe2513a6af924b1897c9c1e998b70587515ca225b98a34c2770edc51"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/whatsapp/host-inbox.ts",

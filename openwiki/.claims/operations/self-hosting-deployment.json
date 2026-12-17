@@ -568,7 +568,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/outside-content.ts",
-          "version": "repo-file-v1:sha256:4d41f3edb7c55199bb6638637b37f7cbb68f776d1872345456bacdbe5a45de92"
+          "version": "repo-file-v1:sha256:2bc3979ee2129f0a418ffc32afb248f643315769d62d0184c30ccde174d595cd"
         }
       ]
     },
