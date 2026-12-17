@@ -14,12 +14,32 @@ import { invalidMcpField } from '../../mexerica/mcp-editor-validation'
 import { Field } from '../settings/shared'
 import { inputClasses } from '../settings/styles'
 
+import { McpProbeFeedbackPanel } from './McpProbeFeedbackPanel'
 import { draftOf, inputOf, updateDraftUrl } from './mcpServerEditorDraft'
+import { runMcpServerProbe } from './mcpServerProbe'
 
-import type { Draft, HeaderRow, McpServerEditorTarget } from './mcpServerEditorDraft'
 import type { TeamMcpServer } from '../../types/mcp-servers'
+import type { Draft, HeaderRow, McpServerEditorTarget } from './mcpServerEditorDraft'
+import type { ProbeFeedback } from './mcpServerProbe'
 
 export type { McpServerEditorTarget }
+
+function invalidFieldMessage(field: 'name' | 'reserved' | 'url' | 'headers'): string {
+  const messages = {
+    name: t(
+      'Name: start with A-Z, a-z or 0-9. Use only these characters, - or _ (up to 64). Example: my-mcp.',
+    ),
+    reserved: t('This name is reserved. Choose another name.'),
+    url: t(
+      'Use the HTTPS MCP endpoint, not the login page. Remove credentials, query parameters and fragments.',
+    ),
+    headers: t(
+      'Check the headers. Use unique, allowed names and fill in new values or remove incomplete rows.',
+    ),
+  }
+
+  return messages[field]
+}
 
 function HeaderFields({
   headers,
@@ -99,10 +119,13 @@ export function McpServerEditorDialog({
 }) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(target))
   const [saving, setSaving] = useState(false)
+  const [probing, setProbing] = useState(false)
+  const [probeFeedback, setProbeFeedback] = useState<ProbeFeedback | null>(null)
   const [openedFor, setOpenedFor] = useState<McpServerEditorTarget>(target)
   const [openedTeam, setOpenedTeam] = useState(teamId)
   const [session, setSession] = useState({})
   const latestSession = useRef(session)
+  const probeSeq = useRef(0)
   const closedTeam = useRef(teamId)
 
   useEffect(() => {
@@ -120,29 +143,38 @@ export function McpServerEditorDialog({
     setOpenedTeam(teamId)
     setDraft(draftOf(teamId === openedTeam ? target : null))
     setSaving(false)
+    setProbing(false)
+    setProbeFeedback(null)
     setSession({})
   }
 
   const originalUrl = target && target !== 'new' ? target.url : undefined
 
+  function invalidateProbe() {
+    probeSeq.current += 1
+    setProbing(false)
+    setProbeFeedback(null)
+  }
+
+  async function probe() {
+    const opened = session
+    const seq = ++probeSeq.current
+
+    setProbing(true)
+    setProbeFeedback(null)
+    const feedback = await runMcpServerProbe(teamId, target, draft)
+
+    if (latestSession.current === opened && probeSeq.current === seq) {
+      setProbeFeedback(feedback)
+      setProbing(false)
+    }
+  }
+
   async function save() {
     const invalid = invalidMcpField(draft)
 
     if (invalid) {
-      const messages = {
-        name: t(
-          'Name: start with A-Z, a-z or 0-9. Use only these characters, - or _ (up to 64). Example: my-mcp.',
-        ),
-        reserved: t('This name is reserved. Choose another name.'),
-        url: t(
-          'Use the HTTPS MCP endpoint, not the login page. Remove credentials, query parameters and fragments.',
-        ),
-        headers: t(
-          'Check the headers. Use unique, allowed names and fill in new values or remove incomplete rows.',
-        ),
-      }
-
-      toast.error(t('Couldn’t save the MCP server'), messages[invalid])
+      toast.error(t('Couldn’t save the MCP server'), invalidFieldMessage(invalid))
 
       return
     }
@@ -183,19 +215,30 @@ export function McpServerEditorDialog({
       )}
       width={600}
       footer={
-        <div className="flex items-center justify-end gap-2 px-5 py-3">
-          <Button type="button" variant="secondary" size="sm" onClick={onClose}>
-            {t('Cancel')}
-          </Button>
+        <div className="flex items-center justify-between gap-2 px-5 py-3">
           <Button
             type="button"
-            variant="primary"
+            variant="secondary"
             size="sm"
-            disabled={saving}
-            onClick={() => void save()}
+            disabled={probing || saving}
+            onClick={() => void probe()}
           >
-            {saving ? t('Saving…') : t('Save')}
+            {probing ? t('Testing…') : t('Test connection')}
           </Button>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="secondary" size="sm" onClick={onClose}>
+              {t('Cancel')}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              disabled={saving}
+              onClick={() => void save()}
+            >
+              {saving ? t('Saving…') : t('Save')}
+            </Button>
+          </div>
         </div>
       }
     >
@@ -213,7 +256,10 @@ export function McpServerEditorDialog({
         <Field label={t('URL')}>
           <input
             value={draft.url}
-            onChange={(e) => setDraft(updateDraftUrl(draft, e.target.value, originalUrl))}
+            onChange={(e) => {
+              setDraft(updateDraftUrl(draft, e.target.value, originalUrl))
+              invalidateProbe()
+            }}
             maxLength={2048}
             placeholder="https://example.com/mcp"
             className={inputClasses}
@@ -221,8 +267,12 @@ export function McpServerEditorDialog({
         </Field>
         <HeaderFields
           headers={draft.headers}
-          onChange={(headers) => setDraft({ ...draft, headers })}
+          onChange={(headers) => {
+            setDraft({ ...draft, headers })
+            invalidateProbe()
+          }}
         />
+        {probeFeedback && <McpProbeFeedbackPanel feedback={probeFeedback} />}
       </div>
     </Modal>
   )
