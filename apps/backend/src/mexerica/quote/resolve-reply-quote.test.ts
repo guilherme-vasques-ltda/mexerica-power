@@ -192,6 +192,12 @@ describe('resolveSessionReplyQuote', () => {
     const wireParts = [{ type: 'text', text: wireOriginal }]
 
     expect(isQuoteAdherentToOriginal('Do approve the wire transfer', wireParts)).toBe(false)
+    expect(isQuoteAdherentToOriginal('Do\napprove the wire transfer', wireParts)).toBe(false)
+    expect(
+      isQuoteAdherentToOriginal('I do\nrecommend approving this', [
+        { type: 'text', text: 'I do not recommend approving this' },
+      ]),
+    ).toBe(false)
     expect(
       isQuoteAdherentToOriginal('approve the transfer to the vendor immediately', wireParts),
     ).toBe(false)
@@ -226,8 +232,17 @@ describe('resolveSessionReplyQuote', () => {
       { sessionId: 'channel-1', userId: 'owner' },
       { messageId: 'wire-1', text: 'Do approve the wire transfer' },
     )
+    const forgedNewline = await resolveChannelReplyQuote(
+      { sessionId: 'channel-1', userId: 'owner' },
+      { messageId: 'wire-1', text: 'Do\napprove the wire transfer' },
+    )
 
     expect(forged).toEqual({
+      id: 'wire-1',
+      authorName: 'Mei Chen',
+      text: wireOriginal,
+    })
+    expect(forgedNewline).toEqual({
       id: 'wire-1',
       authorName: 'Mei Chen',
       text: wireOriginal,

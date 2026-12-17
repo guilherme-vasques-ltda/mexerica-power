@@ -174,7 +174,9 @@ export function isQuoteAdherentToOriginal(
     if (!piece.compact) continue
     const found = orig.compact.indexOf(piece.compact, searchFrom)
 
-    if (found === -1) return false
+    // Require strict contiguity from the second non-empty piece onward so line
+    // breaks cannot bridge across omitted words such as negations.
+    if (found === -1 || (searchFrom > 0 && found !== searchFrom)) return false
     searchFrom = found + piece.compact.length
   }
 

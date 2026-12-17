@@ -66,42 +66,42 @@ export async function runDispatchTurn(
   const canvasContext = canvasAtSend(ctx.teamId)
   const trimmed = text.trim()
 
-  if (!trimmed && filePaths.length === 0 && !crop) return
   // Every attachment, images included, goes via the transfer store; the runtime gets local files.
   if (filePaths.length > 0 && !ctx.teamId) {
     toast.error(t('No team selected'), t('Select a team before attaching files.'))
+    ctx.onSendFailed?.()
 
     return
   }
   const tab = ctx.tabsRef.current.find((t) => t.id === tabId)
-
-  if (!tab || tab.readOnly) return
-  if (
+  const busyOrBlocked =
+    !tab || tab.unsaved || tab.foreign || tab.slackThread || tab.streaming || filePaths.length > 0
+  const badCrop =
     crop &&
     (!ctx.teamId ||
       ctx.outbox ||
-      tab.slackThread ||
-      tab.sessionId !== crop.chat ||
-      tab.unsaved ||
-      tab.foreign ||
-      tab.streaming ||
-      filePaths.length ||
+      busyOrBlocked ||
+      tab?.sessionId !== crop.chat ||
       ctx.uploadingTabsRef.current.has(tabId))
-  )
-    return
-  if (
+  const badOutbox =
     ctx.outbox &&
-    (ctx.outbox.sessionId !== tab.sessionId ||
-      tab.unsaved ||
-      tab.foreign ||
-      tab.slackThread ||
-      tab.streaming ||
-      !tab.agentRuntime ||
-      filePaths.length ||
+    (busyOrBlocked ||
+      ctx.outbox.sessionId !== tab?.sessionId ||
+      !tab?.agentRuntime ||
       turnKind ||
       ctx.decisionReplyTo)
-  )
+
+  if (
+    (!trimmed && filePaths.length === 0 && !crop) ||
+    !tab ||
+    tab.readOnly ||
+    badCrop ||
+    badOutbox
+  ) {
+    ctx.onSendFailed?.()
+
     return
+  }
   ctx.stoppedRunIdsRef.current.delete(tab.sessionId)
 
   const draft = makeAttachmentTurn(text, filePaths, ctx.teamId!, {

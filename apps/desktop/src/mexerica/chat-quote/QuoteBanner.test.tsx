@@ -219,7 +219,10 @@ describe('QuoteBanner & useConversationQuote', () => {
 
     assert.ok(btn)
     assert.equal(btn.hasAttribute('data-quote-ignore'), true)
-    assert.equal(btn.getAttribute('aria-label'), 'Jump to original message')
+    assert.equal(btn.getAttribute('aria-label'), null)
+    assert.ok(btn.querySelector('.sr-only')?.textContent?.includes('Jump to original message'))
+    assert.ok(btn.textContent?.includes('Mei'))
+    assert.ok(btn.textContent?.includes('Original post'))
 
     await act(async () => {
       btn.click()

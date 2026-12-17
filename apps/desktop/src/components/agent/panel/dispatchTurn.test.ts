@@ -547,3 +547,39 @@ test('retrying an unstored first send for Hold preserves model config and uses t
     Object.assign(api, previous)
   }
 })
+
+test('runDispatchTurn calls onSendFailed when aborted at early validation guards', async () => {
+  let failures = 0
+  const readOnlyTab = context({
+    id: 'ro-tab',
+    sessionId: 'ro-sess',
+    messages: [],
+    readOnly: true,
+  })
+
+  await runDispatchTurn(
+    {
+      ...readOnlyTab.ctx,
+      onSendFailed: () => {
+        failures++
+      },
+    },
+    'ro-tab',
+    'Blocked message',
+    [],
+  )
+  await runDispatchTurn(
+    {
+      ...readOnlyTab.ctx,
+      teamId: null,
+      onSendFailed: () => {
+        failures++
+      },
+    },
+    'ro-tab',
+    'With file',
+    ['/fixtures/a.txt'],
+  )
+
+  assert.equal(failures, 2)
+})
