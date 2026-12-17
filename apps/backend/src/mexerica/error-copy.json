@@ -611,6 +611,19 @@
       "zh-Hans": "请在该设备本身上加入保险库。",
       "zh-Hant": "請在該裝置本身加入保險庫。"
     },
+    "vault_password_holder_required": {
+      "match": "any",
+      "en": "Confirm this device in your Vault first, then try again.",
+      "pt-BR": "Confirme primeiro este aparelho no cofre e tente de novo.",
+      "es": "Primero confirma este dispositivo en tu bóveda y vuelve a intentarlo.",
+      "fr": "Confirmez d’abord cet appareil dans votre coffre, puis réessayez.",
+      "id": "Konfirmasi dulu perangkat ini di brankas Anda, lalu coba lagi.",
+      "ja": "まずこのデバイスを保管庫で確認してから、もう一度お試しください。",
+      "ko": "먼저 보관함에서 이 기기를 확인한 후 다시 시도하세요.",
+      "th": "ยืนยันอุปกรณ์นี้ในตู้นิรภัยก่อน แล้วลองอีกครั้ง",
+      "zh-Hans": "请先在保险库中确认此设备，然后重试。",
+      "zh-Hant": "請先在保險庫中確認此裝置，然後重試。"
+    },
     "vault_session_required": {
       "match": "any",
       "en": "Sign in on this device to do this.",

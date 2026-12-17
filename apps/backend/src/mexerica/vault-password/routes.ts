@@ -12,12 +12,22 @@ import { MAX_DEVICES } from '@/lib/vault'
 import { refuseRetiredWrites } from '@/mexerica/vault-restart/generation'
 
 import { challengeVaultKey, enrollWithVaultKey } from './enroll'
+import { challengeHolder, proveHolder } from './holder'
 import { endorseVaultDevice, getVaultPassword, putVaultPassword } from './password'
 import { listRecoveryWraps, putRecoveryWraps } from './wraps'
 
 import type { Asker } from './enroll'
-import type { AuthVariables } from '@/middleware/auth'
 import type { Context, MiddlewareHandler } from 'hono'
+
+/** What these routes read of the signed-in caller, as the auth middleware sets it. */
+type Caller = {
+  Variables: {
+    userId: string
+    sessionId?: string
+    agentRun?: boolean
+    cliToken?: { kind: string; botSessionId?: string }
+  }
+}
 
 /** On unless set to false. */
 export const vaultPasswordEnabled = () => bool('MEXERICA_VAULT_PASSWORD', true)
@@ -92,7 +102,7 @@ const wrap = z.discriminatedUnion('target', [
 ])
 
 /** The person, in a sign-in session or with their own CLI token: never a Bot, a task or an agent. */
-export function askerOf(c: Context<{ Variables: AuthVariables }>): Asker & { sessionId?: string } {
+export function askerOf(c: Context<Caller>): Asker & { sessionId?: string } {
   if (!vaultPasswordEnabled()) throw new AppError(404, 'not_found', 'Not found')
   const cliToken = c.get('cliToken')
   const sessionId = c.get('sessionId')
@@ -107,7 +117,7 @@ export function askerOf(c: Context<{ Variables: AuthVariables }>): Asker & { ses
 }
 
 export function vaultPasswordRoutes(refuseRetired: MiddlewareHandler = refuseRetiredWrites) {
-  return new Hono<{ Variables: AuthVariables }>()
+  return new Hono<Caller>()
     .use('*', async (c, next) => {
       askerOf(c)
       await refuseRetired(c, next)
@@ -140,6 +150,21 @@ export function vaultPasswordRoutes(refuseRetired: MiddlewareHandler = refuseRet
         const { challengeId, answer, endorsement: endorsed } = c.req.valid('json')
 
         return c.json(await enrollWithVaultKey(askerOf(c), challengeId, answer, endorsed))
+      },
+    )
+    .post('/holder/challenge', zv('json', z.object({ deviceId: id }).strict()), async (c) => {
+      const { userId, sessionId } = askerOf(c)
+
+      return c.json(await challengeHolder(userId, sessionId, c.req.valid('json').deviceId), 201)
+    })
+    .post(
+      '/holder/proof',
+      zv('json', z.object({ challengeId: id, answer: mac }).strict()),
+      async (c) => {
+        const { userId, sessionId } = askerOf(c)
+        const { challengeId, answer } = c.req.valid('json')
+
+        return c.json(await proveHolder(userId, sessionId, challengeId, answer))
       },
     )
     .get('/wraps', async (c) => c.json(await listRecoveryWraps(askerOf(c).userId)))

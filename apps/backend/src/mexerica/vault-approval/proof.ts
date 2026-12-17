@@ -25,6 +25,8 @@ export const PROOFS_PER_WINDOW = 5
 const PROOF_LABEL = 'mexerica-vault-proof-v1'
 const X25519_SPKI = Buffer.from('302a300506032b656e032100', 'hex')
 
+export type ProofPurpose = 'vault-password' | 'vault-holder'
+
 type ProofDoc = {
   _id: string
   userId: string
@@ -38,10 +40,11 @@ type ProofDoc = {
   used?: true
   purgeAt: Date
   /**
-   * Set for a challenge to the Vault key a pending device enrolls with (MEP-1017): answered only
-   * there, never as a device proof. `vaultKey` is the public key the challenge was made for.
+   * Set for the Vault password's challenges (MEP-1017), each answered only for its own purpose and
+   * never as a device proof: to the Vault key a pending device enrolls with (`vaultKey` is the
+   * public key it was made for), or to an enrolled device's key, to set the password from it.
    */
-  purpose?: 'vault-password'
+  purpose?: ProofPurpose
   vaultKey?: string
 }
 
@@ -96,7 +99,7 @@ const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex
  */
 export async function issueChallenge(
   publicKey: string,
-  at: { userId: string; sessionId: string; deviceId: string; purpose?: 'vault-password' },
+  at: { userId: string; sessionId: string; deviceId: string; purpose?: ProofPurpose },
 ) {
   const since = new Date(Date.now() - PROOF_WINDOW_MS)
 
@@ -127,7 +130,8 @@ export async function issueChallenge(
     createdAt: now,
     expiresAt: new Date(now.getTime() + PROOF_TTL_MS),
     purgeAt: new Date(now.getTime() + PROOF_WINDOW_MS),
-    ...(purpose ? { purpose, vaultKey: publicKey } : {}),
+    ...(purpose ? { purpose } : {}),
+    ...(purpose === 'vault-password' ? { vaultKey: publicKey } : {}),
   }
 
   await proofs().insertOne(doc)
@@ -148,7 +152,7 @@ export async function issueChallenge(
  * the challenge, or null when it was not this session's, was spent, expired or answered wrong.
  */
 export async function takeAnswered(
-  at: { userId: string; sessionId: string; purpose?: 'vault-password' },
+  at: { userId: string; sessionId: string; purpose?: ProofPurpose },
   challengeId: string,
   answer: string,
 ) {

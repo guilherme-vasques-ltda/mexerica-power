@@ -11,6 +11,7 @@ import { proofAnswer } from '@/mexerica/vault-approval/proof'
 import { eraseVaultRestarts } from '@/mexerica/vault-restart/restart'
 
 import { challengeVaultKey, enrollWithVaultKey } from './enroll'
+import { challengeHolder, proveHolder } from './holder'
 import { endorseVaultDevice, getVaultPassword, putVaultPassword } from './password'
 import { eraseVaultPasswords, passwords, recoveryWraps } from './store'
 import { listRecoveryWraps, putRecoveryWraps } from './wraps'
@@ -201,7 +202,7 @@ test.skipIf(!on)(
     // The pending phone's session is not tied to a device in the Vault.
     await expect(
       putVaultPassword(v.userId, v.phoneSession, { ...write, previous: v.password.id }),
-    ).rejects.toMatchObject({ code: 'vault_approver_required' })
+    ).rejects.toMatchObject({ code: 'vault_password_holder_required' })
     // A writer that read no password, or an older one, is refused.
     await expect(
       putVaultPassword(v.userId, v.laptopSession, { ...write, previous: null }),
@@ -226,17 +227,124 @@ test.skipIf(!on)(
   },
 )
 
-test.skipIf(!on)('with approval off, a signed-in session sets it, as it approves', async () => {
-  process.env.MEXERICA_VAULT_APPROVAL_V2 = 'false'
-  const v = await vault()
+test.skipIf(!on)(
+  'in the default profile, only a session tied to a device in the Vault replaces anything',
+  async () => {
+    process.env.MEXERICA_VAULT_APPROVAL_V2 = 'false'
+    process.env.MEXERICA_VAULT_RESTART = 'false'
+    const v = await vault()
+    const item = await putVaultItem(
+      v.userId,
+      'ANTHROPIC_API_KEY',
+      b64(60),
+      [{ deviceId: v.laptop.id, wrapped: b64(80) }],
+      null,
+    )
+    const wrap = {
+      target: 'item' as const,
+      ref: 'ANTHROPIC_API_KEY',
+      revision: item.updatedAt,
+      wrapped: b64(80),
+    }
 
-  await expect(
-    endorseVaultDevice(v.userId, undefined, v.vaultKey.publicKey, {
-      deviceId: v.laptop.id,
-      mac: b64(32),
-    }),
-  ).resolves.toBeUndefined()
-})
+    await putRecoveryWraps(v.userId, v.laptopSession, v.vaultKey.publicKey, [wrap])
+    const other = await sessionOf(v.userId)
+    const rotation = {
+      kind: 'password' as const,
+      kdf: KDF,
+      salt: b64(16),
+      publicKey: keyPair().publicKey,
+      sealed: b64(60),
+      previous: v.password.id,
+      endorsements: [{ deviceId: v.laptop.id, mac: b64(32) }],
+    }
+
+    // A signed-in session with no device of its own, or the person's CLI token with no session.
+    for (const sessionId of [other, undefined]) {
+      await expect(putVaultPassword(v.userId, sessionId, rotation)).rejects.toMatchObject({
+        code: 'vault_password_holder_required',
+      })
+      await expect(
+        endorseVaultDevice(v.userId, sessionId, v.vaultKey.publicKey, {
+          deviceId: v.laptop.id,
+          mac: b64(32),
+        }),
+      ).rejects.toMatchObject({ code: 'vault_password_holder_required' })
+      await expect(
+        putRecoveryWraps(v.userId, sessionId, v.vaultKey.publicKey, [wrap]),
+      ).rejects.toMatchObject({ code: 'vault_password_holder_required' })
+    }
+    // The refused rotation left the password and its wraps as they were.
+    expect((await getVaultPassword(v.userId))?.id).toBe(v.password.id)
+    expect((await listRecoveryWraps(v.userId)).wraps).toHaveLength(1)
+  },
+)
+
+test.skipIf(!on)(
+  'a device in the Vault ties a new session to itself by proving its key',
+  async () => {
+    process.env.MEXERICA_VAULT_APPROVAL_V2 = 'false'
+    process.env.MEXERICA_VAULT_RESTART = 'false'
+    const userId = await account()
+    const first = await sessionOf(userId)
+    const laptopKey = keyPair()
+    const laptop = await addVaultDevice(userId, 'Laptop', laptopKey.publicKey)
+
+    await tieAddedDevice(userId, laptop.id, first)
+    // Signed in again later: the new session holds nothing until the laptop proves its key.
+    const later = await sessionOf(userId)
+    const write = {
+      kind: 'password' as const,
+      kdf: KDF,
+      salt: b64(16),
+      publicKey: keyPair().publicKey,
+      sealed: b64(60),
+      previous: null,
+      endorsements: [{ deviceId: laptop.id, mac: b64(32) }],
+    }
+
+    await expect(putVaultPassword(userId, later, write)).rejects.toMatchObject({
+      code: 'vault_password_holder_required',
+    })
+    const wrong = await challengeHolder(userId, later, laptop.id)
+
+    await expect(
+      proveHolder(
+        userId,
+        later,
+        wrong.challengeId,
+        answer(keyPair(), { userId, deviceId: laptop.id }, wrong),
+      ),
+    ).rejects.toMatchObject({ code: 'vault_proof_failed' })
+    const challenge = await challengeHolder(userId, later, laptop.id)
+    const given = answer(laptopKey, { userId, deviceId: laptop.id }, challenge)
+
+    // A holder answer never enrolls a device.
+    await expect(
+      enrollWithVaultKey({ userId, key: later }, challenge.challengeId, given, b64(32)),
+    ).rejects.toMatchObject({ code: 'vault_password_proof_failed' })
+    const again = await challengeHolder(userId, later, laptop.id)
+
+    expect(
+      await proveHolder(
+        userId,
+        later,
+        again.challengeId,
+        answer(laptopKey, { userId, deviceId: laptop.id }, again),
+      ),
+    ).toEqual({ deviceId: laptop.id })
+    expect((await putVaultPassword(userId, later, write)).publicKey).toBe(write.publicKey)
+    // A pending device, or a session-less caller, gets no holder challenge.
+    const phone = await addVaultDevice(userId, 'Phone', keyPair().publicKey)
+
+    await expect(challengeHolder(userId, later, phone.id)).rejects.toMatchObject({
+      code: 'not_found',
+    })
+    await expect(challengeHolder(userId, undefined, laptop.id)).rejects.toMatchObject({
+      code: 'vault_session_required',
+    })
+  },
+)
 
 test.skipIf(!on)(
   'wraps follow the revision they were read at and the current Vault key',

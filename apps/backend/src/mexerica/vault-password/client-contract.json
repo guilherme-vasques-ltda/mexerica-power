@@ -153,6 +153,9 @@
           "ref": "3c2b1a09-8f7e-4d6c-9b5a-0123456789ab"
         }
       ]
+    },
+    "holderProof": {
+      "deviceId": "0a1b2c3d-4e5f-4a6b-8c7d-8e9f00112233"
     }
   },
   "errors": [
@@ -160,10 +163,13 @@
     "vault_password_not_set",
     "vault_password_proof_failed",
     "vault_password_device_not_yours",
+    "vault_password_holder_required",
     "vault_proof_limit",
-    "vault_approver_required",
     "vault_devices_changed",
     "vault_device_enrolled",
-    "vault_entry_person_only"
-  ]
+    "vault_entry_person_only",
+    "vault_proof_failed",
+    "vault_session_required"
+  ],
+  "holderProof": "Before PUT /, POST /endorsements or PUT /wraps, a device in the Vault ties the sign-in session to itself: POST /holder/challenge {deviceId}, then POST /holder/proof {challengeId, answer} with the device proof answer made with its own key. Writes without a tied session answer vault_password_holder_required."
 }

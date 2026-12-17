@@ -381,6 +381,8 @@
   "PUT /mexerica-vault/password": "user",
   "POST /mexerica-vault/password/endorsements": "user",
   "POST /mexerica-vault/password/challenge": "user",
+  "POST /mexerica-vault/password/holder/challenge": "user",
+  "POST /mexerica-vault/password/holder/proof": "user",
   "POST /mexerica-vault/password/enroll": "user",
   "GET /mexerica-vault/password/wraps": "user",
   "PUT /mexerica-vault/password/wraps": "user",
