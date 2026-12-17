@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
-import { claimConversationHandoffAdoption, getConversationBySessionId } from '@/lib/agent/db'
+import * as agentDb from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/read-state'
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store/ownership'
 import { backfillRunIndexes, sweepAbandonedAgentRuns } from '@/lib/agent/run-store/run-index'
 import { ownerKey } from '@/lib/agent/run-store/shared'
@@ -14,11 +15,7 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
 import { isBerga } from '@/mexerica/berga/marker'
-import {
-  StaleHandoffAbortError,
-  confirmHandoffBeforeLoad,
-  evaluateHandoffTurn,
-} from '@/mexerica/handoff-turn-fence'
+import * as fence from '@/mexerica/handoff-turn-fence'
 
 import { sessionsByConversation } from './agent-chat-registry'
 import { resolveConversationChatRuntime } from './conversation-chat-route'
@@ -93,6 +90,7 @@ export async function publishRuntimeHandoffs(): Promise<number> {
   for (const client of clients) client.close()
 
   if (handoffs.length === 0) return 0
+  await fence.releasePublishedHandoffAdoptions(sessions, agentDb.releaseConversationHandoffAdoption)
   await advertiseRuntimeHandoffs(handoffs)
 
   return handoffs.length
@@ -106,11 +104,11 @@ const skipStaleHandoff = (handoff: RuntimeHandoff) =>
 
 /** Resume the session on this replica so its observer carries the rest of the turn. */
 export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void> {
-  const conversation = await getConversationBySessionId(handoff.conversationId)
+  const conversation = await agentDb.getConversationBySessionId(handoff.conversationId)
 
   if (conversation?.teamId !== handoff.teamId || conversation.userId !== handoff.ownerUserId)
     throw new Error('The handed-off conversation is not in this team')
-  const initialCheck = evaluateHandoffTurn(handoff, conversation)
+  const initialCheck = fence.evaluateHandoffTurn(handoff, conversation)
 
   if (!initialCheck.ok) {
     skipStaleHandoff(handoff)
@@ -173,17 +171,9 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
 
   if (stale?.activeTurn) return
   const adoptionId = randomUUID()
-  const confirmFence = () =>
-    confirmHandoffBeforeLoad({
-      handoff,
-      expectedMode: initialCheck.mode,
-      adoptionId,
-      readConversation: getConversationBySessionId,
-      hasActiveRun: getActiveAgentRunForSession,
-      claimAdoption: claimConversationHandoffAdoption,
-    })
+  const input = fence.handoffAdoptionInput(handoff, initialCheck.mode, adoptionId)
 
-  if (!(await confirmFence())) {
+  if (!(await agentDb.acquireConversationHandoffAdoption(input))) {
     skipStaleHandoff(handoff)
 
     return
@@ -192,6 +182,16 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
     stale.stopObserving?.()
     sessionsByConversation.delete(field(handoff))
   }
+  const confirmBeforeLoad = () =>
+    fence.confirmHandoffBeforeLoad({
+      handoff,
+      expectedMode: initialCheck.mode,
+      adoptionId,
+      store: agentDb,
+      hasActiveRun: getActiveAgentRunForSession,
+      claimSessionRun: claimAgentRunForSession,
+    })
+
   try {
     await openConversationSession(
       handoff.teamId,
@@ -208,11 +208,14 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
         turnKey: handoff.turnKey,
         turnOrigin: handoff.turnOrigin,
         handoffAdoptionId: adoptionId,
-        confirmBeforeLoad: confirmFence,
+        confirmBeforeLoad,
       },
     )
   } catch (error) {
-    if (error instanceof StaleHandoffAbortError) {
+    await agentDb
+      .releaseConversationHandoffAdoption(handoff.conversationId, handoff.teamId, adoptionId)
+      .catch(() => null)
+    if (error instanceof fence.StaleHandoffAbortError) {
       skipStaleHandoff(handoff)
 
       return

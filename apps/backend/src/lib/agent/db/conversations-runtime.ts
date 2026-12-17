@@ -41,10 +41,14 @@ export async function clearConversationPreviewTurn(
         'claudeCodePreviewContext.pluginWake': '',
         'claudeCodePreviewContext.activeScheduledTriggerId': '',
         ...(options?.preserveHandoff
-          ? {}
+          ? {
+              'claudeCodePreviewContext.handoffAdoptionId': '',
+              'claudeCodePreviewContext.handoffAdoptionExpiresAt': '',
+            }
           : {
               'claudeCodePreviewContext.handedOffTurnKey': '',
               'claudeCodePreviewContext.handoffAdoptionId': '',
+              'claudeCodePreviewContext.handoffAdoptionExpiresAt': '',
             }),
       },
     },

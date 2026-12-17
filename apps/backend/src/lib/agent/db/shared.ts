@@ -57,8 +57,10 @@ export type ConversationPreviewContext = {
   activeTurnKey?: string
   /** Mexerica: turn key preserved across forced-pause/shutdown handoff until adoption or a newer turn. */
   handedOffTurnKey?: string
-  /** Mexerica: atomic adoption fence stamped immediately before loadSession. */
+  /** Mexerica: atomic adoption lease stamped on acquisition and confirmed before loadSession. */
   handoffAdoptionId?: string
+  /** Mexerica: expiry timestamp of the active handoff adoption lease. */
+  handoffAdoptionExpiresAt?: Date
   ownerRequestId?: string
   /** Origin of that active turn; conversation-principal writes that must come
    * from a live user (e.g. Instructions) require `user`. */

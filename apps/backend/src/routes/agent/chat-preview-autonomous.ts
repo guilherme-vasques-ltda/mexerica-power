@@ -5,7 +5,7 @@
 // an interactive preview turn, without inventing a synthetic user message.
 import { randomUUID } from 'node:crypto'
 
-import { appendAutonomousConversationTurn, clearConversationHandedOffTurn } from '@/lib/agent/db'
+import * as agentDb from '@/lib/agent/db'
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
 import { withoutEmptyTurnSentinel } from '@/lib/claude-code-preview/empty-turn'
 import {
@@ -14,6 +14,7 @@ import {
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
 import { logError } from '@/lib/observability'
+import { clearOrReleaseHandoffTurn } from '@/mexerica/handoff-turn-fence'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 
 import { CONNECTION_LOST_TOOL_ERROR } from './chat-preview-handoff'
@@ -96,12 +97,18 @@ async function finishTurn(
     ...(interrupted ? [interrupted as unknown as UIMessage['parts'][number]] : []),
   ]
 
-  // Clear handedOffTurnKey BEFORE releasing the run and BEFORE awaiting transcript storage,
+  // Clear handedOffTurnKey / adoption lease BEFORE releasing the run and BEFORE awaiting transcript storage,
   // so no concurrent re-adoption can observe the completed handoff and call loadSession again.
-  if (!toolError && handedOffTurnKey) {
+  if (!toolError && (handedOffTurnKey || handoffAdoptionId)) {
     try {
       await trackAgentProducer(() =>
-        clearConversationHandedOffTurn(conversationId, teamId, handedOffTurnKey, handoffAdoptionId),
+        clearOrReleaseHandoffTurn(
+          conversationId,
+          teamId,
+          handedOffTurnKey,
+          handoffAdoptionId,
+          agentDb,
+        ),
       )
     } catch (error) {
       logError('agent.chat.preview_handoff_clear.error', error, {
@@ -118,7 +125,7 @@ async function finishTurn(
     if (parts.length > 0) {
       // Shutdown waits for this write: a closed tunnel ends the turn while storage is still open.
       await trackAgentProducer(() =>
-        appendAutonomousConversationTurn({
+        agentDb.appendAutonomousConversationTurn({
           sessionId: conversationId,
           userId,
           teamId,
@@ -183,15 +190,17 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
             : turns.get(key)
 
         if (!turn) {
-          const staleHandedOffKey = update.handedOffTurnKey
-
-          if (update.update.kind === 'complete' && staleHandedOffKey) {
+          if (
+            update.update.kind === 'complete' &&
+            (update.handedOffTurnKey || update.handoffAdoptionId)
+          ) {
             void trackAgentProducer(() =>
-              clearConversationHandedOffTurn(
+              clearOrReleaseHandoffTurn(
                 update.conversationId,
                 update.teamId,
-                staleHandedOffKey,
+                update.handedOffTurnKey,
                 update.handoffAdoptionId,
+                agentDb,
               ),
             ).catch((error: unknown) => {
               logError('agent.chat.preview_handoff_clear.error', error, {

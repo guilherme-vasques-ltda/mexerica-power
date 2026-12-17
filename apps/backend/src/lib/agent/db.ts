@@ -25,8 +25,10 @@ export {
   upsertConversationShell,
 } from './db/conversations'
 export {
-  claimConversationHandoffAdoption,
+  acquireConversationHandoffAdoption,
   clearConversationHandedOffTurn,
+  confirmConversationHandoffAdoption,
+  releaseConversationHandoffAdoption,
 } from '@/mexerica/handoff-turn-fence'
 export {
   archivedConversations,

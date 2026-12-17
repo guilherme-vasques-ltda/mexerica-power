@@ -34,7 +34,7 @@ export async function attachOpenAbSession(
   systemPrompt: string | undefined,
   runtime: OpenAbSessionRuntime | undefined,
   onResume?: (sessionId: string, defaults: RuntimeDefaults, workingDirectory?: string) => void,
-  confirmBeforeLoad?: () => Promise<boolean>,
+  confirmBeforeLoad?: () => Promise<(() => void) | null>,
 ): Promise<{
   openabSessionId: string
   fresh: boolean
@@ -54,53 +54,60 @@ export async function attachOpenAbSession(
   const workingDirectory = workspaceDirectory(conversation, endpoint.runtimeId)
   const sessionRuntime = { ...runtime, defaults, ...(workingDirectory && { workingDirectory }) }
 
-  // Final fence after acquireClient and DB reads, immediately before loadSession/createSession.
-  if (confirmBeforeLoad && !(await confirmBeforeLoad())) {
+  // Final serialized fence after acquireClient and DB reads: acquires the session
+  // admission claim before confirming MongoDB ownership and holds it through loadSession.
+  const releaseLoadFence = confirmBeforeLoad ? await confirmBeforeLoad() : undefined
+
+  if (confirmBeforeLoad && !releaseLoadFence) {
     throw new StaleHandoffAbortError()
   }
 
-  if (stored && sameRuntimeUrl(stored.runtimeUrl, endpoint.url)) {
-    // Resuming may immediately replay output, before the RPC response.
-    onResume?.(stored.openabSessionId, defaults, workingDirectory)
-    const { alive } = await client.loadSession(
-      stored.openabSessionId,
+  try {
+    if (stored && sameRuntimeUrl(stored.runtimeUrl, endpoint.url)) {
+      // Resuming may immediately replay output, before the RPC response.
+      onResume?.(stored.openabSessionId, defaults, workingDirectory)
+      const { alive } = await client.loadSession(
+        stored.openabSessionId,
+        RUNTIME_CWD,
+        mcpServers,
+        systemPrompt,
+        sessionRuntime,
+      )
+
+      // Resume succeeded at the gateway, but the pool may have lost the
+      // inner agent session (pod restarted, idle reap). Keep the placement
+      // and session id, but treat the turn as fresh so the history preamble
+      // restores the conversation's context.
+      if (!alive) {
+        logEvent('warn', 'agent.openab_session.inner_session_lost', {
+          team_id: teamId,
+          session_id: conversationId,
+          openab_session_id: stored.openabSessionId,
+        })
+        await markConversationWorkLost(conversationId, teamId, 'session_lost')
+      }
+
+      return { openabSessionId: stored.openabSessionId, fresh: !alive, defaults, workingDirectory }
+    }
+    const { sessionId: openabSessionId } = await client.createSession(
       RUNTIME_CWD,
       mcpServers,
       systemPrompt,
       sessionRuntime,
     )
 
-    // Resume succeeded at the gateway, but the pool may have lost the
-    // inner agent session (pod restarted, idle reap). Keep the placement
-    // and session id, but treat the turn as fresh so the history preamble
-    // restores the conversation's context.
-    if (!alive) {
-      logEvent('warn', 'agent.openab_session.inner_session_lost', {
-        team_id: teamId,
-        session_id: conversationId,
-        openab_session_id: stored.openabSessionId,
-      })
-      await markConversationWorkLost(conversationId, teamId, 'session_lost')
-    }
+    // Placement is part of the conversation's durable identity. Never start a
+    // prompt on process-local state if another replica could not recover this
+    // exact runtime/session binding.
+    await setConversationPreviewAttachment(conversationId, teamId, {
+      openabSessionId,
+      // The computer's own address, whoever's turn made it: an owner's check then matches too.
+      runtimeUrl: runtimeAddress(endpoint.url),
+      runtimeDefaults: defaults,
+    })
 
-    return { openabSessionId: stored.openabSessionId, fresh: !alive, defaults, workingDirectory }
+    return { openabSessionId, fresh: true, defaults, workingDirectory }
+  } finally {
+    releaseLoadFence?.()
   }
-  const { sessionId: openabSessionId } = await client.createSession(
-    RUNTIME_CWD,
-    mcpServers,
-    systemPrompt,
-    sessionRuntime,
-  )
-
-  // Placement is part of the conversation's durable identity. Never start a
-  // prompt on process-local state if another replica could not recover this
-  // exact runtime/session binding.
-  await setConversationPreviewAttachment(conversationId, teamId, {
-    openabSessionId,
-    // The computer's own address, whoever's turn made it: an owner's check then matches too.
-    runtimeUrl: runtimeAddress(endpoint.url),
-    runtimeDefaults: defaults,
-  })
-
-  return { openabSessionId, fresh: true, defaults, workingDirectory }
 }

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { clearConversationHandedOffTurn, getConversationPreviewAttachment } from '@/lib/agent/db'
+import * as agentDb from '@/lib/agent/db'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logError, logEvent } from '@/lib/observability'
 import { releaseIdleHandedOffSession } from '@/mexerica/handoff-turn-fence'
@@ -85,7 +85,8 @@ const cancelled = (): OpenAbPermissionOutcome => ({ outcome: { outcome: 'cancell
 
 /** The durable attachment still names this exact runtime and inner session. */
 async function attachmentIsCurrent(session: TeamSession): Promise<boolean> {
-  const attachment = await getConversationPreviewAttachment(session.conversationId, session.teamId)
+  const { conversationId, teamId } = session
+  const attachment = await agentDb.getConversationPreviewAttachment(conversationId, teamId)
 
   return Boolean(
     attachment &&
@@ -273,7 +274,7 @@ export function observeAutonomousUpdates(session: TeamSession): void {
     if (!terminal) {
       if (update.kind !== 'status') session.autonomousTranscriptOpen = true
     } else if (!closeAutonomousTranscript(session, observedUpdate)) {
-      releaseIdleHandedOffSession(session, observedUpdate, clearConversationHandedOffTurn)
+      releaseIdleHandedOffSession(session, observedUpdate, agentDb)
 
       return
     }

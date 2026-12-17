@@ -27,7 +27,7 @@ export async function openConversationSession(
     turnKey?: string
     turnOrigin?: AgentSessionOrigin
     handoffAdoptionId?: string
-    confirmBeforeLoad?: () => Promise<boolean>
+    confirmBeforeLoad?: () => Promise<(() => void) | null>
   },
 ): Promise<TeamSession> {
   const key = `${teamId}:${conversationId}`
