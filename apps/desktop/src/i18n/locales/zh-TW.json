@@ -7224,6 +7224,7 @@
   "This collection is not sharded.": "此集合未分片。",
   "This command can run code from the project. Approve only commands and projects you trust.\n\n{command}": "此命令可以執行專案程式碼。請僅批准你信任的命令和專案。\n\n{command}",
   "This command reached 3 automatic restarts in 60 seconds. Restart it manually to try again.": "此命令在 60 秒內達到 3 次自動重啟的上限。請手動重啟以重試。",
+  "This command runs with your access on this computer. Git commands may run repository hooks.": "此指令會以你在這台電腦上的權限執行。Git 指令可能會執行儲存庫掛鉤。",
   "This computer": "這台電腦",
   "This computer is connected": "這台電腦已連接",
   "This computer is controlled from your phone": "這台電腦正由你的手機控制",

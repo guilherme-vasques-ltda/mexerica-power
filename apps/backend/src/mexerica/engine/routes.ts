@@ -39,7 +39,7 @@ const workspace = z
     teamId: z.string().min(1).max(64),
     runtimeId: address,
     folder: z.string().uuid().toLowerCase().nullable(),
-    version: z.union([z.literal(1), z.literal(2)]),
+    version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   })
   .strict()
 
@@ -49,7 +49,11 @@ export async function changeEngineWorkspace(c: AppContext) {
   const userId = appUser(c)
   const body = workspace.safeParse(await c.req.json().catch(() => null))
 
-  if (!body.success) throw new AppError(400, 'invalid_request', 'Invalid workspace selection.')
+  if (
+    !body.success ||
+    (body.data.version === 3 && body.data.folder !== null && !config.agent.engineTerminalTest)
+  )
+    throw new AppError(400, 'invalid_request', 'Invalid workspace selection.')
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.data.teamId))
 
   if (!teamId) throw new AppError(403, 'forbidden', 'Team membership is required.')

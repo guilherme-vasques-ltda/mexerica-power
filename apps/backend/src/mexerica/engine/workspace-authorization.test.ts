@@ -137,6 +137,39 @@ test('the app selects a UUID, negotiates v1/v2 and revokes a saved selection whi
   expect(await prepare()).not.toHaveProperty('workspace')
 })
 
+test('terminal requires its own test flag and cannot be inferred from file access', async () => {
+  const saved = config.agent.engineTerminalTest
+
+  try {
+    config.agent.engineTerminalTest = true
+    expect(await capabilities()).toHaveProperty('mexericaEngineWorkspace', 3)
+    expect((await select({ ...body, version: 2 })).status).toBe(200)
+    expect((await prepare())?.workspace?.tools).toEqual([
+      'read',
+      'ls',
+      'find',
+      'grep',
+      'edit',
+      'write',
+    ])
+    expect((await select({ ...body, version: 3 })).status).toBe(200)
+    expect((await prepare())?.workspace?.tools).toEqual([
+      'read',
+      'ls',
+      'find',
+      'grep',
+      'edit',
+      'write',
+      'bash',
+    ])
+    config.agent.engineTerminalTest = false
+    expect(await prepare()).not.toHaveProperty('workspace')
+    expect((await select({ ...body, folder: null, version: 3 })).status).toBe(200)
+  } finally {
+    config.agent.engineTerminalTest = saved
+  }
+})
+
 test('the route refuses other accounts, agent tokens, invalid teams, paths and unexpected fields', async () => {
   expect((await select(body, 'guest')).status).toBe(404)
   expect((await select(body, 'agent')).status).toBe(403)

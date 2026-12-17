@@ -20,7 +20,7 @@ const account = new AbortController()
 mock.module('electron', { namedExports: { BrowserWindow: { fromWebContents: () => parent } } })
 mock.module('./app-window.ts', { namedExports: { appWindow: () => (valid ? sender : null) } })
 mock.module('../main/mexerica/engine/workspace-test-build.ts', {
-  namedExports: { workspaceTestBuild: true },
+  namedExports: { workspaceTestBuild: true, terminalTestBuild: false },
 })
 mock.module('../main/mexerica/engine/bindings.ts', {
   namedExports: { unavailable: () => new Error('refused') },

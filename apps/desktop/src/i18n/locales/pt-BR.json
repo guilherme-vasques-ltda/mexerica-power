@@ -7224,6 +7224,7 @@
   "This collection is not sharded.": "Esta coleção não é fragmentada.",
   "This command can run code from the project. Approve only commands and projects you trust.\n\n{command}": "Este comando pode executar código do projeto. Aprove apenas comandos e projetos em que você confia.\n\n{command}",
   "This command reached 3 automatic restarts in 60 seconds. Restart it manually to try again.": "Este comando atingiu 3 reinícios automáticos em 60 segundos. Reinicie-o manualmente para tentar de novo.",
+  "This command runs with your access on this computer. Git commands may run repository hooks.": "Este comando usa o seu acesso neste computador. Comandos do Git podem executar scripts do repositório.",
   "This computer": "Este computador",
   "This computer is connected": "Este computador está conectado",
   "This computer is controlled from your phone": "Este computador é controlado pelo seu celular",

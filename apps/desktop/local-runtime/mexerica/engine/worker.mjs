@@ -25,9 +25,11 @@ async function turn({ model, protocol, origin, tools, workspaceHash }) {
     if (
       process.env.PI_OFFLINE !== '1' ||
       !/^[a-f0-9]{64}$/u.test(workspaceHash) ||
-      !['read,ls,find,grep', 'read,ls,find,grep,edit,write'].some(
-        (allowed) => JSON.stringify(names) === JSON.stringify(allowed.split(',')),
-      )
+      ![
+        'read,ls,find,grep',
+        'read,ls,find,grep,edit,write',
+        'read,ls,find,grep,edit,write,bash',
+      ].some((allowed) => JSON.stringify(names) === JSON.stringify(allowed.split(',')))
     )
       throw new Error('Invalid workspace')
   } else if (

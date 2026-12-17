@@ -7,7 +7,7 @@ import { queryClient } from '../../lib/query/client'
 
 import type { WorkspaceChoice } from './contract'
 
-type Props = Omit<WorkspaceChoice, 'action' | 'version'> & { version: 1 | 2; disabled?: boolean }
+type Props = Omit<WorkspaceChoice, 'action'> & { disabled?: boolean }
 
 export function WorkspaceAccess({ teamId, sessionId, runtimeId, version, disabled }: Props) {
   const select = useMutation(
@@ -17,7 +17,7 @@ export function WorkspaceAccess({ teamId, sessionId, runtimeId, version, disable
     },
     queryClient,
   )
-  const choose = (action: WorkspaceChoice['action'], access: 1 | 2) =>
+  const choose = (action: WorkspaceChoice['action'], access: WorkspaceChoice['version']) =>
     select.mutate({ action, version: access, teamId, sessionId, runtimeId })
   const busy = disabled || select.isPending
 
@@ -33,7 +33,7 @@ export function WorkspaceAccess({ teamId, sessionId, runtimeId, version, disable
       >
         {t('Read only')}
       </Button>
-      {version === 2 && (
+      {version >= 2 && (
         <Button
           type="button"
           variant="secondary"
@@ -42,6 +42,17 @@ export function WorkspaceAccess({ teamId, sessionId, runtimeId, version, disable
           onClick={() => choose('select', 2)}
         >
           {t('Edit')}
+        </Button>
+      )}
+      {version === 3 && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={busy}
+          onClick={() => choose('select', 3)}
+        >
+          {t('Terminal')}
         </Button>
       )}
       <Button

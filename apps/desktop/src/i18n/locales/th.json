@@ -7224,6 +7224,7 @@
   "This collection is not sharded.": "คอลเลกชันนี้ไม่ได้ทำ Sharding",
   "This command can run code from the project. Approve only commands and projects you trust.\n\n{command}": "คำสั่งนี้สามารถเรียกใช้โค้ดของโปรเจกต์ได้ อนุมัติเฉพาะคำสั่งและโปรเจกต์ที่คุณเชื่อถือ\n\n{command}",
   "This command reached 3 automatic restarts in 60 seconds. Restart it manually to try again.": "คำสั่งนี้เริ่มใหม่อัตโนมัติครบ 3 ครั้งภายใน 60 วินาที เริ่มใหม่ด้วยตนเองเพื่อลองอีกครั้ง",
+  "This command runs with your access on this computer. Git commands may run repository hooks.": "คำสั่งนี้ใช้สิทธิ์ของคุณในคอมพิวเตอร์เครื่องนี้ คำสั่ง Git อาจเรียกใช้สคริปต์ฮุกของที่เก็บ",
   "This computer": "คอมพิวเตอร์เครื่องนี้",
   "This computer is connected": "เชื่อมต่อคอมพิวเตอร์เครื่องนี้แล้ว",
   "This computer is controlled from your phone": "คอมพิวเตอร์เครื่องนี้กำลังถูกควบคุมจากโทรศัพท์ของคุณ",

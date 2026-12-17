@@ -7224,6 +7224,7 @@
   "This collection is not sharded.": "Koleksi ini tidak di-shard.",
   "This command can run code from the project. Approve only commands and projects you trust.\n\n{command}": "Perintah ini dapat menjalankan kode proyek. Setujui hanya perintah dan proyek yang Anda percayai.\n\n{command}",
   "This command reached 3 automatic restarts in 60 seconds. Restart it manually to try again.": "Perintah ini mencapai 3 kali mulai ulang otomatis dalam 60 detik. Mulai ulang secara manual untuk mencoba lagi.",
+  "This command runs with your access on this computer. Git commands may run repository hooks.": "Perintah ini menggunakan hak akses Anda di komputer ini. Perintah Git dapat menjalankan skrip repositori.",
   "This computer": "Komputer ini",
   "This computer is connected": "Komputer ini sudah terhubung",
   "This computer is controlled from your phone": "Komputer ini dikendalikan dari ponsel Anda",

@@ -1,0 +1,184 @@
+import { createHash } from 'node:crypto'
+import { lstatSync, realpathSync } from 'node:fs'
+import path from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
+
+import { planWorkspaceCommand } from './workspace-command-plan.ts'
+import { evaluateWorkspaceCommand } from './workspace-command-policy.ts'
+import { runWorkspaceCommand } from './workspace-command-run.ts'
+import { scopeParts } from './workspace-read-scope.ts'
+import { workspaceUndoStore } from './workspace-undo.ts'
+
+import type { WorkspaceCommandInput } from './workspace-command-policy.ts'
+
+type Authority = { scope: Omit<WorkspaceCommandInput['scope'], 'requestId'>; readExternal: boolean }
+export type CommandCard = {
+  hash: string
+  owner: string
+  device: string
+  root: string
+  command: string
+  timeoutMs: number
+  git: boolean
+}
+export type CommandReport = CommandCard &
+  (
+    | { state: 'running'; cancel: () => void }
+    | { state: 'completed'; exitCode: number }
+    | { state: 'stopped' }
+  )
+export type CommandHost = {
+  directory: string
+  root: string
+  appRoot: string
+  authority: () => Authority | null
+  recheck: (signal: AbortSignal) => Promise<void>
+  approve: (
+    card: CommandCard,
+    signal: AbortSignal,
+  ) => Promise<{ hash: string; owner: string } | null>
+  markExternal: () => void
+  report: (event: CommandReport) => void
+  safeOutput: (text: string) => string | null
+}
+
+const pending = new Set<string>()
+const refuse = (): never => {
+  throw new Error('Workspace command unavailable.')
+}
+
+function binding(root: string) {
+  const stat = lstatSync(root, { bigint: true })
+
+  if (!stat.isDirectory() || realpathSync(root) !== root) return refuse()
+
+  return [root, String(stat.dev), String(stat.ino)]
+}
+
+export function workspaceCommands(host: CommandHost) {
+  const { directory, root, appRoot } = host
+
+  if (
+    process.platform !== 'linux' ||
+    process.arch !== 'x64' ||
+    !path.isAbsolute(directory) ||
+    realpathSync(appRoot) !== appRoot ||
+    root === appRoot ||
+    root.startsWith(appRoot + path.sep) ||
+    appRoot.startsWith(root + path.sep)
+  )
+    return refuse()
+  scopeParts(root, true)
+  const folder = binding(root)
+
+  async function run(command: string, timeoutMs: number, signal: AbortSignal) {
+    signal.throwIfAborted()
+    const initial = structuredClone(host.authority())
+
+    if (!initial || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000)
+      return refuse()
+    const { owner, device, team, chat, turn, offerHash } = initial.scope
+    const requestId = createHash('sha256')
+      .update(
+        JSON.stringify([
+          owner,
+          device,
+          team,
+          chat,
+          turn,
+          offerHash,
+          folder,
+          'bash',
+          command,
+          timeoutMs,
+        ]),
+      )
+      .digest('hex')
+    const request = {
+      command,
+      timeoutMs,
+      shell: 'bash',
+      scope: { ...initial.scope, requestId },
+      readExternal: initial.readExternal,
+    } as const
+    const decision = evaluateWorkspaceCommand(request)
+
+    if (decision.decision === 'refuse' || pending.has(requestId)) return refuse()
+    const card = { hash: decision.hash, owner, device, root, command, timeoutMs, git: decision.git }
+    const journal = workspaceUndoStore(appRoot, owner, team, chat)
+    const key = `command-v1-${requestId}`
+    const check = async (stop: AbortSignal) => {
+      stop.throwIfAborted()
+      await host.recheck(stop)
+      stop.throwIfAborted()
+      if (
+        !isDeepStrictEqual(initial, host.authority()) ||
+        !isDeepStrictEqual(binding(root), folder)
+      )
+        refuse()
+    }
+
+    pending.add(requestId)
+    try {
+      if ((await journal.get(key)) !== null) return refuse()
+
+      return await planWorkspaceCommand(directory, request, signal, async (stop) => {
+        await check(stop)
+        if (decision.decision === 'ask') {
+          const timeout = AbortSignal.any([stop, AbortSignal.timeout(45000)])
+          const answer = await host.approve({ ...card }, timeout)
+
+          if (timeout.aborted || answer?.owner !== owner || answer.hash !== card.hash)
+            return refuse()
+        }
+        await check(stop)
+        await journal.set(key, card.hash)
+        if ((await journal.get(key)) !== card.hash) return refuse()
+        await check(stop)
+        const cancel = new AbortController()
+        const live = AbortSignal.any([cancel.signal, stop])
+        let checking = false
+        const timer = setInterval(() => {
+          if (checking) return
+          checking = true
+          void check(live)
+            .catch(() => cancel.abort())
+            .finally(() => {
+              checking = false
+            })
+        }, 1000)
+
+        try {
+          host.report({ ...card, state: 'running', cancel: () => cancel.abort() })
+          const result = await runWorkspaceCommand({
+            root,
+            command,
+            timeoutMs,
+            signal: live,
+            expected: folder,
+          })
+
+          await check(live)
+          host.markExternal()
+          const output = host.safeOutput(result.stdout + result.stderr)
+
+          if (output === null) return refuse()
+          host.report({ ...card, state: 'completed', exitCode: result.exitCode })
+
+          return { output, exitCode: result.exitCode, truncated: false }
+        } catch {
+          host.report({ ...card, state: 'stopped' })
+
+          return refuse()
+        } finally {
+          clearInterval(timer)
+          cancel.abort()
+        }
+      })
+    } finally {
+      pending.delete(requestId)
+    }
+  }
+
+  return { run }
+}

@@ -7224,6 +7224,7 @@
   "This collection is not sharded.": "このコレクションはシャーディングされていません。",
   "This command can run code from the project. Approve only commands and projects you trust.\n\n{command}": "このコマンドはプロジェクトのコードを実行できます。信頼できるコマンドとプロジェクトだけを承認してください。\n\n{command}",
   "This command reached 3 automatic restarts in 60 seconds. Restart it manually to try again.": "このコマンドは 60 秒間に 3 回自動再起動しました。再試行するには手動で再起動してください。",
+  "This command runs with your access on this computer. Git commands may run repository hooks.": "このコマンドはこのコンピューターであなたの権限で実行されます。Git コマンドはリポジトリのフックを実行する場合があります。",
   "This computer": "このコンピュータ",
   "This computer is connected": "このコンピュータは接続されています",
   "This computer is controlled from your phone": "このコンピュータはスマートフォンから操作されています",

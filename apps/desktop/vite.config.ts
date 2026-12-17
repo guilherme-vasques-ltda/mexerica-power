@@ -74,6 +74,9 @@ export default defineConfig(({ command }) => ({
         vite: {
           // The usage-analytics project key is a build option; without it none is sent.
           define: {
+            __MEXERICA_TERMINAL_TEST__: JSON.stringify(
+              process.env.MEXERICA_TERMINAL_TEST_BUILD === '1',
+            ),
             __MEXERICA_WORKSPACE_TEST__: JSON.stringify(
               process.env.MEXERICA_WORKSPACE_TEST_BUILD === '1',
             ),
