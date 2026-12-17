@@ -212,6 +212,16 @@ describe('resolveSessionReplyQuote', () => {
     expect(isQuoteAdherentToOriginal('Check latency\nCheck quota', tableParts)).toBe(true)
     expect(isQuoteAdherentToOriginal('sa-east-1\tAPI Gateway', tableParts)).toBe(false)
     expect(isQuoteAdherentToOriginal('Check quota\nCheck latency', tableParts)).toBe(false)
+    expect(
+      isQuoteAdherentToOriginal('A\t10', [
+        { type: 'text', text: '| Name | Total |\n|---|---|\n| A | 10 |' },
+      ]),
+    ).toBe(true)
+    expect(
+      isQuoteAdherentToOriginal('the\nmeeting ran long', [
+        { type: 'text', text: 'We went to the store. Then the\nmeeting ran long.' },
+      ]),
+    ).toBe(true)
 
     await agentMessages().insertOne({
       sessionId: 'channel-1',

@@ -556,6 +556,11 @@ test('runDispatchTurn calls onSendFailed when aborted at early validation guards
     messages: [],
     readOnly: true,
   })
+  const writableTab = context({
+    id: 'ok-tab',
+    sessionId: 'ok-sess',
+    messages: [],
+  })
 
   await runDispatchTurn(
     {
@@ -580,6 +585,34 @@ test('runDispatchTurn calls onSendFailed when aborted at early validation guards
     'With file',
     ['/fixtures/a.txt'],
   )
+  await runDispatchTurn(
+    {
+      ...writableTab.ctx,
+      confirmedCrop: {
+        chat: 'wrong-sess',
+        part: { type: 'transfer-upload', status: 'ready', groupId: 'g1', files: [] },
+        accepted: () => undefined,
+      },
+      onSendFailed: () => {
+        failures++
+      },
+    },
+    'ok-tab',
+    'Mismatched crop',
+    [],
+  )
+  await runDispatchTurn(
+    {
+      ...writableTab.ctx,
+      outbox: { id: 'out-1', scope: 's1', sessionId: 'wrong-sess' },
+      onSendFailed: () => {
+        failures++
+      },
+    },
+    'ok-tab',
+    'Mismatched outbox',
+    [],
+  )
 
-  assert.equal(failures, 2)
+  assert.equal(failures, 4)
 })

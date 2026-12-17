@@ -168,17 +168,5 @@ export function isQuoteAdherentToOriginal(
   }
   if (!orig.compact) return false
 
-  let searchFrom = 0
-
-  for (const piece of pieces) {
-    if (!piece.compact) continue
-    const found = orig.compact.indexOf(piece.compact, searchFrom)
-
-    // Require strict contiguity from the second non-empty piece onward so line
-    // breaks cannot bridge across omitted words such as negations.
-    if (found === -1 || (searchFrom > 0 && found !== searchFrom)) return false
-    searchFrom = found + piece.compact.length
-  }
-
-  return true
+  return orig.compact.includes(pieces.map((piece) => piece.compact).join(''))
 }
