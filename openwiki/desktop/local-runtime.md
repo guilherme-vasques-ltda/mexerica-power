@@ -37,6 +37,10 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/chrome-agent/channels.ts
   - id: openwiki-source-c57b5a1a8bcf06c3fea85001
     resource: repo://apps/desktop/electron/main/mexerica/chrome-agent/sessions.test.ts
+  - id: openwiki-source-9b6295e4c1fd987b58e95525
+    resource: repo://apps/desktop/electron/main/mexerica/engine/catalog-models.ts
+  - id: openwiki-source-786675a9387180a98593cbae
+    resource: repo://apps/desktop/electron/main/mexerica/engine/catalog.test.ts
   - id: openwiki-source-8b38cc7e3923515434a0ac92
     resource: repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts
   - id: openwiki-source-e09c2f82a1807f6c8856e778
@@ -185,6 +189,10 @@ direct profile appears as connection 1 with its stored credentials and runtime
 ID unchanged. Renaming changes only the label. Rotating a key keeps the
 profile and model. Adding or deleting a connection creates or removes a
 separate profile. Mexerica AI stays a single managed connection.
+
+Each connection keeps its own list of visible models. The owner can search
+the provider's models and choose which ones appear for that connection, without
+changing the other connections of the same provider.
 
 When the server advertises profile switching, the owner can move an idle Bot
 between direct profiles on the same computer without moving its conversation

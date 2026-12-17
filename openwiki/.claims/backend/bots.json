@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/bots.ts",
-          "version": "repo-file-v1:sha256:d30a66e7dd8beee18dd6c05cc2b6bf567439bbd25bbca393364f4200bd715464"
+          "version": "repo-file-v1:sha256:af7894d1cff14d454864a8e7b97bd1a2050e631bac036fdc886f815047a05ffc"
         }
       ]
     },
@@ -122,7 +122,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:c4c2d88fe33b025a29c60f11b7c254ce437d56a65698261cbffd28a0596832dc"
+          "version": "repo-file-v1:sha256:910cba52962258f39fbe69368b4ac46f71178aec0135d2c487e363fbfe6c3300"
         }
       ]
     },
@@ -198,11 +198,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/db/conversations.ts",
-          "version": "repo-file-v1:sha256:78babd2ba05d8216f278237607f0132dd8f2f9d499e9ddf689f7fa5e3ca2f519"
+          "version": "repo-file-v1:sha256:88096ecfb2221e248c1dd4a878cae785d90c905a656e92e135faeb2d716bc129"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/bots.ts",
-          "version": "repo-file-v1:sha256:d30a66e7dd8beee18dd6c05cc2b6bf567439bbd25bbca393364f4200bd715464"
+          "version": "repo-file-v1:sha256:af7894d1cff14d454864a8e7b97bd1a2050e631bac036fdc886f815047a05ffc"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/mexeriquinhas.ts",
@@ -339,6 +339,16 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/connection-policy-view.test.ts",
           "version": "repo-file-v1:sha256:2379379bed8acaed96a0924275a8a6bd79e42d9c4abd02c60337b055d1c2aa22"
+        }
+      ]
+    },
+    {
+      "id": "claim_6dd5f895bbc90d36ea93a8bf7da1c593",
+      "statement": "createBot stores a Bot as a conversation shell owned by its creator before any message, resolving its runtime, avatar, starter instructions and credential access (its owner's default for a person's Bot, the maker agent's selection for an agent's Bot) and setting its permission mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/bots.ts",
+          "version": "repo-file-v1:sha256:af7894d1cff14d454864a8e7b97bd1a2050e631bac036fdc886f815047a05ffc"
         }
       ]
     }
