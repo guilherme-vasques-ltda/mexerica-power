@@ -650,10 +650,9 @@ async fn ambient_consumer_loop(
                 reactions,
                 false, // other_bot_present
                 None,  // no streaming recipient
-                session_guard.as_ref(),
+                session_guard,
             )
             .await;
-        drop(session_guard);
         match prompt_result {
             Ok(()) => {
                 debug!(channel_id = %crate::redact::redact_session_ids(&channel_id), "ambient flush dispatched");

@@ -350,8 +350,16 @@ impl SessionActivity {
         (!tail.is_empty()).then(|| tail.iter().cloned().collect::<Vec<_>>().join("\n"))
     }
 
+    fn clear_all_pending_approvals(&self) {
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.pending_approvals = 0;
+        self.prompt_permission_wait_ms.store(0, Ordering::Release);
+        self.agent_permission_wait_ms.store(0, Ordering::Release);
+    }
+
     fn mark_connection_ended(&self) {
         self.connection_ended.store(true, Ordering::Release);
+        self.clear_all_pending_approvals();
         self.execution.set("interrupted");
     }
 
@@ -845,6 +853,8 @@ pub(crate) async fn run_reader_loop_with_state<R>(
         // prompt: the background listener was reclaimed along with the turn.
         // A closed channel returns the unsent message, so the fallback costs
         // nothing on the hot path and never duplicates a delivery.
+        let is_permission_request =
+            msg.method.as_deref() == Some("session/request_permission") && msg.id.is_some();
         let msg = match current_notification_sender(&notify_tx).await {
             Some(tx) => match tx.send(msg).await {
                 Ok(()) => continue,
@@ -852,8 +862,15 @@ pub(crate) async fn run_reader_loop_with_state<R>(
             },
             None => msg,
         };
-        if let Some(tx) = current_notification_sender(&idle_notify_tx).await {
-            let _ = tx.send(msg).await;
+        let delivered = if let Some(tx) = current_notification_sender(&idle_notify_tx).await {
+            tx.send(msg).await.is_ok()
+        } else {
+            false
+        };
+        if !delivered && is_permission_request {
+            if let Some(activity) = &execution {
+                activity.clear_pending_approval();
+            }
         }
     }
 
@@ -985,13 +1002,33 @@ pub(crate) fn baseline_command(
 
 /// Agent groups signalled and not yet gone. openab waits for them before it exits: an agent
 /// still stopping keeps writing into its home, which the host deletes once openab is gone (#5383).
-#[cfg(unix)]
 static STOPPING: std::sync::Mutex<Vec<std::thread::JoinHandle<()>>> =
     std::sync::Mutex::new(Vec::new());
 
+fn track_stopping_thread(stopping: std::thread::JoinHandle<()>) {
+    let mut all = STOPPING.lock().unwrap_or_else(|e| e.into_inner());
+    all.retain(|handle| !handle.is_finished());
+    all.push(stopping);
+}
+
+#[cfg(windows)]
+fn run_windows_taskkill(pgid: i32) -> bool {
+    use std::os::windows::process::CommandExt;
+    // No process groups to signal: end the whole tree, since codex-acp runs Codex under cmd.exe
+    // and a Codex left running keeps the session's thread, so restoring it fails (#3371).
+    std::process::Command::new("taskkill")
+        .args(["/T", "/F", "/PID", &pgid.to_string()])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .status()
+        .is_ok()
+}
+
 /// SIGTERM → SIGKILL a process group, for the agent connection's teardown.
-/// Uses std::thread (not tokio::spawn) so SIGKILL fires even during
-/// runtime shutdown or panic unwinding.
+/// Uses std::thread (not tokio::spawn) so SIGKILL/taskkill fires even during
+/// runtime shutdown or panic unwinding without blocking an async worker in Drop.
 pub(crate) fn kill_process_group(pgid: i32) {
     if pgid <= 0 {
         return;
@@ -1009,22 +1046,14 @@ pub(crate) fn kill_process_group(pgid: i32) {
                 group_gone_within(pgid, std::time::Duration::from_millis(1500));
             }
         });
-        let mut all = STOPPING.lock().unwrap_or_else(|e| e.into_inner());
-        all.retain(|handle| !handle.is_finished());
-        all.push(stopping);
+        track_stopping_thread(stopping);
     }
-    // No process groups to signal: end the whole tree, since codex-acp runs Codex under cmd.exe
-    // and a Codex left running keeps the session's thread, so restoring it fails (#3371).
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
-        let _ = std::process::Command::new("taskkill")
-            .args(["/T", "/F", "/PID", &pgid.to_string()])
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
-            .status();
+        let stopping = std::thread::spawn(move || {
+            let _ = run_windows_taskkill(pgid);
+        });
+        track_stopping_thread(stopping);
     }
 }
 
@@ -1046,44 +1075,50 @@ fn group_gone_within(pgid: i32, limit: std::time::Duration) -> bool {
 
 /// Synchronously SIGTERM → wait → SIGKILL → wait a process group until it exits.
 /// Intended for blocking threads (`tokio::task::spawn_blocking`) during proactive
-/// hibernation so an immediate `session/load` resume never races with a still-exiting
-/// CLI holding its session lock.
-pub(crate) fn kill_process_group_blocking(pgid: i32) {
+/// hibernation or lost-session retry so an immediate `session/load` resume never
+/// races with a still-exiting CLI holding its session lock.
+/// Returns `true` when the process group is confirmed gone.
+pub(crate) fn kill_process_group_blocking(pgid: i32) -> bool {
     if pgid <= 0 {
-        return;
+        return true;
     }
     #[cfg(unix)]
     {
         unsafe {
             libc::kill(-pgid, libc::SIGTERM);
         }
-        if !group_gone_within(pgid, std::time::Duration::from_millis(1500)) {
-            unsafe {
-                libc::kill(-pgid, libc::SIGKILL);
-            }
-            group_gone_within(pgid, std::time::Duration::from_millis(1500));
+        if group_gone_within(pgid, std::time::Duration::from_millis(1500)) {
+            return true;
         }
+        unsafe {
+            libc::kill(-pgid, libc::SIGKILL);
+        }
+        group_gone_within(pgid, std::time::Duration::from_millis(1500))
     }
     #[cfg(windows)]
     {
-        kill_process_group(pgid);
+        run_windows_taskkill(pgid)
     }
 }
 
 /// Wait on a blocking thread for an already-signalled process group to exit.
-pub(crate) fn wait_process_group_exit(pgid: i32) {
+/// Returns `true` when the process group is confirmed gone.
+pub(crate) fn wait_process_group_exit(pgid: i32) -> bool {
     if pgid <= 0 {
-        return;
+        return true;
     }
     #[cfg(unix)]
     {
-        group_gone_within(pgid, std::time::Duration::from_millis(3200));
+        group_gone_within(pgid, std::time::Duration::from_millis(3200))
+    }
+    #[cfg(windows)]
+    {
+        run_windows_taskkill(pgid)
     }
 }
 
 /// Blocks until every agent group signalled so far has exited.
 pub fn wait_for_stopping_agents() {
-    #[cfg(unix)]
     for stopping in std::mem::take(&mut *STOPPING.lock().unwrap_or_else(|e| e.into_inner())) {
         let _ = stopping.join();
     }
@@ -1730,15 +1765,18 @@ impl AcpConnection {
 
     /// Synchronously terminate this connection and wait for its child process
     /// group to exit and be reaped. Call from `tokio::task::spawn_blocking`.
-    pub(crate) fn terminate_blocking(mut self) {
+    /// Returns `true` when the child process group is confirmed gone.
+    pub(crate) fn terminate_blocking(mut self) -> bool {
         self.activity.mark_connection_ended();
         if let Some(handle) = self._stderr_handle.take() {
             handle.abort();
         }
-        if let Some(pgid) = self.child_pgid.take() {
-            kill_process_group_blocking(pgid);
-        }
+        let exited = match self.child_pgid.take() {
+            Some(pgid) => kill_process_group_blocking(pgid),
+            None => true,
+        };
         drop(self);
+        exited
     }
 
     /// Kill the entire process group: SIGTERM → SIGKILL, once per connection.
@@ -2916,6 +2954,69 @@ mod reader_loop_tests {
         handle.await.unwrap();
         assert!(next_rx.recv().await.is_none());
         assert!(activity.connection_ended());
+    }
+
+    #[tokio::test]
+    async fn reader_loop_clears_pending_approval_on_undelivered_drop_and_eof() {
+        let perm_frame = b"{\"jsonrpc\":\"2.0\",\"id\":42,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"sess_1\",\"options\":[]}}\n";
+
+        // Case 1: permission request arrives with no active or idle subscriber.
+        // Dropping the frame without a recipient must clear pending approval immediately.
+        let (mut writer1, reader1) = duplex(8192);
+        let activity1 = Arc::new(super::SessionActivity::new());
+        let handle1 = tokio::spawn(super::run_reader_loop_with_state(
+            reader1,
+            Arc::new(Mutex::new(HashMap::new())),
+            Arc::new(Mutex::new(None)),
+            Arc::new(Mutex::new(None)),
+            Some(activity1.clone()),
+            None,
+        ));
+        writer1.write_all(perm_frame).await.unwrap();
+        // Send a second harmless frame and wait briefly so the first frame has been processed.
+        writer1
+            .write_all(b"{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{}}\n")
+            .await
+            .unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while activity1.autonomous_activity_age().is_none() {
+            assert!(std::time::Instant::now() < deadline);
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        assert!(
+            !activity1.has_pending_approval(),
+            "undelivered permission request must not leak pending approval"
+        );
+        drop(writer1);
+        handle1.await.unwrap();
+
+        // Case 2: permission request IS delivered, then connection hits EOF before approval resolves.
+        let (mut writer2, reader2) = duplex(8192);
+        let activity2 = Arc::new(super::SessionActivity::new());
+        let (idle_tx, mut idle_rx) = mpsc::channel(ACP_NOTIFICATION_CAPACITY);
+        let handle2 = tokio::spawn(super::run_reader_loop_with_state(
+            reader2,
+            Arc::new(Mutex::new(HashMap::new())),
+            Arc::new(Mutex::new(None)),
+            Arc::new(Mutex::new(Some(idle_tx))),
+            Some(activity2.clone()),
+            None,
+        ));
+        writer2.write_all(perm_frame).await.unwrap();
+        let delivered = idle_rx.recv().await.expect("permission frame delivered");
+        assert_eq!(
+            delivered.method.as_deref(),
+            Some("session/request_permission")
+        );
+        assert!(activity2.has_pending_approval());
+
+        drop(writer2);
+        handle2.await.unwrap();
+        assert!(activity2.connection_ended());
+        assert!(
+            !activity2.has_pending_approval(),
+            "EOF must clear open pending approvals so capacity is never leaked"
+        );
     }
 }
 

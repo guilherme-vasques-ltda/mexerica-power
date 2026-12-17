@@ -188,8 +188,8 @@ pub trait DispatchTarget: Send + Sync + 'static {
         recipient: Option<(String, String)>,
     ) -> Result<()>;
 
-    /// Drive one ACP turn while holding an optional [`SessionGuard`] returned
-    /// by [`Self::ensure_session_guarded`].
+    /// Drive one ACP turn while taking ownership of an optional [`SessionGuard`]
+    /// returned by [`Self::ensure_session_guarded`].
     #[allow(clippy::too_many_arguments)]
     async fn stream_prompt_blocks_guarded(
         &self,
@@ -200,7 +200,7 @@ pub trait DispatchTarget: Send + Sync + 'static {
         reactions: Arc<StatusReactionController>,
         other_bot_present: bool,
         recipient: Option<(String, String)>,
-        _session_guard: Option<&SessionGuard>,
+        _session_guard: Option<SessionGuard>,
     ) -> Result<()> {
         self.stream_prompt_blocks(
             adapter,
@@ -296,7 +296,7 @@ impl DispatchTarget for AdapterRouter {
         reactions: Arc<StatusReactionController>,
         other_bot_present: bool,
         recipient: Option<(String, String)>,
-        session_guard: Option<&SessionGuard>,
+        session_guard: Option<SessionGuard>,
     ) -> Result<()> {
         AdapterRouter::stream_prompt_blocks_with_guard(
             self,
@@ -938,10 +938,9 @@ async fn dispatch_batch(
             reactions.clone(),
             other_bot_present,
             recipient,
-            session_guard.as_ref(),
+            session_guard,
         )
         .await;
-    drop(session_guard);
 
     // In assistant status mode, all status is conveyed via
     // assistant.threads.setStatus — skip emoji reactions entirely.
