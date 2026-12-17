@@ -99,6 +99,8 @@ sources:
     resource: repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts
   - id: openwiki-source-53e300431cbbb78a0982feaa
     resource: repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts
+  - id: openwiki-source-9963ed045c9ac3b69cedbec2
+    resource: repo://apps/desktop/src/components/channels/chatBubble.test.ts
   - id: openwiki-source-cdde052e214c623ba6cdba59
     resource: repo://apps/desktop/src/components/channels/toolApprovals.test.ts
   - id: openwiki-source-0193b9c5bf62da40c7280a6b
@@ -125,6 +127,8 @@ sources:
     resource: repo://apps/desktop/src/lib/sessionHistory.test.ts
   - id: openwiki-source-64af8ba8697f5dc2ae0b29b0
     resource: repo://apps/desktop/src/lib/sessionHistory.ts
+  - id: openwiki-source-425345c3261050d8305c60d7
+    resource: repo://apps/desktop/src/lib/themeContrast.test.ts
   - id: openwiki-source-49615844b2f6d189d3083808
     resource: repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts
   - id: openwiki-source-33a82ce2e31e232e9c89f3bb
@@ -201,6 +205,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx
   - id: openwiki-source-4da64b1a648b2c18b9943db2
     resource: repo://apps/desktop/src/mexerica/theme/classic.test.ts
+  - id: openwiki-source-6686f13d921d8ff1c22b1300
+    resource: repo://apps/desktop/src/mexerica/theme/lightPalette.ts
   - id: openwiki-source-b539a1687a4003ae1bf84043
     resource: repo://apps/desktop/src/mexerica/theme/states.css
   - id: openwiki-source-6bdc5ccc5bd2e58e34159f21
@@ -386,6 +392,11 @@ mode. Mexerica is the default. Classic uses Porcelain in light mode and
 Graphite in dark mode. Desktop applies the saved choice before first paint.
 If storage refuses a change, the window still applies it and warns that it
 could not be saved.
+
+Mexerica Light overrides the shared light palette with pale gray surfaces
+and white sheets. Task and Bot chats use peach outgoing message bubbles.
+These overrides do not apply to Classic or dark mode. Contrast tests cover
+chat text, sidebar states and keyboard focus.
 
 Projects and Plugins use separate theme colors for state labels and graphics.
 Contrast tests check task text across resting, hovered and selected states

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5be3a51dc39092dcf8d34a2a90a62ff2a3945cd8b0c8db404788ea7ef2704d0a",
+  "pageVersion": "sha256:8c36d66074dd8324ea99655597444aeabe080a2c70fb986fdb344ece96e3b31b",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -723,6 +723,24 @@
         {
           "resource": "repo://apps/desktop/src/components/session-search/useSearchResults.test.ts",
           "version": "repo-file-v1:sha256:6e1bee3270522e7e5675b3f6c89faa4e528cf7aad72cfa1a1ccfbe1e00726a77"
+        }
+      ]
+    },
+    {
+      "id": "claim_eef00a5b7a1356e7446f9c9390edadb3",
+      "statement": "Mexerica Light overrides shared light colors and uses peach outgoing bubbles in Task and Bot chats, separately from Classic and dark mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/theme/lightPalette.ts",
+          "version": "repo-file-v1:sha256:34cd517c3da36553a25cf291182b2a2e442d37a39b499bb238aecdfc7fdc5295"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/chatBubble.test.ts",
+          "version": "repo-file-v1:sha256:f83cc01c035471f3a05f8168a3cd8e6b42a91e9cf5a4e8db8d77217db688f1c2"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/themeContrast.test.ts",
+          "version": "repo-file-v1:sha256:c9cb4b06d3c4b6407e6a3d0176eea2c8d53f527e2165298e0f89dce4cff8f1b8"
         }
       ]
     }
