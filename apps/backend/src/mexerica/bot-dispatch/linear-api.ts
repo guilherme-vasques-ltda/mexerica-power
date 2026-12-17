@@ -25,6 +25,8 @@ const ISSUE_LOOKUP_QUERY =
   'query MexericaBotDispatchIssue($id: String!) { issue(id: $id) { id identifier title url state { name type } } }'
 const COMMENT_CREATE_MUTATION =
   'mutation MexericaBotDispatchComment($issueId: String!, $body: String!) { commentCreate(input: { issueId: $issueId, body: $body }) { success comment { id } } }'
+const ISSUE_COMMENTS_QUERY =
+  'query MexericaBotDispatchComments($id: String!) { issue(id: $id) { comments(last: 30) { nodes { id body } } } }'
 const TRANSIENT_LINEAR_ERROR = /\b(429|500|502|503|504)\b|rate limit|timeout|network|fetch/i
 
 export async function findLinearTeamsByOrganization(
@@ -76,6 +78,18 @@ export async function fetchLinearIssueSnapshot(
   }
 }
 
+export type LinearCommentCreateResponse = {
+  commentCreate?: { success?: boolean; comment?: { id?: string } | null }
+}
+
+export function parseLinearCommentCreateResult(result: LinearCommentCreateResponse): string {
+  if (result.commentCreate?.success !== true || !result.commentCreate.comment?.id) {
+    throw new BotDispatchTransientError('Linear commentCreate did not confirm comment creation')
+  }
+
+  return result.commentCreate.comment.id
+}
+
 export async function postLinearConfirmationComment(
   teamId: ObjectId,
   binding: LinearWorkspaceBinding,
@@ -84,21 +98,45 @@ export async function postLinearConfirmationComment(
 ): Promise<string | undefined> {
   try {
     const result = await withLinearAccessToken(teamId, binding, (token) =>
-      linearGraphql<{ commentCreate: { success: boolean; comment?: { id?: string } | null } }>(
-        token,
-        COMMENT_CREATE_MUTATION,
-        { issueId, body },
-      ),
+      linearGraphql<LinearCommentCreateResponse>(token, COMMENT_CREATE_MUTATION, { issueId, body }),
     )
 
-    return result.commentCreate.comment?.id
+    return parseLinearCommentCreateResult(result)
   } catch (error) {
+    if (error instanceof BotDispatchTransientError) throw error
     const message = error instanceof Error ? error.message : String(error)
 
     if (TRANSIENT_LINEAR_ERROR.test(message)) {
       throw new BotDispatchTransientError(message)
     }
     throw error
+  }
+}
+
+export async function findLinearConfirmationComment(
+  teamId: ObjectId,
+  binding: LinearWorkspaceBinding,
+  issueId: string,
+  marker: string,
+): Promise<string | undefined> {
+  try {
+    const result = await withLinearAccessToken(teamId, binding, (token) =>
+      linearGraphql<{
+        issue?: { comments?: { nodes?: { id?: string; body?: string | null }[] } | null } | null
+      }>(token, ISSUE_COMMENTS_QUERY, { id: issueId }),
+    )
+    const nodes = result.issue?.comments?.nodes ?? []
+    const match = nodes.find((node) => typeof node.body === 'string' && node.body.includes(marker))
+
+    return match?.id
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+
+    if (TRANSIENT_LINEAR_ERROR.test(message)) {
+      throw new BotDispatchTransientError(message)
+    }
+
+    return undefined
   }
 }
 

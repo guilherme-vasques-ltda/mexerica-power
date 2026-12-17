@@ -3,6 +3,11 @@ import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
 import { noteBergaResourceEvent } from '@/mexerica/berga/brief-signals'
+import {
+  formatFencedResourceBatch,
+  isBotResourceBatch,
+  recordResourceBatchReceipts,
+} from '@/mexerica/bot-dispatch/resource-guard'
 
 import { executeConversationTurn } from './conversation-turn'
 import { relatedQuestionsNote } from './db/pending-decision'
@@ -29,9 +34,10 @@ export async function executeResourceBatch(batch: ResourceTurn[], notify = notif
 
   for (const data of batch) {
     if (data.sessionId !== owner.sessionId) throw new Error('Mixed resource sessions')
-    if (!checked.has(data.resourceId))
-      checked.set(data.resourceId, await authorizedResourceTurn(data))
-    const authorized = checked.get(data.resourceId)
+    const cacheKey = `${data.resourceId}:${data.actorUserId ?? ''}:${data.automated ? '1' : '0'}`
+
+    if (!checked.has(cacheKey)) checked.set(cacheKey, await authorizedResourceTurn(data))
+    const authorized = checked.get(cacheKey)
 
     if (authorized) events.push({ ...authorized, data })
   }
@@ -40,13 +46,16 @@ export async function executeResourceBatch(batch: ResourceTurn[], notify = notif
   if (!first) return
   const { conversation, resource } = first
   const single = events.length === 1
-  const summary = events
-    .map(
-      ({ data, resource: link }) =>
-        (single ? data.summary : link.url + ' — ' + data.summary) +
-        relatedQuestionsNote(conversation, link.id, 'resource'),
-    )
-    .join('\n')
+  const botBatch = isBotResourceBatch(conversation, events)
+  const summary = botBatch
+    ? formatFencedResourceBatch(conversation, events)
+    : events
+        .map(
+          ({ data, resource: link }) =>
+            (single ? data.summary : link.url + ' — ' + data.summary) +
+            relatedQuestionsNote(conversation, link.id, 'resource'),
+        )
+        .join('\n')
 
   // Mexerica: the owner's private brief groups this authorized change into one card per PR.
   await noteBergaResourceEvent(conversation, resource)
@@ -63,8 +72,9 @@ export async function executeResourceBatch(batch: ResourceTurn[], notify = notif
       conversation,
       summary,
       'agent.resource',
-      systemSender('github', 'GitHub', single ? resource.url : undefined),
+      systemSender('github', 'GitHub', !botBatch && single ? resource.url : undefined),
     )
+    await recordResourceBatchReceipts(conversation, events)
   } catch (error) {
     if (!(error instanceof AppError && error.code === 'runtime_not_found')) throw error
 

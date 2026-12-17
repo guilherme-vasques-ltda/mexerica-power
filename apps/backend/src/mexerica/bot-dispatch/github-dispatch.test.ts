@@ -6,7 +6,7 @@ import { renderAttributedMessage } from '@/lib/agent/message-metadata'
 import { isGithubRateLimitResponse } from './github-api'
 import { dispatchGithubBotWebhook } from './github-dispatch'
 import { BotDispatchTransientError, buildDeliveryKey } from './idempotency'
-import { formatConfirmationComment, MEXERICA_DISPATCH_MARKER } from './parser'
+import { formatConfirmationComment, MEXERICA_DISPATCH_MARKER_PREFIX } from './parser'
 import { MAX_TOTAL_PROMPT_CHARS } from './prompt'
 import { canonicalGithubDeliveryMessageId } from './resource-guard'
 
@@ -39,6 +39,7 @@ type DeliveryRecord = {
   sessionId?: string
   confirmationState?: 'none' | 'claiming' | 'posted'
   confirmationLeaseToken?: string
+  confirmationAttempted?: true
 }
 
 type HarnessState = {
@@ -49,6 +50,9 @@ type HarnessState = {
   verifiedActorUserId: string | null
   credentialAllowed: boolean
   commentMode: 'ok' | 'permanent_error' | 'transient_error'
+  markConfirmedThrows: boolean
+  renewLeaseAllowed: boolean
+  markDispatchedAllowed: boolean
   turnThrows: boolean
   deliveries: Map<string, DeliveryRecord>
   reservedSessions: Map<string, AgentConversation>
@@ -60,6 +64,7 @@ type HarnessState = {
     metadata: unknown
   }[]
   postedComments: {
+    id: string
     installationId: number
     repository: string
     issueNumber: number
@@ -92,14 +97,21 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<GithubDispa
 
       return Promise.resolve(existing ? [existing.sessionId] : [])
     },
+    findExistingComment: (_id, _repo, _num, marker) => {
+      const match = state.postedComments.find((entry) => entry.body.includes(marker))
+
+      return Promise.resolve(match?.id)
+    },
     postComment: (installationId, repository, issueNumber, body) => {
       if (state.commentMode === 'permanent_error') return Promise.reject(new Error('403 Forbidden'))
       if (state.commentMode === 'transient_error') {
         return Promise.reject(new BotDispatchTransientError('GitHub 502'))
       }
-      state.postedComments.push({ installationId, repository, issueNumber, body })
+      const id = `gh-comment-${String(state.postedComments.length + 1)}`
 
-      return Promise.resolve(`gh-comment-${String(state.postedComments.length)}`)
+      state.postedComments.push({ id, installationId, repository, issueNumber, body })
+
+      return Promise.resolve(id)
     },
     claimConfirmation: (key) => {
       const row = state.deliveries.get(buildDeliveryKey(key))
@@ -107,14 +119,19 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<GithubDispa
       if (row?.status !== 'dispatched' || row.confirmationState !== 'none') {
         return Promise.resolve({ kind: 'skip' })
       }
+      const needsReconcile = Boolean(row.confirmationAttempted)
       const leaseToken = `conf-${String(++tokenSeq)}`
 
       row.confirmationState = 'claiming'
       row.confirmationLeaseToken = leaseToken
+      row.confirmationAttempted = true
 
-      return Promise.resolve({ kind: 'claimed', leaseToken })
+      return Promise.resolve({ kind: 'claimed', leaseToken, needsReconcile })
     },
     markConfirmed: (key, leaseToken, commentId) => {
+      if (state.markConfirmedThrows) {
+        return Promise.reject(new BotDispatchTransientError('Mongo write timeout'))
+      }
       const row = state.deliveries.get(buildDeliveryKey(key))
 
       if (row?.confirmationState === 'claiming' && row.confirmationLeaseToken === leaseToken) {
@@ -164,6 +181,12 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<GithubDispa
 
         return Promise.resolve({ kind: 'claimed', leaseToken })
       },
+      renewLease: (key, leaseToken) => {
+        if (!state.renewLeaseAllowed) return Promise.resolve(false)
+        const row = state.deliveries.get(buildDeliveryKey(key))
+
+        return Promise.resolve(row?.status === 'pending' && row.leaseToken === leaseToken)
+      },
       releaseDelivery: (key, leaseToken) => {
         const digest = buildDeliveryKey(key)
         const row = state.deliveries.get(digest)
@@ -175,6 +198,7 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<GithubDispa
         return Promise.resolve()
       },
       markDispatched: (key, sessionId, leaseToken) => {
+        if (!state.markDispatchedAllowed) return Promise.resolve(false)
         const digest = buildDeliveryKey(key)
         const row = state.deliveries.get(digest)
 
@@ -245,6 +269,9 @@ beforeEach(() => {
     verifiedActorUserId: OWNER_ID,
     credentialAllowed: true,
     commentMode: 'ok',
+    markConfirmedThrows: false,
+    renewLeaseAllowed: true,
+    markDispatchedAllowed: true,
     turnThrows: false,
     deliveries: new Map(),
     reservedSessions: new Map(),
@@ -407,7 +434,7 @@ describe('GitHub bot dispatch — lease idempotency, retries, and anti-loop', ()
     expect(r2.handledSessionIds.has('work-1')).toBe(true)
     expect(state.startedTurns).toHaveLength(1)
     expect(state.postedComments).toHaveLength(1)
-    expect(state.postedComments[0]!.body).toContain(MEXERICA_DISPATCH_MARKER)
+    expect(state.postedComments[0]!.body).toContain(MEXERICA_DISPATCH_MARKER_PREFIX)
 
     // Redelivery after actor link is revoked still reports handledSessionIds and starts zero turns.
     const afterRevoke = await dispatchGithubBotWebhook('issue_comment', payload, 'del-retry', {
@@ -469,5 +496,42 @@ describe('GitHub bot dispatch — lease idempotency, retries, and anti-loop', ()
     )
 
     expect(echoBody.skippedReason).toBe('not_actionable')
+  })
+
+  test('fails closed on lost lease (renewLease/markDispatched false) and reconciles existing confirmation comment after receipt failure', async () => {
+    const payload = {
+      ...baseRepo,
+      action: 'created',
+      issue: { number: 42, title: 'Lease safety' },
+      comment: { id: 301, body: '@mexerica qa-bot run' },
+    }
+
+    // Lost lease before startTurn aborts without starting a turn.
+    state.renewLeaseAllowed = false
+    await expect(
+      dispatchGithubBotWebhook('issue_comment', payload, 'del-lost-renew', makeDeps()),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+    expect(state.startedTurns).toEqual([])
+
+    // Lost lease at markDispatched throws transient error instead of silently ACKing.
+    state.renewLeaseAllowed = true
+    state.markDispatchedAllowed = false
+    await expect(
+      dispatchGithubBotWebhook('issue_comment', payload, 'del-lost-mark', makeDeps()),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+    expect(state.postedComments).toEqual([])
+
+    // Provider accepts POST, then Mongo receipt write fails: retry reconciles existing comment without reposting!
+    state.markDispatchedAllowed = true
+    state.markConfirmedThrows = true
+    await expect(
+      dispatchGithubBotWebhook('issue_comment', payload, 'del-reconcile', makeDeps()),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+    expect(state.postedComments).toHaveLength(1)
+
+    state.markConfirmedThrows = false
+    await dispatchGithubBotWebhook('issue_comment', payload, 'del-reconcile', makeDeps())
+    expect(state.postedComments).toHaveLength(1)
+    expect(state.ownCommentIds.has('gh-comment-1')).toBe(true)
   })
 })

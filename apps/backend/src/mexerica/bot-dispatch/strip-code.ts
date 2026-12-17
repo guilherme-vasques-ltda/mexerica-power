@@ -4,30 +4,72 @@ import type { Token, Tokens } from 'marked'
 
 export const MAX_PARSE_INPUT_CHARS = 32_768
 export const MEXERICA_DISPATCH_MARKER = '<!-- mexerica:bot-dispatch -->'
+export const MEXERICA_DISPATCH_MARKER_PREFIX = '<!-- mexerica:bot-dispatch'
 
-const HTML_CODE_TAG_PATTERN = /<\/?(code|pre)\b[^>]*>/gi
+const HTML_CODE_TAG_PATTERN = /^<\/?(code|pre)\b/i
 const CONFIRMATION_TEXT_PREFIX = 'Mexerica acionou '
 
 type WalkState = {
   htmlCodeDepth: number
 }
 
+function stripHtmlComments(raw: string): string {
+  let out = ''
+  let pos = 0
+
+  while (pos < raw.length) {
+    const start = raw.indexOf('<!--', pos)
+
+    if (start === -1) return out + raw.slice(pos)
+    out += `${raw.slice(pos, start)} `
+    const end = raw.indexOf('-->', start + 4)
+
+    if (end === -1) return out
+    pos = end + 3
+  }
+
+  return out
+}
+
 function isQuotedMexericaDispatchBlock(token: Tokens.Blockquote): boolean {
   const raw = token.raw
 
-  return raw.includes(MEXERICA_DISPATCH_MARKER) || raw.includes('mexerica://thread/')
+  return raw.includes(MEXERICA_DISPATCH_MARKER_PREFIX) || raw.includes('mexerica://thread/')
 }
 
-function applyHtmlCodeTags(raw: string, state: WalkState): void {
-  for (const match of raw.matchAll(HTML_CODE_TAG_PATTERN)) {
-    const tag = match[0]
+function collectHtmlToken(raw: string, out: string[], state: WalkState): void {
+  const withoutComments = stripHtmlComments(raw)
+  let cursor = 0
 
-    if (tag.startsWith('</')) {
-      state.htmlCodeDepth = Math.max(0, state.htmlCodeDepth - 1)
-    } else if (!tag.endsWith('/>')) {
-      state.htmlCodeDepth += 1
+  while (cursor < withoutComments.length) {
+    const start = withoutComments.indexOf('<', cursor)
+
+    if (start === -1) {
+      if (state.htmlCodeDepth === 0) out.push(withoutComments.slice(cursor))
+      break
     }
+    const end = withoutComments.indexOf('>', start + 1)
+
+    if (end === -1) {
+      if (state.htmlCodeDepth === 0) out.push(withoutComments.slice(cursor))
+      break
+    }
+    if (start > cursor && state.htmlCodeDepth === 0) {
+      out.push(withoutComments.slice(cursor, start))
+    }
+    const tag = withoutComments.slice(start, end + 1)
+
+    if (HTML_CODE_TAG_PATTERN.test(tag)) {
+      if (tag.startsWith('</')) {
+        state.htmlCodeDepth = Math.max(0, state.htmlCodeDepth - 1)
+      } else if (!tag.endsWith('/>')) {
+        state.htmlCodeDepth += 1
+      }
+    }
+    out.push(' ')
+    cursor = end + 1
   }
+  out.push(' ')
 }
 
 function collectTableCellText(
@@ -81,8 +123,7 @@ function collectLeafToken(token: Token, out: string[], state: WalkState): void {
 
 function collectSingleToken(token: Token, out: string[], state: WalkState): void {
   if (token.type === 'html') {
-    applyHtmlCodeTags(token.raw, state)
-    out.push(' ')
+    collectHtmlToken(token.raw, out, state)
 
     return
   }
@@ -142,12 +183,12 @@ export function stripMarkdownCode(text: string): string {
  * and blockquotes. Inline backtick examples or fenced snippets never match.
  */
 export function hasTopLevelDispatchMarker(text: string | null | undefined): boolean {
-  if (!text?.includes(MEXERICA_DISPATCH_MARKER)) return false
+  if (!text?.includes(MEXERICA_DISPATCH_MARKER_PREFIX)) return false
   const bounded = text.slice(0, MAX_PARSE_INPUT_CHARS)
   const tokens = Lexer.lex(bounded)
   const first = tokens.find((token) => token.type !== 'space')
 
-  if (first?.type !== 'html' || !first.raw.includes(MEXERICA_DISPATCH_MARKER)) return false
+  if (first?.type !== 'html' || !first.raw.includes(MEXERICA_DISPATCH_MARKER_PREFIX)) return false
   const out: string[] = []
 
   collectNonCodeTokens(tokens, out, { htmlCodeDepth: 0 })

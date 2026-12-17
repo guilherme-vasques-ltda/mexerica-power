@@ -4,18 +4,20 @@ import { logError, logEvent } from '@/lib/observability'
 import { resolveVerifiedActorUserId } from './auth'
 import {
   checkGithubWritePermission,
+  findGithubConfirmationComment,
   findTeamsForGithubInstallation,
   postGithubConfirmationComment,
 } from './github-api'
 import { parseGithubDispatchEvent } from './github-parse'
 import {
   BotDispatchTransientError,
+  buildConfirmationTag,
   claimBotDispatchConfirmation,
   isOwnDispatchedComment,
   markBotDispatchConfirmed,
   releaseBotDispatchConfirmation,
 } from './idempotency'
-import { formatConfirmationComment, resolveBotByHandle } from './parser'
+import { formatConfirmationComment, formatConfirmationMarker, resolveBotByHandle } from './parser'
 import {
   buildExternalWebhookPrompt,
   dispatchTurnToBot,
@@ -43,6 +45,7 @@ export type GithubDispatchDeps = Pick<
   resolveVerifiedActor: (providerUserId: string, teamId: string) => Promise<string | null>
   listTeamBots: (teamId: string) => Promise<AgentConversation[]>
   findBotResourceSessionIds: typeof findBotResourceSessionIds
+  findExistingComment: typeof findGithubConfirmationComment
   postComment: typeof postGithubConfirmationComment
   turnDeps?: Partial<BotTurnDeps>
 }
@@ -80,6 +83,8 @@ function defaultGithubDeps(): GithubDispatchDeps {
     listTeamBots: (teamId) => listTeamBots(teamId),
     findBotResourceSessionIds: (teamId, bot, resourceKey) =>
       findBotResourceSessionIds(teamId, bot, resourceKey),
+    findExistingComment: (id, repo, num, marker) =>
+      findGithubConfirmationComment(id, repo, num, marker),
     postComment: (id, repo, num, body) => postGithubConfirmationComment(id, repo, num, body),
     claimConfirmation: (key) => claimBotDispatchConfirmation(key),
     markConfirmed: (key, leaseToken, commentId) =>
@@ -114,26 +119,28 @@ async function postGithubConfirmationOnce(args: {
   sessionId: string
 }): Promise<void> {
   const { deps, parsed, deliveryKey, botTitle, sessionId } = args
+  const { installationId, repository, issueNumber } = parsed
   const claim = await deps.claimConfirmation(deliveryKey)
 
   if (claim.kind !== 'claimed') return
-  const commentBody = formatConfirmationComment(botTitle, sessionId)
+  const deliveryTag = buildConfirmationTag(deliveryKey)
+  const marker = formatConfirmationMarker(deliveryTag)
 
   try {
-    const commentId = await deps.postComment(
-      parsed.installationId,
-      parsed.repository,
-      parsed.issueNumber,
-      commentBody,
-    )
+    const existingId = claim.needsReconcile
+      ? await deps.findExistingComment(installationId, repository, issueNumber, marker)
+      : undefined
+    const body = formatConfirmationComment(botTitle, sessionId, deliveryTag)
+    const commentId =
+      existingId ?? (await deps.postComment(installationId, repository, issueNumber, body))
 
     await deps.markConfirmed(deliveryKey, claim.leaseToken, commentId)
   } catch (error) {
     await deps.releaseConfirmation(deliveryKey, claim.leaseToken).catch(ignoreReleaseError)
     logError('mexerica.bot_dispatch.github.comment_failed', error, {
-      installation_id: parsed.installationId,
-      repository: parsed.repository,
-      issue_number: parsed.issueNumber,
+      installation_id: installationId,
+      repository,
+      issue_number: issueNumber,
       session_id: sessionId,
     })
     if (error instanceof BotDispatchTransientError) throw error

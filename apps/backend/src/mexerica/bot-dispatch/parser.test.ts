@@ -46,16 +46,20 @@ describe('bot-dispatch parser', () => {
       '> ```',
       '',
       '<!-- @mexerica fake-html-comment -->',
+      '<!-- <code> comment must not flip htmlCodeDepth -->',
       '',
       '<code>@mexerica fake-html-code</code>',
       '<PRE class="lang-ts">@mexerica fake-html-pre</PRE>',
       '<code>**@mexerica fake-nested-html-code**</code>',
       'foo<code>bar</code>@mexerica real-boundary',
       '',
-      'Agora sim: @mexerica real-bot!',
+      '<!-- <pre> --> Agora sim: @mexerica real-bot!',
     ].join('\n')
 
     expect(extractMentionHandles(body)).toEqual(['real-boundary', 'real-bot'])
+    expect(extractMentionHandles('<!-- <code> example -->\n\n@mexerica after-comment')).toEqual([
+      'after-comment',
+    ])
     expect(stripMarkdownCode('    @mexerica indented')).not.toContain('indented')
     expect(extractMentionHandles('```\n@mexerica unclosed-fence')).toEqual([])
     expect(extractMentionHandles('<code>@mexerica unclosed-html-code')).toEqual([])
@@ -158,6 +162,11 @@ describe('bot handle resolution', () => {
 
 describe('anti-loop guards and confirmation comment', () => {
   test('detects top-level dispatch marker without silencing human mexerica://thread/ citations', () => {
+    const taggedComment = formatConfirmationComment('QA Bot', 'sess-123', 'abc123def456')
+
+    expect(taggedComment).toContain('<!-- mexerica:bot-dispatch:abc123def456 -->')
+    expect(hasMexericaDispatchMarker(taggedComment)).toBe(true)
+
     const comment = formatConfirmationComment('QA Bot', 'sess-123')
 
     expect(comment).toContain(MEXERICA_DISPATCH_MARKER)

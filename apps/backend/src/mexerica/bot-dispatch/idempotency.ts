@@ -9,6 +9,13 @@ import { setupBotDispatchSessionIndexes } from './session-reservation'
 import type { Collection } from 'mongodb'
 
 export {
+  buildConfirmationTag,
+  claimBotDispatchConfirmation,
+  markBotDispatchConfirmed,
+  releaseBotDispatchConfirmation,
+} from './confirmation-state'
+export type { ClaimConfirmationOutcome } from './confirmation-state'
+export {
   botDispatchSessions,
   buildSessionReservationKey,
   replaceArchivedBotResourceSession,
@@ -38,6 +45,7 @@ export type BotDispatchDeliveryDoc = BotDispatchDeliveryKey & {
   confirmationState?: BotDispatchConfirmationState
   confirmationLeaseToken?: string
   confirmationLeaseExpiresAt?: Date
+  confirmationAttempted?: true
   commentId?: string
   createdAt: Date
   updatedAt: Date
@@ -130,6 +138,39 @@ export async function hasAcceptedDeliveryForSession(
   return Boolean(found)
 }
 
+/**
+ * Record an accepted delivery receipt for each event included in a resource
+ * batch (including secondary events whose own `messageId` is not persisted by
+ * `executeConversationTurn`), so a redelivery through bot-dispatch deduplicates.
+ */
+export async function recordBatchDeliveryReceipt(
+  input: BotDispatchDeliveryKey & { teamId: string; ownerId: string; sessionId: string },
+): Promise<void> {
+  const now = new Date()
+  const _id = buildDeliveryKey(input)
+
+  await botDispatchDeliveries().updateOne(
+    { _id },
+    {
+      $setOnInsert: {
+        _id,
+        provider: input.provider,
+        deliveryId: input.deliveryId,
+        resourceKey: input.resourceKey,
+        botId: input.botId,
+        teamId: input.teamId,
+        ownerId: input.ownerId,
+        sessionId: input.sessionId,
+        status: 'confirmed',
+        confirmationState: 'posted',
+        createdAt: now,
+        updatedAt: now,
+      },
+    },
+    { upsert: true },
+  )
+}
+
 export async function claimBotDispatchDelivery(
   input: BotDispatchDeliveryKey & { teamId: string; ownerId: string },
   now = new Date(),
@@ -169,6 +210,20 @@ export async function claimBotDispatchDelivery(
   return { kind: 'in_flight' }
 }
 
+/** Verify and extend our active lease right before starting a durable turn. */
+export async function renewBotDispatchLease(
+  input: BotDispatchDeliveryKey,
+  leaseToken: string,
+  now = new Date(),
+): Promise<boolean> {
+  const res = await botDispatchDeliveries().updateOne(
+    { _id: buildDeliveryKey(input), status: 'pending', leaseToken },
+    { $set: { leaseExpiresAt: new Date(now.getTime() + LEASE_MS), updatedAt: now } },
+  )
+
+  return res.matchedCount > 0
+}
+
 export async function releaseBotDispatchDelivery(
   input: BotDispatchDeliveryKey,
   leaseToken: string,
@@ -199,79 +254,6 @@ export async function markBotDispatchDispatched(
   )
 
   return res.matchedCount > 0
-}
-
-export type ClaimConfirmationOutcome = { kind: 'claimed'; leaseToken: string } | { kind: 'skip' }
-
-export async function claimBotDispatchConfirmation(
-  input: BotDispatchDeliveryKey,
-  now = new Date(),
-): Promise<ClaimConfirmationOutcome> {
-  const leaseToken = randomUUID()
-  const confirmationLeaseExpiresAt = new Date(now.getTime() + LEASE_MS)
-  const claimed = await botDispatchDeliveries().findOneAndUpdate(
-    {
-      _id: buildDeliveryKey(input),
-      status: 'dispatched',
-      $or: [
-        { confirmationState: 'none' },
-        { confirmationState: { $exists: false } },
-        { confirmationState: 'claiming', confirmationLeaseExpiresAt: { $lte: now } },
-      ],
-    },
-    {
-      $set: {
-        confirmationState: 'claiming',
-        confirmationLeaseToken: leaseToken,
-        confirmationLeaseExpiresAt,
-        updatedAt: now,
-      },
-    },
-    { returnDocument: 'after' },
-  )
-
-  return claimed ? { kind: 'claimed', leaseToken } : { kind: 'skip' }
-}
-
-export async function markBotDispatchConfirmed(
-  input: BotDispatchDeliveryKey,
-  leaseToken: string,
-  commentId?: string,
-): Promise<void> {
-  await botDispatchDeliveries().updateOne(
-    {
-      _id: buildDeliveryKey(input),
-      confirmationState: 'claiming',
-      confirmationLeaseToken: leaseToken,
-    },
-    {
-      $set: {
-        status: 'confirmed',
-        confirmationState: 'posted',
-        ...(commentId ? { commentId } : {}),
-        updatedAt: new Date(),
-      },
-      $unset: { confirmationLeaseToken: '', confirmationLeaseExpiresAt: '' },
-    },
-  )
-}
-
-export async function releaseBotDispatchConfirmation(
-  input: BotDispatchDeliveryKey,
-  leaseToken: string,
-): Promise<void> {
-  await botDispatchDeliveries().updateOne(
-    {
-      _id: buildDeliveryKey(input),
-      status: 'dispatched',
-      confirmationState: 'claiming',
-      confirmationLeaseToken: leaseToken,
-    },
-    {
-      $set: { confirmationState: 'none', updatedAt: new Date() },
-      $unset: { confirmationLeaseToken: '', confirmationLeaseExpiresAt: '' },
-    },
-  )
 }
 
 export async function isOwnDispatchedComment(

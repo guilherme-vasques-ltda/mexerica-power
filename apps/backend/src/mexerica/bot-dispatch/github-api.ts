@@ -94,3 +94,41 @@ export async function postGithubConfirmationComment(
 
   return typeof created?.id === 'number' ? String(created.id) : undefined
 }
+
+/**
+ * Reconcile an ambiguous prior confirmation attempt by checking recent comments
+ * for the deterministic delivery marker before posting a duplicate.
+ */
+export async function findGithubConfirmationComment(
+  installationId: number,
+  repository: string,
+  issueNumber: number,
+  marker: string,
+): Promise<string | undefined> {
+  let response: Response
+
+  try {
+    const { token } = await getInstallationToken(installationId)
+
+    response = await githubFetch(
+      `${GITHUB_API}/repos/${repository}/issues/${String(issueNumber)}/comments?per_page=30&sort=created&direction=desc`,
+      { headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } },
+    )
+  } catch (error) {
+    throw new BotDispatchTransientError(
+      error instanceof Error ? error.message : 'GitHub comment lookup failed',
+    )
+  }
+
+  if (response.status >= 500 || (await isGithubRateLimitResponse(response))) {
+    throw new BotDispatchTransientError(`GitHub comment lookup returned ${String(response.status)}`)
+  }
+  if (!response.ok) return undefined
+  const items = (await response.json().catch(() => null)) as
+    { id?: number; body?: string | null }[] | null
+
+  if (!Array.isArray(items)) return undefined
+  const match = items.find((item) => typeof item.body === 'string' && item.body.includes(marker))
+
+  return typeof match?.id === 'number' ? String(match.id) : undefined
+}

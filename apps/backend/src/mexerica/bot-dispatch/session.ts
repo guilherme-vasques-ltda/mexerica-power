@@ -15,6 +15,7 @@ import {
   markBotDispatchDispatched,
   releaseBotDispatchConfirmation,
   releaseBotDispatchDelivery,
+  renewBotDispatchLease,
 } from './idempotency'
 import { canonicalGithubDeliveryMessageId } from './resource-guard'
 import { ensureBotWorkSession } from './work-session'
@@ -48,6 +49,7 @@ export type BotTurnDeps = {
   claimDelivery: (
     key: BotDispatchDeliveryKey & { teamId: string; ownerId: string },
   ) => Promise<ClaimDeliveryOutcome>
+  renewLease: (key: BotDispatchDeliveryKey, leaseToken: string) => Promise<boolean>
   releaseDelivery: (key: BotDispatchDeliveryKey, leaseToken: string) => Promise<void>
   markDispatched: (
     key: BotDispatchDeliveryKey,
@@ -78,6 +80,7 @@ function defaultTurnDeps(): BotTurnDeps {
       resourceCredentialAllowed(bot, resource, actorId),
     findAcceptedDelivery: (key) => findAcceptedDelivery(key),
     claimDelivery: (key) => claimBotDispatchDelivery(key),
+    renewLease: (key, leaseToken) => renewBotDispatchLease(key, leaseToken),
     releaseDelivery: (key, leaseToken) => releaseBotDispatchDelivery(key, leaseToken),
     markDispatched: (key, sessionId, leaseToken) =>
       markBotDispatchDispatched(key, sessionId, leaseToken),
@@ -181,6 +184,9 @@ async function runClaimedTurn(
 
     return { dispatched: false, commentNeeded: false, reason: 'session_unavailable' }
   }
+  if (!(await deps.renewLease(deliveryKey, leaseToken))) {
+    throw new BotDispatchTransientError('Lost webhook dispatch lease before starting turn')
+  }
   const messageId = buildTurnMessageId(
     input.provider,
     input.deliveryId,
@@ -210,7 +216,22 @@ async function runClaimedTurn(
       bot_session_id: input.bot.sessionId,
     })
   })
-  await deps.markDispatched(deliveryKey, session.sessionId, leaseToken)
+  const marked = await deps.markDispatched(deliveryKey, session.sessionId, leaseToken)
+
+  if (!marked) {
+    const accepted = await deps.findAcceptedDelivery(deliveryKey)
+
+    if (accepted) {
+      return {
+        dispatched: false,
+        sessionId: accepted.sessionId,
+        handledSessionId: accepted.sessionId,
+        commentNeeded: false,
+        reason: 'duplicate_delivery',
+      }
+    }
+    throw new BotDispatchTransientError('Lost webhook dispatch lease before committing receipt')
+  }
 
   return {
     dispatched: true,

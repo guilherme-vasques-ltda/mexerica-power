@@ -106,14 +106,17 @@ useDb({
           findOneAndUpdate: (
             filter: { _id: string; status?: string },
             update: { $set?: Record<string, unknown> },
+            opts?: { returnDocument?: 'before' | 'after' },
           ) => {
             const doc = webhookDeliveries.get(filter._id)
 
             if (!doc || (filter.status && doc.status !== filter.status))
               return Promise.resolve(null)
+            const before = { ...doc }
+
             if (update.$set) Object.assign(doc, update.$set)
 
-            return Promise.resolve({ ...doc })
+            return Promise.resolve(opts?.returnDocument === 'before' ? before : { ...doc })
           },
           updateOne: (filter: { _id: string }, update: { $set?: Record<string, unknown> }) => {
             const doc = webhookDeliveries.get(filter._id)

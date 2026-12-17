@@ -10,6 +10,7 @@ export {
   hasTopLevelDispatchMarker,
   MAX_PARSE_INPUT_CHARS,
   MEXERICA_DISPATCH_MARKER,
+  MEXERICA_DISPATCH_MARKER_PREFIX,
   stripMarkdownCode,
 } from './strip-code'
 
@@ -245,9 +246,19 @@ function sanitizeCommentLabel(value: string): string {
     .slice(0, 80)
 }
 
-export function formatConfirmationComment(botTitle: string, sessionId: string): string {
+export function formatConfirmationMarker(deliveryTag?: string): string {
+  const safeTag = deliveryTag?.replace(/[^a-z0-9_-]/gi, '').slice(0, 32)
+
+  return safeTag ? `<!-- mexerica:bot-dispatch:${safeTag} -->` : MEXERICA_DISPATCH_MARKER
+}
+
+export function formatConfirmationComment(
+  botTitle: string,
+  sessionId: string,
+  deliveryTag?: string,
+): string {
   const label = sanitizeCommentLabel(botTitle) || 'Mexerica Bot'
   const link = appLink(`thread/${sessionId}`)
 
-  return `${MEXERICA_DISPATCH_MARKER}\nMexerica acionou **${label}** nesta conversa. [Abrir no Mexerica](${link})`
+  return `${formatConfirmationMarker(deliveryTag)}\nMexerica acionou **${label}** nesta conversa. [Abrir no Mexerica](${link})`
 }

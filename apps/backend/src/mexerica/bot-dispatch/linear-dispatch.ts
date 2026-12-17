@@ -4,6 +4,7 @@ import { logError, logEvent } from '@/lib/observability'
 import { resolveVerifiedActorUserId } from './auth'
 import {
   BotDispatchTransientError,
+  buildConfirmationTag,
   claimBotDispatchConfirmation,
   isOwnDispatchedComment,
   markBotDispatchConfirmed,
@@ -12,15 +13,16 @@ import {
 import {
   buildLinearResource,
   fetchLinearIssueSnapshot,
+  findLinearConfirmationComment,
   findLinearTeamsByOrganization,
   postLinearConfirmationComment,
 } from './linear-api'
 import { parseLinearDispatchEvent } from './linear-parse'
-import { formatConfirmationComment, resolveBotByHandle } from './parser'
+import { formatConfirmationComment, formatConfirmationMarker, resolveBotByHandle } from './parser'
 import { buildExternalWebhookPrompt, dispatchTurnToBot, listTeamBots } from './session'
 
-import type { BotDispatchDeliveryKey, ClaimConfirmationOutcome } from './idempotency'
-import type { LinearIssueSnapshot, LinearTeamMatch } from './linear-api'
+import type { BotDispatchDeliveryKey } from './idempotency'
+import type { LinearTeamMatch } from './linear-api'
 import type { ParsedLinearDispatchEvent } from './linear-parse'
 import type { BotTurnDeps } from './session'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -30,33 +32,21 @@ import type { ObjectId } from 'mongodb'
 export { parseLinearDispatchEvent } from './linear-parse'
 export type { ParsedLinearDispatchEvent } from './linear-parse'
 
-export type LinearDispatchDeps = {
-  findTeamsByOrganization: (organizationId: string) => Promise<LinearTeamMatch[]>
+export type LinearDispatchDeps = Pick<
+  BotTurnDeps,
+  'claimConfirmation' | 'markConfirmed' | 'releaseConfirmation'
+> & {
+  findTeamsByOrganization: typeof findLinearTeamsByOrganization
   isOwnComment: (commentId: string | undefined) => Promise<boolean>
   resolveVerifiedActor: (
     providerUserId: string,
     teamId: string,
     workspaceId: string,
   ) => Promise<string | null>
-  fetchIssueSnapshot: (
-    teamId: ObjectId,
-    binding: LinearWorkspaceBinding,
-    issueId: string,
-  ) => Promise<LinearIssueSnapshot | null>
+  fetchIssueSnapshot: typeof fetchLinearIssueSnapshot
   listTeamBots: (teamId: string) => Promise<AgentConversation[]>
-  postComment: (
-    teamId: ObjectId,
-    binding: LinearWorkspaceBinding,
-    issueId: string,
-    body: string,
-  ) => Promise<string | undefined>
-  claimConfirmation: (key: BotDispatchDeliveryKey) => Promise<ClaimConfirmationOutcome>
-  markConfirmed: (
-    key: BotDispatchDeliveryKey,
-    leaseToken: string,
-    commentId?: string,
-  ) => Promise<void>
-  releaseConfirmation: (key: BotDispatchDeliveryKey, leaseToken: string) => Promise<void>
+  findExistingComment: typeof findLinearConfirmationComment
+  postComment: typeof postLinearConfirmationComment
   turnDeps?: Partial<BotTurnDeps>
 }
 
@@ -87,6 +77,8 @@ function defaultLinearDeps(): LinearDispatchDeps {
     fetchIssueSnapshot: (teamId, binding, issueId) =>
       fetchLinearIssueSnapshot(teamId, binding, issueId),
     listTeamBots: (teamId) => listTeamBots(teamId),
+    findExistingComment: (teamId, binding, issueId, marker) =>
+      findLinearConfirmationComment(teamId, binding, issueId, marker),
     postComment: (teamId, binding, issueId, body) =>
       postLinearConfirmationComment(teamId, binding, issueId, body),
     claimConfirmation: (key) => claimBotDispatchConfirmation(key),
@@ -128,10 +120,21 @@ async function postLinearConfirmationOnce(args: {
   const claim = await deps.claimConfirmation(deliveryKey)
 
   if (claim.kind !== 'claimed') return
-  const commentBody = formatConfirmationComment(botTitle, sessionId)
+  const deliveryTag = buildConfirmationTag(deliveryKey)
+  const marker = formatConfirmationMarker(deliveryTag)
 
   try {
-    const commentId = await deps.postComment(teamId, binding, issueId, commentBody)
+    const existingId = claim.needsReconcile
+      ? await deps.findExistingComment(teamId, binding, issueId, marker)
+      : undefined
+    const commentId =
+      existingId ??
+      (await deps.postComment(
+        teamId,
+        binding,
+        issueId,
+        formatConfirmationComment(botTitle, sessionId, deliveryTag),
+      ))
 
     await deps.markConfirmed(deliveryKey, claim.leaseToken, commentId)
   } catch (error) {

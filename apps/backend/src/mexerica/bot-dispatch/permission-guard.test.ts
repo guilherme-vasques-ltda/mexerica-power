@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { MongoServerError } from 'mongodb'
+import { MongoServerError, ObjectId } from 'mongodb'
 
 import { useDb } from '@/lib/test/doubles/db'
 
@@ -17,6 +17,12 @@ import { ensureBotWorkSession } from './work-session'
 import type { AgentConversation } from '@/lib/agent/db'
 
 const conversations = new Map<string, Record<string, unknown>>()
+const migratedLinks: {
+  conversationId: ObjectId
+  sessionId: string
+  teamId: string
+  resource: Record<string, unknown>
+}[] = []
 const authorizations = new Map<string, Record<string, unknown>>()
 const deliveries = new Map<string, Record<string, unknown>>()
 const sessions = new Map<string, Record<string, unknown>>()
@@ -102,15 +108,42 @@ function findMatchingConversations(filter: Record<string, unknown>) {
   return [...conversations.values()].filter((doc) => matchesConversationFilter(doc, filter))
 }
 
+function toAsyncIterator<T>(items: readonly T[]) {
+  let idx = 0
+
+  return {
+    next: () =>
+      Promise.resolve(
+        idx < items.length
+          ? { value: items[idx++]!, done: false as const }
+          : { value: undefined, done: true as const },
+      ),
+  }
+}
+
 function makeAgentConversationsCollection() {
   return {
-    find: (filter: Record<string, unknown>) => ({
-      limit: () => ({
-        toArray: () => Promise.resolve(findMatchingConversations(filter)),
-      }),
-    }),
-    findOne: (filter: { sessionId?: string }) =>
-      Promise.resolve(filter.sessionId ? (conversations.get(filter.sessionId) ?? null) : null),
+    find: (filter: Record<string, unknown>) => {
+      const matched = findMatchingConversations(filter)
+
+      return {
+        limit: () => ({ toArray: () => Promise.resolve(matched) }),
+        toArray: () => Promise.resolve(matched),
+        [Symbol.asyncIterator]: () => toAsyncIterator(matched),
+      }
+    },
+    findOne: (filter: { _id?: ObjectId; sessionId?: string }) => {
+      if (filter.sessionId) return Promise.resolve(conversations.get(filter.sessionId) ?? null)
+      if (filter._id) {
+        const found = [...conversations.values()].find(
+          (doc) => String(doc._id) === filter._id?.toHexString(),
+        )
+
+        return Promise.resolve(found ?? null)
+      }
+
+      return Promise.resolve(null)
+    },
     findOneAndUpdate: (filter: { sessionId?: string }) =>
       Promise.resolve(filter.sessionId ? (conversations.get(filter.sessionId) ?? null) : null),
     updateOne: (filter: { sessionId: string }, update: { $set?: Record<string, unknown> }) => {
@@ -123,10 +156,34 @@ function makeAgentConversationsCollection() {
   }
 }
 
+function makeResourceLinksCollection() {
+  return {
+    find: (filter: { 'resource.key'?: string; conversationId?: { $in?: ObjectId[] } }) => {
+      const matched = migratedLinks.filter((row) => {
+        if (filter['resource.key'] && row.resource.key !== filter['resource.key']) return false
+        if (filter.conversationId?.$in) {
+          return filter.conversationId.$in.some(
+            (id) => id.toHexString() === row.conversationId.toHexString(),
+          )
+        }
+
+        return true
+      })
+      const cursor = {
+        sort: () => cursor,
+        [Symbol.asyncIterator]: () => toAsyncIterator(matched),
+      }
+
+      return cursor
+    },
+  }
+}
+
 useDb({
   db: () => ({
     collection: (name: string) => {
       if (name === 'agent_conversations') return makeAgentConversationsCollection()
+      if (name === 'agent_resource_links') return makeResourceLinksCollection()
       if (name === 'auto_mode_authorizations') {
         return {
           findOne: (filter: { conversationId: string; userId: string }) =>
@@ -170,13 +227,16 @@ useDb({
           findOneAndUpdate: (
             filter: Record<string, unknown> & { _id: string },
             update: { $set?: Record<string, unknown>; $unset?: Record<string, unknown> },
+            opts?: { returnDocument?: 'before' | 'after' },
           ) => {
             const doc = deliveries.get(filter._id)
 
             if (!doc || !matchesDeliveryFilter(doc, filter)) return Promise.resolve(null)
+            const before = { ...doc }
+
             applyUpdate(doc, update)
 
-            return Promise.resolve({ ...doc })
+            return Promise.resolve(opts?.returnDocument === 'before' ? before : { ...doc })
           },
           updateOne: (
             filter: Record<string, unknown> & { _id: string },
@@ -232,6 +292,7 @@ const { getSessionBypass, setSessionBypass } = await import('@/lib/agent/auto-mo
 
 beforeEach(() => {
   conversations.clear()
+  migratedLinks.length = 0
   authorizations.clear()
   deliveries.clear()
   sessions.clear()
@@ -325,12 +386,13 @@ describe('lease-token delivery recovery, confirmation reservation & existing ses
     expect([c1.kind, c2.kind].sort((a, b) => a.localeCompare(b))).toEqual(['claimed', 'skip'])
     const cToken = c1.kind === 'claimed' ? c1.leaseToken : ''
 
-    // Release on failure lets a subsequent retry claim confirmation again.
+    // Release on failure lets a subsequent retry claim confirmation with needsReconcile: true.
     await releaseBotDispatchConfirmation(key, cToken)
     const retryClaim = await claimBotDispatchConfirmation(key, tExpired)
 
     expect(retryClaim.kind).toBe('claimed')
     if (retryClaim.kind === 'claimed') {
+      expect(retryClaim.needsReconcile).toBe(true)
       await markBotDispatchConfirmed(key, retryClaim.leaseToken, 'gh-comment-99')
     }
 
@@ -401,5 +463,41 @@ describe('lease-token delivery recovery, confirmation reservation & existing ses
     )
 
     expect(adopted?.sessionId).toBe('pre-existing-work')
+
+    // Migrated session whose link lives ONLY in agent_resource_links (absent from agent_conversations.linkedResources) is also adopted.
+    const migratedOid = new ObjectId()
+
+    conversations.set('migrated-work', {
+      _id: migratedOid,
+      sessionId: 'migrated-work',
+      userId: 'owner-1',
+      teamId: 'team-1',
+      parentSessionId: 'bot-1',
+      resourceLinkRevision: 1,
+    })
+    migratedLinks.push({
+      conversationId: migratedOid,
+      sessionId: 'migrated-work',
+      teamId: 'team-1',
+      resource: { id: 'r-mig', key: 'github/1/2/100', provider: 'github', integrationId: '1' },
+    })
+    const adoptedMigrated = await ensureBotWorkSession(
+      bot,
+      {
+        key: 'github/1/2/100',
+        provider: 'github',
+        integrationId: '1',
+        resourceId: '2/100',
+        repository: 'acme/app',
+        number: 100,
+        title: 'Migrated PR',
+        state: 'open',
+        url: 'https://github.com/acme/app/pull/100',
+      },
+      'acme/app#100',
+      'prompt',
+    )
+
+    expect(adoptedMigrated?.sessionId).toBe('migrated-work')
   })
 })

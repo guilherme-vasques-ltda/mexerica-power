@@ -3,8 +3,9 @@ import { z } from 'zod'
 
 import { getGithubAppSlug } from '@/lib/byos/github-app-auth'
 import {
-  githubResourceMessageId,
-  shouldSkipGithubResourceWake,
+  authorizeGithubResourceWake,
+  buildResourceTurnJob,
+  revalidateResourceTurnActor,
 } from '@/mexerica/bot-dispatch/resource-guard'
 
 import { getConversationBySessionId } from './db'
@@ -24,8 +25,7 @@ import {
 } from './session-resource-lookup'
 import { enqueueResourceTurn } from './thread-queue'
 
-import type { SessionResource } from './session-resources'
-import type { ResourceWakeOptions } from '@/mexerica/bot-dispatch/resource-guard'
+import type { ResourceTurnMeta, ResourceWakeOptions } from '@/mexerica/bot-dispatch/resource-guard'
 
 const pr = z.object({ number: z.number().int().positive() })
 const payloadSchema = z.object({
@@ -206,7 +206,7 @@ async function autoBindOpenedPull(event: string, payload: unknown) {
   )
 }
 
-export type ResourceTurn = {
+export type ResourceTurn = ResourceTurnMeta & {
   sessionId: string
   resourceId: string
   messageId: string
@@ -259,13 +259,14 @@ async function wakeLinkedSessions(
     const ci = routed.ci ? settled.get(routed.key) : undefined
 
     if (routed.ci && !ci) continue
-    const wakeCtx = { deliveryId, hasHumanActor: Boolean(routed.actor), payload, options }
+    const wakeCtx = { event, deliveryId, ci: routed.ci, payload, options }
 
     for await (const conversation of linkedConversations(routed.key)) {
       const resource = conversation.linkedResources?.find((entry) => entry.key === routed.key)
+      const decision =
+        resource && (await authorizeGithubResourceWake(conversation, resource, wakeCtx))
 
-      if (!resource || (await shouldSkipGithubResourceWake(conversation, resource, wakeCtx)))
-        continue
+      if (!resource || !decision?.allow) continue
       // A merged or closed PR hears the event that ended it, not late CI or redeliveries after.
       if (resource.state !== 'open' && pullState?.key !== routed.key) continue
       if (!(await resourceCredentialAllowed(conversation, resource))) continue
@@ -273,24 +274,26 @@ async function wakeLinkedSessions(
         actorAllowed ??= canPush(routed.installationId, routed.actor.repository, routed.actor.login)
         if (!(await actorAllowed)) return
       }
-      await enqueueResourceTurn({
-        sessionId: conversation.sessionId,
-        resourceId: resource.id,
-        messageId: githubResourceMessageId(conversation.sessionId, resource.id, deliveryId, ci?.id),
-        summary: ci ? ci.summary : routed.summary,
-      })
+      await enqueueResourceTurn(
+        buildResourceTurnJob(conversation.sessionId, resource.id, {
+          deliveryId,
+          ci,
+          summary: routed.summary,
+          decision,
+        }),
+      )
     }
   }
 }
 
 export async function authorizedResourceTurn(data: ResourceTurn) {
   const conversation = await getConversationBySessionId(data.sessionId)
-  const resource: SessionResource | undefined = conversation?.linkedResources?.find(
-    (entry) => entry.id === data.resourceId,
-  )
+  const resource = conversation?.linkedResources?.find((entry) => entry.id === data.resourceId)
+  const allowed =
+    conversation &&
+    resource &&
+    (await resourceCredentialAllowed(conversation, resource)) &&
+    (await revalidateResourceTurnActor(conversation, resource, data))
 
-  if (!conversation || !resource || !(await resourceCredentialAllowed(conversation, resource)))
-    return null
-
-  return { conversation, resource }
+  return allowed ? { conversation, resource } : null
 }

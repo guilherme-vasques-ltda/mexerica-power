@@ -5,8 +5,9 @@ import { config } from '@/config'
 import { renderAttributedMessage } from '@/lib/agent/message-metadata'
 
 import { BotDispatchTransientError, buildDeliveryKey } from './idempotency'
+import { parseLinearCommentCreateResult } from './linear-api'
 import { dispatchLinearBotWebhook } from './linear-dispatch'
-import { formatConfirmationComment, MEXERICA_DISPATCH_MARKER } from './parser'
+import { formatConfirmationComment, MEXERICA_DISPATCH_MARKER_PREFIX } from './parser'
 import { MAX_TOTAL_PROMPT_CHARS } from './prompt'
 
 import type { LinearDispatchDeps } from './linear-dispatch'
@@ -60,6 +61,7 @@ type DeliveryRecord = {
   sessionId?: string
   confirmationState?: 'none' | 'claiming' | 'posted'
   confirmationLeaseToken?: string
+  confirmationAttempted?: true
 }
 
 type State = {
@@ -68,6 +70,7 @@ type State = {
   ownCommentIds: Set<string>
   credentialAllowed: boolean
   commentMode: 'ok' | 'transient_error'
+  markConfirmedThrows: boolean
   turnThrows: boolean
   deliveries: Map<string, DeliveryRecord>
   reservedSessions: Map<string, AgentConversation>
@@ -78,7 +81,7 @@ type State = {
     source: string
     metadata: unknown
   }[]
-  postedComments: { issueId: string; body: string }[]
+  postedComments: { id: string; issueId: string; body: string }[]
 }
 
 const originalPublicBots = config.mexericaPublicBots.enabled
@@ -103,13 +106,20 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<LinearDispa
         stateType: 'started',
       }),
     listTeamBots: () => Promise.resolve(bots),
+    findExistingComment: (_teamId, _binding, _issueId, marker) => {
+      const match = state.postedComments.find((entry) => entry.body.includes(marker))
+
+      return Promise.resolve(match?.id)
+    },
     postComment: (_teamId, _binding, issueId, body) => {
       if (state.commentMode === 'transient_error') {
         return Promise.reject(new BotDispatchTransientError('Linear 502'))
       }
-      state.postedComments.push({ issueId, body })
+      const id = `lin-comment-${String(state.postedComments.length + 1)}`
 
-      return Promise.resolve(`lin-comment-${String(state.postedComments.length)}`)
+      state.postedComments.push({ id, issueId, body })
+
+      return Promise.resolve(id)
     },
     claimConfirmation: (key) => {
       const row = state.deliveries.get(buildDeliveryKey(key))
@@ -117,14 +127,19 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<LinearDispa
       if (row?.status !== 'dispatched' || row.confirmationState !== 'none') {
         return Promise.resolve({ kind: 'skip' })
       }
+      const needsReconcile = Boolean(row.confirmationAttempted)
       const leaseToken = `conf-${String(++tokenSeq)}`
 
       row.confirmationState = 'claiming'
       row.confirmationLeaseToken = leaseToken
+      row.confirmationAttempted = true
 
-      return Promise.resolve({ kind: 'claimed', leaseToken })
+      return Promise.resolve({ kind: 'claimed', leaseToken, needsReconcile })
     },
     markConfirmed: (key, leaseToken, commentId) => {
+      if (state.markConfirmedThrows) {
+        return Promise.reject(new BotDispatchTransientError('Mongo timeout'))
+      }
       const row = state.deliveries.get(buildDeliveryKey(key))
 
       if (row?.confirmationState === 'claiming' && row.confirmationLeaseToken === leaseToken) {
@@ -173,6 +188,11 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<LinearDispa
         state.deliveries.set(digest, { status: 'pending', leaseToken, confirmationState: 'none' })
 
         return Promise.resolve({ kind: 'claimed', leaseToken })
+      },
+      renewLease: (key, leaseToken) => {
+        const row = state.deliveries.get(buildDeliveryKey(key))
+
+        return Promise.resolve(row?.status === 'pending' && row.leaseToken === leaseToken)
       },
       releaseDelivery: (key, leaseToken) => {
         const digest = buildDeliveryKey(key)
@@ -247,6 +267,7 @@ beforeEach(() => {
     ownCommentIds: new Set(),
     credentialAllowed: true,
     commentMode: 'ok',
+    markConfirmedThrows: false,
     turnThrows: false,
     deliveries: new Map(),
     reservedSessions: new Map(),
@@ -338,7 +359,7 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
     expect(beforeFence).not.toContain('linear.app')
     expect(rest.join('')).toContain('&lt;/linear-webhook-data>')
     expect(turn.text.length).toBeLessThanOrEqual(MAX_TOTAL_PROMPT_CHARS)
-    expect(state.postedComments[0]?.body).toContain(MEXERICA_DISPATCH_MARKER)
+    expect(state.postedComments[0]?.body).toContain(MEXERICA_DISPATCH_MARKER_PREFIX)
     expect(state.postedComments[0]?.body).toContain('mexerica://thread/lin-work-1')
   })
 
@@ -449,5 +470,38 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
     )
 
     expect(citing.dispatched).toHaveLength(1)
+  })
+
+  test('rejects Linear commentCreate success=false and reconciles existing confirmation comment after receipt failure', async () => {
+    expect(() =>
+      parseLinearCommentCreateResult({
+        commentCreate: { success: false, comment: { id: 'false-positive-id' } },
+      }),
+    ).toThrow(BotDispatchTransientError)
+    expect(() =>
+      parseLinearCommentCreateResult({ commentCreate: { success: true, comment: {} } }),
+    ).toThrow(BotDispatchTransientError)
+    expect(
+      parseLinearCommentCreateResult({ commentCreate: { success: true, comment: { id: 'ok-1' } } }),
+    ).toBe('ok-1')
+
+    const payload = {
+      type: 'Comment',
+      action: 'create',
+      organizationId: ORG_ID,
+      actor: { id: 'linear-user-2', type: 'user' },
+      data: { id: COMMENT_ID, issueId: ISSUE_ID, body: '@mexerica triage-bot reconcile' },
+    }
+
+    state.markConfirmedThrows = true
+    await expect(dispatchLinearBotWebhook(payload, 'd-lin-rec', makeDeps())).rejects.toBeInstanceOf(
+      BotDispatchTransientError,
+    )
+    expect(state.postedComments).toHaveLength(1)
+
+    state.markConfirmedThrows = false
+    await dispatchLinearBotWebhook(payload, 'd-lin-rec', makeDeps())
+    expect(state.postedComments).toHaveLength(1)
+    expect(state.ownCommentIds.has('lin-comment-1')).toBe(true)
   })
 })
