@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db'
 import { assertBot } from '@/lib/agent/db/bot-membership'
-import { guardExternalLink } from '@/mexerica/plugins/private-bots'
+import { logError } from '@/lib/observability'
 import { setSlackChannelExternalChat } from '@/lib/slack/agent-bot'
+import { guardExternalLink } from '@/mexerica/plugins/private-bots'
+import { eraseSessionSlackDecisionReconcileJobs } from '@/mexerica/slack-decision-retry-store'
 
 import type { SlackChannelMapping } from '@/lib/slack/agent-bot'
 
@@ -104,4 +106,9 @@ export async function unwatchExternalChats(): Promise<void> {
 export async function removeExternalChat(externalChatId: string): Promise<void> {
   await agentMessages().deleteMany({ sessionId: externalChatId })
   await agentConversations().deleteOne({ sessionId: externalChatId, external: 'slack' })
+  await eraseSessionSlackDecisionReconcileJobs(externalChatId).catch((error: unknown) => {
+    logError('slack.external_chat.reconcile_jobs_cleanup_failed', error, {
+      session_id: externalChatId,
+    })
+  })
 }

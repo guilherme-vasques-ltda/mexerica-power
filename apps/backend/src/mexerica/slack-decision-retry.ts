@@ -1,32 +1,27 @@
-import { getConversationBySessionId } from '@/lib/agent/db'
+import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
 
-import { buildDecisionCardBlocks, buildDecisionFallbackText } from './slack-decision-blocks'
-import {
-  buildResolvedCopy,
-  buildResolvedDecisionBlocks,
-  matchesRecordedSlackMessage,
-} from './slack-decision-format'
-import { isSlackCardLockError } from './slack-decision-lock'
+import { resolveAuthoritativePayload } from './slack-decision-retry-payload'
 import {
   MAX_RETRY_ATTEMPTS,
   RETRY_BASE_DELAY_MS,
   RETRY_MAX_DELAY_MS,
   ensureRetryIndexes,
+  jobGenerationFilter,
   resolveRetryCollection,
+  shouldRetryCardUpdateError,
 } from './slack-decision-retry-store'
 import {
-  isTransientSlackUpdateError,
   noteCardProgress,
   resolveVerifiedBotForTarget,
   runSerializedForCard,
   slackCardKey,
 } from './slack-decision-sync'
 
+import type { UpdatePayload } from './slack-decision-retry-payload'
 import type { RetryCollection, SlackDecisionReconcileJob } from './slack-decision-retry-store'
-import type { DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
 
 export { enqueueSlackDecisionReconcileRetry, reconcileJobId } from './slack-decision-retry-store'
 export type { SlackDecisionReconcileJob } from './slack-decision-retry-store'
@@ -34,118 +29,58 @@ export type { SlackDecisionReconcileJob } from './slack-decision-retry-store'
 const SWEEP_INTERVAL_MS = 5_000
 const SWEEP_BATCH_SIZE = 25
 
-function buildClosedJobPayload(args: {
-  resolution?: DecisionClosureMeta
-  outcome?: 'answered' | 'withdrawn' | 'answered_in_chat'
-  question?: string
-  sensitive?: boolean
-  effectiveTeamId?: string
-  conversationTeamId?: string
-}) {
-  const copy = buildResolvedCopy(args)
+type JobExecutionOutcome =
+  { action: 'drop' } | { action: 'retry' } | { action: 'sent'; payload: UpdatePayload }
 
-  return {
-    text: copy.fallbackText,
-    blocks: buildResolvedDecisionBlocks({
-      question: copy.question,
-      sensitive: copy.sensitive,
-      statusText: copy.statusText,
-      chosenOption: copy.chosenOption,
-    }),
-    effectiveTeamId: args.effectiveTeamId,
-    conversationTeamId: args.conversationTeamId,
-    closed: true as const,
-    revision: undefined as number | undefined,
-  }
+function isRetryableReconcileError(error: unknown): boolean {
+  return (
+    shouldRetryCardUpdateError(error) ||
+    (error instanceof AppError && error.code === 'slack_reconcile_db_error')
+  )
 }
 
-function resolveClosedPayloadFromRecord(
+async function executeLockedReconcileJob(
+  key: string,
   job: SlackDecisionReconcileJob,
-  closed: {
-    question: string
-    outcome: 'answered' | 'withdrawn' | 'answered_in_chat'
-    resolution?: DecisionClosureMeta
-  },
-  effectiveTeamId: string | undefined,
-  conversationTeamId: string | undefined,
-) {
-  const sensitive =
-    job.sensitive ?? closed.resolution?.sensitive ?? job.fallbackResolution?.sensitive
+): Promise<JobExecutionOutcome> {
+  return runSerializedForCard(key, async (lease) => {
+    const payload = await resolveAuthoritativePayload(job)
 
-  return buildClosedJobPayload({
-    resolution: closed.resolution ?? job.fallbackResolution,
-    outcome: closed.outcome,
-    question: closed.question || job.question,
-    sensitive,
-    effectiveTeamId,
-    conversationTeamId,
-  })
-}
+    if (payload.kind === 'drop') return { action: 'drop' }
+    const bot = await resolveVerifiedBotForTarget({
+      workspaceId: job.ref.workspaceId,
+      channel: job.ref.channel,
+      teamId: payload.effectiveTeamId,
+      conversationTeamId: payload.conversationTeamId,
+    })
 
-function buildOpenJobPayload(
-  sessionId: string,
-  open: NonNullable<
-    Awaited<ReturnType<typeof getConversationBySessionId>>
-  >['inputRequests'] extends (infer T)[] | undefined
-    ? T
-    : never,
-  effectiveTeamId: string | undefined,
-  conversationTeamId: string | undefined,
-) {
-  return {
-    text: buildDecisionFallbackText(open),
-    blocks: buildDecisionCardBlocks({
-      sessionId,
-      teamId: effectiveTeamId,
-      request: open,
-    }),
-    effectiveTeamId,
-    conversationTeamId,
-    closed: false as const,
-    revision: open.revision ?? 0,
-  }
-}
+    if (!bot?.botToken) {
+      logEvent('warn', 'slack.decision.reconcile_retry_access_revoked', {
+        request_id: job.requestId,
+        slack_workspace_id: job.ref.workspaceId,
+        slack_channel_id: job.ref.channel,
+        team_id: payload.effectiveTeamId,
+      })
 
-async function loadConversationForJob(sessionId?: string) {
-  if (!sessionId) return null
+      return { action: 'drop' }
+    }
+    if (!(await lease.verifyLease()) || lease.isLost()) return { action: 'retry' }
+    try {
+      await updateSlackMessage({
+        token: bot.botToken,
+        channel: job.ref.channel,
+        ts: job.ref.ts,
+        text: payload.text,
+        blocks: payload.blocks,
+        signal: lease.signal,
+      })
+    } catch (error) {
+      if (lease.isLost()) return { action: 'retry' }
+      throw error
+    }
+    if (lease.isLost()) return { action: 'retry' }
 
-  return getConversationBySessionId(sessionId).catch(() => null)
-}
-
-function resolveJobTeamContext(
-  job: SlackDecisionReconcileJob,
-  fresh: Awaited<ReturnType<typeof getConversationBySessionId>>,
-) {
-  return {
-    effectiveTeamId: job.ref.teamId ?? job.teamId ?? fresh?.teamId,
-    conversationTeamId: fresh?.teamId ?? job.teamId,
-  }
-}
-
-async function resolveAuthoritativePayload(job: SlackDecisionReconcileJob) {
-  const fresh = await loadConversationForJob(job.sessionId)
-  const { effectiveTeamId, conversationTeamId } = resolveJobTeamContext(job, fresh)
-  const closed = fresh?.closedInputRequests?.find((entry) => entry.id === job.requestId)
-
-  if (closed) {
-    return resolveClosedPayloadFromRecord(job, closed, effectiveTeamId, conversationTeamId)
-  }
-  const open =
-    fresh && !fresh.archivedAt
-      ? fresh.inputRequests?.find((entry) => entry.id === job.requestId)
-      : undefined
-
-  if (open && job.sessionId && matchesRecordedSlackMessage(open.slackMessages, job.ref)) {
-    return buildOpenJobPayload(job.sessionId, open, effectiveTeamId, conversationTeamId)
-  }
-  if (!job.fallbackResolution) return null
-
-  return buildClosedJobPayload({
-    resolution: job.fallbackResolution,
-    question: job.question,
-    sensitive: job.sensitive ?? job.fallbackResolution.sensitive,
-    effectiveTeamId,
-    conversationTeamId,
+    return { action: 'sent', payload }
   })
 }
 
@@ -154,50 +89,30 @@ async function runSingleReconcileJob(
   job: SlackDecisionReconcileJob,
 ): Promise<boolean> {
   const key = slackCardKey(job.ref)
+  const genFilter = jobGenerationFilter(job)
 
   try {
-    const settled = await runSerializedForCard(key, async (lease) => {
-      const payload = await resolveAuthoritativePayload(job)
+    const outcome = await executeLockedReconcileJob(key, job)
 
-      if (!payload) return true
-      const bot = await resolveVerifiedBotForTarget({
-        workspaceId: job.ref.workspaceId,
-        channel: job.ref.channel,
-        teamId: payload.effectiveTeamId,
-        conversationTeamId: payload.conversationTeamId,
-      })
+    if (outcome.action === 'drop') {
+      const del = (await col.deleteOne(genFilter)) as { deletedCount?: number } | undefined
 
-      if (!bot?.botToken) {
-        logEvent('warn', 'slack.decision.reconcile_retry_access_revoked', {
-          request_id: job.requestId,
-          slack_workspace_id: job.ref.workspaceId,
-          slack_channel_id: job.ref.channel,
-          team_id: payload.effectiveTeamId,
-        })
+      return del?.deletedCount !== 0
+    }
+    if (outcome.action === 'sent') {
+      const del = (await col.deleteOne(genFilter)) as { deletedCount?: number } | undefined
 
-        return true
-      }
-      if (!(await lease.verifyLease())) return false
-      await updateSlackMessage({
-        token: bot.botToken,
-        channel: job.ref.channel,
-        ts: job.ref.ts,
-        text: payload.text,
-        blocks: payload.blocks,
-      })
-      if (lease.isLost()) return false
-      noteCardProgress(key, payload.closed ? { closed: true } : { revision: payload.revision })
-
-      return true
-    })
-
-    if (settled) {
-      await col.deleteOne({ _id: job._id })
+      // A newer enqueue bumped generation while this sweep ran: leave the newer job intact.
+      if (del?.deletedCount === 0) return false
+      noteCardProgress(
+        key,
+        outcome.payload.closed ? { closed: true } : { revision: outcome.payload.revision },
+      )
 
       return true
     }
   } catch (error) {
-    const retryable = isSlackCardLockError(error) || isTransientSlackUpdateError(error)
+    const retryable = isRetryableReconcileError(error)
 
     logError('slack.decision.reconcile_retry_error', error, {
       request_id: job.requestId,
@@ -206,7 +121,7 @@ async function runSingleReconcileJob(
       retryable,
     })
     if (!retryable) {
-      await col.deleteOne({ _id: job._id })
+      await col.deleteOne(genFilter)
 
       return false
     }
@@ -214,22 +129,19 @@ async function runSingleReconcileJob(
   const nextAttempts = job.attempts + 1
 
   if (nextAttempts >= MAX_RETRY_ATTEMPTS) {
-    await col.deleteOne({ _id: job._id })
+    await col.deleteOne(genFilter)
 
     return false
   }
   const backoffMs = Math.min(RETRY_BASE_DELAY_MS * 2 ** nextAttempts, RETRY_MAX_DELAY_MS)
 
-  await col.updateOne(
-    { _id: job._id },
-    {
-      $set: {
-        attempts: nextAttempts,
-        nextAttemptAt: new Date(Date.now() + backoffMs),
-        updatedAt: new Date(),
-      },
+  await col.updateOne(genFilter, {
+    $set: {
+      attempts: nextAttempts,
+      nextAttemptAt: new Date(Date.now() + backoffMs),
+      updatedAt: new Date(),
     },
-  )
+  })
 
   return false
 }
@@ -259,23 +171,30 @@ export async function processDueSlackDecisionReconcileRetries(
 }
 
 /** Runs durable Slack decision card reconciliation retries on a background interval. */
-export function startSlackDecisionReconcileSweep(): () => void {
+export function startSlackDecisionReconcileSweep(
+  intervalMs = SWEEP_INTERVAL_MS,
+): () => Promise<void> {
+  let stopped = false
   let activeSweep: Promise<void> | null = null
   const sweep = () => {
-    if (activeSweep || isShuttingDown()) return
-    activeSweep = processDueSlackDecisionReconcileRetries()
+    if (stopped || activeSweep || isShuttingDown()) return
+    const current = processDueSlackDecisionReconcileRetries()
       .catch((error: unknown) => {
         logError('slack.decision.reconcile_sweep_failed', error)
       })
       .then(() => {
-        activeSweep = null
+        if (activeSweep === current) activeSweep = null
       })
+
+    activeSweep = current
   }
-  const timer = setInterval(sweep, SWEEP_INTERVAL_MS)
+  const timer = setInterval(sweep, intervalMs)
 
   if (typeof timer === 'object' && 'unref' in timer) timer.unref()
 
-  return () => {
+  return async () => {
+    stopped = true
     clearInterval(timer)
+    if (activeSweep) await activeSweep
   }
 }

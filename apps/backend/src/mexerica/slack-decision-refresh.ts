@@ -2,7 +2,6 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { findInputRequest, recordInputRequestSlackMessage } from '@/lib/agent/db/pending-decision'
 import { logError, logEvent } from '@/lib/observability'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
-import { updateSlackMessage } from '@/lib/slack/api'
 
 import {
   buildDecisionCardBlocks,
@@ -10,7 +9,6 @@ import {
   isSensitiveSecretRequest,
 } from './slack-decision-blocks'
 import {
-  buildResolvedCopy,
   buildResolvedDecisionBlocks,
   canApplyOpenCardUpdate,
   matchesRecordedSlackMessage,
@@ -19,41 +17,17 @@ import {
   runSerializedForCard,
   slackCardKey,
 } from './slack-decision-reconcile'
-import { enqueueSlackDecisionReconcileRetry } from './slack-decision-retry-store'
+import { resolveOrphanClosedCopy } from './slack-decision-retry-payload'
+import {
+  queueReconcileRetry,
+  sendCardWithLeaseGuard,
+  shouldRetryCardUpdateError,
+} from './slack-decision-retry-store'
 
 import type { DecisionCardRequest } from './slack-decision-blocks'
+import type { CardLockOptions } from './slack-decision-reconcile'
 import type { SlackCardLeaseGuard } from './slack-decision-sync'
-import type { DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
-
-async function sendCardWithLeaseGuard(args: {
-  lease: SlackCardLeaseGuard
-  token: string
-  ref: SlackDecisionMessageRef
-  text: string
-  blocks: unknown[]
-  retry: Parameters<typeof enqueueSlackDecisionReconcileRetry>[0]
-}): Promise<boolean> {
-  if (!(await args.lease.verifyLease())) {
-    await enqueueSlackDecisionReconcileRetry(args.retry)
-
-    return false
-  }
-  await updateSlackMessage({
-    token: args.token,
-    channel: args.ref.channel,
-    ts: args.ref.ts,
-    text: args.text,
-    blocks: args.blocks,
-  })
-  if (args.lease.isLost()) {
-    await enqueueSlackDecisionReconcileRetry(args.retry)
-
-    return false
-  }
-
-  return true
-}
 
 async function tryRefreshOpenOrphan(args: {
   key: string
@@ -91,6 +65,7 @@ async function tryRefreshOpenOrphan(args: {
     retry: {
       requestId: args.request.id,
       sessionId: args.sessionId,
+      ownerUserId: args.ownerUserId,
       teamId: args.teamId,
       ref: args.ref,
     },
@@ -102,35 +77,6 @@ async function tryRefreshOpenOrphan(args: {
   return true
 }
 
-function resolveOrphanClosedCopy(
-  request: DecisionCardRequest,
-  closed:
-    | {
-        question?: string
-        outcome?: 'answered' | 'withdrawn' | 'answered_in_chat'
-        resolution?: DecisionClosureMeta
-      }
-    | undefined,
-  sensitive: boolean,
-) {
-  if (closed) {
-    return buildResolvedCopy({
-      resolution: closed.resolution,
-      outcome: closed.outcome,
-      question: closed.question,
-      sensitive: sensitive || closed.resolution?.sensitive,
-    })
-  }
-
-  return {
-    question: sensitive ? undefined : request.question,
-    sensitive,
-    statusText: 'This question is no longer open.',
-    chosenOption: undefined,
-    fallbackText: 'This question is no longer open.',
-  }
-}
-
 export async function reconcileOrphanedPost(args: {
   sessionId: string
   ownerUserId: string
@@ -138,128 +84,158 @@ export async function reconcileOrphanedPost(args: {
   request: DecisionCardRequest
   ref: SlackDecisionMessageRef
   allowRefreshOpen: boolean
+  lockOptions?: CardLockOptions
 }): Promise<SlackDecisionMessageRef | null> {
   const key = slackCardKey(args.ref)
+  const sensitive = isSensitiveSecretRequest(args.request)
 
-  return runSerializedForCard(key, async (lease) => {
-    const fresh = await getConversationBySessionId(args.sessionId)
-    const sensitive = isSensitiveSecretRequest(args.request)
-    const bot = await resolveVerifiedBotForTarget({
-      workspaceId: args.ref.workspaceId,
-      channel: args.ref.channel,
-      teamId: args.teamId,
-      conversationTeamId: fresh?.teamId,
-    })
+  try {
+    return await runSerializedForCard(
+      key,
+      async (lease) => {
+        const fresh = await getConversationBySessionId(args.sessionId)
+        const bot = await resolveVerifiedBotForTarget({
+          workspaceId: args.ref.workspaceId,
+          channel: args.ref.channel,
+          teamId: args.teamId,
+          conversationTeamId: fresh?.teamId,
+        })
 
-    if (!bot) {
-      logEvent('warn', 'slack.decision.orphan_reconcile_access_revoked', {
-        session_id: args.sessionId,
-        request_id: args.request.id,
-        slack_workspace_id: args.ref.workspaceId,
-        slack_channel_id: args.ref.channel,
-        team_id: args.teamId,
+        if (!bot) {
+          logEvent('warn', 'slack.decision.orphan_reconcile_access_revoked', {
+            session_id: args.sessionId,
+            request_id: args.request.id,
+            slack_workspace_id: args.ref.workspaceId,
+            slack_channel_id: args.ref.channel,
+            team_id: args.teamId,
+          })
+
+          return null
+        }
+        const freshOpen =
+          args.allowRefreshOpen && fresh && !fresh.archivedAt
+            ? fresh.inputRequests?.find((entry) => entry.id === args.request.id)
+            : undefined
+
+        if (
+          freshOpen &&
+          (await tryRefreshOpenOrphan({ ...args, key, botToken: bot.botToken, freshOpen, lease }))
+        ) {
+          return args.ref
+        }
+        const closed = fresh?.closedInputRequests?.find((entry) => entry.id === args.request.id)
+        const copy = resolveOrphanClosedCopy(args.request, closed, sensitive)
+        const sent = await sendCardWithLeaseGuard({
+          lease,
+          token: bot.botToken,
+          ref: args.ref,
+          text: copy.fallbackText,
+          blocks: buildResolvedDecisionBlocks(copy),
+          retry: {
+            requestId: args.request.id,
+            sessionId: args.sessionId,
+            ownerUserId: args.ownerUserId,
+            teamId: args.teamId,
+            question: copy.question,
+            sensitive: copy.sensitive,
+            ref: args.ref,
+            fallbackResolution: closed?.resolution,
+          },
+        })
+
+        if (sent) noteCardProgress(key, { closed: true })
+
+        return null
+      },
+      args.lockOptions,
+    )
+  } catch (error) {
+    if (shouldRetryCardUpdateError(error)) {
+      await queueReconcileRetry({
+        requestId: args.request.id,
+        sessionId: args.sessionId,
+        ownerUserId: args.ownerUserId,
+        teamId: args.teamId,
+        question: sensitive ? undefined : args.request.question,
+        sensitive,
+        ref: args.ref,
       })
 
       return null
     }
-    const freshOpen =
-      args.allowRefreshOpen && fresh && !fresh.archivedAt
-        ? fresh.inputRequests?.find((entry) => entry.id === args.request.id)
-        : undefined
-
-    if (
-      freshOpen &&
-      (await tryRefreshOpenOrphan({ ...args, key, botToken: bot.botToken, freshOpen, lease }))
-    ) {
-      return args.ref
-    }
-    const closed = fresh?.closedInputRequests?.find((entry) => entry.id === args.request.id)
-    const copy = resolveOrphanClosedCopy(args.request, closed, sensitive)
-    const sent = await sendCardWithLeaseGuard({
-      lease,
-      token: bot.botToken,
-      ref: args.ref,
-      text: copy.fallbackText,
-      blocks: buildResolvedDecisionBlocks({
-        question: copy.question,
-        sensitive: copy.sensitive,
-        statusText: copy.statusText,
-        chosenOption: copy.chosenOption,
-      }),
-      retry: {
-        requestId: args.request.id,
-        sessionId: args.sessionId,
-        teamId: args.teamId,
-        question: copy.question,
-        sensitive: copy.sensitive,
-        ref: args.ref,
-        fallbackResolution: closed?.resolution,
-      },
-    })
-
-    if (sent) noteCardProgress(key, { closed: true })
-
-    return null
-  })
+    throw error
+  }
 }
 
 export async function refreshSingleSlackDecisionCard(args: {
   sessionId: string
   requestId: string
   teamId: string
+  ownerUserId?: string
   ref: SlackDecisionMessageRef
-  lockOptions?: {
-    leaseMs?: number
-    renewIntervalMs?: number
-    waitBudgetMs?: number
-    owner?: string
-  }
+  lockOptions?: CardLockOptions
 }): Promise<void> {
   const key = slackCardKey(args.ref)
+  const effectiveTeamId = args.ref.teamId ?? args.teamId
 
-  await runSerializedForCard(
-    key,
-    async (lease) => {
-      const fresh = await getConversationBySessionId(args.sessionId)
+  try {
+    await runSerializedForCard(
+      key,
+      async (lease) => {
+        const fresh = await getConversationBySessionId(args.sessionId)
 
-      if (!fresh || fresh.archivedAt) return
-      const freshOpen = fresh.inputRequests?.find((entry) => entry.id === args.requestId)
+        if (!fresh || fresh.archivedAt) return
+        const freshOpen = fresh.inputRequests?.find((entry) => entry.id === args.requestId)
 
-      if (!freshOpen || !matchesRecordedSlackMessage(freshOpen.slackMessages, args.ref)) return
-      const revision = freshOpen.revision ?? 0
+        if (!freshOpen || !matchesRecordedSlackMessage(freshOpen.slackMessages, args.ref)) return
+        const revision = freshOpen.revision ?? 0
 
-      if (!canApplyOpenCardUpdate(key, revision)) return
-      const effectiveTeamId = args.ref.teamId ?? args.teamId
-      const bot = await resolveVerifiedBotForTarget({
-        workspaceId: args.ref.workspaceId,
-        channel: args.ref.channel,
-        teamId: effectiveTeamId,
-        conversationTeamId: fresh.teamId ?? args.teamId,
-      })
-
-      if (!bot) return
-      const sent = await sendCardWithLeaseGuard({
-        lease,
-        token: bot.botToken,
-        ref: args.ref,
-        text: buildDecisionFallbackText(freshOpen),
-        blocks: buildDecisionCardBlocks({
-          sessionId: args.sessionId,
-          teamId: args.teamId,
-          request: freshOpen,
-        }),
-        retry: {
-          requestId: args.requestId,
-          sessionId: args.sessionId,
+        if (!canApplyOpenCardUpdate(key, revision)) return
+        const bot = await resolveVerifiedBotForTarget({
+          workspaceId: args.ref.workspaceId,
+          channel: args.ref.channel,
           teamId: effectiveTeamId,
+          conversationTeamId: fresh.teamId ?? args.teamId,
+        })
+
+        if (!bot) return
+        const sent = await sendCardWithLeaseGuard({
+          lease,
+          token: bot.botToken,
           ref: args.ref,
-        },
+          text: buildDecisionFallbackText(freshOpen),
+          blocks: buildDecisionCardBlocks({
+            sessionId: args.sessionId,
+            teamId: args.teamId,
+            request: freshOpen,
+          }),
+          retry: {
+            requestId: args.requestId,
+            sessionId: args.sessionId,
+            ownerUserId: fresh.userId || args.ownerUserId,
+            teamId: effectiveTeamId,
+            ref: args.ref,
+          },
+        })
+
+        if (sent) noteCardProgress(key, { revision })
+      },
+      args.lockOptions,
+    )
+  } catch (error) {
+    if (shouldRetryCardUpdateError(error)) {
+      await queueReconcileRetry({
+        requestId: args.requestId,
+        sessionId: args.sessionId,
+        ownerUserId: args.ownerUserId,
+        teamId: effectiveTeamId,
+        ref: args.ref,
       })
 
-      if (sent) noteCardProgress(key, { revision })
-    },
-    args.lockOptions,
-  )
+      return
+    }
+    throw error
+  }
 }
 
 export async function refreshSlackDecisionCards(args: {
@@ -284,6 +260,7 @@ export async function refreshSlackDecisionCards(args: {
       seen.add(key)
       await refreshSingleSlackDecisionCard({
         sessionId: args.sessionId,
+        ownerUserId: args.ownerUserId,
         requestId: args.requestId,
         teamId: thread.teamId || (args.teamId ?? ''),
         ref,

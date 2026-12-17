@@ -17,6 +17,45 @@ const retryCreatedIndexes: { keys: Record<string, 1 | -1>; options?: Record<stri
   []
 const sharedDbHandle = { id: 'shared-mongo-db' }
 let failNextLockRenew = false
+let onLockRenew: (() => Promise<void>) | null = null
+
+function matchesRetryFilter(
+  job: SlackDecisionReconcileJob,
+  filter: Record<string, unknown>,
+): boolean {
+  if (filter._id !== undefined && job._id !== filter._id) return false
+  if ('generation' in filter) {
+    const cond = filter.generation
+
+    if (typeof cond === 'object' && cond !== null && '$exists' in cond) {
+      const exists = job.generation !== undefined
+
+      if (exists !== (cond as { $exists: boolean }).$exists) return false
+    } else if (job.generation !== cond) {
+      return false
+    }
+  }
+  if (typeof filter.ownerUserId === 'string' && job.ownerUserId !== filter.ownerUserId) return false
+  if (typeof filter.sessionId === 'string' && job.sessionId !== filter.sessionId) return false
+  const orClauses = filter.$or as Record<string, unknown>[] | undefined
+
+  if (orClauses) {
+    const anyMatch = orClauses.some((clause) => {
+      if (clause.teamId instanceof RegExp) {
+        return typeof job.teamId === 'string' && clause.teamId.test(job.teamId)
+      }
+      if (clause['ref.teamId'] instanceof RegExp) {
+        return typeof job.ref.teamId === 'string' && clause['ref.teamId'].test(job.ref.teamId)
+      }
+
+      return false
+    })
+
+    if (!anyMatch) return false
+  }
+
+  return true
+}
 
 const duplicateKeyError = () =>
   Object.assign(new Error('E11000 duplicate key error'), { code: 11000 })
@@ -68,6 +107,27 @@ const lockCollectionDouble = {
 
       return Promise.reject(new Error('mongo renew connection dropped'))
     }
+    const renewHook = onLockRenew
+
+    if (renewHook) {
+      onLockRenew = null
+
+      return renewHook().then(() => {
+        const latest = lockStore.get(id)
+
+        if (
+          latest &&
+          (!wantOwner || latest.owner === wantOwner) &&
+          (!wantGt || latest.until.getTime() > wantGt.getTime())
+        ) {
+          lockStore.set(id, { _id: id, owner: latest.owner, until: set.until })
+
+          return { matchedCount: 1 }
+        }
+
+        return { matchedCount: 0 }
+      })
+    }
     if (
       existing &&
       (!wantOwner || existing.owner === wantOwner) &&
@@ -102,14 +162,31 @@ const retryCollectionDouble = {
 
     return Promise.resolve('idx')
   },
-  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
+  updateOne: (
+    filter: Record<string, unknown>,
+    update: Record<string, unknown>,
+    options?: { upsert?: boolean },
+  ) => {
     const id = filter._id as string
     const existing = retryStore.get(id)
+
+    if (existing && !matchesRetryFilter(existing, filter)) {
+      return Promise.resolve({ matchedCount: 0, upsertedCount: 0 })
+    }
+    if (!existing && !options?.upsert) {
+      return Promise.resolve({ matchedCount: 0, upsertedCount: 0 })
+    }
     const set = (update.$set ?? {}) as Partial<SlackDecisionReconcileJob>
     const setOnInsert = (update.$setOnInsert ?? {}) as Partial<SlackDecisionReconcileJob>
+    const inc = (update.$inc ?? {}) as { generation?: number }
+    const nextGeneration =
+      inc.generation !== undefined
+        ? (existing?.generation ?? 0) + inc.generation
+        : existing?.generation
     const next = {
       ...(existing ?? { _id: id, ...setOnInsert }),
       ...set,
+      ...(nextGeneration !== undefined ? { generation: nextGeneration } : {}),
     } as SlackDecisionReconcileJob
 
     retryStore.set(id, next)
@@ -117,9 +194,28 @@ const retryCollectionDouble = {
     return Promise.resolve({ matchedCount: existing ? 1 : 0, upsertedCount: existing ? 0 : 1 })
   },
   deleteOne: (filter: Record<string, unknown>) => {
-    const deleted = retryStore.delete(filter._id as string)
+    const id = filter._id as string
+    const existing = retryStore.get(id)
 
-    return Promise.resolve({ deletedCount: deleted ? 1 : 0 })
+    if (existing && matchesRetryFilter(existing, filter)) {
+      retryStore.delete(id)
+
+      return Promise.resolve({ deletedCount: 1 })
+    }
+
+    return Promise.resolve({ deletedCount: 0 })
+  },
+  deleteMany: (filter: Record<string, unknown>) => {
+    let deletedCount = 0
+
+    for (const [id, job] of retryStore.entries()) {
+      if (matchesRetryFilter(job, filter)) {
+        retryStore.delete(id)
+        deletedCount += 1
+      }
+    }
+
+    return Promise.resolve({ deletedCount })
   },
   find: (filter: Record<string, unknown>) => {
     const lte = (filter.nextAttemptAt as { $lte?: Date } | undefined)?.$lte
@@ -131,9 +227,9 @@ const retryCollectionDouble = {
   },
 }
 
-const slackMessagesSent: { text: string; blocks?: unknown[] }[] = []
+const slackMessagesSent: { text: string; blocks?: unknown[]; signal?: AbortSignal }[] = []
 let sharedConversation: AgentConversation | null = null
-let onSlackUpdate: (() => Promise<void>) | null = null
+let onSlackUpdate: ((args: { signal?: AbortSignal }) => Promise<void>) | null = null
 let onGetConversation: (() => Promise<void>) | null = null
 
 useDb({
@@ -164,17 +260,23 @@ useSlackInstallations({
 })
 useSlackApi({
   updateSlackMessage: async (args) => {
-    await onSlackUpdate?.()
-    slackMessagesSent.push({ text: args.text, blocks: args.blocks })
+    await onSlackUpdate?.({ signal: args.signal })
+    slackMessagesSent.push({ text: args.text, blocks: args.blocks, signal: args.signal })
 
     return { ok: true }
   },
 })
 
 const { withDistributedSlackCardLock } = await import('./slack-decision-lock')
-const { reconcileSlackDecisionCards } = await import('./slack-decision-reconcile')
+const { reconcileSlackDecisionCards, updateVerifiedSlackDecisionMessages } =
+  await import('./slack-decision-reconcile')
 const { refreshSingleSlackDecisionCard } = await import('./slack-decision-refresh')
-const { processDueSlackDecisionReconcileRetries } = await import('./slack-decision-retry')
+const {
+  enqueueSlackDecisionReconcileRetry,
+  processDueSlackDecisionReconcileRetries,
+  startSlackDecisionReconcileSweep,
+} = await import('./slack-decision-retry')
+const { APPROVAL_DATA } = await import('./team-data/approval-data')
 
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => {
@@ -188,6 +290,7 @@ beforeEach(() => {
   sharedConversation = null
   onSlackUpdate = null
   onGetConversation = null
+  onLockRenew = null
   failNextLockRenew = false
 })
 
@@ -567,5 +670,413 @@ describe('distributed Slack decision card lock across replicas', () => {
     expect(slackMessagesSent).toHaveLength(1)
     expect(slackMessagesSent[0]?.text).toBe('Dismissed in Mexerica')
     expect(JSON.stringify(slackMessagesSent[0]?.blocks)).not.toContain('"actions"')
+  })
+
+  test('verifyLease re-evaluates lease loss post-await and propagates lease.signal into updateSlackMessage', async () => {
+    let releaseVerifyRpc: (() => void) | undefined
+    const verifyRpcGate = new Promise<void>((resolve) => {
+      releaseVerifyRpc = resolve
+    })
+    let signalInVerifyRpc: (() => void) | undefined
+    const inVerifyRpc = new Promise<void>((resolve) => {
+      signalInVerifyRpc = resolve
+    })
+
+    let verifyResult = true
+    let abortedBeforeReturn = false
+
+    await withDistributedSlackCardLock(
+      'T1:C1:1700.post-await',
+      async (lease) => {
+        onLockRenew = async () => {
+          signalInVerifyRpc?.()
+          await verifyRpcGate
+        }
+        const verifyPromise = lease.verifyLease()
+
+        await inVerifyRpc
+        // While verifyLease() awaits MongoDB, a concurrent renewal fails and marks the lease lost.
+        failNextLockRenew = true
+        await sleep(30)
+        abortedBeforeReturn = lease.signal.aborted && lease.isLost()
+        releaseVerifyRpc?.()
+        verifyResult = await verifyPromise
+      },
+      { owner: 'replica-post-await', leaseMs: 500, renewIntervalMs: 15, waitBudgetMs: 500 },
+    )
+
+    expect(abortedBeforeReturn).toBe(true)
+    expect(verifyResult).toBe(false)
+
+    // Verify lease.signal is passed directly into updateSlackMessage.
+    const ref = { workspaceId: 'T1', channel: 'C1', ts: '1700.signal-pass', teamId: 'team-1' }
+
+    await reconcileSlackDecisionCards(
+      {
+        id: 'req-signal',
+        sessionId: 'sess-signal',
+        ownerUserId: 'owner-1',
+        teamId: 'team-1',
+        question: 'Ship?',
+        slackMessages: [ref],
+      },
+      { source: 'mexerica', kind: 'dismissed' },
+    )
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.signal).toBeInstanceOf(AbortSignal)
+  })
+
+  test('matchedCount === 0 in updateVerifiedSlackDecisionMessages and transport error after lease loss in refresh both enqueue durable outbox with sessionId', async () => {
+    const refA = { workspaceId: 'T1', channel: 'C1', ts: '1700.verify-zero', teamId: 'team-1' }
+    const cardKeyA = `${refA.workspaceId}:${refA.channel}:${refA.ts}`
+    const responseUrlReplies: unknown[] = []
+
+    // Force verifyLease() to return matchedCount: 0 while updateVerifiedSlackDecisionMessages runs.
+    onLockRenew = () => {
+      lockStore.set(cardKeyA, {
+        _id: cardKeyA,
+        owner: 'other-replica',
+        until: new Date(Date.now() + 10_000),
+      })
+
+      return Promise.resolve()
+    }
+    await updateVerifiedSlackDecisionMessages({
+      botToken: 'xoxb-test',
+      botNuphosTeamId: 'team-1',
+      slackWorkspaceId: 'T1',
+      teamId: 'team-1',
+      sessionId: 'sess-verify-zero',
+      ownerUserId: 'owner-verify',
+      clickedTarget: { channel: 'C1', ts: refA.ts },
+      recordedRefs: [refA],
+      question: 'Deploy?',
+      statusText: 'Answered by <@U1>',
+      chosenOption: 'Approve',
+      fallbackText: 'Answered by <@U1>',
+      fallbackResolution: { source: 'slack', kind: 'answered', slackUserId: 'U1' },
+      repliers: {
+        reply: (payload) => {
+          responseUrlReplies.push(payload)
+
+          return Promise.resolve()
+        },
+        reject: () => Promise.resolve(),
+        ephemeral: () => Promise.resolve(),
+        setBotToken: () => {
+          // noop in test
+        },
+      },
+      requestId: 'req-verify-zero',
+      lockOptions: { owner: 'replica-click', leaseMs: 1_000, renewIntervalMs: 500 },
+    })
+
+    expect(slackMessagesSent).toEqual([])
+    expect(responseUrlReplies).toEqual([])
+    expect(retryStore.size).toBe(1)
+    const [jobA] = [...retryStore.values()]
+
+    expect(jobA?.sessionId).toBe('sess-verify-zero')
+    expect(jobA?.ownerUserId).toBe('owner-verify')
+
+    // Case B: refresh loses lease while updateSlackMessage is in flight and transport throws -> enqueues outbox.
+    retryStore.clear()
+    const refB = { workspaceId: 'T1', channel: 'C1', ts: '1700.refresh-abort', teamId: 'team-1' }
+
+    sharedConversation = {
+      sessionId: 'sess-refresh-abort',
+      userId: 'owner-refresh',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-refresh-abort',
+          category: 'approval',
+          question: 'Run deploy?',
+          options: ['Yes', 'No'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 1,
+          slackMessages: [refB],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation
+
+    onSlackUpdate = async ({ signal }) => {
+      // Wait for renewal failure to abort the lease signal while HTTP is in flight, then fail transport.
+      failNextLockRenew = true
+      await new Promise<void>((resolve) => {
+        if (signal?.aborted) resolve()
+        else signal?.addEventListener('abort', () => resolve(), { once: true })
+      })
+      throw new Error('Slack request aborted after lease loss')
+    }
+
+    await refreshSingleSlackDecisionCard({
+      sessionId: 'sess-refresh-abort',
+      ownerUserId: 'owner-refresh',
+      requestId: 'req-refresh-abort',
+      teamId: 'team-1',
+      ref: refB,
+      lockOptions: { owner: 'replica-refresh', leaseMs: 500, renewIntervalMs: 15 },
+    })
+
+    expect(slackMessagesSent).toEqual([])
+    expect(retryStore.size).toBe(1)
+    const [jobB] = [...retryStore.values()]
+
+    expect(jobB?.sessionId).toBe('sess-refresh-abort')
+    expect(jobB?.ownerUserId).toBe('owner-refresh')
+  })
+
+  test('outbox generation CAS prevents an older sweep from deleting a newer dismiss enqueue', async () => {
+    const ref = { workspaceId: 'T1', channel: 'C1', ts: '1700.cas-gen', teamId: 'team-1' }
+
+    sharedConversation = {
+      sessionId: 'sess-cas',
+      userId: 'owner-cas',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-cas',
+          category: 'approval',
+          question: 'Ship build?',
+          options: ['Ship', 'Cancel'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 1,
+          slackMessages: [ref],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation
+
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-cas',
+      sessionId: 'sess-cas',
+      ownerUserId: 'owner-cas',
+      teamId: 'team-1',
+      ref,
+      delayMs: 0,
+    })
+    const jobId = `${ref.workspaceId}:${ref.channel}:${ref.ts}:req-cas`
+
+    expect(retryStore.get(jobId)?.generation).toBe(1)
+
+    let injectedDismiss = false
+
+    onSlackUpdate = async () => {
+      if (injectedDismiss) return
+      injectedDismiss = true
+      // While Sweep 1 is sending open buttons for generation 1, dismiss happens and enqueues generation 2.
+      sharedConversation = {
+        sessionId: 'sess-cas',
+        userId: 'owner-cas',
+        teamId: 'team-1',
+        inputRequests: [],
+        closedInputRequests: [
+          {
+            id: 'req-cas',
+            question: 'Ship build?',
+            outcome: 'answered',
+            resolution: { source: 'mexerica', kind: 'dismissed' },
+            slackMessages: [ref],
+          },
+        ],
+      } as unknown as AgentConversation
+      await enqueueSlackDecisionReconcileRetry({
+        requestId: 'req-cas',
+        sessionId: 'sess-cas',
+        ownerUserId: 'owner-cas',
+        teamId: 'team-1',
+        ref,
+        fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
+        delayMs: 0,
+      })
+    }
+
+    const firstSettled = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
+
+    // Sweep 1 must NOT delete generation 2.
+    expect(firstSettled).toBe(0)
+    expect(retryStore.size).toBe(1)
+    expect(retryStore.get(jobId)?.generation).toBe(2)
+
+    const secondSettled = await processDueSlackDecisionReconcileRetries(
+      new Date(Date.now() + 1_000),
+    )
+
+    expect(secondSettled).toBe(1)
+    expect(retryStore.size).toBe(0)
+    expect(slackMessagesSent.at(-1)?.text).toBe('Dismissed in Mexerica')
+    expect(JSON.stringify(slackMessagesSent.at(-1)?.blocks)).not.toContain('"actions"')
+  })
+
+  test('outbox supports eraseTeam/eraseAccount, drops deleted sessions without posting, and retries transient DB errors', async () => {
+    const entry = APPROVAL_DATA.find(
+      (item) => item.collection === 'mexerica_slack_decision_reconcile_jobs',
+    )
+
+    expect(entry?.eraseTeam).toBeDefined()
+    expect(entry?.eraseAccount).toBeDefined()
+
+    const ref1 = { workspaceId: 'T1', channel: 'C1', ts: '1700.erase-1', teamId: 'team-alpha' }
+    const ref2 = { workspaceId: 'T1', channel: 'C1', ts: '1700.erase-2', teamId: 'TEAM-ALPHA' }
+    const ref3 = { workspaceId: 'T1', channel: 'C1', ts: '1700.erase-3', teamId: 'team-beta' }
+
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-e1',
+      sessionId: 'sess-e1',
+      ownerUserId: 'user-1',
+      teamId: 'team-alpha',
+      ref: ref1,
+    })
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-e2',
+      sessionId: 'sess-e2',
+      ownerUserId: 'user-2',
+      teamId: 'TEAM-ALPHA',
+      ref: ref2,
+    })
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-e3',
+      sessionId: 'sess-e3',
+      ownerUserId: 'user-3',
+      teamId: 'team-beta',
+      ref: ref3,
+    })
+
+    await entry!.eraseTeam!('team-alpha')
+    expect(retryStore.size).toBe(1)
+    expect([...retryStore.values()][0]?.ownerUserId).toBe('user-3')
+
+    await entry!.eraseAccount!('user-3')
+    expect(retryStore.size).toBe(0)
+
+    // Deleted session (conversation === null) drops job without sending stored fallback payload to Slack.
+    const refDel = { workspaceId: 'T1', channel: 'C1', ts: '1700.deleted-sess', teamId: 'team-1' }
+
+    sharedConversation = null
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-del',
+      sessionId: 'sess-deleted',
+      ownerUserId: 'owner-del',
+      teamId: 'team-1',
+      question: 'Secret question?',
+      ref: refDel,
+      fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
+      delayMs: 0,
+    })
+    const dropped = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
+
+    expect(dropped).toBe(1)
+    expect(retryStore.size).toBe(0)
+    expect(slackMessagesSent).toEqual([])
+
+    // Transient DB read error reschedules job with backoff without dropping payload.
+    const refErr = { workspaceId: 'T1', channel: 'C1', ts: '1700.db-err', teamId: 'team-1' }
+    const errJobId = `${refErr.workspaceId}:${refErr.channel}:${refErr.ts}:req-db-err`
+
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-db-err',
+      sessionId: 'sess-db-err',
+      ownerUserId: 'owner-err',
+      teamId: 'team-1',
+      ref: refErr,
+      fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
+      delayMs: 0,
+    })
+    onGetConversation = () => Promise.reject(new Error('MongoNetworkError: ECONNRESET'))
+    const errSettled = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
+
+    expect(errSettled).toBe(0)
+    expect(retryStore.size).toBe(1)
+    expect(retryStore.get(errJobId)?.attempts).toBe(1)
+    expect(slackMessagesSent).toEqual([])
+
+    // Once DB recovers, next sweep settles normally.
+    onGetConversation = null
+    sharedConversation = {
+      sessionId: 'sess-db-err',
+      userId: 'owner-err',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-db-err',
+          question: 'Proceed?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [refErr],
+        },
+      ],
+    } as unknown as AgentConversation
+    const recovered = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))
+
+    expect(recovered).toBe(1)
+    expect(retryStore.size).toBe(0)
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.text).toBe('Dismissed in Mexerica')
+  })
+
+  test('startSlackDecisionReconcileSweep stop() awaits an in-flight sweep before resolving', async () => {
+    const ref = { workspaceId: 'T1', channel: 'C1', ts: '1700.stop-drain', teamId: 'team-1' }
+
+    sharedConversation = {
+      sessionId: 'sess-stop',
+      userId: 'owner-stop',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-stop',
+          question: 'Finish before shutdown?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [ref],
+        },
+      ],
+    } as unknown as AgentConversation
+
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-stop',
+      sessionId: 'sess-stop',
+      ownerUserId: 'owner-stop',
+      teamId: 'team-1',
+      ref,
+      delayMs: 0,
+    })
+
+    let markInsideSlack: (() => void) | undefined
+    const insideSlack = new Promise<void>((resolve) => {
+      markInsideSlack = resolve
+    })
+    let releaseSlack: (() => void) | undefined
+    const slackGate = new Promise<void>((resolve) => {
+      releaseSlack = resolve
+    })
+
+    onSlackUpdate = async () => {
+      markInsideSlack?.()
+      await slackGate
+    }
+
+    const stop = startSlackDecisionReconcileSweep(5)
+
+    await insideSlack
+    let stopResolved = false
+    const stopPromise = stop().then(() => {
+      stopResolved = true
+    })
+
+    // stop() must remain pending while the active sweep is awaiting Slack + MongoDB cleanup.
+    await Promise.resolve()
+    expect(stopResolved).toBe(false)
+
+    releaseSlack?.()
+    await stopPromise
+    expect(stopResolved).toBe(true)
+    expect(retryStore.size).toBe(0)
+    expect(slackMessagesSent).toHaveLength(1)
   })
 })

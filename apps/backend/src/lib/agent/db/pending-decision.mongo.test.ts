@@ -346,6 +346,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('withdrawing a question on a real
     const enqueued = await enqueueSlackDecisionReconcileRetry({
       requestId: id,
       sessionId: session,
+      ownerUserId: owner,
+      teamId: 'team-mongo-lock',
       ref: { workspaceId: 'T1', channel: 'C1', ts: cardKey.split(':')[2] ?? '1700.1' },
       fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
     })
@@ -356,6 +358,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('withdrawing a question on a real
 
     expect(lockIndexes.find((idx) => idx.key.until === 1)?.expireAfterSeconds).toBe(0)
     expect(retryIndexes.find((idx) => idx.key.expiresAt === 1)?.expireAfterSeconds).toBe(0)
+    expect(retryIndexes.some((idx) => idx.key.teamId === 1)).toBe(true)
+    expect(retryIndexes.some((idx) => idx.key.ownerUserId === 1)).toBe(true)
+    expect(retryIndexes.some((idx) => idx.key.sessionId === 1)).toBe(true)
 
     await db().collection('mexerica_slack_decision_reconcile_jobs').deleteMany({ requestId: id })
     await agentConversations().deleteMany({ sessionId: session })

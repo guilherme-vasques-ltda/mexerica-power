@@ -1,4 +1,9 @@
 // The data behind approval cards: MCP presentation proofs and reviewed Gmail messages (MEP-805).
+import {
+  eraseAccountSlackDecisionReconcileJobs,
+  eraseTeamSlackDecisionReconcileJobs,
+} from '../slack-decision-retry-store'
+
 import { GMAIL_REVIEW_DATA } from './gmail-review-data'
 import { MCP_DISCOVERY_DATA } from './mcp-discovery-data'
 
@@ -19,6 +24,8 @@ export const APPROVAL_DATA: TeamDataEntry[] = [
     holds: 'Short-lived durable retry jobs for Slack decision card reconciliation',
     exported: false,
     why: 'Ephemeral delivery retry outbox between server replicas',
+    eraseTeam: eraseTeamSlackDecisionReconcileJobs,
+    eraseAccount: eraseAccountSlackDecisionReconcileJobs,
     expiresWithin: '1 day',
   },
 ]

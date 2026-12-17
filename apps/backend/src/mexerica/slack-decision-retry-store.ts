@@ -1,7 +1,15 @@
 import { db } from '@/lib/db'
+import { logError } from '@/lib/observability'
+import { updateSlackMessage } from '@/lib/slack/api'
 
-import { slackCardKey } from './slack-decision-sync'
+import {
+  isSlackCardLockError,
+  isTransientSlackUpdateError,
+  slackCardKey,
+} from './slack-decision-sync'
+import { sameTeam } from './team-data/sign-in-erasure'
 
+import type { SlackCardLeaseGuard } from './slack-decision-sync'
 import type { DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 
@@ -9,11 +17,13 @@ export type SlackDecisionReconcileJob = {
   _id: string
   requestId: string
   sessionId?: string
+  ownerUserId?: string
   teamId?: string
   question?: string
   sensitive?: boolean
   ref: SlackDecisionMessageRef
   fallbackResolution?: DecisionClosureMeta
+  generation?: number
   attempts: number
   nextAttemptAt: Date
   expiresAt: Date
@@ -27,6 +37,7 @@ export type RetryCollection = {
     options?: Record<string, unknown>,
   ) => Promise<unknown>
   deleteOne: (filter: Record<string, unknown>) => Promise<unknown>
+  deleteMany?: (filter: Record<string, unknown>) => Promise<unknown>
   find: (
     filter: Record<string, unknown>,
     options?: Record<string, unknown>,
@@ -77,6 +88,9 @@ export function ensureRetryIndexes(col: RetryCollection, canIndex: boolean): Pro
     pending = Promise.all([
       col.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       col.createIndex({ nextAttemptAt: 1 }),
+      col.createIndex({ teamId: 1 }),
+      col.createIndex({ ownerUserId: 1 }),
+      col.createIndex({ sessionId: 1 }),
     ]).catch((error: unknown) => {
       indexedDbs.delete(cacheKey)
       throw error
@@ -91,13 +105,21 @@ export function reconcileJobId(ref: SlackDecisionMessageRef, requestId: string):
   return `${slackCardKey(ref)}:${requestId}`
 }
 
+export function jobGenerationFilter(job: SlackDecisionReconcileJob): Record<string, unknown> {
+  return job.generation === undefined
+    ? { _id: job._id, generation: { $exists: false } }
+    : { _id: job._id, generation: job.generation }
+}
+
 /**
  * Durably enqueues an idempotent Slack decision card reconciliation retry in MongoDB
- * (`mexerica_slack_decision_reconcile_jobs`). Safe across process restarts and multiple replicas.
+ * (`mexerica_slack_decision_reconcile_jobs`). Atomically increments `generation` so
+ * older in-flight sweeps cannot delete or overwrite a newer enqueue for the same card.
  */
 export async function enqueueSlackDecisionReconcileRetry(args: {
   requestId: string
   sessionId?: string
+  ownerUserId?: string
   teamId?: string
   question?: string
   sensitive?: boolean
@@ -112,15 +134,18 @@ export async function enqueueSlackDecisionReconcileRetry(args: {
 
   await ensureRetryIndexes(col, canIndex)
   const now = Date.now()
+  const effectiveTeamId = args.teamId ?? args.ref.teamId
 
   await col.updateOne(
     { _id: reconcileJobId(args.ref, args.requestId) },
     {
-      $setOnInsert: { attempts: 0 },
+      $inc: { generation: 1 },
       $set: {
+        attempts: 0,
         requestId: args.requestId,
         ...(args.sessionId ? { sessionId: args.sessionId } : {}),
-        ...(args.teamId ? { teamId: args.teamId } : {}),
+        ...(args.ownerUserId ? { ownerUserId: args.ownerUserId } : {}),
+        ...(effectiveTeamId ? { teamId: effectiveTeamId } : {}),
         ...(args.question !== undefined ? { question: args.question } : {}),
         ...(args.sensitive !== undefined ? { sensitive: args.sensitive } : {}),
         ref: args.ref,
@@ -132,6 +157,79 @@ export async function enqueueSlackDecisionReconcileRetry(args: {
     },
     { upsert: true },
   )
+
+  return true
+}
+
+export function eraseTeamSlackDecisionReconcileJobs(teamId: string): Promise<unknown> {
+  const teamPattern = sameTeam(teamId)
+
+  return reconcileJobs().deleteMany({
+    $or: [{ teamId: teamPattern }, { 'ref.teamId': teamPattern }],
+  })
+}
+
+export function eraseAccountSlackDecisionReconcileJobs(userId: string): Promise<unknown> {
+  return reconcileJobs().deleteMany({ ownerUserId: userId })
+}
+
+export function eraseSessionSlackDecisionReconcileJobs(sessionId: string): Promise<unknown> {
+  return reconcileJobs().deleteMany({ sessionId })
+}
+
+export type ReconcileRetryArgs = Parameters<typeof enqueueSlackDecisionReconcileRetry>[0]
+
+export function shouldRetryCardUpdateError(error: unknown, leaseLost = false): boolean {
+  return leaseLost || isSlackCardLockError(error) || isTransientSlackUpdateError(error)
+}
+
+export async function queueReconcileRetry(args: ReconcileRetryArgs): Promise<void> {
+  try {
+    await enqueueSlackDecisionReconcileRetry(args)
+  } catch (retryError) {
+    logError('slack.decision.reconcile_enqueue_error', retryError, { request_id: args.requestId })
+  }
+}
+
+/**
+ * Verifies lease ownership before `chat.update`, propagates `lease.signal` to Slack HTTP,
+ * and enqueues durable reconciliation if ownership is lost or transport fails retryably.
+ */
+export async function sendCardWithLeaseGuard(args: {
+  lease: SlackCardLeaseGuard
+  token: string
+  ref: SlackDecisionMessageRef
+  text: string
+  blocks: unknown[]
+  retry: ReconcileRetryArgs
+}): Promise<boolean> {
+  if (!(await args.lease.verifyLease()) || args.lease.isLost()) {
+    await queueReconcileRetry(args.retry)
+
+    return false
+  }
+  try {
+    await updateSlackMessage({
+      token: args.token,
+      channel: args.ref.channel,
+      ts: args.ref.ts,
+      text: args.text,
+      blocks: args.blocks,
+      signal: args.lease.signal,
+    })
+  } catch (error) {
+    if (shouldRetryCardUpdateError(error, args.lease.isLost())) {
+      await queueReconcileRetry(args.retry)
+
+      return false
+    }
+    throw error
+  }
+  if (args.lease.isLost()) {
+    await queueReconcileRetry(args.retry)
+
+    return false
+  }
 
   return true
 }

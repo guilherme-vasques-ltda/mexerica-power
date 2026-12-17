@@ -218,7 +218,7 @@ app.notFound(notFoundHandler)
 app.onError(errorHandler)
 
 let stopComputerWaitSweep: (() => void) | undefined
-let stopSlackDecisionReconcileSweep: (() => void) | undefined
+let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
@@ -232,9 +232,7 @@ export async function startMexericaJobs(): Promise<void> {
   startAutopilotScheduler()
 }
 
-export function stopMexericaJobs(): Promise<void> {
+export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
-  stopSlackDecisionReconcileSweep?.()
-
-  return stopAutopilotScheduler()
+  await Promise.allSettled([stopSlackDecisionReconcileSweep?.(), stopAutopilotScheduler()])
 }

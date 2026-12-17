@@ -110,13 +110,19 @@ export async function updateSlackMessage(args: {
   ts: string
   text: string
   blocks?: unknown[]
+  signal?: AbortSignal
 }): Promise<SlackApiResponse> {
-  return await slackApi(args.token, 'chat.update', {
-    channel: args.channel,
-    ts: args.ts,
-    text: args.text,
-    ...(args.blocks ? { blocks: args.blocks } : {}),
-  })
+  return await slackApi(
+    args.token,
+    'chat.update',
+    {
+      channel: args.channel,
+      ts: args.ts,
+      text: args.text,
+      ...(args.blocks ? { blocks: args.blocks } : {}),
+    },
+    args.signal ? { signal: args.signal } : undefined,
+  )
 }
 
 // Ephemeral note visible to one user only. Unlike a response_url ephemeral —

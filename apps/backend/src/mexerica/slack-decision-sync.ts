@@ -1,11 +1,12 @@
 import { AppError } from '@/lib/errors'
-import { logEvent } from '@/lib/observability'
+import { logError, logEvent } from '@/lib/observability'
 import { getSlackChannelMapping } from '@/lib/slack/agent-bot'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 
 import { withDistributedSlackCardLock } from './slack-decision-lock'
 
 import type { SlackCardLeaseGuard } from './slack-decision-lock'
+import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
 
 const TRANSIENT_SLACK_ERROR_CODES = new Set([
@@ -189,8 +190,35 @@ export async function resolveVerifiedBotForTarget(args: {
   return allowed ? bot : null
 }
 
+export function collectUniqueSlackCardTargets(
+  slackWorkspaceId: string,
+  teamId: string,
+  clickedTarget: { channel: string; ts: string },
+  recordedRefs: readonly SlackDecisionMessageRef[],
+): { channel: string; ts: string; teamId: string }[] {
+  const targets: { channel: string; ts: string; teamId: string }[] = []
+  const seen = new Set<string>()
+  const pushTarget = (channel: string, ts: string, targetTeamId: string) => {
+    const key = `${channel}:${ts}`
+
+    if (seen.has(key)) return
+    seen.add(key)
+    targets.push({ channel, ts, teamId: targetTeamId })
+  }
+
+  pushTarget(clickedTarget.channel, clickedTarget.ts, teamId)
+  for (const ref of recordedRefs) {
+    if (ref.workspaceId === slackWorkspaceId) {
+      pushTarget(ref.channel, ref.ts, ref.teamId ?? teamId)
+    }
+  }
+
+  return targets
+}
+
 export async function tryClickedResponseUrlFallback(args: {
   error: unknown
+  lease: SlackCardLeaseGuard
   slackWorkspaceId: string
   channel: string
   teamId: string
@@ -200,8 +228,9 @@ export async function tryClickedResponseUrlFallback(args: {
   fallbackText: string
   blocks: unknown[]
   repliers: InteractionRepliers
-}): Promise<void> {
-  if (!isTransientSlackUpdateError(args.error)) return
+}): Promise<'sent' | 'revoked' | 'retry' | 'skip'> {
+  if (args.lease.isLost()) return 'retry'
+  if (!isTransientSlackUpdateError(args.error)) return 'skip'
   const verifiedBot = await resolveVerifiedBotForTarget({
     workspaceId: args.slackWorkspaceId,
     channel: args.channel,
@@ -217,12 +246,26 @@ export async function tryClickedResponseUrlFallback(args: {
       team_id: args.teamId,
     })
 
-    return
+    return 'revoked'
   }
-  await args.repliers.reply({
-    replace_original: true,
-    text: args.fallbackText,
-    blocks: args.blocks,
-  })
+  if (!(await args.lease.verifyLease()) || args.lease.isLost()) return 'retry'
+  try {
+    await args.repliers.reply({
+      replace_original: true,
+      text: args.fallbackText,
+      blocks: args.blocks,
+    })
+  } catch (replyError) {
+    logError('slack.decision.response_url_fallback_error', replyError, {
+      request_id: args.requestId,
+      slack_workspace_id: args.slackWorkspaceId,
+      slack_channel_id: args.channel,
+    })
+
+    return 'retry'
+  }
+  if (args.lease.isLost()) return 'retry'
   noteCardProgress(args.key, { closed: true })
+
+  return 'sent'
 }

@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from 'bun:test'
 
-import { fetchSlackChannelHistory } from './messaging'
+import { fetchSlackChannelHistory, updateSlackMessage } from './messaging'
 
 test('channel history forwards bounds and cursor and retains Slack pagination', async () => {
   const requests: URL[] = []
@@ -43,6 +43,48 @@ test('channel history forwards bounds and cursor and retains Slack pagination', 
       hasMore: true,
       nextCursor: 'next-page',
     })
+  } finally {
+    fetch.mockRestore()
+  }
+})
+
+test('updateSlackMessage forwards AbortSignal into fetch and aborts when caller signal fires', async () => {
+  const controller = new AbortController()
+  let receivedSignal: AbortSignal | null | undefined
+  const respond = (
+    _input: Parameters<typeof globalThis.fetch>[0],
+    init?: Parameters<typeof globalThis.fetch>[1],
+  ) => {
+    receivedSignal = init?.signal
+
+    return new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener(
+        'abort',
+        () => {
+          reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }))
+        },
+        { once: true },
+      )
+    })
+  }
+  const fetch = spyOn(globalThis, 'fetch').mockImplementation(
+    Object.assign(respond, { preconnect: globalThis.fetch.preconnect }),
+  )
+
+  try {
+    const pending = updateSlackMessage({
+      token: 'test-token',
+      channel: 'C1',
+      ts: '1700.1',
+      text: 'Updated',
+      signal: controller.signal,
+    })
+
+    expect(receivedSignal).toBeInstanceOf(AbortSignal)
+    expect(receivedSignal?.aborted).toBe(false)
+    controller.abort()
+    expect(receivedSignal?.aborted).toBe(true)
+    await expect(pending).rejects.toThrow('Slack chat.update request failed')
   } finally {
     fetch.mockRestore()
   }

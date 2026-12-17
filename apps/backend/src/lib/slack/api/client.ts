@@ -92,13 +92,16 @@ export async function slackApi(
   token: string,
   method: string,
   body: Record<string, unknown>,
+  options?: { signal?: AbortSignal },
 ): Promise<SlackApiResponse> {
   let response: Response
+  const timeoutSignal = AbortSignal.timeout(10_000)
+  const signal = options?.signal ? AbortSignal.any([timeoutSignal, options.signal]) : timeoutSignal
 
   try {
     response = await fetch(`${config.slack.apiBaseUrl}/${method}`, {
       method: 'POST',
-      signal: AbortSignal.timeout(10_000),
+      signal,
       headers: {
         authorization: `Bearer ${token}`,
         'content-type': 'application/json; charset=utf-8',
