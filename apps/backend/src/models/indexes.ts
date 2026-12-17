@@ -58,6 +58,8 @@ import { setupTelegramIndexes } from '@/lib/telegram/store'
 import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
+import { setupPersonalNotesIndexes } from '@/mexerica/personal-notes/store'
+import { setupPersonalPeopleIndexes } from '@/mexerica/personal-people/store'
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
 import { setupSessionRecentsIndexes } from '@/mexerica/session-recents/store'
 import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
@@ -107,6 +109,8 @@ export async function setupIndexes(): Promise<void> {
     ['vault restart', setupVaultRestartIndexes],
     ['vault generations', setupVaultGenerationIndexes],
     ['berga', setupBergaIndexes],
+    ['personal-people', setupPersonalPeopleIndexes],
+    ['personal-notes', setupPersonalNotesIndexes],
     ['private-rooms', setupPrivateRoomIndexes],
     ['session-recents', setupSessionRecentsIndexes],
     ['vault-entries', setupVaultEntryIndexes],

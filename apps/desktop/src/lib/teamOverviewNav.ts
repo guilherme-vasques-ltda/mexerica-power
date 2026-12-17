@@ -23,11 +23,15 @@ import {
   Puzzle,
   FolderKanban,
   ListTodo,
+  NotebookPen,
+  Users,
 } from 'lucide-react'
 
 import { t } from '../i18n/index.ts'
 import { BERGA_TOWER_NAV_ITEM } from '../mexerica/berga/nav.ts'
 import { BERGA_TOWER_PAGE } from '../mexerica/berga/page.ts'
+import { PERSONAL_NOTES_PAGE } from '../mexerica/personal-notes/contract.ts'
+import { PERSONAL_PEOPLE_PAGE } from '../mexerica/personal-people/contract.ts'
 import { SHARED_TASKS_PAGE } from '../mexerica/shared-tasks/contract.ts'
 
 import type { LucideIcon } from 'lucide-react'
@@ -103,6 +107,8 @@ export function isFullWidthTeamPage(active: string): boolean {
     active === 'team.projects' ||
     active === BERGA_TOWER_PAGE ||
     active === SHARED_TASKS_PAGE ||
+    active === PERSONAL_PEOPLE_PAGE ||
+    active === PERSONAL_NOTES_PAGE ||
     isDrivePage(active)
   )
 }
@@ -112,6 +118,8 @@ const MAIN_PANE_NAV_ITEMS = [
   { key: 'team.plugins', label: t('Plugins'), icon: Puzzle },
   { key: 'team.projects', label: t('Projects'), icon: FolderKanban },
   { key: SHARED_TASKS_PAGE, label: t('Shared tasks'), icon: ListTodo },
+  { key: PERSONAL_PEOPLE_PAGE, label: t('People'), icon: Users },
+  { key: PERSONAL_NOTES_PAGE, label: t('Notes'), icon: NotebookPen },
   HOME_NAV_ITEM,
   BERGA_TOWER_NAV_ITEM,
   { key: 'team.schedule', label: t('Automation calendar'), icon: CalendarDays },

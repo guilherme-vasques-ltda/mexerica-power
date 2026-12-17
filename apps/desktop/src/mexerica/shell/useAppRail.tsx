@@ -10,6 +10,10 @@ import { BERGA_TOWER_PAGE } from '../berga/page'
 import { useBergaAttention, useBergaEnabled, useBergaPending } from '../berga/queries'
 import { useBergaSession } from '../berga/shell'
 import { useDriveEnabled } from '../drive/useDriveEnabled'
+import { usePersonalNotesEnabled } from '../personal-notes/client'
+import { PERSONAL_NOTES_PAGE } from '../personal-notes/contract'
+import { usePersonalPeopleEnabled } from '../personal-people/client'
+import { PERSONAL_PEOPLE_PAGE } from '../personal-people/contract'
 import { SHARED_TASKS_PAGE } from '../shared-tasks/contract'
 import { useSharedTaskCapability, useSharedTaskScope } from '../shared-tasks/useSharedTasks'
 
@@ -83,6 +87,8 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const sharedTaskCapability = useSharedTaskCapability(sharedTaskScope)
   const bergaEnabled = useBergaEnabled(teamId)
   const userId = useCurrentUser()?.id ?? ''
+  const peopleEnabled = usePersonalPeopleEnabled(teamId ?? '', userId)
+  const notesEnabled = usePersonalNotesEnabled(teamId ?? '', userId)
   const bergaSession = useBergaSession(teamId ?? '', userId)
   const attention = useBergaAttention(teamId ?? '', userId, bergaEnabled && Boolean(userId))
   const pending = useBergaPending(teamId ?? '', userId, bergaEnabled && Boolean(userId))
@@ -126,6 +132,19 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
       sharedTasks={
         sharedTaskCapability.data
           ? { active: active === SHARED_TASKS_PAGE, onOpen: () => onSelect(SHARED_TASKS_PAGE) }
+          : undefined
+      }
+      people={
+        peopleEnabled
+          ? {
+              active: active === PERSONAL_PEOPLE_PAGE,
+              onOpen: () => onSelect(PERSONAL_PEOPLE_PAGE),
+            }
+          : undefined
+      }
+      notes={
+        notesEnabled
+          ? { active: active === PERSONAL_NOTES_PAGE, onOpen: () => onSelect(PERSONAL_NOTES_PAGE) }
           : undefined
       }
       plugins={

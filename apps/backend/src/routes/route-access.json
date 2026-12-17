@@ -1425,5 +1425,13 @@
   "POST /agent/session-recents": "user",
   "POST /agent/session-recents/import": "user",
   "DELETE /agent/session-recents/:sessionId": "user",
-  "DELETE /agent/session-recents": "user"
+  "DELETE /agent/session-recents": "user",
+  "GET /teams/:teamId/personal-notes/v1/capability": "member",
+  "GET /teams/:teamId/personal-notes/v1/notes": "member",
+  "GET /teams/:teamId/personal-notes/v1/notes/:id": "member",
+  "GET /teams/:teamId/personal-people/v1/capability": "member",
+  "GET /teams/:teamId/personal-people/v1/snapshot": "member",
+  "POST /teams/:teamId/personal-notes/v1/apply": "member",
+  "POST /teams/:teamId/personal-notes/v1/search": "member",
+  "POST /teams/:teamId/personal-people/v1/apply": "member"
 }
