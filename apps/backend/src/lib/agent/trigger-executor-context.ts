@@ -1,7 +1,15 @@
-export function resolveMessageTemplate(template: string, payload: unknown): string {
-  if (!payload || typeof payload !== 'object') return template
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { OutsideSpan } from '@/mexerica/outside-content'
 
-  return template.replace(/\{\{(?=([^}]+))\1\}\}/g, (match, path: string) => {
+/** `spans`, when given, collects where each `payload.*` value landed in the result. */
+export function resolveMessageTemplate(
+  template: string,
+  payload: unknown,
+  spans?: OutsideSpan[],
+): string {
+  if (!payload || typeof payload !== 'object') return template
+  let shift = 0
+  const resolved = (match: string, path: string): string => {
     const keys = path.trim().split('.')
     let value: unknown = payload
 
@@ -18,6 +26,16 @@ export function resolveMessageTemplate(template: string, payload: unknown): stri
     }
 
     return match
+  }
+
+  return template.replace(/\{\{(?=([^}]+))\1\}\}/g, (match, path: string, at: number) => {
+    const value = resolved(match, path)
+
+    if (spans && path.trim().split('.')[0] === 'payload' && value !== match)
+      spans.push([at + shift, at + shift + value.length])
+    shift += value.length - match.length
+
+    return value
   })
 }
 

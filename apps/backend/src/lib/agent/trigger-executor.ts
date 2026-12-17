@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash, randomUUID } from 'node:crypto'
 
 import { withRedisLogContext } from '@/lib/redis-op-log'
+import { withTriggerEventSpans } from '@/mexerica/outside-content'
 
 import { postChannelMessage } from './channel-chat'
 import { buildTriggerRunStamp } from './conversation-trigger-run'
@@ -15,6 +17,7 @@ import type { ConversationTriggerRun, ConversationTriggerRunKind } from './conve
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
 import type { AgentTrigger } from './trigger-db'
+import type { OutsideSpan } from '@/mexerica/outside-content'
 
 export { resolveMessageTemplate } from './trigger-executor-context'
 
@@ -70,12 +73,15 @@ export async function fireTrigger(
     ...(options.fireId ? { fireId: options.fireId } : {}),
   })
 
+  const outside: OutsideSpan[] = []
+
   // Unbound Triggers never get here: authorization pauses them.
   const { run } = await deliverToTargetSession(
     trigger,
     target,
-    resolveMessageTemplate(trigger.messageTemplate, context),
+    resolveMessageTemplate(trigger.messageTemplate, context, outside),
     {
+      outside,
       fireId: options.fireId,
       trigger: runStamp,
       ...(options.runKind === 'scheduled' && options.scheduledFor
@@ -106,7 +112,12 @@ async function deliverToTargetSession(
   trigger: AgentTrigger,
   target: AgentConversation,
   text: string,
-  delivery: { fireId?: string; trigger: ConversationTriggerRun; scheduledFor?: Date },
+  delivery: {
+    outside: OutsideSpan[]
+    fireId?: string
+    trigger: ConversationTriggerRun
+    scheduledFor?: Date
+  },
 ): Promise<{ run: Promise<unknown> }> {
   const triggerId = trigger._id!.toHexString()
   const { sessionId } = target
@@ -139,7 +150,7 @@ async function deliverToTargetSession(
       target,
       text,
       'agent.resource',
-      triggerMetadata(trigger),
+      withTriggerEventSpans(triggerMetadata(trigger), text, delivery.outside),
     ),
   )
 }
