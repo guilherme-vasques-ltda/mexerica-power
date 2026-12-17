@@ -296,7 +296,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.test.tsx",
-          "version": "repo-file-v1:sha256:32cec364f97de9cbe3525070c2cbbaf9cfe0f3e247c77c55191f63a8cac84c80"
+          "version": "repo-file-v1:sha256:6a0bf19c8458acd3c936281efe97f334eecebfd1d0a9e105422a9227a3f724d7"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects/workspace-nav.test.tsx",

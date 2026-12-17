@@ -1,7 +1,11 @@
-import { AlertTriangle, MessageCircle, MessagesSquare } from 'lucide-react'
+import { AlertTriangle, Download, MessageCircle, MessagesSquare } from 'lucide-react'
 
+import { openInApp } from '../../app/workspace/openInApp'
 import { SummaryRow } from '../../components/agent/summary/ChatSummaryRows'
 import { SummarySection } from '../../components/agent/summary/SummarySection'
+import { t } from '../../i18n'
+import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
+import { usePluginComponents } from '../plugins/use-plugin-components'
 
 import { openWhatsappPane } from './pane-state'
 import { refusalText, stateText, waText } from './texts'
@@ -41,6 +45,7 @@ export function BotWhatsappSection({
 }) {
   const capabilities = useWhatsappCapabilities()
   const number = useWhatsappNumber(teamId, bot, owned && capabilities !== null).data
+  const bridge = usePluginComponents().find((status) => status.id === 'whatsapp-bridge')
 
   if (!owned || !capabilities) return null
   const refusal = number?.turnRefusal
@@ -55,6 +60,18 @@ export function BotWhatsappSection({
       />
       {capabilities.contacts && number && number.state !== 'off' && (
         <ConversationsRow teamId={teamId} bot={bot} />
+      )}
+      {bridge && !bridge.installed && (
+        <SummaryRow
+          icon={<Download className="size-3.5" strokeWidth={1.8} />}
+          label={t('Install WhatsApp in Plugins to use it on this computer')}
+          onClick={() =>
+            openInApp(
+              pageLocationForNavigation(emptyNavigation({ kind: 'team', teamId }, 'team.plugins'))
+                .href,
+            )
+          }
+        />
       )}
       {refusal && (
         <SummaryRow

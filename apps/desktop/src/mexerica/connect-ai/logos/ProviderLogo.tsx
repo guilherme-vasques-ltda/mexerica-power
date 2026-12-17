@@ -6,15 +6,56 @@ import { Plug } from 'lucide-react'
 
 import { BRAND_SYMBOL } from '../../brandAssets'
 
-export type LogoId = 'maritaca' | 'fireworks' | 'kimi' | 'glm' | 'openrouter' | 'mexerica' | 'other'
+import experiential from './experiential.svg?url'
+import huggingface from './huggingface.svg?url'
+import baseten from './lobe/baseten.svg?url'
+import cerebras from './lobe/cerebras-color.svg?url'
+import deepseek from './lobe/deepseek-color.svg?url'
+import fireworks from './lobe/fireworks-color.svg?url'
+import ling from './lobe/ling-color.svg?url'
+import mistral from './lobe/mistral-color.svg?url'
+import moonshot from './lobe/moonshot.svg?url'
+import opencode from './lobe/opencode.svg?url'
+import qwen from './lobe/qwen-color.svg?url'
+import together from './lobe/together-color.svg?url'
+import typesafe from './lobe/typesafeai.svg?url'
+import xai from './lobe/xai.svg?url'
+import verboo from './verboo.png?url'
+import vercel from './vercel.svg?url'
+
+import type { CardId } from '../connectAiDraft'
+import type { PENDING_PI_PROVIDERS } from '../piCatalog'
+
+export type LogoId = CardId | (typeof PENDING_PI_PROVIDERS)[number][0]
 
 const INITIALS: Partial<Record<LogoId, { letter: string; color: string }>> = {
   maritaca: { letter: 'M', color: '#1f8a4c' },
-  fireworks: { letter: 'F', color: '#6720ff' },
   glm: { letter: 'G', color: '#2d5bff' },
 }
 
 const TILE = 'flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg'
+const assets: Partial<Record<LogoId, string>> = {
+  'ant-ling': ling,
+  baseten,
+  cerebras,
+  deepseek,
+  'experiential-labs': experiential,
+  fireworks,
+  huggingface,
+  mistral,
+  'moonshotai-cn': moonshot,
+  opencode,
+  'opencode-go': opencode,
+  'qwen-token-plan': qwen,
+  'qwen-token-plan-cn': qwen,
+  together,
+  typesafe,
+  verboo,
+  'vercel-ai-gateway': vercel,
+  xai,
+}
+
+const kimi = (id: LogoId) => id === 'kimi' || id === 'kimi-coding' || id === 'moonshotai-cn'
 
 /** OpenRouter's glyph in Grape, as its brand page publishes it. */
 function OpenRouterGlyph({ className = 'h-5 w-6' }: { className?: string }) {
@@ -44,8 +85,9 @@ function KimiMark({ className = 'h-5 w-5' }: { className?: string }) {
   )
 }
 
-export function ProviderLogo({ id }: { id: LogoId }) {
+export function ProviderLogo({ id, name }: { id: LogoId; name?: string }) {
   const initial = INITIALS[id]
+  const asset = assets[id]
 
   if (initial)
     return (
@@ -57,10 +99,16 @@ export function ProviderLogo({ id }: { id: LogoId }) {
         {initial.letter}
       </span>
     )
-  if (id === 'openrouter' || id === 'kimi')
+  if (id === 'openrouter' || kimi(id) || asset)
     return (
       <span aria-hidden="true" className={`${TILE} border border-line-control bg-white`}>
-        {id === 'openrouter' ? <OpenRouterGlyph /> : <KimiMark />}
+        {asset ? (
+          <img src={asset} alt="" className="h-5 w-5 object-contain" />
+        ) : id === 'openrouter' ? (
+          <OpenRouterGlyph />
+        ) : (
+          <KimiMark />
+        )}
       </span>
     )
   if (id === 'mexerica')
@@ -72,7 +120,11 @@ export function ProviderLogo({ id }: { id: LogoId }) {
 
   return (
     <span aria-hidden="true" className={`${TILE} bg-state-selected text-secondary`}>
-      <Plug className="h-4 w-4" />
+      {id === 'other' ? (
+        <Plug className="h-4 w-4" />
+      ) : (
+        <span className="font-semibold">{(name ?? id).slice(0, 1).toUpperCase()}</span>
+      )}
     </span>
   )
 }
@@ -80,6 +132,7 @@ export function ProviderLogo({ id }: { id: LogoId }) {
 /** The card's mark at the size of a runtime icon, where an OpenCode added for a card is shown. */
 export function ProviderMark({ id, className }: { id: LogoId; className?: string }) {
   const initial = INITIALS[id]
+  const asset = assets[id]
 
   if (initial)
     return (
@@ -92,7 +145,15 @@ export function ProviderMark({ id, className }: { id: LogoId; className?: string
       </span>
     )
   if (id === 'openrouter') return <OpenRouterGlyph className={className} />
-  if (id === 'kimi') return <KimiMark className={className} />
+  if (kimi(id)) return <KimiMark className={className} />
+  if (asset)
+    return (
+      <img
+        src={asset}
+        alt=""
+        className={`${className ?? ''} rounded-[3px] bg-white object-contain p-px`}
+      />
+    )
 
   return <Plug aria-hidden="true" className={className} />
 }
