@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { Surface } from './safety-gate.ts'
 
+export { TypedLineTracker } from './typed-guard.ts'
+
 export const normalize = (value: string) =>
   value
     .normalize('NFKD')

@@ -256,7 +256,7 @@ test('browser binding, mutation authority and destination are checked independen
   assert.deepEqual(f.gate.action(action), denied)
 })
 
-test('split typed destructive and unchecked self-launch commands are denied across calls', () => {
+test('split typed destructive and unchecked self-launch commands are denied fail-closed', () => {
   const f = fixture()
   const type = (text: string): ActionIntent => ({
     ...intent,
@@ -269,21 +269,26 @@ test('split typed destructive and unchecked self-launch commands are denied acro
 
   assert.deepEqual(f.gate.action(first), { kind: 'allowed' })
   assert.deepEqual(f.gate.action(first), { kind: 'allowed' })
-  f.gate.recordDispatched(first)
+  f.gate.typedLine.recordDispatched(first)
   assert.deepEqual(f.gate.action(type('reset --hard')), denied)
 
-  // Clicking clears the accumulated line so unrelated later text is allowed.
-  f.gate.recordDispatched(intent)
-  assert.deepEqual(f.gate.action(type('hello')), { kind: 'allowed' })
+  // Clicking does NOT clear the accumulated line (fail-closed against click-between-chunks).
+  f.gate.typedLine.recordDispatched(intent)
+  assert.deepEqual(f.gate.action(type('reset --hard')), denied)
 
-  // Split agent launch with bypass flags is denied; ordinary mention is allowed.
+  // Newline clears the line; split agent launch with bypass flags is denied even across a click.
+  f.gate.typedLine.recordDispatched(type('\n'))
   const agentHead = type('claude ')
 
   assert.deepEqual(f.gate.action(agentHead), { kind: 'allowed' })
-  f.gate.recordDispatched(agentHead)
+  f.gate.typedLine.recordDispatched(agentHead)
+  f.gate.typedLine.recordDispatched(intent)
   assert.deepEqual(f.gate.action(type('--dangerously-skip-permissions')), denied)
 
-  f.gate.clearTypedLine()
-  assert.deepEqual(f.gate.action(type('bash -c "codex --yolo"')), denied)
+  // Backspace obfuscation and single-call nested shells are denied; ordinary text is allowed.
+  f.gate.typedLine.clear()
+  assert.deepEqual(f.gate.action(type('claude --dangerously-skip-permissionx\bs\n')), denied)
+  assert.deepEqual(f.gate.action(type('rm -rf /x\b')), denied)
+  assert.deepEqual(f.gate.action(type('sudo bash -c "codex --yolo"')), denied)
   assert.deepEqual(f.gate.action(type('we discussed claude yesterday')), { kind: 'allowed' })
 })

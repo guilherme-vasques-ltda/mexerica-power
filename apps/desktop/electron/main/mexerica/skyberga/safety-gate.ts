@@ -12,6 +12,7 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.2.ts'
 
 import {
+  TypedLineTracker,
   bank,
   destructive,
   isTerminal,
@@ -20,7 +21,6 @@ import {
   safeExec,
   systemApps,
 } from './surface-policy.ts'
-import { TypedLineTracker, detectSelfLaunch } from './typed-guard.ts'
 export { isTerminal, matchesProtectedApp } from './surface-policy.ts'
 
 import type { LivePointPaste } from './point-reply.ts'
@@ -36,7 +36,6 @@ export type SurfaceIdentity = {
   /** Stable, unredacted identity available from trusted metadata before AX or pixel capture. */
   identity: string
 }
-
 export type WindowAddress = Pick<SurfaceIdentity, 'appPid' | 'windowId'>
 export type Surface = SurfaceIdentity & {
   bundleId: string
@@ -45,13 +44,11 @@ export type Surface = SurfaceIdentity & {
   category: 'ordinary' | 'credentials' | 'finance' | 'privacy' | 'unknown'
   focused: boolean
 }
-
 export type GuardHealth = { tapActive: boolean; secureInput: boolean; human: boolean }
 export type CuaGate = (grant: SkybergaGrant) => CuaGateResult
 export type CaptureSurface = SurfaceIdentity & Partial<Pick<Surface, 'bundleId' | 'appName'>>
 export type CaptureAdmission =
   { kind: 'allowed'; surface: CaptureSurface } | Exclude<CuaGateResult, { kind: 'allowed' }>
-
 const nativeReads = ['get_window_state', 'list_windows', 'list_apps', 'get_guide'] as const
 
 type NativeRead = (typeof nativeReads)[number]
@@ -149,34 +146,9 @@ export function sameGrant(a: SkybergaGrant, b: SkybergaGrant): boolean {
 
 export class SafetyGate {
   private readonly deps: SafetyDependencies
-  private readonly typedLine = new TypedLineTracker()
-
+  readonly typedLine = new TypedLineTracker()
   constructor(deps: SafetyDependencies) {
     this.deps = deps
-  }
-
-  private typedScopeKey(grant: SkybergaGrant, target: WindowAddress): string {
-    return `${grant.sessionId}:${grant.generation}:${target.appPid}:${target.windowId}`
-  }
-
-  /** Records a dispatched action so split typed commands are checked across calls. */
-  recordDispatched(value: unknown): void {
-    if (!isActionIntent(value)) return
-    if (value.action === 'type_text' || value.action === 'browser_type') {
-      this.typedLine.commit(this.typedScopeKey(value.grant, value.target), value.args.text)
-
-      return
-    }
-    if (
-      value.action === 'click' ||
-      value.action === 'browser_click' ||
-      value.action === 'browser_navigate'
-    )
-      this.typedLine.clear()
-  }
-
-  clearTypedLine(): void {
-    this.typedLine.clear()
   }
 
   private restricted(surface: Surface) {
@@ -266,20 +238,11 @@ export class SafetyGate {
       if (surface.appPid !== value.target.appPid || surface.windowId !== value.target.windowId)
         return DENIED
       if (isTerminal(surface) && value.action !== 'show') return DENIED
-      if (value.action === 'type_text' || value.action === 'browser_type') {
-        const combined = this.typedLine.preview(
-          this.typedScopeKey(value.grant, value.target),
-          value.args.text,
-        )
-
-        if (
-          destructive(value.args.text) ||
-          destructive(combined) ||
-          detectSelfLaunch(value.args.text) === 'deny' ||
-          detectSelfLaunch(combined) === 'deny'
-        )
-          return DENIED
-      }
+      if (
+        (value.action === 'type_text' || value.action === 'browser_type') &&
+        this.typedLine.isDenied(value.grant, value.target, value.args.text, destructive)
+      )
+        return DENIED
       if (
         value.browser &&
         (bank.test(normalize(new URL(value.browser.url).hostname.replaceAll('.', ' '))) ||
@@ -310,12 +273,7 @@ export class SafetyGate {
 
       if (admitted.kind !== 'allowed') return admitted
       if (request.route !== 'local_exec') return this.action(request.intent)
-      if (
-        !safeExec(request.command) ||
-        destructive(request.command) ||
-        detectSelfLaunch(request.command) !== null
-      )
-        return DENIED
+      if (!safeExec(request.command) || destructive(request.command)) return DENIED
       if (
         this.deps.hadSurfaceRead(request.grant, request.turnId) &&
         !this.deps.consumeExecApproval(request.grant, request.turnId, request.command)
