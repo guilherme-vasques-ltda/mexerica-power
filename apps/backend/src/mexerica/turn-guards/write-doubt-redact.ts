@@ -10,12 +10,10 @@ const SENSITIVE_AUTH_RE =
   /api[-_]?key|auth(?:orization)?|private[-_]?key|credential|session[-_]?id/iu
 const CONTROL_CHARS = /\p{Cc}+/gu
 const INLINE_BEARER_RE = /\bbearer\s+[^\s"']{6,}/giu
-const INLINE_URL_TOKEN_RE = /(https?:\/\/)[^/\s:@]+@/giu
-const INLINE_URL_CREDS_RE = /(\b[a-z][a-z0-9+.-]{0,19}:\/\/[^/\s:@]{0,64}:)[^@\s/]+@/giu
+const INLINE_URL_CREDS_RE = /(\b[a-z][a-z0-9+.-]{0,19}:\/\/)[^/\s@]{1,256}@/giu
 const INLINE_HEADER_KEY_RE =
   /\b(x-api-key|x-auth-token|x-secret-key|x-api-secret)\s*:\s*(?:"[^"]*"|'[^']*'|[^\s"',}]+)/giu
-const INLINE_HEADER_AUTH_RE =
-  /\b((?:proxy-)?authorization)\s*:\s*(?:"[^"]*"|'[^']*'|[^"'\r\n,}]+)/giu
+const INLINE_HEADER_AUTH_RE = /\b((?:proxy-)?authorization)\s*:[^\r\n]*/giu
 const INLINE_HEADER_COOKIE_RE = /\b((?:set-)?cookie)\s*:\s*(?:"[^"]*"|'[^']*'|[^"'\r\n}]+)/giu
 const INLINE_ASSIGN_TOKEN_RE =
   /\b(\w*(?:key|token|secret)\w*)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
@@ -25,11 +23,13 @@ const INLINE_FLAG_TOKEN_RE =
   /(--(?:api-key|api_key|key|token)[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
 const INLINE_FLAG_SECRET_RE = /(--(?:secret|password|auth)[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
 const INLINE_FLAG_USER_RE = /((?:^|\s)-u\s+|--user[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/gu
+const INLINE_FLAG_USER_NOSPACE_RE = /((?:^|\s)-u)[^\s"':]{1,64}:[^\s"']+/gu
+const MYSQL_CMD_RE = /\b(?:mysql|mariadb)/iu
+const MYSQL_PASS_FLAG_RE = /(\s-p)(?:"[^"]*"|'[^']*'|[^\s"'-][^\s"']*)/gu
 
 export function redactInlineSecrets(text: string): string {
-  return redactSignedTokens(text)
+  const out = redactSignedTokens(text)
     .replace(INLINE_BEARER_RE, 'Bearer [redacted]')
-    .replace(INLINE_URL_TOKEN_RE, '$1[redacted]@')
     .replace(INLINE_URL_CREDS_RE, '$1[redacted]@')
     .replace(INLINE_HEADER_KEY_RE, '$1: [redacted]')
     .replace(INLINE_HEADER_AUTH_RE, '$1: [redacted]')
@@ -39,6 +39,9 @@ export function redactInlineSecrets(text: string): string {
     .replace(INLINE_FLAG_TOKEN_RE, '$1[redacted]')
     .replace(INLINE_FLAG_SECRET_RE, '$1[redacted]')
     .replace(INLINE_FLAG_USER_RE, '$1[redacted]')
+    .replace(INLINE_FLAG_USER_NOSPACE_RE, '$1[redacted]')
+
+  return MYSQL_CMD_RE.test(out) ? out.replace(MYSQL_PASS_FLAG_RE, '$1[redacted]') : out
 }
 
 const isSensitiveKey = (key: string): boolean =>

@@ -185,34 +185,20 @@ export function createWriteDoubtTracker(args: {
       const outcomeUnknown =
         isIndeterminateConnectorOutput(update.rawOutput) ||
         isIndeterminateConnectorOutput(update.contentText)
+      const terminal =
+        update.status === 'completed' ||
+        update.status === 'failed' ||
+        update.status === 'cancelled' ||
+        update.status === 'stopped'
 
-      if (update.status === 'completed' || update.status === 'failed') {
+      if (terminal) {
         activeCallIds.delete(update.toolCallId)
         unmarkToolInFlight(sessionId, update.toolCallId)
-        enqueue(update.toolCallId, () =>
-          store.closeWriteStep(teamId, sessionId, update.toolCallId, {
-            outcomeUnknown,
-            fallback: stepInput,
-          }),
-        )
-
-        return
+      } else {
+        activeCallIds.add(update.toolCallId)
+        markToolInFlight(sessionId, update.toolCallId)
       }
-      if (update.status === 'cancelled' || update.status === 'stopped') {
-        activeCallIds.delete(update.toolCallId)
-        unmarkToolInFlight(sessionId, update.toolCallId)
-        enqueue(update.toolCallId, async () => {
-          await store.discardUnstartedStep(teamId, sessionId, update.toolCallId)
-          await store.promoteStepToDoubt(teamId, sessionId, update.toolCallId, 'cancelled')
-        })
-
-        return
-      }
-      activeCallIds.add(update.toolCallId)
-      markToolInFlight(sessionId, update.toolCallId)
-      enqueue(update.toolCallId, () =>
-        store.recordOpenWriteStep(stepInput, { inProgress: update.status === 'in_progress' }),
-      )
+      enqueue(update.toolCallId, () => applyStepUpdate(store, stepInput, update, outcomeUnknown))
     },
     async onInterrupted(error: unknown, aborted: boolean): Promise<void> {
       releaseTracking()
@@ -242,11 +228,39 @@ export function createWriteDoubtTracker(args: {
   }
 }
 
+async function applyStepUpdate(
+  store: WriteDoubtLifecycleStore,
+  stepInput: WriteStepInput,
+  update: Extract<PreviewAgentUpdate, { kind: 'tool' }>,
+  outcomeUnknown: boolean,
+): Promise<void> {
+  const { teamId, sessionId, toolCallId } = stepInput
+
+  if (update.acpCall?.didNotRun) {
+    await store.closeWriteStep(teamId, sessionId, toolCallId)
+  } else if (update.status === 'completed' || update.status === 'failed') {
+    await store.closeWriteStep(teamId, sessionId, toolCallId, {
+      outcomeUnknown,
+      fallback: stepInput,
+    })
+  } else if (update.status === 'cancelled' || update.status === 'stopped') {
+    await store.discardUnstartedStep(teamId, sessionId, toolCallId)
+    await store.promoteStepToDoubt(teamId, sessionId, toolCallId, 'cancelled')
+  } else {
+    await store.recordOpenWriteStep(stepInput, { inProgress: update.status === 'in_progress' })
+  }
+}
+
+// Autonomous updates arrive fire-and-forget via trackAgentProducer; serialize by
+// session+toolCallId so a fast completion never outruns the earlier in_progress insert.
+const autonomousChains = new Map<string, Promise<void>>()
+
 export async function recordAutonomousToolWriteGuard(
   teamId: string,
   sessionId: string,
   turnKey: string,
   update: Extract<PreviewAgentUpdate, { kind: 'tool' }>,
+  store: WriteDoubtLifecycleStore = defaultStore,
 ): Promise<void> {
   const classified = classifyToolUpdate(update)
 
@@ -265,23 +279,21 @@ export async function recordAutonomousToolWriteGuard(
   const outcomeUnknown =
     isIndeterminateConnectorOutput(update.rawOutput) ||
     isIndeterminateConnectorOutput(update.contentText)
-
-  try {
-    if (update.acpCall?.didNotRun) {
-      await closeWriteStep(teamId, sessionId, update.toolCallId)
-    } else if (update.status === 'completed' || update.status === 'failed') {
-      await closeWriteStep(teamId, sessionId, update.toolCallId, {
-        outcomeUnknown,
-        fallback: stepInput,
-      })
-    } else if (update.status === 'cancelled' || update.status === 'stopped') {
-      await discardUnstartedStep(teamId, sessionId, update.toolCallId)
-      await promoteStepToDoubt(teamId, sessionId, update.toolCallId, 'cancelled')
-    } else {
-      await recordOpenWriteStep(stepInput, { inProgress: update.status === 'in_progress' })
+  const key = `${sessionId}:${update.toolCallId}`
+  const prev = autonomousChains.get(key) ?? Promise.resolve()
+  const next = prev.then(async () => {
+    try {
+      await applyStepUpdate(store, stepInput, update, outcomeUnknown)
+    } catch (err) {
+      if (!isDatabaseDisconnectedError(err))
+        logError('mexerica.write_doubt.autonomous_step_failed', err, { session_id: sessionId })
     }
-  } catch (err) {
-    if (!isDatabaseDisconnectedError(err))
-      logError('mexerica.write_doubt.autonomous_step_failed', err, { session_id: sessionId })
+  })
+
+  autonomousChains.set(key, next)
+  try {
+    await next
+  } finally {
+    if (autonomousChains.get(key) === next) autonomousChains.delete(key)
   }
 }

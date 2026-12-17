@@ -4,7 +4,7 @@ import { ObjectId } from 'mongodb'
 import { requeuedAfter } from '@/lib/agent/undelivered-send'
 import { systemSender } from '@/lib/agent/message-metadata'
 
-import { createWriteDoubtTracker } from './write-doubt-lifecycle'
+import { createWriteDoubtTracker, recordAutonomousToolWriteGuard } from './write-doubt-lifecycle'
 import {
   closeWriteStep,
   discardUnstartedStep,
@@ -253,5 +253,62 @@ describe('write-doubt lifecycle & MEP-470 compatibility', () => {
 
     expect(clear(wake)).toBe('ops')
     expect(clear(trigger)).toBe('0123456789abcdef01234567')
+  })
+
+  test('recordAutonomousToolWriteGuard serializes in_progress before concurrent completed on the same toolCallId', async () => {
+    const base = localGuardCollection()
+    let releaseFind!: () => void
+    const delayFind = new Promise<void>((resolve) => {
+      releaseFind = resolve
+    })
+    let calls = 0
+    const slowCol: WriteStepGuardCollection = {
+      ...base,
+      findOne: (async (filter: Parameters<WriteStepGuardCollection['findOne']>[0]) => {
+        if (++calls === 1) await delayFind
+
+        return base.findOne(filter)
+      }) as WriteStepGuardCollection['findOne'],
+    }
+    const store = memoryLifecycleStore(slowCol)
+
+    const p1 = recordAutonomousToolWriteGuard(
+      't1',
+      's-auto',
+      'turn-auto',
+      {
+        kind: 'tool',
+        toolCallId: 'auto-bash-1',
+        title: 'Bash',
+        status: 'in_progress',
+        acpCall: { started: true, tool: 'Bash' },
+        rawInput: { command: 'git commit -m ok' },
+      },
+      store,
+    )
+    const p2 = recordAutonomousToolWriteGuard(
+      't1',
+      's-auto',
+      'turn-auto',
+      {
+        kind: 'tool',
+        toolCallId: 'auto-bash-1',
+        title: 'Bash',
+        status: 'completed',
+        acpCall: { started: true, tool: 'Bash' },
+        rawInput: { command: 'git commit -m ok' },
+      },
+      store,
+    )
+
+    // Give p1 a microtask tick to enter slow findOne, then release it.
+    await Promise.resolve()
+    releaseFind()
+    await Promise.all([p1, p2])
+
+    const row = await base.findOne({ teamId: 't1', sessionId: 's-auto', toolCallId: 'auto-bash-1' })
+
+    expect(row?.state).toBe('closed')
+    expect(await listOpenDoubts('t1', 's-auto', 10, base)).toEqual([])
   })
 })

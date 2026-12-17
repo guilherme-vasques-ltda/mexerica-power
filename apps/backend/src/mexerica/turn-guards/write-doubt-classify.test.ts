@@ -151,34 +151,65 @@ describe('write-doubt classification', () => {
     expect(summary).toContain('[redacted]')
   })
 
-  test('redacts scheme auth headers, proxy auth, scheme URL creds, curl -u, and Cookie headers', () => {
-    const authSchemes = summarizeRedactedArgs({
+  test('redacts scheme auth headers, quoted Digest, Proxy-Auth, full URL userinfo, curl -u, mysql -p, and Cookie', () => {
+    const authToken = summarizeRedactedArgs({
+      command: 'curl -H "Authorization: token ghp_abcdefSECRET123" https://api.example',
+    })
+    const authDigest = summarizeRedactedArgs({
       command:
-        'curl -H "Authorization: token ghp_abcdefSECRET123" -H "Authorization: Digest SECRETDIGEST" -H "Authorization: ApiKey SECRET999" -H "Proxy-Authorization: Basic cHJveHlQdzE=" https://api.example',
+        'curl -H \'Authorization: Digest username="u", realm="r", response="DIGESTRESP2"\' https://api.example',
+    })
+    const authEscapedDigest = summarizeRedactedArgs({
+      payload:
+        '{"hdr":"Authorization: Digest username=\\"u\\", realm=\\"r\\", response=\\"DIGESTRESP3\\""}',
+    })
+    const authApiKey = summarizeRedactedArgs({
+      command: 'curl -H "Authorization: ApiKey SECRET999" https://api.example',
+    })
+    const proxyAuth = summarizeRedactedArgs({
+      command: 'curl -H "Proxy-Authorization: Basic cHJveHlQdzE=" https://api.example',
     })
 
-    expect(authSchemes).not.toContain('ghp_abcdefSECRET123')
-    expect(authSchemes).not.toContain('SECRETDIGEST')
-    expect(authSchemes).not.toContain('SECRET999')
-    expect(authSchemes).not.toContain('cHJveHlQdzE=')
-    expect(authSchemes).toContain('Authorization: [redacted]')
-    expect(authSchemes).toContain('Proxy-Authorization: [redacted]')
+    expect(authToken).not.toContain('ghp_abcdefSECRET123')
+    expect(authToken).toContain('Authorization: [redacted]')
+    expect(authDigest).not.toContain('DIGESTRESP2')
+    expect(authDigest).not.toContain('realm="r"')
+    expect(authDigest).toContain('Authorization: [redacted]')
+    expect(authEscapedDigest).not.toContain('DIGESTRESP3')
+    expect(authEscapedDigest).toContain('Authorization: [redacted]')
+    expect(authApiKey).not.toContain('SECRET999')
+    expect(authApiKey).toContain('Authorization: [redacted]')
+    expect(proxyAuth).not.toContain('cHJveHlQdzE=')
+    expect(proxyAuth).toContain('Proxy-Authorization: [redacted]')
 
-    const uriAndFlags = summarizeRedactedArgs({
-      command:
-        'psql postgres://dbuser:dbpass77@db.internal/app && REDIS_URL=redis://:rdspw88@cache.internal && curl -u apiuser:apipw55 --user "u2:pw22" -H "Cookie: sid=sess_secret_42; csrf=tok" https://api.example',
+    const longUser = 'u'.repeat(80)
+    const urlCreds = summarizeRedactedArgs({
+      command: `git clone https://ghp_TOKUSER:x-oauth-basic@github.com/o/r && psql postgres://${longUser}:LONGPW99@db.internal/app && REDIS_URL=redis://:rdspw88@cache.internal`,
     })
 
-    expect(uriAndFlags).not.toContain('dbpass77')
-    expect(uriAndFlags).not.toContain('rdspw88')
-    expect(uriAndFlags).not.toContain('apipw55')
-    expect(uriAndFlags).not.toContain('pw22')
-    expect(uriAndFlags).not.toContain('sess_secret_42')
-    expect(uriAndFlags).toContain('postgres://dbuser:[redacted]@db.internal/app')
-    expect(uriAndFlags).toContain('redis://:[redacted]@cache.internal')
-    expect(uriAndFlags).toContain('curl -u [redacted]')
-    expect(uriAndFlags).toContain('--user [redacted]')
-    expect(uriAndFlags).toContain('Cookie: [redacted]')
+    expect(urlCreds).not.toContain('ghp_TOKUSER')
+    expect(urlCreds).not.toContain('x-oauth-basic')
+    expect(urlCreds).not.toContain('LONGPW99')
+    expect(urlCreds).not.toContain('rdspw88')
+    expect(urlCreds).toContain('https://[redacted]@github.com/o/r')
+    expect(urlCreds).toContain('postgres://[redacted]@db.internal/app')
+    expect(urlCreds).toContain('redis://[redacted]@cache.internal')
+
+    const cliCreds = summarizeRedactedArgs({
+      command:
+        'curl -u apiuser:apipw55 -uuserns:nospacepw77 --user "u2:pw22" -H "Cookie: sid=sess_secret_42; csrf=tok" https://api.example && mysql -uroot -pMysqlSecret44 appdb',
+    })
+
+    expect(cliCreds).not.toContain('apipw55')
+    expect(cliCreds).not.toContain('nospacepw77')
+    expect(cliCreds).not.toContain('pw22')
+    expect(cliCreds).not.toContain('sess_secret_42')
+    expect(cliCreds).not.toContain('MysqlSecret44')
+    expect(cliCreds).toContain('curl -u [redacted]')
+    expect(cliCreds).toContain('-u[redacted]')
+    expect(cliCreds).toContain('--user [redacted]')
+    expect(cliCreds).toContain('Cookie: [redacted]')
+    expect(cliCreds).toContain('-p[redacted]')
   })
 
   test('scopes verification reads and excludes ask_user and schema checks', () => {
