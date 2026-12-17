@@ -7,10 +7,12 @@ import { urlProblem } from '../../views/settings/customProviderDraft'
 import { inputClasses } from '../../views/settings/styles'
 
 import { useBotsOn } from './bots'
+import { providerEndpoint } from './catalog'
 import { ConnectionModels } from './ConnectionModels'
 import { SearchableModelSelect } from './SearchableModelSelect'
 
 import type { CardsDraft } from './connectAiDraft'
+import type { ConnectAiProvider } from './catalog'
 import type { LocalEngine } from '../engine/contract'
 import type { ReactNode } from 'react'
 
@@ -189,24 +191,30 @@ export function ConnectionFields({
   change,
   setKey,
   apiKey,
+  entry,
 }: {
   cards: CardsDraft
   saving: boolean
   change: (next: CardsDraft) => void
   setKey: (key: string) => void
   apiKey: string
+  entry?: ConnectAiProvider
 }) {
   const { url } = cards
+  const invalidEndpoint = entry?.endpoint && url.trim() && !providerEndpoint(entry, url)
 
   return (
     <>
       {' '}
-      {cards.selected === 'other' && (
+      {(cards.selected === 'other' || entry?.endpoint) && (
         <Field
           label={t('Address')}
           hint={
             url.trim()
-              ? urlProblem(url, true)
+              ? (urlProblem(url, true) ??
+                (invalidEndpoint
+                  ? t('Use the endpoint format shown for this provider.')
+                  : undefined))
               : t('The address of the AI’s API, as its documentation shows it.')
           }
         >
@@ -215,7 +223,7 @@ export function ConnectionFields({
             spellCheck={false}
             disabled={saving}
             value={url}
-            placeholder="https://"
+            placeholder={entry?.endpoint ? entry.baseUrl : 'https://'}
             onChange={(event) => change({ ...cards, url: event.target.value })}
             className={clsx(inputClasses, 'font-mono')}
           />
