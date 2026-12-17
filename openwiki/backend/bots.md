@@ -45,6 +45,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-b215886f407eca9a35f4591a
     resource: repo://apps/backend/src/mexerica/engine/switch.test.ts
+  - id: openwiki-source-e2a8d529e61967f17ac4037d
+    resource: repo://apps/backend/src/mexerica/follow-up-end-sweep.test.ts
+  - id: openwiki-source-8fc2cd31872928f067643534
+    resource: repo://apps/backend/src/mexerica/follow-up-end.test.ts
+  - id: openwiki-source-06cd8fc5d1ebe4a0b0fe30f4
+    resource: repo://apps/backend/src/mexerica/follow-up-end.ts
   - id: openwiki-source-928dfae6aa05d9bd25cdc117
     resource: repo://apps/backend/src/mexerica/home/automation-runs.ts
   - id: openwiki-source-71a1793910d6fc8db67e934d
@@ -271,6 +277,12 @@ checked for each viewer; a link does not grant access.
   for a separate group chat; the original conversation remains unchanged.
 
 ## Sessions and scheduled runs
+
+When a scheduled follow-up reaches its end date, only the worker that
+disables the trigger attempts to post a system note in the owner's language.
+The target conversation must still exist, be unarchived and belong to the
+same team. A failed note does not prevent the trigger from stopping.
+See [follow-up notices](../operations/self-hosting-deployment.md#follow-up-notices).
 
 Sessions in the Bots list organize session IDs into named, collapsible groups.
 On Desktop, **New Session** sits beside the creation menu in the Bots heading.

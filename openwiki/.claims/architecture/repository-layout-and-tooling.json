@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:087dc00e6ce003234af99964a35ad372fcfbb92dbc6c7bed8db58546d0b9b5a0",
+  "pageVersion": "sha256:6ea3b3efa32e046e4349cba1870f12babceedd4e9fe66e5e3efc3aae2eefe145",
   "claims": [
     {
       "id": "claim_953c0587974640a08f45ae4116e1c43f",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:41edb85f776cef05c2a7ce744b06993ebaa61db80600a10106d12921a1e49ab6"
+          "version": "repo-file-v1:sha256:46b0397b4b0515adc5cb4066f1ef599cdbff5d327f1c39a487c690de9d3403ce"
         }
       ]
     },
@@ -122,7 +122,25 @@
         },
         {
           "resource": "repo://scripts/mexerica/pr-checks.test.sh",
-          "version": "repo-file-v1:sha256:1333d74633d71b40fc7b3762a3426a22cc9779bb4f3bfb8f6dbf2b913489b0ae"
+          "version": "repo-file-v1:sha256:b55708aeabf28e987adcfc807928f22dfc7a68ba4fdfe125d9ba112abc47f455"
+        }
+      ]
+    },
+    {
+      "id": "claim_5e8b863cf1ab70029a7c420d699412ef",
+      "statement": "The path check normalizes tracked names and detects collisions across script extensions and directory index modules.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/check-path-case.mjs",
+          "version": "repo-file-v1:sha256:911049c97e6078d796a6698398fa4691802b5f19705335abffc6e34be68c69ff"
+        },
+        {
+          "resource": "repo://scripts/check-path-case.test.mjs",
+          "version": "repo-file-v1:sha256:f29773a3db7fd66044130fcd90d36c705da7ffb68d3fb4a216e307d957648c27"
+        },
+        {
+          "resource": "repo://scripts/mexerica/pr-checks.test.sh",
+          "version": "repo-file-v1:sha256:b55708aeabf28e987adcfc807928f22dfc7a68ba4fdfe125d9ba112abc47f455"
         }
       ]
     }
