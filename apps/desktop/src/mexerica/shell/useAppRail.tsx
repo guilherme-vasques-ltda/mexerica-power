@@ -112,8 +112,8 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
             teamId={teamId}
             userId={userId}
             towerActive={active === BERGA_TOWER_PAGE}
-            chatActive={chatActive}
-            onOpenSession={openSession}
+            botsActive={teamView && context.page === 0 && !isFullWidthTeamPage(active)}
+            onOpenBots={() => pickTab(0)}
             onOpenTower={() => onSelect(BERGA_TOWER_PAGE)}
             onOpenComputers={props.onOpenComputers}
             urgent={attention.urgent}
