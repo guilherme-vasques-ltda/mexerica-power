@@ -19,10 +19,14 @@ sources:
     resource: repo://apps/backend/fixtures/mexerica/mcp-login/consent.ts
   - id: openwiki-source-4a2bfda8786cb5a368da17b0
     resource: repo://apps/backend/scripts/agent-eval/README.md
+  - id: openwiki-source-bbbb84f318a9473507902382
+    resource: repo://apps/backend/src/mexerica/agent-prompt/roles.test.ts
   - id: openwiki-source-f556f0439cf71c56a1dda765
     resource: repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts
   - id: openwiki-source-b80f48ef88bc89e543b5fe9d
     resource: repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts
+  - id: openwiki-source-9b13f8ea84dc60bb4571e6a4
+    resource: repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts
   - id: openwiki-source-e8928fa660596691f86f1ec4
     resource: repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts
   - id: openwiki-source-c17568425f77cb1ecee29ff2
@@ -100,7 +104,10 @@ Repository tooling has its own Node tests (`bun run test` at the root).
 
 From `apps/backend`, run `bun test src/mexerica/agent-prompt/scenarios.test.ts`
 to check [Bot base prompt](../backend/conversations-and-turns.md#bot-base-prompt)
-assembly for ordinary chats, Bots, delegated tasks and Bots in channels.
+assembly for ordinary chats, Bots, delegated tasks, Bots in channels and
+automation runs. In the same directory, `roles.test.ts` checks role selection
+and `unattended-turn.test.ts` covers automation turns with and without a
+queued user message.
 The suite uses an in-memory database, checks the core switch in both states
 and enforces a size budget for ordinary chats. It verifies that the expected
 instructions are present, not that a model follows them. See the
