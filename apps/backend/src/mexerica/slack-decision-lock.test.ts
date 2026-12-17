@@ -235,6 +235,7 @@ let onBeforeOpenAttach: (() => void) | null = null
 let onAfterOpenAttach: (() => Promise<void> | void) | null = null
 let onConversationFindOne: (() => Promise<void> | void) | null = null
 let onWithTransaction: (() => Promise<void> | void) | null = null
+let botLookupCount = 0
 let activeSlackThread:
   | {
       slackWorkspaceId: string
@@ -451,13 +452,16 @@ useSlackAgentBot({
   },
 })
 useSlackInstallations({
-  resolveSlackBotForWorkspace: () =>
-    Promise.resolve({
+  resolveSlackBotForWorkspace: () => {
+    botLookupCount += 1
+
+    return Promise.resolve({
       botToken: 'xoxb-test',
       botUserId: 'UBOT',
       nuphosTeamId: 'team-1',
       binding: null,
-    }),
+    })
+  },
 })
 useSlackApi({
   updateSlackMessage: async (args) => {
@@ -506,6 +510,7 @@ beforeEach(() => {
   onAfterOpenAttach = null
   onConversationFindOne = null
   onWithTransaction = null
+  botLookupCount = 0
   activeSlackThread = undefined
 })
 
@@ -2914,6 +2919,163 @@ describe('distributed Slack decision card lock across replicas', () => {
       requestId: 'req-deleted',
     })
 
+    expect(slackMessagesSent).toEqual([])
+    expect(retryStore.size).toBe(0)
+  })
+
+  test('reconcileOrphanedPost and refreshSingleSlackDecisionCard queue durable retry on WriteConflict (code 112) in record or read', async () => {
+    const writeConflictErr = Object.assign(new Error('WriteConflict'), {
+      code: 112,
+      errorLabels: ['TransientTransactionError'],
+    })
+
+    // Part A: WriteConflict inside recordInputRequestSlackMessage during reconcileOrphanedPost
+    // (even with allowRefreshOpen: false once live open is observed) queues orphan_open with posted.ts.
+    const refRecordErr: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.orphan-wc-write',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    setSharedConversation({
+      sessionId: 'sess-wc-write',
+      userId: 'owner-wc',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-wc-write',
+          category: 'approval',
+          question: 'Deploy under conflict?',
+          options: ['Yes', 'No'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 1,
+          slackMessages: [],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+
+    onBeforeOpenAttach = () => {
+      throw writeConflictErr
+    }
+
+    const resWrite = await reconcileOrphanedPost({
+      sessionId: 'sess-wc-write',
+      ownerUserId: 'owner-wc',
+      teamId: 'team-1',
+      request: {
+        id: 'req-wc-write',
+        category: 'approval',
+        question: 'Deploy under conflict?',
+        options: ['Yes', 'No'],
+        askedAt: new Date(),
+        status: 'open',
+        revision: 1,
+      },
+      ref: refRecordErr,
+      allowRefreshOpen: false,
+    })
+
+    expect(resWrite).toBeNull()
+    expect(slackMessagesSent).toEqual([])
+    expect(retryStore.size).toBe(1)
+    expect([...retryStore.values()][0]?.kind).toBe('orphan_open')
+    expect([...retryStore.values()][0]?.ref).toEqual(refRecordErr)
+
+    // Part B: WriteConflict inside getConversationBySessionId during reconcileOrphanedPost queues orphan_open.
+    onBeforeOpenAttach = null
+    retryStore.clear()
+    const refReadErr: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.orphan-wc-read',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    onGetConversation = () => Promise.reject(writeConflictErr)
+    const resRead = await reconcileOrphanedPost({
+      sessionId: 'sess-wc-read',
+      ownerUserId: 'owner-wc',
+      teamId: 'team-1',
+      request: {
+        id: 'req-wc-read',
+        category: 'approval',
+        question: 'Read conflict?',
+        options: ['Yes', 'No'],
+        askedAt: new Date(),
+        status: 'open',
+        revision: 0,
+      },
+      ref: refReadErr,
+      allowRefreshOpen: true,
+    })
+
+    expect(resRead).toBeNull()
+    expect(slackMessagesSent).toEqual([])
+    expect(retryStore.size).toBe(1)
+    expect([...retryStore.values()][0]?.kind).toBe('orphan_open')
+    expect([...retryStore.values()][0]?.ref).toEqual(refReadErr)
+
+    // Part C: WriteConflict inside getConversationBySessionId during refreshSingleSlackDecisionCard queues retry.
+    retryStore.clear()
+    await refreshSingleSlackDecisionCard({
+      sessionId: 'sess-wc-read',
+      ownerUserId: 'owner-wc',
+      teamId: 'team-1',
+      requestId: 'req-wc-read',
+      ref: refReadErr,
+    })
+    expect(slackMessagesSent).toEqual([])
+    expect(retryStore.size).toBe(1)
+    expect([...retryStore.values()][0]?.ref).toEqual(refReadErr)
+  })
+
+  test('reconcileOrphanedPost and refreshSingleSlackDecisionCard return early with zero bot lookups or Slack sends when conversation was deleted', async () => {
+    const ref: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.orphan-deleted',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    setSharedConversation(null)
+    botLookupCount = 0
+
+    const orphanRes = await reconcileOrphanedPost({
+      sessionId: 'sess-deleted-orphan',
+      ownerUserId: 'owner-del',
+      teamId: 'team-1',
+      request: {
+        id: 'req-deleted-orphan',
+        category: 'approval',
+        question: 'Secret deleted question?',
+        options: ['Yes', 'No'],
+        askedAt: new Date(),
+        status: 'open',
+        revision: 0,
+      },
+      ref,
+      allowRefreshOpen: true,
+    })
+
+    expect(orphanRes).toBeNull()
+    expect(botLookupCount).toBe(0)
+    expect(slackMessagesSent).toEqual([])
+    expect(retryStore.size).toBe(0)
+
+    await refreshSingleSlackDecisionCard({
+      sessionId: 'sess-deleted-orphan',
+      ownerUserId: 'owner-del',
+      teamId: 'team-1',
+      requestId: 'req-deleted-orphan',
+      ref,
+    })
+    expect(botLookupCount).toBe(0)
     expect(slackMessagesSent).toEqual([])
     expect(retryStore.size).toBe(0)
   })

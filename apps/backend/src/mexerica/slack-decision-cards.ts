@@ -164,7 +164,14 @@ export async function publishDecisionToSlack(args: {
       args.request.id,
       ref,
       args.request.revision ?? 0,
-    )
+    ).catch((error: unknown) => {
+      logError('slack.decision.record_ref_error', error, {
+        session_id: args.sessionId,
+        request_id: args.request.id,
+      })
+
+      return false
+    })
 
     if (!recorded) {
       return await reconcileOrphanedPost({

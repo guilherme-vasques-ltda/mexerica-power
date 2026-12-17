@@ -240,7 +240,7 @@ export async function hasMatchingOrphanThreadBinding(
 }
 
 export async function persistOrphanOpenRef(
-  job: SlackDecisionReconcileJob,
+  job: Pick<SlackDecisionReconcileJob, 'sessionId' | 'ownerUserId' | 'requestId' | 'ref'>,
   expectedRevision: number,
 ): Promise<boolean> {
   try {
