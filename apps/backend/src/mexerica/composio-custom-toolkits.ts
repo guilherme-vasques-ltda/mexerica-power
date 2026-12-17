@@ -20,6 +20,13 @@ const signIn = new Set(['DCR_OAUTH', 'OAUTH2'])
 /** Our category id for them; apps that do not know it file them under "More services". */
 export const CUSTOM_CATEGORY = 'yours'
 
+/** A toolkit the provider marks as private to one user is never offered, whatever the query sent. */
+const privateToUser = (access: unknown, userId: unknown) =>
+  (access !== undefined &&
+    access !== null &&
+    !(typeof access === 'string' && access.toLowerCase() === 'all')) ||
+  (userId !== undefined && userId !== null && userId !== '')
+
 export const isCustomSlug = (slug: string) => /^custom_[a-z0-9_-]+$/u.test(slug)
 
 const schemeName = (scheme: unknown) =>
@@ -35,6 +42,8 @@ const customSchema = z.object({
   type: z.literal('custom'),
   auth_schemes: z.array(z.unknown()).optional().catch([]),
   composio_managed_auth_schemes: z.array(z.unknown()).optional().catch([]),
+  access: z.unknown().optional(),
+  user_id: z.unknown().optional(),
   meta: z
     .object({ logo: z.string().optional().catch(undefined) })
     .passthrough()
@@ -45,6 +54,7 @@ export function customService(raw: unknown) {
   const row = customSchema.safeParse(raw)
 
   if (!row.success) return []
+  if (privateToUser(row.data.access, row.data.user_id)) return []
   const slug = row.data.slug.toLowerCase()
   const schemes = [
     ...(row.data.auth_schemes ?? []),
@@ -127,14 +137,26 @@ export function createCustomToolkits(
 
 type AuthConfig = { id: string; created_at?: string; auth_scheme?: string }
 
-const authConfigIds = new Map<string, Promise<string>>()
+const authConfigTtlMs = 10 * 60 * 1000
+const authConfigIds = new Map<string, { id: Promise<string>; expires: number }>()
+
+/** Drops the kept auth config of a custom toolkit, so the next connection reads it again. */
+export function forgetCustomAuthConfig(toolkit: string) {
+  authConfigIds.delete(toolkit)
+}
 
 /**
- * The auth config the provider made for a custom toolkit: the oldest one that signs in. Nothing
- * is created here; a toolkit without one cannot be connected.
+ * The auth config the provider made for a custom toolkit: the oldest one that signs in, kept 10
+ * minutes so a replaced or disabled one stops being used. Nothing is created here; a toolkit
+ * without one cannot be connected.
  */
-export function customAuthConfigId(toolkit: string, request = composioRequest<unknown>) {
-  let id = authConfigIds.get(toolkit)
+export function customAuthConfigId(
+  toolkit: string,
+  request = composioRequest<unknown>,
+  now = Date.now(),
+) {
+  const kept = authConfigIds.get(toolkit)
+  let id = kept && kept.expires > now ? kept.id : undefined
 
   if (!id) {
     id = request('GET', `/auth_configs?toolkit_slug=${encodeURIComponent(toolkit)}&limit=200`).then(
@@ -161,8 +183,13 @@ export function customAuthConfigId(toolkit: string, request = composioRequest<un
         return oldest.id
       },
     )
-    id.catch(() => authConfigIds.delete(toolkit))
-    authConfigIds.set(toolkit, id)
+
+    const pending = id
+
+    pending.catch(() => {
+      if (authConfigIds.get(toolkit)?.id === pending) forgetCustomAuthConfig(toolkit)
+    })
+    authConfigIds.set(toolkit, { id, expires: now + authConfigTtlMs })
   }
 
   return id
