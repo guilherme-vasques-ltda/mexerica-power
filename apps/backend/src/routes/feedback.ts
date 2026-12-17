@@ -5,7 +5,8 @@ import { feedbackRequestSchema } from '@/lib/api/feedback'
 import { consumeFeedbackRateLimit, notifyFeedbackCreated, saveFeedbackReport } from '@/lib/feedback'
 import { clientIp } from '@/lib/request-origin'
 import { zv } from '@/lib/validate'
-import { signedInApp } from '@/mexerica/support-tickets/session'
+import { requireAuth } from '@/middleware/auth/core'
+import { requireSignedInPerson } from '@/mexerica/support-tickets/session'
 
 import type { FeedbackRateLimitResult, FeedbackReport } from '@/lib/feedback'
 import type { MiddlewareHandler } from 'hono'
@@ -16,6 +17,10 @@ type Dependencies = {
   /** Mexerica: only a person signed in to the app reports here, never an anonymous caller. */
   auth?: MiddlewareHandler
 }
+
+/** Mexerica: signed in, and from the app itself. */
+const signedInApp: MiddlewareHandler = (c, next) =>
+  requireAuth(c, () => requireSignedInPerson(c, next).then(() => undefined))
 
 // A person signed in to the app can report a bug or request a feature (Mexerica: no longer
 // public). Contract lives in lib/api/feedback.ts (/openapi.json).

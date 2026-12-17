@@ -4,11 +4,11 @@ import {
   NO_SUPPORT,
   parseSupportCapabilities,
   parseSupportReport,
-} from '../../src/mexerica/support/contract.ts'
+} from '../../shared/mexerica/support.ts'
 import { callJson } from '../agent/http.ts'
 import { CLIENT_VERSION_VALUE } from '../client-version.ts'
 
-import type { SupportCapabilities, SupportFacts } from '../../src/mexerica/support/contract.ts'
+import type { SupportCapabilities, SupportFacts } from '../../shared/mexerica/support.ts'
 
 const ROOT = '/agent/mexerica-support'
 const ID = /^[0-9a-f]{24}$/u

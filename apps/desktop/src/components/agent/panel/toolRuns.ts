@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { isSupportReportCardPart } from '../../../mexerica/support/contract.ts'
+import { isSupportReportCardPart } from '../../../../shared/mexerica/support.ts'
 import { isPlanProposalToolName } from '../planReference.ts'
 
 import { parseChoiceRequest, parseConnectRequest, parseSecretRequest } from './connectCardModel.ts'

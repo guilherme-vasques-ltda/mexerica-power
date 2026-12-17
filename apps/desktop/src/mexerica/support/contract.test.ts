@@ -9,7 +9,7 @@ import {
   parseSupportReport,
   supportCardReportId,
   supportReady,
-} from './contract.ts'
+} from '../../../shared/mexerica/support.ts'
 import { offersDevMention } from './dev-mention.ts'
 
 const ID = '6b140ad20bb2753991bd2a6e'

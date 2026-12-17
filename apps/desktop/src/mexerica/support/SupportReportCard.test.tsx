@@ -4,7 +4,7 @@ import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { SupportReport } from './contract'
+import type { SupportReport } from '../../../shared/mexerica/support'
 
 const ID = '6b140ad20bb2753991bd2a6e'
 const calls: { name: string; args: unknown[] }[] = []
@@ -33,7 +33,7 @@ const windowApi = {
 }
 
 const { SupportReportToolPart } = await import('./SupportReportCard')
-const { appName } = await import('./contract')
+const { appName } = await import('../../../shared/mexerica/support')
 const { queryClient } = await import('../../lib/query/client')
 
 function setUpDom() {

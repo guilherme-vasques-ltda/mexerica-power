@@ -1,5 +1,9 @@
 import type { AdminWindowApi } from '../admin/window-api'
-import type { SupportCapabilities, SupportFacts, SupportReport } from './contract'
+import type {
+  SupportCapabilities,
+  SupportFacts,
+  SupportReport,
+} from '../../../shared/mexerica/support'
 
 /** The report card's calls (MEP-991), with Management's, where the reports are followed. */
 export type SupportWindowApi = AdminWindowApi & {

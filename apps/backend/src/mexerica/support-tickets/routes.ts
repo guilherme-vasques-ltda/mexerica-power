@@ -18,7 +18,7 @@ import { cardView, PLATFORMS, reportClient } from './view'
 
 import type { CreateIssue } from './issue'
 import type { SupportReport, SupportReportStore } from './store'
-import type { AuthVariables } from '@/middleware/auth'
+import type { AuthVariables } from '@/lib/identity/request-variables'
 
 /** The card version this server draws; an app draws the card only from this version up. */
 export const SUPPORT_TICKETS_VERSION = 1

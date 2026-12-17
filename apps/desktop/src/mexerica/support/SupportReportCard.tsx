@@ -5,10 +5,10 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { appName, supportCardReportId, supportReady } from './contract'
+import { appName, supportCardReportId, supportReady } from '../../../shared/mexerica/support'
 import { reportKey, useSupportCapabilities, useSupportFacts, useSupportReport } from './use-support'
 
-import type { SupportFacts, SupportReport } from './contract'
+import type { SupportFacts, SupportReport } from '../../../shared/mexerica/support'
 
 const PRE = 'max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-[13px] text-main'
 

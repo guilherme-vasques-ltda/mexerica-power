@@ -8,7 +8,7 @@ import { memoryReportStore } from './test-doubles'
 
 import type { SupportRouteDeps } from './routes'
 import type { NewReport } from './store'
-import type { AuthVariables } from '@/middleware/auth'
+import type { AuthVariables } from '@/lib/identity/request-variables'
 
 const ANA = 'user-ana'
 const T0 = Date.UTC(2026, 11, 17, 12)

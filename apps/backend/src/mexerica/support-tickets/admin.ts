@@ -1,5 +1,6 @@
 // The reports people sent, in Management (MEP-991): the server admins list them and move each one
 // between new, in review and resolved. The admin record keeps every call, as for any admin route.
+import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
@@ -9,18 +10,21 @@ import { mongoSupportReportStore, TICKET_STATUSES } from './store'
 import { ticketView } from './view'
 
 import type { SupportReportStore } from './store'
-import type { AdminVars } from '@/routes/admin/auth'
-import type { Hono } from 'hono'
 
 const PAGE = 50
 const ID = /^[0-9a-f]{24}$/u
 const statusBody = z.strictObject({ status: z.enum(TICKET_STATUSES) })
 
-export function registerSupportTicketAdminRoutes(
-  admin: Hono<{ Variables: AdminVars }>,
+/** What the admin router leaves on a request that these routes read. */
+export type AdminCaller = { Variables: { adminUserId?: string } }
+
+/** Mounted under the admin router, behind its sign-in and its record of calls. */
+export function supportTicketAdminRoutes(
   store: SupportReportStore = mongoSupportReportStore,
   now: () => Date = () => new Date(),
 ) {
+  const admin = new Hono<AdminCaller>()
+
   admin.get('/mexerica/support-tickets', async (c) => {
     const status = c.req.query('status')
     const before = c.req.query('before')
@@ -57,4 +61,6 @@ export function registerSupportTicketAdminRoutes(
 
     return c.json(ticketView(changed))
   })
+
+  return admin
 }

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 
-import { appName } from '../support/contract'
+import { appName } from '../../../shared/mexerica/support'
 
 import { TICKET_STATUSES } from './contract'
 import { Block, Loaded } from './parts'

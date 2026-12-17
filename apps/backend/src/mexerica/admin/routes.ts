@@ -7,7 +7,7 @@ import { listAdminAudit, recordAdminEntry } from './audit'
 import { meteringReport } from './metering'
 import { adminSummary } from './metrics'
 import { MONTH, monthUsage } from './usage'
-import { registerSupportTicketAdminRoutes } from '../support-tickets/admin'
+import { supportTicketAdminRoutes } from '../support-tickets/admin'
 
 import type { AccountOrder, AccountSort } from './accounts'
 import type { AdminVars } from '@/routes/admin/auth'
@@ -96,5 +96,5 @@ export function registerMexericaAdminRoutes(admin: Hono<{ Variables: AdminVars }
       entries: await listAdminAudit(pageSize(c.req.query('limit')), c.req.query('before')),
     }),
   )
-  registerSupportTicketAdminRoutes(admin)
+  admin.route('/', supportTicketAdminRoutes())
 }

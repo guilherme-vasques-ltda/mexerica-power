@@ -3,21 +3,24 @@ import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
 
-import { registerSupportTicketAdminRoutes } from './admin'
+import { supportTicketAdminRoutes } from './admin'
 import { memoryReportStore } from './test-doubles'
 
-import type { AdminVars } from '@/routes/admin/auth'
+import type { AdminCaller } from './admin'
 
 async function setup() {
   const { store, docs } = memoryReportStore()
-  const admin = new Hono<{ Variables: AdminVars }>()
+  const admin = new Hono<AdminCaller>()
 
   admin.onError(errorHandler)
   admin.use('*', async (c, next) => {
     c.set('adminUserId', 'admin-1')
     await next()
   })
-  registerSupportTicketAdminRoutes(admin, store, () => new Date(5000))
+  admin.route(
+    '/',
+    supportTicketAdminRoutes(store, () => new Date(5000)),
+  )
   const base = {
     userId: 'user-ana',
     teamId: 'team-1',
