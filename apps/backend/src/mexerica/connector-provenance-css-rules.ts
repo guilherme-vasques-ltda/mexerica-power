@@ -19,7 +19,9 @@ const HIDDEN_COLOR_TRANSPARENT = /\btransparent\b/iu
 const HIDDEN_RGBA_ZERO = /(?:rgba|hsla)\s*\([^()]{1,40},\s*0(?:\.0+)?%?\s*\)/iu
 const HIDDEN_SLASH_ALPHA_ZERO = /(?:rgb|hsl)a?\s*\([^()]{1,40}\/\s*0(?:\.0+)?%?\s*\)/iu
 const HIDDEN_HEX_ALPHA_ZERO = /^#[0-9a-f]{3}(?:0|[0-9a-f]{3}00)\b/iu
-const CSS_ATTR_UNSAFE = /\[\s*(?:data-|style\b)/iu
+const OVERFLOW_SINGLE_PROPS = new Set(
+  'overflow-x overflow-y overflow-inline overflow-block'.split(' '),
+)
 
 function buildAliasMap(spec: string): Map<string, string> {
   return new Map(
@@ -60,15 +62,10 @@ const GEOMETRY_PROPS = new Set(
   ),
 )
 const SENSITIVE_STYLE_PROPS = new Set(
-  'display visibility content-visibility opacity all clip clip-path transform translate scale filter backdrop-filter mix-blend-mode mask mask-image zoom width height max-width max-height min-width min-height inline-size block-size max-inline-size max-block-size min-inline-size min-block-size font font-size line-height position left right top bottom inset overflow overflow-x overflow-y pointer-events text-indent color text-fill-color box-sizing'.split(
+  'display visibility content-visibility opacity all clip clip-path transform translate scale filter backdrop-filter mix-blend-mode mask mask-image zoom width height max-width max-height min-width min-height inline-size block-size max-inline-size max-block-size min-inline-size min-block-size font font-size line-height position left right top bottom inset overflow overflow-x overflow-y overflow-inline overflow-block pointer-events text-indent color text-fill-color box-sizing'.split(
     ' ',
   ),
 )
-const UNSAFE_CSS_SELECTOR_FRAGMENTS =
-  '* ~ + [data- [style :root :last-child :last-of-type :nth-last-child :nth-last-of-type :is( :where( :has('.split(
-    ' ',
-  )
-const UNSAFE_CSS_TYPE_TAGS = new Set(['html', 'body', 'p'])
 
 function normalizeCssProp(rawProp: string): string {
   const unprefixed = rawProp.replace(VENDOR_PREFIX, '')
@@ -247,12 +244,22 @@ function isUnsafeDimensionOrTextProp(prop: string, normVal: string): boolean | n
   return null
 }
 
+function isSafeOverflowValue(prop: string, normVal: string): boolean {
+  if (prop !== 'overflow') return normVal === 'visible'
+  const parts = normVal.split(/\s+/u)
+
+  return (parts.length === 1 || parts.length === 2) && parts.every((tok) => tok === 'visible')
+}
+
 function isUnsafePropSpecific(prop: string, normVal: string): boolean {
   const dimResult = isUnsafeDimensionOrTextProp(prop, normVal)
 
   if (dimResult !== null) return dimResult
   if (prop === 'display') return !SAFE_DISPLAY_VALUES.has(normVal)
   if (prop === 'visibility' || prop === 'content-visibility') return normVal !== 'visible'
+  if (prop === 'overflow' || OVERFLOW_SINGLE_PROPS.has(prop)) {
+    return !isSafeOverflowValue(prop, normVal)
+  }
   if (prop === 'position') return !SAFE_POSITION_VALUES.has(normVal)
   if (prop === 'opacity') return !isOpaqueAlphaValue(normVal)
   if (isOffsetProp(prop)) return !isSafeOffsetValue(normVal)
@@ -282,19 +289,4 @@ export function isUnsafeCssDeclaration({ prop: rawProp, val }: CssDecl): boolean
   if (isGeometryProp(prop) && CSS_ANY_FUNC.test(val)) return true
 
   return isUnsafePropSpecific(prop, stripImportant(val))
-}
-
-/** Rejects CSS selectors that can target the provenance footer or its ancestor chain. */
-export function isUnsafeCssSelector(selector: string): boolean {
-  const trimmed = selector.trim()
-
-  if (!trimmed || CSS_ATTR_UNSAFE.test(trimmed)) return true
-  if (UNSAFE_CSS_SELECTOR_FRAGMENTS.some((frag) => trimmed.includes(frag))) return true
-  for (const part of trimmed.split(/[\s>]+/u)) {
-    const match = /^[a-z][a-z\d-]*/u.exec(part)
-
-    if (match && UNSAFE_CSS_TYPE_TAGS.has(match[0])) return true
-  }
-
-  return false
 }

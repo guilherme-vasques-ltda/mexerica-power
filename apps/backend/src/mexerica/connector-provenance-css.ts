@@ -6,7 +6,7 @@ import {
   renderNoStringsRange,
   tokenizeCss,
 } from './connector-provenance-css-lexer'
-import { isUnsafeCssDeclaration, isUnsafeCssSelector } from './connector-provenance-css-rules'
+import { isUnsafeCssDeclaration } from './connector-provenance-css-rules'
 import {
   asciiLower,
   decodeHtmlEntities,
@@ -27,6 +27,26 @@ type BlockFrame = {
 }
 
 const CSS_IMPORTANT = /!\s*important\b/iu
+const CSS_ATTR_UNSAFE = /\[\s*(?:data-|style\b)/iu
+const UNSAFE_CSS_SELECTOR_FRAGMENTS =
+  '* ~ + [data- [style :root :last-child :last-of-type :nth-last-child :nth-last-of-type :is( :where( :has('.split(
+    ' ',
+  )
+const UNSAFE_CSS_TYPE_TAGS = new Set(['html', 'body', 'p'])
+
+function isUnsafeCssSelector(selector: string): boolean {
+  const trimmed = selector.trim()
+
+  if (!trimmed || CSS_ATTR_UNSAFE.test(trimmed)) return true
+  if (UNSAFE_CSS_SELECTOR_FRAGMENTS.some((frag) => trimmed.includes(frag))) return true
+  for (const part of trimmed.split(/[\s>]+/u)) {
+    const match = /^[a-z][a-z\d-]*/u.exec(part)
+
+    if (match && UNSAFE_CSS_TYPE_TAGS.has(match[0])) return true
+  }
+
+  return false
+}
 
 function isUnsafeBlockPreludeRange(
   tokens: readonly CssToken[],
