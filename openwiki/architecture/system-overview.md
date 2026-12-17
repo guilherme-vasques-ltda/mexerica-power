@@ -9,6 +9,8 @@ verified:
 sources:
   - id: openwiki-source-59df317e89c1892d57549540
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt
+  - id: openwiki-source-18ea51f591fdac987766ed92
+    resource: repo://apps/backend/src/config/mexerica-personal-areas.test.ts
   - id: openwiki-source-4465b58482dd9155464f2b85
     resource: repo://apps/backend/src/config/mexerica-shared-tasks.test.ts
   - id: openwiki-source-09ae6d9dcc614806593e4c27
@@ -111,6 +113,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/gestao/sessions.ts
   - id: openwiki-source-674992775aefa324982fd8ae
     resource: repo://apps/backend/src/mexerica/gestao/usage.ts
+  - id: openwiki-source-c6142ebdf5f69558911c2163
+    resource: repo://apps/backend/src/mexerica/personal-notes/routes.mongo.test.ts
+  - id: openwiki-source-0c4a9cf15c9de4b74993362f
+    resource: repo://apps/backend/src/mexerica/personal-people/routes.mongo.test.ts
+  - id: openwiki-source-0ad8d5c7b9beeba664fd271e
+    resource: repo://apps/backend/src/mexerica/personal-tasks/erasure.mongo.test.ts
+  - id: openwiki-source-17da768f7063110362496baf
+    resource: repo://apps/backend/src/mexerica/personal-tasks/routes.mongo.test.ts
   - id: openwiki-source-fe224bd98b8625590a4a7d75
     resource: repo://apps/backend/src/mexerica/private-rooms/routes.ts
   - id: openwiki-source-e611fc339047de6dd2e5d73e
@@ -171,6 +181,14 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx
   - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
     resource: repo://apps/desktop/src/mexerica/berga/name.ts
+  - id: openwiki-source-5aeea3147c73fd248efd19b0
+    resource: repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.test.tsx
+  - id: openwiki-source-30c8d181165d1d7eb2019c40
+    resource: repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.test.tsx
+  - id: openwiki-source-572b77200871efb9fc78fe6d
+    resource: repo://apps/desktop/src/mexerica/personal-tasks/PersonalTasksPage.test.tsx
+  - id: openwiki-source-db84a854af2ec0273a4b7a3d
+    resource: repo://apps/desktop/src/mexerica/personal-tasks/groups.test.ts
   - id: openwiki-source-bd4373cdd99f2ef1285853ff
     resource: repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.test.tsx
   - id: openwiki-source-0fb5cee436552a679ca452ac
@@ -382,6 +400,23 @@ The backend owns visibility and persistence. When adding team or account data,
 check the export and deletion registry as well as normal request handlers.
 The management area has separate access checks, session and usage views, and
 an audit trail for reads. Do not infer management access from ordinary team membership.
+
+### Personal areas
+
+Desktop checks availability before showing **My tasks**, **People** and
+**Notes**. Each area is private to one person in one team. Team membership
+or administrator status does not grant access to another person's records.
+These are online views, not a local offline queue.
+
+- **My tasks** supports quick entry, dated repeats, progress and an archive.
+  Archiving is separate from completing or deleting a task.
+- **People** keeps personal contacts, important dates and routines.
+- **Notes** supports quick capture and search. A failed save keeps the
+  draft, and a conflict presents both versions.
+
+The server enables each area by default. An optional pilot list narrows
+access for that area. Account and team erasure remove the corresponding
+records. Personal tasks are separate from the two-person assignments below.
 
 ### Human shared tasks
 

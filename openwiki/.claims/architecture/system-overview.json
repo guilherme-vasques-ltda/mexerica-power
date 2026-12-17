@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3131aefea770f4f00c0a79aeaa6df33accccd84d84a53215aeadf3029f65dda8",
+  "pageVersion": "sha256:27a38c2751ca859566ab578c6da396c44caa6a04edd19c4431691a77e385ee02",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:fa2be48495c3f78dc99bdc67b6d459037a501fceee2521b8eff6eb3614058e14"
+          "version": "repo-file-v1:sha256:6d45708fe43663ca560b9c7ad379132415b518f81924f367a166871ff5517001"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -610,7 +610,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/lib/teamOverviewNav.ts",
-          "version": "repo-file-v1:sha256:58d3a84f1c51c7ccac958edb64815d23c5dde21ff10aeb04e44740f1a4537bfd"
+          "version": "repo-file-v1:sha256:7081959fb15dd89616043d7fe620f6bfec34f42a0ddb0a3a442d6a3221e9c3a3"
         },
         {
           "resource": "repo://apps/desktop/src/lib/teamOverviewNav.test.ts",
@@ -627,6 +627,54 @@
         {
           "resource": "repo://apps/desktop/src/views/members/memberColumns.tsx",
           "version": "repo-file-v1:sha256:b34b33badaaf9753556ebdfa2b1b8b68f7091848d1ee89cac49aa3637390e403"
+        }
+      ]
+    },
+    {
+      "id": "claim_858fb267dac57722ef34a3a30529d974",
+      "statement": "Personal areas are scoped by person and team, enabled by default with optional pilot limits, and subject to erasure.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-personal-areas.test.ts",
+          "version": "repo-file-v1:sha256:1b6c153d8d46dac09e6f87026934ef903ee9fb0a11f13b0b1b9f3c7ab1ec8056"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-tasks/erasure.mongo.test.ts",
+          "version": "repo-file-v1:sha256:45fbab4037cabad02c3576af51b9fbe3ceb8ecd316f1ca3793734d405cea0772"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-tasks/routes.mongo.test.ts",
+          "version": "repo-file-v1:sha256:3315bab2b5d3b4cc458c71ebc3d14b049079bb4273927acfcd9a137df73c5e1b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-people/routes.mongo.test.ts",
+          "version": "repo-file-v1:sha256:1914016176903ac0a32ad35ef73940076b4587919e6161a449d502127bfa701a"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-notes/routes.mongo.test.ts",
+          "version": "repo-file-v1:sha256:896393fb4e5efd3764a84594afed9ecfd08b978d9e78b7258d5a50d646ed3727"
+        }
+      ]
+    },
+    {
+      "id": "claim_8f658f0e4d83cb625dd85babd5b558fd",
+      "statement": "Desktop offers personal task details, routines for contacts and searchable notes with draft recovery.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-tasks/PersonalTasksPage.test.tsx",
+          "version": "repo-file-v1:sha256:f71c4eec8b2f11e388fc5a6694c47baf2c17b05e985fc677fcda3aebf042ba6e"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-tasks/groups.test.ts",
+          "version": "repo-file-v1:sha256:324c270302978fad0a70c5c21f8ff121e92bb3e287a1b7a0755da85c7f7ed53f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.test.tsx",
+          "version": "repo-file-v1:sha256:d6935561fa9dcae14457b080deb13b9b163e71d2ca89ddafcc42346e8a21fee3"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.test.tsx",
+          "version": "repo-file-v1:sha256:dc44775adefdcdab46b872b40638a986a530b607d88c2f76ef1d01d5ca92f191"
         }
       ]
     }

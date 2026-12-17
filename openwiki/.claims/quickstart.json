@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6f6f39f4572b26298bf862cd49c2dc698415495c6305fc41253bbaa16b42ff1c",
+  "pageVersion": "sha256:ea6c4a1642f919276daf76b1755eb3143a0d9726cec4b33bddd9ba6da88e2c64",
   "claims": [
     {
       "id": "claim_529c0861c1574e0cb636d5a48b4bc181",
@@ -147,6 +147,20 @@
         {
           "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts",
           "version": "repo-file-v1:sha256:0aca0faf1db20a43b90da2a7f9858e80978a2577158e67e23b70eb9f81f3335f"
+        }
+      ]
+    },
+    {
+      "id": "claim_bc579f7d74a4234c82bbde03ba658167",
+      "statement": "Personal areas are distinct from shared assignments.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-personal-areas.test.ts",
+          "version": "repo-file-v1:sha256:1b6c153d8d46dac09e6f87026934ef903ee9fb0a11f13b0b1b9f3c7ab1ec8056"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/rules.test.ts",
+          "version": "repo-file-v1:sha256:7820a1198a270f3a0afa2409cccd5e07d4fa7809577151a676bc914666cb48e4"
         }
       ]
     }

@@ -1,0 +1,259 @@
+import assert from 'node:assert/strict'
+
+import { notifyManager } from '@tanstack/react-query'
+import { afterEach, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act } from 'react'
+
+import type { PeopleReply, PeopleRequest, PeopleScope, Person } from './contract'
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+notifyManager.setScheduler(queueMicrotask)
+
+const A: PeopleScope = {
+  server: 'https://lab.invalid',
+  teamId: 'a'.repeat(24),
+  userId: '1'.repeat(24),
+}
+const B: PeopleScope = { ...A, userId: '2'.repeat(24) }
+const stores = new Map<string, { revision: number; people: Person[] }>()
+const calls: { scope: PeopleScope; request: PeopleRequest }[] = []
+let gate: ((scope: PeopleScope, request: PeopleRequest) => Promise<void>) | undefined
+let refuse = new Set<string>()
+const ok = (value: unknown): PeopleReply => ({ ok: true, value })
+
+async function server(scope: PeopleScope, request: PeopleRequest): Promise<PeopleReply> {
+  calls.push({ scope, request })
+  await gate?.(scope, request)
+  if (refuse.has(scope.userId)) return { ok: false, status: 404 }
+  const key = JSON.stringify(scope)
+  const store = stores.get(key) ?? { revision: 0, people: [] }
+
+  stores.set(key, store)
+  if (request.kind === 'capability')
+    return ok({ personalPeople: true, version: 1, teamName: 'Equipe A' })
+  if (request.kind === 'snapshot') return ok(structuredClone(store))
+  const op = request.operation
+  const index = store.people.findIndex(({ id }) => id === op.id)
+  const revision = store.revision + 1
+
+  if (op.kind === 'person.create') store.people.push({ ...op.fields, id: op.id, rev: revision })
+  else if (store.people[index]?.rev !== op.baseRev)
+    return { ok: false, status: 409, code: 'personal_people_conflict' }
+  else if (op.kind === 'person.edit')
+    store.people[index] = { ...op.fields, id: op.id, rev: revision }
+  else store.people.splice(index, 1)
+  store.revision = revision
+
+  return ok({ revision })
+}
+
+Object.assign(dom, { api: { apiUrlSync: () => A.server, mexericaPersonalPeople: server } })
+const { createRoot } = await import('react-dom/client')
+const { queryClient } = await import('../../lib/query/client')
+const { PersonalPeoplePage } = await import('./PersonalPeoplePage')
+const container = dom.document.createElement('div')
+
+dom.document.body.append(container)
+let root: ReturnType<typeof createRoot> | undefined
+
+async function settle() {
+  for (let round = 0; round < 6; round += 1)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+}
+async function mount(scope = A) {
+  root?.unmount()
+  queryClient.clear()
+  root = createRoot(container as unknown as Element)
+  await act(() => root?.render(<PersonalPeoplePage scope={scope} />))
+  await settle()
+}
+function type(element: Element | null | undefined, value: string) {
+  assert.ok(element, 'missing field')
+  const input = element as unknown as HTMLInputElement
+  const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')?.set
+
+  setter?.call(input, value)
+  input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+}
+const byLabel = (label: string) => container.querySelector(`[aria-label="${label}"]`)
+const button = (text: string) => {
+  const found = [...container.querySelectorAll('button')].find(
+    (el) => el.textContent?.trim() === text || el.getAttribute('aria-label') === text,
+  )
+
+  assert.ok(found, `missing button ${text}`)
+
+  return found as unknown as HTMLButtonElement
+}
+const rowNames = () =>
+  [...container.querySelectorAll('ul[aria-label="People"] li button span:first-child')].map(
+    (el) => el.textContent,
+  )
+
+afterEach(async () => {
+  await act(() => root?.unmount())
+  root = undefined
+  stores.clear()
+  calls.length = 0
+  gate = undefined
+  refuse = new Set()
+})
+
+test('adds by name, edits dates and routines, keeps them after reopening, filters and deletes', async () => {
+  await mount()
+  assert.match(container.textContent ?? '', /No people yet/u)
+  type(byLabel('Name of the new person'), 'Pessoa A')
+  await act(() => button('Add person').click())
+  await settle()
+  type(byLabel('Name of the new person'), 'Pessoa A')
+  await act(() => button('Add person').click())
+  await settle()
+  assert.deepEqual(rowNames(), ['Pessoa A', 'Pessoa A'], 'same names stay apart by id')
+
+  await act(() => button('Add date').click())
+  type(
+    container.querySelectorAll('form[aria-label^="Details"] input[inputmode="numeric"]')[0],
+    '32',
+  )
+  await settle()
+  assert.match(container.textContent ?? '', /This date does not exist/u)
+  assert.equal(button('Save').disabled, true)
+  type(
+    container.querySelectorAll('form[aria-label^="Details"] input[inputmode="numeric"]')[0],
+    '31',
+  )
+  await act(() => button('Add routine').click())
+  await settle()
+  assert.equal(button('Save').disabled, false)
+  await act(() => button('Save').click())
+  await settle()
+  assert.match(container.textContent ?? '', /Saved/u)
+
+  await mount()
+  assert.match(container.textContent ?? '', /Next:/u, 'the next date shows after reopening')
+  const stored = [...stores.values()][0]?.people.find((row) => row.dates.length)
+
+  assert.equal(stored?.dates[0]?.day, 31)
+  assert.equal(stored?.routines.length, 1)
+
+  type(byLabel('Filter people'), 'zzz')
+  await settle()
+  assert.deepEqual(rowNames(), [])
+  type(byLabel('Filter people'), 'pessoa a')
+  await settle()
+  assert.equal(rowNames().length, 2)
+
+  await act(() =>
+    (
+      container.querySelector('ul[aria-label="People"] li button') as unknown as HTMLButtonElement
+    ).click(),
+  )
+  await settle()
+  await act(() => button('Delete person').click())
+  await settle()
+  const confirm = [...dom.document.body.querySelectorAll('button')].find(
+    (el) => el.textContent?.trim() === 'Delete',
+  )
+
+  assert.ok(confirm, 'a confirmation is asked')
+  await act(() => (confirm as unknown as HTMLButtonElement).click())
+  await settle()
+  await mount()
+  assert.equal(rowNames().length, 1)
+})
+
+test('arrow keys move between people and Escape returns to the list', async () => {
+  for (const name of ['Pessoa B', 'Pessoa A', 'Pessoa C']) {
+    stores.set(JSON.stringify(A), stores.get(JSON.stringify(A)) ?? { revision: 0, people: [] })
+    const store = stores.get(JSON.stringify(A))!
+
+    store.revision += 1
+    store.people.push({
+      id: crypto.randomUUID(),
+      rev: store.revision,
+      name,
+      relation: '',
+      notes: '',
+      dates: [],
+      routines: [],
+    })
+  }
+  await mount()
+  assert.deepEqual(rowNames(), ['Pessoa A', 'Pessoa B', 'Pessoa C'])
+  const rows = [
+    ...container.querySelectorAll('ul[aria-label="People"] li button'),
+  ] as unknown as HTMLButtonElement[]
+
+  rows[0]?.focus()
+  await act(() =>
+    rows[0]?.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }) as unknown as Event,
+    ),
+  )
+  assert.equal(dom.document.activeElement, rows[1])
+  await act(() => rows[1]?.click())
+  await settle()
+  const name = container.querySelector(
+    'form[aria-label^="Details"] input',
+  ) as unknown as HTMLInputElement
+
+  assert.equal(dom.document.activeElement, name, 'the editor takes focus')
+  await act(() =>
+    name.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }) as unknown as Event,
+    ),
+  )
+  await settle()
+  assert.equal(dom.document.activeElement, rows[1], 'focus goes back to the row')
+})
+
+test('a late answer for the previous owner never shows on the next one, and refusal hides the area', async () => {
+  stores.set(JSON.stringify(A), {
+    revision: 1,
+    people: [
+      {
+        id: crypto.randomUUID(),
+        rev: 1,
+        name: 'Pessoa de A',
+        relation: '',
+        notes: '',
+        dates: [],
+        routines: [],
+      },
+    ],
+  })
+  const release = Promise.withResolvers<void>()
+
+  gate = async (scope, request) => {
+    if (scope.userId === A.userId && request.kind === 'snapshot') await release.promise
+  }
+  await mount(A)
+  await act(() => root?.render(<PersonalPeoplePage scope={B} />))
+  await settle()
+  release.resolve()
+  await settle()
+  assert.doesNotMatch(container.textContent ?? '', /Pessoa de A/u)
+  assert.match(container.textContent ?? '', /No people yet/u)
+
+  refuse = new Set([B.userId])
+  const before = calls.length
+
+  await mount(B)
+  assert.match(container.textContent ?? '', /People is not available/u)
+  assert.deepEqual(
+    calls.slice(before).map(({ request }) => request.kind),
+    ['capability'],
+    'no list is read without the capability',
+  )
+})

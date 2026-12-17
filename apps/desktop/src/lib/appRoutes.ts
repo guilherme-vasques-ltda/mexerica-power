@@ -7,7 +7,7 @@ import { parseDashboardViewRange } from '../dashboards/view/range.ts'
 import { kubernetesNavigation } from './app-routes/clusterParse.ts'
 import { architectureDetailOf, designDetailOf } from './app-routes/detailParse.ts'
 import { linearNavigation } from './app-routes/linearParse.ts'
-import { mexericaNavigation } from './app-routes/mexericaParse.ts'
+import { MEXERICA_PAGES, mexericaNavigation } from './app-routes/mexericaParse.ts'
 import {
   agentSession,
   emptyNavigation,
@@ -90,6 +90,7 @@ export function navigationFromAppPath(path: string): NavigationSnapshot | null {
   if (rest.length === 0 || rest[0] === 'home')
     return emptyNavigation(teamScope, rest.length === 0 ? 'team.agent' : 'team.home')
 
+  if (MEXERICA_PAGES.has(rest[0] ?? '')) return mexericaNavigation(teamScope, rest)
   switch (rest[0]) {
     case 'agents':
       return emptyNavigation(teamScope, 'team.agents')
@@ -137,11 +138,6 @@ export function navigationFromAppPath(path: string): NavigationSnapshot | null {
       return emptyNavigation(teamScope, `team.${rest[0]}`, {
         browserUrl: query.get('url') || undefined,
       })
-    case 'plugins':
-    case 'projects':
-    case 'berga':
-    case 'shared-tasks':
-      return mexericaNavigation(teamScope, rest)
     case 'monitoring':
       return emptyNavigation(teamScope, 'team.monitoring')
     case 'calendar':

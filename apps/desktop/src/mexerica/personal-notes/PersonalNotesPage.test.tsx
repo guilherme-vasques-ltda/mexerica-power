@@ -1,0 +1,249 @@
+import assert from 'node:assert/strict'
+
+import { notifyManager } from '@tanstack/react-query'
+import { afterEach, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act } from 'react'
+
+import type { Note, NotesReply, NotesRequest, NotesScope } from './contract'
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+notifyManager.setScheduler(queueMicrotask)
+
+const A: NotesScope = {
+  server: 'https://lab.invalid',
+  teamId: 'a'.repeat(24),
+  userId: '1'.repeat(24),
+}
+const B: NotesScope = { ...A, userId: '2'.repeat(24) }
+const stores = new Map<string, Note[]>()
+let gate: ((scope: NotesScope, request: NotesRequest) => Promise<void>) | undefined
+let offline = false
+const ok = (value: unknown): NotesReply => ({ ok: true, value })
+const summary = ({ body, ...note }: Note) => ({ ...note, preview: body.slice(0, 240) })
+
+async function server(scope: NotesScope, request: NotesRequest): Promise<NotesReply> {
+  await gate?.(scope, request)
+  if (offline && request.kind === 'apply') return { ok: false, status: 0 }
+  const key = JSON.stringify(scope)
+  const notes = stores.get(key) ?? []
+
+  stores.set(key, notes)
+  if (request.kind === 'capability')
+    return ok({ personalNotes: true, version: 1, teamName: 'Equipe A' })
+  if (request.kind === 'list') return ok({ notes: notes.map(summary) })
+  if (request.kind === 'search') {
+    const query = request.query.toLowerCase()
+
+    return ok({
+      notes: notes
+        .filter((note) => `${note.title}\n${note.body}`.toLowerCase().includes(query))
+        .map(summary),
+    })
+  }
+  if (request.kind === 'read') {
+    const note = notes.find(({ id }) => id === request.id)
+
+    return note
+      ? ok(structuredClone(note))
+      : { ok: false, status: 409, code: 'personal_notes_gone' }
+  }
+  const op = request.operation
+  const index = notes.findIndex(({ id }) => id === op.id)
+  const now = new Date().toISOString()
+
+  if (op.kind === 'note.create') {
+    notes.unshift({ ...op.fields, id: op.id, rev: 1, createdAt: now, updatedAt: now })
+
+    return ok({ id: op.id, rev: 1 })
+  }
+  const note = notes[index]
+
+  if (!note) return { ok: false, status: 409, code: 'personal_notes_gone' }
+  if (note.rev !== op.baseRev) return { ok: false, status: 409, code: 'personal_notes_conflict' }
+  if (op.kind === 'note.delete') {
+    notes.splice(index, 1)
+
+    return ok({ id: op.id, rev: null })
+  }
+  notes[index] = { ...note, ...op.fields, rev: note.rev + 1, updatedAt: now }
+
+  return ok({ id: op.id, rev: note.rev + 1 })
+}
+
+Object.assign(dom, { api: { apiUrlSync: () => A.server, mexericaPersonalNotes: server } })
+const { createRoot } = await import('react-dom/client')
+const { queryClient } = await import('../../lib/query/client')
+const { PersonalNotesPage } = await import('./PersonalNotesPage')
+const container = dom.document.createElement('div')
+
+dom.document.body.append(container)
+let root: ReturnType<typeof createRoot> | undefined
+
+const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)))
+
+async function settle() {
+  for (let round = 0; round < 6; round += 1) await wait(0)
+}
+async function mount(scope = A) {
+  root?.unmount()
+  queryClient.clear()
+  root = createRoot(container as unknown as Element)
+  await act(() => root?.render(<PersonalNotesPage scope={scope} />))
+  await settle()
+}
+function type(element: Element | null | undefined, value: string) {
+  assert.ok(element, 'missing field')
+  const input = element as unknown as HTMLInputElement
+  const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')?.set
+
+  setter?.call(input, value)
+  input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+}
+const key = (element: Element | null, init: Record<string, unknown>) =>
+  act(() =>
+    element?.dispatchEvent(
+      new dom.KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      }) as unknown as Event,
+    ),
+  )
+const field = (label: string) => container.querySelector(`[aria-label="${label}"]`)
+const titles = () =>
+  [...container.querySelectorAll('li button span:first-child')].map((el) => el.textContent)
+const status = () => container.querySelector('[role="status"][aria-live]')?.textContent ?? ''
+const press = (text: string) => {
+  const found = [...dom.document.body.querySelectorAll('button')].find(
+    (el) => el.textContent?.trim() === text || el.getAttribute('aria-label') === text,
+  )
+
+  assert.ok(found, `missing button ${text}`)
+
+  return act(() => (found as unknown as HTMLButtonElement).click())
+}
+
+afterEach(async () => {
+  await act(() => root?.unmount())
+  root = undefined
+  stores.clear()
+  gate = undefined
+  offline = false
+})
+
+test('quick note, edit with save state, find after reopening, markup as text, confirmed delete', async () => {
+  await mount()
+  assert.match(container.textContent ?? '', /No notes yet/u)
+  type(field('Quick note'), 'Mercado\nleite <img src=x onerror="alert(1)">')
+  await key(field('Quick note'), { key: 'Enter' })
+  await settle()
+  assert.deepEqual(titles(), ['Mercado'])
+  assert.equal(container.querySelectorAll('img').length, 0, 'markup is never rendered')
+  assert.equal(
+    (field('Note text') as unknown as HTMLTextAreaElement).value,
+    'leite <img src=x onerror="alert(1)">',
+  )
+
+  type(field('Note text'), 'leite e pão')
+  await settle()
+  assert.match(status(), /Unsaved changes/u)
+  await key(field('Note text'), { key: 's', ctrlKey: true })
+  await settle()
+  assert.match(status(), /Saved/u)
+
+  await mount()
+  type(field('Search notes'), 'PÃO')
+  await wait(300)
+  await settle()
+  assert.deepEqual(titles(), ['Mercado'])
+  type(field('Search notes'), 'feijão')
+  await wait(300)
+  await settle()
+  assert.deepEqual(titles(), [])
+  assert.match(container.textContent ?? '', /No note has this text/u)
+  type(field('Search notes'), '')
+  await wait(300)
+  await settle()
+  await act(() => (container.querySelector('li button') as unknown as HTMLButtonElement).click())
+  await settle()
+  await press('Delete note')
+  await settle()
+  await press('Delete')
+  await settle()
+  await mount()
+  assert.deepEqual(titles(), [])
+})
+
+test('a failed save keeps the text, and a conflict offers both versions', async () => {
+  const id = crypto.randomUUID()
+  const now = new Date().toISOString()
+
+  stores.set(JSON.stringify(A), [
+    { id, rev: 1, title: 'Nota A', body: 'original', category: '', createdAt: now, updatedAt: now },
+  ])
+  await mount()
+  await act(() => (container.querySelector('li button') as unknown as HTMLButtonElement).click())
+  await settle()
+  offline = true
+  type(field('Note text'), 'meu texto')
+  await key(field('Note text'), { key: 's', metaKey: true })
+  await settle()
+  assert.match(status(), /Not saved/u)
+  assert.equal((field('Note text') as unknown as HTMLTextAreaElement).value, 'meu texto')
+
+  offline = false
+  const stored = stores.get(JSON.stringify(A))![0]!
+
+  stores.get(JSON.stringify(A))![0] = { ...stored, body: 'texto de outro aparelho', rev: 2 }
+  await press('Try again')
+  await settle()
+  assert.match(status(), /Changed elsewhere/u)
+  const compare = container.querySelector('[aria-label="Compare versions"]')?.textContent ?? ''
+
+  assert.match(compare, /meu texto/u)
+  assert.match(compare, /texto de outro aparelho/u)
+  await press('Keep mine')
+  await settle()
+  assert.match(status(), /Saved/u)
+  assert.equal(stores.get(JSON.stringify(A))![0]?.body, 'meu texto')
+  assert.equal(stores.get(JSON.stringify(A))![0]?.rev, 3)
+})
+
+test('a late list for the previous owner is never shown to the next one', async () => {
+  const now = new Date().toISOString()
+
+  stores.set(JSON.stringify(A), [
+    {
+      id: crypto.randomUUID(),
+      rev: 1,
+      title: 'Segredo de A',
+      body: '',
+      category: '',
+      createdAt: now,
+      updatedAt: now,
+    },
+  ])
+  const release = Promise.withResolvers<void>()
+
+  gate = async (scope, request) => {
+    if (scope.userId === A.userId && request.kind === 'list') await release.promise
+  }
+  await mount(A)
+  await act(() => root?.render(<PersonalNotesPage scope={B} />))
+  await settle()
+  release.resolve()
+  await settle()
+  assert.doesNotMatch(container.textContent ?? '', /Segredo de A/u)
+  assert.match(container.textContent ?? '', /No notes yet/u)
+})

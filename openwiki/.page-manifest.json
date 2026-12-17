@@ -6,8 +6,8 @@
       "pageVersion": "sha256:087dc00e6ce003234af99964a35ad372fcfbb92dbc6c7bed8db58546d0b9b5a0"
     },
     "/openwiki/architecture/system-overview.md": {
-      "gitHead": "c32c22f92fbc036bc7d11e4192cea27f429ec1dc",
-      "pageVersion": "sha256:3131aefea770f4f00c0a79aeaa6df33accccd84d84a53215aeadf3029f65dda8"
+      "gitHead": "3cfd19a21a62298c4f54be80155df6b14af055ce",
+      "pageVersion": "sha256:27a38c2751ca859566ab578c6da396c44caa6a04edd19c4431691a77e385ee02"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
       "gitHead": "8a836c3425f384006e6c61664341a836a5e91d05",
@@ -50,7 +50,7 @@
       "pageVersion": "sha256:ad3899202cf47bccd84b14e0cd5e454ba25e4ce40fd66f8ba9a91376f1ebc8e6"
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
-      "gitHead": "1262e0a037c14cc9c91c5357caec127b4f88e454",
+      "gitHead": "3cfd19a21a62298c4f54be80155df6b14af055ce",
       "pageVersion": "sha256:648ad2118cf811960bddf245a7044cc69e2df273ad74d6d70badbf025a58593c"
     },
     "/openwiki/backend/triggers-and-reminders.md": {
@@ -98,12 +98,12 @@
       "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "pageVersion": "sha256:7f548913415ee7ade40bd21273b006f76097390370bbe852f339687052766f7d",
-      "gitHead": "1262e0a037c14cc9c91c5357caec127b4f88e454"
+      "gitHead": "3cfd19a21a62298c4f54be80155df6b14af055ce",
+      "pageVersion": "sha256:7f548913415ee7ade40bd21273b006f76097390370bbe852f339687052766f7d"
     },
     "/openwiki/quickstart.md": {
-      "pageVersion": "sha256:6f6f39f4572b26298bf862cd49c2dc698415495c6305fc41253bbaa16b42ff1c",
-      "gitHead": "c32c22f92fbc036bc7d11e4192cea27f429ec1dc"
+      "pageVersion": "sha256:ea6c4a1642f919276daf76b1755eb3143a0d9726cec4b33bddd9ba6da88e2c64",
+      "gitHead": "3cfd19a21a62298c4f54be80155df6b14af055ce"
     },
     "/openwiki/runtime/openab-gateway.md": {
       "pageVersion": "sha256:1d7d32f1bbdeb88b99cd26f96bfa6fde6f6c6d9f67472a09cd1ffa79b4c40456",
