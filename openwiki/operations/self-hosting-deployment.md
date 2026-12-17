@@ -71,6 +71,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
+  - id: openwiki-source-8efa56156771aebfa1028e31
+    resource: repo://apps/backend/src/mexerica/lean-tools.test.ts
+  - id: openwiki-source-2593994bf77610b0cc9ca478
+    resource: repo://apps/backend/src/mexerica/lean-tools.ts
   - id: openwiki-source-908eef8df792c1b29db82b37
     resource: repo://apps/backend/src/mexerica/outside-content.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
@@ -335,6 +339,13 @@ triggers departure. These settings do not replace [individual approval](../backe
 `MEXERICA_COMPOSIO_CUSTOM_TOOLKITS` defaults to true in the backend example and
 Compose overlay. Set it to false to stop listing plugins connected to an
 account in the Mexerica Plugins catalog.
+
+### Lean tool list for Codex and OpenCode
+
+`MEXERICA_LEAN_TOOLS_CODEX` defaults to true in the backend and Compose overlay.
+When enabled, Codex and OpenCode receive the tools most turns use in full. The
+rest are reached through the same dispatcher Antigravity uses, so every tool
+can still be found and run. Set it to false to send the full tool list again.
 
 ### Feature settings
 
