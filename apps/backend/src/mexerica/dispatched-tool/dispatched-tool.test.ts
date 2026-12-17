@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
+import { withBergaFullAccess } from '@/mexerica/berga/full-access-test-support'
 
 import type { UnattendedRun } from '@/lib/claude-code-preview/unattended-permission'
 
@@ -240,12 +241,19 @@ describe('a dispatcher call whose tool is not known yet takes the strictest rule
       expect(result.decision).toBe('asked')
     }
   })
-  test('Berga refuses it', async () => {
+  test('Berga refuses it as coordinator only, and asks like a Bot with its full access', async () => {
     const call = runtimes['OpenCode dispatcher']!('berga_overview', {})
+    const decided = async (on: boolean) =>
+      withBergaFullAccess(
+        on,
+        async () =>
+          (await decide(call, { conversationId: BERGA }, call.updates.slice(0, 1))).decision,
+      )
 
-    expect((await decide(call, { conversationId: BERGA }, call.updates.slice(0, 1))).decision).toBe(
+    expect(await decided(false)).toBe(
       JSON.stringify({ outcome: { outcome: 'selected', optionId: 'reject' } }),
     )
+    expect(await decided(true)).toBe('asked')
   })
   test('an automatic turn does not run it', async () => {
     const run = { deadlineAt: Date.now() + 60_000, channelIds: ['channel-1'] }
