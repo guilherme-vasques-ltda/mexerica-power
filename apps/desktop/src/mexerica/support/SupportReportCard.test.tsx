@@ -229,3 +229,21 @@ test('the person follows the report until the fix reaches their app', async () =
   report = { ...report, progress: { state: 'resolved', fixedIn: '0.172.0' } }
   assert.match((await render()).text(), /Your app already has it: try again/)
 })
+
+test('a sent report is read again at most once an hour, never on focus', async () => {
+  const { supportReportQuery } = await import('./use-support')
+  const query = supportReportQuery(ID, true)
+  const state = (data: SupportReport) => ({ state: { data } })
+  const sent = { ...report, status: 'sent' as const, progress: { state: 'received' as const } }
+  const hour = 60 * 60 * 1000
+
+  assert.equal(query.refetchOnWindowFocus, false)
+  assert.equal(query.refetchOnReconnect, false)
+  assert.equal(query.staleTime(state(sent)), hour)
+  assert.equal(query.refetchInterval(state(sent)), hour)
+  assert.equal(
+    query.refetchInterval(state({ ...sent, progress: { state: 'resolved', fixedIn: '1.0.0' } })),
+    false,
+  )
+  assert.equal(query.refetchInterval(state(report)), false)
+})

@@ -1,6 +1,7 @@
-// Screenshots a person marks in the report card (MEP-991, stage 2). Only JPEG, recognized by its
-// bytes, never by a name or a declared type. What a camera or an editor writes beside the picture
-// (place, device, comments: the APP1 to APP15 and COM segments) is dropped before it is kept.
+// Screenshots a person marks in the report card (MEP-991, stage 2). Only a JPEG of one scan, as the
+// app draws it, recognized by its bytes, never by a name or a declared type. What a camera or an
+// editor writes beside the picture (place, device, comments: the APP1 to APP15 and COM segments)
+// is dropped before it is kept, and a file with anything after its scan but the end is refused.
 
 /** At most this many screenshots go with one report. */
 export const MAX_REPORT_IMAGES = 3
@@ -13,6 +14,27 @@ const APP1 = 0xe1
 const APP15 = 0xef
 /** Markers with no length after them. */
 const STANDALONE = new Set([0x01, 0xd0, 0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7])
+const RST0 = 0xd0
+const RST7 = 0xd7
+
+/** Whether the scan from `at` holds only picture data, restart markers and the final EOI. */
+function singleScan(bytes: Uint8Array, at: number): boolean {
+  const end = bytes.length - 2
+
+  for (let index = at; index < end; index += 1) {
+    if (bytes[index] !== 0xff) continue
+    const next = bytes[index + 1]!
+
+    if (next === 0x00 || next === 0xff || (next >= RST0 && next <= RST7)) {
+      if (next !== 0xff) index += 1
+      continue
+    }
+
+    return false
+  }
+
+  return true
+}
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/u
 
 /** The picture alone, or null when the bytes are not a whole JPEG. */
@@ -39,6 +61,7 @@ export function cleanJpeg(bytes: Uint8Array): Buffer | null {
 
     if (length < 2 || at + 2 + length > bytes.length) return null
     if (marker === SOS) {
+      if (!singleScan(bytes, at + 2 + length)) return null
       kept.push(bytes.subarray(at))
 
       return Buffer.concat(kept)

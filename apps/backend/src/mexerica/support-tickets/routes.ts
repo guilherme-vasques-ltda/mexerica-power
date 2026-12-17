@@ -156,18 +156,21 @@ export function createSupportTicketRoutes(overrides: Partial<SupportRouteDeps> =
     const id = report._id.toHexString()
 
     await deps.store.saveImages(report, kept, now)
-    const sent = await deps.store.decide(
-      id,
-      userId,
-      'new',
-      { ...facts, ...(kept.length ? { images: kept.length } : {}) },
-      now,
-    )
+    const sent = await deps.store
+      .decide(id, userId, 'new', { ...facts, ...(kept.length ? { images: kept.length } : {}) }, now)
+      .catch(async (error: unknown) => {
+        await deps.store.dropImages(id).catch(() => {})
+        throw error
+      })
 
     if (!sent) {
       await deps.store.dropImages(id).catch(() => {})
       throw new AppError(409, 'support_report_decided', 'This report was already decided')
     }
+    if (kept.length)
+      await deps.store.keepImages(id).catch(() => {
+        logEvent('warn', 'mexerica.support_ticket.images_not_kept', { report_id: id })
+      })
     const issue = await deps.createIssue(sent).catch(() => ({ state: 'failed' as const }))
 
     await deps.store.setIssue(sent._id.toHexString(), issue).catch(() => {})

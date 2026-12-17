@@ -9,6 +9,7 @@ export function memoryReportStore() {
   const docs: SupportReport[] = []
   const sent = new Map<string, Date[]>()
   const images = new Map<string, Buffer[]>()
+  const pending = new Set<string>()
   const find = (id: string) => docs.find((doc) => doc._id.toHexString() === id)
   const store: SupportReportStore = {
     create: (report, now, ttlMs) => {
@@ -81,16 +82,27 @@ export function memoryReportStore() {
       return Promise.resolve({ ...doc })
     },
     saveImages: (report, list) => {
-      if (list.length > 0) images.set(report._id.toHexString(), list)
+      const id = report._id.toHexString()
+
+      if (list.length === 0) return Promise.resolve()
+      images.set(id, list)
+      pending.add(id)
+
+      return Promise.resolve()
+    },
+    keepImages: (id) => {
+      pending.delete(id)
 
       return Promise.resolve()
     },
     dropImages: (id) => {
       images.delete(id)
+      pending.delete(id)
 
       return Promise.resolve()
     },
-    image: (id, index) => Promise.resolve(images.get(id)?.[index] ?? null),
+    image: (id, index) =>
+      Promise.resolve(pending.has(id) ? null : (images.get(id)?.[index] ?? null)),
     consumeQuota: (userId, now) => {
       const list = sent.get(userId) ?? []
       const verdict = quotaVerdict(list, now)
@@ -101,5 +113,5 @@ export function memoryReportStore() {
     },
   }
 
-  return { store, docs, images }
+  return { store, docs, images, pending }
 }

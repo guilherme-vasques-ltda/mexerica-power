@@ -151,6 +151,10 @@ describe('screenshots in Management', () => {
       [jpeg],
       new Date(2),
     )
+    expect((await admin.request(`/mexerica/support-tickets/${sent}/images/0`)).status).toBe(404)
+    await store.keepImages(sent)
+    expect((await admin.request(`/mexerica/support-tickets/${sent}/images/0`)).status).toBe(404)
+    docs.find((d) => d._id.toHexString() === sent)!.images = 1
     const response = await admin.request(`/mexerica/support-tickets/${sent}/images/0`)
 
     expect(response.status).toBe(200)
@@ -161,5 +165,15 @@ describe('screenshots in Management', () => {
     expect((await admin.request(`/mexerica/support-tickets/${sent}/images/1`)).status).toBe(404)
     expect((await admin.request(`/mexerica/support-tickets/${sent}/images/3`)).status).toBe(400)
     expect((await admin.request(`/mexerica/support-tickets/${sent}/images/x`)).status).toBe(400)
+  })
+
+  test('a proposal’s screenshots are never read', async () => {
+    const { admin, proposed, store, docs } = await setup()
+    const doc = docs.find((d) => d._id.toHexString() === proposed)!
+
+    await store.saveImages(doc, [Buffer.from([0xff, 0xd8, 0xff, 0xd9])], new Date(2))
+    await store.keepImages(proposed)
+    doc.images = 1
+    expect((await admin.request(`/mexerica/support-tickets/${proposed}/images/0`)).status).toBe(404)
   })
 })

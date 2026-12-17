@@ -39,7 +39,7 @@ const draft = (userId = ANA): NewReport => ({
 })
 
 function setup(over: Partial<SupportRouteDeps> = {}, caller: Caller = {}) {
-  const { store, docs, images } = memoryReportStore()
+  const { store, docs, images, pending } = memoryReportStore()
   const clock = { at: T0 }
   const issues: string[] = []
   const root = new Hono<{ Variables: AuthVariables }>()
@@ -80,7 +80,7 @@ function setup(over: Partial<SupportRouteDeps> = {}, caller: Caller = {}) {
       body: JSON.stringify(body),
     })
 
-  return { root, store, docs, images, clock, issues, propose, post }
+  return { root, store, docs, images, pending, clock, issues, propose, post }
 }
 
 describe('capabilities', () => {
@@ -339,5 +339,37 @@ describe('the person follows a sent report', () => {
     expect(await read()).toEqual({ state: 'in_review' })
     await store.setStatus(id, 'resolved', 'admin', new Date(T0), '0.173.0')
     expect(await read()).toEqual({ state: 'resolved', fixedIn: '0.173.0' })
+  })
+})
+
+describe('a send cut short leaves no screenshot behind', () => {
+  test('a send that fails after the screenshots were written drops them, and a new try works', async () => {
+    const crash = { on: true }
+    const { post, propose, docs, images, pending, clock, store } = setup()
+    const decide = store.decide.bind(store)
+
+    store.decide = (...args) =>
+      crash.on ? Promise.reject(new Error('connection lost')) : decide(...args)
+    const id = await propose()
+    const shots = [shot(1).toString('base64')]
+
+    expect((await post(`/mexerica-support/reports/${id}/send`, { images: shots })).status).toBe(500)
+    expect(images.has(id)).toBe(false)
+    expect(docs[0]?.status).toBe('proposed')
+    crash.on = false
+    clock.at += 6 * MIN
+    expect((await post(`/mexerica-support/reports/${id}/send`, { images: shots })).status).toBe(200)
+    expect(images.get(id)).toHaveLength(1)
+    expect(pending.has(id)).toBe(false)
+  })
+
+  test('screenshots written but never confirmed stay pending and unread', async () => {
+    const { propose, store, pending } = setup()
+    const id = await propose()
+    const report = (await store.get(id))!
+
+    await store.saveImages(report, [shot(1)], new Date(T0))
+    expect(pending.has(id)).toBe(true)
+    expect(await store.image(id, 0)).toBeNull()
   })
 })

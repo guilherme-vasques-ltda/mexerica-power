@@ -98,8 +98,15 @@ describe.skipIf(!mongoEnabled)('support reports in Mongo', () => {
       Buffer.from([0xff, 0xd8, 2, 0xff, 0xd9]),
     ]
 
+    await store.saveImages(report, [shots[1]!], at(1))
     await store.saveImages(report, shots, at(1))
+    expect(await store.image(id, 1)).toBeNull()
+    expect((await supportImages().findOne({ reportId: report._id, index: 0 }))?.purgeAt).toEqual(
+      new Date(at(1).getTime() + 86_400_000),
+    )
+    await store.keepImages(id)
     expect((await store.image(id, 1))?.equals(shots[1]!)).toBe(true)
+    expect(await supportImages().countDocuments({ reportId: report._id })).toBe(2)
     expect(await store.image(id, 2)).toBeNull()
     await store.decide(id, person, 'new', { images: 2 }, at(1))
     expect((await store.setStatus(id, 'resolved', 'admin', at(2), '0.173.0'))?.fixedIn).toBe(

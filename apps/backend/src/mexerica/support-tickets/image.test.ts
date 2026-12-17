@@ -39,6 +39,17 @@ describe('report screenshots', () => {
     expect(cleanJpeg(jpeg([0x12, 0x34], SCAN))).toBeNull()
   })
 
+  test('one scan only: anything after it but the end is refused', () => {
+    const data = [1, 0xff, 0x00, 2, 0xff, 0xd3, 3]
+    const scan = (...tail: number[]) => [...segment(0xda, [1, 2]), ...data, ...tail, 0xff, 0xd9]
+
+    expect(cleanJpeg(jpeg(JFIF, scan()))).not.toBeNull()
+    expect(cleanJpeg(jpeg(JFIF, scan(...EXIF)))).toBeNull()
+    expect(cleanJpeg(jpeg(JFIF, scan(...COMMENT)))).toBeNull()
+    expect(cleanJpeg(jpeg(JFIF, scan(...segment(0xc4, [0]), ...segment(0xda, [1]), 4)))).toBeNull()
+    expect(cleanJpeg(jpeg(JFIF, scan(0xff, 0xd9, 5)))).toBeNull()
+  })
+
   test('reads base64 only', () => {
     const bytes = jpeg(JFIF, SCAN)
 

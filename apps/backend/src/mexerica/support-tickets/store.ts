@@ -85,9 +85,12 @@ export type SupportReportStore = {
     now: Date,
     fixedIn?: string,
   ): Promise<SupportReport | null>
-  /** Keeps a report's screenshots, in the order the person marked them. */
+  /** Writes a send's screenshots, in the order the person marked them, pending until kept. */
   saveImages(report: SupportReport, images: Buffer[], now: Date): Promise<void>
+  /** Keeps them once their report is sent; pending ones are gone a day later. */
+  keepImages(id: string): Promise<void>
   dropImages(id: string): Promise<void>
+  /** A kept screenshot; a pending one reads as missing. */
   image(id: string, index: number): Promise<Buffer | null>
   /** Takes one send from the person's allowance, or says why not; a refusal takes nothing. */
   consumeQuota(userId: string, now: Date): Promise<QuotaResult>

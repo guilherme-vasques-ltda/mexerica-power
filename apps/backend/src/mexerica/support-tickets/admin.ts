@@ -72,7 +72,13 @@ export function supportTicketAdminRoutes(
 
     if (!ID.test(id) || !Number.isInteger(index) || index < 0 || index >= MAX_REPORT_IMAGES)
       throw new AppError(400, 'bad_request', 'Invalid request')
-    const image = await store.image(id, index)
+    const report = await store.get(id)
+    const image =
+      report &&
+      (TICKET_STATUSES as readonly string[]).includes(report.status) &&
+      index < (report.images ?? 0)
+        ? await store.image(id, index)
+        : null
 
     if (!image) throw new AppError(404, 'not_found', 'Screenshot not found')
 
