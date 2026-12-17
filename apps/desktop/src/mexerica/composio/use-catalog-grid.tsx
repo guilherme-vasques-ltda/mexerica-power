@@ -97,11 +97,7 @@ export function useCatalogGrid({
   const query = filter.trim()
   const debouncedQuery = useDebouncedValue(query, 120)
   const waitingToSearch = query !== '' && query !== debouncedQuery
-  const pages = useCatalogServicePages(
-    teamId,
-    query === '' ? '' : debouncedQuery,
-    enabled && !waitingToSearch,
-  )
+  const pages = useCatalogServicePages(teamId, query && debouncedQuery, enabled && !waitingToSearch)
   const searching = enabled && (waitingToSearch || (pages.isPending && pages.isFetching))
   const connections = useCatalogConnections(teamId, enabled) ?? []
   const start = useStartCatalogConnection(teamId)

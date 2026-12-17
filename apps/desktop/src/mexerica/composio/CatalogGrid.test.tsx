@@ -347,7 +347,9 @@ test('with the setup key off, nothing that still needs setup shows in the grid o
 
   filter = 'some'
   const search = await render()
+
   await waitForSearch()
+
   const suggested = [...search.container.querySelectorAll('[data-suggestion]')].map(
     (item) => item.textContent,
   )
@@ -384,6 +386,7 @@ test('rapid search sends only the settled term and does not present stale servic
   role = 'MEMBER'
   const previous = known.atlasCatalogServices
   const target = 'Acme beyond the first page'
+
   known.atlasCatalogServices = async (query: { q: string }) => {
     calls.push({ name: 'services', args: [query] })
     if (query.q === 'acme buried') {
@@ -396,6 +399,7 @@ test('rapid search sends only the settled term and does not present stale servic
   const view = await render()
   const requests = () =>
     calls.filter(({ name }) => name === 'services').map(({ args }) => (args[0] as { q: string }).q)
+
   try {
     assert.match(view.container.textContent ?? '', /Acme App/)
     calls.length = 0
