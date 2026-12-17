@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { extraAgentCliDirs } from '../mexerica/agent-cli-dirs.ts'
 import { requireExternal } from '../mexerica/engine/external.ts'
 
 import {
@@ -111,6 +112,7 @@ export function findAgentCli(provider: LocalAgentProvider, env: NodeJS.ProcessEn
   const dirs = [
     ...(envValue(env, 'PATH') ?? '').split(path.delimiter).filter(Boolean),
     ...fallbackDirs(home, env),
+    ...extraAgentCliDirs(home, env),
   ]
   const command = CLI_NAME[provider] ?? provider
   const names = process.platform === 'win32' ? [`${command}.exe`, `${command}.cmd`] : [command]

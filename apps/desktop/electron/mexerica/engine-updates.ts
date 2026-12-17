@@ -34,6 +34,8 @@ export type EnginePersisted = {
   enabled: boolean
   /** The last full check; a relaunch soon after it does not repeat it. */
   lastRunAt?: number
+  /** When the app last looked for the engines, by a check or on its own. */
+  scannedAt?: number
   engines: Partial<Record<LocalAgentProvider, Remembered & { manual?: true }>>
 }
 
@@ -57,6 +59,7 @@ export function parseEnginePersisted(value: unknown): EnginePersisted {
   return {
     enabled: typeof raw.enabled === 'boolean' ? raw.enabled : true,
     ...(typeof raw.lastRunAt === 'number' ? { lastRunAt: raw.lastRunAt } : {}),
+    ...(typeof raw.scannedAt === 'number' ? { scannedAt: raw.scannedAt } : {}),
     engines:
       raw.engines && typeof raw.engines === 'object'
         ? Object.fromEntries(Object.entries(raw.engines).filter(([id]) => external(id)))
@@ -75,6 +78,7 @@ export class EngineUpdates {
   /** The round was only a retry, so the schedule of the regular one stays as it was. */
   private retryOnly = false
   private running = false
+  private scanning = false
   private nextAt = Number.POSITIVE_INFINITY
 
   constructor(deps: EngineUpdateDeps) {
@@ -106,7 +110,41 @@ export class EngineUpdates {
       },
     )
 
-    return { enabled: this.persisted.enabled, checking: this.running, engines }
+    const { enabled, scannedAt } = this.persisted
+    const at = scannedAt ? { scannedAt: new Date(scannedAt).toISOString() } : {}
+
+    return { enabled, checking: this.running, scanning: this.scanning, ...at, engines }
+  }
+
+  /** Finds the engines and their versions now, updating none, whatever the switch or a task. */
+  async scan(): Promise<EngineUpdatesState> {
+    if (this.running || this.scanning) return this.state()
+    this.scanning = true
+    this.deps.changed()
+    try {
+      this.keep(await this.look())
+      this.deps.save(this.persisted)
+    } finally {
+      this.scanning = false
+      this.deps.changed()
+    }
+
+    return this.state()
+  }
+
+  private async look(): Promise<{ engine: InstalledEngine; version: string | undefined }[]> {
+    const installed = (await this.deps.installed()).filter(({ provider }) => external(provider))
+
+    return Promise.all(
+      installed.map(async (engine) => ({ engine, version: await this.read(engine.provider) })),
+    )
+  }
+
+  /** What was just found; a status kept for an engine no longer here goes with it. */
+  private keep(rows: { engine: InstalledEngine; version: string | undefined }[]): void {
+    this.persisted = { ...this.persisted, engines: this.remember(rows), scannedAt: this.deps.now() }
+    for (const provider of this.status.keys())
+      if (!this.persisted.engines[provider]) this.status.delete(provider)
   }
 
   setEnabled(enabled: boolean): EngineUpdatesState {
@@ -130,7 +168,13 @@ export class EngineUpdates {
   async tick(): Promise<void> {
     const due = this.persisted.enabled && this.deps.now() >= this.nextAt
 
-    if (this.running || (!due && this.forced.size === 0) || (await this.deps.busy())) return
+    if (
+      this.running ||
+      this.scanning ||
+      (!due && this.forced.size === 0) ||
+      (await this.deps.busy())
+    )
+      return
     this.running = true
     this.deps.changed()
     try {
@@ -154,16 +198,10 @@ export class EngineUpdates {
   }
 
   private async round(): Promise<void> {
-    const installed = (await this.deps.installed()).filter(({ provider }) => external(provider))
-    const rows = await Promise.all(
-      installed.map(async (engine) => ({
-        engine,
-        version: await this.read(engine.provider),
-      })),
-    )
-    const queue = this.startQueue(installed)
+    const rows = await this.look()
+    const queue = this.startQueue(rows.map(({ engine }) => engine))
 
-    this.persisted = { ...this.persisted, engines: this.remember(rows) }
+    this.keep(rows)
     let postponed = false
 
     for (const { engine, version } of rows) {
@@ -175,8 +213,6 @@ export class EngineUpdates {
       await this.update(engine, version)
       queue.delete(engine.provider)
     }
-    for (const provider of this.status.keys())
-      if (!this.persisted.engines[provider]) this.status.delete(provider)
     if (!postponed) this.finishRound()
     this.deps.save(this.persisted)
   }

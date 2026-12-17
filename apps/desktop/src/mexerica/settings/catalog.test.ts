@@ -64,7 +64,7 @@ test('the sections come in plain words, in the agreed order', () => {
       'You',
       'Team',
       'Bots',
-      'AI and engines',
+      'AI and voice',
       'Computers',
       'Connections',
       'Privacy and security',
@@ -75,14 +75,14 @@ test('the sections come in plain words, in the agreed order', () => {
   )
 })
 
-test('what moved: preferences into You, engines into AI, the computers together', () => {
+test('what moved: preferences into You, AI for Bots with voice, the computers together', () => {
   const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
   const groupOf = (key: string) => groups.find((g) => g.items.some((i) => i.key === key))?.title
 
   assert.equal(groupOf('preferences.instructions'), 'You')
   assert.equal(groupOf(APPEARANCE_SECTION), 'You')
-  assert.equal(groupOf(ENGINES_SECTION), 'AI and engines')
-  assert.equal(groupOf('account.voice'), 'AI and engines')
+  assert.equal(groupOf('device.connectAi'), 'AI and voice')
+  assert.equal(groupOf('account.voice'), 'AI and voice')
   assert.equal(groupOf('device.localExec'), 'Computers')
   assert.equal(groupOf('workspace.computers'), 'Computers')
   assert.equal(groupOf(CONNECTORS_SECTION), 'Connections')
@@ -96,7 +96,7 @@ test("BERGA's sections and Files show only when the server offers them", () => {
 
   for (const key of [APPROVALS_SECTION, FILES_SECTION])
     assert.ok(!none.includes(key), `${key} hidden`)
-  for (const key of [BOTS_SECTION, ENGINES_SECTION, CONNECTORS_SECTION, HELP_SECTION])
+  for (const key of [BOTS_SECTION, 'device.connectAi', CONNECTORS_SECTION, HELP_SECTION])
     assert.ok(none.includes(key), `${key} always there`)
 })
 
@@ -109,7 +109,9 @@ test('the search finds a section by an option inside it and by its old place', (
   assert.ok(found('terminal').includes('workspace.computers'))
   assert.ok(found('quiet hours').includes(APPEARANCE_SECTION))
   assert.ok(found('emoji').includes(APPEARANCE_SECTION))
-  assert.ok(found('claude code').includes(ENGINES_SECTION))
+  assert.ok(found('claude code').includes('device.connectAi'))
+  assert.ok(found('engines').includes('device.connectAi'))
+  assert.ok(found('connect your ai').includes('device.connectAi'))
   assert.ok(found('keyboard').includes(HELP_SECTION))
   assert.deepEqual(found('privacy and security'), [
     'account.authentication',
@@ -145,4 +147,12 @@ test('an old link to those sections lands on Appearance, at the right part', () 
     anchor: 'settings-bot-reactions',
   })
   assert.deepEqual(resolveSection(HELP_SECTION), { section: HELP_SECTION })
+})
+
+test('Connect your AI and Engines are one screen, AI for Bots', () => {
+  const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
+  const items = groups.flatMap((group) => group.items)
+
+  assert.equal(items.find((item) => item.key === 'device.connectAi')?.label, 'AI for Bots')
+  assert.ok(!items.some((item) => item.key === ENGINES_SECTION))
 })
