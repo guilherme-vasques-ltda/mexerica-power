@@ -15,6 +15,10 @@ sources:
     resource: repo://apps/backend/bin/nuphos-admin
   - id: openwiki-source-9cbadc6dcb63392414974201
     resource: repo://apps/backend/src/config.ts
+  - id: openwiki-source-3f550ed4465f88d61893bfce
+    resource: repo://apps/backend/src/config/bot-bridge.test.ts
+  - id: openwiki-source-23537932f90430f90e5069aa
+    resource: repo://apps/backend/src/config/bot-bridge.ts
   - id: openwiki-source-dfc3f3d00be60b2fcf4da454
     resource: repo://apps/backend/src/config/meetings.test.ts
   - id: openwiki-source-1bbc2aedfd7b3c68e0ae8cd8
@@ -245,6 +249,13 @@ For image versions and signature verification, see [Releases](releases.md).
 `MEXERICA_AGENT_CORE_PROMPT` defaults to `true` in the backend and Compose
 overlay. Set it to `false` to use the original localized base template
 without changing individual Bot settings.
+
+### External Bot bridge
+
+The [Grok Bot bridge](../backend/bots.md#connecting-an-external-grok-bot)
+is off by default. The server requires both `MEXERICA_GROK_BRIDGE_ENABLED`
+and an exact team and account match in `MEXERICA_GROK_BRIDGE_ALLOWLIST`.
+An allowlist alone does not enable the integration.
 
 ### Embedded engine availability
 

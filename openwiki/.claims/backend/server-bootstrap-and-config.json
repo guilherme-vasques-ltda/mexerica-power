@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:648ad2118cf811960bddf245a7044cc69e2df273ad74d6d70badbf025a58593c",
+  "pageVersion": "sha256:3319331cc71953e6e0edf5def8e87d3f87d09a742e39cf5bdda34ca56e62050e",
   "claims": [
     {
       "id": "claim_cd16ce96056c4c6d8fa46e82489fda46",
@@ -27,8 +27,8 @@
       "statement": "Middleware order is trailing-slash trim, compression outermost, request id, OpenTelemetry, request log, CORS, analytics and JSON ETag innermost, so spans record uncompressed size and logs see the actual 304.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L91-L123",
-          "version": "repo-lines-v1:sha256:71a921320cee9b8634e2b8dade68ed3e3c4dc72e2835c6c4a474efdce4c1c1a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4ZWU4N2Y4OWMzYjNkOTg0ZGQ5NjdiM2JkYTNhYzEwNGNhNGUxYTk1NzI5NDZhNDU1YzAwZTg2NWZkOTgxNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyZTZmY2RkNGQ3Mjc0ODdlOGI4ZDdhNDM3N2YwNjJjZDFiY2U1OTQ0NGQ2ZDczYWE4OGNhNTg0OGY5NGI0ZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5MWIyNTA1OTg3NjA3YjdjOGRiZTg4NmQ5MmVjMTk5MGEyNWU1MmJlYTBlMWUwNTFiNGY2MmQ1M2FhODcxZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2ZGNlZTBiZTc1MzNhMDliZmJiY2U3ODA0ZWYzMmM1NmNmZDBhNGY2MTQ5ZmFhYjRmOTY3MmE0NGMyODgxYjUifQ"
+          "resource": "repo://apps/backend/src/index-app.ts#L99-L136",
+          "version": "repo-lines-v1:sha256:a068dc0929a35b24394ed04a2c458381df5d63d0a7935572acb8a9cb2aa43a52:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwYjIwODI3MTRiM2NlNDQzYzVlNjBjZDI1MmE1N2Y0NTVhZjg0MTdlNGE3NGEyMjQwZDRhN2VkOGE4NmYzMjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjODIzMDBjNDVlMzg2ZTg2YzhhNWYxNDM1ZDg4MGE3ODUyNzdiNmU0OTg1OWZlNDk4YmIwZmE5Y2UyZWJjODIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU4NzY4YWViNjkyMGM4NmE5ZWJmNjZmOTA3NDNkZDU3NTFiMDVhOTM2MDAxOGViYjUyZDFjNWY0NDYzNTljOTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3ODYwYmZlYmFhNGI3YzBmODZiZTQ4NjZjMDJlZjVlYTUzYmE3MGZhY2Y5ODcyMGRkOWFlOGM1NzQzZmEwMmIifQ"
         }
       ]
     },
@@ -42,7 +42,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:bbe6e8aa250f4dd06c133d1c6923588df004531c49a6fd4ac41c9e96acb83309"
+          "version": "repo-file-v1:sha256:a90a0a58ce3bf20e3e32a3e17c4287d4093b47daffdabd3d7e200f819598f807"
         },
         {
           "resource": "repo://apps/backend/src/config/env.ts",
@@ -95,6 +95,16 @@
         {
           "resource": "repo://apps/backend/src/index.shutdown-wiring.test.ts",
           "version": "repo-file-v1:sha256:16a04937bb0a82bf95ff740583fd6b1f243a1379d6aa161b87375172dfc8ea5c"
+        }
+      ]
+    },
+    {
+      "id": "claim_a53c580ce4fe2d699770462e41ef5528",
+      "statement": "The external Bot bridge mounts before standard middleware.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/index-app.ts#L99-L102",
+          "version": "repo-lines-v1:sha256:1d0400ab21436fbf2692a48f79cd0190af5f1316c908c5586f4ff30d4c91da99:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjBiMjA4MjcxNGIzY2U0NDNjNWU2MGNkMjUyYTU3ZjQ1NWFmODQxN2U0YTc0YTIyNDBkNGE3ZWQ4YTg2ZjMyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDNhNzRjNDE3OTkxOGVkN2Y3Yzc0MmFmYmI1YTZhM2RjNzlhYmZkZmIyM2Q5OWMwMTdjZWMyMTk5NTIxODk4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTg3NjhhZWI2OTIwYzg2YTllYmY2NmY5MDc0M2RkNTc1MWIwNWE5MzYwMDE4ZWJiNTJkMWM1ZjQ0NjM1OWM5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTg5ZDViZmYzNTU3ZjdmZjc0ODE0ODNiMWFlZDBjNGIzYmRkZTkwMjZmOTUyZjEyOTNjYTQ1MmRjODdjZjJiMyJ9"
         }
       ]
     }

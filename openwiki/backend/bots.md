@@ -37,6 +37,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts
   - id: openwiki-source-311f4eee15f663a3a5e3cd7e
     resource: repo://apps/backend/src/mexerica/berga/routing-catalog.ts
+  - id: openwiki-source-b710d6ef95089a941ba5d66d
+    resource: repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts
   - id: openwiki-source-c17568425f77cb1ecee29ff2
     resource: repo://apps/backend/src/mexerica/engine/recovery.test.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
@@ -71,6 +73,12 @@ sources:
     resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.session.test.ts
   - id: openwiki-source-0d6b34dbae8b03562813a4d6
     resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.ts
+  - id: openwiki-source-4df3b0f95b65855a9fbcc91b
+    resource: repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotContext.tsx
+  - id: openwiki-source-ea2b851723f6451259195383
+    resource: repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotDialog.tsx
+  - id: openwiki-source-7ab2643c2ae7a15d1d3bdcaf
+    resource: repo://apps/desktop/src/mexerica/bot-bridge/useExternalBots.test.ts
   - id: openwiki-source-322cde77cfe40948b6f3abc6
     resource: repo://apps/desktop/src/mexerica/bot-settings/BotSettingsDetail.tsx
   - id: openwiki-source-d014175afba8e646d7b1f903
@@ -196,6 +204,14 @@ this Bot reply now?" without storing anything: `online`, `busy` (a turn is
 running) or `offline` with a reason — `owner_removed`, `runtime_deleted`,
 `runtime_disabled`, `computer_offline`, `sign_in_required` or `usage_limit`
 (with a reset time when known).
+
+### Connecting an external Grok Bot
+
+For eligible accounts, **Connect external Bot** links the original Bot
+rather than importing a copy. Its account and tools stay in Grok. The
+original Bot checks for messages manually. Desktop distinguishes a private
+chat from a directed group mention. Pausing the Bot in one group does not
+pause the private chat. See [bridge availability](../operations/self-hosting-deployment.md#external-bot-bridge).
 
 ## Channels
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:11d770bc6a3a40b8df953874a531940ab05b99b0f3e9b98005366a50628858b2",
+  "pageVersion": "sha256:3a75c8051a5d4feeded3bc40d4afd0a16f93636089b58e3416991f124145204c",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -218,7 +218,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.tsx",
-          "version": "repo-file-v1:sha256:f78342ba38b3035970d2878b0abf8f9c7ab601a203a901850afca317c588bf95"
+          "version": "repo-file-v1:sha256:7ac1ceb987cd86ec17d5ed48f56bc2e176d0463ce6afd1e991e3d407e093919c"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
@@ -277,6 +277,28 @@
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/ModelSelector.tsx",
           "version": "repo-file-v1:sha256:65a17bb5fe8f8eff904981b85bd7cf911b98cb0007737c9ccbc11c309b760544"
+        }
+      ]
+    },
+    {
+      "id": "claim_4a279502e518d130c4fc4812813e78af",
+      "statement": "The linked Grok Bot keeps its account and tools outside Desktop, checks for messages manually and distinguishes private chats from group mentions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotDialog.tsx",
+          "version": "repo-file-v1:sha256:23d0b80332e68323f03c43c66bd037997529c714510901fb162671d5fef4def4"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotContext.tsx",
+          "version": "repo-file-v1:sha256:b3599e2b7e7fef2f394e52a5991390d47c62f4a288ea650ac17d5d7f447a7df5"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/bot-bridge/useExternalBots.test.ts",
+          "version": "repo-file-v1:sha256:e03debdae6f30b17898af26395b6725191adf3a24e61898cbb080357d28cc055"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts",
+          "version": "repo-file-v1:sha256:16d5930e7ea16d0c094204568f11fc1572c04ec8fbc3974fe9ca7dbf7345cc9d"
         }
       ]
     }
