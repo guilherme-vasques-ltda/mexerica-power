@@ -1,5 +1,7 @@
 import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 
+import { redactYamlSecrets } from './write-doubt-yaml'
+
 const SENSITIVE_TOKEN_RE = /pass(?:word|phrase)?|secret|token|cookie|bearer/iu
 const SENSITIVE_AUTH_RE =
   /api[-_]?key|auth(?:orization)?|private[-_]?key|credential|session[-_]?id/iu
@@ -20,9 +22,6 @@ const INLINE_FLAG_USER_QUOTED_RE =
   /((?:^|\s)-u)(\s*)(?:"((?:\\.|[^"\\\r\n])+)"|'((?:\\.|[^'\\\r\n])+)')/gu
 const INLINE_FLAG_USER_BARE_RE = /((?:^|\s)-u\s?)([^\s"':]{1,64}:[^\s"']+)/gu
 const JSON_KV_PREFIX_RE = /(\\"|["'])([\w-]{1,64})\1\s*:/gu
-const YAML_KV_RE = /(^|[\s,{"'])([a-z_][a-z0-9_-]{1,48}):[ \t]+([^\r\n]+)/gim
-const YAML_LINE_RE = /^([ \t]*)([a-z_][a-z0-9_-]{1,48}):(?:[ \t]+(\S[^\r\n]*)|[ \t]*)$/iu
-const YAML_BLOCK_VAL_RE = /^[|>](?:[+-]\d*|\d+[+-]?)?$/u
 const PEM_BEGIN_RE = /^-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY[A-Z0-9 ]{0,16}-----/u
 const PEM_END_RE = /^-----END [A-Z0-9 ]{0,32}PRIVATE KEY[A-Z0-9 ]{0,16}-----/u
 const MYSQL_CMD_RE = /\b(?:mysql|mariadb)/iu
@@ -141,83 +140,6 @@ function redactPemPrivateKeys(text: string): string {
   return cursor === 0 ? text : `${out}${text.slice(cursor)}`
 }
 
-function yamlQuotedStop(val: string): number {
-  const first = val[0]
-
-  if (first !== '"' && first !== "'") return val.length
-  const end = scanQuotedEnd(val, 1, first)
-
-  return end < val.length && val[end] === first ? end + 1 : end
-}
-
-function inYamlFlowMapping(text: string, keyStart: number): boolean {
-  let k = keyStart
-
-  while (k > 0 && (text[k - 1] === ' ' || text[k - 1] === '\t')) k--
-
-  return k > 0 && (text[k - 1] === '{' || text[k - 1] === ',')
-}
-
-function yamlValueStop(text: string, val: string, keyStart: number, lead: string): number {
-  const quoted = (val.startsWith('"') || val.startsWith("'")) && lead !== '"' && lead !== "'"
-
-  if (quoted) return yamlQuotedStop(val)
-  if (!inYamlFlowMapping(text, keyStart)) return val.length
-  const idx = val.search(/[,}]/u)
-
-  return idx >= 0 ? idx : val.length
-}
-
-function redactMatchedYamlLine(
-  indentStr: string,
-  key: string,
-  val: string | undefined,
-  raw: string,
-  cr: string,
-): { text: string; startsBlock: boolean } {
-  if (val === undefined || YAML_BLOCK_VAL_RE.test(val.trim())) {
-    return { text: `${indentStr}${key}: [redacted]${cr}`, startsBlock: true }
-  }
-  if (val.startsWith('[redacted]')) return { text: raw, startsBlock: false }
-  const stop = yamlQuotedStop(val)
-
-  return { text: `${indentStr}${key}: [redacted]${val.slice(stop)}${cr}`, startsBlock: false }
-}
-
-function redactYamlLines(text: string): string {
-  const out: string[] = []
-  let blockIndent: number | null = null
-
-  for (const raw of text.split('\n')) {
-    const cr = raw.endsWith('\r') ? '\r' : ''
-    const line = cr ? raw.slice(0, -1) : raw
-    const leadWs = /^[ \t]*/.exec(line)?.[0].length ?? 0
-
-    if (blockIndent !== null && line.trim() === '') {
-      out.push(raw)
-      continue
-    }
-    if (blockIndent !== null && leadWs > blockIndent) {
-      out.push(`${line.slice(0, leadWs)}[redacted]${cr}`)
-      continue
-    }
-    blockIndent = null
-    const m = YAML_LINE_RE.exec(line)
-
-    if (!m || !isSensitiveKey(m[2] ?? '')) {
-      out.push(raw)
-      continue
-    }
-    const indentStr = m[1] ?? ''
-    const next = redactMatchedYamlLine(indentStr, m[2] ?? '', m[3], raw, cr)
-
-    if (next.startsBlock) blockIndent = indentStr.length
-    out.push(next.text)
-  }
-
-  return out.join('\n')
-}
-
 function findAuthValueEnd(text: string, start: number, quote: string | null): number {
   if (quote) {
     const end = scanQuotedEnd(text, start, quote)
@@ -265,17 +187,11 @@ export function redactInlineSecrets(text: string): string {
     .replace(INLINE_BEARER_RE, 'Bearer [redacted]')
     .replace(INLINE_URL_CREDS_RE, '$1[redacted]@')
     .replace(INLINE_HEADER_KEY_RE, '$1: [redacted]')
-  const afterLines = redactYamlLines(redactHeaderAuth(step1)).replace(
-    INLINE_HEADER_COOKIE_RE,
-    '$1: [redacted]',
+  const step2 = redactYamlSecrets(
+    redactHeaderAuth(step1).replace(INLINE_HEADER_COOKIE_RE, '$1: [redacted]'),
+    isSensitiveKey,
+    scanQuotedEnd,
   )
-  const step2 = afterLines
-    .replace(YAML_KV_RE, (m, lead: string, key: string, val: string, offset: number) => {
-      if (!isSensitiveKey(key) || val.startsWith('[redacted]')) return m
-      const stop = yamlValueStop(afterLines, val, offset + lead.length, lead)
-
-      return `${lead}${key}: [redacted]${val.slice(stop)}`
-    })
     .replace(INLINE_ASSIGN_TOKEN_RE, '$1=[redacted]')
     .replace(INLINE_ASSIGN_PASS_RE, '$1=[redacted]')
     .replace(INLINE_FLAG_TOKEN_RE, FLAG_REDACTED)

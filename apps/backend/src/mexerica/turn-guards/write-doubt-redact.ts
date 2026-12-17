@@ -75,6 +75,12 @@ function redactArray(
     const item = items[i]
 
     if (typeof item === 'string' && ARGV_DB_CMD_RE.test(item)) dbCmdSeen = true
+    if (typeof item === 'string' && dbCmdSeen && /^-p.+/u.test(item)) {
+      budget.remaining -= '-p[redacted]'.length
+      out.push('-p[redacted]')
+      if (budget.remaining < 0) return { ok: false, value: out }
+      continue
+    }
     const next = redactAndBound(item, budget, depth + 1)
 
     out.push(next.value)
@@ -133,7 +139,7 @@ export function summarizeRedactedArgs(rawInput: unknown): string {
   if (!hasRealArguments(rawInput)) return ''
   const bounded = redactAndBound(rawInput, { remaining: MAX_INPUT_BUDGET_BYTES }, 0)
   const serialized = typeof bounded.value === 'string' ? bounded.value : stableJson(bounded.value)
-  const cleaned = redactInlineSecrets(serialized).replace(CONTROL_CHARS, ' ').trim()
+  const cleaned = serialized.replace(CONTROL_CHARS, ' ').trim()
 
   return cleaned.length > MAX_ARG_SUMMARY_CHARS
     ? `${cleaned.slice(0, MAX_ARG_SUMMARY_CHARS - 1)}…`

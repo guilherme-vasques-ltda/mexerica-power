@@ -313,6 +313,18 @@ describe('write-doubt classification', () => {
     const argvSshpass = summarizeRedactedArgs({
       args: ['sshpass', '-p', 'sshpw45', 'ssh', 'user@host'],
     })
+    const argvJoinedPass = summarizeRedactedArgs({
+      args: ['mysql', '-u', 'root', '-pS3cret', 'db', '&&', 'sshpass', '-pSsh99', 'ssh', 'host'],
+    })
+    const yamlAfterNonSensitive = summarizeRedactedArgs({
+      command: [
+        '{user: bob, password: hunter2}',
+        'creds: {user: bob, password: hunter2}',
+        'flow={host: db, token: tkSECRET}',
+        'kubectl patch -p "{spec: {user: x, password: pwSECRET}}"',
+        'db: {password: first, host: h}',
+      ].join('\n'),
+    })
     const pemFull = summarizeRedactedArgs({
       command:
         'printf "-----BEGIN OPENSSH PRIVATE KEY-----\\nb3BlbnNzaC1rZXktdjEA\\n-----END OPENSSH PRIVATE KEY-----\\n" > k',
@@ -341,6 +353,17 @@ describe('write-doubt classification', () => {
 
     expect(argvSshpass).not.toContain('sshpw45')
     expect(argvSshpass).toContain('[redacted]')
+    expect(argvJoinedPass).not.toContain('S3cret')
+    expect(argvJoinedPass).not.toContain('Ssh99')
+    expect(argvJoinedPass).toContain('-p[redacted]')
+
+    expect(yamlAfterNonSensitive).not.toContain('hunter2')
+    expect(yamlAfterNonSensitive).not.toContain('tkSECRET')
+    expect(yamlAfterNonSensitive).not.toContain('pwSECRET')
+    expect(yamlAfterNonSensitive).not.toContain('first')
+    expect(yamlAfterNonSensitive).toContain('user: bob')
+    expect(yamlAfterNonSensitive).toContain('host: db')
+    expect(yamlAfterNonSensitive).toContain('host: h')
     expect(pemFull).not.toContain('b3BlbnNzaC1rZXktdjEA')
     expect(pemFull).toContain('[redacted private key]')
     expect(pemTrunc).not.toContain('MIIEowIBAAKCAQEASECRET')

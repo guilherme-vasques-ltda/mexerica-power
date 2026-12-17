@@ -330,5 +330,16 @@ describe('write-doubt store atomic state transitions', () => {
     await closeWriteStep('t1', 's1', 'late-call-1', { outcomeUnknown: false }, colLate)
     expect(await listOpenDoubts('t1', 's1', 10, colLate)).toEqual([])
     expect((await colLate.findOne({ toolCallId: 'late-call-1' }))?.state).toBe('closed')
+
+    // Late closeWriteStep must NOT close timeout or cancelled doubts.
+    await recordOpenWriteStep(baseStep('timeout-call', { canonicalTool: 'Bash' }), {}, colLate)
+    await promoteSessionOpenStepsToDoubt('t1', 's1', 'timeout', colLate)
+    await recordOpenWriteStep(baseStep('cancel-call', { canonicalTool: 'Edit' }), {}, colLate)
+    await promoteSessionOpenStepsToDoubt('t1', 's1', 'cancelled', colLate)
+    await closeWriteStep('t1', 's1', 'timeout-call', { outcomeUnknown: false }, colLate)
+    await closeWriteStep('t1', 's1', 'cancel-call', { outcomeUnknown: false }, colLate)
+    expect(await listOpenDoubts('t1', 's1', 10, colLate)).toHaveLength(2)
+    expect((await colLate.findOne({ toolCallId: 'timeout-call' }))?.state).toBe('doubt')
+    expect((await colLate.findOne({ toolCallId: 'cancel-call' }))?.state).toBe('doubt')
   })
 })
