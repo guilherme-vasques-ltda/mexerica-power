@@ -129,8 +129,18 @@ enum SuspendedResumability {
     LegacyUnknown,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+struct PersistedResumabilityEntry {
+    session_id: String,
+    resumable: bool,
+}
+
 type MapSnapshot = (u64, HashMap<String, String>);
-type PersistedMappingSnapshot = (u64, HashMap<String, String>, Option<HashMap<String, bool>>);
+type PersistedMappingSnapshot = (
+    u64,
+    HashMap<String, String>,
+    Option<HashMap<String, PersistedResumabilityEntry>>,
+);
 
 fn resumable_path_for(mapping_path: &Path) -> PathBuf {
     mapping_path.with_file_name("thread_resumable.json")
@@ -1359,7 +1369,7 @@ impl SessionPool {
         }
     }
 
-    fn load_resumable_mapping(path: &Path) -> HashMap<String, bool> {
+    fn load_resumable_mapping(path: &Path) -> HashMap<String, PersistedResumabilityEntry> {
         match std::fs::read_to_string(path) {
             Ok(data) => serde_json::from_str(&data).unwrap_or_else(|e| {
                 warn!(path = %path.display(), error = %e, "corrupt resumable sidecar, treating entries as unknown");
@@ -1373,8 +1383,13 @@ impl SessionPool {
         mapping_path: &Path,
     ) -> (HashMap<String, String>, HashMap<String, bool>) {
         let suspended = Self::load_mapping(mapping_path);
-        let mut resumable = Self::load_resumable_mapping(&resumable_path_for(mapping_path));
-        resumable.retain(|k, _| suspended.contains_key(k));
+        let sidecar = Self::load_resumable_mapping(&resumable_path_for(mapping_path));
+        let resumable = sidecar
+            .into_iter()
+            .filter_map(|(k, entry)| {
+                (suspended.get(&k) == Some(&entry.session_id)).then_some((k, entry.resumable))
+            })
+            .collect();
         (suspended, resumable)
     }
 
@@ -1420,8 +1435,20 @@ impl SessionPool {
 
     fn snapshot_mapping_state(&self, state: &PoolState) -> PersistedMappingSnapshot {
         let (seq, persisted) = self.mapping_order.snapshot(state.persisted.clone());
-        let mut resumable = state.persisted_resumable.clone();
-        resumable.retain(|k, _| persisted.contains_key(k));
+        let resumable = persisted
+            .iter()
+            .filter_map(|(k, sid)| {
+                state.persisted_resumable.get(k).map(|&resumable| {
+                    (
+                        k.clone(),
+                        PersistedResumabilityEntry {
+                            session_id: sid.clone(),
+                            resumable,
+                        },
+                    )
+                })
+            })
+            .collect();
         (seq, persisted, Some(resumable))
     }
 
@@ -2453,6 +2480,17 @@ impl SessionPool {
                         anyhow!("Agent does not support restoring the saved session").into(),
                     );
                 }
+            } else if saved_resumability == SuspendedResumability::NonResumable && !restore_only {
+                // Prior session came from an agent that did not advertise
+                // `loadSession`, so skip `session/load` even if the replacement
+                // agent now advertises `loadSession`. Fall through to
+                // `session/new` while keeping `saved_session_id` set so
+                // `session_reset = true` and `is_fresh = false` are emitted.
+                info!(
+                    thread_id = %crate::redact::redact_session_ids(thread_id),
+                    session_id = %crate::redact::redact_session_ids(sid),
+                    "skipping session/load for known non-resumable session; creating new session"
+                );
             } else if preserve_saved_sid {
                 const SAVED_LOAD_RETRY_DELAYS: &[std::time::Duration] = &[
                     std::time::Duration::from_millis(100),
@@ -3679,9 +3717,9 @@ impl SessionPool {
             for (key, sid, resumable) in session_ids {
                 state.persisted.insert(key.clone(), sid.clone());
                 state.persisted_resumable.insert(key.clone(), resumable);
-                state.suspended_dead_rebuild.remove(&key);
                 state.suspended.insert(key, sid);
             }
+            state.suspended_dead_rebuild.clear();
             let mapping = self.snapshot_mapping_state(&state);
             let drained: Vec<Arc<Mutex<AcpConnection>>> =
                 state.active.drain().map(|(_, conn)| conn).collect();
@@ -3704,6 +3742,7 @@ impl SessionPool {
                 .wait_for(|status| *status != TeardownStatus::InProgress)
                 .await;
         }
+        self.state.write().await.suspended_dead_rebuild.clear();
         self.save_mapping(mapping).await;
         info!(count, "pool shutdown complete");
     }
@@ -7553,6 +7592,323 @@ for raw in sys.stdin:
             "legacy flat fallback must report session_reset == true"
         );
         legacy_pool.shutdown().await;
+
+        // 5. Known `NonResumable` (`Some(false)`) session acquired by a replacement
+        //    agent that DOES advertise `loadSession: true` must skip `session/load`
+        //    on normal acquisition and go straight to `session/new` (`session_reset == true`,
+        //    `is_fresh == false`), while `restore_only == true` still attempts
+        //    `session/load` and fails closed when restoration fails.
+        const LOGGING_LOAD_MOCK: &str = r#"#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+
+log_path = Path(os.environ["RPC_LOG_PATH"])
+fail_load = os.environ.get("FAIL_LOAD", "0") == "1"
+counter_path = Path(os.getcwd()) / "upgrade_sid_counter"
+
+def next_sid():
+    n = int(counter_path.read_text().strip()) if counter_path.exists() else 0
+    n += 1
+    counter_path.write_text(str(n))
+    return f"sess_upgraded_{n}"
+
+for raw in sys.stdin:
+    req = json.loads(raw)
+    mid = req.get("id")
+    method = req.get("method")
+    if method:
+        with open(log_path, "a") as f:
+            f.write(method + "\n")
+    if method == "initialize":
+        resp = {
+            "jsonrpc": "2.0",
+            "id": mid,
+            "result": {
+                "protocolVersion": 1,
+                "agentCapabilities": {"loadSession": True},
+                "agentInfo": {"name": "logging-load-mock", "version": "1.0"},
+            },
+        }
+    elif method == "session/new":
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {"sessionId": next_sid()}}
+    elif method == "session/load":
+        if fail_load:
+            resp = {
+                "jsonrpc": "2.0",
+                "id": mid,
+                "error": {"code": -32002, "message": "Session not found"},
+            }
+        else:
+            resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    else:
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    sys.stdout.write(json.dumps(resp) + "\n")
+    sys.stdout.flush()
+"#;
+
+        let (upgrade_persisted, upgrade_resumable) =
+            super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(upgrade_persisted.get(key_ttl), Some(&sid4));
+        assert_eq!(upgrade_resumable.get(key_ttl), Some(&false));
+
+        let upgrade_log = dir.path().join("upgrade_rpc_log.txt");
+        let mut upgraded = test_pool_with_custom_agent(&dir, LOGGING_LOAD_MOCK, 1, 60, None);
+        Arc::get_mut(&mut upgraded).unwrap().config.env.insert(
+            "RPC_LOG_PATH".into(),
+            upgrade_log.to_string_lossy().into_owned(),
+        );
+        {
+            let mut state = upgraded.state.write().await;
+            state.persisted = upgrade_persisted.clone();
+            state.persisted_resumable = upgrade_resumable.clone();
+            state.suspended = upgrade_persisted.clone();
+        }
+        let g5 = upgraded
+            .acquire_session(key_ttl, None, &[], None)
+            .await
+            .expect("normal acquisition of NonResumable session on loadSession agent must create new session");
+        assert!(
+            !g5.is_fresh(),
+            "upgraded non-resumable acquisition must report is_fresh == false"
+        );
+        let (sid5, reset5) = upgraded
+            .with_leased_connection(&g5, |conn| {
+                Box::pin(
+                    async move { Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset)) },
+                )
+            })
+            .await
+            .unwrap();
+        drop(g5);
+        assert_ne!(sid5, sid4);
+        assert!(
+            reset5,
+            "upgraded non-resumable acquisition must report session_reset == true"
+        );
+        let upgrade_methods: Vec<String> = std::fs::read_to_string(&upgrade_log)
+            .unwrap()
+            .lines()
+            .map(str::to_string)
+            .collect();
+        assert!(
+            !upgrade_methods.iter().any(|m| m == "session/load"),
+            "normal acquisition of known NonResumable session must NOT call session/load, got {upgrade_methods:?}"
+        );
+        assert!(
+            upgrade_methods.iter().any(|m| m == "session/new"),
+            "normal acquisition of known NonResumable session must call session/new, got {upgrade_methods:?}"
+        );
+        upgraded.shutdown().await;
+        let (post_upgrade_persisted, post_upgrade_resumable) =
+            super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(post_upgrade_persisted.get(key_ttl), Some(&sid5));
+        assert_eq!(
+            post_upgrade_resumable.get(key_ttl),
+            Some(&true),
+            "new session created on loadSession-capable replacement agent must persist resumable == true"
+        );
+
+        // `restore_only == true` (`restore_for_config`) must still attempt `session/load`
+        // and fail closed when restoration fails instead of creating a new session.
+        let restore_only_dir = tempfile::tempdir().unwrap();
+        let restore_only_log = restore_only_dir.path().join("restore_only_rpc_log.txt");
+        let mut restore_only_pool =
+            test_pool_with_custom_agent(&restore_only_dir, LOGGING_LOAD_MOCK, 1, 60, None);
+        let restore_only_env = &mut Arc::get_mut(&mut restore_only_pool).unwrap().config.env;
+        restore_only_env.insert(
+            "RPC_LOG_PATH".into(),
+            restore_only_log.to_string_lossy().into_owned(),
+        );
+        restore_only_env.insert("FAIL_LOAD".into(), "1".into());
+        {
+            let mut state = restore_only_pool.state.write().await;
+            state.persisted.insert(key_ttl.to_string(), sid4.clone());
+            state.persisted_resumable.insert(key_ttl.to_string(), false);
+            state.suspended.insert(key_ttl.to_string(), sid4.clone());
+        }
+        let restore_err = restore_only_pool
+            .restore_for_config(key_ttl, &[], None)
+            .await
+            .expect_err(
+                "restore_only on NonResumable session must fail closed when session/load fails",
+            );
+        assert!(
+            restore_err
+                .to_string()
+                .contains("Could not restore the saved native session"),
+            "unexpected restore_only error: {restore_err}"
+        );
+        let restore_methods: Vec<String> = std::fs::read_to_string(&restore_only_log)
+            .unwrap()
+            .lines()
+            .map(str::to_string)
+            .collect();
+        assert!(
+            restore_methods.iter().any(|m| m == "session/load"),
+            "restore_only must still attempt session/load, got {restore_methods:?}"
+        );
+        assert!(
+            !restore_methods.iter().any(|m| m == "session/new"),
+            "restore_only must not fall back to session/new, got {restore_methods:?}"
+        );
+        restore_only_pool.shutdown().await;
+    }
+
+    /// Reproduces Important #1 (R10): if writing `thread_resumable.json` fails
+    /// after `thread_map.json` is updated with a new SID from a non-`loadSession`
+    /// agent, the stale sidecar still records the earlier SID as `resumable: true`.
+    /// Because sidecar entries are bound to their exact `session_id`, restart
+    /// rejects the mismatched sidecar entry (`LegacyUnknown`) and falls back
+    /// cleanly without `"Agent does not support restoring the saved session"`.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn stale_sidecar_after_partial_write_failure_falls_back_cleanly_on_restart() {
+        const COUNTER_AGENT: &str = r#"#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+
+load_supported = os.environ.get("MOCK_LOAD_SESSION", "1") == "1"
+counter_path = Path(os.getcwd()) / "partial_write_sid_counter"
+
+def next_sid():
+    n = int(counter_path.read_text().strip()) if counter_path.exists() else 0
+    n += 1
+    counter_path.write_text(str(n))
+    return f"sess_partial_{n}"
+
+for raw in sys.stdin:
+    req = json.loads(raw)
+    mid = req.get("id")
+    method = req.get("method")
+    if method == "initialize":
+        resp = {
+            "jsonrpc": "2.0",
+            "id": mid,
+            "result": {
+                "protocolVersion": 1,
+                "agentCapabilities": {"loadSession": load_supported},
+                "agentInfo": {"name": "counter-mock", "version": "1.0"},
+            },
+        }
+    elif method == "session/new":
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {"sessionId": next_sid()}}
+    elif method == "session/load":
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    else:
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    sys.stdout.write(json.dumps(resp) + "\n")
+    sys.stdout.flush()
+"#;
+
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let sidecar_path = super::resumable_path_for(&mapping_path);
+        let key = "acp:partial_sidecar_write";
+
+        // 1. Initial `loadSession: true` session persists `sid1` + `{ sid1, resumable: true }`.
+        let mut pool1 = test_pool_with_custom_agent(&dir, COUNTER_AGENT, 1, 60, None);
+        Arc::get_mut(&mut pool1)
+            .unwrap()
+            .config
+            .env
+            .insert("MOCK_LOAD_SESSION".into(), "1".into());
+        let g1 = pool1.acquire_session(key, None, &[], None).await.unwrap();
+        let sid1 = pool1
+            .with_leased_connection(&g1, |conn| {
+                Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
+            })
+            .await
+            .unwrap();
+        drop(g1);
+        pool1.shutdown().await;
+
+        let (p1, r1) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(p1.get(key), Some(&sid1));
+        assert_eq!(r1.get(key), Some(&true));
+
+        // 2. Simulate a write failure on the second file (`thread_resumable.json`):
+        //    placing a directory at `thread_resumable.json.tmp` causes the sidecar
+        //    write to fail with EISDIR while `thread_map.json` updates to `sid2`.
+        let sidecar_tmp = sidecar_path.with_extension("json.tmp");
+        std::fs::create_dir(&sidecar_tmp).unwrap();
+
+        let mut pool2 = test_pool_with_custom_agent(&dir, COUNTER_AGENT, 1, 60, None);
+        Arc::get_mut(&mut pool2)
+            .unwrap()
+            .config
+            .env
+            .insert("MOCK_LOAD_SESSION".into(), "0".into());
+        let g2 = pool2.acquire_session(key, None, &[], None).await.unwrap();
+        let sid2 = pool2
+            .with_leased_connection(&g2, |conn| {
+                Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
+            })
+            .await
+            .unwrap();
+        drop(g2);
+        assert_ne!(sid2, sid1);
+        pool2.shutdown().await;
+
+        std::fs::remove_dir(&sidecar_tmp).unwrap();
+
+        // `thread_map.json` has `sid2`, while `thread_resumable.json` still has
+        // stale `{ session_id: sid1, resumable: true }`.
+        let raw_map = super::SessionPool::load_mapping(&mapping_path);
+        assert_eq!(raw_map.get(key), Some(&sid2));
+        let raw_sidecar = super::SessionPool::load_resumable_mapping(&sidecar_path);
+        assert_eq!(
+            raw_sidecar.get(key),
+            Some(&super::PersistedResumabilityEntry {
+                session_id: sid1.clone(),
+                resumable: true,
+            })
+        );
+
+        // 3. On restart, `load_persisted_state` rejects the mismatched SID entry
+        //    (`LegacyUnknown`), so the non-`loadSession` agent falls back cleanly.
+        let (p2, r2) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(p2.get(key), Some(&sid2));
+        assert_eq!(
+            r2.get(key),
+            None,
+            "stale sidecar from earlier SID must be rejected on load"
+        );
+
+        let mut pool3 = test_pool_with_custom_agent(&dir, COUNTER_AGENT, 1, 60, None);
+        Arc::get_mut(&mut pool3)
+            .unwrap()
+            .config
+            .env
+            .insert("MOCK_LOAD_SESSION".into(), "0".into());
+        {
+            let mut state = pool3.state.write().await;
+            state.persisted = p2.clone();
+            state.persisted_resumable = r2;
+            state.suspended = p2;
+        }
+        let g3 = pool3
+            .acquire_session(key, None, &[], None)
+            .await
+            .expect("stale sidecar must not block fallback with missing loadSession error");
+        assert!(
+            !g3.is_fresh(),
+            "post-restart fallback with stale sidecar must report is_fresh == false"
+        );
+        let (sid3, reset3) = pool3
+            .with_leased_connection(&g3, |conn| {
+                Box::pin(
+                    async move { Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset)) },
+                )
+            })
+            .await
+            .unwrap();
+        drop(g3);
+        assert_ne!(sid3, sid2);
+        assert!(
+            reset3,
+            "post-restart fallback with stale sidecar must report session_reset == true"
+        );
+        pool3.shutdown().await;
     }
 
     /// Reproduces Important #2 (R9): if the first acquisition that initiates a
@@ -7715,7 +8071,25 @@ for raw in sys.stdin:
             "dead-connection rebuild disposition must clear once replaced"
         );
 
+        // Minor #3 (R10): `shutdown()` must also clear `suspended_dead_rebuild`
+        // for already-suspended keys that are not in `state.active`.
+        let already_suspended_key = "acp:already_suspended_dead_rebuild";
+        {
+            let mut state = pool.state.write().await;
+            state.suspended.insert(
+                already_suspended_key.to_string(),
+                "sess_already_suspended".to_string(),
+            );
+            state
+                .suspended_dead_rebuild
+                .insert(already_suspended_key.to_string());
+        }
+
         pool.shutdown().await;
+        assert!(
+            pool.state.read().await.suspended_dead_rebuild.is_empty(),
+            "shutdown must clear suspended_dead_rebuild for already-suspended keys too"
+        );
     }
 
     /// Reproduces Important #3 (R8): if an autonomous `session/update` arrives
