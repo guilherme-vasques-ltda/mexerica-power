@@ -366,6 +366,13 @@ describe('write-doubt classification', () => {
         '--from-literal=\'{"token": ["JsonLeak4"]}\'',
       ].join('\n'),
     })
+    const multiLineComposites = summarizeRedactedArgs({
+      command: [
+        'cat > creds.json <<EOF\n{\n  "api_keys": [\n    "sk-live-PrettyLeakA",\n    "sk-live-PrettyLeakB"\n  ]\n}\nEOF',
+        "{body: JSON.stringify({secrets:['BodyLeakD'], credentials:{pw:'BodyLeakE'}}, null, 2)}",
+        'db: {password: [YamlFlowP,\n  YamlFlowQ], host: keep}',
+      ].join('\n'),
+    })
     const pemFull = summarizeRedactedArgs({
       command:
         'printf "-----BEGIN OPENSSH PRIVATE KEY-----\\nb3BlbnNzaC1rZXktdjEA\\n-----END OPENSSH PRIVATE KEY-----\\n" > k',
@@ -438,6 +445,14 @@ describe('write-doubt classification', () => {
     expect(jsonComposites).not.toContain('JsonLeak3')
     expect(jsonComposites).not.toContain('JsonLeak4')
     expect(jsonComposites).toContain('https://api.x/v1')
+
+    expect(multiLineComposites).not.toContain('PrettyLeakA')
+    expect(multiLineComposites).not.toContain('PrettyLeakB')
+    expect(multiLineComposites).not.toContain('BodyLeakD')
+    expect(multiLineComposites).not.toContain('BodyLeakE')
+    expect(multiLineComposites).not.toContain('YamlFlowP')
+    expect(multiLineComposites).not.toContain('YamlFlowQ')
+    expect(multiLineComposites).toContain('host: keep')
     expect(pemFull).not.toContain('b3BlbnNzaC1rZXktdjEA')
     expect(pemFull).toContain('[redacted private key]')
     expect(pemTrunc).not.toContain('MIIEowIBAAKCAQEASECRET')

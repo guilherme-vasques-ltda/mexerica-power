@@ -93,7 +93,10 @@ function replaceJsonValue(
     return { end: closed ? end + 1 : end, text: `${ws}${ch}[redacted]${closed ? ch : ''}` }
   }
   if (ch === '{' || ch === '[') {
-    const end = scanFlowCompositeEnd(text, pos, scanQuotedEnd, scanEscapedQuotedEnd)
+    const end = scanFlowCompositeEnd(text, pos, scanQuotedEnd, {
+      scanEscapedEnd: scanEscapedQuotedEnd,
+      stopAtEol: false,
+    })
     const q = escapedKey ? '\\"' : '"'
 
     return { end, text: `${ws}${q}[redacted]${q}` }

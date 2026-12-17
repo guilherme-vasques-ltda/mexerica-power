@@ -1,4 +1,5 @@
-const YAML_KV_PREFIX_RE = /(^|[\s,{"'[=.])((?:[a-z0-9_-]+\.)*[a-z_][a-z0-9_-]{1,48}):[ \t]+/gim
+const YAML_KV_PREFIX_RE =
+  /(^|[\s,{"'[=.])((?:[a-z0-9_-]+\.)*[a-z_][a-z0-9_-]{1,48}):(?:[ \t]+|(?=['"{[]))/gim
 const YAML_LINE_RE =
   /^([ \t]*(?:-[ \t]+)*)((?:[a-z0-9_-]+\.)*[a-z_][a-z0-9_-]{1,48}):(?:[ \t]+|[ \t]*$)/iu
 const YAML_BLOCK_VAL_RE = /^[|>](?:[+-]\d*|\d+[+-]?)?$/u
@@ -31,32 +32,45 @@ function yamlQuotedStop(val: string, scanQuotedEnd: QuoteScanner): number {
   return end < val.length && val[end] === first ? end + 1 : end
 }
 
+export type FlowScanOptions = {
+  scanEscapedEnd?: (text: string, start: number) => number
+  stopAtEol?: boolean
+}
+
+function advanceFlowQuote(
+  text: string,
+  i: number,
+  scanQuotedEnd: QuoteScanner,
+  scanEscapedEnd?: (text: string, start: number) => number,
+): number | null {
+  if (scanEscapedEnd && text.startsWith('\\"', i)) return scanEscapedEnd(text, i + 2)
+  const ch = text[i]
+
+  if (ch === '\\') return i + 2
+  if (ch !== '"' && ch !== "'") return null
+  const qEnd = ch === "'" ? scanYamlSingleQuotedEnd(text, i + 1) : scanQuotedEnd(text, i + 1, ch)
+
+  return qEnd < text.length ? qEnd + 1 : text.length
+}
+
 export function scanFlowCompositeEnd(
   text: string,
   start: number,
   scanQuotedEnd: QuoteScanner,
-  scanEscapedEnd?: (text: string, start: number) => number,
+  options: FlowScanOptions = {},
 ): number {
+  const { scanEscapedEnd, stopAtEol = true } = options
   let depth = 0
   let i = start
 
   while (i < text.length) {
     const ch = text[i]
 
-    if (ch === '\r' || ch === '\n') return i
-    if (scanEscapedEnd && text.startsWith('\\"', i)) {
-      i = scanEscapedEnd(text, i + 2)
-      continue
-    }
-    if (ch === '\\') {
-      i += 2
-      continue
-    }
-    if (ch === '"' || ch === "'") {
-      const qEnd =
-        ch === "'" ? scanYamlSingleQuotedEnd(text, i + 1) : scanQuotedEnd(text, i + 1, ch)
+    if (stopAtEol && (ch === '\r' || ch === '\n')) return i
+    const nextQuotePos = advanceFlowQuote(text, i, scanQuotedEnd, scanEscapedEnd)
 
-      i = qEnd < text.length ? qEnd + 1 : text.length
+    if (nextQuotePos !== null) {
+      i = nextQuotePos
       continue
     }
     if (ch === '[' || ch === '{') depth++
@@ -84,13 +98,15 @@ function lineFlowDepth(text: string, pos: number): number {
   return depth
 }
 
-function yamlInlineStop(
-  text: string,
-  val: string,
-  keyStart: number,
-  lead: string,
-  scanQuotedEnd: QuoteScanner,
-): { stop: number; alreadyRedacted: boolean } {
+function yamlInlineStop(args: {
+  text: string
+  val: string
+  keyStart: number
+  after: number
+  lead: string
+  scanQuotedEnd: QuoteScanner
+}): { stop: number; alreadyRedacted: boolean } {
+  const { text, val, keyStart, after, lead, scanQuotedEnd } = args
   const quoted = (val.startsWith('"') || val.startsWith("'")) && lead !== '"' && lead !== "'"
 
   if (quoted) {
@@ -111,7 +127,11 @@ function yamlInlineStop(
     const first = val[leadSpace]
 
     if (first === '[' || first === '{') {
-      return { stop: scanFlowCompositeEnd(val, leadSpace, scanQuotedEnd), alreadyRedacted: false }
+      const end = scanFlowCompositeEnd(text, after + leadSpace, scanQuotedEnd, {
+        stopAtEol: false,
+      })
+
+      return { stop: end - after, alreadyRedacted: false }
     }
     const idx = val.search(/[,}\]]/u)
     const stop = idx >= 0 ? idx : val.length
@@ -207,13 +227,14 @@ function redactYamlInline(
     const eol = text.indexOf('\n', after)
     const lineEnd = eol >= 0 ? eol : text.length
     const val = text.slice(after, lineEnd).replace(/\r$/u, '')
-    const { stop, alreadyRedacted } = yamlInlineStop(
+    const { stop, alreadyRedacted } = yamlInlineStop({
       text,
       val,
-      m.index + lead.length,
+      keyStart: m.index + lead.length,
+      after,
       lead,
       scanQuotedEnd,
-    )
+    })
 
     if (alreadyRedacted) continue
     out += `${text.slice(cursor, after)}[redacted]`
