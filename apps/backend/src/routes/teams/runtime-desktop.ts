@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { upgradeWebSocket } from 'hono/bun'
 import { z } from 'zod'
 
@@ -14,6 +15,7 @@ import { runtimeDesktopEvents } from '@/lib/claude-code-preview/runtime-desktop-
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import { addComputerToVault } from '@/lib/vault-computer'
+import { registerMemoryLimitRoute } from '@/mexerica/machine-memory/routes'
 
 import type { DesktopOwner } from '@/lib/claude-code-preview/runtime-desktop'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -116,6 +118,8 @@ export function registerRuntimeDesktopRoutes(teamScoped: Hono<{ Variables: TeamA
         ),
       ),
   )
+
+  registerMemoryLimitRoute(teamScoped)
 
   // Whoever manages a Box frees its disk of the caches its tools rebuild.
   teamScoped.post('/computers/:deviceId/clear-caches', async (c) =>

@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { LocalRuntimeState } from '../api/device-types'
 import type { AdminOp } from './admin/contract'
 import type { ComputerWaitWindowApi } from './computer-wait/window-api'
+import type { MemoryLimit } from './machine-memory/limit'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
@@ -79,8 +81,14 @@ export type MexericaWindowApi = SealedWindowApi &
   StorageWindowApi &
   DraftWindowApi &
   CatalogWindowApi &
-  ComputerWaitWindowApi &
-  GmailReviewWindowApi &
+  ComputerWaitWindowApi & {
+    /** MEP-997: a machine's RAM limit for new sessions; whoever manages it may. */
+    mexericaSetMemoryLimit(
+      deviceId: string,
+      teamId: string,
+      limit: MemoryLimit,
+    ): Promise<MemoryLimit>
+  } & GmailReviewWindowApi &
   PersonalAreasWindowApi &
   MexericaBridge
 

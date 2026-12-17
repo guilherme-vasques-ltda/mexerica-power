@@ -1,4 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the machine memory refusal adds its lines */
 import { inspect } from 'node:util'
+
+import { machineMemoryRefusal } from '../../src/mexerica/machine-memory/limit.ts'
 
 import { computerWaitOfferEvent } from './computer-wait-offer.ts'
 
@@ -30,7 +34,12 @@ export type AgentHttpErrorPayload = {
 export type AgentHttpProductEvent =
   | { type: 'agent-setup-required'; message: string; reason?: 'reauthentication' }
   | { type: 'conversation-busy'; message: string }
-  | { type: 'runtime-not-ready'; message: string }
+  | {
+      type: 'runtime-not-ready'
+      message: string
+      /** Mexerica (MEP-997): the machine is above its RAM limit, so no new session starts on it. */
+      memory?: { percent: number; limit: number }
+    }
   | { type: 'queued'; message: string; waitingFor?: string }
   | NonNullable<ReturnType<typeof computerWaitOfferEvent>>
 
@@ -89,7 +98,9 @@ export function agentHttpProductEvent(error: {
     return { type: 'conversation-busy', message }
   }
   if (code === 'runtime_not_accepting_message') {
-    return { type: 'runtime-not-ready', message }
+    const memory = machineMemoryRefusal(error.details)
+
+    return { type: 'runtime-not-ready', message, ...(memory ? { memory } : {}) }
   }
   // The runtime refused the start and the server put the message back in its queue.
   if (code === 'message_queued') {
