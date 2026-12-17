@@ -89,3 +89,101 @@ for (const tool of LIVE_TOOLS) {
     },
   )
 }
+
+test('Live check reuses Phase 4 verification rules without generating input', async () => {
+  const grant: SkybergaGrant = {
+    userId: 'owner',
+    conversationId: 'chat',
+    deviceId: 'mac',
+    sessionId: 'session',
+    generation: 1,
+    mode: 'show',
+  }
+  const bounds = { x: 1, y: 1, width: 100, height: 100 }
+  const snapshot = makeLiveSnapshot(
+    grant,
+    1,
+    {
+      provider: 'gemini_live',
+      credentialSource: 'cloud',
+      voiceEnabled: true,
+      videoEnabled: true,
+      maxFps: 1,
+    },
+    { speaking: false, muted: false, connecting: false, pause: null },
+    { framesSent: 1, lastBargeInMs: 0 },
+  )
+  const target = {
+    appPid: 10,
+    windowId: 20,
+    appName: 'Test',
+    redactedWindowTitle: null,
+    snapshotId: 'main',
+    bounds,
+    scale: 1,
+    displayId: 'screen',
+    semantic: { role: 'AXWindow', redactedLabel: '', hierarchy: [], relativeBounds: bounds },
+  }
+  let submits = 0
+  let evidence = {
+    captureOk: true,
+    treeTexts: ['Save', 'Cancel'] as readonly string[],
+    afterModalOpen: false,
+  }
+  const bridge = createLiveToolBridge({
+    context: () => ({ grant, allowAct: false, target }),
+    submit: async () => {
+      submits++
+
+      return true
+    },
+    verifyCheck: async () => evidence,
+  })
+  const signal = new AbortController().signal
+
+  // Bare "Save" button without receipt is NEVER confirmed complete.
+  assert.equal(
+    await bridge(
+      snapshot,
+      grant,
+      { id: 'c1', tool: 'check', input: { role: 'AXButton', label: 'Save' } },
+      signal,
+    ),
+    false,
+  )
+  // Visible receipt confirms Save check.
+  evidence = { captureOk: true, treeTexts: ['Save', 'Saved'], afterModalOpen: false }
+  assert.equal(
+    await bridge(
+      snapshot,
+      grant,
+      { id: 'c2', tool: 'check', input: { role: 'AXButton', label: 'Save' } },
+      signal,
+    ),
+    true,
+  )
+  // Unexpected modal dialog rejects check.
+  evidence = { captureOk: true, treeTexts: ['Save', 'Saved'], afterModalOpen: true }
+  assert.equal(
+    await bridge(
+      snapshot,
+      grant,
+      { id: 'c3', tool: 'check', input: { role: 'AXButton', label: 'Save' } },
+      signal,
+    ),
+    false,
+  )
+  // Capture failure rejects check.
+  evidence = { captureOk: false, treeTexts: ['Saved'], afterModalOpen: false }
+  assert.equal(
+    await bridge(
+      snapshot,
+      grant,
+      { id: 'c4', tool: 'check', input: { role: 'AXButton', label: 'Save' } },
+      signal,
+    ),
+    false,
+  )
+  // Strictly read-only: zero submit calls.
+  assert.equal(submits, 0)
+})

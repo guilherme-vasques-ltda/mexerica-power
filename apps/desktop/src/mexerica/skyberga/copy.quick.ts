@@ -65,6 +65,18 @@ export const QUICK_PT_BR = {
     'O reconhecimento de voz no dispositivo não está disponível aqui.',
   'Say the wake word before giving a voice command.':
     'Diga a palavra-chave antes de dar um comando por voz.',
+  'Retry once when unconfirmed': 'Tentar de novo uma vez sem confirmação',
+  'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+    'Permite no máximo uma repetição de um clique simples quando a verificação vem sem evidência. Nunca repete outras ações nem falhas confirmadas.',
+  Done: 'Pronto',
+  'Could not confirm it finished — check the screen.':
+    'Não consegui confirmar se ficou pronto — olhe a tela.',
+  'The expected change did not appear on the target window.':
+    'A mudança esperada não apareceu na janela alvo.',
+  'Stopped because an unexpected dialog or window change appeared.':
+    'Parou porque apareceu um diálogo inesperado ou a janela mudou de tamanho.',
+  'Stopped because a step did not produce the expected result.':
+    'Parou porque um passo não gerou o efeito esperado.',
 } as const
 
 export type QuickKey = keyof typeof QUICK_PT_BR
@@ -132,6 +144,18 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'El reconocimiento de voz en el dispositivo no está disponible aquí.',
     'Say the wake word before giving a voice command.':
       'Di la palabra clave antes de dar un comando de voz.',
+    'Retry once when unconfirmed': 'Reintentar una vez si no se confirma',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'Permite como máximo un reintento de un clic simple cuando la verificación recibe evidencia vacía. Nunca repite otras acciones ni fallos confirmados.',
+    Done: 'Listo',
+    'Could not confirm it finished — check the screen.':
+      'No pude confirmar que terminó — revisa la pantalla.',
+    'The expected change did not appear on the target window.':
+      'El cambio esperado no apareció en la ventana objetivo.',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'Se detuvo porque apareció un diálogo inesperado o cambió el tamaño de la ventana.',
+    'Stopped because a step did not produce the expected result.':
+      'Se detuvo porque un paso no produjo el resultado esperado.',
   },
   fr: {
     'Skyberga Quick': 'Skyberga Rapide',
@@ -194,6 +218,18 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'La reconnaissance vocale sur l’appareil n’est pas disponible ici.',
     'Say the wake word before giving a voice command.':
       'Prononcez le mot-clé avant de donner une commande vocale.',
+    'Retry once when unconfirmed': 'Réessayer une fois sans confirmation',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'Autorise au plus une nouvelle tentative d’un clic simple lorsque la vérification reçoit une preuve vide. Ne répète jamais d’autres actions ni les échecs confirmés.',
+    Done: 'Terminé',
+    'Could not confirm it finished — check the screen.':
+      'Impossible de confirmer que c’est terminé — vérifiez l’écran.',
+    'The expected change did not appear on the target window.':
+      'Le changement attendu n’est pas apparu dans la fenêtre cible.',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'Arrêté car une boîte de dialogue inattendue ou un changement de fenêtre est apparu.',
+    'Stopped because a step did not produce the expected result.':
+      'Arrêté car une étape n’a pas produit le résultat attendu.',
   },
   id: {
     'Skyberga Quick': 'Skyberga Cepat',
@@ -255,6 +291,18 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Pengenalan suara di perangkat tidak tersedia di perangkat ini.',
     'Say the wake word before giving a voice command.':
       'Ucapkan kata pemicu sebelum memberi perintah suara.',
+    'Retry once when unconfirmed': 'Coba lagi sekali jika belum terkonfirmasi',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'Mengizinkan maksimal satu kali ulang untuk klik tunggal sederhana saat verifikasi mendapat bukti kosong. Tidak pernah mengulang tindakan lain atau kegagalan yang sudah pasti.',
+    Done: 'Selesai',
+    'Could not confirm it finished — check the screen.':
+      'Tidak dapat memastikan sudah selesai — periksa layar.',
+    'The expected change did not appear on the target window.':
+      'Perubahan yang diharapkan tidak muncul di jendela target.',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'Dihentikan karena muncul dialog tak terduga atau jendela berubah ukuran.',
+    'Stopped because a step did not produce the expected result.':
+      'Dihentikan karena suatu langkah tidak menghasilkan efek yang diharapkan.',
   },
   ja: {
     'Skyberga Quick': 'Skyberga クイック',
@@ -317,6 +365,18 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'このデバイスではオンデバイス音声認識を利用できません。',
     'Say the wake word before giving a voice command.':
       '音声コマンドの前にウェイクワードを話してください。',
+    'Retry once when unconfirmed': '未確認時に1回だけ再試行',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      '検証で証拠が空だった場合に限り、単純な単一クリックを最大1回だけ再試行します。他の操作や確定した失敗は再試行しません。',
+    Done: '完了',
+    'Could not confirm it finished — check the screen.':
+      '完了を確認できませんでした — 画面を確認してください。',
+    'The expected change did not appear on the target window.':
+      '対象ウィンドウに期待された変化が現れませんでした。',
+    'Stopped because an unexpected dialog or window change appeared.':
+      '予期しないダイアログまたはウィンドウの変化を検出したため停止しました。',
+    'Stopped because a step did not produce the expected result.':
+      '手順で期待された結果が得られなかったため停止しました。',
   },
   ko: {
     'Skyberga Quick': 'Skyberga 빠른 모드',
@@ -378,6 +438,18 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'On-device speech recognition is unavailable on this device.':
       '이 기기에서는 온디바이스 음성 인식을 사용할 수 없습니다.',
     'Say the wake word before giving a voice command.': '음성 명령 전에 호출어를 말해 주세요.',
+    'Retry once when unconfirmed': '미확인 시 1회 재시도',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      '검증에서 증거가 비어 있을 때만 단순 단일 클릭을 최대 1회 재시도합니다. 다른 작업이나 확인된 실패는 재시도하지 않습니다.',
+    Done: '완료',
+    'Could not confirm it finished — check the screen.':
+      '완료 여부를 확인할 수 없습니다 — 화면을 확인해 주세요.',
+    'The expected change did not appear on the target window.':
+      '대상 창에 예상한 변화가 나타나지 않았습니다.',
+    'Stopped because an unexpected dialog or window change appeared.':
+      '예기치 않은 대화 상자나 창 변경이 감지되어 중지했습니다.',
+    'Stopped because a step did not produce the expected result.':
+      '단계에서 예상한 결과가 나타나지 않아 중지했습니다.',
   },
   th: {
     'Skyberga Quick': 'Skyberga แบบเร็ว',
@@ -437,6 +509,18 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'On-device speech recognition is unavailable on this device.':
       'การรู้จำเสียงบนอุปกรณ์ไม่พร้อมใช้งานบนเครื่องนี้',
     'Say the wake word before giving a voice command.': 'พูดคำปลุกก่อนสั่งงานด้วยเสียง',
+    'Retry once when unconfirmed': 'ลองอีกครั้งหนึ่งครั้งเมื่อยังไม่ยืนยัน',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'อนุญาตให้ลองคลิกเดี่ยวแบบง่ายซ้ำได้สูงสุดหนึ่งครั้งเมื่อการตรวจสอบไม่ได้รับหลักฐาน จะไม่ลองซ้ำกับการกระทำอื่นหรือความล้มเหลวที่ยืนยันแล้ว',
+    Done: 'เสร็จสิ้น',
+    'Could not confirm it finished — check the screen.':
+      'ไม่สามารถยืนยันได้ว่าเสร็จสิ้น — โปรดตรวจสอบหน้าจอ',
+    'The expected change did not appear on the target window.':
+      'การเปลี่ยนแปลงที่คาดไว้ไม่ปรากฏบนหน้าต่างเป้าหมาย',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'หยุดการทำงานเนื่องจากมีหน้าต่างโต้ตอบที่ไม่คาดคิดหรือขนาดหน้าต่างเปลี่ยนไป',
+    'Stopped because a step did not produce the expected result.':
+      'หยุดการทำงานเนื่องจากขั้นตอนหนึ่งไม่เกิดผลลัพธ์ตามที่คาดไว้',
   },
   'zh-CN': {
     'Skyberga Quick': 'Skyberga 快捷模式',
@@ -494,6 +578,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'On-device speech recognition is unavailable on this device.':
       '此设备暂不支持本地端侧语音识别。',
     'Say the wake word before giving a voice command.': '发出语音指令前请先说出唤醒词。',
+    'Retry once when unconfirmed': '未确认时重试一次',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      '仅在校验未获取到任何证据时，允许对简单单击最多重试一次。绝不重试其他操作或已确认的失败。',
+    Done: '已完成',
+    'Could not confirm it finished — check the screen.': '无法确认是否已完成 — 请查看屏幕。',
+    'The expected change did not appear on the target window.': '目标窗口未出现预期的变化。',
+    'Stopped because an unexpected dialog or window change appeared.':
+      '检测到意外弹窗或窗口变化，已停止。',
+    'Stopped because a step did not produce the expected result.':
+      '某一步骤未产生预期结果，已停止。',
   },
   'zh-TW': {
     'Skyberga Quick': 'Skyberga 快速模式',
@@ -551,5 +645,15 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'On-device speech recognition is unavailable on this device.':
       '此裝置目前不支援本機端語音辨識。',
     'Say the wake word before giving a voice command.': '說出語音指令前請先說出喚醒詞。',
+    'Retry once when unconfirmed': '未確認時重試一次',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      '僅在驗證未取得任何證據時，允許對簡單單擊最多重試一次。絕不重試其他操作或已確認的失敗。',
+    Done: '已完成',
+    'Could not confirm it finished — check the screen.': '無法確認是否已完成 — 請查看螢幕。',
+    'The expected change did not appear on the target window.': '目標視窗未出現預期的變更。',
+    'Stopped because an unexpected dialog or window change appeared.':
+      '偵測到意外對話框或視窗變更，已停止。',
+    'Stopped because a step did not produce the expected result.':
+      '某一步驟未產生預期結果，已停止。',
   },
 }

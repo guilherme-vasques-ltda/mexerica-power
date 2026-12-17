@@ -9,13 +9,19 @@ import type { SkybergaSettingsPatch, SkybergaSettingsState } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
 
 type QuickToggle =
-  'ink' | 'instant' | 'instantInShow' | 'voiceLocalOnly' | 'voiceContinuous' | 'verify'
+  | 'ink'
+  | 'instant'
+  | 'instantInShow'
+  | 'voiceLocalOnly'
+  | 'voiceContinuous'
+  | 'verify'
+  | 'verifyRetryOnce'
 
 const CHILD_TOGGLES: readonly {
   key: QuickToggle
   label: SkyKey
   description: SkyKey
-  requires?: 'instant'
+  requires?: 'instant' | 'verify'
 }[] = [
   {
     key: 'ink',
@@ -53,6 +59,13 @@ const CHILD_TOGGLES: readonly {
     label: 'Verify results',
     description:
       'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.',
+  },
+  {
+    key: 'verifyRetryOnce',
+    label: 'Retry once when unconfirmed',
+    description:
+      'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.',
+    requires: 'verify',
   },
 ]
 

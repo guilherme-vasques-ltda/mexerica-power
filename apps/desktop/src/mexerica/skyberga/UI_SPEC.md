@@ -1557,3 +1557,21 @@ nenhuma frase leva a outro provedor ou a outra credencial.
 - **Veto, barge-in e correção:** condicionais/negações/vírgulas internas são vetados e seguem por
   inteiro para o modelo; falar durante execução pausa com **"Pausado: você falou"**; correções
   ("na verdade…", "actually…") invalidam pendências sem fingir desfazer o que já foi despachado.
+
+---
+
+## 27. Verificação de passos e objetivo (Fase 4)
+
+- **Chaves em Configurações › Skyberga Rápido:** **Verificar resultado** (`quick.verify`) e a
+  chave filha **Tentar de novo uma vez sem confirmação** (`quick.verifyRetryOnce`, desligada por
+  padrão e habilitada apenas quando `quick.verify` estiver ligada). Desligar o Skyberga ou o
+  Skyberga Rápido desativa ambas imediatamente.
+- **Aviso somente leitura no HUD (`VerifyNotice.tsx`):** região `role="status"` (`aria-live="polite"`)
+  que mostra **Pronto** exclusivamente quando há evidência confirmada (`confirmed: true`); caso
+  contrário exibe **"Não consegui confirmar se ficou pronto — olhe a tela."** junto do motivo
+  localizado (`verify_failed`, `plan_aborted`, `plan_step_failed`) nos 10 idiomas (`copy.quick.ts`).
+- **Invariante somente leitura e regra conservadora de Salvar:** a verificação nunca gera cliques
+  nem teclas. Para objetivos de salvar, botão "Salvar" visível ou campo preenchido nunca contam como
+  pronto; exige recibo/status visível ("Salvo", "Saved", "Alterações salvas"), permite no máximo 1
+  rechecagem em caso de contradição e interrompe o plano em diálogo modal inesperado ou mudança de
+  tamanho da janela alvo.
