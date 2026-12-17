@@ -48,10 +48,12 @@ const SAFE_FONT_SIZE_KEYWORDS = new Set(
   'xx-small x-small small medium large x-large xx-large xxx-large'.split(' '),
 )
 const UNSAFE_ALWAYS_PROPS = new Set(
-  'all clip clip-path filter backdrop-filter zoom mix-blend-mode mask mask-image transform translate'.split(
+  'all clip clip-path filter backdrop-filter zoom mix-blend-mode mask mask-image transform translate rotate offset text-stroke'.split(
     ' ',
   ),
 )
+const UNSAFE_PROP_PREFIXES = ['mask-', 'clip-', 'offset-', 'text-stroke-']
+const NONE_ONLY_PROPS = new Set(['contain', 'font-size-adjust', 'box-shadow'])
 const BASE_DIM_PROPS = new Set('width height inline-size block-size'.split(' '))
 const MAX_DIM_PROPS = new Set('max-width max-height max-inline-size max-block-size'.split(' '))
 const MIN_DIM_PROPS = new Set('min-width min-height min-inline-size min-block-size'.split(' '))
@@ -62,7 +64,7 @@ const GEOMETRY_PROPS = new Set(
   ),
 )
 const SENSITIVE_STYLE_PROPS = new Set(
-  'display visibility content-visibility contain opacity all clip clip-path transform translate scale filter backdrop-filter mix-blend-mode mask mask-image zoom width height max-width max-height min-width min-height inline-size block-size max-inline-size max-block-size min-inline-size min-block-size font font-size line-height position z-index left right top bottom inset overflow overflow-x overflow-y overflow-inline overflow-block pointer-events text-indent color text-fill-color box-sizing'.split(
+  'display visibility content-visibility contain font-size-adjust box-shadow opacity all clip clip-path transform translate rotate offset text-stroke scale filter backdrop-filter mix-blend-mode mask mask-image zoom width height max-width max-height min-width min-height inline-size block-size max-inline-size max-block-size min-inline-size min-block-size font font-size line-height position z-index left right top bottom inset overflow overflow-x overflow-y overflow-inline overflow-block pointer-events text-indent color text-fill-color box-sizing'.split(
     ' ',
   ),
 )
@@ -247,7 +249,7 @@ function isUnsafeDimensionOrTextProp(prop: string, normVal: string): boolean | n
   if (prop === 'line-height') return !isSafeLineHeightValue(normVal)
   if (prop === 'font') return !isSafeFontShorthand(normVal)
   if (prop === 'text-indent') return !isSafeTextIndentValue(normVal)
-  if (prop === 'contain') return normVal !== 'none'
+  if (NONE_ONLY_PROPS.has(prop)) return normVal !== 'none'
   if (prop === 'z-index') return normVal !== 'auto'
   if (prop === 'overflow' || OVERFLOW_SINGLE_PROPS.has(prop)) {
     return !isSafeOverflowValue(prop, normVal)
@@ -277,7 +279,7 @@ function isUnsafePropSpecific(prop: string, normVal: string): boolean {
 export function isUnsafeCssDeclaration({ prop: rawProp, val }: CssDecl): boolean {
   const prop = normalizeCssProp(rawProp)
 
-  if (UNSAFE_ALWAYS_PROPS.has(prop) || prop.startsWith('mask-') || prop.startsWith('clip-')) {
+  if (UNSAFE_ALWAYS_PROPS.has(prop) || UNSAFE_PROP_PREFIXES.some((p) => prop.startsWith(p))) {
     return true
   }
   const blocksDynamic =
