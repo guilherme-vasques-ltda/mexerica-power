@@ -38,6 +38,10 @@ describe('the issue for a sent report', () => {
     expect(description).toContain('64b5f1c2e4b0a1d2c3e4f5aa')
     expect(description).not.toContain('user-ana')
     expect(description).not.toContain('team-1')
+    expect(description).not.toContain('Screenshots')
+    expect(issueBody({ ...report, images: 2 }).description).toContain(
+      '- Screenshots: 2 (in Management)',
+    )
     expect(description).not.toContain('chat-1')
   })
 

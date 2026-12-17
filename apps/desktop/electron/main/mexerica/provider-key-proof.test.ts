@@ -72,8 +72,13 @@ test('the other cards prove the key with their model list, which refuses a wrong
 
 test('every card points at an HTTPS API of its own, and only the address it names', () => {
   assert.deepEqual(
-    CONNECT_AI_PROVIDERS.map((provider) => provider.id),
+    CONNECT_AI_PROVIDERS.slice(0, 5).map((provider) => provider.id),
     ['maritaca', 'fireworks', 'kimi', 'glm', 'openrouter'],
+  )
+  assert.equal(new Set(CONNECT_AI_PROVIDERS.map(({ id }) => id)).size, CONNECT_AI_PROVIDERS.length)
+  assert.equal(
+    new Set(CONNECT_AI_PROVIDERS.map(({ baseUrl }) => baseUrl)).size,
+    CONNECT_AI_PROVIDERS.length,
   )
   for (const provider of CONNECT_AI_PROVIDERS) {
     const url = new URL(provider.baseUrl)

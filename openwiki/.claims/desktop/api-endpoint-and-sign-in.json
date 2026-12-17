@@ -59,7 +59,7 @@
           "version": "repo-lines-v1:sha256:b1d540ce95991cbb45b84a2941ea1576ea5e50c3dced380590f5f0ebe241a035:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZmZkZjE0MjZlYTMyNWRlYzRhZWZmMjVkNTZmYjc3NTM4MjJlNWE2MTMyNzU5ODY5OWM3MTM0OWY1Y2RiOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiMjY3ZTk4ODFmM2ZkNTE4MTg3NWJhZDg3M2I1MTIxOTAzMWI1NDJmZTA5NDU3MWE4YTQ5OGRjYWViNzM5NDAifQ"
         },
         {
-          "resource": "repo://apps/desktop/electron/main/channels-app.ts#L129-L129",
+          "resource": "repo://apps/desktop/electron/main/channels-app.ts#L136-L136",
           "version": "repo-lines-v1:sha256:b4a779d72cda38dcf5e29c8ded2228c8b4f439f0528af44e3e6f1a71b981805b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRhNzc5ZDcyY2RhMzhkY2Y1ZTI5YzhkZWQyMjI4YzhiNGY0MzlmMDUyOGFmNDRlM2U2ZjFhNzFiOTgxODA1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRhNzc5ZDcyY2RhMzhkY2Y1ZTI5YzhkZWQyMjI4YzhiNGY0MzlmMDUyOGFmNDRlM2U2ZjFhNzFiOTgxODA1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDc3NTdmN2ExNDQ0NDgzNTVmNmMxY2Q2YzVkOGU4YzkzNDc1ZTcwOGFiMzlmNzA0ZjhkY2Y4OGUxMjRlMzkxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGRjNjY4MDBmMDcwZWIxMWFiODc4NjFlYTNmZDk3OGQzYjIzZjEwYTU4OWQ5NzZlMDVmMDc0YTZkMTBjYjhkYiJ9"
         }
       ]
@@ -201,6 +201,20 @@
         {
           "resource": "repo://apps/desktop/electron/backend-socket.test.ts",
           "version": "repo-file-v1:sha256:2a16e773bb3f9fb4770c7d341ce63c9b8a475fb9dc47cf70f720ffd07d242e9a"
+        }
+      ]
+    },
+    {
+      "id": "claim_f18eceb5eb178fcf3cf7cb6e15c5b73e",
+      "statement": "The renderer changes backends via the app:setApiEndpoint IPC channel, which calls changeBackend; a different backend parks the current account rather than sending its token to the new server.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/auth.ts#L162-L175",
+          "version": "repo-lines-v1:sha256:b1d540ce95991cbb45b84a2941ea1576ea5e50c3dced380590f5f0ebe241a035:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZmZkZjE0MjZlYTMyNWRlYzRhZWZmMjVkNTZmYjc3NTM4MjJlNWE2MTMyNzU5ODY5OWM3MTM0OWY1Y2RiOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiMjY3ZTk4ODFmM2ZkNTE4MTg3NWJhZDg3M2I1MTIxOTAzMWI1NDJmZTA5NDU3MWE4YTQ5OGRjYWViNzM5NDAifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/channels-app.ts#L136-L136",
+          "version": "repo-lines-v1:sha256:b4a779d72cda38dcf5e29c8ded2228c8b4f439f0528af44e3e6f1a71b981805b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRhNzc5ZDcyY2RhMzhkY2Y1ZTI5YzhkZWQyMjI4YzhiNGY0MzlmMDUyOGFmNDRlM2U2ZjFhNzFiOTgxODA1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRhNzc5ZDcyY2RhMzhkY2Y1ZTI5YzhkZWQyMjI4YzhiNGY0MzlmMDUyOGFmNDRlM2U2ZjFhNzFiOTgxODA1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDc3NTdmN2ExNDQ0NDgzNTVmNmMxY2Q2YzVkOGU4YzkzNDc1ZTcwOGFiMzlmNzA0ZjhkY2Y4OGUxMjRlMzkxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGRjNjY4MDBmMDcwZWIxMWFiODc4NjFlYTNmZDk3OGQzYjIzZjEwYTU4OWQ5NzZlMDVmMDc0YTZkMTBjYjhkYiJ9"
         }
       ]
     }

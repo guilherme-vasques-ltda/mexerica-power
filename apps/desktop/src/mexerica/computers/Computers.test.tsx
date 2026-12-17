@@ -285,6 +285,52 @@ const row = (device: AgentDevice, here = false, instances: RuntimeInstance[] = [
   </ul>
 )
 
+test('API connections stay out of the computer list without changing the real runtime choice', async () => {
+  const original = agents[0]
+  const variant = (
+    provider: RuntimeInstance['provider'],
+    id: string,
+    name: string,
+    apiCard?: boolean,
+  ): RuntimeInstance => ({
+    ...original,
+    id,
+    provider,
+    label: name,
+    local: original.local && {
+      ...original.local,
+      agentLabel: name,
+      ...(apiCard && { engine: { origin: 'embedded', version: '1.8.0', kind: 'card' } }),
+    },
+  })
+
+  await withView(
+    row(studio, true, [
+      original,
+      variant('opencode', 'standalone', 'OpenCode'),
+      variant('opencode', 'legacy-a', 'Maritaca AI'),
+      variant('opencode', 'legacy-b', 'OpenRouter'),
+      variant('mexerica-engine', 'api-card', 'Maritaca AI - Connection 1', true),
+      variant('pi', 'separate-cli', 'Pi'),
+      variant('mexerica-engine', 'bundled', 'Mexerica Engine'),
+    ]),
+    async (view) => {
+      const list = view.querySelector('ul[aria-label="Runtimes"]')
+
+      assert.ok(list)
+      const tiles = [...list.querySelectorAll(':scope > li > button')].map(
+        (button) => button.textContent,
+      )
+
+      assert.doesNotMatch(tiles.join(' '), /OpenCode|Maritaca AI|OpenRouter/u)
+      assert.ok(tiles.includes('Pi'))
+      assert.ok(tiles.includes('Mexerica Engine'))
+      await click(view, 'Mexerica Engine')
+      assert.equal(select.mock.calls.at(-1)?.[0], 'bundled')
+    },
+  )
+})
+
 test('loading, initial error and Retry, empty, and ten computers share the same section', async () => {
   const request = Promise.withResolvers<AgentDeviceList>()
 

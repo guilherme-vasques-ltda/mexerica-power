@@ -114,6 +114,7 @@ export async function proposeReport(
       'Nothing was sent. The person sees a card below your message with exactly this text, secrets and personal data already hidden, ' +
       `and a button to send it to the ${BRAND_NAME} team or dismiss it. Point to the card in one short sentence in their language. ` +
       `The card opens in the ${BRAND_NAME} Desktop app; on another app, tell them to open this chat on the Desktop to send it. ` +
+      'They can add screenshots there and mark each one that goes. ' +
       'Never say it was sent: only their button sends it. To change the text, call this tool again for a new card.',
   })
 }
@@ -124,7 +125,7 @@ const description =
   'Never offer it for an outside service or provider, a usage limit, a missing permission or your own mistake, and at most once per problem in a conversation. ' +
   'When the person\'s message starts with @dev or /dev, they are reporting a problem themselves: call this tool with `source: "dev"`, using their words, after asking only for what is missing to reproduce it. ' +
   'Write the title and description in the language of the person. Include what happened, what was expected and the steps; never include keys, passwords, tokens, e-mail addresses or other personal data (the server hides the obvious ones anyway). ' +
-  'Text only: no files, scripts or attachments.'
+  'No files or scripts: the person can add screenshots in the card and marks each one that goes.'
 
 const definitions = [
   {

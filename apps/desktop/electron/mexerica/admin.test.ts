@@ -78,3 +78,30 @@ test('the channel refuses a read it does not know before anything is sent', asyn
   await assert.rejects(adminChannels['mexerica:admin'](null, { kind: 'conversation' } as never))
   assert.equal(sent.length, 0)
 })
+
+test('a screenshot reaches the screen only as a JPEG data URL', async () => {
+  const id = '6b140ad20bb2753991bd2a6e'
+  const jpeg = Uint8Array.from([0xff, 0xd8, 1, 0xff, 0xd9])
+
+  answer = () => new Response(jpeg, { headers: { 'content-type': 'image/jpeg' } })
+  assert.equal(
+    await adminChannels['mexerica:adminTicketImage'](null, id, 0),
+    `data:image/jpeg;base64,${Buffer.from(jpeg).toString('base64')}`,
+  )
+  answer = () =>
+    new Response('<svg onload=alert(1)>', { headers: { 'content-type': 'image/jpeg' } })
+  await assert.rejects(adminChannels['mexerica:adminTicketImage'](null, id, 0))
+  sent.length = 0
+  await assert.rejects(adminChannels['mexerica:adminTicketImage'](null, '../x', 0))
+  await assert.rejects(adminChannels['mexerica:adminTicketImage'](null, id, 3))
+  assert.equal(sent.length, 0)
+})
+
+test('a fix version goes only with resolved, and only as a version', async () => {
+  const id = '6b140ad20bb2753991bd2a6e'
+
+  sent.length = 0
+  await assert.rejects(adminChannels['mexerica:adminTicketStatus'](null, id, 'in_review', '1.2.3'))
+  await assert.rejects(adminChannels['mexerica:adminTicketStatus'](null, id, 'resolved', 'latest'))
+  assert.equal(sent.length, 0)
+})

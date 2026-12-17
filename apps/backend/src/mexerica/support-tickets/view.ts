@@ -13,6 +13,18 @@ export function reportClient(value: string | undefined): string | undefined {
   return value && CLIENT.test(value) ? value.replace(/^nuphos-/i, 'mexerica-') : undefined
 }
 
+/** An app version the team names as the one with the fix. */
+export const FIXED_IN = /^\d{1,4}\.\d{1,4}\.\d{1,6}$/u
+
+/** Where a sent report stands, as its person follows it in the card. */
+function progress(report: SupportReport) {
+  if (report.status === 'in_review') return { state: 'in_review' as const }
+  if (report.status === 'resolved')
+    return { state: 'resolved' as const, ...(report.fixedIn ? { fixedIn: report.fixedIn } : {}) }
+
+  return { state: 'received' as const }
+}
+
 /** The engine's id as the card and the issue name it, never the origin's. */
 export const reportRuntime = (value: string | undefined) =>
   value ? value.replace(/nuphos/gi, 'mexerica').slice(0, 60) : undefined
@@ -37,6 +49,8 @@ export function cardView(report: SupportReport, now: Date) {
     status: cardStatus(report, now),
     expiresAt: report.expiresAt.toISOString(),
     ...(report.sentAt ? { sentAt: report.sentAt.toISOString() } : {}),
+    ...(report.images ? { images: report.images } : {}),
+    ...(cardStatus(report, now) === 'sent' ? { progress: progress(report) } : {}),
   }
 }
 
@@ -53,6 +67,8 @@ export function ticketView(report: SupportReport) {
     ...(report.client ? { client: report.client } : {}),
     ...(report.platform ? { platform: report.platform } : {}),
     status: report.status,
+    ...(report.fixedIn ? { fixedIn: report.fixedIn } : {}),
+    ...(report.images ? { images: report.images } : {}),
     userId: report.userId,
     sentAt: (report.sentAt ?? report.createdAt).toISOString(),
     ...(report.issue?.state === 'created'
