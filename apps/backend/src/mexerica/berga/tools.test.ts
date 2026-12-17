@@ -36,7 +36,7 @@ test('a title grants no privileges and a nested task gets no handoff tool', () =
   expect(coordinatorRole({ ...row, metadata: { source: 'agent.berga' } }, ctx)).toBe('leader')
 })
 
-test('coordinator MCP offers and handles the six coordination tools and the person’s own areas only', async () => {
+test('coordinator MCP offers and handles the nine coordination tools, loops included, and the person’s own areas only', async () => {
   const { surface, tools } = await nuphosToolsMcp({ ...ctx, bergaRole: 'leader' })
   const coordination = [
     'berga_delegate',
@@ -44,6 +44,9 @@ test('coordinator MCP offers and handles the six coordination tools and the pers
     'berga_propose_bot',
     'berga_stop',
     'list_agent_runtimes',
+    'loop_list',
+    'loop_resolve',
+    'loop_schedule',
     'request_user_decision',
   ]
   const own = new Set([...Object.keys(PERSONAL_AREA_TOOLS), 'save_memory', 'memory_get'])
