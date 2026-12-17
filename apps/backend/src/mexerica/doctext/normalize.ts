@@ -133,6 +133,80 @@ export function normalizeExtractedText(input: string): string {
     .trim()
 }
 
+export const MAX_TABULAR_CELL_CHARS = 32_767
+export const MAX_REPEAT_HEADER_CHARS = 500
+
+export function splitTabularRows(opts: {
+  rows: readonly string[]
+  makeLabel: (part: number) => string
+  chunkLimit?: number
+  maxTotalChars?: number
+  maxHeaderRepeatChars?: number
+}): { segments: DocSegment[]; truncated: boolean } {
+  const {
+    rows,
+    makeLabel,
+    chunkLimit = 4_000,
+    maxTotalChars = 1_000_000,
+    maxHeaderRepeatChars = MAX_REPEAT_HEADER_CHARS,
+  } = opts
+
+  if (rows.length === 0 || maxTotalChars <= 0) return { segments: [], truncated: rows.length > 0 }
+  const header = rows[0] ?? ''
+  const canRepeatHeader = header.length > 0 && header.length <= maxHeaderRepeatChars
+  const segments: DocSegment[] = []
+  let current: string[] = []
+  let currentLen = 0
+  let totalChars = 0
+  let part = 1
+  let truncated = false
+
+  const flush = () => {
+    if (current.length === 0) return
+    const text = current.join('\n')
+
+    segments.push({ index: part, label: makeLabel(part), text, charCount: text.length })
+    totalChars += text.length
+    part++
+    current = []
+    currentLen = 0
+  }
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i]!
+
+    if (current.length > 0 && currentLen + row.length + 1 > chunkLimit) {
+      flush()
+      if (totalChars >= maxTotalChars) {
+        truncated = true
+        break
+      }
+      if (
+        canRepeatHeader &&
+        i > 0 &&
+        totalChars + header.length + row.length + 2 <= maxTotalChars
+      ) {
+        current.push(header)
+        currentLen += header.length + 1
+      }
+    }
+    const nextTotal = totalChars + currentLen + (current.length > 0 ? 1 : 0) + row.length
+
+    if (nextTotal > maxTotalChars) {
+      const remaining = maxTotalChars - totalChars - currentLen - (current.length > 0 ? 1 : 0)
+
+      if (remaining > 0) current.push(row.slice(0, remaining))
+      truncated = true
+      break
+    }
+    current.push(row)
+    currentLen += row.length + (current.length > 1 ? 1 : 0)
+  }
+  flush()
+
+  return { segments, truncated }
+}
+
 export function chunkTextByLength(
   rawText: string,
   chunkSize = 4_000,

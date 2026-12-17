@@ -5,6 +5,16 @@ import { isPdfDict, isPdfStream, pdfNameValue } from './pdf-xref'
 
 import type { PdfDict, PdfDocument, PdfVal } from './pdf-xref'
 
+function chunkedFromCharCode(units: readonly number[]): string {
+  let out = ''
+
+  for (let i = 0; i < units.length; i += 4096) {
+    out += String.fromCharCode(...units.slice(i, i + 4096))
+  }
+
+  return out
+}
+
 function decodeUtf16BeHex(hex: string): string {
   const clean = hex.replace(/\s+/gu, '')
 
@@ -18,13 +28,8 @@ function decodeUtf16BeHex(hex: string): string {
   if (units.length === 0 && padded.length >= 2) {
     return String.fromCodePoint(Number.parseInt(padded.slice(0, 2), 16))
   }
-  let out = ''
 
-  for (let i = 0; i < units.length; i += 4096) {
-    out += String.fromCharCode(...units.slice(i, i + 4096))
-  }
-
-  return out
+  return chunkedFromCharCode(units)
 }
 
 function extractCMapBlocks(text: string, startTag: string, endTag: string): string[] {
@@ -162,7 +167,7 @@ export function buildFontDecoder(fontDict: PdfDict, doc: PdfDocument): FontDecod
       const units: number[] = []
 
       for (let i = 0; i + 1 < raw.length; i += 2) units.push((raw[i]! << 8) | raw[i + 1]!)
-      const text = String.fromCharCode(...units)
+      const text = chunkedFromCharCode(units)
 
       return { text, mapped: units.length, unmapped: 0 }
     }

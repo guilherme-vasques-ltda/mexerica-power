@@ -244,10 +244,10 @@ export async function extractAndCacheItem(
     )
   }
 
-  const getObject = deps.storage(teamId).getObject
+  const storage = deps.storage(teamId)
 
-  if (!getObject) return null
-  const bytes = await getObject(
+  if (!storage.getObject) return null
+  const bytes = await storage.getObject(
     { bucket: item.bucket, region: item.region, key: item.objectKey },
     settings.maxInputBytes,
   )

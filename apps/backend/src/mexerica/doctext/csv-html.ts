@@ -1,9 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { chunkTextByLength } from './normalize'
+import { MAX_TABULAR_CELL_CHARS, chunkTextByLength, splitTabularRows } from './normalize'
 import { finalizeDocument } from './quality'
 import { DEFAULT_DOC_LIMITS, checkDeadline } from './types'
 
-import type { DocLimits, DocSegment, ExtractedDocument } from './types'
+import type { DocLimits, ExtractedDocument } from './types'
 
 const HTML_ENTITIES: Readonly<Record<string, string>> = {
   amp: '&',
@@ -57,11 +57,30 @@ export function parseCsvRows(
   input: string,
   delimiter: ',' | '\t',
   deadlineAt?: number,
+  maxTotalChars?: number,
 ): string[][] {
   const rows: string[][] = []
   let row: string[] = []
   let cell = ''
   let inQuotes = false
+  let totalChars = 0
+
+  const flushCell = () => {
+    const cleaned = cell.replace(/\s+/gu, ' ').trim()
+
+    row.push(cleaned)
+    cell = ''
+  }
+
+  const flushRow = (): boolean => {
+    if (row.some(Boolean)) {
+      rows.push(row)
+      totalChars += row.reduce((acc, c) => acc + c.length, 0) + row.length * 3
+    }
+    row = []
+
+    return maxTotalChars !== undefined && totalChars > maxTotalChars
+  }
 
   for (let i = 0; i < input.length; i++) {
     if (i % 50_000 === 0) checkDeadline(deadlineAt)
@@ -70,12 +89,12 @@ export function parseCsvRows(
     if (inQuotes) {
       if (ch === '"') {
         if (input[i + 1] === '"') {
-          cell += '"'
+          if (cell.length < MAX_TABULAR_CELL_CHARS) cell += '"'
           i++
         } else {
           inQuotes = false
         }
-      } else {
+      } else if (cell.length < MAX_TABULAR_CELL_CHARS) {
         cell += ch
       }
       continue
@@ -83,20 +102,17 @@ export function parseCsvRows(
     if (ch === '"') {
       inQuotes = true
     } else if (ch === delimiter) {
-      row.push(cell.replace(/\s+/gu, ' ').trim())
-      cell = ''
+      flushCell()
     } else if (ch === '\r' || ch === '\n') {
       if (ch === '\r' && input[i + 1] === '\n') i++
-      row.push(cell.replace(/\s+/gu, ' ').trim())
-      if (row.some(Boolean)) rows.push(row)
-      row = []
-      cell = ''
-    } else {
+      flushCell()
+      if (flushRow()) return rows
+    } else if (cell.length < MAX_TABULAR_CELL_CHARS) {
       cell += ch
     }
   }
-  row.push(cell.replace(/\s+/gu, ' ').trim())
-  if (row.some(Boolean)) rows.push(row)
+  flushCell()
+  flushRow()
 
   return rows
 }
@@ -111,42 +127,18 @@ export function extractCsv(
   const isTsv =
     fileName.toLowerCase().endsWith('.tsv') ||
     contentType?.toLowerCase().includes('tab-separated-values') === true
-  const rows = parseCsvRows(text, isTsv ? '\t' : ',', deadlineAt)
+  const rows = parseCsvRows(text, isTsv ? '\t' : ',', deadlineAt, limits.maxExtractedChars)
   const lines = rows.map((cols) => cols.join(' | '))
-  const header = lines[0] ?? ''
-  const segments: DocSegment[] = []
-  let current: string[] = []
-  let len = 0
-  let index = 1
-
-  const flush = () => {
-    if (current.length === 0) return
-    const body = current.join('\n')
-
-    segments.push({ index, label: `Section ${String(index)}`, text: body, charCount: body.length })
-    index++
-    current = []
-    len = 0
-  }
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!
-
-    if (current.length > 0 && len + line.length + 1 > 4_000) {
-      flush()
-      if (header && i > 0) {
-        current.push(header)
-        len += header.length + 1
-      }
-    }
-    current.push(line)
-    len += line.length + 1
-  }
-  flush()
+  const { segments, truncated } = splitTabularRows({
+    rows: lines,
+    makeLabel: (index) => `Section ${String(index)}`,
+    maxTotalChars: limits.maxExtractedChars,
+  })
 
   return finalizeDocument({
     kind: 'csv',
     segments,
+    truncated,
     maxChars: limits.maxExtractedChars,
     emptyNote: 'The CSV/TSV file contains no rows.',
   })

@@ -194,4 +194,39 @@ describe('CSV and HTML extraction', () => {
     expect(text).not.toContain('secret comment')
     expect(text).not.toContain('Oculto')
   })
+
+  test('bounds large headers and oversized cells in XLSX and CSV without memory amplification', () => {
+    const bigHeader = `H_${'X'.repeat(45_000)}`
+    const csvRows = Array.from({ length: 200 }, (_, i) => `val${String(i)},ok`).join('\n')
+    const hugeCsv = `${bigHeader},Col2\n${csvRows}`
+    const csvRes = extractDocumentText(Buffer.from(hugeCsv), 'big-header.csv', { maxChars: 20_000 })
+
+    expect(csvRes?.status).toBe('partial')
+    expect(csvRes!.totalChars).toBeLessThanOrEqual(20_000)
+    // Giant header (>500 chars) should appear only once in Section 1, not repeated per section
+    expect(csvRes!.segments[0]?.text.length).toBeLessThanOrEqual(32_800)
+
+    const xlsxRows = Array.from(
+      { length: 50 },
+      (_, r) => `<row r="${String(r + 1)}"><c r="A${String(r + 1)}" t="s"><v>0</v></c></row>`,
+    ).join('')
+    const xlsxBytes = zipSync({
+      '[Content_Types].xml': Buffer.from('<Types/>'),
+      'xl/workbook.xml': Buffer.from(
+        '<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Big" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      ),
+      'xl/_rels/workbook.xml.rels': Buffer.from(
+        '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+      ),
+      'xl/sharedStrings.xml': Buffer.from(`<sst><si><t>${'S'.repeat(40_000)}</t></si></sst>`),
+      'xl/worksheets/sheet1.xml': Buffer.from(
+        `<worksheet><sheetData>${xlsxRows}</sheetData></worksheet>`,
+      ),
+    })
+    const xlsxRes = extractDocumentText(xlsxBytes, 'big-cell.xlsx', { maxChars: 50_000 })
+
+    expect(xlsxRes?.status).toBe('partial')
+    expect(xlsxRes!.totalChars).toBeLessThanOrEqual(50_000)
+    expect(xlsxRes!.segments[0]!.text.length).toBeLessThanOrEqual(32_767)
+  })
 })

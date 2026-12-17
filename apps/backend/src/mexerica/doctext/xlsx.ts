@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { MAX_TABULAR_CELL_CHARS, splitTabularRows } from './normalize'
 import { finalizeDocument } from './quality'
 import { DEFAULT_DOC_LIMITS, DocExtractError, checkDeadline } from './types'
 import { childByName, childrenByName, parseRelationships, parseXml } from './xml'
@@ -139,43 +140,6 @@ function cellValue(cell: XmlNode, sharedStrings: string[], styles: StylesInfo): 
   return rawVal
 }
 
-function splitSheetRows(name: string, rows: string[], chunkLimit = 4_000): DocSegment[] {
-  if (rows.length === 0) return []
-  const header = rows[0]!
-  const segments: DocSegment[] = []
-  let current: string[] = []
-  let currentLen = 0
-  let part = 1
-
-  const flush = () => {
-    if (current.length === 0) return
-    const label = part === 1 ? `Sheet "${name}"` : `Sheet "${name}" (part ${String(part)})`
-    const text = current.join('\n')
-
-    segments.push({ index: part, label, text, charCount: text.length })
-    part++
-    current = []
-    currentLen = 0
-  }
-
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i]!
-
-    if (current.length > 0 && currentLen + row.length + 1 > chunkLimit) {
-      flush()
-      if (header && i > 0) {
-        current.push(header)
-        currentLen += header.length + 1
-      }
-    }
-    current.push(row)
-    currentLen += row.length + 1
-  }
-  flush()
-
-  return segments
-}
-
 function resolveSheets(archive: ReturnType<typeof openZipArchive>, deadlineAt?: number) {
   const wbXml = archive.readEntryText('xl/workbook.xml')
 
@@ -223,9 +187,14 @@ export function extractXlsx(
   )
   const styles = parseStyles(archive.readEntryText('xl/styles.xml'), date1904)
   const allSegments: DocSegment[] = []
+  let totalChars = 0
   let rowCapHit = false
 
   for (const sheet of sheets) {
+    if (totalChars >= limits.maxExtractedChars) {
+      rowCapHit = true
+      break
+    }
     const sheetXml = archive.readEntryText(sheet.path)
 
     if (!sheetXml) continue
@@ -236,6 +205,8 @@ export function extractXlsx(
     if (!sheetData) continue
     const lines: string[] = []
     const rows = childrenByName(sheetData, 'row')
+    const sheetBudget = limits.maxExtractedChars - totalChars
+    let sheetChars = 0
 
     if (rows.length > limits.xlsxMaxRows) rowCapHit = true
     for (const row of rows.slice(0, limits.xlsxMaxRows)) {
@@ -250,7 +221,8 @@ export function extractXlsx(
 
         nextCol = col + 1
         if (col < 0 || col >= limits.xlsxMaxCols) continue
-        const val = cellValue(cell, sharedStrings, styles).replace(/\s+/gu, ' ').trim()
+        const raw = cellValue(cell, sharedStrings, styles).replace(/\s+/gu, ' ').trim()
+        const val = raw.length > MAX_TABULAR_CELL_CHARS ? raw.slice(0, MAX_TABULAR_CELL_CHARS) : raw
 
         values[col] = val
         if (val) maxCol = Math.max(maxCol, col)
@@ -258,9 +230,26 @@ export function extractXlsx(
       if (maxCol < 0) continue
       const rowText = Array.from({ length: maxCol + 1 }, (_, idx) => values[idx] ?? '').join(' | ')
 
-      if (rowText.trim()) lines.push(rowText)
+      if (!rowText.trim()) continue
+      lines.push(rowText)
+      sheetChars += rowText.length + 1
+      if (sheetChars > sheetBudget) {
+        rowCapHit = true
+        break
+      }
     }
-    allSegments.push(...splitSheetRows(sheet.name, lines))
+    const split = splitTabularRows({
+      rows: lines,
+      makeLabel: (part) =>
+        part === 1 ? `Sheet "${sheet.name}"` : `Sheet "${sheet.name}" (part ${String(part)})`,
+      maxTotalChars: sheetBudget,
+    })
+
+    if (split.truncated) rowCapHit = true
+    for (const seg of split.segments) {
+      allSegments.push(seg)
+      totalChars += seg.charCount
+    }
   }
 
   return finalizeDocument({

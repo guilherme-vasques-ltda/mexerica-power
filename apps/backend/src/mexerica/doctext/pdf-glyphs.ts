@@ -137,7 +137,7 @@ const GLYPH_MAP: Readonly<Record<string, string>> = {
 }
 
 export function resolvePdfGlyphName(name: string): string {
-  if (name in GLYPH_MAP) return GLYPH_MAP[name]!
+  if (Object.hasOwn(GLYPH_MAP, name)) return GLYPH_MAP[name]!
   if (/^[A-Za-z0-9]$/u.test(name)) return name
   const uni = /^uni([0-9A-Fa-f]{4})$/u.exec(name)
 
