@@ -128,7 +128,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:8a94e24585bde8c0e27bff9f7045e713cb94c952c8988756789e559b2d644399"
+          "version": "repo-file-v1:sha256:c4c2d88fe33b025a29c60f11b7c254ce437d56a65698261cbffd28a0596832dc"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts",

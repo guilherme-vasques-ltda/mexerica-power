@@ -29,6 +29,10 @@ sources:
     resource: repo://apps/backend/src/lib/slack/external-chats.ts
   - id: openwiki-source-6e7d06ba79f71810755708fa
     resource: repo://apps/backend/src/mexerica/composio-actions.mongo.test.ts
+  - id: openwiki-source-f9910f69b6c73abe708dc3ca
+    resource: repo://apps/backend/src/mexerica/composio-custom-toolkits.test.ts
+  - id: openwiki-source-7e661c1db209c28ae5124d23
+    resource: repo://apps/backend/src/mexerica/composio-custom-toolkits.ts
   - id: openwiki-source-26d083b2bc8198a6b36da55a
     resource: repo://apps/backend/src/mexerica/gmail-review-live.test.ts
   - id: openwiki-source-676fdc29f47cc24745c5b57a
@@ -381,6 +385,13 @@ existing state. The owner can [review it in Desktop](../desktop/agent-chat-ui.md
 Approval rechecks the original account, authorization, revision and expiry.
 A changed or expired proposal cannot send. Only a Gmail send receipt counts
 as success; a draft is not a sent message.
+
+### Own account plugins
+
+The Mexerica Plugins catalog can include plugins the person connected to their
+own account. They appear in the same catalog and carry their own source label.
+Desktop groups them with the catalog categories. The server accepts them only
+for the account that owns them.
 
 ### Development plugins
 
