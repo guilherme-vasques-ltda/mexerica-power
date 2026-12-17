@@ -283,7 +283,7 @@ formatting via `npx prettier --check <files>` or `bun run format:check`).
 ## Prerequisites
 
 - Bun for `apps/backend`.
-- Node.js 22 and pnpm 10 for `apps/desktop`.
+- Node.js 26 and pnpm 10 for `apps/desktop`.
 - `jq` for `bun run test` at the repository root. The CI tests run the same
   filter as the workflow.
 - Docker (Docker Desktop, or Docker Engine with Compose v2.24+) and `openssl`
