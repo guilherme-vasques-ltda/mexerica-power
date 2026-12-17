@@ -1,20 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { PLUGIN_LOGOS } from './logos/logos'
 import { providerNames } from './model'
 
 import type { Provider } from './contract'
+import type { PluginLogoId } from './logos/logos'
 
-import './provider-marks.css'
+/** A plugin's logo on a light tile, from local data (logos/ORIGEM.md): no network image. */
+export function PluginLogo({ id, size = 'md' }: { id: PluginLogoId; size?: 'md' | 'lg' }) {
+  return (
+    <span className="plugin-logo" data-size={size} aria-hidden="true">
+      <img src={PLUGIN_LOGOS[id]} alt="" draggable={false} />
+    </span>
+  )
+}
 
-const marks = {
-  capy: 'Ca',
-  devin: 'De',
-  cursor: 'Cu',
-  paradev: 'Pa',
-  t3: 'T3',
-} as const
-
-/** Local, consistent monograms: no network images or implied vendor artwork.
- *  Decorative only where the service's name is written beside it. */
+/** A service's logo. Decorative only where the service's name is written beside it. */
 export function ProviderMark({
   provider,
   decorative = false,
@@ -30,7 +30,7 @@ export function ProviderMark({
         ? { 'aria-hidden': true }
         : { role: 'img', 'aria-label': providerNames[provider], title: providerNames[provider] })}
     >
-      {marks[provider]}
+      <img src={PLUGIN_LOGOS[provider]} alt="" draggable={false} />
     </span>
   )
 }
