@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:70bd2568aa6a95c01f01c162906f7472ca496b98daf5815f70ac74c5800b0961",
+  "pageVersion": "sha256:cc588ce5d6cae21cb7e38751cea74d6d9bc90842b93b67721a44c6810ec1ca74",
   "claims": [
     {
       "id": "claim_0fb67d3f6f014ab28986bd86cbe567c8",
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:41edb85f776cef05c2a7ce744b06993ebaa61db80600a10106d12921a1e49ab6"
+          "version": "repo-file-v1:sha256:46b0397b4b0515adc5cb4066f1ef599cdbff5d327f1c39a487c690de9d3403ce"
         },
         {
           "resource": "repo://scripts/dev-stack-cli.ts",
@@ -96,11 +96,25 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:41edb85f776cef05c2a7ce744b06993ebaa61db80600a10106d12921a1e49ab6"
+          "version": "repo-file-v1:sha256:46b0397b4b0515adc5cb4066f1ef599cdbff5d327f1c39a487c690de9d3403ce"
         },
         {
           "resource": "repo://scripts/check-layer-imports.mjs",
           "version": "repo-file-v1:sha256:1a4e9648db1c9c7c8b542ce6825bdcea6a32a17fd3cb825cdc9136f1ba30b639"
+        }
+      ]
+    },
+    {
+      "id": "claim_d3effaf8a90884ee7bf6155caa575ee0",
+      "statement": "The root check:path-case command scans Git-tracked paths.",
+      "evidence": [
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:46b0397b4b0515adc5cb4066f1ef599cdbff5d327f1c39a487c690de9d3403ce"
+        },
+        {
+          "resource": "repo://scripts/check-path-case.mjs",
+          "version": "repo-file-v1:sha256:911049c97e6078d796a6698398fa4691802b5f19705335abffc6e34be68c69ff"
         }
       ]
     }

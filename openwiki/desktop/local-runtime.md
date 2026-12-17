@@ -27,6 +27,8 @@ sources:
     resource: repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts
   - id: openwiki-source-a20bd8a70ba44116b4359ae7
     resource: repo://apps/desktop/electron/main/local-runtime/windows-input.test.ts
+  - id: openwiki-source-f53697301ae061d24be764c8
+    resource: repo://apps/desktop/electron/main/mexerica/chrome-agent/channels.ts
   - id: openwiki-source-c57b5a1a8bcf06c3fea85001
     resource: repo://apps/desktop/electron/main/mexerica/chrome-agent/sessions.test.ts
   - id: openwiki-source-8b38cc7e3923515434a0ac92
@@ -81,6 +83,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/skyberga/PointAndAskCard.test.tsx
   - id: openwiki-source-6eab5fa8d0b79a47916f1d07
     resource: repo://apps/desktop/src/mexerica/skyberga/SkybergaLive.test.tsx
+  - id: openwiki-source-9a50a16d6502e15721bb5e4f
+    resource: repo://apps/desktop/src/views/settings/NativeControlSection.test.tsx
+  - id: openwiki-source-e0004e1ba315759ff20e35c0
+    resource: repo://apps/desktop/src/views/settings/NativeControlSection.tsx
   - id: openwiki-source-71b0b12476e67ad8d66fe9aa
     resource: repo://apps/desktop/src/views/useLiveDesktop.test.tsx
   - id: openwiki-source-d333aedc67e10982de271e9f
@@ -240,8 +246,10 @@ chat client in `apps/extension`, see [Chrome side panel](../architecture/system-
 
 The optional [Chrome extension](../../apps/desktop/chrome-extension/README.md)
 uses the selected profile's existing sign-in. Choose **Settings → This
-computer → Local exec → Chrome profile**, load the extension in that profile,
-choose the allowed sites and confirm the pairing in Desktop. Only tabs
+computer → Local exec → Chrome profile**. While disconnected, Desktop
+shows how to load the extension and paste the invitation into it within
+60 seconds. Choose the allowed sites and confirm the pairing in Desktop.
+Closing Desktop ends the connection. Only tabs
 created by the extension are available. Changing sites requires pairing
 again. Pairing lasts up to 15 minutes; ordinary tab control expires after
 60 seconds of inactivity. A tab handed to the person can be returned from
@@ -251,6 +259,11 @@ While paired, legacy screen captures, input and JavaScript are paused.
 The Dock browser and terminal retain their separate access settings.
 
 ### macOS keyboard input
+
+Desktop shows **Accessibility: On** or **Off** and refreshes the status
+automatically. If it stays off after granting access in **System Settings →
+Privacy & Security → Accessibility**, quit and reopen Desktop. An existing
+grant needs no new request.
 
 Process-targeted keyboard input requires Accessibility and defaults to the
 background. Browsers are excluded. A foreground fallback needs an explicit

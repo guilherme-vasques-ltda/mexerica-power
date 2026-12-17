@@ -2,18 +2,11 @@ import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { t } from '../../i18n'
 import { CONNECTION_EFFECTS } from '../connection-policy-contract'
+import { effectLabel } from '../connection-policy-labels'
 
 import { MAX_CARD_BOTS } from './contract'
 
 import type { ConnectionEffect } from '../connection-policy-contract'
-
-const effectLabel = (effect: ConnectionEffect) =>
-  ({
-    read: t('Read|connection permission'),
-    create: t('Create|connection permission'),
-    edit: t('Edit|connection permission'),
-    delete: t('Delete|connection permission'),
-  })[effect]
 
 /** The card's last step, whatever it connected: the Bots that use it and what they may do. */
 export function ChatConnectAccess({

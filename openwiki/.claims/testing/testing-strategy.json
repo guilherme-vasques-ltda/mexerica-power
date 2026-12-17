@@ -238,11 +238,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:82670a8e12bcd40538483b81503b6821cf226de788622bd03a971b3906469993"
+          "version": "repo-file-v1:sha256:9c5ac9a4b75352c64b5cf9bebafb03e25a31a4d8eb55d2cfb534509b10126626"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
-          "version": "repo-file-v1:sha256:6b973f0338f67c1bae9cf0c556ff2e607eea5cc04b9519d1aa434f73d1eea829"
+          "version": "repo-file-v1:sha256:2a09b965121711d75b1d9aa23bfa830057373c397d5534c77b6877e0dcc427d2"
         },
         {
           "resource": "repo://apps/backend/scripts/agent-eval/README.md",
@@ -274,7 +274,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:82670a8e12bcd40538483b81503b6821cf226de788622bd03a971b3906469993"
+          "version": "repo-file-v1:sha256:9c5ac9a4b75352c64b5cf9bebafb03e25a31a4d8eb55d2cfb534509b10126626"
         }
       ]
     }

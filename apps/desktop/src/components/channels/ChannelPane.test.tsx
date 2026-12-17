@@ -208,9 +208,13 @@ test('a listed Bot chat opens with its name, runtime and credentials before it l
   for (const frame of frames) {
     assert.equal(frame.placeholder, 'Message Ada')
     assert.equal(frame.runtimeControl?.value?.label, 'Claude Code on a laptop')
-    // #4323 undone: the composer only reports on the Bot's agent; Bot details pick it and its model.
-    assert.equal(frame.runtimeControl?.statusOnly, true)
-    assert.equal(frame.modelSession, undefined)
+    // Mexerica: the owner picks the Bot's runtime and model under its chat's composer, as in its details.
+    assert.equal(frame.runtimeControl?.statusOnly, undefined)
+    assert.deepEqual(frame.modelSession, {
+      sessionId: 'bot',
+      teamId: 'team',
+      runtimeId: 'runtime-1',
+    })
     // #3790: the Bot's credentials, computers and mode left its chat's composer for Bot details.
     assert.equal(frame.credentialSelector, undefined)
     assert.equal(frame.bypassControl, undefined)
@@ -338,7 +342,7 @@ test("#5562: a Bot on a Box's OpenCode hands its chat the model, for the free cr
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
     const control = frames.at(-1)?.runtimeControl
 
-    assert.equal(control?.statusOnly, true)
+    assert.equal(control?.statusOnly, undefined)
     // Only a Box's agent spends free credit, so only it names the model it spends it on.
     assert.equal(control?.model, box ? GIFT : undefined)
     await act(() => root.unmount())

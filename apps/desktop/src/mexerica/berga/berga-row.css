@@ -1,7 +1,8 @@
 /*
- * BERGA's row at the top of the Bots list: always on a tint of the brand Orange (an "aura"), taller
- * than a Bot's row. Pointing at it, or focusing it, sends a bright arc once round its edge, in
- * a loop. Selected, the tint deepens, a 3px Orange bar sits on its left edge, as on a selected
+ * BERGA's row at the top of the Bots list, taller than a Bot's row. Not selected, it sits on a
+ * neutral gray tint with a light gray ring, like any row that is not open. Pointing at it, or
+ * focusing it, sends a bright Orange arc once round its edge, in a loop. Selected, it turns to a
+ * tint of the brand Orange (an "aura"), a 3px Orange bar sits on its left edge, as on a selected
  * row of the list, and the ring is solid. With "reduce motion" the arc does not move: the edge
  * simply lights up.
  */
@@ -12,20 +13,21 @@
 }
 
 .berga-row {
-  --berga-tint: 0.16;
-  --berga-ring: 0.3;
+  --berga-color: var(--color-text-primary);
+  --berga-tint: 0.05;
+  --berga-ring: 0.12;
   position: relative;
   border-radius: 14px;
-  background: rgba(var(--color-action-primary), var(--berga-tint));
-  box-shadow: inset 0 0 0 1px rgba(var(--color-action-primary), var(--berga-ring));
+  background: rgba(var(--berga-color), var(--berga-tint));
+  box-shadow: inset 0 0 0 1px rgba(var(--berga-color), var(--berga-ring));
   transition:
     background-color 180ms ease-out,
     box-shadow 180ms ease-out;
 }
 
 html.light .berga-row {
-  --berga-tint: 0.13;
-  --berga-ring: 0.34;
+  --berga-tint: 0.04;
+  --berga-ring: 0.14;
 }
 
 .berga-row::before {
@@ -63,10 +65,11 @@ html.light .berga-row {
 }
 
 .berga-row[data-selected] {
+  --berga-color: var(--color-action-primary);
   --berga-tint: 0.3;
   --berga-ring: 0.7;
   box-shadow:
-    inset 0 0 0 1.5px rgba(var(--color-action-primary), var(--berga-ring)),
+    inset 0 0 0 1.5px rgba(var(--berga-color), var(--berga-ring)),
     inset 4px 0 0 rgb(var(--color-line-brand));
 }
 
