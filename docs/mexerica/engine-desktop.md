@@ -7,16 +7,17 @@ and the deployment recipe passes it through with a default of `false`. The Deskt
 build has its own `MEXERICA_ENGINE_ENABLED` constant in `src/mexerica/availability.ts`.
 Setting an environment variable on an installed Desktop does not change that build.
 
-| Desktop build     | Server advertisement                | New Bot on this computer                                                         |
-| ----------------- | ----------------------------------- | -------------------------------------------------------------------------------- |
-| Standard or older | Any                                 | Keeps the selected existing runtime.                                             |
-| Enabled           | Missing, unsupported or unavailable | Keeps the existing connection flow.                                              |
-| Enabled           | Supported                           | May use the matching embedded profile for a connected API card or managed model. |
+| Desktop build     | Server advertisement                | New Bot on this computer                                                                                            |
+| ----------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Standard or older | Any                                 | Keeps the selected existing runtime.                                                                                |
+| Enabled           | Missing, unsupported or unavailable | Connect your AI cannot create a connection. Programs configured separately remain selectable.                       |
+| Enabled           | Supported                           | Prefers a ready embedded profile on this computer for new Bots, unless a different runtime was explicitly selected. |
 
-The last row is not a migration. A manual OpenCode installation and other external
-agents remain available. Disabling the server refuses existing embedded sessions
-instead of moving them silently to another provider. Return test Bots to their
-previous connection before ending a trial. New mobile catalog support and the
+Connect your AI creates only embedded profiles and never installs or starts
+OpenCode as a fallback. Manually installed runtimes, including OpenCode,
+remain separate choices. Existing Bots and storage are not migrated by default.
+Disabling the server refuses existing embedded sessions rather than moving them
+silently to another provider. New mobile catalog support and the
 CLI `mexerica-engine` build feature also stay off by default.
 
 Run `bash scripts/mexerica/receita-flags.sh` at the repository root to check the
@@ -29,6 +30,8 @@ The engine files live in `resources/mexerica-engine` (`Contents/Resources/mexeri
 on macOS). The module and third-party notices have separate SHA-256 values in
 `apps/desktop/electron/main/mexerica/engine/inventory.ts`. All targets use the same bytes.
 The app verifies the module before use. A missing or changed module makes the engine unavailable.
+The module ships with its third-party notices, including the Pi license, and
+updates with the application. It does not require an installed `pi` command.
 
 ## System requirements
 

@@ -40,7 +40,6 @@ test('unsupported Linux explains why and cannot silently create an OpenCode card
       save = cardActions({
         here,
         offer,
-        userId: here.userId,
         teamId: 'team',
         selected: 'other',
         name: 'Demo',
@@ -72,8 +71,8 @@ for (const supported of [undefined, false]) {
     try {
       const html = renderToStaticMarkup(<ConnectAiSection bare teamId="team" />)
 
-      assert.match(html, /Model \(optional\)/)
-      assert.doesNotMatch(html, /Protocol|Test key|Connect Mexerica AI/)
+      assert.match(html, /Engine unavailable/)
+      assert.doesNotMatch(html, /API key|Protocol|Test key|Connect Mexerica AI|Install OpenCode/)
     } finally {
       queryClient.clear()
       dropDraft()

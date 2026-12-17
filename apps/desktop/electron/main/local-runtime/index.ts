@@ -188,6 +188,14 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       () => tunnel?.sendStatus(),
     )
 
+    const announcedStatus = () => {
+      const state = status()
+
+      return engineActive(authSession.context().signal)
+        ? engineAnnouncement(state, engineCatalog)
+        : state
+    }
+
     tunnel = new RuntimeTunnelClient({
       onRevoked: () => {
         resetNativeControl()
@@ -233,12 +241,9 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
           'acp.v1',
         ])
       },
-      status: () =>
-        engineActive(authSession.context().signal)
-          ? engineAnnouncement(status(), engineCatalog)
-          : status(),
+      status: announcedStatus,
       onChange,
-      ...macScreen.deps(status, () => controller.state().userId, instances),
+      ...macScreen.deps(announcedStatus, () => controller.state().userId, instances),
     })
 
     return tunnel
