@@ -13,7 +13,7 @@ import { SafetyGate } from './safety-gate.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 import { registerSkybergaSettingsIpc } from './settings-ipc.ts'
 import { OPENROUTER_KEY_ACCOUNT, TYPESAFE_KEY_ACCOUNT } from './decision-client.ts'
-import { SETTINGS_IPC, isCropRef } from './settings-wire.ts'
+import { DEFAULT_QUICK_SETTINGS, SETTINGS_IPC, isCropRef } from './settings-wire.ts'
 
 import type { SessionSnapshot } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { MutableSettings, SkybergaSettingsState } from './settings-wire.ts'
@@ -157,12 +157,13 @@ function setup(
     ...(directTest ? { credentials, directTest } : {}),
     load: async () => values,
     update: async (_user, patch) => {
-      const { source, consent, shortcuts, ...rest } = patch
+      const { source, consent, shortcuts, quick, ...rest } = patch
 
       values = {
         ...values,
         ...rest,
         shortcuts: { ...values.shortcuts, ...shortcuts },
+        ...(quick ? { quick: { ...DEFAULT_QUICK_SETTINGS, ...values.quick, ...quick } } : {}),
         decision: {
           source: source ?? values.decision.source,
           consent: consent ?? values.decision.consent,

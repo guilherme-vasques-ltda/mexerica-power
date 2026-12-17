@@ -11,6 +11,7 @@ import { reuseField } from './jev-view.ts'
 import { JevSource } from './JevSource'
 import { LiveSettings } from './LiveSettings'
 import { ProtectedApps } from './ProtectedApps'
+import { QuickSettings } from './QuickSettings'
 import { ShortcutKeys, ShortcutRecorder } from './ShortcutRecorder'
 
 import type {
@@ -278,6 +279,8 @@ export function SkybergaSettings({
           return result.saved
         }}
       />
+      <div id="skyberga-quick" />
+      <QuickSettings settings={settings} disabled={off} onSave={save} />
     </div>
   )
 }

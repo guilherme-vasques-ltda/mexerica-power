@@ -2,7 +2,13 @@
 import { spawn } from 'node:child_process'
 import { basename, isAbsolute, join } from 'node:path'
 import { isDirectSource, jevKeyAccount } from './decision-http.ts'
-import { isProtectedApp, isSettingsState, keyStatusFields, reuseFields } from './settings-wire.ts'
+import {
+  DEFAULT_QUICK_SETTINGS,
+  isProtectedApp,
+  isSettingsState,
+  keyStatusFields,
+  reuseFields,
+} from './settings-wire.ts'
 import type { ProtectedApp } from '../../../../src/mexerica/skyberga/bridge.ts'
 import type {
   JevKeySource,
@@ -175,6 +181,7 @@ export async function settingsView(
     }),
     liveConfig: values.liveConfig ?? null,
     liveConsent: values.liveConsent === true,
+    quick: { ...DEFAULT_QUICK_SETTINGS, ...values.quick },
     enabled: values.enabled,
     allowAct: values.allowAct,
     listenWhilePointing: values.listenWhilePointing,

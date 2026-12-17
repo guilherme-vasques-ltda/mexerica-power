@@ -3,7 +3,10 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  asksAnyQuickEnable,
+  asksChildQuickEnable,
   canEnableReuse,
+  DEFAULT_QUICK_SETTINGS,
   isSettingsPatch,
   isSettingsState,
   selectedOpenRouterModel,
@@ -27,6 +30,7 @@ const defaults = (): MutableSettings => ({
   shortcuts: { pointAndAsk: 'ctrl+shift', focusHud: 'ctrl+shift+space' },
   decision: { source: 'cloud', consent: false, availability: 'offline' },
   cloudSpend: null,
+  quick: { ...DEFAULT_QUICK_SETTINGS },
 })
 
 export function preferences(dir: string) {
@@ -60,7 +64,11 @@ export function preferences(dir: string) {
           isSettingsState({ ...value, mandatoryApps: [], keySaved: false }) &&
           ![...keyStatusFields, ...liveKeyFields].some((key) => Object.hasOwn(value, key))
         ) {
-          current = { ...defaults(), ...value }
+          current = {
+            ...defaults(),
+            ...value,
+            quick: { ...DEFAULT_QUICK_SETTINGS, ...value.quick },
+          }
           if (current.decision.source === 'openrouter') {
             current.openrouterModel = selectedOpenRouterModel(current)
             current.decision.model = current.openrouterModel
@@ -81,7 +89,14 @@ export function preferences(dir: string) {
       const prev = load(account)
 
       if (!isSettingsPatch(patch)) throw new Error('Invalid settings')
-      const { source = prev.decision.source, consent, shortcuts, liveConsentFor, ...rest } = patch
+      const {
+        source = prev.decision.source,
+        consent,
+        shortcuts,
+        liveConsentFor,
+        quick,
+        ...rest
+      } = patch
 
       if (
         patch.liveConsent === true &&
@@ -89,12 +104,21 @@ export function preferences(dir: string) {
       )
         throw new Error('Live choice changed')
       if (patch.liveConfig && !prev.enabled) throw new Error('Skyberga is disabled')
+      const nextEnabled = patch.enabled ?? prev.enabled
+      const prevQuick = prev.quick ?? { ...DEFAULT_QUICK_SETTINGS }
+      const nextQuickEnabled = quick?.enabled ?? prevQuick.enabled
+
+      if (quick && !nextEnabled && asksAnyQuickEnable(quick))
+        throw new Error('Skyberga is disabled')
+      if (quick && !nextQuickEnabled && asksChildQuickEnable(quick))
+        throw new Error('Skyberga Quick is disabled')
 
       if (!canEnableReuse(prev.decision, patch, status)) throw new Error('Invalid key reuse')
       const openrouterModel = patch.openrouterModel ?? selectedOpenRouterModel(prev)
       const next = {
         ...prev,
         ...rest,
+        quick: { ...prevQuick, ...quick },
         liveConfig: structuredClone(patch.liveConfig ?? prev.liveConfig ?? null),
         liveConsent:
           patch.enabled === false || patch.liveConfig

@@ -1,0 +1,111 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+
+import { afterEach, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+
+const { SkybergaSettings } = await import('./SkybergaSettings')
+const { createMemorySettingsBridge } = await import('./memory-settings.ts')
+const { DEFAULT_QUICK_SETTINGS } = await import('./quick-preferences.ts')
+const { createRoot } = await import('react-dom/client')
+
+type Initial = Parameters<typeof createMemorySettingsBridge>[0]
+
+const mounted: { unmount: () => void }[] = []
+
+afterEach(async () => {
+  for (const root of mounted.splice(0)) await act(() => root.unmount())
+  dom.document.body.innerHTML = ''
+})
+
+const settle = async () => {
+  for (let turn = 0; turn < 8; turn++) await Promise.resolve()
+}
+
+async function mount(initial: Initial = {}) {
+  const bridge = createMemorySettingsBridge(initial)
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  mounted.push(root)
+  await act(async () => {
+    root.render(createElement(SkybergaSettings, { bridge }))
+    await settle()
+  })
+  const toggle = (name: string) =>
+    container.querySelector(`[role="switch"][aria-label="${name}"]`) as unknown as HTMLButtonElement
+  const click = (element: HTMLElement | undefined) =>
+    act(async () => {
+      element?.click()
+      await settle()
+    })
+
+  return { bridge, container, toggle, click }
+}
+
+test('Skyberga Quick flags start off and obey the master switch and parent Quick switch', async () => {
+  const { toggle } = await mount({ enabled: false })
+  const quickMaster = toggle('Enable Skyberga Quick')
+  const draw = toggle('Draw on screen')
+  const instant = toggle('Instant commands')
+  const localVoice = toggle('Local voice only')
+  const verify = toggle('Verify results')
+
+  assert.ok(quickMaster && draw && instant && localVoice && verify)
+  for (const sw of [quickMaster, draw, instant, localVoice, verify]) {
+    assert.equal(sw.getAttribute('aria-checked'), 'false')
+    assert.equal(sw.disabled, true)
+  }
+})
+
+test('turning on Skyberga Quick unlocks child flags, and turning off the master switch disables all of them', async () => {
+  const { bridge, toggle, click } = await mount({
+    enabled: true,
+    quick: { ...DEFAULT_QUICK_SETTINGS },
+  })
+  const quickMaster = toggle('Enable Skyberga Quick')
+
+  assert.equal(quickMaster.disabled, false)
+  assert.equal(toggle('Draw on screen').disabled, true)
+
+  await click(quickMaster)
+  assert.equal(bridge.current().quick?.enabled, true)
+  assert.equal(toggle('Draw on screen').disabled, false)
+
+  await click(toggle('Draw on screen'))
+  await click(toggle('Verify results'))
+  assert.equal(bridge.current().quick?.ink, true)
+  assert.equal(bridge.current().quick?.verify, true)
+  assert.equal(bridge.current().quick?.instant, false)
+
+  // Turning off the master Skyberga switch immediately shows every Quick toggle off and disabled.
+  await click(toggle('Use Skyberga on this Mac'))
+  assert.equal(bridge.current().enabled, false)
+  for (const label of [
+    'Enable Skyberga Quick',
+    'Draw on screen',
+    'Instant commands',
+    'Local voice only',
+    'Verify results',
+  ]) {
+    const sw = toggle(label)
+
+    assert.equal(sw.getAttribute('aria-checked'), 'false', label)
+    assert.equal(sw.disabled, true, label)
+  }
+})

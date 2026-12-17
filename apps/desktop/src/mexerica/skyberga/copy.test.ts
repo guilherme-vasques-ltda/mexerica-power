@@ -3,6 +3,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 
+import { LOCALES } from '../../i18n/languages.ts'
+
+import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { sky, SKY_PT_BR, skyCount } from './copy.ts'
 
 const here = import.meta.dirname
@@ -26,6 +29,29 @@ test('the text falls back to English, fills placeholders and picks the plural', 
   assert.equal(skyCount(3, '1 part covered.', '{n} parts covered.', 'pt-BR'), '3 trechos cobertos.')
   // Outside the browser the app reads as English.
   assert.equal(sky('Stop'), 'Stop')
+})
+
+test('Quick settings strings exist in all 10 app locales with matching placeholders', () => {
+  const nonEnglish = LOCALES.map((item) => item.code).filter((code) => code !== 'en')
+  const quickKeys = Object.keys(QUICK_PT_BR) as (keyof typeof QUICK_PT_BR)[]
+
+  assert.equal(LOCALES.length, 10)
+  for (const code of nonEnglish) {
+    const table = QUICK_LOCALES[code]
+
+    assert.ok(table, `Missing Quick locale table for ${code}`)
+    for (const key of quickKeys) {
+      const value = table[key]
+
+      assert.ok(typeof value === 'string' && value.trim().length > 0, `${code}: ${key}`)
+      assert.deepEqual(placeholders(value), placeholders(key), `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), value)
+      assert.doesNotMatch(value, /\bmcp__/i, `${code}: ${key}`)
+    }
+  }
+  assert.equal(sky('Skyberga Quick', undefined, 'en'), 'Skyberga Quick')
+  assert.equal(sky('Skyberga Quick', undefined, 'pt-BR'), 'Skyberga Rápido')
+  assert.equal(sky('Skyberga Quick', undefined, 'ja'), 'Skyberga クイック')
 })
 
 // The app's own i18n test reads every source file for `t(`: a literal there must exist in all

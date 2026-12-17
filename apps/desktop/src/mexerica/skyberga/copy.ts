@@ -8,9 +8,13 @@ import { englishText, fillText } from '../../i18n/languages.ts'
 import { HUD_PT_BR } from './copy.hud.ts'
 import { LIVE_PT_BR } from './copy.live.ts'
 import { POINT_PT_BR } from './copy.point.ts'
+import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { SETTINGS_PT_BR } from './copy.settings.ts'
 import { V12_PT_BR } from './copy.v12.ts'
 import { V13_PT_BR } from './copy.v13.ts'
+
+import type { Locale } from '../../i18n/languages.ts'
+import type { QuickKey } from './copy.quick.ts'
 
 export const SKY_PT_BR = {
   ...HUD_PT_BR,
@@ -19,16 +23,22 @@ export const SKY_PT_BR = {
   ...V12_PT_BR,
   ...V13_PT_BR,
   ...LIVE_PT_BR,
+  ...QUICK_PT_BR,
 }
 
 export type SkyKey = keyof typeof SKY_PT_BR
-export type SkyLanguage = 'en' | 'pt-BR'
+export type SkyLanguage = Locale
 export type SkyVars = Record<string, string | number>
 
-/** Portuguese for the Brazilian locale, English for every other one. */
-export const skyLanguage = (): SkyLanguage => (locale === 'pt-BR' ? 'pt-BR' : 'en')
+/** Active app locale. Quick strings translate in all 10 locales; legacy keys fall back to en/pt-BR. */
+export const skyLanguage = (): SkyLanguage => locale
 
 export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLanguage()): string {
+  if (language === 'en') return fillText(englishText(key), vars)
+  const quickTable = QUICK_LOCALES[language]
+
+  if (Object.hasOwn(quickTable, key)) return fillText(quickTable[key as QuickKey], vars)
+
   return fillText(language === 'pt-BR' ? SKY_PT_BR[key] : englishText(key), vars)
 }
 
