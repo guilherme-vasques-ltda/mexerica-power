@@ -1,7 +1,7 @@
 import clsx from 'clsx'
-import { Check, Pause, Webhook, X } from 'lucide-react'
+import { Check, Pause, Repeat, Webhook, X } from 'lucide-react'
 
-import type { CalendarOccurrence } from './calendarData'
+import type { CalendarEvent } from './calendarData'
 
 const icons = { started: Check, missed: X, paused: Pause, webhook: Webhook, scheduled: undefined }
 const colors = {
@@ -12,12 +12,17 @@ const colors = {
   scheduled: '',
 }
 
-export function StatusMark({ status }: { status: CalendarOccurrence['status'] }) {
-  const Icon = icons[status]
+/** A loop's check carries the loop mark; an automation's run, its status. */
+export function StatusMark({ status, loop }: { status: CalendarEvent['status']; loop?: boolean }) {
+  const Icon = loop ? Repeat : icons[status]
 
   return (
     Icon && (
-      <Icon aria-hidden strokeWidth={2.5} className={clsx('size-3 shrink-0', colors[status])} />
+      <Icon
+        aria-hidden
+        strokeWidth={2.5}
+        className={clsx('size-3 shrink-0', loop ? 'text-secondary' : colors[status])}
+      />
     )
   )
 }

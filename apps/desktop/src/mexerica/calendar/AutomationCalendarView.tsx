@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { CalendarDays, Clock3, PanelLeftClose, PanelLeftOpen, Repeat } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
@@ -8,29 +8,29 @@ import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { isBotRow, useAgentAvatarPicks } from '../../lib/agentAvatarChoices'
-import { addDays, dayKey } from '../../views/triggers/calendar/model'
+import { addDays } from '../../views/triggers/calendar/model'
 import { viewerTimeZone, zoneLabel } from '../../views/triggers/cronTime'
 import { LoopsPanel } from '../loops/LoopsPanel'
 import { loopsSupportedQuery } from '../loops/queries'
 
-import { calendarOccurrences, calendarQuery } from './calendarData'
+import { calendarQuery, eventName, eventSessionId, isLoopEvent } from './calendarData'
 import { CalendarEmpty } from './CalendarEmpty'
 import { calendarDays, shiftCalendarPeriod } from './calendarPeriod'
 import { CalendarPeriod } from './CalendarPeriodView'
 import {
-  calendarSources,
   readHiddenSources,
   readPanelHidden,
   writeHiddenSources,
   writePanelHidden,
 } from './calendarSources'
+import { LoopCheckDetails } from './LoopCheckDetails'
 import { MiniMonth } from './MiniMonth'
 import { OccurrenceDetails } from './OccurrenceDetails'
 import { SourceFilters } from './SourceFilters'
+import { useCalendarEvents } from './useCalendarEvents'
 
-import type { CalendarOccurrence } from './calendarData'
 import type { ScheduleViewMode } from '../../views/triggers/calendar/model'
+import type { CalendarEvent } from './calendarData'
 import type { KeyboardEvent, ReactNode } from 'react'
 
 export function AutomationCalendarView({
@@ -57,7 +57,6 @@ export function AutomationCalendarView({
     [clock, query.dataUpdatedAt],
   )
   const { data: conversations } = useAgentSessions(teamId)
-  const picks = useAgentAvatarPicks()
   const timeZone = viewerTimeZone()
   const days = useMemo(() => calendarDays(mode, day), [mode, day])
   const sessions = useMemo(
@@ -70,34 +69,8 @@ export function AutomationCalendarView({
     [conversations, teamId],
   )
   const triggers = useMemo(() => query.data ?? [], [query.data])
-  const { sources, sourceOf, colorOf } = useMemo(
-    () => calendarSources(triggers, sessions, (row) => isBotRow(row, picks.get(row.sessionId))),
-    [triggers, sessions, picks],
-  )
-  const shownTriggers = useMemo(
-    () => triggers.filter((trigger) => !hidden.has(sourceOf(trigger))),
-    [triggers, hidden, sourceOf],
-  )
-  const [events, hiddenCount] = useMemo(() => {
-    const byDay = new Map<string, CalendarOccurrence[]>()
-    let filteredOut = 0
-
-    for (const date of days) {
-      if (mode === 'month' && date.getMonth() !== day.getMonth()) continue
-      const all = calendarOccurrences(triggers, date, addDays(date, 1), now, colorOf)
-      const rows = all.filter((row) => !hidden.has(sourceOf(row.trigger)))
-
-      filteredOut += all.length - rows.length
-      if (rows.length) byDay.set(dayKey(date), rows)
-    }
-
-    return [byDay, filteredOut] as const
-  }, [days, day, mode, triggers, now, sourceOf, colorOf, hidden])
-  const marked = useCallback(
-    (start: Date, end: Date) =>
-      new Set(calendarOccurrences(shownTriggers, start, end, now).map((row) => dayKey(row.start))),
-    [shownTriggers, now],
-  )
+  const { sources, events, hiddenCount, marked, layers, hiddenLayers, changeLayers } =
+    useCalendarEvents({ teamId, userId, loopsOn, triggers, sessions, days, day, mode, now, hidden })
   const detail =
     query.isError || !detailKey
       ? undefined
@@ -107,7 +80,7 @@ export function AutomationCalendarView({
     if (query.error) toast.apiError(t('Could not load automations'), query.error)
   }, [query.error])
 
-  const target = (row: CalendarOccurrence) => sessions.get(row.trigger.targetSessionId ?? '')
+  const target = (row: CalendarEvent) => sessions.get(eventSessionId(row) ?? '')
 
   function selectDay(next: Date) {
     setDay(next)
@@ -151,7 +124,10 @@ export function AutomationCalendarView({
         automations={triggers.length}
         hiddenCount={hiddenCount}
         mode={mode}
-        showAll={() => changeHidden(new Set())}
+        showAll={() => {
+          changeHidden(new Set())
+          changeLayers(new Set())
+        }}
       />
     ) : undefined
   let notice: ReactNode
@@ -248,7 +224,14 @@ export function AutomationCalendarView({
                 onSelect={selectDay}
                 onToday={goToday}
               />
-              <SourceFilters sources={sources} hidden={hidden} onChange={changeHidden} />
+              <SourceFilters
+                sources={sources}
+                hidden={hidden}
+                onChange={changeHidden}
+                layers={layers}
+                hiddenLayers={hiddenLayers}
+                onLayers={changeLayers}
+              />
             </aside>
           )}
           <CalendarPeriod
@@ -278,9 +261,20 @@ export function AutomationCalendarView({
       <Modal
         open={Boolean(detail)}
         onClose={() => setDetailKey(null)}
-        title={detail?.trigger.name ?? t('Details')}
+        title={detail ? eventName(detail) : t('Details')}
       >
-        {detail && (
+        {detail && isLoopEvent(detail) && (
+          <LoopCheckDetails
+            row={detail}
+            teamId={teamId}
+            userId={userId}
+            timeZone={timeZone}
+            bot={target(detail)?.title}
+            onOpenConversation={onOpenConversation}
+            onDone={() => setDetailKey(null)}
+          />
+        )}
+        {detail && !isLoopEvent(detail) && (
           <OccurrenceDetails
             row={detail}
             teamId={teamId}

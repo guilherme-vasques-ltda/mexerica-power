@@ -10,11 +10,20 @@ import {
   sameDay,
 } from '../../views/triggers/calendar/model'
 
-import { dayFormat, dayLabel, isRecord, occurrenceLabel, statusLabels } from './calendarData'
+import {
+  dayFormat,
+  dayLabel,
+  eventName,
+  isLoopEvent,
+  isRecord,
+  loopCheckLabel,
+  occurrenceLabel,
+  statusLabels,
+} from './calendarData'
 import { BLOCK_HEIGHT, timeGrid } from './calendarPeriod'
 import { StatusMark } from './StatusMark'
 
-import type { CalendarOccurrence } from './calendarData'
+import type { CalendarEvent } from './calendarData'
 import type { ReactNode } from 'react'
 
 const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' })
@@ -30,8 +39,8 @@ export function CalendarTimeGrid({
 }: {
   days: Date[]
   now: Date
-  events: Map<string, CalendarOccurrence[]>
-  botName: (row: CalendarOccurrence) => string | undefined
+  events: Map<string, CalendarEvent[]>
+  botName: (row: CalendarEvent) => string | undefined
   openDay: (date: Date) => void
   openOccurrence: (key: string) => void
   empty?: ReactNode
@@ -191,7 +200,7 @@ function Occurrence({
   single,
   openOccurrence,
 }: {
-  row: CalendarOccurrence
+  row: CalendarEvent
   top: number
   bot?: string
   single: boolean
@@ -242,7 +251,7 @@ function Occurrence({
               past || paused ? 'font-medium text-secondary' : 'font-semibold text-primary',
             )}
           >
-            {row.trigger.name}
+            {eventName(row)}
           </strong>
           <time
             dateTime={row.start.toISOString()}
@@ -250,13 +259,17 @@ function Occurrence({
           >
             {time}
           </time>
-          <StatusMark status={row.status} />
+          <StatusMark status={row.status} loop={isLoopEvent(row)} />
         </span>
         <span
           aria-hidden
           className={clsx('truncate text-secondary', !single && 'hidden @2xl:block')}
         >
-          {[bot ?? t('Unknown destination'), time, single && statusLabels[row.status]]
+          {[
+            bot ?? t('Unknown destination'),
+            time,
+            single && (isLoopEvent(row) ? loopCheckLabel(row) : statusLabels[row.status]),
+          ]
             .filter(Boolean)
             .join(' · ')}
         </span>

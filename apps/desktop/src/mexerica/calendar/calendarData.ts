@@ -7,6 +7,7 @@ import { formatEventTime } from '../../views/triggers/calendar/model.ts'
 import { buildScheduleEvents } from '../../views/triggers/calendar/occurrences.ts'
 
 import type { AgentTrigger, AgentTriggerRunAnomaly } from '../../api/agent-trigger-types.ts'
+import type { LoopOccurrence } from './calendarLoops.ts'
 
 export const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'full' })
 
@@ -37,6 +38,22 @@ export type CalendarOccurrence = {
   /** MEP-781: on a missed run from the server's history; absent on a bare `missedRunAt`. */
   anomaly?: Pick<AgentTriggerRunAnomaly, 'kind' | 'reason'>
 }
+
+/** Anything the grid places: an automation's run or, with Loops on, a loop's next check. */
+export type CalendarEvent = CalendarOccurrence | LoopOccurrence
+
+export const isLoopEvent = (row: CalendarEvent): row is LoopOccurrence => 'loop' in row
+
+export const eventName = (row: CalendarEvent) =>
+  isLoopEvent(row) ? row.loop.reason : row.trigger.name
+
+/** Where the event lands: the automation's destination or the loop's conversation. */
+export const eventSessionId = (row: CalendarEvent) =>
+  isLoopEvent(row) ? row.loop.sessionId : row.trigger.targetSessionId
+
+/** Merges a day's events in time order, then by name. */
+export const byStart = (a: CalendarEvent, b: CalendarEvent) =>
+  a.start.getTime() - b.start.getTime() || eventName(a).localeCompare(eventName(b))
 
 type Recorded = Pick<CalendarOccurrence, 'key' | 'status' | 'anomaly'> & { at: string }
 
@@ -110,9 +127,7 @@ export function calendarOccurrences(
     }
   }
 
-  return rows.sort(
-    (a, b) => a.start.getTime() - b.start.getTime() || a.trigger.name.localeCompare(b.trigger.name),
-  )
+  return rows.sort(byStart)
 }
 
 export const statusLabels: Record<Status, string> = {
@@ -124,8 +139,8 @@ export const statusLabels: Record<Status, string> = {
 }
 
 /** Why a missed run went wrong, as far as the server knows; undefined for other statuses. */
-export function anomalyReasonLabel(row: CalendarOccurrence): string | undefined {
-  if (row.status !== 'missed') return undefined
+export function anomalyReasonLabel(row: CalendarEvent): string | undefined {
+  if (isLoopEvent(row) || row.status !== 'missed') return undefined
   if (row.anomaly?.reason === 'did-not-run') return t('Did not start')
   if (row.anomaly?.reason === 'cut-off-after-tools')
     return t('Stopped after using tools. Check what it did before running it again.')
@@ -133,17 +148,23 @@ export function anomalyReasonLabel(row: CalendarOccurrence): string | undefined 
   return t('Reason not recorded')
 }
 
-export const isRecord = (row: CalendarOccurrence) =>
+export const isRecord = (row: CalendarEvent) =>
   row.status !== 'scheduled' && row.status !== 'paused'
 
-export function occurrenceLabel(row: CalendarOccurrence, bot?: string) {
+/** "Loop check 2 of 10": the check this event is, counting the ones already made. */
+export const loopCheckLabel = (row: LoopOccurrence) =>
+  t('Loop check {count} of {max}', { count: row.loop.checks + 1, max: row.loop.maxChecks })
+
+export function occurrenceLabel(row: CalendarEvent, bot?: string) {
+  const loop = isLoopEvent(row)
+
   return [
     dayFormat.format(row.start),
     formatEventTime(row.start),
-    row.trigger.name,
+    eventName(row),
     bot,
-    statusLabels[row.status],
-    row.anomaly?.kind === 'manual' && t('Manual run'),
+    loop ? loopCheckLabel(row) : statusLabels[row.status],
+    !loop && row.anomaly?.kind === 'manual' && t('Manual run'),
     anomalyReasonLabel(row),
   ]
     .filter(Boolean)

@@ -9,10 +9,17 @@ import {
   sameDay,
 } from '../../views/triggers/calendar/model'
 
-import { dayFormat, dayLabel, isRecord, occurrenceLabel } from './calendarData'
+import {
+  dayFormat,
+  dayLabel,
+  eventName,
+  isLoopEvent,
+  isRecord,
+  occurrenceLabel,
+} from './calendarData'
 import { StatusMark } from './StatusMark'
 
-import type { CalendarOccurrence } from './calendarData'
+import type { CalendarEvent } from './calendarData'
 import type { ReactNode } from 'react'
 
 const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' })
@@ -21,8 +28,8 @@ type Props = {
   days: Date[]
   day: Date
   now: Date
-  events: Map<string, CalendarOccurrence[]>
-  botName: (row: CalendarOccurrence) => string | undefined
+  events: Map<string, CalendarEvent[]>
+  botName: (row: CalendarEvent) => string | undefined
   openDay: (date: Date) => void
   openOccurrence: (key: string) => void
   empty?: ReactNode
@@ -61,7 +68,7 @@ export function CalendarMonth({ days, events, empty, ...cell }: Props) {
   )
 }
 
-function Dot({ row }: { row: CalendarOccurrence }) {
+function Dot({ row }: { row: CalendarEvent }) {
   return (
     <span
       aria-hidden
@@ -85,7 +92,7 @@ function MonthCell({
   openOccurrence,
 }: Omit<Props, 'days' | 'events' | 'empty'> & {
   date: Date
-  rows: CalendarOccurrence[]
+  rows: CalendarEvent[]
   lastColumn: boolean
 }) {
   const count = rows.length
@@ -159,9 +166,9 @@ function MonthCell({
                       row.status === 'scheduled' ? 'font-medium text-primary' : 'text-secondary',
                     )}
                   >
-                    {row.trigger.name}
+                    {eventName(row)}
                   </span>
-                  <StatusMark status={row.status} />
+                  <StatusMark status={row.status} loop={isLoopEvent(row)} />
                 </BaseButton>
               </li>
             )
