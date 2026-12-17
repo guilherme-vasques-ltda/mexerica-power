@@ -55,6 +55,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.mongo.test.ts
   - id: openwiki-source-9ba5038e13d1bd3cc22d24b6
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.ts
+  - id: openwiki-source-d6a2f5e5b3ccd27a7699d5b6
+    resource: repo://apps/backend/src/mexerica/berga/memory.ts
   - id: openwiki-source-0f754ca49103d5deca3c1f2f
     resource: repo://apps/backend/src/mexerica/language-prompt.test.ts
   - id: openwiki-source-e4c4afca0f394c6815c26743
@@ -71,6 +73,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/notebooks/take-home.mongo.test.ts
   - id: openwiki-source-ca27b34fc2a0394ec59135ae
     resource: repo://apps/backend/src/mexerica/notebooks/take-home.ts
+  - id: openwiki-source-240434bb9e33ccbdc59e3509
+    resource: repo://apps/backend/src/mexerica/personal-areas-tools/gate.ts
+  - id: openwiki-source-fbc926730c68c8287727fcd4
+    resource: repo://apps/backend/src/mexerica/personal-areas-tools/index.ts
   - id: openwiki-source-91fedd9a1ef84d695ab3fa4b
     resource: repo://apps/backend/src/mexerica/plugins/overview.test.ts
   - id: openwiki-source-2ecca034bbe3fc59d01d3762
@@ -391,6 +397,14 @@ Deleting unreadable notes by key cannot target the current key. The server
 commits the deletion and its record together, keeping the last 20 records
 with the time, key identifier and count, never the note text. A request that
 deletes nothing creates no record.
+
+### Berga and personal areas
+
+Berga and Bots can use the person's own tasks, people and notes, and read and
+save their own personal memories. The tools are listed only when the person's
+area is on, and they are checked again on each call. Access is limited to the
+signed-in owner's records; team data is not returned, and a search reads only
+personal memory.
 
 ## Berga operational rules
 

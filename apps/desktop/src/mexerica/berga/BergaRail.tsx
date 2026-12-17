@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { TowerControl } from 'lucide-react'
 
 import { StatusDot } from '../../components/ui/status-dot'
 import { t } from '../../i18n'
@@ -10,23 +9,12 @@ import { RailButton } from '../shell/RailButton'
 import { briefQuery } from './queries'
 import { useComputersOpener } from './shell'
 
-function towerLabel(urgent: boolean, focus: boolean, suggestion: boolean) {
-  if (urgent) return t('Control tower: an urgent notice')
-  if (focus) return t('Control tower: focus on')
-  if (suggestion) return t('Control tower: automatic approval suggested')
-
-  return t('Control tower')
-}
-
 export type BergaRailProps = {
   teamId: string
   userId: string
-  /** The Control tower is the page shown. */
-  towerActive: boolean
   /** The Bots list is the page shown. */
   botsActive?: boolean
   onOpenBots: () => void
-  onOpenTower: () => void
   onOpenComputers?: () => void
   /** A notice may interrupt now. */
   urgent?: boolean
@@ -36,16 +24,15 @@ export type BergaRailProps = {
 
 /**
  * The top of the rail where BERGA is offered: the Mexerica symbol, which opens the Bots list in
- * place of the Bots tab, a line, then the Control tower where that tab was. BERGA's conversation
- * opens from its card at the top of the Bots list (`BergaRow`).
+ * place of the Bots tab, then a line. The Control tower lives in BERGA's chat (`TowerSide`), and
+ * its notices still mark the symbol here. BERGA's conversation opens from its card at the top of
+ * the Bots list (`BergaRow`).
  */
 export function BergaRail({
   teamId,
   userId,
-  towerActive,
   botsActive = false,
   onOpenBots,
-  onOpenTower,
   onOpenComputers,
   urgent = false,
   focus = false,
@@ -59,7 +46,7 @@ export function BergaRail({
     },
     queryClient,
   )
-  const suggestion = brief.data === true && !brief.isError && !towerActive && !focus
+  const suggestion = brief.data === true && !brief.isError && !focus
 
   useComputersOpener(onOpenComputers)
 
@@ -70,11 +57,6 @@ export function BergaRail({
         aria-pressed={botsActive}
         onClick={onOpenBots}
         icon={<img src={BRAND_SYMBOL} alt="" className="size-7 object-contain" />}
-      />
-      <div aria-hidden className="mx-auto my-0.5 h-px w-6 bg-line-control/60" />
-      <RailButton
-        label={towerLabel(urgent, focus, suggestion)}
-        icon={<TowerControl strokeWidth={1.8} aria-hidden />}
         badge={
           urgent || suggestion ? (
             <StatusDot
@@ -84,9 +66,8 @@ export function BergaRail({
             />
           ) : undefined
         }
-        aria-pressed={towerActive}
-        onClick={onOpenTower}
       />
+      <div aria-hidden className="mx-auto my-0.5 h-px w-6 bg-line-control/60" />
     </div>
   )
 }

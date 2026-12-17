@@ -420,7 +420,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:632d2fbeff0bb49827a381483828644c77ff1bd46f180c0c75a20704d0270e39"
+          "version": "repo-file-v1:sha256:efa17008e4246286da80ccee57bdacdbe0b68eb75dfbea62cf82104a493b14bc"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts",
@@ -768,11 +768,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/channels/failedReplyReason.ts",
-          "version": "repo-file-v1:sha256:6d73f4e8f98637ce2fdfdd3ea8f36b309114abe573a8b8218a41dd2de9a95ee5"
+          "version": "repo-file-v1:sha256:cc85801170a1505e5aef2a077f5081e5d0a62150ef2df95634d29526cdac0136"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:632d2fbeff0bb49827a381483828644c77ff1bd46f180c0c75a20704d0270e39"
+          "version": "repo-file-v1:sha256:efa17008e4246286da80ccee57bdacdbe0b68eb75dfbea62cf82104a493b14bc"
         }
       ]
     },
