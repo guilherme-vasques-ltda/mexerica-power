@@ -1,12 +1,15 @@
 // MEP-1018: what a move to another machine keeps. Only the history moves (see
 // conversation-runtime-move.ts); here, whether the conversation's project folder exists on the
-// destination, so it goes along, and whether that machine is above its RAM limit, so the move
-// is refused before it starts nothing there.
+// destination, so it goes along, and that machine's RAM against its limit, for the dialog. The
+// refusal itself is in moveConversationRuntime, which every move goes through. Nothing about the
+// destination is read before the conversation's owner is shown to have use of it.
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { readLocalFile } from '@/lib/claude-code-preview/runtime-file'
+import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalog'
+import { AppError } from '@/lib/errors'
 
-import { assertMachineMemoryRoom, machineMemoryState } from '../machine-memory/admission'
+import { machineMemoryState } from '../machine-memory/admission'
 
 import type { MachineMemoryState } from '../machine-memory/admission'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -26,6 +29,21 @@ export type DestinationDeps = {
   ask?: Ask
   supports?: Supports
   memory?: typeof machineMemoryState
+  requireTarget?: (teamId: string, runtimeId: string, userId: string) => Promise<unknown>
+}
+
+type Moving = Pick<AgentConversation, 'workspace' | 'teamId' | 'userId'>
+
+/** Only the conversation's owner moves it, and only onto an agent they may use. */
+export async function authorizeDestination(
+  conversation: Moving,
+  targetId: string,
+  actorId: string,
+  deps: DestinationDeps = {},
+): Promise<void> {
+  if (!conversation.teamId || conversation.userId !== actorId)
+    throw new AppError(403, 'conversation_read_only', 'Only the conversation owner can move it.')
+  await (deps.requireTarget ?? requireRuntimeInstance)(conversation.teamId, targetId, actorId)
 }
 
 const FOLDER_TIMEOUT_MS = 5_000
@@ -74,11 +92,12 @@ function folderAnswer(answer: string | null): FolderStatus {
 }
 
 export async function moveDestination(
-  conversation: Pick<AgentConversation, 'workspace' | 'teamId'>,
+  conversation: Moving,
   targetId: string,
   actorId: string,
   deps: DestinationDeps = {},
 ): Promise<MoveDestination> {
+  await authorizeDestination(conversation, targetId, actorId, deps)
   const [memory, folder] = await Promise.all([
     (deps.memory ?? machineMemoryState)(targetId),
     destinationFolder(conversation, targetId, actorId, deps),
@@ -87,8 +106,21 @@ export async function moveDestination(
   return { memory, folder }
 }
 
-/** A move starts the conversation over on the destination, so its RAM limit applies there. */
-export const assertDestinationRoom = (targetId: string) => assertMachineMemoryRoom(targetId)
+/** The project folder the moved conversation keeps, once the move is authorized. */
+export async function movedWorkspace(
+  conversation: Moving,
+  targetId: string,
+  actorId: string,
+  deps: DestinationDeps = {},
+): Promise<NonNullable<AgentConversation['workspace']> | undefined> {
+  await authorizeDestination(conversation, targetId, actorId, deps)
+
+  return carriedWorkspace(
+    conversation,
+    await destinationFolder(conversation, targetId, actorId, deps),
+    targetId,
+  )
+}
 
 /** The folder setting the moved conversation keeps: only one the destination has. */
 export function carriedWorkspace(

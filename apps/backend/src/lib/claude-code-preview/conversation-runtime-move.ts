@@ -9,6 +9,7 @@ import { deliverWaitingAnswers, wakeWhereReplyFailed } from '@/lib/agent/deliver
 import { claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { AppError } from '@/lib/errors'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
+import { assertMachineMemoryRoom } from '@/mexerica/machine-memory/admission'
 
 import { sessionsByConversation } from './agent-chat-registry'
 import { lastFailedPrompt, resendFailedPrompt } from './failed-turn-retry'
@@ -57,6 +58,8 @@ export async function moveConversationRuntime(
   // behind, since every conversation on a runtime shares its /workspace.
   if (conversation.runtimeId === target.id)
     return { runtimeId: target.id, runtimeLabel: target.label, agentRuntime: target.provider }
+  // Mexerica (MEP-1018): no move, by a person, a Task or a fallback, onto a machine above its RAM limit.
+  await assertMachineMemoryRoom(target.id)
   const endpoints: TeamRuntimeEndpoint[] = []
   const development = developmentRuntimeEndpoint(target.provider)
 

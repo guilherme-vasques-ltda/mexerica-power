@@ -7,12 +7,7 @@ import { addTeamUse } from '@/lib/agent/devices/device-grants'
 import { moveConversationRuntime } from '@/lib/claude-code-preview/conversation-runtime-move'
 import { AppError } from '@/lib/errors'
 import { requestClient } from '@/lib/request-origin'
-import {
-  assertDestinationRoom,
-  carriedWorkspace,
-  destinationFolder,
-  moveDestination,
-} from '@/mexerica/conversation-move/destination'
+import { moveDestination, movedWorkspace } from '@/mexerica/conversation-move/destination'
 
 import { buildConversationOwnerMap } from './conversation-view'
 import { agent } from './router'
@@ -48,6 +43,9 @@ function participantsLosingReply(
 agent.get('/conversations/:sessionId/runtime-move', async (c) => {
   const runtimeId = z.string().min(1).max(200).parse(c.req.query('runtimeId'))
   const { conversation, userId } = await ownedConversation(c)
+  // Mexerica (MEP-1018): only the owner, with use of the destination, sees the preview; then that
+  // machine's RAM and whether the project folder exists there.
+  const destination = await moveDestination(conversation, runtimeId, userId)
   const gap = await participantsLosingReply(conversation, userId, runtimeId)
   const names = await buildConversationOwnerMap(conversation.teamId, gap?.needing ?? [])
 
@@ -55,10 +53,7 @@ agent.get('/conversations/:sessionId/runtime-move', async (c) => {
     computer: gap?.computer ? { deviceId: gap.computer.deviceId, label: gap.computer.label } : null,
     losing: (gap?.needing ?? []).map((id) => ({ id, name: names.get(id)?.name ?? 'Unknown user' })),
     canGrant: gap?.canGrant ?? false,
-    // Mexerica (MEP-1018): the destination's RAM and whether the project folder exists there.
-    ...(conversation.userId === userId
-      ? await moveDestination(conversation, runtimeId, userId)
-      : { memory: null, folder: null }),
+    ...destination,
   })
 })
 
@@ -88,15 +83,10 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
       'Only the owner or a manager of that computer can give teammates use of it.',
       { userIds: gap.needing },
     )
-  // Mexerica (MEP-1018): no move onto a machine above its RAM limit; the folder goes where it exists.
-  if (conversation.userId === userId && conversation.runtimeId !== body.runtimeId)
-    await assertDestinationRoom(body.runtimeId)
-  const folder =
-    conversation.userId === userId
-      ? await destinationFolder(conversation, body.runtimeId, userId)
-      : null
+  // Mexerica (MEP-1018): the project folder goes along where the destination has it.
+  const workspace = await movedWorkspace(conversation, body.runtimeId, userId)
   const moved = await moveConversationRuntime(conversation, body.runtimeId, userId, {
-    workspace: carriedWorkspace(conversation, folder, body.runtimeId),
+    workspace,
     by: {
       actorId: userId,
       via: 'runtime_move',

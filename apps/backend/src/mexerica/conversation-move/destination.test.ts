@@ -2,14 +2,17 @@ import { describe, expect, test } from 'bun:test'
 
 import { machineMemoryState } from '../machine-memory/admission'
 
-import { carriedWorkspace, destinationFolder, moveDestination } from './destination'
+import { AppError } from '@/lib/errors'
+
+import { carriedWorkspace, destinationFolder, moveDestination, movedWorkspace } from './destination'
 
 const GB = 1024 ** 3
 const path = '/Users/dev/project'
 const source = 'local_user-1_device-1'
 const target = 'local_user-1_device-2'
 const workspace = { kind: 'folder' as const, path, runtimeId: source }
-const conversation = { teamId: 'team-1', workspace }
+const conversation = { teamId: 'team-1', userId: 'user-1', workspace }
+const allowed = { requireTarget: async () => {} }
 
 const answering = (reply: string) => ({
   supports: async () => true,
@@ -136,6 +139,7 @@ describe('moveDestination', () => {
 
   test('a destination above its RAM limit is blocked', async () => {
     const result = await moveDestination(conversation, target, 'user-1', {
+      ...allowed,
       ...answering('{"exists":true}'),
       memory: (runtimeId) => machineMemoryState(runtimeId, reading(15.2)),
     })
@@ -168,5 +172,72 @@ describe('moveDestination', () => {
       })),
     ).toBeNull()
     expect(await machineMemoryState('cloud-runtime', reading(15))).toBeNull()
+  })
+})
+
+describe('authorization before anything about the destination is read', () => {
+  const probes = () => {
+    const seen: string[] = []
+
+    return {
+      seen,
+      deps: {
+        supports: async () => {
+          seen.push('presence')
+
+          return true
+        },
+        ask: async () => {
+          seen.push('folder')
+
+          return '{"exists":true}'
+        },
+        memory: async () => {
+          seen.push('memory')
+
+          return null
+        },
+      },
+    }
+  }
+
+  test('a reader who does not own the conversation gets no preview and probes nothing', async () => {
+    const { seen, deps } = probes()
+    const refused = await moveDestination(conversation, target, 'reader', {
+      ...deps,
+      requireTarget: async () => {
+        seen.push('target')
+      },
+    }).catch((error: unknown) => error)
+
+    expect((refused as AppError).code).toBe('conversation_read_only')
+    expect(seen).toEqual([])
+  })
+
+  test('a destination the owner may not use is refused before any probe', async () => {
+    const { seen, deps } = probes()
+    const notYours = async () => {
+      throw new AppError(404, 'runtime_not_found', 'Runtime not found')
+    }
+
+    for (const call of [moveDestination, movedWorkspace]) {
+      const refused = await call(conversation, target, 'user-1', {
+        ...deps,
+        requireTarget: notYours,
+      }).catch((error: unknown) => error)
+
+      expect((refused as AppError).code).toBe('runtime_not_found')
+    }
+    expect(seen).toEqual([])
+  })
+
+  test('an authorized move asks about the folder and keeps it where it exists', async () => {
+    const { seen, deps } = probes()
+
+    expect(await movedWorkspace(conversation, target, 'user-1', { ...deps, ...allowed })).toEqual({
+      ...workspace,
+      runtimeId: target,
+    })
+    expect(seen).toEqual(['presence', 'folder'])
   })
 })
