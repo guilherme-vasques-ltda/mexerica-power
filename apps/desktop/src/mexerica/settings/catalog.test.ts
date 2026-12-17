@@ -85,7 +85,8 @@ test('what moved: preferences into You, AI for Bots with voice, the computers to
   assert.equal(groupOf('account.voice'), 'AI and voice')
   assert.equal(groupOf('device.localExec'), 'Computers')
   assert.equal(groupOf('workspace.computers'), 'Computers')
-  assert.equal(groupOf(CONNECTORS_SECTION), 'Connections')
+  assert.equal(groupOf(CONNECTORS_SECTION), undefined, 'Connectors open from the sidebar only')
+  assert.equal(groupOf('workspace.webhooks'), 'Connections')
   assert.equal(groupOf('account.vault'), 'Privacy and security')
   assert.equal(groupOf(APPROVALS_SECTION), 'Bots')
   assert.equal(groupOf(HELP_SECTION), 'Help')
@@ -96,7 +97,7 @@ test("BERGA's sections and Files show only when the server offers them", () => {
 
   for (const key of [APPROVALS_SECTION, FILES_SECTION])
     assert.ok(!none.includes(key), `${key} hidden`)
-  for (const key of [BOTS_SECTION, 'device.connectAi', CONNECTORS_SECTION, HELP_SECTION])
+  for (const key of [BOTS_SECTION, 'device.connectAi', HELP_SECTION])
     assert.ok(none.includes(key), `${key} always there`)
 })
 

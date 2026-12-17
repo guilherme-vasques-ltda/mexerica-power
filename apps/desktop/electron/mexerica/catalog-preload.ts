@@ -6,7 +6,7 @@ export const catalogPreloadApi = {
   mexericaProbeConnector: (args: ConnectorProbe) =>
     ipcRenderer.invoke('mexerica:probeConnector', args),
   atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
-  atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
+  atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string; all?: true }) =>
     ipcRenderer.invoke('atlas:catalogServices', query),
   atlasCatalogConnections: (teamId: string) =>
     ipcRenderer.invoke('atlas:catalogConnections', teamId),

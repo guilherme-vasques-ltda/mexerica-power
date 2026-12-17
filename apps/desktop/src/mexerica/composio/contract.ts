@@ -55,6 +55,8 @@ export type CatalogCapabilities = {
   shareRequests?: true
   teamOwnership?: true
   teamReconnect?: true
+  /** The server keeps the whole catalog and sends it in one list (`?all=1`). */
+  index?: true
 }
 
 export const queryCatalogCards = [
@@ -127,6 +129,7 @@ export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
       : {}),
     ...(mcpQueryProfiles.length ? { mcpQueryProfiles } : {}),
     ...(teamConnections ? { teamConnections: true } : {}),
+    ...(catalog && body?.composioCatalogIndex === 1 ? { index: true } : {}),
     ...(teamConnections && body?.composioShareRequests === 1 ? { shareRequests: true } : {}),
     ...(teamConnections && body?.composioTeamOwnership === 1 ? { teamOwnership: true } : {}),
     ...(teamConnections && body?.composioTeamReconnect === 1 ? { teamReconnect: true } : {}),
