@@ -38,16 +38,16 @@
       "pageVersion": "sha256:29f88eb1156b8993327d3f0cf3e309276daf9940d649a29a905d46532493d173"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
-      "gitHead": "98d9de9557469474872a4bdc62394c37a46b0e02",
-      "pageVersion": "sha256:5b17f1da399659777f595d2a764cef1a78181af27689d08e1e14965a52ea78b4"
+      "gitHead": "bb59b18b112f6678076d4b088b033bbd5a114c83",
+      "pageVersion": "sha256:e994654a093b673c2f62c03c99cf5464995f9cf8282bb7d98d9b023b0d6ee70f"
     },
     "/openwiki/backend/mcp-server.md": {
       "gitHead": "b75c32f928a676c1264084aeef455e06a3c3c176",
       "pageVersion": "sha256:268b460987aa61af43deb37ff783b4b1fb55580885f8ceccbaf24ca6ddf7498b"
     },
     "/openwiki/backend/memory-and-skills.md": {
-      "pageVersion": "sha256:0ee1b2215c546ea02eb532b00e283d82428f638482e6574b92e1d47cdc1277f5",
-      "gitHead": "cf53be54e16226a4f7261a547aa9dd4ff8f7f0cf"
+      "gitHead": "bb59b18b112f6678076d4b088b033bbd5a114c83",
+      "pageVersion": "sha256:0ee1b2215c546ea02eb532b00e283d82428f638482e6574b92e1d47cdc1277f5"
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
       "gitHead": "a6a68219c9ed389a54dcf3a68abdf7519d0b4b2d",
@@ -70,7 +70,7 @@
       "pageVersion": "sha256:974b1777f6ebfed819019f86d75bd76aa41e64621048a25230117f9790d6a39e"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
-      "gitHead": "88c2d9cd541548470daf00a24f9f20550db4ab73",
+      "gitHead": "bb59b18b112f6678076d4b088b033bbd5a114c83",
       "pageVersion": "sha256:fe477eb6e1625c94de7c0ee795fb85c1ac4a0c324197de41a8748ced99f8568c"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
@@ -103,7 +103,7 @@
     },
     "/openwiki/quickstart.md": {
       "pageVersion": "sha256:ea6c4a1642f919276daf76b1755eb3143a0d9726cec4b33bddd9ba6da88e2c64",
-      "gitHead": "98d9de9557469474872a4bdc62394c37a46b0e02"
+      "gitHead": "bb59b18b112f6678076d4b088b033bbd5a114c83"
     },
     "/openwiki/runtime/openab-gateway.md": {
       "pageVersion": "sha256:1d7d32f1bbdeb88b99cd26f96bfa6fde6f6c6d9f67472a09cd1ffa79b4c40456",

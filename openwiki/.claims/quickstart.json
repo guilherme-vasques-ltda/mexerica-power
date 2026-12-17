@@ -56,7 +56,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PluginsPage.tsx",
-          "version": "repo-file-v1:sha256:9be40976b7bee3868cf11036c70649522200bdb0a3a31686dc249b8de5b62508"
+          "version": "repo-file-v1:sha256:d99f7fee5c54da7c0cb7ecdbdaf1819cf6d31b808f977ed421bb8fcd869c4edc"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
