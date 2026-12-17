@@ -5,8 +5,10 @@ description: How the Mexerica backend connects to OpenAB runtimes over the Agent
 tags: [backend, acp, openab, runtime, permissions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-17T19:13:07.210Z
 sources:
+  - id: openwiki-source-ab1dc665c2f20402528853b8
+    resource: repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts
   - id: openwiki-source-b834431503595edd8e94dcba
     resource: repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts
   - id: openwiki-source-f7feb925d0b1730ce7f4520f
@@ -17,6 +19,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts
   - id: openwiki-source-df72dd2fbb6a043bc64bd1ff
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts
+  - id: openwiki-source-3f6f465028a62e71ad6ac61b
+    resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-errors.test.ts
   - id: openwiki-source-e30d1356c65fd22bd34092ab
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-timers.ts
   - id: openwiki-source-6bb1d0392fb1208e27db26a2
@@ -295,6 +299,10 @@ there is no separate team registry of remote URLs and keys. See
 A missing or no-longer-authorized runtime still returns the same not-found
 response. The backend records the refusal category and runtime kind without
 including the team or runtime ID in that diagnostic.
+
+An explicit insufficient-balance refusal calls for replenishing the
+provider account rather than waiting for a temporary limit to reset.
+The normalized notice omits the provider's request ID.
 
 ## Moving a conversation to another runtime
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e7484e54ee6e771174f53a945506d3e2bc9ba5277695faa5c382546c22989e15",
+  "pageVersion": "sha256:1786b399c4f3eb8680736c2ec8f8b8b1d2186f20841a611c023d2acf15217820",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -218,7 +218,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts",
-          "version": "repo-file-v1:sha256:994c5d2492d7dbcbab83773d2b71170c73b4e93dc8852a6a9d041a6c36c11501"
+          "version": "repo-file-v1:sha256:53e60a2d225ad9fd16725cfa7173e0306d08f98dbd498e3aa0e1072c751fe2ad"
         }
       ]
     },
@@ -385,10 +385,24 @@
           "version": "repo-file-v1:sha256:1e7ba8046f06a1a39b976202289ef4a91539dada4ddbd4dbefbb78fed253d292"
         }
       ]
+    },
+    {
+      "id": "claim_4e68fbfa4865706cdb1ce20b390738f9",
+      "statement": "A provider balance refusal needs a top-up, not a wait. The normalized notice omits the request ID.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-errors.test.ts",
+          "version": "repo-file-v1:sha256:2493f94c2fdd1d227321b3450d2e0d2aa10bdc2ae102096b7410085ca2133dfb"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts",
+          "version": "repo-file-v1:sha256:655197ed29ba6e5bb65341adba2155e87569d6299c0cd1650939d0dc00f1d706"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2026-12-17T19:13:07.210Z"
   }
 }

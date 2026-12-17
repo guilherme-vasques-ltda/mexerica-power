@@ -5,7 +5,7 @@ description: How Desktop runs a conversation — the renderer asks the main proc
 tags: [desktop, chat, renderer, ipc, react, tanstack-query]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-15T20:07:54.784Z
+    at: 2026-12-17T19:13:07.276Z
 sources:
   - id: openwiki-source-a0cc7a866c10df99385f11dc
     resource: repo://apps/backend/src/lib/agent/automation-input.ts
@@ -101,6 +101,8 @@ sources:
     resource: repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts
   - id: openwiki-source-9963ed045c9ac3b69cedbec2
     resource: repo://apps/desktop/src/components/channels/chatBubble.test.ts
+  - id: openwiki-source-1641daa2427560cfabc3e7b9
+    resource: repo://apps/desktop/src/components/channels/failedReplyReason.ts
   - id: openwiki-source-cdde052e214c623ba6cdba59
     resource: repo://apps/desktop/src/components/channels/toolApprovals.test.ts
   - id: openwiki-source-0193b9c5bf62da40c7280a6b
@@ -498,6 +500,11 @@ lab is not mounted by the app.
 Taking back a message held by a usage limit does not show that refusal as a
 new failure, even if the runtime reports it after the queue changes. A different
 failure or runtime epoch is evaluated normally.
+
+Desktop recognizes an insufficient provider balance as a distinct failure
+and displays **Usage limit reached** without the provider's request ID.
+Mentioning the same words in ordinary tool output does not trigger this
+classification.
 
 ## Live cards in channel posts
 
