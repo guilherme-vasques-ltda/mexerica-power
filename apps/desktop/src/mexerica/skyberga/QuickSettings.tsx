@@ -8,9 +8,14 @@ import { effectiveQuickSettings } from './quick-preferences.ts'
 import type { SkybergaSettingsPatch, SkybergaSettingsState } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
 
-type QuickToggle = 'ink' | 'instant' | 'voiceLocalOnly' | 'verify'
+type QuickToggle = 'ink' | 'instant' | 'instantInShow' | 'voiceLocalOnly' | 'verify'
 
-const CHILD_TOGGLES: readonly { key: QuickToggle; label: SkyKey; description: SkyKey }[] = [
+const CHILD_TOGGLES: readonly {
+  key: QuickToggle
+  label: SkyKey
+  description: SkyKey
+  requires?: 'instant'
+}[] = [
   {
     key: 'ink',
     label: 'Draw on screen',
@@ -22,6 +27,13 @@ const CHILD_TOGGLES: readonly { key: QuickToggle; label: SkyKey; description: Sk
     label: 'Instant commands',
     description:
       'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.',
+  },
+  {
+    key: 'instantInShow',
+    label: 'Navigation in Show me',
+    description:
+      'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.',
+    requires: 'instant',
   },
   {
     key: 'voiceLocalOnly',
@@ -74,22 +86,26 @@ export function QuickSettings({
             />
           }
         />
-        {CHILD_TOGGLES.map(({ key, label, description }) => (
-          <SettingsRow
-            key={key}
-            label={sky(label)}
-            description={sky(description)}
-            muted={childDisabled}
-            control={
-              <Switch
-                checked={active[key]}
-                disabled={childDisabled}
-                label={sky(label)}
-                onChange={(next) => onSave({ quick: { [key]: next } })}
-              />
-            }
-          />
-        ))}
+        {CHILD_TOGGLES.map(({ key, label, description, requires }) => {
+          const rowDisabled = childDisabled || (requires ? !active[requires] : false)
+
+          return (
+            <SettingsRow
+              key={key}
+              label={sky(label)}
+              description={sky(description)}
+              muted={rowDisabled}
+              control={
+                <Switch
+                  checked={active[key]}
+                  disabled={rowDisabled}
+                  label={sky(label)}
+                  onChange={(next) => onSave({ quick: { [key]: next } })}
+                />
+              }
+            />
+          )
+        })}
       </SettingsCard>
     </div>
   )

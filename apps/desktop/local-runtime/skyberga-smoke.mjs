@@ -14,6 +14,7 @@ const helpers = [
   'skyberga-guard',
   'skyberga-overlay',
   'skyberga-capture',
+  'skyberga-ocr',
   'skyberga-executor',
   'skyberga-fixture',
 ]
@@ -34,7 +35,9 @@ try {
           'swiftc',
           '-target',
           'arm64-apple-macosx14.0',
-          ...(helper === 'skyberga-capture' ? ['-parse-as-library'] : []),
+          ...(helper === 'skyberga-capture' || helper === 'skyberga-ocr'
+            ? ['-parse-as-library']
+            : []),
           join(source, helper + '.swift'),
           '-o',
           binary(helper),

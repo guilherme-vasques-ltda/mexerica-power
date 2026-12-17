@@ -1516,3 +1516,24 @@ nenhuma frase leva a outro provedor ou a outra credencial.
   na captura enviada ao modelo). Com `reduce motion`, tinta e traços aparecem sem animação.
 - **Segurança:** pedidos de senha/código são recusados com `ink_secret_request`; HTML e links
   clicáveis viram texto puro; apps protegidos, HUD próprio e tela bloqueada são recusados.
+
+---
+
+## 25. Comandos instantâneos e clique por rótulo (Fase 2)
+
+- **Chave em Configurações › Skyberga Rápido:** abaixo de **Comandos rápidos** (`quick.instant`),
+  a chave filha **Navegação no Mostre-me** (`quick.instantInShow`, desligada por padrão e
+  dependente de `quick.instant`) permite comandos leves de navegação (rolar, abas, zoom, buscar,
+  voltar, avançar e recarregar) mesmo no modo Mostre-me. Cliques por rótulo, desfazer e abrir
+  apps/endereços continuam restritos ao modo Agir.
+- **Interceptação no processo principal:** quando `quick.enabled` e `quick.instant` estão ligados,
+  mensagens curtas do compositor do HUD que casam por frase inteira na gramática fechada (pt-BR/en)
+  são resolvidas localmente em `host-ipc.ts` → `quick-host.ts` → `quick-runner.ts`, sem rede nem
+  modelo; perguntas, condicionais e frases compostas seguem para o fluxo normal.
+- **Clique por rótulo exato (macOS):** lê somente a janela alvo via `skyberga-ocr` (Apple Vision no
+  dispositivo, limite de 200 rótulos e ~400 ms, sem gravar imagem em disco), recusa ambiguidade,
+  sempre exige aprovação de uso único e revalida pixels antes do clique (`quick_stale_target` se o
+  alvo mudou). Em plataformas sem OCR local, retorna `quick_unsupported`.
+- **Idiomas e privacidade:** todos os 10 erros `quick_*` e o rótulo de `instantInShow` estão
+  localizados nos 10 idiomas em `copy.quick.ts`; nenhum texto digitado, pesquisado ou URL é gravado
+  em log.

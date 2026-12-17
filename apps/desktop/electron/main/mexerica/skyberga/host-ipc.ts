@@ -12,10 +12,16 @@ import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { WebContents } from 'electron'
 
+export type PanelHostHooks = {
+  /** Intercepts HUD composer text in main when Quick instant commands are active. */
+  onQuickText?: (text: string) => Promise<boolean> | boolean
+}
+
 export function registerPanelHost(
   state: PanelState,
   { active, controller, stop, crops, ink }: NonNullable<ReturnType<typeof createDesktopSession>>,
   trusted: (sender: WebContents) => TrustedFrame | undefined,
+  hooks?: PanelHostHooks,
 ) {
   const offInk = ink.subscribe((visible) => {
     const hud = state.hud?.win
@@ -26,7 +32,7 @@ export function registerPanelHost(
 
   // Only the two current main frames can exchange these messages. The isolated HUD
   // has no account API, microphone permission, or way to target another conversation.
-  ipcMain.handle(HOST_IPC, (event, request: unknown, sessionId?: unknown) => {
+  ipcMain.handle(HOST_IPC, async (event, request: unknown, sessionId?: unknown) => {
     const { sender, senderFrame } = event
 
     if (!state.hud || !state.source || !frameOf(sender, senderFrame, trusted(sender))) return null
@@ -57,6 +63,11 @@ export function registerPanelHost(
       void ink.clear('user')
 
       return null
+    }
+    if (request.type === 'send' && hooks?.onQuickText) {
+      const handled = await hooks.onQuickText(request.text)
+
+      if (handled) return null
     }
     if (request.type === 'releaseFocus') return state.hud.setFocus('passive')
     if (request.type === 'settings') raiseWindow(state.source)

@@ -1,0 +1,141 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Shared types and platform shortcut mapping for Skyberga Quick instant runner.
+import type {
+  Bounds,
+  CuaGateResult,
+  SkybergaGrant,
+} from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { QuickErrorCode } from '../../../../../../packages/skyberga/src/quick.ts'
+
+import type { InstantIntent, ScrollDirection } from './instant.ts'
+import type { OcrLabel } from './label-match.ts'
+import type { Surface } from './safety-gate.ts'
+
+export type QuickRunError = QuickErrorCode | 'computer_screen_locked'
+
+export type QuickRunResult =
+  | { handled: false }
+  | { handled: true; ok: true; intent: InstantIntent['kind']; preview?: string }
+  | {
+      handled: true
+      ok: false
+      intent: InstantIntent['kind']
+      error: QuickRunError
+      preview?: string
+    }
+
+export type QuickTelemetryEvent = {
+  origin: 'instant'
+  intent: InstantIntent['kind']
+  mode: SkybergaGrant['mode'] | 'none'
+  ok: boolean
+  error?: QuickRunError
+  latencyMs: number
+}
+
+export type QuickSurfaceState =
+  | { kind: 'allowed'; surface: Surface }
+  | { kind: 'protected' | 'own_hud' | 'locked' | 'unavailable' }
+
+export type ResolvedQuickApp = {
+  name: string
+  bundleId: string
+  sensitive: boolean
+  ownApp: boolean
+}
+
+export type QuickRunnerDeps = {
+  platform?: NodeJS.Platform
+  flags: () => { quick: boolean; instant: boolean; instantInShow: boolean }
+  session: () => { grant: SkybergaGrant; paused: boolean; screenLocked: boolean } | null
+  inspectSurface: () => QuickSurfaceState
+  safetyCheck: (intent: InstantIntent, grant: SkybergaGrant, surface: Surface) => CuaGateResult
+  clearInk: () => Promise<{ cleared: number }> | { cleared: number }
+  pauseSession: () => Promise<void> | void
+  stopSession: () => Promise<void> | void
+  cancelPending: () => Promise<void> | void
+  scroll: (args: {
+    direction: ScrollDirection
+    unit: 'notches' | 'page'
+    amount: number
+    surface: Surface
+    grant: SkybergaGrant
+    signal: AbortSignal
+  }) => Promise<{ ok: boolean; error?: QuickRunError }>
+  pressKeys: (args: {
+    shortcut: string
+    surface: Surface
+    grant: SkybergaGrant
+    signal: AbortSignal
+  }) => Promise<{ ok: boolean; error?: QuickRunError }>
+  findInPage: (args: {
+    query?: string
+    surface: Surface
+    grant: SkybergaGrant
+    signal: AbortSignal
+  }) => Promise<{ ok: boolean; error?: QuickRunError }>
+  resolveApp: (name: string) => Promise<ResolvedQuickApp | null>
+  openApp: (
+    app: ResolvedQuickApp,
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+  ) => Promise<{ ok: boolean; error?: QuickRunError }>
+  openUrl: (
+    url: string,
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+  ) => Promise<{ ok: boolean; error?: QuickRunError }>
+  readLabels?: (
+    surface: Surface,
+    signal: AbortSignal,
+  ) => Promise<
+    | { ok: true; observationId: string; labels: readonly OcrLabel[] }
+    | { ok: false; error: QuickRunError }
+  >
+  captureRegion?: (
+    surface: Surface,
+    rect: Bounds,
+    signal: AbortSignal,
+  ) => Promise<Uint8Array | null>
+  requestLabelApproval: (req: {
+    label: string
+    rect: Bounds
+    role?: string
+    surface: Surface
+    grant: SkybergaGrant
+    signal: AbortSignal
+  }) => Promise<'approved' | 'cancelled' | 'expired'>
+  clickLabel: (args: {
+    label: OcrLabel
+    surface: Surface
+    grant: SkybergaGrant
+    signal: AbortSignal
+  }) => Promise<{ ok: boolean; error?: QuickRunError }>
+  telemetry?: (event: QuickTelemetryEvent) => void
+  now?: () => number
+}
+
+export function shortcutFor(
+  intent: Extract<InstantIntent, { kind: 'tab' | 'zoom' | 'history' }>,
+  platform: NodeJS.Platform,
+): string {
+  const mod = platform === 'darwin' ? 'cmd' : 'ctrl'
+
+  if (intent.kind === 'tab') {
+    if (intent.action === 'next') return 'ctrl+tab'
+    if (intent.action === 'prev') return 'ctrl+shift+tab'
+
+    return `${mod}+t`
+  }
+  if (intent.kind === 'zoom') {
+    if (intent.action === 'in') return `${mod}+=`
+    if (intent.action === 'out') return `${mod}+-`
+
+    return `${mod}+0`
+  }
+  if (intent.action === 'back') return platform === 'darwin' ? 'cmd+[' : 'alt+left'
+  if (intent.action === 'forward') return platform === 'darwin' ? 'cmd+]' : 'alt+right'
+  if (intent.action === 'reload') return `${mod}+r`
+
+  return `${mod}+z`
+}

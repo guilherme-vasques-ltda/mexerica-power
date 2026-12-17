@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Skyberga Quick settings copy across all 10 app locales (English keys + 9 locale catalogs).
+// Skyberga Quick settings and error copy across all 10 app locales (English keys + 9 locale catalogs).
 // Keeps Skyberga isolated from the app's global translate catalog while localizing every Quick string.
+/* eslint-disable max-lines */
 import type { Locale } from '../../i18n/languages.ts'
 
 export const QUICK_PT_BR = {
@@ -14,6 +15,9 @@ export const QUICK_PT_BR = {
   'Instant commands': 'Comandos rápidos',
   'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
     'Executa comandos curtos locais (rolar, abas, zoom, buscar, abrir app ou endereço e clicar por rótulo no Mac) sem chamar modelo. A navegação vale no modo Agir e cliques por rótulo continuam pedindo aprovação.',
+  'Navigation in Show me': 'Navegação no Mostre-me',
+  'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+    'Permite comandos leves de navegação (rolar, abas, zoom, buscar, voltar, avançar e recarregar) mesmo no modo Mostre-me. Cliques, desfazer e abrir apps ou endereços continuam exigindo o modo Agir.',
   'Local voice only': 'Voz local',
   'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
     'Mantém o reconhecimento de voz neste Mac quando a voz estiver ativa. Nenhum áudio sai deste Mac, e o Modo Live fica indisponível enquanto estiver ligado.',
@@ -32,6 +36,24 @@ export const QUICK_PT_BR = {
     'Muitas anotações na tela: limpe e tente de novo.',
   'Skyberga cannot draw over a protected app or its own panel.':
     'O Skyberga não pode desenhar sobre um app protegido nem sobre o próprio painel.',
+  'Instant command not recognized locally.': 'Comando rápido não reconhecido localmente.',
+  'This instant command is not available on this device. Try asking Skyberga normally.':
+    'Este comando rápido não está disponível neste dispositivo. Tente pedir normalmente ao Skyberga.',
+  'Switch to Act mode to run this instant command.':
+    'Mude para o modo Agir para executar este comando rápido.',
+  'Instant commands cannot act on a protected app or the Skyberga panel.':
+    'Comandos rápidos não atuam sobre um app protegido nem sobre o painel do Skyberga.',
+  'More than one matching label was found on screen. Be more specific.':
+    'Mais de um rótulo igual apareceu na tela. Seja mais específico.',
+  'That label or app was not found in the active window.':
+    'Esse rótulo ou aplicativo não foi encontrado na janela ativa.',
+  'The target changed before the click. Try the command again.':
+    'O alvo mudou antes do clique. Peça o comando de novo.',
+  'Label click cancelled.': 'Clique por rótulo cancelado.',
+  'Skyberga is paused. Resume before running commands.':
+    'O Skyberga está pausado. Retome antes de executar comandos.',
+  'Only plain http or https addresses without login info can be opened.':
+    'Só endereços http ou https simples, sem usuário ou senha, podem ser abertos.',
 } as const
 
 export type QuickKey = keyof typeof QUICK_PT_BR
@@ -49,6 +71,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant commands': 'Comandos rápidos',
     'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
       'Ejecuta comandos cortos locales (desplazar, pestañas, zoom, buscar, abrir app o dirección y clic por etiqueta exacta en Mac) sin llamar a un modelo. La navegación corre en modo Actuar y los clics por etiqueta siguen pidiendo aprobación.',
+    'Navigation in Show me': 'Navegación en Muéstrame',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'Permite comandos ligeros de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Muéstrame. Clics, deshacer y abrir apps o direcciones siguen requiriendo modo Actuar.',
     'Local voice only': 'Solo voz local',
     'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
       'Mantiene el reconocimiento de voz en este Mac cuando la voz está activa. Ningún audio sale de este Mac y el modo Live queda no disponible mientras esté activado.',
@@ -67,6 +92,24 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Demasiadas anotaciones en pantalla: bórralas e inténtalo de nuevo.',
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga no puede dibujar sobre una app protegida ni sobre su propio panel.',
+    'Instant command not recognized locally.': 'Comando rápido no reconocido localmente.',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'Este comando rápido no está disponible en este dispositivo. Prueba a pedírselo normalmente a Skyberga.',
+    'Switch to Act mode to run this instant command.':
+      'Cambia al modo Actuar para ejecutar este comando rápido.',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'Los comandos rápidos no actúan sobre una app protegida ni sobre el panel de Skyberga.',
+    'More than one matching label was found on screen. Be more specific.':
+      'Se encontró más de una etiqueta coincidente en pantalla. Sé más específico.',
+    'That label or app was not found in the active window.':
+      'Esa etiqueta o app no se encontró en la ventana activa.',
+    'The target changed before the click. Try the command again.':
+      'El objetivo cambió antes del clic. Vuelve a intentar el comando.',
+    'Label click cancelled.': 'Clic por etiqueta cancelado.',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga está en pausa. Reanuda antes de ejecutar comandos.',
+    'Only plain http or https addresses without login info can be opened.':
+      'Solo se pueden abrir direcciones http o https simples sin datos de acceso.',
   },
   fr: {
     'Skyberga Quick': 'Skyberga Rapide',
@@ -79,6 +122,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant commands': 'Commandes instantanées',
     'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
       'Exécute des commandes locales courtes (défilement, onglets, zoom, recherche, ouverture d’app ou d’adresse et clic par libellé exact sur Mac) sans appeler de modèle. La navigation fonctionne en mode Agir et les clics par libellé demandent toujours une approbation.',
+    'Navigation in Show me': 'Navigation en mode Montrer',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'Autorise la navigation légère (défilement, onglets, zoom, recherche, retour, suivant et actualiser) en mode Montrer. Les clics, l’annulation et l’ouverture d’apps ou d’adresses exigent toujours le mode Agir.',
     'Local voice only': 'Voix locale uniquement',
     'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
       'Garde la reconnaissance vocale sur ce Mac lorsque la voix est active. Aucun audio ne quitte ce Mac et le mode Live reste indisponible tant que cette option est activée.',
@@ -97,6 +143,24 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Trop d’annotations à l’écran : effacez-les et réessayez.',
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga ne peut pas dessiner sur une app protégée ni sur son propre panneau.',
+    'Instant command not recognized locally.': 'Commande instantanée non reconnue localement.',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'Cette commande instantanée n’est pas disponible sur cet appareil. Demandez normalement à Skyberga.',
+    'Switch to Act mode to run this instant command.':
+      'Passez en mode Agir pour exécuter cette commande instantanée.',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'Les commandes instantanées ne peuvent pas agir sur une app protégée ni sur le panneau Skyberga.',
+    'More than one matching label was found on screen. Be more specific.':
+      'Plusieurs libellés identiques apparaissent à l’écran. Soyez plus précis.',
+    'That label or app was not found in the active window.':
+      'Ce libellé ou cette app est introuvable dans la fenêtre active.',
+    'The target changed before the click. Try the command again.':
+      'La cible a changé avant le clic. Réessayez la commande.',
+    'Label click cancelled.': 'Clic par libellé annulé.',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga est en pause. Reprenez avant d’exécuter des commandes.',
+    'Only plain http or https addresses without login info can be opened.':
+      'Seules les adresses http ou https simples sans identifiants peuvent être ouvertes.',
   },
   id: {
     'Skyberga Quick': 'Skyberga Cepat',
@@ -109,6 +173,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant commands': 'Perintah instan',
     'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
       'Menjalankan perintah lokal singkat (gulir, tab, zoom, cari, buka aplikasi atau alamat, dan klik label persis di Mac) tanpa memanggil model. Navigasi berjalan di mode Bertindak dan klik label tetap meminta persetujuan.',
+    'Navigation in Show me': 'Navigasi di mode Tunjukkan',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'Mengizinkan navigasi ringan (gulir, tab, zoom, cari, kembali, maju, muat ulang) saat mode Tunjukkan. Klik, urungkan, dan membuka aplikasi atau alamat tetap memerlukan mode Bertindak.',
     'Local voice only': 'Suara lokal saja',
     'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
       'Menjaga pengenalan suara tetap di Mac ini saat suara aktif. Tidak ada audio yang keluar dari Mac ini, dan mode Live tidak tersedia selama opsi ini aktif.',
@@ -126,6 +193,24 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Terlalu banyak anotasi di layar: hapus lalu coba lagi.',
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga tidak dapat menggambar di atas aplikasi terlindungi atau panelnya sendiri.',
+    'Instant command not recognized locally.': 'Perintah instan tidak dikenali secara lokal.',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'Perintah instan ini tidak tersedia di perangkat ini. Coba minta Skyberga seperti biasa.',
+    'Switch to Act mode to run this instant command.':
+      'Beralihlah ke mode Bertindak untuk menjalankan perintah instan ini.',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'Perintah instan tidak dapat bekerja pada aplikasi terlindungi atau panel Skyberga.',
+    'More than one matching label was found on screen. Be more specific.':
+      'Ditemukan lebih dari satu label yang cocok di layar. Mohon lebih spesifik.',
+    'That label or app was not found in the active window.':
+      'Label atau aplikasi itu tidak ditemukan di jendela aktif.',
+    'The target changed before the click. Try the command again.':
+      'Target berubah sebelum klik. Coba perintah lagi.',
+    'Label click cancelled.': 'Klik label dibatalkan.',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga sedang dijeda. Lanjutkan sebelum menjalankan perintah.',
+    'Only plain http or https addresses without login info can be opened.':
+      'Hanya alamat http atau https biasa tanpa info masuk yang dapat dibuka.',
   },
   ja: {
     'Skyberga Quick': 'Skyberga クイック',
@@ -138,6 +223,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant commands': 'ローカル即時コマンド',
     'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
       'モデルを呼ばずに短いローカル操作（スクロール、タブ、拡大縮小、検索、アプリやURLを開く、Macでの正確なラベルクリック）を実行します。操作は実行モードで行われ、ラベルクリックは引き続き承認が必要です。',
+    'Navigation in Show me': 'ガイド中のナビゲーション',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'ガイドモード中でも軽いナビゲーション（スクロール、タブ、拡大縮小、検索、戻る、進む、再読み込み）を使えるようにします。クリック・元に戻す・アプリやURLを開く操作は引き続き実行モードが必要です。',
     'Local voice only': 'ローカル音声のみ',
     'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
       '音声利用時の認識処理をこの Mac 内に限定します。音声は外部に送信されず、オンの間は Live モードを利用できません。',
@@ -156,6 +244,24 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '画面の注釈が多すぎます。消去してからもう一度お試しください。',
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga は保護対象アプリや自身のパネル上には描画できません。',
+    'Instant command not recognized locally.': 'ローカル即時コマンドとして認識されませんでした。',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'この即時コマンドはこのデバイスでは利用できません。通常どおり Skyberga に依頼してください。',
+    'Switch to Act mode to run this instant command.':
+      'この即時コマンドを実行するには実行モードに切り替えてください。',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      '保護対象アプリや Skyberga のパネル上では即時コマンドを実行できません。',
+    'More than one matching label was found on screen. Be more specific.':
+      '一致するラベルが画面上に複数見つかりました。より具体的に指定してください。',
+    'That label or app was not found in the active window.':
+      'アクティブなウィンドウでそのラベルまたはアプリが見つかりませんでした。',
+    'The target changed before the click. Try the command again.':
+      'クリック前に対象が変化しました。コマンドをもう一度試してください。',
+    'Label click cancelled.': 'ラベルクリックをキャンセルしました。',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga は一時停止中です。再開してからコマンドを実行してください。',
+    'Only plain http or https addresses without login info can be opened.':
+      '認証情報を含まない通常の http または https アドレスのみ開けます。',
   },
   ko: {
     'Skyberga Quick': 'Skyberga 빠른 모드',
@@ -168,6 +274,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant commands': '즉시 로컬 명령',
     'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
       '모델을 호출하지 않고 짧은 로컬 명령(스크롤, 탭, 확대/축소, 찾기, 앱·주소 열기, Mac의 정확한 라벨 클릭)을 실행합니다. 탐색은 실행 모드에서 동작하며 라벨 클릭은 계속 승인을 요청합니다.',
+    'Navigation in Show me': '안내 모드에서 탐색 허용',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      '안내 모드에서도 가벼운 탐색 명령(스크롤, 탭, 확대/축소, 찾기, 뒤로, 앞으로, 새로고침)을 실행할 수 있습니다. 클릭, 실행 취소, 앱·주소 열기는 여전히 실행 모드가 필요합니다.',
     'Local voice only': '로컬 음성만 사용',
     'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
       '음성 사용 시 음성 인식을 이 Mac 안에서만 처리합니다. 오디오는 외부로 나가지 않으며 켜져 있는 동안 Live 모드는 사용할 수 없습니다.',
@@ -186,6 +295,24 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '화면에 주석이 너무 많습니다. 지운 뒤 다시 시도하세요.',
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga는 보호된 앱이나 자체 패널 위에는 그릴 수 없습니다.',
+    'Instant command not recognized locally.': '로컬 즉시 명령으로 인식되지 않았습니다.',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      '이 즉시 명령은 이 기기에서 사용할 수 없습니다. 평소처럼 Skyberga에게 요청하세요.',
+    'Switch to Act mode to run this instant command.':
+      '이 즉시 명령을 실행하려면 실행 모드로 전환하세요.',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      '보호된 앱이나 Skyberga 패널에서는 즉시 명령을 실행할 수 없습니다.',
+    'More than one matching label was found on screen. Be more specific.':
+      '화면에서 일치하는 라벨이 두 개 이상 발견되었습니다. 더 구체적으로 말해 주세요.',
+    'That label or app was not found in the active window.':
+      '활성 창에서 해당 라벨 또는 앱을 찾을 수 없습니다.',
+    'The target changed before the click. Try the command again.':
+      '클릭 전에 대상이 바뀌었습니다. 명령을 다시 시도하세요.',
+    'Label click cancelled.': '라벨 클릭이 취소되었습니다.',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga가 일시 중지되었습니다. 재개한 뒤 명령을 실행하세요.',
+    'Only plain http or https addresses without login info can be opened.':
+      '로그인 정보가 없는 일반 http 또는 https 주소만 열 수 있습니다.',
   },
   th: {
     'Skyberga Quick': 'Skyberga แบบเร็ว',
@@ -198,6 +325,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant commands': 'คำสั่งทันทีในเครื่อง',
     'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
       'ทำงานตามคำสั่งสั้นในเครื่อง (เลื่อน แท็บ ซูม ค้นหา เปิดแอปหรือที่อยู่ และคลิกตามป้ายชื่อบน Mac) โดยไม่เรียกโมเดล การนำทางทำงานในโหมดลงมือทำ และการคลิกตามป้ายชื่อยังคงขออนุมัติ',
+    'Navigation in Show me': 'นำทางในโหมดแสดงให้ดู',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'อนุญาตคำสั่งนำทางเบาๆ (เลื่อน แท็บ ซูม ค้นหา ย้อนกลับ ไปข้างหน้า โหลดใหม่) ในโหมดแสดงให้ดู การคลิก ย้อนกลับการแก้ไข และเปิดแอปหรือที่อยู่ยังต้องใช้โหมดลงมือทำ',
     'Local voice only': 'ใช้เสียงในเครื่องเท่านั้น',
     'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
       'ประมวลผลการรู้จำเสียงบน Mac เครื่องนี้เท่านั้น ไม่มีเสียงออกจากเครื่อง และโหมด Live จะใช้งานไม่ได้ขณะเปิดอยู่',
@@ -215,6 +345,23 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'คำอธิบายบนหน้าจอมากเกินไป โปรดล้างแล้วลองใหม่',
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga ไม่สามารถวาดทับแอปที่ปกป้องหรือแผงของตัวเองได้',
+    'Instant command not recognized locally.': 'ไม่รู้จักคำสั่งทันทีนี้ในเครื่อง',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'คำสั่งทันทีนี้ไม่พร้อมใช้งานบนอุปกรณ์นี้ ลองสั่ง Skyberga ตามปกติ',
+    'Switch to Act mode to run this instant command.': 'สลับไปที่โหมดลงมือทำเพื่อใช้คำสั่งทันทีนี้',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'คำสั่งทันทีไม่สามารถทำงานบนแอปที่ปกป้องหรือแผงของ Skyberga ได้',
+    'More than one matching label was found on screen. Be more specific.':
+      'พบป้ายชื่อที่ตรงกันมากกว่าหนึ่งแห่งบนหน้าจอ โปรดระบุให้ชัดเจนขึ้น',
+    'That label or app was not found in the active window.':
+      'ไม่พบป้ายชื่อหรือแอปนั้นในหน้าต่างที่ใช้งานอยู่',
+    'The target changed before the click. Try the command again.':
+      'เป้าหมายเปลี่ยนไปก่อนคลิก ลองสั่งใหม่อีกครั้ง',
+    'Label click cancelled.': 'ยกเลิกการคลิกตามป้ายชื่อแล้ว',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga ถูกหยุดชั่วคราว โปรดทำต่อก่อนรันคำสั่ง',
+    'Only plain http or https addresses without login info can be opened.':
+      'เปิดได้เฉพาะที่อยู่ http หรือ https ธรรมดาที่ไม่มีข้อมูลล็อกอินเท่านั้น',
   },
   'zh-CN': {
     'Skyberga Quick': 'Skyberga 快捷模式',
@@ -227,6 +374,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant commands': '本地即时指令',
     'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
       '不调用模型即可执行简短本地指令（滚动、标签页、缩放、查找、打开应用或网址，以及 Mac 上的精确标签点击）。导航仅在执行模式下运行，标签点击仍需批准。',
+    'Navigation in Show me': '指引模式下允许导航',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      '允许在指引模式下执行轻量导航指令（滚动、标签页、缩放、查找、后退、前进和刷新）。点击、撤销以及打开应用或网址仍需执行模式。',
     'Local voice only': '仅限本地语音',
     'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
       '启用语音时仅在此 Mac 本地识别。音频不会离开此 Mac，开启期间 Live 模式不可用。',
@@ -244,6 +394,21 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '屏幕上的标注过多：请先清除再重试。',
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga 不能在受保护的应用或其自身面板上绘制。',
+    'Instant command not recognized locally.': '本地未识别该即时指令。',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      '此设备暂不支持该即时指令。请像平时一样向 Skyberga 提问。',
+    'Switch to Act mode to run this instant command.': '请切换到执行模式后再运行该即时指令。',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      '即时指令无法作用于受保护的应用或 Skyberga 自身面板。',
+    'More than one matching label was found on screen. Be more specific.':
+      '屏幕上找到多个匹配的标签，请说得更具体一些。',
+    'That label or app was not found in the active window.': '在当前窗口未找到该标签或应用。',
+    'The target changed before the click. Try the command again.':
+      '点击前目标已发生变化，请重新发出指令。',
+    'Label click cancelled.': '已取消标签点击。',
+    'Skyberga is paused. Resume before running commands.': 'Skyberga 已暂停，请先恢复再运行指令。',
+    'Only plain http or https addresses without login info can be opened.':
+      '仅支持打开不含账号密码的普通 http 或 https 网址。',
   },
   'zh-TW': {
     'Skyberga Quick': 'Skyberga 快速模式',
@@ -256,6 +421,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Instant commands': '本機即時指令',
     'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
       '不呼叫模型即可執行簡短本機指令（捲動、分頁、縮放、尋找、開啟應用程式或網址，以及 Mac 上的精確標籤點擊）。導覽僅在執行模式下運作，標籤點擊仍需核准。',
+    'Navigation in Show me': '引導模式下允許導覽',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      '允許在引導模式下執行輕量導覽指令（捲動、分頁、縮放、尋找、上一頁、下一頁與重新整理）。點擊、復原及開啟應用程式或網址仍需執行模式。',
     'Local voice only': '僅限本機語音',
     'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
       '啟用語音時僅在此 Mac 本機辨識。音訊不會離開此 Mac，開啟期間 Live 模式無法使用。',
@@ -273,5 +441,20 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '螢幕上的標註過多：請先清除再重試。',
     'Skyberga cannot draw over a protected app or its own panel.':
       'Skyberga 不能在受保護的應用程式或其自身面板上繪製。',
+    'Instant command not recognized locally.': '本機無法辨識該即時指令。',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      '此裝置尚未支援該即時指令，請像平常一樣向 Skyberga 提問。',
+    'Switch to Act mode to run this instant command.': '請切換至執行模式後再執行該即時指令。',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      '即時指令無法作用於受保護的應用程式或 Skyberga 自身面板。',
+    'More than one matching label was found on screen. Be more specific.':
+      '螢幕上找到多個相符標籤，請說得更具體一些。',
+    'That label or app was not found in the active window.': '在目前視窗找不到該標籤或應用程式。',
+    'The target changed before the click. Try the command again.':
+      '點擊前目標已變更，請重新下達指令。',
+    'Label click cancelled.': '已取消標籤點擊。',
+    'Skyberga is paused. Resume before running commands.': 'Skyberga 已暫停，請先繼續再執行指令。',
+    'Only plain http or https addresses without login info can be opened.':
+      '僅能開啟不含帳號密碼的一般 http 或 https 網址。',
   },
 }
