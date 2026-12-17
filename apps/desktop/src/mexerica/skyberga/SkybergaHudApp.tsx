@@ -44,6 +44,7 @@ export type SkybergaHudAppProps = {
   /** The size the panel needs, in points, whenever it changes: the window should follow it. */
   onContentSize?: (size: { width: number; height: number }) => void
   now?: () => number
+  cornerStatus?: boolean
 }
 
 type ShellProps = Omit<SkybergaHudAppProps, 'api'> & { api: SkybergaPreloadApi }
@@ -144,6 +145,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
         </p>
       )}
       <SkybergaHudView
+        cornerStatus={props.cornerStatus}
         snapshot={snapshot}
         refused={hud.refused}
         resuming={hud.resuming}

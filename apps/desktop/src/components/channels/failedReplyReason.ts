@@ -37,6 +37,10 @@ const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
     /(?:^|\n)(?:Internal error: |> )?(?:turn failed: )?Insufficient Balance(?: \(request_id: [^)\n]+\))?\.?(?=$|\n)/u,
   ],
   [
+    'balance_exhausted',
+    /(?:^|\n)(?:Internal error: |> )?(?:Your workspace is out of credits|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u,
+  ],
+  [
     'usage_limit',
     new RegExp(
       String.raw`\(status 402 Payment Required\)|${LEAD}(?:You['’]ve hit your|You['’]ve reached your|You['’]re out of usage credits|[^\n]+? requires usage credits\.|Your org is out of usage|(?:API Error: )?Your account can['’]t receive replies from Claude|(?:The model provider refused the request: )?(?:Free usage limit reached|Key limit exceeded)\b)`,
