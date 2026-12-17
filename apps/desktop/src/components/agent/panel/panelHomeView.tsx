@@ -11,8 +11,10 @@ import {
   useNextTaskProject,
   useTaskWorkspacePreparing,
 } from '../../../lib/taskProjects'
+import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
 import { ProjectCommandsDock } from '../../../mexerica/project-workspaces/commands-dock.ts'
 import { WorktreeSelector } from '../../../mexerica/project-workspaces/WorktreeSelector.tsx'
+import { useQueueCapabilities } from '../../../mexerica/queue/state'
 import { openAgentSetup } from '../../../views/onboarding/setup/agentSetupStore'
 
 import { AgentHomePage } from './AgentHomePage'
@@ -27,6 +29,7 @@ import { useAddAgent } from './useAddAgent'
 import { useRuntimeModelConfig } from './useRuntimeModelConfig'
 
 import type { RuntimeInstance } from '../../../types/runtime'
+import type { ComposerSend } from './composerMentionChips'
 import type { PanelViewCtx } from './ctx'
 
 export function PanelHomePage({ c }: { c: PanelViewCtx }) {
@@ -107,6 +110,7 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
     newConversationSessionConfig,
     pickNewConversationSessionConfig,
   )
+  const queueCapabilities = useQueueCapabilities()
   const runtimeControl = {
     teamId,
     canUpdateTeamAgents: isTeamAdmin,
@@ -129,6 +133,27 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
   }
   const newConversationModelControl = modelRuntimeId ? modelControl : undefined
 
+  // A first message may wait for its offline computer, when the server holds sends (MEP-796).
+  // A project task also needs this computer to open its workspace.
+  const homeDelivery = {
+    isOffline: false,
+    computerWait:
+      queueCapabilities.computerWait &&
+      newConversationRuntime?.status === 'active' &&
+      onLocalRuntime(newConversationRuntime.id) &&
+      !intent?.path,
+  }
+  const homeSend: ComposerSend = (text, filePaths, mentions, options) =>
+    sendInActive(
+      text,
+      filePaths,
+      undefined,
+      undefined,
+      mentions,
+      options?.mode,
+      options?.handoff,
+      options?.completeWait,
+    )
   const bypassControl = {
     active: defaultPermissionMode === 'bypass',
     onSelect: selectDefaultPermissionMode,
@@ -148,9 +173,8 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         project={project ?? projectLabel ?? null}
         projectLabel={projectLabel}
         workspaceControl={workspaceControl}
-        onSend={(text, filePaths, mentions, options) =>
-          sendInActive(text, filePaths, undefined, undefined, mentions, undefined, options?.handoff)
-        }
+        onSend={homeSend}
+        outbox={homeDelivery}
         onStop={stopActive}
         credentialSelector={visibleHomeCredentialSelector}
         runtimeControl={runtimeControl}
@@ -171,24 +195,15 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
       <Welcome
         onPick={(prompt) => {
           if (onConnectAgent) onConnectAgent()
-          else Promise.resolve(startChatWith(prompt)).catch(() => undefined)
+          else Promise.resolve(startChatWith(prompt)).catch(() => {})
         }}
       />
       <ChatColumn sidebar={isSidebarMode}>
         <Composer
           newChat
           workspaceControl={workspaceControl}
-          onSend={(text, filePaths, mentions, options) =>
-            sendInActive(
-              text,
-              filePaths,
-              undefined,
-              undefined,
-              mentions,
-              undefined,
-              options?.handoff,
-            )
-          }
+          onSend={homeSend}
+          outbox={homeDelivery}
           onStop={stopActive}
           credentialSelector={visibleHomeCredentialSelector}
           runtimeControl={runtimeControl}

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Messages sent while a session turn is running. Redis makes the queue visible
 // to the replica owning the run; the local map serves single-process setups.
 import { randomUUID } from 'node:crypto'
@@ -9,6 +10,7 @@ import { config } from '@/config'
 import { logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
 
+import { DRAIN_ALL, DRAIN_FOR_ACTOR } from './pending-drain-scripts'
 import { parkedFor, wakeUpKey } from './pending-message-types'
 
 export { renderInjectedUserMessages } from './pending-message-render'
@@ -72,6 +74,18 @@ export function buildPendingUserMessage(args: {
   }
 }
 
+/**
+ * Whether `entry` was admitted after `message`, which then goes before it. A message with a
+ * durable sequence (MEP-796) goes before the first entry with a higher one; entries without
+ * one predate sequencing. A held send from before sequences falls back to its arrival time.
+ */
+function queuedAfter(entry: PendingUserMessage, message: PendingUserMessage): boolean {
+  if (typeof message.queueSequence === 'number' && typeof entry.queueSequence === 'number')
+    return entry.queueSequence > message.queueSequence
+
+  return Boolean(message.computerWait) && entry.receivedAt > message.receivedAt
+}
+
 /** False when the message could not be parked anywhere — the caller must not
  *  report it as queued. */
 export async function enqueuePendingUserMessage(
@@ -89,7 +103,10 @@ export async function enqueuePendingUserMessage(
     const queue = localQueues.get(key) ?? []
 
     if (wakeUp && queue.some((parked) => wakeUpKey(parked) === wakeUp)) return true
-    queue.push(message)
+    const later = queue.findIndex((entry) => queuedAfter(entry, message))
+
+    if (later < 0) queue.push(message)
+    else queue.splice(later, 0, message)
     localQueues.set(key, queue)
 
     return true
@@ -98,15 +115,26 @@ export async function enqueuePendingUserMessage(
     c.eval(
       `
         redis.call('SADD', KEYS[2], ARGV[3])
-        for _, raw in ipairs(ARGV[2] ~= '' and redis.call('LRANGE', KEYS[1], 0, -1) or {}) do
+        local later = nil
+        local seq = tonumber(ARGV[4])
+        local scan = ARGV[2] ~= '' or seq ~= nil or ARGV[5] ~= ''
+        for _, raw in ipairs(scan and redis.call('LRANGE', KEYS[1], 0, -1) or {}) do
           local ok, item = pcall(cjson.decode, raw)
-          if ok and type(item) == 'table' and (item.source == 'app' and 'app ' .. tostring(item.id)
+          if ok and type(item) == 'table' and ((item.source == 'app' or item.computerWait) and 'app ' .. tostring(item.id)
             or item.source == 'agent.resource' and type(item.metadata) == 'table'
             and tostring(item.metadata.resourceUrl) .. ' ' .. tostring(item.renderedText)) == ARGV[2] then
             return 1
           end
+          if not later and ok and type(item) == 'table' then
+            if seq ~= nil and type(item.queueSequence) == 'number' then
+              if item.queueSequence > seq then later = raw end
+            elseif ARGV[5] ~= '' and type(item.receivedAt) == 'string' and item.receivedAt > ARGV[5] then
+              later = raw
+            end
+          end
         end
-        redis.call('RPUSH', KEYS[1], ARGV[1])
+        if later then redis.call('LINSERT', KEYS[1], 'BEFORE', later, ARGV[1])
+        else redis.call('RPUSH', KEYS[1], ARGV[1]) end
         return 1
       `,
       2,
@@ -115,6 +143,8 @@ export async function enqueuePendingUserMessage(
       JSON.stringify(message),
       wakeUp,
       queuedSession(userId, sessionId),
+      typeof message.queueSequence === 'number' ? String(message.queueSequence) : '',
+      message.computerWait ? message.receivedAt : '',
     ),
   )
 
@@ -135,10 +165,13 @@ export async function removePendingUserMessage(
   userId: string,
   sessionId: string,
   messageId: string,
+  waitId?: string,
 ): Promise<boolean> {
   const key = pendingKey(userId, sessionId)
   const local = localQueues.get(key) ?? []
-  const localRemaining = local.filter((message) => message.id !== messageId)
+  const localRemaining = local.filter(
+    (message) => message.id !== messageId || message.computerWait?.waitId !== waitId,
+  )
   const removedLocal = localRemaining.length !== local.length
 
   if (localRemaining.length > 0) localQueues.set(key, localRemaining)
@@ -151,7 +184,9 @@ export async function removePendingUserMessage(
         local removed = 0
         for _, raw in ipairs(items) do
           local ok, item = pcall(cjson.decode, raw)
-          if ok and item.id == ARGV[1] then
+          local heldId = ok and type(item) == 'table' and type(item.computerWait) == 'table'
+            and item.computerWait.waitId or ''
+          if ok and type(item) == 'table' and item.id == ARGV[1] and heldId == ARGV[2] then
             removed = 1
           else
             redis.call('RPUSH', KEYS[1], raw)
@@ -162,6 +197,7 @@ export async function removePendingUserMessage(
       1,
       key,
       messageId,
+      waitId ?? '',
     ),
   )
 
@@ -182,58 +218,23 @@ export async function drainPendingUserMessages(
   const result = await tryRedis((c) =>
     actorUserId
       ? c.eval(
-          `
-            local items = redis.call('LRANGE', KEYS[1], 0, -1)
-            redis.call('DEL', KEYS[1])
-            local selected = {}
-            local sources = ARGV[3] ~= '' and cjson.decode(ARGV[3]) or nil
-            for _, raw in ipairs(items) do
-              local ok, item = pcall(cjson.decode, raw)
-              local matches = ok and (
-                item.actorUserId == ARGV[1] or
-                (item.actorUserId == nil and ARGV[2] == '1')
-              )
-              if matches and sources then
-                local listed = false
-                for _, source in ipairs(sources) do
-                  if item.source == source then listed = true end
-                end
-                matches = listed
-              end
-              if matches then
-                table.insert(selected, raw)
-              else
-                redis.call('RPUSH', KEYS[1], raw)
-              end
-            end
-            return selected
-          `,
+          DRAIN_FOR_ACTOR,
           1,
           key,
           actorUserId,
           allowActorless ? '1' : '0',
           sources ? JSON.stringify(sources) : '',
         )
-      : c.eval(
-          `
-            local items = redis.call('LRANGE', KEYS[1], 0, -1)
-            redis.call('DEL', KEYS[1])
-            return items
-          `,
-          1,
-          key,
-        ),
+      : c.eval(DRAIN_ALL, 1, key),
   )
-  const local = actorUserId ? (localQueues.get(key) ?? []) : takeLocal(key)
-  const selectedLocal = actorUserId ? local.filter(parkedFor(userId, actorUserId, sources)) : local
+  const local = takeLocal(key)
+  const matches = actorUserId ? parkedFor(userId, actorUserId, sources) : () => true
+  const heldAt = local.findIndex((message) => message.computerWait)
+  const selectedLocal = (heldAt < 0 ? local : local.slice(0, heldAt)).filter(matches)
+  const selected = new Set(selectedLocal)
+  const remaining = local.filter((message) => !selected.has(message))
 
-  if (actorUserId) {
-    const selected = new Set(selectedLocal.map((message) => message.id))
-    const remaining = local.filter((message) => !selected.has(message.id))
-
-    if (remaining.length > 0) localQueues.set(key, remaining)
-    else localQueues.delete(key)
-  }
+  if (remaining.length > 0) localQueues.set(key, remaining)
   const messages: PendingUserMessage[] = []
 
   for (const raw of Array.isArray(result) ? result : []) {

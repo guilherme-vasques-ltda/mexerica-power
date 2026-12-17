@@ -106,7 +106,9 @@ const ROUTES: Partial<Record<TeamRoleCapabilityId, readonly string[]>> = {
   ],
 }
 
-const HANDLER_RULES: Partial<Record<TeamRoleCapabilityId, (role: TeamRole) => Promise<boolean>>> = {
+const HANDLER_RULES: Partial<
+  Record<TeamRoleCapabilityId, (role: TeamRole) => Promise<boolean | Record<string, boolean>>>
+> = {
   // Every connection is created with memberAllowList ['*'] (database-connections/root.ts), and
   // the query and catalog routes admit whoever this lets through, using the stored credential.
   'query-databases': async (role) =>
@@ -123,7 +125,10 @@ const HANDLER_RULES: Partial<Record<TeamRoleCapabilityId, (role: TeamRole) => Pr
   'write-team-knowledge': async (role) => {
     asRole = role
 
-    return canManageTeamInstructions(role) && (await requireEditorAccess(MEMBER, TEAM)).ok
+    return {
+      instructions: canManageTeamInstructions(role),
+      memory: (await requireEditorAccess(MEMBER, TEAM)).ok,
+    }
   },
   'create-triggers': async (role) => {
     asRole = role
@@ -170,7 +175,12 @@ describe('team role capabilities', () => {
 
       if (!rule) continue
       for (const role of TEAM_ROLE_ORDER) {
-        if ((await rule(role)) !== roleReaches(role, row.minRole)) wrong.push(`${row.id}: ${role}`)
+        const result = await rule(role)
+        const checks = typeof result === 'boolean' ? { [row.id]: result } : result
+        const allowed = roleReaches(role, row.minRole)
+
+        for (const [check, actual] of Object.entries(checks))
+          if (actual !== allowed) wrong.push(`${check}: ${role}`)
       }
     }
 

@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 
 import type { ConnectCardContextValue } from './connectCardContext'
+import type { ToolPart } from './parts'
 import type { CardAnswerState } from './replyTarget'
 
 mock.module('../../../hooks/useTeamRole', () => ({ useTeamRole: () => 'ADMINISTRATOR' }))
@@ -17,10 +20,56 @@ mock.module('../../../views/settings/personalCredentials', () => ({
   connectPersonalCredential,
 }))
 
-const { ConnectCard } = await import('./ConnectCard')
+const { ConnectCard, DecisionToolPart } = await import('./ConnectCard')
 const { ConnectCardContext } = await import('./connectCardContext')
 const { allCredentialAccess } = await import('./credentialAccess')
+const { questionPart } = await import('./openQuestionParts')
 const { PersonalConnectCard } = await import('./PersonalConnectCard')
+const { requestQuestion } = await import('./replyTarget')
+
+test('credential cards describe the actual destination in chat and in the Inbox', () => {
+  const request = {
+    id: 'request-1',
+    category: 'credential',
+    question: 'Enter the requested value.',
+    secretName: 'EXAMPLE_VALUE',
+  } as const
+  const inbox = (extra: Partial<Parameters<typeof requestQuestion>[0]>) =>
+    questionPart(requestQuestion({ ...request, ...extra }))
+  const renderCard = (part: ToolPart) =>
+    renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client: new QueryClient() },
+        createElement(DecisionToolPart, { part, now: 0, canReply: true }),
+      ),
+    )
+  const markedInChat = {
+    ...inbox({}),
+    state: 'output-available',
+    output: { requestId: request.id, secretDestination: 'vault' },
+  } as const
+  const markedInInbox = inbox({ secretDestination: 'vault' })
+
+  for (const part of [markedInChat, markedInInbox]) {
+    const card = renderCard(part)
+
+    assert.match(card, /Saves to your Vault/)
+    assert.match(card, /Bots need access to this item on their computer/)
+    assert.doesNotMatch(card, /written to a file/)
+  }
+  const legacy = renderCard(inbox({}))
+
+  assert.match(legacy, /written to a file on the runtime/)
+  assert.doesNotMatch(legacy, /Saves to your Vault/)
+
+  const website = renderCard(
+    inbox({ fields: [{ name: 'EXAMPLE_VALUE', label: 'Example' }], site: 'example.test' }),
+  )
+
+  assert.match(website, /written to files on the runtime and entered on example\.test/)
+  assert.doesNotMatch(website, /Saves to your Vault/)
+})
 
 const CLOSED = 'This question is no longer open. It was answered elsewhere or withdrawn.'
 const OFFLINE = 'You can read this question here but not answer it.'

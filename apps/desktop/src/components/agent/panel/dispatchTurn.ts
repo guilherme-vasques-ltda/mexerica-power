@@ -2,6 +2,7 @@
 import { canvasAtSend } from '../../../activeCanvas.ts'
 import { t } from '../../../i18n/index.ts'
 import { track, trackError } from '../../../lib/analytics.ts'
+import { computerWaitFields } from '../../../mexerica/computer-wait/sendFields.ts'
 import { answeringInbox } from '../../../views/inbox/useInbox.ts'
 import { toast } from '../../ui/toast.ts'
 
@@ -29,11 +30,12 @@ const forkImports = new Map<string, Promise<void>>()
 /** The tab's latest fork history import, if it has one. */
 export const forkImport = (tabId: string) => forkImports.get(tabId)
 
-/** `decisionReplyTo`: the question a card's answer names. */
+/** `decisionReplyTo`: the question a card's answer names. `computerWait`: held for an offline computer (MEP-796). */
 export type OutboxDelivery = { id: string; scope: string; sessionId: string }
 export type DispatchTurnCtx = {
   decisionReplyTo?: string
   outbox?: OutboxDelivery
+  completeWait?: (accepted: boolean) => void
   confirmedCrop?: { chat: string; part: TransferUploadPart; accepted: () => void }
 } & Pick<
   PanelCtx,
@@ -129,7 +131,7 @@ export async function runDispatchTurn(
     ? await prepareAttachmentTurn(ctx, tab, baseMessages, draft, filePaths, trimmed)
     : null
 
-  if (filePaths.length && !prepared) return
+  if (filePaths.length && !prepared) return ctx.completeWait?.(false)
   const attachmentScope = prepared?.attachmentScope ?? ctx.outbox?.scope
 
   track('agent_message_sent', {
@@ -142,13 +144,17 @@ export async function runDispatchTurn(
   const streamId = ctx.outbox?.id ?? newAgentStreamId()
   const streamStartedAt = Date.now()
 
-  if (!crop && !ctx.outbox)
-    rememberDispatchedDraft(streamId, { id: messageId, text, filePaths, turnKind })
-  // Patch an optimistic upload by id, or append the new message.
+  const wait = ctx.completeWait && { pendingComputerWait: true, completeWait: ctx.completeWait }
+  const sendDraft = { id: messageId, text, filePaths, turnKind, ...wait }
+
+  if (!crop && !ctx.outbox) rememberDispatchedDraft(streamId, sendDraft)
+  // Patch the optimistic message (already rendered for uploads), or append it.
   const current = tabsRef.current.find((t) => t.id === tabId) ?? tab
   const nextMessages = current.messages.some((m) => m.id === messageId)
     ? current.messages.map((m) => (m.id === messageId ? userMsg : m))
     : [...baseMessages, userMsg]
+  const held = Boolean(ctx.completeWait)
+  const sideSend = held || Boolean(current.streaming && current.streamId)
   const credentialAccess = sendableCredentialAccess(
     credentialAccessRef.current.get(tab.sessionId) ?? tab.credentialAccess,
   )
@@ -163,6 +169,8 @@ export async function runDispatchTurn(
         sessionId: tab.sessionId,
         agentRuntime: tab.agentRuntime,
         runtimeId: tab.runtimeId,
+        initialSessionConfig:
+          (!sideSend || held) && !tab.stored ? tab.heldInitialSessionConfig : undefined,
         teamId,
         messages: toUiMessages(messages),
         baseIndex: tab.historyBaseIndex,
@@ -175,31 +183,35 @@ export async function runDispatchTurn(
           ? { attachmentScope: attachmentScope ?? ctx.outbox?.scope }
           : {}),
         ...(ctx.outbox ? { noFreshReplay: true } : {}),
+        ...computerWaitFields(messageId, tab, held ? 'held' : sideSend ? 'side' : 'turn'),
       }),
     )
 
-  // Import a fork's copied history before sending its first new message.
-  // Syncing that message first would prevent /chat from attributing it.
+  // Import a fork's copied history first: syncing this message first stops /chat attributing it.
   const forkHistory = tab.unsaved && baseMessages.some((m) => m.role === 'user')
 
   // The tab shows a running turn: send at once without taking its stream. The
   // server queues the message behind that turn, or starts it if it just ended.
   // A fork's first turn may still be importing: start after that turn, never import.
-  if (current.streaming && current.streamId) {
+  if (sideSend) {
     rememberSideSend(streamId, tabId)
     setTabs((prev) =>
       prev.map((t) =>
         t.id === tabId
-          ? showQueued(
-              { ...t, messages: t.messages.filter((m) => m.id !== messageId) },
-              { id: messageId, text, filePaths, turnKind },
-            )
+          ? showQueued({ ...t, messages: t.messages.filter((m) => m.id !== messageId) }, sendDraft)
           : t,
       ),
     )
     void (forkImports.get(tabId) ?? Promise.resolve())
-      .then(() => startTurn([...current.messages.filter((m) => m.id !== messageId), userMsg]))
+      .then(() =>
+        startTurn(
+          ctx.completeWait
+            ? [userMsg]
+            : [...current.messages.filter((m) => m.id !== messageId), userMsg],
+        ),
+      )
       .catch((err: unknown) => {
+        ctx.completeWait?.(false)
         setTabs((prev) => prev.map((t) => (t.id === tabId ? failQueued(t, messageId, err) : t)))
       })
 

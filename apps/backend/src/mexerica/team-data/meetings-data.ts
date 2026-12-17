@@ -1,4 +1,5 @@
 import { eraseAccountMeetingBots, eraseTeamMeetingBots } from '@/lib/meetings/bot-store'
+import { eraseTeamRecallByok } from '@/lib/meetings/byok-store'
 import {
   eraseAccountMeetingTranscripts,
   eraseTeamMeetingTranscripts,
@@ -16,6 +17,13 @@ export const MEETINGS_TEAM_DATA: TeamDataEntry[] = [
     eraseTeam: eraseTeamMeetingBots,
     eraseAccount: eraseAccountMeetingBots,
     expiresWithin: '13 months',
+  },
+  {
+    collection: 'mexerica_meeting_byok_accounts',
+    holds: 'Sealed workspace-owned Recall.ai API key and region configuration for meeting bots',
+    exported: false,
+    why: 'Third-party API credential sealed to the source server key',
+    eraseTeam: eraseTeamRecallByok,
   },
   {
     collection: 'mexerica_meeting_transcripts',

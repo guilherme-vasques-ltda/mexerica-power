@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e8cdc1c3bf961bafce36fef41d7b85ac7a6e356a2e609cfaa1ded0d71b6b86ed",
+  "pageVersion": "sha256:eff29349918f0e40cf68b6a9731a7e2e7f1711092d68d355636709a12c27ac05",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -17,8 +17,8 @@
       "statement": "OpenAbAcpClient creates agent sessions with session/new, reattaches with session/resume, sends prompts with session/prompt routing text deltas, agent updates and permission requests to callbacks, and cancels sessions on request.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L74-L165",
-          "version": "repo-lines-v1:sha256:d0935b9bc9f761023c650592e958aff7221d7f7b693a311966a704ff4b3d3a4a:eyJzZWxlY3RlZExpbmVDb3VudCI6OTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzMGU4ZWE1NjVkNjI5N2FiODlmNmQzOTc1MGFiNDJjZjUyNjg3MmY4YjE2MmQyOGZkZTY5MWJkZmYxMDdlOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyOWVjMWMwMDIxNTAxOWE0OTBkZmI3YmI2ODg3NzZmNWRjYTIwYTY3MDE5OTA0ZTU2NGNjYTI2ZTZkYjVhM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4ZWJhYzgzODkxZmFlOWI1Y2UwM2ZiZTY0Njk2MjE1NjU4NDQyOWU4MGZhOTc5OTlkN2VmZGE1YzJmZmI1MmMifQ"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L75-L177",
+          "version": "repo-lines-v1:sha256:d25bfedd24d81a3e1d826605349a41643b7f4d41deade370bbe827d8db97677b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyMzdkYWMwNDgxMDk4MmEzMWVmYWNjMjA4OTBiOTNjYjMwMWZiODUwMTcyZDZjNzQ3MzM3ZmQwYTFmMWZiOTRiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyN2U1Nzg4ZDVkOWQ3M2QyNGE4MWRiYzBhNWE3NGJmYTgyYzljM2IzYWY5OWU1MmFmNzk2ZTkwYjQ2OGE4YTNkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjMjllYzFjMDAyMTUwMTlhNDkwZGZiN2JiNjg4Nzc2ZjVkY2EyMGE2NzAxOTkwNGU1NjRjY2EyNmU2ZGI1YTNhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjOGViYWM4Mzg5MWZhZTliNWNlMDNmYmU2NDY5NjIxNTY1ODQ0MjllODBmYTk3OTk5ZDdlZmRhNWMyZmZiNTJjIn0"
         }
       ]
     },
@@ -27,7 +27,7 @@
       "statement": "Incoming runtime frames are parsed after redacting signed tokens, and are dispatched as prompt-accepted notices, session updates that re-arm timers, permission requests answered through the permission bridge, or JSON-RPC replies settling pending calls.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L196-L252",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L208-L264",
           "version": "repo-lines-v1:sha256:21da75e3bee3862ffc14dddfbfab77582a8a28193235febf94c78d5638ba0242:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmMzEyNjIwZDQ4ZWQzZWRmYmVlNGM0OWJlZDdiNDk4M2NkNWViNjEyZTJlYWFlODY4OTU1ODljODk5NDQ5MmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4ZmY0ZjhiM2U4NjM2ODFhMDJjYmQ3ZWYwZGViYWE4YmE2ZDEzNDYyOGY2MDk4ZjQ3ZTIxYWE1YzcxMTFhZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2NDI4MmExOTljNWIxMGVmNDE5Yjc0NGY5NWFhMzVlOWM3MjExNTg3YWY3NjE4NTgzODRkYjZmN2U3ZDgzYmIifQ"
         }
       ]
@@ -37,11 +37,11 @@
       "statement": "On a call timeout the client cancels the session and, when the socket was silent rather than merely stalled, retires the shared transport and closes it after a grace period.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L175-L202",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L187-L214",
           "version": "repo-lines-v1:sha256:e753fef0e138da694602040c7c48e5bf370710300926aba1bd1f50dbe28a6be5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzYzkzZTlmMTFkYWY5MzVlMmQxNGUxZDg5MjlkNGZjNDFlYTQxMjlmNTY3Mzk0ZDhlNDBiZDc0ZmVlZDQ3MTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhY2M0N2Y0MzI4ZTZkMTNmYzExMzhhZjE3ZmI5OWJiZWI0M2Q3NmRkMmNhY2E3OTVjNmJlZDJmNWQ0NzNlY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmM2E4ZWQ5M2Q5YmJjNDk2NDA5ZDg1ZDllNzU2M2ViYTQ5NTE4MjI5MGI0MTkyMzJmZmY2YjQwMTk5N2Y5MDQifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L254-L262",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L266-L274",
           "version": "repo-lines-v1:sha256:15c35402941bf348b74323214a01c7d94baf19c5ba104552f12f044947762fc0:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjJmYTAxYmMxYjg4YjUyZWY5Mjg0MGJkNGM0MGM4ZDlhYWY0ODQ3OGI1ODU2Zjc0MzM2MmZkZDdhM2IyNzNjZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUyYTRiNDE1OTk4NjM0YzUyMWVmNWU1ZDNjMWVlZDRiMWM3NjlhZmQzODRhZDgxYmIxMmY5OTNjMDRhZmNhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjU1MWU5YmQ2ZGQ1NzgyMzgxNTFiMWM2NDJlOTEzOWY0Nzc4OTMxYTQ2YWNhODkzMmYwNmUzODE3NzliNDQ5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2UzNmU4MzcxMzdlNmYzM2FmMDRlZTBkYjY5MGVjNWQxMmVhMzMyY2UyMTVhZWFlOTg1NDcyNTYyMTNjNmQ2OCJ9"
         }
       ]
@@ -246,11 +246,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts",
-          "version": "repo-file-v1:sha256:b414cc6248276060aa027eb6f8c863dd48c5b07a916272fe48d38b801b4b0d65"
+          "version": "repo-file-v1:sha256:d2ff9c8d3c83735392a538c048be207a56178df29b7b69870741c4d87eba3e1b"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/recall.test.ts",
-          "version": "repo-file-v1:sha256:94ecab0b872adc280d29ae3e575edc48cad5d0ac7111efbae2d3945f1293b1ad"
+          "version": "repo-file-v1:sha256:3266f6f4854062bd0b6f59383c71c0a7e5f396b7d94bb8b74eb6a9b9221dc9e6"
         }
       ]
     },
@@ -260,33 +260,119 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:f7be7cc8fff54154f873c9dbb1ef61ea5e54dbe20b93aadeeec2d1af9dc72696"
+          "version": "repo-file-v1:sha256:c3b59485ce533fa2a008cf6fe49805e0cf44da3aec92ea9513430e5ed0a8cd62"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
-          "version": "repo-file-v1:sha256:0f5add66cb22034a5fb17811f4f6d38511273b0bccda150aad1133e195d56c6f"
+          "version": "repo-file-v1:sha256:ee0a51c01e916f4876ff425fd4e9c350590f37d98627d3d1485bfc23e767c7d5"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.test.ts",
-          "version": "repo-file-v1:sha256:04ac459c8790a496a8f0c6122eed22b9d42a646f42c8c73a68ee78e88911b83a"
+          "version": "repo-file-v1:sha256:b1555aba8d303a6ab37881344c40cfb68df704a83343d729b9595811081e19df"
         }
       ]
     },
     {
       "id": "claim_71d4d0da3320bb7b43b5b0ac48913c94",
-      "statement": "Meetings buffer speech and ordinary chat without waking a Task. Direct mentions can wake it and the end event requests one review. Private operations require owner approval even with Full Access.",
+      "statement": "Ordinary meeting speech and chat are buffered. Explicit spoken or chat mentions can wake the Task and the end event requests one review. Private operations require owner approval even with Full Access.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
-          "version": "repo-file-v1:sha256:adbc780f9552f1581df65b3c2d737893d21604a9604eaf13354d908c4b28947f"
+          "version": "repo-file-v1:sha256:27b33ad96f09fab5ba9ee583e065fac173102f3d2202112309982d450a43fef4"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/restricted-profile.ts",
-          "version": "repo-file-v1:sha256:c44d20115a902bea23f6652db8b2ad6060945146dd380ab881db4be35644681d"
+          "version": "repo-file-v1:sha256:6ac46e2e761444a2d8519ffd42d8e332478bfed134086eed5fac5714871eadf1"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:f7be7cc8fff54154f873c9dbb1ef61ea5e54dbe20b93aadeeec2d1af9dc72696"
+          "version": "repo-file-v1:sha256:c3b59485ce533fa2a008cf6fe49805e0cf44da3aec92ea9513430e5ed0a8cd62"
+        }
+      ]
+    },
+    {
+      "id": "claim_63c57bebf232eee4eb151037d093d5cc",
+      "statement": "Spoken Bot mentions support all ten app languages, with one active wake, a default fifteen-second cooldown and echo suppression.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/wake-detector.ts",
+          "version": "repo-file-v1:sha256:8f4c790c7d3d6a6b5007245391a62c40a647475681ee0600614fb2c6bca8d89b"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/wake-detector.test.ts",
+          "version": "repo-file-v1:sha256:d20f13bd3fde0b863676715dd397fd2d11cd356656316f4eb286f68a8f7fb0e4"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/wake-phrases.ts",
+          "version": "repo-file-v1:sha256:9a2d83b92b1f08fa23b5553e737d4f7cb9e388183ade4f4d6d82e1c43f265809"
+        }
+      ]
+    },
+    {
+      "id": "claim_e1d19eca87818d3795bbc64529638353",
+      "statement": "Team-owned meeting connections can enable tools independently of the shared account and callbacks are scoped to the Bot's originating account.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
+          "version": "repo-file-v1:sha256:a7d130cc10a0defd9dff7b7c5516724a2e7cf3e70cc1642cd451abe242b7b573"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/webhook-auth.ts",
+          "version": "repo-file-v1:sha256:93d35a26870fee3f4bd18f19889086e0e59ffe13c5c349631fb6212f7dc37d50"
+        }
+      ]
+    },
+    {
+      "id": "claim_c9761edbe0a9a16a2aced6796fc7a44d",
+      "statement": "Meeting voice mode provides short replies on demand and falls back to meeting chat if synthesis or playback fails. Private tool permissions remain unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/voice-output.ts",
+          "version": "repo-file-v1:sha256:738f2e57e69c15c99a3bbaef7f6ec2f8a169cbf31d1cb7c0d845bc8589ef39c8"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/voice-output.test.ts",
+          "version": "repo-file-v1:sha256:fedb0ed554f97e0ad89133cb45606499343abd7667f5f89624aead9b73ba5f22"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts",
+          "version": "repo-file-v1:sha256:5fa8ba187697cf95a86acf81f18d6306b846143f149333b57251a319d6c873bf"
+        }
+      ]
+    },
+    {
+      "id": "claim_1631d1b91265b876679b3aeb3f99d098",
+      "statement": "Managed meeting Bots check workspace credits before joining, account for waiting time and leave on exhaustion. Pending settlements retry without duplicate usage.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/credits.test.ts",
+          "version": "repo-file-v1:sha256:41a6973865498ccb070d832f7de69c9aa40755097a87bcf151ce5853de79586d"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/credits.ts",
+          "version": "repo-file-v1:sha256:db1fc60844858ef6085475be2917ee71c50c224cea1c76c55c128c45622e8c53"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
+          "version": "repo-file-v1:sha256:ee0a51c01e916f4876ff425fd4e9c350590f37d98627d3d1485bfc23e767c7d5"
+        }
+      ]
+    },
+    {
+      "id": "claim_997427578de76594e8b6e4bf5c038f0c",
+      "statement": "Maintenance hides the join tool and rejects new joins for both account types while preserving leave and reconciliation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
+          "version": "repo-file-v1:sha256:a7d130cc10a0defd9dff7b7c5516724a2e7cf3e70cc1642cd451abe242b7b573"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.test.ts",
+          "version": "repo-file-v1:sha256:b1555aba8d303a6ab37881344c40cfb68df704a83343d729b9595811081e19df"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/meeting-maintenance.ts",
+          "version": "repo-file-v1:sha256:4f2db934009b3b0da236efd8f4c74571dd6b27f73668f46773c664dad8b45661"
         }
       ]
     }

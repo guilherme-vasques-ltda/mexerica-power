@@ -90,7 +90,11 @@ export function SettingsPage({
     'workspace.computers': <ComputersSection team={team} />,
     'workspace.members': <MembersSection teamId={team?.id} currentUserId={user.id} />,
     'workspace.billing': team ? (
-      <BillingSection teamId={team.id} isAdmin={team.role === 'ADMINISTRATOR'} />
+      <BillingSection
+        teamId={team.id}
+        isAdmin={team.role === 'ADMINISTRATOR'}
+        onOpenByok={() => setSection('workspace.general')}
+      />
     ) : (
       <NoTeam />
     ),

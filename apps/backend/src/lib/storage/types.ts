@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Storage-provider boundary for the temporary file-transfer store. The default
 // implementation is the Zeabur-owned S3 bucket; a future team-level BYOS S3
 // plugs in behind the same interface without any route/agent changes. Providers
@@ -51,4 +52,8 @@ export type StorageProvider = {
   // Best-effort delete (used when a transfer is cancelled/cleaned up; the
   // bucket lifecycle rule is the backstop).
   deleteObject(ref: StorageObjectRef): Promise<void>
+
+  // Mexerica (MEP-796): restarts the object's age for the bucket lifecycle rule, so a file a
+  // held send still needs outlives the rule's backstop. Providers without it keep the rule's age.
+  refreshObject?(ref: StorageObjectRef): Promise<void>
 }

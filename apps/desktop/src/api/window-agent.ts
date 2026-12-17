@@ -11,6 +11,7 @@ import type {
   AgentMemoryScorecard,
 } from './agent-audit-types.ts'
 import type { AgentDecisionApi, AgentStartArgs } from './agent-chat-types.ts'
+import type { ComputerWaitRecovery, ComputerWaitRef } from '../mexerica/computer-wait/contract.ts'
 import type { ConversationMoveCheck } from './agent-types.ts'
 import type {
   AgentTrigger,
@@ -156,8 +157,16 @@ export type WindowAgentApi = AgentDecisionApi & {
     sessionId: string,
     teamId?: string,
   ): Promise<{
-    messages: { id: string; mine: boolean; text: string }[]
+    messages: {
+      id: string
+      mine: boolean
+      text: string
+      computerWait?: ComputerWaitRef
+      offlineSince?: string
+    }[]
     held?: { reason: 'usage_limit'; until?: string }
+    computerWaitRecovery?: ComputerWaitRecovery[]
+    serverNow?: string
   }>
   agentUnqueueMessage(
     sessionId: string,
