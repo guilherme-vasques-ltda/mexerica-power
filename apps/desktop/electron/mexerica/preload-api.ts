@@ -11,6 +11,7 @@ import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
+import { pluginComponentsPreloadApi } from './plugin-components-preload'
 import { sealedPreloadApi } from './sealed-preload'
 import { personalAreasPreloadApi } from './personal-areas-preload'
 import { sharedTasksPreloadApi } from './shared-tasks-preload'
@@ -269,6 +270,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...whatsappPreloadApi(),
     ...sealedPreloadApi,
     ...engineUpdatesPreloadApi,
+    ...pluginComponentsPreloadApi,
   }
 }
 

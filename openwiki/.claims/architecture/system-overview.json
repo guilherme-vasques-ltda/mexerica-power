@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:514e7475c2dc561d29f840551d18136696cad5fd40e6b415706dc8d854af0506",
+  "pageVersion": "sha256:4baab26d431293b0850ec182654d47ee21a37029381e9fb2213f3588c40030b5",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:7f2423167b30011dbafb1eec4a0d2c6ec9a23a3462a307f574b3cb1f816afb5e"
+          "version": "repo-file-v1:sha256:e14d224c732b8c48a9d82aab6b07d075306733878d8a923a4c95334af7163cf5"
         }
       ]
     },
@@ -723,6 +723,38 @@
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts",
           "version": "repo-file-v1:sha256:7f66c049426c35835c0680db94ceb67a52232f187afcb9db5422a26f8b0363e7"
+        }
+      ]
+    },
+    {
+      "id": "claim_06c1f98363f217c6f7fc9e1eab59c1c7",
+      "statement": "The backend is a single Hono app that mounts route groups for auth, teams, agent conversations, triggers, reminders, MCP and its OAuth server, integration apps, chat platforms, vault and admin, wrapped by compression, request id, OpenTelemetry, request log, CORS, analytics and ETag middleware.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/index-app.ts",
+          "version": "repo-file-v1:sha256:e14d224c732b8c48a9d82aab6b07d075306733878d8a923a4c95334af7163cf5"
+        }
+      ]
+    },
+    {
+      "id": "claim_f9703684a33d9e636834577560a1b569",
+      "statement": "Each person can turn My tasks, People, Notes and the calendar off; the choice is stored on the server with the device as fallback, and records are kept.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/area-preferences/store.ts",
+          "version": "repo-file-v1:sha256:00abb5e3911770b6ab0abc3611f934f6e4b6288b96273d56a879cbd78ec78f9c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/area-preferences/routes.mongo.test.ts",
+          "version": "repo-file-v1:sha256:d776a6a375a5ae88bfe2194cb669c952fb159b3e0848e3d4de45157c615ce4d4"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/areas/visibility.ts",
+          "version": "repo-file-v1:sha256:4fdfea6936929bf35e21c71e037f71f79041aa4c99dd0d67900942dab0bfdb8f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/areas/visibility.test.ts",
+          "version": "repo-file-v1:sha256:66980038e29d575cac6440bd8d84eb52d62fbd2ee1af53fc3d75f6078e93c5b2"
         }
       ]
     }

@@ -24,12 +24,13 @@ export function creationRuntimes(
   owner: ThisComputer,
   bot: boolean,
   saved?: string,
+  primary: ReadonlySet<string> = new Set(),
 ) {
   const pinned =
     Boolean(saved?.includes('_mexerica-engine_')) ||
     catalog.some((row) => row.id === saved && row.provider === ENGINE)
   const options = catalog.filter((row) => {
-    if (row.provider !== ENGINE) return !bot || !pinned
+    if (row.provider !== ENGINE) return true
     const engine = row.local?.engine
 
     if (engine?.vps) return bot && availableVps(row, owner?.userId)
@@ -38,15 +39,18 @@ export function creationRuntimes(
       bot &&
       engine?.origin === 'embedded' &&
       ownComputer(row, owner) &&
-      (saved ? row.id === saved : !engine.sourceInstanceId)
+      (row.id === saved || !engine.sourceInstanceId || primary.has(row.id))
     )
   })
 
   // Tasks can still pick another runtime explicitly.
   // A VPS is picked separately for each Bot. Never infer consent from an earlier choice.
-  const candidates = options.filter((row) => !row.local?.engine?.vps)
+  const candidates = options.filter(
+    (row) =>
+      !row.local?.engine?.vps && (pinned ? row.id === saved : !saved || row.provider !== ENGINE),
+  )
 
-  return { options, candidates: pinned && !bot ? [] : candidates }
+  return { options, candidates }
 }
 
 export function preferredBotRuntimes(

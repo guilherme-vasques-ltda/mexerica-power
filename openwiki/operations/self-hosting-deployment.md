@@ -330,6 +330,12 @@ joins per team per day, with five-minute limits for the waiting room and
 for nobody joining, and a two-hour call limit. Reaching the duration limit
 triggers departure. These settings do not replace [individual approval](../backend/acp-runtime-bridge.md#meeting-participation).
 
+### Own account plugins setting
+
+`MEXERICA_COMPOSIO_CUSTOM_TOOLKITS` defaults to true in the backend example and
+Compose overlay. Set it to false to stop listing plugins connected to an
+account in the Mexerica Plugins catalog.
+
 ### Feature settings
 
 `MEXERICA_SKYBERGA_ENABLED` defaults to true. Set it to false to disable

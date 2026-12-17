@@ -367,6 +367,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       autopilotSchedule: 1,
       autopilotAuto: 1,
       autopilotRules: 1,
+      director: 1,
+      directorLessons: 1,
     }
 
     expect(ready.headers.get('cache-control')).toBe('private, no-store')
@@ -538,6 +540,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     expect(coordinator).not.toContain('create_thread')
     expect(coordinator).not.toContain('render_chart')
     expect(full.length).toBeGreaterThan(coordinator.length)
+    // Full access keeps the Berga to the person's own memories, as the coordinator.
+    const { tools } = await withBergaFullAccess(true, () => nuphosToolsMcp(context))
+
+    for (const [name, input] of [
+      ['save_memory', { label: 'Save', scope: 'team', text: 'x', title: 'x', keywords: ['x'] }],
+      ['memory_get', { label: 'Look', scope: 'team', query: 'x' }],
+      ['memory_get', { label: 'Look', scope: 'personal', memoryId: 'm1' }],
+    ] as const)
+      expect(JSON.stringify(await tools[name]!(input))).toContain('Here:')
     // On with any runtime, the Bot tools stay behind the dispatcher (MEP-983).
     const declared = (
       await withBergaFullAccess(true, () => nuphosToolsMcp(context))

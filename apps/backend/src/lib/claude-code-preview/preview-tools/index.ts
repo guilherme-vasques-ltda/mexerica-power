@@ -15,7 +15,7 @@ import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
 import { createChartTool } from '@/lib/agent/tools-skilled/chart-tool'
 import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
 import { coordinatesOnly } from '@/mexerica/berga/full-access'
-import { personalMemoryOnly } from '@/mexerica/berga/memory'
+import { personalMemoryOnly, personalMemoryTools } from '@/mexerica/berga/memory'
 import { leaderTools, onlyTool, specialistTools } from '@/mexerica/berga/tools'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
@@ -25,6 +25,7 @@ import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
+import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
 import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
@@ -156,7 +157,7 @@ async function memoryTools(ctx: PreviewToolContext): Promise<Record<string, unkn
     () => memoryAudience(ctx),
     () => Promise.all(pendingActivity).then(() => {}),
     ctx.turnKey,
-    { origin: ctx.turnOrigin, human: ctx.turnHuman },
+    { origin: ctx.turnOrigin, human: ctx.turnHuman, ownerPost: () => ownerDmTurn(ctx) },
   )
 }
 
@@ -237,7 +238,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
         onlyTool(threadToolModule(), 'list_agent_runtimes'),
         onlyTool(decisionToolModule(), 'request_user_decision'),
         await personalAreasToolModule(ctx),
-        personalMemoryOnly(toolModuleFromAiSdkTools(await memoryTools(ctx))),
+        personalMemoryOnly(await memoryTools(ctx)),
       ]),
       ctx.agentRuntime,
     )
@@ -253,7 +254,12 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
       // Mexerica: a turn that read a project through Mexerica Plugins keeps it private.
       guardProjectReads(
         [
-          ...Object.values(sets)
+          // Mexerica: the Berga keeps to the person's own memories, with full access too (MEP-983).
+          ...Object.values(
+            ctx.bergaRole === 'leader'
+              ? { ...sets, memory: personalMemoryTools(sets.memory ?? {}) }
+              : sets,
+          )
             .filter((tools) => Object.keys(tools).length > 0)
             .map((tools) => toolModuleFromAiSdkTools(tools)),
           ...(await withReactionTools(extras, ctx)),

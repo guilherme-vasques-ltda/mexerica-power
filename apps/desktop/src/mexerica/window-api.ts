@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { LocalRuntimeState } from '../api/device-types'
 import type { AdminOp } from './admin/contract'
 import type { ComputerWaitWindowApi } from './computer-wait/window-api'
@@ -39,9 +40,7 @@ import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
 import type { MethodCommand, MethodResult } from './methods/contract'
-import type { PersonalTasksWindowApi } from './personal-tasks/contract'
-import type { PersonalNotesWindowApi } from './personal-notes/contract'
-import type { PersonalPeopleWindowApi } from './personal-people/contract'
+import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { PluginOp, Snapshot } from './plugins/contract'
 import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
 import type { ProjectOperation, ProjectResponse } from './projects/contract'
@@ -75,15 +74,14 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = SealedWindowApi &
+  PluginComponentsWindowApi &
   SessionRecentsWindowApi &
   StorageWindowApi &
   DraftWindowApi &
   CatalogWindowApi &
   ComputerWaitWindowApi &
   GmailReviewWindowApi &
-  PersonalTasksWindowApi &
-  PersonalPeopleWindowApi &
-  PersonalNotesWindowApi &
+  PersonalAreasWindowApi &
   MexericaBridge
 
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi

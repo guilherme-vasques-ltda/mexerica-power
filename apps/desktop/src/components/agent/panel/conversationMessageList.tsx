@@ -4,6 +4,7 @@ import { Fragment, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
+import { BergaAssistantMessage, BergaTyping } from '../../../mexerica/berga/BergaSpeech'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
 import { useReportVisibleError } from '../../VisibleErrorReporter'
 import {
@@ -12,7 +13,6 @@ import {
 } from '../artifacts/useSessionArtifacts'
 
 import { conversationActivity } from './activity'
-import { AssistantMessage } from './AssistantMessage'
 import { toolAnchorIds } from './chatTarget'
 import { CardConversationContext } from './connectCardContext'
 import { DecisionCardsProvider } from './DecisionCardsProvider'
@@ -111,7 +111,8 @@ function MessageList({
           <div className="h-px flex-1 bg-line-control/60" />
         </div>
       )}
-      <AssistantMessage
+      <BergaAssistantMessage
+        tab={tab}
         message={m}
         activityHistory={history}
         teamId={teamId}
@@ -250,7 +251,7 @@ function MessageList({
       <OpenQuestionCards tab={tab} now={now} />
       {tab.movingTo && <MovingSessionLine label={tab.movingTo} />}
       {statusLabel && !tab.agentSetupRequired && (
-        <div className="text-[13.5px] flex items-center gap-2">
+        <BergaTyping tab={tab} className="text-[13.5px] flex items-center gap-2">
           {sendingFeedback ? (
             <span role="status" className="text-tertiary">
               {statusLabel}
@@ -260,7 +261,7 @@ function MessageList({
           ) : (
             <span role="status">{statusLabel}</span>
           )}
-        </div>
+        </BergaTyping>
       )}
       <TabSignInCard
         tab={tab}

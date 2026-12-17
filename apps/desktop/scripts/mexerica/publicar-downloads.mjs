@@ -192,21 +192,43 @@ export function cliPlan(dir, version, installScript) {
   }
 }
 
-/** The pinned WhatsApp bridge component (MEP-397): one host.mjs and its GPL license text. */
-export function whatsappBridgePlan(hostBytes, licenseBytes, pin) {
-  if (digest('sha256', hostBytes, 'hex') !== pin.hostSha256)
-    fail('built WhatsApp bridge host.mjs does not match the pinned sha256 in the app')
-  if (digest('sha256', licenseBytes, 'hex') !== pin.licenseSha256)
-    fail('WhatsApp bridge LICENSE does not match the pinned sha256 in the app')
-  const base = `${DESKTOP_PREFIX}/${WHATSAPP_BRIDGE_PREFIX}/${pin.version}`
+/**
+ * The WhatsApp bridge component (MEP-397): one host.mjs and its GPL license text, and the
+ * signed feed that names them (MEP-980), which the app checks before it downloads a version.
+ * The version the app pins must be built byte for byte.
+ */
+export function whatsappBridgePlan(hostBytes, licenseBytes, pin, version = pin.version) {
+  if (!STABLE.test(version)) fail(`the WhatsApp bridge version ${version} is not X.Y.Z`)
+  if (version === pin.version) {
+    if (digest('sha256', hostBytes, 'hex') !== pin.hostSha256)
+      fail('built WhatsApp bridge host.mjs does not match the pinned sha256 in the app')
+    if (digest('sha256', licenseBytes, 'hex') !== pin.licenseSha256)
+      fail('WhatsApp bridge LICENSE does not match the pinned sha256 in the app')
+  }
+  const folder = `${DESKTOP_PREFIX}/${WHATSAPP_BRIDGE_PREFIX}`
+  const files = [
+    ['host.mjs', hostBytes],
+    ['LICENSE', licenseBytes],
+  ]
+  const feed = {
+    version,
+    files: files.map(([name, bytes]) => ({
+      name,
+      sha256: digest('sha256', bytes, 'hex'),
+      size: bytes.length,
+    })),
+  }
 
   return {
-    version: pin.version,
-    files: [
-      { key: `${base}/host.mjs`, bytes: hostBytes },
-      { key: `${base}/LICENSE`, bytes: licenseBytes },
+    version,
+    files: files.map(([name, bytes]) => ({ key: `${folder}/${version}/${name}`, bytes })),
+    feeds: [
+      {
+        key: `${folder}/latest.json`,
+        bytes: Buffer.from(`${JSON.stringify(feed, null, 2)}\n`),
+        signed: true,
+      },
     ],
-    feeds: [],
   }
 }
 
@@ -246,7 +268,14 @@ export function buildWhatsappBridge(here) {
     },
   )
 
-  return whatsappBridgePlan(readFileSync(out), readFileSync(join(bridgeDir, 'LICENSE')), pin)
+  const { version } = JSON.parse(readFileSync(join(bridgeDir, 'package.json'), 'utf8'))
+
+  return whatsappBridgePlan(
+    readFileSync(out),
+    readFileSync(join(bridgeDir, 'LICENSE')),
+    pin,
+    version,
+  )
 }
 
 /**
@@ -490,9 +519,16 @@ export async function put(item, cacheControl, expected, send = fetch) {
 export function announcedVersion(key, bytes) {
   const text = bytes.toString('utf8')
 
-  return key.endsWith('.yml')
-    ? yaml.load(text, { schema: yaml.FAILSAFE_SCHEMA })?.version
-    : text.trim()
+  if (key.endsWith('.yml')) return yaml.load(text, { schema: yaml.FAILSAFE_SCHEMA })?.version
+  if (key.endsWith('/latest.json')) {
+    try {
+      return JSON.parse(text)?.version
+    } catch {
+      return undefined
+    }
+  }
+
+  return text.trim()
 }
 
 /**
@@ -506,7 +542,15 @@ export async function announcementState(plan, send = fetch) {
     const now = await current(item.key, send)
 
     etags.set(item.key, now?.etag ?? null)
-    if (!now || !(item.key.endsWith('.yml') || item.key === `${CLI_PREFIX}/latest`)) continue
+    if (
+      !now ||
+      !(
+        item.key.endsWith('.yml') ||
+        item.key.endsWith('/latest.json') ||
+        item.key === `${CLI_PREFIX}/latest`
+      )
+    )
+      continue
     const live = announcedVersion(item.key, now.bytes)
 
     // The same announcement already up is a publish that stopped halfway: it may finish.
@@ -554,7 +598,7 @@ async function main([kind, dir, version]) {
       'usage: publicar-downloads.mjs desktop <release folder> | cli <folder> <X.Y.Z> | whatsapp-bridge',
     )
   }
-  // The bridge component is pinned by checksum in the app, so it needs no release key.
+  // Announcements (the update feeds, cli/latest and a component's latest.json) carry the release key.
   if ([...plan.files, ...plan.feeds].some((item) => item.signed))
     plan = withSignatures(plan, keychainKey())
   const etags = await announcementState(plan)

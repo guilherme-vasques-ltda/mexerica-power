@@ -4,6 +4,7 @@ import {
   parseToolUpdate,
 } from '@/lib/claude-code-preview/preview-agent-update'
 import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
+import { dispatchedToolName } from '@/mexerica/dispatched-tool/permission-name'
 
 import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
 
@@ -40,5 +41,7 @@ export async function refuseExecution(
   const update = parseToolUpdate(call.toolCallId, { ...call })
   const name = update.kind === 'tool' ? nuphosToolName(update.mcpToolId) : null
 
-  return !coordination.has(name ?? known?.mcpToolName ?? '')
+  return !coordination.has(
+    dispatchedToolName(name ?? known?.mcpToolName ?? null, call, known).name ?? '',
+  )
 }

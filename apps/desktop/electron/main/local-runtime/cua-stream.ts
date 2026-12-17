@@ -6,12 +6,12 @@ import {
   reservedNativeTool,
 } from '../../../src/mexerica/chrome-agent/arguments.ts'
 import { brandText } from '../../../src/mexerica/brand.ts'
-import { cuaCallPolicy } from '../../mexerica/cua-policy.ts'
+import { cuaCallPolicy, isInputCall } from '../../mexerica/cua-policy.ts'
 
 import { runChromeTool } from './chrome-agent-adapter.ts'
 import { skybergaLocked } from '../mexerica/skyberga/entry.ts'
 import { CUA_INPUT_BLOCKED, CuaHost, cuaInputCleanup, failed } from './cua-host.ts'
-import { cuaDriverConfig, cuaServerConfig, fitFrame } from './cua-stream-config.ts'
+import { cuaDriverConfig, fitFrame } from './cua-stream-config.ts'
 import { LocalExecStream } from './exec-stream.ts'
 
 import type { ChromeBridge } from '../mexerica/chrome-agent/bridge.ts'
@@ -58,8 +58,6 @@ export class LocalCuaStream implements SocketLike {
     native?: NativeCua
     onRevoked?: SubscribeCuaRevocation
     inputCleanup: CuaInputCleanup
-    /** The Codex App's `cua_repl`, which runs `code`. */
-    config: () => ServerConfig | null
     /** The bundled Cua Driver, which runs `tool`. */
     driver: () => ServerConfig | null
     host: (key: string, session: string, config: ServerConfig) => CuaHost
@@ -68,7 +66,6 @@ export class LocalCuaStream implements SocketLike {
 
   constructor(deps: Partial<LocalCuaStream['deps']> = {}) {
     this.deps = {
-      config: () => cuaServerConfig(),
       driver: () => null,
       inputCleanup: cuaInputCleanup,
       host: (key, session, config) => {
@@ -208,15 +205,15 @@ export class LocalCuaStream implements SocketLike {
   }
 
   private async runLegacy(call: CuaCall, allowed: () => boolean): Promise<CuaToolResult> {
-    const config = call.tool ? this.deps.driver() : this.deps.config()
+    if (isInputCall(call))
+      return failed('Computer input is blocked because the destination cannot be verified.')
+    const config = this.deps.driver()
 
     if (!config)
       return failed(
-        call.tool
-          ? brandText('This Nuphos build has no Cua Driver. Update Nuphos on this computer.')
-          : 'The ChatGPT/Codex App’s Computer Use is not installed on this computer. Call a Cua Driver tool with `tool` instead.',
+        brandText('This Nuphos build has no Cua Driver. Update Nuphos on this computer.'),
       )
-    const key = `${call.tool ? 'driver' : 'codex'}:${call.session}`
+    const key = `driver:${call.session}`
     let host = hosts.get(key)
 
     if (!host) {

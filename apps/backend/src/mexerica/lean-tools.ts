@@ -9,6 +9,12 @@ import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-c
 
 export const LEAN_TOOLS_RUNTIMES: ReadonlySet<string> = new Set(['opencode'])
 
+/**
+ * Part of the tools' hash on a lean runtime: raising it respawns each of its agents at its
+ * next turn, so none keeps a permission it was given under an earlier surface.
+ */
+export const LEAN_TOOLS_EPOCH = 2
+
 /** Declared in full: the tools the surface's instructions send most turns to. */
 export const EAGER_TOOLS: ReadonlySet<string> = new Set([
   'request_user_decision',
@@ -49,6 +55,7 @@ export function leanToolModules(
   modules: PreviewToolModule[],
   agentRuntime?: string,
   berga = false,
+  epoch = LEAN_TOOLS_EPOCH,
 ): PreviewToolModule[] {
   if (!berga && (!agentRuntime || !LEAN_TOOLS_RUNTIMES.has(agentRuntime))) return modules
   const eager = berga ? bergaEagerTools() : EAGER_TOOLS
@@ -60,6 +67,11 @@ export function leanToolModules(
 
   return [
     ...modules.map((module) => only(module, (name) => eager.has(String(name)))),
-    { ...dispatcher, definitions: [{ ...definition, description: DESCRIPTION }] },
+    {
+      ...dispatcher,
+      definitions: [
+        { ...definition, description: DESCRIPTION, _meta: { 'mexerica/epoch': epoch } },
+      ],
+    },
   ]
 }

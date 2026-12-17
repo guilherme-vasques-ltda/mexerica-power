@@ -1,6 +1,11 @@
 import { ipcRenderer } from 'electron'
 
 import type {
+  AreasReply,
+  AreasRequest,
+  AreasScope,
+} from '../../../../packages/personal-areas/src/areas.ts'
+import type {
   NotesReply,
   NotesRequest,
   NotesScope,
@@ -19,4 +24,6 @@ export const personalAreasPreloadApi = {
     ipcRenderer.invoke('mexerica:personalPeople', scope, request),
   mexericaPersonalNotes: (scope: NotesScope, request: NotesRequest): Promise<NotesReply> =>
     ipcRenderer.invoke('mexerica:personalNotes', scope, request),
+  mexericaAreas: (scope: AreasScope, request: AreasRequest): Promise<AreasReply> =>
+    ipcRenderer.invoke('mexerica:areas', scope, request),
 }

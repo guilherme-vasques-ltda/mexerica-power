@@ -90,7 +90,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:f57d919a58024184d524473196486182ed2fc656206128c64a0f197545bde465"
+          "version": "repo-file-v1:sha256:30892c7905467982fe09eb8895394ec3e7017e53d32d0ea02054e0842e0a3b8c"
         },
         {
           "resource": "repo://docs/mexerica/engine-vps.md",
@@ -161,6 +161,20 @@
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/rules.test.ts",
           "version": "repo-file-v1:sha256:7820a1198a270f3a0afa2409cccd5e07d4fa7809577151a676bc914666cb48e4"
+        }
+      ]
+    },
+    {
+      "id": "claim_107ba9aaa0ba819f11747ab3bbd32c76",
+      "statement": "The embedded engine has separate Desktop and Linux deployment guides.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-desktop.md",
+          "version": "repo-file-v1:sha256:30892c7905467982fe09eb8895394ec3e7017e53d32d0ea02054e0842e0a3b8c"
+        },
+        {
+          "resource": "repo://docs/mexerica/engine-vps.md",
+          "version": "repo-file-v1:sha256:5714c1fdcff3cbccaa222b9188a6b63010edef0efa347e7df11dfec2c56956cc"
         }
       ]
     }

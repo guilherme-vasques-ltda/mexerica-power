@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { createTeamMemoryTools } from '@/lib/agent/memory-native/tools'
 import { createTodoTools } from '@/lib/agent/todos'
 import { createSessionTools } from '@/lib/agent/tools-sessions'
-import { nuphosToolsSurface } from '@/lib/claude-code-preview/nuphos-tools-mcp'
+import { nuphosToolsSurface, toolsHash } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 import { toolModuleFromAiSdkTools } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
@@ -15,7 +15,7 @@ import { threadToolModule } from '@/lib/claude-code-preview/preview-tools/thread
 import { toolResult } from '@/lib/mcp/protocol'
 
 import { leaderTools } from './berga/tools'
-import { EAGER_TOOLS } from './lean-tools'
+import { EAGER_TOOLS, LEAN_TOOLS_EPOCH, leanToolModules } from './lean-tools'
 
 import type {
   PreviewToolContext,
@@ -149,5 +149,22 @@ describe('lean tools for the Berga with full access (MEP-983)', () => {
       await handlers[DISPATCH_TOOL]!({ tool: 'probe', arguments: { word: 'pong' } }),
     ).toMatchObject({ structuredContent: { echoed: 'pong' } })
     expect(typeof handlers.berga_delegate).toBe('function')
+  })
+})
+
+const leanHash = (runtime: string | undefined, epoch?: number) =>
+  toolsHash(
+    nuphosToolsSurface(leanToolModules(modules(), runtime, false, epoch), runtime).toolDefinitions,
+  )
+
+describe('the lean tools epoch', () => {
+  test('changes the tools hash of a lean runtime', () => {
+    expect(leanHash('opencode', LEAN_TOOLS_EPOCH + 1)).not.toBe(leanHash('opencode'))
+    expect(leanHash('opencode', LEAN_TOOLS_EPOCH)).toBe(leanHash('opencode'))
+    expect(leanHash('opencode')).toBe(toolsHash(declared('opencode')))
+  })
+  test("leaves every other runtime's hash as it was", () => {
+    for (const runtime of [undefined, 'claude-code', 'codex', 'antigravity'])
+      expect(leanHash(runtime, LEAN_TOOLS_EPOCH + 1)).toBe(leanHash(runtime))
   })
 })

@@ -61,6 +61,7 @@ mock.module('../connect-ai/ConnectAiSection', () => ({
 
 const { AiForBotsSection } = await import('./AiForBotsSection')
 const { createRoot } = await import('react-dom/client')
+const { queryClient } = await import('../../lib/query/client')
 
 const settle = async () => {
   for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve, 0))
@@ -110,5 +111,36 @@ test('one screen: what works now, a pay-per-use account, and a plan already paid
   } finally {
     await act(() => root.unmount())
     container.remove()
+  }
+})
+
+test('saved Pi connections keep the provider list visible even when a key needs attention', async () => {
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+
+  profiles = [
+    {
+      instanceId: 'direct-profile',
+      primary: true,
+      label: 'Maritaca AI - Connection 1',
+      card: 'maritaca',
+      model: 'fake-model',
+      kind: 'card',
+      ready: false,
+      runtimeId: 'direct-runtime',
+    },
+  ]
+  queryClient.clear()
+  try {
+    await act(async () => {
+      root.render(createElement(AiForBotsSection, { teamId: 'team', onOpenThisComputer: () => {} }))
+      await settle()
+    })
+    assert.ok(container.querySelector('#cards'))
+    assert.equal(button(container, 'Add a pay-per-use account'), undefined)
+  } finally {
+    await act(() => root.unmount())
+    queryClient.clear()
+    profiles = []
   }
 })

@@ -5,9 +5,10 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { liveChannels } from '@/lib/agent/live-channels'
 
 import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
+import { inputs as personalInputs } from '../personal-areas-tools/schema'
 
 import { readWaitId } from './autonomy-read-click'
-import { BERGA_MEMORY_TOOLS } from './memory'
+import { BERGA_MEMORY_TOOLS, personalLookup } from './memory'
 import { towerQuery } from './tower'
 
 import type { BergaRead } from './autonomy'
@@ -51,7 +52,8 @@ const tools = new Map<string, OwnerTool>(
     ...BERGA_MEMORY_TOOLS,
   ].map((tool) => [`mcp__nuphos-tools__${tool}`, tool as OwnerTool]),
 )
-const personal = (tool: OwnerTool) => tool in PERSONAL_AREA_TOOLS
+const personal = (tool: OwnerTool): tool is keyof typeof PERSONAL_AREA_TOOLS =>
+  tool in PERSONAL_AREA_TOOLS
 
 function readTool({ request, knownTool }: Permission) {
   const { name, title, rawInput } = request.toolCall
@@ -81,24 +83,40 @@ function readArguments(tool: OwnerTool, rawInput: unknown) {
     return
   const keys = Object.keys(rawInput)
 
-  // The personal area tools check their own arguments and owner on every call.
-  if (!keys.length || personal(tool) || tool === 'memory_get') return tool
+  // The personal area tools skip the card only with arguments their own schema accepts.
+  if (personal(tool)) return personalInputs[tool].safeParse(rawInput).success ? tool : undefined
+  // Only a search of the person's own memories skips the card; an id or a team read still asks.
+  if (tool === 'memory_get') {
+    const { label, ...lookup } = rawInput as Record<string, unknown>
+
+    return personalLookup(lookup) && (label === undefined || typeof label === 'string')
+      ? tool
+      : undefined
+  }
   // A tower page, with or without a status: the same team view the owner already sees.
-  if (tool === 'berga_tower') return towerQuery.safeParse(rawInput).success ? tool : undefined
+  if (tool === 'berga_tower') {
+    const { label, ...query } = rawInput as Record<string, unknown>
+
+    return towerQuery.safeParse(query).success && (label === undefined || plainLabel(label))
+      ? tool
+      : undefined
+  }
   // A personal memory is the person's own; a team memory still asks.
   if (tool === 'save_memory')
     return 'scope' in rawInput && rawInput.scope === 'personal' ? tool : undefined
+  if (!keys.length) return tool
   // Every tool takes a display label; it never reaches the read itself.
   if (keys.length !== 1 || !('label' in rawInput)) return
-  const { label } = rawInput
+  if (plainLabel(rawInput.label)) return tool
+}
 
-  if (
+function plainLabel(label: unknown) {
+  return (
     typeof label === 'string' &&
-    label.trim() &&
+    Boolean(label.trim()) &&
     label.length <= 200 &&
     !/[\p{Cc}\p{Cf}]/u.test(label)
   )
-    return tool
 }
 
 function unambiguousOnce({ options }: OpenAbPermissionRequest) {

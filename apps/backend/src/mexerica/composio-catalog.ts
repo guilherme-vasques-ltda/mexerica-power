@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 
 import { pluginsBrandText } from './brand'
 import { catalogCategory } from './composio-catalog-categories'
+import { createCustomToolkits, isCustomSlug } from './composio-custom-toolkits'
 import { migratedCatalogToolkits, refusedCatalogAction } from './composio-google-toolkits'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { PAUSED_CONNECTOR_PROVIDERS } from './connector-availability'
@@ -244,7 +245,10 @@ export function createComposioCatalog(
     return { items, nextCursor }
   }
 
+  const custom = createCustomToolkits(request)
+
   async function findService(slug: string) {
+    if (isCustomSlug(slug)) return custom.find(slug)
     if ((excluded.has(slug) && !migrated().includes(slug)) || isMcpOnlyCatalogToolkit(slug)) {
       throw serviceNotFound()
     }

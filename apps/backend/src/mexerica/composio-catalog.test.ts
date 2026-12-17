@@ -803,19 +803,22 @@ test('the whole catalog comes in one list, kept six hours and answered stale whi
   const listIndex = createCatalogIndex(request, { now: () => clock })
 
   expect((await listIndex()).items.map(({ slug }) => slug)).toEqual(['first0', 'second0'])
-  expect(request.mock.calls.map(([, path]) => path)).toEqual([
+  const nativeReads = () =>
+    request.mock.calls.map(([, path]) => path).filter((path) => path.includes('type=native'))
+
+  expect(nativeReads()).toEqual([
     '/toolkits?type=native&limit=1000',
     '/toolkits?type=native&limit=1000&cursor=cGFnZToy',
   ])
   expect((await listIndex()).items[0]).toMatchObject({ slug: 'first0', description: '' })
-  expect(request).toHaveBeenCalledTimes(2)
+  expect(nativeReads()).toHaveLength(2)
 
   round = 1
   clock = 7 * 60 * 60 * 1000
   expect((await listIndex()).items[0]?.slug).toBe('first0')
   await new Promise((resolve) => setTimeout(resolve, 0))
   expect((await listIndex()).items[0]?.slug).toBe('first1')
-  expect(request).toHaveBeenCalledTimes(4)
+  expect(nativeReads()).toHaveLength(4)
 })
 
 test('a catalog list older than a week is read again before answering, and a failed read is a 503', async () => {
@@ -867,4 +870,32 @@ test('the index is announced by default and served on ?all=1; turned off, the ro
   expect(await (await off.app.request(`${base}/services?all=1`, auth)).json()).toMatchObject({
     nextCursor: 'cGFnZToy',
   })
+})
+
+test('the project own toolkits are advertised only with their switch and connections', async () => {
+  const original = config.agent.publicBackendUrl
+  const flags = {
+    mexericaComposioCatalog: true,
+    mexericaComposioCustomToolkits: true,
+    composio: { apiKey: 'fixture-configured' },
+  }
+
+  try {
+    config.agent.publicBackendUrl = 'https://api.example.test'
+    const on = setup(undefined, flags).app
+    const off = setup(undefined, { ...flags, mexericaComposioCustomToolkits: false }).app
+
+    expect(await (await on.request(`${base}/capabilities`, auth)).json()).toMatchObject({
+      composioCustomToolkits: 1,
+    })
+    expect(await (await off.request(`${base}/capabilities`, auth)).json()).not.toHaveProperty(
+      'composioCustomToolkits',
+    )
+    config.agent.publicBackendUrl = 'http://api.example.test'
+    expect(await (await on.request(`${base}/capabilities`, auth)).json()).not.toHaveProperty(
+      'composioCustomToolkits',
+    )
+  } finally {
+    config.agent.publicBackendUrl = original
+  }
 })

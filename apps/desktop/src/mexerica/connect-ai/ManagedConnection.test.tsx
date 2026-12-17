@@ -70,11 +70,21 @@ const card = () =>
   [...body.querySelectorAll('button[role="radio"]')].find((element) =>
     element.textContent.startsWith('Mexerica AI'),
   )
-const trigger = () => body.querySelector<HTMLButtonElement>('button[aria-label="Model"]')
+const trigger = () => body.querySelector<HTMLInputElement>('input[aria-label="Search models"]')
 const click = (element: { click(): void } | undefined | null) =>
   act(async () => {
     assert.ok(element)
     element.click()
+  })
+const open = () =>
+  act(async () => {
+    const input = trigger()
+
+    assert.ok(input)
+    input.focus()
+    input.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }) as unknown as Event,
+    )
   })
 
 async function show() {
@@ -116,17 +126,31 @@ test('managed creation defaults to the first model and lets the user send anothe
   models = ['default-model', 'second-model', 'third-model']
   await show()
   await click(card())
-  assert.equal(trigger()?.textContent, 'default-model')
+  assert.equal(trigger()?.value, 'default-model')
   assert.equal(body.querySelector('input[type="password"]'), null)
-  await click(trigger())
+  await open()
   const options = [...body.querySelectorAll<HTMLElement>('[role="option"]')]
 
   assert.deepEqual(
     options.map((option) => option.textContent),
     models,
   )
-  await click(options[2])
-  assert.equal(trigger()?.textContent, 'third-model')
+  const input = trigger()
+  const setValue = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
+
+  assert.ok(input && setValue)
+  await act(async () => {
+    setValue.call(input, 'THIRD')
+    input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+  })
+  const matching = [...body.querySelectorAll<HTMLElement>('[role="option"]')]
+
+  assert.deepEqual(
+    matching.map((option) => option.textContent),
+    ['third-model'],
+  )
+  await click(matching[0])
+  assert.equal(trigger()?.value, 'third-model')
   await click(button('Connect Mexerica AI'))
   assert.deepEqual(writes, [{ card: 'mexerica', label: 'Mexerica AI', model: 'third-model' }])
   assert.equal(connected, 'managed-runtime')
@@ -136,15 +160,15 @@ test('refreshing a retired selection requires a new choice and never auto-select
   models = ['default-model', 'second-model']
   await show()
   await click(card())
-  await click(trigger())
+  await open()
   await click(body.querySelectorAll<HTMLElement>('[role="option"]')[1])
-  assert.equal(trigger()?.textContent, 'second-model')
+  assert.equal(trigger()?.value, 'second-model')
   models = ['default-model']
   await act(async () => queryClient.refetchQueries(mexericaAiOfferQuery('owner')))
-  assert.equal(trigger()?.textContent, 'Model unavailable')
+  assert.equal(trigger()?.placeholder, 'Model unavailable')
   assert.equal(button('Connect Mexerica AI')?.disabled, true)
   assert.deepEqual(writes, [])
-  await click(trigger())
+  await open()
   await click(body.querySelector<HTMLElement>('[role="option"]'))
   await click(button('Connect Mexerica AI'))
   assert.deepEqual(writes, [{ card: 'mexerica', label: 'Mexerica AI', model: 'default-model' }])

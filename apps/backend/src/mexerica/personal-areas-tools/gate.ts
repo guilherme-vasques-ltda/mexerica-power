@@ -35,7 +35,7 @@ export async function ownerTurn(ctx: PreviewToolContext): Promise<boolean> {
   if (
     !ctx.turnKey ||
     ctx.turnOrigin !== 'user' ||
-    ctx.turnHuman === false ||
+    ctx.turnHuman !== true ||
     ctx.slackThread ||
     (ctx.conversationOwnerUserId ?? ctx.userId) !== ctx.userId
   )
