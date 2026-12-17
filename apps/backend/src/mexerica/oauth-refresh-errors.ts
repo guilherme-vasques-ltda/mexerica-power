@@ -81,10 +81,12 @@ export function isTransientRefreshStatus(status: number | undefined): boolean {
  * negated statements, or malformed parameter/request errors).
  */
 export function isRevokedTokenDescription(description: unknown): boolean {
-  if (typeof description !== 'string') return false
+  if (typeof description !== 'string' || description.length > MAX_ERROR_DESCRIPTION_LENGTH) {
+    return false
+  }
   const trimmed = description.trim()
 
-  if (!trimmed || trimmed.length > MAX_ERROR_DESCRIPTION_LENGTH) return false
+  if (!trimmed) return false
   let text = trimmed
     .toLowerCase()
     .replaceAll(/[_-]+/g, ' ')
@@ -139,12 +141,10 @@ export function extractOAuthErrorDescription(payload: unknown): string | undefin
   const raw =
     typeof record.error_description === 'string' ? record.error_description : record.detail
 
-  if (typeof raw !== 'string') return undefined
+  if (typeof raw !== 'string' || raw.length > MAX_ERROR_DESCRIPTION_LENGTH) return undefined
   const trimmed = raw.trim()
 
-  if (!trimmed || trimmed.length > MAX_ERROR_DESCRIPTION_LENGTH) return undefined
-
-  return trimmed
+  return trimmed || undefined
 }
 
 /** Extract an OAuth `error` parameter from an HTTP `WWW-Authenticate` header, if present. */
@@ -163,11 +163,12 @@ export function extractWwwAuthenticateErrorDescription(
 ): string | undefined {
   if (!header) return undefined
   const match = WWW_AUTHENTICATE_DESC_PATTERN.exec(header)
-  const trimmed = match?.[1]?.trim()
+  const raw = match?.[1]
 
-  if (!trimmed || trimmed.length > MAX_ERROR_DESCRIPTION_LENGTH) return undefined
+  if (!raw || raw.length > MAX_ERROR_DESCRIPTION_LENGTH) return undefined
+  const trimmed = raw.trim()
 
-  return trimmed
+  return trimmed || undefined
 }
 
 export type RevokedRefreshFailureInput = {

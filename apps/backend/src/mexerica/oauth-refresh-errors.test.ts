@@ -76,6 +76,53 @@ describe('isRevokedRefreshError', () => {
     expect(isRevokedRefreshError('invalid_request', desc)).toBe(false)
   })
 
+  test('enforces the 512-character boundary before trimming consistently across JSON and header paths', () => {
+    const phrase = 'Token has been expired or revoked'
+    const padCount = 512 - phrase.length
+
+    for (const padChar of [' ', '\u2003']) {
+      const exact512 = `${padChar.repeat(padCount)}${phrase}`
+      const over513 = `${padChar.repeat(padCount + 1)}${phrase}`
+
+      expect(exact512).toHaveLength(512)
+      expect(over513).toHaveLength(513)
+
+      expect(isRevokedTokenDescription(exact512)).toBe(true)
+      expect(isRevokedRefreshError('invalid_request', exact512)).toBe(true)
+      expect(
+        extractOAuthErrorDescription({ error: 'invalid_request', error_description: exact512 }),
+      ).toBe(phrase)
+      expect(
+        isRevokedTokenResponse(400, { error: 'invalid_request', error_description: exact512 }),
+      ).toBe(true)
+      expect(
+        extractWwwAuthenticateErrorDescription(
+          `Bearer error="invalid_request", error_description="${exact512}"`,
+        ),
+      ).toBe(phrase)
+
+      expect(isRevokedTokenDescription(over513)).toBe(false)
+      expect(isRevokedRefreshError('invalid_request', over513)).toBe(false)
+      expect(
+        extractOAuthErrorDescription({ error: 'invalid_request', error_description: over513 }),
+      ).toBeUndefined()
+      expect(
+        isRevokedTokenResponse(400, { error: 'invalid_request', error_description: over513 }),
+      ).toBe(false)
+      expect(
+        extractWwwAuthenticateErrorDescription(
+          `Bearer error="invalid_request", error_description="${over513}"`,
+        ),
+      ).toBeUndefined()
+    }
+
+    const jsonUnicodeEscaped512 = `{"error":"invalid_request","error_description":"${'\\u2003'.repeat(padCount)}${phrase}"}`
+    const jsonUnicodeEscaped513 = `{"error":"invalid_request","error_description":"${'\\u2003'.repeat(padCount + 1)}${phrase}"}`
+
+    expect(isRevokedTokenResponse(400, jsonUnicodeEscaped512)).toBe(true)
+    expect(isRevokedTokenResponse(400, jsonUnicodeEscaped513)).toBe(false)
+  })
+
   test('treats descriptions longer than 512 characters as inconclusive without truncating', () => {
     const paddedCaveat = `Token has been expired or revoked${' '.repeat(500)}— actually no, request format invalid`
     const paddedRefresh = `The refresh token has expired.${' '.repeat(500)}caveat`
