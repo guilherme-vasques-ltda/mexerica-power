@@ -10,7 +10,6 @@ import {
 import { afterEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
-
 import { errorHandler } from '@/lib/errors'
 
 import contract from './client-contract.json'

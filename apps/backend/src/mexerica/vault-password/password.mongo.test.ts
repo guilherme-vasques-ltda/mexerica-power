@@ -3,7 +3,6 @@ import { createPublicKey, diffieHellman, generateKeyPairSync, randomBytes } from
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-
 import { closeDb, connectDb, db } from '@/lib/db'
 import { createUserSession, findLiveSession } from '@/lib/identity/sessions'
 import { addVaultDevice, approveVaultDevice, putVaultItem } from '@/lib/vault'
