@@ -78,3 +78,18 @@ export function isTransientSlackUpdateError(error: unknown): boolean {
 
   return false
 }
+
+export function isTransientTransactionError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false
+  const err = error as {
+    hasErrorLabel?: (label: string) => boolean
+    errorLabels?: unknown
+    code?: unknown
+  }
+
+  return (
+    err.hasErrorLabel?.('TransientTransactionError') === true ||
+    (Array.isArray(err.errorLabels) && err.errorLabels.includes('TransientTransactionError')) ||
+    err.code === 112
+  )
+}

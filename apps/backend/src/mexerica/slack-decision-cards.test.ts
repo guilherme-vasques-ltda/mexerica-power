@@ -729,6 +729,13 @@ describe('Slack decision card publishing, grant enforcement, and reconciliation'
   })
 
   test('reconcileSlackDecisionCards updates Slack cards for answered, dismissed, and expired outcomes', async () => {
+    freshConversation = {
+      sessionId: 'sess-1',
+      userId: 'owner-1',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [],
+    } as unknown as AgentConversation
     const request = {
       id: 'req-1',
       sessionId: 'sess-1',

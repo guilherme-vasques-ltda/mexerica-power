@@ -1,7 +1,6 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { findInputRequest, recordInputRequestSlackMessage } from '@/lib/agent/db/pending-decision'
-import { logError, logEvent } from '@/lib/observability'
-import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
+import { recordInputRequestSlackMessage } from '@/lib/agent/db/pending-decision'
+import { logEvent } from '@/lib/observability'
 
 import {
   buildDecisionCardBlocks,
@@ -27,22 +26,28 @@ import type { DecisionCardRequest } from './slack-decision-blocks'
 import type { CardLockOptions, SlackCardLeaseGuard } from './slack-decision-sync'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 
-type OpenOrphanArgs = {
+const MAX_OPEN_ORPHAN_RECORD_ATTEMPTS = 3
+
+type OrphanLockArgs = {
   key: string
-  botToken: string
+  sensitive: boolean
   sessionId: string
   ownerUserId: string
   teamId: string
   request: DecisionCardRequest
   ref: SlackDecisionMessageRef
-  freshOpen: DecisionCardRequest
+  allowRefreshOpen: boolean
   lease: SlackCardLeaseGuard
 }
 
-async function tryRefreshOpenOrphan(args: OpenOrphanArgs): Promise<boolean> {
+async function tryRefreshOpenOrphan(
+  args: OrphanLockArgs & { botToken: string; freshOpen: DecisionCardRequest },
+): Promise<'sent' | 'not_recorded' | 'retry_queued'> {
   const revision = args.freshOpen.revision ?? 0
 
-  if (!canApplyOpenCardUpdate(args.key, revision, { liveOpenVerified: true })) return false
+  if (!canApplyOpenCardUpdate(args.key, revision, { liveOpenVerified: true })) {
+    return 'not_recorded'
+  }
   const reRecorded = await recordInputRequestSlackMessage(
     args.sessionId,
     args.ownerUserId,
@@ -51,7 +56,7 @@ async function tryRefreshOpenOrphan(args: OpenOrphanArgs): Promise<boolean> {
     revision,
   )
 
-  if (!reRecorded) return false
+  if (!reRecorded) return 'not_recorded'
   const sent = await sendCardWithLeaseGuard({
     lease: args.lease,
     token: args.botToken,
@@ -72,21 +77,111 @@ async function tryRefreshOpenOrphan(args: OpenOrphanArgs): Promise<boolean> {
     },
   })
 
-  if (!sent) return false
+  if (!sent) return 'retry_queued'
   noteCardProgress(args.key, { closed: false, revision })
 
-  return true
+  return 'sent'
 }
 
-async function handleLiveOpenOrphan(
-  args: OpenOrphanArgs & { allowRefreshOpen: boolean },
+async function sendOrphanClosedCard(
+  args: OrphanLockArgs & {
+    botToken: string
+    closed: Parameters<typeof resolveOrphanClosedCopy>[1]
+  },
+): Promise<null> {
+  const copy = resolveOrphanClosedCopy(args.request, args.closed, args.sensitive)
+  const sent = await sendCardWithLeaseGuard({
+    lease: args.lease,
+    token: args.botToken,
+    ref: args.ref,
+    text: copy.fallbackText,
+    blocks: buildResolvedDecisionBlocks(copy),
+    retry: {
+      requestId: args.request.id,
+      sessionId: args.sessionId,
+      ownerUserId: args.ownerUserId,
+      teamId: args.teamId,
+      question: copy.question,
+      sensitive: copy.sensitive,
+      kind: 'orphan_closed',
+      ref: args.ref,
+      fallbackResolution: args.closed?.resolution,
+    },
+  })
+
+  if (sent) noteCardProgress(args.key, { closed: true })
+
+  return null
+}
+
+async function runOrphanAttempt(
+  args: OrphanLockArgs,
+): Promise<
+  { done: true; ref: SlackDecisionMessageRef | null } | { done: false; recorded: boolean }
+> {
+  const fresh = await getConversationBySessionId(args.sessionId)
+  const bot = await resolveVerifiedBotForTarget({
+    workspaceId: args.ref.workspaceId,
+    channel: args.ref.channel,
+    teamId: args.teamId,
+    conversationTeamId: fresh?.teamId,
+  })
+
+  if (!bot) {
+    logEvent('warn', 'slack.decision.orphan_reconcile_access_revoked', {
+      session_id: args.sessionId,
+      request_id: args.request.id,
+      slack_workspace_id: args.ref.workspaceId,
+      slack_channel_id: args.ref.channel,
+      team_id: args.teamId,
+    })
+
+    return { done: true, ref: null }
+  }
+  const closed = fresh?.closedInputRequests?.find((entry) => entry.id === args.request.id)
+  const freshOpen =
+    fresh && !fresh.archivedAt && !closed
+      ? fresh.inputRequests?.find((entry) => entry.id === args.request.id)
+      : undefined
+
+  if (!freshOpen) {
+    return {
+      done: true,
+      ref: await sendOrphanClosedCard({ ...args, botToken: bot.botToken, closed }),
+    }
+  }
+  const recorded = matchesRecordedSlackMessage(freshOpen.slackMessages, args.ref)
+
+  if (!args.allowRefreshOpen && recorded) return { done: true, ref: args.ref }
+  const status = await tryRefreshOpenOrphan({ ...args, botToken: bot.botToken, freshOpen })
+
+  if (status === 'sent') return { done: true, ref: args.ref }
+  if (status === 'retry_queued') return { done: true, ref: recorded ? args.ref : null }
+
+  return { done: false, recorded }
+}
+
+async function resolveOrphanUnderLock(
+  args: OrphanLockArgs,
 ): Promise<SlackDecisionMessageRef | null> {
-  const alreadyRecorded = matchesRecordedSlackMessage(args.freshOpen.slackMessages, args.ref)
+  let lastRecorded = false
 
-  if (!args.allowRefreshOpen && alreadyRecorded) return args.ref
-  if (await tryRefreshOpenOrphan(args)) return args.ref
+  for (let attempt = 0; attempt < MAX_OPEN_ORPHAN_RECORD_ATTEMPTS; attempt += 1) {
+    const step = await runOrphanAttempt(args)
 
-  return alreadyRecorded ? args.ref : null
+    if (step.done) return step.ref
+    lastRecorded = step.recorded
+  }
+  await queueReconcileRetry({
+    requestId: args.request.id,
+    sessionId: args.sessionId,
+    ownerUserId: args.ownerUserId,
+    teamId: args.teamId,
+    kind: 'orphan_open',
+    ref: args.ref,
+  })
+
+  return lastRecorded ? args.ref : null
 }
 
 export async function reconcileOrphanedPost(args: {
@@ -106,65 +201,7 @@ export async function reconcileOrphanedPost(args: {
       args.sessionId,
       args.request.id,
       key,
-      async (lease) => {
-        const fresh = await getConversationBySessionId(args.sessionId)
-        const bot = await resolveVerifiedBotForTarget({
-          workspaceId: args.ref.workspaceId,
-          channel: args.ref.channel,
-          teamId: args.teamId,
-          conversationTeamId: fresh?.teamId,
-        })
-
-        if (!bot) {
-          logEvent('warn', 'slack.decision.orphan_reconcile_access_revoked', {
-            session_id: args.sessionId,
-            request_id: args.request.id,
-            slack_workspace_id: args.ref.workspaceId,
-            slack_channel_id: args.ref.channel,
-            team_id: args.teamId,
-          })
-
-          return null
-        }
-        const closed = fresh?.closedInputRequests?.find((entry) => entry.id === args.request.id)
-        const freshOpen =
-          fresh && !fresh.archivedAt && !closed
-            ? fresh.inputRequests?.find((entry) => entry.id === args.request.id)
-            : undefined
-
-        if (freshOpen) {
-          return await handleLiveOpenOrphan({
-            ...args,
-            key,
-            botToken: bot.botToken,
-            freshOpen,
-            lease,
-          })
-        }
-        const copy = resolveOrphanClosedCopy(args.request, closed, sensitive)
-        const sent = await sendCardWithLeaseGuard({
-          lease,
-          token: bot.botToken,
-          ref: args.ref,
-          text: copy.fallbackText,
-          blocks: buildResolvedDecisionBlocks(copy),
-          retry: {
-            requestId: args.request.id,
-            sessionId: args.sessionId,
-            ownerUserId: args.ownerUserId,
-            teamId: args.teamId,
-            question: copy.question,
-            sensitive: copy.sensitive,
-            kind: 'orphan_closed',
-            ref: args.ref,
-            fallbackResolution: closed?.resolution,
-          },
-        })
-
-        if (sent) noteCardProgress(key, { closed: true })
-
-        return null
-      },
+      (lease) => resolveOrphanUnderLock({ ...args, key, sensitive, lease }),
       args.lockOptions,
     )
   } catch (error) {
@@ -257,41 +294,5 @@ export async function refreshSingleSlackDecisionCard(args: {
       return
     }
     throw error
-  }
-}
-
-export async function refreshSlackDecisionCards(args: {
-  sessionId: string
-  ownerUserId: string
-  teamId?: string
-  requestId: string
-}): Promise<void> {
-  try {
-    const initial = await findInputRequest(args.sessionId, args.ownerUserId, args.requestId)
-
-    if (!initial?.slackMessages?.length) return
-    const thread = await getSlackAgentThreadBySessionId(args.sessionId)
-
-    if (!thread) return
-    const seen = new Set<string>()
-
-    for (const ref of initial.slackMessages) {
-      const key = slackCardKey(ref)
-
-      if (seen.has(key)) continue
-      seen.add(key)
-      await refreshSingleSlackDecisionCard({
-        sessionId: args.sessionId,
-        ownerUserId: args.ownerUserId,
-        requestId: args.requestId,
-        teamId: thread.teamId || (args.teamId ?? ''),
-        ref,
-      })
-    }
-  } catch (error) {
-    logError('slack.decision.refresh_failed', error, {
-      session_id: args.sessionId,
-      request_id: args.requestId,
-    })
   }
 }

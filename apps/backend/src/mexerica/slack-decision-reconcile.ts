@@ -47,10 +47,12 @@ async function resolveClosedCardPayloadUnderLock(args: {
   fallbackCopy?: Parameters<typeof buildResolvedDecisionBlocks>[0] & { fallbackText: string }
 }): Promise<{ fallbackText: string; blocks: unknown[] } | null> {
   const fresh = await loadConversationForJob(args.sessionId)
-  const closed = fresh?.closedInputRequests?.find((entry) => entry.id === args.requestId)
+
+  if (!fresh) return null
+  const closed = fresh.closedInputRequests?.find((entry) => entry.id === args.requestId)
   const isLiveOpen =
     !closed &&
-    Boolean(fresh && !fresh.archivedAt && fresh.inputRequests?.some((e) => e.id === args.requestId))
+    Boolean(!fresh.archivedAt && fresh.inputRequests?.some((e) => e.id === args.requestId))
 
   if (isLiveOpen) return null
   const copy = closed

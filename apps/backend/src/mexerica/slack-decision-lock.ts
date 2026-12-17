@@ -4,6 +4,8 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
+import { isTransientTransactionError } from './slack-decision-errors'
+
 import type { ClientSession } from 'mongodb'
 
 type SlackDecisionCardLockDoc = {
@@ -147,12 +149,7 @@ export function isSlackCardLockError(error: unknown): boolean {
   )
 }
 
-/**
- * Serializes updates to a Slack decision card across server replicas via a MongoDB
- * lease document (`mexerica_slack_decision_card_locks`). Renews the lease while running,
- * aborts the provided guard if renewal fails or loses ownership (`matchedCount === 0`),
- * and releases strictly conditioned on the owner token.
- */
+/** Serializes Slack decision card updates across replicas via a MongoDB lease document. */
 export async function withDistributedSlackCardLock<T>(
   key: string,
   fn: (lease: SlackCardLeaseGuard) => Promise<T>,
@@ -253,6 +250,7 @@ export async function withDistributedSlackCardLock<T>(
 
       return !isLeaseExpiredOrLost()
     } catch (error) {
+      if (session && isTransientTransactionError(error)) throw error
       markLost()
       logError(eventOnError, error, { card_key: key })
 

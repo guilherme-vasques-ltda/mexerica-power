@@ -1,5 +1,6 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
 import {
+  findInputRequest,
   markInputRequestSlackPublishPending,
   recordInputRequestSlackMessage,
 } from '@/lib/agent/db/pending-decision'
@@ -9,8 +10,8 @@ import { postSlackMessage } from '@/lib/slack/api'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 
 import { buildDecisionCardBlocks, buildDecisionFallbackText } from './slack-decision-blocks'
-import { reconcileOrphanedPost } from './slack-decision-refresh'
-import { hasActiveSlackTeamAccess } from './slack-decision-sync'
+import { reconcileOrphanedPost, refreshSingleSlackDecisionCard } from './slack-decision-refresh'
+import { hasActiveSlackTeamAccess, slackCardKey } from './slack-decision-sync'
 
 import type { DecisionCardRequest } from './slack-decision-blocks'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
@@ -26,7 +27,7 @@ export {
   reconcileSlackDecisionCards,
   updateVerifiedSlackDecisionMessages,
 } from './slack-decision-reconcile'
-export { refreshSingleSlackDecisionCard, refreshSlackDecisionCards } from './slack-decision-refresh'
+export { refreshSingleSlackDecisionCard } from './slack-decision-refresh'
 export {
   canApplyOpenCardUpdate,
   hasActiveSlackTeamAccess,
@@ -36,6 +37,42 @@ export {
   runSerializedForCard,
   slackCardKey,
 } from './slack-decision-sync'
+
+export async function refreshSlackDecisionCards(args: {
+  sessionId: string
+  ownerUserId: string
+  teamId?: string
+  requestId: string
+}): Promise<void> {
+  try {
+    const initial = await findInputRequest(args.sessionId, args.ownerUserId, args.requestId)
+
+    if (!initial?.slackMessages?.length) return
+    const thread = await getSlackAgentThreadBySessionId(args.sessionId)
+
+    if (!thread) return
+    const seen = new Set<string>()
+
+    for (const ref of initial.slackMessages) {
+      const key = slackCardKey(ref)
+
+      if (seen.has(key)) continue
+      seen.add(key)
+      await refreshSingleSlackDecisionCard({
+        sessionId: args.sessionId,
+        ownerUserId: args.ownerUserId,
+        requestId: args.requestId,
+        teamId: thread.teamId || (args.teamId ?? ''),
+        ref,
+      })
+    }
+  } catch (error) {
+    logError('slack.decision.refresh_failed', error, {
+      session_id: args.sessionId,
+      request_id: args.requestId,
+    })
+  }
+}
 
 async function resolveAuthorizedPublishTarget(args: {
   sessionId: string

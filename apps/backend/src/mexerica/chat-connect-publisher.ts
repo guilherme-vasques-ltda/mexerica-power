@@ -88,12 +88,14 @@ export async function chatConnectAnswerRefused(
   if ((request.mexericaConnect === undefined && request.mexericaSettings === undefined) || verified)
     return false
   const picked = answer.choices ?? []
+  const choice = picked[0]
 
   return (
     answer.text !== undefined ||
     answer.questions !== undefined ||
     picked.length !== 1 ||
-    !request.options?.includes(picked[0]!) ||
+    choice === undefined ||
+    !request.options?.includes(choice) ||
     !(await releaseSettingsCard(request))
   )
 }
@@ -179,7 +181,7 @@ export async function deliver(
     conversation,
     message.renderedText,
     'agent.resource',
-    message.metadata!,
+    message.metadata ?? systemSender('nuphos:decision', 'Nuphos'),
   ).catch(async (error: unknown) => {
     const cause = turnFailureCause(error)
 

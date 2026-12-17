@@ -231,6 +231,7 @@ let failNextConversationWrite = false
 let failNextClosedAttachWrite = false
 let onBeforeClosedAttach: (() => void) | null = null
 let onAfterClosedAttach: (() => Promise<void> | void) | null = null
+let onBeforeOpenAttach: (() => void) | null = null
 let onAfterOpenAttach: (() => Promise<void> | void) | null = null
 let onConversationFindOne: (() => Promise<void> | void) | null = null
 let onWithTransaction: (() => Promise<void> | void) | null = null
@@ -318,6 +319,7 @@ const agentConversationsDouble = {
       ?.$elemMatch
 
     if (push?.['inputRequests.$.slackMessages'] && elemMatch) {
+      if (onBeforeOpenAttach) onBeforeOpenAttach()
       const req = sharedConversation.inputRequests?.find((entry) => {
         if (entry.id !== elemMatch.id || entry.status !== elemMatch.status) return false
         if (typeof elemMatch.revision === 'number') return entry.revision === elemMatch.revision
@@ -500,6 +502,7 @@ beforeEach(() => {
   failNextClosedAttachWrite = false
   onBeforeClosedAttach = null
   onAfterClosedAttach = null
+  onBeforeOpenAttach = null
   onAfterOpenAttach = null
   onConversationFindOne = null
   onWithTransaction = null
@@ -927,6 +930,22 @@ describe('distributed Slack decision card lock across replicas', () => {
     // Verify lease.signal is passed directly into updateSlackMessage.
     const ref = { workspaceId: 'T1', channel: 'C1', ts: '1700.signal-pass', teamId: 'team-1' }
 
+    setSharedConversation({
+      sessionId: 'sess-signal',
+      userId: 'owner-1',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-signal',
+          question: 'Ship?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [ref],
+        },
+      ],
+    } as unknown as AgentConversation)
+
     await reconcileSlackDecisionCards(
       {
         id: 'req-signal',
@@ -946,6 +965,27 @@ describe('distributed Slack decision card lock across replicas', () => {
     const refA = { workspaceId: 'T1', channel: 'C1', ts: '1700.verify-zero', teamId: 'team-1' }
     const cardKeyA = `${refA.workspaceId}:${refA.channel}:${refA.ts}`
     const responseUrlReplies: unknown[] = []
+
+    setSharedConversation({
+      sessionId: 'sess-verify-zero',
+      userId: 'owner-verify',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-verify-zero',
+          question: 'Deploy?',
+          outcome: 'answered',
+          resolution: {
+            source: 'slack',
+            kind: 'answered',
+            slackUserId: 'U1',
+            chosenOption: 'Approve',
+          },
+          slackMessages: [refA],
+        },
+      ],
+    } as unknown as AgentConversation)
 
     // Force verifyLease() to return matchedCount: 0 while updateVerifiedSlackDecisionMessages runs.
     onLockRenew = () => {
@@ -2659,5 +2699,222 @@ describe('distributed Slack decision card lock across replicas', () => {
     ).find((block) => block.type === 'actions')
 
     expect(parseDecisionChoiceValue(actionsBlock?.elements?.[0]?.value ?? '')?.revision).toBe(3)
+  })
+
+  test('assertOwnedInSession preserves TransientTransactionError (WriteConflict / code 112) so withTransaction retries without losing the lease', async () => {
+    const writeConflict = Object.assign(new Error('WriteConflict'), {
+      code: 112,
+      errorLabels: ['TransientTransactionError'],
+      hasErrorLabel: (label: string) => label === 'TransientTransactionError',
+    })
+    let txAttempts = 0
+    let committed = false
+    let leaseLostAfterConflict = true
+
+    await withDistributedSlackCardLock(
+      'req:sess-wc:req-wc',
+      async (lease) => {
+        onLockRenew = () => Promise.reject(writeConflict)
+        // Simulate MongoDB driver session.withTransaction retry loop on TransientTransactionError.
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          txAttempts += 1
+          try {
+            await lease.assertOwnedInSession({ id: 'tx-wc' } as never)
+            committed = true
+            break
+          } catch (error) {
+            const labels = (error as { errorLabels?: string[] }).errorLabels
+
+            if (!labels?.includes('TransientTransactionError')) throw error
+          }
+        }
+        leaseLostAfterConflict = lease.isLost() || lease.signal.aborted
+      },
+      { owner: 'replica-wc', leaseMs: 5_000, renewIntervalMs: 5_000, waitBudgetMs: 500 },
+    )
+
+    expect(txAttempts).toBe(2)
+    expect(committed).toBe(true)
+    expect(leaseLostAfterConflict).toBe(false)
+  })
+
+  test('reconcileOrphanedPost re-reads and attaches ref on concurrent revision bump, and enqueues orphan_open when bounded retries exhaust', async () => {
+    // Part A: edit #2 bumps revision 1 -> 2 right before recordInputRequestSlackMessage;
+    // reconcileOrphanedPost re-reads under the lock and records + renders revision 2.
+    const refA: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.rev-bump-recover',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    setSharedConversation({
+      sessionId: 'sess-rev-bump',
+      userId: 'owner-rev',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-rev-bump',
+          category: 'approval',
+          question: 'Ship v1?',
+          options: ['Yes', 'No'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 1,
+          slackMessages: [],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+
+    let bumpCount = 0
+
+    onBeforeOpenAttach = () => {
+      bumpCount += 1
+      if (bumpCount === 1 && sharedConversation?.inputRequests?.[0]) {
+        sharedConversation.inputRequests[0].revision = 2
+        sharedConversation.inputRequests[0].question = 'Ship v2?'
+      }
+    }
+
+    const recorded = await reconcileOrphanedPost({
+      sessionId: 'sess-rev-bump',
+      ownerUserId: 'owner-rev',
+      teamId: 'team-1',
+      request: {
+        id: 'req-rev-bump',
+        category: 'approval',
+        question: 'Ship v0?',
+        options: ['Yes', 'No'],
+        askedAt: new Date(),
+        status: 'open',
+        revision: 0,
+      },
+      ref: refA,
+      allowRefreshOpen: true,
+    })
+
+    expect(recorded).toEqual(refA)
+    expect(sharedConversation?.inputRequests?.[0]?.slackMessages).toEqual([refA])
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.text).toBe('Decision needed: Ship v2?')
+    const actionsBlock = (
+      slackMessagesSent[0]?.blocks as { type: string; elements?: { value: string }[] }[]
+    ).find((block) => block.type === 'actions')
+
+    expect(parseDecisionChoiceValue(actionsBlock?.elements?.[0]?.value ?? '')?.revision).toBe(2)
+
+    // Part B: continuous concurrent revision bumps exhaust bounded attempts -> durably enqueues orphan_open.
+    slackMessagesSent.length = 0
+    retryStore.clear()
+    const refB: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.rev-bump-exhaust',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    setSharedConversation({
+      sessionId: 'sess-rev-exhaust',
+      userId: 'owner-rev',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-rev-exhaust',
+          category: 'approval',
+          question: 'Ship rapidly edited?',
+          options: ['Yes', 'No'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 1,
+          slackMessages: [],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+
+    onBeforeOpenAttach = () => {
+      if (sharedConversation?.inputRequests?.[0]) {
+        sharedConversation.inputRequests[0].revision =
+          (sharedConversation.inputRequests[0].revision ?? 0) + 1
+      }
+    }
+
+    const exhausted = await reconcileOrphanedPost({
+      sessionId: 'sess-rev-exhaust',
+      ownerUserId: 'owner-rev',
+      teamId: 'team-1',
+      request: {
+        id: 'req-rev-exhaust',
+        category: 'approval',
+        question: 'Ship rapidly edited?',
+        options: ['Yes', 'No'],
+        askedAt: new Date(),
+        status: 'open',
+        revision: 0,
+      },
+      ref: refB,
+      allowRefreshOpen: true,
+    })
+
+    expect(exhausted).toBeNull()
+    expect(slackMessagesSent).toEqual([])
+    expect(retryStore.size).toBe(1)
+    const queued = [...retryStore.values()][0]
+
+    expect(queued?.kind).toBe('orphan_open')
+    expect(queued?.ref).toEqual(refB)
+  })
+
+  test('reconcileSlackDecisionCards and updateVerifiedSlackDecisionMessages discard updates when conversation was deleted', async () => {
+    const ref: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.deleted-conv',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    setSharedConversation(null)
+    await reconcileSlackDecisionCards(
+      {
+        id: 'req-deleted',
+        sessionId: 'sess-deleted',
+        ownerUserId: 'owner-deleted',
+        teamId: 'team-1',
+        question: 'Deleted?',
+        slackMessages: [ref],
+      },
+      { source: 'mexerica', kind: 'dismissed' },
+    )
+    await updateVerifiedSlackDecisionMessages({
+      botToken: 'xoxb-test',
+      botNuphosTeamId: 'team-1',
+      slackWorkspaceId: 'T1',
+      teamId: 'team-1',
+      sessionId: 'sess-deleted',
+      ownerUserId: 'owner-deleted',
+      clickedTarget: { channel: 'C1', ts: ref.ts },
+      recordedRefs: [ref],
+      question: 'Deleted?',
+      statusText: '✓ Answered in Slack by <@U1>',
+      chosenOption: 'Approve',
+      fallbackText: '✓ Answered in Slack by <@U1>: Approve',
+      fallbackResolution: { source: 'slack', kind: 'answered', slackUserId: 'U1' },
+      repliers: {
+        reply: () => Promise.resolve(),
+        reject: () => Promise.resolve(),
+        ephemeral: () => Promise.resolve(),
+        setBotToken: () => {
+          // noop in test
+        },
+      },
+      requestId: 'req-deleted',
+    })
+
+    expect(slackMessagesSent).toEqual([])
+    expect(retryStore.size).toBe(0)
   })
 })

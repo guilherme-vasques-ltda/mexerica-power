@@ -1,8 +1,8 @@
 import { getConversationBySessionId, resolveInputRequest } from '@/lib/agent/db'
 import { closeInputRequest } from '@/lib/agent/db/closed-input-requests'
 import { markCarried } from '@/lib/agent/retract-marks'
-import { releaseSettingsCard } from '@/mexerica/chat-settings/release'
 import { logEvent } from '@/lib/observability'
+import { releaseSettingsCard } from '@/mexerica/chat-settings/release'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { UIMessage } from 'ai'
@@ -174,8 +174,11 @@ export async function answeringMessages(
 
   return queued.filter((message) => {
     if (!isReply(message)) return true
-    const card = cards.find((each) => each.id === message.chat!.decisionReplyTo)
+    const chat = message.chat
 
-    return card !== undefined && repliesTo(card, replyText([message.chat!.message]))
+    if (!chat) return false
+    const card = cards.find((each) => each.id === chat.decisionReplyTo)
+
+    return card !== undefined && repliesTo(card, replyText([chat.message]))
   })
 }
