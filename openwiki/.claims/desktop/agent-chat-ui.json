@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6bc67d47668e6b78175ccb665fd6e6ef75a95cabd67873f9106a7d45f14cf175",
+  "pageVersion": "sha256:fe477eb6e1625c94de7c0ee795fb85c1ac4a0c324197de41a8748ced99f8568c",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -532,11 +532,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/queuedAutoSend.ts",
-          "version": "repo-file-v1:sha256:5ce2c70d5e7038fc6c5189c6a8126fa2fe53467f45eabacdd77acfe837364a34"
+          "version": "repo-file-v1:sha256:9ec30f61631241e56a766f61308dba0e5de4913d3365450ce43edb249194eb74"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/status.ts",
-          "version": "repo-file-v1:sha256:571fe3492013e2ba3bfa9d4a404a871738ce063043515a1106b17df825a355c6"
+          "version": "repo-file-v1:sha256:1c0a78ea9243c42a122395fb119182aa1f77552ca2531443ff4a84489cb33aae"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/status.test.ts",
@@ -773,6 +773,28 @@
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
           "version": "repo-file-v1:sha256:632d2fbeff0bb49827a381483828644c77ff1bd46f180c0c75a20704d0270e39"
+        }
+      ]
+    },
+    {
+      "id": "claim_846178769f309a2ec43a054f7d06414d",
+      "statement": "Tool calls, approval requests and created items are shown in plain language, and a single-line tool entry still counts as activity.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/approval-copy.ts",
+          "version": "repo-file-v1:sha256:b80286ef5d9476a86e4c44ac730a8aff17041c39dc608876040c45c46880fbfc"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/approval-copy.test.ts",
+          "version": "repo-file-v1:sha256:ef110de4eba941a22efca4272d2e113a2c8e30d92c65527719201ca444d2f87f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/created-item.ts",
+          "version": "repo-file-v1:sha256:4b1bd72c28cc515e65d0d039c2a8fb01a7cd1a529fe7217ea0c2e3944dec1bb1"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/CreatedItemLine.tsx",
+          "version": "repo-file-v1:sha256:688c6141d340518c77bfee4843997d2d2935c3a42088900015a42958090e0ce5"
         }
       ]
     }
