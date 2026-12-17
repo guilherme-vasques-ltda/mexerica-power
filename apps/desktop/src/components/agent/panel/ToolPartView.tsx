@@ -1,10 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Collapsible } from '@base-ui/react/collapsible'
 import clsx from 'clsx'
-import { ChevronRight, ShieldCheck, Terminal } from 'lucide-react'
+import { ChevronRight, ShieldCheck, Terminal, Wrench } from 'lucide-react'
 import { useContext, useState } from 'react'
 
 import { t } from '../../../i18n'
+import { detailsInput } from '../../../mexerica/chat/approval-copy'
+import { readCreatedItem } from '../../../mexerica/chat/created-item'
+import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
 import { ConnectorDiagnostic } from '../../../mexerica/chat-connect/ConnectorDiagnostic'
 import {
   isCatalogExecution,
@@ -37,8 +40,11 @@ export function ToolPartView({
   /** Start with the details shown — a run of one call opens straight to them. */
   initiallyOpen?: boolean
 }) {
-  // An approval request opens itself; a finished command collapses again.
-  const [open, setOpen] = useState(initiallyOpen || part.state === 'approval-requested')
+  // An approval request for a command opens itself; a finished command collapses again.
+  // Mexerica: any other call keeps its details folded; its approval card says what it does (MEP-983).
+  const [open, setOpen] = useState(
+    (initiallyOpen || part.state === 'approval-requested') && isCommandTool(part),
+  )
   const card = useContext(ApprovalCardsContext).get(part.toolCallId)
   const storedEnd = card && card.status !== 'waiting' && card.status !== 'finished'
   const approvalOpen = !card || (card.status === 'waiting' && card.canAnswer)
@@ -77,13 +83,17 @@ export function ToolPartView({
       id: part.toolCallId,
       hasLiveOutput,
     })
-    if (part.state === 'approval-requested') setOpen(true)
+    if (part.state === 'approval-requested' && commandTool) setOpen(true)
     else if (commandTool && done) setOpen(false)
     else if (commandTool && hasLiveOutput && !openedFor.hasLiveOutput) setOpen(true)
   }
 
   if (diagnosis && diagnosis.provider === (catalog ? 'mexerica_plugins' : 'mcp'))
     return <ConnectorDiagnostic key={part.toolCallId} initial={diagnosis} />
+  // Mexerica: a task, contact or note the agent created reads as one line (MEP-983).
+  const created = part.state === 'output-available' && readCreatedItem(part.toolName, part.output)
+
+  if (created) return <CreatedItemLine item={created} />
 
   return (
     <div className="text-[12.5px]" data-tool-call-id={part.toolCallId}>
@@ -103,13 +113,21 @@ export function ToolPartView({
       >
         {!done ? (
           <>
-            {commandTool && <Terminal className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} />}
+            {commandTool ? (
+              <Terminal className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} />
+            ) : (
+              <Wrench className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} />
+            )}
             <LoadingText className="min-w-0 truncate text-left">{label}</LoadingText>
             <ToolElapsedBadge part={part} now={now} />
           </>
         ) : (
           <>
-            {commandTool && <Terminal className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} />}
+            {commandTool ? (
+              <Terminal className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} />
+            ) : (
+              <Wrench className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} />
+            )}
             <span className="min-w-0 truncate text-left">{label}</span>
             <ToolElapsedBadge part={part} now={now} />
           </>
@@ -152,7 +170,9 @@ export function ToolPartView({
               <CommandTerminalView part={storedEnd ? { ...part, errorText: undefined } : part} />
             ) : (
               <>
-                {part.input !== undefined && <CodeSection label={t('Input')} value={part.input} />}
+                {detailsInput(part.input) !== undefined && (
+                  <CodeSection label={t('Input')} value={detailsInput(part.input)} />
+                )}
                 {part.output !== undefined && (
                   <CodeSection label={t('Output')} value={part.output} />
                 )}
@@ -170,6 +190,7 @@ export function ToolPartView({
           toolCallId={part.toolCallId}
           nativeApprovalId={part.approval?.hasNativeCuaSummary ? part.approval.id : undefined}
           reason={part.authorization?.reason}
+          action={label}
         />
       )}
     </div>

@@ -668,7 +668,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/chat-turn.test.ts",
-          "version": "repo-file-v1:sha256:3c269662ff1527e0ad57b889503ea54dc4ffb4b87aee694df1aef224f6ef2fec"
+          "version": "repo-file-v1:sha256:fcfce5d7fa4d72730fae0c356a74bf47c38cafcceb108b7878f0fec10a90f210"
         }
       ]
     }

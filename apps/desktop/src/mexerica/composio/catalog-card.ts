@@ -22,7 +22,7 @@ export function catalogCardState(accounts: readonly Account[]): {
   }
 }
 
-export const CATALOG_GRID = '-mx-2 grid grid-cols-1 gap-x-5 gap-y-0.5 sm:grid-cols-2'
+export const CATALOG_GRID = 'grid grid-cols-1 gap-3 @md:grid-cols-2 @xl:grid-cols-3'
 
 export const accountsLines = (rows: readonly { displayName: string; status: string }[]) =>
   rows.map(({ displayName, status }) => ({

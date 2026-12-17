@@ -5,7 +5,7 @@ description: How Desktop runs a conversation — the renderer asks the main proc
 tags: [desktop, chat, renderer, ipc, react, tanstack-query]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-17T21:40:20.342Z
+    at: 2026-12-17T19:13:07.276Z
 sources:
   - id: openwiki-source-a0cc7a866c10df99385f11dc
     resource: repo://apps/backend/src/lib/agent/automation-input.ts
@@ -131,6 +131,14 @@ sources:
     resource: repo://apps/desktop/src/lib/sessionHistory.ts
   - id: openwiki-source-425345c3261050d8305c60d7
     resource: repo://apps/desktop/src/lib/themeContrast.test.ts
+  - id: openwiki-source-dec7921a4fd38584f607e515
+    resource: repo://apps/desktop/src/mexerica/chat/CreatedItemLine.tsx
+  - id: openwiki-source-a33bf987e1b566e5e88ff29d
+    resource: repo://apps/desktop/src/mexerica/chat/approval-copy.test.ts
+  - id: openwiki-source-1dd421506b825383af51c9c5
+    resource: repo://apps/desktop/src/mexerica/chat/approval-copy.ts
+  - id: openwiki-source-723981329afccef9041ca2ad
+    resource: repo://apps/desktop/src/mexerica/chat/created-item.ts
   - id: openwiki-source-49615844b2f6d189d3083808
     resource: repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts
   - id: openwiki-source-33a82ce2e31e232e9c89f3bb
@@ -303,6 +311,13 @@ the next chunk. Ending a turn flushes all remaining text within one tick.
 Stopping, pausing or hiding the window flushes immediately. Hidden windows
 bypass the timer. Concurrent streams stay separate and tool events keep
 their position relative to the text.
+
+### Plain tool and approval lines
+
+Tool calls, approval requests and items created during a turn are shown in
+plain language. The approval copy names the action and its scope rather than
+the raw tool identifier. A single-line tool entry still counts as activity, so
+it is not hidden as a quiet step.
 
 ### Repeated and quiet tool calls
 
