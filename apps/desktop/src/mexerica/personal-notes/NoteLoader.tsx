@@ -11,18 +11,21 @@ import { NoteEditor } from './NoteEditor'
 
 import type { NotesScope } from './contract'
 import type { OpenNote } from './NoteEditor'
+import type { Category } from '../personal-areas/categories'
 
 type Props = { scope: NotesScope }
 
 export function NoteLoader({
   scope,
   id,
+  categories,
   register,
   offline,
   onGone,
   onBack,
 }: Props & {
   id: string
+  categories: readonly Category[]
   register: (note: OpenNote | null) => void
   offline: boolean
   onGone: () => void
@@ -51,6 +54,7 @@ export function NoteLoader({
     <NoteEditor
       scope={scope}
       note={note.data}
+      categories={categories}
       register={register}
       offline={offline}
       onGone={onGone}

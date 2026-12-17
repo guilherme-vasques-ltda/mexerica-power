@@ -147,3 +147,21 @@ test('a write, such as a toast retry, is refused locally until access is checked
   await peopleCall(A, { kind: 'apply', operation: retry })
   assert.deepEqual(applied, ['person.delete'])
 })
+
+test('a write without a fresh check in this window asks again: refused stays local, up goes through', async () => {
+  seed('Pessoa A')
+  const person = store.people[0]!
+  const remove = newOperation({ kind: 'person.delete', id: person.id, baseRev: person.rev })
+
+  queryClient.clear()
+  mode = 'refused'
+  await assert.rejects(peopleCall(A, { kind: 'apply', operation: remove }))
+  mode = 'down'
+  queryClient.clear()
+  await assert.rejects(peopleCall(A, { kind: 'apply', operation: remove }))
+  assert.deepEqual(applied, [])
+  mode = 'up'
+  queryClient.clear()
+  await peopleCall(A, { kind: 'apply', operation: remove })
+  assert.deepEqual(applied, ['person.delete'])
+})

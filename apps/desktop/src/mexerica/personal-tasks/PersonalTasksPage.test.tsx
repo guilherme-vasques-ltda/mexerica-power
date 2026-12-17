@@ -323,7 +323,7 @@ async function typeInto(input: HTMLInputElement, value: string) {
   })
 }
 
-test('quick add on Today saves with today’s date and says where it went', async () => {
+test('a quick task is only its title, saved in the Inbox with no date even from Today', async () => {
   const { view, applied } = await mountWith(v2)
 
   try {
@@ -342,9 +342,11 @@ test('quick add on Today saves with today’s date and says where it went', asyn
       title: 'Comprar pão fictício',
       listId: 'inbox',
       priority: 'none',
-      due: { date: today() },
+      due: null,
     })
     assert.match(view.container.textContent, /Saved in Inbox/u)
+    assert.doesNotMatch(view.container.textContent, /Comprar pão fictício/u)
+    await act(() => button(view.container, 'All').click())
     assert.match(view.container.textContent, /Comprar pão fictício/u)
   } finally {
     await view.close()

@@ -160,19 +160,14 @@ function PersonalTasksContent({
               const command: Command = {
                 kind: 'item.create',
                 id: crypto.randomUUID(),
-                fields: {
-                  title,
-                  listId: targetList,
-                  priority: 'none',
-                  due: show === 'today' ? { date: today } : null,
-                },
+                fields: { title, listId: INBOX, priority: 'none', due: null },
               }
 
               setSavedTo(undefined)
               void tasks.submit(command).then((ok) => {
                 if (!ok) return
                 setQuick('')
-                setSavedTo(listName(targetList))
+                setSavedTo(listName(INBOX))
               })
             }}
           >
@@ -182,9 +177,7 @@ function PersonalTasksContent({
               maxLength={300}
               disabled={blocked}
               aria-label={t('Add a task')}
-              placeholder={
-                show === 'today' ? t('Add a task for today') : t('Add a task and press Enter')
-              }
+              placeholder={t('Quick task: type it and press Enter. It goes to the Inbox.')}
               onChange={(event) => setQuick(event.target.value)}
             />
           </form>

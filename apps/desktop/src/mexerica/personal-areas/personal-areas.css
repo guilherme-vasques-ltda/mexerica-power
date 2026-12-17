@@ -1,0 +1,270 @@
+.personal-area {
+  --pa-ink: rgb(var(--color-text-primary));
+  --pa-muted: rgb(var(--color-text-secondary));
+  --pa-faint: rgb(var(--color-text-tertiary));
+  --pa-line: rgb(var(--color-line-control));
+  --pa-paper: rgb(var(--color-surface-sheet));
+  --pa-panel: rgb(var(--color-surface-panel));
+  --pa-fill: var(--color-surface-muted);
+  --pa-hover: var(--color-state-hover);
+  --pa-selected: var(--color-state-selected);
+  --pa-action: rgb(var(--color-action-primary));
+  --pa-on-action: rgb(var(--color-text-inverse));
+  --pa-focus: rgb(var(--color-line-focus));
+
+  display: grid;
+  grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr);
+  block-size: 100%;
+  min-block-size: 0;
+  color: var(--pa-ink);
+  background: var(--pa-paper);
+}
+
+.personal-area-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-block-size: 0;
+  padding: 1.25rem 1rem 0.75rem;
+  background: var(--pa-panel);
+  border-inline-end: 1px solid var(--pa-line);
+}
+
+.personal-area-title h1 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.personal-area-title p {
+  margin-block-start: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--pa-faint);
+}
+
+.personal-area-add {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.75rem;
+  border-radius: 0.65rem;
+  background: var(--pa-fill);
+}
+
+.personal-area-add:focus-within {
+  outline: 2px solid var(--pa-focus);
+  outline-offset: 1px;
+}
+
+.personal-area-add input,
+.personal-area-add textarea {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--pa-ink);
+  font: inherit;
+  font-size: 0.85rem;
+  resize: none;
+}
+
+.personal-area-add button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.85rem;
+  block-size: 1.85rem;
+  border-radius: 0.5rem;
+  background: var(--pa-action);
+  color: var(--pa-on-action);
+}
+
+.personal-area-add button:disabled {
+  opacity: 0.45;
+}
+
+.personal-area-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.personal-area-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--pa-line);
+  font-size: 0.75rem;
+  color: var(--pa-muted);
+  background: transparent;
+}
+
+.personal-area-chips button:hover:not(:disabled) {
+  background: var(--pa-hover);
+}
+
+.personal-area-chips button[aria-pressed='true'],
+.personal-area-chips button[aria-checked='true'] {
+  border-color: transparent;
+  background: var(--pa-selected);
+  color: var(--pa-ink);
+  font-weight: 600;
+}
+
+.personal-area-chips button small {
+  font-size: 0.68rem;
+  color: var(--pa-faint);
+}
+
+.personal-area-chips button:focus-visible,
+.personal-area-rows button:focus-visible,
+.personal-area-sheet :focus-visible {
+  outline: 2px solid var(--pa-focus);
+  outline-offset: 2px;
+}
+
+.personal-area-chip-input {
+  inline-size: 11rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--pa-focus);
+  background: transparent;
+  color: var(--pa-ink);
+  font-size: 0.75rem;
+  outline: none;
+}
+
+.personal-area-rows {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  margin-inline: -0.35rem;
+}
+
+.personal-area-rows button {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  inline-size: 100%;
+  padding: 0.55rem 0.6rem;
+  border-radius: 0.6rem;
+  text-align: start;
+}
+
+.personal-area-rows button:hover {
+  background: var(--pa-hover);
+}
+
+.personal-area-rows button[aria-current='true'] {
+  background: var(--pa-selected);
+}
+
+.personal-area-avatar {
+  font-style: normal;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  background: var(--pa-fill);
+  color: var(--pa-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.personal-area-row-text {
+  display: grid;
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.personal-area-row-text > span:first-child {
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personal-area-row-text > span + span {
+  overflow: hidden;
+  font-size: 0.72rem;
+  color: var(--pa-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personal-area-rows.is-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-inline: 0;
+  align-content: start;
+}
+
+.personal-area-rows.is-grid button {
+  align-items: flex-start;
+  block-size: 8rem;
+  border: 1px solid var(--pa-line);
+}
+
+.personal-area-empty {
+  padding: 0.75rem 0.6rem;
+  font-size: 0.8rem;
+  color: var(--pa-faint);
+}
+
+.personal-area-sheet {
+  min-inline-size: 0;
+  overflow-y: auto;
+}
+
+.personal-area-property-label {
+  display: block;
+  margin-block-end: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--pa-faint);
+}
+
+.personal-area-picker {
+  display: grid;
+}
+
+@media (max-width: 767px) {
+  .personal-area {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .personal-area-list {
+    border-inline-end: 0;
+  }
+}
+
+.personal-area-rows.is-notes button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.personal-area-rows.is-notes button > span:first-child {
+  inline-size: 100%;
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personal-area-rows.is-notes button > span:not(:first-child) {
+  inline-size: 100%;
+  font-size: 0.72rem;
+  color: var(--pa-faint);
+}
