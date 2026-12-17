@@ -1739,7 +1739,7 @@ describe('distributed Slack decision card lock across replicas', () => {
     expect(slackMessagesSent).toEqual([])
   })
 
-  test('reopenInputRequest right after closedInputRequests.$addToSet (matchedCount: 1) preserves slackMessages ref and renders open card instead of Dismissed in Mexerica', async () => {
+  test('reopenInputRequest right after closedInputRequests.$addToSet (matchedCount: 1) preserves slackMessages ref and renders open card in strict order', async () => {
     const ref: SlackDecisionMessageRef = {
       workspaceId: 'T1',
       channel: 'C1',
@@ -1765,9 +1765,12 @@ describe('distributed Slack decision card lock across replicas', () => {
     } as unknown as AgentConversation
 
     // Right AFTER closedInputRequests.$addToSet succeeds (matchedCount: 1) and BEFORE chat.update,
-    // reopenInputRequest runs with the original snapshot that had NO slackMessages ref.
-    onAfterClosedAttach = async () => {
-      await reopenInputRequest('sess-after-add', 'owner-after-add', {
+    // a concurrent reopenInputRequest starts with the original snapshot that had NO slackMessages ref.
+    let reopenPromise: Promise<void> | null = null
+    const reopenState = { committed: false }
+
+    onAfterClosedAttach = () => {
+      reopenPromise = reopenInputRequest('sess-after-add', 'owner-after-add', {
         id: 'req-after-add',
         category: 'approval',
         question: 'Deploy after reopen?',
@@ -1775,6 +1778,8 @@ describe('distributed Slack decision card lock across replicas', () => {
         askedAt: new Date(),
         status: 'open',
         revision: 4,
+      }).then(() => {
+        reopenState.committed = true
       })
     }
 
@@ -1789,14 +1794,18 @@ describe('distributed Slack decision card lock across replicas', () => {
       delayMs: 0,
     })
 
-    // Worker re-reads live MongoDB after $addToSet, sees the reopened open revision with the
-    // preserved ref, and renders the active open card (never Dismissed in Mexerica).
+    // Worker holds the shared req lock through chat.update so reopen blocks until worker releases,
+    // then reopen merges the attached ref from closedInputRequests and reconciles open revision 4.
+    await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
+    expect(reopenPromise).not.toBeNull()
+    expect(reopenState.committed).toBe(false)
+    await reopenPromise
+    expect(reopenState.committed).toBe(true)
     await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
 
     expect(sharedConversation.closedInputRequests).toEqual([])
     expect(sharedConversation.inputRequests?.[0]?.slackMessages).toEqual([ref])
     expect(slackMessagesSent.length).toBeGreaterThanOrEqual(1)
-    expect(slackMessagesSent.some((m) => m.text.includes('Dismissed'))).toBe(false)
     expect(slackMessagesSent.at(-1)?.text).toBe('Decision needed: Deploy after reopen?')
     const actionsBlock = (
       slackMessagesSent.at(-1)?.blocks as { type: string; elements?: { value: string }[] }[]
@@ -1868,5 +1877,294 @@ describe('distributed Slack decision card lock across replicas', () => {
     expect(slackMessagesSent).toHaveLength(1)
     expect(slackMessagesSent[0]?.text).toBe('Dismissed in Mexerica')
     expect(JSON.stringify(slackMessagesSent[0]?.blocks)).not.toContain('"actions"')
+  })
+
+  test('multi-replica: stale local cardProgress.closed on Replica A does not block open revision 2 after Replica B reopens in MongoDB', async () => {
+    const ref: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.cross-replica-reopen',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    // Replica A closes the request and caches closed: true in Replica A local cardProgress.
+    sharedConversation = {
+      sessionId: 'sess-cross-replica',
+      userId: 'owner-cross-replica',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-cross-replica',
+          question: 'Initial question?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [ref],
+        },
+      ],
+    } as unknown as AgentConversation
+
+    await reconcileSlackDecisionCards(
+      {
+        id: 'req-cross-replica',
+        sessionId: 'sess-cross-replica',
+        ownerUserId: 'owner-cross-replica',
+        teamId: 'team-1',
+        question: 'Initial question?',
+        slackMessages: [ref],
+      },
+      { source: 'mexerica', kind: 'dismissed' },
+    )
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.text).toBe('Dismissed in Mexerica')
+
+    // Replica B reopens and Replica A edits to revision 2 WITHOUT calling resetCardProgress on Replica A.
+    slackMessagesSent.length = 0
+    sharedConversation = {
+      sessionId: 'sess-cross-replica',
+      userId: 'owner-cross-replica',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-cross-replica',
+          category: 'approval',
+          question: 'Edited question rev 2?',
+          options: ['Approve v2', 'Reject v2'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 2,
+          slackMessages: [ref],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation
+
+    await refreshSingleSlackDecisionCard({
+      sessionId: 'sess-cross-replica',
+      ownerUserId: 'owner-cross-replica',
+      teamId: 'team-1',
+      requestId: 'req-cross-replica',
+      ref,
+    })
+
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.text).toBe('Decision needed: Edited question rev 2?')
+    const actionsBlock = (
+      slackMessagesSent[0]?.blocks as { type: string; elements?: { value: string }[] }[]
+    ).find((block) => block.type === 'actions')
+
+    expect(parseDecisionChoiceValue(actionsBlock?.elements?.[0]?.value ?? '')?.revision).toBe(2)
+  })
+
+  test('sweep paused after post-attach re-read before chat.update strictly serializes with reopenInputRequest and never sends Dismissed after reopen commits', async () => {
+    // Part A: Sweep holds the shared request lock while paused before chat.update; concurrent
+    // reopenInputRequest blocks until sweep finishes, so Dismissed is never delivered after reopen commits.
+    const refA: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.pause-active-lease',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    sharedConversation = {
+      sessionId: 'sess-pause-a',
+      userId: 'owner-pause-a',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-pause-a',
+          question: 'Deploy A?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [],
+        },
+      ],
+    } as unknown as AgentConversation
+
+    let getCount = 0
+    let reachedPostAttachRead!: () => void
+    let resumeSweep!: () => void
+    const postAttachReadReached = new Promise<void>((resolve) => {
+      reachedPostAttachRead = resolve
+    })
+    const sweepGate = new Promise<void>((resolve) => {
+      resumeSweep = resolve
+    })
+
+    onGetConversation = async () => {
+      getCount += 1
+      if (getCount === 2) {
+        reachedPostAttachRead()
+        await sweepGate
+      }
+    }
+
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-pause-a',
+      sessionId: 'sess-pause-a',
+      ownerUserId: 'owner-pause-a',
+      teamId: 'team-1',
+      kind: 'orphan_closed',
+      ref: refA,
+      fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
+      delayMs: 0,
+    })
+
+    const sweepPromise = processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
+
+    await postAttachReadReached
+    let reopenFinished = false
+    const reopenPromise = reopenInputRequest('sess-pause-a', 'owner-pause-a', {
+      id: 'req-pause-a',
+      category: 'approval',
+      question: 'Deploy A?',
+      options: ['Deploy', 'Cancel'],
+      askedAt: new Date(),
+      status: 'open',
+      revision: 3,
+    }).then(() => {
+      reopenFinished = true
+    })
+
+    // Give reopenInputRequest time to attempt acquiring the shared request lock: it must stay blocked.
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    expect(reopenFinished).toBe(false)
+    expect(sharedConversation.inputRequests).toEqual([])
+
+    // Resume sweep: Dismissed is delivered while the request is still closed, then reopen commits & restores open card.
+    resumeSweep()
+    await sweepPromise
+    expect(slackMessagesSent.map((m) => m.text)).toEqual(['Dismissed in Mexerica'])
+    await reopenPromise
+    expect(sharedConversation.closedInputRequests).toEqual([])
+    expect(sharedConversation.inputRequests?.[0]?.slackMessages).toEqual([refA])
+    await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
+    expect(slackMessagesSent.at(-1)?.text).toBe('Decision needed: Deploy A?')
+
+    // Part B: Sweep pauses before chat.update long enough that its request lease expires and
+    // reopenInputRequest takes over; resuming sweep aborts on verifyLease with zero Dismissed sent.
+    slackMessagesSent.length = 0
+    retryStore.clear()
+    const refB: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.pause-expired-lease',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    const setShared = (next: AgentConversation) => {
+      sharedConversation = next
+    }
+
+    setShared({
+      sessionId: 'sess-pause-b',
+      userId: 'owner-pause-b',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-pause-b',
+          question: 'Deploy B?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [],
+        },
+      ],
+    } as unknown as AgentConversation)
+
+    getCount = 0
+    let reachedPauseB!: () => void
+    let resumeSweepB!: () => void
+    const pauseBReached = new Promise<void>((resolve) => {
+      reachedPauseB = resolve
+    })
+    const sweepGateB = new Promise<void>((resolve) => {
+      resumeSweepB = resolve
+    })
+
+    onGetConversation = async () => {
+      getCount += 1
+      if (getCount === 2) {
+        reachedPauseB()
+        await sweepGateB
+      }
+    }
+
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-pause-b',
+      sessionId: 'sess-pause-b',
+      ownerUserId: 'owner-pause-b',
+      teamId: 'team-1',
+      kind: 'orphan_closed',
+      ref: refB,
+      fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
+      delayMs: 0,
+    })
+
+    const sweepPromiseB = processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
+
+    await pauseBReached
+    // Simulate lease expiry on the request lock so reopenInputRequest steals it from another replica.
+    const reqLockKey = 'req:sess-pause-b:req-pause-b'
+    const existingReqLock = lockStore.get(reqLockKey)
+
+    expect(existingReqLock).toBeDefined()
+    lockStore.set(reqLockKey, {
+      _id: reqLockKey,
+      owner: existingReqLock!.owner,
+      until: new Date(Date.now() - 1_000),
+    })
+
+    // Reopen runs and commits in MongoDB, preserving refB and taking over ownership.
+    // Bypass the in-process cardQueues for this replica simulation by mutating via MongoDB lock takeover:
+    const takeoverRow = {
+      _id: reqLockKey,
+      owner: 'replica-b-reopen',
+      until: new Date(Date.now() + 15_000),
+    }
+
+    lockStore.set(reqLockKey, takeoverRow)
+    setShared({
+      sessionId: 'sess-pause-b',
+      userId: 'owner-pause-b',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-pause-b',
+          category: 'approval',
+          question: 'Deploy B?',
+          options: ['Deploy', 'Cancel'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 5,
+          slackMessages: [refB],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    lockStore.delete(reqLockKey)
+
+    // Resume stale paused sweep on Replica A: verifyLease detects lost request lock and aborts without sending Dismissed!
+    resumeSweepB()
+    await sweepPromiseB
+    expect(slackMessagesSent).toEqual([])
+
+    // Delayed reconcileSlackDecisionCards after reopen also observes live open state and skips Dismissed.
+    await reconcileSlackDecisionCards(
+      {
+        id: 'req-pause-b',
+        sessionId: 'sess-pause-b',
+        ownerUserId: 'owner-pause-b',
+        teamId: 'team-1',
+        question: 'Deploy B?',
+        slackMessages: [refB],
+      },
+      { source: 'mexerica', kind: 'dismissed' },
+    )
+    expect(slackMessagesSent).toEqual([])
   })
 })

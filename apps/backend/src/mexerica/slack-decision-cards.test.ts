@@ -690,6 +690,21 @@ describe('Slack decision card publishing, grant enforcement, and reconciliation'
     expect(parseDecisionChoiceValue(refreshedActions?.elements?.[0]?.value ?? '')?.revision).toBe(1)
 
     updated.length = 0
+    freshConversation = {
+      sessionId: 'sess-1',
+      userId: 'owner-1',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-1',
+          question: 'Updated question?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'answered' },
+          slackMessages: [cardRef],
+        },
+      ],
+    } as unknown as AgentConversation
     await reconcileSlackDecisionCards(
       {
         id: 'req-1',

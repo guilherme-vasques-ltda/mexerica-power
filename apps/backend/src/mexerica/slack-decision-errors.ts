@@ -1,0 +1,80 @@
+import { AppError } from '@/lib/errors'
+
+const TRANSIENT_SLACK_ERROR_CODES = new Set([
+  'rate_limited',
+  'ratelimited',
+  '429',
+  'internal_error',
+  'service_unavailable',
+  'fatal_error',
+  'request_timeout',
+])
+
+const TRANSIENT_NETWORK_ERROR_CODES = new Set([
+  'ECONNRESET',
+  'ECONNABORTED',
+  'ECONNREFUSED',
+  'ETIMEDOUT',
+  'EPIPE',
+  'EAI_AGAIN',
+  'ENOTFOUND',
+  'ENETUNREACH',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_SOCKET',
+])
+
+const TRANSIENT_HTTP_STATUS_CODES = new Set([429, 500, 502, 503, 504])
+
+const MAX_ERROR_CAUSE_DEPTH = 5
+
+function isTransientHttpStatus(value: unknown): boolean {
+  return typeof value === 'number' && TRANSIENT_HTTP_STATUS_CODES.has(value)
+}
+
+function classifyErrorNode(node: Record<string, unknown>): boolean | null {
+  const name = typeof node.name === 'string' ? node.name : ''
+
+  if (name === 'AbortError' || name === 'TimeoutError') return true
+  if (typeof node.code === 'string' && TRANSIENT_NETWORK_ERROR_CODES.has(node.code)) return true
+  if (typeof node.slackError === 'string' && node.slackError.trim().length > 0) {
+    return TRANSIENT_SLACK_ERROR_CODES.has(node.slackError.trim().toLowerCase())
+  }
+  if (typeof node.message === 'string') {
+    const message = node.message.trim().toLowerCase()
+
+    if (TRANSIENT_SLACK_ERROR_CODES.has(message)) return true
+  }
+  if (isTransientHttpStatus(node.httpStatus)) return true
+  if (!(node instanceof AppError)) {
+    if (isTransientHttpStatus(node.status) || isTransientHttpStatus(node.statusCode)) return true
+  }
+
+  return null
+}
+
+/**
+ * Strict allowlist for transient Slack `chat.update` delivery failures. Unwraps structured
+ * `.cause` chains up to a bounded depth and never treats generic request-failed messages,
+ * `TypeError`/`RangeError`, invalid URLs, or Slack permission/token errors as transient.
+ */
+export function isTransientSlackUpdateError(error: unknown): boolean {
+  const seen = new Set<unknown>()
+  let current: unknown = error
+
+  for (
+    let depth = 0;
+    depth <= MAX_ERROR_CAUSE_DEPTH && current && typeof current === 'object';
+    depth += 1
+  ) {
+    if (seen.has(current)) break
+    seen.add(current)
+    const node = current as Record<string, unknown>
+    const verdict = classifyErrorNode(node)
+
+    if (verdict !== null) return verdict
+    current = node.cause
+  }
+
+  return false
+}

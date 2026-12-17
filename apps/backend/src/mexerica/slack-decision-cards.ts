@@ -9,8 +9,8 @@ import { postSlackMessage } from '@/lib/slack/api'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 
 import { buildDecisionCardBlocks, buildDecisionFallbackText } from './slack-decision-blocks'
-import { hasActiveSlackTeamAccess } from './slack-decision-reconcile'
 import { reconcileOrphanedPost } from './slack-decision-refresh'
+import { hasActiveSlackTeamAccess } from './slack-decision-sync'
 
 import type { DecisionCardRequest } from './slack-decision-blocks'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
@@ -20,18 +20,22 @@ export {
   buildResolvedCopy,
   buildResolvedDecisionBlocks,
   buildSlackAnsweredCopy,
-  canApplyOpenCardUpdate,
-  hasActiveSlackTeamAccess,
-  isTransientSlackUpdateError,
   matchesRecordedSlackMessage,
-  noteCardProgress,
+} from './slack-decision-format'
+export {
   reconcileSlackDecisionCards,
-  resolveVerifiedBotForTarget,
-  runSerializedForCard,
-  slackCardKey,
   updateVerifiedSlackDecisionMessages,
 } from './slack-decision-reconcile'
 export { refreshSingleSlackDecisionCard, refreshSlackDecisionCards } from './slack-decision-refresh'
+export {
+  canApplyOpenCardUpdate,
+  hasActiveSlackTeamAccess,
+  isTransientSlackUpdateError,
+  noteCardProgress,
+  resolveVerifiedBotForTarget,
+  runSerializedForCard,
+  slackCardKey,
+} from './slack-decision-sync'
 
 async function resolveAuthorizedPublishTarget(args: {
   sessionId: string

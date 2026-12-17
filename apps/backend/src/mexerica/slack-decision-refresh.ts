@@ -8,25 +8,23 @@ import {
   buildDecisionFallbackText,
   isSensitiveSecretRequest,
 } from './slack-decision-blocks'
-import {
-  buildResolvedDecisionBlocks,
-  canApplyOpenCardUpdate,
-  matchesRecordedSlackMessage,
-  noteCardProgress,
-  resolveVerifiedBotForTarget,
-  runSerializedForCard,
-  slackCardKey,
-} from './slack-decision-reconcile'
+import { buildResolvedDecisionBlocks, matchesRecordedSlackMessage } from './slack-decision-format'
 import { resolveOrphanClosedCopy } from './slack-decision-retry-payload'
 import {
   queueReconcileRetry,
   sendCardWithLeaseGuard,
   shouldRetryCardUpdateError,
 } from './slack-decision-retry-store'
+import {
+  canApplyOpenCardUpdate,
+  noteCardProgress,
+  resolveVerifiedBotForTarget,
+  runSerializedForRequestAndCard,
+  slackCardKey,
+} from './slack-decision-sync'
 
 import type { DecisionCardRequest } from './slack-decision-blocks'
-import type { CardLockOptions } from './slack-decision-reconcile'
-import type { SlackCardLeaseGuard } from './slack-decision-sync'
+import type { CardLockOptions, SlackCardLeaseGuard } from './slack-decision-sync'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 
 async function tryRefreshOpenOrphan(args: {
@@ -42,7 +40,7 @@ async function tryRefreshOpenOrphan(args: {
 }): Promise<boolean> {
   const revision = args.freshOpen.revision ?? 0
 
-  if (!canApplyOpenCardUpdate(args.key, revision)) return false
+  if (!canApplyOpenCardUpdate(args.key, revision, { liveOpenVerified: true })) return false
   const reRecorded = await recordInputRequestSlackMessage(
     args.sessionId,
     args.ownerUserId,
@@ -73,7 +71,7 @@ async function tryRefreshOpenOrphan(args: {
   })
 
   if (!sent) return false
-  noteCardProgress(args.key, { revision })
+  noteCardProgress(args.key, { closed: false, revision })
 
   return true
 }
@@ -91,7 +89,9 @@ export async function reconcileOrphanedPost(args: {
   const sensitive = isSensitiveSecretRequest(args.request)
 
   try {
-    return await runSerializedForCard(
+    return await runSerializedForRequestAndCard(
+      args.sessionId,
+      args.request.id,
       key,
       async (lease) => {
         const fresh = await getConversationBySessionId(args.sessionId)
@@ -113,8 +113,9 @@ export async function reconcileOrphanedPost(args: {
 
           return null
         }
+        const closed = fresh?.closedInputRequests?.find((entry) => entry.id === args.request.id)
         const freshOpen =
-          args.allowRefreshOpen && fresh && !fresh.archivedAt
+          args.allowRefreshOpen && fresh && !fresh.archivedAt && !closed
             ? fresh.inputRequests?.find((entry) => entry.id === args.request.id)
             : undefined
 
@@ -124,7 +125,6 @@ export async function reconcileOrphanedPost(args: {
         ) {
           return args.ref
         }
-        const closed = fresh?.closedInputRequests?.find((entry) => entry.id === args.request.id)
         const copy = resolveOrphanClosedCopy(args.request, closed, sensitive)
         const sent = await sendCardWithLeaseGuard({
           lease,
@@ -182,18 +182,21 @@ export async function refreshSingleSlackDecisionCard(args: {
   const effectiveTeamId = args.ref.teamId ?? args.teamId
 
   try {
-    await runSerializedForCard(
+    await runSerializedForRequestAndCard(
+      args.sessionId,
+      args.requestId,
       key,
       async (lease) => {
         const fresh = await getConversationBySessionId(args.sessionId)
 
         if (!fresh || fresh.archivedAt) return
+        if (fresh.closedInputRequests?.some((entry) => entry.id === args.requestId)) return
         const freshOpen = fresh.inputRequests?.find((entry) => entry.id === args.requestId)
 
         if (!freshOpen || !matchesRecordedSlackMessage(freshOpen.slackMessages, args.ref)) return
         const revision = freshOpen.revision ?? 0
 
-        if (!canApplyOpenCardUpdate(key, revision)) return
+        if (!canApplyOpenCardUpdate(key, revision, { liveOpenVerified: true })) return
         const bot = await resolveVerifiedBotForTarget({
           workspaceId: args.ref.workspaceId,
           channel: args.ref.channel,
@@ -221,7 +224,7 @@ export async function refreshSingleSlackDecisionCard(args: {
           },
         })
 
-        if (sent) noteCardProgress(key, { revision })
+        if (sent) noteCardProgress(key, { closed: false, revision })
       },
       args.lockOptions,
     )

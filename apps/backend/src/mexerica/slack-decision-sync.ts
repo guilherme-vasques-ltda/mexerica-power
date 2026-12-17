@@ -1,107 +1,40 @@
-import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { getSlackChannelMapping } from '@/lib/slack/agent-bot'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 
+import { isTransientSlackUpdateError } from './slack-decision-errors'
 import { withDistributedSlackCardLock } from './slack-decision-lock'
 
 import type { SlackCardLeaseGuard } from './slack-decision-lock'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
 
-const TRANSIENT_SLACK_ERROR_CODES = new Set([
-  'rate_limited',
-  'ratelimited',
-  '429',
-  'internal_error',
-  'service_unavailable',
-  'fatal_error',
-  'request_timeout',
-])
-
-const TRANSIENT_NETWORK_ERROR_CODES = new Set([
-  'ECONNRESET',
-  'ECONNABORTED',
-  'ECONNREFUSED',
-  'ETIMEDOUT',
-  'EPIPE',
-  'EAI_AGAIN',
-  'ENOTFOUND',
-  'ENETUNREACH',
-  'UND_ERR_CONNECT_TIMEOUT',
-  'UND_ERR_HEADERS_TIMEOUT',
-  'UND_ERR_SOCKET',
-])
-
-const TRANSIENT_HTTP_STATUS_CODES = new Set([429, 500, 502, 503, 504])
-
-const MAX_ERROR_CAUSE_DEPTH = 5
-
-function isTransientHttpStatus(value: unknown): boolean {
-  return typeof value === 'number' && TRANSIENT_HTTP_STATUS_CODES.has(value)
-}
-
-function classifyErrorNode(node: Record<string, unknown>): boolean | null {
-  const name = typeof node.name === 'string' ? node.name : ''
-
-  if (name === 'AbortError' || name === 'TimeoutError') return true
-  if (typeof node.code === 'string' && TRANSIENT_NETWORK_ERROR_CODES.has(node.code)) return true
-  if (typeof node.slackError === 'string' && node.slackError.trim().length > 0) {
-    return TRANSIENT_SLACK_ERROR_CODES.has(node.slackError.trim().toLowerCase())
-  }
-  if (typeof node.message === 'string') {
-    const message = node.message.trim().toLowerCase()
-
-    if (TRANSIENT_SLACK_ERROR_CODES.has(message)) return true
-  }
-  if (isTransientHttpStatus(node.httpStatus)) return true
-  if (!(node instanceof AppError)) {
-    if (isTransientHttpStatus(node.status) || isTransientHttpStatus(node.statusCode)) return true
-  }
-
-  return null
-}
-
-/**
- * Strict allowlist for transient Slack `chat.update` delivery failures. Unwraps structured
- * `.cause` chains up to a bounded depth and never treats generic request-failed messages,
- * `TypeError`/`RangeError`, invalid URLs, or Slack permission/token errors as transient.
- */
-export function isTransientSlackUpdateError(error: unknown): boolean {
-  const seen = new Set<unknown>()
-  let current: unknown = error
-
-  for (
-    let depth = 0;
-    depth <= MAX_ERROR_CAUSE_DEPTH && current && typeof current === 'object';
-    depth += 1
-  ) {
-    if (seen.has(current)) break
-    seen.add(current)
-    const node = current as Record<string, unknown>
-    const verdict = classifyErrorNode(node)
-
-    if (verdict !== null) return verdict
-    current = node.cause
-  }
-
-  return false
-}
+export { isTransientSlackUpdateError } from './slack-decision-errors'
 
 const cardQueues = new Map<string, Promise<unknown>>()
 const cardProgress = new Map<string, { closed: boolean; maxRevision: number }>()
 const MAX_CARD_PROGRESS_ENTRIES = 2000
 
 export type ResolvedSlackBot = { botToken: string; nuphosTeamId: string }
+export type CardLockOptions = {
+  leaseMs?: number
+  renewIntervalMs?: number
+  waitBudgetMs?: number
+  owner?: string
+}
 
 export function slackCardKey(ref: { workspaceId: string; channel: string; ts: string }): string {
   return `${ref.workspaceId}:${ref.channel}:${ref.ts}`
 }
 
+export function slackRequestLockKey(sessionId: string, requestId: string): string {
+  return `req:${sessionId}:${requestId}`
+}
+
 export async function runSerializedForCard<T>(
   key: string,
   fn: (lease: SlackCardLeaseGuard) => Promise<T>,
-  options?: { leaseMs?: number; renewIntervalMs?: number; waitBudgetMs?: number; owner?: string },
+  options?: CardLockOptions,
 ): Promise<T> {
   const previous = cardQueues.get(key) ?? Promise.resolve()
   let release: (() => void) | undefined
@@ -122,14 +55,60 @@ export async function runSerializedForCard<T>(
   }
 }
 
+export function runSerializedForRequest<T>(
+  sessionId: string,
+  requestId: string,
+  fn: (lease: SlackCardLeaseGuard) => Promise<T>,
+  options?: CardLockOptions,
+): Promise<T> {
+  return runSerializedForCard(slackRequestLockKey(sessionId, requestId), fn, options)
+}
+
+export function runSerializedForRequestAndCard<T>(
+  sessionId: string,
+  requestId: string,
+  cardKey: string,
+  fn: (lease: SlackCardLeaseGuard) => Promise<T>,
+  options?: CardLockOptions,
+): Promise<T> {
+  if (!sessionId || !requestId) return runSerializedForCard(cardKey, fn, options)
+
+  return runSerializedForRequest(
+    sessionId,
+    requestId,
+    (reqLease) =>
+      runSerializedForCard(
+        cardKey,
+        (cardLease) =>
+          fn({
+            signal: AbortSignal.any([reqLease.signal, cardLease.signal]),
+            isLost: () => reqLease.isLost() || cardLease.isLost(),
+            verifyLease: async () =>
+              (await reqLease.verifyLease()) && (await cardLease.verifyLease()),
+          }),
+        options,
+      ),
+    options,
+  )
+}
+
 export { isSlackCardLockError, withDistributedSlackCardLock } from './slack-decision-lock'
 export type { SlackCardLeaseGuard } from './slack-decision-lock'
 
-export function canApplyOpenCardUpdate(key: string, revision: number): boolean {
+export function canApplyOpenCardUpdate(
+  key: string,
+  revision: number,
+  options?: { liveOpenVerified?: boolean },
+): boolean {
   const state = cardProgress.get(key)
 
   if (!state) return true
-  if (state.closed) return false
+  if (state.closed) {
+    if (!options?.liveOpenVerified) return false
+    cardProgress.delete(key)
+
+    return true
+  }
 
   return revision >= state.maxRevision
 }

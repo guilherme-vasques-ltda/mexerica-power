@@ -6,7 +6,11 @@ import { ownBody, withQuestionsInBody } from '@/lib/agent/tools-skilled/decision
 import { logError } from '@/lib/observability'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 import { enqueueSlackDecisionReconcileRetry } from '@/mexerica/slack-decision-retry-store'
-import { resetCardProgress, slackCardKey } from '@/mexerica/slack-decision-sync'
+import {
+  resetCardProgress,
+  runSerializedForRequest,
+  slackCardKey,
+} from '@/mexerica/slack-decision-sync'
 
 import {
   closeInputRequest,
@@ -486,7 +490,7 @@ function buildReopenInputRequestPipeline(request: InputRequest): Document[] {
   ]
 }
 
-async function scheduleReopenedSlackCardSync(args: {
+async function enqueueReopenedSlackCardSync(args: {
   sessionId: string
   userId: string
   requestId: string
@@ -509,6 +513,15 @@ async function scheduleReopenedSlackCardSync(args: {
       })
     })
   }
+}
+
+function triggerReopenedSlackCardRefresh(args: {
+  sessionId: string
+  userId: string
+  requestId: string
+  teamId?: string
+  refs: readonly SlackDecisionMessageRef[]
+}): void {
   void import('@/mexerica/slack-decision-refresh')
     .then(({ refreshSingleSlackDecisionCard }) =>
       Promise.all(
@@ -533,53 +546,67 @@ async function scheduleReopenedSlackCardSync(args: {
 
 /** An answer whose agent could not be told: the question goes back on the list. */
 export async function reopenInputRequest(sessionId: string, userId: string, request: InputRequest) {
-  const collection = agentConversations()
-  const filter = { sessionId, userId, 'inputRequests.id': { $ne: request.id } }
-  const isMongoCollection = (collection as unknown) instanceof Collection
-  let mergedRefs: SlackDecisionMessageRef[]
-  let teamId: string | undefined
+  const reopened = await runSerializedForRequest(sessionId, request.id, async () => {
+    const collection = agentConversations()
+    const filter = { sessionId, userId, 'inputRequests.id': { $ne: request.id } }
+    const isMongoCollection = (collection as unknown) instanceof Collection
+    let mergedRefs: SlackDecisionMessageRef[]
+    let teamId: string | undefined
 
-  if (isMongoCollection) {
-    const afterDoc = await collection.findOneAndUpdate(
-      filter,
-      buildReopenInputRequestPipeline(request),
-      { projection: { teamId: 1, inputRequests: 1 }, returnDocument: 'after' },
-    )
+    if (isMongoCollection) {
+      const afterDoc = await collection.findOneAndUpdate(
+        filter,
+        buildReopenInputRequestPipeline(request),
+        { projection: { teamId: 1, inputRequests: 1 }, returnDocument: 'after' },
+      )
 
-    if (!afterDoc) return
-    teamId = afterDoc.teamId
-    mergedRefs =
-      afterDoc.inputRequests?.find((entry) => entry.id === request.id)?.slackMessages ?? []
-  } else {
-    const existing =
-      typeof collection.findOne === 'function'
-        ? await collection.findOne(
-            { sessionId, userId },
-            { projection: { teamId: 1, closedInputRequests: 1 } },
-          )
-        : null
-    const closedRefs = existing?.closedInputRequests
-      ?.filter((entry) => entry.id === request.id)
-      .flatMap((entry) => entry.slackMessages ?? [])
+      if (!afterDoc) return null
+      teamId = afterDoc.teamId
+      mergedRefs =
+        afterDoc.inputRequests?.find((entry) => entry.id === request.id)?.slackMessages ?? []
+    } else {
+      const existing =
+        typeof collection.findOne === 'function'
+          ? await collection.findOne(
+              { sessionId, userId },
+              { projection: { teamId: 1, closedInputRequests: 1 } },
+            )
+          : null
+      const closedRefs = existing?.closedInputRequests
+        ?.filter((entry) => entry.id === request.id)
+        .flatMap((entry) => entry.slackMessages ?? [])
 
-    mergedRefs = mergeUniqueSlackRefs(request.slackMessages, closedRefs)
-    teamId = existing?.teamId
-    const restoredRequest =
-      mergedRefs.length > 0 ? { ...request, slackMessages: mergedRefs } : request
-    const result = await collection.updateOne(filter, {
-      $push: { inputRequests: { $each: [restoredRequest] } },
-      $pull: { closedInputRequests: { id: request.id } },
-    })
+      mergedRefs = mergeUniqueSlackRefs(request.slackMessages, closedRefs)
+      teamId = existing?.teamId
+      const restoredRequest =
+        mergedRefs.length > 0 ? { ...request, slackMessages: mergedRefs } : request
+      const result = await collection.updateOne(filter, {
+        $push: { inputRequests: { $each: [restoredRequest] } },
+        $pull: { closedInputRequests: { id: request.id } },
+      })
 
-    if (result.matchedCount === 0) return
-  }
-  if (mergedRefs.length > 0) {
-    await scheduleReopenedSlackCardSync({
+      if (result.matchedCount === 0) return null
+    }
+    if (mergedRefs.length > 0) {
+      await enqueueReopenedSlackCardSync({
+        sessionId,
+        userId,
+        requestId: request.id,
+        teamId,
+        refs: mergedRefs,
+      })
+    }
+
+    return { teamId, mergedRefs }
+  })
+
+  if (reopened && reopened.mergedRefs.length > 0) {
+    triggerReopenedSlackCardRefresh({
       sessionId,
       userId,
       requestId: request.id,
-      teamId,
-      refs: mergedRefs,
+      teamId: reopened.teamId,
+      refs: reopened.mergedRefs,
     })
   }
 }

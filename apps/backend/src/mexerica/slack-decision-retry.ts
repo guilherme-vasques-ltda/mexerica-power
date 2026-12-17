@@ -22,7 +22,7 @@ import {
 import {
   noteCardProgress,
   resolveVerifiedBotForTarget,
-  runSerializedForCard,
+  runSerializedForRequestAndCard,
   slackCardKey,
 } from './slack-decision-sync'
 
@@ -129,7 +129,7 @@ async function executeLockedReconcileJob(
   key: string,
   job: SlackDecisionReconcileJob,
 ): Promise<JobExecutionOutcome> {
-  return runSerializedForCard(key, async (lease) => {
+  return runSerializedForRequestAndCard(job.sessionId, job.requestId, key, async (lease) => {
     const prepared = await resolveAndAttachUnderLock(job, lease)
 
     if (prepared.action !== 'ready') return prepared

@@ -1,3 +1,4 @@
+import { getConversationBySessionId } from '@/lib/agent/db'
 import { logError, logEvent } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
 
@@ -11,39 +12,29 @@ import {
   collectUniqueSlackCardTargets,
   noteCardProgress,
   resolveVerifiedBotForTarget,
-  runSerializedForCard,
+  runSerializedForRequestAndCard,
   slackCardKey,
   tryClickedResponseUrlFallback,
 } from './slack-decision-sync'
 
 import type { ReconcileRetryArgs } from './slack-decision-retry-store'
-import type { ResolvedSlackBot, SlackCardLeaseGuard } from './slack-decision-sync'
+import type { CardLockOptions, ResolvedSlackBot, SlackCardLeaseGuard } from './slack-decision-sync'
 import type { DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
 
-export {
-  buildResolvedCopy,
-  buildResolvedDecisionBlocks,
-  buildSlackAnsweredCopy,
-  matchesRecordedSlackMessage,
-} from './slack-decision-format'
-export {
-  canApplyOpenCardUpdate,
-  hasActiveSlackTeamAccess,
-  isSlackCardLockError,
-  isTransientSlackUpdateError,
-  noteCardProgress,
-  resolveVerifiedBotForTarget,
-  runSerializedForCard,
-  slackCardKey,
-} from './slack-decision-sync'
+export { isTransientSlackUpdateError } from './slack-decision-sync'
+export type { CardLockOptions } from './slack-decision-sync'
 
-export type CardLockOptions = {
-  leaseMs?: number
-  renewIntervalMs?: number
-  waitBudgetMs?: number
-  owner?: string
+async function isReopenedOpenRequest(sessionId: string, requestId: string): Promise<boolean> {
+  const fresh = await getConversationBySessionId(sessionId).catch(() => null)
+
+  return Boolean(
+    fresh &&
+    !fresh.archivedAt &&
+    fresh.inputRequests?.some((entry) => entry.id === requestId) &&
+    !fresh.closedInputRequests?.some((entry) => entry.id === requestId),
+  )
 }
 
 async function handleVerifiedTargetError(args: {
@@ -137,9 +128,12 @@ export async function updateVerifiedSlackDecisionMessages(args: {
     }
 
     try {
-      await runSerializedForCard(
+      await runSerializedForRequestAndCard(
+        args.sessionId,
+        args.requestId,
         key,
         async (lease) => {
+          if (await isReopenedOpenRequest(args.sessionId, args.requestId)) return
           const bot = await resolveVerifiedBotForTarget({
             workspaceId: args.slackWorkspaceId,
             channel: target.channel,
@@ -251,9 +245,12 @@ export async function reconcileSlackDecisionCards(
     }
 
     try {
-      await runSerializedForCard(
+      await runSerializedForRequestAndCard(
+        request.sessionId,
+        request.id,
         key,
         async (lease) => {
+          if (await isReopenedOpenRequest(request.sessionId, request.id)) return
           const bot = await resolveVerifiedBotForTarget({
             workspaceId: ref.workspaceId,
             channel: ref.channel,
