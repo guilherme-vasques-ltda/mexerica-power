@@ -11,10 +11,10 @@ import {
   fenceAccounts,
   fenceTeam,
   participant,
-  pilotCounterpart,
   readTask,
   relation,
   sideOf,
+  taskAudience,
   teamLimit,
   visible,
 } from './access'
@@ -44,13 +44,13 @@ async function replay(
   hash: string,
   session: ClientSession,
 ) {
-  const other = pilotCounterpart(actor)
+  const other = taskAudience(actor)
   const row = await sharedTasks().findOne(
     {
       teamId: actor.teamId,
       $or: (['sender', 'assignee'] as const).map((side) => ({
         ...participant(binding, side),
-        [`${side === 'sender' ? 'assignee' : 'sender'}.userId`]: other,
+        ...(other ? { [`${side === 'sender' ? 'assignee' : 'sender'}.userId`]: other } : {}),
         receipts: { $elemMatch: { by: side, key } },
       })),
     },
@@ -66,6 +66,27 @@ async function replay(
   return { id: row._id, revision: receipt.revision }
 }
 
+async function checkTaskCapacity(
+  actor: Actor,
+  binding: Binding,
+  target: Binding,
+  counterpart: ObjectId | null,
+  session: ClientSession,
+) {
+  const options = { session, limit: teamLimit }
+  const team = { teamId: actor.teamId, ...retainedSharedTasks }
+  const countFor = (member: Binding) =>
+    sharedTasks().countDocuments(
+      { ...team, $or: [participant(member, 'sender'), participant(member, 'assignee')] },
+      options,
+    )
+  const full = counterpart
+    ? (await sharedTasks().countDocuments(team, options)) >= teamLimit
+    : (await countFor(binding)) >= teamLimit || (await countFor(target)) >= teamLimit
+
+  if (full) throw new AppError(409, 'shared_task_limit', 'The shared task limit has been reached')
+}
+
 export async function createSharedTask(actor: WritingActor, input: Create) {
   const { key, title, description, assigneeId, joinedAt } = input
   const recipient = new ObjectId(assigneeId)
@@ -73,12 +94,21 @@ export async function createSharedTask(actor: WritingActor, input: Create) {
   const id = new ObjectId()
   let result = { id, revision: 1 }
 
-  if (!pilotCounterpart(actor).equals(recipient)) throw absent()
+  const allowed = taskAudience(actor)
+
+  if (actor.userId.equals(recipient) || (allowed && !allowed.equals(recipient))) throw absent()
   await ensureSharedTaskIndexes()
   await withTransaction(async (session) => {
     const { team, binding, counterpart } = await fenceTeam(actor, session)
 
-    if (!counterpart.equals(recipient)) throw absent()
+    const target = eligible(team, recipient)
+
+    if (
+      (counterpart && !counterpart.equals(recipient)) ||
+      !target ||
+      target.joinedAt.toISOString() !== joinedAt
+    )
+      throw absent()
     const checkDeadline = await fenceAccounts(session, [binding.userId, recipient])
     const saved = await replay(actor, binding, key, hash, session)
 
@@ -87,16 +117,7 @@ export async function createSharedTask(actor: WritingActor, input: Create) {
 
       return
     }
-    const target = eligible(team, recipient)
-
-    if (!target || target.joinedAt.toISOString() !== joinedAt) throw absent()
-    if (
-      (await sharedTasks().countDocuments(
-        { teamId: actor.teamId, ...retainedSharedTasks },
-        { session, limit: teamLimit },
-      )) >= teamLimit
-    )
-      throw new AppError(409, 'shared_task_limit', 'The shared task pilot limit has been reached')
+    await checkTaskCapacity(actor, binding, target, counterpart, session)
     const at = new Date()
 
     await sharedTasks().insertOne(

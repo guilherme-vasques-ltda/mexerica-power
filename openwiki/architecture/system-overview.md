@@ -5,7 +5,7 @@ description: How the Mexerica backend, Desktop, agent runtimes, mobile apps and 
 tags: [architecture, overview, agent-turn, acp]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-16T23:44:49.584Z
+    at: 2026-12-17T00:58:34.681Z
 sources:
   - id: openwiki-source-59df317e89c1892d57549540
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt
@@ -181,6 +181,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/shared-tasks/TaskEditor.tsx
   - id: openwiki-source-b0fa202283f1abbd68123485
     resource: repo://apps/desktop/src/mexerica/shared-tasks/useSharedTasks.ts
+  - id: openwiki-source-a754b1fdfe58314365543c76
+    resource: repo://apps/desktop/src/views/members/memberColumns.tsx
   - id: openwiki-source-d333aedc67e10982de271e9f
     resource: repo://apps/extension/README.md
   - id: openwiki-source-43be30e9c8082e9c93aec3bd
@@ -391,11 +393,13 @@ Bot tasks or calendar items. The read and write settings both default off;
 write also requires read. Team exports omit these records; team or account
 erasure removes the task and its embedded history and operation receipts.
 
-The pilot also needs an explicit pair of distinct eligible accounts for
-each participating team. The list defaults to empty; invalid or duplicate
-entries leave the pilot closed. Neither an unlisted team nor an unlisted
-account gets task access, and the recipient selector only offers the
-configured counterpart when eligible. The sidebar discovers availability
+An explicit team-member setting, off by default, lets active administrators
+and editors assign work to another eligible member of their own team without
+a configured pair. It does not give anyone access to tasks they did not send
+or receive. Each participant's task list remains bounded. Legacy deployments
+can still configure one distinct pair per team. Providing a nonempty pair
+setting prevents team-member mode; invalid pair entries leave that mode
+unavailable and grant no pair access. The sidebar discovers availability
 on mount, scope change, focus or reconnection; periodic refresh is limited
 to the open, authorized page. Writes confirm the human session before
 starting and fence the session record in the task transaction; the response
@@ -407,7 +411,11 @@ again before commit, and account erasure uses the same account fence to
 serialize with in-flight writes. From either participant's deletion deadline,
 neither can read a task or obtain its history, even before account erasure.
 Closed tasks stop appearing after 90 days and the periodic erasure job removes
-their entire records, including history and receipts. Open tasks do not expire.
+their entire records, including history and receipts. Open tasks do not expire. The recipient selector, task lists and details distinguish people with
+identical display names by using usernames already available in the team.
+Labels omit emails and internal IDs. Ambiguous recipients are not offered;
+for an existing task, an unavailable label stays generic without changing
+who can read the task.
 New closures use a MongoDB timestamp; older closed rows fall back to their
 last update time. The Desktop leaves no item-specific notice after a refresh
 removes a task.

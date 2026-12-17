@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c66891c12c479e705ff4a0fa21ea7ea005f75ca591f536732e25d2f6be94e3c3",
+  "pageVersion": "sha256:ea4d2acf3c66e781c8c29a0aa19c30aa664202c8f941c10ec8bcc4ac59cdc394",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -550,15 +550,15 @@
     },
     {
       "id": "claim_0d007cdfec625075bfd4cbc712fd850f",
-      "statement": "Desktop has a separate team view for work one person assigns to one other eligible member of the same team. The backend requires a human session, binds access to the participant’s current membership, and does not grant visibility to other members or administrators. Shared tasks do not become Bot tasks or calendar items. The read and write settings both default off; write also requires read. Team exports omit these records; team or account erasure removes the task and its embedded history and operation receipts. The pilot also needs an explicit pair of distinct eligible accounts for each participating team. The list defaults to empty; invalid or duplicate entries leave the pilot closed. Neither an unlisted team nor an unlisted account gets task access, and the recipient selector only offers the configured counterpart when eligible. The sidebar discovers availability on mount, scope change, focus or reconnection; periodic refresh is limited to the open, authorized page. Writes confirm the human session before starting and fence the session record in the task transaction; the response checks the session again. Task writes check both participants' account deletion deadlines, regardless of whether the login or membership still exists. The check uses the MongoDB clock, not the application server clock. The transaction checks again before commit, and account erasure uses the same account fence to serialize with in-flight writes. From either participant's deletion deadline, neither can read a task or obtain its history, even before account erasure. Closed tasks stop appearing after 90 days and the periodic erasure job removes their entire records, including history and receipts. Open tasks do not expire. New closures use a MongoDB timestamp; older closed rows fall back to their last update time. The Desktop leaves no item-specific notice after a refresh removes a task. The shared-task HTTP failure count has only two outcome labels, conflict and error, and carries no task content or identifiers. The assignment form uses the desktop's labeled, keyboard-operable person selector.",
+      "statement": "Desktop has a separate team view for work one person assigns to one other eligible member of the same team. The backend requires a human session, binds access to the participant’s current membership, and does not grant visibility to other members or administrators. Shared tasks do not become Bot tasks or calendar items. The read and write settings both default off; write also requires read. Team exports omit these records; team or account erasure removes the task and its embedded history and operation receipts. An explicit team-member setting, off by default, lets active administrators and editors assign work to another eligible member of their own team without a configured pair. It does not give anyone access to tasks they did not send or receive. Each participant's task list remains bounded. Legacy deployments can still configure one distinct pair per team. Providing a nonempty pair setting prevents team-member mode; invalid pair entries leave that mode unavailable and grant no pair access. The sidebar discovers availability on mount, scope change, focus or reconnection; periodic refresh is limited to the open, authorized page. Writes confirm the human session before starting and fence the session record in the task transaction; the response checks the session again. Task writes check both participants' account deletion deadlines, regardless of whether the login or membership still exists. The check uses the MongoDB clock, not the application server clock. The transaction checks again before commit, and account erasure uses the same account fence to serialize with in-flight writes. From either participant's deletion deadline, neither can read a task or obtain its history, even before account erasure. Closed tasks stop appearing after 90 days and the periodic erasure job removes their entire records, including history and receipts. Open tasks do not expire. The recipient selector, task lists and details distinguish people with identical display names by using usernames already available in the team. Labels omit emails and internal IDs. Ambiguous recipients are not offered; for an existing task, an unavailable label stays generic without changing who can read the task. New closures use a MongoDB timestamp; older closed rows fall back to their last update time. The Desktop leaves no item-specific notice after a refresh removes a task. The shared-task HTTP failure count has only two outcome labels, conflict and error, and carries no task content or identifiers. The assignment form uses the desktop's labeled, keyboard-operable person selector.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/mexerica-shared-tasks.ts",
-          "version": "repo-file-v1:sha256:977fec2aea3356e6fbe2377a07f27b86478547816a2b56fc6394b56454fe0efa"
+          "version": "repo-file-v1:sha256:8f09b5f5342e8c872cc7e327f8da1d3d9a6e9bf56f0ce4addf53a9a0925507b7"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/access.ts",
-          "version": "repo-file-v1:sha256:c70e6dc1a80cf2a37419bd0f619fa969508c690979bc8b05061d44de92111183"
+          "version": "repo-file-v1:sha256:573769f3670b0cd0826f23c87e972f0c377be5ab3c60de42c66b6247441a23e3"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/collection.ts",
@@ -570,11 +570,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/routes.ts",
-          "version": "repo-file-v1:sha256:1ad3e1d5c8546e98e0fb4c7711446cec628e44f0de02e531c1fcd7050b558424"
+          "version": "repo-file-v1:sha256:883bc31884ebb6a7deb702804088218bfb3edf4999e9d444cd74f840b6d1aca3"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/shared-tasks.mongo.test.ts",
-          "version": "repo-file-v1:sha256:cfebaa1978764902cf3438639b8fa7f2cd4531494bd1552a3fd7f097584275fd"
+          "version": "repo-file-v1:sha256:b86db918226d2d246c1b5f2b0d75d026aeb4d76cdd3565220efa319c3a9c6748"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.tsx",
@@ -582,7 +582,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-shared-tasks.test.ts",
-          "version": "repo-file-v1:sha256:db677057e92eb7803e5e259429eab1947baa9fcdb0eb713bce9c63ca79e9bd05"
+          "version": "repo-file-v1:sha256:d4425724391662d1330f9dee20fe91da6471bd77718cde5161aee67b2001e458"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/shared-tasks/useSharedTasks.ts",
@@ -598,7 +598,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/store.ts",
-          "version": "repo-file-v1:sha256:f24d7dbfca1b1f8eff0141c5befca28d5daab79218f0fbb1f352160f85e532bd"
+          "version": "repo-file-v1:sha256:33ba0973d9e1707712f0c70e149e1cc6cf5ec8c44329a4df28ff777387be2d7a"
         },
         {
           "resource": "repo://apps/backend/src/otel/metrics.ts",
@@ -622,13 +622,17 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/reads.ts",
-          "version": "repo-file-v1:sha256:fa27cc3b12ee71015cb55975645ece6f968a1b8748ad98706fac1cb9ed97bea1"
+          "version": "repo-file-v1:sha256:52740c14b0f29a191e58116e154e6b688eabdf061b48f56338c2a9a6c1cab782"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/members/memberColumns.tsx",
+          "version": "repo-file-v1:sha256:b34b33badaaf9753556ebdfa2b1b8b68f7091848d1ee89cac49aa3637390e403"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-16T23:44:49.584Z"
+    "at": "2026-12-17T00:58:34.681Z"
   }
 }
