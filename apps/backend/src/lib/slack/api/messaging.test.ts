@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, spyOn, test } from 'bun:test'
 
 import { fetchSlackChannelHistory, updateSlackMessage } from './messaging'

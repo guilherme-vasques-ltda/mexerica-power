@@ -93,6 +93,8 @@ export async function concludeChatConnect(args: {
     void reconcileSlackDecisionCards(
       {
         id: args.requestId,
+        sessionId: args.sessionId,
+        ownerUserId: args.userId,
         teamId: args.teamId,
         question: state.closed.question,
         slackMessages: state.closed.slackMessages,

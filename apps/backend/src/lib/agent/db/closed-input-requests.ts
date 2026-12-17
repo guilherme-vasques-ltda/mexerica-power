@@ -26,6 +26,7 @@ export type CloseInputRequestOptions = {
   skipSlackReconcile?: boolean
   waitingAnswer?: WaitingAnswer
 }
+const strField = (v: unknown) => (typeof v === 'string' ? v : undefined)
 
 /** What became of a request after it left the list, so a link to it still reads. */
 export type ClosedInputRequest = {
@@ -201,10 +202,9 @@ export async function closeInputRequestRecord(
     },
   }
   let actualRefs = observedRefs
-  let teamId = open?.teamId
-  let sessionId = open?.sessionId
-  let ownerUserId = open?.userId
-
+  let teamId = open?.teamId ?? strField(filter.teamId)
+  let sessionId = open?.sessionId ?? strField(filter.sessionId)
+  let ownerUserId = open?.userId ?? strField(filter.userId)
   const isMongoCollection = (collection as unknown) instanceof Collection
 
   if (isMongoCollection) {
@@ -247,7 +247,9 @@ export async function closeInputRequestRecord(
   }
 
   // Never dispatch Slack side effects before a MongoDB transaction commits.
-  if (!session && !options?.skipSlackReconcile && actualRefs.length > 0) {
+  const canReconcile = !session && !options?.skipSlackReconcile && actualRefs.length > 0
+
+  if (canReconcile && sessionId && ownerUserId) {
     const req = { id, sessionId, ownerUserId, teamId, question: closed.question }
 
     void reconcileSlackDecisionCards(

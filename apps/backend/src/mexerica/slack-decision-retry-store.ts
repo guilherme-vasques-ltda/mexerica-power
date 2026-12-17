@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
@@ -13,17 +15,20 @@ import type { SlackCardLeaseGuard } from './slack-decision-sync'
 import type { DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 
+export type SlackDecisionReconcileJobKind = 'standard' | 'orphan_open' | 'orphan_closed'
+
 export type SlackDecisionReconcileJob = {
   _id: string
   requestId: string
-  sessionId?: string
-  ownerUserId?: string
+  sessionId: string
+  ownerUserId: string
   teamId?: string
   question?: string
   sensitive?: boolean
+  kind?: SlackDecisionReconcileJobKind
   ref: SlackDecisionMessageRef
   fallbackResolution?: DecisionClosureMeta
-  generation?: number
+  enqueueToken?: string
   attempts: number
   nextAttemptAt: Date
   expiresAt: Date
@@ -105,28 +110,30 @@ export function reconcileJobId(ref: SlackDecisionMessageRef, requestId: string):
   return `${slackCardKey(ref)}:${requestId}`
 }
 
-export function jobGenerationFilter(job: SlackDecisionReconcileJob): Record<string, unknown> {
-  return job.generation === undefined
-    ? { _id: job._id, generation: { $exists: false } }
-    : { _id: job._id, generation: job.generation }
+export function jobCasFilter(job: SlackDecisionReconcileJob): Record<string, unknown> {
+  return job.enqueueToken === undefined
+    ? { _id: job._id, enqueueToken: { $exists: false } }
+    : { _id: job._id, enqueueToken: job.enqueueToken }
 }
 
 /**
  * Durably enqueues an idempotent Slack decision card reconciliation retry in MongoDB
- * (`mexerica_slack_decision_reconcile_jobs`). Atomically increments `generation` so
- * older in-flight sweeps cannot delete or overwrite a newer enqueue for the same card.
+ * (`mexerica_slack_decision_reconcile_jobs`). Stamps a fresh unique `enqueueToken` on every
+ * upsert so older sweeps cannot delete or overwrite a recreated job on the same `_id`.
  */
 export async function enqueueSlackDecisionReconcileRetry(args: {
   requestId: string
-  sessionId?: string
-  ownerUserId?: string
+  sessionId: string
+  ownerUserId: string
   teamId?: string
   question?: string
   sensitive?: boolean
+  kind?: SlackDecisionReconcileJobKind
   ref: SlackDecisionMessageRef
   fallbackResolution?: DecisionClosureMeta
   delayMs?: number
 }): Promise<boolean> {
+  if (!args.sessionId.trim() || !args.ownerUserId.trim()) return false
   const resolved = resolveRetryCollection()
 
   if (!resolved) return false
@@ -139,12 +146,13 @@ export async function enqueueSlackDecisionReconcileRetry(args: {
   await col.updateOne(
     { _id: reconcileJobId(args.ref, args.requestId) },
     {
-      $inc: { generation: 1 },
       $set: {
+        enqueueToken: randomUUID(),
         attempts: 0,
         requestId: args.requestId,
-        ...(args.sessionId ? { sessionId: args.sessionId } : {}),
-        ...(args.ownerUserId ? { ownerUserId: args.ownerUserId } : {}),
+        sessionId: args.sessionId,
+        ownerUserId: args.ownerUserId,
+        kind: args.kind ?? 'standard',
         ...(effectiveTeamId ? { teamId: effectiveTeamId } : {}),
         ...(args.question !== undefined ? { question: args.question } : {}),
         ...(args.sensitive !== undefined ? { sensitive: args.sensitive } : {}),

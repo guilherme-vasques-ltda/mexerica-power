@@ -181,6 +181,8 @@ export async function answerDecision(args: {
     void reconcileSlackDecisionCards(
       {
         id: request.id,
+        sessionId: conversation.sessionId,
+        ownerUserId: conversation.userId,
         teamId: conversation.teamId ?? teamId,
         question: request.question,
         slackMessages: freshSlackMessages,
@@ -260,6 +262,8 @@ export async function dismissDecision(args: {
     void reconcileSlackDecisionCards(
       {
         id: request.id,
+        sessionId: conversation.sessionId,
+        ownerUserId: conversation.userId,
         teamId: conversation.teamId ?? teamId,
         question: request.question,
         slackMessages: freshSlackMessages,

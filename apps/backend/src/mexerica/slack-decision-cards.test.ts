@@ -568,6 +568,8 @@ describe('Slack decision card publishing, grant enforcement, and reconciliation'
     await reconcileSlackDecisionCards(
       {
         id: 'req-revoked',
+        sessionId: 'sess-revoked',
+        ownerUserId: 'owner-1',
         teamId: 'team-guest',
         question: 'Deploy?',
         slackMessages: [
@@ -689,7 +691,14 @@ describe('Slack decision card publishing, grant enforcement, and reconciliation'
 
     updated.length = 0
     await reconcileSlackDecisionCards(
-      { id: 'req-1', teamId: 'team-1', question: 'Updated question?', slackMessages: [cardRef] },
+      {
+        id: 'req-1',
+        sessionId: 'sess-1',
+        ownerUserId: 'owner-1',
+        teamId: 'team-1',
+        question: 'Updated question?',
+        slackMessages: [cardRef],
+      },
       { source: 'mexerica', kind: 'answered' },
     )
     expect(updated).toHaveLength(1)
@@ -707,6 +716,8 @@ describe('Slack decision card publishing, grant enforcement, and reconciliation'
   test('reconcileSlackDecisionCards updates Slack cards for answered, dismissed, and expired outcomes', async () => {
     const request = {
       id: 'req-1',
+      sessionId: 'sess-1',
+      ownerUserId: 'owner-1',
       teamId: 'team-1',
       question: 'Deploy target?',
       slackMessages: [

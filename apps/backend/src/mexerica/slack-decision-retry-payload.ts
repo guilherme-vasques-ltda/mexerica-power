@@ -18,6 +18,31 @@ type OrphanClosedRecord = {
   outcome?: ClosedOutcome
   resolution?: DecisionClosureMeta
 }
+type OpenInputRequest = NonNullable<
+  Awaited<ReturnType<typeof getConversationBySessionId>>
+>['inputRequests'] extends (infer T)[] | undefined
+  ? T
+  : never
+
+export type UpdatePayload = {
+  kind: 'update'
+  text: string
+  blocks: unknown[]
+  effectiveTeamId?: string
+  conversationTeamId?: string
+  closed: boolean
+  revision?: number
+  attachClosedOrphan?: boolean
+}
+
+export type AttachOrphanOpenPayload = {
+  kind: 'attach_orphan_open'
+  open: OpenInputRequest
+  effectiveTeamId?: string
+  conversationTeamId?: string
+}
+
+export type ResolvedRetryPayload = { kind: 'drop' } | UpdatePayload | AttachOrphanOpenPayload
 
 export function resolveOrphanClosedCopy(
   request: DecisionCardRequest,
@@ -42,25 +67,14 @@ export function resolveOrphanClosedCopy(
   }
 }
 
-export type UpdatePayload = {
-  kind: 'update'
-  text: string
-  blocks: unknown[]
-  effectiveTeamId?: string
-  conversationTeamId?: string
-  closed: boolean
-  revision?: number
-}
-
-export type ResolvedRetryPayload = { kind: 'drop' } | UpdatePayload
-
 function buildClosedJobPayload(args: {
   resolution?: DecisionClosureMeta
-  outcome?: 'answered' | 'withdrawn' | 'answered_in_chat'
+  outcome?: ClosedOutcome
   question?: string
   sensitive?: boolean
   effectiveTeamId?: string
   conversationTeamId?: string
+  attachClosedOrphan?: boolean
 }): UpdatePayload {
   const copy = buildResolvedCopy(args)
 
@@ -71,6 +85,30 @@ function buildClosedJobPayload(args: {
     effectiveTeamId: args.effectiveTeamId,
     conversationTeamId: args.conversationTeamId,
     closed: true,
+    attachClosedOrphan: args.attachClosedOrphan,
+  }
+}
+
+export function buildOrphanClosedJobPayload(
+  job: SlackDecisionReconcileJob,
+  effectiveTeamId: string | undefined,
+  conversationTeamId: string | undefined,
+): UpdatePayload {
+  const copy = {
+    question: job.sensitive ? undefined : job.question,
+    sensitive: Boolean(job.sensitive),
+    statusText: 'This question is no longer open.',
+    chosenOption: undefined,
+    fallbackText: 'This question is no longer open.',
+  }
+
+  return {
+    kind: 'update',
+    text: copy.fallbackText,
+    blocks: buildResolvedDecisionBlocks(copy),
+    effectiveTeamId,
+    conversationTeamId,
+    closed: true,
   }
 }
 
@@ -78,14 +116,17 @@ function resolveClosedPayloadFromRecord(
   job: SlackDecisionReconcileJob,
   closed: {
     question: string
-    outcome: 'answered' | 'withdrawn' | 'answered_in_chat'
+    outcome: ClosedOutcome
     resolution?: DecisionClosureMeta
+    slackMessages?: { workspaceId: string; channel: string; ts: string }[]
   },
   effectiveTeamId: string | undefined,
   conversationTeamId: string | undefined,
 ): UpdatePayload {
   const sensitive =
     job.sensitive ?? closed.resolution?.sensitive ?? job.fallbackResolution?.sensitive
+  const isOrphan = job.kind === 'orphan_open' || job.kind === 'orphan_closed'
+  const attachClosedOrphan = isOrphan && !matchesRecordedSlackMessage(closed.slackMessages, job.ref)
 
   return buildClosedJobPayload({
     resolution: closed.resolution ?? job.fallbackResolution,
@@ -94,16 +135,13 @@ function resolveClosedPayloadFromRecord(
     sensitive,
     effectiveTeamId,
     conversationTeamId,
+    attachClosedOrphan,
   })
 }
 
-function buildOpenJobPayload(
+export function buildOpenJobPayload(
   sessionId: string,
-  open: NonNullable<
-    Awaited<ReturnType<typeof getConversationBySessionId>>
-  >['inputRequests'] extends (infer T)[] | undefined
-    ? T
-    : never,
+  open: OpenInputRequest,
   effectiveTeamId: string | undefined,
   conversationTeamId: string | undefined,
 ): UpdatePayload {
@@ -132,23 +170,25 @@ async function loadConversationForJob(sessionId: string) {
   }
 }
 
-function resolveJobTeamContext(
+function resolveOpenOrFallbackPayload(
   job: SlackDecisionReconcileJob,
-  fresh: Awaited<ReturnType<typeof getConversationBySessionId>>,
-) {
-  return {
-    effectiveTeamId: job.ref.teamId ?? job.teamId ?? fresh?.teamId,
-    conversationTeamId: fresh?.teamId ?? job.teamId,
+  fresh: NonNullable<Awaited<ReturnType<typeof getConversationBySessionId>>>,
+  effectiveTeamId: string | undefined,
+  conversationTeamId: string | undefined,
+): ResolvedRetryPayload {
+  const open = fresh.archivedAt
+    ? undefined
+    : fresh.inputRequests?.find((entry) => entry.id === job.requestId)
+
+  if (open) {
+    if (matchesRecordedSlackMessage(open.slackMessages, job.ref)) {
+      return buildOpenJobPayload(job.sessionId, open, effectiveTeamId, conversationTeamId)
+    }
+    if (job.kind === 'orphan_open') {
+      return { kind: 'attach_orphan_open', open, effectiveTeamId, conversationTeamId }
+    }
   }
-}
-
-export async function resolveAuthoritativePayload(
-  job: SlackDecisionReconcileJob,
-): Promise<ResolvedRetryPayload> {
-  if (!job.sessionId) {
-    if (!job.fallbackResolution) return { kind: 'drop' }
-    const { effectiveTeamId, conversationTeamId } = resolveJobTeamContext(job, null)
-
+  if (job.fallbackResolution) {
     return buildClosedJobPayload({
       resolution: job.fallbackResolution,
       question: job.question,
@@ -157,30 +197,29 @@ export async function resolveAuthoritativePayload(
       conversationTeamId,
     })
   }
+  if (job.kind === 'orphan_open' || job.kind === 'orphan_closed') {
+    return buildOrphanClosedJobPayload(job, effectiveTeamId, conversationTeamId)
+  }
+
+  return { kind: 'drop' }
+}
+
+export async function resolveAuthoritativePayload(
+  job: SlackDecisionReconcileJob,
+): Promise<ResolvedRetryPayload> {
+  // Drop legacy or incomplete jobs without verifiable session ownership; never post unverified payloads.
+  if (!job.sessionId || !job.ownerUserId) return { kind: 'drop' }
   const fresh = await loadConversationForJob(job.sessionId)
 
-  // Session was confirmed deleted in MongoDB: never send stored job data to Slack.
-  if (!fresh) return { kind: 'drop' }
-  const { effectiveTeamId, conversationTeamId } = resolveJobTeamContext(job, fresh)
+  // Session was confirmed deleted in MongoDB (or belongs to another owner): never post to Slack.
+  if (fresh?.userId !== job.ownerUserId) return { kind: 'drop' }
+  const effectiveTeamId = job.ref.teamId ?? job.teamId ?? fresh.teamId
+  const conversationTeamId = fresh.teamId ?? job.teamId
   const closed = fresh.closedInputRequests?.find((entry) => entry.id === job.requestId)
 
   if (closed) {
     return resolveClosedPayloadFromRecord(job, closed, effectiveTeamId, conversationTeamId)
   }
-  const open = fresh.archivedAt
-    ? undefined
-    : fresh.inputRequests?.find((entry) => entry.id === job.requestId)
 
-  if (open && matchesRecordedSlackMessage(open.slackMessages, job.ref)) {
-    return buildOpenJobPayload(job.sessionId, open, effectiveTeamId, conversationTeamId)
-  }
-  if (!job.fallbackResolution) return { kind: 'drop' }
-
-  return buildClosedJobPayload({
-    resolution: job.fallbackResolution,
-    question: job.question,
-    sensitive: job.sensitive ?? job.fallbackResolution.sensitive,
-    effectiveTeamId,
-    conversationTeamId,
-  })
+  return resolveOpenOrFallbackPayload(job, fresh, effectiveTeamId, conversationTeamId)
 }

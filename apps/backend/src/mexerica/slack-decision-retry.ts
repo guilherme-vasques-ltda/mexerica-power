@@ -1,15 +1,21 @@
+import { recordInputRequestSlackMessage } from '@/lib/agent/db/pending-decision'
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
+import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { updateSlackMessage } from '@/lib/slack/api'
 
-import { resolveAuthoritativePayload } from './slack-decision-retry-payload'
+import {
+  buildOpenJobPayload,
+  buildOrphanClosedJobPayload,
+  resolveAuthoritativePayload,
+} from './slack-decision-retry-payload'
 import {
   MAX_RETRY_ATTEMPTS,
   RETRY_BASE_DELAY_MS,
   RETRY_MAX_DELAY_MS,
   ensureRetryIndexes,
-  jobGenerationFilter,
+  jobCasFilter,
   resolveRetryCollection,
   shouldRetryCardUpdateError,
 } from './slack-decision-retry-store'
@@ -20,8 +26,9 @@ import {
   slackCardKey,
 } from './slack-decision-sync'
 
-import type { UpdatePayload } from './slack-decision-retry-payload'
+import type { AttachOrphanOpenPayload, UpdatePayload } from './slack-decision-retry-payload'
 import type { RetryCollection, SlackDecisionReconcileJob } from './slack-decision-retry-store'
+import type { SlackCardLeaseGuard } from './slack-decision-sync'
 
 export { enqueueSlackDecisionReconcileRetry, reconcileJobId } from './slack-decision-retry-store'
 export type { SlackDecisionReconcileJob } from './slack-decision-retry-store'
@@ -39,19 +46,52 @@ function isRetryableReconcileError(error: unknown): boolean {
   )
 }
 
+async function resolveOrphanOpenAttach(
+  job: SlackDecisionReconcileJob,
+  payload: AttachOrphanOpenPayload,
+  lease: SlackCardLeaseGuard,
+): Promise<UpdatePayload | 'retry'> {
+  const thread = await getSlackAgentThreadBySessionId(job.sessionId)
+  const matchesThread =
+    thread !== null &&
+    thread.slackWorkspaceId === job.ref.workspaceId &&
+    thread.slackChannelId === job.ref.channel
+
+  if (!matchesThread) {
+    return buildOrphanClosedJobPayload(job, payload.effectiveTeamId, payload.conversationTeamId)
+  }
+  if (!(await lease.verifyLease()) || lease.isLost()) return 'retry'
+  const attached = await recordInputRequestSlackMessage(
+    job.sessionId,
+    job.ownerUserId,
+    job.requestId,
+    job.ref,
+    payload.open.revision ?? 0,
+  )
+
+  if (!attached) return 'retry'
+
+  return buildOpenJobPayload(
+    job.sessionId,
+    payload.open,
+    payload.effectiveTeamId,
+    payload.conversationTeamId,
+  )
+}
+
 async function executeLockedReconcileJob(
   key: string,
   job: SlackDecisionReconcileJob,
 ): Promise<JobExecutionOutcome> {
   return runSerializedForCard(key, async (lease) => {
-    const payload = await resolveAuthoritativePayload(job)
+    const resolved = await resolveAuthoritativePayload(job)
 
-    if (payload.kind === 'drop') return { action: 'drop' }
+    if (resolved.kind === 'drop') return { action: 'drop' }
     const bot = await resolveVerifiedBotForTarget({
       workspaceId: job.ref.workspaceId,
       channel: job.ref.channel,
-      teamId: payload.effectiveTeamId,
-      conversationTeamId: payload.conversationTeamId,
+      teamId: resolved.effectiveTeamId,
+      conversationTeamId: resolved.conversationTeamId,
     })
 
     if (!bot?.botToken) {
@@ -59,10 +99,34 @@ async function executeLockedReconcileJob(
         request_id: job.requestId,
         slack_workspace_id: job.ref.workspaceId,
         slack_channel_id: job.ref.channel,
-        team_id: payload.effectiveTeamId,
+        team_id: resolved.effectiveTeamId,
       })
 
       return { action: 'drop' }
+    }
+    let payload: UpdatePayload
+
+    if (resolved.kind === 'attach_orphan_open') {
+      const next = await resolveOrphanOpenAttach(job, resolved, lease)
+
+      if (next === 'retry') return { action: 'retry' }
+      payload = next
+    } else {
+      payload = resolved
+      if (payload.attachClosedOrphan) {
+        await recordInputRequestSlackMessage(
+          job.sessionId,
+          job.ownerUserId,
+          job.requestId,
+          job.ref,
+          -1,
+        ).catch((error: unknown) => {
+          logError('slack.decision.orphan_closed_attach_error', error, {
+            session_id: job.sessionId,
+            request_id: job.requestId,
+          })
+        })
+      }
     }
     if (!(await lease.verifyLease()) || lease.isLost()) return { action: 'retry' }
     try {
@@ -89,20 +153,20 @@ async function runSingleReconcileJob(
   job: SlackDecisionReconcileJob,
 ): Promise<boolean> {
   const key = slackCardKey(job.ref)
-  const genFilter = jobGenerationFilter(job)
+  const casFilter = jobCasFilter(job)
 
   try {
     const outcome = await executeLockedReconcileJob(key, job)
 
     if (outcome.action === 'drop') {
-      const del = (await col.deleteOne(genFilter)) as { deletedCount?: number } | undefined
+      const del = (await col.deleteOne(casFilter)) as { deletedCount?: number } | undefined
 
       return del?.deletedCount !== 0
     }
     if (outcome.action === 'sent') {
-      const del = (await col.deleteOne(genFilter)) as { deletedCount?: number } | undefined
+      const del = (await col.deleteOne(casFilter)) as { deletedCount?: number } | undefined
 
-      // A newer enqueue bumped generation while this sweep ran: leave the newer job intact.
+      // A newer enqueue stamped a fresh enqueueToken while this sweep ran: leave it intact.
       if (del?.deletedCount === 0) return false
       noteCardProgress(
         key,
@@ -121,7 +185,7 @@ async function runSingleReconcileJob(
       retryable,
     })
     if (!retryable) {
-      await col.deleteOne(genFilter)
+      await col.deleteOne(casFilter)
 
       return false
     }
@@ -129,13 +193,13 @@ async function runSingleReconcileJob(
   const nextAttempts = job.attempts + 1
 
   if (nextAttempts >= MAX_RETRY_ATTEMPTS) {
-    await col.deleteOne(genFilter)
+    await col.deleteOne(casFilter)
 
     return false
   }
   const backoffMs = Math.min(RETRY_BASE_DELAY_MS * 2 ** nextAttempts, RETRY_MAX_DELAY_MS)
 
-  await col.updateOne(genFilter, {
+  await col.updateOne(casFilter, {
     $set: {
       attempts: nextAttempts,
       nextAttemptAt: new Date(Date.now() + backoffMs),

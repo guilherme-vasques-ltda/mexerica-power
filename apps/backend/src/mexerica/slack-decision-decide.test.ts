@@ -1198,6 +1198,8 @@ describe('bidirectional reconciliation, transactions, atomic capture, and settin
     await reconcileSlackDecisionCards(
       {
         id: 'req-1',
+        sessionId: SESSION,
+        ownerUserId: OWNER_ID,
         teamId: TEAM,
         question: closedEntry?.question,
         slackMessages: closedEntry?.slackMessages,

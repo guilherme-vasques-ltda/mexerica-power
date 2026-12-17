@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
+import { useSlackAgentBot } from '@/lib/test/doubles/slack-agent-bot'
 import { useSlackApi } from '@/lib/test/doubles/slack-api'
 import { useSlackInstallations } from '@/lib/test/doubles/slack-installations'
 
 import type { SlackDecisionReconcileJob } from './slack-decision-retry'
 import type { AgentConversation } from '@/lib/agent/db'
+import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 
 type LockRow = { _id: string; owner: string; until: Date }
 
@@ -24,14 +26,14 @@ function matchesRetryFilter(
   filter: Record<string, unknown>,
 ): boolean {
   if (filter._id !== undefined && job._id !== filter._id) return false
-  if ('generation' in filter) {
-    const cond = filter.generation
+  if ('enqueueToken' in filter) {
+    const cond = filter.enqueueToken
 
     if (typeof cond === 'object' && cond !== null && '$exists' in cond) {
-      const exists = job.generation !== undefined
+      const exists = job.enqueueToken !== undefined
 
       if (exists !== (cond as { $exists: boolean }).$exists) return false
-    } else if (job.generation !== cond) {
+    } else if (job.enqueueToken !== cond) {
       return false
     }
   }
@@ -178,15 +180,9 @@ const retryCollectionDouble = {
     }
     const set = (update.$set ?? {}) as Partial<SlackDecisionReconcileJob>
     const setOnInsert = (update.$setOnInsert ?? {}) as Partial<SlackDecisionReconcileJob>
-    const inc = (update.$inc ?? {}) as { generation?: number }
-    const nextGeneration =
-      inc.generation !== undefined
-        ? (existing?.generation ?? 0) + inc.generation
-        : existing?.generation
     const next = {
       ...(existing ?? { _id: id, ...setOnInsert }),
       ...set,
-      ...(nextGeneration !== undefined ? { generation: nextGeneration } : {}),
     } as SlackDecisionReconcileJob
 
     retryStore.set(id, next)
@@ -232,11 +228,60 @@ let sharedConversation: AgentConversation | null = null
 let onSlackUpdate: ((args: { signal?: AbortSignal }) => Promise<void>) | null = null
 let onGetConversation: (() => Promise<void>) | null = null
 
+const agentConversationsDouble = {
+  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
+    if (
+      !sharedConversation ||
+      sharedConversation.sessionId !== filter.sessionId ||
+      sharedConversation.userId !== filter.userId
+    ) {
+      return Promise.resolve({ matchedCount: 0 })
+    }
+    const push = update.$push as
+      { 'inputRequests.$.slackMessages'?: SlackDecisionMessageRef } | undefined
+    const elemMatch = (filter.inputRequests as { $elemMatch?: Record<string, unknown> } | undefined)
+      ?.$elemMatch
+
+    if (push?.['inputRequests.$.slackMessages'] && elemMatch) {
+      const req = sharedConversation.inputRequests?.find((entry) => {
+        if (entry.id !== elemMatch.id || entry.status !== elemMatch.status) return false
+        if (typeof elemMatch.revision === 'number') return entry.revision === elemMatch.revision
+        if (Array.isArray(elemMatch.$or)) return (entry.revision ?? 0) === 0
+
+        return true
+      })
+
+      if (!req) return Promise.resolve({ matchedCount: 0 })
+      req.slackMessages = [...(req.slackMessages ?? []), push['inputRequests.$.slackMessages']]
+
+      return Promise.resolve({ matchedCount: 1 })
+    }
+    const addToSet = update.$addToSet as
+      { 'closedInputRequests.$.slackMessages'?: SlackDecisionMessageRef } | undefined
+    const closedId = filter['closedInputRequests.id'] as string | undefined
+
+    if (addToSet?.['closedInputRequests.$.slackMessages'] && closedId) {
+      const closed = sharedConversation.closedInputRequests?.find((entry) => entry.id === closedId)
+
+      if (!closed) return Promise.resolve({ matchedCount: 0 })
+      closed.slackMessages = [
+        ...(closed.slackMessages ?? []),
+        addToSet['closedInputRequests.$.slackMessages'],
+      ]
+
+      return Promise.resolve({ matchedCount: 1 })
+    }
+
+    return Promise.resolve({ matchedCount: 0 })
+  },
+}
+
 useDb({
   db: () => ({
     collection: (name: string) => {
       if (name === 'mexerica_slack_decision_card_locks') return lockCollectionDouble
       if (name === 'mexerica_slack_decision_reconcile_jobs') return retryCollectionDouble
+      if (name === 'agent_conversations') return agentConversationsDouble
 
       return {}
     },
@@ -248,6 +293,19 @@ useAgentDb({
 
     return sharedConversation ? structuredClone(sharedConversation) : null
   },
+})
+useSlackAgentBot({
+  getSlackAgentThreadBySessionId: (sessionId) =>
+    Promise.resolve({
+      sessionId,
+      teamId: sharedConversation?.teamId ?? 'team-1',
+      slackWorkspaceId: 'T1',
+      slackChannelId: 'C1',
+      slackThreadTs: '1700.0',
+      ownerUserId: sharedConversation?.userId ?? 'owner-1',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }),
 })
 useSlackInstallations({
   resolveSlackBotForWorkspace: () =>
@@ -267,10 +325,12 @@ useSlackApi({
   },
 })
 
+const { parseDecisionChoiceValue } = await import('./slack-decision-blocks')
 const { withDistributedSlackCardLock } = await import('./slack-decision-lock')
 const { reconcileSlackDecisionCards, updateVerifiedSlackDecisionMessages } =
   await import('./slack-decision-reconcile')
-const { refreshSingleSlackDecisionCard } = await import('./slack-decision-refresh')
+const { reconcileOrphanedPost, refreshSingleSlackDecisionCard } =
+  await import('./slack-decision-refresh')
 const {
   enqueueSlackDecisionReconcileRetry,
   processDueSlackDecisionReconcileRetries,
@@ -521,6 +581,7 @@ describe('distributed Slack decision card lock across replicas', () => {
     // then re-reads sharedConversation inside the lock and aborts without sending Decision needed.
     const replicaARefresh = refreshSingleSlackDecisionCard({
       sessionId: 'sess-race',
+      ownerUserId: 'owner-1',
       requestId: 'req-race',
       teamId: 'team-1',
       ref,
@@ -588,6 +649,7 @@ describe('distributed Slack decision card lock across replicas', () => {
 
     await refreshSingleSlackDecisionCard({
       sessionId: 'sess-lost',
+      ownerUserId: 'owner-1',
       requestId: 'req-lost',
       teamId: 'team-1',
       ref,
@@ -637,6 +699,7 @@ describe('distributed Slack decision card lock across replicas', () => {
       {
         id: 'req-retry',
         sessionId: 'sess-retry',
+        ownerUserId: 'owner-1',
         teamId: 'team-1',
         question: 'Deploy release?',
         slackMessages: [ref],
@@ -649,6 +712,7 @@ describe('distributed Slack decision card lock across replicas', () => {
       {
         id: 'req-retry',
         sessionId: 'sess-retry',
+        ownerUserId: 'owner-1',
         teamId: 'team-1',
         question: 'Deploy release?',
         slackMessages: [ref],
@@ -829,8 +893,8 @@ describe('distributed Slack decision card lock across replicas', () => {
     expect(jobB?.ownerUserId).toBe('owner-refresh')
   })
 
-  test('outbox generation CAS prevents an older sweep from deleting a newer dismiss enqueue', async () => {
-    const ref = { workspaceId: 'T1', channel: 'C1', ts: '1700.cas-gen', teamId: 'team-1' }
+  test('outbox enqueueToken CAS prevents an older sweep from deleting a deleted-and-recreated dismiss job on the same key', async () => {
+    const ref = { workspaceId: 'T1', channel: 'C1', ts: '1700.cas-token', teamId: 'team-1' }
 
     sharedConversation = {
       sessionId: 'sess-cas',
@@ -860,15 +924,19 @@ describe('distributed Slack decision card lock across replicas', () => {
       delayMs: 0,
     })
     const jobId = `${ref.workspaceId}:${ref.channel}:${ref.ts}:req-cas`
+    const firstToken = retryStore.get(jobId)?.enqueueToken
 
-    expect(retryStore.get(jobId)?.generation).toBe(1)
+    expect(firstToken).toBeDefined()
 
-    let injectedDismiss = false
+    let injectedDeleteAndReinsert = false
+    let recreatedToken: string | undefined
 
     onSlackUpdate = async () => {
-      if (injectedDismiss) return
-      injectedDismiss = true
-      // While Sweep 1 is sending open buttons for generation 1, dismiss happens and enqueues generation 2.
+      if (injectedDeleteAndReinsert) return
+      injectedDeleteAndReinsert = true
+      // Simulate another sweep deleting the original job, followed by a fresh dismiss re-inserting
+      // on the exact same _id: a monotonic counter would recycle 1, while enqueueToken stays unique.
+      retryStore.delete(jobId)
       sharedConversation = {
         sessionId: 'sess-cas',
         userId: 'owner-cas',
@@ -893,14 +961,17 @@ describe('distributed Slack decision card lock across replicas', () => {
         fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
         delayMs: 0,
       })
+      recreatedToken = retryStore.get(jobId)?.enqueueToken
     }
 
     const firstSettled = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
 
-    // Sweep 1 must NOT delete generation 2.
+    // Sweep 1 must NOT delete the recreated job with its distinct enqueueToken.
+    expect(recreatedToken).toBeDefined()
+    expect(recreatedToken).not.toBe(firstToken)
     expect(firstSettled).toBe(0)
     expect(retryStore.size).toBe(1)
-    expect(retryStore.get(jobId)?.generation).toBe(2)
+    expect(retryStore.get(jobId)?.enqueueToken).toBe(recreatedToken)
 
     const secondSettled = await processDueSlackDecisionReconcileRetries(
       new Date(Date.now() + 1_000),
@@ -1078,5 +1149,134 @@ describe('distributed Slack decision card lock across replicas', () => {
     expect(stopResolved).toBe(true)
     expect(retryStore.size).toBe(0)
     expect(slackMessagesSent).toHaveLength(1)
+  })
+
+  test('outbox rejects blank sessionId/ownerUserId and drops legacy jobs without verifiable sessionId without posting', async () => {
+    const ref = { workspaceId: 'T1', channel: 'C1', ts: '1700.legacy-drop', teamId: 'team-1' }
+
+    expect(
+      await enqueueSlackDecisionReconcileRetry({
+        requestId: 'req-blank',
+        sessionId: '  ',
+        ownerUserId: 'owner-1',
+        teamId: 'team-1',
+        ref,
+      }),
+    ).toBe(false)
+    expect(
+      await enqueueSlackDecisionReconcileRetry({
+        requestId: 'req-blank',
+        sessionId: 'sess-1',
+        ownerUserId: '',
+        teamId: 'team-1',
+        ref,
+      }),
+    ).toBe(false)
+    expect(retryStore.size).toBe(0)
+
+    // Inject a legacy job missing sessionId directly into the outbox.
+    const legacyId = `${ref.workspaceId}:${ref.channel}:${ref.ts}:req-legacy`
+
+    retryStore.set(legacyId, {
+      _id: legacyId,
+      requestId: 'req-legacy',
+      sessionId: '',
+      ownerUserId: '',
+      teamId: 'team-1',
+      question: 'Leaked fallback?',
+      ref,
+      fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
+      enqueueToken: 'legacy-tok',
+      attempts: 0,
+      nextAttemptAt: new Date(0),
+      expiresAt: new Date(Date.now() + 60_000),
+      updatedAt: new Date(),
+    })
+
+    const dropped = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
+
+    expect(dropped).toBe(1)
+    expect(retryStore.size).toBe(0)
+    expect(slackMessagesSent).toEqual([])
+  })
+
+  test('orphan post hitting lock timeout during revision change attaches ref and refreshes card on durable retry', async () => {
+    const ref: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.orphan-attach',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+    const cardKey = `${ref.workspaceId}:${ref.channel}:${ref.ts}`
+
+    // Revision bumped from 0 -> 1 while chat.postMessage was in flight, so ref is not recorded yet.
+    sharedConversation = {
+      sessionId: 'sess-orphan',
+      userId: 'owner-orphan',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-orphan',
+          category: 'approval',
+          question: 'Updated question v2?',
+          options: ['Approve v2', 'Cancel'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 1,
+          slackMessages: [],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation
+
+    // Hold the card lock so reconcileOrphanedPost hits slack_card_lock_timeout before recording ref.
+    lockStore.set(cardKey, {
+      _id: cardKey,
+      owner: 'busy-replica',
+      until: new Date(Date.now() + 10_000),
+    })
+
+    const immediate = await reconcileOrphanedPost({
+      sessionId: 'sess-orphan',
+      ownerUserId: 'owner-orphan',
+      teamId: 'team-1',
+      request: {
+        id: 'req-orphan',
+        category: 'approval',
+        question: 'Original question v1?',
+        options: ['Approve v1', 'Cancel'],
+        askedAt: new Date(),
+        status: 'open',
+        revision: 0,
+      },
+      ref,
+      allowRefreshOpen: true,
+      lockOptions: { owner: 'orphan-publisher', waitBudgetMs: 25 },
+    })
+
+    expect(immediate).toBeNull()
+    expect(slackMessagesSent).toEqual([])
+    expect(retryStore.size).toBe(1)
+    const [queued] = [...retryStore.values()]
+
+    expect(queued?.kind).toBe('orphan_open')
+    expect(queued?.sessionId).toBe('sess-orphan')
+    expect(queued?.ownerUserId).toBe('owner-orphan')
+
+    // Release lock and run retry sweep: worker attaches ref to revision 1 and updates the Slack card.
+    lockStore.delete(cardKey)
+    const settled = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 5_000))
+
+    expect(settled).toBe(1)
+    expect(retryStore.size).toBe(0)
+    expect(sharedConversation.inputRequests?.[0]?.slackMessages).toEqual([ref])
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.text).toBe('Decision needed: Updated question v2?')
+    const actionsBlock = (
+      slackMessagesSent[0]?.blocks as { type: string; elements?: { value: string }[] }[]
+    ).find((block) => block.type === 'actions')
+
+    expect(parseDecisionChoiceValue(actionsBlock?.elements?.[0]?.value ?? '')?.revision).toBe(1)
   })
 })

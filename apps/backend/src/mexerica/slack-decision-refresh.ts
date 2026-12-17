@@ -67,6 +67,7 @@ async function tryRefreshOpenOrphan(args: {
       sessionId: args.sessionId,
       ownerUserId: args.ownerUserId,
       teamId: args.teamId,
+      kind: 'orphan_open',
       ref: args.ref,
     },
   })
@@ -138,6 +139,7 @@ export async function reconcileOrphanedPost(args: {
             teamId: args.teamId,
             question: copy.question,
             sensitive: copy.sensitive,
+            kind: 'orphan_closed',
             ref: args.ref,
             fallbackResolution: closed?.resolution,
           },
@@ -158,6 +160,7 @@ export async function reconcileOrphanedPost(args: {
         teamId: args.teamId,
         question: sensitive ? undefined : args.request.question,
         sensitive,
+        kind: args.allowRefreshOpen ? 'orphan_open' : 'orphan_closed',
         ref: args.ref,
       })
 
@@ -171,7 +174,7 @@ export async function refreshSingleSlackDecisionCard(args: {
   sessionId: string
   requestId: string
   teamId: string
-  ownerUserId?: string
+  ownerUserId: string
   ref: SlackDecisionMessageRef
   lockOptions?: CardLockOptions
 }): Promise<void> {

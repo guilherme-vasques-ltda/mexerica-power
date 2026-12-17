@@ -93,8 +93,8 @@ export async function updateVerifiedSlackDecisionMessages(args: {
   botNuphosTeamId: string
   slackWorkspaceId: string
   teamId: string
-  sessionId?: string
-  ownerUserId?: string
+  sessionId: string
+  ownerUserId: string
   clickedTarget: { channel: string; ts: string }
   recordedRefs: readonly SlackDecisionMessageRef[]
   question?: string
@@ -211,8 +211,8 @@ export async function updateVerifiedSlackDecisionMessages(args: {
 export async function reconcileSlackDecisionCards(
   request: {
     id: string
-    sessionId?: string
-    ownerUserId?: string
+    sessionId: string
+    ownerUserId: string
     teamId?: string
     question?: string
     slackMessages?: SlackDecisionMessageRef[]
