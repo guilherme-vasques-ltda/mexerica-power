@@ -109,7 +109,6 @@ export type DriverResult =
       verification: 'verified' | 'unknown' | 'mismatch'
       evidence: ActionEvidence & Pick<ActionResult, 'via'>
     }
-
 export type SessionDependencies = {
   show?: (
     intent: ActionIntent,

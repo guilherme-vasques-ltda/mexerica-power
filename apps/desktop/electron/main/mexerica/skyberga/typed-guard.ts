@@ -23,10 +23,9 @@ const commandBase = (word: string) =>
 
 function normalizePackage(word: string): string {
   const lower = word.toLowerCase()
+  const at = lower.indexOf('@', lower.startsWith('@') ? 1 : 0)
 
-  return lower.startsWith('@')
-    ? lower.replace(/^(@[^/]+\/[^@]+)@.*$/u, '$1')
-    : lower.replace(/@.*$/u, '')
+  return at > 0 ? lower.slice(0, at) : lower
 }
 
 function matchAgentToken(word: string): string | null {
@@ -45,9 +44,7 @@ function matchAgentToken(word: string): string | null {
 export function normalizeBackspaces(input: string): string {
   let out = ''
 
-  for (let i = 0; i < input.length; i++) {
-    const ch = input[i]!
-
+  for (const ch of input) {
     if (ch === '\b' || ch === '\u007f') out = out.slice(0, -1)
     else out += ch
   }
@@ -118,7 +115,7 @@ function segmentVerdict(words: readonly string[]): SelfLaunchVerdict | null {
   let verdict: SelfLaunchVerdict | null = null
 
   for (let i = 0; i < words.length; i++) {
-    const agent = matchAgentToken(words[i]!)
+    const agent = matchAgentToken(words[i])
 
     if (!agent) continue
     if (hasBypassFlag(agent, words.slice(i + 1))) return 'deny'
@@ -178,9 +175,7 @@ export function detectSelfLaunch(text: string): SelfLaunchVerdict | null {
 function applyCommittedChunk(state: ScopeState, chunk: string): ScopeState {
   let { buffer, overflow } = state
 
-  for (let i = 0; i < chunk.length; i++) {
-    const ch = chunk[i]!
-
+  for (const ch of chunk) {
     if (ch === '\b' || ch === '\u007f') buffer = buffer.slice(0, -1)
     else if ((ch === '\n' || ch === '\r') && !buffer.endsWith('\\')) {
       buffer = ''
