@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { findPosthogIntegration } from '@/lib/byos/account-integrations'
+import { refreshPosthogTokens, revokePosthogToken } from '@/lib/byos/posthog-oauth'
 import { decryptPosthogSecret, encryptPosthogSecret } from '@/lib/byos/secrets'
 import { tokenStillFresh } from '@/lib/byos/token-freshness'
+import { isRevokedRefreshFailure } from '@/mexerica/oauth-refresh-errors'
 import { teamByosBindings } from '@/models'
 
-import { refreshPosthogTokens, revokePosthogToken } from '@/lib/byos/posthog-oauth'
 import { PosthogApiError } from './posthog-request'
 
 import type { EncryptedEnvelope, PosthogIntegrationBinding } from '@/models'
@@ -104,7 +106,14 @@ async function refreshBinding(
       refreshToken: decryptPosthogSecret(binding.encryptedRefreshToken),
     })
   } catch (error) {
-    if (error instanceof PosthogApiError && (error.status === 400 || error.status === 401)) {
+    if (
+      error instanceof PosthogApiError &&
+      isRevokedRefreshFailure({
+        status: error.status,
+        errorCode: error.code,
+        errorDescription: error.message,
+      })
+    ) {
       return await markReconnectRequired(teamId, binding, 'refresh token rejected')
     }
     throw error

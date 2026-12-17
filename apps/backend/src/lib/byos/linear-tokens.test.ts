@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -183,17 +184,49 @@ describe('withLinearAccessToken', () => {
     expect(refreshRequests).toHaveLength(1)
   })
 
-  test('a rejected refresh token asks for a reconnect', async () => {
+  test.each([
+    { label: 'invalid_grant', body: { error: 'invalid_grant' } },
+    { label: 'invalid_token', body: { error: 'invalid_token' } },
+    {
+      label: 'invalid_request with token revocation description',
+      body: { error: 'invalid_request', error_description: 'Refresh token was revoked' },
+    },
+  ])('a rejected refresh token ($label) asks for a reconnect', async ({ body }) => {
     const row = binding({ accessToken: 'revoked', expiresInMs: 6 * HOUR })
 
     stored = row
-    tokenReplies = [{ status: 400, body: { error: 'invalid_grant' } }]
+    tokenReplies = [{ status: 400, body }]
 
     await expect(
       withLinearAccessToken(TEAM_ID, row, linearAccepting('never').run),
     ).rejects.toBeInstanceOf(LinearReconnectRequired)
     expect(writes).toHaveLength(0)
   })
+
+  test.each([
+    { label: 'invalid_client', status: 401, body: { error: 'invalid_client' } },
+    { label: 'bare 400 without code', status: 400, body: { message: 'bad request' } },
+    { label: 'bare invalid_request', status: 400, body: { error: 'invalid_request' } },
+    { label: '503 with invalid_grant', status: 503, body: { error: 'invalid_grant' } },
+    { label: '429 with invalid_token', status: 429, body: { error: 'invalid_token' } },
+    { label: '408 with invalid_grant', status: 408, body: { error: 'invalid_grant' } },
+  ])(
+    'a non-revocation or transient refresh error ($label) does not ask for reconnect',
+    async ({ status, body }) => {
+      const row = binding({ accessToken: 'revoked', expiresInMs: 6 * HOUR })
+
+      stored = row
+      tokenReplies = [{ status, body }]
+
+      const error = await withLinearAccessToken(TEAM_ID, row, linearAccepting('never').run).catch(
+        (e: unknown) => e,
+      )
+
+      expect(error).toBeInstanceOf(LinearApiError)
+      expect(error).not.toBeInstanceOf(LinearReconnectRequired)
+      expect(writes).toHaveLength(0)
+    },
+  )
 
   test('a 401 on a binding with no refresh token asks for a reconnect', async () => {
     const row = binding({ accessToken: 'revoked', refreshToken: null })

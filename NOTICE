@@ -1837,6 +1837,21 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+Inherited files modified for OAuth refresh-token revocation handling (MEP-907):
+
+- apps/backend/src/lib/byos/cloudflare-oauth.test.ts
+- apps/backend/src/lib/byos/cloudflare-oauth.ts
+- apps/backend/src/lib/byos/github-http.ts
+- apps/backend/src/lib/byos/linear-http.ts
+- apps/backend/src/lib/byos/linear-oauth.ts
+- apps/backend/src/lib/byos/linear-tokens.test.ts
+- apps/backend/src/lib/byos/linear-tokens.ts
+- apps/backend/src/lib/byos/posthog-tokens.test.ts
+- apps/backend/src/lib/byos/posthog-tokens.ts
+- apps/backend/src/lib/personal-credentials/github.ts
+- apps/backend/src/routes/agent-sessions/plaud.test.ts
+- apps/backend/src/routes/agent-sessions/plaud.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
