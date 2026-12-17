@@ -24,3 +24,13 @@ test('the message box has a shadow on every side and a firmer edge, in both them
 test('it loads after the base styles, so it wins over them', () => {
   assert.ok(main.indexOf("'./index.css'") < main.indexOf("'./mexerica/chat/composer-emphasis.css'"))
 })
+
+test('the message box opens on two lines and keeps its growth cap', () => {
+  assert.match(css, /\.composer-two-lines \.atlas-composer \{\n {2}min-height: 3\.25em;\n\}/u)
+  const editor = readFileSync(
+    new URL('../../components/agent/panel/composerControls.tsx', import.meta.url),
+    'utf8',
+  )
+
+  assert.match(editor, /'atlas-composer [^']*max-h-48 overflow-auto leading-relaxed/u)
+})
