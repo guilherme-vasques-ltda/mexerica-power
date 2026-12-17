@@ -209,20 +209,124 @@ fn parse_prev_map_from_record(record: &PendingMapRollbackRecord) -> HashMap<Stri
         .unwrap_or_default()
 }
 
-/// Returns `Ok(false)` ONLY when cleaning up `thread_map.rollback.json` and
-/// `prev_map_backup` is strictly safe:
-/// - the dual-file commit completed (`thread_map.json == expected_map_json` AND
-///   `thread_resumable.json == expected_sidecar_json`), OR
-/// - the dual-file commit never modified `thread_map.json` / already rolled it
-///   back (`thread_map.json == prev_map_bytes`, or `!prev_map_exists && !exists`).
-///
-/// Any partial commit or truncated/divergent `thread_map.json` while
-/// `thread_resumable.json != expected_sidecar_json` returns `Ok(true)` so the
-/// durable rollback record is preserved until atomic restoration succeeds.
-fn rollback_record_needs_recovery(
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ConfirmedCommitState {
+    prev_map: HashMap<String, String>,
+    committed_map: HashMap<String, String>,
+    committed_resumable: HashMap<String, bool>,
+}
+
+#[derive(Clone, Debug)]
+enum PendingRollbackState {
+    /// A known dual-file rollback record is pending restoration or cleanup
+    /// (from a failed `commit()` rollback or an unreadable map/sidecar at
+    /// startup).
+    Record { record: PendingMapRollbackRecord },
+    /// A dual-file commit on disk was confirmed completed and its rollback
+    /// record was removed, awaiting in-memory `PoolState` synchronization
+    /// before any new snapshot is generated.
+    ConfirmedPendingStateSync(ConfirmedCommitState),
+    /// `thread_map.rollback.json` exists on disk but is corrupt/truncated or
+    /// unreadable (error != `NotFound`). Reads refuse the active map and all
+    /// writes fail closed until resolved.
+    CorruptOrUnreadable,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RollbackDiskState {
+    DualCommitCompleted,
+    UnchangedPreCommit,
+    NeedsRecovery,
+}
+
+enum RollbackLoadResult {
+    UseActiveMap,
+    UseRecoveredMap {
+        map: HashMap<String, String>,
+        pending: Option<PendingRollbackState>,
+    },
+    BlockedCorruptOrUnreadable,
+}
+
+fn confirmed_commit_from_record(record: &PendingMapRollbackRecord) -> ConfirmedCommitState {
+    let prev_map = parse_prev_map_from_record(record);
+    let committed_map = serde_json::from_str::<HashMap<String, String>>(&record.expected_map_json)
+        .unwrap_or_default();
+    let committed_resumable = record
+        .expected_sidecar_json
+        .as_deref()
+        .and_then(|raw| {
+            serde_json::from_str::<HashMap<String, PersistedResumabilityEntry>>(raw).ok()
+        })
+        .map(|sidecar| {
+            sidecar
+                .into_iter()
+                .filter_map(|(k, entry)| {
+                    (committed_map.get(&k) == Some(&entry.session_id))
+                        .then_some((k, entry.resumable))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    ConfirmedCommitState {
+        prev_map,
+        committed_map,
+        committed_resumable,
+    }
+}
+
+fn apply_confirmed_commit_to_state(state: &mut PoolState, confirmed: ConfirmedCommitState) {
+    let ConfirmedCommitState {
+        prev_map,
+        committed_map,
+        committed_resumable,
+    } = confirmed;
+
+    for (key, committed_sid) in &committed_map {
+        if state.active.contains_key(key)
+            || state.hibernating.contains_key(key)
+            || state.reset_epoch(key) > 0
+        {
+            continue;
+        }
+        if state.persisted.get(key) == prev_map.get(key) {
+            state.persisted.insert(key.clone(), committed_sid.clone());
+            state.suspended.insert(key.clone(), committed_sid.clone());
+            if let Some(&resumable) = committed_resumable.get(key) {
+                state.persisted_resumable.insert(key.clone(), resumable);
+            } else {
+                state.persisted_resumable.remove(key);
+            }
+        }
+    }
+
+    for (key, prev_sid) in &prev_map {
+        if committed_map.contains_key(key)
+            || state.active.contains_key(key)
+            || state.hibernating.contains_key(key)
+            || state.reset_epoch(key) > 0
+        {
+            continue;
+        }
+        if state.persisted.get(key) == Some(prev_sid) {
+            state.persisted.remove(key);
+            state.suspended.remove(key);
+            state.persisted_resumable.remove(key);
+        }
+    }
+}
+
+/// Classifies the on-disk state relative to a durable `PendingMapRollbackRecord`:
+/// - `DualCommitCompleted`: `thread_map.json == expected_map_json` AND
+///   `thread_resumable.json == expected_sidecar_json`.
+/// - `UnchangedPreCommit`: `thread_map.json == prev_map_bytes` (or absent when
+///   `!prev_map_exists`).
+/// - `NeedsRecovery`: any partial commit or truncated/divergent `thread_map.json`
+///   while `thread_resumable.json != expected_sidecar_json`.
+fn classify_rollback_state(
     mapping_path: &Path,
     record: &PendingMapRollbackRecord,
-) -> std::io::Result<bool> {
+) -> std::io::Result<RollbackDiskState> {
     let current_map = match std::fs::read(mapping_path) {
         Ok(bytes) => Some(bytes),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
@@ -238,7 +342,7 @@ fn rollback_record_needs_recovery(
     let dual_commit_completed = current_map.as_deref() == Some(record.expected_map_json.as_bytes())
         && current_sidecar.as_deref() == record.expected_sidecar_json.as_deref().map(str::as_bytes);
     if dual_commit_completed {
-        return Ok(false);
+        return Ok(RollbackDiskState::DualCommitCompleted);
     }
 
     let unchanged_from_pre_commit = if record.prev_map_exists {
@@ -248,50 +352,75 @@ fn rollback_record_needs_recovery(
         current_map.is_none()
     };
     if unchanged_from_pre_commit {
-        return Ok(false);
+        return Ok(RollbackDiskState::UnchangedPreCommit);
     }
 
-    Ok(true)
+    Ok(RollbackDiskState::NeedsRecovery)
 }
 
 /// Reconciles any durable `thread_map.rollback.json` before loading persisted
-/// session state on restart. If a partial dual-file commit or truncated /
-/// divergent `thread_map.json` is detected, attempts atomic restoration on
-/// disk; even if the directory/file is still read-only (`PermissionDenied`),
-/// preserves the rollback record and returns the confirmed pre-commit map.
-fn load_map_reconciling_rollback(mapping_path: &Path) -> Option<HashMap<String, String>> {
+/// session state on restart.
+///
+/// - Only `ErrorKind::NotFound` means no rollback record exists.
+/// - Corrupt/truncated or unreadable `thread_map.rollback.json` blocks loading
+///   the active `thread_map.json` and preserves the record on disk.
+/// - Unreadable `thread_map.json` or `thread_resumable.json` preserves the
+///   record on disk, returns the confirmed pre-commit map, and marks recovery
+///   pending so later reconciliation can sync a completed commit into memory.
+fn load_map_reconciling_rollback(mapping_path: &Path) -> RollbackLoadResult {
     let record_path = rollback_record_path_for(mapping_path);
     let bytes = match std::fs::read(&record_path) {
         Ok(bytes) => bytes,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return RollbackLoadResult::UseActiveMap;
+        }
         Err(error) => {
-            warn!(path = %record_path.display(), %error, "failed to read map rollback record");
-            return None;
+            warn!(
+                path = %record_path.display(),
+                %error,
+                "failed to read map rollback record; blocking active map load"
+            );
+            return RollbackLoadResult::BlockedCorruptOrUnreadable;
         }
     };
     let record: PendingMapRollbackRecord = match serde_json::from_slice(&bytes) {
         Ok(record) => record,
         Err(error) => {
-            warn!(path = %record_path.display(), %error, "corrupt map rollback record");
-            return None;
+            warn!(
+                path = %record_path.display(),
+                %error,
+                "corrupt map rollback record; preserving file and blocking active map load"
+            );
+            return RollbackLoadResult::BlockedCorruptOrUnreadable;
         }
     };
 
-    let needs_recovery = match rollback_record_needs_recovery(mapping_path, &record) {
-        Ok(needs) => needs,
+    let disk_state = match classify_rollback_state(mapping_path, &record) {
+        Ok(state) => state,
         Err(error) => {
-            warn!(path = %mapping_path.display(), %error, "failed to inspect map rollback state");
-            return Some(parse_prev_map_from_record(&record));
+            warn!(
+                path = %mapping_path.display(),
+                %error,
+                "failed to inspect map rollback state; preserving rollback record and using pre-commit fallback"
+            );
+            return RollbackLoadResult::UseRecoveredMap {
+                map: parse_prev_map_from_record(&record),
+                pending: Some(PendingRollbackState::Record { record }),
+            };
         }
     };
 
-    if needs_recovery {
-        match restore_map_from_record(mapping_path, &record) {
+    match disk_state {
+        RollbackDiskState::NeedsRecovery => match restore_map_from_record(mapping_path, &record) {
             Ok(()) => {
                 if let Some(ref backup) = record.prev_map_backup {
                     let _ = std::fs::remove_file(backup);
                 }
                 let _ = std::fs::remove_file(&record_path);
+                RollbackLoadResult::UseRecoveredMap {
+                    map: parse_prev_map_from_record(&record),
+                    pending: None,
+                }
             }
             Err(error) => {
                 warn!(
@@ -299,50 +428,89 @@ fn load_map_reconciling_rollback(mapping_path: &Path) -> Option<HashMap<String, 
                     %error,
                     "failed to reconcile thread_map.json during load; preserving rollback record and using pre-commit map"
                 );
+                RollbackLoadResult::UseRecoveredMap {
+                    map: parse_prev_map_from_record(&record),
+                    pending: Some(PendingRollbackState::Record { record }),
+                }
             }
+        },
+        RollbackDiskState::DualCommitCompleted | RollbackDiskState::UnchangedPreCommit => {
+            if let Some(ref backup) = record.prev_map_backup {
+                let _ = std::fs::remove_file(backup);
+            }
+            let _ = std::fs::remove_file(&record_path);
+            RollbackLoadResult::UseActiveMap
         }
-        return Some(parse_prev_map_from_record(&record));
     }
-
-    if let Some(ref backup) = record.prev_map_backup {
-        let _ = std::fs::remove_file(backup);
-    }
-    let _ = std::fs::remove_file(&record_path);
-    None
 }
 
 /// Resolves any pending in-memory or on-disk rollback recovery before allowing
-/// a subsequent mapping write or staging pass to proceed. Fails closed (`Err`)
-/// while restoration or cleanup cannot complete on disk.
+/// a subsequent mapping write or staging pass to proceed.
+///
+/// - Only `ErrorKind::NotFound` means no on-disk rollback record exists; any
+///   corrupt/truncated or unreadable `thread_map.rollback.json` fails closed
+///   with `Err(...)` while preserving the file on disk.
+/// - If a dual-file commit on disk is confirmed completed (`DualCommitCompleted`),
+///   removes the stale rollback record and returns `Ok(Some(ConfirmedCommitState))`
+///   (retaining `ConfirmedPendingStateSync` until applied to `PoolState`).
 fn resolve_pending_map_rollback_for_write(
     mapping_path: &Path,
     order: &OrderedFile,
-) -> std::io::Result<()> {
+    allow_state_sync_return: bool,
+) -> std::io::Result<Option<ConfirmedCommitState>> {
     let record_path = rollback_record_path_for(mapping_path);
     let mut pending_guard = order
         .pending_rollback
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    let record = if let Some(ref rec) = *pending_guard {
-        Some(rec.clone())
-    } else {
-        match std::fs::read(&record_path) {
-            Ok(bytes) => match serde_json::from_slice::<PendingMapRollbackRecord>(&bytes) {
-                Ok(rec) => Some(rec),
-                Err(error) => {
-                    warn!(path = %record_path.display(), %error, "corrupt map rollback record");
-                    None
-                }
-            },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Err(error) => return Err(error),
+
+    if let Some(PendingRollbackState::ConfirmedPendingStateSync(ref confirmed)) = *pending_guard {
+        if allow_state_sync_return {
+            return Ok(Some(confirmed.clone()));
+        }
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::Interrupted,
+            "confirmed dual-file commit awaiting in-memory PoolState reconciliation",
+        ));
+    }
+
+    let disk_record = match std::fs::read(&record_path) {
+        Ok(bytes) => match serde_json::from_slice::<PendingMapRollbackRecord>(&bytes) {
+            Ok(rec) => Some(rec),
+            Err(error) => {
+                warn!(
+                    path = %record_path.display(),
+                    %error,
+                    "corrupt map rollback record; refusing mapping write"
+                );
+                *pending_guard = Some(PendingRollbackState::CorruptOrUnreadable);
+                return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, error));
+            }
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => {
+            *pending_guard = Some(PendingRollbackState::CorruptOrUnreadable);
+            return Err(error);
         }
     };
-    let Some(record) = record else {
-        return Ok(());
+
+    let record = match (disk_record, pending_guard.as_ref()) {
+        (Some(rec), _) => Some(rec),
+        (None, Some(PendingRollbackState::Record { record })) => Some(record.clone()),
+        (None, Some(PendingRollbackState::CorruptOrUnreadable)) => {
+            *pending_guard = None;
+            return Ok(None);
+        }
+        (None, Some(PendingRollbackState::ConfirmedPendingStateSync(_))) => unreachable!(),
+        (None, None) => None,
     };
 
-    if rollback_record_needs_recovery(mapping_path, &record)? {
+    let Some(record) = record else {
+        return Ok(None);
+    };
+
+    let disk_state = classify_rollback_state(mapping_path, &record)?;
+    if disk_state == RollbackDiskState::NeedsRecovery {
         restore_map_from_record(mapping_path, &record)?;
     }
     if let Some(ref backup) = record.prev_map_backup {
@@ -357,8 +525,19 @@ fn resolve_pending_map_rollback_for_write(
             return Err(error);
         }
     }
+
+    if disk_state == RollbackDiskState::DualCommitCompleted {
+        let confirmed = confirmed_commit_from_record(&record);
+        if allow_state_sync_return {
+            *pending_guard = Some(PendingRollbackState::ConfirmedPendingStateSync(
+                confirmed.clone(),
+            ));
+            return Ok(Some(confirmed));
+        }
+    }
+
     *pending_guard = None;
-    Ok(())
+    Ok(None)
 }
 
 /// Assign revisions while holding the pool lock; serialize each file's writes outside it.
@@ -366,7 +545,7 @@ fn resolve_pending_map_rollback_for_write(
 struct OrderedFile {
     next: AtomicU64,
     written: std::sync::Mutex<u64>,
-    pending_rollback: std::sync::Mutex<Option<PendingMapRollbackRecord>>,
+    pending_rollback: std::sync::Mutex<Option<PendingRollbackState>>,
 }
 
 impl OrderedFile {
@@ -539,7 +718,8 @@ impl StagedTransitionGuard {
                                     .mapping_order
                                     .pending_rollback
                                     .lock()
-                                    .unwrap_or_else(|e| e.into_inner()) = Some(record);
+                                    .unwrap_or_else(|e| e.into_inner()) =
+                                    Some(PendingRollbackState::Record { record });
                             }
                             let _ = std::fs::remove_file(sidecar_src);
                             return Err(error);
@@ -1875,8 +2055,16 @@ impl SessionPool {
         let mapping_path = openab_dir.join("thread_map.json");
         let meta_path = openab_dir.join("session_meta.json");
         let credentials_root = openab_dir.join("credentials");
-        let (suspended, persisted_resumable) = Self::load_persisted_state(&mapping_path);
+        let (suspended, persisted_resumable, pending_rollback) =
+            Self::load_persisted_state_with_status(&mapping_path);
         let session_workdirs = Self::load_mapping(&meta_path);
+        let mapping_order = Arc::new(OrderedFile::default());
+        if let Some(pending) = pending_rollback {
+            *mapping_order
+                .pending_rollback
+                .lock()
+                .unwrap_or_else(|e| e.into_inner()) = Some(pending);
+        }
         Self {
             state: Arc::new(RwLock::new(PoolState {
                 active: HashMap::new(),
@@ -1908,7 +2096,7 @@ impl SessionPool {
             shutting_down: AtomicBool::new(false),
             mapping_path,
             meta_path,
-            mapping_order: Arc::new(OrderedFile::default()),
+            mapping_order,
             mapping_persist_mu: Arc::new(tokio::sync::Mutex::new(())),
             meta_order: Arc::new(OrderedFile::default()),
             credentials_root,
@@ -1993,11 +2181,24 @@ impl SessionPool {
         }
     }
 
-    fn load_persisted_state(
+    fn load_persisted_state_with_status(
         mapping_path: &Path,
-    ) -> (HashMap<String, String>, HashMap<String, bool>) {
-        let suspended = load_map_reconciling_rollback(mapping_path)
-            .unwrap_or_else(|| Self::load_mapping(mapping_path));
+    ) -> (
+        HashMap<String, String>,
+        HashMap<String, bool>,
+        Option<PendingRollbackState>,
+    ) {
+        let (suspended, pending) = match load_map_reconciling_rollback(mapping_path) {
+            RollbackLoadResult::UseActiveMap => (Self::load_mapping(mapping_path), None),
+            RollbackLoadResult::UseRecoveredMap { map, pending } => (map, pending),
+            RollbackLoadResult::BlockedCorruptOrUnreadable => {
+                return (
+                    HashMap::new(),
+                    HashMap::new(),
+                    Some(PendingRollbackState::CorruptOrUnreadable),
+                );
+            }
+        };
         let sidecar = Self::load_resumable_mapping(&resumable_path_for(mapping_path));
         let resumable = sidecar
             .into_iter()
@@ -2005,6 +2206,14 @@ impl SessionPool {
                 (suspended.get(&k) == Some(&entry.session_id)).then_some((k, entry.resumable))
             })
             .collect();
+        (suspended, resumable, pending)
+    }
+
+    #[cfg(test)]
+    fn load_persisted_state(
+        mapping_path: &Path,
+    ) -> (HashMap<String, String>, HashMap<String, bool>) {
+        let (suspended, resumable, _) = Self::load_persisted_state_with_status(mapping_path);
         (suspended, resumable)
     }
 
@@ -2174,7 +2383,7 @@ impl SessionPool {
             if seq <= *written {
                 return Ok(MappingWriteStatus::Superseded);
             }
-            if let Err(error) = resolve_pending_map_rollback_for_write(&path, &order) {
+            if let Err(error) = resolve_pending_map_rollback_for_write(&path, &order, false) {
                 warn!(path = %path.display(), %error, "cannot persist session state while pending map rollback remains unresolved");
                 return Err(error);
             }
@@ -2248,6 +2457,56 @@ impl SessionPool {
         let _ = self.try_save_mapping(snapshot).await;
     }
 
+    /// Under `mapping_persist_mu` (and before acquiring `self.state.write()`),
+    /// resolves any pending `thread_map.rollback.json`. If a dual-file commit
+    /// on disk is confirmed completed while startup had fallen back to the
+    /// pre-commit map, merges those confirmed entries into `PoolState` before
+    /// any new snapshot is taken.
+    async fn sync_pending_rollback_into_state(&self) -> std::io::Result<()> {
+        let has_in_memory = self
+            .mapping_order
+            .pending_rollback
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_some();
+        let record_path = rollback_record_path_for(&self.mapping_path);
+        let record_absent = matches!(
+            std::fs::symlink_metadata(&record_path),
+            Err(ref e) if e.kind() == std::io::ErrorKind::NotFound
+        );
+        if !has_in_memory && record_absent {
+            return Ok(());
+        }
+        let path = self.mapping_path.clone();
+        let order = Arc::clone(&self.mapping_order);
+        let confirmed = match tokio::task::spawn_blocking(move || {
+            resolve_pending_map_rollback_for_write(&path, &order, true)
+        })
+        .await
+        {
+            Ok(res) => res?,
+            Err(error) => return Err(std::io::Error::other(error)),
+        };
+        if let Some(confirmed) = confirmed {
+            let mut state = self.state.write().await;
+            apply_confirmed_commit_to_state(&mut state, confirmed);
+            *self
+                .mapping_order
+                .pending_rollback
+                .lock()
+                .unwrap_or_else(|e| e.into_inner()) = None;
+        }
+        Ok(())
+    }
+
+    async fn lock_mapping_persist_and_reconcile(
+        &self,
+    ) -> (tokio::sync::OwnedMutexGuard<()>, std::io::Result<()>) {
+        let persist_guard = Arc::clone(&self.mapping_persist_mu).lock_owned().await;
+        let reconcile = self.sync_pending_rollback_into_state().await;
+        (persist_guard, reconcile)
+    }
+
     /// Runs an ordinary mapping write inside a shielded `tokio::spawn` worker
     /// owning `persist_guard`, so cancelling/dropping the caller future keeps
     /// `mapping_persist_mu` held until the blocking disk write finishes.
@@ -2294,7 +2553,7 @@ impl SessionPool {
                 if seq <= *written {
                     return Ok(None);
                 }
-                if let Err(error) = resolve_pending_map_rollback_for_write(&path, &order) {
+                if let Err(error) = resolve_pending_map_rollback_for_write(&path, &order, false) {
                     warn!(path = %path.display(), %error, "cannot stage session state while pending map rollback remains unresolved");
                     return Err(error);
                 }
@@ -2653,7 +2912,7 @@ impl SessionPool {
         // Eviction path: acquire `mapping_persist_mu` BEFORE `self.state.write()`
         // and always drop it BEFORE `drop_connections_blocking` or `teardown_task.await`.
         let mut conns_to_drop: Vec<Arc<Mutex<AcpConnection>>> = Vec::new();
-        let persist_guard = Arc::clone(&self.mapping_persist_mu).lock_owned().await;
+        let (persist_guard, _rollback_reconcile) = self.lock_mapping_persist_and_reconcile().await;
         let (permit, prepared_eviction, mapping) = {
             let mut state = self.state.write().await;
 
@@ -2851,7 +3110,7 @@ impl SessionPool {
         let Some(handle) = guard.conn_handle().cloned() else {
             return Ok(ContextChangeSuspension::Removed(guard));
         };
-        let persist_guard = Arc::clone(&self.mapping_persist_mu).lock_owned().await;
+        let (persist_guard, _rollback_reconcile) = self.lock_mapping_persist_and_reconcile().await;
         let mut validated_sid: Option<String> = None;
         let rollback_guard = self
             .persist_capability_transition_owned(persist_guard, |state| {
@@ -3011,7 +3270,7 @@ impl SessionPool {
         guard: Option<SessionGuard>,
     ) -> Result<()> {
         let guard_conn = guard.and_then(SessionGuard::into_conn_handle);
-        let persist_guard = Arc::clone(&self.mapping_persist_mu).lock_owned().await;
+        let (persist_guard, _rollback_reconcile) = self.lock_mapping_persist_and_reconcile().await;
         let mut validated = None;
         let rollback_guard = match self
             .persist_capability_transition_owned(persist_guard, |state| {
@@ -3405,7 +3664,8 @@ impl SessionPool {
                 // publishing `state.hibernating`, and recording `suspended_dead_rebuild`
                 // so fallback semantics survive caller cancellation), then await exit
                 // confirmation before looping back to read the authoritative SID.
-                let persist_guard = Arc::clone(&self.mapping_persist_mu).lock_owned().await;
+                let (persist_guard, _rollback_reconcile) =
+                    self.lock_mapping_persist_and_reconcile().await;
                 let prepared_dead = {
                     let mut state = self.state.write().await;
                     if let Some(removed) =
@@ -3889,7 +4149,7 @@ impl SessionPool {
         // or reset-invalidated restore never writes the new capability or
         // resurrects a reset SID on disk.
         let mut conns_to_drop: Vec<Arc<Mutex<AcpConnection>>> = Vec::new();
-        let persist_guard = Arc::clone(&self.mapping_persist_mu).lock_owned().await;
+        let (persist_guard, _rollback_reconcile) = self.lock_mapping_persist_and_reconcile().await;
 
         let invalidated_by_reset = {
             let state = self.state.read().await;
@@ -4441,7 +4701,7 @@ impl SessionPool {
             let _ = send_session_cancel(&stdin, &session_id).await;
         }
 
-        let persist_guard = Arc::clone(&self.mapping_persist_mu).lock_owned().await;
+        let (persist_guard, _rollback_reconcile) = self.lock_mapping_persist_and_reconcile().await;
         let (removed, had_active, mapping, meta) = {
             let mut state = self.state.write().await;
             let removed = state.active.remove(thread_id);
@@ -4488,7 +4748,7 @@ impl SessionPool {
     /// Suspend the oldest idle, resumable worker idle at least `min_idle_secs` seconds.
     pub async fn reclaim_idle_session(&self, min_idle_secs: u64) -> bool {
         let min_idle = std::time::Duration::from_secs(min_idle_secs);
-        let persist_guard = Arc::clone(&self.mapping_persist_mu).lock_owned().await;
+        let (persist_guard, _rollback_reconcile) = self.lock_mapping_persist_and_reconcile().await;
         let (key, prepared, mapping) = {
             let mut state = self.state.write().await;
             let mut oldest = None;
@@ -4643,7 +4903,7 @@ impl SessionPool {
 
         let mut hibernated: Vec<(String, PreparedTeardown)> = Vec::new();
         let mut skipped_handles: Vec<Arc<Mutex<AcpConnection>>> = Vec::new();
-        let persist_guard = Arc::clone(&self.mapping_persist_mu).lock_owned().await;
+        let (persist_guard, _rollback_reconcile) = self.lock_mapping_persist_and_reconcile().await;
         let mapping = {
             let mut state = self.state.write().await;
             if self.shutting_down.load(Ordering::Acquire) {
@@ -4925,7 +5185,8 @@ impl SessionPool {
             }
             let mut conns_to_drop: Vec<Arc<Mutex<AcpConnection>>> = Vec::new();
             let mut prepared_teardowns: Vec<PreparedTeardown> = Vec::new();
-            let persist_guard = Arc::clone(&self.mapping_persist_mu).lock_owned().await;
+            let (persist_guard, _rollback_reconcile) =
+                self.lock_mapping_persist_and_reconcile().await;
             let (mapping, meta) = {
                 let mut state = self.state.write().await;
                 for (key, expected_conn, expected_seq) in stale {
@@ -5076,7 +5337,7 @@ impl SessionPool {
             resume.notified().await;
         }
 
-        let persist_guard = Arc::clone(&self.mapping_persist_mu).lock_owned().await;
+        let (persist_guard, rollback_reconcile) = self.lock_mapping_persist_and_reconcile().await;
         let (mut drained, pending_hibernations, mapping, count) = {
             let mut state = self.state.write().await;
             for (key, conn_handle, origin_reset_epoch, sid, resumable) in session_ids {
@@ -5107,7 +5368,16 @@ impl SessionPool {
             (drained, pending_hibernations, mapping, count)
         };
         drained.extend(stale_snapshot_handles);
-        self.save_mapping_owned(persist_guard, mapping).await;
+        if let Err(error) = rollback_reconcile {
+            warn!(
+                path = %self.mapping_path.display(),
+                %error,
+                "skipping shutdown mapping write while pending map rollback remains unresolved"
+            );
+            drop(persist_guard);
+        } else {
+            self.save_mapping_owned(persist_guard, mapping).await;
+        }
         // Drop drained connections outside `state.write()` and off the async
         // executor so synchronous teardown I/O never blocks pool state or workers.
         drop_connections_blocking(drained).await;
@@ -11731,6 +12001,244 @@ for raw in sys.stdin:
         assert_eq!(p2.get(confirmed_key), Some(&confirmed_sid));
         assert_eq!(p2.get("tampered"), None);
         assert_eq!(r2.get(confirmed_key), Some(&true));
+    }
+
+    /// Reproduces Important #1 (R19): a corrupt/truncated or unreadable
+    /// `thread_map.rollback.json` must NEVER be treated as absent (`NotFound`).
+    /// `load_persisted_state` must block loading the active `thread_map.json`
+    /// (`unconfirmed`), preserve `thread_map.rollback.json`, and all subsequent
+    /// writes (including `shutdown()`) must fail closed without overwriting
+    /// `thread_map.json` with `next`.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn corrupt_or_unreadable_rollback_record_blocks_active_map_load_and_fails_writes_closed()
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        struct RestoreFilePermOnDrop(std::path::PathBuf);
+        impl Drop for RestoreFilePermOnDrop {
+            fn drop(&mut self) {
+                let _ = std::fs::set_permissions(&self.0, std::fs::Permissions::from_mode(0o644));
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let sidecar_path = super::resumable_path_for(&mapping_path);
+        let rollback_record_path = super::rollback_record_path_for(&mapping_path);
+        let _restore_guard = RestoreFilePermOnDrop(rollback_record_path.clone());
+
+        let unconfirmed_map =
+            serde_json::to_string_pretty(&HashMap::from([("unconfirmed", "sess_unconfirmed")]))
+                .unwrap();
+        let unconfirmed_sidecar = serde_json::to_string_pretty(&HashMap::from([(
+            "unconfirmed",
+            super::PersistedResumabilityEntry {
+                session_id: "sess_unconfirmed".to_string(),
+                resumable: true,
+            },
+        )]))
+        .unwrap();
+        let truncated_record = "{\"expected_map_json\":";
+        std::fs::write(&mapping_path, &unconfirmed_map).unwrap();
+        std::fs::write(&sidecar_path, &unconfirmed_sidecar).unwrap();
+        std::fs::write(&rollback_record_path, truncated_record).unwrap();
+
+        // 1. Truncated/invalid JSON rollback record: must NOT load `unconfirmed`,
+        // must preserve the record on disk, and must mark persistence blocked.
+        let (p, r, pending) = super::SessionPool::load_persisted_state_with_status(&mapping_path);
+        assert!(
+            p.is_empty(),
+            "corrupt rollback record must block loading unconfirmed thread_map.json"
+        );
+        assert!(r.is_empty());
+        assert!(matches!(
+            pending,
+            Some(super::PendingRollbackState::CorruptOrUnreadable)
+        ));
+        assert_eq!(
+            std::fs::read_to_string(&rollback_record_path).unwrap(),
+            truncated_record,
+            "corrupt rollback record must be preserved on disk"
+        );
+
+        let pool = test_pool_with_mock_agent(&dir, 2, None, None, true);
+        *pool.mapping_order.pending_rollback.lock().unwrap() = pending;
+
+        let next_snap = pool.snapshot_mapping(&HashMap::from([(
+            "next".to_string(),
+            "sess_next".to_string(),
+        )]));
+        let err = pool
+            .try_save_mapping(next_snap)
+            .await
+            .expect_err("write must fail closed while thread_map.rollback.json is corrupt");
+        assert_eq!(err.kind(), std::io::ErrorKind::InvalidData);
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            unconfirmed_map,
+            "thread_map.json must NOT be overwritten with next while rollback record is corrupt"
+        );
+        assert!(rollback_record_path.exists());
+
+        // `shutdown()` must also refuse to overwrite `thread_map.json`.
+        {
+            let mut state = pool.state.write().await;
+            state
+                .persisted
+                .insert("next".to_string(), "sess_next".to_string());
+        }
+        pool.shutdown().await;
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            unconfirmed_map,
+            "shutdown must not overwrite thread_map.json while rollback record is corrupt"
+        );
+        assert!(rollback_record_path.exists());
+
+        // 2. Unreadable (`chmod 0000`) rollback record: error != NotFound must
+        // likewise block loading `unconfirmed` and fail writes closed.
+        std::fs::set_permissions(
+            &rollback_record_path,
+            std::fs::Permissions::from_mode(0o000),
+        )
+        .unwrap();
+        let (p_unreadable, r_unreadable, pending_unreadable) =
+            super::SessionPool::load_persisted_state_with_status(&mapping_path);
+        assert!(p_unreadable.is_empty());
+        assert!(r_unreadable.is_empty());
+        assert!(matches!(
+            pending_unreadable,
+            Some(super::PendingRollbackState::CorruptOrUnreadable)
+        ));
+        let pool2 = test_pool_with_mock_agent(&dir, 2, None, None, true);
+        let next_snap2 = pool2.snapshot_mapping(&HashMap::from([(
+            "next".to_string(),
+            "sess_next".to_string(),
+        )]));
+        let err2 = pool2
+            .try_save_mapping(next_snap2)
+            .await
+            .expect_err("write must fail closed while thread_map.rollback.json is unreadable");
+        assert_eq!(err2.kind(), std::io::ErrorKind::PermissionDenied);
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            unconfirmed_map
+        );
+        std::fs::set_permissions(
+            &rollback_record_path,
+            std::fs::Permissions::from_mode(0o644),
+        )
+        .unwrap();
+    }
+
+    /// Reproduces Important #2 (R19): when a dual-file commit already completed
+    /// on disk (`thread_map.json == expected_map_json` and
+    /// `thread_resumable.json == expected_sidecar_json`), `thread_map.rollback.json`
+    /// still exists, and `thread_resumable.json` is temporarily unreadable at
+    /// startup so the pool falls back to `old`: once `thread_resumable.json`
+    /// becomes readable again and `shutdown()` runs, reconciliation must sync
+    /// the confirmed `committed` entry into `PoolState` *before* snapshotting,
+    /// so the subsequent `load_persisted_state` returns `committed` (never `old`).
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn completed_dual_commit_with_initially_unreadable_sidecar_reconciles_state_before_shutdown_write(
+    ) {
+        use std::os::unix::fs::PermissionsExt;
+
+        struct RestoreSidecarPermOnDrop(std::path::PathBuf);
+        impl Drop for RestoreSidecarPermOnDrop {
+            fn drop(&mut self) {
+                let _ = std::fs::set_permissions(&self.0, std::fs::Permissions::from_mode(0o644));
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let sidecar_path = super::resumable_path_for(&mapping_path);
+        let rollback_record_path = super::rollback_record_path_for(&mapping_path);
+        let _restore_guard = RestoreSidecarPermOnDrop(sidecar_path.clone());
+
+        let key = "acp:r19_completed_dual";
+        let old_sid = "old".to_string();
+        let committed_sid = "committed".to_string();
+
+        let prev_map_json =
+            serde_json::to_string_pretty(&HashMap::from([(key, &old_sid)])).unwrap();
+        let committed_map_json =
+            serde_json::to_string_pretty(&HashMap::from([(key, &committed_sid)])).unwrap();
+        let committed_sidecar_json = serde_json::to_string_pretty(&HashMap::from([(
+            key,
+            super::PersistedResumabilityEntry {
+                session_id: committed_sid.clone(),
+                resumable: true,
+            },
+        )]))
+        .unwrap();
+
+        let record = super::PendingMapRollbackRecord {
+            expected_map_json: committed_map_json.clone(),
+            expected_sidecar_json: Some(committed_sidecar_json.clone()),
+            prev_map_exists: true,
+            prev_map_bytes: Some(prev_map_json.as_bytes().to_vec()),
+            prev_map_backup: None,
+        };
+        std::fs::write(&mapping_path, &committed_map_json).unwrap();
+        std::fs::write(&sidecar_path, &committed_sidecar_json).unwrap();
+        std::fs::write(
+            &rollback_record_path,
+            serde_json::to_string_pretty(&record).unwrap(),
+        )
+        .unwrap();
+
+        // Make `thread_resumable.json` unreadable during startup inspection.
+        std::fs::set_permissions(&sidecar_path, std::fs::Permissions::from_mode(0o000)).unwrap();
+
+        let (suspended, persisted_resumable, pending_rollback) =
+            super::SessionPool::load_persisted_state_with_status(&mapping_path);
+        assert_eq!(
+            suspended.get(key),
+            Some(&old_sid),
+            "startup must fall back to pre-commit old SID while sidecar is unreadable"
+        );
+        assert!(
+            rollback_record_path.exists(),
+            "rollback record must stay preserved while sidecar is unreadable"
+        );
+        assert!(pending_rollback.is_some());
+
+        let pool = test_pool_with_mock_agent(&dir, 2, None, None, true);
+        {
+            let mut state = pool.state.write().await;
+            state.persisted = suspended.clone();
+            state.persisted_resumable = persisted_resumable;
+            state.suspended = suspended;
+        }
+        *pool.mapping_order.pending_rollback.lock().unwrap() = pending_rollback;
+
+        // Restore read permission on `thread_resumable.json`, then run `shutdown()`.
+        std::fs::set_permissions(&sidecar_path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        pool.shutdown().await;
+
+        assert!(
+            !rollback_record_path.exists(),
+            "shutdown reconciliation must remove stale rollback record once commit is confirmed"
+        );
+        assert!(pool
+            .mapping_order
+            .pending_rollback
+            .lock()
+            .unwrap()
+            .is_none());
+
+        // Subsequent restart must observe `committed` (and `resumable: true`), NEVER `old`!
+        let (p_after, r_after) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(
+            p_after.get(key),
+            Some(&committed_sid),
+            "shutdown must reconcile confirmed dual-file commit into PoolState before writing, never reverting to old"
+        );
+        assert_eq!(r_after.get(key), Some(&true));
     }
 
     /// Reproduces Important #2 (R9): if the first acquisition that initiates a
