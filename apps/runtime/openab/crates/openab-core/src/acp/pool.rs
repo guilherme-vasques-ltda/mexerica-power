@@ -7,7 +7,7 @@ use crate::acp::session_credentials::{
 use crate::acp::startup::{spawn_initialized, AgentCommand, LOCKED_STATE_RETRY_DELAYS};
 use crate::config::AgentConfig;
 use anyhow::{anyhow, Result};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
@@ -60,6 +60,14 @@ struct PoolState {
     /// Used at runtime to decide which thread can be resumed via `session/load`
     /// because it no longer has a live in-memory connection.
     suspended: HashMap<String, String>,
+    /// Keys whose session was proactively hibernated by `hibernate_idle_sessions`.
+    /// Transient `session/load` failures on these keys preserve the saved SID
+    /// instead of silently resetting to `session/new`.
+    hibernated: HashSet<String>,
+    /// In-flight proactive hibernation teardowns: thread_key → watch receiver
+    /// that flips to `true` once the old child process group has exited and its
+    /// admission permit has been released.
+    hibernating: HashMap<String, tokio::sync::watch::Receiver<bool>>,
     /// Persisted resumable sessions: thread_key → ACP sessionId.
     /// Includes both suspended sessions and active sessions so a process restart
     /// can recover any live thread via `session/load`.
@@ -216,11 +224,87 @@ type ActiveWithActivity = Vec<(
 )>;
 type EvictionCandidate = (String, Arc<Mutex<AcpConnection>>, Instant, Option<String>);
 
+/// RAII lease pinning an active session in [`SessionPool`] between
+/// [`SessionPool::acquire_session`] and prompt execution so background
+/// reapers or proactive hibernation cannot evict the connection mid-handoff.
+pub struct SessionGuard {
+    thread_id: String,
+    conn: Arc<Mutex<AcpConnection>>,
+    activity: Arc<SessionActivity>,
+    is_fresh: bool,
+}
+
+impl SessionGuard {
+    pub fn is_fresh(&self) -> bool {
+        self.is_fresh
+    }
+
+    pub fn thread_id(&self) -> &str {
+        &self.thread_id
+    }
+}
+
+impl Drop for SessionGuard {
+    fn drop(&mut self) {
+        self.activity.release_lease();
+    }
+}
+
 struct HibernatedSession {
     key: String,
     session_id: String,
     conn: Arc<Mutex<AcpConnection>>,
     pgid: Option<i32>,
+    permit: Option<OwnedSemaphorePermit>,
+    done_tx: tokio::sync::watch::Sender<bool>,
+}
+
+/// Effective last-active timestamp combining the last client prompt timestamp
+/// with any subsequent autonomous reader activity or approval resolution.
+fn effective_last_active_instant(
+    conn_last_active: Instant,
+    activity: Option<&SessionActivity>,
+) -> Instant {
+    let Some(autonomous_age) = activity.and_then(SessionActivity::autonomous_activity_age) else {
+        return conn_last_active;
+    };
+    let now = Instant::now();
+    let autonomous_instant = now.checked_sub(autonomous_age).unwrap_or(now);
+    conn_last_active.max(autonomous_instant)
+}
+
+async fn drop_connection_blocking(conn: AcpConnection) {
+    let _ = tokio::task::spawn_blocking(move || drop(conn)).await;
+}
+
+async fn drop_connections_blocking(conns: Vec<Arc<Mutex<AcpConnection>>>) {
+    if conns.is_empty() {
+        return;
+    }
+    let _ = tokio::task::spawn_blocking(move || drop(conns)).await;
+}
+
+async fn terminate_hibernated_connection(conn: Arc<Mutex<AcpConnection>>, pgid: Option<i32>) {
+    match Arc::try_unwrap(conn) {
+        Ok(mutex) => {
+            let conn = mutex.into_inner();
+            let _ = tokio::task::spawn_blocking(move || conn.terminate_blocking()).await;
+        }
+        Err(conn) => {
+            let still_open = Arc::downgrade(&conn);
+            let _ = tokio::task::spawn_blocking(move || drop(conn)).await;
+            if still_open.strong_count() == 0 {
+                if let Some(pgid) = pgid {
+                    let _ = tokio::task::spawn_blocking(move || {
+                        crate::acp::connection::wait_process_group_exit(pgid);
+                    })
+                    .await;
+                }
+            } else {
+                kill_pgid_after_grace(pgid, move || still_open.strong_count() > 0).await;
+            }
+        }
+    }
 }
 
 fn remove_if_same_handle<T>(
@@ -508,6 +592,7 @@ fn purge_session_entries(state: &mut PoolState, key: &str) {
     state.activity.remove(key);
     state.pgids.remove(key);
     state.suspended.remove(key);
+    state.hibernated.remove(key);
     state.persisted.remove(key);
     state.stopped_at.remove(key);
     state.stop_began.remove(key);
@@ -600,19 +685,18 @@ async fn kill_pgid_after_grace(pgid: Option<i32>, still_needed: impl Fn() -> boo
     crate::acp::connection::kill_process_group(pgid);
 }
 
-/// Remove a hung session from all pool maps. Returns true if the exact
-/// connection captured at classification time was still registered; when a
-/// fresh replacement exists for the key, nothing is touched.
+/// Remove a hung session from all pool maps. Returns the removed connection
+/// handle if the exact connection captured at classification time was still
+/// registered so the caller can drop it outside `state.write()`; when a fresh
+/// replacement exists for the key, nothing is touched.
 fn apply_hung_eviction(
     state: &mut PoolState,
     key: &str,
     expected: &Arc<Mutex<AcpConnection>>,
-) -> bool {
-    if remove_if_same_handle(&mut state.active, key, expected).is_none() {
-        return false;
-    }
+) -> Option<Arc<Mutex<AcpConnection>>> {
+    let removed = remove_if_same_handle(&mut state.active, key, expected)?;
     purge_session_entries(state, key);
-    true
+    Some(removed)
 }
 
 /// Record `token` as the facade token for `key`, revoking whatever token it supersedes.
@@ -778,6 +862,20 @@ impl SessionPool {
         update.as_str().map(str::to_owned)
     }
 
+    /// Restores a previously taken `instructionsUpdate` when the prompt fails
+    /// before reaching the agent, unless a newer prompt already installed one.
+    pub async fn restore_instructions_update(&self, thread_id: &str, update: String) {
+        let mut state = self.state.write().await;
+        let entry = state
+            .session_meta
+            .entry(thread_id.to_string())
+            .or_insert_with(|| serde_json::Value::Object(serde_json::Map::new()));
+        if let Some(meta) = entry.as_object_mut() {
+            meta.entry(super::connection::INSTRUCTIONS_UPDATE_META_KEY.to_string())
+                .or_insert(serde_json::Value::String(update));
+        }
+    }
+
     pub async fn execution_snapshot(&self, thread_id: &str) -> serde_json::Value {
         let state = self.state.read().await;
         let loading = state
@@ -827,6 +925,8 @@ impl SessionPool {
                 pgids: HashMap::new(),
                 persisted: suspended.clone(),
                 suspended,
+                hibernated: HashSet::new(),
+                hibernating: HashMap::new(),
                 creating: HashMap::new(),
                 stopped_at: HashMap::new(),
                 stop_began: HashMap::new(),
@@ -1012,73 +1112,105 @@ impl SessionPool {
         eviction_candidate: Option<EvictionCandidate>,
         skipped_locked_candidates: usize,
     ) -> Result<OwnedSemaphorePermit, SessionStartError> {
-        let mut state = self.state.write().await;
+        let mut conns_to_drop: Vec<Arc<Mutex<AcpConnection>>> = Vec::new();
+        let (permit, mapping) = {
+            let mut state = self.state.write().await;
 
-        // Rebuilding a dead connection consumes the same logical slot. Move
-        // its permit out of the active map and hold it across initialization.
-        if let Some(permit) = state.admission_permits.remove(thread_id) {
-            return Ok(permit);
-        }
-
-        if let Ok(permit) = Arc::clone(&self.admission).try_acquire_owned() {
-            return Ok(permit);
-        }
-
-        let mut mapping = None;
-        if let Some((key, expected_conn, _, sid)) = eviction_candidate {
-            // The candidate was idle when scanned, but it may have started a
-            // turn since then. Never evict a connection that is busy now.
-            let Ok(_idle_guard) = expected_conn.try_lock() else {
-                warn!(
-                    max_sessions = self.max_sessions,
-                    "pool full but the idle eviction candidate became busy"
-                );
-                return Err(SessionStartError::PoolExhausted(self.max_sessions));
-            };
-
-            let activity = state.activity.get(&key).map(Arc::as_ref);
-            if candidate_in_flight(activity)
-                || candidate_relaying(
-                    activity,
-                    std::time::Duration::from_secs(AGENT_RELAY_GRACE_SECS),
-                )
-                || candidate_awaiting_permission(
-                    activity,
-                    std::time::Duration::from_secs(self.hung_threshold_secs),
-                )
-            {
-                return Err(SessionStartError::PoolExhausted(self.max_sessions));
-            }
-            if remove_if_same_handle(&mut state.active, &key, &expected_conn).is_some() {
-                state.admission_permits.remove(&key);
-                state.cancel_handles.remove(&key);
-                state.steering_handles.remove(&key);
-                state.activity.remove(&key);
-                state.pgids.remove(&key);
-                revoke_facade_token_for_key(&mut state, &key, self.session_registrar.as_ref());
-                info!(evicted = %crate::redact::redact_session_ids(&key), "pool full, suspending oldest idle session before replacement spawn");
-                if let Some(sid) = sid {
-                    state.persisted.insert(key.clone(), sid.clone());
-                    state.suspended.insert(key, sid);
-                } else {
-                    state.persisted.remove(&key);
+            // Rebuilding a dead connection consumes the same logical slot. Move
+            // its permit out of the active map and hold it across initialization.
+            if let Some(permit) = state.admission_permits.remove(thread_id) {
+                if let Some((_, expected_conn, _, _)) = eviction_candidate {
+                    conns_to_drop.push(expected_conn);
                 }
-                mapping = Some(self.snapshot_mapping(&state.persisted));
+                (Ok(permit), None)
+            } else if let Ok(permit) = Arc::clone(&self.admission).try_acquire_owned() {
+                if let Some((_, expected_conn, _, _)) = eviction_candidate {
+                    conns_to_drop.push(expected_conn);
+                }
+                (Ok(permit), None)
             } else {
-                warn!(evicted = %crate::redact::redact_session_ids(&key), "pool full but eviction candidate changed before removal");
-            }
-        } else if skipped_locked_candidates > 0 {
-            warn!(
-                max_sessions = self.max_sessions,
-                skipped_locked_candidates,
-                "pool full but all other sessions were busy during eviction scan"
-            );
-        }
+                let mut mapping = None;
+                let mut early_err = None;
+                if let Some((key, expected_conn, _, sid)) = eviction_candidate {
+                    // The candidate was idle when scanned, but it may have started a
+                    // turn or been leased since then. Never evict a connection that is busy now.
+                    let busy_or_protected = match expected_conn.try_lock() {
+                        Err(_) => {
+                            warn!(
+                                max_sessions = self.max_sessions,
+                                "pool full but the idle eviction candidate became busy"
+                            );
+                            early_err = Some(SessionStartError::PoolExhausted(self.max_sessions));
+                            true
+                        }
+                        Ok(_idle_guard) => {
+                            let activity = state.activity.get(&key).map(Arc::as_ref);
+                            if candidate_in_flight(activity)
+                                || candidate_relaying(
+                                    activity,
+                                    std::time::Duration::from_secs(AGENT_RELAY_GRACE_SECS),
+                                )
+                                || candidate_awaiting_permission(
+                                    activity,
+                                    std::time::Duration::from_secs(self.hung_threshold_secs),
+                                )
+                                || activity.is_some_and(SessionActivity::has_pending_approval)
+                                || activity.is_some_and(SessionActivity::has_active_lease)
+                            {
+                                early_err =
+                                    Some(SessionStartError::PoolExhausted(self.max_sessions));
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                    };
+                    if !busy_or_protected {
+                        if let Some(removed) =
+                            remove_if_same_handle(&mut state.active, &key, &expected_conn)
+                        {
+                            conns_to_drop.push(removed);
+                            state.admission_permits.remove(&key);
+                            state.cancel_handles.remove(&key);
+                            state.steering_handles.remove(&key);
+                            state.activity.remove(&key);
+                            state.pgids.remove(&key);
+                            revoke_facade_token_for_key(
+                                &mut state,
+                                &key,
+                                self.session_registrar.as_ref(),
+                            );
+                            info!(evicted = %crate::redact::redact_session_ids(&key), "pool full, suspending oldest idle session before replacement spawn");
+                            if let Some(sid) = sid {
+                                state.persisted.insert(key.clone(), sid.clone());
+                                state.suspended.insert(key, sid);
+                            } else {
+                                state.persisted.remove(&key);
+                            }
+                            mapping = Some(self.snapshot_mapping(&state.persisted));
+                        } else {
+                            warn!(evicted = %crate::redact::redact_session_ids(&key), "pool full but eviction candidate changed before removal");
+                        }
+                    }
+                    conns_to_drop.push(expected_conn);
+                } else if skipped_locked_candidates > 0 {
+                    warn!(
+                        max_sessions = self.max_sessions,
+                        skipped_locked_candidates,
+                        "pool full but all other sessions were busy during eviction scan"
+                    );
+                }
 
-        let permit = Arc::clone(&self.admission)
-            .try_acquire_owned()
-            .map_err(|_| SessionStartError::PoolExhausted(self.max_sessions));
-        drop(state);
+                let permit = match early_err {
+                    Some(err) => Err(err),
+                    None => Arc::clone(&self.admission)
+                        .try_acquire_owned()
+                        .map_err(|_| SessionStartError::PoolExhausted(self.max_sessions)),
+                };
+                (permit, mapping)
+            }
+        };
+        drop_connections_blocking(conns_to_drop).await;
         if let Some(mapping) = mapping {
             self.save_mapping(mapping).await;
         }
@@ -1109,6 +1241,21 @@ impl SessionPool {
         mcp_servers: &[serde_json::Value],
         session_meta: Option<&serde_json::Value>,
     ) -> Result<bool, SessionStartError> {
+        self.acquire_session(thread_id, working_dir_override, mcp_servers, session_meta)
+            .await
+            .map(|guard| guard.is_fresh())
+    }
+
+    /// Ensure an active connection exists for `thread_id` and return an RAII
+    /// [`SessionGuard`] pinning that connection against background cleanup and
+    /// proactive hibernation until the caller starts using it.
+    pub async fn acquire_session(
+        &self,
+        thread_id: &str,
+        working_dir_override: Option<&str>,
+        mcp_servers: &[serde_json::Value],
+        session_meta: Option<&serde_json::Value>,
+    ) -> Result<SessionGuard, SessionStartError> {
         self.get_or_restore(
             thread_id,
             working_dir_override,
@@ -1130,35 +1277,40 @@ impl SessionPool {
         declared: &[serde_json::Value],
         session_meta: Option<&serde_json::Value>,
     ) -> Option<String> {
-        let mut state = self.state.write().await;
-        let conn = handle.try_lock().ok()?;
-        let sid = conn.acp_session_id.clone()?;
-        // Without session/load the replacement would start a new conversation.
-        if !conn.supports_load_session
-            || !(mcp_declaration_changed(&conn.mcp_servers, declared)
-                || env_changed(conn.stable_env.as_ref(), session_meta))
-        {
-            return None;
-        }
-        drop(conn);
-        let activity = state.activity.get(thread_id).map(Arc::as_ref);
-        if candidate_in_flight(activity)
-            || candidate_relaying(
-                activity,
-                std::time::Duration::from_secs(AGENT_RELAY_GRACE_SECS),
-            )
-            || candidate_awaiting_permission(
-                activity,
-                std::time::Duration::from_secs(self.hung_threshold_secs),
-            )
-        {
-            return None;
-        }
-        remove_if_same_handle(&mut state.active, thread_id, handle)?;
-        info!(thread_id = %crate::redact::redact_session_ids(thread_id), "MCP servers or env changed, respawning idle session");
-        suspend_entry(&mut state, thread_id, &sid);
-        let mapping = self.snapshot_mapping(&state.persisted);
-        drop(state);
+        let (sid, removed, mapping) = {
+            let mut state = self.state.write().await;
+            let conn = handle.try_lock().ok()?;
+            let sid = conn.acp_session_id.clone()?;
+            // Without session/load the replacement would start a new conversation.
+            if !conn.supports_load_session
+                || !(mcp_declaration_changed(&conn.mcp_servers, declared)
+                    || env_changed(conn.stable_env.as_ref(), session_meta))
+            {
+                return None;
+            }
+            drop(conn);
+            let activity = state.activity.get(thread_id).map(Arc::as_ref);
+            if candidate_in_flight(activity)
+                || candidate_relaying(
+                    activity,
+                    std::time::Duration::from_secs(AGENT_RELAY_GRACE_SECS),
+                )
+                || candidate_awaiting_permission(
+                    activity,
+                    std::time::Duration::from_secs(self.hung_threshold_secs),
+                )
+                || activity.is_some_and(SessionActivity::has_pending_approval)
+                || activity.is_some_and(SessionActivity::has_active_lease)
+            {
+                return None;
+            }
+            let removed = remove_if_same_handle(&mut state.active, thread_id, handle)?;
+            info!(thread_id = %crate::redact::redact_session_ids(thread_id), "MCP servers or env changed, respawning idle session");
+            suspend_entry(&mut state, thread_id, &sid);
+            let mapping = self.snapshot_mapping(&state.persisted);
+            (sid, removed, mapping)
+        };
+        drop_connections_blocking(vec![removed]).await;
         self.save_mapping(mapping).await;
         Some(sid)
     }
@@ -1167,19 +1319,26 @@ impl SessionPool {
     /// restores the session with `session/load`, or starts a new one where that is gone too.
     /// For an agent that no longer holds the session its process still runs.
     pub async fn suspend_session(&self, thread_id: &str) {
-        let mut state = self.state.write().await;
-        let Some(handle) = state.active.remove(thread_id) else {
-            return;
+        let (handle, mapping) = {
+            let mut state = self.state.write().await;
+            let Some(handle) = state.active.remove(thread_id) else {
+                return;
+            };
+            let sid = handle
+                .try_lock()
+                .ok()
+                .and_then(|conn| conn.acp_session_id.clone());
+            let mapping = if let Some(sid) = sid {
+                info!(thread_id = %crate::redact::redact_session_ids(thread_id), "agent lost its session, restoring it");
+                suspend_entry(&mut state, thread_id, &sid);
+                Some(self.snapshot_mapping(&state.persisted))
+            } else {
+                None
+            };
+            (handle, mapping)
         };
-        let sid = handle
-            .try_lock()
-            .ok()
-            .and_then(|conn| conn.acp_session_id.clone());
-        if let Some(sid) = sid {
-            info!(thread_id = %crate::redact::redact_session_ids(thread_id), "agent lost its session, restoring it");
-            suspend_entry(&mut state, thread_id, &sid);
-            let mapping = self.snapshot_mapping(&state.persisted);
-            drop(state);
+        drop_connections_blocking(vec![handle]).await;
+        if let Some(mapping) = mapping {
             self.save_mapping(mapping).await;
         }
     }
@@ -1203,7 +1362,7 @@ impl SessionPool {
         mcp_servers: &[serde_json::Value],
         session_meta: Option<&serde_json::Value>,
         restore_only: bool,
-    ) -> Result<bool, SessionStartError> {
+    ) -> Result<SessionGuard, SessionStartError> {
         let working_dir_override = working_dir_override.or_else(|| meta_working_dir(session_meta));
         let credentials_lock = self.credentials_lock(thread_id);
         let credentials_guard = Arc::clone(&credentials_lock).lock_owned().await;
@@ -1249,43 +1408,96 @@ impl SessionPool {
         drop(credentials_guard);
         let _create_guard = create_gate.lock().await;
 
-        let (existing, saved_session_id) = {
+        // If proactive hibernation is currently tearing down the previous child
+        // process for this thread, wait outside `state` until the old process
+        // group has exited and released its admission permit so `session/load`
+        // never races a still-exiting CLI holding the session lock.
+        let mut hibernating_rx = {
             let state = self.state.read().await;
+            state.hibernating.get(thread_id).cloned()
+        };
+        if let Some(ref mut rx) = hibernating_rx {
+            let _ = rx.wait_for(|&done| done).await;
+        }
+
+        let (existing, saved_session_id, is_hibernated) = {
+            let state = self.state.read().await;
+            let existing = state.active.get(thread_id).cloned().and_then(|conn| {
+                let activity = state.activity.get(thread_id).cloned()?;
+                activity.acquire_lease();
+                Some(SessionGuard {
+                    thread_id: thread_id.to_string(),
+                    conn,
+                    activity,
+                    is_fresh: false,
+                })
+            });
             (
-                state.active.get(thread_id).cloned(),
+                existing,
                 state.suspended.get(thread_id).cloned(),
+                state.hibernated.contains(thread_id),
             )
         };
 
         let had_existing = existing.is_some();
         let mut saved_session_id = saved_session_id;
-        if let Some(handle) = existing {
+        if let Some(guard) = existing {
             // Never await the existing connection's mutex here: we hold the
             // per-thread creating gate, so blocking on a hung connection would
             // permanently jam ALL future messages for this thread_id (F1).
             // Lock held = busy streaming = alive (same convention as
             // has_active_session); cleanup_idle owns hung recovery.
-            let Ok(conn) = handle.try_lock() else {
-                return Ok(false);
+            let Ok(mut conn) = guard.conn.try_lock() else {
+                return Ok(guard);
             };
             if conn.alive() {
+                conn.last_active = Instant::now();
+                guard.activity.touch();
                 // The agent read its MCP tool lists and env when it
                 // started. When either has changed since, suspend it between
                 // turns, as the idle sweep does, so the spawn below resumes the
                 // same conversation with them. Never mid-turn.
+                let needs_context_respawn = !restore_only
+                    && conn.supports_load_session
+                    && (mcp_declaration_changed(&conn.mcp_servers, mcp_servers)
+                        || env_changed(conn.stable_env.as_ref(), session_meta));
                 drop(conn);
-                if restore_only {
-                    return Ok(false);
+                if !needs_context_respawn {
+                    return Ok(guard);
                 }
-                let Some(sid) = self
+                let handle = Arc::clone(&guard.conn);
+                drop(guard);
+                if let Some(sid) = self
                     .suspend_for_context_change(thread_id, &handle, mcp_servers, session_meta)
                     .await
-                else {
-                    return Ok(false);
-                };
-                saved_session_id = Some(sid);
-            } else if saved_session_id.is_none() {
-                saved_session_id = conn.acp_session_id.clone();
+                {
+                    drop_connections_blocking(vec![handle]).await;
+                    saved_session_id = Some(sid);
+                } else {
+                    let reacquired = {
+                        let state = self.state.read().await;
+                        state.active.get(thread_id).cloned().and_then(|conn| {
+                            let activity = state.activity.get(thread_id).cloned()?;
+                            activity.acquire_lease();
+                            Some(SessionGuard {
+                                thread_id: thread_id.to_string(),
+                                conn,
+                                activity,
+                                is_fresh: false,
+                            })
+                        })
+                    };
+                    drop_connections_blocking(vec![handle]).await;
+                    if let Some(guard) = reacquired {
+                        return Ok(guard);
+                    }
+                }
+            } else {
+                if saved_session_id.is_none() {
+                    saved_session_id = conn.acp_session_id.clone();
+                }
+                drop(conn);
+                drop(guard);
             }
         }
 
@@ -1331,6 +1543,13 @@ impl SessionPool {
             if key == thread_id {
                 continue;
             }
+            if activity
+                .as_deref()
+                .is_some_and(SessionActivity::has_active_lease)
+            {
+                skipped_locked_candidates += 1;
+                continue;
+            }
             // Never suspend a session whose agent-initiated turn is mid-relay.
             // That turn carries no client request id, so nothing downstream can
             // tell it apart from a turn that simply never ends: killing the agent
@@ -1343,7 +1562,11 @@ impl SessionPool {
             }
             // The relay stamp ages out while a human is deciding; the wait
             // itself is what says the turn is still alive.
-            if candidate_awaiting_permission(activity.as_deref(), hung_threshold) {
+            if candidate_awaiting_permission(activity.as_deref(), hung_threshold)
+                || activity
+                    .as_deref()
+                    .is_some_and(SessionActivity::has_pending_approval)
+            {
                 skipped_permission_candidates += 1;
                 continue;
             }
@@ -1362,10 +1585,12 @@ impl SessionPool {
                 skipped_locked_candidates += 1;
                 continue;
             };
+            let effective_last =
+                effective_last_active_instant(conn.last_active, activity.as_deref());
             let candidate = (
                 key,
                 conn_handle,
-                conn.last_active,
+                effective_last,
                 conn.acp_session_id.clone(),
             );
             if better_candidate(
@@ -1526,30 +1751,100 @@ impl SessionPool {
         let mut resumed = false;
         if let Some(ref sid) = saved_session_id {
             if new_conn.supports_load_session {
-                match new_conn
-                    .session_load(
-                        sid,
-                        &effective_workdir,
-                        &session_mcp_servers,
-                        session_meta.as_ref(),
-                    )
-                    .await
-                {
-                    Ok(()) => {
-                        info!(thread_id = %crate::redact::redact_session_ids(thread_id), session_id = %crate::redact::redact_session_ids(sid), "session resumed via session/load");
-                        resumed = true;
+                if is_hibernated {
+                    const HIBERNATED_LOAD_RETRY_DELAYS: &[std::time::Duration] = &[
+                        std::time::Duration::from_millis(100),
+                        std::time::Duration::from_millis(300),
+                    ];
+                    for attempt in 0..=HIBERNATED_LOAD_RETRY_DELAYS.len() {
+                        if let Some(delay) = attempt
+                            .checked_sub(1)
+                            .and_then(|idx| HIBERNATED_LOAD_RETRY_DELAYS.get(idx))
+                        {
+                            tokio::time::sleep(*delay).await;
+                        }
+                        match new_conn
+                            .session_load(
+                                sid,
+                                &effective_workdir,
+                                &session_mcp_servers,
+                                session_meta.as_ref(),
+                            )
+                            .await
+                        {
+                            Ok(()) => {
+                                info!(thread_id = %crate::redact::redact_session_ids(thread_id), session_id = %crate::redact::redact_session_ids(sid), "session resumed via session/load");
+                                resumed = true;
+                                break;
+                            }
+                            Err(e) if restore_only => {
+                                drop_connection_blocking(new_conn).await;
+                                return Err(anyhow::Error::new(e)
+                                    .context("Could not restore the saved native session")
+                                    .into());
+                            }
+                            Err(e)
+                                if matches!(
+                                    &e,
+                                    AcpRequestError::Agent(rpc) if session_lost(rpc)
+                                ) =>
+                            {
+                                warn!(thread_id = %crate::redact::redact_session_ids(thread_id), session_id = %crate::redact::redact_session_ids(sid), error = %e,
+                                    "hibernated session no longer exists on agent, creating new session");
+                                break;
+                            }
+                            Err(e)
+                                if attempt < HIBERNATED_LOAD_RETRY_DELAYS.len()
+                                    && matches!(&e, AcpRequestError::Agent(_))
+                                    && new_conn.alive() =>
+                            {
+                                debug!(
+                                    thread_id = %crate::redact::redact_session_ids(thread_id),
+                                    session_id = %crate::redact::redact_session_ids(sid),
+                                    attempt = attempt + 1,
+                                    error = %e,
+                                    "transient session/load error resuming hibernated session; retrying"
+                                );
+                            }
+                            Err(e) => {
+                                warn!(
+                                    thread_id = %crate::redact::redact_session_ids(thread_id),
+                                    session_id = %crate::redact::redact_session_ids(sid),
+                                    error = %e,
+                                    "transient session/load failure resuming hibernated session; preserving saved session id"
+                                );
+                                drop_connection_blocking(new_conn).await;
+                                return Err(SessionStartError::Request(e));
+                            }
+                        }
                     }
-                    Err(e) if restore_only => {
-                        return Err(anyhow::Error::new(e)
-                            .context("Could not restore the saved native session")
-                            .into());
-                    }
-                    // Whatever the reason, the turn continues in a new session: failing it instead
-                    // only leaves the user stuck, since every next turn meets the same saved
-                    // session. `session_reset` below tells them the saved context was dropped.
-                    Err(e) => {
-                        warn!(thread_id = %crate::redact::redact_session_ids(thread_id), session_id = %crate::redact::redact_session_ids(sid), error = %e,
-                            "session/load failed, creating new session");
+                } else {
+                    match new_conn
+                        .session_load(
+                            sid,
+                            &effective_workdir,
+                            &session_mcp_servers,
+                            session_meta.as_ref(),
+                        )
+                        .await
+                    {
+                        Ok(()) => {
+                            info!(thread_id = %crate::redact::redact_session_ids(thread_id), session_id = %crate::redact::redact_session_ids(sid), "session resumed via session/load");
+                            resumed = true;
+                        }
+                        Err(e) if restore_only => {
+                            drop_connection_blocking(new_conn).await;
+                            return Err(anyhow::Error::new(e)
+                                .context("Could not restore the saved native session")
+                                .into());
+                        }
+                        // Whatever the reason, the turn continues in a new session: failing it instead
+                        // only leaves the user stuck, since every next turn meets the same saved
+                        // session. `session_reset` below tells them the saved context was dropped.
+                        Err(e) => {
+                            warn!(thread_id = %crate::redact::redact_session_ids(thread_id), session_id = %crate::redact::redact_session_ids(sid), error = %e,
+                                "session/load failed, creating new session");
+                        }
                     }
                 }
             }
@@ -1557,15 +1852,20 @@ impl SessionPool {
 
         if !resumed {
             if restore_only {
+                drop_connection_blocking(new_conn).await;
                 return Err(anyhow!("Agent does not support restoring the saved session").into());
             }
-            new_conn
+            if let Err(e) = new_conn
                 .session_new(
                     &effective_workdir,
                     &session_mcp_servers,
                     session_meta.as_ref(),
                 )
-                .await?;
+                .await
+            {
+                drop_connection_blocking(new_conn).await;
+                return Err(e.into());
+            }
 
             // Surface the reset banner both for restored sessions and for stale
             // live entries that died before we could recover a resumable
@@ -1592,86 +1892,174 @@ impl SessionPool {
         new_conn.set_facade_token_guard(facade_token_guard);
         let new_conn = Arc::new(Mutex::new(new_conn));
 
-        let mut state = self.state.write().await;
+        let mut conns_to_drop: Vec<Arc<Mutex<AcpConnection>>> = Vec::new();
+        let (guard, mapping, meta) = {
+            let mut state = self.state.write().await;
 
-        // Another task may have created a healthy connection while we were
-        // initializing this one.
-        if let Some(existing) = state.active.get(thread_id).cloned() {
-            let Ok(existing) = existing.try_lock() else {
-                return Ok(false);
-            };
-            if existing.alive() {
-                return Ok(false);
+            // Another task may have created a healthy connection while we were
+            // initializing this one.
+            let mut reused_existing = None;
+            if let Some(existing) = state.active.get(thread_id).cloned() {
+                let keep_existing = match existing.try_lock() {
+                    Ok(mut existing_conn) if existing_conn.alive() => {
+                        existing_conn.last_active = Instant::now();
+                        true
+                    }
+                    Ok(_) => false,
+                    Err(_) => true,
+                };
+                if keep_existing {
+                    if let Some(existing_activity) = state.activity.get(thread_id).cloned() {
+                        existing_activity.acquire_lease();
+                        reused_existing = Some(SessionGuard {
+                            thread_id: thread_id.to_string(),
+                            conn: existing,
+                            activity: existing_activity,
+                            is_fresh: false,
+                        });
+                    }
+                } else {
+                    warn!(thread_id = %crate::redact::redact_session_ids(thread_id), "stale connection, rebuilding");
+                    if let Some(stale) = state.active.remove(thread_id) {
+                        conns_to_drop.push(stale);
+                    }
+                    conns_to_drop.push(existing);
+                    state.cancel_handles.remove(thread_id);
+                    state.steering_handles.remove(thread_id);
+                    state.activity.remove(thread_id);
+                    state.pgids.remove(thread_id);
+                }
             }
-            warn!(thread_id = %crate::redact::redact_session_ids(thread_id), "stale connection, rebuilding");
-            drop(existing);
-            state.active.remove(thread_id);
-            state.cancel_handles.remove(thread_id);
-            state.steering_handles.remove(thread_id);
-            state.activity.remove(thread_id);
-            state.pgids.remove(thread_id);
-        }
 
-        if cancel_session_id.is_empty() {
-            state.persisted.remove(thread_id);
-        } else {
-            state
-                .persisted
-                .insert(thread_id.to_string(), cancel_session_id.clone());
-        }
-        state.suspended.remove(thread_id);
-        state
-            .admission_permits
-            .insert(thread_id.to_string(), admission_permit);
-        state.active.insert(thread_id.to_string(), new_conn);
-        if let Some(handle) = steering_handle {
-            state.steering_handles.insert(thread_id.to_string(), handle);
-        }
-        state
-            .activity
-            .insert(thread_id.to_string(), activity_handle);
-        if let Some(pgid) = child_pgid {
-            state.pgids.insert(thread_id.to_string(), pgid);
-        }
-        if !cancel_session_id.is_empty() {
-            state
-                .cancel_handles
-                .insert(thread_id.to_string(), (cancel_handle, cancel_session_id));
-        }
-        // Record this connection's exact token lock-free, revoking any predecessor token it
-        // supersedes under the same key (its guard cannot fire if that predecessor is hung). F3.
-        if let Some(token) = session_token {
-            install_facade_token(
-                &mut state,
-                thread_id,
-                token,
-                self.session_registrar.as_ref(),
-            );
-        }
-        let mapping = self.snapshot_mapping(&state.persisted);
+            if let Some(existing_guard) = reused_existing {
+                conns_to_drop.push(new_conn);
+                (existing_guard, None, None)
+            } else {
+                if cancel_session_id.is_empty() {
+                    state.persisted.remove(thread_id);
+                } else {
+                    state
+                        .persisted
+                        .insert(thread_id.to_string(), cancel_session_id.clone());
+                }
+                state.suspended.remove(thread_id);
+                state.hibernated.remove(thread_id);
+                state
+                    .admission_permits
+                    .insert(thread_id.to_string(), admission_permit);
+                activity_handle.acquire_lease();
+                // Return true only for genuinely new sessions — not resumed or reconnected ones.
+                // A session with prior state (saved_session_id or had_existing) is a resume,
+                // even if we had to spawn a new ACP process. ADR §2.2: directives are first-message-only.
+                let is_fresh = !had_existing && saved_session_id.is_none();
+                let guard = SessionGuard {
+                    thread_id: thread_id.to_string(),
+                    conn: Arc::clone(&new_conn),
+                    activity: Arc::clone(&activity_handle),
+                    is_fresh,
+                };
+                state.active.insert(thread_id.to_string(), new_conn);
+                if let Some(handle) = steering_handle {
+                    state.steering_handles.insert(thread_id.to_string(), handle);
+                }
+                state
+                    .activity
+                    .insert(thread_id.to_string(), activity_handle);
+                if let Some(pgid) = child_pgid {
+                    state.pgids.insert(thread_id.to_string(), pgid);
+                }
+                if !cancel_session_id.is_empty() {
+                    state
+                        .cancel_handles
+                        .insert(thread_id.to_string(), (cancel_handle, cancel_session_id));
+                }
+                // Record this connection's exact token lock-free, revoking any predecessor token it
+                // supersedes under the same key (its guard cannot fire if that predecessor is hung). F3.
+                if let Some(token) = session_token {
+                    install_facade_token(
+                        &mut state,
+                        thread_id,
+                        token,
+                        self.session_registrar.as_ref(),
+                    );
+                }
+                let mapping = self.snapshot_mapping(&state.persisted);
 
-        // Persist workspace override only after session spawn succeeded (口渡 F2).
-        let meta = if working_dir_override.is_some() {
-            state
-                .session_workdirs
-                .entry(thread_id.to_string())
-                .or_insert_with(|| effective_workdir.clone());
-            Some(self.snapshot_meta(&state.session_workdirs))
-        } else {
-            None
+                // Persist workspace override only after session spawn succeeded (口渡 F2).
+                let meta = if working_dir_override.is_some() {
+                    state
+                        .session_workdirs
+                        .entry(thread_id.to_string())
+                        .or_insert_with(|| effective_workdir.clone());
+                    Some(self.snapshot_meta(&state.session_workdirs))
+                } else {
+                    None
+                };
+                (guard, Some(mapping), meta)
+            }
         };
 
-        drop(state);
-        self.save_mapping(mapping).await;
+        drop_connections_blocking(conns_to_drop).await;
+        if let Some(mapping) = mapping {
+            self.save_mapping(mapping).await;
+        }
         if let Some(meta) = meta {
             self.save_meta(meta).await;
         }
+        Ok(guard)
+    }
 
-        // Return true only for genuinely new sessions — not resumed or reconnected ones.
-        // A session with prior state (saved_session_id or had_existing) is a resume,
-        // even if we had to spawn a new ACP process. ADR §2.2: directives are first-message-only.
-        let is_fresh = !had_existing && saved_session_id.is_none();
-        Ok(is_fresh)
+    /// Get mutable access to a connection pinned by a [`SessionGuard`].
+    ///
+    /// While `guard` is held, background idle cleanup and proactive hibernation
+    /// cannot reap the connection. Explicit resets or hung evictions still
+    /// remove it from `active`, in which case this returns an error without
+    /// running `f` on a retired connection.
+    pub async fn with_leased_connection<F, R>(&self, guard: &SessionGuard, f: F) -> Result<R>
+    where
+        F: for<'a> FnOnce(
+            &'a mut AcpConnection,
+        ) -> std::pin::Pin<
+            Box<dyn std::future::Future<Output = Result<R>> + Send + 'a>,
+        >,
+    {
+        let still_active = {
+            let state = self.state.read().await;
+            state
+                .active
+                .get(&guard.thread_id)
+                .is_some_and(|current| Arc::ptr_eq(current, &guard.conn))
+        };
+        if !still_active {
+            return Err(anyhow!(
+                "no connection for thread {}",
+                crate::redact::redact_session_ids(&guard.thread_id)
+            ));
+        }
+
+        let mut conn = guard.conn.lock().await;
+        f(&mut conn).await
+    }
+
+    /// Delegate to [`Self::with_leased_connection`] when `guard` is present,
+    /// otherwise fall back to [`Self::with_connection`].
+    pub async fn with_optional_leased_connection<F, R>(
+        &self,
+        thread_id: &str,
+        guard: Option<&SessionGuard>,
+        f: F,
+    ) -> Result<R>
+    where
+        F: for<'a> FnOnce(
+            &'a mut AcpConnection,
+        ) -> std::pin::Pin<
+            Box<dyn std::future::Future<Output = Result<R>> + Send + 'a>,
+        >,
+    {
+        match guard {
+            Some(guard) => self.with_leased_connection(guard, f).await,
+            None => self.with_connection(thread_id, f).await,
+        }
     }
 
     /// Get mutable access to a connection. Caller must have called get_or_create first.
@@ -1923,28 +2311,33 @@ impl SessionPool {
             let _ = send_session_cancel(&stdin, &session_id).await;
         }
 
-        let mut state = self.state.write().await;
-        let removed = state.active.remove(thread_id);
-        let had_active = removed.is_some();
-        // A turn still streaming holds the connection, so nothing drops it to end the agent: an
-        // agent that ignores the cancel would work on, with whatever it started. A turn that ends
-        // within the grace drops the connection, which ends the agent itself, so the kill only
-        // goes ahead if the connection is still held when the grace is over.
-        if let Some(conn) = removed.map(|conn| Arc::downgrade(&conn)) {
-            let pgid = state.pgids.get(thread_id).copied();
-            tokio::spawn(kill_pgid_after_grace(pgid, move || conn.strong_count() > 0));
+        let (removed, had_active, mapping, meta) = {
+            let mut state = self.state.write().await;
+            let removed = state.active.remove(thread_id);
+            let had_active = removed.is_some();
+            // A turn still streaming holds the connection, so nothing drops it to end the agent: an
+            // agent that ignores the cancel would work on, with whatever it started. A turn that ends
+            // within the grace drops the connection, which ends the agent itself, so the kill only
+            // goes ahead if the connection is still held when the grace is over.
+            if let Some(conn) = removed.as_ref().map(Arc::downgrade) {
+                let pgid = state.pgids.get(thread_id).copied();
+                tokio::spawn(kill_pgid_after_grace(pgid, move || conn.strong_count() > 0));
+            }
+            // Everything else a reset clears is exactly what hung eviction clears, including the rule
+            // that the creating gate survives. Call the one implementation rather than keeping a second
+            // copy of the list: the copies are what let the two drift, and the gate rule is precisely
+            // the kind of line that gets dropped from a duplicate without anyone noticing.
+            purge_session_entries(&mut state, thread_id);
+            // Resetting a hung session drops the map's Arc but not the one the stuck task holds, so the
+            // guard cannot revoke — do it synchronously here too (F3).
+            revoke_facade_token_for_key(&mut state, thread_id, self.session_registrar.as_ref());
+            let mapping = self.snapshot_mapping(&state.persisted);
+            let meta = self.snapshot_meta(&state.session_workdirs);
+            (removed, had_active, mapping, meta)
+        };
+        if let Some(conn) = removed {
+            drop_connections_blocking(vec![conn]).await;
         }
-        // Everything else a reset clears is exactly what hung eviction clears, including the rule
-        // that the creating gate survives. Call the one implementation rather than keeping a second
-        // copy of the list: the copies are what let the two drift, and the gate rule is precisely
-        // the kind of line that gets dropped from a duplicate without anyone noticing.
-        purge_session_entries(&mut state, thread_id);
-        // Resetting a hung session drops the map's Arc but not the one the stuck task holds, so the
-        // guard cannot revoke — do it synchronously here too (F3).
-        revoke_facade_token_for_key(&mut state, thread_id, self.session_registrar.as_ref());
-        let mapping = self.snapshot_mapping(&state.persisted);
-        let meta = self.snapshot_meta(&state.session_workdirs);
-        drop(state);
         self.save_mapping(mapping).await;
         self.save_meta(meta).await;
         if had_active {
@@ -1961,52 +2354,59 @@ impl SessionPool {
     /// Suspend the oldest idle, resumable worker idle at least `min_idle_secs` seconds.
     pub async fn reclaim_idle_session(&self, min_idle_secs: u64) -> bool {
         let min_idle = std::time::Duration::from_secs(min_idle_secs);
-        let mut state = self.state.write().await;
-        let mut oldest = None;
-        for (key, handle) in &state.active {
-            // A caller may already hold a handle or be restoring this thread.
-            if Arc::strong_count(handle) != 1
-                || state
-                    .creating
-                    .get(key)
-                    .is_some_and(|gate| gate.try_lock().is_err())
-            {
-                continue;
-            }
-            let Ok(conn) = handle.try_lock() else {
-                continue;
-            };
-            let Some(activity) = state.activity.get(key) else {
-                continue;
-            };
-            if !conn.supports_load_session
-                || conn.last_active.elapsed() < min_idle
-                || activity.in_flight()
-                || activity.prompt_permission_wait_age().is_some()
-                || activity.agent_permission_wait_age().is_some()
-                || candidate_relaying(
-                    Some(activity),
-                    std::time::Duration::from_secs(AGENT_RELAY_GRACE_SECS),
-                )
-                || !activity.execution.idle_for_reclaim()
-            {
-                continue;
-            }
-            if let Some(sid) = &conn.acp_session_id {
-                if better_candidate(oldest.as_ref().map(|(_, _, t)| *t), conn.last_active) {
-                    oldest = Some((key.clone(), sid.clone(), conn.last_active));
+        let (key, removed, mapping) = {
+            let mut state = self.state.write().await;
+            let mut oldest = None;
+            for (key, handle) in &state.active {
+                // A caller may already hold a handle or be restoring this thread.
+                if Arc::strong_count(handle) != 1
+                    || state
+                        .creating
+                        .get(key)
+                        .is_some_and(|gate| gate.try_lock().is_err())
+                {
+                    continue;
+                }
+                let Ok(conn) = handle.try_lock() else {
+                    continue;
+                };
+                let Some(activity) = state.activity.get(key) else {
+                    continue;
+                };
+                let effective_last =
+                    effective_last_active_instant(conn.last_active, Some(activity));
+                if !conn.supports_load_session
+                    || effective_last.elapsed() < min_idle
+                    || activity.in_flight()
+                    || activity.has_active_lease()
+                    || activity.has_pending_approval()
+                    || candidate_relaying(
+                        Some(activity),
+                        std::time::Duration::from_secs(AGENT_RELAY_GRACE_SECS),
+                    )
+                    || !activity.execution.idle_for_reclaim()
+                {
+                    continue;
+                }
+                if let Some(sid) = &conn.acp_session_id {
+                    if better_candidate(oldest.as_ref().map(|(_, _, t)| *t), effective_last) {
+                        oldest = Some((key.clone(), sid.clone(), effective_last));
+                    }
                 }
             }
-        }
-        let Some((key, sid, _)) = oldest else {
-            return false;
+            let Some((key, sid, _)) = oldest else {
+                return false;
+            };
+            let removed = state.active.remove(&key);
+            state.admission_permits.remove(&key);
+            revoke_facade_token_for_key(&mut state, &key, self.session_registrar.as_ref());
+            suspend_entry(&mut state, &key, &sid);
+            let mapping = self.snapshot_mapping(&state.persisted);
+            (key, removed, mapping)
         };
-        state.active.remove(&key);
-        state.admission_permits.remove(&key);
-        revoke_facade_token_for_key(&mut state, &key, self.session_registrar.as_ref());
-        suspend_entry(&mut state, &key, &sid);
-        let mapping = self.snapshot_mapping(&state.persisted);
-        drop(state);
+        if let Some(conn) = removed {
+            drop_connections_blocking(vec![conn]).await;
+        }
         self.save_mapping(mapping).await;
         info!(thread_id = %crate::redact::redact_session_ids(&key), "suspended idle session under host memory pressure");
         true
@@ -2017,9 +2417,12 @@ impl SessionPool {
     ///
     /// Lock ordering: snapshots handles under `state.read()`, classifies outside
     /// `state` with non-blocking `try_lock()`, re-validates under `state.write()`
-    /// with `Arc::ptr_eq` + non-blocking `try_lock()` (never awaiting a
-    /// per-connection mutex while holding `state`), and drops terminated
-    /// connections plus writes `mapping` outside `state`.
+    /// with `Arc::ptr_eq`, non-blocking `try_lock()`, and the reader-loop
+    /// `SessionActivity::try_begin_hibernation` fence (never awaiting a
+    /// per-connection mutex while holding `state`). Retains each session's
+    /// admission permit and marks it in `state.hibernating` until its old child
+    /// process group has exited and been reaped on a blocking thread so an
+    /// immediate `session/load` resume never races the exiting CLI.
     ///
     /// Returns the number of sessions hibernated during this sweep.
     pub async fn hibernate_idle_sessions(&self) -> usize {
@@ -2033,7 +2436,6 @@ impl SessionPool {
         else {
             return 0;
         };
-        let hung_threshold = std::time::Duration::from_secs(self.hung_threshold_secs);
         let relay_grace = std::time::Duration::from_secs(AGENT_RELAY_GRACE_SECS);
 
         let (snapshot, activity_map, creating_map) = {
@@ -2049,7 +2451,7 @@ impl SessionPool {
             (snapshot, state.activity.clone(), state.creating.clone())
         };
 
-        let mut candidates: Vec<(String, Arc<Mutex<AcpConnection>>)> = Vec::new();
+        let mut candidates: Vec<(String, Arc<Mutex<AcpConnection>>, u64)> = Vec::new();
         for (key, conn_handle) in snapshot {
             if creating_map
                 .get(&key)
@@ -2057,23 +2459,28 @@ impl SessionPool {
             {
                 continue;
             }
+            let Some(activity) = activity_map.get(&key).map(Arc::as_ref) else {
+                continue;
+            };
+            let expected_seq = activity.activity_seq();
             let Ok(conn) = conn_handle.try_lock() else {
                 continue;
             };
-            let activity = activity_map.get(&key).map(Arc::as_ref);
-            let in_flight = candidate_in_flight(activity)
-                || activity.is_some_and(|a| a.prompt_permission_wait_age().is_some());
-            let agent_turn_live = candidate_relaying(activity, relay_grace)
-                || candidate_awaiting_permission(activity, hung_threshold)
-                || activity.is_some_and(|a| !a.execution.idle_for_reclaim());
+            let in_flight = candidate_in_flight(Some(activity))
+                || activity.prompt_permission_wait_age().is_some();
+            let agent_turn_live = candidate_relaying(Some(activity), relay_grace)
+                || activity.has_pending_approval()
+                || activity.has_active_lease()
+                || !activity.execution.idle_for_reclaim();
             let has_resumable_session_id = conn.supports_load_session
                 && conn
                     .acp_session_id
                     .as_deref()
                     .is_some_and(|sid| !sid.is_empty());
+            let effective_last = effective_last_active_instant(conn.last_active, Some(activity));
 
             if classify_hibernate(
-                conn.last_active,
+                effective_last,
                 conn.alive(),
                 cutoff,
                 in_flight,
@@ -2081,7 +2488,7 @@ impl SessionPool {
                 has_resumable_session_id,
             ) {
                 drop(conn);
-                candidates.push((key, conn_handle));
+                candidates.push((key, conn_handle, expected_seq));
             }
         }
 
@@ -2090,117 +2497,174 @@ impl SessionPool {
         }
 
         let mut hibernated: Vec<HibernatedSession> = Vec::new();
+        let mut skipped_handles: Vec<Arc<Mutex<AcpConnection>>> = Vec::new();
         let mapping = {
             let mut state = self.state.write().await;
             if self.shutting_down.load(Ordering::Acquire) {
-                return 0;
-            }
-
-            for (key, expected_conn) in candidates {
-                let is_same = state
-                    .active
-                    .get(&key)
-                    .is_some_and(|current| Arc::ptr_eq(current, &expected_conn));
-                if !is_same {
-                    debug!(
-                        thread_id = %crate::redact::redact_session_ids(&key),
-                        "skipping hibernation: session connection changed before write lock"
-                    );
-                    continue;
+                for (_, expected_conn, _) in candidates {
+                    skipped_handles.push(expected_conn);
                 }
-                // One Arc lives in `state.active` and one in `expected_conn`. A higher
-                // strong count means another caller (e.g. `with_connection`) already
-                // grabbed the handle, so defer hibernation safely.
-                if Arc::strong_count(&expected_conn) > 2
-                    || state
-                        .creating
+                None
+            } else {
+                for (key, expected_conn, expected_seq) in candidates {
+                    let is_same = state
+                        .active
                         .get(&key)
-                        .is_some_and(|gate| gate.try_lock().is_err())
-                {
-                    debug!(
-                        thread_id = %crate::redact::redact_session_ids(&key),
-                        "skipping hibernation: session became referenced or is restoring"
-                    );
-                    continue;
-                }
-                let Ok(conn) = expected_conn.try_lock() else {
-                    debug!(
-                        thread_id = %crate::redact::redact_session_ids(&key),
-                        "skipping hibernation: session lock acquired before write lock"
-                    );
-                    continue;
-                };
-                let activity = state.activity.get(&key).map(Arc::as_ref);
-                let in_flight = candidate_in_flight(activity)
-                    || activity.is_some_and(|a| a.prompt_permission_wait_age().is_some());
-                let agent_turn_live = candidate_relaying(activity, relay_grace)
-                    || candidate_awaiting_permission(activity, hung_threshold)
-                    || activity.is_some_and(|a| !a.execution.idle_for_reclaim());
-                let resumable_sid = conn
-                    .supports_load_session
-                    .then(|| conn.acp_session_id.clone())
-                    .flatten()
-                    .filter(|sid| !sid.is_empty());
+                        .is_some_and(|current| Arc::ptr_eq(current, &expected_conn));
+                    if !is_same {
+                        debug!(
+                            thread_id = %crate::redact::redact_session_ids(&key),
+                            "skipping hibernation: session connection changed before write lock"
+                        );
+                        skipped_handles.push(expected_conn);
+                        continue;
+                    }
+                    // One Arc lives in `state.active` and one in `expected_conn`. A higher
+                    // strong count means another caller (e.g. `with_connection` or a
+                    // `SessionGuard`) holds the handle, so defer hibernation safely.
+                    if Arc::strong_count(&expected_conn) > 2
+                        || state
+                            .creating
+                            .get(&key)
+                            .is_some_and(|gate| gate.try_lock().is_err())
+                    {
+                        debug!(
+                            thread_id = %crate::redact::redact_session_ids(&key),
+                            "skipping hibernation: session became referenced or is restoring"
+                        );
+                        skipped_handles.push(expected_conn);
+                        continue;
+                    }
+                    let Some(activity) = state.activity.get(&key).cloned() else {
+                        skipped_handles.push(expected_conn);
+                        continue;
+                    };
+                    let Ok(conn) = expected_conn.try_lock() else {
+                        debug!(
+                            thread_id = %crate::redact::redact_session_ids(&key),
+                            "skipping hibernation: session lock acquired before write lock"
+                        );
+                        skipped_handles.push(expected_conn);
+                        continue;
+                    };
+                    let in_flight = candidate_in_flight(Some(activity.as_ref()))
+                        || activity.prompt_permission_wait_age().is_some();
+                    let agent_turn_live = candidate_relaying(Some(activity.as_ref()), relay_grace)
+                        || activity.has_pending_approval()
+                        || activity.has_active_lease()
+                        || !activity.execution.idle_for_reclaim();
+                    let resumable_sid = conn
+                        .supports_load_session
+                        .then(|| conn.acp_session_id.clone())
+                        .flatten()
+                        .filter(|sid| !sid.is_empty());
+                    let effective_last =
+                        effective_last_active_instant(conn.last_active, Some(activity.as_ref()));
 
-                if !classify_hibernate(
-                    conn.last_active,
-                    conn.alive(),
-                    cutoff,
-                    in_flight,
-                    agent_turn_live,
-                    resumable_sid.is_some(),
-                ) {
-                    continue;
-                }
-                let Some(sid) = resumable_sid else {
-                    continue;
-                };
-                drop(conn);
+                    if !classify_hibernate(
+                        effective_last,
+                        conn.alive(),
+                        cutoff,
+                        in_flight,
+                        agent_turn_live,
+                        resumable_sid.is_some(),
+                    ) {
+                        drop(conn);
+                        skipped_handles.push(expected_conn);
+                        continue;
+                    }
+                    let Some(sid) = resumable_sid else {
+                        drop(conn);
+                        skipped_handles.push(expected_conn);
+                        continue;
+                    };
+                    // Atomically claim hibernation against the ACP reader loop. If any
+                    // autonomous frame, permission request, or lease arrived since our
+                    // snapshot, abort hibernation cleanly with zero dropped traffic.
+                    if !activity.try_begin_hibernation(expected_seq, relay_grace) {
+                        debug!(
+                            thread_id = %crate::redact::redact_session_ids(&key),
+                            "skipping hibernation: concurrent activity arrived before cutover"
+                        );
+                        drop(conn);
+                        skipped_handles.push(expected_conn);
+                        continue;
+                    }
+                    drop(conn);
 
-                if let Some(removed_conn) =
-                    remove_if_same_handle(&mut state.active, &key, &expected_conn)
-                {
-                    let pgid = state.pgids.get(&key).copied();
-                    state.admission_permits.remove(&key);
-                    revoke_facade_token_for_key(&mut state, &key, self.session_registrar.as_ref());
-                    suspend_entry(&mut state, &key, &sid);
-                    // Preserve `session_workdirs`, `session_mcp_servers`, and `session_meta`
-                    // intact for the next `session/load` resumption.
-                    hibernated.push(HibernatedSession {
-                        key,
-                        session_id: sid,
-                        conn: removed_conn,
-                        pgid,
-                    });
+                    if let Some(removed_conn) =
+                        remove_if_same_handle(&mut state.active, &key, &expected_conn)
+                    {
+                        // `removed_conn` still holds one Arc, so dropping `expected_conn`
+                        // decrements the strong count from 2 -> 1 without running Drop.
+                        drop(expected_conn);
+                        let pgid = state.pgids.get(&key).copied();
+                        let permit = state.admission_permits.remove(&key);
+                        revoke_facade_token_for_key(
+                            &mut state,
+                            &key,
+                            self.session_registrar.as_ref(),
+                        );
+                        suspend_entry(&mut state, &key, &sid);
+                        state.hibernated.insert(key.clone());
+                        let (done_tx, done_rx) = tokio::sync::watch::channel(false);
+                        state.hibernating.insert(key.clone(), done_rx);
+                        // Preserve `session_workdirs`, `session_mcp_servers`, and `session_meta`
+                        // intact for the next `session/load` resumption.
+                        hibernated.push(HibernatedSession {
+                            key,
+                            session_id: sid,
+                            conn: removed_conn,
+                            pgid,
+                            permit,
+                            done_tx,
+                        });
+                    } else {
+                        skipped_handles.push(expected_conn);
+                    }
+                }
+
+                if hibernated.is_empty() {
+                    None
+                } else {
+                    Some(self.snapshot_mapping(&state.persisted))
                 }
             }
-
-            if hibernated.is_empty() {
-                return 0;
-            }
-            self.snapshot_mapping(&state.persisted)
         };
 
+        drop_connections_blocking(skipped_handles).await;
+        let Some(mapping) = mapping else {
+            return 0;
+        };
+
+        self.save_mapping(mapping).await;
+
         let count = hibernated.len();
+        let mut teardown_tasks = Vec::with_capacity(count);
         for HibernatedSession {
             key,
             session_id,
             conn,
             pgid,
+            permit,
+            done_tx,
         } in hibernated
         {
-            info_hibernating_session(&key, &session_id, idle_secs);
-            let still_open = Arc::downgrade(&conn);
-            // Drop outside `state` so `AcpConnection::drop` terminates the child
-            // process group (SIGTERM -> SIGKILL) without blocking pool state.
-            drop(conn);
-            if still_open.strong_count() > 0 {
-                tokio::spawn(kill_pgid_after_grace(pgid, move || {
-                    still_open.strong_count() > 0
-                }));
-            }
+            let state = Arc::clone(&self.state);
+            teardown_tasks.push(tokio::spawn(async move {
+                info_hibernating_session(&key, &session_id, idle_secs);
+                terminate_hibernated_connection(conn, pgid).await;
+                {
+                    let mut state = state.write().await;
+                    state.hibernating.remove(&key);
+                }
+                drop(permit);
+                let _ = done_tx.send(true);
+            }));
         }
-        self.save_mapping(mapping).await;
+        for task in teardown_tasks {
+            let _ = task.await;
+        }
         count
     }
 
@@ -2290,58 +2754,94 @@ impl SessionPool {
             };
             // try_lock success means no turn is streaming under
             // with_connection, so a true in_flight flag is stale (the turn
-            // aborted without prompt_done). Self-heal it so the session can
-            // never be falsely classified as hung later.
+            // aborted without prompt_done). Self-heal it unless an approval
+            // wait is currently open so the session is never falsely classified
+            // as hung later.
             let activity = activity_map.get(&key).map(Arc::as_ref);
             if let Some(activity) = activity {
-                if activity.in_flight() {
+                if activity.in_flight() && !activity.has_pending_approval() {
                     activity.set_in_flight(false);
                     activity.touch();
                 }
             }
             // The same guards the pool-full eviction scan applies.
             let agent_turn_live = candidate_relaying(activity, relay_grace)
-                || candidate_awaiting_permission(activity, hung_threshold);
-            if classify_idle(conn.last_active, conn.alive(), cutoff, agent_turn_live) {
+                || candidate_awaiting_permission(activity, hung_threshold)
+                || activity.is_some_and(SessionActivity::has_pending_approval)
+                || activity.is_some_and(SessionActivity::has_active_lease);
+            let effective_last = effective_last_active_instant(conn.last_active, activity);
+            if classify_idle(effective_last, conn.alive(), cutoff, agent_turn_live) {
                 stale.push((key, conn_handle, conn.acp_session_id.clone()));
             }
         }
 
         if !stale.is_empty() || !hung.is_empty() {
-            let mut state = self.state.write().await;
-            for (key, expected_conn, sid) in stale {
-                if remove_if_same_handle(&mut state.active, &key, &expected_conn).is_some() {
-                    info!(thread_id = %crate::redact::redact_session_ids(&key), "cleaning up idle session");
-                    state.admission_permits.remove(&key);
-                    state.cancel_handles.remove(&key);
-                    state.steering_handles.remove(&key);
-                    state.activity.remove(&key);
-                    state.pgids.remove(&key);
-                    revoke_facade_token_for_key(&mut state, &key, self.session_registrar.as_ref());
-                    if let Some(sid) = sid {
-                        state.persisted.insert(key.clone(), sid.clone());
-                        state.suspended.insert(key, sid);
+            let mut conns_to_drop: Vec<Arc<Mutex<AcpConnection>>> = Vec::new();
+            let (mapping, meta) = {
+                let mut state = self.state.write().await;
+                for (key, expected_conn, sid) in stale {
+                    if state
+                        .activity
+                        .get(&key)
+                        .is_some_and(|a| a.has_active_lease() || a.has_pending_approval())
+                    {
+                        conns_to_drop.push(expected_conn);
+                        continue;
+                    }
+                    if let Some(removed) =
+                        remove_if_same_handle(&mut state.active, &key, &expected_conn)
+                    {
+                        conns_to_drop.push(removed);
+                        conns_to_drop.push(expected_conn);
+                        info!(thread_id = %crate::redact::redact_session_ids(&key), "cleaning up idle session");
+                        state.admission_permits.remove(&key);
+                        state.cancel_handles.remove(&key);
+                        state.steering_handles.remove(&key);
+                        state.activity.remove(&key);
+                        state.pgids.remove(&key);
+                        revoke_facade_token_for_key(
+                            &mut state,
+                            &key,
+                            self.session_registrar.as_ref(),
+                        );
+                        if let Some(sid) = sid {
+                            state.persisted.insert(key.clone(), sid.clone());
+                            state.suspended.insert(key, sid);
+                        } else {
+                            state.persisted.remove(&key);
+                            state.session_workdirs.remove(&key);
+                        }
                     } else {
-                        state.persisted.remove(&key);
-                        state.session_workdirs.remove(&key);
+                        conns_to_drop.push(expected_conn);
                     }
                 }
-            }
-            for (key, expected_conn) in hung {
-                if apply_hung_eviction(&mut state, &key, &expected_conn) {
-                    // The DropGuard cannot fire — the hung streaming task still holds an Arc, so the
-                    // connection never drops. Revoke the exact token synchronously, or it keeps
-                    // resolving to the channel and a successor's tunnel becomes reachable by the hung
-                    // predecessor (F3). Safe after `apply_hung_eviction`: its `purge_session_entries`
-                    // leaves `facade_tokens` alone.
-                    revoke_facade_token_for_key(&mut state, &key, self.session_registrar.as_ref());
-                } else {
-                    warn!(thread_id = %crate::redact::redact_session_ids(&key), "hung session was replaced before eviction; maps untouched");
+                for (key, expected_conn) in hung {
+                    if let Some(removed) = apply_hung_eviction(&mut state, &key, &expected_conn) {
+                        conns_to_drop.push(removed);
+                        conns_to_drop.push(expected_conn);
+                        // The DropGuard cannot fire — the hung streaming task still holds an Arc, so the
+                        // connection never drops. Revoke the exact token synchronously, or it keeps
+                        // resolving to the channel and a successor's tunnel becomes reachable by the hung
+                        // predecessor (F3). Safe after `apply_hung_eviction`: its `purge_session_entries`
+                        // leaves `facade_tokens` alone.
+                        revoke_facade_token_for_key(
+                            &mut state,
+                            &key,
+                            self.session_registrar.as_ref(),
+                        );
+                    } else {
+                        conns_to_drop.push(expected_conn);
+                        warn!(thread_id = %crate::redact::redact_session_ids(&key), "hung session was replaced before eviction; maps untouched");
+                    }
                 }
-            }
-            let mapping = self.snapshot_mapping(&state.persisted);
-            let meta = self.snapshot_meta(&state.session_workdirs);
-            drop(state);
+                let mapping = self.snapshot_mapping(&state.persisted);
+                let meta = self.snapshot_meta(&state.session_workdirs);
+                (mapping, meta)
+            };
+            // Drop removed connections outside `state.write()` and off the async
+            // runtime worker so synchronous teardown I/O (e.g. Windows `taskkill`)
+            // never stalls pool operations.
+            drop_connections_blocking(conns_to_drop).await;
             self.save_mapping(mapping).await;
             self.save_meta(meta).await;
         }
@@ -2354,7 +2854,9 @@ impl SessionPool {
     pub async fn shutdown(&self) {
         self.shutting_down.store(true, Ordering::Release);
         if let Some(spare) = &self.spare {
-            spare.slot.lock().await.take();
+            if let Some(conn) = spare.slot.lock().await.take() {
+                drop_connection_blocking(conn).await;
+            }
         }
         // Snapshot active handles, then drop state lock before awaiting
         // per-connection mutexes (lock ordering: never hold state while
@@ -2376,20 +2878,31 @@ impl SessionPool {
             }
         }
 
-        let mut state = self.state.write().await;
-        for (key, sid) in session_ids {
-            state.persisted.insert(key.clone(), sid.clone());
-            state.suspended.insert(key, sid);
+        let (drained, pending_hibernations, mapping, count) = {
+            let mut state = self.state.write().await;
+            for (key, sid) in session_ids {
+                state.persisted.insert(key.clone(), sid.clone());
+                state.suspended.insert(key, sid);
+            }
+            let mapping = self.snapshot_mapping(&state.persisted);
+            let drained: Vec<Arc<Mutex<AcpConnection>>> =
+                state.active.drain().map(|(_, conn)| conn).collect();
+            let count = drained.len();
+            let pending_hibernations: Vec<tokio::sync::watch::Receiver<bool>> =
+                state.hibernating.values().cloned().collect();
+            state.admission_permits.clear();
+            state.cancel_handles.clear();
+            state.steering_handles.clear();
+            state.activity.clear();
+            state.pgids.clear();
+            (drained, pending_hibernations, mapping, count)
+        };
+        // Drop drained connections outside `state.write()` and off the async
+        // executor so synchronous teardown I/O never blocks pool state or workers.
+        drop_connections_blocking(drained).await;
+        for mut rx in pending_hibernations {
+            let _ = rx.wait_for(|&done| done).await;
         }
-        let mapping = self.snapshot_mapping(&state.persisted);
-        let count = state.active.len();
-        state.active.clear();
-        state.admission_permits.clear();
-        state.cancel_handles.clear();
-        state.steering_handles.clear();
-        state.activity.clear();
-        state.pgids.clear();
-        drop(state);
         self.save_mapping(mapping).await;
         info!(count, "pool shutdown complete");
     }
@@ -2442,7 +2955,7 @@ mod tests {
     };
     use crate::acp::connection::{ContentBlock, SessionActivity};
     use crate::acp::protocol::JsonRpcError;
-    use std::collections::HashMap;
+    use std::collections::{HashMap, HashSet};
     use std::sync::atomic::AtomicBool;
     use std::sync::Arc;
     use tokio::sync::Mutex;
@@ -2480,6 +2993,8 @@ mod tests {
             activity: HashMap::new(),
             pgids: HashMap::new(),
             suspended: HashMap::new(),
+            hibernated: HashSet::new(),
+            hibernating: HashMap::new(),
             persisted: HashMap::new(),
             creating: HashMap::new(),
             stopped_at: HashMap::new(),
@@ -3217,6 +3732,8 @@ mod tests {
                 ("hung".to_string(), "session-hung".to_string()),
                 ("other".to_string(), "session-other".to_string()),
             ]),
+            hibernated: HashSet::from(["hung".to_string(), "other".to_string()]),
+            hibernating: HashMap::new(),
             persisted: HashMap::from([
                 ("hung".to_string(), "session-hung".to_string()),
                 ("other".to_string(), "session-other".to_string()),
@@ -3827,5 +4344,481 @@ for line in sys.stdin:
         assert!(state.suspended.contains_key(key));
         drop(state);
         pool.shutdown().await;
+    }
+
+    const SLOW_SIGTERM_LOCK_AGENT: &str = r#"#!/usr/bin/env python3
+import json, os, signal, sys, time
+from pathlib import Path
+
+sid = None
+lock_path = None
+exiting = False
+
+def send(**fields):
+    print(json.dumps({"jsonrpc": "2.0", **fields}), flush=True)
+
+def handle_sigterm(signum, frame):
+    global exiting
+    if exiting:
+        return
+    exiting = True
+    Path("sigterm_seen").write_text(str(os.getpid()))
+    time.sleep(0.35)
+    if lock_path is not None and lock_path.exists():
+        lock_path.unlink()
+    sys.exit(0)
+
+signal.signal(signal.SIGTERM, handle_sigterm)
+
+for line in sys.stdin:
+    req = json.loads(line)
+    method = req.get("method")
+    if method == "initialize":
+        send(id=req["id"], result={"agentCapabilities": {"loadSession": True}})
+    elif method == "session/new":
+        sid = "sess_" + str(os.getpid())
+        Path(sid).write_text("[]")
+        lock_path = Path(sid + ".lock")
+        lock_path.write_text(str(os.getpid()))
+        send(id=req["id"], result={"sessionId": sid})
+    elif method == "session/load":
+        req_sid = req["params"]["sessionId"]
+        if Path("session_gone").exists():
+            send(id=req["id"], error={"code": -32002, "message": "Resource not found: " + req_sid})
+            continue
+        if Path("transient_fail").exists():
+            send(id=req["id"], error={"code": -32603, "message": "Internal error", "data": {"details": "session store temporarily locked"}})
+            continue
+        candidate_lock = Path(req_sid + ".lock")
+        if candidate_lock.exists():
+            send(id=req["id"], error={"code": -32603, "message": "Internal error", "data": {"details": "session lock still held by exiting process"}})
+            continue
+        sid = req_sid
+        lock_path = candidate_lock
+        lock_path.write_text(str(os.getpid()))
+        send(id=req["id"], result={})
+    elif method == "session/prompt":
+        text = req["params"]["prompt"][0]["text"]
+        history = json.loads(Path(sid).read_text()) + [text]
+        Path(sid).write_text(json.dumps(history))
+        send(id=req["id"], result={"stopReason": "end_turn", "history": history})
+"#;
+
+    fn test_pool_with_custom_agent(
+        dir: &tempfile::TempDir,
+        script_source: &str,
+        max_sessions: usize,
+        hung_threshold_secs: u64,
+        idle_hibernate_secs: Option<u64>,
+    ) -> Arc<super::SessionPool> {
+        let script = dir.path().join("custom_agent.py");
+        std::fs::write(&script, script_source).unwrap();
+        let config = crate::config::AgentConfig {
+            command: "python3".into(),
+            args: vec![script.to_string_lossy().into_owned()],
+            working_dir: dir.path().to_string_lossy().into_owned(),
+            env: HashMap::new(),
+            inherit_env: vec![],
+            command_explicit: true,
+        };
+        Arc::new(super::SessionPool {
+            state: Arc::new(tokio::sync::RwLock::new(empty_pool_state())),
+            config,
+            max_sessions,
+            admission: Arc::new(tokio::sync::Semaphore::new(max_sessions)),
+            hung_threshold_secs,
+            idle_hibernate_secs: idle_hibernate_secs.filter(|&s| s > 0),
+            shutting_down: AtomicBool::new(false),
+            mapping_path: dir.path().join("thread_map.json"),
+            meta_path: dir.path().join("session_meta.json"),
+            mapping_order: Arc::new(super::OrderedFile::default()),
+            meta_order: Arc::new(super::OrderedFile::default()),
+            credentials_root: dir.path().join("credentials"),
+            credentials_locks: std::sync::Mutex::new(HashMap::new()),
+            default_config_options: HashMap::new(),
+            session_registrar: None,
+            facade_url: None,
+            spare: None,
+        })
+    }
+
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn hibernate_resume_waits_for_slow_sigterm_exit_and_preserves_sid() {
+        let dir = tempfile::tempdir().unwrap();
+        let pool = test_pool_with_custom_agent(&dir, SLOW_SIGTERM_LOCK_AGENT, 1, 60, Some(5));
+        let key = "acp:slow_exit";
+
+        let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
+        assert!(guard.is_fresh());
+        drop(guard);
+
+        let first = mock_prompt(&pool, key, "one").await;
+        assert_eq!(first["history"], serde_json::json!(["one"]));
+
+        let (original_sid, original_pgid) = pool
+            .with_connection(key, |conn| {
+                Box::pin(async move {
+                    conn.last_active = Instant::now() - std::time::Duration::from_secs(30);
+                    Ok((
+                        conn.acp_session_id.clone().unwrap(),
+                        conn.child_pgid().unwrap(),
+                    ))
+                })
+            })
+            .await
+            .unwrap();
+
+        let pool_hib = Arc::clone(&pool);
+        let hib_task = tokio::spawn(async move { pool_hib.hibernate_idle_sessions().await });
+
+        // Wait until the old process has received SIGTERM and is mid-grace holding its lockfile.
+        let sigterm_marker = dir.path().join("sigterm_seen");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while !sigterm_marker.exists() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "timed out waiting for slow agent to receive SIGTERM"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+
+        // While the old process is still exiting, its admission permit must stay held
+        // and the session must be tracked in `hibernating`.
+        assert_eq!(
+            pool.admission.available_permits(),
+            0,
+            "admission permit must stay held until old process exits"
+        );
+        assert!(
+            pool.state.read().await.hibernating.contains_key(key),
+            "hibernating transition must stay active until teardown completes"
+        );
+
+        // Immediately resume while the old process is still holding the lockfile:
+        // `acquire_session` must wait for teardown, preserve the same SID, and avoid reset.
+        let resumed_guard = pool.acquire_session(key, None, &[], None).await.unwrap();
+        assert!(!resumed_guard.is_fresh());
+        assert_eq!(hib_task.await.unwrap(), 1);
+
+        let (resumed_sid, resumed_pgid, was_reset) = pool
+            .with_leased_connection(&resumed_guard, |conn| {
+                Box::pin(async move {
+                    Ok((
+                        conn.acp_session_id.clone().unwrap(),
+                        conn.child_pgid().unwrap(),
+                        conn.session_reset,
+                    ))
+                })
+            })
+            .await
+            .unwrap();
+        drop(resumed_guard);
+
+        assert_eq!(resumed_sid, original_sid, "same_sid must be true");
+        assert!(!was_reset, "session_reset must be false");
+        assert_ne!(resumed_pgid, original_pgid);
+
+        let second = mock_prompt(&pool, key, "two").await;
+        assert_eq!(second["history"], serde_json::json!(["one", "two"]));
+
+        pool.shutdown().await;
+    }
+
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn hibernated_transient_load_failure_preserves_sid_and_session_lost_falls_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let pool = test_pool_with_custom_agent(&dir, SLOW_SIGTERM_LOCK_AGENT, 2, 60, Some(5));
+        let key = "acp:transient_resume";
+
+        pool.get_or_create(key, None, &[], None).await.unwrap();
+        let _ = mock_prompt(&pool, key, "one").await;
+        let original_sid = pool
+            .with_connection(key, |conn| {
+                Box::pin(async move {
+                    conn.last_active = Instant::now() - std::time::Duration::from_secs(30);
+                    Ok(conn.acp_session_id.clone().unwrap())
+                })
+            })
+            .await
+            .unwrap();
+
+        assert_eq!(pool.hibernate_idle_sessions().await, 1);
+
+        // Transient non-session_lost error: must fail and preserve the saved SID rather than
+        // silently falling back to `session/new`.
+        let transient_marker = dir.path().join("transient_fail");
+        std::fs::write(&transient_marker, "1").unwrap();
+        let err = pool
+            .acquire_session(key, None, &[], None)
+            .await
+            .err()
+            .expect("transient load failure must propagate error");
+        assert!(
+            matches!(err, super::SessionStartError::Request(_)),
+            "expected ACP request error, got {err:?}"
+        );
+        {
+            let state = pool.state.read().await;
+            assert!(!state.active.contains_key(key));
+            assert_eq!(state.suspended.get(key), Some(&original_sid));
+            assert_eq!(state.persisted.get(key), Some(&original_sid));
+            assert!(state.hibernated.contains(key));
+        }
+
+        // Once transient failure clears, resume succeeds with the original SID intact.
+        std::fs::remove_file(&transient_marker).unwrap();
+        let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
+        let (resumed_sid, was_reset) = pool
+            .with_leased_connection(&guard, |conn| {
+                Box::pin(async move {
+                    conn.last_active = Instant::now() - std::time::Duration::from_secs(30);
+                    Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset))
+                })
+            })
+            .await
+            .unwrap();
+        drop(guard);
+        assert_eq!(resumed_sid, original_sid);
+        assert!(!was_reset);
+
+        let second = mock_prompt(&pool, key, "two").await;
+        assert_eq!(second["history"], serde_json::json!(["one", "two"]));
+
+        // Hibernate again, then simulate agent confirming the session no longer exists (-32002).
+        pool.with_connection(key, |conn| {
+            Box::pin(async move {
+                conn.last_active = Instant::now() - std::time::Duration::from_secs(30);
+                Ok(())
+            })
+        })
+        .await
+        .unwrap();
+        assert_eq!(pool.hibernate_idle_sessions().await, 1);
+
+        std::fs::write(dir.path().join("session_gone"), "1").unwrap();
+        let fallback_guard = pool.acquire_session(key, None, &[], None).await.unwrap();
+        let (fallback_sid, fallback_reset) = pool
+            .with_leased_connection(&fallback_guard, |conn| {
+                Box::pin(
+                    async move { Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset)) },
+                )
+            })
+            .await
+            .unwrap();
+        drop(fallback_guard);
+        assert_ne!(fallback_sid, original_sid);
+        assert!(fallback_reset);
+
+        pool.shutdown().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn acquire_session_guard_prevents_reaper_and_hibernation_until_prompt_runs() {
+        let dir = tempfile::tempdir().unwrap();
+        let pool = test_pool_with_mock_agent(&dir, 2, Some(5), None, true);
+        let key = "acp:leased_handoff";
+
+        pool.get_or_create(key, None, &[], None).await.unwrap();
+        pool.with_connection(key, |conn| {
+            Box::pin(async move {
+                conn.last_active = Instant::now() - std::time::Duration::from_secs(60);
+                Ok(())
+            })
+        })
+        .await
+        .unwrap();
+
+        // Acquire a protected lease as the dispatcher does right before running a prompt.
+        let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
+        assert!(!guard.is_fresh());
+
+        // Even if the connection appears aged past every cutoff while the guard is held,
+        // none of the reapers may evict it before `with_leased_connection` runs.
+        pool.with_leased_connection(&guard, |conn| {
+            Box::pin(async move {
+                conn.last_active = Instant::now() - std::time::Duration::from_secs(60);
+                Ok(())
+            })
+        })
+        .await
+        .unwrap();
+
+        assert_eq!(pool.hibernate_idle_sessions().await, 0);
+        pool.cleanup_idle(0).await;
+        assert!(!pool.reclaim_idle_session(0).await);
+
+        let sid = pool
+            .with_leased_connection(&guard, |conn| {
+                Box::pin(async move { Ok(conn.acp_session_id.clone()) })
+            })
+            .await
+            .expect("leased connection must remain available without 'no connection for thread'");
+        assert!(sid.is_some());
+
+        // Once the lease drops, the aged idle session can be hibernated normally.
+        drop(guard);
+        assert_eq!(pool.hibernate_idle_sessions().await, 1);
+
+        pool.shutdown().await;
+    }
+
+    #[test]
+    fn hibernation_fence_aborts_on_reader_activity_and_rejects_post_cutover_frames() {
+        use crate::acp::protocol::JsonRpcMessage;
+
+        let relay_grace = std::time::Duration::from_secs(AGENT_RELAY_GRACE_SECS);
+        let activity = SessionActivity::new();
+        activity.execution.initialized();
+        let seq = activity.activity_seq();
+
+        let autonomous_update = JsonRpcMessage {
+            id: None,
+            method: Some("session/update".into()),
+            params: Some(serde_json::json!({
+                "update": { "sessionUpdate": "agent_message_chunk" }
+            })),
+            result: None,
+            error: None,
+        };
+        assert!(activity.note_reader_message(&autonomous_update));
+        assert!(
+            !activity.try_begin_hibernation(seq, relay_grace),
+            "hibernation must abort when reader activity arrived after snapshot"
+        );
+        assert!(activity.autonomous_activity_age().is_some());
+
+        // Fresh idle activity with no intervening frames succeeds at cutover and fences
+        // out any subsequent reader frame cleanly.
+        let idle_activity = SessionActivity::new();
+        idle_activity.execution.initialized();
+        let idle_seq = idle_activity.activity_seq();
+        assert!(idle_activity.try_begin_hibernation(idle_seq, relay_grace));
+        assert!(
+            !idle_activity.note_reader_message(&autonomous_update),
+            "reader loop must observe hibernation cutover and stop processing frames"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn pending_approval_protects_session_past_short_hibernate_and_hung_thresholds() {
+        use crate::acp::protocol::JsonRpcMessage;
+
+        let dir = tempfile::tempdir().unwrap();
+        // Configure both hung and hibernation windows to 1s (far shorter than approval relay timeout).
+        let pool = test_pool_with_custom_agent(&dir, MOCK_HIBERNATE_AGENT, 2, 1, Some(1));
+        let key = "acp:pending_approval";
+
+        pool.get_or_create(key, None, &[], None).await.unwrap();
+        let activity = pool
+            .with_connection(key, |conn| {
+                Box::pin(async move {
+                    conn.last_active = Instant::now() - std::time::Duration::from_secs(120);
+                    Ok(conn.activity_handle())
+                })
+            })
+            .await
+            .unwrap();
+
+        let permission_req = JsonRpcMessage {
+            id: Some(serde_json::json!(77)),
+            method: Some("session/request_permission".into()),
+            params: Some(serde_json::json!({"sessionId": "sess_x", "options": []})),
+            result: None,
+            error: None,
+        };
+        assert!(activity.note_reader_message(&permission_req));
+        activity.begin_agent_permission_wait();
+
+        // Wait past both 1s hung_threshold_secs and 1s idle_hibernate_secs.
+        tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
+
+        assert!(activity.has_pending_approval());
+        assert_eq!(
+            pool.hibernate_idle_sessions().await,
+            0,
+            "open pending approval must never be hibernated"
+        );
+        pool.cleanup_idle(0).await;
+        assert!(
+            pool.state.read().await.active.contains_key(key),
+            "open pending approval must remain active through cleanup_idle"
+        );
+
+        // Resolving the approval refreshes effective idle time so the session is not
+        // reaped immediately on the very next sweep.
+        activity.end_agent_permission_wait();
+        assert!(!activity.has_pending_approval());
+        assert_eq!(
+            pool.hibernate_idle_sessions().await,
+            0,
+            "approval resolution must refresh effective idle time"
+        );
+
+        pool.shutdown().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn cleanup_idle_and_shutdown_release_state_before_dropping_connections() {
+        let dir = tempfile::tempdir().unwrap();
+        let pool = test_pool_with_mock_agent(&dir, 4, None, None, true);
+
+        for key in ["acp:drop_cleanup", "acp:drop_shutdown"] {
+            pool.get_or_create(key, None, &[], None).await.unwrap();
+        }
+        let cleanup_conn = pool
+            .state
+            .read()
+            .await
+            .active
+            .get("acp:drop_cleanup")
+            .cloned()
+            .unwrap();
+        {
+            let mut conn = cleanup_conn.lock().await;
+            conn.last_active = Instant::now() - std::time::Duration::from_secs(120);
+        }
+
+        // Verify `apply_hung_eviction` hands the removed Arc back instead of dropping it
+        // inside `state.write()`.
+        let mut isolated_state = empty_pool_state();
+        isolated_state
+            .active
+            .insert("acp:hung_check".into(), Arc::clone(&cleanup_conn));
+        let count_before = Arc::strong_count(&cleanup_conn);
+        let removed =
+            super::apply_hung_eviction(&mut isolated_state, "acp:hung_check", &cleanup_conn)
+                .expect("exact handle must be returned for off-lock drop");
+        assert_eq!(
+            Arc::strong_count(&cleanup_conn),
+            count_before,
+            "apply_hung_eviction must not drop the removed Arc while state is held"
+        );
+        drop(removed);
+        drop(cleanup_conn);
+
+        pool.cleanup_idle(60).await;
+        assert!(
+            !pool
+                .state
+                .read()
+                .await
+                .active
+                .contains_key("acp:drop_cleanup"),
+            "idle connection must be removed by cleanup_idle"
+        );
+        assert!(
+            pool.state
+                .read()
+                .await
+                .active
+                .contains_key("acp:drop_shutdown"),
+            "fresh connection must remain active until shutdown"
+        );
+
+        pool.shutdown().await;
+        assert!(pool.state.read().await.active.is_empty());
+        assert!(pool.state.read().await.hibernating.is_empty());
     }
 }

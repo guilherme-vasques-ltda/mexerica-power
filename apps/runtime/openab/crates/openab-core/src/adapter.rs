@@ -799,14 +799,21 @@ impl AdapterRouter {
                 .unwrap_or(&ctx.thread_channel.channel_id)
         );
 
-        if let Err(e) = self.pool.get_or_create(&thread_key, None, &[], None).await {
-            let msg = format_user_error(&e);
-            let _ = adapter
-                .send_message(&ctx.thread_channel, &format!("⚠️ {msg}"))
-                .await;
-            error!("pool error: {e}");
-            return Err(e.into());
-        }
+        let session_guard = match self
+            .pool
+            .acquire_session(&thread_key, None, &[], None)
+            .await
+        {
+            Ok(guard) => guard,
+            Err(e) => {
+                let msg = format_user_error(&e);
+                let _ = adapter
+                    .send_message(&ctx.thread_channel, &format!("⚠️ {msg}"))
+                    .await;
+                error!("pool error: {e}");
+                return Err(e.into());
+            }
+        };
 
         // In assistant-status mode (e.g. Slack assistant_mode), status is conveyed
         // via assistant.threads.setStatus, so the emoji-reaction lifecycle is skipped
@@ -825,15 +832,20 @@ impl AdapterRouter {
         }
 
         let result = self
-            .stream_prompt(
+            .stream_prompt_blocks_with_guard(
                 adapter,
                 &thread_key,
                 content_blocks,
                 &ctx.thread_channel,
                 reactions.clone(),
                 ctx.other_bot_present,
+                // handle_message path (e.g. cron) is never Slack assistant-mode native
+                // streaming, so no per-turn recipient — degrades to post+edit if it were.
+                None,
+                Some(&session_guard),
             )
             .await;
+        drop(session_guard);
 
         if !assistant_status {
             match &result {
@@ -864,29 +876,6 @@ impl AdapterRouter {
         result
     }
 
-    async fn stream_prompt(
-        &self,
-        adapter: &Arc<dyn ChatAdapter>,
-        thread_key: &str,
-        content_blocks: Vec<ContentBlock>,
-        thread_channel: &ChannelRef,
-        reactions: Arc<StatusReactionController>,
-        other_bot_present: bool,
-    ) -> Result<()> {
-        self.stream_prompt_blocks(
-            adapter,
-            thread_key,
-            content_blocks,
-            thread_channel,
-            reactions,
-            other_bot_present,
-            // handle_message path (e.g. cron) is never Slack assistant-mode native
-            // streaming, so no per-turn recipient — degrades to post+edit if it were.
-            None,
-        )
-        .await
-    }
-
     /// Drive one ACP turn with the given pre-packed ContentBlocks.
     /// Called by both `handle_message` (per-message mode) and `dispatch::dispatch_batch`
     /// (batched mode).
@@ -901,6 +890,35 @@ impl AdapterRouter {
         other_bot_present: bool,
         recipient: Option<(String, String)>,
     ) -> Result<()> {
+        self.stream_prompt_blocks_with_guard(
+            adapter,
+            thread_key,
+            content_blocks,
+            thread_channel,
+            reactions,
+            other_bot_present,
+            recipient,
+            None,
+        )
+        .await
+    }
+
+    /// Drive one ACP turn using an optional [`crate::acp::pool::SessionGuard`]
+    /// acquired by the caller so background idle cleanup or proactive
+    /// hibernation cannot evict the connection between `acquire_session` and
+    /// `session_prompt`.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn stream_prompt_blocks_with_guard(
+        &self,
+        adapter: &Arc<dyn ChatAdapter>,
+        thread_key: &str,
+        content_blocks: Vec<ContentBlock>,
+        thread_channel: &ChannelRef,
+        reactions: Arc<StatusReactionController>,
+        other_bot_present: bool,
+        recipient: Option<(String, String)>,
+        session_guard: Option<&crate::acp::pool::SessionGuard>,
+    ) -> Result<()> {
         let result = self
             .run_prompt(
                 adapter,
@@ -910,6 +928,7 @@ impl AdapterRouter {
                 reactions.clone(),
                 other_bot_present,
                 recipient.clone(),
+                session_guard,
                 true,
             )
             .await;
@@ -920,7 +939,10 @@ impl AdapterRouter {
         // connection is restored (session/load, or a new session where that is gone too)
         // and run the prompt once more; a second loss fails the turn as usual.
         self.pool.suspend_session(thread_key).await;
-        self.pool.get_or_create(thread_key, None, &[], None).await?;
+        let retry_guard = self
+            .pool
+            .acquire_session(thread_key, None, &[], None)
+            .await?;
         self.run_prompt(
             adapter,
             thread_key,
@@ -929,6 +951,7 @@ impl AdapterRouter {
             reactions,
             other_bot_present,
             recipient,
+            Some(&retry_guard),
             false,
         )
         .await
@@ -944,6 +967,7 @@ impl AdapterRouter {
         reactions: Arc<StatusReactionController>,
         other_bot_present: bool,
         recipient: Option<(String, String)>,
+        session_guard: Option<&crate::acp::pool::SessionGuard>,
         retry_lost_session: bool,
     ) -> Result<()> {
         let adapter = adapter.clone();
@@ -996,14 +1020,15 @@ impl AdapterRouter {
         let (idle_tx, mut idle_rx) = tokio::sync::mpsc::channel(ACP_NOTIFICATION_CAPACITY);
         let idle_adapter = adapter.clone();
         let idle_channel = thread_channel.clone();
-        let instructions_update = self.pool.take_instructions_update(thread_key).await;
-        let result = self.pool
-            .with_connection(thread_key, |conn| {
+        let pool = Arc::clone(&self.pool);
+        let owned_thread_key = thread_key.to_string();
+        let result = self
+            .pool
+            .with_optional_leased_connection(thread_key, session_guard, |conn| {
                 let content_blocks = content_blocks.clone();
-                let instructions_update = instructions_update.clone();
                 // Redacted out here, not in the async block: `with_connection` returns a future
                 // that outlives any borrow of `thread_key`, so it may only capture owned values.
-                let redacted_thread_key = crate::redact::redact_session_ids(thread_key);
+                let redacted_thread_key = crate::redact::redact_session_ids(&owned_thread_key);
                 Box::pin(async move {
                     let reset = conn.session_reset;
                     conn.session_reset = false;
@@ -1015,9 +1040,24 @@ impl AdapterRouter {
                         .acp_session_id
                         .clone()
                         .ok_or_else(|| anyhow::anyhow!("no session"))?;
-                    let (mut rx, request_id) = conn
-                        .session_prompt(content_blocks, instructions_update)
-                        .await?;
+                    // Consume `instructionsUpdate` only after locking the protected
+                    // connection and confirming the session is ready; restore it on
+                    // failure so a pre-delivery error never loses standing instructions.
+                    let instructions_update =
+                        pool.take_instructions_update(&owned_thread_key).await;
+                    let (mut rx, request_id) = match conn
+                        .session_prompt(content_blocks, instructions_update.clone())
+                        .await
+                    {
+                        Ok(pair) => pair,
+                        Err(e) => {
+                            if let Some(update) = instructions_update {
+                                pool.restore_instructions_update(&owned_thread_key, update)
+                                    .await;
+                            }
+                            return Err(e);
+                        }
+                    };
                     // The settings the session reported when it opened (or last changed) go
                     // up with every turn, so a client shows what this session runs while
                     // the turn is still going, not only once it ends (#3789).
@@ -1312,6 +1352,9 @@ impl AdapterRouter {
                         let awaiting_permission =
                             is_permission_for_session(&notification, &prompt_session_id);
                         if permission_request && !awaiting_permission {
+                            if notification.id.is_some() {
+                                prompt_activity.clear_pending_approval();
+                            }
                             warn!(
                                 "ignoring permission request not scoped to the active session"
                             );
@@ -1556,6 +1599,10 @@ impl AdapterRouter {
                         && placeholder_msg.is_none()
                         && native_msg.is_none()
                     {
+                        if let Some(update) = instructions_update {
+                            pool.restore_instructions_update(&owned_thread_key, update)
+                                .await;
+                        }
                         conn.prompt_done(None).await;
                         return Err(SessionGone.into());
                     }
@@ -1598,6 +1645,9 @@ impl AdapterRouter {
                                     &idle_activity,
                                 );
                                 if permission_route == IdlePermissionRoute::Reject {
+                                    if notification.id.is_some() {
+                                        idle_activity.clear_pending_approval();
+                                    }
                                     warn!(
                                         "ignoring idle permission request not scoped to the session"
                                     );
@@ -3428,5 +3478,124 @@ mod directive_tests {
         };
         let result = classify_empty_turn(None, &tr);
         assert_eq!(result, "_(no response)_");
+    }
+
+    #[tokio::test]
+    async fn instructions_update_is_not_lost_when_prompt_fails_before_locking_connection() {
+        use crate::acp::ContentBlock;
+        use crate::acp::SessionPool;
+        use crate::adapter::{AdapterRouter, ChannelRef, ChatAdapter, MessageRef};
+        use crate::config::ReactionsConfig;
+        use crate::markdown::TableMode;
+        use crate::reactions::StatusReactionController;
+        use anyhow::Result;
+        use async_trait::async_trait;
+        use std::sync::Arc;
+
+        struct NoopAdapter;
+
+        #[async_trait]
+        impl ChatAdapter for NoopAdapter {
+            fn platform(&self) -> &'static str {
+                "acp"
+            }
+            fn message_limit(&self) -> usize {
+                4000
+            }
+            async fn send_message(&self, ch: &ChannelRef, _: &str) -> Result<MessageRef> {
+                Ok(MessageRef {
+                    message_id: "m1".into(),
+                    channel: ch.clone(),
+                })
+            }
+            async fn create_thread(
+                &self,
+                ch: &ChannelRef,
+                _: &MessageRef,
+                _: &str,
+            ) -> Result<ChannelRef> {
+                Ok(ch.clone())
+            }
+            async fn add_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
+                Ok(())
+            }
+            async fn remove_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
+                Ok(())
+            }
+            fn use_streaming(&self, _other_bot_present: bool) -> bool {
+                false
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let config = crate::config::AgentConfig {
+            working_dir: dir.path().to_string_lossy().into_owned(),
+            ..Default::default()
+        };
+        let pool = Arc::new(SessionPool::new(
+            config,
+            2,
+            60,
+            std::collections::HashMap::new(),
+        ));
+        let key = "acp:missing_conn_instructions";
+        pool.restore_instructions_update(key, "updated standing instructions".into())
+            .await;
+        // Restoring an older update must never overwrite a newer one already present.
+        pool.restore_instructions_update(key, "stale older instructions".into())
+            .await;
+
+        let router = AdapterRouter::new(
+            Arc::clone(&pool),
+            ReactionsConfig::default(),
+            TableMode::Off,
+            60,
+            10,
+            std::collections::HashMap::new(),
+            dir.path().to_path_buf(),
+        );
+        let adapter: Arc<dyn ChatAdapter> = Arc::new(NoopAdapter);
+        let channel = ChannelRef {
+            platform: "acp".into(),
+            channel_id: "missing_conn_instructions".into(),
+            thread_id: None,
+            parent_id: None,
+            origin_event_id: None,
+        };
+        let reactions = Arc::new(StatusReactionController::new(
+            false,
+            Arc::clone(&adapter),
+            MessageRef {
+                message_id: "trigger".into(),
+                channel: channel.clone(),
+            },
+            crate::config::ReactionEmojis::default(),
+            crate::config::ReactionTiming::default(),
+        ));
+
+        let err = router
+            .stream_prompt_blocks(
+                &adapter,
+                key,
+                vec![ContentBlock::Text {
+                    text: "hello".into(),
+                }],
+                &channel,
+                reactions,
+                false,
+                None,
+            )
+            .await
+            .expect_err("prompt without active connection must fail");
+        assert!(
+            err.to_string().contains("no connection for thread"),
+            "unexpected error: {err}"
+        );
+
+        assert_eq!(
+            pool.take_instructions_update(key).await.as_deref(),
+            Some("updated standing instructions"),
+            "instructionsUpdate must remain queued when prompt fails before acquiring connection"
+        );
     }
 }

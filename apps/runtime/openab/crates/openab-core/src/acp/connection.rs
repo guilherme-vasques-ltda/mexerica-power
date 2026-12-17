@@ -7,7 +7,7 @@ use crate::acp::protocol::{
 use anyhow::{anyhow, Result};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin};
@@ -142,12 +142,27 @@ impl ContentBlock {
     }
 }
 
+#[derive(Default)]
+struct HibernationFence {
+    activity_seq: u64,
+    hibernating: bool,
+    pending_approvals: usize,
+}
+
 /// Lock-free view of session activity, readable without the connection mutex.
 pub struct SessionActivity {
     pub execution: super::session_state::SessionState,
     connection_ended: AtomicBool,
     /// Milliseconds since process boot (monotonic) of the last observed activity.
     last_active_ms: AtomicU64,
+    /// Milliseconds since process boot (monotonic) of the last autonomous reader
+    /// update or permission resolution since the most recent client prompt, or 0.
+    autonomous_activity_ms: AtomicU64,
+    /// Active RAII `SessionGuard` leases pinning this session between
+    /// `acquire_session` and prompt execution.
+    active_leases: AtomicUsize,
+    /// Serializes reader-loop activity arrival against proactive hibernation start.
+    fence: std::sync::Mutex<HibernationFence>,
     /// True while a prompt turn is in flight (mutex likely held).
     prompt_in_flight: AtomicBool,
     /// Milliseconds since process boot when a client prompt began waiting on a
@@ -286,6 +301,9 @@ impl SessionActivity {
             execution: Default::default(),
             connection_ended: AtomicBool::new(false),
             last_active_ms: AtomicU64::new(Self::now_ms()),
+            autonomous_activity_ms: AtomicU64::new(0),
+            active_leases: AtomicUsize::new(0),
+            fence: std::sync::Mutex::new(HibernationFence::default()),
             prompt_in_flight: AtomicBool::new(false),
             prompt_permission_wait_ms: AtomicU64::new(0),
             agent_relay_ms: AtomicU64::new(0),
@@ -359,6 +377,8 @@ impl SessionActivity {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .clear();
+            let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+            fence.activity_seq = fence.activity_seq.wrapping_add(1);
         }
         self.prompt_in_flight.store(in_flight, Ordering::Release);
         self.execution
@@ -384,6 +404,8 @@ impl SessionActivity {
     }
 
     pub fn begin_prompt_permission_wait(&self) {
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.activity_seq = fence.activity_seq.wrapping_add(1);
         let _ = self.prompt_permission_wait_ms.compare_exchange(
             0,
             Self::now_ms().max(1),
@@ -394,6 +416,12 @@ impl SessionActivity {
 
     pub fn end_prompt_permission_wait(&self) {
         self.prompt_permission_wait_ms.store(0, Ordering::Release);
+        let now = Self::now_ms().max(1);
+        self.last_active_ms.store(now, Ordering::Release);
+        self.autonomous_activity_ms.store(now, Ordering::Release);
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.pending_approvals = fence.pending_approvals.saturating_sub(1);
+        fence.activity_seq = fence.activity_seq.wrapping_add(1);
     }
 
     pub fn prompt_permission_wait_age(&self) -> Option<std::time::Duration> {
@@ -410,8 +438,11 @@ impl SessionActivity {
     /// millisecond would otherwise stamp itself as never having run and hand
     /// the session straight back to the eviction scan.
     pub fn mark_agent_relay(&self) {
-        self.agent_relay_ms
-            .store(Self::now_ms().max(1), Ordering::Release);
+        let now = Self::now_ms().max(1);
+        self.agent_relay_ms.store(now, Ordering::Release);
+        self.autonomous_activity_ms.store(now, Ordering::Release);
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.activity_seq = fence.activity_seq.wrapping_add(1);
     }
 
     /// Elapsed time since the relay last forwarded an update, or `None` when it
@@ -426,6 +457,8 @@ impl SessionActivity {
     /// permission decision. Idempotent: a re-entry keeps the original start, so
     /// the age readers see is the age of the wait, not of the last call.
     pub fn begin_agent_permission_wait(&self) {
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.activity_seq = fence.activity_seq.wrapping_add(1);
         let _ = self.agent_permission_wait_ms.compare_exchange(
             0,
             Self::now_ms().max(1),
@@ -436,7 +469,145 @@ impl SessionActivity {
 
     /// Record that the decision arrived (or the request failed): no wait is open.
     pub fn end_agent_permission_wait(&self) {
-        self.agent_permission_wait_ms.store(0, Ordering::Release);
+        let now = Self::now_ms().max(1);
+        self.last_active_ms.store(now, Ordering::Release);
+        self.autonomous_activity_ms.store(now, Ordering::Release);
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.pending_approvals = fence.pending_approvals.saturating_sub(1);
+        fence.activity_seq = fence.activity_seq.wrapping_add(1);
+        if fence.pending_approvals == 0 {
+            self.agent_permission_wait_ms.store(0, Ordering::Release);
+        }
+    }
+
+    /// Clear a permission request that was ignored or rejected before awaiting
+    /// human approval (for example, a session-id mismatch).
+    pub(crate) fn clear_pending_approval(&self) {
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.pending_approvals = fence.pending_approvals.saturating_sub(1);
+        if fence.pending_approvals == 0 {
+            if self.in_flight() {
+                self.prompt_permission_wait_ms.store(0, Ordering::Release);
+            } else {
+                self.agent_permission_wait_ms.store(0, Ordering::Release);
+            }
+        }
+    }
+
+    /// Whether any permission/approval request is currently open (prompt-scoped,
+    /// agent-initiated, or just received by the reader loop before relay pickup).
+    pub fn has_pending_approval(&self) -> bool {
+        let pending = self
+            .fence
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .pending_approvals;
+        pending > 0
+            || self.prompt_permission_wait_age().is_some()
+            || self.agent_permission_wait_age().is_some()
+    }
+
+    /// Elapsed time since the last autonomous update or permission resolution
+    /// after the most recent client prompt, or `None` if none has occurred.
+    pub fn autonomous_activity_age(&self) -> Option<std::time::Duration> {
+        let last = self.autonomous_activity_ms.load(Ordering::Acquire);
+        (last != 0).then(|| std::time::Duration::from_millis(Self::now_ms().saturating_sub(last)))
+    }
+
+    pub(crate) fn clear_autonomous_activity(&self) {
+        self.autonomous_activity_ms.store(0, Ordering::Release);
+    }
+
+    pub(crate) fn acquire_lease(&self) {
+        self.active_leases.fetch_add(1, Ordering::AcqRel);
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.activity_seq = fence.activity_seq.wrapping_add(1);
+    }
+
+    pub(crate) fn release_lease(&self) {
+        let _ = self
+            .active_leases
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+                Some(n.saturating_sub(1))
+            });
+    }
+
+    pub fn has_active_lease(&self) -> bool {
+        self.active_leases.load(Ordering::Acquire) > 0
+    }
+
+    pub(crate) fn activity_seq(&self) -> u64 {
+        self.fence
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .activity_seq
+    }
+
+    /// Record an incoming frame in the ACP reader loop, ordered atomically
+    /// against [`Self::try_begin_hibernation`]. Returns `false` if proactive
+    /// hibernation already claimed the connection before this frame arrived.
+    pub(crate) fn note_reader_message(&self, msg: &JsonRpcMessage) -> bool {
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        if fence.hibernating {
+            return false;
+        }
+        fence.activity_seq = fence.activity_seq.wrapping_add(1);
+        let now = Self::now_ms().max(1);
+        self.last_active_ms.store(now, Ordering::Release);
+        if msg.method.as_deref() == Some("session/request_permission") && msg.id.is_some() {
+            fence.pending_approvals += 1;
+            if self.in_flight() {
+                let _ = self.prompt_permission_wait_ms.compare_exchange(
+                    0,
+                    now,
+                    Ordering::AcqRel,
+                    Ordering::Acquire,
+                );
+            } else {
+                self.agent_relay_ms.store(now, Ordering::Release);
+                self.autonomous_activity_ms.store(now, Ordering::Release);
+                let _ = self.agent_permission_wait_ms.compare_exchange(
+                    0,
+                    now,
+                    Ordering::AcqRel,
+                    Ordering::Acquire,
+                );
+            }
+        } else if msg.method.as_deref() == Some("session/update") && !self.in_flight() {
+            self.agent_relay_ms.store(now, Ordering::Release);
+            self.autonomous_activity_ms.store(now, Ordering::Release);
+        } else if msg.method.is_some() && !self.in_flight() {
+            self.autonomous_activity_ms.store(now, Ordering::Release);
+        }
+        true
+    }
+
+    /// Atomically claim this session for proactive hibernation if and only if
+    /// no reader activity, pending approval, active lease, in-flight turn,
+    /// autonomous relay, or background execution state intervened since
+    /// `expected_seq`.
+    pub(crate) fn try_begin_hibernation(
+        &self,
+        expected_seq: u64,
+        relay_grace: std::time::Duration,
+    ) -> bool {
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        if fence.hibernating
+            || fence.activity_seq != expected_seq
+            || fence.pending_approvals > 0
+            || self.in_flight()
+            || self.prompt_permission_wait_age().is_some()
+            || self.agent_permission_wait_age().is_some()
+            || self.has_active_lease()
+            || self
+                .agent_relay_age()
+                .is_some_and(|age| super::pool::relay_is_streaming(age, relay_grace))
+            || !self.execution.idle_for_reclaim()
+        {
+            return false;
+        }
+        fence.hibernating = true;
+        true
     }
 
     /// How long the open permission wait has lasted, or `None` when the relay
@@ -600,6 +771,9 @@ pub(crate) async fn run_reader_loop_with_state<R>(
             Err(_) => continue,
         };
         if let Some(activity) = &execution {
+            if !activity.note_reader_message(&msg) {
+                break;
+            }
             activity.execution.observe_and_stamp(msg.params.as_mut());
         }
         // Frames carry credentials and tool output; log only their routing.
@@ -867,6 +1041,43 @@ fn group_gone_within(pgid: i32, limit: std::time::Duration) -> bool {
             return false;
         }
         std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}
+
+/// Synchronously SIGTERM → wait → SIGKILL → wait a process group until it exits.
+/// Intended for blocking threads (`tokio::task::spawn_blocking`) during proactive
+/// hibernation so an immediate `session/load` resume never races with a still-exiting
+/// CLI holding its session lock.
+pub(crate) fn kill_process_group_blocking(pgid: i32) {
+    if pgid <= 0 {
+        return;
+    }
+    #[cfg(unix)]
+    {
+        unsafe {
+            libc::kill(-pgid, libc::SIGTERM);
+        }
+        if !group_gone_within(pgid, std::time::Duration::from_millis(1500)) {
+            unsafe {
+                libc::kill(-pgid, libc::SIGKILL);
+            }
+            group_gone_within(pgid, std::time::Duration::from_millis(1500));
+        }
+    }
+    #[cfg(windows)]
+    {
+        kill_process_group(pgid);
+    }
+}
+
+/// Wait on a blocking thread for an already-signalled process group to exit.
+pub(crate) fn wait_process_group_exit(pgid: i32) {
+    if pgid <= 0 {
+        return;
+    }
+    #[cfg(unix)]
+    {
+        group_gone_within(pgid, std::time::Duration::from_millis(3200));
     }
 }
 
@@ -1363,6 +1574,7 @@ impl AcpConnection {
         self.last_active = Instant::now();
         self.activity.touch();
         self.activity.end_prompt_permission_wait();
+        self.activity.clear_autonomous_activity();
         self.activity.set_in_flight(true);
 
         let session_id = self
@@ -1414,6 +1626,7 @@ impl AcpConnection {
         *self.notify_tx.lock().await = idle_subscriber;
         self.activity.touch();
         self.activity.set_in_flight(false);
+        self.activity.clear_autonomous_activity();
         self.last_active = Instant::now();
     }
 
@@ -1513,6 +1726,19 @@ impl AcpConnection {
         // The tree first: on Windows it is found through the agent, which must still be running.
         self.kill_process_group();
         let _ = self._proc.start_kill();
+    }
+
+    /// Synchronously terminate this connection and wait for its child process
+    /// group to exit and be reaped. Call from `tokio::task::spawn_blocking`.
+    pub(crate) fn terminate_blocking(mut self) {
+        self.activity.mark_connection_ended();
+        if let Some(handle) = self._stderr_handle.take() {
+            handle.abort();
+        }
+        if let Some(pgid) = self.child_pgid.take() {
+            kill_process_group_blocking(pgid);
+        }
+        drop(self);
     }
 
     /// Kill the entire process group: SIGTERM → SIGKILL, once per connection.

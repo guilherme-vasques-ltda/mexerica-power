@@ -1,3 +1,4 @@
+//! Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Turn-boundary message batching dispatcher.
 //!
 //! See ADR: docs/adr/turn-boundary-batching.md for full design rationale.
@@ -18,7 +19,7 @@ use async_trait::async_trait;
 use tracing::{debug, error, info, info_span, warn};
 
 use crate::acp::connection::AcpRequestError;
-use crate::acp::pool::SessionStartError;
+use crate::acp::pool::{SessionGuard, SessionStartError};
 use crate::acp::ContentBlock;
 use crate::adapter::{AdapterRouter, ChannelRef, ChatAdapter, MessageRef};
 use crate::config::ReactionsConfig;
@@ -153,6 +154,21 @@ pub trait DispatchTarget: Send + Sync + 'static {
         session_meta: Option<&serde_json::Value>,
     ) -> Result<bool, SessionStartError>;
 
+    /// Ensure the session exists and return an optional RAII [`SessionGuard`]
+    /// pinning the connection until [`Self::stream_prompt_blocks_guarded`]
+    /// locks it. Default delegates to [`Self::ensure_session`] for mock targets.
+    async fn ensure_session_guarded(
+        &self,
+        session_key: &str,
+        working_dir: Option<&str>,
+        mcp_servers: &[serde_json::Value],
+        session_meta: Option<&serde_json::Value>,
+    ) -> Result<(bool, Option<SessionGuard>), SessionStartError> {
+        self.ensure_session(session_key, working_dir, mcp_servers, session_meta)
+            .await
+            .map(|created| (created, None))
+    }
+
     /// Destroy the session for `session_key` (used to rollback on directive failure).
     async fn reset_session(&self, session_key: &str);
 
@@ -171,6 +187,32 @@ pub trait DispatchTarget: Send + Sync + 'static {
         other_bot_present: bool,
         recipient: Option<(String, String)>,
     ) -> Result<()>;
+
+    /// Drive one ACP turn while holding an optional [`SessionGuard`] returned
+    /// by [`Self::ensure_session_guarded`].
+    #[allow(clippy::too_many_arguments)]
+    async fn stream_prompt_blocks_guarded(
+        &self,
+        adapter: &Arc<dyn ChatAdapter>,
+        session_key: &str,
+        content_blocks: Vec<ContentBlock>,
+        thread_channel: &ChannelRef,
+        reactions: Arc<StatusReactionController>,
+        other_bot_present: bool,
+        recipient: Option<(String, String)>,
+        _session_guard: Option<&SessionGuard>,
+    ) -> Result<()> {
+        self.stream_prompt_blocks(
+            adapter,
+            session_key,
+            content_blocks,
+            thread_channel,
+            reactions,
+            other_bot_present,
+            recipient,
+        )
+        .await
+    }
 }
 
 #[async_trait]
@@ -197,6 +239,21 @@ impl DispatchTarget for AdapterRouter {
         self.pool()
             .get_or_create(session_key, working_dir, mcp_servers, session_meta)
             .await
+    }
+
+    async fn ensure_session_guarded(
+        &self,
+        session_key: &str,
+        working_dir: Option<&str>,
+        mcp_servers: &[serde_json::Value],
+        session_meta: Option<&serde_json::Value>,
+    ) -> Result<(bool, Option<SessionGuard>), SessionStartError> {
+        let guard = self
+            .pool()
+            .acquire_session(session_key, working_dir, mcp_servers, session_meta)
+            .await?;
+        let created = guard.is_fresh();
+        Ok((created, Some(guard)))
     }
 
     async fn reset_session(&self, session_key: &str) {
@@ -226,6 +283,31 @@ impl DispatchTarget for AdapterRouter {
             reactions,
             other_bot_present,
             recipient,
+        )
+        .await
+    }
+
+    async fn stream_prompt_blocks_guarded(
+        &self,
+        adapter: &Arc<dyn ChatAdapter>,
+        session_key: &str,
+        content_blocks: Vec<ContentBlock>,
+        thread_channel: &ChannelRef,
+        reactions: Arc<StatusReactionController>,
+        other_bot_present: bool,
+        recipient: Option<(String, String)>,
+        session_guard: Option<&SessionGuard>,
+    ) -> Result<()> {
+        AdapterRouter::stream_prompt_blocks_with_guard(
+            self,
+            adapter,
+            session_key,
+            content_blocks,
+            thread_channel,
+            reactions,
+            other_bot_present,
+            recipient,
+            session_guard,
         )
         .await
     }
@@ -757,10 +839,12 @@ async fn dispatch_batch(
         .rev()
         .find_map(|m| m.session_meta.clone());
 
-    // Ensure session exists. The create_gate mutex inside get_or_create serializes
-    // concurrent callers — only the winner gets created_now == true.
-    let created_now = match target
-        .ensure_session(
+    // Ensure session exists and keep it leased until the prompt locks the
+    // connection so background idle cleanup or proactive hibernation cannot
+    // reap it in the handoff gap. The create_gate mutex inside get_or_restore
+    // serializes concurrent callers — only the winner gets created_now == true.
+    let (created_now, session_guard) = match target
+        .ensure_session_guarded(
             &session_key,
             workspace_override.as_deref(),
             &mcp_servers,
@@ -768,7 +852,7 @@ async fn dispatch_batch(
         )
         .await
     {
-        Ok(created) => created,
+        Ok(acquired) => acquired,
         Err(e) => {
             error!("pool error in dispatch_batch: {e}");
             report_session_failure(adapter, &dispatch_channel, &e).await;
@@ -786,6 +870,7 @@ async fn dispatch_batch(
                 // If workspace resolution failed on a NEW session, rollback and abort.
                 // Reset FIRST to minimize TOCTOU window (擺渡 F1), then rename.
                 if let Some(Err(e)) = ws_resolved {
+                    drop(session_guard);
                     target.reset_session(&session_key).await;
                     // Apply title after reset so the thread is identifiable.
                     if let Some(ref title) = title_to_apply {
@@ -845,7 +930,7 @@ async fn dispatch_batch(
     }
 
     let result = target
-        .stream_prompt_blocks(
+        .stream_prompt_blocks_guarded(
             adapter,
             &session_key,
             content_blocks,
@@ -853,8 +938,10 @@ async fn dispatch_batch(
             reactions.clone(),
             other_bot_present,
             recipient,
+            session_guard.as_ref(),
         )
         .await;
+    drop(session_guard);
 
     // In assistant status mode, all status is conveyed via
     // assistant.threads.setStatus — skip emoji reactions entirely.
