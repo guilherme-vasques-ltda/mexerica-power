@@ -16,6 +16,7 @@ export type ClassifyOptions = {
   deadlineAt?: number
   rules?: readonly PromptAutopilotRule[]
   guidance?: string
+  singlePass?: boolean
 }
 
 export type Classify = (
@@ -87,7 +88,13 @@ export function classifyWithChain(
 
       if (!deps) continue
       try {
-        return await classify(scope, candidate, locale, { ...options, ...deps, guidance })
+        // One model call per wake: the owner's role and rules go in the same single pass.
+        return await classify(scope, candidate, locale, {
+          ...options,
+          ...deps,
+          guidance,
+          singlePass: true,
+        })
       } catch (error) {
         if (!fallsThrough(error)) throw error
         last = error

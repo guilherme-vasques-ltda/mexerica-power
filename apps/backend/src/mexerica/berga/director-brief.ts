@@ -1,6 +1,7 @@
 // The Director's one card in the brief: its last summary, up to five lines. It interrupts only
 // when the wake judged it worth a notice, and quiet hours and focus still hold it back.
 import { DAY } from './brief-policy'
+import { stillVisible } from './director-gate'
 import { readDirector } from './director-store'
 
 import type { BriefScope } from './brief-store'
@@ -55,5 +56,22 @@ export function directorDraft(doc: DirectorDoc | null, now: Date): Draft | null 
   }
 }
 
-export const readDirectorDraft = async (scope: BriefScope, now: Date): Promise<Draft | null> =>
-  directorDraft(await readDirector(scope), now)
+/** The card as the person may see it now: lines for tasks they can no longer open drop out. */
+export async function readDirectorDraft(scope: BriefScope, now: Date): Promise<Draft | null> {
+  const doc = await readDirector(scope)
+  const summary = doc?.summary
+
+  if (!doc || !summary?.lines.length) return null
+  const visible = await stillVisible(
+    scope,
+    summary.lines.map((line) => line.sessionId),
+  )
+
+  return directorDraft(
+    {
+      ...doc,
+      summary: { ...summary, lines: summary.lines.filter((l) => visible.has(l.sessionId)) },
+    },
+    now,
+  )
+}

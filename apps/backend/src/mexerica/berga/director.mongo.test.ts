@@ -191,6 +191,45 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Director mode on MongoDB', () =>
     expect(otherBrief.items.some((item) => item.kind === 'director')).toBe(false)
   })
 
+  test('the card and the log drop a task the person can no longer open', async () => {
+    const now = new Date()
+    const sessionId = randomUUID()
+    const owner = { teamId: team, userId: new ObjectId().toHexString() }
+
+    await agentConversations().insertOne({
+      ...owner,
+      sessionId,
+      title: 'Plano secreto',
+      createdAt: now,
+      lastActiveAt: new Date(now.getTime() - 30 * 60_000),
+      messageCount: 2,
+      metadata: { source: 'app' },
+      participantIds: [scope.userId],
+      taskReport: {
+        id: 'r',
+        status: 'failed',
+        summary: 'x',
+        at: new Date(now.getTime() - 20 * 60_000),
+      },
+    } as never)
+    await ensureDirector(scope, new Date(now.getTime() - 2 * 3_600_000))
+    await completeWake(scope, (await claimDueDirector(now))!, false, 'schedule', wakeDeps(now, []))
+    const card = async () =>
+      (
+        (await (await appFor().request('/berga/brief')).json()) as { items: { kind?: string }[] }
+      ).items.some((item) => item.kind === 'director')
+
+    expect(await card()).toBe(true)
+    await agentConversations().updateOne({ sessionId }, { $set: { participantIds: [] } })
+    expect(await card()).toBe(false)
+    const log = (await (await appFor().request('/berga/director/log')).json()) as {
+      entries: { items: { title?: string; verdict: string; reason: string }[] }[]
+    }
+
+    expect(log.entries[0]?.items).toEqual([{ verdict: 'needs_you', reason: 'failed' }])
+    expect(JSON.stringify(log)).not.toContain('Plano secreto')
+  })
+
   test('lessons: taught, edited with the previous text, removed, isolated per person', async () => {
     const app = appFor()
     const made = (await (

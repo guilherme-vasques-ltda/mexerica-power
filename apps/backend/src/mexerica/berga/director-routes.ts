@@ -1,4 +1,5 @@
 // The Director mode's routes, inside Berga's (same sign-in and private scope rules).
+import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { config } from '@/config'
@@ -18,13 +19,13 @@ import {
   removeDirectorLesson,
   teachDirectorLesson,
 } from './director-lessons'
+import { stillVisible } from './director-gate'
 import { ensureDirector, listDirectorLog } from './director-store'
 
-import type { Scope } from './proposal-store'
-import type { TeamAuthVariables } from '@/middleware/auth'
-import type { Context, Hono } from 'hono'
+import type { Context } from 'hono'
 
-type Env = { Variables: TeamAuthVariables }
+/** Berga's routes run after sign-in, which sets who and which team. */
+type Env = { Variables: { userId: string; teamId: string } }
 
 const record = z.record(z.string(), z.unknown())
 const wake = z
@@ -38,26 +39,35 @@ const wake = z
   .strict()
 const lesson = zv('param', z.object({ id: z.string().uuid() }))
 
-const logView = (entry: Awaited<ReturnType<typeof listDirectorLog>>[number]) => ({
+// A line about a task the person can no longer open keeps its verdict, never its title.
+const logView = (
+  entry: Awaited<ReturnType<typeof listDirectorLog>>[number],
+  visible: Set<string>,
+) => ({
   id: entry._id,
   at: entry.at.toISOString(),
   kind: entry.kind,
   via: entry.via,
   ...(entry.outcome ? { outcome: entry.outcome } : {}),
   looked: entry.looked,
-  items: entry.items,
+  items: entry.items.map((item) =>
+    visible.has(item.sessionId) ? item : { verdict: item.verdict, reason: item.reason },
+  ),
   ...(entry.note ? { note: entry.note } : {}),
 })
 
-export function registerDirectorRoutes(app: Hono<Env>, scope: (c: Context<Env>) => Scope) {
-  if (!config.mexericaBergaAutopilot.directorEnabled) return
+/** Mounted inside Berga's routes, after their sign-in checks. */
+export function createDirectorRoutes() {
+  const app = new Hono<Env>()
+  const scope = (c: Context<Env>) =>
+    normalizeAutopilotScope({ userId: c.get('userId'), teamId: c.get('teamId') })
+
+  if (!config.mexericaBergaAutopilot.directorEnabled) return app
   // The Director is on by default: opening the brief or the tower enrolls the person.
   for (const path of ['/brief', '/tower']) {
     app.use(path, async (c, next) => {
       if (c.req.method === 'GET') {
-        const member = normalizeAutopilotScope({ userId: c.get('userId'), teamId: c.get('teamId') })
-
-        await ensureDirector(member, new Date()).catch((error: unknown) => {
+        await ensureDirector(scope(c), new Date()).catch((error: unknown) => {
           logError('mexerica.berga.director_enroll_failed', error)
         })
       }
@@ -74,9 +84,15 @@ export function registerDirectorRoutes(app: Hono<Env>, scope: (c: Context<Env>) 
   app.post('/director/reset', zv('json', z.object({}).strict()), async (c) =>
     c.json(await resetDirector(scope(c))),
   )
-  app.get('/director/log', async (c) =>
-    c.json({ entries: (await listDirectorLog(scope(c))).map(logView) }),
-  )
+  app.get('/director/log', async (c) => {
+    const entries = await listDirectorLog(scope(c))
+    const visible = await stillVisible(
+      scope(c),
+      entries.flatMap((entry) => entry.items.map((item) => item.sessionId)),
+    )
+
+    return c.json({ entries: entries.map((entry) => logView(entry, visible)) })
+  })
   app.get('/director/lessons', async (c) => c.json(await listDirectorLessons(scope(c))))
   app.post('/director/lessons', zv('json', record), async (c) =>
     c.json(await teachDirectorLesson(scope(c), c.req.valid('json'), 'window')),
@@ -89,6 +105,8 @@ export function registerDirectorRoutes(app: Hono<Env>, scope: (c: Context<Env>) 
   app.delete('/director/lessons/:id', lesson, async (c) =>
     c.json(await removeDirectorLesson(scope(c), c.req.valid('param').id, 'window')),
   )
+
+  return app
 }
 
 export const directorCapabilities = () =>

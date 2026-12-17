@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { AppError } from '@/lib/errors'
 
 import { DEFAULT_PREFERENCES } from './brief-policy'
+import { classifyCandidate } from './autopilot-classifier'
 import { classifyWithChain, modelDeps } from './director-model'
 import { DEFAULT_DIRECTOR_SETTINGS } from './director-policy'
 import { runDirectorWake } from './director-wake'
@@ -173,12 +174,48 @@ describe('Director wake', () => {
 })
 
 describe('Director model chain', () => {
+  test('one model call per decision: role and rules in one pass, a nudge never high', async () => {
+    const prompts: string[] = []
+    const candidate = {
+      sessionId: 'a',
+      taskTitle: 'a',
+      lastHumanMessageId: 'm',
+      idleMinutes: 5,
+      interrupted: false,
+      excerpt: [],
+    }
+    const result = await classifyCandidate(scope, candidate, 'pt-BR', {
+      singlePass: true,
+      guidance: 'Seja breve.',
+      rules: [{ kind: 'boundary', title: 'Releases', instruction: 'Deixe releases para o dono.' }],
+      completeViaGateway: (_s, _sys, user) => {
+        prompts.push(user)
+
+        return Promise.resolve(
+          JSON.stringify({
+            verdict: 'nudge',
+            reasonCode: 'awaiting_confirmation',
+            summary: 'ok',
+            suggestedReply: 'Pode seguir.',
+            confidence: 'high',
+          }),
+        )
+      },
+    })
+
+    expect(prompts).toHaveLength(1)
+    expect(prompts[0]).toContain('<owner_director_role>')
+    expect(prompts[0]).toContain('<owner_operational_rules>')
+    expect(result.confidence).toBe('medium')
+  })
+
   test('falls to the next model only on an engine or quota failure', async () => {
     const tried: string[] = []
     const chain = classifyWithChain(
       [{ engine: 'codex' }, { engine: 'mexerica-ai', model: 'r1' }, { engine: 'berga' }],
       'role',
       (_s, _c, _l, options) => {
+        expect(options.singlePass).toBe(true)
         tried.push(options.resolveRuntime ? 'gateway-only' : 'berga')
         if (options.resolveRuntime)
           return Promise.reject(new AppError(409, 'berga_runtime_unsupported', 'x'))

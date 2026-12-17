@@ -40,17 +40,18 @@ export type DirectorGateDeps = {
 }
 
 /** The tasks the person sees in the control tower: their own and the ones they take part in. */
+const audience = (scope: Scope) => ({
+  teamId: scope.teamId,
+  ...NOT_A_BOT,
+  archivedAt: { $exists: false },
+  [`memberArchivedAt.${scope.userId}`]: { $exists: false },
+  $or: [{ userId: scope.userId }, { participantIds: scope.userId }],
+  'metadata.source': { $ne: 'agent.berga' },
+})
+
 const liveFindVisible = (scope: Scope, since: Date, quietBefore: Date) =>
   agentConversations()
-    .find({
-      teamId: scope.teamId,
-      ...NOT_A_BOT,
-      archivedAt: { $exists: false },
-      [`memberArchivedAt.${scope.userId}`]: { $exists: false },
-      $or: [{ userId: scope.userId }, { participantIds: scope.userId }],
-      'metadata.source': { $ne: 'agent.berga' },
-      lastActiveAt: { $gte: since, $lte: quietBefore },
-    })
+    .find({ ...audience(scope), lastActiveAt: { $gte: since, $lte: quietBefore } })
     .sort({ lastActiveAt: -1 })
     .limit(SCAN_LIMIT)
     .toArray()
@@ -59,6 +60,25 @@ export const defaultDirectorGateDeps: DirectorGateDeps = {
   findVisible: liveFindVisible,
   access: (rows, viewerId) => resolveConversationAccessList(rows, viewerId),
   activeRuns: (rows) => getActiveAgentRunsForSessions(rows),
+}
+
+/**
+ * Which of these tasks the person may still open now. A summary or a log line is read again
+ * through this, so a task they left, lost access to or archived drops out of what they see.
+ */
+export async function stillVisible(
+  scope: Scope,
+  sessionIds: readonly string[],
+): Promise<Set<string>> {
+  if (!sessionIds.length) return new Set()
+  const rows = await agentConversations()
+    .find({ ...audience(scope), sessionId: { $in: [...new Set(sessionIds)] } })
+    .toArray()
+  const access = await resolveConversationAccessList(rows, scope.userId)
+
+  return new Set(
+    rows.filter((row, i) => !isBot(row) && Boolean(access[i])).map((row) => row.sessionId),
+  )
 }
 
 const RANK: Record<DirectorReason, number> = {
