@@ -143,6 +143,7 @@ test('the Desktop only requests a negotiated switch to a ready sibling connectio
     card: 'maritaca',
     kind: 'card',
   } as const
+
   profiles = [
     { ...base, runtimeId },
     { ...base, runtimeId: alternate, instanceId: 'engine-two', card: 'glm' },

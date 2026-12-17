@@ -178,6 +178,7 @@ export function EngineChoice({
     pending.sessionId === bot &&
     pending.runtimeId === id &&
     pending.model === model
+
   return (
     <div className="space-y-2 px-3 pb-3 text-xs">
       <p className="font-medium">

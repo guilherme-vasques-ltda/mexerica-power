@@ -1,7 +1,13 @@
 import { containsProviderKey } from '../compatible-provider-response.ts'
 
 import { readBinding, unavailable } from './bindings.ts'
-import { advertisedProfiles, checked, connectionLabel } from './catalog-profile.ts'
+import {
+  advertisedProfiles,
+  bindConnection,
+  checked,
+  connectionLabel,
+  planConnection,
+} from './catalog-profile.ts'
 import { imageCard } from './image-cards.ts'
 import { engineVersion } from './inventory.ts'
 import { engineProfile, scopeOf, verifiedProgram } from './profile.ts'
@@ -208,64 +214,17 @@ export function selectionCatalog({
       }),
     connect: (setup: EngineSetup, model: string, sourceInstanceId?: string) =>
       run(async (account, rows) => {
-        const { card, value, label, instanceId: replace } = setup
-        const sameCard = rows.filter((row) => row.card === card)
-        const previous = sourceInstanceId
-          ? sameCard.find((row) => row.sourceInstanceId === sourceInstanceId && row.model === model)
-          : card === 'mexerica'
-            ? sameCard.find((row) => row.primary)
-            : sameCard.find((row) => row.instanceId === replace && row.primary)
-        const rotate = replace !== undefined
-
-        if (previous?.primary && sourceInstanceId) throw unavailable()
-        if (
-          rotate &&
-          (!previous || sourceInstanceId || card === 'mexerica' || model !== previous.model)
+        const { previous, profile, rotate } = planConnection(
+          host,
+          rows,
+          setup,
+          model,
+          sourceInstanceId,
         )
-          throw unavailable()
-        if (!previous && rows.length >= 100) throw unavailable()
-        const instanceId = previous?.instanceId ?? host.create().instanceId
-        const number =
-          !sourceInstanceId && card !== 'mexerica'
-            ? Math.max(0, ...sameCard.filter((row) => row.primary).map((row) => row.number ?? 1)) +
-              1
-            : undefined
-        const profile =
-          rotate && previous
-            ? previous
-            : checked({
-                card,
-                label,
-                model,
-                instanceId,
-                kind: card === 'mexerica' ? 'managed' : 'card',
-                sourceInstanceId: sourceInstanceId ?? previous?.sourceInstanceId,
-                primary: previous?.primary ?? (sourceInstanceId ? undefined : true),
-                number,
-              })
+        const { instanceId } = profile
 
         try {
-          if (card === 'mexerica') await host.connectManaged(instanceId, model)
-          else if (sourceInstanceId) await host.connectCard(instanceId, sourceInstanceId, model)
-          else {
-            if (
-              !value?.apiKey ||
-              !value.models.includes(model) ||
-              (value.type !== 'openai-chat' && value.type !== 'anthropic-messages') ||
-              (profile.customLabel && containsProviderKey(profile.customLabel, value.apiKey))
-            )
-              throw unavailable()
-            await host.connect(
-              instanceId,
-              {
-                model,
-                protocol: value.type,
-                baseUrl: value.baseUrl,
-                models: [...new Set(value.models)],
-              },
-              value.apiKey,
-            )
-          }
+          await bindConnection(host, profile, setup.value, sourceInstanceId)
           account.check()
           await host.probe(instanceId)
           const state = rotate
