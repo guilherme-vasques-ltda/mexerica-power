@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   agentConversations,
   getConversationPreviewAttachment,
@@ -72,7 +73,7 @@ export async function attachOpenAbSession(
         session_id: conversationId,
         openab_session_id: stored.openabSessionId,
       })
-      await markConversationWorkLost(conversationId, teamId, 'session_lost')
+      await markConversationWorkLost(conversationId, teamId, 'session_lost', stored.openabSessionId)
     }
 
     return { openabSessionId: stored.openabSessionId, fresh: !alive, defaults, workingDirectory }

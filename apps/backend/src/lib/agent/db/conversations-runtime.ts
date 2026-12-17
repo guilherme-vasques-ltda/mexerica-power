@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { renewPromptCacheTimeAnchor } from '@/mexerica/prompt-cache-time'
+import { clearPromptCacheTimeMemory, withPromptCacheTimeReset } from '@/mexerica/prompt-cache-time'
 
 import { updateConversationSettings } from './settings-history'
 import { agentConversations, liveAttachment } from './shared'
@@ -69,13 +69,22 @@ export async function markConversationWorkLost(
   sessionId: string,
   teamId: string,
   reason: BackgroundWorkLoss,
+  openabSessionId?: string,
 ): Promise<void> {
   const confirmed = { 'claudeCodePreviewWorkLost.reason': { $ne: 'session_lost' } }
-
-  await agentConversations().updateOne(
-    { sessionId, teamId, ...(reason === 'session_lost' ? {} : confirmed) },
-    { $set: { claudeCodePreviewWorkLost: { at: new Date(), reason } } },
+  const sessionGuard =
+    reason === 'session_lost' && openabSessionId
+      ? { 'claudeCodePreview.openabSessionId': openabSessionId }
+      : {}
+  const baseUpdate = { $set: { claudeCodePreviewWorkLost: { at: new Date(), reason } } }
+  const result = await agentConversations().updateOne(
+    { sessionId, teamId, ...(reason === 'session_lost' ? sessionGuard : confirmed) },
+    reason === 'session_lost' ? withPromptCacheTimeReset(baseUpdate) : baseUpdate,
   )
+
+  if (reason === 'session_lost' && result.matchedCount > 0) {
+    clearPromptCacheTimeMemory(sessionId, teamId)
+  }
 }
 
 /** Reads and clears the mark atomically; the reason when this turn owns it. */
@@ -202,11 +211,14 @@ export async function forgetConversationPreviewSession(
 
   const result = await updateConversationSettings(
     { sessionId, teamId, 'claudeCodePreview.openabSessionId': openabSessionId },
-    { $unset: { claudeCodePreview: '' }, ...(pick ? { $set: { initialSessionConfig } } : {}) },
+    withPromptCacheTimeReset({
+      $unset: { claudeCodePreview: '' },
+      ...(pick ? { $set: { initialSessionConfig } } : {}),
+    }),
     { actorId: 'system', via: 'session_lost' },
   )
 
-  if (result.matchedCount > 0) await renewPromptCacheTimeAnchor({ sessionId, teamId })
+  if (result.matchedCount > 0) clearPromptCacheTimeMemory(sessionId, teamId)
 }
 
 /** Settings picked before the conversation's first session exists; that session starts on them. */

@@ -35,11 +35,7 @@ import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-conne
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
-import {
-  EMPTY_PROMPT_CACHE_TIME,
-  resolvePromptCacheTime,
-  withClientTimeUpdate,
-} from '@/mexerica/prompt-cache-time'
+import { EMPTY_PROMPT_CACHE_TIME, resolvePromptCacheTime } from '@/mexerica/prompt-cache-time'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 import { resumedInputs, settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
 
@@ -99,6 +95,8 @@ export function turnPrompt(args: {
   resume: string | null
   inputs: UIMessage[]
   turnContext?: string
+  /** Incremental client date/timezone update when the frozen prefix date changed (normal and resume turns). */
+  clientTimeUpdate?: string
   carried: string
   /** The user's language, named on every turn: a running agent reads its system prompt only once. */
   language?: string
@@ -118,7 +116,14 @@ export function turnPrompt(args: {
 
   return {
     lead: (history) =>
-      [history, ...turn, args.carried, args.language && responseLanguageLine(args.language), header]
+      [
+        history,
+        ...turn,
+        args.clientTimeUpdate,
+        args.carried,
+        args.language && responseLanguageLine(args.language),
+        header,
+      ]
         .filter(Boolean)
         .join('\n\n'),
     text: args.resume ?? (last ? userText(last) : ''),
@@ -370,25 +375,18 @@ export async function preparePreviewTurn(
   const { lead, text } = turnPrompt({
     resume: brandServerText(resumeMessage(args.resume)),
     inputs,
-    turnContext: await withClientTimeUpdate(
-      {
-        teamId,
-        userId: actorUserId,
-        sessionId,
-        provider: args.endpoint.provider,
-        promptCacheTime: { resolved: clientTime },
-      },
-      await withReactionsContext({
-        ...args,
-        turnContext: brandForModel(
-          await withPageContext(args.turnContext, {
-            ...args,
-            coordinationOnly,
-            provider: args.endpoint.provider,
-          }),
-        ),
-      }),
-    ),
+    turnContext: await withReactionsContext({
+      ...args,
+      turnContext: brandForModel(
+        await withPageContext(args.turnContext, {
+          ...args,
+          coordinationOnly,
+          provider: args.endpoint.provider,
+        }),
+      ),
+    }),
+    clientTimeUpdate:
+      args.endpoint.provider === 'mexerica-engine' ? '' : (await clientTime).turnUpdate,
     carried: carried.length > 0 ? renderInjectedUserMessages(carried) : '',
     language,
   })

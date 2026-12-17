@@ -6,8 +6,11 @@ import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bu
 import { ObjectId } from 'mongodb'
 
 import { forgetConversationPreviewSession } from '@/lib/agent/db/conversations-runtime'
+import { attachOpenAbSession } from '@/lib/claude-code-preview/openab-session-attach'
+import { sessionConfigRestoreContext } from '@/lib/claude-code-preview/session-config-restore'
 import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
+import { BERGA_SOURCE } from '@/mexerica/berga/marker'
 import { createAgentRun } from '@/routes/agent/run-registry'
 
 import {
@@ -22,29 +25,53 @@ import {
 
 import type { PromptCacheTimeConversation } from './prompt-cache-time'
 import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { TeamPreviewClient } from '@/lib/claude-code-preview/team-openab-runtime'
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 
 let memory = portabilityDb()
+let failCollection: string | null = null
 
-useDb({ db: () => memory })
+useDb({
+  db: () => ({
+    collection: (name: string) => {
+      const inner = memory.collection(name)
+
+      if (failCollection !== name) return inner
+
+      return {
+        ...inner,
+        findOne: () => Promise.reject(new Error(`${name} read failed`)),
+        updateOne: () => Promise.reject(new Error(`${name} write failed`)),
+      }
+    },
+  }),
+})
 
 const { buildPreviewSystemPrompt } = await import('@/lib/claude-code-preview/preview-prompt')
-const { preparePreviewTurn } = await import('@/routes/agent/chat-preview-prepare')
+const { preparePreviewTurn, turnPrompt } = await import('@/routes/agent/chat-preview-prepare')
 
 const TEAM = new ObjectId().toHexString()
-const USER = new ObjectId().toHexString()
+const OWNER = new ObjectId().toHexString()
+const GUEST = new ObjectId().toHexString()
 // Local America/Sao_Paulo clock across day 1 (20:30, 22:30, 23:55) and day 2 (00:05).
 const PRE_UTC_MIDNIGHT = new Date('2026-12-14T23:30:00Z')
 const POST_UTC_SAME_LOCAL = new Date('2026-12-15T01:30:00Z')
 const BEFORE_LOCAL_MIDNIGHT = new Date('2026-12-15T02:55:00Z')
 const AFTER_LOCAL_MIDNIGHT = new Date('2026-12-15T03:05:00Z')
 
-function seedUserTimeZone(timeZone: string, userId = USER, teamId = TEAM) {
+function seedUserTimeZone(timeZone: string, userId = OWNER, teamId = TEAM) {
   const rows = memory.rows('mexerica_berga_brief_preferences')
   const existing = rows.find((row) => row.teamId === teamId && row.userId === userId)
 
   if (existing) existing.timeZone = timeZone
   else rows.push({ teamId, userId, timeZone })
+}
+
+function clearUserTimeZone(userId = OWNER, teamId = TEAM) {
+  const rows = memory.rows('mexerica_berga_brief_preferences')
+  const index = rows.findIndex((row) => row.teamId === teamId && row.userId === userId)
+
+  if (index >= 0) rows.splice(index, 1)
 }
 
 function seedConversation(
@@ -54,7 +81,7 @@ function seedConversation(
   const doc: AgentConversation & PromptCacheTimeConversation = {
     sessionId,
     teamId: TEAM,
-    userId: USER,
+    userId: OWNER,
     title: 'Cache stability test',
     firstMessage: 'hello',
     messageCount: 1,
@@ -73,10 +100,10 @@ function turnArgs(
   extra: Partial<PreviewChatTurnArgs> = {},
 ): PreviewChatTurnArgs {
   return {
-    run: createAgentRun(USER, sessionId, `stream-${new ObjectId().toHexString()}`),
+    run: createAgentRun(OWNER, sessionId, `stream-${new ObjectId().toHexString()}`),
     sessionId,
     teamId: TEAM,
-    userId: USER,
+    userId: OWNER,
     origin: 'user',
     messages: [{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'What day is today?' }] }],
     firstMessage: 'What day is today?',
@@ -86,13 +113,51 @@ function turnArgs(
   }
 }
 
+function restoredPromptOf(restored: Awaited<ReturnType<typeof sessionConfigRestoreContext>>) {
+  const meta = (restored as { _meta?: { systemPrompt?: { append?: string } } })._meta
+
+  return meta?.systemPrompt?.append ?? ''
+}
+
+const noop = (): void => {
+  return
+}
+
+function fakePreviewClient(overrides: Partial<TeamPreviewClient> = {}): TeamPreviewClient {
+  return {
+    initialize: () => Promise.resolve({}),
+    getSessionExecutionState: () => Promise.resolve({ state: 'dormant' }),
+    closeSession: () => Promise.resolve({}),
+    sessionRequests: () => Promise.resolve({}),
+    getRuntimeExecutionState: () => Promise.resolve({ sessions: [] }),
+    runtimeLogin: () => Promise.resolve({ exitCode: 0 }),
+    cancelRuntimeLogin: () => Promise.resolve({ cancelled: false }),
+    runtimeLoginInput: () => Promise.resolve({ delivered: true }),
+    onRuntimeLoginFrame: () => noop,
+    createSession: () => Promise.resolve({ sessionId: 'oa-new' }),
+    loadSession: () => Promise.resolve({ alive: true }),
+    getSessionConfigOptions: () => Promise.resolve({ configOptions: [] }),
+    setSessionConfigOption: () => Promise.resolve({ configOptions: [] }),
+    prompt: () => Promise.resolve({}),
+    cancel: noop,
+    close: noop,
+    onClosed: () => noop,
+    onRetired: () => noop,
+    onSessionUpdate: () => noop,
+    onSessionPermission: () => noop,
+    ...overrides,
+  }
+}
+
 beforeEach(() => {
   memory = portabilityDb()
+  failCollection = null
   clearPromptCacheTimeMemory()
   seedUserTimeZone('America/Sao_Paulo')
 })
 
 afterEach(() => {
+  failCollection = null
   setSystemTime()
   clearPromptCacheTimeMemory()
 })
@@ -104,37 +169,36 @@ describe('pure prompt-cache-time helpers', () => {
     expect(promptCacheTimeEpoch({ mexericaPromptCacheEpoch: 3 }, 'custom')).toBe('0:0:3:custom')
   })
 
-  test('anchorMatchesSession binds turn-1 anchor to openabSessionId and rejects mismatches', () => {
+  test('anchorMatchesSession matches by epoch and openabSessionId regardless of actor', () => {
     const turn1 = {
       epoch: '0:0:0',
-      userId: USER,
       timeZone: 'America/Sao_Paulo',
       date: '2026-12-14',
     }
 
-    expect(anchorMatchesSession(turn1, { epoch: '0:0:0', userId: USER })).toBe(true)
-    expect(
-      anchorMatchesSession(turn1, { epoch: '0:0:0', userId: USER, openabSessionId: 'oa-1' }),
-    ).toBe(true)
+    expect(anchorMatchesSession(turn1, { epoch: '0:0:0' })).toBe(true)
+    expect(anchorMatchesSession(turn1, { epoch: '0:0:0', openabSessionId: 'oa-1' })).toBe(true)
 
     const bound = { ...turn1, openabSessionId: 'oa-1' }
 
+    expect(anchorMatchesSession(bound, { epoch: '0:0:0', openabSessionId: 'oa-1' })).toBe(true)
+    expect(anchorMatchesSession(bound, { epoch: '0:0:0' })).toBe(false)
+    expect(anchorMatchesSession(bound, { epoch: '0:0:0', openabSessionId: 'oa-2' })).toBe(false)
+    expect(anchorMatchesSession(bound, { epoch: '0:12:0', openabSessionId: 'oa-1' })).toBe(false)
+
+    // Absent initial timezone anchor is valid and matches its epoch.
+    const absent = { epoch: '0:0:0', timeZone: null, date: null }
+
+    expect(anchorMatchesSession(absent, { epoch: '0:0:0' })).toBe(true)
     expect(
-      anchorMatchesSession(bound, { epoch: '0:0:0', userId: USER, openabSessionId: 'oa-1' }),
-    ).toBe(true)
-    expect(anchorMatchesSession(bound, { epoch: '0:0:0', userId: USER })).toBe(false)
-    expect(
-      anchorMatchesSession(bound, { epoch: '0:0:0', userId: USER, openabSessionId: 'oa-2' }),
-    ).toBe(false)
-    expect(
-      anchorMatchesSession(bound, { epoch: '0:12:0', userId: USER, openabSessionId: 'oa-1' }),
-    ).toBe(false)
-    expect(
-      anchorMatchesSession(bound, { epoch: '0:0:0', userId: 'other', openabSessionId: 'oa-1' }),
+      anchorMatchesSession(
+        { epoch: '0:0:0', timeZone: null, date: '2026-12-14' },
+        { epoch: '0:0:0' },
+      ),
     ).toBe(false)
   })
 
-  test('clientTimeUpdateBlock stays empty until the user local date or timezone changes', () => {
+  test('clientTimeUpdateBlock stays empty until local date or timezone changes, including absent initial timezone', () => {
     const anchor = { timeZone: 'America/Sao_Paulo', date: '2026-12-14' }
 
     // Same local calendar day even after UTC midnight.
@@ -149,12 +213,25 @@ describe('pure prompt-cache-time helpers', () => {
     expect(afterMidnight).toContain('<current_date>2026-12-15</current_date>')
     expect(afterMidnight).toContain('was 2026-12-14')
 
-    // Timezone change also updates incrementally without altering the prefix.
     const movedZone = clientTimeUpdateBlock(anchor, 'Asia/Tokyo', BEFORE_LOCAL_MIDNIGHT)
 
     expect(movedZone).toContain('<timezone>Asia/Tokyo</timezone>')
     expect(movedZone).toContain('<current_date>2026-12-15</current_date>')
     expect(movedZone).toContain('America/Sao_Paulo')
+
+    // Session opened without a timezone emits nothing until one is configured, then updates incrementally.
+    const absentAnchor = { timeZone: null, date: null }
+
+    expect(clientTimeUpdateBlock(absentAnchor, null, BEFORE_LOCAL_MIDNIGHT)).toBe('')
+    const configured = clientTimeUpdateBlock(
+      absentAnchor,
+      'America/Sao_Paulo',
+      BEFORE_LOCAL_MIDNIGHT,
+    )
+
+    expect(configured).toContain('<mexerica_client_time_update>')
+    expect(configured).toContain('<timezone>America/Sao_Paulo</timezone>')
+    expect(configured).toContain('<current_date>2026-12-14</current_date>')
   })
 })
 
@@ -167,7 +244,7 @@ describe('buildPreviewSystemPrompt midnight stability', () => {
 
       const before = await buildPreviewSystemPrompt({
         teamId: TEAM,
-        userId: USER,
+        userId: OWNER,
         sessionId,
         locale: 'pt-BR',
         coordinationOnly,
@@ -185,7 +262,7 @@ describe('buildPreviewSystemPrompt midnight stability', () => {
 
       const after = await buildPreviewSystemPrompt({
         teamId: TEAM,
-        userId: USER,
+        userId: OWNER,
         sessionId,
         locale: 'pt-BR',
         coordinationOnly,
@@ -227,6 +304,49 @@ describe('buildPreviewSystemPrompt midnight stability', () => {
     expect(turn3.message).toContain('was 2026-12-14')
   })
 
+  test('resume turns carry the incremental date update after midnight while keeping systemPrompt frozen', async () => {
+    const sessionId = 'resume-after-midnight'
+
+    seedConversation(sessionId)
+
+    // Pure turnPrompt contract: resume omits turnContext but keeps clientTimeUpdate.
+    const pureResume = turnPrompt({
+      resume: 'Carry on',
+      inputs: [],
+      turnContext: 'stale page context',
+      clientTimeUpdate: '<mexerica_client_time_update>\nnew\n</mexerica_client_time_update>',
+      carried: '',
+    })
+
+    expect(pureResume.text).toBe('Carry on')
+    expect(pureResume.lead()).toContain('<mexerica_client_time_update>')
+    expect(pureResume.lead()).not.toContain('stale page context')
+
+    // Turn 1 before midnight anchors day 1.
+    setSystemTime(BEFORE_LOCAL_MIDNIGHT)
+    const initial = await preparePreviewTurn(turnArgs(sessionId), 'req-1')
+    const sameDayResume = await preparePreviewTurn(
+      turnArgs(sessionId, { resume: { reason: 'permission-decision' } }),
+      'req-resume-same-day',
+    )
+
+    expect(sameDayResume.systemPrompt).toBe(initial.systemPrompt)
+    expect(sameDayResume.message).not.toContain('<mexerica_client_time_update>')
+
+    // Approval resume after midnight keeps systemPrompt identical and delivers date update in lead.
+    setSystemTime(AFTER_LOCAL_MIDNIGHT)
+    const afterMidnightResume = await preparePreviewTurn(
+      turnArgs(sessionId, { resume: { reason: 'approval-decision' } }),
+      'req-resume-next-day',
+    )
+
+    expect(afterMidnightResume.systemPrompt).toBe(initial.systemPrompt)
+    expect(afterMidnightResume.text).toContain('command authorization')
+    expect(afterMidnightResume.message).toContain('<mexerica_client_time_update>')
+    expect(afterMidnightResume.message).toContain('<current_date>2026-12-15</current_date>')
+    expect(afterMidnightResume.message).toContain('was 2026-12-14')
+  })
+
   test('mid-session timezone change preserves systemPrompt prefix and updates turn incrementally', async () => {
     const sessionId = 'timezone-change'
 
@@ -234,7 +354,7 @@ describe('buildPreviewSystemPrompt midnight stability', () => {
 
     const before = await buildPreviewSystemPrompt({
       teamId: TEAM,
-      userId: USER,
+      userId: OWNER,
       sessionId,
       locale: 'en',
       promptCacheTime: { now: BEFORE_LOCAL_MIDNIGHT },
@@ -244,7 +364,7 @@ describe('buildPreviewSystemPrompt midnight stability', () => {
 
     const after = await buildPreviewSystemPrompt({
       teamId: TEAM,
-      userId: USER,
+      userId: OWNER,
       sessionId,
       locale: 'en',
       promptCacheTime: { now: BEFORE_LOCAL_MIDNIGHT },
@@ -255,7 +375,7 @@ describe('buildPreviewSystemPrompt midnight stability', () => {
     const turnContext = await withClientTimeUpdate(
       {
         teamId: TEAM,
-        userId: USER,
+        userId: OWNER,
         sessionId,
         promptCacheTime: { now: BEFORE_LOCAL_MIDNIGHT },
       },
@@ -268,21 +388,252 @@ describe('buildPreviewSystemPrompt midnight stability', () => {
   })
 })
 
-describe('new session, compaction epoch, and explicit renewal', () => {
+describe('atomic conditional writes and concurrency', () => {
+  test('multi-replica midnight race adopts the winning persisted anchor without cache split', async () => {
+    const sessionId = 'replica-race'
+    const conversation = seedConversation(sessionId)
+    const unanchoredSnapshot = { ...conversation }
+
+    // Replica A wins at 23:55 (day 1).
+    const replicaA = await resolvePromptCacheTime({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      conversation: unanchoredSnapshot,
+      now: BEFORE_LOCAL_MIDNIGHT,
+    })
+
+    expect(replicaA.anchor?.date).toBe('2026-12-14')
+
+    // Simulate Replica B on another pod (empty local cache) holding the same pre-write snapshot at 00:05 (day 2).
+    clearPromptCacheTimeMemory()
+    const replicaB = await resolvePromptCacheTime({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      conversation: unanchoredSnapshot,
+      now: AFTER_LOCAL_MIDNIGHT,
+    })
+
+    expect(replicaB.anchor?.date).toBe('2026-12-14')
+    expect(replicaB.systemBlock).toBe(replicaA.systemBlock)
+    expect(replicaB.turnUpdate).toContain('<current_date>2026-12-15</current_date>')
+    expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-14')
+  })
+
+  test('a stale pre-compaction or pre-renewal snapshot never overwrites a newer persisted anchor', async () => {
+    const sessionId = 'stale-snapshot'
+    const conversation = seedConversation(sessionId)
+    const stalePreCompactionSnapshot = { ...conversation }
+
+    // Compaction and renewal advance DB and anchor day 2.
+    conversation.compactionMessageCount = 24
+    conversation.mexericaPromptCacheEpoch = 1
+    const fresh = await resolvePromptCacheTime({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      now: AFTER_LOCAL_MIDNIGHT,
+    })
+
+    expect(fresh.anchor?.date).toBe('2026-12-15')
+    expect(fresh.anchor?.epoch).toBe('0:24:1')
+
+    // Delayed replica carrying pre-compaction snapshot loses conditional write and adopts newer anchor.
+    clearPromptCacheTimeMemory()
+    const delayed = await resolvePromptCacheTime({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      conversation: stalePreCompactionSnapshot,
+      now: BEFORE_LOCAL_MIDNIGHT,
+    })
+
+    expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-15')
+    expect(conversation.mexericaPromptCacheTime?.epoch).toBe('0:24:1')
+    expect(delayed.anchor?.date).toBe('2026-12-15')
+    expect(delayed.systemBlock).toBe(fresh.systemBlock)
+  })
+})
+
+describe('sessionConfigRestoreContext and shared sessions', () => {
+  test('restoring a guest-opened shared session as owner preserves the guest anchor and never overwrites it', async () => {
+    const sessionId = 'shared-restore'
+
+    seedUserTimeZone('Europe/London', GUEST)
+    seedUserTimeZone('America/Sao_Paulo', OWNER)
+    const conversation = seedConversation(sessionId, {
+      claudeCodePreview: {
+        openabSessionId: 'oa-shared-1',
+        runtimeUrl: 'wss://runtime.invalid/acp',
+      },
+    })
+
+    // Guest opens the session on day 1 (Europe/London at 23:30 UTC -> day 1).
+    setSystemTime(PRE_UTC_MIDNIGHT)
+    const guestTurn = await preparePreviewTurn(
+      turnArgs(sessionId, { actorUserId: GUEST }),
+      'req-guest',
+    )
+
+    expect(guestTurn.systemPrompt).toContain('<timezone>Europe/London</timezone>')
+    expect(guestTurn.systemPrompt).toContain('<current_date>2026-12-14</current_date>')
+    expect(conversation.mexericaPromptCacheTime).toEqual({
+      epoch: '0:0:0',
+      openabSessionId: 'oa-shared-1',
+      timeZone: 'Europe/London',
+      date: '2026-12-14',
+    })
+
+    // Owner restores model config directly after midnight from another replica.
+    clearPromptCacheTimeMemory()
+    setSystemTime(AFTER_LOCAL_MIDNIGHT)
+    const restored = await sessionConfigRestoreContext(conversation)
+    const restoredPrompt = restoredPromptOf(restored)
+
+    expect(restoredPrompt).toContain('<timezone>Europe/London</timezone>')
+    expect(restoredPrompt).toContain('<current_date>2026-12-14</current_date>')
+    expect(conversation.mexericaPromptCacheTime).toEqual({
+      epoch: '0:0:0',
+      openabSessionId: 'oa-shared-1',
+      timeZone: 'Europe/London',
+      date: '2026-12-14',
+    })
+
+    // Owner's own turn keeps the session prefix identical and gets owner's timezone/date incrementally.
+    const ownerTurn = await preparePreviewTurn(turnArgs(sessionId), 'req-owner')
+
+    expect(ownerTurn.systemPrompt).toContain('<timezone>Europe/London</timezone>')
+    expect(ownerTurn.systemPrompt).toContain('<current_date>2026-12-14</current_date>')
+    expect(ownerTurn.message).toContain('<mexerica_client_time_update>')
+    expect(ownerTurn.message).toContain('<timezone>America/Sao_Paulo</timezone>')
+    expect(ownerTurn.message).toContain('<current_date>2026-12-15</current_date>')
+  })
+
+  test('sessionConfigRestoreContext preserves frozen anchor for owner and coordinationOnly (BERGA) sessions', async () => {
+    for (const coordinationOnly of [false, true]) {
+      const sessionId = `restore-direct-${String(coordinationOnly)}`
+      const conversation = seedConversation(sessionId, {
+        claudeCodePreview: {
+          openabSessionId: `oa-${String(coordinationOnly)}`,
+          runtimeUrl: 'wss://runtime.invalid/acp',
+        },
+        ...(coordinationOnly ? { metadata: { source: BERGA_SOURCE, locale: 'pt-BR' } } : {}),
+      })
+
+      setSystemTime(BEFORE_LOCAL_MIDNIGHT)
+      const beforeRestore = restoredPromptOf(await sessionConfigRestoreContext(conversation))
+
+      expect(beforeRestore).toContain('<current_date>2026-12-14</current_date>')
+
+      clearPromptCacheTimeMemory()
+      setSystemTime(AFTER_LOCAL_MIDNIGHT)
+      const afterRestore = restoredPromptOf(await sessionConfigRestoreContext(conversation))
+
+      expect(afterRestore).toBe(beforeRestore)
+    }
+  })
+})
+
+describe('initial absent timezone and transient read errors', () => {
+  test('session opened without timezone persists absent anchor and delivers first timezone incrementally', async () => {
+    const sessionId = 'absent-initial-tz'
+
+    clearUserTimeZone(OWNER)
+    const conversation = seedConversation(sessionId)
+
+    setSystemTime(BEFORE_LOCAL_MIDNIGHT)
+    const turn1 = await preparePreviewTurn(turnArgs(sessionId), 'req-no-tz-1')
+
+    expect(turn1.systemPrompt).not.toContain('<mexerica_client_time>')
+    expect(turn1.message).not.toContain('<mexerica_client_time_update>')
+    expect(conversation.mexericaPromptCacheTime).toEqual({
+      epoch: '0:0:0',
+      timeZone: null,
+      date: null,
+    })
+
+    // User configures a timezone mid-session: prefix stays identical and turn introduces it incrementally.
+    seedUserTimeZone('America/Sao_Paulo', OWNER)
+    const turn2 = await preparePreviewTurn(turnArgs(sessionId), 'req-tz-added-2')
+
+    expect(turn2.systemPrompt).toBe(turn1.systemPrompt)
+    expect(turn2.systemPrompt).not.toContain('<mexerica_client_time>')
+    expect(turn2.message).toContain('<mexerica_client_time_update>')
+    expect(turn2.message).toContain('<timezone>America/Sao_Paulo</timezone>')
+    expect(turn2.message).toContain('<current_date>2026-12-14</current_date>')
+  })
+
+  test('transient read failures never persist a bogus absent anchor or wipe a stored anchor', async () => {
+    const sessionId = 'transient-read-failure'
+    const conversation = seedConversation(sessionId)
+
+    // Failure reading briefPreferences on turn 1 must NOT persist timeZone: null.
+    failCollection = 'mexerica_berga_brief_preferences'
+    const failedTurn1 = await resolvePromptCacheTime({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      now: BEFORE_LOCAL_MIDNIGHT,
+    })
+
+    expect(failedTurn1.anchor).toBeNull()
+    expect(conversation.mexericaPromptCacheTime).toBeUndefined()
+
+    // Once DB recovers, turn 1 anchors normally.
+    failCollection = null
+    const anchored = await resolvePromptCacheTime({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      now: BEFORE_LOCAL_MIDNIGHT,
+    })
+
+    expect(anchored.anchor?.date).toBe('2026-12-14')
+
+    // Transient briefPreferences error after midnight preserves stored anchor and still emits rollover update.
+    failCollection = 'mexerica_berga_brief_preferences'
+    const duringTzOutage = await resolvePromptCacheTime({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      now: AFTER_LOCAL_MIDNIGHT,
+    })
+
+    expect(duringTzOutage.systemBlock).toBe(anchored.systemBlock)
+    expect(duringTzOutage.turnUpdate).toContain('<current_date>2026-12-15</current_date>')
+    expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-14')
+
+    // Transient agent_conversations error reuses cached anchor and never wipes DB.
+    failCollection = 'agent_conversations'
+    const duringConvOutage = await resolvePromptCacheTime({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      now: AFTER_LOCAL_MIDNIGHT,
+    })
+
+    expect(duringConvOutage.systemBlock).toBe(anchored.systemBlock)
+    expect(duringConvOutage.turnUpdate).toContain('<current_date>2026-12-15</current_date>')
+    expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-14')
+  })
+})
+
+describe('new session, compaction epoch, inner session loss, and atomic renewal', () => {
   test('a new session opens with the current local date and emits no turn update', async () => {
     seedConversation('sess-old')
     seedConversation('sess-new')
 
     const oldPrompt = await buildPreviewSystemPrompt({
       teamId: TEAM,
-      userId: USER,
+      userId: OWNER,
       sessionId: 'sess-old',
       locale: 'en',
       promptCacheTime: { now: BEFORE_LOCAL_MIDNIGHT },
     })
     const newPrompt = await buildPreviewSystemPrompt({
       teamId: TEAM,
-      userId: USER,
+      userId: OWNER,
       sessionId: 'sess-new',
       locale: 'en',
       promptCacheTime: { now: AFTER_LOCAL_MIDNIGHT },
@@ -294,7 +645,7 @@ describe('new session, compaction epoch, and explicit renewal', () => {
       await withClientTimeUpdate(
         {
           teamId: TEAM,
-          userId: USER,
+          userId: OWNER,
           sessionId: 'sess-new',
           promptCacheTime: { now: AFTER_LOCAL_MIDNIGHT },
         },
@@ -309,7 +660,7 @@ describe('new session, compaction epoch, and explicit renewal', () => {
 
     const initial = await resolvePromptCacheTime({
       teamId: TEAM,
-      userId: USER,
+      userId: OWNER,
       sessionId,
       now: BEFORE_LOCAL_MIDNIGHT,
     })
@@ -320,7 +671,7 @@ describe('new session, compaction epoch, and explicit renewal', () => {
     conversation.compactionMessageCount = 24
     const afterCompaction = await resolvePromptCacheTime({
       teamId: TEAM,
-      userId: USER,
+      userId: OWNER,
       sessionId,
       now: AFTER_LOCAL_MIDNIGHT,
     })
@@ -335,7 +686,7 @@ describe('new session, compaction epoch, and explicit renewal', () => {
     conversation.sessionHomeEpoch = 1
     const afterHomeEpoch = await resolvePromptCacheTime({
       teamId: TEAM,
-      userId: USER,
+      userId: OWNER,
       sessionId,
       now: nextDay,
     })
@@ -344,15 +695,15 @@ describe('new session, compaction epoch, and explicit renewal', () => {
     expect(afterHomeEpoch.turnUpdate).toBe('')
   })
 
-  test('explicit renewal via renewPromptCacheTimeAnchor, renew flag, or lost session re-anchors to current date', async () => {
-    const sessionId = 'explicit-renew'
+  test('atomic forgetConversationPreviewSession ignores stale session ids and renews on matching session', async () => {
+    const sessionId = 'atomic-forget'
     const conversation = seedConversation(sessionId, {
-      claudeCodePreview: { openabSessionId: 'oa-1', runtimeUrl: 'wss://runtime.invalid/acp' },
+      claudeCodePreview: { openabSessionId: 'oa-2', runtimeUrl: 'wss://runtime.invalid/acp' },
     })
 
     const initial = await buildPreviewSystemPrompt({
       teamId: TEAM,
-      userId: USER,
+      userId: OWNER,
       sessionId,
       locale: 'en',
       promptCacheTime: { now: BEFORE_LOCAL_MIDNIGHT },
@@ -360,50 +711,106 @@ describe('new session, compaction epoch, and explicit renewal', () => {
 
     expect(initial).toContain('<current_date>2026-12-14</current_date>')
 
-    // Explicit renewal bumps durable epoch and clears process-local cache.
+    // Late forget for an older session id must NOT wipe the replacement session or its anchor.
+    await forgetConversationPreviewSession(sessionId, TEAM, 'oa-1')
+    expect(conversation.claudeCodePreview?.openabSessionId).toBe('oa-2')
+    expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-14')
+    expect(conversation.mexericaPromptCacheEpoch).toBeUndefined()
+
+    // Matching forget atomically clears attachment + anchor and bumps epoch in one update.
+    await forgetConversationPreviewSession(sessionId, TEAM, 'oa-2')
+    expect(conversation.claudeCodePreview).toBeUndefined()
+    expect(conversation.mexericaPromptCacheTime).toBeUndefined()
+    expect(conversation.mexericaPromptCacheEpoch).toBe(1)
+
+    const replacement = await buildPreviewSystemPrompt({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      locale: 'en',
+      promptCacheTime: { now: AFTER_LOCAL_MIDNIGHT },
+    })
+
+    expect(replacement).toContain('<current_date>2026-12-15</current_date>')
+  })
+
+  test('attachOpenAbSession renews anchor atomically when inner session is lost (alive: false)', async () => {
+    const sessionId = 'inner-session-lost'
+    const endpoint = { url: 'wss://runtime.invalid/acp', authKey: 'k', runtimeId: 'rt-1' }
+    const conversation = seedConversation(sessionId, {
+      claudeCodePreview: { openabSessionId: 'oa-same-id', runtimeUrl: endpoint.url },
+    })
+
+    const before = await buildPreviewSystemPrompt({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      locale: 'en',
+      promptCacheTime: { now: BEFORE_LOCAL_MIDNIGHT },
+    })
+
+    expect(before).toContain('<current_date>2026-12-14</current_date>')
+
+    const attached = await attachOpenAbSession(
+      fakePreviewClient({ loadSession: () => Promise.resolve({ alive: false }) }),
+      TEAM,
+      sessionId,
+      endpoint,
+      [],
+      before,
+      { provider: 'claude-code' },
+    )
+
+    expect(attached.fresh).toBe(true)
+    expect(attached.openabSessionId).toBe('oa-same-id')
+    expect(conversation.claudeCodePreviewWorkLost?.reason).toBe('session_lost')
+    expect(conversation.mexericaPromptCacheTime).toBeUndefined()
+    expect(conversation.mexericaPromptCacheEpoch).toBe(1)
+
+    const nextPrompt = await buildPreviewSystemPrompt({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      locale: 'en',
+      promptCacheTime: { now: AFTER_LOCAL_MIDNIGHT },
+    })
+
+    expect(nextPrompt).toContain('<current_date>2026-12-15</current_date>')
+  })
+
+  test('explicit renewal via renewPromptCacheTimeAnchor, renew flag, and explicit epoch re-anchors to current date', async () => {
+    const sessionId = 'explicit-renew'
+    const conversation = seedConversation(sessionId, {
+      claudeCodePreview: { openabSessionId: 'oa-1', runtimeUrl: 'wss://runtime.invalid/acp' },
+    })
+
+    const initial = await buildPreviewSystemPrompt({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      locale: 'en',
+      promptCacheTime: { now: BEFORE_LOCAL_MIDNIGHT },
+    })
+
+    expect(initial).toContain('<current_date>2026-12-14</current_date>')
+
     await renewPromptCacheTimeAnchor({ sessionId, teamId: TEAM })
     expect(conversation.mexericaPromptCacheEpoch).toBe(1)
 
     const renewed = await buildPreviewSystemPrompt({
       teamId: TEAM,
-      userId: USER,
+      userId: OWNER,
       sessionId,
       locale: 'en',
       promptCacheTime: { now: AFTER_LOCAL_MIDNIGHT },
     })
 
     expect(renewed).toContain('<current_date>2026-12-15</current_date>')
-    expect(
-      await withClientTimeUpdate(
-        {
-          teamId: TEAM,
-          userId: USER,
-          sessionId,
-          promptCacheTime: { now: AFTER_LOCAL_MIDNIGHT },
-        },
-        undefined,
-      ),
-    ).toBeUndefined()
 
-    // Forgetting a lost session also renews the anchor for the replacement session.
-    const twoDaysLater = new Date('2026-12-17T04:00:00Z')
-
-    await forgetConversationPreviewSession(sessionId, TEAM, 'oa-1')
-    const afterLostSession = await buildPreviewSystemPrompt({
-      teamId: TEAM,
-      userId: USER,
-      sessionId,
-      locale: 'en',
-      promptCacheTime: { now: twoDaysLater },
-    })
-
-    expect(afterLostSession).toContain('<current_date>2026-12-17</current_date>')
-
-    // Explicit renew flag forces re-anchoring on demand.
     const threeDaysLater = new Date('2026-12-18T04:00:00Z')
     const forced = await buildPreviewSystemPrompt({
       teamId: TEAM,
-      userId: USER,
+      userId: OWNER,
       sessionId,
       locale: 'en',
       promptCacheTime: { now: threeDaysLater, renew: true },
@@ -411,11 +818,10 @@ describe('new session, compaction epoch, and explicit renewal', () => {
 
     expect(forced).toContain('<current_date>2026-12-18</current_date>')
 
-    // Explicit epoch override also starts a fresh anchor for the new epoch.
     const fourDaysLater = new Date('2026-12-19T04:00:00Z')
     const nextEpoch = await buildPreviewSystemPrompt({
       teamId: TEAM,
-      userId: USER,
+      userId: OWNER,
       sessionId,
       locale: 'en',
       promptCacheTime: { now: fourDaysLater, epoch: 'compaction-2' },
@@ -424,40 +830,13 @@ describe('new session, compaction epoch, and explicit renewal', () => {
     expect(nextEpoch).toContain('<current_date>2026-12-19</current_date>')
   })
 
-  test('passing a pre-fetched conversation (as sessionConfigRestoreContext does) preserves the frozen anchor across replicas after midnight', async () => {
-    const sessionId = 'restore-after-midnight'
-    const conversation = seedConversation(sessionId)
-
-    const initial = await buildPreviewSystemPrompt({
-      teamId: TEAM,
-      userId: USER,
-      sessionId,
-      locale: 'en',
-      promptCacheTime: { now: BEFORE_LOCAL_MIDNIGHT },
-    })
-
-    // Simulate another backend replica with empty in-memory cache restoring after midnight.
-    clearPromptCacheTimeMemory()
-    setSystemTime(AFTER_LOCAL_MIDNIGHT)
-
-    const restored = await buildPreviewSystemPrompt({
-      teamId: TEAM,
-      userId: USER,
-      sessionId,
-      locale: 'en',
-      promptCacheTime: { conversation },
-    })
-
-    expect(restored).toBe(initial)
-  })
-
   test('mexerica-engine skips client time updates', async () => {
     const sessionId = 'engine-session'
 
     seedConversation(sessionId)
     await resolvePromptCacheTime({
       teamId: TEAM,
-      userId: USER,
+      userId: OWNER,
       sessionId,
       now: BEFORE_LOCAL_MIDNIGHT,
     })
@@ -465,7 +844,7 @@ describe('new session, compaction epoch, and explicit renewal', () => {
     const result = await withClientTimeUpdate(
       {
         teamId: TEAM,
-        userId: USER,
+        userId: OWNER,
         sessionId,
         provider: 'mexerica-engine',
         promptCacheTime: { now: AFTER_LOCAL_MIDNIGHT },
