@@ -44,6 +44,7 @@ import type { ProjectOperation, ProjectResponse } from './projects/contract'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { SealedWindowApi } from './sealed-window-api'
+import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
 import type {
   SkillPack,
   SkillPackPreview,
@@ -69,6 +70,7 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = SealedWindowApi &
+  SessionRecentsWindowApi &
   StorageWindowApi &
   DraftWindowApi &
   CatalogWindowApi &
