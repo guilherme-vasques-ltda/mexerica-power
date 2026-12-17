@@ -13,6 +13,7 @@ export function ConnectionChecks({
   other,
   name,
   model,
+  fixedModel,
   choose,
   saving,
 }: {
@@ -20,6 +21,7 @@ export function ConnectionChecks({
   other: boolean
   name: string
   model: string
+  fixedModel?: string
   choose: (value: string) => void
   saving: boolean
 }) {
@@ -78,7 +80,12 @@ export function ConnectionChecks({
         success={t('{count} models listed by {name}.', { count: listed.length, name })}
       />
       <StatusLine status={results.key} name={name} success={t('Key accepted')} />
-      {listed.length > 0 && (
+      {fixedModel && (
+        <div className="text-xs text-secondary">
+          {t('Model')}: {fixedModel}
+        </div>
+      )}
+      {!fixedModel && listed.length > 0 && (
         <Field label={t('Model')}>
           <AppSelect
             ariaLabel={t('Model')}
@@ -90,7 +97,7 @@ export function ConnectionChecks({
           />
         </Field>
       )}
-      {!listed.length && (other || results.models) && (
+      {!fixedModel && !listed.length && (other || results.models) && (
         <Field
           label={t('Model (optional)')}
           hint={

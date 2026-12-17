@@ -185,11 +185,12 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
       const key = () => `fixture-${randomUUID()}`
       const firstKey = key()
       const nextKey = key()
-      const connect = (apiKey: string) =>
+      const connect = (apiKey: string, instanceId?: string) =>
         catalog.connect(
           {
             card: 'other',
             label: 'Engine card',
+            instanceId,
             value: {
               baseUrl: api.baseUrl,
               type: protocol,
@@ -225,7 +226,7 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
       const received = api.hold()
       const pending = vision.analyze(1, { ...selected, requestId: randomUUID() })
       const { closed } = await received
-      const rotated = await connect(nextKey)
+      const rotated = await connect(nextKey, profile.instanceId)
 
       assert.equal(rotated.instanceId, profile.instanceId)
       assert.equal(rotated.model, 'bot-model')
@@ -248,7 +249,7 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
       assert.equal(catalog.current()?.profiles[0].ready, false)
       assert.deepEqual(await vision.providers(), [])
       assert.deepEqual(await vision.analyze(1, afterRotation), unavailable)
-      await connect(key())
+      await connect(key(), profile.instanceId)
       const [restored] = await vision.providers()
 
       assert.ok(restored)

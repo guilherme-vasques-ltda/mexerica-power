@@ -1,5 +1,7 @@
+import { containsProviderKey } from '../compatible-provider-response.ts'
+
 import { readBinding, unavailable } from './bindings.ts'
-import { advertisedProfiles, checked } from './catalog-profile.ts'
+import { advertisedProfiles, checked, connectionLabel } from './catalog-profile.ts'
 import { imageCard } from './image-cards.ts'
 import { engineVersion } from './inventory.ts'
 import { engineProfile, scopeOf, verifiedProgram } from './profile.ts'
@@ -67,7 +69,12 @@ export function selectionCatalog({
     for (const profile of profiles) {
       account.check()
       const runtimeId = account.id(profile.instanceId)
-      const row: LocalEngine['profiles'][number] = { ...profile, runtimeId, ready: false }
+      const row: LocalEngine['profiles'][number] = {
+        ...profile,
+        label: connectionLabel(profile),
+        runtimeId,
+        ready: false,
+      }
 
       try {
         const { account: key } = engineProfile(root, account.scope, profile.instanceId)
@@ -182,28 +189,60 @@ export function selectionCatalog({
           rows.filter((row) => row.instanceId !== id),
         )
       }),
+    rename: (id: string, label: string) =>
+      run(async (account, rows) => {
+        const item = rows.find((row) => row.instanceId === id && row.primary && row.kind === 'card')
+
+        if (!item || typeof label !== 'string') throw unavailable()
+        const next = checked({ ...item, customLabel: label.trim() })
+        const key = engineProfile(root, account.scope, id).account
+        const binding = await readBinding(keys, key)
+
+        if (binding.kind || containsProviderKey(next.customLabel ?? '', binding.key))
+          throw unavailable()
+
+        await save(
+          account,
+          rows.map((row) => (row === item ? next : row)),
+        )
+      }),
     connect: (setup: EngineSetup, model: string, sourceInstanceId?: string) =>
       run(async (account, rows) => {
-        const { card, value, label } = setup
-        const previous = rows.find(
-          (p) =>
-            p.card === card &&
-            (sourceInstanceId ? p.sourceInstanceId === sourceInstanceId : p.primary) &&
-            (!sourceInstanceId || p.model === model),
-        )
+        const { card, value, label, instanceId: replace } = setup
+        const sameCard = rows.filter((row) => row.card === card)
+        const previous = sourceInstanceId
+          ? sameCard.find((row) => row.sourceInstanceId === sourceInstanceId && row.model === model)
+          : card === 'mexerica'
+            ? sameCard.find((row) => row.primary)
+            : sameCard.find((row) => row.instanceId === replace && row.primary)
+        const rotate = replace !== undefined
 
         if (previous?.primary && sourceInstanceId) throw unavailable()
+        if (
+          rotate &&
+          (!previous || sourceInstanceId || card === 'mexerica' || model !== previous.model)
+        )
+          throw unavailable()
         if (!previous && rows.length >= 100) throw unavailable()
         const instanceId = previous?.instanceId ?? host.create().instanceId
-        const profile = checked({
-          card,
-          label,
-          model,
-          instanceId,
-          kind: card === 'mexerica' ? 'managed' : 'card',
-          sourceInstanceId: sourceInstanceId ?? previous?.sourceInstanceId,
-          primary: previous?.primary ?? (sourceInstanceId ? undefined : true),
-        })
+        const number =
+          !sourceInstanceId && card !== 'mexerica'
+            ? Math.max(0, ...sameCard.filter((row) => row.primary).map((row) => row.number ?? 1)) +
+              1
+            : undefined
+        const profile =
+          rotate && previous
+            ? previous
+            : checked({
+                card,
+                label,
+                model,
+                instanceId,
+                kind: card === 'mexerica' ? 'managed' : 'card',
+                sourceInstanceId: sourceInstanceId ?? previous?.sourceInstanceId,
+                primary: previous?.primary ?? (sourceInstanceId ? undefined : true),
+                number,
+              })
 
         try {
           if (card === 'mexerica') await host.connectManaged(instanceId, model)
@@ -212,7 +251,8 @@ export function selectionCatalog({
             if (
               !value?.apiKey ||
               !value.models.includes(model) ||
-              (value.type !== 'openai-chat' && value.type !== 'anthropic-messages')
+              (value.type !== 'openai-chat' && value.type !== 'anthropic-messages') ||
+              (profile.customLabel && containsProviderKey(profile.customLabel, value.apiKey))
             )
               throw unavailable()
             await host.connect(
@@ -228,7 +268,9 @@ export function selectionCatalog({
           }
           account.check()
           await host.probe(instanceId)
-          const state = await save(account, [...rows.filter((p) => p !== previous), profile])
+          const state = rotate
+            ? await publish(account, rows)
+            : await save(account, [...rows.filter((p) => p !== previous), profile])
           const item = state.profiles.find((row) => row.instanceId === instanceId && row.ready)
 
           if (!item) throw unavailable()

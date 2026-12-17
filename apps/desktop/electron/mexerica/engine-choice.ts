@@ -1,6 +1,8 @@
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { MEXERICA_ENGINE_ENABLED } from '../../src/mexerica/availability.ts'
+import { CONNECT_AI_PROVIDERS } from '../../src/mexerica/connect-ai/catalog.ts'
+import { validModel } from '../../src/mexerica/connect-ai/checks.ts'
 import { stillCurrent } from '../account-request.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
 import { listRuntimeInstances } from '../atlas/runtime-instances.ts'
@@ -8,7 +10,10 @@ import { readDeviceIdentity } from '../main/device-identity.ts'
 import { engineCatalog, engineIssue, getLocalRuntimeState } from '../main/local-runtime/index.ts'
 import { offeredModel } from '../main/mexerica/ai-gateway-config.ts'
 import { isCompatibleConnection } from '../main/mexerica/compatible-connection.ts'
+import { containsProviderKey } from '../main/mexerica/compatible-provider-response.ts'
+import { profileSwitchEnabled } from '../main/mexerica/engine/activation.ts'
 import { unavailable } from '../main/mexerica/engine/bindings.ts'
+import { providerChecks } from '../main/mexerica/engine/provider-checks.ts'
 
 import { engineWindow } from './app-window.ts'
 import { readLinks } from './connect-ai.ts'
@@ -54,7 +59,9 @@ async function setup(event: IpcMainInvokeEvent, team: string, setup: EngineSetup
 
   if (!id(team) || !engineCatalog || !(await capable(account))) throw unavailable()
   const model =
-    setup.card === 'mexerica' ? await offeredModel(account, setup.model) : setup.value?.models[0]
+    setup.card === 'mexerica'
+      ? await offeredModel(account, setup.model)
+      : await verifiedCard(setup, account.signal)
 
   if (!model) throw unavailable()
   stillCurrent(account)
@@ -64,6 +71,37 @@ async function setup(event: IpcMainInvokeEvent, team: string, setup: EngineSetup
   await installed(account, team, entry.runtimeId)
 
   return entry
+}
+
+async function verifiedCard({ card, label, value }: EngineSetup, signal: AbortSignal) {
+  const provider = CONNECT_AI_PROVIDERS.find((row) => row.id === card)
+  const key = value?.apiKey
+
+  if (
+    (!provider && card !== 'other') ||
+    !value ||
+    typeof key !== 'string' ||
+    typeof label !== 'string' ||
+    typeof value.baseUrl !== 'string' ||
+    (value.type !== 'openai-chat' && value.type !== 'anthropic-messages') ||
+    (provider && (value.baseUrl !== provider.baseUrl || value.type !== provider.protocol)) ||
+    containsProviderKey(value.baseUrl, key) ||
+    containsProviderKey(label, key) ||
+    !Array.isArray(value.models) ||
+    !value.models.length ||
+    value.models.length > 50 ||
+    value.models.some((model) => !validModel(model) || containsProviderKey(model, key))
+  )
+    throw unavailable()
+  const result = await providerChecks(
+    'key',
+    { baseUrl: value.baseUrl, protocol: value.type, apiKey: key },
+    signal,
+  )
+
+  if (result.status !== 'ok') throw unavailable()
+
+  return value.models[0]
 }
 
 // Borrow only an actual connection on this device. A manual or free model never opts in.
@@ -160,6 +198,18 @@ async function change(event: IpcMainInvokeEvent, input: EngineSwitch) {
     (fromRuntimeId.includes('_mexerica-engine_') && !target.includes('_mexerica-engine_'))
   )
     throw unavailable()
+  if (!input.recover && fromRuntimeId.includes('_mexerica-engine_')) {
+    const direct = engineCatalog
+      ?.current()
+      ?.profiles.filter(
+        (row) => row.primary && row.ready && row.kind === 'card' && !row.sourceInstanceId,
+      )
+    const from = direct?.find((row) => row.runtimeId === fromRuntimeId)
+    const to = direct?.find((row) => row.runtimeId === target)
+
+    if (!profileSwitchEnabled(account.signal) || !from || to?.card !== from.card || from === to)
+      throw unavailable()
+  }
   stillCurrent(account)
 
   return callJson(
@@ -197,7 +247,7 @@ export const engineChannels = {
 
     stillCurrent(account)
 
-    return state
+    return profileSwitchEnabled(account.signal) ? { ...state, canSwitchProfiles: true } : state
   },
   'agent:engineConnect': setup,
   'agent:engineRemove': async (event: IpcMainInvokeEvent, instanceId: string) => {
@@ -205,6 +255,15 @@ export const engineChannels = {
     if (!engineCatalog || !id(instanceId) || !(await capable(await agentAccount())))
       throw unavailable()
     await engineCatalog.remove(instanceId)
+  },
+  'agent:engineRename': async (event: IpcMainInvokeEvent, instanceId: string, label: string) => {
+    check(event)
+    const account = await agentAccount()
+
+    if (!engineCatalog || !id(instanceId) || !(await capable(account))) throw unavailable()
+    stillCurrent(account)
+    await engineCatalog.rename(instanceId, label)
+    stillCurrent(account)
   },
   'agent:engineChange': change,
 }

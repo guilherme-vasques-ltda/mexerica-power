@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { mock, test } from 'node:test'
 
+import type { LocalEngine } from '../../src/mexerica/engine/contract'
 import type { IpcMainInvokeEvent } from 'electron'
 
 const instanceId = randomUUID()
@@ -18,6 +19,9 @@ let connects = 0
 let selected = ''
 let sourceInstanceId = ''
 let api = ''
+let proofStatus = 'key'
+let canSwitchProfiles = false
+let profiles: LocalEngine['profiles'] = []
 const posts: unknown[] = []
 const entry = () => ({
   id: runtimeId,
@@ -34,7 +38,7 @@ const linked = { card: 'other', instanceId, runtimeId: source }
 const declared = {
   engineIssue: undefined,
   engineCatalog: {
-    current: () => ({ profiles: [] }),
+    current: () => ({ profiles }),
     connect: (_setup: unknown, model: string, id: string) => {
       connects++
       selected = model
@@ -63,7 +67,11 @@ mock.module('../agent/http.ts', {
         assert.equal(path, '/agent/bots/capabilities')
 
         return capabilities === 1
-          ? { mexericaEngine: 1, mexericaEnginePlatforms: [process.platform] }
+          ? {
+              mexericaEngine: 1,
+              mexericaEnginePlatforms: [process.platform],
+              ...(canSwitchProfiles ? { mexericaEngineProfileSwitch: 1 } : {}),
+            }
           : { roleAvatars: true }
       }
       posts.push({ method, path, body })
@@ -85,9 +93,13 @@ mock.module('../main/local-runtime/index.ts', { namedExports: declared })
 mock.module('./connect-ai.ts', {
   namedExports: { readLinks: () => [linked], writeLinks: assert.fail },
 })
+mock.module('../main/mexerica/engine/provider-checks.ts', {
+  namedExports: { providerChecks: async () => ({ status: proofStatus }) },
+})
 
 const { engineChannels } = await import('./engine-choice.ts')
-const { engineActive, acceptEngineOffer } = await import('../main/mexerica/engine/activation.ts')
+const { engineActive, acceptEngineOffer, profileSwitchEnabled } =
+  await import('../main/mexerica/engine/activation.ts')
 const resolve = engineChannels['agent:engineDefault']
 
 test('an enabled build drops the previous offer on an older server, an outage or a session change', () => {
@@ -105,6 +117,93 @@ test('an enabled build drops the previous offer on an older server, an outage or
   first.abort()
   assert.equal(engineActive(first.signal), false)
   assert.equal(acceptEngineOffer(first.signal, features), false)
+})
+
+test('profile switches are separate from the original engine capability and die with the session', () => {
+  const first = new AbortController()
+  const features = { mexericaEngine: 1, mexericaEnginePlatforms: [process.platform] }
+
+  assert.equal(acceptEngineOffer(first.signal, features), true)
+  assert.equal(profileSwitchEnabled(first.signal), false)
+  assert.equal(
+    acceptEngineOffer(first.signal, { ...features, mexericaEngineProfileSwitch: 1 }),
+    true,
+  )
+  assert.equal(profileSwitchEnabled(first.signal), true)
+  first.abort()
+  assert.equal(profileSwitchEnabled(first.signal), false)
+})
+
+test('the Desktop only requests a negotiated switch to a ready sibling connection', async () => {
+  const change = engineChannels['agent:engineChange']
+  const alternate = `local_owner_mac_mexerica-engine_engine-${randomUUID()}`
+  const input = { teamId: 'team', sessionId: 'bot', fromRuntimeId: runtimeId, runtimeId: alternate }
+  const base = {
+    instanceId: 'engine-one',
+    label: 'Fixture',
+    model: 'demo',
+    primary: true,
+    ready: true,
+    card: 'maritaca',
+    kind: 'card',
+  } as const
+  profiles = [
+    { ...base, runtimeId },
+    { ...base, runtimeId: alternate, instanceId: 'engine-two', card: 'glm' },
+  ]
+  capabilities = 1
+  try {
+    await assert.rejects(change(event, input))
+    canSwitchProfiles = true
+    await assert.rejects(change(event, input))
+    profiles[1] = { ...profiles[1], card: 'maritaca', ready: false }
+    await assert.rejects(change(event, input))
+    assert.deepEqual(posts, [])
+    profiles[1].ready = true
+    await change(event, input)
+    assert.deepEqual(posts, [
+      {
+        method: 'POST',
+        path: '/agent/bots/bot/engine',
+        body: { teamId: 'team', fromRuntimeId: runtimeId, runtimeId: alternate },
+      },
+    ])
+  } finally {
+    canSwitchProfiles = false
+    profiles = []
+    posts.length = 0
+  }
+})
+
+test('a rejected key never reaches the catalog and the ready profile still needs server confirmation', async () => {
+  const connect = engineChannels['agent:engineConnect']
+  const input = {
+    card: 'other' as const,
+    label: 'Direct',
+    value: {
+      type: 'openai-chat' as const,
+      name: 'Direct',
+      baseUrl: 'https://provider.invalid',
+      models: ['demo'],
+      apiKey: 'fixture-rejected',
+    },
+  }
+
+  capabilities = 1
+  const before = connects
+
+  try {
+    await assert.rejects(connect(event, 'team', input))
+    assert.equal(connects, before)
+    proofStatus = 'ok'
+    await assert.rejects(connect(event, 'team', { ...input, label: input.value.apiKey }))
+    assert.equal(connects, before)
+    assert.equal((await connect(event, 'team', input)).runtimeId, runtimeId)
+    assert.equal(connects, before + 1)
+  } finally {
+    proofStatus = 'key'
+    connects = before
+  }
 })
 
 test('managed setup respects a selected model and rejects a retired selection', async () => {

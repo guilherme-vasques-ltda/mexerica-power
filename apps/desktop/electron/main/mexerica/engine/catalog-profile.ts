@@ -1,4 +1,5 @@
 import { CONNECT_AI_PROVIDERS } from '../../../../src/mexerica/connect-ai/catalog.ts'
+import { t } from '../../i18n.ts'
 
 import { unavailable } from './bindings.ts'
 
@@ -12,7 +13,7 @@ const valid = (value: unknown, max = 200): value is string =>
   !/[\r\n]/u.test(value)
 
 export function checked(row: Profile): Profile {
-  const { instanceId, label, model, sourceInstanceId, kind, card } = row
+  const { instanceId, label, model, sourceInstanceId, kind, card, number, customLabel } = row
 
   if (
     !cards.has(card) ||
@@ -22,7 +23,11 @@ export function checked(row: Profile): Profile {
     (sourceInstanceId !== undefined &&
       !(kind === 'managed' && sourceInstanceId === 'default') &&
       !/^[a-f0-9-]{36}$/u.test(sourceInstanceId)) ||
-    kind !== (card === 'mexerica' ? 'managed' : 'card')
+    kind !== (card === 'mexerica' ? 'managed' : 'card') ||
+    (number !== undefined &&
+      (kind !== 'card' || row.primary !== true || !Number.isSafeInteger(number) || number < 1)) ||
+    (customLabel !== undefined &&
+      (kind !== 'card' || row.primary !== true || !valid(customLabel, 100)))
   )
     throw unavailable()
 
@@ -34,7 +39,20 @@ export function checked(row: Profile): Profile {
     kind,
     card,
     ...(row.primary === true ? { primary: true as const } : {}),
+    ...(number !== undefined ? { number } : {}),
+    ...(customLabel !== undefined ? { customLabel } : {}),
   }
+}
+
+export function connectionLabel(profile: Profile) {
+  if (profile.customLabel) return profile.customLabel
+  if (!profile.primary || profile.kind !== 'card') return profile.label
+  const provider =
+    profile.card === 'other'
+      ? t('Other compatible AI')
+      : (CONNECT_AI_PROVIDERS.find(({ id }) => id === profile.card)?.name ?? profile.label)
+
+  return t('{provider} - Connection {number}', { provider, number: profile.number ?? 1 })
 }
 
 export function advertisedProfiles(state?: LocalEngine) {
