@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:832d674d9b3e06034f9700e3b89631030e39abb9f5b241d9ca187857c1af8a73",
+  "pageVersion": "sha256:087dc00e6ce003234af99964a35ad372fcfbb92dbc6c7bed8db58546d0b9b5a0",
   "claims": [
     {
       "id": "claim_953c0587974640a08f45ae4116e1c43f",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:27b4c9459c807c9d77a0d87190efc558233465a5f3bfb28a6b46facad6709769"
+          "version": "repo-file-v1:sha256:41edb85f776cef05c2a7ce744b06993ebaa61db80600a10106d12921a1e49ab6"
         }
       ]
     },
@@ -101,6 +101,28 @@
         {
           "resource": "repo://apps/extension/package.json",
           "version": "repo-file-v1:sha256:dd5201e45042d3e8ba2a33a06a8b3930f15caea6d6e2a7f7a2af79dcedc64e69"
+        }
+      ]
+    },
+    {
+      "id": "claim_483e9b10fc790d6f9810f5db3fc232de",
+      "statement": "The layer check enforces import count ceilings per boundary, reports possible reductions and runs alongside its unit tests in PR checks.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/check-layer-imports.mjs",
+          "version": "repo-file-v1:sha256:1a4e9648db1c9c7c8b542ce6825bdcea6a32a17fd3cb825cdc9136f1ba30b639"
+        },
+        {
+          "resource": "repo://scripts/check-layer-imports.test.mjs",
+          "version": "repo-file-v1:sha256:c43d5666b558d91c3d19bacb404e201edf3bb563198970d66187205a181b5452"
+        },
+        {
+          "resource": "repo://scripts/layer-imports.baseline.json",
+          "version": "repo-file-v1:sha256:8a6e941e5cf2b5a61618540bfb110b099e0e3fd481ddf5e5affbba3fd78d45de"
+        },
+        {
+          "resource": "repo://scripts/mexerica/pr-checks.test.sh",
+          "version": "repo-file-v1:sha256:1333d74633d71b40fc7b3762a3426a22cc9779bb4f3bfb8f6dbf2b913489b0ae"
         }
       ]
     }
