@@ -12,6 +12,7 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.2.ts'
 
 import {
+  TypedLineTracker,
   bank,
   destructive,
   isTerminal,
@@ -35,7 +36,6 @@ export type SurfaceIdentity = {
   /** Stable, unredacted identity available from trusted metadata before AX or pixel capture. */
   identity: string
 }
-
 export type WindowAddress = Pick<SurfaceIdentity, 'appPid' | 'windowId'>
 export type Surface = SurfaceIdentity & {
   bundleId: string
@@ -44,13 +44,11 @@ export type Surface = SurfaceIdentity & {
   category: 'ordinary' | 'credentials' | 'finance' | 'privacy' | 'unknown'
   focused: boolean
 }
-
 export type GuardHealth = { tapActive: boolean; secureInput: boolean; human: boolean }
 export type CuaGate = (grant: SkybergaGrant) => CuaGateResult
 export type CaptureSurface = SurfaceIdentity & Partial<Pick<Surface, 'bundleId' | 'appName'>>
 export type CaptureAdmission =
   { kind: 'allowed'; surface: CaptureSurface } | Exclude<CuaGateResult, { kind: 'allowed' }>
-
 const nativeReads = ['get_window_state', 'list_windows', 'list_apps', 'get_guide'] as const
 
 type NativeRead = (typeof nativeReads)[number]
@@ -148,7 +146,7 @@ export function sameGrant(a: SkybergaGrant, b: SkybergaGrant): boolean {
 
 export class SafetyGate {
   private readonly deps: SafetyDependencies
-
+  readonly typedLine = new TypedLineTracker()
   constructor(deps: SafetyDependencies) {
     this.deps = deps
   }
@@ -242,7 +240,7 @@ export class SafetyGate {
       if (isTerminal(surface) && value.action !== 'show') return DENIED
       if (
         (value.action === 'type_text' || value.action === 'browser_type') &&
-        destructive(value.args.text)
+        this.typedLine.isDenied(value.grant, value.target, value.args.text, destructive)
       )
         return DENIED
       if (

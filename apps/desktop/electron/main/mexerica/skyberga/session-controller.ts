@@ -109,7 +109,6 @@ export type DriverResult =
       verification: 'verified' | 'unknown' | 'mismatch'
       evidence: ActionEvidence & Pick<ActionResult, 'via'>
     }
-
 export type SessionDependencies = {
   show?: (
     intent: ActionIntent,
@@ -119,6 +118,7 @@ export type SessionDependencies = {
   enabled: () => boolean
   blockingReason: () => PauseReason | null
   actionGate: (intent: ActionIntent) => CuaGateResult
+  onActionDispatched?: (intent: ActionIntent) => void
   captureGate: (grant: SkybergaGrant) => CaptureAdmission
   resolve?: (
     intent: ActionIntent,
@@ -1565,6 +1565,7 @@ export class SkybergaSessionController {
       )
         return false
       job.dispatched = true
+      this.deps.onActionDispatched?.(observed.intent)
 
       return true
     })

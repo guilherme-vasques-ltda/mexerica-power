@@ -181,6 +181,7 @@ export function createSkybergaRuntime(options: Options) {
 
       return options.grantAllowed(intent.grant) ? gate.action(intent) : denied
     },
+    onActionDispatched: (intent) => gate.typedLine.recordDispatched(intent),
     captureGate: checkCapture,
     resolve: options.resolve,
     observe: options.observe,

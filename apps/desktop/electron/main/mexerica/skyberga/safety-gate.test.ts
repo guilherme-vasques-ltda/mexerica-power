@@ -5,6 +5,7 @@ import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/sky
 
 import { SafetyGate, checkCuaGate, isTerminal } from './safety-gate.ts'
 import type { GuardHealth, Surface } from './safety-gate.ts'
+import { TYPED_LINE_CAP } from './typed-guard.ts'
 
 const grant: SkybergaGrant = {
   sessionId: 'session',
@@ -99,6 +100,36 @@ function fixture() {
     },
   }
 }
+
+test('typed overflow is refused before dispatch; recovery never sends the pending line', () => {
+  const f = fixture()
+  let current = grant
+  const sent: string[] = []
+  const dispatch = (text: string) => {
+    const action = { ...intent, grant: current, action: 'type_text', args: { text } } as const
+    const allowed = f.gate.action(action).kind === 'allowed'
+
+    if (allowed) {
+      sent.push(text)
+      f.gate.typedLine.recordDispatched(action)
+    }
+
+    return allowed
+  }
+  const almost = 'a'.repeat(TYPED_LINE_CAP - 1)
+
+  assert.equal(dispatch(almost), true)
+  assert.equal(dispatch('ab'), false)
+  assert.equal(dispatch('a'), true)
+  assert.equal(dispatch('a'), false)
+  assert.equal(dispatch('a\nOlá'), false)
+  assert.deepEqual(sent, [almost, 'a'])
+
+  current = { ...grant, sessionId: 'fresh-session' }
+  f.setGrant(current)
+  assert.equal(dispatch('Olá'), true)
+  assert.deepEqual(sent, [almost, 'a', 'Olá'])
+})
 
 test('gate maps human contention to 409, denies policy at 403 and fails closed on comm errors', () => {
   const f = fixture()
@@ -254,4 +285,41 @@ test('browser binding, mutation authority and destination are checked independen
   )
   f.setSurface({ focused: false })
   assert.deepEqual(f.gate.action(action), denied)
+})
+
+test('split typed destructive and unchecked self-launch commands are denied fail-closed', () => {
+  const f = fixture()
+  const type = (text: string): ActionIntent => ({
+    ...intent,
+    action: 'type_text',
+    args: { text },
+  })
+
+  // Repeated gate checks before dispatch are idempotent.
+  const first = type('git ')
+
+  assert.deepEqual(f.gate.action(first), { kind: 'allowed' })
+  assert.deepEqual(f.gate.action(first), { kind: 'allowed' })
+  f.gate.typedLine.recordDispatched(first)
+  assert.deepEqual(f.gate.action(type('reset --hard')), denied)
+
+  // Clicking does NOT clear the accumulated line (fail-closed against click-between-chunks).
+  f.gate.typedLine.recordDispatched(intent)
+  assert.deepEqual(f.gate.action(type('reset --hard')), denied)
+
+  // Newline clears the line; split agent launch with bypass flags is denied even across a click.
+  f.gate.typedLine.recordDispatched(type('\n'))
+  const agentHead = type('claude ')
+
+  assert.deepEqual(f.gate.action(agentHead), { kind: 'allowed' })
+  f.gate.typedLine.recordDispatched(agentHead)
+  f.gate.typedLine.recordDispatched(intent)
+  assert.deepEqual(f.gate.action(type('--dangerously-skip-permissions')), denied)
+
+  // Backspace obfuscation and single-call nested shells are denied; ordinary text is allowed.
+  f.gate.typedLine.clear()
+  assert.deepEqual(f.gate.action(type('claude --dangerously-skip-permissionx\bs\n')), denied)
+  assert.deepEqual(f.gate.action(type('rm -rf /x\b')), denied)
+  assert.deepEqual(f.gate.action(type('sudo bash -c "codex --yolo"')), denied)
+  assert.deepEqual(f.gate.action(type('we discussed claude yesterday')), { kind: 'allowed' })
 })
