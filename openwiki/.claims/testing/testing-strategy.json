@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:494c5a1e8b46b3425da3447864f767c3ccfe7d5086c07da9fe9071ba7d5e2804"
+          "version": "repo-file-v1:sha256:74045a0252395418ee78d1db4a0e17f82a6325b1bee786c1e7d70800360d4f0c"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:d75b8e5930f93e8c792247e2a0e355c08f3961f574f28dd3a5aa21db37fb3a3d"
+          "version": "repo-file-v1:sha256:b6db1a8b1df83e68dadac8976b945cf6c94af1acacc293e68a8c8783af213a67"
         }
       ]
     },
@@ -76,7 +76,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:494c5a1e8b46b3425da3447864f767c3ccfe7d5086c07da9fe9071ba7d5e2804"
+          "version": "repo-file-v1:sha256:74045a0252395418ee78d1db4a0e17f82a6325b1bee786c1e7d70800360d4f0c"
         }
       ]
     },
@@ -275,6 +275,36 @@
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
           "version": "repo-file-v1:sha256:9c5ac9a4b75352c64b5cf9bebafb03e25a31a4d8eb55d2cfb534509b10126626"
+        }
+      ]
+    },
+    {
+      "id": "claim_edc7c66fb1afd2f4384658a51d368639",
+      "statement": "Required backend checks run shared unit tests in four groups and isolate contended suites and run-frames. Desktop checks run unit and component tests.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
+          "version": "repo-file-v1:sha256:74045a0252395418ee78d1db4a0e17f82a6325b1bee786c1e7d70800360d4f0c"
+        }
+      ]
+    },
+    {
+      "id": "claim_0c22007482f84a339f7fcd53d78a00d4",
+      "statement": "*.mongo.test.ts suites run in their own process against a real single-node MongoDB replica set in CI, while other unit tests keep an unreachable MONGODB_URI.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:b6db1a8b1df83e68dadac8976b945cf6c94af1acacc293e68a8c8783af213a67"
+        }
+      ]
+    },
+    {
+      "id": "claim_4590d4a7a3cc6126aa14aaf832f7cee5",
+      "statement": "Heavy tests are limited to same-repository changes and are not required by the ok job.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
+          "version": "repo-file-v1:sha256:74045a0252395418ee78d1db4a0e17f82a6325b1bee786c1e7d70800360d4f0c"
         }
       ]
     }

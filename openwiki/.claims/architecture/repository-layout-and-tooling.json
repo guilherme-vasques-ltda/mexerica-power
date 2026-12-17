@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6ea3b3efa32e046e4349cba1870f12babceedd4e9fe66e5e3efc3aae2eefe145",
+  "pageVersion": "sha256:0e7cb1802671043119355d7fc9e22b884453f6242d6d26fbe6e3df27b70d54f8",
   "claims": [
     {
       "id": "claim_953c0587974640a08f45ae4116e1c43f",
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:494c5a1e8b46b3425da3447864f767c3ccfe7d5086c07da9fe9071ba7d5e2804"
+          "version": "repo-file-v1:sha256:74045a0252395418ee78d1db4a0e17f82a6325b1bee786c1e7d70800360d4f0c"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:d75b8e5930f93e8c792247e2a0e355c08f3961f574f28dd3a5aa21db37fb3a3d"
+          "version": "repo-file-v1:sha256:b6db1a8b1df83e68dadac8976b945cf6c94af1acacc293e68a8c8783af213a67"
         },
         {
           "resource": "repo://scripts/check-dco.sh#L1-L20",
@@ -141,6 +141,48 @@
         {
           "resource": "repo://scripts/mexerica/pr-checks.test.sh",
           "version": "repo-file-v1:sha256:bac853b499f3e88cae6481b69db2dca5fe496a49b0df40f6294f118408ffe932"
+        }
+      ]
+    },
+    {
+      "id": "claim_9457834ad450df11e2f3f126e9adf7d6",
+      "statement": "Backend tooling and the runtime image run on Node 26 and Bun 1.4.5, while the Desktop build keeps Node 24 for Electron.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:1daa3fd6b5cf9520238c48275930b5e136636c6483a35d8b1211e4dc612c9b6c"
+        },
+        {
+          "resource": "repo://apps/backend/Dockerfile",
+          "version": "repo-file-v1:sha256:b023951c477258a1f3ca55085471d6891cc57c475307a2f64f6775025ccb3a24"
+        },
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:b6db1a8b1df83e68dadac8976b945cf6c94af1acacc293e68a8c8783af213a67"
+        }
+      ]
+    },
+    {
+      "id": "claim_1f38f48d14d348a83669a7c04fdb9405",
+      "statement": "The fork selects PR checks by changed paths; the heavy suites are separate from the required verdict.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
+          "version": "repo-file-v1:sha256:74045a0252395418ee78d1db4a0e17f82a6325b1bee786c1e7d70800360d4f0c"
+        }
+      ]
+    },
+    {
+      "id": "claim_3a63ab700e602a2e3925803a59efa7da",
+      "statement": "Every non-merge commit must carry a DCO sign-off matching its author, checked by scripts/check-dco.sh in the `dco` CI job.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:b6db1a8b1df83e68dadac8976b945cf6c94af1acacc293e68a8c8783af213a67"
+        },
+        {
+          "resource": "repo://scripts/check-dco.sh#L1-L20",
+          "version": "repo-lines-v1:sha256:10bcfdb6eaacdeecc72712e8ce756b28bb3a5f0df573e7496bbf172793b1af4c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1ZTVjZmE0ODc4MDM2YTlhNmE1ZmMwNGVkNjlhMGJjN2I3ODY2MDZkZjdmNThmZWVjMmJkMTcxMzE4NzJjZWIifQ"
         }
       ]
     }
