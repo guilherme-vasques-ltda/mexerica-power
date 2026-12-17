@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4baab26d431293b0850ec182654d47ee21a37029381e9fb2213f3588c40030b5",
+  "pageVersion": "sha256:6f21d1feb327b229a9ffb9124e122a10cb2e36f5102e15c2c9d6e12336b0eeba",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:99aa69146464be1a394eef38886675f3623c71fa857e262b7a8d23dfb14a59a9"
+          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
         }
       ]
     },
@@ -108,7 +108,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/brief.ts",
-          "version": "repo-file-v1:sha256:fc03d9b21267b1cf0aeb348799749eb0e815f0894e605f213b05b4a66701a177"
+          "version": "repo-file-v1:sha256:b2ea5bfe60b1a9ac4b300714f9102467ccddeecf98fd1b46e66fa21c5d6435c7"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autonomy.ts",
@@ -142,7 +142,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
+          "version": "repo-file-v1:sha256:fe6784bcb7b08fdd4d8e42d7b47616e9d9d4bf9d031c611c3b3875b78df5c73b"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-gate.ts",
@@ -154,7 +154,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot.test.ts",
-          "version": "repo-file-v1:sha256:bac1dc8f3d5cc750faa325e48d004e04b0c6a9477c760f7a9a983f6b80a76755"
+          "version": "repo-file-v1:sha256:d56e76a72827ff3ec70a5aa4aea94a020350350fe749bc115a8cd473a00076ae"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
@@ -212,7 +212,7 @@
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
+          "version": "repo-file-v1:sha256:fe6784bcb7b08fdd4d8e42d7b47616e9d9d4bf9d031c611c3b3875b78df5c73b"
         }
       ]
     },
@@ -244,7 +244,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
-          "version": "repo-file-v1:sha256:f0e4f68bb3995db10f2edc3de16c240b36aa057c601abd410cf1a153a4d43495"
+          "version": "repo-file-v1:sha256:5196f30d10c0565b82bfdc7d71a88531804934ca13d9f3ea24a1df963f31ffb7"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
+          "version": "repo-file-v1:sha256:fe6784bcb7b08fdd4d8e42d7b47616e9d9d4bf9d031c611c3b3875b78df5c73b"
         }
       ]
     },
@@ -274,7 +274,7 @@
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
+          "version": "repo-file-v1:sha256:fe6784bcb7b08fdd4d8e42d7b47616e9d9d4bf9d031c611c3b3875b78df5c73b"
         }
       ]
     },
@@ -306,7 +306,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:1ec2f8d4a0debc4d54149405a0ee5f60fd91b2eeddd2ea4b92d7ccca101433c7"
+          "version": "repo-file-v1:sha256:466fe55f68516c506427a9eea227a1ee378bb0b97118afbd334d9658c77c79b1"
         }
       ]
     },
@@ -338,7 +338,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:1ec2f8d4a0debc4d54149405a0ee5f60fd91b2eeddd2ea4b92d7ccca101433c7"
+          "version": "repo-file-v1:sha256:466fe55f68516c506427a9eea227a1ee378bb0b97118afbd334d9658c77c79b1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
@@ -406,11 +406,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
-          "version": "repo-file-v1:sha256:c18aca8e66cec789ac85cd289f4da889a4503cad9a052393a1fba14cc0b0acb2"
+          "version": "repo-file-v1:sha256:51e860b975c6b07d5f811c9910cc7047a86c5a17a9919d1cfa58020c511e6c35"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
-          "version": "repo-file-v1:sha256:9891cc3a20c52cbd7be1b6e5bf34a646c63890fa330bfafe0b7cb608bc3aa550"
+          "version": "repo-file-v1:sha256:b9ef5eb12da4c68f77bd96432c2d4382bff0aec9b972d36cdfe045bd1e979511"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/RequestActions.tsx",
@@ -427,7 +427,7 @@
       "statement": "Rollout requires compatible workers and the parking index. Before rollback, block new pauses and keep owner resume available until no paused requests remain.",
       "evidence": [
         {
-          "resource": "repo://deploy/mexerica/producao.md#L267-L309",
+          "resource": "repo://deploy/mexerica/producao.md#L273-L315",
           "version": "repo-lines-v1:sha256:69b426484df441486a935fc60aff3c1a634fecdc73dee5a638bbe2016eeac304:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NTQ5OWY2ZGZkMDcyYWE2NzUzZDc2NTYyOTM2OWJjZTI2M2FlZGIzNmEwNjc3MTU2MTRlNDY2ZTc4ZmNhMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Zjg2OWFkMmQ5MjM5NGI0MTMyODY4YmFjN2JjNDhmNjI2NmQ0NjA3YmZiYjY2ZTMyZDQ2YzkxMWQxNGY4NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhOWFlY2YyNTI5MzMwMTNiNjZjNjQzYWQxNjhkNjZhMjU4YzRmOTcwZGJiNmI0MjUwMzM3OWZhZmRiYzEwNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3NGQ0MDRkMmRlYmNlNGU1ZWE2ZWNiNmEzZGEyODVkYjY5ZmM2ODI4ZmY0YjlkNDMwYzY4YzdhY2RlZDIyZTcifQ"
         }
       ]
@@ -438,14 +438,14 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
-          "version": "repo-file-v1:sha256:c18aca8e66cec789ac85cd289f4da889a4503cad9a052393a1fba14cc0b0acb2"
+          "version": "repo-file-v1:sha256:51e860b975c6b07d5f811c9910cc7047a86c5a17a9919d1cfa58020c511e6c35"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
-          "version": "repo-file-v1:sha256:9891cc3a20c52cbd7be1b6e5bf34a646c63890fa330bfafe0b7cb608bc3aa550"
+          "version": "repo-file-v1:sha256:b9ef5eb12da4c68f77bd96432c2d4382bff0aec9b972d36cdfe045bd1e979511"
         },
         {
-          "resource": "repo://deploy/mexerica/producao.md#L274-L293",
+          "resource": "repo://deploy/mexerica/producao.md#L280-L299",
           "version": "repo-lines-v1:sha256:e73d09b78a0fb5cf14f2e4e9b5d897ee6475c6cd7888e582275cf18f649516d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4ZjRkNWI4YzA1YzYyNzgzMDQ1M2UyNTRiYTcxZDEzN2U3Zjk1ZWZjZDlmMDljMjZlYmJjOWFmNmRlNjgyYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1MjYwODY5ZTdhOGUyYTc3MGEwM2IyZjVjYTYyMDg5OWZlNWI5ZTA0ZDMwMzhkNzJiY2E0ZDhlY2M0YzU3YmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkMjk5OWVkZjMzOGMzOTkwNDgwMGQzZWJkODcxYmFiODMwZWUzMjg4MTdiYjI5Mzk0OTRiMjQxNDkwZjcyMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2ODkxNWZiMjAxODNlOTE2ZDM2Njk0MWUyYzE1NTM4OGQ2NWVlMGYxMDg1NWZjMjI2YTJiM2NiNmYzMjg1ZGQifQ"
         }
       ]
@@ -755,6 +755,142 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/areas/visibility.test.ts",
           "version": "repo-file-v1:sha256:66980038e29d575cac6440bd8d84eb52d62fbd2ee1af53fc3d75f6078e93c5b2"
+        }
+      ]
+    },
+    {
+      "id": "claim_cbc79b62a5d7d84b0f7dc228dfd169be",
+      "statement": "The workspace includes [project notebooks](../backend/memory-and-skills.md#projects-and-project-memory), Drive items and comments, private rooms, and Berga's briefs and autonomy controls. The backend owns visibility and persistence. When adding team or account data, check the export and deletion registry as well as normal request handlers. The management area has separate access checks, session and usage views, and an audit trail for reads. Do not infer management access from ordinary team membership.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/drive/access.ts",
+          "version": "repo-file-v1:sha256:5422588013c6d157d990fec06d259d8a30fbe3b07fd8a0460eb4853c0e3bcc9c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/private-rooms/routes.ts",
+          "version": "repo-file-v1:sha256:a61a1548e6981be5848ef9fd9a6644f9fd96ea682f9e1bb126d81d7af7544e38"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/brief.ts",
+          "version": "repo-file-v1:sha256:b2ea5bfe60b1a9ac4b300714f9102467ccddeecf98fd1b46e66fa21c5d6435c7"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autonomy.ts",
+          "version": "repo-file-v1:sha256:df0e4b56f93e52916210b38c4a27e42252d34f6e62e43015cb3f95b6af24c169"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
+          "version": "repo-file-v1:sha256:6d45708fe43663ca560b9c7ad379132415b518f81924f367a166871ff5517001"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
+          "version": "repo-file-v1:sha256:03d6496b1821dccefcca69bfaa3df309a8eda848ccba2ffd3d28ddc9b779089f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/gestao/audit-read.ts",
+          "version": "repo-file-v1:sha256:6c7447b8c0528e12d46efca2362aee8f07dd251bd1fe8c9a893ce9dac0585dd2"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/gestao/usage.ts",
+          "version": "repo-file-v1:sha256:f76b5b77d2421734cd93d57273b54e3e8fc1b71429af5a4030e48cefdde35450"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/gestao/sessions.ts",
+          "version": "repo-file-v1:sha256:e4dd91d607cef3a84db46ed5fc6335c7dc85690da0206824c8c1c691ea1c0339"
+        }
+      ]
+    },
+    {
+      "id": "claim_3bbb366a5f523f87a151bc16ff2a0d2e",
+      "statement": "Desktop exposes manual stalled-task checks when Berga advertises autopilot v1. Classification is tool-free and limited to eligible private tasks; proposals are not sent automatically.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/berga.md",
+          "version": "repo-file-v1:sha256:fe6784bcb7b08fdd4d8e42d7b47616e9d9d4bf9d031c611c3b3875b78df5c73b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-gate.ts",
+          "version": "repo-file-v1:sha256:a790fbf5d735134303b5b9dcef8fe44021963178d065f86a93b6baa9f81a0fe0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot.ts",
+          "version": "repo-file-v1:sha256:d8c1c4b3b6ce12fa3a310abb0f5401725deef5158f77a09cab74312cceff10c6"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot.test.ts",
+          "version": "repo-file-v1:sha256:d56e76a72827ff3ec70a5aa4aea94a020350350fe749bc115a8cd473a00076ae"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
+          "version": "repo-file-v1:sha256:e3360278b6bac2307709872326527cf0535a6843d31fd2b77de809aacd9917b1"
+        }
+      ]
+    },
+    {
+      "id": "claim_4f4fb0c48ddd3422d0cca645f6901370",
+      "statement": "Scheduled diagnostics are opt-in per person and team, respect quiet hours, Focus and a daily limit, and produce proposals without sending replies unless separate consent is granted.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-settings-policy.ts",
+          "version": "repo-file-v1:sha256:b8d563e9f074ddff025c24dfa15fe092b17fb43fd3db30352d3f7a63dd4fcd6c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
+          "version": "repo-file-v1:sha256:5196f30d10c0565b82bfdc7d71a88531804934ca13d9f3ea24a1df963f31ffb7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx",
+          "version": "repo-file-v1:sha256:5d3517a352fa452382515073aedd6c6bf8cbada0d970def29ff421e269cfb457"
+        },
+        {
+          "resource": "repo://docs/mexerica/berga.md",
+          "version": "repo-file-v1:sha256:fe6784bcb7b08fdd4d8e42d7b47616e9d9d4bf9d031c611c3b3875b78df5c73b"
+        }
+      ]
+    },
+    {
+      "id": "claim_2408ec2a0d024b960b6d724cbad58f8d",
+      "statement": "Berga Director mode on the server makes one model call per approved step, checks access at read time, and declares its routes in the access table.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/permission.ts",
+          "version": "repo-file-v1:sha256:786797661ca6d4cb3400709162b46cad102b87419fcc0226e845e51f5ebe0090"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/lean-tools.ts",
+          "version": "repo-file-v1:sha256:1c982482bbd09e8e1401112fa0ab30bbc6a174d5d875999bb1603c2ecd9a2948"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/lean-tools.test.ts",
+          "version": "repo-file-v1:sha256:92d9864cbd8ae8d36a21f978c10dbf14ac7a1b335241113644cc1cf8f9f331aa"
+        }
+      ]
+    },
+    {
+      "id": "claim_7114f15ae8a93f12e8860ac322133726",
+      "statement": "Problem reports from a chat are offered only on the official server, masked before the person sees them, and enabled by default.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-tickets/mask.ts",
+          "version": "repo-file-v1:sha256:1c68c1fc5db19276e760ce520871254532c3365ea0ff3cadde7a1e84ef08ec95"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-tickets/routes.ts",
+          "version": "repo-file-v1:sha256:bceda90034b1ba26ae468b268975c1b15eacaafdb21ef8402ebb6376863731f9"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-support-tickets.ts",
+          "version": "repo-file-v1:sha256:e2d791da42a23626416fd4182937c7c192e344f320950148232dea80c57fdacb"
+        }
+      ]
+    },
+    {
+      "id": "claim_3017d942322d7b5e52815f72309112a2",
+      "statement": "The runtime is a long-lived container with one coding agent behind the OpenAB gateway; the backend does not run the agent but opens an ACP session against a runtime.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/README.md",
+          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
         }
       ]
     }

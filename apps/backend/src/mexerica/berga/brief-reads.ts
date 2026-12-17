@@ -10,6 +10,7 @@ import { agentTriggers } from '@/lib/agent/trigger-db'
 import { personalCredentials } from '@/models'
 
 import { DAY } from './brief-policy'
+import { readDirectorDraft } from './director-brief'
 
 import type { BriefPreferences } from './brief-policy'
 import type { BriefScope, BriefSignal } from './brief-store'
@@ -228,4 +229,5 @@ export const defaultDeps: BriefDeps = {
   tasks: countTasks,
   decisions: countDecisions,
   sources: readSources,
+  director: readDirectorDraft,
 }
