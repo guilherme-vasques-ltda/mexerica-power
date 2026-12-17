@@ -60,7 +60,7 @@ export function checkedTools(tools: readonly EngineTool[], workspaceHash?: strin
   if (workspaceHash !== undefined) {
     if (
       !/^[a-f0-9]{64}$/u.test(workspaceHash) ||
-      ![workspaceNames, editNames, terminalNames, resourceNames].some(
+      ![workspaceNames, editNames, terminalNames, resourceNames, ['local_cua']].some(
         (allowed) =>
           names.length === allowed.length && names.every((name, index) => name === allowed[index]),
       )

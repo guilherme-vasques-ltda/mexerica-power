@@ -41,7 +41,9 @@ export function checkTurn(ctx: PreviewToolContext, grant: ChatGrant): ToolHandle
 
     if (
       offer &&
-      (!grant.workspaceStamp || !validWorkspace(ctx, grant) || !(await workspaceAvailable(binding)))
+      (!grant.workspaceStamp ||
+        !validWorkspace(ctx, grant) ||
+        !(await workspaceAvailable({ ...binding, screen: offer.version === 5 })))
     )
       return denied()
     const bot = await owner(ctx).catch(() => null)

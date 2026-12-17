@@ -7,6 +7,8 @@ const keys = [
   'MEXERICA_ENGINE_WORKSPACE_TEST',
   'MEXERICA_ENGINE_TERMINAL_TEST',
   'MEXERICA_ENGINE_RESOURCES_TEST',
+  'MEXERICA_ENGINE_MAC_WORKSPACE_TEST',
+  'MEXERICA_ENGINE_SCREEN_TEST',
   'NUPHOS_LOCAL_STACK',
   'NUPHOS_TURN_OFFLINE_GRACE_MS',
   'NUPHOS_SESSION_REATTACH_DELAYS_MS',
@@ -22,6 +24,21 @@ afterEach(() => {
     if (value === undefined) delete process.env[key]
     else process.env[key] = value
   }
+})
+
+test('screen access cannot be activated in production or inferred from a Mac trial', () => {
+  process.env.NODE_ENV = 'test'
+  process.env.MEXERICA_ENGINE_WORKSPACE_TEST = 'true'
+  process.env.MEXERICA_ENGINE_MAC_WORKSPACE_TEST = 'true'
+  delete process.env.MEXERICA_ENGINE_SCREEN_TEST
+  expect(agentConfig().engineScreenTest).toBeFalse()
+  process.env.MEXERICA_ENGINE_SCREEN_TEST = 'true'
+  expect(agentConfig().engineScreenTest).toBeTrue()
+  process.env.NODE_ENV = 'production'
+  expect(agentConfig().engineScreenTest).toBeFalse()
+  process.env.NODE_ENV = 'test'
+  delete process.env.MEXERICA_ENGINE_MAC_WORKSPACE_TEST
+  expect(agentConfig().engineScreenTest).toBeFalse()
 })
 
 test('resources require their own opt-in and both workspace and terminal on a test server', () => {

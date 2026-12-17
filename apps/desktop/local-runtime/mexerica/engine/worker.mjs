@@ -26,6 +26,7 @@ async function turn({ model, protocol, origin, tools, workspaceHash }) {
       process.env.PI_OFFLINE !== '1' ||
       !/^[a-f0-9]{64}$/u.test(workspaceHash) ||
       ![
+        'local_cua',
         'list_resources,call_connector,read_skill,run_skill_script',
         'read,ls,find,grep',
         'read,ls,find,grep,edit,write',

@@ -392,7 +392,7 @@ export async function preparePreviewTurn(
     ),
     attachments,
     systemPrompt:
-      workspace?.workspace.version === 4
+      workspace?.workspace.version === 4 || workspace?.workspace.version === 5
         ? await import('@/mexerica/engine/resource-prompt').then(({ resourcePrompt }) =>
             resourcePrompt({ teamId, userId: args.userId, sessionId }, workspace.workspace.tools),
           )

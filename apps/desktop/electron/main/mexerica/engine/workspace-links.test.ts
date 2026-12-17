@@ -39,6 +39,27 @@ async function setup(t: TestContext) {
   }
 }
 
+test('screen selection cannot smuggle a directory and revocation invalidates pending approval', async (t) => {
+  const { links, project, switchAccount } = await setup(t)
+
+  await assert.rejects(links.prepare(target, project, 5))
+  const pending = await links.prepare(target, '', 5)
+
+  links.clear(target)
+  assert.throws(() => pending.commit({ folder: pending.folder, version: 5 }))
+  const approved = await links.prepare(target, '', 5)
+
+  approved.commit({ folder: approved.folder, version: 5 })
+  assert.deepEqual(links.resolve(instance, 'team', 'bot'), {
+    root: '',
+    folder: approved.folder,
+    version: 5,
+  })
+  assert.equal(links.resolve(instance, 'team', 'other'), undefined)
+  switchAccount()
+  assert.equal(links.resolve(instance, 'team', 'bot'), undefined)
+})
+
 test(
   'a native selection binds only its opaque ID to one owner, runtime, team and conversation',
   linux,

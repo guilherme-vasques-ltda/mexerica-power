@@ -16,13 +16,14 @@ type Scope = {
   folder: string
 }
 
-export function workspaceOffer(scope: Scope, version: 1 | 2 | 3 | 4 = 1, catalog?: string) {
+export function workspaceOffer(scope: Scope, version: 1 | 2 | 3 | 4 | 5 = 1, catalog?: string) {
   const { userId, teamId, sessionId, turn, runtime, folder } = scope
   const ref = parseLocalRuntimeId(runtime)
 
   if (
     (version !== 1 &&
       version !== 2 &&
+      !(version === 5 && config.agent.engineScreenTest) &&
       !(version === 3 && config.agent.engineTerminalTest) &&
       !(
         version === 4 &&
@@ -40,9 +41,11 @@ export function workspaceOffer(scope: Scope, version: 1 | 2 | 3 | 4 = 1, catalog
   )
     throw new Error('Invalid workspace scope')
   const tools =
-    version === 4
-      ? ['list_resources', 'call_connector', 'read_skill', 'run_skill_script']
-      : ['read', 'ls', 'find', 'grep']
+    version === 5
+      ? ['local_cua']
+      : version === 4
+        ? ['list_resources', 'call_connector', 'read_skill', 'run_skill_script']
+        : ['read', 'ls', 'find', 'grep']
 
   if (version === 2 || version === 3) tools.push('edit', 'write')
   if (version === 3) tools.push('bash')

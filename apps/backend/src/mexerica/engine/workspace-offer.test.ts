@@ -47,6 +47,29 @@ const scope = { ...ctx, ...grant, folder: 'ce70af35-0880-43df-bf7f-49fa8aa411ff'
 const revision = 'selection-revision'
 const nonce = 'turn-nonce'
 
+test('screen access never exposes general Cua, credential, posting, resource or shell routes', () => {
+  const previous = config.agent.engineScreenTest
+
+  try {
+    config.agent.engineScreenTest = false
+    expect(() => workspaceOffer(scope, 5)).toThrow()
+    config.agent.engineScreenTest = true
+    const workspace = workspaceOffer(scope, 5)
+    const access = { ...grant, workspace, workspaceStamp: `${revision}:${nonce}` }
+
+    expect(workspace.tools).toEqual(['local_cua'])
+    expect(workspace.hash).not.toBe(workspaceOffer(scope, 1).hash)
+    expect(engineChat(specialist, access, 'engine_authorize').tools).toEqual({})
+    for (const name of ['local_cua', 'engine_resource', 'get_credential', 'channel_post', 'bash'])
+      expect(engineChat(ctx, access, name, new AbortController().signal).tools).toEqual({})
+    expect(engineChat(ctx, access, 'engine_authorize').tools.engine_authorize).toBeFunction()
+    config.agent.engineScreenTest = false
+    expect(engineChat(ctx, access, 'engine_authorize').tools).toEqual({})
+  } finally {
+    config.agent.engineScreenTest = previous
+  }
+})
+
 test('the isolated resource audience binds catalog, actor and revision and exposes no general tool', async () => {
   const { engineWorkspaceTest, engineTerminalTest, engineResourcesTest } = config.agent
   const signal = new AbortController().signal

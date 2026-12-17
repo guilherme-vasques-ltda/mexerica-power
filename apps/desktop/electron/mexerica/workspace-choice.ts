@@ -7,6 +7,7 @@ import { pickPaths } from '../main/dialogs.ts'
 import { t } from '../main/i18n.ts'
 import { engineCatalog, workspaceTrial } from '../main/local-runtime/index.ts'
 import { unavailable } from '../main/mexerica/engine/bindings.ts'
+import { screenBuild } from '../main/mexerica/engine/screen-pins.ts'
 import {
   resourceTestBuild,
   terminalTestBuild,
@@ -28,13 +29,15 @@ async function choose(event: IpcMainInvokeEvent, input: WorkspaceChoice) {
 
   if (
     Object.keys(input).length !== 5 ||
+    Boolean(screenBuild) !== (version === 5) ||
     ![teamId, sessionId, runtimeId].every(
       (id) => typeof id === 'string' && /^[\w-]{1,200}$/u.test(id),
     ) ||
     (version !== 1 &&
       version !== 2 &&
       !(terminalTestBuild && version === 3) &&
-      !(resourceTestBuild && version === 4)) ||
+      !(resourceTestBuild && version === 4) &&
+      version !== 5) ||
     (action !== 'select' && action !== 'disconnect')
   )
     throw unavailable()
@@ -68,22 +71,23 @@ async function choose(event: IpcMainInvokeEvent, input: WorkspaceChoice) {
   const supported = await workspaceCapability(account)
 
   if (!supported || version > supported || !valid()) throw unavailable()
-  const [root] = await pickPaths(event, ['openDirectory'])
+  const [root] = version === 5 ? [''] : await pickPaths(event, ['openDirectory'])
 
-  if (!root) return false
+  if (!root && version !== 5) return false
   if (!valid()) throw unavailable()
   const choice = await workspaceTrial.prepare(target, root, version, parent)
   const confirmed = await showAppDialog(
     parent,
     {
-      title: t('Choose folder'),
+      title: version === 5 ? t('Screen') : t('Choose folder'),
       message: {
         1: t('Read only'),
         2: t('Edit'),
         3: t('Terminal'),
         4: `${t('MCP servers')} · ${t('Skills')}`,
+        5: 'TextEdit',
       }[version],
-      detail: `${root}\n\n${t('Using an agent sends your prompts, conversation history, uploaded images and files, and relevant results from connected tools to the providers needed to carry out your request.')}`,
+      detail: `${version === 5 ? t('After sending your request, switch to one disposable TextEdit document. Its text may be sent to your AI provider.') : root}\n\n${t('Using an agent sends your prompts, conversation history, uploaded images and files, and relevant results from connected tools to the providers needed to carry out your request.')}`,
       confirmLabel: t('Allow'),
       cancelLabel: t('Decline'),
     },

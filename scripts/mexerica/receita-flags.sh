@@ -45,6 +45,16 @@ faltam=0
 while IFS= read -r flag; do
   [[ -n ${fora[$flag]+x} ]] && continue
   gemeo="${flag/#MEXERICA_/NUPHOS_}"
+  case "$flag" in
+    MEXERICA_ENGINE_WORKSPACE_TEST|MEXERICA_ENGINE_MAC_WORKSPACE_TEST|MEXERICA_ENGINE_TERMINAL_TEST|MEXERICA_ENGINE_RESOURCES_TEST|MEXERICA_ENGINE_SCREEN_TEST)
+      if grep -qE "\\b($flag|$gemeo)\\b" <<<"$receita" ||
+        { [[ -f "$root/deploy/mexerica/env.exemplo" ]] && grep -qE "\\b($flag|$gemeo)\\b" "$root/deploy/mexerica/env.exemplo"; }; then
+        echo "flag de laboratorio na receita de producao: $flag"
+        faltam=$((faltam + 1))
+      fi
+      continue
+      ;;
+  esac
   if ! grep -qE "^[[:space:]]+($flag|$gemeo):" <<<"$receita"; then
     echo "falta na receita: $flag (ponha no environment do backend em deploy/mexerica/docker-compose.override.yml e no env.exemplo)"
     faltam=$((faltam + 1))

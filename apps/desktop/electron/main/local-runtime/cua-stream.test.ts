@@ -30,6 +30,47 @@ import type { CuaElicitation, CuaToolResult, ServerConfig } from './cua-host.ts'
 
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve))
 
+test('a guarded driver never runs REPL code or a request invalidated during initialization', async () => {
+  const signal = new AbortController().signal
+  let valid = true
+  const script = `
+    const reader=require('node:readline').createInterface({input:process.stdin})
+    reader.on('line',line=>{
+      const frame=JSON.parse(line)
+      if(frame.method==='initialize') console.log(JSON.stringify({id:frame.id,result:{}}))
+      if(frame.method==='tools/call') console.log(JSON.stringify({id:frame.id,result:{content:[],structuredContent:frame.params}}))
+    })
+  `
+  const host = new CuaHost(
+    'screen',
+    { command: process.execPath, args: ['-e', script], env: {} },
+    () => {},
+    {},
+    () => {
+      if (!valid) throw new Error('Changed window')
+    },
+  )
+  const base = { session: 'screen', turn: 'test' }
+  const call = { ...base, tool: 'get_window_state', arguments: { pid: 11, window_id: 12 } }
+
+  try {
+    const send = (request: Parameters<CuaHost['run']>[0]) =>
+      host.run(request, signal, async () => false)
+
+    assert.equal((await send({ ...base, code: 'do not run' })).isError, true)
+    assert.deepEqual((await send(call)).structuredContent, {
+      name: call.tool,
+      arguments: call.arguments,
+    })
+    const next = send(call)
+
+    valid = false
+    await assert.rejects(next, /Changed window/u)
+  } finally {
+    await host.close()
+  }
+})
+
 /**
  * A stand-in `cua_repl`: each `js` call first pings the client, then asks one
  * approval, then echoes what it got. `turn_ended` is answered like the App does.

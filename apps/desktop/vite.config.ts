@@ -8,6 +8,7 @@ import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import electron from 'vite-plugin-electron/simple'
 
 import { macPins } from './electron/main/mexerica/engine/mac-workspace-pins.ts'
+import { screenPins } from './electron/main/mexerica/engine/screen-pins.ts'
 import { buildSidebarGestures } from './scripts/build-sidebar-gestures.ts'
 import { mexericaBrandAssets } from './scripts/copy-brand-assets.ts'
 
@@ -76,6 +77,17 @@ export default defineConfig(({ command }) => ({
         vite: {
           // The usage-analytics project key is a build option; without it none is sent.
           define: {
+            __MEXERICA_SCREEN_PINS__: JSON.stringify(
+              process.platform === 'darwin' &&
+                process.env.MEXERICA_WORKSPACE_TEST_BUILD === '1' &&
+                process.env.MEXERICA_SCREEN_TEST_BUILD === '1'
+                ? screenPins(
+                    JSON.parse(
+                      readFileSync('build/local-runtime/.cache/mac-workspace/screen.json', 'utf8'),
+                    ),
+                  )
+                : null,
+            ),
             __MEXERICA_WORKSPACE_MAC_PINS__: JSON.stringify(
               process.platform === 'darwin' && process.env.MEXERICA_WORKSPACE_TEST_BUILD === '1'
                 ? macPins(

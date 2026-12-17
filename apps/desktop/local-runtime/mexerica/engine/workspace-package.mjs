@@ -6,6 +6,7 @@ import path from 'node:path'
 
 import { readerPackage } from '../../../electron/main/mexerica/engine/reader-inventory.ts'
 import { helperNames, macPins } from '../../../electron/main/mexerica/engine/mac-workspace-pins.ts'
+import { screenPins } from '../../../electron/main/mexerica/engine/screen-pins.ts'
 import { macMutationWorker } from '../../../electron/main/mexerica/engine/mac-workspace-mutation.ts'
 import { verifySearchBinaries } from '../../../electron/main/mexerica/engine/search-binaries.ts'
 import { workspacePackage } from '../../../electron/main/mexerica/engine/workspace-package.ts'
@@ -66,6 +67,16 @@ export async function stageEditor(directory, platform, arch, inputs) {
   if (platform === 'darwin') {
     const local = path.join(path.dirname(inputs), 'mac-workspace')
     const pins = macPins(JSON.parse(await readFile(path.join(local, 'pins.json'), 'utf8')))
+    if (process.env.MEXERICA_SCREEN_TEST_BUILD === '1') {
+      const expected = screenPins(
+        JSON.parse(await readFile(path.join(local, 'screen.json'), 'utf8')),
+      )
+      const name = 'mac-window.node'
+      await writeDistribution(directory, [
+        [name, checked(await readFile(path.join(local, name)), expected[name])],
+      ])
+      await chmod(path.join(directory, name), 0o444)
+    }
 
     for (const name of helperNames) {
       const file = path.join(directory, name)

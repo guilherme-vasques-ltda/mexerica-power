@@ -112,6 +112,7 @@ test('workspace selection requires the app, a supported version, a native pick a
   assert.deepEqual(trace.splice(0), ['clear', 'save'])
   support = 3
   await assert.rejects(choose(event, { ...input, version: 4 }))
+  await assert.rejects(choose(event, { ...input, version: 5 }))
   assert.deepEqual(trace, [])
   account.abort()
   await assert.rejects(choose(event, input))

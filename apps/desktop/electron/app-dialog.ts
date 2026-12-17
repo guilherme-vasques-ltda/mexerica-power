@@ -1,6 +1,7 @@
 import { BrowserWindow } from 'electron'
 
 import { appDialogHtml } from './app-dialog-html.ts'
+import { pauseScreen } from './main/mexerica/engine/screen-interlock.ts'
 
 import type { AppDialogOptions } from './app-dialog-html.ts'
 
@@ -31,6 +32,7 @@ export function showAppDialog(
   if (!valid()) return Promise.resolve(false)
 
   return new Promise<boolean>((resolve) => {
+    const resume = pauseScreen()
     let win: BrowserWindow | undefined
     let timer: NodeJS.Timeout | undefined
     let settled = false
@@ -44,6 +46,7 @@ export function showAppDialog(
       parent?.removeListener('closed', cancel)
       resolve(confirmed)
       if (win && !win.isDestroyed()) win.destroy()
+      resume()
     }
     const cancel = () => finish(false)
 

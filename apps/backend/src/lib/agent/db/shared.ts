@@ -151,7 +151,7 @@ export type AgentConversation = ConversationTaskState & {
   mexericaEngineWorkspace?: {
     runtimeId: string
     folder: string
-    version: 1 | 2 | 3 | 4
+    version: 1 | 2 | 3 | 4 | 5
     connectorDigest?: string
     revision: string
   }

@@ -20,8 +20,14 @@ import type { AuthVariables } from '@/middleware/auth'
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 import type { Filter } from 'mongodb'
 
-type Binding = { userId: string; teamId: string; sessionId: string; runtimeId: string }
-type Selection = { folder: string | null; version: 1 | 2 | 3 | 4 }
+type Binding = {
+  screen?: boolean
+  userId: string
+  teamId: string
+  sessionId: string
+  runtimeId: string
+}
+type Selection = { folder: string | null; version: 1 | 2 | 3 | 4 | 5 }
 
 export function signedInApp(auth: AuthVariables) {
   return Boolean(
@@ -44,7 +50,7 @@ export function workspaceBot(bot: AgentConversation | null, binding: Binding) {
   )
 }
 
-async function requireDesktop({ userId, teamId, runtimeId }: Binding) {
+async function requireDesktop({ userId, teamId, runtimeId, screen }: Binding) {
   const ref = parseLocalRuntimeId(runtimeId)
 
   if (ref?.provider !== ENGINE || ref.userId !== userId) throw unavailable()
@@ -56,6 +62,7 @@ async function requireDesktop({ userId, teamId, runtimeId }: Binding) {
 
   if (
     !device ||
+    (screen && (!config.agent.engineScreenTest || device.platform !== 'darwin')) ||
     (device.platform !== 'linux' &&
       !(device.platform === 'darwin' && config.agent.engineMacWorkspaceTest)) ||
     device.box ||
@@ -98,6 +105,7 @@ export async function workspaceForTurn(
 
   if (
     !selection ||
+    (selection.version === 5 && !config.agent.engineScreenTest) ||
     (selection.version === 4 && !config.agent.engineResourcesTest) ||
     (selection.version === 3 && !config.agent.engineTerminalTest) ||
     !runtimeId ||
@@ -124,7 +132,7 @@ export async function workspaceForTurn(
     !active.engineWorkspaceNonce
   )
     return undefined
-  const binding = { userId, teamId, sessionId, runtimeId }
+  const binding = { userId, teamId, sessionId, runtimeId, screen: selection.version === 5 }
 
   if (!workspaceBot(conversation, binding) || !(await workspaceAvailable(binding))) return undefined
 
@@ -179,7 +187,8 @@ export async function saveWorkspace(binding: Binding, selection: Selection) {
 
   const revoking = folder === null && bot.mexericaEngineWorkspace?.runtimeId === binding.runtimeId
 
-  if (!revoking && !(await workspaceAvailable(binding))) throw unavailable()
+  if (!revoking && !(await workspaceAvailable({ ...binding, screen: version === 5 })))
+    throw unavailable()
   const connectorDigest =
     folder && version === 4
       ? await import('./resource-mcp').then(async (mcp) => {

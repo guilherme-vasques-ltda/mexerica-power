@@ -9,7 +9,7 @@ import type { CuaInputCleanup } from './cua-input-cleanup.ts'
 /** One driver process and its JSON-RPC requests. A broken transport retires the whole generation. */
 export class CuaTransport {
   readonly process: ReturnType<typeof spawn>
-  private readonly access: BrowserAccessHost
+  private readonly access?: BrowserAccessHost
   private readonly pending = new Map<number, (message: Record<string, unknown>) => void>()
   nextId = 1
   private buffer = ''
@@ -38,13 +38,15 @@ export class CuaTransport {
     inputCleanup: CuaInputCleanup,
     currentTurn: () => string | undefined,
     onExit: () => void,
+    guarded = false,
   ) {
     this.onExit = onExit
     this.inputCleanup = inputCleanup
     this.releaseInput = config.releaseInputOnInterrupt
-    this.access = new BrowserAccessHost(session, currentTurn)
+    if (!guarded) this.access = new BrowserAccessHost(session, currentTurn)
     this.process = spawn(config.command, config.args, {
-      env: { ...env, ...config.env, ...this.access.env },
+      ...(guarded && { cwd: env.HOME }),
+      env: { ...env, ...config.env, ...this.access?.env },
       stdio: ['pipe', 'pipe', 'ignore'],
     })
     this.process.stdout
@@ -74,7 +76,7 @@ export class CuaTransport {
       if (this.finishInputCleanup) this.releaseFailed = !(await this.finishInputCleanup())
     } finally {
       try {
-        this.access.close()
+        this.access?.close()
       } catch {
         console.warn('[local-runtime] could not close the Computer Use browser access pipe')
       } finally {
@@ -106,7 +108,7 @@ export class CuaTransport {
 
   initialize(): Promise<unknown> {
     return (
-      this.access.listening
+      (this.access?.listening ?? Promise.resolve())
         .then(() =>
           this.request('initialize', {
             protocolVersion: '2025-06-18',
@@ -162,6 +164,12 @@ export class CuaTransport {
 
   private read(chunk: string): void {
     this.buffer += chunk
+    if (!this.access && this.buffer.length > 1024 * 1024) {
+      this.buffer = ''
+      this.transportLost()
+
+      return
+    }
     let newline: number
 
     while ((newline = this.buffer.indexOf('\n')) >= 0) {

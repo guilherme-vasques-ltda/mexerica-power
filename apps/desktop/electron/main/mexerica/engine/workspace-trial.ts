@@ -1,6 +1,7 @@
 import path from 'node:path'
 
 import { approveResource } from './resource-dialog.ts'
+import { screenBuild } from './screen-pins.ts'
 import { terminalForTrial } from './workspace-command-dialog.ts'
 import { workspaceDialogs } from './workspace-dialog.ts'
 import { desktopEditor } from './workspace-edit-host.ts'
@@ -11,6 +12,7 @@ import { resourceTestBuild, terminalTestBuild, workspaceTestBuild } from './work
 import { workspaceUndoStore } from './workspace-undo.ts'
 
 import type { Identity } from './profile.ts'
+import type { ScreenInput } from './screen-tools.ts'
 import type { WorkspaceTarget } from './workspace-links.ts'
 import type { EditCall } from './workspace-tools.ts'
 import type { BrowserWindow } from 'electron'
@@ -41,6 +43,21 @@ export function createWorkspaceTrial(
     const { root, folder, version } = selection
     const active = () =>
       !parent.isDestroyed() && links.resolve(instance, team, chat)?.folder === folder
+
+    if (version === 5) {
+      if (!screenBuild) throw denied()
+
+      return {
+        root,
+        folder,
+        screen: async (input: ScreenInput) => {
+          const { screenTrial } = await import('./screen-trial.ts')
+
+          return screenTrial(directory, appRoot, parent, active)(input)
+        },
+      }
+    }
+    if (screenBuild) throw denied()
     const change = async (call: EditCall) => {
       const identity = current()
 
@@ -134,7 +151,7 @@ export function createWorkspaceTrial(
     async prepare(
       target: WorkspaceTarget,
       root: string,
-      version: 1 | 2 | 3 | 4,
+      version: 1 | 2 | 3 | 4 | 5,
       parent: BrowserWindow,
     ) {
       const choice = await links.prepare(target, root, version)

@@ -1,12 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { execFile } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
-
 import { brandText } from '../../../src/mexerica/brand.ts'
+import { notifyTurnEnd } from '../mexerica/cua-client.ts'
 
-import { CUA_CLIENT } from './agent-home.ts'
 import { CUA_INPUT_BLOCKED, cuaInputCleanup } from './cua-input-cleanup.ts'
 import { CuaTransport } from './cua-transport.ts'
 
@@ -34,6 +29,7 @@ export type CuaElicitation = { message: string; meta: Record<string, unknown> }
 export type CuaToolResult = {
   content: unknown[]
   isError?: boolean
+  structuredContent?: unknown
   /** A dispatched action may already have reached the OS. */
   uncertainExecution?: boolean
 }
@@ -61,9 +57,7 @@ export const failed = (text: string): CuaToolResult => ({
   isError: true,
 })
 
-export function codexHome(env: NodeJS.ProcessEnv): string {
-  return env.CODEX_HOME ?? path.join(env.HOME ?? os.homedir(), '.codex')
-}
+export { codexHome } from '../mexerica/cua-client.ts'
 
 /**
  * One `cua_repl` (or Cua Driver) process per conversation, so the agent's JavaScript bindings
@@ -85,27 +79,30 @@ export class CuaHost {
   private readonly session: string
   private readonly env: NodeJS.ProcessEnv
   private readonly inputCleanup: CuaInputCleanup
+  private readonly beforeTool?: () => void
 
   constructor(
     session: string,
     config: ServerConfig,
     onExit: () => void,
     env: NodeJS.ProcessEnv = process.env,
-    inputCleanup = cuaInputCleanup,
+    control: CuaInputCleanup | (() => void) = cuaInputCleanup,
   ) {
     this.session = session
     this.env = env
-    this.inputCleanup = inputCleanup
+    this.inputCleanup = typeof control === 'function' ? cuaInputCleanup : control
+    if (typeof control === 'function') this.beforeTool = control
     this.transport = new CuaTransport(
       session,
       config,
       env,
-      inputCleanup,
+      this.inputCleanup,
       () => this.turn,
       () => {
         clearTimeout(this.idle)
         onExit()
       },
+      Boolean(this.beforeTool),
     )
     this.resetIdle()
   }
@@ -116,6 +113,8 @@ export class CuaHost {
     elicit: (request: CuaElicitation) => Promise<boolean>,
     stillAllowed: () => boolean = () => true,
   ): Promise<CuaToolResult> {
+    if (this.beforeTool && (!call.tool || call.code !== undefined))
+      return Promise.resolve(failed(CANCELLED))
     const queued = AbortSignal.any([signal, this.transport.generation.signal])
 
     if (queued.aborted) return Promise.resolve(failed(CANCELLED))
@@ -173,6 +172,7 @@ export class CuaHost {
 
     signal.addEventListener('abort', cancel, { once: true })
     try {
+      this.beforeTool?.()
       const response = await this.transport.request(
         'tools/call',
         call.tool
@@ -223,7 +223,8 @@ export class CuaHost {
     if (!this.transport.generation.signal.aborted) {
       this.transport.generation.abort()
       clearTimeout(this.idle)
-      if (this.transport.activeDriverRequest !== undefined) this.transport.transportLost()
+      if (this.beforeTool || this.transport.activeDriverRequest !== undefined)
+        this.transport.transportLost()
       else {
         await this.endTurn()
         this.transport.process.kill()
@@ -249,22 +250,8 @@ export class CuaHost {
         arguments: { hook_event_name: 'Stop', session_id: this.session, turn_id: turn },
       })
       .catch(() => {})
-    const client = path.join(codexHome(this.env), CUA_CLIENT)
 
-    if (existsSync(client))
-      execFile(
-        client,
-        [
-          'turn-ended',
-          JSON.stringify({
-            type: 'agent-turn-complete',
-            'thread-id': this.session,
-            'turn-id': turn,
-          }),
-        ],
-        { env: { ...this.env, CODEX_HOME: codexHome(this.env) } },
-        () => {},
-      )
+    notifyTurnEnd(this.env, this.session, turn)
     await Promise.race([ended, new Promise((resolve) => setTimeout(resolve, TURN_END_MS))])
   }
 }
