@@ -131,8 +131,10 @@ export type CloseDockTabOptions = {
   onTargetWindow?: (target: WebContents) => void
   /** Revokes an uncommitted close on timeout; returns false when already committed so we wait boundedly. */
   onTimeout?: () => boolean
-  /** Resolves if a committed close destroys the page before executeJavaScript settles. */
-  waitForCommittedExit?: () => Promise<void>
+  /** Resolves if a committed close destroys the page before executeJavaScript settles; cleans up on signal abort. */
+  waitForCommittedExit?: (signal: AbortSignal) => Promise<void>
+  /** Called if the renderer explicitly confirms the tab was removed (even after post-commit timeout). */
+  onConfirmedClosed?: () => void
   /** Called if the renderer explicitly confirms the tab was not removed (even after post-commit timeout). */
   onConfirmedNotClosed?: () => void
   timeoutMs?: number
@@ -147,17 +149,21 @@ async function askClose(
   const call = `window.nuphosCloseDockTab?.(${args.map((arg) => JSON.stringify(arg)).join(', ')}) ?? null`
   const answer = (window.webContents.executeJavaScript(call) as Promise<boolean | null>)
     .then((result) => {
-      if (result === false) options?.onConfirmedNotClosed?.()
+      if (result === true) options?.onConfirmedClosed?.()
+      else if (result === false) options?.onConfirmedNotClosed?.()
 
       return result
     })
     .catch(() => null)
   let preCommitTimer: ReturnType<typeof setTimeout> | undefined
   let postCommitTimer: ReturnType<typeof setTimeout> | undefined
+  const exitWaitController = new AbortController()
   const late = new Promise<boolean | null>((resolve) => {
     preCommitTimer = setTimeout(() => {
       if (options?.onTimeout && !options.onTimeout()) {
-        void options.waitForCommittedExit?.().then(() => resolve(true))
+        void options.waitForCommittedExit?.(exitWaitController.signal).then(() => {
+          if (!exitWaitController.signal.aborted) resolve(true)
+        })
         postCommitTimer = setTimeout(
           () => resolve(null),
           options.postCommitTimeoutMs ?? POST_COMMIT_CLOSE_TIMEOUT_MS,
@@ -172,6 +178,7 @@ async function askClose(
   try {
     return await Promise.race([answer, late])
   } finally {
+    exitWaitController.abort()
     clearTimeout(preCommitTimer)
     clearTimeout(postCommitTimer)
   }

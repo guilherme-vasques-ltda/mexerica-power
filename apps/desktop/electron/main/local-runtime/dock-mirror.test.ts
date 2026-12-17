@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
 import { before, mock, test } from 'node:test'
 
 import type { BrowserCall } from './browser-stream.ts'
@@ -381,4 +382,106 @@ test('closeDockTab fires onConfirmedNotClosed only on explicit false and handles
   resolveLate(false)
   await new Promise((resolve) => setImmediate(resolve))
   assert.equal(notClosedCount, 1)
+})
+
+test('closeDockTab fires onConfirmedClosed on late true and aborts waitForCommittedExit across repeated timeout+false cycles (MEP-909)', async () => {
+  const docks = { mine: [browser] }
+  const guest = new EventEmitter()
+
+  // Simulate 3 repeated post-commit timeout + late `false` cycles on the same live guest.
+  for (let cycle = 0; cycle < 3; cycle += 1) {
+    let resolveLate!: (value: boolean | null) => void
+    const lateAnswer = new Promise<boolean | null>((resolve) => {
+      resolveLate = resolve
+    })
+    let notClosedCalls = 0
+
+    window = {
+      ...appWindow(docks),
+      webContents: {
+        send: () => 0,
+        executeJavaScript: async (script: string) => {
+          if (script.includes('nuphosDockMirror')) {
+            return { tabs: docks.mine, activeTabId: 'b1', recent: [] }
+          }
+
+          return lateAnswer
+        },
+      },
+    }
+    const result = await closeDockTab(call({ action: 'close', dockTab: 'b1' }), {
+      onlyIfHidden: true,
+      closeRequestId: `req-cycle-${String(cycle)}`,
+      timeoutMs: 10,
+      postCommitTimeoutMs: 20,
+      onTimeout: () => false,
+      waitForCommittedExit: (signal) =>
+        new Promise<void>((resolve) => {
+          const onDestroyed = () => {
+            signal.removeEventListener('abort', onAbort)
+            resolve()
+          }
+          const onAbort = () => {
+            guest.off('destroyed', onDestroyed)
+            resolve()
+          }
+
+          guest.once('destroyed', onDestroyed)
+          signal.addEventListener('abort', onAbort, { once: true })
+        }),
+      onConfirmedNotClosed: () => {
+        notClosedCalls += 1
+      },
+    })
+
+    assert.equal(result.isError, true)
+    // AbortSignal cleaned up the destroyed listener when askClose settled -> zero accumulation.
+    assert.equal(guest.listenerCount('destroyed'), 0)
+    resolveLate(false)
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.equal(notClosedCalls, 1)
+    assert.equal(guest.listenerCount('destroyed'), 0)
+  }
+
+  // Late `true` after post-commit timeout fires onConfirmedClosed (not onConfirmedNotClosed).
+  let confirmedClosed = 0
+  let confirmedNotClosed = 0
+  let resolveLateTrue!: (value: boolean | null) => void
+  const lateTrue = new Promise<boolean | null>((resolve) => {
+    resolveLateTrue = resolve
+  })
+
+  window = {
+    ...appWindow(docks),
+    webContents: {
+      send: () => 0,
+      executeJavaScript: async (script: string) => {
+        if (script.includes('nuphosDockMirror')) {
+          return { tabs: docks.mine, activeTabId: 'b1', recent: [] }
+        }
+
+        return lateTrue
+      },
+    },
+  }
+  const timedOut = await closeDockTab(call({ action: 'close', dockTab: 'b1' }), {
+    onlyIfHidden: true,
+    closeRequestId: 'req-late-true',
+    timeoutMs: 10,
+    postCommitTimeoutMs: 20,
+    onTimeout: () => false,
+    onConfirmedClosed: () => {
+      confirmedClosed += 1
+    },
+    onConfirmedNotClosed: () => {
+      confirmedNotClosed += 1
+    },
+  })
+
+  assert.equal(timedOut.isError, true)
+  assert.equal(confirmedClosed, 0)
+  resolveLateTrue(true)
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(confirmedClosed, 1)
+  assert.equal(confirmedNotClosed, 0)
 })

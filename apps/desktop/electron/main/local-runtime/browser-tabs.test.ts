@@ -15,6 +15,7 @@ import type {
   runBrowserCall as RunBrowserCall,
   stopIdleBrowserReaper as StopIdleBrowserReaper,
   sweepIdleBrowserTabs as SweepIdleBrowserTabs,
+  TEARDOWN_DESTROY_ESCALATION_MS as TeardownDestroyEscalationMs,
   TEARDOWN_FALLBACK_TIMEOUT_MS as TeardownFallbackTimeoutMs,
 } from './browser-tabs.ts'
 import type { CloseDockTabOptions } from './dock-mirror.ts'
@@ -50,6 +51,7 @@ let stopIdleBrowserReaper: typeof StopIdleBrowserReaper
 let resumeIdleBrowserReaper: typeof ResumeIdleBrowserReaper
 let isIdleBrowserReaperRunning: typeof IsIdleBrowserReaperRunning
 let isIdleBrowserReaperStopped: typeof IsIdleBrowserReaperStopped
+let teardownDestroyEscalationMs: typeof TeardownDestroyEscalationMs
 let teardownFallbackTimeoutMs: typeof TeardownFallbackTimeoutMs
 let closeDockTabOverride:
   | ((
@@ -296,6 +298,7 @@ before(async () => {
     resumeIdleBrowserReaper,
     isIdleBrowserReaperRunning,
     isIdleBrowserReaperStopped,
+    TEARDOWN_DESTROY_ESCALATION_MS: teardownDestroyEscalationMs,
     TEARDOWN_FALLBACK_TIMEOUT_MS: teardownFallbackTimeoutMs,
   } = await import('./browser-tabs.ts'))
   appWindow = new Window({})
@@ -1997,6 +2000,191 @@ test('renderer returning true without immediate webContents destroy keeps guest 
     orphanPopup.destroy()
     asyncTab.page.destroy()
     orphanTab.page.destroy()
+  }
+})
+
+test('late true after post-commit timeout arms teardown fallback and cleans up live guest (MEP-909)', async (t) => {
+  const target = await opened('late-true-teardown-1')
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start })
+  let fireLateTrue: (() => void) | undefined
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== target.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    assert.ok(options?.closeRequestId)
+    assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+    fireLateTrue = options.onConfirmedClosed
+
+    return { isError: true, content: [{ type: 'text', text: 'post-commit timeout' }] }
+  }
+
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    assert.equal(await sweepIdleBrowserTabs(), 0)
+    assert.equal(target.page.destroyed, false)
+    assert.ok(fireLateTrue)
+
+    // Before late `true` arrives, advancing past TEARDOWN_FALLBACK_TIMEOUT_MS does not force-close yet.
+    t.mock.timers.tick(teardownFallbackTimeoutMs)
+    assert.equal(target.page.destroyed, false)
+
+    // Late `true` confirms store removal while webview is still alive -> arms bounded teardown fallback.
+    fireLateTrue()
+    assert.equal(target.page.destroyed, false)
+    t.mock.timers.tick(teardownFallbackTimeoutMs)
+    assert.deepEqual(target.page.closeCalls, [{ waitForBeforeUnload: false }])
+    assert.equal(target.page.destroyed, true)
+
+    const afterCleanup = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'late-true-teardown-1',
+      tab: target.page.id,
+      script: '1',
+    })
+
+    assert.equal(afterCleanup.isError, true)
+    assert.match(textOf(afterCleanup), /not one this conversation opened/)
+  } finally {
+    closeDockTabOverride = null
+    target.page.destroy()
+  }
+})
+
+test('teardown fallback escalates to destroy() when webContents.close() throws or never emits destroyed (MEP-909)', async (t) => {
+  const throwTab = await opened('fallback-close-throws-1')
+  const silentTab = await opened('fallback-close-silent-1')
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start })
+  let throwCloseCalls = 0
+  let silentCloseCalls = 0
+
+  throwTab.page.close = () => {
+    throwCloseCalls += 1
+    throw new Error('close rejected')
+  }
+  silentTab.page.close = () => {
+    silentCloseCalls += 1
+  }
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab === throwTab.dockTab || call.dockTab === silentTab.dockTab) {
+      assert.ok(options?.closeRequestId)
+      assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+
+      return { content: [{ type: 'text', text: JSON.stringify({ closed: call.dockTab }) }] }
+    }
+    dockTabs.get(call.dockTab)?.destroy()
+
+    return { content: [] }
+  }
+
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    assert.equal(await sweepIdleBrowserTabs(), 2)
+    assert.equal(throwTab.page.destroyed, false)
+    assert.equal(silentTab.page.destroyed, false)
+
+    // After TEARDOWN_FALLBACK_TIMEOUT_MS, throwing close() escalates to destroy() immediately;
+    // silent close() stays guarded until TEARDOWN_DESTROY_ESCALATION_MS expires.
+    t.mock.timers.tick(teardownFallbackTimeoutMs)
+    assert.equal(throwCloseCalls, 1)
+    assert.equal(throwTab.page.destroyed, true)
+    assert.equal(silentCloseCalls, 1)
+    assert.equal(silentTab.page.destroyed, false)
+
+    // Still guarded during escalation grace window.
+    const duringGrace = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'fallback-close-silent-1',
+      tab: silentTab.page.id,
+      script: '1',
+    })
+
+    assert.equal(duringGrace.isError, true)
+    assert.match(textOf(duringGrace), /closing after an idle sweep/)
+
+    // Escalation timer fires -> destroy() cleans up silentTab so no orphan remains.
+    t.mock.timers.tick(teardownDestroyEscalationMs)
+    assert.equal(silentTab.page.destroyed, true)
+    const afterEscalation = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'fallback-close-silent-1',
+      tab: silentTab.page.id,
+      script: '1',
+    })
+
+    assert.equal(afterEscalation.isError, true)
+    assert.match(textOf(afterEscalation), /not one this conversation opened/)
+  } finally {
+    closeDockTabOverride = null
+    throwTab.page.destroy()
+    silentTab.page.destroy()
+  }
+})
+
+test('repeated post-commit timeout + late false cycles never accumulate destroyed listeners on a live tab (MEP-909)', async (t) => {
+  const target = await opened('listener-leak-1')
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const baselineDestroyedListeners = target.page.listenerCount('destroyed')
+
+  assert.ok(baselineDestroyedListeners >= 1)
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== target.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    assert.ok(options?.closeRequestId)
+    assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+    // Simulate askClose entering post-commit wait (registering waitForCommittedExit) and then timing out.
+    const exitController = new AbortController()
+    const waiting = options.waitForCommittedExit?.(exitController.signal)
+
+    assert.equal(target.page.listenerCount('destroyed'), baselineDestroyedListeners + 1)
+    exitController.abort()
+    await waiting
+    assert.equal(target.page.listenerCount('destroyed'), baselineDestroyedListeners)
+    // Late `false` arrives after timeout -> clears committedClosing so tab can go through another cycle.
+    options.onConfirmedNotClosed?.()
+
+    return { isError: true, content: [{ type: 'text', text: 'post-commit timeout' }] }
+  }
+
+  try {
+    for (let cycle = 0; cycle < 3; cycle += 1) {
+      t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+      assert.equal(await sweepIdleBrowserTabs(), 0)
+      assert.equal(target.page.destroyed, false)
+      assert.equal(target.page.listenerCount('destroyed'), baselineDestroyedListeners)
+    }
+
+    target.page.script = Promise.resolve('still-healthy')
+    const evalRes = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'listener-leak-1',
+      tab: target.page.id,
+      script: '1',
+    })
+
+    assert.equal(evalRes.isError, undefined)
+    assert.equal(textOf(evalRes), 'still-healthy')
+    assert.equal(target.page.listenerCount('destroyed'), baselineDestroyedListeners)
+  } finally {
+    closeDockTabOverride = null
+    target.page.destroy()
     stopIdleBrowserReaper()
   }
 })

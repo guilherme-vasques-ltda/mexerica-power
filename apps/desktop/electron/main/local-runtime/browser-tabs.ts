@@ -94,6 +94,9 @@ const inheritedClosing = new WeakSet<WebContents>()
 
 /** Upper bound to wait for React to unmount a removed dock tab's webview before forcing guest teardown. */
 export const TEARDOWN_FALLBACK_TIMEOUT_MS = 5_000
+
+/** Grace window after `webContents.close()` before escalating to `destroy()`. */
+export const TEARDOWN_DESTROY_ESCALATION_MS = 1_000
 const teardownFallbackTimers = new WeakMap<WebContents, ReturnType<typeof setTimeout>>()
 let preAttachTokenSeq = 0
 
@@ -140,29 +143,63 @@ function clearTeardownFallback(contents: WebContents): void {
   teardownFallbackTimers.delete(contents)
 }
 
+function forceDestroyGuest(contents: WebContents): void {
+  if (contents.isDestroyed()) return
+  const destroyable = contents as WebContents & { destroy?: () => void }
+
+  try {
+    destroyable.destroy?.()
+  } catch {
+    // Keep committedClosing guard active if Electron refuses to destroy the guest.
+  }
+}
+
+function unrefTimer(timer: ReturnType<typeof setTimeout>): void {
+  if (typeof timer === 'object' && 'unref' in timer && typeof timer.unref === 'function') {
+    timer.unref()
+  }
+}
+
 function scheduleTeardownFallback(contents: WebContents): void {
   if (contents.isDestroyed() || teardownFallbackTimers.has(contents)) return
   const timer = setTimeout(() => {
     teardownFallbackTimers.delete(contents)
     if (contents.isDestroyed()) return
     // Store already removed the tab, yet the renderer never unmounted its webview:
-    // force-close the orphaned guest so native `destroyed` runs full cleanup.
-    try {
-      const closeable = contents as WebContents & {
-        close?: (opts?: { waitForBeforeUnload?: boolean }) => void
-        destroy?: () => void
-      }
-
-      if (typeof closeable.close === 'function') closeable.close({ waitForBeforeUnload: false })
-      else closeable.destroy?.()
-    } catch {
-      // Keep committedClosing guard active if Electron refuses to tear down the guest.
+    // try `close()` first, then escalate to `destroy()` if `close()` throws or does not emit `destroyed`.
+    const closeable = contents as WebContents & {
+      close?: (opts?: { waitForBeforeUnload?: boolean }) => void
+      destroy?: () => void
     }
+
+    if (typeof closeable.close !== 'function') {
+      forceDestroyGuest(contents)
+
+      return
+    }
+    let closeThrew = false
+
+    try {
+      closeable.close({ waitForBeforeUnload: false })
+    } catch {
+      closeThrew = true
+    }
+    if (contents.isDestroyed()) return
+    if (closeThrew) {
+      forceDestroyGuest(contents)
+
+      return
+    }
+    const escalationTimer = setTimeout(() => {
+      teardownFallbackTimers.delete(contents)
+      forceDestroyGuest(contents)
+    }, TEARDOWN_DESTROY_ESCALATION_MS)
+
+    unrefTimer(escalationTimer)
+    teardownFallbackTimers.set(contents, escalationTimer)
   }, TEARDOWN_FALLBACK_TIMEOUT_MS)
 
-  if (typeof timer === 'object' && 'unref' in timer && typeof timer.unref === 'function') {
-    timer.unref()
-  }
+  unrefTimer(timer)
   teardownFallbackTimers.set(contents, timer)
 }
 
@@ -361,11 +398,22 @@ async function show(contents: WebContents, tab: Tab): Promise<CuaToolResult | un
       await show(popup, popupTab)
 }
 
-function waitForDestroyed(contents: WebContents): Promise<void> {
-  if (contents.isDestroyed()) return Promise.resolve()
+function waitForDestroyed(contents: WebContents, signal?: AbortSignal): Promise<void> {
+  if (contents.isDestroyed() || signal?.aborted) return Promise.resolve()
 
   return new Promise((resolve) => {
-    contents.once('destroyed', () => resolve())
+    const onDestroyed = () => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }
+    const onAbort = () => {
+      if (typeof contents.off === 'function') contents.off('destroyed', onDestroyed)
+      else contents.removeListener('destroyed', onDestroyed)
+      resolve()
+    }
+
+    contents.once('destroyed', onDestroyed)
+    signal?.addEventListener('abort', onAbort, { once: true })
   })
 }
 
@@ -429,7 +477,15 @@ async function closeIdleTab(
         record.expectedSender = target
       },
       onTimeout: () => lease.revoke(),
-      waitForCommittedExit: () => waitForDestroyed(contents),
+      waitForCommittedExit: (signal) => waitForDestroyed(contents, signal),
+      onConfirmedClosed: () => {
+        if (!committed) return
+        awaited.delete(dockTabId)
+        if (!contents.isDestroyed()) {
+          committedClosing.add(contents)
+          scheduleTeardownFallback(contents)
+        }
+      },
       onConfirmedNotClosed: () => {
         if (committed) committedClosing.delete(contents)
       },
