@@ -107,7 +107,7 @@ mock.module('./connect-ai.ts', {
 })
 
 const { engineChannels } = await import('./engine-choice.ts')
-const { engineActive, acceptEngineOffer, profileSwitchEnabled } =
+const { engineActive, acceptEngineOffer, modelListEnabled, profileSwitchEnabled } =
   await import('../main/mexerica/engine/activation.ts')
 const resolve = engineChannels['agent:engineDefault']
 
@@ -141,6 +141,19 @@ test('profile switches are separate from the original engine capability and die 
   assert.equal(profileSwitchEnabled(first.signal), true)
   first.abort()
   assert.equal(profileSwitchEnabled(first.signal), false)
+})
+
+test('model preferences and alternate models are negotiated separately per session', () => {
+  const account = new AbortController()
+  const features = { mexericaEngine: 1, mexericaEnginePlatforms: [process.platform] }
+
+  assert.equal(acceptEngineOffer(account.signal, features), true)
+  assert.equal(modelListEnabled(account.signal), false)
+  assert.equal(acceptEngineOffer(account.signal, { ...features, mexericaEngineModelList: 1 }), true)
+  assert.equal(modelListEnabled(account.signal), true)
+  assert.equal(modelListEnabled(new AbortController().signal), false)
+  account.abort()
+  assert.equal(modelListEnabled(account.signal), false)
 })
 
 test('the Desktop only requests a negotiated switch to a ready sibling connection', async () => {

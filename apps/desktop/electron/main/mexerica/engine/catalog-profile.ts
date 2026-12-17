@@ -4,6 +4,7 @@ import { t } from '../../i18n.ts'
 import { containsProviderKey } from '../compatible-provider-response.ts'
 
 import { readBinding, unavailable } from './bindings.ts'
+import { modelReportBudget } from './model-visibility.ts'
 import { engineProfile, verifiedProgram } from './profile.ts'
 
 import type { EngineCards } from './card.ts'
@@ -242,21 +243,54 @@ export function bindConnection(
   )
 }
 
+export async function connectProfile(
+  host: EngineHost,
+  rows: Profile[],
+  setup: EngineSetup,
+  model: string,
+  source: string | undefined,
+  check: () => void,
+  publish: (rows: Profile[]) => Promise<LocalEngine>,
+  save: (rows: Profile[]) => Promise<LocalEngine>,
+) {
+  const { previous, profile, rotate } = planConnection(host, rows, setup, model, source)
+  const { instanceId } = profile
+
+  try {
+    await bindConnection(host, profile, setup.value, source)
+    check()
+    await host.probe(instanceId)
+    const state = rotate
+      ? await publish(rows)
+      : await save([...rows.filter((row) => row !== previous), profile])
+    const item = state.profiles.find((row) => row.instanceId === instanceId && row.ready)
+
+    if (!item) throw unavailable()
+
+    return item
+  } catch (error) {
+    if (!previous) await host.remove(instanceId).catch(() => {})
+    throw error
+  }
+}
+
 export function advertisedProfiles(state?: LocalEngine) {
   if (!state) return {}
+  const withinBudget = modelReportBudget()
 
   return {
     mexericaEngine: {
       version: 1,
       build: state.build,
       profiles: state.profiles.map(
-        ({ instanceId, label, kind, model, sourceInstanceId, ready }) => ({
+        ({ instanceId, label, kind, model, sourceInstanceId, ready, models }) => ({
           instanceId,
           label,
           kind,
           model,
           sourceInstanceId,
           ready,
+          ...(models && { models: withinBudget(models) }),
         }),
       ),
     },

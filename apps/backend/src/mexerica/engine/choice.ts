@@ -63,6 +63,12 @@ export function requireEmbedded(target: RuntimeInstance, owner: string) {
   return engine
 }
 
+export function engineDefaultModel(engine: ReturnType<typeof requireEmbedded>) {
+  const { model, models } = engine
+
+  return models === undefined || (model && models.includes(model)) ? model : models[0]
+}
+
 export function chooseEngine(
   bot: AgentConversation,
   source: RuntimeInstance | undefined,
@@ -87,6 +93,7 @@ export function chooseEngine(
   if (source.provider === ENGINE && target.provider === ENGINE) {
     const current = requireEmbedded(source, bot.userId)
     const next = requireEmbedded(target, bot.userId)
+    const model = engineDefaultModel(next)
 
     if (
       source.id === target.id ||
@@ -94,6 +101,7 @@ export function chooseEngine(
       next.vps ||
       current.kind !== 'card' ||
       next.kind !== 'card' ||
+      !model ||
       current.sourceInstanceId ||
       next.sourceInstanceId
     )
@@ -105,7 +113,7 @@ export function chooseEngine(
         runtimeLabel: target.label,
         agentRuntime: target.provider,
       },
-      config: { model: next.model },
+      config: { model },
     }
   }
 
