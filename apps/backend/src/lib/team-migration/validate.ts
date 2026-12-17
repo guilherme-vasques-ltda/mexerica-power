@@ -86,6 +86,8 @@ export async function validateTeamArchive(bytes: Buffer) {
         }
 
         for await (const raw of boundedJsonLines(chunks(), name.endsWith('.ndjson'))) {
+          if (name === 'conversations/sessions.ndjson' && raw && typeof raw === 'object')
+            Reflect.deleteProperty(raw, 'mexericaEngineRequest')
           const result = importSchemas[name]!.safeParse(raw)
 
           if (!result.success) invalidArchive('unsupported record shape')

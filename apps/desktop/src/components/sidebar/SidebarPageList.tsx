@@ -8,6 +8,7 @@ import { botSubtasksOf } from '../../mexerica/home/bot-subtasks'
 import { BotSessionGroups, NewSessionButton } from '../../mexerica/home/BotSessionGroups'
 import { BotSubtasks } from '../../mexerica/home/BotSubtasks'
 import { useBotSections } from '../../mexerica/home/useBotSections'
+import { useConsultations } from '../../mexerica/home/useConsultations'
 import { SkeletonReveal } from '../SkeletonReveal'
 
 import { BOTS_SECTION, foldKey, unpinnedChatItems } from './chat-sections'
@@ -60,6 +61,7 @@ export function SidebarPageList({
   const hasItems = source.some((section) => section.items.length > 0)
   const showSessions = page === 0 && sessions.ready && !loading && hasItems
   const subtasks = page === 1 ? botSubtasksOf(sections) : []
+  const consultations = useConsultations(page === 1 ? listProps.scope.teamId : '')
   // Bots drops its title to hide its heading, so its row folds take back the Bots scope.
   const scoped = (fold: Pick<Section, 'title' | 'defaultCollapsed'>) =>
     page === 0 && fold.title?.startsWith('agent-session:')
@@ -156,11 +158,14 @@ export function SidebarPageList({
             <BotSubtasks
               key={listProps.scope.teamId}
               items={subtasks}
+              consultations={consultations}
               onSelect={listProps.onSelect}
             />
             {content(
               t('No tasks yet'),
-              subtasks.length > 0 || shown.some((section) => section.items.length > 0),
+              Boolean(consultations) ||
+                subtasks.length > 0 ||
+                shown.some((section) => section.items.length > 0),
             )}
           </div>
         )}

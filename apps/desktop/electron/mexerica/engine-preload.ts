@@ -1,6 +1,9 @@
 import { ipcRenderer } from 'electron'
 
 export const enginePreload = {
+  consultations: (scope: unknown) => ipcRenderer.invoke('agent:consultations', scope),
+  consultation: (scope: unknown, change: unknown) =>
+    ipcRenderer.invoke('agent:consultation', scope, change),
   onEngineHistoryChanged: (refresh: () => void) => {
     const listener = () => refresh()
 

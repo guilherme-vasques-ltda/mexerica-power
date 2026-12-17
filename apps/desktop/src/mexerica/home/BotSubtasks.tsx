@@ -4,18 +4,23 @@ import { SidebarSectionHeading } from '../../components/sidebar/SidebarSectionHe
 import { SidebarNavItem } from '../../components/SidebarNavItem'
 import { t } from '../../i18n'
 
+import { ConsultationRows } from './ConsultationRows'
+
+import type { ConsultationRowsProps } from './ConsultationRows'
 import type { Item } from '../../components/sidebar/types'
 
 export function BotSubtasks({
   items,
   onSelect,
+  consultations,
 }: {
   items: Item[]
   onSelect: (key: string) => void
+  consultations?: ConsultationRowsProps | null
 }) {
   const [expanded, setExpanded] = useState(false)
 
-  if (!items.length) return null
+  if (!items.length && !consultations) return null
 
   return (
     <div className="mb-1 flex flex-col">
@@ -24,6 +29,9 @@ export function BotSubtasks({
         collapsed={!expanded}
         toggle={() => setExpanded((value) => !value)}
       />
+      {expanded && consultations && (
+        <ConsultationRows key={JSON.stringify(consultations.scope)} {...consultations} />
+      )}
       {expanded &&
         items.map((item) => (
           <SidebarNavItem

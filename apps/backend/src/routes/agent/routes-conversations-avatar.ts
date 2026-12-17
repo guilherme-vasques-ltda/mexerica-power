@@ -11,7 +11,6 @@ import {
 } from '@/lib/agent/bot-avatars'
 import { botInstructions } from '@/lib/agent/bot-instructions'
 import { startBotOnboarding } from '@/lib/agent/bot-onboarding'
-import { AVATAR_FEATURES, isMexeriquinha } from '@/lib/agent/mexeriquinhas'
 import { createBot } from '@/lib/agent/bots'
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { startConversationTurn } from '@/lib/agent/conversation-turn'
@@ -23,6 +22,7 @@ import {
 } from '@/lib/agent/db'
 import { leaveChats, setBotPublic } from '@/lib/agent/db/bot-membership'
 import { systemSender } from '@/lib/agent/message-metadata'
+import { AVATAR_FEATURES, isMexeriquinha } from '@/lib/agent/mexeriquinhas'
 import {
   validateRequestedAgentRuntime,
   validateRequestedRuntimeId,
@@ -31,8 +31,8 @@ import { AppError } from '@/lib/errors'
 import { pruneAvatars, storeAvatar } from '@/lib/identity/avatar-upload'
 import { logError } from '@/lib/observability'
 import { isAgentCaller } from '@/mexerica/berga/guard'
+import { botCapabilities, consultations } from '@/mexerica/engine/consultation-routes'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
-import { botEngineCapabilities } from '@/mexerica/engine/report'
 import { changeBotEngine, changeEngineWorkspace, newBotPlacement } from '@/mexerica/engine/routes'
 import { replyFailureCapabilities } from '@/mexerica/reply-failure/timeline'
 import { avatarBodyLimit } from '@/routes/auth'
@@ -189,8 +189,9 @@ const createBotBody = z
   })
   .strict()
 
+agent.route('/bots', consultations.app)
 agent.get('/bots/capabilities', (c) =>
-  c.json({ ...AVATAR_FEATURES, ...botEngineCapabilities(), ...replyFailureCapabilities() }),
+  c.json({ ...AVATAR_FEATURES, ...botCapabilities(), ...replyFailureCapabilities() }),
 )
 
 agent.post('/bots/:sessionId/engine', changeBotEngine)

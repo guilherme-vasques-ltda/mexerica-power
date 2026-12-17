@@ -1,4 +1,5 @@
 import type { CompatibleProtocol, CustomProviderSaved } from '../compatible-provider-types'
+import type { Change, Consultation, Consultations, Scope } from './consultations'
 import type { CardId } from '../connect-ai/connectAiDraft'
 
 export type EngineOrigin = {
@@ -42,6 +43,8 @@ export type EngineSwitch = {
 }
 
 export type EngineApi = {
+  consultations(scope: Scope): Promise<Consultations | null>
+  consultation(scope: Scope, change: Change): Promise<Consultation | null>
   onEngineHistoryChanged(refresh: () => void): () => void
   engineHistory(team: string, chat: string): Promise<CommandRecord[] | null>
   engineStop(team: string, chat: string, id: string): Promise<boolean>

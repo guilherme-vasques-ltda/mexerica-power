@@ -177,6 +177,41 @@ test('real exporter scopes conversation children and knowledge, excludes structu
   }
 })
 
+test('consultation state stays on the source Bot, outside every exported part', async () => {
+  const bot = records.agent_conversations![0]!
+  const request = {
+    binding: 'private-binding',
+    parentReceipt: { operation: 'private-parent' },
+    receipt: { operation: 'private-receipt' },
+    item: { status: 'completed', result: 'private-answer' },
+    readExternal: true,
+  }
+
+  Object.assign(bot, { avatar: 'face', mexericaEngineRequest: request })
+  const archive = await exportTeam(teamId)
+
+  try {
+    const entries = unzipSync(readFileSync(archive.path))
+    const text = (name: string) => Buffer.from(entries[name]!).toString()
+
+    expect(JSON.parse(text('conversations/sessions.ndjson'))).toMatchObject({
+      sessionId: 's',
+      title: 'Ours',
+      firstMessage: 'Hello',
+      avatar: 'face',
+    })
+    expect(text('conversations/messages.ndjson')).toContain('Our words')
+    expect(JSON.parse(text('work/bots.ndjson'))).toEqual({ sessionId: 's' })
+    for (const name of Object.keys(entries))
+      expect(text(name)).not.toMatch(
+        /mexericaEngineRequest|private-(binding|parent|receipt|answer)/u,
+      )
+    expect(bot.mexericaEngineRequest).toEqual(request)
+  } finally {
+    archive.dispose()
+  }
+})
+
 test('an email or calendar Trigger stays behind and is listed to recreate', async () => {
   const watcher = new ObjectId()
 
