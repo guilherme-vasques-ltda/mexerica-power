@@ -69,6 +69,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-2418f8d01d4c52268aae2415
     resource: repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx
+  - id: openwiki-source-2f1f4df716c70b7b5042af04
+    resource: repo://apps/desktop/src/mexerica/connect-ai/LegacyConnectionActions.tsx
   - id: openwiki-source-e80d3a0991ed10049e3fed6a
     resource: repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx
   - id: openwiki-source-98c7bba24485f13345d6e20a
@@ -181,6 +183,16 @@ separate profile. Mexerica AI stays a single managed connection.
 When the server advertises profile switching, the owner can move an idle Bot
 between direct profiles on the same computer without moving its conversation
 history. Virtual machines and shared installations are not eligible.
+
+### Reusing an older AI key
+
+An older API connection backed by OpenCode is not offered as an OpenCode choice
+for a new Bot. In **Connect your AI**, the owner can approve reusing its saved
+key with the embedded Engine on a current server. That creates an Engine
+profile that refers to the original credential rather than copying it. Existing
+Bots are not moved automatically, and removing the Engine connection leaves the
+original credential in place for older Bots. A separately installed OpenCode
+program remains a separate runtime.
 
 ## Running it
 
