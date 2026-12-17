@@ -18,6 +18,7 @@ import { leaderTools, onlyTool, specialistTools } from '@/mexerica/berga/tools'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
+import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
@@ -44,7 +45,7 @@ import { localBrowserToolModule } from './local-browser'
 import { skybergaModules } from '@/mexerica/skyberga/wiring'
 import { localCuaToolModule } from './local-cua'
 import { localExecToolModule } from './local-exec'
-import { meetingToolModule } from './meetings'
+import { resolveMeetingToolModule } from './meetings'
 import { memoryAudience } from './memory-audience'
 import { guardedMemoryTools } from './memory-guard'
 import { reactionToolModule } from './reactions'
@@ -186,7 +187,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(channelToolModule()),
   () => Promise.resolve(reactionToolModule()),
   () => Promise.resolve(channelInviteToolModule()),
-  (ctx) => Promise.resolve(meetingToolModule(ctx)),
+  resolveMeetingToolModule,
   (ctx) => Promise.resolve(connectorToolModule(ctx)),
   (ctx) => Promise.resolve(boxToolModule(ctx)),
   () => Promise.resolve(decisionToolModule()),
@@ -200,6 +201,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   ...skybergaModules(),
   () => Promise.resolve(localCuaToolModule),
   () => Promise.resolve(localBrowserToolModule),
+  (ctx) => Promise.resolve(chromeExtensionToolModule(ctx)),
   (ctx) => botStorageToolModule(ctx),
   (ctx) => notebookToolModule(ctx),
   (ctx) => methodToolModule(ctx),

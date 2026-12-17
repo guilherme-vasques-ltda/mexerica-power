@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:d32f919fd3fb5e050973a2494a345d76257feb33b2cf2bc41c1f1a9109032433"
+          "version": "repo-file-v1:sha256:27b4c9459c807c9d77a0d87190efc558233465a5f3bfb28a6b46facad6709769"
         },
         {
           "resource": "repo://scripts/dev-stack-cli.ts",

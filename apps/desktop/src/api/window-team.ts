@@ -1,5 +1,11 @@
 import type { SessionConfigPick, SessionConfigState } from './session-config-types.ts'
 import type {
+  SaveTeamRecallAccountInput,
+  TeamRecallAccount,
+  TestTeamRecallAccountInput,
+} from '../mexerica/meetings/recall-byok-types'
+import type { TeamToolCredits } from '../mexerica/billing/tool-credits-types'
+import type {
   LarkAvailableChat,
   LarkBindInput,
   LarkChatMapping,
@@ -56,6 +62,18 @@ export type WindowTeamApi = {
   atlasGetTeamGoogleClient(teamId: string): Promise<TeamGoogleClient>
   atlasSetTeamGoogleClient(teamId: string, clientId: string, clientSecret: string): Promise<void>
   atlasDeleteTeamGoogleClient(teamId: string): Promise<void>
+  atlasGetTeamRecallAccount(teamId: string): Promise<TeamRecallAccount>
+  atlasSetTeamRecallAccount(
+    teamId: string,
+    input: SaveTeamRecallAccountInput,
+  ): Promise<TeamRecallAccount>
+  atlasTestTeamRecallAccount(
+    teamId: string,
+    input?: TestTeamRecallAccountInput,
+  ): Promise<{ ok: true }>
+  atlasDeleteTeamRecallAccount(teamId: string): Promise<void>
+  atlasGetTeamToolCredits(teamId: string): Promise<TeamToolCredits>
+  atlasCreateTeamToolCreditsCheckout(teamId: string, packId?: string): Promise<{ url: string }>
   atlasStartRuntimeLogin(teamId: string, runtimeId: string): Promise<RuntimeLoginStatus>
   atlasGetRuntimeLogin(teamId: string, runtimeId: string): Promise<RuntimeLoginStatus>
   atlasCancelRuntimeLogin(teamId: string, runtimeId: string, attemptId: string): Promise<void>

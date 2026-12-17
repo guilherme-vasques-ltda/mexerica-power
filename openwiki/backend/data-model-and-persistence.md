@@ -37,6 +37,10 @@ sources:
     resource: repo://apps/backend/src/lib/file-transfer/release.test.ts
   - id: openwiki-source-2dc851ccc7e5d7676aaf8cb7
     resource: repo://apps/backend/src/lib/meetings/bot-store.ts
+  - id: openwiki-source-ddcc452f58ca32e914c00ec0
+    resource: repo://apps/backend/src/lib/meetings/byok-recall.test.ts
+  - id: openwiki-source-8e3d5a2974d0399dd828f233
+    resource: repo://apps/backend/src/lib/meetings/byok-store.ts
   - id: openwiki-source-fe3d32dc3ad178dd4f1989bd
     resource: repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts
   - id: openwiki-source-6e303bae3013f71b63e0c25b
@@ -47,6 +51,12 @@ sources:
     resource: repo://apps/backend/src/lib/storage/index.ts
   - id: openwiki-source-b8d77af2b3af2b1d06f7245c
     resource: repo://apps/backend/src/lib/vault.ts
+  - id: openwiki-source-754987ef3534ec71b9338a2e
+    resource: repo://apps/backend/src/mexerica/computer-wait/computer-wait-flow.mongo.test.ts
+  - id: openwiki-source-53dcf06885af6d529d48d495
+    resource: repo://apps/backend/src/mexerica/computer-wait/sequence.ts
+  - id: openwiki-source-db840d7b617c81380413682c
+    resource: repo://apps/backend/src/mexerica/computer-wait/store.ts
   - id: openwiki-source-f8980085c6b9d49f9c424456
     resource: repo://apps/backend/src/mexerica/mcp-assist/grants.ts
   - id: openwiki-source-72b36182a5c43de0d5f4a33a
@@ -129,6 +139,10 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-trust.ts
   - id: openwiki-source-4bf2cdfcb69a75cac2001b4c
     resource: repo://apps/desktop/electron/vault/vault.test.ts
+  - id: openwiki-source-8a312c42e8674b2954e88e32
+    resource: repo://apps/desktop/src/components/agent/panel/ConnectCard.test.tsx
+  - id: openwiki-source-7d17cc4e3863013c673e2f8b
+    resource: repo://apps/desktop/src/mexerica/vault-card/VaultSecretCard.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
   - id: openwiki-source-4f3ce815433bfe825125d570
@@ -224,7 +238,19 @@ The local development stack runs a single replica without Redis; code paths
 that need cross-replica guarantees refuse to run without it outside
 development.
 
+## Computer waits
+
+MongoDB stores the sender's consent, full message, deadline and outcome
+separately from the session queue. A shared sequence orders ordinary and
+held sends across replicas. The [queue](conversations-and-turns.md#waiting-for-an-offline-computer)
+can therefore recover a missing entry without letting newer messages pass it.
+
 ## Meeting Bot records
+
+Workspace Recall.ai connections are stored separately in
+`mexerica_meeting_byok_accounts`. The backend encrypts the credential at
+rest and returns only a masked identifier to administrators. The meeting
+Bot record identifies which account owns the call.
 
 `mexerica_meeting_bots` tracks a join independently of the conversation
 created for it. The reconciler uses these records to finish calls missing
@@ -398,8 +424,13 @@ referenced by an entry. Account erasure includes the owner's files.
 ## Secret cards and masking
 
 A credential card requesting a single secret can direct Desktop, iOS or Android
-to save it to the Vault instead of posting it to chat. Older clients retain the
-file-card fallback. Local command output and the runtime adapter mask known
+to save it to the Vault instead of posting it to chat. Saving does not grant
+a Bot access. In **Settings → Vault**, check that the item is shared with
+the computer the Bot uses. Desktop shows the destination in both chat and
+Inbox. Legacy file cards and website forms describe their runtime files
+rather than promising Vault storage.
+
+Local command output and the runtime adapter mask known
 Vault values; this is not a guarantee for transformed data. The private project
 notes keyring is reserved: generic deletion and computer reads are refused.
 

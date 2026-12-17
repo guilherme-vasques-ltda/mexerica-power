@@ -1,13 +1,22 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import { isTeamAllowedGlobalRecall, meetingsConfig } from './meetings'
+import {
+  buildRecallTranscriptProvider,
+  isTeamAllowedGlobalRecall,
+  meetingsConfig,
+} from './meetings'
 
 const KEYS = [
+  'MEETING_NEW_JOINS_PAUSED',
   'RECALL_API_KEY',
   'RECALL_WEBHOOK_SECRET',
   'RECALL_REGION',
   'RECALL_TRANSCRIPT_PROVIDER',
+  'RECALL_STT_PROVIDER',
+  'RECALL_DEEPGRAM_MODEL',
+  'RECALL_STT_LANGUAGE',
+  'RECALL_SEPARATE_STREAMS',
   'RECALL_ALLOWED_TEAMS',
   'RECALL_MAX_BOTS_PER_TEAM_PER_DAY',
   'RECALL_MAX_CONCURRENT_BOTS_PER_TEAM',
@@ -30,6 +39,19 @@ afterEach(() => {
   for (const key of KEYS) {
     if (saved[key] === undefined) delete process.env[key]
     else process.env[key] = saved[key]
+  }
+})
+
+test('new joins can be paused with either account configuration and a typo does not reopen them', () => {
+  setEnv({ RECALL_API_KEY: '' })
+  expect(meetingsConfig().newJoinsPaused).toBe(false)
+  for (const value of ['true', '1', 'TRUE', ' typo ']) {
+    setEnv({ RECALL_API_KEY: '', MEETING_NEW_JOINS_PAUSED: value })
+    expect(meetingsConfig().newJoinsPaused).toBe(true)
+  }
+  for (const value of ['false', '0']) {
+    setEnv({ MEETING_NEW_JOINS_PAUSED: value })
+    expect(meetingsConfig().newJoinsPaused).toBe(false)
   }
 })
 
@@ -68,6 +90,10 @@ describe('MEP-827 defaults, allowlist and region validation', () => {
 
     expect(recall).toMatchObject({
       region: 'us-west-2',
+      sttProvider: 'deepgram',
+      deepgramModel: 'nova-3',
+      sttLanguage: 'multi',
+      useSeparateStreams: false,
       allowedTeams: [],
       botsPerTeamPerDay: 20,
       maxConcurrentBotsPerTeam: 1,
@@ -76,6 +102,18 @@ describe('MEP-827 defaults, allowlist and region validation', () => {
       maxDurationSeconds: 7_200,
     })
     expect(isTeamAllowedGlobalRecall('team-a', recall)).toBe(false)
+  })
+
+  test('buildRecallTranscriptProvider defaults to Deepgram nova-3 multilingual and supports per-call language', () => {
+    expect(buildRecallTranscriptProvider({})).toEqual({
+      deepgram_streaming: { model: 'nova-3', language: 'multi' },
+    })
+    expect(buildRecallTranscriptProvider({ language: 'pt-BR' })).toEqual({
+      deepgram_streaming: { model: 'nova-3', language: 'pt-BR' },
+    })
+    expect(buildRecallTranscriptProvider({ sttProvider: 'recallai', language: 'multi' })).toEqual({
+      recallai_streaming: { mode: 'prioritize_low_latency', language_code: 'auto' },
+    })
   })
 
   test('RECALL_ALLOWED_TEAMS grants listed teams or * for all teams', () => {

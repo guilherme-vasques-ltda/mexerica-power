@@ -52,7 +52,17 @@ const conversation = { sessionId: SESSION, userId: OWNER, teamId: 'team' } as Ag
 let caller = OWNER
 
 // Turn admission looks the conversation up; none here means no move is running.
-useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
+// The durable queue order (MEP-796) counts up like MongoDB's counter.
+let queueSequence = 0
+
+useDb({
+  db: () => ({
+    collection: () => ({
+      findOne: async () => null,
+      findOneAndUpdate: async () => ({ seq: ++queueSequence }),
+    }),
+  }),
+})
 useIdentity({ authenticateToken: async () => ({ user: { id: caller } }) })
 let boxOffline = true
 const woken: (string | undefined)[] = []
@@ -341,6 +351,100 @@ test('a send queues only for the computer its runtime resolution authorized', as
     'pinned',
     'unpinned',
   ])
+})
+
+test('a capable client is offered the 24-hour wait before anything queues (MEP-796)', async () => {
+  const LOCAL = `local_${OWNER}_mac`
+  const offline = new AppError(409, 'runtime_offline', 'offline', {
+    runtimeId: LOCAL,
+    runtimeLabel: 'Claude Code in Mac',
+  })
+  const ask = (id: string, extra: Record<string, unknown> = {}, pinned: string | null = LOCAL) => ({
+    body: { id: SESSION, messages: [message(id)], runtimeId: LOCAL, ...extra },
+    conversation: pinned
+      ? ({ ...conversation, claudeCodePreview: {}, runtimeId: pinned } as AgentConversation)
+      : null,
+    runOwnerUserId: OWNER,
+    userId: OWNER,
+    streamId: `stream-${id}`,
+    readOnlyResume: false,
+    clientView: [message(id)],
+    context: { locale: 'en', localTools: true, signedIn: true as const },
+    credentialAccess: undefined,
+  })
+
+  await expect(
+    queueForOfflineComputer(offline, ask('asked', { offlineComputerPolicy: 'ask' })),
+  ).rejects.toMatchObject({
+    code: 'computer_wait_available',
+    details: {
+      reason: 'computer_offline',
+      runtimeId: LOCAL,
+      computerName: 'Claude Code in Mac',
+      maxWaitSeconds: 86_400,
+      accepted: false,
+    },
+  })
+  // A first message is offered too: waiting opens its conversation.
+  await expect(
+    queueForOfflineComputer(offline, ask('first', { offlineComputerPolicy: 'ask' }, null)),
+  ).rejects.toMatchObject({ code: 'computer_wait_available' })
+  // An ordinary send with a finished Desktop attachment is offered too.
+  const withAttachment = {
+    id: 'with-att',
+    role: 'user' as const,
+    parts: [
+      { type: 'text' as const, text: 'Veja o arquivo' },
+      {
+        type: 'data-attachment' as const,
+        data: {
+          type: 'transfer-upload' as const,
+          groupId: '507f1f77bcf86cd799439011',
+          status: 'ready' as const,
+          files: [],
+        },
+      },
+    ],
+  } as unknown as UIMessage
+
+  await expect(
+    queueForOfflineComputer(offline, {
+      ...ask('with-att', { offlineComputerPolicy: 'ask' }),
+      body: {
+        id: SESSION,
+        messages: [withAttachment],
+        runtimeId: LOCAL,
+        offlineComputerPolicy: 'ask',
+      },
+      clientView: [withAttachment],
+    }),
+  ).rejects.toMatchObject({ code: 'computer_wait_available' })
+  // A status read that went unanswered asks the same way.
+  await expect(
+    admitQueueableChat({
+      ...ask('blip', { offlineComputerPolicy: 'ask' }),
+      snapshot: { state: 'disconnected' },
+    } as never),
+  ).rejects.toMatchObject({
+    code: 'computer_wait_available',
+    details: { reason: 'runtime_disconnected' },
+  })
+  expect(await listPendingUserMessages(OWNER, SESSION)).toEqual([])
+  // Without the policy, or from a client that is not the signed-in app, it queues as before.
+  expect(await queueForOfflineComputer(offline, ask('plain'))).toBeNull()
+  const unsigned = ask('unsigned', { offlineComputerPolicy: 'ask' })
+
+  expect(
+    await queueForOfflineComputer(offline, {
+      ...unsigned,
+      context: { locale: 'en', localTools: true },
+    }),
+  ).toBeNull()
+  const queued = await listPendingUserMessages(OWNER, SESSION)
+
+  expect(queued.map((item) => item.id)).toEqual(['plain', 'unsigned'])
+  // Each queued send carries its durable place in the session's order.
+  expect(queued[0]!.queueSequence! < queued[1]!.queueSequence!).toBe(true)
 })
 
 test('an agent message waits behind a person who sent first, even on a free session', async () => {

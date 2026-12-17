@@ -12,6 +12,7 @@ import { sameTeam } from './sign-in-erasure'
 import type { TeamDataEntry } from './registry'
 
 const sections = () => db().collection('mexerica_bot_sections')
+const recents = () => db().collection('mexerica_session_recents')
 
 export const HOME_TEAM_DATA: TeamDataEntry[] = [
   ...BERGA_TEAM_DATA,
@@ -25,5 +26,13 @@ export const HOME_TEAM_DATA: TeamDataEntry[] = [
     why: 'A personal layout, not team data',
     eraseTeam: (teamId) => sections().deleteMany({ teamId: sameTeam(teamId) }),
     eraseAccount: (userId) => sections().deleteMany({ userId }),
+  },
+  {
+    collection: 'mexerica_session_recents',
+    holds: "Each person's recently opened sessions in a team (ids and timestamps only)",
+    exported: false,
+    why: 'Personal navigation history, not team data',
+    eraseTeam: (teamId) => recents().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => recents().deleteMany({ userId }),
   },
 ]

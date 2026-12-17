@@ -5,13 +5,21 @@ import { randomUUID } from 'node:crypto'
 import { agentMessages } from '@/lib/agent/db'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { buildPendingUserMessage, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
-import { hasQueuedTranscriptMessage, takePendingUserMessages } from '@/lib/agent/pending-queue'
+import {
+  hasQueuedTranscriptMessage,
+  takeLaunched,
+  takePendingUserMessages,
+} from '@/lib/agent/pending-queue'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { startTraceSpan } from '@/lib/agent/tracing'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
+import { offerComputerWait } from '@/mexerica/computer-wait/admission'
+import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
+import { heldMessageExists, queuedComputerWaitInput } from '@/mexerica/computer-wait/queries'
+import { inDurableOrder } from '@/mexerica/computer-wait/sequence'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
 
 import { launchAcceptedChatTurn } from './chat-post-run'
@@ -83,7 +91,6 @@ export async function admitQueueableChat(
   const message = args.clientView.at(-1)
 
   if (!freshSend(args) || !message) return null
-  // A runtime that did not answer its status read is waited for, like an offline one.
   const waits =
     args.runtimeOffline === true ||
     (Boolean(conversation?.claudeCodePreview) && args.snapshot?.state === 'disconnected')
@@ -94,11 +101,16 @@ export async function admitQueueableChat(
       (card) => card.status === 'waiting' && card.actorUserId === args.userId && card.chatClosable,
     )
 
+  const owner = args.runOwnerUserId
+  const sessionId = args.body.id
+  const barrier = conversation && (await computerWaitBarrier(owner, sessionId))
+
   if (
     conversation?.claudeCodePreview &&
     args.snapshot?.schemaVersion !== 2 &&
     !waits &&
-    !legacyApproval
+    !legacyApproval &&
+    !barrier
   )
     return null
   if (!QUEUED_ID.test(message.id))
@@ -107,13 +119,11 @@ export async function admitQueueableChat(
     throw new AppError(413, 'message_too_large', 'This message is too large to send')
   if (conversation && args.context.decisionReplyTo)
     await assertDecisionUnanswered(conversation, args.context.decisionReplyTo, message.id)
-  const owner = args.runOwnerUserId
-  const sessionId = args.body.id
-  // Nothing overtakes a message that is already waiting.
-  const release = (await hasQueuedTranscriptMessage(owner, sessionId))
-    ? null
-    : await claimAgentRunForSession(owner, sessionId)
-  // Runtime-owned work (an automatic continuation) holds no backend claim.
+  if (waits && args.runtimeOffline !== true) offerComputerWait(args, 'runtime_disconnected')
+  const release =
+    barrier || (await hasQueuedTranscriptMessage(owner, sessionId))
+      ? null
+      : await claimAgentRunForSession(owner, sessionId)
   const runtimeBusy =
     waits || legacyApproval || (args.snapshot?.schemaVersion === 2 && !args.snapshot.actions?.send)
 
@@ -133,21 +143,28 @@ export async function admitQueueableChat(
     },
   }
 
-  // Run now; a runtime refusal mid-start puts it at the head of the queue. A
-  // conversation not stored yet always runs now: its first turn stores it before
-  // the runtime can refuse, so nothing ever waits for a conversation that may never exist.
-  if (!conversation || (release && !runtimeBusy))
-    return { mode: 'run', release: release ?? (() => {}), item }
-  const queued = await enqueuePendingUserMessage(owner, sessionId, item)
+  if (!conversation) return { mode: 'run', release: release ?? (() => {}), item }
+  let queued: boolean
 
-  if (queued && args.context.composer)
-    await closeCardsForAcceptedSend(conversation, {
-      actorUserId: args.userId,
-      messageId: message.id,
-      acceptedAt: new Date(item.receivedAt),
-    })
-
-  // Letting go of the claim starts the queue; otherwise nudge it ourselves.
+  try {
+    // Recheck after the claim: a replica may have accepted a wait since the first read.
+    if (release && !runtimeBusy && !(await computerWaitBarrier(owner, sessionId)))
+      return { mode: 'run', release, item }
+    queued = await enqueuePendingUserMessage(
+      owner,
+      sessionId,
+      await inDurableOrder(item, conversation),
+    )
+    if (queued && args.context.composer)
+      await closeCardsForAcceptedSend(conversation, {
+        actorUserId: args.userId,
+        messageId: message.id,
+        acceptedAt: new Date(item.receivedAt),
+      })
+  } catch (error) {
+    release?.()
+    throw error
+  }
   if (release) release()
   else sessionReleased(owner, sessionId)
   if (!queued)
@@ -167,43 +184,19 @@ export async function admitQueueableChat(
   return { mode: 'queued' }
 }
 
-/**
- * Every reply to a send that waits in the queue: behind a busy session, an
- * offline Box, or an owner's approval. iOS and Android up to their current
- * releases read only an event stream: it ends this send cleanly, and their
- * idle poll follows the queued turn when it starts. Delete the stream once
- * both declare serverQueue.
- */
-export function queuedChatReply(
-  body: AgentChatBody,
-  reply: { status: 'queued'; streamId: string },
-): Response {
-  if (body.clientCapabilities?.serverQueue === true) return Response.json(reply, { status: 202 })
+export { queuedChatReply } from './session-queue-body'
 
-  return new Response(`data: ${JSON.stringify({ type: 'atlas-stream-done' })}\n\n`, {
-    headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache' },
-  })
-}
-
-/**
- * Runs a queued app send as its sender's chat turn, with the context and stream
- * the sender's device sent it with. The caller's session claim passes to the
- * turn, which lets go of it when it ends.
- */
+/** Runs a queued app send as its sender and passes the session claim to the turn. */
 export async function launchQueuedChatTurn(
   conversation: AgentConversation,
   item: PendingUserMessage & { chat: QueuedChatTurn },
   releaseClaim: () => void,
 ): Promise<void> {
-  const { chat } = item
   const sessionId = conversation.sessionId
   const teamId = conversation.teamId
   const actorUserId = item.actorUserId ?? conversation.userId
 
   if (!teamId) throw new Error('A queued message lost its conversation team.')
-  // A refused attempt stored its input before calling the runtime; a copy left behind is not a run.
-  // Only unattempted deliveries can use input presence as the duplicate guard:
-  // a counted retry explicitly did not run and still needs to reach the agent.
   const retrying = (item.attempts ?? 0) > 0
 
   if (
@@ -217,7 +210,14 @@ export async function launchQueuedChatTurn(
 
     return
   }
-  const body = queuedChatBody(sessionId, teamId, chat)
+  if (!item.computerWait && (await heldMessageExists(teamId, sessionId, item.id))) {
+    await takeLaunched(conversation.userId, sessionId, item).finally(releaseClaim)
+
+    return
+  }
+  const input = await queuedComputerWaitInput(item, { ...conversation, teamId }, actorUserId)
+  const chat = input ? { ...input, streamId: item.chat.streamId } : item.chat
+  const body = queuedChatBody(sessionId, teamId, chat, conversation.messageCount === 0)
   const slackThread = await findSlackBoundThread(sessionId, conversation.metadata?.source)
   const { messages, mirror } = await buildSlackBoundTurnPlan({
     body,
@@ -271,7 +271,7 @@ export async function launchQueuedChatTurn(
     message_id: item.id,
     waited_ms: Date.now() - Date.parse(item.receivedAt),
   })
-  acceptAgentRun(run, messages)
+  acceptAgentRun(run, item.computerWait ? [] : messages)
   launchAcceptedChatTurn({
     run,
     chatCtx,

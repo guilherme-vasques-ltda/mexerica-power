@@ -13,14 +13,16 @@ sources:
     resource: repo://.github/workflows/mexerica-pr-checks.yml
   - id: openwiki-source-e9146e148376fdf6f6f74f04
     resource: repo://.prettierrc.json
+  - id: openwiki-source-b2229ecd768c1f89caaaf3dc
+    resource: repo://apps/extension/package.json
   - id: openwiki-source-5b7b09afbbf76089e78c1fca
     resource: repo://eslint-rules/index.js
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
-  - id: openwiki-source-2362c7e86cbf9065b63f202a
-    resource: repo://packages/design-tokens/package.json
   - id: openwiki-source-7dda10e62926520527d54d91
     resource: repo://packages/design-tokens/README.md
+  - id: openwiki-source-2362c7e86cbf9065b63f202a
+    resource: repo://packages/design-tokens/package.json
   - id: openwiki-source-2c8499057673ffb3d0d7b372
     resource: repo://scripts/check-dco.sh
   - id: openwiki-source-62942015c49aeaddfcbf3d9b
@@ -46,6 +48,7 @@ scripts and dev tools.
 | `apps/runtime`           | Agent runtime container image (`image/`) and the vendored Rust OpenAB gateway (`openab/`)               | Docker, Node, Cargo                                                   |
 | `apps/ios`               | SwiftUI app with notification, widget and share extensions                                              | Xcode                                                                 |
 | `apps/android`           | Jetpack Compose app                                                                                     | Gradle (Kotlin DSL)                                                   |
+| `apps/extension`         | Standalone Chrome side panel, annotations and browser integration                                       | TypeScript and Bun                                                    |
 | `apps/cli`               | Rust command-line client                                                                                | Cargo, toolchain pinned in `apps/cli/rust-toolchain.toml`             |
 | `packages/design-tokens` | Semantic design tokens (`src/tokens.mjs`) with a Tailwind adapter used by Desktop                       | Node                                                                  |
 | `deploy/`                | Self-hosting: `compose/`, `helm/`, `railway/`                                                           | Docker, Helm                                                          |

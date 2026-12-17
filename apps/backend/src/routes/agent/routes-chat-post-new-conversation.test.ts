@@ -7,6 +7,7 @@ import { Hono } from 'hono'
 import { config } from '@/config'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError, errorHandler } from '@/lib/errors'
+import { useDb } from '@/lib/test/doubles/db'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentDevicePresence } from '@/lib/test/doubles/agent-devices-presence'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
@@ -37,6 +38,7 @@ const state = {
   released: 0,
 }
 
+useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 useAuthMiddleware({
   requireAuth: async (
     c: { set: (k: string, v: unknown) => void; req: { header: (k: string) => string | undefined } },

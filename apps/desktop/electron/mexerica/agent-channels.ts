@@ -6,6 +6,7 @@ import { deviceAppsChannels } from './device-apps'
 import { deviceAppsLocalChannels } from './device-apps-local'
 import { messageQueueChannels } from './message-queue'
 import { reactionChannels } from './reactions'
+import { sessionRecentsChannels } from './session-recents'
 import { taskPlanChannels } from './task-plan'
 import { visionChannels } from './vision'
 import { workspaceChannels } from './workspace-choice'
@@ -17,6 +18,7 @@ export const mexericaAgentChannels = {
   ...taskPlanChannels,
   ...adminChannels,
   ...reactionChannels,
+  ...sessionRecentsChannels,
   ...connectAiChannels,
   ...engineChannels,
   ...workspaceChannels,
