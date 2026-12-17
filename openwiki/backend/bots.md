@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-df92602e8add99696b771cc3
+    resource: repo://apps/backend/src/config/mexerica-loops.ts
   - id: openwiki-source-46e0bbef85c6bf4a0e7d8548
     resource: repo://apps/backend/src/lib/agent/bot-import/manifest.ts
   - id: openwiki-source-feed55ec6731e5a7c525a2e5
@@ -57,6 +59,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/home/sections-store.ts
   - id: openwiki-source-1248c1df8c151cb4771d2ce2
     resource: repo://apps/backend/src/mexerica/home/sections.ts
+  - id: openwiki-source-9fdaae7013c3baacf8a3d5d9
+    resource: repo://apps/backend/src/mexerica/loops/policy.test.ts
+  - id: openwiki-source-97f95205cb47f0e5dd99f3b1
+    resource: repo://apps/backend/src/mexerica/loops/policy.ts
   - id: openwiki-source-7859c0e4c24f1b1ca543aedf
     resource: repo://apps/backend/src/routes/agent/routes-channels.test.ts
   - id: openwiki-source-fdde486056ddce8635cc6a5e
@@ -295,6 +301,10 @@ checked for each viewer; a link does not grant access.
   for a separate group chat; the original conversation remains unchanged.
 
 ## Sessions and scheduled runs
+
+A Bot can schedule checks on itself through loops. Each check has a cost and
+the interval backs off between checks. Loops are controlled by the server
+configuration and by the routes and tools that the repository checks for them.
 
 When a scheduled follow-up reaches its end date, only the worker that
 disables the trigger attempts to post a system note in the owner's language.

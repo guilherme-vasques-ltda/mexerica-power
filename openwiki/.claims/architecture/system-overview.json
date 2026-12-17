@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6f21d1feb327b229a9ffb9124e122a10cb2e36f5102e15c2c9d6e12336b0eeba",
+  "pageVersion": "sha256:9ce19c3cbc4f424811df8fb47c09a4f6dcdcb3962ccc11e1cdcca1108674069a",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:e14d224c732b8c48a9d82aab6b07d075306733878d8a923a4c95334af7163cf5"
+          "version": "repo-file-v1:sha256:50b4b411878a9a5ae9e1628dd76d26f9d190592b025f40c1b896cf7569077e90"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
+          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
         }
       ]
     },
@@ -306,7 +306,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:466fe55f68516c506427a9eea227a1ee378bb0b97118afbd334d9658c77c79b1"
+          "version": "repo-file-v1:sha256:78ada220121fcbcfef2c3241ddceb6133a35a6617442d989f4868f7de7b6d0a5"
         }
       ]
     },
@@ -338,7 +338,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:466fe55f68516c506427a9eea227a1ee378bb0b97118afbd334d9658c77c79b1"
+          "version": "repo-file-v1:sha256:78ada220121fcbcfef2c3241ddceb6133a35a6617442d989f4868f7de7b6d0a5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
@@ -732,7 +732,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:e14d224c732b8c48a9d82aab6b07d075306733878d8a923a4c95334af7163cf5"
+          "version": "repo-file-v1:sha256:50b4b411878a9a5ae9e1628dd76d26f9d190592b025f40c1b896cf7569077e90"
         }
       ]
     },
@@ -876,7 +876,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/support-tickets/routes.ts",
-          "version": "repo-file-v1:sha256:bceda90034b1ba26ae468b268975c1b15eacaafdb21ef8402ebb6376863731f9"
+          "version": "repo-file-v1:sha256:c192a9e7f64ce1f9f72c9762f8f0fd3e7a296d1593ef250b2fa36ebc1a74a583"
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-support-tickets.ts",
@@ -890,7 +890,21 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
+          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e4a82e53686b093d0fa1aec4444ac085",
+      "statement": "A report screenshot is kept only until the report is sent, and a sender can add a follow-up to a report they sent.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-tickets/routes.ts",
+          "version": "repo-file-v1:sha256:c192a9e7f64ce1f9f72c9762f8f0fd3e7a296d1593ef250b2fa36ebc1a74a583"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-tickets/issue.ts",
+          "version": "repo-file-v1:sha256:e299dae42c91371077245d2e2bccb836fbd3c1d377a1616a1cf20e64888afbe2"
         }
       ]
     }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b90144ea9afa4addc01a58d76df3ec77bbea11adb371013d945d6481a95cd8f0",
+  "pageVersion": "sha256:bafbccd50210f76057848ba7d0c67d6f8e951d037fef36c9ceb7009e5c737ce6",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -349,6 +349,24 @@
         {
           "resource": "repo://apps/backend/src/lib/agent/bots.ts",
           "version": "repo-file-v1:sha256:af7894d1cff14d454864a8e7b97bd1a2050e631bac036fdc886f815047a05ffc"
+        }
+      ]
+    },
+    {
+      "id": "claim_810d6f4817fb14a1be8739b1f22afc84",
+      "statement": "A Bot can schedule checks on itself through loops, with a cost per check and backoff between checks, controlled by server configuration.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/loops/policy.ts",
+          "version": "repo-file-v1:sha256:33bf22813179eb328e03dd91fc5559b8e16762e8c6bdd6c22123bf9dc864564f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/loops/policy.test.ts",
+          "version": "repo-file-v1:sha256:2a6899c8a2dde158a9740249723f2ac6d95477752a5b3130a46f89a23ff88f55"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-loops.ts",
+          "version": "repo-file-v1:sha256:e6879763406cfed0f4b6ecb65a4ec912020174d6306142ca82b0cc4a8b552ad3"
         }
       ]
     }

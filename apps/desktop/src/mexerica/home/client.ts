@@ -22,6 +22,9 @@ async function request(teamId: string, op: HomeOperation): Promise<unknown> {
   return response.value
 }
 
+/** One home operation for the other parts of the home (Loops); throws `HomeError`. */
+export const askHome = request
+
 /**
  * What this server announces. An old one answers 404 and any failure reads as nothing, so the app
  * shows the Bots list as before.

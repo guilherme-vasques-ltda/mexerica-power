@@ -48,6 +48,16 @@ model as long as the provider still offers it. A new Bot selects a visible
 model; creation stops if the entire list is unchecked. Older servers retain the
 single-model behavior and do not expose these preferences.
 
+Connect your AI separates API keys, the managed Mexerica connection and
+subscription accounts. The pinned Pi AI package has a larger provider
+catalogue than the embedded worker: the worker executes OpenAI Chat
+Completions and Anthropic Messages, not every transport or OAuth flow in the
+package. Cards without a compatible, verifiable route are listed separately,
+not offered as ready connections. Verboo Code API and Experiential Labs
+discover callable models with the person's own key; no fixed model list is
+assumed. The grouping and search do not change credential storage, multiple
+connections, or each connection's model preferences.
+
 Run `bash scripts/mexerica/receita-flags.sh` at the repository root to check the
 recipe. The compatibility tests use local fixtures and do not require a deployment.
 
