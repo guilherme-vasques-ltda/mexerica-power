@@ -70,7 +70,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts",
-          "version": "repo-file-v1:sha256:d59f9210840d0b6dd52c369dee7495c019f2ddeca77d0060dc3a3ed90d011925"
+          "version": "repo-file-v1:sha256:9aedbd9103a6ac590bca2f374f9b11e96a9def22f3bbb9ac5770ad9103485ee8"
         }
       ]
     },

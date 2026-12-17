@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d4606377eb944fad62dbdbc91de87d0f6ddb140471d93ed893351302e411179c",
+  "pageVersion": "sha256:6f21d1feb327b229a9ffb9124e122a10cb2e36f5102e15c2c9d6e12336b0eeba",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -427,7 +427,7 @@
       "statement": "Rollout requires compatible workers and the parking index. Before rollback, block new pauses and keep owner resume available until no paused requests remain.",
       "evidence": [
         {
-          "resource": "repo://deploy/mexerica/producao.md#L267-L309",
+          "resource": "repo://deploy/mexerica/producao.md#L273-L315",
           "version": "repo-lines-v1:sha256:69b426484df441486a935fc60aff3c1a634fecdc73dee5a638bbe2016eeac304:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NTQ5OWY2ZGZkMDcyYWE2NzUzZDc2NTYyOTM2OWJjZTI2M2FlZGIzNmEwNjc3MTU2MTRlNDY2ZTc4ZmNhMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Zjg2OWFkMmQ5MjM5NGI0MTMyODY4YmFjN2JjNDhmNjI2NmQ0NjA3YmZiYjY2ZTMyZDQ2YzkxMWQxNGY4NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhOWFlY2YyNTI5MzMwMTNiNjZjNjQzYWQxNjhkNjZhMjU4YzRmOTcwZGJiNmI0MjUwMzM3OWZhZmRiYzEwNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3NGQ0MDRkMmRlYmNlNGU1ZWE2ZWNiNmEzZGEyODVkYjY5ZmM2ODI4ZmY0YjlkNDMwYzY4YzdhY2RlZDIyZTcifQ"
         }
       ]
@@ -445,7 +445,7 @@
           "version": "repo-file-v1:sha256:b9ef5eb12da4c68f77bd96432c2d4382bff0aec9b972d36cdfe045bd1e979511"
         },
         {
-          "resource": "repo://deploy/mexerica/producao.md#L274-L293",
+          "resource": "repo://deploy/mexerica/producao.md#L280-L299",
           "version": "repo-lines-v1:sha256:e73d09b78a0fb5cf14f2e4e9b5d897ee6475c6cd7888e582275cf18f649516d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4ZjRkNWI4YzA1YzYyNzgzMDQ1M2UyNTRiYTcxZDEzN2U3Zjk1ZWZjZDlmMDljMjZlYmJjOWFmNmRlNjgyYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1MjYwODY5ZTdhOGUyYTc3MGEwM2IyZjVjYTYyMDg5OWZlNWI5ZTA0ZDMwMzhkNzJiY2E0ZDhlY2M0YzU3YmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkMjk5OWVkZjMzOGMzOTkwNDgwMGQzZWJkODcxYmFiODMwZWUzMjg4MTdiYjI5Mzk0OTRiMjQxNDkwZjcyMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2ODkxNWZiMjAxODNlOTE2ZDM2Njk0MWUyYzE1NTM4OGQ2NWVlMGYxMDg1NWZjMjI2YTJiM2NiNmYzMjg1ZGQifQ"
         }
       ]
@@ -863,6 +863,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/lean-tools.test.ts",
           "version": "repo-file-v1:sha256:92d9864cbd8ae8d36a21f978c10dbf14ac7a1b335241113644cc1cf8f9f331aa"
+        }
+      ]
+    },
+    {
+      "id": "claim_7114f15ae8a93f12e8860ac322133726",
+      "statement": "Problem reports from a chat are offered only on the official server, masked before the person sees them, and enabled by default.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-tickets/mask.ts",
+          "version": "repo-file-v1:sha256:1c68c1fc5db19276e760ce520871254532c3365ea0ff3cadde7a1e84ef08ec95"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-tickets/routes.ts",
+          "version": "repo-file-v1:sha256:bceda90034b1ba26ae468b268975c1b15eacaafdb21ef8402ebb6376863731f9"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-support-tickets.ts",
+          "version": "repo-file-v1:sha256:e2d791da42a23626416fd4182937c7c192e344f320950148232dea80c57fdacb"
         }
       ]
     }

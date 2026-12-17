@@ -110,11 +110,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-guard.ts",
-          "version": "repo-file-v1:sha256:ae7944549926ecb15aa5ee98cb1c0027388ed6dfeda9cdc789125c7f4a52f6b1"
+          "version": "repo-file-v1:sha256:8cacc6c707fe1c9e8befc55ef22a50745802f32c7eebc8e96502c201c42ae85e"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts",
-          "version": "repo-file-v1:sha256:d46b167d7794f3f9f50f85b706ea2282a90bb0d429a75a01aae7c313163b55da"
+          "version": "repo-file-v1:sha256:1f483bc35969c3b82ea5b611f4e65c20db890a31d82f52f1495c4bb10158de9f"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",
@@ -435,6 +435,24 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts",
           "version": "repo-file-v1:sha256:b1d4086fafde585257d603f4b48ea001d63360b75203e57859e89fff599a45b6"
+        }
+      ]
+    },
+    {
+      "id": "claim_12169e37c410682507f498f8201f3103",
+      "statement": "After a plugin read, runtime-initiated turns require confirmation for native and MCP calls while the marker is active and the owner has not sent a standalone typed request from a signed-in app.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/turn-guard.ts",
+          "version": "repo-file-v1:sha256:8cacc6c707fe1c9e8befc55ef22a50745802f32c7eebc8e96502c201c42ae85e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts",
+          "version": "repo-file-v1:sha256:1f483bc35969c3b82ea5b611f4e65c20db890a31d82f52f1495c4bb10158de9f"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",
+          "version": "repo-file-v1:sha256:36a85e7a9076432b7cd4766bbbf0c2d7169fa94534820129527db1223b89101b"
         }
       ]
     }
