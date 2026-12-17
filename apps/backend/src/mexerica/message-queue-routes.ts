@@ -87,6 +87,7 @@ export function createMessageQueueRoutes(
 
   app.get('/mexerica-queue/capabilities', (c) => {
     const allowNew = waitsAllowed()
+
     c.header('Cache-Control', 'no-store')
 
     return c.json({

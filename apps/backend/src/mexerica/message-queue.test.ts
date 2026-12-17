@@ -103,12 +103,14 @@ test('capabilities are additive and absent by default, so an old app sees nothin
   }
   const path = '/mexerica-queue/capabilities'
   const defaultResponse = await call(path, 'GET', undefined, real)
+
   expect(defaultResponse.status).toBe(200)
   expect(await defaultResponse.json()).toHaveProperty('computerWait', paused.computerWait)
   expect(await (await call(path)).json()).toEqual(paused)
 
   waitsAllowed = true
   const released = await call(path)
+
   expect(released.headers.get('Cache-Control')).toBe('no-store')
   expect(await released.json()).toEqual({
     computerWait: { ...paused.computerWait, firstMessage: true, promote: true, offer: true },
@@ -116,6 +118,7 @@ test('capabilities are additive and absent by default, so an old app sees nothin
 
   waitsAllowed = false
   const pausedAgain = await call(path)
+
   expect(pausedAgain.headers.get('Cache-Control')).toBe('no-store')
   expect(await pausedAgain.json()).toEqual(paused)
 })

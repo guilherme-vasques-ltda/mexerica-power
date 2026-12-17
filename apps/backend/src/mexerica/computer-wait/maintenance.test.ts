@@ -29,6 +29,7 @@ describe('computer wait maintenance', () => {
   test('blocks both admission routes before reading input, and rechecks without restart', async () => {
     let allowed = false
     const app = createComputerWaitRoutes(() => allowed)
+
     app.onError((error, c) => {
       if (!(error instanceof AppError)) throw error
 
@@ -41,6 +42,7 @@ describe('computer wait maintenance', () => {
     ]) {
       const request = () => app.request(route, { method: 'POST', body: '{' })
       const paused = await request()
+
       expect(paused.status).toBe(503)
       expect(await paused.json()).toEqual({ code: 'computer_wait_paused' })
       allowed = true
@@ -53,6 +55,7 @@ describe('computer wait maintenance', () => {
   test('advertises only cancellation and recovery for waits when the operator has not opened them', async () => {
     const app = createMessageQueueRoutes(() => ({ queueFirst: true, reorder: true }))
     const response = await app.request('/mexerica-queue/capabilities')
+
     expect(response.headers.get('Cache-Control')).toBe('no-store')
     expect(await response.json()).toMatchObject({
       queueFirst: true,
