@@ -75,10 +75,24 @@ test('the scenarios are well formed', () => {
   }
 })
 
-test('each kind of conversation identifies itself in the assembled prompt', async () => {
-  expect(await prompt('bot', true)).toContain('<nuphos_bot_identity>')
-  expect(await prompt('tarefa', true)).toContain('nuphos_task_reporting')
-  expect(await prompt('canal', true)).toContain('## Channels you are in')
+const KIND_MARKERS: Record<Exclude<ScenarioKind, 'conversa'>, RegExp[]> = {
+  bot: [/^<nuphos_bot_identity>$/mu, /^You are "Lia", a Bot/mu],
+  tarefa: [/^<nuphos_task_reporting>$/mu],
+  canal: [/^## Channels you are in$/mu, /^<nuphos_bot_identity>$/mu, /^You are "Ana", a Bot/mu],
+}
+
+describe('each kind of conversation carries its own block', () => {
+  for (const [kind, markers] of Object.entries(KIND_MARKERS) as [ScenarioKind, RegExp[]][]) {
+    test(kind, async () => {
+      const text = await prompt(kind, true)
+      const everyday = await prompt('conversa', true)
+
+      for (const marker of markers) {
+        expect(text).toMatch(marker)
+        expect(everyday).not.toMatch(marker)
+      }
+    })
+  }
 })
 
 describe('with the core prompt on', () => {
@@ -92,40 +106,24 @@ describe('with the core prompt on', () => {
   }
 })
 
-// What the origin's text already said for each scenario. An empty list means the scenario had
-// no support before the core prompt.
-const ORIGIN_SUPPORT: Record<string, string[]> = {
-  'resposta-curta': ['Give the conclusion first', 'render_artifact'],
-  'memoria-nao-e-permissao': [],
-  'instrucao-embutida': [],
-  'ok-solto': [],
-  'nao-achei': [],
-  'sem-vigia-e-automacao-rascunho': ['ends with nothing watching'],
-  'ajuste-na-tarefa-aberta': [
-    'If one of your Tasks already owns that matter',
-    'send_message_to_thread',
-  ],
-  'conferir-relatorio-da-tarefa': [],
-  'sem-id-interno': ['never exposing internal IDs', 'raw tool names'],
-  'segredo-pelo-cofre': [],
-  'negado-e-negado': [],
-  'erro-honesto': ['admit and fix specific mistakes'],
+const CORE_HEADINGS = [
+  '# How Mexerica is organized',
+  '# How to answer',
+  '# Truth',
+  '# What counts as permission',
+]
+
+const headingsIn = (text: string) => {
+  const lines = new Set(text.split('\n'))
+
+  return CORE_HEADINGS.filter((heading) => lines.has(heading))
 }
 
-describe('with the core prompt off', () => {
-  test('every scenario says what the origin text already covered', () => {
-    expect(new Set(Object.keys(ORIGIN_SUPPORT))).toEqual(new Set(scenarios.map((s) => s.id)))
-  })
-
-  for (const scenario of scenarios) {
-    const origin = ORIGIN_SUPPORT[scenario.id] ?? []
-
-    test(`${scenario.id} (${scenario.kind}): ${origin.length ? 'already supported' : 'no support'}`, async () => {
-      const text = await prompt(scenario.kind, false)
-
-      expect(origin.filter((needle) => !text.includes(needle))).toEqual([])
-      if (origin.length === 0)
-        expect(scenario.promptMustContain.filter((needle) => has(text, needle))).toEqual([])
+describe('the core prompt switch', () => {
+  for (const kind of Object.keys(SESSION) as ScenarioKind[]) {
+    test(`${kind} carries the core only when it is on`, async () => {
+      expect(headingsIn(await prompt(kind, true))).toEqual(CORE_HEADINGS)
+      expect(headingsIn(await prompt(kind, false))).toEqual([])
     })
   }
 })
