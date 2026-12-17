@@ -113,3 +113,31 @@ export const meterMeetingBot = (use: {
     ok: use.ok,
     at: use.at,
   })
+
+/** One external web/social search or fetch call, counted as one query. */
+export const meterWebSearch = (use: {
+  requestId: string
+  provider: string
+  payerUserId: string
+  actorUserId?: string
+  teamId?: string | null
+  botId?: string
+  keySource: KeySource
+  estimatedCostUsd: number | null
+  ok: boolean
+  at: Date
+}) =>
+  recordUsage({
+    requestId: use.requestId,
+    service: 'web-search',
+    provider: use.provider,
+    payerUserId: use.payerUserId,
+    actorUserId: use.actorUserId,
+    teamId: use.teamId,
+    botId: use.botId,
+    keySource: use.keySource,
+    units: { queries: 1 },
+    ok: use.ok,
+    estimatedCostUsd: use.estimatedCostUsd,
+    at: use.at,
+  })
