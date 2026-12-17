@@ -34,8 +34,8 @@
       "pageVersion": "sha256:beadbcc62d851a758957706d181c3b0a6963cecf4667acc121a860720dff2471"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
-      "gitHead": "e24aecedf3bbdd61f3a71f6af4a381b95683a56c",
-      "pageVersion": "sha256:4d4241279075aa045e1b4d6f93193ccfcfe2874ab4e845cf944c3c9030115322"
+      "gitHead": "3fdbd46988e40d3ed1d0aeb282ab585105c70918",
+      "pageVersion": "sha256:29f88eb1156b8993327d3f0cf3e309276daf9940d649a29a905d46532493d173"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
       "gitHead": "98d9de9557469474872a4bdc62394c37a46b0e02",
@@ -86,8 +86,8 @@
       "pageVersion": "sha256:5f67863308295126f8ba7b36b128feb25c7c03719d45e32c2d5999e6ec603aa8"
     },
     "/openwiki/desktop/local-runtime.md": {
-      "gitHead": "864f376c026cedc84e551f794d2473460ec1ba20",
-      "pageVersion": "sha256:e31bff07954a9f081545ec435ff5c5f9e7ad61b3474cd66b38b57e3274d0b363"
+      "pageVersion": "sha256:e31bff07954a9f081545ec435ff5c5f9e7ad61b3474cd66b38b57e3274d0b363",
+      "gitHead": "3fdbd46988e40d3ed1d0aeb282ab585105c70918"
     },
     "/openwiki/operations/local-development.md": {
       "pageVersion": "sha256:e2b9ed1489ed2a0e2e9ac2aeb3410748d9f68ffe6891a003d7ada6fc65e54901",
