@@ -24,6 +24,7 @@ export type Setting = Owner &
     reviewedAt?: Date
     writeSeq?: number
     reviewSeq?: number
+    pruneSeq?: number
   }
 type Toggle = { id: string; enabled: boolean }
 export type PreferencePatch = Partial<Pick<Preferences, 'paused' | 'reviewEnabled'>> & {

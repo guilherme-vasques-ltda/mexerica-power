@@ -60,29 +60,98 @@ async function resolveWithDeps(
 const LIST_LIMIT = 16
 const LIST_MAX_PAGES = 4
 
-async function prunePending(
+function fetchQueuePage(
   owner: Owner,
-  p: Proposal,
+  state: 'pending' | 'candidate',
+  cursor: { createdAt: Date; _id: string } | undefined,
+  deps: ReviewDeps,
+) {
+  const after = cursor
+    ? {
+        $or: [
+          { createdAt: { $lt: cursor.createdAt } },
+          { createdAt: cursor.createdAt, _id: { $lt: cursor._id } },
+        ],
+      }
+    : {}
+
+  return deps
+    .queue()
+    .find({ userId: owner.userId, teamId: owner.teamId, state, ...after })
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(LIST_LIMIT)
+    .toArray()
+}
+
+async function prunePendingBatch(
+  owner: Owner,
+  proposals: Proposal[],
   prefs: Preferences,
   deps: ReviewDeps,
-): Promise<void> {
-  await deps.inMemoryPool({ ...owner, scope: 'personal' }, async (session) => {
+): Promise<boolean> {
+  return deps.inMemoryPool({ ...owner, scope: 'personal' }, async (session) => {
     const current = await allowed(owner, deps, session)
 
-    if (!current) return
-    if (current.revision !== prefs.revision) return
-    if (await resolveWithDeps(owner, current, p, deps, session)) return
-    await deps.queue().deleteOne(
+    if (!current) return false
+    if (current.revision !== prefs.revision) return false
+    const confirmed: Proposal[] = []
+
+    for (const p of proposals) {
+      if (!(await resolveWithDeps(owner, current, p, deps, session))) confirmed.push(p)
+    }
+    if (!confirmed.length) return true
+    const lock = await deps.settings().updateOne(
       {
-        _id: p._id,
         userId: owner.userId,
         teamId: owner.teamId,
-        state: 'pending',
-        revision: p.revision,
+        revision: prefs.revision,
+        reviewEnabled: true,
+        paused: false,
       },
+      { $inc: { pruneSeq: 1 } },
       { session },
     )
+
+    if (!lock.matchedCount) return false
+    for (const p of confirmed) {
+      await deps.queue().deleteOne(
+        {
+          _id: p._id,
+          userId: owner.userId,
+          teamId: owner.teamId,
+          state: 'pending',
+          revision: p.revision,
+        },
+        { session },
+      )
+    }
+
+    return true
   })
+}
+
+async function resolvePage(
+  owner: Owner,
+  prefs: Preferences,
+  rows: Proposal[],
+  remaining: number,
+  deps: ReviewDeps,
+) {
+  const verified: { item: ReviewItem; text: string }[] = []
+  const invalid: Proposal[] = []
+
+  for (const p of rows) {
+    const hit = await resolveWithDeps(owner, prefs, p, deps)
+
+    if (hit) {
+      verified.push(hit)
+      if (verified.length >= remaining) break
+    } else {
+      invalid.push(p)
+    }
+  }
+
+  return { verified, invalid }
 }
 
 async function listWithDeps(owner: Owner, state: 'pending' | 'candidate', deps: ReviewDeps) {
@@ -90,35 +159,28 @@ async function listWithDeps(owner: Owner, state: 'pending' | 'candidate', deps: 
 
   if (!prefs) return []
   const result: { item: ReviewItem; text: string }[] = []
+  const maxPages = state === 'pending' ? LIST_MAX_PAGES : Number.POSITIVE_INFINITY
   let cursor: { createdAt: Date; _id: string } | undefined
 
-  for (let page = 0; page < LIST_MAX_PAGES && result.length < LIST_LIMIT; page++) {
-    const cursorFilter = cursor
-      ? {
-          $or: [
-            { createdAt: { $lt: cursor.createdAt } },
-            { createdAt: cursor.createdAt, _id: { $lt: cursor._id } },
-          ],
-        }
-      : {}
-    const rows = await deps
-      .queue()
-      .find({ userId: owner.userId, teamId: owner.teamId, state, ...cursorFilter })
-      .sort({ createdAt: -1, _id: -1 })
-      .limit(LIST_LIMIT)
-      .toArray()
+  for (let page = 0; page < maxPages && result.length < LIST_LIMIT; page++) {
+    const rows = await fetchQueuePage(owner, state, cursor, deps)
 
     if (!rows.length) break
-    for (const p of rows) {
-      const verified = await resolveWithDeps(owner, prefs, p, deps)
+    const { verified, invalid } = await resolvePage(
+      owner,
+      prefs,
+      rows,
+      LIST_LIMIT - result.length,
+      deps,
+    )
 
-      if (verified) {
-        result.push(verified)
-        if (result.length >= LIST_LIMIT) break
-      } else if (state === 'pending') {
-        await prunePending(owner, p, prefs, deps)
-      }
-    }
+    result.push(...verified)
+    if (
+      state === 'pending' &&
+      invalid.length &&
+      !(await prunePendingBatch(owner, invalid, prefs, deps))
+    )
+      return []
     const last = rows.at(-1)
 
     if (!last || rows.length < LIST_LIMIT) break

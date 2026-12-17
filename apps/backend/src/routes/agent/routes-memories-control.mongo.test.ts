@@ -28,7 +28,7 @@ import { signNuphosToken } from '@/lib/identity/token'
 import { listMethodCandidates } from '@/mexerica/memory-control/candidates'
 import { collectQuotes } from '@/mexerica/memory-control/evidence'
 import { reviewDue } from '@/mexerica/memory-control/scheduler'
-import { memoryAllowed, settings } from '@/mexerica/memory-control/settings'
+import { memoryAllowed, preferences, settings } from '@/mexerica/memory-control/settings'
 import { MEMORY_CONTROL_DATA } from '@/mexerica/team-data/memory-control-data'
 import { METHOD_DATA } from '@/mexerica/team-data/method-data'
 import { agent } from '@/routes/agent'
@@ -711,5 +711,66 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     expect((await item(removable))?.disabledAt).toBeInstanceOf(Date)
     expect(await queue().countDocuments({ userId, memoryId: removable, state: 'pending' })).toBe(0)
     expect(await list()).toEqual([])
+  })
+  test('prunePendingBatch conflicts with concurrent updatePreferences re-enabling a source and preserves the proposal (MEP-908)', async () => {
+    const t0 = Date.now()
+    const past = new Date(t0 - 10_000)
+
+    await task(sessionId)
+    await update(0, { reviewEnabled: true })
+    const key = await fact('Review release notes', {
+      validUntil: new Date(1),
+      createdAt: past,
+      updatedAt: past,
+    })
+
+    await said(sessionId, 'Review release notes', { createdAt: past, updatedAt: past })
+    const initial = await list()
+
+    expect(initial).toHaveLength(1)
+    expect(initial[0]).toMatchObject({ kind: 'stale', memoryId: key })
+    expect((await update(1, { ignoreSource: { id: sessionId, enabled: true } })).status).toBe(200)
+    expect(await queue().countDocuments({ userId, memoryId: key, state: 'pending' })).toBe(1)
+
+    let txPrefReads = 0
+    let releaseUnignore!: () => void
+    const readyToUnignore = new Promise<void>((resolve) => {
+      releaseUnignore = resolve
+    })
+    let markUnignored!: () => void
+    const unignoreDone = new Promise<void>((resolve) => {
+      markUnignored = resolve
+    })
+    const fencedControls = createReviewControls({
+      preferences: async (o, session) => {
+        const current = await preferences(o, session)
+
+        if (session) {
+          txPrefReads++
+          if (txPrefReads === 1) {
+            releaseUnignore()
+            await unignoreDone
+          }
+        }
+
+        return current
+      },
+    })
+    const [reviewed, unignoreRes] = await Promise.all([
+      fencedControls.reviews(owner),
+      readyToUnignore.then(async () => {
+        try {
+          return await update(2, { ignoreSource: { id: sessionId, enabled: false } })
+        } finally {
+          markUnignored()
+        }
+      }),
+    ])
+
+    expect(unignoreRes.status).toBe(200)
+    expect(reviewed).toEqual([])
+    expect(txPrefReads).toBeGreaterThanOrEqual(2)
+    expect(await queue().countDocuments({ userId, memoryId: key, state: 'pending' })).toBe(1)
+    expect(await list()).toMatchObject([{ kind: 'stale', memoryId: key }])
   })
 })

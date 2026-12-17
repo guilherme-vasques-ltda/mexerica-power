@@ -385,20 +385,25 @@ function buildHarness(opts: {
   onVerifiedQuotes?: () => Promise<void> | void
   onQueueFind?: () => Promise<void> | void
   onQueueUpdate?: () => Promise<void> | void
+  onSettingsUpdate?: () => Promise<void> | void
   onRevise?: (change: unknown) => void
 }) {
   const memoriesCol = makeFakeCollection<AgentMemoryRecord>(opts.memories)
-  const settingsCol = makeFakeCollection<Setting>([opts.setting ?? makeSetting()])
+  const settingsCol = makeFakeCollection<Setting>([opts.setting ?? makeSetting()], {
+    beforeQueueUpdate: opts.onSettingsUpdate,
+  })
   const queueCol = makeFakeCollection<Proposal>(opts.proposals ?? [], {
     beforeFind: opts.onQueueFind,
     beforeQueueUpdate: opts.onQueueUpdate,
   })
   let isMember = opts.member ?? true
+  let poolTxCount = 0
   const reviseCalls: unknown[] = []
   const poolLocks = new Map<string, Promise<void>>()
 
   /** Simulates MongoDB pool-counter serialization + per-transaction rollback. */
   const inMemoryPool: ReviewDeps['inMemoryPool'] = async (pool, operation) => {
+    poolTxCount++
     const key = `${pool.scope}:${pool.userId ?? ''}:${pool.teamId ?? ''}:${pool.restrictedToSessionId ?? ''}`
     const prev = poolLocks.get(key) ?? Promise.resolve()
     let release!: () => void
@@ -472,6 +477,9 @@ function buildHarness(opts: {
 
   return {
     controls: createReviewControls(deps),
+    get poolTxCount() {
+      return poolTxCount
+    },
     inMemoryPool,
     memoriesCol,
     settingsCol,
@@ -1036,9 +1044,11 @@ describe('decide(), list() and reviewDue() fencing (MEP-908)', () => {
       },
     })
 
-    // First call stops at 4 pages (64 rows), pruning those 64 orphans without unbounded scanning.
+    // First call stops at 4 pages (64 rows), batching pruning into 1 transaction per page.
     expect(await h.controls.reviews(owner)).toEqual([])
     expect(findCalls).toBe(4)
+    expect(h.poolTxCount).toBe(5)
+    expect(h.settingsCol.docs[0]?.pruneSeq).toBe(4)
     expect(h.queueCol.docs.map((d) => d._id)).toEqual([validId])
 
     // Subsequent call immediately surfaces the valid proposal on page 1.
@@ -1046,6 +1056,112 @@ describe('decide(), list() and reviewDue() fencing (MEP-908)', () => {
 
     expect(next).toHaveLength(1)
     expect(next[0]?.id).toBe(validId)
+  })
+
+  test('prunePendingBatch locks settings on revision so a concurrent source re-enable cannot be deleted', async () => {
+    const row = makeRecord()
+    const quotes = [
+      makeQuote('Idioma: inglês', 'sess-1', t(-10_000)),
+      makeQuote('Idioma: português', 'sess-1', t(-1_000)),
+    ]
+    const draft = propose(row, [row], quotes, now)!
+    const id = proposalId(owner, draft)
+    const pending: Proposal = {
+      _id: id,
+      ...owner,
+      ...draft,
+      state: 'pending',
+      createdAt: t(-100),
+    }
+    let settingsUpdates = 0
+    const h = buildHarness({
+      memories: [row],
+      quotes,
+      setting: makeSetting({ revision: 1, ignoredSources: ['sess-1'] }),
+      proposals: [pending],
+      onSettingsUpdate: () => {
+        settingsUpdates++
+        // Call 1 is scan()'s claim; call 2 is prunePendingBatch()'s conditional lock write.
+        // Simulate updatePreferences() re-allowing sess-1 right before the prune lock executes.
+        if (settingsUpdates === 2) {
+          h.settingsCol.docs[0] = {
+            ...h.settingsCol.docs[0]!,
+            revision: 2,
+            ignoredSources: [],
+            reviewSeq: 3,
+          }
+        }
+      },
+    })
+
+    expect(await h.controls.reviews(owner)).toEqual([])
+    expect(settingsUpdates).toBe(2)
+    expect(h.settingsCol.docs[0]?.pruneSeq).toBeUndefined()
+    // Re-allowed pending proposal survives and surfaces on the next reviews() call.
+    expect(h.queueCol.docs).toHaveLength(1)
+    expect(h.queueCol.docs[0]?._id).toBe(id)
+    const surfaced = await h.controls.reviews(owner)
+
+    expect(surfaced).toHaveLength(1)
+    expect(surfaced[0]?.id).toBe(id)
+  })
+
+  test('candidates() paginates past >64 ignored-source candidates without starving older valid candidates', async () => {
+    const validRow = makeRecord({
+      _id: new ObjectId('650000000000000000000001'),
+      conversationId: 'sess-valid',
+      text: 'Run tests before deploy',
+      createdAt: t(-120_000),
+      updatedAt: t(-120_000),
+    })
+    const validQuotes = [
+      makeQuote('Run tests before deploy', 'sess-valid', t(-120_000)),
+      makeQuote('Run tests before deploy', 'sess-valid-2', t(-110_000)),
+    ]
+    const validDraft = propose(validRow, [validRow], validQuotes, now)
+
+    expect(validDraft?.kind).toBe('recurring')
+    const validId = proposalId(owner, validDraft!)
+    const olderValidCandidate: Proposal = {
+      _id: validId,
+      ...owner,
+      ...validDraft!,
+      state: 'candidate',
+      createdAt: t(-100_000),
+    }
+    const ignoredCandidates: Proposal[] = Array.from({ length: 70 }, (_, i) => ({
+      _id: `ignored-cand-${String(i).padStart(2, '0')}`,
+      ...owner,
+      memoryId: new ObjectId().toHexString(),
+      revision: 0,
+      kind: 'recurring',
+      refs: [validQuotes[0]!.pointer, validQuotes[1]!.pointer],
+      state: 'candidate',
+      createdAt: t(-70_000 + i * 100),
+    }))
+    let findCalls = 0
+    const h = buildHarness({
+      memories: [validRow],
+      quotes: validQuotes,
+      setting: makeSetting({ revision: 2, ignoredSources: ['sess-ignored'] }),
+      proposals: [olderValidCandidate, ...ignoredCandidates],
+      onQueueFind: () => {
+        findCalls++
+      },
+    })
+
+    const candidates = await h.controls.candidates(owner)
+
+    expect(findCalls).toBe(5)
+    expect(candidates).toHaveLength(1)
+    expect(candidates[0]).toMatchObject({
+      memoryId: validRow._id.toHexString(),
+      text: 'Run tests before deploy',
+      revision: 0,
+    })
+    // Candidate state is never pruned; all 71 records stay intact without opening write transactions.
+    expect(h.queueCol.docs).toHaveLength(71)
+    expect(h.poolTxCount).toBe(0)
   })
 
   test('prunePending fences deleteOne on revision so a concurrently updated pending proposal is not deleted', async () => {
