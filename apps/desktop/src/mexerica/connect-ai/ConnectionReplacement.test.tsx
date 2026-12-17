@@ -69,7 +69,9 @@ mock.module('../engine/useEngineOffer', () => ({
 }))
 mock.module('./state', () => ({ useConnectAiLinks: () => [link], setConnectAiLinks: mock() }))
 mock.module('./bots', () => ({ useBotsOn: () => [] }))
-mock.module('../engine/useEngineEnabled', () => ({ useEngineEnabled: () => enabled }))
+mock.module('../engine/useEngineEnabled', () => ({
+  useEngineCapability: () => ({ available: enabled, checking: false }),
+}))
 mock.module('./mexerica-ai-offer', () => ({
   useMexericaAiModels: () => ({ data: [] }),
   useLegacyAiOffer: () => false,
@@ -118,81 +120,37 @@ async function fill(input: unknown, value: string) {
   })
 }
 
-test('reopening Connect your AI keeps the protocol of a saved Messages card when replacing its key', async () => {
-  dropDraft()
-  const initial = await openSettings()
-
-  try {
-    await initial.click('Other compatible AI')
-  } finally {
-    await initial.close()
-  }
-  const reopened = await openSettings()
-
-  try {
-    await reopened.click('Replace')
-    assert.equal(check.mock.calls.length, 0)
-    const protocol = reopened.container.querySelector('select[aria-label="Protocol"]')
-
-    assert.ok(protocol instanceof dom.HTMLSelectElement)
-    assert.equal(protocol.value, 'anthropic-messages')
-    assert.equal(reopened.container.querySelector('input[type=url]')?.value, address)
-
-    await fill(
-      reopened.container.querySelector('input[type=password]'),
-      'fixture-replacement-value',
-    )
-    assert.equal(check.mock.calls.length, 0)
-    await reopened.click('Test key')
-    assert.equal(check.mock.calls[0]?.[0].protocol, 'anthropic-messages')
-    await reopened.click('Save')
-    const [runtime, settings, id] = save.mock.calls[0]
-
-    assert.equal(runtime, 'opencode')
-    assert.equal(id, link.instanceId)
-    assert.deepEqual(
-      { ...(settings as Record<string, unknown>), apiKey: undefined },
-      {
-        baseUrl: address,
-        models: [model],
-        type: 'anthropic-messages',
-        name: new URL(address).hostname,
-        apiKey: undefined,
-      },
-    )
-  } finally {
-    await reopened.close()
+test('a saved OpenCode card is neither edited nor created by Connect your AI', async () => {
+  for (const supported of [false, true]) {
+    enabled = supported
+    check.mockClear()
+    save.mockClear()
+    legacyCheck.mockClear()
+    engineSave.mockClear()
     dropDraft()
-  }
-})
+    const ui = await openSettings()
 
-test('without support the original form verifies automatically and saves to the same OpenCode', async () => {
-  check.mockClear()
-  save.mockClear()
-  enabled = false
-  keepDraft({ selected: 'other', url: address, model: '' })
-  const ui = await openSettings()
-
-  try {
-    await ui.click('Replace')
-    assert.match(ui.container.textContent, /Model \(optional\)/)
-    assert.doesNotMatch(ui.container.textContent, /Test key|Protocol/)
-    await fill(ui.container.querySelector('input[type=password]'), 'fixture-replacement-value')
-    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 650)))
-    assert.equal(legacyCheck.mock.calls.length, 1)
-    assert.equal(check.mock.calls.length, 0)
-    await ui.click('Save')
-    assert.equal(save.mock.calls[0]?.[0], 'opencode')
-    assert.equal(save.mock.calls[0]?.[2], link.instanceId)
-    assert.equal(engineSave.mock.calls.length, 0)
-  } finally {
-    enabled = true
-    await ui.close()
-    dropDraft()
+    try {
+      if (supported) await ui.click('Other compatible AI')
+      else assert.equal(ui.container.querySelector('[role="radiogroup"]'), null)
+      assert.ok(
+        ![...ui.container.querySelectorAll('button')].some(
+          (button) => button.textContent === 'Replace',
+        ),
+      )
+      assert.equal(check.mock.calls.length, 0)
+      assert.equal(legacyCheck.mock.calls.length, 0)
+      assert.equal(save.mock.calls.length, 0)
+      assert.equal(engineSave.mock.calls.length, 0)
+    } finally {
+      await ui.close()
+      dropDraft()
+    }
   }
 })
 
 test('the direct Engine card opens its own protocol without reusing the paired OpenCode address', async () => {
+  enabled = true
   check.mockClear()
   save.mockClear()
   externalProtocol = 'openai-chat'

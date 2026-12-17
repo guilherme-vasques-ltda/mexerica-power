@@ -38,19 +38,22 @@ function Trial() {
   )
 }
 
-test('the disabled build ignores even a cached offer, preserving the original connection form', () => {
+test('a server without the capability ignores even a cached local offer', () => {
   const key = queryKeys.engineOffer(here.userId)
   const previous = globalThis.window
 
   Object.assign(globalThis, { window: { api: { visionProviders: mock() } } })
-  queryClient.setQueryData(queryKeys.engineEnabled(here.userId), true)
+  queryClient.setQueryData(queryKeys.engineEnabled(here.userId), false)
   queryClient.setQueryData(key, { build: 'test', profiles: [] })
   keepDraft({ selected: 'other', url: '', model: '' })
   try {
     const html = renderToStaticMarkup(<Trial />)
 
-    assert.match(html, /Model \(optional\)/)
-    assert.doesNotMatch(html, /Available|Analyze an image|Quote a Wiki page|Test key|Protocol/)
+    assert.match(html, /This server is not offering Mexerica Engine for this computer/)
+    assert.doesNotMatch(
+      html,
+      /Available|Analyze an image|Quote a Wiki page|Test key|Protocol|radiogroup/,
+    )
   } finally {
     Object.assign(globalThis, { window: previous })
     dropDraft()
