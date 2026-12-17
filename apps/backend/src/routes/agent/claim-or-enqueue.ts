@@ -7,6 +7,7 @@ import { hasQueuedTranscriptMessage } from '@/lib/agent/pending-queue'
 import { activeRunForSession, claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { sessionReleased } from '@/lib/agent/session-released'
 import { logEvent } from '@/lib/observability'
+import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { ClaimOrEnqueueArgs, ClaimOrEnqueueResult } from '@/lib/agent/turn-runner'
@@ -22,8 +23,9 @@ export async function claimAgentRunOrEnqueue(
 ): Promise<ClaimOrEnqueueResult> {
   // A transcript message never overtakes one already waiting in the queue.
   const fifo = (TRANSCRIPT_SOURCES as readonly string[]).includes(args.message.source)
+  const barrier = await computerWaitBarrier(args.userId, args.sessionId)
   const claim =
-    fifo && (await hasQueuedTranscriptMessage(args.userId, args.sessionId))
+    barrier || (fifo && (await hasQueuedTranscriptMessage(args.userId, args.sessionId)))
       ? null
       : await claimAgentRunForSession(args.userId, args.sessionId)
 
@@ -49,7 +51,7 @@ export async function claimAgentRunOrEnqueue(
     }
   }
   // The queue starts its head; ours runs in arrival order. Nothing was let go.
-  if (fifo) {
+  if (fifo || barrier) {
     sessionReleased(args.userId, args.sessionId, false)
 
     return { mode: 'queued' }
@@ -57,6 +59,16 @@ export async function claimAgentRunOrEnqueue(
   const recovered = await claimAgentRunForSession(args.userId, args.sessionId)
 
   if (!recovered) return { mode: 'queued' }
+  if (
+    await computerWaitBarrier(args.userId, args.sessionId).catch((error: unknown) => {
+      recovered()
+      throw error
+    })
+  ) {
+    recovered()
+
+    return { mode: 'queued' }
+  }
   const carried = await drainPendingUserMessages(
     args.userId,
     args.sessionId,

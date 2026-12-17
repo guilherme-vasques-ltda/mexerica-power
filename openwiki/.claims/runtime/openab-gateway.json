@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f7a7be46e8457dab2d5132e4b7b06ab3e2043df6700a58f5a8a4837f1e872c9b",
+  "pageVersion": "sha256:837b872b8d9ef33194381f8f60a42b478e5de0c1cb88d37cbc7e7fbb88876d02",
   "claims": [
     {
       "id": "claim_e300b7c1f1574143be43aaebb17e51c1",
@@ -37,7 +37,7 @@
       "statement": "The ACP server accepts a bearer token offered as the `openab.bearer.<token>` WebSocket subprotocol alongside `acp.v1`, echoing acp.v1, because browsers cannot set an Authorization header on a WebSocket handshake.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/acp_server.rs#L180-L189",
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/acp_server.rs#L184-L193",
           "version": "repo-lines-v1:sha256:ff2973d028f83bcd05582b85fee932679d7eaf315b7104fd7a665354bb05f1bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlY2NhNmFlMjI3OGVjNTRhMTdhOWRjYTkzNjc2YzE3MWYwY2MxZTFhNDdlZjEzZDczZTZhY2ViMDgyNzc2OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyNjFiY2U4M2I1ZWJlNWM0MjNmNmY4MDM1ZTZlMGExNzhkNzYzNTgwODNiZmU2YzI2NjFlMWZkNDI4ZTY4NTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1MTQ5ZTNiZjNlODE2OTQ2MTIzNDU5YWExZTY4YzNkYjllYWJmNzM1MWE4ZGM0OTE3MGY2YWIxMGE4NTQxMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiMjU4Y2EzMTczZjk1ZmRmOWZjMjk3YjAxNGJhZjVjZDNiOTc3OWFiZDEyMWMyNGJjMjZhN2I3YzYyNTgzM2QifQ"
         }
       ]

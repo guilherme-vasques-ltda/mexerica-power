@@ -49,6 +49,8 @@ sources:
     resource: repo://apps/desktop/electron/fileTransfer/upload-progress.ts
   - id: openwiki-source-34f138ecaa481b82efb1ced9
     resource: repo://apps/desktop/electron/main/channels-agent.ts
+  - id: openwiki-source-d998beae845a0b6e5ce44728
+    resource: repo://apps/desktop/electron/mexerica/computer-wait-files.test.ts
   - id: openwiki-source-83f837cd4d5c72d87bca21e9
     resource: repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts
   - id: openwiki-source-48ef052efdd9ed0de5b61772
@@ -123,6 +125,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/chat/streamPacing.ts
   - id: openwiki-source-2eb23066d029cc30c456377d
     resource: repo://apps/desktop/src/mexerica/chat/textStreaming.test.tsx
+  - id: openwiki-source-ca249ad979eabbf8f272d6fd
+    resource: repo://apps/desktop/src/mexerica/computer-wait/computer-wait.test.ts
+  - id: openwiki-source-8b48d0bba4749e9995d53af9
+    resource: repo://apps/desktop/src/mexerica/computer-wait/promote.ts
   - id: openwiki-source-59dabadd2d214f52b944d88c
     resource: repo://apps/desktop/src/mexerica/entity-refs/EntityList.tsx
   - id: openwiki-source-327745052834d3f4243d3da4
@@ -169,6 +175,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx
   - id: openwiki-source-af0c6467c506629b79b52ad5
     resource: repo://apps/desktop/src/mexerica/projects-area/group-ask.test.tsx
+  - id: openwiki-source-9efb6baa460d989059578037
+    resource: repo://apps/desktop/src/mexerica/projects-area/model.test.ts
   - id: openwiki-source-9b234857182d6200dfad9cc8
     resource: repo://apps/desktop/src/mexerica/projects-area/next-action.test.tsx
   - id: openwiki-source-fb1f61926d940dc7c54af373
@@ -177,6 +185,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/useCaptainChat.ts
   - id: openwiki-source-64678db908c22a994d4dc73a
     resource: repo://apps/desktop/src/mexerica/projects-area/view-state.ts
+  - id: openwiki-source-f37849bd5b7b6145e30ce3f7
+    resource: repo://apps/desktop/src/mexerica/projects-area/views.test.tsx
+  - id: openwiki-source-35a3aaf41697535b8095a960
+    resource: repo://apps/desktop/src/mexerica/projects-area/views.tsx
   - id: openwiki-source-d4274d7dc6ede9a83e047558
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
   - id: openwiki-source-83f10d9cc679e95585934406
@@ -209,6 +221,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/voice/voice-mark.ts
   - id: openwiki-source-e603eb5e987a390974bdbb5f
     resource: repo://apps/runtime/image/claude-agent-acp/package.json
+  - id: openwiki-source-57b0d0f3a3d271bdd7b9b887
+    resource: repo://scripts/e2e/computer-wait-scenarios.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -417,6 +431,15 @@ criterion. Reopening an old task must not substitute a newer approval.
 If the approval or linked step is stale, request review again. Approval
 does not authorize publishing or starting an automation.
 
+## Waiting for a computer
+
+When the server advertises computer wait version 3, Desktop can offer to
+hold a send for an offline computer, including the first message with
+attachments. The sender can also switch an eligible queued message to
+waiting without losing its place. The countdown uses server time.
+This [server-side wait](../backend/conversations-and-turns.md#waiting-for-an-offline-computer)
+is distinct from saving a local draft when Desktop cannot reach the server.
+
 ## Desktop uploads and offline messages
 
 In an existing conversation, a per-file upload streams progress and shows a distinct
@@ -465,6 +488,13 @@ channels and Bots themselves, so it does not expose hidden conversations or
 create another task.
 
 ## Project task actions
+
+When a native task is waiting for exactly one kind of input, its card
+offers **Answer question**, **Sign in** or **Review approval**. The action
+opens the task conversation rather than approving or answering on the
+board. The card shows the kind of request, not the question or proposed
+operation. Imported tasks and tasks with multiple or unknown reasons keep
+the generic **Reply** action while waiting.
 
 The project list hides zero counts. In a group, select the waiting count
 to show only work needing your attention. Clearing the filter restores all

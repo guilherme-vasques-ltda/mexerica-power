@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/mentions.ts",
-          "version": "repo-file-v1:sha256:60168f6e629c2e66b842cfb2d91d58fe71d840b51ecada5d98f537f8dab78c98"
+          "version": "repo-file-v1:sha256:c65f3b73845f7f24a2df7237fb9bd6b6dc551fb95a2e071471835bea89024084"
         }
       ]
     },

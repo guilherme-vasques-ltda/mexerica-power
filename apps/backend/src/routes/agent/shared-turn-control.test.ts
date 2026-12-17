@@ -16,10 +16,20 @@ import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { startQueuedTurn } from '@/lib/agent/queued-turn'
 import { installQueuedTurnStarter } from '@/lib/agent/session-released'
 import { AppError } from '@/lib/errors'
+import { useDb } from '@/lib/test/doubles/db'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
+
+useDb({
+  db: () => ({
+    collection: () => ({
+      findOne: async () => null,
+      updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }),
+    }),
+  }),
+})
 
 const teamId = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const me = 'bbbbbbbbbbbbbbbbbbbbbbbb'

@@ -9,6 +9,8 @@ verified:
 sources:
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
+  - id: openwiki-source-db840d7b617c81380413682c
+    resource: repo://apps/backend/src/mexerica/computer-wait/store.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-56a7bc552b4733125090a028
@@ -19,14 +21,20 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-secret-card.ts
   - id: openwiki-source-43cf441ea9f589da72bc88b5
     resource: repo://apps/backend/src/mexerica/visual-work.ts
+  - id: openwiki-source-b5dfc47688ca693992bb8349
+    resource: repo://apps/desktop/chrome-extension/README.md
   - id: openwiki-source-8a5dfc06a14bbd0d90a78922
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
+  - id: openwiki-source-8f3bd26e4b0a59d66b22bf3e
+    resource: repo://apps/desktop/src/mexerica/computer-wait/contract.ts
   - id: openwiki-source-7823bdf9a19b658ecd583028
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx
   - id: openwiki-source-8e9d383c7d0e6cd3f0a8d1b8
     resource: repo://apps/desktop/src/mexerica/plugins/PluginsPage.tsx
   - id: openwiki-source-6045635ee2a0db2f265eb9cd
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.tsx
+  - id: openwiki-source-d333aedc67e10982de271e9f
+    resource: repo://apps/extension/README.md
   - id: openwiki-source-67805057d6901175c74f9b78
     resource: repo://docs/mexerica/engine-desktop.md
   - id: openwiki-source-c1f096ce20d76084096af459
@@ -102,6 +110,14 @@ For refreshes and evidence checks see [Maintaining the code wiki](../docs/mexeri
   cites the files behind each statement.
 
 ## Mexerica feature map
+
+For a computer that is offline, compare [Desktop's wait offer](desktop/agent-chat-ui.md#waiting-for-a-computer)
+with [server queue ordering and recovery](backend/conversations-and-turns.md#waiting-for-an-offline-computer).
+
+For the standalone [Chrome side panel](architecture/system-overview.md#chrome-side-panel),
+see [extension build and tests](testing/testing-strategy.md#chrome-extension).
+The [Desktop Chrome profile](desktop/local-runtime.md#chrome-profile) is a
+separate integration.
 
 For Mac guidance, approvals, Point and Ask or live assistance, start at
 [Skyberga on macOS](desktop/local-runtime.md#skyberga-on-macos). For meeting

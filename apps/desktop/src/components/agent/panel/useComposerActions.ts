@@ -21,6 +21,7 @@ import { useComposerSubmit } from './useComposerSubmit.ts'
 import { useOfflineSubmit } from './useOfflineSubmit.ts'
 
 import type { LocalAgentSessionInfo, LocalSessionSource } from '../../../api'
+import type { AgentMessageMention } from '../../../api/agent-types'
 import type { ComposerSend } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { AgentPromptSeed } from './model'
@@ -30,8 +31,10 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 export function useComposerActions(
   state: ComposerState,
   {
+    draftKey,
     readOnly,
     sendBlocked = false,
+    clearStoredDraft,
     streaming,
     onSend,
     onSendWhenOnline,
@@ -40,8 +43,10 @@ export function useComposerActions(
     dropRegisterRef,
     recall,
   }: {
+    draftKey?: string
     readOnly: boolean
     sendBlocked?: boolean
+    clearStoredDraft: () => void
     streaming: boolean
     onSend: ComposerSend
     onSendWhenOnline?: (text: string) => Promise<boolean>
@@ -64,6 +69,7 @@ export function useComposerActions(
     state.clearEditor()
     state.setFilePaths([])
     state.setFolderPaths(new Set())
+    clearStoredDraft()
   }
 
   function insertMention(url: string, opts?: { appendToEnd?: boolean }) {
@@ -83,7 +89,10 @@ export function useComposerActions(
     if (el && insertImageRefs(el, state.filePaths, paths)) state.syncEmpty()
   })
 
-  function insertText(text: string, opts?: { appendToEnd?: boolean }) {
+  function insertText(
+    text: string,
+    opts?: { appendToEnd?: boolean; mentions?: AgentMessageMention[] },
+  ) {
     const el = state.ref.current
 
     if (!el || !text) return
@@ -105,6 +114,7 @@ export function useComposerActions(
 
   const submit = useComposerSubmit({
     state,
+    draftKey,
     readOnly,
     sendBlocked,
     onSend,
@@ -179,9 +189,7 @@ export function useComposerActions(
   )
 
   function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
-    const native = e.nativeEvent as globalThis.KeyboardEvent & {
-      keyCode?: number
-    }
+    const native = e.nativeEvent as globalThis.KeyboardEvent & { keyCode?: number }
 
     if (recalls.onKeyDown(e)) return
 
@@ -264,9 +272,7 @@ export function useComposerActions(
       e.preventDefault()
       void saveClipboardAttachments(e.clipboardData)
         .then(attachPaths)
-        .catch((err: unknown) => {
-          toast.apiError(t('Could not attach files'), err)
-        })
+        .catch((err: unknown) => toast.apiError(t('Could not attach files'), err))
 
       return
     }

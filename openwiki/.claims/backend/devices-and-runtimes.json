@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config/box.ts",
-          "version": "repo-file-v1:sha256:25c9b7cebff9a658aa6cd8613a4ed7a450853eb7d26c98c24ac667fcc91a0dea"
+          "version": "repo-file-v1:sha256:3859a210acb34241d3946ba5081e6e2bbf6a112c77d0b130ab226422be0eb0b0"
         }
       ]
     },
