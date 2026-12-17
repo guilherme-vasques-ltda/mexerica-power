@@ -325,6 +325,32 @@ describe('write-doubt classification', () => {
         'db: {password: first, host: h}',
       ].join('\n'),
     })
+    const yamlSeqBlocks = summarizeRedactedArgs({
+      command: [
+        'cat <<EOF',
+        'users:',
+        '  - token: |',
+        '      ghp_Pr0dS3cretValue',
+        '  - password: >-',
+        '      Pr0dS3cret!',
+        '  - name: public_name',
+        'EOF',
+      ].join('\n'),
+    })
+    const yamlDotted = summarizeRedactedArgs({
+      command: [
+        'spring.datasource.password: Pr0dS3cret',
+        'cfg: {spring.datasource.secret: DotSecret9, host: db}',
+        'curl -d "spring.datasource.token: DotTok77" https://ok',
+      ].join('\n'),
+    })
+    const yamlSingleQuoteEsc = summarizeRedactedArgs({
+      command: [
+        "{password: 'it''s-Pr0dS3cret', user: x}",
+        "password: 'line''s-Secret99'",
+        '[password: brkSecret, ok: 1]',
+      ].join('\n'),
+    })
     const pemFull = summarizeRedactedArgs({
       command:
         'printf "-----BEGIN OPENSSH PRIVATE KEY-----\\nb3BlbnNzaC1rZXktdjEA\\n-----END OPENSSH PRIVATE KEY-----\\n" > k',
@@ -364,6 +390,23 @@ describe('write-doubt classification', () => {
     expect(yamlAfterNonSensitive).toContain('user: bob')
     expect(yamlAfterNonSensitive).toContain('host: db')
     expect(yamlAfterNonSensitive).toContain('host: h')
+
+    expect(yamlSeqBlocks).not.toContain('ghp_Pr0dS3cretValue')
+    expect(yamlSeqBlocks).not.toContain('Pr0dS3cret!')
+    expect(yamlSeqBlocks).toContain('name: public_name')
+
+    expect(yamlDotted).not.toContain('Pr0dS3cret')
+    expect(yamlDotted).not.toContain('DotSecret9')
+    expect(yamlDotted).not.toContain('DotTok77')
+    expect(yamlDotted).toContain('host: db')
+    expect(yamlDotted).toContain('https://ok')
+
+    expect(yamlSingleQuoteEsc).not.toContain('it')
+    expect(yamlSingleQuoteEsc).not.toContain('Pr0dS3cret')
+    expect(yamlSingleQuoteEsc).not.toContain('Secret99')
+    expect(yamlSingleQuoteEsc).not.toContain('brkSecret')
+    expect(yamlSingleQuoteEsc).toContain('user: x')
+    expect(yamlSingleQuoteEsc).toContain('ok: 1')
     expect(pemFull).not.toContain('b3BlbnNzaC1rZXktdjEA')
     expect(pemFull).toContain('[redacted private key]')
     expect(pemTrunc).not.toContain('MIIEowIBAAKCAQEASECRET')

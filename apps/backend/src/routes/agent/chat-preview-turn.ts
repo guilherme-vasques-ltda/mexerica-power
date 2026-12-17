@@ -71,14 +71,28 @@ import type { UIMessage } from 'ai'
 export type { PreviewChatTurnArgs } from './chat-preview-run'
 
 export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): Promise<TurnEnd> {
+  const { run, sessionId, teamId } = args
+  const requestId = run.trace?.requestId ?? randomUUID()
+  const writeDoubts = createWriteDoubtTracker({ teamId, sessionId, turnKey: requestId })
+
+  try {
+    return await runTrackedPreviewChatTurn(args, requestId, writeDoubts)
+  } finally {
+    writeDoubts.releaseTracking()
+  }
+}
+
+async function runTrackedPreviewChatTurn(
+  args: PreviewChatTurnArgs,
+  requestId: string,
+  writeDoubts: ReturnType<typeof createWriteDoubtTracker>,
+): Promise<TurnEnd> {
   const { run, sessionId, teamId, userId } = args
   const actorUserId = args.actorUserId ?? userId
-  const requestId = run.trace?.requestId ?? randomUUID()
   const startedAt = Date.now()
   const acc = { text: '', reasoning: '' }
   const orderedParts = createPreviewAssistantPartAccumulator()
   const toolLog = createPreviewToolLog()
-  const writeDoubts = createWriteDoubtTracker({ teamId, sessionId, turnKey: requestId })
   const repeats = createTurnRepeatGuard((frame) => {
     state.emit(frame)
   }, args.observeRepeatedFailures)
@@ -272,8 +286,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       }),
     })
 
-  const persistInterrupted = async (error: unknown) => {
-    await writeDoubts.onInterrupted(error, state.signal.aborted)
+  const persistInterrupted = async (error: unknown, promoteDoubts = true) => {
+    if (promoteDoubts) await writeDoubts.onInterrupted(error, state.signal.aborted)
 
     return persistInterruptedPreviewTurn({
       ...args,
@@ -362,9 +376,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         (agentHostAway(err) || err instanceof OpenAbConnectionLostError),
       ) ||
         resentAfter(err, args, { ...acc, tools: toolLog.list().length }))
+
+    await writeDoubts.onInterrupted(err, state.signal.aborted)
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
-    if (!resent && (!wait || receipt.accepted)) await persistInterrupted(err)
+    if (!resent && (!wait || receipt.accepted)) await persistInterrupted(err, false)
 
     state.unbind()
     await clearActiveTurn()

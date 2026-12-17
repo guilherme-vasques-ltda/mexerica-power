@@ -225,6 +225,7 @@ export function createWriteDoubtTracker(args: {
       )
     },
     flush,
+    releaseTracking,
   }
 }
 
