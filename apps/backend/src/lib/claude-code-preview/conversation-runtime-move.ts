@@ -32,7 +32,13 @@ export async function moveConversationRuntime(
   userId: string,
   /** A fallback names its reason; `claimed` when the caller already holds the session's run claim.
    *  `by` names who asked and from where; absent, the owner moved it, or a fallback did. */
-  options: { reason?: RuntimeFallbackReason; claimed?: boolean; by?: SettingsChangeBy } = {},
+  options: {
+    reason?: RuntimeFallbackReason
+    claimed?: boolean
+    by?: SettingsChangeBy
+    /** Mexerica (MEP-1018): the project folder, when the destination has it too. */
+    workspace?: NonNullable<AgentConversation['workspace']>
+  } = {},
 ) {
   const teamId = conversation.teamId
   const ownerId = conversation.userId
@@ -142,6 +148,7 @@ export async function moveConversationRuntime(
       {
         $set: {
           ...(pick ? { initialSessionConfig: pick } : {}),
+          ...(options.workspace ? { workspace: options.workspace } : {}),
           runtimeId: target.id,
           runtimeLabel: target.label,
           agentRuntime: target.provider,
