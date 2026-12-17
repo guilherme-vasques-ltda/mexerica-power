@@ -156,7 +156,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/computers/Computers.test.tsx",
-          "version": "repo-file-v1:sha256:653359a119a28a625435585a7a9dbc49adaa00558717ff77adaaf0ffaf8dc222"
+          "version": "repo-file-v1:sha256:98c8f98ad6f7f61a274d3725caca87ae21fa7169c4bd8d247746e3184166b11c"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-readers.ts",
