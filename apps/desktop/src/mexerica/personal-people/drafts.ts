@@ -25,8 +25,9 @@ export function takeDraft<T>(key: string): T | undefined {
   return value
 }
 
-export function dropDraft(key: string) {
-  drafts.delete(key)
+/** Forgets what was kept, but only that exact entry: a newer one under the same key stays. */
+export function dropDraft(key: string, kept?: unknown) {
+  if (kept === undefined || drafts.get(key) === kept) drafts.delete(key)
 }
 
 /** The person chose to throw the changes away: the editor closing next must not keep them. */

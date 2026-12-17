@@ -15,7 +15,12 @@ export const transient = (error: unknown) =>
   error.status >= 500 ||
   error.code === 'personal_people_busy'
 
+export const blocked = (error: unknown) =>
+  error instanceof PeopleError && error.code === 'personal_people_blocked'
+
 export function failure(error: unknown) {
+  if (blocked(error))
+    return t('No connection. Your changes stay here and saving waits until it is back.')
   if (error instanceof PeopleError && error.code === 'personal_people_conflict')
     return t('This person changed elsewhere. Your changes are still here.')
   if (error instanceof PeopleError && error.code === 'personal_people_capacity')

@@ -8,19 +8,18 @@ import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 
-import { apply, describe, fieldsOf, when } from './actions'
-import { notesCall, NotesError, transient } from './client'
+import { apply, describe, fieldsOf, saveNote, when } from './actions'
+import { notesCall, NotesError } from './client'
 import { MAX_BODY } from './contract'
 import { discardDraft, draftKey, dropDraft, keepDraft, takeDraft } from './drafts'
 import { createSaver } from './saver'
 
 import type { Note, NoteFields, NotesScope } from './contract'
-import type { SaveResult } from './saver'
 
 type Props = { scope: NotesScope }
 /** What the page may ask of the note open beside it. */
 export type OpenNote = { flush: () => Promise<boolean>; discard: () => void }
-type Kept = { base: { rev: number; fields: NoteFields }; draft: NoteFields }
+type Saver = ReturnType<typeof createSaver>
 
 export function NoteEditor({
   scope,
@@ -41,66 +40,35 @@ export function NoteEditor({
   const [confirmDelete, setConfirmDelete] = useState(false)
   const titleRef = useRef<HTMLInputElement>(null)
   const key = draftKey(scope, note.id)
-  const [kept] = useState(() => takeDraft<Kept>(key))
-  const offlineNow = useRef(offline)
   const thrownAway = useRef(false)
-  const [saver] = useState(() =>
-    createSaver(
-      kept?.base ?? { rev: note.rev, fields: fieldsOf(note) },
-      async (fields, baseRev): Promise<SaveResult> => {
-        try {
-          const { rev } = await apply(scope, { kind: 'note.edit', id: note.id, baseRev, fields })
-
-          return { kind: 'saved', rev: rev ?? baseRev }
-        } catch (error) {
-          if (error instanceof NotesError && error.code === 'personal_notes_conflict') {
-            try {
-              setServer((await notesCall(scope, { kind: 'read', id: note.id })) as Note)
-            } catch {
-              return { kind: 'failed' }
-            }
-
-            return { kind: 'conflict' }
-          }
-          if (error instanceof NotesError && error.code === 'personal_notes_gone') {
-            toast.error(
-              t('This note was deleted elsewhere'),
-              t('Your text is still on screen. Copy it before leaving.'),
-            )
-
-            return { kind: 'gone' }
-          }
-          if (!transient(error)) toast.error(t('Not saved'), describe(error))
-
-          return { kind: transient(error) ? 'failed' : 'refused' }
-        }
-      },
-      rerender,
-      kept?.draft,
-    ),
+  const [saver] = useState(
+    () =>
+      takeDraft<Saver>(key) ??
+      createSaver(
+        { rev: note.rev, fields: fieldsOf(note) },
+        (fields, baseRev) => saveNote(scope, note.id, fields, baseRev),
+        () => {},
+      ),
   )
   const draft = saver.draft
   const status = saver.status
 
   useEffect(() => {
-    offlineNow.current = offline
-  }, [offline])
-  useEffect(() => {
-    saver.open()
+    saver.attach(rerender)
 
     return () => {
       saver.detach()
       if (thrownAway.current || saver.status === 'saved') return
-      keepDraft(key, { base: saver.base, draft: saver.draft } satisfies Kept)
-      if (offlineNow.current || saver.status === 'conflict') return
-      void saver.flush().then((status) => {
-        if (status === 'saved') dropDraft(key)
+      keepDraft(key, saver)
+      if (saver.status === 'conflict') return
+      void saver.flush().then((result) => {
+        if (result === 'saved') dropDraft(key, saver)
       })
     }
   }, [saver, key])
   useEffect(() => {
     register({
-      flush: async () => !offlineNow.current && (await saver.flush()) === 'saved',
+      flush: async () => (await saver.flush()) === 'saved',
       discard: () => {
         thrownAway.current = true
         saver.close()
@@ -120,6 +88,21 @@ export function NoteEditor({
   useEffect(() => {
     if (!offline && saver.status === 'failed') void saver.flush()
   }, [offline, saver])
+  useEffect(() => {
+    if (status !== 'conflict') return
+    let current = true
+
+    notesCall(scope, { kind: 'read', id: note.id }).then(
+      (value) => {
+        if (current) setServer(value as Note)
+      },
+      () => undefined,
+    )
+
+    return () => {
+      current = false
+    }
+  }, [status, scope, note.id])
 
   const edit = (next: Partial<NoteFields>) => saver.edit({ ...saver.draft, ...next })
   const label = {

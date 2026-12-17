@@ -28,7 +28,21 @@ export function notesScope(teamId: string, userId: string): NotesScope {
   return { teamId, userId, server: window.api?.apiUrlSync?.() ?? '' }
 }
 
+/**
+ * Writing is allowed only while this window's last checks of access and of the list for this
+ * server, team and person both succeeded. Offline, refused or not yet checked, a write stops here
+ * without reaching the server; it goes through again once a check succeeds.
+ */
+export function writable(scope: NotesScope): boolean {
+  const access = queryClient.getQueryState(notesKeys.capability(scope))
+  const data = queryClient.getQueryState(notesKeys.list(scope))
+
+  return access?.status === 'success' && access.data != null && data?.status === 'success'
+}
+
 export async function notesCall(scope: NotesScope, request: NotesRequest): Promise<unknown> {
+  if (request.kind === 'apply' && !writable(scope))
+    throw new NotesError(423, 'personal_notes_blocked')
   if (!scope.server || !scope.userId || !scope.teamId || !window.api?.mexericaPersonalNotes)
     throw new NotesError(404)
   let reply

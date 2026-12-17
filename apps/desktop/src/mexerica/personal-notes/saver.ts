@@ -24,9 +24,10 @@ export function createSaver(
   let inFlight: Promise<SaveStatus> | null = null
   let closed = false
   let detached = false
+  let notify = onChange
   const set = (next: SaveStatus) => {
     status = next
-    if (!closed && !detached) onChange()
+    if (!closed && !detached) notify()
   }
 
   async function run(): Promise<SaveStatus> {
@@ -79,8 +80,9 @@ export function createSaver(
       if (!keepDraft) draft = server.fields
       set(sameFields(draft, base.fields) ? 'saved' : 'dirty')
     },
-    open() {
-      closed = false
+    /** An editor shows this saver: it hears every change from now on. */
+    attach(next: () => void) {
+      notify = next
       detached = false
     },
     /** The editor closed: stop showing progress, but let a save already asked for finish. */

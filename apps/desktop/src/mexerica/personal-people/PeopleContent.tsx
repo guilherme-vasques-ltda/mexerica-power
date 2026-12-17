@@ -13,7 +13,7 @@ import { queryClient } from '../../lib/query/client'
 import { newOperation, peopleCall, peopleKeys } from './client'
 import { civilToday, normalized } from './dates'
 import { discardDraft, draftKey } from './drafts'
-import { emptyFields, failure, formatDay, transient, upcoming } from './labels'
+import { blocked, emptyFields, failure, formatDay, transient, upcoming } from './labels'
 import { PersonEditor } from './PersonEditor'
 
 import type { PeopleCommand, PeopleOperation, PeopleScope, Person } from './contract'
@@ -64,11 +64,11 @@ export function PeopleContent({
 
       return true
     } catch (error) {
-      if (transient(error)) setPending(operation)
+      const retry = transient(error) || blocked(error)
+
+      if (retry) setPending(operation)
       toast.error(t('Not saved'), failure(error), {
-        action: transient(error)
-          ? { label: t('Try again'), onClick: () => void send(operation) }
-          : undefined,
+        action: retry ? { label: t('Try again'), onClick: () => void send(operation) } : undefined,
       })
 
       return false

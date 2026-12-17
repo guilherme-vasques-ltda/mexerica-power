@@ -23,7 +23,21 @@ export function peopleScope(teamId: string, userId: string): PeopleScope {
   return { teamId, userId, server: window.api?.apiUrlSync?.() ?? '' }
 }
 
+/**
+ * Writing is allowed only while this window's last checks of access and of the snapshot for this
+ * server, team and person both succeeded. Offline, refused or not yet checked, a write stops here
+ * without reaching the server; it goes through again once a check succeeds.
+ */
+export function writable(scope: PeopleScope): boolean {
+  const access = queryClient.getQueryState(peopleKeys.capability(scope))
+  const data = queryClient.getQueryState(peopleKeys.snapshot(scope))
+
+  return access?.status === 'success' && access.data != null && data?.status === 'success'
+}
+
 export async function peopleCall(scope: PeopleScope, request: PeopleRequest): Promise<unknown> {
+  if (request.kind === 'apply' && !writable(scope))
+    throw new PeopleError(423, 'personal_people_blocked')
   if (!scope.server || !scope.userId || !scope.teamId || !window.api?.mexericaPersonalPeople)
     throw new PeopleError(404)
   let reply

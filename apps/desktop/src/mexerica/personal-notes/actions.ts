@@ -1,9 +1,12 @@
 import { t, locale } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
+import { toast } from '../../components/ui/toast'
+
 import { newOperation, notesCall, NotesError, notesKeys, transient } from './client'
 
 import type { NoteFields, NotesCommand, NotesOperation, NotesScope } from './contract'
+import type { SaveResult } from './saver'
 
 export const fieldsOf = ({ title, body, category }: NoteFields): NoteFields => ({
   title,
@@ -29,10 +32,44 @@ export async function applyOperation(scope: NotesScope, operation: NotesOperatio
   return result
 }
 
+export const blocked = (error: unknown) =>
+  error instanceof NotesError && error.code === 'personal_notes_blocked'
+
 export function describe(error: unknown) {
+  if (blocked(error))
+    return t('No connection. Your changes stay here and saving waits until it is back.')
   if (error instanceof NotesError && error.code === 'personal_notes_capacity')
     return t('You reached the limit of notes for this pilot.')
   if (transient(error)) return t('Not saved. Check your connection and try again.')
 
   return t('This change was refused. Reload and try again.')
+}
+
+/** One save of a note's text. Its answer depends only on the server, never on an open editor. */
+export async function saveNote(
+  scope: NotesScope,
+  id: string,
+  fields: NoteFields,
+  baseRev: number,
+): Promise<SaveResult> {
+  try {
+    const { rev } = await apply(scope, { kind: 'note.edit', id, baseRev, fields })
+
+    return { kind: 'saved', rev: rev ?? baseRev }
+  } catch (error) {
+    if (blocked(error)) return { kind: 'failed' }
+    if (error instanceof NotesError && error.code === 'personal_notes_conflict')
+      return { kind: 'conflict' }
+    if (error instanceof NotesError && error.code === 'personal_notes_gone') {
+      toast.error(
+        t('This note was deleted elsewhere'),
+        t('Your text is still on screen. Copy it before leaving.'),
+      )
+
+      return { kind: 'gone' }
+    }
+    if (!transient(error)) toast.error(t('Not saved'), describe(error))
+
+    return { kind: transient(error) ? 'failed' : 'refused' }
+  }
 }
