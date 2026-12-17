@@ -262,7 +262,7 @@ export function ModelSelector({
               <Cpu className="size-3.5" strokeWidth={1.8} />
             )
           }
-          label={t('Model')}
+          label={t('AI used')}
           note={<SummaryMenuNote>{[name, level].filter(Boolean).join(' · ')}</SummaryMenuNote>}
         />
       ) : (

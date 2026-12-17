@@ -1,0 +1,44 @@
+import { BotGuestChatsSection } from '../../components/channels/BotGuestChatsSection'
+import { BotRuntimeSection } from '../../components/channels/BotRuntimeSection'
+import { BotToolsSection } from '../bot-tools/BotToolsSection'
+import { BotFilesSection } from '../files/BotFiles'
+import { PrivateConversationSection } from '../private-room/PrivateConversation'
+import { BotWhatsappSection } from '../whatsapp/WhatsappSection'
+
+import type { RuntimeControl } from '../../components/agent/panel/RuntimeSelector'
+import type { ComponentProps } from 'react'
+
+/** A Bot's settings under its card: the same in its chat's details and in Settings → Bots. */
+export function BotSettingsSections({
+  teamId,
+  bot,
+  owned,
+  readable,
+  runtime,
+  listed,
+}: {
+  teamId: string
+  bot: string
+  owned: boolean
+  readable: boolean
+  runtime: RuntimeControl | undefined
+  listed: (ComponentProps<typeof BotRuntimeSection>['listed'] & { runtimeId?: string }) | undefined
+}) {
+  return (
+    <>
+      <BotGuestChatsSection teamId={teamId} bot={bot} owned={owned} />
+      <BotRuntimeSection
+        teamId={teamId}
+        bot={bot}
+        runtime={runtime}
+        listed={listed}
+        owned={owned}
+        readable={readable}
+      />
+      <BotFilesSection teamId={teamId} bot={bot} owned={owned} />
+      <BotWhatsappSection teamId={teamId} bot={bot} owned={owned} />
+      <BotToolsSection teamId={teamId} bot={bot} owned={owned} />
+      <PrivateConversationSection botSessionId={bot} botRuntimeId={listed?.runtimeId} />
+    </>
+  )
+}

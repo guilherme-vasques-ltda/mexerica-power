@@ -179,7 +179,7 @@ export function RuntimeSelector({
                 className="size-3.5"
               />
             }
-            label={t('Runtime')}
+            label={t('Where it runs')}
             footer={rowFooter}
             note={
               <SummaryMenuNote>
