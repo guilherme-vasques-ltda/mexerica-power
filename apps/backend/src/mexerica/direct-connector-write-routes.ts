@@ -61,6 +61,22 @@ const linearGraphqlSchema = z
     identity: z.enum(['personal', 'team']).optional(),
   })
   .strict()
+  .superRefine((val, ctx) => {
+    if (val.identity === 'team' && !val.bindingId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['bindingId'],
+        message: 'identity "team" requires bindingId',
+      })
+    }
+    if (val.bindingId && val.connectionId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['connectionId'],
+        message: 'bindingId and connectionId cannot both be specified',
+      })
+    }
+  })
 
 const githubWriteSchema = z
   .object({
@@ -75,6 +91,22 @@ const githubWriteSchema = z
     identity: z.enum(['personal', 'team']).optional(),
   })
   .strict()
+  .superRefine((val, ctx) => {
+    if (val.identity === 'team' && val.installationId === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['installationId'],
+        message: 'identity "team" requires installationId',
+      })
+    }
+    if (val.installationId !== undefined && val.connectionId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['connectionId'],
+        message: 'installationId and connectionId cannot both be specified',
+      })
+    }
+  })
 
 async function forwardJson(
   url: string,

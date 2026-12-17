@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Gateway operations remain runtime truth until their response is released.
 use serde_json::{json, Value};
 use std::{
@@ -12,6 +13,8 @@ struct Operation {
     outcome: Option<Value>,
     cancelling: bool,
     generation: u64,
+    active_execution_id: Option<String>,
+    active_execution_generation: u64,
 }
 #[derive(Default)]
 pub struct SessionOperations(Mutex<HashMap<String, Operation>>, tokio::sync::Notify);
@@ -20,6 +23,11 @@ pub struct PromptGuard {
     channel: String,
     configuring: bool,
     steering: bool,
+}
+pub struct ExecutionGuard {
+    operations: Arc<SessionOperations>,
+    channel: String,
+    generation: u64,
 }
 impl SessionOperations {
     pub fn channels(&self) -> Vec<String> {
@@ -69,6 +77,35 @@ impl SessionOperations {
             steering: true,
         }
     }
+    /// Atomically verifies `expected_execution_id` (when provided) against the active prompt's
+    /// execution id before reserving a steering guard, returning the confirmed active execution id.
+    pub fn try_steering(
+        self: &Arc<Self>,
+        channel: String,
+        expected_execution_id: Option<&str>,
+    ) -> Result<(PromptGuard, Option<String>), &'static str> {
+        let mut all = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let current = all
+            .get(&channel)
+            .and_then(|op| op.active_execution_id.clone());
+        if let Some(expected) = expected_execution_id {
+            if current.as_deref() != Some(expected) {
+                return Err("execution_mismatch");
+            }
+        }
+        let operation = all.entry(channel.clone()).or_default();
+        operation.pending += 1;
+        operation.steering += 1;
+        Ok((
+            PromptGuard {
+                operations: self.clone(),
+                channel,
+                configuring: false,
+                steering: true,
+            },
+            current,
+        ))
+    }
     /// A prompt response cannot overtake the receipts of its native steering calls.
     pub async fn wait_for_steering(&self, channel: &str) {
         loop {
@@ -112,6 +149,25 @@ impl SessionOperations {
         operation.outcome = None;
         operation.cancelling = false;
         operation.generation += 1;
+    }
+    pub fn accepted_execution(
+        self: &Arc<Self>,
+        channel: &str,
+        execution_id: Option<String>,
+    ) -> ExecutionGuard {
+        let mut all = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let operation = all.entry(channel.into()).or_default();
+        operation.outcome = None;
+        operation.cancelling = false;
+        operation.generation += 1;
+        let generation = operation.generation;
+        operation.active_execution_id = execution_id;
+        operation.active_execution_generation = generation;
+        ExecutionGuard {
+            operations: self.clone(),
+            channel: channel.into(),
+            generation,
+        }
     }
     pub fn start_cancellation(self: &Arc<Self>, channel: String) -> Option<(PromptGuard, u64)> {
         let mut all = self.0.lock().unwrap_or_else(|e| e.into_inner());
@@ -183,6 +239,16 @@ impl SessionOperations {
         }
     }
 }
+impl Drop for ExecutionGuard {
+    fn drop(&mut self) {
+        let mut all = self.operations.0.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(operation) = all.get_mut(&self.channel) {
+            if operation.active_execution_generation == self.generation {
+                operation.active_execution_id = None;
+            }
+        }
+    }
+}
 impl Drop for PromptGuard {
     fn drop(&mut self) {
         let mut all = self.operations.0.lock().unwrap_or_else(|e| e.into_inner());
@@ -237,6 +303,29 @@ mod tests {
         assert_eq!(
             operations.snapshot("s")["lastOutcome"]["stopReason"],
             "cancelled"
+        );
+    }
+    #[test]
+    fn try_steering_enforces_active_execution_id_and_clears_on_drop() {
+        let operations = Arc::new(SessionOperations::default());
+        assert_eq!(
+            operations.try_steering("s".into(), Some("exec-1")).err(),
+            Some("execution_mismatch")
+        );
+        let guard = operations.accepted_execution("s", Some("exec-1".into()));
+        assert_eq!(
+            operations.try_steering("s".into(), Some("exec-2")).err(),
+            Some("execution_mismatch")
+        );
+        let (steer, confirmed) = operations
+            .try_steering("s".into(), Some("exec-1"))
+            .expect("matching executionId must succeed");
+        assert_eq!(confirmed.as_deref(), Some("exec-1"));
+        drop(steer);
+        drop(guard);
+        assert_eq!(
+            operations.try_steering("s".into(), Some("exec-1")).err(),
+            Some("execution_mismatch")
         );
     }
 }

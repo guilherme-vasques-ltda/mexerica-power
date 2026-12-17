@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AcpHttpMcpServer, PreviewAgentUpdate } from './openab-acp-client'
 import type { OpenAbPermissionHandler, OpenAbSessionRuntime } from './openab-acp-session'
 import type { ProjectMemoryGrant } from './private-task'
@@ -37,6 +38,8 @@ export type PromptTurnArgs = {
   onPermissionRequest?: OpenAbPermissionHandler
   authorizeComputerWait?: () => Promise<ComputerWaitDelivery>
   onPromptAccepted?: () => void
+  /** Stable execution id (`activeTurnKey`) sent to OpenAB so runtime steering binds to this turn (MEP-900). */
+  executionId?: string
   /** Mints this turn's runtime env again; the running session gets it every 10 minutes. */
   renewRuntimeEnv?: Parameters<typeof renewTurnCredentials>[0]['mint']
 }

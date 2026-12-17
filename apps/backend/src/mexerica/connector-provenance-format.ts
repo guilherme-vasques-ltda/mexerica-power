@@ -5,7 +5,7 @@ import { marked } from 'marked'
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { AppError } from '@/lib/errors'
 
-import { hasUnclosedHtmlHidingContext } from './connector-provenance-html'
+import { hasUnclosedHtmlHidingContext, isHtmlProbeVisible } from './connector-provenance-html'
 
 import type { Token, Tokens } from 'marked'
 
@@ -147,12 +147,18 @@ export function appendProvenanceBlock(content: string, plainBlock: string): stri
   return `${trimmed}\n\n${plainBlock}`
 }
 
+const HTML_FOOTER_PROBE = 'MEXERICA_HTML_PROVENANCE_PROBE_900'
+
 function appendHtmlProvenanceStamp(content: string, trimmed: string, stamp: string): string {
   const tailMatch = HTML_CLOSING_TAIL.exec(trimmed)
   const bodyPart = tailMatch ? trimmed.slice(0, tailMatch.index).trimEnd() : trimmed
   const tail = tailMatch ? tailMatch[0] : ''
+  const probedHtml = `${bodyPart}\n<p data-mexerica-probe="1">${HTML_FOOTER_PROBE}</p>${tail}`
 
-  if (hasUnclosedHtmlHidingContext(bodyPart)) {
+  if (
+    hasUnclosedHtmlHidingContext(bodyPart) ||
+    !isHtmlProbeVisible(probedHtml, 'p[data-mexerica-probe="1"]', HTML_FOOTER_PROBE)
+  ) {
     throw new AppError(
       422,
       'unsafe_html_provenance_context',
@@ -201,7 +207,8 @@ function collectMarkdownNonCodeText(tokens: readonly Token[], out: string[]): vo
 }
 
 export function hasUnclosedMarkdownContext(markdown: string): boolean {
-  const probed = marked.lexer(`${markdown}\n\n${MD_FOOTER_PROBE}`)
+  const probedMd = `${markdown}\n\n${MD_FOOTER_PROBE}`
+  const probed = marked.lexer(probedMd)
   const last = probed.at(-1) as Tokens.Paragraph | undefined
 
   if (
@@ -213,9 +220,14 @@ export function hasUnclosedMarkdownContext(markdown: string): boolean {
   ) {
     return true
   }
-  const rendered = marked.parse(markdown, { async: false })
+  const renderedProbed = marked.parse(probedMd, { async: false })
 
-  if (hasUnclosedHtmlHidingContext(rendered)) return true
+  if (
+    hasUnclosedHtmlHidingContext(renderedProbed) ||
+    !isHtmlProbeVisible(renderedProbed, 'p', MD_FOOTER_PROBE)
+  ) {
+    return true
+  }
   const nonCodeText: string[] = []
 
   collectMarkdownNonCodeText(marked.lexer(markdown), nonCodeText)

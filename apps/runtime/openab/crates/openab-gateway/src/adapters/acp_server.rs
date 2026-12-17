@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! ACP (Agent Client Protocol) Server adapter.
 //!
 //! Exposes OAB as an ACP-compliant server over WebSocket at `GET /acp`.
@@ -3062,6 +3063,11 @@ async fn handle_acp_connection(
                             .filter(|id| Uuid::parse_str(id).is_ok());
                         let channel = params["sessionId"].as_str().and_then(derive_channel_id);
                         let prompt = steering_prompt(params);
+                        let expected_execution_id = params
+                            .get("executionId")
+                            .and_then(|v| v.as_str())
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty());
                         if let (Some(channel), Some(prompt), Some(steer), Some(message_id)) = (
                             channel,
                             prompt,
@@ -3073,41 +3079,69 @@ async fn handle_acp_connection(
                                 .as_ref()
                                 .is_some_and(|s| s["actions"]["steer"] == true)
                             {
-                                JsonRpcResponse::error(
+                                JsonRpcResponse::success(
                                     id,
-                                    -32004,
-                                    "Runtime cannot accept steering now",
+                                    json!({
+                                        "outcome": "refused",
+                                        "preDeliveryRefusal": true,
+                                        "reason": "Runtime cannot accept steering now",
+                                    }),
                                 )
                             } else {
-                                let _steering =
-                                    state.acp_session_operations.steering(channel.clone());
-                                publish_runtime_snapshot(&state, &channel).await;
-                                match steer(channel.clone(), Value::Array(prompt.clone())).await {
-                                    Ok(result) => {
-                                        if result["outcome"] == "injected" {
-                                            let route = state.acp_reply_registry.as_ref().and_then(
-                                                |registry| {
-                                                    registry
-                                                        .lock()
-                                                        .unwrap_or_else(|e| e.into_inner())
-                                                        .get(&channel)
-                                                        .map(|sink| {
-                                                            (
-                                                                sink.session_id.clone(),
-                                                                sink.out_tx.clone(),
-                                                            )
-                                                        })
-                                                },
-                                            );
-                                            if let Some((session_id, output)) = route {
-                                                let text = steering_receipt_text(prompt);
-                                                let _ = output.send(json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session_id,"update":{"sessionUpdate":"steering_message","id":message_id,"text":text}}}).to_string());
+                                match state
+                                    .acp_session_operations
+                                    .try_steering(channel.clone(), expected_execution_id)
+                                {
+                                    Err(reason) => JsonRpcResponse::success(
+                                        id,
+                                        json!({
+                                            "outcome": "refused",
+                                            "preDeliveryRefusal": true,
+                                            "reason": reason,
+                                        }),
+                                    ),
+                                    Ok((_steering, confirmed_execution_id)) => {
+                                        publish_runtime_snapshot(&state, &channel).await;
+                                        match steer(channel.clone(), Value::Array(prompt.clone()))
+                                            .await
+                                        {
+                                            Ok(mut result) => {
+                                                if result["outcome"] == "injected" {
+                                                    if let (Some(exec_id), Some(obj)) = (
+                                                        confirmed_execution_id,
+                                                        result.as_object_mut(),
+                                                    ) {
+                                                        obj.insert(
+                                                            "executionId".into(),
+                                                            json!(exec_id),
+                                                        );
+                                                    }
+                                                    let route = state
+                                                        .acp_reply_registry
+                                                        .as_ref()
+                                                        .and_then(|registry| {
+                                                            registry
+                                                                .lock()
+                                                                .unwrap_or_else(|e| e.into_inner())
+                                                                .get(&channel)
+                                                                .map(|sink| {
+                                                                    (
+                                                                        sink.session_id.clone(),
+                                                                        sink.out_tx.clone(),
+                                                                    )
+                                                                })
+                                                        });
+                                                    if let Some((session_id, output)) = route {
+                                                        let text = steering_receipt_text(prompt);
+                                                        let _ = output.send(json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session_id,"update":{"sessionUpdate":"steering_message","id":message_id,"text":text}}}).to_string());
+                                                    }
+                                                }
+                                                JsonRpcResponse::success(id, result)
+                                            }
+                                            Err((code, message)) => {
+                                                JsonRpcResponse::error(id, code, message)
                                             }
                                         }
-                                        JsonRpcResponse::success(id, result)
-                                    }
-                                    Err((code, message)) => {
-                                        JsonRpcResponse::error(id, code, message)
                                     }
                                 }
                             }
@@ -4303,6 +4337,13 @@ async fn handle_session_prompt(
             return;
         }
     };
+    let execution_id = params
+        .and_then(|p| p.pointer("/_meta/ai.mexerica~1executionId"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+    let mut _execution_guard = None;
     let mut admitted = false;
     let dispatch = state.acp_session_automation.dispatch(
         &channel_id,
@@ -4337,7 +4378,11 @@ async fn handle_session_prompt(
             }
             admitted = true;
             state.acp_session_requests.open(&channel_id);
-            state.acp_session_operations.accepted(&channel_id);
+            _execution_guard = Some(
+                state
+                    .acp_session_operations
+                    .accepted_execution(&channel_id, execution_id.clone()),
+            );
             let ack = (params
                 .and_then(|p| p.pointer("/_meta/ai.nuphos~1acknowledgePrompt"))
                 .and_then(Value::as_bool)
@@ -8510,6 +8555,83 @@ mod acp_ws_integration {
         }
         assert_eq!(calls.load(Ordering::SeqCst), 1);
         assert!(events.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn steering_enforces_execution_id_and_returns_typed_pre_delivery_refusals() {
+        let (tx, _events) = tokio::sync::broadcast::channel(16);
+        let mut state = crate::AppState::test_default(tx);
+        state.acp = Some(AcpConfig {
+            auth_key: None,
+            control_key: Some("operator-fixture-key".into()),
+            allowed_origins: vec![],
+            login_command: None,
+            auth_file: None,
+            auth_command: None,
+            runtime_jobs: RuntimeJobs::default(),
+            disk_paths: vec![],
+            credentials: None,
+            console: None,
+        });
+        let steerable = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let steerable_flag = steerable.clone();
+        state.acp_session_snapshot = Some(Arc::new(move |_| {
+            let allow = steerable_flag.load(Ordering::SeqCst);
+            Box::pin(async move { json!({"state":"active","steeringSupported":allow}) })
+        }));
+        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = calls.clone();
+        state.acp_session_steer = Some(Arc::new(move |_channel, _prompt| {
+            let count = count.clone();
+            Box::pin(async move {
+                count.fetch_add(1, Ordering::SeqCst);
+                Ok(json!({"outcome":"injected"}))
+            })
+        }));
+        let ops = state.acp_session_operations.clone();
+        let app = axum::Router::new()
+            .route("/acp", axum::routing::get(ws_upgrade))
+            .with_state(Arc::new(state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+        let mut request = format!("ws://{addr}/acp").into_client_request().unwrap();
+        request.headers_mut().insert(
+            "Authorization",
+            "Bearer operator-fixture-key".parse().unwrap(),
+        );
+        let (mut ws, _) = tokio_tungstenite::connect_async(request).await.unwrap();
+        send(&mut ws, json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"clientCapabilities":{"_meta":{"dev.openab/sessionSnapshots":true}}}})).await;
+        let _ = recv(&mut ws).await;
+
+        let channel = "acp_173201f5-7973-4186-ae78-e63c2988d1b9";
+        let _exec_guard = ops.accepted_execution(channel, Some("turn-42".into()));
+
+        // 1) actions.steer == false -> typed pre-delivery refusal, adapter never called.
+        send(&mut ws, json!({"jsonrpc":"2.0","id":2,"method":"_openab/session/steer","params":{"sessionId":"sess_173201f5-7973-4186-ae78-e63c2988d1b9","messageId":"173201f5-7973-4186-ae78-e63c2988d1b8","executionId":"turn-42","prompt":[{"type":"text","text":"Hi"}]}})).await;
+        let refused_not_steerable = recv(&mut ws).await;
+        assert_eq!(refused_not_steerable["result"]["outcome"], "refused");
+        assert_eq!(refused_not_steerable["result"]["preDeliveryRefusal"], true);
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+
+        // 2) executionId mismatch -> typed pre-delivery refusal, adapter never called.
+        steerable.store(true, Ordering::SeqCst);
+        send(&mut ws, json!({"jsonrpc":"2.0","id":3,"method":"_openab/session/steer","params":{"sessionId":"sess_173201f5-7973-4186-ae78-e63c2988d1b9","messageId":"173201f5-7973-4186-ae78-e63c2988d1b8","executionId":"stale-turn","prompt":[{"type":"text","text":"Hi"}]}})).await;
+        let refused_mismatch = recv(&mut ws).await;
+        assert_eq!(refused_mismatch["result"]["outcome"], "refused");
+        assert_eq!(refused_mismatch["result"]["preDeliveryRefusal"], true);
+        assert_eq!(refused_mismatch["result"]["reason"], "execution_mismatch");
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+
+        // 3) matching executionId -> injects and echoes confirmed executionId.
+        send(&mut ws, json!({"jsonrpc":"2.0","id":4,"method":"_openab/session/steer","params":{"sessionId":"sess_173201f5-7973-4186-ae78-e63c2988d1b9","messageId":"173201f5-7973-4186-ae78-e63c2988d1b8","executionId":"turn-42","prompt":[{"type":"text","text":"Hi"}]}})).await;
+        let injected = recv(&mut ws).await;
+        assert_eq!(injected["result"]["outcome"], "injected");
+        assert_eq!(injected["result"]["executionId"], "turn-42");
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
     }
 
     #[tokio::test]

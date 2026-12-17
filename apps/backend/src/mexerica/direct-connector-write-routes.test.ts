@@ -6,6 +6,14 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { clearConversationPreviewTurn } from '@/lib/agent/db/conversations-runtime'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
+import {
+  OpenAbConnectionLostError,
+  OpenAbRpcError,
+} from '@/lib/claude-code-preview/openab-acp-errors'
+import {
+  isPreDeliverySteerRefusalError,
+  steerNotInjected,
+} from '@/lib/claude-code-preview/steer-refusal'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useByosAccount } from '@/lib/test/doubles/byos-account'
@@ -78,6 +86,7 @@ useModels({
   }),
 })
 let linearBindingAllowList: string[] | undefined
+let linearBindingMode: 'team' | 'private' | undefined
 let githubBindingAllowList: string[] | undefined
 let membershipRole = 'EDITOR'
 
@@ -93,7 +102,14 @@ useByosAccount({
       scope: 'read write',
       encryptedAccessToken: fakeSeal('team-lin-tok'),
       accessTokenExpiresAt: new Date(Date.now() + 60 * 60_000),
-      ...(linearBindingAllowList ? { access: { memberAllowList: linearBindingAllowList } } : {}),
+      ...(linearBindingAllowList || linearBindingMode
+        ? {
+            access: {
+              ...(linearBindingMode ? { mode: linearBindingMode } : {}),
+              ...(linearBindingAllowList ? { memberAllowList: linearBindingAllowList } : {}),
+            },
+          }
+        : {}),
     } as never),
   findGithubInstallation: (_teamId: unknown, installationId: number) =>
     Promise.resolve(
@@ -773,6 +789,73 @@ describe('direct server-side connector write routes (MEP-900)', () => {
     ).toBe(403)
     linearBindingAllowList = undefined
 
+    // VIEWER with selected private Linear workspace & allowlist access is still denied (403 canMintCredentials).
+    membershipRole = 'VIEWER'
+    linearBindingMode = 'private'
+    linearBindingAllowList = ['owner']
+    expect(
+      (
+        await post('/linear/graphql', token, {
+          bindingId: wsId,
+          query:
+            'mutation($input: CommentCreateInput!) { commentCreate(input: $input) { success } }',
+          variables: { input: { issueId: 'ISS-1', body: 'Viewer attempt' } },
+        })
+      ).status,
+    ).toBe(403)
+    membershipRole = 'EDITOR'
+    linearBindingMode = undefined
+    linearBindingAllowList = undefined
+
+    // identity: 'team' without bindingId/installationId or conflicting selectors are rejected (400) before resolving tokens.
+    saved.push(
+      grant('linear', 'lin_personal_should_never_be_used', { userId: 'owner' }),
+      grant('github', 'ghu_personal_should_never_be_used', { userId: 'owner' }),
+    )
+    expect(
+      (
+        await post('/linear/graphql', token, {
+          identity: 'team',
+          query: 'query { viewer { id } }',
+        })
+      ).status,
+    ).toBe(400)
+    expect(
+      (
+        await post('/linear/graphql', token, {
+          bindingId: wsId,
+          connectionId: 'conn-conflict',
+          query: 'query { viewer { id } }',
+        })
+      ).status,
+    ).toBe(400)
+    expect(
+      (
+        await post('/github/write', token, {
+          identity: 'team',
+          owner: 'acme',
+          repo: 'app',
+          target: 'issue_comment',
+          number: 99,
+          payload: { body: 'Missing installationId' },
+        })
+      ).status,
+    ).toBe(400)
+    expect(
+      (
+        await post('/github/write', token, {
+          installationId: 77,
+          connectionId: 'conn-conflict',
+          owner: 'acme',
+          repo: 'app',
+          target: 'issue_comment',
+          number: 99,
+          payload: { body: 'Conflicting selectors' },
+        })
+      ).status,
+    ).toBe(400)
+    saved.splice(0)
+
     // Team GitHub App installation proxy stamps write and uses installation token server-side.
     upstreamCalls.splice(0)
     const ghRes = await post('/github/write', token, {
@@ -1021,6 +1104,82 @@ describe('direct server-side connector write routes (MEP-900)', () => {
     expect(unsetCalls.slice(beforeRefused).at(-1)).toEqual({
       filter: { sessionId: 'conv-teams-e2e' },
       update: { $pull: { pendingUnsignedSteers: { id: 'm-refused' } } },
+    })
+
+    // Pre-delivery JSON-RPC -32004 ("Runtime cannot accept steering now") settles `refused` (pulls only messageId), NOT `uncertain`.
+    expect(
+      isPreDeliverySteerRefusalError(
+        new OpenAbRpcError('Runtime cannot accept steering now', -32004),
+      ),
+    ).toBe(true)
+    expect(isPreDeliverySteerRefusalError(new OpenAbRpcError('Other error', -32004))).toBe(false)
+    expect(isPreDeliverySteerRefusalError(new OpenAbConnectionLostError('closed'))).toBe(false)
+    expect(isPreDeliverySteerRefusalError(new Error('OpenAB ACP timed out'))).toBe(false)
+
+    const beforeRpcRefused = unsetCalls.length
+
+    await expect(
+      deliverFencedSteer({
+        sessionId: 'conv-teams-e2e',
+        expectedTurnKey: 'turn-key-2',
+        messageId: 'm-rpc-refused',
+        keepDirectOwnerProvenance: false,
+        send: () =>
+          Promise.reject(new OpenAbRpcError('Runtime cannot accept steering now', -32004)),
+        checkRefused: steerNotInjected,
+        isPreDeliveryError: isPreDeliverySteerRefusalError,
+      }),
+    ).rejects.toBeInstanceOf(OpenAbRpcError)
+    expect(unsetCalls.slice(beforeRpcRefused).at(-1)).toEqual({
+      filter: { sessionId: 'conv-teams-e2e' },
+      update: { $pull: { pendingUnsignedSteers: { id: 'm-rpc-refused' } } },
+    })
+
+    // Typed gateway pre-delivery refusal (`execution_mismatch`) settles `refused` (pulls only messageId).
+    const beforeTypedRefused = unsetCalls.length
+
+    await expect(
+      deliverFencedSteer({
+        sessionId: 'conv-teams-e2e',
+        expectedTurnKey: 'turn-key-2',
+        messageId: 'm-mismatch',
+        keepDirectOwnerProvenance: false,
+        send: () =>
+          Promise.resolve({
+            outcome: 'refused',
+            preDeliveryRefusal: true,
+            reason: 'execution_mismatch',
+          }),
+        checkRefused: steerNotInjected,
+        isPreDeliveryError: isPreDeliverySteerRefusalError,
+      }),
+    ).rejects.toMatchObject({ status: 409, code: 'runtime_steering_unavailable' })
+    expect(unsetCalls.slice(beforeTypedRefused).at(-1)).toEqual({
+      filter: { sessionId: 'conv-teams-e2e' },
+      update: { $pull: { pendingUnsignedSteers: { id: 'm-mismatch' } } },
+    })
+
+    // Mismatched post-injection executionId confirmation latches `uncertain` durably.
+    const beforeConfirmedMismatch = unsetCalls.length
+
+    await deliverFencedSteer({
+      sessionId: 'conv-teams-e2e',
+      expectedTurnKey: 'turn-key-2',
+      messageId: 'm-wrong-exec',
+      keepDirectOwnerProvenance: false,
+      send: () => Promise.resolve({ outcome: 'injected', executionId: 'turn-key-other' }),
+      checkRefused: steerNotInjected,
+      isPreDeliveryError: isPreDeliverySteerRefusalError,
+    })
+    expect(unsetCalls.slice(beforeConfirmedMismatch).at(-1)).toEqual({
+      filter: { sessionId: 'conv-teams-e2e', 'pendingUnsignedSteers.id': 'm-wrong-exec' },
+      update: {
+        $unset: {
+          'claudeCodePreviewContext.ownerRequestId': '',
+          'claudeCodePreviewContext.directTurnNonce': '',
+        },
+        $set: { 'pendingUnsignedSteers.$.state': 'uncertain' },
+      },
     })
   })
 })

@@ -403,26 +403,31 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<p>Hi</p><?xml unclosed`,
       `<p>Hi</p><![CDATA[unclosed`,
       `<p>Hi</p></!bogus unclosed`,
+      `<script><!--<script></script>`,
+      `<![CDATA[hello > <script>`,
+      `<svg><![CDATA[unclosed`,
     ]) {
       expect(() => appendProvenanceStamp(unsafeHtml, thirdParty, { format: 'html' })).toThrow(
         AppError,
       )
     }
 
-    // Properly closed hiding container, style/RCDATA blocks, abrupt comment, and HTML5 void tags succeed.
+    // Properly closed hiding container, script double-escape, foreign CDATA, style/RCDATA blocks, abrupt comment, and HTML5 void tags succeed.
     const closedHidden =
-      '<!--><textarea>note</textarea><style>.x{color:red}</style><div title=">" style="display:none">preheader</div><br /><p>Hello</p>'
+      '<!--><script><!--<script></script></script><svg><![CDATA[</svg>]]></svg><textarea>note</textarea><style>.x{color:red}</style><div title=">" style="display:none">preheader</div><br /><p>Hello</p>'
 
     expect(appendProvenanceStamp(closedHidden, thirdParty, { format: 'html' })).toBe(
       `${closedHidden}\n${realStamp}`,
     )
 
-    // Markdown unclosed HTML comment, hidden tag, RCDATA, unclosed attribute, or unclosed code fence MUST fail closed.
+    // Markdown unclosed HTML comment, hidden tag, script double-escape, non-foreign CDATA, RCDATA, unclosed attribute, or unclosed code fence MUST fail closed.
     for (const unsafeMd of [
       'Looks good!\n<!--',
       'Looks good! <!-- unclosed inline',
       'Looks good!\n<div style="display:none">\n\nparagraph',
       'Looks good!\n<textarea>trapped',
+      'Looks good!\n<script><!--<script></script>',
+      'Looks good!\n<![CDATA[hello > <script>',
       'Looks good!\n<a title="unclosed',
       'Looks good!\n```ts\nconst x = 1',
       'Looks good!\n~~~\nraw block',
@@ -478,17 +483,30 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
 
     expect((linVars.input as { body: string }).body).toContain('\\[Bob\\]\\(https://evil.test\\)')
 
-    // GraphQL Sept 2025 lexical & structural validation: escapes, surrogates, duplicate/undeclared vars, number lookahead.
+    // GraphQL Sept 2025 lexical & document-wide structural validation: escapes, surrogates, duplicate/undeclared/unused vars, unused fragments, expanded depth, number lookahead.
+    const deepChain = [
+      'query { ...F0 }',
+      ...Array.from(
+        { length: 66 },
+        (_, i) => `fragment F${String(i)} on Query { ...F${String(i + 1)} }`,
+      ),
+      'fragment F66 on Query { viewer { id } }',
+    ].join('\n')
+
     for (const badGql of [
       'query { issue(id: "\\q") { id } }',
       'query { issue(id: "\\uD800") { id } }',
       'query { issue(id: "\\uDC00") { id } }',
       'query { issue(id: "\\u{110000}") { id } }',
-      'query($a: String, $a: Int) { viewer { id } }',
+      'query($a: String, $a: Int) { issue(id: $a) { id } }',
+      'query($unused: String) { viewer { id } }',
       'query { issue(id: $undeclared) { id } }',
+      'query First { viewer { id } } query Second { projects(first: $limit) { nodes { id } } }',
+      'query { viewer { id } } fragment Unused on User { name }',
+      deepChain,
       'query { issues(first: 10abc) { nodes { id } } }',
     ]) {
-      expect(() => validateAndStampLinearGraphql(badGql, {}, thirdParty)).toThrow(AppError)
+      expect(() => validateAndStampLinearGraphql(badGql, {}, thirdParty, 'First')).toThrow(AppError)
     }
     expect(
       validateAndStampLinearGraphql(

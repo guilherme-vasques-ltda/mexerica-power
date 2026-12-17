@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 
 import { OpenAbRpcError } from './openab-acp-errors'
 
 /** openab's code when it will not steer: the turn no longer takes it, or the session never does. */
 const STEER_UNAVAILABLE_CODE = -32004
+const PRE_DELIVERY_NOT_STEERABLE_MSG = 'Runtime cannot accept steering now'
 
 const refusal = (details: Record<string, unknown>) =>
   new AppError(
@@ -13,6 +15,18 @@ const refusal = (details: Record<string, unknown>) =>
     "The agent can't take a steer right now. Your message was not sent; send it as a new message.",
     details,
   )
+
+/**
+ * True only for deterministic pre-delivery OpenAB JSON-RPC rejections returned before the
+ * gateway invokes the adapter. Timeouts, socket drops, and unknown errors return false.
+ */
+export function isPreDeliverySteerRefusalError(error: unknown): boolean {
+  return (
+    error instanceof OpenAbRpcError &&
+    error.code === STEER_UNAVAILABLE_CODE &&
+    error.message === PRE_DELIVERY_NOT_STEERABLE_MSG
+  )
+}
 
 /**
  * The refusal for a steer the runtime did not inject into the running turn, or

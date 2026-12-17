@@ -124,6 +124,13 @@ export async function resolveTeamLinearProxyToken(params: {
     params.expectedTeamId,
   )
 
+  if (!(await canMintCredentials(claims.tid, [claims.sub, claims.own]))) {
+    throw new AppError(
+      403,
+      'forbidden',
+      'Linear workspace proxy requires editor or administrator role',
+    )
+  }
   if (!effectiveAccess.linearWorkspaceIds.includes(params.bindingId)) {
     throw new AppError(
       403,

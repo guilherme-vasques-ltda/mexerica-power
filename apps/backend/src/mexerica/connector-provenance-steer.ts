@@ -62,7 +62,12 @@ async function settleInjectedFence(
   messageId: string,
   confirmedExecutionId?: string,
 ): Promise<void> {
-  if (confirmedExecutionId === turnKey) {
+  if (confirmedExecutionId !== undefined) {
+    if (confirmedExecutionId !== turnKey) {
+      await latchUncertainFence(sessionId, messageId)
+
+      return
+    }
     await agentConversations()
       .updateOne(
         { sessionId, 'claudeCodePreviewContext.activeTurnKey': turnKey },
@@ -194,6 +199,7 @@ export async function deliverFencedSteer<T>(params: {
   keepDirectOwnerProvenance?: boolean
   send: (executionId: string) => Promise<T>
   checkRefused: (result: T) => Error | null | undefined
+  isPreDeliveryError?: (error: unknown) => boolean
 }): Promise<T> {
   const fence = await prepareExecutionBoundSteer(params)
 
@@ -209,7 +215,7 @@ export async function deliverFencedSteer<T>(params: {
 
     return result
   } catch (error) {
-    await fence.settle('uncertain')
+    await fence.settle(params.isPreDeliveryError?.(error) ? 'refused' : 'uncertain')
     throw error
   }
 }

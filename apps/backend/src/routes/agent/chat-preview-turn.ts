@@ -167,6 +167,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       locale: args.locale,
       message: prepared.message,
       text: prepared.text,
+      executionId: requestId,
       personalMemory: prepared.personalMemory,
       projectMemory: projectGrantForTurn(args, requestId, prepared.carried.length),
       attachments: prepared.attachments,

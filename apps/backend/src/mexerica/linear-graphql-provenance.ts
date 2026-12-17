@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Strict GraphQL operation selector & mutation-argument validator for Linear provenance (MEP-900).
+// Strict GraphQL document-wide validator, operation selector & mutation stamper (MEP-900).
 import { appendProvenanceStamp } from './connector-provenance-format'
 import {
   LINEAR_MUTATION_TEXT_FIELD,
@@ -13,25 +13,158 @@ import type { ResolvedProvenance } from './connector-provenance-format'
 import type {
   FragmentNode,
   OperationNode,
+  ParsedGraphqlDocument,
   SelectionNode,
   StampBinding,
 } from './linear-graphql-lexer'
+
+const MAX_EXPANDED_DEPTH = 64
+
+type FragmentSummary = {
+  maxDepth: number
+  transitiveVars: ReadonlySet<string>
+  transitiveFragments: ReadonlySet<string>
+}
+
+function addAll(target: Set<string>, items: Iterable<string>): void {
+  for (const item of items) target.add(item)
+}
+
+function summarizeSelection(
+  sel: SelectionNode,
+  fragments: ReadonlyMap<string, FragmentNode>,
+  visiting: Set<string>,
+  cache: Map<string, FragmentSummary>,
+): { depth: number; vars: Iterable<string>; frags: Iterable<string> } {
+  if (sel.kind === 'field') {
+    if (!sel.selectionSet) return { depth: 1, vars: [], frags: [] }
+    const sub = summarizeSelectionSet(sel.selectionSet, fragments, visiting, cache)
+
+    return { depth: 1 + sub.maxDepth, vars: sub.vars, frags: sub.frags }
+  }
+  if (sel.kind === 'inline_fragment') {
+    const sub = summarizeSelectionSet(sel.selectionSet, fragments, visiting, cache)
+
+    return { depth: sub.maxDepth, vars: sub.vars, frags: sub.frags }
+  }
+  const summary = summarizeFragment(sel.name, fragments, visiting, cache)
+
+  return {
+    depth: 1 + summary.maxDepth,
+    vars: summary.transitiveVars,
+    frags: [sel.name, ...summary.transitiveFragments],
+  }
+}
+
+function summarizeSelectionSet(
+  selections: readonly SelectionNode[],
+  fragments: ReadonlyMap<string, FragmentNode>,
+  visiting: Set<string>,
+  cache: Map<string, FragmentSummary>,
+): { maxDepth: number; vars: Set<string>; frags: Set<string> } {
+  let maxDepth = 1
+  const vars = new Set<string>()
+  const frags = new Set<string>()
+
+  for (const sel of selections) {
+    const sub = summarizeSelection(sel, fragments, visiting, cache)
+
+    if (sub.depth > maxDepth) maxDepth = sub.depth
+    addAll(vars, sub.vars)
+    addAll(frags, sub.frags)
+  }
+  if (maxDepth > MAX_EXPANDED_DEPTH) {
+    throw blocked('GraphQL expanded selection depth limit exceeded')
+  }
+
+  return { maxDepth, vars, frags }
+}
+
+function summarizeFragment(
+  name: string,
+  fragments: ReadonlyMap<string, FragmentNode>,
+  visiting: Set<string>,
+  cache: Map<string, FragmentSummary>,
+): FragmentSummary {
+  const cached = cache.get(name)
+
+  if (cached) return cached
+  const target = fragments.get(name)
+
+  if (!target) throw blocked(`Unknown GraphQL fragment spread: ${name}`)
+  if (visiting.has(name)) throw blocked(`Cyclic GraphQL fragment spread: ${name}`)
+  visiting.add(name)
+  const sub = summarizeSelectionSet(target.selectionSet, fragments, visiting, cache)
+
+  visiting.delete(name)
+  addAll(sub.vars, target.usedVars)
+  const summary: FragmentSummary = {
+    maxDepth: sub.maxDepth,
+    transitiveVars: sub.vars,
+    transitiveFragments: sub.frags,
+  }
+
+  cache.set(name, summary)
+
+  return summary
+}
+
+function validateOperationVariables(op: OperationNode, opUsedVars: ReadonlySet<string>): void {
+  for (const v of opUsedVars) {
+    if (!op.variables.has(v)) throw blocked(`Undeclared GraphQL variable: $${v}`)
+  }
+  for (const v of op.variables) {
+    if (!opUsedVars.has(v)) throw blocked(`Unused GraphQL variable: $${v}`)
+  }
+}
+
+function assertUniqueOperationName(
+  op: OperationNode,
+  totalOps: number,
+  seenOpNames: Set<string>,
+): void {
+  if (op.name === null) {
+    if (totalOps > 1) {
+      throw blocked('Anonymous GraphQL operation must be the only operation in the document')
+    }
+
+    return
+  }
+  if (seenOpNames.has(op.name)) throw blocked(`Duplicate GraphQL operation name: ${op.name}`)
+  seenOpNames.add(op.name)
+}
+
+/**
+ * Validates the entire GraphQL document per GraphQL Sept 2025 executable validation rules:
+ * unique operation names, lone anonymous op, acyclic/defined fragments, bounded expanded depth,
+ * All Variable Uses Defined, All Variables Used, and No Unused Fragments.
+ */
+function validateDocument(doc: ParsedGraphqlDocument): void {
+  const seenOpNames = new Set<string>()
+  const cache = new Map<string, FragmentSummary>()
+  const usedFragments = new Set<string>()
+
+  for (const fragName of doc.fragments.keys()) {
+    summarizeFragment(fragName, doc.fragments, new Set(), cache)
+  }
+  for (const op of doc.operations) {
+    assertUniqueOperationName(op, doc.operations.length, seenOpNames)
+    const sub = summarizeSelectionSet(op.selectionSet, doc.fragments, new Set(), cache)
+    const opUsedVars = new Set(op.usedVars)
+
+    addAll(opUsedVars, sub.vars)
+    addAll(usedFragments, sub.frags)
+    validateOperationVariables(op, opUsedVars)
+  }
+  for (const fragName of doc.fragments.keys()) {
+    if (!usedFragments.has(fragName)) throw blocked(`Unused GraphQL fragment: ${fragName}`)
+  }
+}
 
 function selectOperation(
   operations: readonly OperationNode[],
   operationName?: string,
 ): OperationNode {
-  const seenNames = new Set<string>()
-
-  for (const op of operations) {
-    if (op.name === null && operations.length > 1) {
-      throw blocked('Anonymous GraphQL operation must be the only operation in the document')
-    }
-    if (op.name !== null) {
-      if (seenNames.has(op.name)) throw blocked(`Duplicate GraphQL operation name: ${op.name}`)
-      seenNames.add(op.name)
-    }
-  }
   if (!operationName) {
     if (operations.length === 1 && operations[0]) return operations[0]
     throw blocked('operationName is required when a GraphQL document defines multiple operations')
@@ -41,59 +174,6 @@ function selectOperation(
   if (!match) throw blocked(`Unknown GraphQL operationName: ${operationName}`)
 
   return match
-}
-
-function validateSelectionSetFragments(
-  selections: readonly SelectionNode[],
-  fragments: ReadonlyMap<string, FragmentNode>,
-  visiting: Set<string>,
-  visited: Set<string>,
-  collectedVars?: Set<string>,
-): void {
-  for (const sel of selections) {
-    if (sel.kind === 'field') {
-      if (sel.selectionSet) {
-        validateSelectionSetFragments(sel.selectionSet, fragments, visiting, visited, collectedVars)
-      }
-      continue
-    }
-    if (sel.kind === 'inline_fragment') {
-      validateSelectionSetFragments(sel.selectionSet, fragments, visiting, visited, collectedVars)
-      continue
-    }
-    const target = fragments.get(sel.name)
-
-    if (!target) throw blocked(`Unknown GraphQL fragment spread: ${sel.name}`)
-    if (visiting.has(sel.name)) throw blocked(`Cyclic GraphQL fragment spread: ${sel.name}`)
-    if (visited.has(sel.name)) continue
-    if (collectedVars) {
-      for (const v of target.usedVars) collectedVars.add(v)
-    }
-    visiting.add(sel.name)
-    validateSelectionSetFragments(target.selectionSet, fragments, visiting, visited, collectedVars)
-    visiting.delete(sel.name)
-    visited.add(sel.name)
-  }
-}
-
-function validateAllDocumentFragments(fragments: ReadonlyMap<string, FragmentNode>): void {
-  const visited = new Set<string>()
-
-  for (const [name, frag] of fragments) {
-    if (visited.has(name)) continue
-    const visiting = new Set([name])
-
-    validateSelectionSetFragments(frag.selectionSet, fragments, visiting, visited)
-    visited.add(name)
-  }
-}
-
-function assertDeclaredVariables(op: OperationNode, usedVars: ReadonlySet<string>): void {
-  for (const varName of usedVars) {
-    if (!op.variables.has(varName)) {
-      throw blocked(`Undeclared GraphQL variable: $${varName}`)
-    }
-  }
 }
 
 function extractMutationBindings(op: OperationNode): StampBinding[] {
@@ -146,9 +226,8 @@ function applyBinding(
 }
 
 /**
- * Parses and validates the full GraphQL document first (operations, fragments, cycles,
- * unique definitions, declared variables), selects `operationName`, and enforces
- * write/stamping policy exclusively on the executed operation.
+ * Parses and validates the entire GraphQL document first, selects `operationName`,
+ * and enforces write/stamping policy exclusively on the executed operation.
  */
 export function validateAndStampLinearGraphql(
   query: string,
@@ -159,18 +238,9 @@ export function validateAndStampLinearGraphql(
   if (provenance.kind === 'owner_direct') return variables
   const doc = parseGraphqlDocument(tokenizeGraphql(query))
 
-  validateAllDocumentFragments(doc.fragments)
+  validateDocument(doc)
   const selected = selectOperation(doc.operations, operationName)
-  const usedVars = new Set(selected.usedVars)
 
-  validateSelectionSetFragments(
-    selected.selectionSet,
-    doc.fragments,
-    new Set(),
-    new Set(),
-    usedVars,
-  )
-  assertDeclaredVariables(selected, usedVars)
   if (selected.kind === 'query') return variables
   if (selected.kind === 'subscription') {
     throw blocked('GraphQL subscriptions are not allowed in non-direct turns')
