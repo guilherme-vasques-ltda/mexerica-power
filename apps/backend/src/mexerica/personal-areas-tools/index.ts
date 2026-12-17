@@ -3,7 +3,6 @@
 // agents; these tools call the same services with the turn's own owner. Nothing here edits or deletes.
 import { randomUUID } from 'node:crypto'
 
-
 import { config } from '@/config'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { AppError } from '@/lib/errors'
