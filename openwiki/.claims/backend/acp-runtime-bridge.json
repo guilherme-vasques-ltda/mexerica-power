@@ -66,7 +66,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts",
-          "version": "repo-file-v1:sha256:b1d4086fafde585257d603f4b48ea001d63360b75203e57859e89fff599a45b6"
+          "version": "repo-file-v1:sha256:1fb38ed263be33c68332119827d4dfa58e44d87c3030e6e4907aeef351e68896"
         }
       ]
     },
@@ -434,7 +434,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts",
-          "version": "repo-file-v1:sha256:b1d4086fafde585257d603f4b48ea001d63360b75203e57859e89fff599a45b6"
+          "version": "repo-file-v1:sha256:1fb38ed263be33c68332119827d4dfa58e44d87c3030e6e4907aeef351e68896"
         }
       ]
     },
