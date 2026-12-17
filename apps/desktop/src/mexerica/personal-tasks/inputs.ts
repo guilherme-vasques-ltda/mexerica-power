@@ -35,7 +35,7 @@ export function repeatName(value: RepeatInput['every'] | '') {
       return t('Every week')
     case 'month':
       return t('Every month')
-    default:
+    case '':
       return t('Does not repeat')
   }
 }

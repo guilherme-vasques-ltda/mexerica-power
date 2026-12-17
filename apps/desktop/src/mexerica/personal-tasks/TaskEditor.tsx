@@ -4,9 +4,12 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
 import { INBOX } from './contract'
-import { areaName, fieldText, priorities, priorityName, repeatName, typeName } from './inputs'
+import { ChoiceGroup, DiscardNotice } from './ChoiceGroup'
+import { areaName, fieldText, priorities, priorityName, typeName } from './inputs'
 import { Panel } from './Panel'
+import { RepeatFields } from './RepeatFields'
 
+import type { Every } from './RepeatFields'
 import type {
   Area,
   Command,
@@ -16,12 +19,9 @@ import type {
   Item,
   List,
   Priority,
-  RepeatInput,
   TaskType,
 } from './contract'
 import type { ReactNode } from 'react'
-
-type Every = RepeatInput['every'] | 'none'
 
 export function TaskEditor({
   item,
@@ -159,17 +159,7 @@ export function TaskEditor({
         </>
       }
     >
-      {discarding && (
-        <div className="personal-task-notice" role="alert">
-          <p>{t('Discard the unsaved changes to this task?')}</p>
-          <button type="button" onClick={close}>
-            {t('Discard changes')}
-          </button>
-          <button type="button" data-task-focus="" onClick={() => setDiscarding(false)}>
-            {t('Keep editing')}
-          </button>
-        </div>
-      )}
+      {discarding && <DiscardNotice discard={close} keep={() => setDiscarding(false)} />}
       <fieldset disabled={blocked} onChange={() => setDirty(true)}>
         <label>
           {t('Title')}
@@ -183,20 +173,12 @@ export function TaskEditor({
           />
         </label>
         {details && (
-          <div className="personal-task-choice" role="radiogroup" aria-label={t('Type')}>
-            <span>{t('Type')}</span>
-            {(['task', 'appointment'] as const).map((value) => (
-              <label key={value}>
-                <input
-                  type="radio"
-                  name="type"
-                  value={value}
-                  defaultChecked={(item?.type ?? 'task') === value}
-                />
-                {typeName(value)}
-              </label>
-            ))}
-          </div>
+          <ChoiceGroup
+            name="type"
+            label={t('Type')}
+            value={item?.type ?? 'task'}
+            options={(['task', 'appointment'] as const).map((value) => [value, typeName(value)])}
+          />
         )}
         <div className="personal-task-fields">
           <label>
@@ -248,34 +230,15 @@ export function TaskEditor({
           </div>
         )}
         {repeats && (
-          <div className="personal-task-fields">
-            <div className="personal-task-field">
-              <span>{t('Repeat')}</span>
-              <AppSelect
-                ariaLabel={t('Repeat')}
-                value={every}
-                disabled={!date}
-                options={(['none', 'day', 'week', 'month'] as const).map((value) => ({
-                  value,
-                  label: repeatName(value === 'none' ? '' : value),
-                }))}
-                onValueChange={(value) => {
-                  setEvery(value as Every)
-                  setDirty(true)
-                }}
-              />
-            </div>
-            <label>
-              {t('Ends on (optional)')}
-              <input
-                type="date"
-                name="until"
-                min={date || undefined}
-                disabled={every === 'none' || !date}
-                defaultValue={item?.repeat?.until}
-              />
-            </label>
-          </div>
+          <RepeatFields
+            every={every}
+            date={date}
+            until={item?.repeat?.until}
+            change={(value) => {
+              setEvery(value)
+              setDirty(true)
+            }}
+          />
         )}
         <div className="personal-task-fields">
           <div className="personal-task-field">
@@ -309,24 +272,12 @@ export function TaskEditor({
           </div>
         </div>
         {details && (
-          <div
-            className="personal-task-choice"
-            role="radiogroup"
-            aria-label={t('Personal or work')}
-          >
-            <span>{t('Personal or work')}</span>
-            {(['', 'personal', 'work'] as const).map((value) => (
-              <label key={value}>
-                <input
-                  type="radio"
-                  name="area"
-                  value={value}
-                  defaultChecked={(item?.area ?? '') === value}
-                />
-                {areaName(value)}
-              </label>
-            ))}
-          </div>
+          <ChoiceGroup
+            name="area"
+            label={t('Personal or work')}
+            value={item?.area ?? ''}
+            options={(['', 'personal', 'work'] as const).map((value) => [value, areaName(value)])}
+          />
         )}
         <label>
           {t('Notes (optional)')}
