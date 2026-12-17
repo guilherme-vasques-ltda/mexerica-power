@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
-import { agentConversations, getConversationPreviewAttachment } from '@/lib/agent/db'
-import { resolveRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
+import { getConversationPreviewAttachment } from '@/lib/agent/db'
+import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
 import { instructionsUpdate } from '@/lib/instructions/prompt'
@@ -175,13 +175,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
     const rebind = session.client !== client || principalChanged
 
     if (rebind || sessionContextStale(session, Date.now())) {
-      const genDoc = await agentConversations()
-        .findOne(
-          { sessionId: args.conversationId, teamId: args.teamId },
-          { projection: { claudeCodePreviewGeneration: 1 } },
-        )
-        .catch(() => null)
-      const fence = resolveRefreshResumeFence(session, genDoc?.claudeCodePreviewGeneration)
+      const fence = await loadRefreshResumeFence(session, args.conversationId, args.teamId)
       const { alive } = await client.loadSession(
         session.openabSessionId,
         RUNTIME_CWD,

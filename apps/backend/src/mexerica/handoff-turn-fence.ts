@@ -1,7 +1,6 @@
 // Mexerica (MEP-902): atomic turn-binding fences for runtime handoff adoption and terminal cleanup.
 import { agentConversations } from '@/lib/agent/db/shared'
 
-import type { SessionResumeFence } from './handoff-admission'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
@@ -10,63 +9,15 @@ export {
   clearOrReleaseHandoffTurn,
   confirmHandoffBeforeLoad,
   releaseIdleHandedOffSession,
-  releasePublishedHandoffAdoptions,
 } from './handoff-admission'
-
-const sessionResumeGenerations = new Map<string, number>()
-const sessionResumeFences = new WeakMap<object, SessionResumeFence>()
-
-/** Enforces monotonic generation admission per conversation/session on this replica. */
-export function admitSessionResumeGeneration(scopeKey: string, generation: number): boolean {
-  const current = sessionResumeGenerations.get(scopeKey)
-
-  if (current !== undefined && generation < current) return false
-  if (current === undefined || generation > current)
-    sessionResumeGenerations.set(scopeKey, generation)
-
-  return true
-}
-
-/** Clears in-process session/resume generation high-water marks (for test isolation). */
-export function resetSessionResumeGenerations(): void {
-  sessionResumeGenerations.clear()
-}
-
-/** Associates a TeamSession with its latest fencing metadata for reconnects. */
-export function setSessionResumeFence(
-  session: object,
-  fence: SessionResumeFence | undefined,
-): void {
-  if (!fence) sessionResumeFences.delete(session)
-  else sessionResumeFences.set(session, fence)
-}
-
-/** Reads the fencing metadata associated with a TeamSession (without aborted signals). */
-export function getSessionResumeFence(session: object): SessionResumeFence | undefined {
-  const stored = sessionResumeFences.get(session)
-
-  if (!stored) return undefined
-
-  return {
-    ...(stored.generation !== undefined ? { generation: stored.generation } : {}),
-    ...(stored.reservationToken ? { reservationToken: stored.reservationToken } : {}),
-  }
-}
-
-/** Merges the latest DB generation with any cached same-generation reservation token. */
-export function resolveRefreshResumeFence(
-  session: object,
-  dbGeneration: number | undefined,
-): SessionResumeFence | undefined {
-  const cached = sessionResumeFences.get(session)
-  const generation = typeof dbGeneration === 'number' ? dbGeneration : cached?.generation
-
-  if (generation === undefined) return undefined
-
-  return cached?.generation === generation && cached.reservationToken
-    ? { generation, reservationToken: cached.reservationToken }
-    : { generation }
-}
+export {
+  admitSessionResumeGeneration,
+  getSessionResumeFence,
+  loadRefreshResumeFence,
+  resetSessionResumeGenerations,
+  resolveRefreshResumeFence,
+  setSessionResumeFence,
+} from './resume-fence'
 
 export type HandoffTurnMode = 'active' | 'handedOff' | 'untagged'
 export type HandoffTurnCheck =
@@ -93,8 +44,8 @@ export type HandoffConfirmStore = {
   confirmConversationHandoffAdoption?: typeof confirmConversationHandoffAdoption
 }
 
-/** Lease duration for an active handoff adoption (matches HANDOFF_MAX_AGE_MS = 15 minutes). */
-export const HANDOFF_ADOPTION_LEASE_MS = 15 * 60_000
+/** Short acquisition lease aligned to the Redis claim lease (30s) so crashed adopters recover quickly. */
+export const HANDOFF_ADOPTION_LEASE_MS = 45_000
 
 /** Thrown inside `attachOpenAbSession` when the pre-RPC handoff fence fails right before `loadSession`. */
 export class StaleHandoffAbortError extends Error {
@@ -221,6 +172,7 @@ export async function acquireConversationHandoffAdoption(
         'claudeCodePreviewContext.handoffAdoptionId': input.adoptionId,
         'claudeCodePreviewContext.handoffAdoptionExpiresAt': expiresAt,
       },
+      $inc: { 'claudeCodePreviewContext.handoffEpoch': 1 },
     },
   )
 
@@ -259,6 +211,23 @@ export async function releaseConversationHandoffAdoption(
   await agentConversations().updateOne(
     { sessionId, teamId, 'claudeCodePreviewContext.handoffAdoptionId': adoptionId },
     { $unset: UNSET_LEASE },
+  )
+}
+
+/** Releases active adoption leases on sessions being handed off gracefully. */
+export async function releasePublishedHandoffAdoptions(
+  sessions: { conversationId: string; teamId: string; handoffAdoptionId?: string }[],
+  release: typeof releaseConversationHandoffAdoption,
+): Promise<void> {
+  await Promise.all(
+    sessions.map((s) => {
+      const id = s.handoffAdoptionId
+
+      if (!id) return Promise.resolve()
+      s.handoffAdoptionId = undefined
+
+      return release(s.conversationId, s.teamId, id).catch(() => null)
+    }),
   )
 }
 

@@ -52,7 +52,14 @@ export async function attachOpenAbSession(
   // backend replica recreating it later applies the same ones.
   const conversation = await agentConversations().findOne(
     { sessionId: conversationId, teamId },
-    { projection: { initialSessionConfig: 1, workspace: 1, claudeCodePreviewGeneration: 1 } },
+    {
+      projection: {
+        initialSessionConfig: 1,
+        workspace: 1,
+        claudeCodePreviewGeneration: 1,
+        'claudeCodePreviewContext.handoffEpoch': 1,
+      },
+    },
   )
   const defaults = (stored ? storedPick(stored) : conversation?.initialSessionConfig) ?? {}
   const workingDirectory = workspaceDirectory(conversation, endpoint.runtimeId)
@@ -72,20 +79,27 @@ export async function attachOpenAbSession(
         throw new HandoffContentionError('Session reservation lost before loadSession')
       }
       const generation = loadFence?.generation ?? conversation?.claudeCodePreviewGeneration
+      const handoffEpoch =
+        loadFence?.handoffEpoch ?? conversation?.claudeCodePreviewContext?.handoffEpoch
 
       if (
         generation !== undefined &&
         !admitSessionResumeGeneration(
           `${teamId}:${conversationId}:${stored.openabSessionId}`,
           generation,
+          handoffEpoch ?? 0,
         )
       ) {
         throw new StaleHandoffAbortError('Superseded session/resume generation')
       }
       const resumeFence: SessionResumeFence | undefined =
-        generation !== undefined || loadFence?.reservationToken || loadFence?.signal
+        generation !== undefined ||
+        handoffEpoch !== undefined ||
+        loadFence?.reservationToken ||
+        loadFence?.signal
           ? {
               ...(generation !== undefined ? { generation } : {}),
+              ...(handoffEpoch !== undefined ? { handoffEpoch } : {}),
               ...(loadFence?.reservationToken
                 ? { reservationToken: loadFence.reservationToken }
                 : {}),
@@ -126,10 +140,13 @@ export async function attachOpenAbSession(
       }
     }
     const createGen = loadFence?.generation ?? conversation?.claudeCodePreviewGeneration
+    const createEpoch =
+      loadFence?.handoffEpoch ?? conversation?.claudeCodePreviewContext?.handoffEpoch
     const createFence: SessionResumeFence | undefined =
-      createGen !== undefined || loadFence?.reservationToken
+      createGen !== undefined || createEpoch !== undefined || loadFence?.reservationToken
         ? {
             ...(createGen !== undefined ? { generation: createGen } : {}),
+            ...(createEpoch !== undefined ? { handoffEpoch: createEpoch } : {}),
             ...(loadFence?.reservationToken
               ? { reservationToken: loadFence.reservationToken }
               : {}),

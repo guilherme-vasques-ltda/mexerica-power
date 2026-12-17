@@ -13,27 +13,23 @@ import type {
   HandoffCleanupStore,
   HandoffConfirmStore,
   HandoffTurnMode,
-  releaseConversationHandoffAdoption,
 } from './handoff-turn-fence'
+import type { SessionResumeFence } from './resume-fence'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { SessionRunClaim } from '@/lib/agent/run-admission'
 import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
 
+export type { SessionResumeFence } from './resume-fence'
 export {
   admitSessionResumeGeneration,
   getSessionResumeFence,
+  loadRefreshResumeFence,
   resetSessionResumeGenerations,
   resolveRefreshResumeFence,
   setSessionResumeFence,
-} from './handoff-turn-fence'
+} from './resume-fence'
 
 export type HandoffAdoptionOutcome = 'adopted' | 'skipped' | 'contended'
-
-export type SessionResumeFence = {
-  generation?: number
-  reservationToken?: string
-  signal?: AbortSignal
-}
 
 export type HandoffLoadFence = SessionResumeFence & {
   release: () => void
@@ -70,7 +66,7 @@ export async function requeueContendedHandoff(
   const now = options.now ?? Date.now()
   const attempts = (handoff.attempts ?? 0) + 1
 
-  if (now - handoff.at >= options.maxAgeMs || attempts >= options.maxAttempts) {
+  if (now - handoff.at >= options.maxAgeMs) {
     logEvent('warn', 'agent.runtime_handoff.contention_exhausted', {
       team_id,
       session_id,
@@ -81,7 +77,10 @@ export async function requeueContendedHandoff(
 
     return false
   }
-  const delayMs = Math.min(CONTENTION_BASE_DELAY_MS * 2 ** (attempts - 1), CONTENTION_MAX_DELAY_MS)
+  const delayMs = Math.min(
+    CONTENTION_BASE_DELAY_MS * 2 ** Math.min(attempts - 1, 4),
+    CONTENTION_MAX_DELAY_MS,
+  )
   const persisted = await options.enqueue({ ...handoff, attempts, retryAfter: now + delayMs })
 
   if (!persisted) {
@@ -159,7 +158,7 @@ async function isHandoffStillEligible(input: {
   expectedMode: HandoffTurnMode
   store: HandoffConfirmStore
   hasActiveRun: (ownerUserId: string, sessionId: string) => Promise<unknown>
-}): Promise<{ eligible: boolean; generation?: number }> {
+}): Promise<{ eligible: boolean; generation?: number; handoffEpoch?: number }> {
   const { handoff, expectedMode, store } = input
   const latest = await store.getConversationBySessionId(handoff.conversationId)
   const recheck = evaluateHandoffTurn(handoff, latest)
@@ -172,13 +171,22 @@ async function isHandoffStillEligible(input: {
   )
     return { eligible: false }
 
-  return { eligible: true, generation: latest?.claudeCodePreviewGeneration }
+  return {
+    eligible: true,
+    generation: latest?.claudeCodePreviewGeneration,
+    handoffEpoch: latest?.claudeCodePreviewContext?.handoffEpoch,
+  }
 }
 
-function buildLoadFence(claim: SessionRunClaim, generation: number): HandoffLoadFence {
+function buildLoadFence(
+  claim: SessionRunClaim,
+  generation: number,
+  handoffEpoch?: number,
+): HandoffLoadFence {
   return {
     release: claim,
     generation,
+    ...(handoffEpoch !== undefined ? { handoffEpoch } : {}),
     ...(claim.token ? { reservationToken: claim.token } : {}),
     ...(claim.signal ? { signal: claim.signal } : {}),
     ...(claim.verify ? { verify: claim.verify } : {}),
@@ -209,7 +217,7 @@ export async function confirmHandoffBeforeLoad(input: {
     return null
   }
   try {
-    const { eligible, generation } = await isHandoffStillEligible(input)
+    const { eligible, generation, handoffEpoch } = await isHandoffStillEligible(input)
     const confirm = store.confirmConversationHandoffAdoption ?? confirmConversationHandoffAdoption
     const confirmInput = handoffAdoptionInput(
       handoff,
@@ -228,27 +236,11 @@ export async function confirmHandoffBeforeLoad(input: {
       throw new HandoffContentionError('Session reservation lost while confirming handoff')
     }
 
-    return buildLoadFence(claim, generation ?? input.expectedGeneration ?? 0)
+    return buildLoadFence(claim, generation ?? input.expectedGeneration ?? 0, handoffEpoch)
   } catch (error) {
     claim()
     throw error
   }
-}
-
-export async function releasePublishedHandoffAdoptions(
-  sessions: { conversationId: string; teamId: string; handoffAdoptionId?: string }[],
-  release: typeof releaseConversationHandoffAdoption,
-): Promise<void> {
-  await Promise.all(
-    sessions.map((s) => {
-      const id = s.handoffAdoptionId
-
-      if (!id) return Promise.resolve()
-      s.handoffAdoptionId = undefined
-
-      return release(s.conversationId, s.teamId, id).catch(() => null)
-    }),
-  )
 }
 
 export function clearOrReleaseHandoffTurn(

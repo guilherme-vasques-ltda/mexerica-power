@@ -5,6 +5,7 @@ import { useDb } from '@/lib/test/doubles/db'
 
 import {
   CONTENTION_BASE_DELAY_MS,
+  CONTENTION_MAX_DELAY_MS,
   HandoffContentionError,
   admitSessionResumeGeneration,
   requeueContendedHandoff,
@@ -104,7 +105,11 @@ useDb({
     collection: () => ({
       updateOne: (
         filter: Record<string, unknown>,
-        update: { $set?: Record<string, unknown>; $unset?: Record<string, unknown> },
+        update: {
+          $set?: Record<string, unknown>
+          $unset?: Record<string, unknown>
+          $inc?: Record<string, number>
+        },
       ) => {
         const target = doc as Record<string, unknown> | null
 
@@ -112,6 +117,11 @@ useDb({
           return Promise.resolve({ matchedCount: 0, modifiedCount: 0 })
         }
         for (const [k, v] of Object.entries(update.$set ?? {})) setPath(target, k, v)
+        for (const [k, delta] of Object.entries(update.$inc ?? {})) {
+          const prev = readPath(target, k)
+
+          setPath(target, k, (typeof prev === 'number' ? prev : 0) + delta)
+        }
         for (const k of Object.keys(update.$unset ?? {})) unsetPath(target, k)
 
         return Promise.resolve({ matchedCount: 1, modifiedCount: 1 })
@@ -143,13 +153,14 @@ beforeEach(() => {
 describe('handoff-turn-fence atomic lease lifecycle', () => {
   test('acquire refuses to overwrite an active unexpired adoption, then allows takeover after expiry', async () => {
     const t0 = new Date('2026-01-01T00:00:00.000Z')
-    const tWithin = new Date(t0.getTime() + 60_000)
+    const tWithin = new Date(t0.getTime() + 20_000)
     const tExpired = new Date(t0.getTime() + HANDOFF_ADOPTION_LEASE_MS)
 
     expect(
       await acquireConversationHandoffAdoption({ ...baseInput, adoptionId: 'adopt-1', now: t0 }),
     ).toBe(true)
     expect(doc?.claudeCodePreviewContext?.handoffAdoptionId).toBe('adopt-1')
+    expect(doc?.claudeCodePreviewContext?.handoffEpoch).toBe(1)
 
     // Duplicate/concurrent adoption while lease is active MUST fail without overwriting adopt-1.
     expect(
@@ -235,12 +246,12 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
     expect(doc?.claudeCodePreviewContext?.handoffAdoptionExpiresAt).toBeUndefined()
     expect(doc?.claudeCodePreviewContext?.handedOffTurnKey).toBe('turn-1')
 
-    // Re-acquire after explicit release succeeds, then terminal clear removes everything.
+    // Re-acquire after explicit release succeeds, then terminal clear preserves monotonic handoffEpoch.
     expect(
       await acquireConversationHandoffAdoption({ ...baseInput, adoptionId: 'adopt-2', now: t0 }),
     ).toBe(true)
     await clearConversationHandedOffTurn('conv-1', 'team-1', 'turn-1', 'adopt-2')
-    expect(doc?.claudeCodePreviewContext).toEqual({})
+    expect(doc?.claudeCodePreviewContext).toEqual({ handoffEpoch: 2 })
   })
 
   test('confirmHandoffBeforeLoad releases the session claim whenever confirmation fails or throws', async () => {
@@ -308,7 +319,7 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
       }),
     ).toBe(false)
 
-    // Authorized re-handoff carrying previousAdoptionId transfers ownership atomically.
+    // Authorized re-handoff carrying previousAdoptionId transfers ownership and bumps handoffEpoch atomically.
     expect(
       await acquireConversationHandoffAdoption({
         ...baseInput,
@@ -319,6 +330,7 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
       }),
     ).toBe(true)
     expect(doc?.claudeCodePreviewContext?.handoffAdoptionId).toBe('adopt-2')
+    expect(doc?.claudeCodePreviewContext?.handoffEpoch).toBe(2)
 
     // Once a newer turn bumps claudeCodePreviewGeneration, stale expectedGeneration fails confirmation.
     doc!.claudeCodePreviewGeneration = 2
@@ -420,10 +432,12 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
       }),
     ).toBe(false)
 
-    // Exhausted attempts are not requeued.
+    // Contention past maxAttempts but still inside maxAgeMs MUST keep requeueing (never ACK/drop!).
+    let acks = 0
+
     expect(
       await requeueContendedHandoff(
-        { ...base, attempts: 2 },
+        { ...base, attempts: 10 },
         {
           maxAttempts: 3,
           maxAgeMs: 60_000,
@@ -433,15 +447,49 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
 
             return Promise.resolve(true)
           },
+          ack: () => {
+            acks++
+
+            return Promise.resolve(true)
+          },
+        },
+      ),
+    ).toBe(true)
+    expect(acks).toBe(0)
+    expect(queued).toHaveLength(2)
+    expect(queued[1]).toMatchObject({ attempts: 11, retryAfter: now + CONTENTION_MAX_DELAY_MS })
+
+    // Only once maxAgeMs is exceeded does contention exhaust and ACK.
+    expect(
+      await requeueContendedHandoff(
+        { ...base, at: now - 60_000, attempts: 11 },
+        {
+          maxAttempts: 3,
+          maxAgeMs: 60_000,
+          now,
+          enqueue: (next) => {
+            queued.push(next)
+
+            return Promise.resolve(true)
+          },
+          ack: () => {
+            acks++
+
+            return Promise.resolve(true)
+          },
         },
       ),
     ).toBe(false)
-    expect(queued).toHaveLength(1)
+    expect(acks).toBe(1)
+    expect(queued).toHaveLength(2)
 
-    // Monotonic session/resume generation admission rejects strictly older generations.
-    expect(admitSessionResumeGeneration('team:conv:sess', 2)).toBe(true)
-    expect(admitSessionResumeGeneration('team:conv:sess', 2)).toBe(true)
-    expect(admitSessionResumeGeneration('team:conv:sess', 1)).toBe(false)
-    expect(admitSessionResumeGeneration('team:conv:sess', 3)).toBe(true)
+    // Monotonic session/resume (generation, handoffEpoch) admission enforces lexicographic ordering.
+    expect(admitSessionResumeGeneration('team:conv:sess', 2, 1)).toBe(true)
+    expect(admitSessionResumeGeneration('team:conv:sess', 2, 1)).toBe(true)
+    expect(admitSessionResumeGeneration('team:conv:sess', 2, 0)).toBe(false)
+    expect(admitSessionResumeGeneration('team:conv:sess', 2, 2)).toBe(true)
+    expect(admitSessionResumeGeneration('team:conv:sess', 2, 1)).toBe(false)
+    expect(admitSessionResumeGeneration('team:conv:sess', 1, 99)).toBe(false)
+    expect(admitSessionResumeGeneration('team:conv:sess', 3, 0)).toBe(true)
   })
 })

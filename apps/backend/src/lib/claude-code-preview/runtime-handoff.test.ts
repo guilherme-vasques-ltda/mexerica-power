@@ -63,6 +63,7 @@ let activePreviewContext:
       handedOffTurnKey?: string
       handoffAdoptionId?: string
       handoffAdoptionExpiresAt?: Date
+      handoffEpoch?: number
     }
   | undefined
 let onResolveRuntime: (() => Promise<void>) | undefined
@@ -189,7 +190,7 @@ useAgentDb({
     leaseMs?: number
   }) => {
     if (forceClaimFail) return false
-    const now = input.now ?? new Date()
+    const now = input.now ?? new Date(Date.now())
     const ctx = activePreviewContext
     const genMatches =
       input.expectedGeneration === undefined ||
@@ -210,8 +211,9 @@ useAgentDb({
     activePreviewContext ??= {}
     activePreviewContext.handoffAdoptionId = input.adoptionId
     activePreviewContext.handoffAdoptionExpiresAt = new Date(
-      now.getTime() + (input.leaseMs ?? 15 * 60_000),
+      now.getTime() + (input.leaseMs ?? 45_000),
     )
+    activePreviewContext.handoffEpoch = (activePreviewContext.handoffEpoch ?? 0) + 1
 
     return true
   },
@@ -225,7 +227,7 @@ useAgentDb({
     leaseMs?: number
   }) => {
     if (forceClaimFail) return false
-    const now = input.now ?? new Date()
+    const now = input.now ?? new Date(Date.now())
     const ctx = activePreviewContext
     const genMatches =
       input.expectedGeneration === undefined ||
@@ -243,7 +245,7 @@ useAgentDb({
       ctx.handoffAdoptionExpiresAt > now
 
     if (!genMatches || !turnMatches || !ownsLease) return false
-    ctx.handoffAdoptionExpiresAt = new Date(now.getTime() + (input.leaseMs ?? 15 * 60_000))
+    ctx.handoffAdoptionExpiresAt = new Date(now.getTime() + (input.leaseMs ?? 45_000))
     await onConfirmAdoption?.()
 
     return true
@@ -1340,6 +1342,7 @@ test('publishLostSessionHandoff releases and transfers adoption ownership so the
   expect(outcome).toBe('adopted')
   expect(loads).toHaveLength(2)
   expect(activePreviewContext.handoffAdoptionId).not.toBe(firstAdoptionId)
+  expect(activePreviewContext.handoffEpoch).toBe(2)
 })
 
 test('aborts pre-RPC with 0 loadSession calls when Redis reservation expires or is lost while confirmBeforeLoad is in flight', async () => {
@@ -1455,6 +1458,55 @@ test('failed Redis requeue during contention preserves leased handoff and recove
   } finally {
     warned.mockRestore()
     logged.mockRestore()
+    clock.mockRestore()
+  }
+})
+
+test('adopter crashing after acquiring MongoDB lease does not lose handoff; next replica recovers once short lease expires', async () => {
+  forceRedisReservation = true
+  let now = Date.now()
+  const clock = spyOn(Date, 'now').mockImplementation(() => now)
+
+  try {
+    // Replica 1 claimed Redis (30s lease) and acquired/renewed MongoDB (45s lease at t+25s -> expires t+70s),
+    // then crashed without ACK or release.
+    activePreviewContext = {
+      handedOffTurnKey: 'turn-crashed-adopter',
+      handoffAdoptionId: 'crashed-replica-1',
+      handoffAdoptionExpiresAt: new Date(now + 70_000),
+      handoffEpoch: 1,
+    }
+    stored.set(
+      'team:conv',
+      JSON.stringify({
+        ...handoff(now - HANDOFF_SETTLE_MS),
+        turnKey: 'turn-crashed-adopter',
+        turnOrigin: 'user',
+        claimToken: 'crashed-claim-1',
+        claimExpiresAt: now + HANDOFF_CLAIM_LEASE_MS,
+      }),
+    )
+
+    // After 30s, Redis claim expires while MongoDB lease is still active until t+70s.
+    // 6 consecutive contention retries (> MAX_ADOPT_ATTEMPTS = 5) across t+30s..t+62s MUST NOT ACK/drop the handoff!
+    now += HANDOFF_CLAIM_LEASE_MS + 1
+    for (let i = 0; i < 6; i++) {
+      await adoptRuntimeHandoffs()
+      expect(loads).toHaveLength(0)
+      expect(stored.has('team:conv')).toBe(true)
+      const pending = JSON.parse(stored.get('team:conv')!) as RuntimeHandoff
+
+      now = (pending.retryAfter ?? now) + 1
+    }
+
+    // Once the short MongoDB lease expires (well inside HANDOFF_MAX_AGE_MS), Replica 2 recovers cleanly!
+    now += 15_000
+    await adoptRuntimeHandoffs()
+    expect(loads).toHaveLength(1)
+    expect(stored.size).toBe(0)
+    expect(activePreviewContext.handoffAdoptionId).not.toBe('crashed-replica-1')
+    expect(activePreviewContext.handoffEpoch).toBe(2)
+  } finally {
     clock.mockRestore()
   }
 })

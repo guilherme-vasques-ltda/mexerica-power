@@ -52,7 +52,10 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     Set<(update: OpenAbSessionUpdate) => void>
   >()
   private readonly cancelledSessions = new Set<string>()
-  private readonly sessionResumeGenerations = new Map<string, number>()
+  private readonly sessionResumeGenerations = new Map<
+    string,
+    { generation: number; handoffEpoch: number }
+  >()
   private disconnected = false
   private socketCloseRequested = false
   private retireTimer: ReturnType<typeof setTimeout> | undefined
@@ -101,13 +104,19 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   ): Record<string, unknown> {
     const baseMeta = sessionMeta(systemPrompt, runtime)
 
-    if (fence?.generation === undefined && !fence?.reservationToken) return baseMeta
+    if (
+      fence?.generation === undefined &&
+      fence?.handoffEpoch === undefined &&
+      !fence?.reservationToken
+    )
+      return baseMeta
 
     return {
       _meta: {
         ...(baseMeta._meta as Record<string, unknown>),
         'dev.openab/resumeFence': {
           ...(fence.generation !== undefined ? { generation: fence.generation } : {}),
+          ...(fence.handoffEpoch !== undefined ? { handoffEpoch: fence.handoffEpoch } : {}),
           ...(fence.reservationToken ? { reservationToken: fence.reservationToken } : {}),
         },
       },
@@ -134,7 +143,10 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     const created = createdSession(result)
 
     if (fence?.generation !== undefined) {
-      this.sessionResumeGenerations.set(created.sessionId, fence.generation)
+      this.sessionResumeGenerations.set(created.sessionId, {
+        generation: fence.generation,
+        handoffEpoch: fence.handoffEpoch ?? 0,
+      })
     }
 
     return created
@@ -151,12 +163,20 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
       throw new StaleHandoffAbortError('Reservation lost before session/resume')
     }
     if (fence?.generation !== undefined) {
-      const previousGen = this.sessionResumeGenerations.get(sessionId) ?? 0
+      const prev = this.sessionResumeGenerations.get(sessionId)
+      const epoch = fence.handoffEpoch ?? 0
 
-      if (fence.generation < previousGen) {
+      if (
+        prev !== undefined &&
+        (fence.generation < prev.generation ||
+          (fence.generation === prev.generation && epoch < prev.handoffEpoch))
+      ) {
         throw new StaleHandoffAbortError('Superseded session/resume generation')
       }
-      this.sessionResumeGenerations.set(sessionId, fence.generation)
+      this.sessionResumeGenerations.set(sessionId, {
+        generation: fence.generation,
+        handoffEpoch: epoch,
+      })
     }
     const meta = this.attachResumeFenceMeta(systemPrompt, runtime, fence)
 

@@ -61,6 +61,8 @@ export type ConversationPreviewContext = {
   handoffAdoptionId?: string
   /** Mexerica: expiry timestamp of the active handoff adoption lease. */
   handoffAdoptionExpiresAt?: Date
+  /** Mexerica: monotonic epoch incremented on every authorized handoff adoption transfer. */
+  handoffEpoch?: number
   ownerRequestId?: string
   /** Origin of that active turn; conversation-principal writes that must come
    * from a live user (e.g. Instructions) require `user`. */
