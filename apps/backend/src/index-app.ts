@@ -25,6 +25,8 @@ import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
 import { renameGuideBots } from '@/mexerica/guide-bot-name'
 import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
+import { startMessageSearchBackfill, stopMessageSearchBackfill } from '@/mexerica/search/backfill'
+import { createMessageSearchRoutes } from '@/mexerica/search/routes'
 import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
@@ -165,6 +167,7 @@ app.route('/mexerica-whatsapp-turn', createWhatsappTurnRoutes())
 app.route('/mexerica-guest-turn', createPublicBotsGuestTurnRoutes())
 app.route('/mexerica-transcription-ledger', createTranscriptionLedgerRoutes())
 app.route('/mexerica-skill-packs', createSkillPackNoticeRoutes())
+app.route('/mexerica-search', createMessageSearchRoutes())
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)
 app.route('/teams', teamsRoutes)
@@ -227,10 +230,12 @@ export async function startMexericaJobs(): Promise<void> {
   startPublicBotsSweep()
   startGmailReviewSweep()
   startAutopilotScheduler()
+  startMessageSearchBackfill()
 }
 
-export function stopMexericaJobs(): Promise<void> {
+export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
+  await stopMessageSearchBackfill()
 
-  return stopAutopilotScheduler()
+  await stopAutopilotScheduler()
 }

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { withTransaction } from '@/lib/db'
+import { scheduleSearchDelete, scheduleSearchSyncFromWrites } from '@/mexerica/search/indexer'
 
 import { fallbackTitle } from '../title-fallback'
 
@@ -114,6 +115,7 @@ export async function syncConversationTranscriptUnlocked(
       sessionId: data.sessionId,
       userId: data.userId,
     })
+    scheduleSearchDelete(data)
   } else {
     const incomingMessageIds = new Set(messageIds)
     const incomingMessageIdByIndex = new Map(
@@ -138,8 +140,8 @@ export async function syncConversationTranscriptUnlocked(
         })
     }
     runtimeToolParts = existingMessages.flatMap((message) => message.parts ?? [])
-    const staleDocumentIds = existingMessages.flatMap((message) => {
-      if (!message._id) return []
+    const staleMessages = existingMessages.filter((message) => {
+      if (!message._id) return false
       const incomingMessageId = incomingMessageIdByIndex.get(message.index)
       const incomingIndex = incomingIndexByMessageId.get(message.messageId)
       const stale =
@@ -150,17 +152,19 @@ export async function syncConversationTranscriptUnlocked(
 
       if (!stale) storedAt.set(message.index, message)
 
-      return stale ? [message._id] : []
+      return stale
     })
 
-    if (staleDocumentIds.length > 0) {
-      await agentMessages().deleteMany({ _id: { $in: staleDocumentIds } })
+    if (staleMessages.length > 0) {
+      await agentMessages().deleteMany({ _id: { $in: staleMessages.map((m) => m._id!) } })
+      scheduleSearchDelete(data, staleMessages)
     }
   }
 
   const writes = await messageWrites(data, { attribution, runtimeToolParts, storedAt, now })
 
   if (writes.length > 0) await agentMessages().bulkWrite(writes, { ordered: false })
+  scheduleSearchSyncFromWrites(data, writes)
   await recordTranscript(data, data.messages.length, now)
 
   return shell
@@ -273,6 +277,7 @@ async function appendMessages(data: ConversationTranscriptSync, session?: Client
   })
 
   if (writes.length > 0) await agentMessages().bulkWrite(writes, { ordered: false, session })
+  scheduleSearchSyncFromWrites(data, writes)
   // By count, like getConversationMessagesHead: racing persists can leave index holes.
   const count = before + added.messages.length
 
