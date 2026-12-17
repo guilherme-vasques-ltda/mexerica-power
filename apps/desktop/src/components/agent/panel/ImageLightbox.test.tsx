@@ -341,7 +341,7 @@ test('a menu open when the viewer closes does not come back on the next visit', 
 })
 
 test('switching images dismisses the old image menu', async () => {
-  const { show } = await open({ index: 0, onDownload: () => 0 })
+  const { show } = await open({ onDownload: () => 0 })
   const image = dom.document.querySelector('img') as unknown as HTMLElement
 
   await act(async () => {
@@ -349,7 +349,7 @@ test('switching images dismisses the old image menu', async () => {
     await settle()
   })
   assert.equal(dom.document.querySelectorAll('[role="menuitem"]').length, 1)
-  await show(1)
+  await show(0)
   assert.equal(dom.document.querySelectorAll('[role="menuitem"]').length, 0)
 })
 
