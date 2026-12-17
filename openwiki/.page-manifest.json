@@ -10,8 +10,9 @@
       "pageVersion": "sha256:27a38c2751ca859566ab578c6da396c44caa6a04edd19c4431691a77e385ee02"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
-      "gitHead": "b75c32f928a676c1264084aeef455e06a3c3c176",
-      "pageVersion": "sha256:e7484e54ee6e771174f53a945506d3e2bc9ba5277695faa5c382546c22989e15"
+      "pageVersion": "sha256:485e281001761db4942ed25509bad5b90eaafa817424f6d81bc7e22f7df7b5ea",
+      "gitHead": "61b7751580e506a0fdfa3f55ea08928874bbe38e",
+      "sourceFingerprint": "sha256:3d97e2459dbea38bc7106e8b7695b2e2031b6ba4a084da0712a034eeeaffdf09"
     },
     "/openwiki/backend/auth-and-identity.md": {
       "pageVersion": "sha256:196bfba363b81d93e180f8789d247c3992cd12a2a9ae6473691ce0b886bfcbbf",
@@ -70,8 +71,9 @@
       "pageVersion": "sha256:1129a946945b35631609a60be84bcb5c98dca19fc2cc3eabfb10c29bf5b32bdc"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
-      "gitHead": "38c5dc711ef3772037bd424fa175f215da9e1d7a",
-      "pageVersion": "sha256:8e67ce2ec1091100ea4d9631f7fe9c547e567e328a61598315d63e6a45b211d6"
+      "pageVersion": "sha256:eec3089522adadd540254a5b629674e55f77ba8c00e8fd94f3413b5d8780db0d",
+      "gitHead": "61b7751580e506a0fdfa3f55ea08928874bbe38e",
+      "sourceFingerprint": "sha256:3d97e2459dbea38bc7106e8b7695b2e2031b6ba4a084da0712a034eeeaffdf09"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "gitHead": "c32c22f92fbc036bc7d11e4192cea27f429ec1dc",
