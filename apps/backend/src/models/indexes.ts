@@ -60,6 +60,7 @@ import { setupBergaIndexes } from '@/mexerica/berga/setup'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
 import { setupMcpElicitationIndexes } from '@/mexerica/mcp-extras/elicitation-store'
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
+import { setupSessionRecentsIndexes } from '@/mexerica/session-recents/store'
 import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
 import { setupVaultEntryIndexes } from '@/mexerica/vault-entries/store'
 import { ensureBoardFolderIndexes } from '@/models/board-folders'
@@ -108,6 +109,7 @@ export async function setupIndexes(): Promise<void> {
     ['vault generations', setupVaultGenerationIndexes],
     ['berga', setupBergaIndexes],
     ['private-rooms', setupPrivateRoomIndexes],
+    ['session-recents', setupSessionRecentsIndexes],
     ['vault-entries', setupVaultEntryIndexes],
     ['vault-files', setupVaultFileIndexes],
     ['token-revocation', setupTokenRevocationIndexes],

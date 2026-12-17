@@ -47,8 +47,8 @@
       "gitHead": "cca1f606a0d4856e5bc8e122e3c790208ce9b702"
     },
     "/openwiki/backend/memory-and-skills.md": {
-      "pageVersion": "sha256:54f57c2ed032457e50bb3b2213f9b39bba8857bd180f99cd6e4814da6c19ec2c",
-      "gitHead": "56b09f471df7b16d9df8ed02e0195e84b1ed2790"
+      "gitHead": "d865223ed3eb69e2e485f61f507da75b63ad0eb9",
+      "pageVersion": "sha256:ad3899202cf47bccd84b14e0cd5e454ba25e4ce40fd66f8ba9a91376f1ebc8e6"
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
       "gitHead": "8a836c3425f384006e6c61664341a836a5e91d05",
@@ -71,8 +71,8 @@
       "pageVersion": "sha256:1129a946945b35631609a60be84bcb5c98dca19fc2cc3eabfb10c29bf5b32bdc"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
-      "gitHead": "8a836c3425f384006e6c61664341a836a5e91d05",
-      "pageVersion": "sha256:266f0f568104fed2bca37947bb840d2480f69d11d80fd0ed6743a8f6e2fafadc"
+      "pageVersion": "sha256:4dc77d349079aec41eb9dc182385bf89b0e2821f710bd6947f2d5aa6f5fed7d2",
+      "gitHead": "d865223ed3eb69e2e485f61f507da75b63ad0eb9"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "gitHead": "8ec5ae1542559e049edad964afa5c84e3603e307",

@@ -12,6 +12,7 @@ import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
 import { sealedPreloadApi } from './sealed-preload'
 import { projectsPreloadApi } from './projects-preload'
+import { sessionRecentsPreloadApi } from './session-recents-preload'
 import { storagePreloadApi } from './storage-preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'
@@ -208,6 +209,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
+    ...sessionRecentsPreloadApi,
     ...computerWaitPreloadApi,
     mexericaSkillPackCapabilities: (teamId: string) =>
       ipcRenderer.invoke('mexerica:skillPackCapabilities', teamId),
