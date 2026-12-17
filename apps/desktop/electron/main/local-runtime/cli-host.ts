@@ -224,6 +224,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
         : whatsappBridgeStreams(
             path.join(dataDir, 'whatsapp-bridge', 'sessions'),
             path.join(dataDir, 'whatsapp-bridge', 'component'),
+            true,
           )),
       connectRuntime: (purpose, provider, instanceId) => {
         if ((provider as string) === 'mexerica-engine')

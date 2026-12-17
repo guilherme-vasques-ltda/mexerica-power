@@ -147,6 +147,54 @@ const previewApi = {
     return Promise.resolve(snapshot)
   },
   agentListConversations: () => Promise.resolve({ conversations: bots, nextCursor: null }),
+  ...componentsApi(),
+}
+
+/** WhatsApp as the Plugins page sees it: `?whatsapp=installed` or `=update`; absent by default. */
+function componentsApi() {
+  type Status = import('../../shared/mexerica/plugin-components').ComponentStatus
+  const mode = params.get('whatsapp')
+  let status: Status = { id: 'whatsapp-bridge', latest: '0.2.0' }
+
+  if (mode === 'installed') status = { ...status, installed: '0.2.0', previous: '0.1.0' }
+  if (mode === 'update') status = { ...status, installed: '0.1.0' }
+  const listeners = new Set<(state: Status[]) => void>()
+  const emit = () => listeners.forEach((cb) => cb([status]))
+
+  return {
+    mexericaComponents: () => Promise.resolve([status]),
+    mexericaComponentsCheck: () => Promise.resolve([status]),
+    mexericaComponentAction: async (_id: string, action: string) => {
+      status = { ...status, busy: action as Status['busy'] }
+      emit()
+      await new Promise((done) => setTimeout(done, 700))
+      if (action === 'install' || action === 'update')
+        status = {
+          id: status.id,
+          latest: status.latest,
+          installed: status.latest,
+          ...(status.installed && status.installed !== status.latest
+            ? { previous: status.installed }
+            : {}),
+        }
+      if (action === 'rollback' && status.previous)
+        status = {
+          id: status.id,
+          latest: status.latest,
+          installed: status.previous,
+          previous: status.installed,
+        }
+      if (action === 'uninstall') status = { id: status.id, latest: status.latest }
+      emit()
+
+      return [status]
+    },
+    onMexericaComponents: (cb: (state: Status[]) => void) => {
+      listeners.add(cb)
+
+      return () => listeners.delete(cb)
+    },
+  }
 }
 
 const chatView = () =>

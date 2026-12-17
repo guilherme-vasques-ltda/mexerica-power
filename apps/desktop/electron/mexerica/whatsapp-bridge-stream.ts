@@ -14,8 +14,8 @@ import path from 'node:path'
 
 import { readMachineKey } from '../main/device-identity-core.ts'
 import {
-  ensureWhatsappBridgeComponent,
   whatsappBridgeRoot,
+  whatsappBridgeStore,
   whatsappComponentDir,
 } from './whatsapp-bridge-component.ts'
 
@@ -210,14 +210,22 @@ export class WhatsappBridgeStream implements SocketLike {
 }
 
 /**
- * The tunnel's `whatsapp` stream: on first open the pinned bridge component is downloaded
- * and verified on this computer (whatsapp-bridge-component.ts); nothing GPL ships in the app.
+ * The tunnel's `whatsapp` stream, run by the bridge component installed on this computer
+ * (whatsapp-bridge-component.ts); nothing GPL ships in the app. On the Desktop the person
+ * installs it from Plugins, so a stream without it closes. The CLI host, which has no screen,
+ * installs it on first use (`install`).
  */
-export function whatsappBridgeStreams(sessionsDir?: string, componentDir?: string) {
+export function whatsappBridgeStreams(
+  sessionsDir?: string,
+  componentDir?: string,
+  install = false,
+) {
+  const store = () => whatsappBridgeStore(componentDir ?? whatsappComponentDir())
+
   return {
     connectWhatsapp: () =>
       new WhatsappBridgeStream(
-        () => ensureWhatsappBridgeComponent(componentDir ?? whatsappComponentDir()),
+        () => (install ? store().ensure() : Promise.resolve().then(() => store().entry())),
         sessionsDir,
       ),
   }
