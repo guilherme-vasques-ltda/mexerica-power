@@ -164,3 +164,14 @@ test('the notice that a question was answered reaches BERGA without the question
   }
   expect(withoutQuestionIds(stored).split('\n')[0]).toBe('Your question was answered.')
 })
+
+test('Berga carries the product core and does the person’s own simple things itself', async () => {
+  const { bergaCorePrompt } = await import('../agent-prompt/core-berga')
+  const role = bergaInstructions()
+
+  if (bergaCorePrompt()) expect(role).toContain(bergaCorePrompt())
+  expect(role).not.toContain('\n\n\n\n')
+  for (const name of ['personal_task_create', 'personal_tasks_list', 'save_memory', 'memory_get'])
+    expect(role).toContain(name)
+  expect(role).toContain('never a Bot')
+})
