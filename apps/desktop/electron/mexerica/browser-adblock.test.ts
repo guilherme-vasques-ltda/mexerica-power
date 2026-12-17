@@ -32,9 +32,26 @@ function makeSession() {
 function makeContents(
   id: number,
   session?: AdblockSession,
+  hostWebContents?: unknown,
   type = 'webview',
 ): AdblockWebContents & EventEmitter {
-  return Object.assign(new EventEmitter(), { id, session, getType: () => type })
+  return Object.assign(new EventEmitter(), {
+    id,
+    session,
+    hostWebContents,
+    getType: () => type,
+  })
+}
+
+function makeWillAttachEvent() {
+  const event = {
+    defaultPrevented: false,
+    preventDefault() {
+      event.defaultPrevented = true
+    },
+  }
+
+  return event
 }
 
 function checkRequest(
@@ -216,18 +233,24 @@ test('prepareAgentWebviewAdblock isolates user vs agent tabs on the same URL and
   const { session, registrations } = makeSession()
   const appTarget = new EventEmitter()
   const host = new EventEmitter()
-  const dispose = prepareAgentWebviewAdblock({ app: appTarget, host, session, env: {} })
+  const dispose = prepareAgentWebviewAdblock({
+    app: appTarget,
+    host,
+    session,
+    url: 'https://same.example.com/',
+    env: {},
+  })
 
   assert.equal(registrations.length, 1)
   const [registered] = registrations
 
   assert.ok(registered)
   // User tab opens the EXACT same URL first without mexericaAgentTab: never consumes the agent slot.
-  const userGuest = makeContents(301, session)
+  const userGuest = makeContents(301, session, host)
 
   host.emit(
     'will-attach-webview',
-    {},
+    makeWillAttachEvent(),
     {},
     {
       partition: 'persist:browser',
@@ -244,9 +267,9 @@ test('prepareAgentWebviewAdblock isolates user vs agent tabs on the same URL and
 
   // Agent tab opens the same URL with its mexericaAgentTab identity: blocked on web-contents-created BEFORE did-attach-webview/loadURL.
   const agentPrefs: Record<string, unknown> = { mexericaAgentTab: 'dock-42' }
-  const agentGuest = makeContents(302, session)
+  const agentGuest = makeContents(302, session, host)
 
-  host.emit('will-attach-webview', {}, agentPrefs, {
+  host.emit('will-attach-webview', makeWillAttachEvent(), agentPrefs, {
     partition: 'persist:browser',
     src: 'https://same.example.com/',
     webpreferences: 'sandbox=yes,contextIsolation=yes,mexericaAgentTab=dock-42',
@@ -272,10 +295,106 @@ test('prepareAgentWebviewAdblock isolates user vs agent tabs on the same URL and
     {},
   )
 
+  // Confirming via attachAgentAdblock promotes the provisional block to permanent so dispose() keeps it active.
+  assert.equal(attachAgentAdblock(agentGuest, {}), true)
   dispose()
   assert.equal(host.listenerCount('will-attach-webview'), 0)
   assert.equal(host.listenerCount('did-attach-webview'), 0)
   assert.equal(appTarget.listenerCount('web-contents-created'), 0)
+  assert.deepEqual(
+    checkRequest(registered.listener, 'https://www.googletagmanager.com/gtag/js', 302, 'script'),
+    { cancel: true },
+  )
+})
+
+test('prepareAgentWebviewAdblock discards vetoed will-attach-webview, isolates other windows, and rolls back provisional IDs on dispose (MEP-909)', async () => {
+  const { session, registrations } = makeSession()
+  const appTarget = new EventEmitter()
+  const hostA = new EventEmitter()
+  const hostB = new EventEmitter()
+  const dispose = prepareAgentWebviewAdblock({
+    app: appTarget,
+    host: hostA,
+    session,
+    url: 'https://agent.example.com/start',
+    env: {},
+  })
+  const [registered] = registrations
+
+  assert.ok(registered)
+
+  // Register a later listener (simulating webview-guard running AFTER our listener) that vetoes the attach.
+  let vetoNext = true
+  const guardListener = (event: { preventDefault?: () => void }) => {
+    if (vetoNext) event.preventDefault?.()
+  }
+
+  hostA.on('will-attach-webview', guardListener)
+
+  hostA.emit(
+    'will-attach-webview',
+    makeWillAttachEvent(),
+    {},
+    {
+      partition: 'persist:browser',
+      src: 'https://agent.example.com/start',
+      webpreferences: 'sandbox=yes,contextIsolation=yes,mexericaAgentTab=dock-veto',
+    },
+  )
+  // Veto immediately reverted the reservation and detached web-contents-created.
+  assert.equal(appTarget.listenerCount('web-contents-created'), 0)
+
+  // A normal user tab opening in ANOTHER window (hostB) before dispose() is NEVER claimed.
+  const otherWindowUserGuest = makeContents(501, session, hostB)
+
+  appTarget.emit('web-contents-created', {}, otherWindowUserGuest)
+  hostB.emit('did-attach-webview', {}, otherWindowUserGuest)
+  assert.deepEqual(
+    checkRequest(registered.listener, 'https://ad.doubleclick.net/ad.js', 501, 'script'),
+    {},
+  )
+
+  // Even while hostA IS actively awaiting its own guest, a webview from hostB is rejected by hostWebContents check.
+  vetoNext = false
+  hostA.emit(
+    'will-attach-webview',
+    makeWillAttachEvent(),
+    {},
+    {
+      partition: 'persist:browser',
+      src: 'https://agent.example.com/start',
+      webpreferences: 'sandbox=yes,contextIsolation=yes,mexericaAgentTab=dock-live',
+    },
+  )
+  const concurrentOtherWindowGuest = makeContents(502, session, hostB)
+
+  appTarget.emit('web-contents-created', {}, concurrentOtherWindowGuest)
+  assert.deepEqual(
+    checkRequest(registered.listener, 'https://ad.doubleclick.net/ad.js', 502, 'script'),
+    {},
+  )
+
+  // Now hostA's actual guest is created and provisionally blocked, then open fails and dispose() runs WITHOUT attachAgentAdblock().
+  const abortedAgentGuest = makeContents(503, session, hostA)
+
+  appTarget.emit('web-contents-created', {}, abortedAgentGuest)
+  assert.deepEqual(
+    checkRequest(registered.listener, 'https://ad.doubleclick.net/ad.js', 503, 'script'),
+    { cancel: true },
+  )
+
+  // dispose() rolls back provisional blocking so guest 503 is NOT stuck blocked until destruction.
+  dispose()
+  assert.equal(hostA.listenerCount('will-attach-webview'), 1)
+  hostA.off('will-attach-webview', guardListener)
+  assert.equal(hostA.listenerCount('will-attach-webview'), 0)
+  assert.equal(hostA.listenerCount('did-attach-webview'), 0)
+  assert.equal(appTarget.listenerCount('web-contents-created'), 0)
+  assert.deepEqual(
+    checkRequest(registered.listener, 'https://ad.doubleclick.net/ad.js', 503, 'script'),
+    {},
+  )
+  await Promise.resolve()
 })
 
 test('prepareAgentWebviewAdblock cleans up unconditionally after an orphan will-attach-webview on dispose or timeout (MEP-909)', (t) => {

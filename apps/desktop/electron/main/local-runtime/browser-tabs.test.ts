@@ -173,6 +173,14 @@ class Window extends EventEmitter {
   }
 }
 
+/** Simulates the renderer's synchronous ipcRenderer.sendSync('browser:confirmIdleTabClose', ...). */
+function confirmIdleTabCloseIpc(tabId: string, requestId: string): boolean {
+  const event: { returnValue?: unknown } = {}
+
+  ipc.get('browser:confirmIdleTabClose')?.(event, tabId, requestId)
+
+  return event.returnValue === true
+}
 /** Each dock tab's page, by its workspace tab id, as the renderer opened it. */
 const dockTabs = new Map<string, Page>()
 /** The renderer calls `open` made, with the window each went to. */
@@ -238,6 +246,12 @@ before(async () => {
       },
       closeDockTab: (call: { dockTab: string }, options?: CloseDockTabOptions) => {
         if (closeDockTabOverride) return closeDockTabOverride(call, options)
+        if (
+          options?.closeRequestId !== undefined &&
+          !confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId)
+        ) {
+          return Promise.resolve({ isError: true, content: [{ type: 'text', text: 'denied' }] })
+        }
         closedDockTabs.push(call)
         dockTabs.get(call.dockTab)?.destroy()
 
@@ -1172,16 +1186,15 @@ test('reverse-order race: eval and focus cancel and serialize with a pending idl
   }
 })
 
-test('a popup opening while its opener closeDockTab is pending aborts closing the opener (MEP-909)', async (t) => {
+test('a popup opening after dispatch to renderer is protected by confirmIdleTabClose IPC (MEP-909)', async (t) => {
   const start = Date.now()
 
   t.mock.timers.enable({ apis: ['Date'], now: start })
   const opener = await opened('race-popup-1')
-  let openerSignal: AbortSignal | undefined
-  let openerCanClose: (() => boolean) | undefined
-  let releaseClose!: () => void
-  const closeGate = new Promise<void>((resolve) => {
-    releaseClose = resolve
+  let requestId: string | undefined
+  let releaseRenderer!: () => void
+  const rendererGate = new Promise<void>((resolve) => {
+    releaseRenderer = resolve
   })
 
   closeDockTabOverride = async (call, options) => {
@@ -1190,37 +1203,129 @@ test('a popup opening while its opener closeDockTab is pending aborts closing th
 
       return { content: [] }
     }
-    openerSignal = options?.signal
-    openerCanClose = options?.canClose
-    await closeGate
-    if (options?.signal?.aborted || (options?.canClose && !options.canClose())) {
-      return { isError: true, content: [{ type: 'text', text: 'cancelled' }] }
+    requestId = options?.closeRequestId
+    await rendererGate
+    // Real renderer contract: even though opener is hidden, renderer MUST confirm via IPC before closing.
+    const confirmed = requestId !== undefined && confirmIdleTabCloseIpc(call.dockTab, requestId)
+
+    if (!confirmed) {
+      return { isError: true, content: [{ type: 'text', text: 'revoked' }] }
     }
     opener.page.destroy()
 
     return { content: [] }
   }
-  const popup = new Window({ show: false, opacity: 0, webPreferences: { session: browserSession } })
+  const popup = new Window({ show: true, opacity: 1, webPreferences: { session: browserSession } })
 
   try {
     t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
     const pendingSweep = sweepIdleBrowserTabs()
 
     await tick()
-    assert.equal(openerSignal?.aborted, false)
+    assert.ok(requestId)
 
-    // Popup opens while opener's idle close is pending -> must immediately cancel opener close.
+    // Visible popup opens AFTER close was dispatched to renderer, BEFORE renderer calls confirmIdleTabClose.
     opener.page.emit('did-create-window', popup)
-    assert.equal(openerSignal?.aborted, true)
-    assert.equal(openerCanClose?.(), false)
-    releaseClose()
-    await pendingSweep
+    releaseRenderer()
+    assert.equal(await pendingSweep, 0)
     assert.equal(opener.page.destroyed, false)
     assert.equal(popup.destroyed, false)
   } finally {
     closeDockTabOverride = null
     popup.destroy()
     opener.page.destroy()
+  }
+})
+
+test('timed-out closeDockTab revokes lease so delayed renderer execution cannot close during eval or focus (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const target = await opened('race-timeout-1')
+  let capturedRequestId: string | undefined
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== target.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    capturedRequestId = options?.closeRequestId
+    // Simulate dock-mirror ask() timing out after 5s before the renderer runs executeJavaScript.
+    assert.equal(options?.onTimeout?.(), true)
+
+    return { isError: true, content: [{ type: 'text', text: 'timeout' }] }
+  }
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    assert.equal(await sweepIdleBrowserTabs(), 0)
+    assert.ok(capturedRequestId)
+
+    // eval starts after the timed-out close released, then the delayed renderer script finally runs.
+    let finishEval!: (value: unknown) => void
+
+    target.page.script = new Promise((resolve) => {
+      finishEval = resolve
+    })
+    const pendingEval = runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'race-timeout-1',
+      tab: target.page.id,
+      script: '1',
+    })
+
+    await tick()
+    assert.equal(confirmIdleTabCloseIpc(target.dockTab, capturedRequestId), false)
+    assert.equal(target.page.destroyed, false)
+    finishEval('alive')
+    assert.equal(textOf(await pendingEval), 'alive')
+  } finally {
+    closeDockTabOverride = null
+    target.page.destroy()
+  }
+})
+
+test('will-quit after dispatch to renderer revokes lease before confirmIdleTabClose IPC (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const target = await opened('race-quit-1')
+  let requestId: string | undefined
+  let releaseRenderer!: () => void
+  const rendererGate = new Promise<void>((resolve) => {
+    releaseRenderer = resolve
+  })
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== target.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    requestId = options?.closeRequestId
+    await rendererGate
+    if (requestId === undefined || !confirmIdleTabCloseIpc(call.dockTab, requestId)) {
+      return { isError: true, content: [{ type: 'text', text: 'stopped' }] }
+    }
+    target.page.destroy()
+
+    return { content: [] }
+  }
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    const pendingSweep = sweepIdleBrowserTabs()
+
+    await tick()
+    assert.ok(requestId)
+    app.emit('will-quit')
+    releaseRenderer()
+    assert.equal(await pendingSweep, 0)
+    assert.equal(target.page.destroyed, false)
+  } finally {
+    closeDockTabOverride = null
+    resumeIdleBrowserReaper()
+    target.page.destroy()
   }
 })
 

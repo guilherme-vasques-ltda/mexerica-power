@@ -42,6 +42,7 @@ export type WindowDeviceApi = VisionApi & {
   deviceSetLabel(label: string): Promise<DeviceIdentity>
   stopDockTabWatch(tabId: string): void
   agentTabOnScreen(tabId: string, shown: boolean): void
+  confirmIdleTabClose(tabId: string, requestId: string): boolean
   deviceListAudit(before?: string): Promise<DeviceExecAuditPage>
   localRuntimeStartCodexLogin(): Promise<LocalAgentLoginState>
   localRuntimeCancelCodexLogin(): Promise<void>

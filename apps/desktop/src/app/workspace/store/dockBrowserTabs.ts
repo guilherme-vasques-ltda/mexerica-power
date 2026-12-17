@@ -58,7 +58,7 @@ declare global {
     nuphosCloseDockTab?: (
       sessionId: string,
       tabId: string,
-      options?: { onlyIfHidden?: boolean },
+      options?: { onlyIfHidden?: boolean; closeRequestId?: string },
     ) => boolean
     nuphosOpenDockTab?: (sessionId: string, teamId: string, target: OpenTarget) => string | null
     /**
@@ -107,7 +107,7 @@ function isDockTabVisible(state: WorkspaceState, sessionId: string, tabId: strin
 function closeDockTab(
   sessionId: string,
   tabId: string,
-  options?: { onlyIfHidden?: boolean },
+  options?: { onlyIfHidden?: boolean; closeRequestId?: string },
 ): boolean {
   const store = [...stores].find((candidate) =>
     candidate.getState().buckets[sessionKeyOf(sessionId)]?.tabs.some((tab) => tab.id === tabId),
@@ -115,6 +115,15 @@ function closeDockTab(
 
   if (!store) return false
   if (options?.onlyIfHidden && isDockTabVisible(store.getState(), sessionId, tabId)) return false
+  if (options?.closeRequestId !== undefined) {
+    const bridge = (
+      window as unknown as {
+        api?: { confirmIdleTabClose?: (id: string, requestId: string) => boolean }
+      }
+    ).api
+
+    if (!bridge?.confirmIdleTabClose?.(tabId, options.closeRequestId)) return false
+  }
   store.actions.closeTab(tabId)
 
   return true

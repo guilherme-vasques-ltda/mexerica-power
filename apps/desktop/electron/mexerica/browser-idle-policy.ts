@@ -18,6 +18,17 @@ export type QuitLifecycleTarget = {
   off?: (event: 'will-quit', listener: () => void) => unknown
 }
 
+export type IdleCloseLease = {
+  readonly requestId: string
+  readonly signal: AbortSignal
+  canClose: () => boolean
+  isCommitted: () => boolean
+  /** Atomically transitions pending -> committed if still eligible. Returns true only on commit. */
+  commit: () => boolean
+  /** Transitions pending -> revoked; returns false if already committed. */
+  revoke: () => boolean
+}
+
 export type IdleReaperOptions<TContents extends object, TTab> = {
   entries: () => Iterable<[TContents, TTab]>
   isOnScreen: (contents: TContents, tab: TTab) => boolean
@@ -25,12 +36,7 @@ export type IdleReaperOptions<TContents extends object, TTab> = {
   isBusy?: (contents: TContents, tab: TTab) => boolean
   ancestors?: (contents: TContents) => Iterable<TContents>
   descendants?: (contents: TContents, tab: TTab) => Iterable<[TContents, TTab]>
-  close: (
-    contents: TContents,
-    tab: TTab,
-    signal: AbortSignal,
-    canClose: () => boolean,
-  ) => Promise<boolean>
+  close: (contents: TContents, tab: TTab, lease: IdleCloseLease) => Promise<boolean>
   ttlMs?: () => number
   intervalMs?: number
   now?: () => number
@@ -86,6 +92,43 @@ function noop(): void {
  * Registers a cleanup hook on Electron's `will-quit` event (never `before-quit`, which a window
  * can cancel). Uses `on` rather than `once` so teardown still fires if a quit is aborted and retried.
  */
+export function createIdleCloseLease(
+  requestId: string,
+  isStillEligible: () => boolean,
+): IdleCloseLease {
+  const controller = new AbortController()
+  let state: 'pending' | 'revoked' | 'committed' = 'pending'
+  const canClose = () => state !== 'revoked' && !controller.signal.aborted && isStillEligible()
+
+  return {
+    requestId,
+    signal: controller.signal,
+    canClose,
+    isCommitted: () => state === 'committed',
+    commit: () => {
+      if (state !== 'pending') return false
+      if (!canClose()) {
+        state = 'revoked'
+        controller.abort()
+
+        return false
+      }
+      state = 'committed'
+
+      return true
+    },
+    revoke: () => {
+      if (state === 'committed') return false
+      if (state === 'pending') {
+        state = 'revoked'
+        controller.abort()
+      }
+
+      return true
+    },
+  }
+}
+
 export function stopOnWillQuit(target: QuitLifecycleTarget, stop: () => void): () => void {
   if (typeof target.on !== 'function') return noop
   target.on('will-quit', stop)

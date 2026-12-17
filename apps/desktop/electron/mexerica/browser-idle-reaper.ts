@@ -1,4 +1,5 @@
 import {
+  createIdleCloseLease,
   DEFAULT_IDLE_TTL_MS,
   DEFAULT_SWEEP_INTERVAL_MS,
   isIdle,
@@ -14,6 +15,7 @@ import {
 
 import type {
   BrowserIdleReaper,
+  IdleCloseLease,
   IdleReaperOptions,
   IdleTabState,
   QuitLifecycleTarget,
@@ -33,6 +35,7 @@ export {
 }
 export type {
   BrowserIdleReaper,
+  IdleCloseLease,
   IdleReaperOptions,
   IdleTabState,
   QuitLifecycleTarget,
@@ -40,7 +43,7 @@ export type {
 }
 
 type PendingClose = {
-  controller: AbortController
+  lease: IdleCloseLease
   promise: Promise<boolean>
 }
 
@@ -62,6 +65,7 @@ export function createBrowserIdleReaper<TContents extends object, TTab>(
   let sweeping = false
   let stopped = false
   let epoch = 0
+  let closeSeq = 0
   let activeSweepController: AbortController | null = null
 
   function clearTimer(): void {
@@ -87,7 +91,7 @@ export function createBrowserIdleReaper<TContents extends object, TTab>(
       activeSweepController.abort()
       activeSweepController = null
     }
-    for (const pending of pendingCloses.values()) pending.controller.abort()
+    for (const pending of pendingCloses.values()) pending.lease.revoke()
     clearTimer()
   }
 
@@ -105,7 +109,7 @@ export function createBrowserIdleReaper<TContents extends object, TTab>(
   }
 
   function cancelPendingClose(contents: TContents): void {
-    for (const target of selfAndAncestors(contents)) pendingCloses.get(target)?.controller.abort()
+    for (const target of selfAndAncestors(contents)) pendingCloses.get(target)?.lease.revoke()
   }
 
   async function awaitPendingClose(contents: TContents): Promise<void> {
@@ -115,7 +119,7 @@ export function createBrowserIdleReaper<TContents extends object, TTab>(
       const pending = pendingCloses.get(target)
 
       if (!pending) continue
-      pending.controller.abort()
+      pending.lease.revoke()
       waiting.push(pending.promise)
     }
     if (waiting.length > 0) await Promise.allSettled(waiting)
@@ -179,9 +183,8 @@ export function createBrowserIdleReaper<TContents extends object, TTab>(
         options.isOnScreen(descContents, descTab) ||
         options.isAwaited(descContents, descTab) ||
         isBusyNow(descContents, descTab)
-      ) {
+      )
         return true
-      }
       const descLast = activity.get(descContents)
 
       if (descLast !== undefined && checkAt - descLast < ttl) return true
@@ -217,20 +220,19 @@ export function createBrowserIdleReaper<TContents extends object, TTab>(
     ttl: number
   }): Promise<boolean> {
     const { contents, tab, runEpoch, sweepSignal, at, ttl } = args
-    const closeController = new AbortController()
-    const canClose = () =>
-      !stopped &&
-      epoch === runEpoch &&
-      !sweepSignal.aborted &&
-      !closeController.signal.aborted &&
-      isEligibleToReap(contents, tab, at ?? clock(), ttl)
+    const lease = createIdleCloseLease(
+      `idle-close-${String(++closeSeq)}`,
+      () =>
+        !stopped &&
+        epoch === runEpoch &&
+        !sweepSignal.aborted &&
+        isEligibleToReap(contents, tab, at ?? clock(), ttl),
+    )
 
-    if (!canClose()) return false
-    const promise = options
-      .close(contents, tab, closeController.signal, canClose)
-      .catch(() => false)
+    if (!lease.canClose()) return false
+    const promise = options.close(contents, tab, lease).catch(() => false)
 
-    pendingCloses.set(contents, { controller: closeController, promise })
+    pendingCloses.set(contents, { lease, promise })
     try {
       const didClose = await promise
 
@@ -241,9 +243,8 @@ export function createBrowserIdleReaper<TContents extends object, TTab>(
 
       return didClose
     } finally {
-      if (pendingCloses.get(contents)?.controller === closeController) {
-        pendingCloses.delete(contents)
-      }
+      lease.revoke()
+      if (pendingCloses.get(contents)?.lease === lease) pendingCloses.delete(contents)
     }
   }
 

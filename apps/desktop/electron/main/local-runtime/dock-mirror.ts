@@ -120,8 +120,42 @@ export async function focusDockTab(call: BrowserCall): Promise<CuaToolResult> {
 
 export type CloseDockTabOptions = {
   onlyIfHidden?: boolean
+  closeRequestId?: string
   signal?: AbortSignal
   canClose?: () => boolean
+  /** Revokes an uncommitted close on timeout; returns false when already committed so we keep waiting. */
+  onTimeout?: () => boolean
+  /** Resolves if a committed close destroys the page before executeJavaScript settles. */
+  waitForCommittedExit?: () => Promise<void>
+  timeoutMs?: number
+}
+
+async function askClose(
+  window: BrowserWindow,
+  args: unknown[],
+  options?: CloseDockTabOptions,
+): Promise<boolean | null> {
+  const call = `window.nuphosCloseDockTab?.(${args.map((arg) => JSON.stringify(arg)).join(', ')}) ?? null`
+  const answer = (window.webContents.executeJavaScript(call) as Promise<boolean | null>).catch(
+    () => null,
+  )
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<boolean | null>((resolve) => {
+    timer = setTimeout(() => {
+      if (options?.onTimeout && !options.onTimeout()) {
+        void options.waitForCommittedExit?.().then(() => resolve(true))
+
+        return
+      }
+      resolve(null)
+    }, options?.timeoutMs ?? ANSWER_TIMEOUT_MS)
+  })
+
+  try {
+    return await Promise.race([answer, late])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 /** Closes a dock tab from the phone, as its × does on the Mac. */
@@ -132,15 +166,36 @@ export async function closeDockTab(
   const cancelled = () =>
     Boolean(options?.signal?.aborted) || (options?.canClose !== undefined && !options.canClose())
 
-  if (cancelled()) return failed('Tab close cancelled.')
+  if (cancelled()) {
+    options?.onTimeout?.()
+
+    return failed('Tab close cancelled.')
+  }
   const window = call.dockTab ? await windowWith(call) : undefined
 
-  if (cancelled()) return failed('Tab close cancelled.')
-  if (!window) return notInDock(call)
-  const args = options?.onlyIfHidden
-    ? [call.session, call.dockTab, { onlyIfHidden: true }]
+  if (cancelled()) {
+    options?.onTimeout?.()
+
+    return failed('Tab close cancelled.')
+  }
+  if (!window) {
+    options?.onTimeout?.()
+
+    return notInDock(call)
+  }
+  const rendererOptions =
+    options?.onlyIfHidden || options?.closeRequestId !== undefined
+      ? {
+          ...(options.onlyIfHidden ? { onlyIfHidden: true } : {}),
+          ...(options.closeRequestId !== undefined
+            ? { closeRequestId: options.closeRequestId }
+            : {}),
+        }
+      : undefined
+  const args = rendererOptions
+    ? [call.session, call.dockTab, rendererOptions]
     : [call.session, call.dockTab]
-  const closed = await ask<boolean>(window, 'nuphosCloseDockTab', args)
+  const closed = await askClose(window, args, options)
 
   return closed ? text({ closed: call.dockTab }) : notInDock(call)
 }

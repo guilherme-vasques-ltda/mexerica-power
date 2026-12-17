@@ -1815,6 +1815,8 @@ Additional inherited files modified for local_browser idle tab cleanup and track
 
 - apps/desktop/electron/main/local-runtime/browser-streams.ts
 - apps/desktop/electron/main/local-runtime/dock-mirror.ts
+- apps/desktop/electron/main/local-runtime/dock-mirror.test.ts
+- apps/desktop/electron/preload-parts/api-device.ts
 - apps/desktop/src/app/workspace/store/dockBrowserTabs.ts
 - apps/desktop/src/app/workspace/store/dockMirror.test.ts
 - apps/desktop/src/app/workspace/watchedDockTabs.ts

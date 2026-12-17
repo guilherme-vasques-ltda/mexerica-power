@@ -92,6 +92,26 @@ export function parseAgentTabToken(webpreferences: string | undefined): string |
   return null
 }
 
+/** Normalizes a URL string for exact pre-attach matching across minor formatting differences. */
+export function normalizeUrlForMatch(raw: string | undefined): string | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+
+  if (!trimmed) return null
+  try {
+    return new URL(trimmed).href
+  } catch {
+    return trimmed
+  }
+}
+
+/** True when `actual` matches the expected normalized URL of an agent open request. */
+export function urlsMatch(expectedNormalized: string, actual: string | undefined): boolean {
+  const actualNormalized = normalizeUrlForMatch(actual)
+
+  return actualNormalized !== null && actualNormalized === expectedNormalized
+}
+
 function isLocalHost(host: string): boolean {
   return LOCAL_HOSTS.has(host) || host.endsWith('.localhost')
 }

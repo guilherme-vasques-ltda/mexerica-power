@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { before, mock, test } from 'node:test'
 
 import type { BrowserCall } from './browser-stream.ts'
 import type { runBrowserCall as RunBrowserCall } from './browser-tabs.ts'
+import type { closeDockTab as CloseDockTab } from './dock-mirror.ts'
 
 type Tab = { id: string; kind: string; title: string; href: string; url?: string }
 
@@ -65,6 +67,7 @@ const terminal: Tab = {
 }
 let window = appWindow({})
 let runBrowserCall: typeof RunBrowserCall
+let closeDockTab: typeof CloseDockTab
 
 before(async () => {
   mock.module('electron', {
@@ -84,6 +87,7 @@ before(async () => {
   })
   mock.module('./download-notice.ts', { namedExports: { showDownloadNotice: () => {} } })
   ;({ runBrowserCall } = await import('./browser-tabs.ts'))
+  ;({ closeDockTab } = await import('./dock-mirror.ts'))
 })
 
 const call = (fields: Partial<BrowserCall>): BrowserCall => ({
@@ -146,4 +150,106 @@ test('dock_open opens an app path or a workspace page, and needs one of them', a
     id: 'new-tab',
   })
   assert.equal((await answer({ action: 'dock_open' })).result.isError, true)
+})
+
+test('closeDockTab revokes uncommitted lease on timeout and keeps waiting if already committed (MEP-909)', async () => {
+  const docks = { mine: [browser] }
+  let leaseState: 'pending' | 'revoked' | 'committed' = 'pending'
+  let releaseDelayedClose!: () => void
+  const delayedClose = new Promise<void>((resolve) => {
+    releaseDelayedClose = resolve
+  })
+  const confirmCalls: string[] = []
+
+  window = {
+    ...appWindow(docks),
+    webContents: {
+      send: () => 0,
+      executeJavaScript: async (script: string) => {
+        const [, fn = '', rawArgs = ''] =
+          /^window\.(\w+)\?\.\((.*)\) \?\? null$/s.exec(script) ?? []
+        const args = JSON.parse(`[${rawArgs}]`) as unknown[]
+
+        if (fn === 'nuphosDockMirror') {
+          return { tabs: docks.mine, activeTabId: 'b1', recent: [] }
+        }
+        if (fn === 'nuphosCloseDockTab') {
+          const opts = args[2] as { closeRequestId?: string } | undefined
+
+          await delayedClose
+          confirmCalls.push(opts?.closeRequestId ?? '')
+          if (leaseState !== 'pending') return false
+          leaseState = 'committed'
+          docks.mine = []
+
+          return true
+        }
+
+        return null
+      },
+    },
+  }
+
+  // Timeout fires BEFORE renderer confirms -> onTimeout revokes the lease so delayed executeJavaScript cannot close.
+  const timedOut = await closeDockTab(call({ action: 'close', dockTab: 'b1' }), {
+    onlyIfHidden: true,
+    closeRequestId: 'req-timeout',
+    timeoutMs: 15,
+    onTimeout: () => {
+      if (leaseState === 'committed') return false
+      leaseState = 'revoked'
+
+      return true
+    },
+  })
+
+  assert.equal(timedOut.isError, true)
+  assert.equal(leaseState, 'revoked')
+  releaseDelayedClose()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(confirmCalls, ['req-timeout'])
+  assert.equal(docks.mine.length, 1)
+
+  // Converse: once committed BEFORE timeout, onTimeout returns false and closeDockTab keeps waiting until completion.
+  leaseState = 'committed'
+  let releaseCommitted!: () => void
+  const committedGate = new Promise<void>((resolve) => {
+    releaseCommitted = resolve
+  })
+
+  window = {
+    ...appWindow(docks),
+    webContents: {
+      send: () => 0,
+      executeJavaScript: async (script: string) => {
+        if (script.includes('nuphosDockMirror')) {
+          return { tabs: docks.mine, activeTabId: 'b1', recent: [] }
+        }
+        await committedGate
+        docks.mine = []
+
+        return true
+      },
+    },
+  }
+
+  let settled = false
+  const committedClose = closeDockTab(call({ action: 'close', dockTab: 'b1' }), {
+    onlyIfHidden: true,
+    closeRequestId: 'req-committed',
+    timeoutMs: 15,
+    onTimeout: () => false,
+  }).then((res) => {
+    settled = true
+
+    return res
+  })
+
+  await new Promise((resolve) => setTimeout(resolve, 40))
+  assert.equal(settled, false)
+  releaseCommitted()
+  const finalResult = await committedClose
+
+  assert.equal(finalResult.isError, undefined)
+  assert.equal(docks.mine.length, 0)
 })

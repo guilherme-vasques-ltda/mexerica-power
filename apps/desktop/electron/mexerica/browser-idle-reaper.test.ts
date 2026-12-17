@@ -14,7 +14,7 @@ import {
   stopOnWillQuit,
 } from './browser-idle-reaper.ts'
 
-import type { TrackedTabLike } from './browser-idle-reaper.ts'
+import type { IdleCloseLease, TrackedTabLike } from './browser-idle-reaper.ts'
 
 type FakeContents = { id: number }
 type FakeTab = TrackedTabLike<FakeContents>
@@ -155,8 +155,7 @@ test('createBrowserIdleReaper aborts pending opener close when a new child popup
   const tabs = new Map<FakeContents, FakeTab>()
   const opener: FakeContents = { id: 31 }
   const popup: FakeContents = { id: 32 }
-  let openerSignal: AbortSignal | undefined
-  let openerCanClose: (() => boolean) | undefined
+  let openerLease: IdleCloseLease | undefined
   const closeGate = deferred()
   const reaper = createBrowserIdleReaper<FakeContents, FakeTab>({
     entries: () => tabs.entries(),
@@ -164,12 +163,11 @@ test('createBrowserIdleReaper aborts pending opener close when a new child popup
     isAwaited: () => false,
     ancestors: (contents) => ancestorsOf(tabs, contents),
     descendants: (contents) => descendantsOf(tabs, contents),
-    close: async (contents, _tab, signal, canClose) => {
+    close: async (contents, _tab, lease) => {
       if (contents === opener) {
-        openerSignal = signal
-        openerCanClose = canClose
+        openerLease = lease
         await closeGate.promise
-        if (signal.aborted || !canClose()) return false
+        if (!lease.commit()) return false
       }
       tabs.delete(contents)
 
@@ -188,13 +186,14 @@ test('createBrowserIdleReaper aborts pending opener close when a new child popup
     const pendingSweep = reaper.sweep()
 
     await new Promise((resolve) => setImmediate(resolve))
-    assert.equal(openerSignal?.aborted, false)
+    assert.equal(openerLease?.signal.aborted, false)
 
-    // Popup opens on opener while opener's close is pending: must immediately abort opener close.
+    // Popup opens on opener while opener's close is pending: must immediately revoke opener's lease.
     tabs.set(popup, makeTab({ opener, visible: true }))
     reaper.touch(popup)
-    assert.equal(openerSignal?.aborted, true)
-    assert.equal(openerCanClose?.(), false)
+    assert.equal(openerLease?.signal.aborted, true)
+    assert.equal(openerLease?.canClose(), false)
+    assert.equal(openerLease?.commit(), false)
 
     closeGate.resolve()
     assert.equal(await pendingSweep, 0)
@@ -209,19 +208,17 @@ test('stop() stays paused through touch() and finishing in-flight release() unti
   let now = 1_000
   const tabs = new Map<FakeContents, FakeTab>()
   const c1: FakeContents = { id: 41 }
-  let closeSignal: AbortSignal | undefined
-  let closeCanClose: (() => boolean) | undefined
+  let closeLease: IdleCloseLease | undefined
   const closeGate = deferred()
   const reaper = createBrowserIdleReaper<FakeContents, FakeTab>({
     entries: () => tabs.entries(),
     isOnScreen: () => false,
     isAwaited: () => false,
-    close: async (_contents, _tab, signal, canClose) => {
-      closeSignal = signal
-      closeCanClose = canClose
+    close: async (_contents, _tab, lease) => {
+      closeLease = lease
       await closeGate.promise
 
-      return !signal.aborted && canClose()
+      return lease.commit()
     },
     ttlMs: () => 5_000,
     intervalMs: 60_000,
@@ -233,7 +230,7 @@ test('stop() stays paused through touch() and finishing in-flight release() unti
     reaper.touch(c1)
     assert.equal(reaper.isRunning(), true)
 
-    // Start an idle sweep, then stop() while close is in flight: signal aborts and canClose turns false.
+    // Start an idle sweep, then stop() while close is in flight: lease is revoked and commit() refuses.
     now += 10_000
     const pendingSweep = reaper.sweep()
 
@@ -241,8 +238,9 @@ test('stop() stays paused through touch() and finishing in-flight release() unti
     reaper.stop()
     assert.equal(reaper.isStopped(), true)
     assert.equal(reaper.isRunning(), false)
-    assert.equal(closeSignal?.aborted, true)
-    assert.equal(closeCanClose?.(), false)
+    assert.equal(closeLease?.signal.aborted, true)
+    assert.equal(closeLease?.canClose(), false)
+    assert.equal(closeLease?.commit(), false)
     closeGate.resolve()
     assert.equal(await pendingSweep, 0)
 
@@ -259,6 +257,59 @@ test('stop() stays paused through touch() and finishing in-flight release() unti
     reaper.resume()
     assert.equal(reaper.isStopped(), false)
     assert.equal(reaper.isRunning(), true)
+  } finally {
+    reaper.stop()
+  }
+})
+
+test('committed lease cannot be revoked and awaitPendingClose waits until it settles (MEP-909)', async () => {
+  let now = 1_000
+  const tabs = new Map<FakeContents, FakeTab>()
+  const c1: FakeContents = { id: 51 }
+  let activeLease: IdleCloseLease | undefined
+  const finishCommitted = deferred()
+  const reaper = createBrowserIdleReaper<FakeContents, FakeTab>({
+    entries: () => tabs.entries(),
+    isOnScreen: () => false,
+    isAwaited: () => false,
+    close: async (contents, _tab, lease) => {
+      activeLease = lease
+      assert.equal(lease.commit(), true)
+      // Duplicate commit is rejected (one-shot).
+      assert.equal(lease.commit(), false)
+      await finishCommitted.promise
+      tabs.delete(contents)
+
+      return true
+    },
+    ttlMs: () => 5_000,
+    intervalMs: 60_000,
+    now: () => now,
+  })
+
+  try {
+    tabs.set(c1, makeTab({ dockTab: 'd51' }))
+    reaper.touch(c1)
+    now += 10_000
+
+    const pendingSweep = reaper.sweep()
+
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.equal(activeLease?.isCommitted(), true)
+    assert.equal(activeLease?.revoke(), false)
+
+    let waiterReleased = false
+    const waiter = reaper.awaitPendingClose(c1).then(() => {
+      waiterReleased = true
+    })
+
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.equal(waiterReleased, false)
+
+    finishCommitted.resolve()
+    await waiter
+    assert.equal(waiterReleased, true)
+    assert.equal(await pendingSweep, 1)
   } finally {
     reaper.stop()
   }

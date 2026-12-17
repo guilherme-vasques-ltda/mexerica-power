@@ -28,6 +28,7 @@ import { ask, closeDockTab, dockMirrorOf, focusDockTab, openDockTab } from './do
 import { proxyFetch } from './dock-proxy.ts'
 import { showDownloadNotice } from './download-notice.ts'
 
+import type { IdleCloseLease } from '../../mexerica/browser-idle-reaper.ts'
 import type { BrowserCall } from './browser-stream.ts'
 import type { CuaToolResult } from './cua-host.ts'
 import type { CloseDockTabOptions } from './dock-mirror.ts'
@@ -78,6 +79,9 @@ const awaited = new Map<string, () => void>()
 /** The app windows whose hiding, which the renderer never reports, wakes the agents waiting there. */
 const hideWatched = new WeakSet<BrowserWindow>()
 
+/** Active idle-close leases awaiting synchronous renderer IPC confirmation before tab removal. */
+const activeIdleCloseLeases = new Map<string, { dockTab: string; commit: () => boolean }>()
+
 const idleReaper = createBrowserIdleReaper<WebContents, Tab>({
   entries: () => tabs.entries(),
   isOnScreen: (_contents, tab) => isTrackedTabOnScreen(tabs, onScreen, tab),
@@ -85,7 +89,7 @@ const idleReaper = createBrowserIdleReaper<WebContents, Tab>({
   isBusy: (contents) => isRecordingTab(contents),
   ancestors: (contents) => ancestorsOf(tabs, contents),
   descendants: (contents) => descendantsOf(tabs, contents),
-  close: (contents, tab, signal, canClose) => closeIdleTab(contents, tab, signal, canClose),
+  close: (contents, tab, lease) => closeIdleTab(contents, tab, lease),
 })
 
 stopOnWillQuit(app, () => idleReaper.stop())
@@ -114,6 +118,18 @@ function left(dockTab: string): void {
   awaited.get(dockTab)?.()
   awaited.delete(dockTab)
 }
+
+// Synchronous renderer gate: an idle tab close only executes if main atomically commits its lease.
+ipcMain.on('browser:confirmIdleTabClose', (event, tabId: unknown, requestId: unknown) => {
+  if (typeof tabId !== 'string' || typeof requestId !== 'string') {
+    event.returnValue = false
+
+    return
+  }
+  const entry = activeIdleCloseLeases.get(requestId)
+
+  event.returnValue = entry?.dockTab === tabId ? entry.commit() : false
+})
 
 // The renderer reports the person coming to an agent's dock tab and leaving it, which closing it does too.
 ipcMain.on('browser:agentTabOnScreen', (_event, tab: unknown, shown: unknown) => {
@@ -203,6 +219,7 @@ async function openTab(url: string, conversation: string, dock: string, team: st
       app,
       host: window.isDestroyed() ? undefined : window.webContents,
       session: browserSession(),
+      url,
     })
 
     try {
@@ -246,16 +263,23 @@ async function show(contents: WebContents, tab: Tab): Promise<CuaToolResult | un
     if (popupTab.opener === contents) await show(popup, popupTab)
 }
 
-/** Revalidates idle eligibility right before closing so focus/activity/descendant races cannot close a live tab. */
+function waitForDestroyed(contents: WebContents): Promise<void> {
+  if (contents.isDestroyed()) return Promise.resolve()
+
+  return new Promise((resolve) => {
+    contents.once('destroyed', () => resolve())
+  })
+}
+
+/** Revalidates idle eligibility and enforces atomic lease commit before closing a live tab. */
 async function closeIdleTab(
   contents: WebContents,
   tab: Tab,
-  signal: AbortSignal,
-  canClose: () => boolean,
+  lease: IdleCloseLease,
 ): Promise<boolean> {
   const stillEligible = () =>
-    !signal.aborted &&
-    canClose() &&
+    !lease.signal.aborted &&
+    lease.canClose() &&
     tabs.has(contents) &&
     !isTrackedTabOnScreen(tabs, onScreen, tab) &&
     !isTrackedTabAwaited(tabs, awaited, tab) &&
@@ -268,9 +292,35 @@ async function closeIdleTab(
 
     return true
   }
-  if (!stillEligible()) return false
+  if (!stillEligible()) {
+    lease.revoke()
 
-  return close(contents, tab, { onlyIfHidden: true, signal, canClose: stillEligible })
+    return false
+  }
+  if (!tab.dockTab) {
+    if (!lease.commit()) return false
+
+    return close(contents, tab, { onlyIfHidden: true })
+  }
+  const dockTabId = tab.dockTab
+
+  activeIdleCloseLeases.set(lease.requestId, {
+    dockTab: dockTabId,
+    commit: () => stillEligible() && lease.commit(),
+  })
+  try {
+    return await close(contents, tab, {
+      onlyIfHidden: true,
+      closeRequestId: lease.requestId,
+      signal: lease.signal,
+      canClose: stillEligible,
+      onTimeout: () => lease.revoke(),
+      waitForCommittedExit: () => waitForDestroyed(contents),
+    })
+  } finally {
+    lease.revoke()
+    activeIdleCloseLeases.delete(lease.requestId)
+  }
 }
 
 /** Ends a tab: its dock tab, or its popup window. Keeps tracking if the renderer refuses or fails. */

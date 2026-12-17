@@ -157,3 +157,91 @@ test('nuphosCloseDockTab with onlyIfHidden refuses to close a currently visible 
     unexpose()
   }
 })
+
+test('nuphosCloseDockTab with closeRequestId requires synchronous main confirmation and fails closed (MEP-909)', () => {
+  const closed: string[] = []
+  const confirmCalls: [string, string][] = []
+  let allowClose = false
+  let state = {
+    ...createWorkspaceState({ chat: bucket([pageTab('b1', 'team.browser')], 'b1') }),
+    sessionId: 'chat',
+  }
+  const globals = globalThis as unknown as {
+    window?: Window & { api?: { confirmIdleTabClose?: (id: string, requestId: string) => boolean } }
+  }
+
+  globals.window ??= {} as Window
+  const previousApi = globals.window.api
+  const unexpose = exposeDockBrowserTabs({
+    userId: 'u1',
+    getState: () => state,
+    actions: {
+      mountTab: () => {},
+      closeTab: (id) => closed.push(id),
+      openTabInSession: () => {},
+    },
+  })
+
+  try {
+    globals.window.api = {
+      confirmIdleTabClose: (id, requestId) => {
+        confirmCalls.push([id, requestId])
+
+        return allowClose
+      },
+    }
+
+    // While visible, onlyIfHidden aborts before asking main to commit the lease.
+    assert.equal(
+      window.nuphosCloseDockTab?.('chat', 'b1', { onlyIfHidden: true, closeRequestId: 'req-1' }),
+      false,
+    )
+    assert.deepEqual(confirmCalls, [])
+    assert.deepEqual(closed, [])
+
+    // Hidden, but main revokes/rejects the lease -> renderer must NOT close the tab.
+    state = {
+      ...state,
+      buckets: {
+        ...state.buckets,
+        chat: { ...state.buckets.chat, dockOpen: false },
+      },
+    }
+    assert.equal(
+      window.nuphosCloseDockTab?.('chat', 'b1', { onlyIfHidden: true, closeRequestId: 'req-1' }),
+      false,
+    )
+    assert.deepEqual(confirmCalls, [['b1', 'req-1']])
+    assert.deepEqual(closed, [])
+
+    // Missing preload bridge fails closed when closeRequestId is present.
+    globals.window.api = undefined
+    assert.equal(
+      window.nuphosCloseDockTab?.('chat', 'b1', { onlyIfHidden: true, closeRequestId: 'req-1' }),
+      false,
+    )
+    assert.deepEqual(closed, [])
+
+    // Once main atomically commits the lease (returns true), renderer closes the tab.
+    allowClose = true
+    globals.window.api = {
+      confirmIdleTabClose: (id, requestId) => {
+        confirmCalls.push([id, requestId])
+
+        return allowClose
+      },
+    }
+    assert.equal(
+      window.nuphosCloseDockTab?.('chat', 'b1', { onlyIfHidden: true, closeRequestId: 'req-2' }),
+      true,
+    )
+    assert.deepEqual(confirmCalls, [
+      ['b1', 'req-1'],
+      ['b1', 'req-2'],
+    ])
+    assert.deepEqual(closed, ['b1'])
+  } finally {
+    globals.window.api = previousApi
+    unexpose()
+  }
+})
