@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 
 import { agentSubjectId } from '@/lib/agents/identity'
@@ -8,6 +9,7 @@ import {
 import { getAccessTokenWithExpiry as getJiraAccessTokenWithExpiry } from '@/lib/byos/jira'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
+import { resolveConversationHeaderProvenance } from '@/mexerica/direct-connector-write-helpers'
 import {
   requireLinearWorkspace,
   requireLinearMemberAccess,
@@ -29,6 +31,15 @@ linearScoped.use('*', requireLinearMemberAccess())
 linearScoped.use('*', requireSelectedLinearAgentCredential())
 
 linearScoped.get('/credentials', async (c) => {
+  const provenance = await resolveConversationHeaderProvenance(c.req.header('Authorization'))
+
+  if (provenance?.kind !== 'owner_direct') {
+    throw new AppError(
+      403,
+      'provenance_stamp_required',
+      'Direct Linear bearer tokens with write scope require a direct owner turn; use POST /teams/:teamId/personal-credentials/linear/graphql in automated or third-party turns.',
+    )
+  }
   const agent = c.get('agent')
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const binding = c.get('linearBinding')

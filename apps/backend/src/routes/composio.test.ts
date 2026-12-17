@@ -178,8 +178,11 @@ const toolSchemas = new Map<string, string[] | null>([
   ['GMAIL_FORWARD_MESSAGE', ['message_id', 'recipient_email', 'additional_text', 'is_html']],
   ['OUTLOOK_CREATE_DRAFT', ['subject', 'body', 'is_html', 'to_recipients']],
   ['OUTLOOK_SEND_EMAIL', ['to_address', 'subject', 'body', 'is_html']],
+  ['OUTLOOK_CREATE_CALENDAR_EVENT', ['subject', 'body', 'start', 'end']],
+  ['GOOGLECALENDAR_EVENTS_GET', ['calendar_id', 'event_id']],
+  ['GOOGLECALENDAR_PATCH_EVENT', ['calendar_id', 'event_id', 'summary', 'description']],
   ['GOOGLECALENDAR_QUICK_ADD', ['calendar_id', 'text']],
-  ['GOOGLECALENDAR_BATCH_EVENTS', ['calendar_id', 'events']],
+  ['GOOGLECALENDAR_BATCH_EVENTS', ['calendar_id', 'operations']],
   ['MICROSOFT_TEAMS_TEAMS_POST_CHANNEL_MESSAGE', ['team_id', 'channel_id', 'content']],
 ])
 
@@ -571,7 +574,12 @@ useAgentDb({
     teamId: TEAM,
     mexericaGmailGrant: gmailGrant,
     credentialAccess: { personalCredentialIds: selected },
-    claudeCodePreviewContext: { ownerRequestId: 'owner-req-1' },
+    claudeCodePreviewContext: {
+      activeTurnKey: 'owner-req-1',
+      activeTurnOrigin: 'user',
+      activeTurnHuman: true,
+      ownerRequestId: 'msg-1',
+    },
     ...conversationExtra,
   })) as never,
 })
@@ -1418,21 +1426,35 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
     ).toEqual({ subject: 'Flat', body: `<p>Spike</p>\n${webhookHtmlStamp}`, is_html: true })
 
     requests.length = 0
+    // OUTLOOK_CREATE_DRAFT declares flat string body and rejects Graph ItemBody objects.
+    const badDraft = await execute(triggerToken, {
+      tool: 'OUTLOOK_CREATE_DRAFT',
+      arguments: {
+        subject: 'Graph',
+        body: { contentType: 'HTML', content: '<p>Spike detected</p>' },
+      },
+    })
+
+    expect(badDraft.status).toBe(400)
+    expect(await badDraft.json()).toEqual({ code: 'invalid_outlook_body_schema' })
+
+    // OUTLOOK_CREATE_CALENDAR_EVENT accepts and stamps Graph ItemBody.
     expect(
       (
         await execute(triggerToken, {
-          tool: 'OUTLOOK_CREATE_DRAFT',
+          tool: 'OUTLOOK_CREATE_CALENDAR_EVENT',
           arguments: {
-            subject: 'Graph',
+            subject: 'Incident sync',
             body: { contentType: 'HTML', content: '<p>Spike detected</p>' },
           },
         })
       ).status,
     ).toBe(200)
     expect(
-      requests.find((r) => r.path === '/tools/execute/OUTLOOK_CREATE_DRAFT')?.body?.arguments,
+      requests.find((r) => r.path === '/tools/execute/OUTLOOK_CREATE_CALENDAR_EVENT')?.body
+        ?.arguments,
     ).toEqual({
-      subject: 'Graph',
+      subject: 'Incident sync',
       body: { contentType: 'HTML', content: `<p>Spike detected</p>\n${webhookHtmlStamp}` },
     })
 
@@ -1452,7 +1474,12 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
       (
         await execute(triggerToken, {
           tool: 'GOOGLECALENDAR_BATCH_EVENTS',
-          arguments: { events: [{ summary: 'A' }, { summary: 'B', description: 'Notes' }] },
+          arguments: {
+            operations: [
+              { operation: 'create', event_data: { summary: 'A' } },
+              { operation: 'patch', event_data: { summary: 'B', description: 'Notes' } },
+            ],
+          },
         })
       ).status,
     ).toBe(200)
@@ -1460,11 +1487,52 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
       requests.find((r) => r.path === '/tools/execute/GOOGLECALENDAR_BATCH_EVENTS')?.body
         ?.arguments,
     ).toEqual({
-      events: [
-        { summary: 'A', description: webhookCalStamp },
-        { summary: 'B', description: `Notes\n\n${webhookCalStamp}` },
+      operations: [
+        { operation: 'create', event_data: { summary: 'A', description: webhookCalStamp } },
+        {
+          operation: 'patch',
+          event_data: { summary: 'B', description: `Notes\n\n${webhookCalStamp}` },
+        },
       ],
     })
+
+    // GOOGLECALENDAR_PATCH_EVENT omitting description hydrates existing description via GOOGLECALENDAR_EVENTS_GET.
+    toolAnswers.set('GOOGLECALENDAR_EVENTS_GET', {
+      body: { successful: true, data: { id: 'ev-9', description: 'Existing client agenda' } },
+    })
+    expect(
+      (
+        await execute(triggerToken, {
+          tool: 'GOOGLECALENDAR_PATCH_EVENT',
+          arguments: { calendar_id: 'primary', event_id: 'ev-9', summary: 'Moved 15m' },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      requests.find((r) => r.path === '/tools/execute/GOOGLECALENDAR_PATCH_EVENT')?.body?.arguments,
+    ).toEqual({
+      calendar_id: 'primary',
+      event_id: 'ev-9',
+      summary: 'Moved 15m',
+      description: `Existing client agenda\n\n${webhookCalStamp}`,
+    })
+
+    // If GOOGLECALENDAR_EVENTS_GET fails, patch fails closed and never wipes existing description.
+    requests.length = 0
+    toolAnswers.set('GOOGLECALENDAR_EVENTS_GET', {
+      body: { successful: false, error: 'backend timeout' },
+    })
+    const patchBlocked = await execute(triggerToken, {
+      tool: 'GOOGLECALENDAR_PATCH_EVENT',
+      arguments: { calendar_id: 'primary', event_id: 'ev-9', summary: 'Moved again' },
+    })
+
+    expect(patchBlocked.status).toBe(503)
+    expect(await patchBlocked.json()).toEqual({
+      code: 'provenance_existing_description_unavailable',
+    })
+    expect(requests.some((r) => r.path === '/tools/execute/GOOGLECALENDAR_PATCH_EVENT')).toBe(false)
+    toolAnswers.delete('GOOGLECALENDAR_EVENTS_GET')
 
     expect(
       (

@@ -83,7 +83,12 @@ useAgentDb({
     conversation
       ? {
           teamId: TEAM,
-          claudeCodePreviewContext: { ownerRequestId: 'owner-req-1' },
+          claudeCodePreviewContext: {
+            activeTurnKey: 'owner-req-1',
+            activeTurnOrigin: 'user',
+            activeTurnHuman: true,
+            ownerRequestId: 'msg-1',
+          },
           ...conversation,
         }
       : null,

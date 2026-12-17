@@ -32,7 +32,7 @@ test('reads the list the server sends, field for field', () => {
 
 test('a list in another shape reads as a server without the review', () => {
   const broken = [
-    { ...fixture.list, version: 2 },
+    { ...fixture.list, version: 3 },
     { ...fixture.list, enabled: 'yes' },
     { ...fixture.list, pending: [{ ...pending, kind: 'gmail.send.v2' }] },
     { ...fixture.list, pending: [{ ...pending, approvalId: '../other' }] },
@@ -60,6 +60,17 @@ test('a pending review keeps only the known fields', () => {
 
   assert.deepEqual(stamped, { ...pending, provenanceStamp: stamp })
   assert.equal(parseReviewState({ ...pending, provenanceStamp: 123 }), null)
+
+  // Version 2 review lists (carrying provenanceStamp) parse cleanly on updated Desktop; v3 is rejected.
+  const v2 = parseReviewList({
+    ...fixture.list,
+    version: 2,
+    pending: [{ ...pending, provenanceStamp: stamp }],
+  })
+
+  assert.equal(v2?.version, 2)
+  assert.equal(v2?.pending[0]?.provenanceStamp, stamp)
+  assert.equal(parseReviewList({ ...fixture.list, version: 3 }), null)
 })
 
 test('a decision is rebuilt with exactly its own keys', () => {

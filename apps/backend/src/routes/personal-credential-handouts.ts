@@ -28,6 +28,7 @@ import {
   provenanceHandoutMetadata,
   resolveProvenanceForClaims,
 } from '@/mexerica/connector-provenance'
+import { hydrateCalendarPatchArgs } from '@/mexerica/connector-provenance-calendar'
 import { directConnectorWriteRoutes } from '@/mexerica/direct-connector-write-routes'
 import { createGmailReviewProposalRoutes } from '@/mexerica/gmail-review-proposal-routes'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
@@ -194,20 +195,33 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   await enforcePersonalConnectionPolicy(claims, credential)
   await assertOlderRecordCurrent(credential)
 
-  const enforced =
-    classifyComposioToolProvenance(tool) === 'read_only'
-      ? { arguments: args, requireSchema: false, stampedFields: [] as readonly string[] }
-      : enforceComposioToolProvenanceWithFields(
-          tool,
-          args,
-          await resolveProvenanceForClaims(claims),
-        )
+  const cUserId = composioUserId(claims.tid, claims.own)
+  let enforced: {
+    arguments: Record<string, unknown>
+    requireSchema: boolean
+    stampedFields: readonly string[]
+  }
+
+  if (classifyComposioToolProvenance(tool) === 'read_only') {
+    enforced = { arguments: args, requireSchema: false, stampedFields: [] }
+  } else {
+    const provenance = await resolveProvenanceForClaims(claims)
+    const hydratedArgs = await hydrateCalendarPatchArgs({
+      tool,
+      args,
+      provenance,
+      connectedAccountId: credential.composioAccountId,
+      composioUserId: cUserId,
+    })
+
+    enforced = enforceComposioToolProvenanceWithFields(tool, hydratedArgs, provenance)
+  }
 
   const source: MailSource = { channel: 'personal', toolkit: provider, action: tool }
   const raw = await executeComposioTool({
     tool,
     connectedAccountId: credential.composioAccountId,
-    composioUserId: composioUserId(claims.tid, claims.own),
+    composioUserId: cUserId,
     arguments: enforced.arguments,
     requireSchema: enforced.requireSchema,
     requiredDeclaredFields: enforced.stampedFields,

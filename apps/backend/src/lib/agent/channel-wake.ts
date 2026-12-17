@@ -57,12 +57,12 @@ export async function steerRunningTurn(
   channel: Pick<AgentConversation, 'sessionId' | 'external'>,
   metadata: MessageMetadata,
 ) {
-  // Lazy so importing this does not pull in the runtime graph.
-  const [{ addRunChannels }, { activeRunForSession }, { steerConversationRuntime }] =
+  const [{ addRunChannels }, { activeRunForSession }, { steerConversationRuntime }, ownerTyped] =
     await Promise.all([
       import('@/lib/agent/run-store'),
       import('@/lib/agent/run-admission'),
       import('@/lib/claude-code-preview/session-execution-state'),
+      import('@/mexerica/owner-typed'),
     ])
   const active = await activeRunForSession(agent.userId, agent.sessionId).catch(() => null)
 
@@ -80,6 +80,7 @@ export async function steerRunningTurn(
   const current = await activeRunForSession(agent.userId, agent.sessionId).catch(() => null)
 
   if (current?.streamId !== active.streamId || current.actorUserId !== agent.userId) return false
+  await ownerTyped.insertedUnsigned(agent.sessionId)
   try {
     await steerConversationRuntime(
       agent,

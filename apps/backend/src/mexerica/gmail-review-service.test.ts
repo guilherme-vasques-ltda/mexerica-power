@@ -828,6 +828,16 @@ describe('Gmail review provenance preservation and request idempotency (MEP-900)
     expect(serialized).not.toContain('bot:session-1')
     expect(openContent(sealedDoc, testReviewSealer).provenanceStamp).toBe(stamp)
 
+    // Legacy v1 client without provenanceFooter capability cannot approve stamped proposals.
+    const refused = await svc.decide(
+      scope,
+      created.approvalId,
+      json({ revision: stored.revision, decision: 'allow' }),
+    )
+
+    expect(refused).toEqual({ status: 409, body: { code: 'client_upgrade_required' } })
+    expect(sends).toHaveLength(0)
+
     // Owner edits the message (without touching the immutable footer) — server appends it before send.
     const decided = await svc.decide(
       scope,
@@ -837,6 +847,7 @@ describe('Gmail review provenance preservation and request idempotency (MEP-900)
         decision: 'edit_allow',
         edit: { subject: 'Relatório final', body: 'Texto editado pelo dono' },
       }),
+      { supportsProvenanceFooter: true },
     )
 
     expect(decided).toEqual({
@@ -851,7 +862,7 @@ describe('Gmail review provenance preservation and request idempotency (MEP-900)
     expect(sentPayload.arguments.subject).toBe('Relatório final')
     expect(sentPayload.arguments.body).toBe(`Texto editado pelo dono\n\n${stamp}`)
 
-    // Plain allow also appends provenanceStamp on send.
+    // Plain allow also appends provenanceStamp on send when client supports the footer.
     const second = await svc.propose({
       origin,
       selection: null,
@@ -864,6 +875,7 @@ describe('Gmail review provenance preservation and request idempotency (MEP-900)
       scope,
       second.approvalId,
       json({ revision: storedSecond.revision, decision: 'allow' }),
+      { supportsProvenanceFooter: true },
     )
 
     expect(allowed).toEqual({

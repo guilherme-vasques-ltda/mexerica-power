@@ -37,6 +37,7 @@ let steer: Mock<(...args: any[]) => any>
 let add: Mock<(...args: any[]) => any>
 let read: Mock<(...args: any[]) => any>
 let mark: Mock<(...args: any[]) => any>
+let unsetOwner: Mock<(...args: any[]) => any>
 const spies: { mockRestore(): void }[] = []
 
 useRedis({ redisEnabled: () => redis })
@@ -49,6 +50,7 @@ beforeEach(() => {
   add = mock(async () => {})
   read = mock(async () => ({ messages: [{ index: 1, text: 'still waiting' }], upTo: 1 }))
   mark = mock(async () => {})
+  unsetOwner = mock(async () => ({ modifiedCount: 1 }))
   const active = async () => ({
     streamId: 'stream',
     actorUserId: 'owner',
@@ -62,7 +64,10 @@ beforeEach(() => {
     spyOn(store, 'knownRunChannels').mockImplementation(async () => known),
     spyOn(store, 'addRunChannels').mockImplementation(add),
     spyOn(ownerChat, 'ownerBotChat').mockResolvedValue('owner-dm'),
-    spyOn(shared, 'agentConversations').mockReturnValue({ findOne: async () => channel } as never),
+    spyOn(shared, 'agentConversations').mockReturnValue({
+      findOne: async () => channel,
+      updateOne: unsetOwner,
+    } as never),
     spyOn(channelsDb, 'readChannelMessages').mockImplementation(read),
     spyOn(cursor, 'markChannelRead').mockImplementation(mark),
     spyOn(newest, 'newestPost').mockResolvedValue(undefined),
@@ -94,6 +99,11 @@ test('same-channel steering stays live, including an owner DM', async () => {
   }
   expect(steer).toHaveBeenCalledTimes(2)
   expect(add).toHaveBeenCalledTimes(2)
+  // Channel steers revoke direct-owner provenance before delivering to the runtime (MEP-900).
+  expect(unsetOwner).toHaveBeenCalledWith(
+    { sessionId: 'bot' },
+    { $unset: { 'claudeCodePreviewContext.ownerRequestId': '' } },
+  )
 })
 
 test('a different channel queues, even if current DM verification has changed', async () => {

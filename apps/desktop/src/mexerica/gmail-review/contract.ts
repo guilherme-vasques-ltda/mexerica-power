@@ -24,7 +24,7 @@ export type ReviewStatus =
 export type ReviewReceipt = { approvalId: string; status: ReviewStatus; at: string; code: string }
 
 export type ReviewList = {
-  version: 1
+  version: 1 | 2
   enabled: boolean
   pending: PendingReview[]
   nextCursor: string | null
@@ -120,7 +120,13 @@ export function parseReceipt(value: unknown): ReviewReceipt | null {
 }
 
 export function parseReviewList(value: unknown): ReviewList | null {
-  if (!isRecord(value) || value.version !== 1 || typeof value.enabled !== 'boolean') return null
+  if (
+    !isRecord(value) ||
+    (value.version !== 1 && value.version !== 2) ||
+    typeof value.enabled !== 'boolean'
+  ) {
+    return null
+  }
   const { pending, receipts, nextCursor } = value
 
   if (!Array.isArray(pending) || !Array.isArray(receipts)) return null
@@ -131,7 +137,7 @@ export function parseReviewList(value: unknown): ReviewList | null {
   if (shown.includes(null) || done.includes(null)) return null
 
   return {
-    version: 1,
+    version: value.version,
     enabled: value.enabled,
     pending: shown as PendingReview[],
     nextCursor,

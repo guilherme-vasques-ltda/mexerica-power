@@ -2,11 +2,11 @@
 // Fail-closed Composio tool argument stamping and enforcement (MEP-900).
 import { AppError } from '@/lib/errors'
 
+import { stampCalendarArgs } from './connector-provenance-calendar'
 import {
   injectField,
   resolveArgsFormat,
   stampBodyOrGraph,
-  stampCalendarArgs,
   stampTextField,
 } from './connector-provenance-direct'
 import { appendProvenanceStamp, detectProvenanceFormat } from './connector-provenance-format'
@@ -56,12 +56,10 @@ function applyEmailProvenance(
 ) {
   const next = { ...target }
 
-  if (typeof next.text === 'string' && next.text.trim()) {
+  if (typeof next.text === 'string' && next.text.trim())
     next.text = appendProvenanceStamp(next.text, provenance, { format: 'text' })
-  }
-  if (typeof next.html === 'string' && next.html.trim()) {
+  if (typeof next.html === 'string' && next.html.trim())
     next.html = appendProvenanceStamp(next.html, provenance, { format: 'html' })
-  }
   if (typeof next.body === 'string' && next.body.trim()) {
     next.body = appendProvenanceStamp(next.body, provenance, {
       format: detectProvenanceFormat(next.isHtml, next.body),
@@ -92,9 +90,7 @@ export function applyProvenanceToExternalPayload<T extends ExternalPayloadTarget
       body: appendProvenanceStamp(target.body, provenance, { format: 'markdown' }),
     } as T
   }
-  if (target.kind === 'calendar_event') {
-    return applyCalendarProvenance(target, provenance) as T
-  }
+  if (target.kind === 'calendar_event') return applyCalendarProvenance(target, provenance) as T
 
   return applyEmailProvenance(target, provenance) as T
 }
@@ -150,20 +146,38 @@ function stampGmailArgs(
   )
 }
 
+function stampOutlookHtmlAndText(
+  args: Record<string, unknown>,
+  provenance: ResolvedProvenance,
+): StampOutcome | null {
+  const html = stampTextField(args, 'html_body', provenance, 'html')
+  const text = stampTextField(html?.args ?? args, 'text_body', provenance, 'text')
+
+  if (!html && !text) return null
+  const fields = [...(html ? ['html_body'] : []), ...(text ? ['text_body'] : [])]
+
+  return { args: text?.args ?? html?.args ?? args, stamped: true, stampedFields: fields }
+}
+
 function stampOutlookMessageArgs(
+  tool: string,
   args: Record<string, unknown>,
   isReply: boolean,
   provenance: ResolvedProvenance,
 ): StampOutcome {
-  const html = stampTextField(args, 'html_body', provenance, 'html')
-  const text = stampTextField(html?.args ?? args, 'text_body', provenance, 'text')
-
-  if (html || text) {
-    const fields = [...(html ? ['html_body'] : []), ...(text ? ['text_body'] : [])]
-
-    return { args: text?.args ?? html?.args ?? args, stamped: true, stampedFields: fields }
+  if (!isReply && args.body !== undefined && typeof args.body !== 'string') {
+    throw new AppError(
+      400,
+      'invalid_outlook_body_schema',
+      `${tool} requires body to be a string, not a Graph ItemBody object`,
+    )
   }
-  const body = stampBodyOrGraph(args, provenance)
+  const split = stampOutlookHtmlAndText(args, provenance)
+
+  if (split) return split
+  const body = isReply
+    ? stampBodyOrGraph(args, provenance)
+    : stampTextField(args, 'body', provenance)
 
   if (body) return body
   if (isReply) {
@@ -193,7 +207,7 @@ function stampOutlookArgs(
 
   if (!OUTLOOK_BODY_TOOLS.has(tool) && !isReply) return null
 
-  return stampOutlookMessageArgs(args, isReply, provenance)
+  return stampOutlookMessageArgs(tool, args, isReply, provenance)
 }
 
 function stampDriveOrTeamsArgs(
@@ -201,9 +215,8 @@ function stampDriveOrTeamsArgs(
   args: Record<string, unknown>,
   provenance: ResolvedProvenance,
 ): StampOutcome | null {
-  if (DRIVE_COMMENT_TOOLS.has(tool) || tool === 'ONE_DRIVE_ONEDRIVE_CREATE_TEXT_FILE') {
+  if (DRIVE_COMMENT_TOOLS.has(tool) || tool === 'ONE_DRIVE_ONEDRIVE_CREATE_TEXT_FILE')
     return stampTextField(args, 'content', provenance, 'text') ?? { args, stamped: false }
-  }
   if (DRIVE_FILE_WRITE_TOOLS.has(tool)) {
     return (
       firstStamped(args, ['text_content', 'content', 'description'], provenance, 'text') ??
@@ -229,16 +242,12 @@ function stampDriveOrTeamsArgs(
   return null
 }
 
-function runComposioAdapter(
-  tool: string,
-  args: Record<string, unknown>,
-  provenance: ResolvedProvenance,
-): StampOutcome | null {
+function runComposioAdapter(tool: string, args: Record<string, unknown>, p: ResolvedProvenance) {
   return (
-    stampGmailArgs(tool, args, provenance) ??
-    stampOutlookArgs(tool, args, provenance) ??
-    stampCalendarArgs(tool, args, provenance) ??
-    stampDriveOrTeamsArgs(tool, args, provenance)
+    stampGmailArgs(tool, args, p) ??
+    stampOutlookArgs(tool, args, p) ??
+    stampCalendarArgs(tool, args, p) ??
+    stampDriveOrTeamsArgs(tool, args, p)
   )
 }
 
@@ -267,17 +276,14 @@ export function enforceComposioToolProvenanceWithFields(
 ): EnforcedComposioProvenance {
   const action = classifyComposioToolProvenance(tool)
 
-  if (provenance.kind === 'owner_direct' || action === 'read_only') {
+  if (provenance.kind === 'owner_direct' || action === 'read_only')
     return { arguments: args, requireSchema: false, stampedFields: [] }
-  }
-  if (action === 'block_non_direct') {
+  if (action === 'block_non_direct')
     throw blockedError(`${tool} cannot run in a non-direct turn without deterministic provenance`)
-  }
   const outcome = runComposioAdapter(tool, args, provenance)
 
-  if (!outcome || (!outcome.stamped && !outcome.deferValidation)) {
+  if (!outcome || (!outcome.stamped && !outcome.deferValidation))
     throw blockedError(`${tool} requires a stampable text field in a non-direct turn`)
-  }
 
   return {
     arguments: outcome.args,

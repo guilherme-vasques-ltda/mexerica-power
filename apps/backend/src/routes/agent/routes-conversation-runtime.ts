@@ -102,7 +102,9 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
   const claimed = reserved?.message ?? null
 
   // Mexerica: only text proven to come from the owner's signed-in app keeps the stamp (owner-typed.ts).
-  if (!keepsOwnerRequest(c, claimed)) await insertedUnsigned(sessionId)
+  if (userId !== conversation.userId || !keepsOwnerRequest(c, claimed)) {
+    await insertedUnsigned(sessionId)
+  }
   const messageId = reserved?.messageId ?? steeringMessageId(groupId)
   const acceptedAt = new Date()
   const sent = await steerConversationRuntime(

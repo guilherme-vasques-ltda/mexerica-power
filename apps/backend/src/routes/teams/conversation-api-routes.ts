@@ -70,6 +70,9 @@ const CANONICAL_ROUTES: { method: string; path: RegExp }[] = [
   { method: 'DELETE', path: /^\/slack\/mappings\/[^/]+\/[^/]+(?:\/bots\/[^/]+)?$/u },
   { method: 'GET', path: /^\/members(?:\/[^/]+)?$/u },
   { method: 'GET', path: /^\/personal-credentials\/[^/]+\/token$/u },
+  { method: 'POST', path: /^\/personal-credentials\/gmail\/send$/u },
+  { method: 'POST', path: /^\/personal-credentials\/linear\/graphql$/u },
+  { method: 'POST', path: /^\/personal-credentials\/github\/write$/u },
   { method: 'POST', path: /^\/composio\/execute$/u },
   // A Gmail message proposed for the owner's review (MEP-805); it sends nothing.
   { method: 'POST', path: /^\/composio\/gmail-reviews$/u },

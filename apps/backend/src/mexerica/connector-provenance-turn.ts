@@ -146,12 +146,11 @@ function isTriggerTurn(
   )
 }
 
-/** Returns the live `ownerRequestId` bound to this turn when typed directly by the signed-in owner. */
-export function resolveTurnOwnerRequestId(
+function hasDirectOwnerMessage(
   args: TurnProvenanceArgs,
   inputs: readonly UIMessage[],
   carried: readonly PendingUserMessage[],
-): string | undefined {
+): boolean {
   if (
     args.signedIn !== true ||
     args.humanTurn !== true ||
@@ -160,11 +159,23 @@ export function resolveTurnOwnerRequestId(
     (args.actorUserId ?? args.userId) !== args.userId ||
     carried.length > 0
   ) {
-    return undefined
+    return false
   }
   const last = inputs.at(-1)
 
-  return last?.role === 'user' && last.id ? last.id : undefined
+  return Boolean(last?.role === 'user' && last.id)
+}
+
+/** Returns the server-generated active execution ID bound to a direct signed-in owner turn. */
+export function resolveTurnOwnerRequestId(
+  args: TurnProvenanceArgs,
+  inputs: readonly UIMessage[],
+  carried: readonly PendingUserMessage[],
+  requestId: string,
+): string | undefined {
+  const trimmedReq = requestId.trim()
+
+  return trimmedReq && hasDirectOwnerMessage(args, inputs, carried) ? trimmedReq : undefined
 }
 
 function isDirectOwnerTurn(
@@ -174,7 +185,7 @@ function isDirectOwnerTurn(
   carried: readonly PendingUserMessage[],
 ): boolean {
   if (!conversation || conversation.archivedAt || conversation.userId !== args.userId) return false
-  if (!resolveTurnOwnerRequestId(args, inputs, carried)) return false
+  if (!hasDirectOwnerMessage(args, inputs, carried)) return false
   if (originFromSource(conversation.metadata?.source) !== null) return false
 
   return personsOwnTurn(

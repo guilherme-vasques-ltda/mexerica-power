@@ -178,13 +178,22 @@ async function closeLateClaim(
   }
 }
 
+export type DecideOptions = {
+  /** Client declared support for rendering an immutable provenance footer (MEP-900). */
+  supportsProvenanceFooter?: boolean
+}
+
 async function approve(
   deps: ReviewDeps,
   scope: ReviewScope,
   review: GmailReview,
   decision: Exclude<ReviewDecision, { decision: 'reject' }>,
+  options?: DecideOptions,
 ): Promise<DecisionResult> {
   if (!review.content) return conflict('already_decided', { status: review.status })
+  if (review.provenanceStamp && !options?.supportsProvenanceFooter) {
+    return conflict('client_upgrade_required')
+  }
   const applied = applyDecision(review.content, decision)
 
   if (!applied.ok) {
@@ -252,6 +261,7 @@ export async function decideReview(
   scope: ReviewScope,
   approvalId: string,
   raw: Uint8Array,
+  options?: DecideOptions,
 ): Promise<DecisionResult> {
   const read = readDecision(raw)
 
@@ -267,7 +277,7 @@ export async function decideReview(
     return lostDecision(review, decision.revision, now)
   }
   if (review.revision !== decision.revision) return conflict('revision_mismatch')
-  if (decision.decision !== 'reject') return approve(deps, scope, review, decision)
+  if (decision.decision !== 'reject') return approve(deps, scope, review, decision, options)
   let prior: GmailReview | null
 
   try {

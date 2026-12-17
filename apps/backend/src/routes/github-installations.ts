@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -22,6 +23,7 @@ import { getNuphosUserById } from '@/lib/identity'
 import { parseObjectId } from '@/lib/objectid'
 import { personalCredentialSubjectFor, personalGithubToken } from '@/lib/personal-credentials'
 import { zv } from '@/lib/validate'
+import { requireDirectConversationTokenHandout } from '@/mexerica/direct-connector-write-helpers'
 import {
   disconnectBinding,
   requireCanDisconnect,
@@ -195,6 +197,7 @@ installationScoped.get('/repositories', async (c) => {
 })
 
 installationScoped.get('/token', requireTeamRole('ADMINISTRATOR', 'EDITOR'), async (c) => {
+  await requireDirectConversationTokenHandout('GitHub', c.req.header('Authorization'))
   const installationId = c.get('githubInstallationId')
 
   try {

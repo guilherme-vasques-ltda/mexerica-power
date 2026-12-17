@@ -1,26 +1,81 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Pure request validation and payload helpers for direct server-side write proxies (MEP-900).
+// Request validation, strict MIME parsing and route helpers for direct write proxies (MEP-900).
+import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
 
-import { stampLinearMutationVariables } from './connector-provenance'
+import { resolveProvenanceForClaims } from './connector-provenance'
+import { validateAndStampLinearGraphql } from './linear-graphql-provenance'
 
 import type { ResolvedProvenance } from './connector-provenance'
 
-const STAMPABLE_LINEAR_MUTATIONS = new Set([
-  'commentCreate',
-  'commentUpdate',
-  'issueCreate',
-  'issueUpdate',
-  'documentCreate',
-  'documentUpdate',
-])
-const LINEAR_MUTATION_HEAD = /\bmutation\b/gu
-const FIELD_IDENT = /^([A-Za-z_]\w*)(?:\s*:\s*([A-Za-z_]\w*))?/u
 const cleanHeader = (v: string) => v.replace(/[\r\n]+/gu, ' ').trim()
-
+const HEADER_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/u
 const SAFE_TRANSFER_ENCODING = /^(?:7bit|8bit|binary)$/iu
-const INLINE_TEXT_LITERAL = /\b(?:body|description)\s*:\s*"/u
 
+function unfoldMimeHeaders(headerBlock: string): string[] {
+  const unfolded: string[] = []
+
+  for (const line of headerBlock.split(/\r\n|\n/u)) {
+    if (line.includes('\r')) {
+      throw new AppError(422, 'invalid_mime_message', 'rawMime contains a bare CR in headers')
+    }
+    if (/^[ \t]/u.test(line)) {
+      const prev = unfolded.at(-1)
+
+      if (prev === undefined) {
+        throw new AppError(422, 'invalid_mime_message', 'rawMime starts with a folded header line')
+      }
+      unfolded[unfolded.length - 1] = `${prev} ${line.trim()}`
+    } else {
+      unfolded.push(line)
+    }
+  }
+
+  return unfolded
+}
+
+function validateMimeHeader(header: string, seenSingle: Map<string, number>): void {
+  const colon = header.indexOf(':')
+
+  if (colon <= 0) throw new AppError(422, 'invalid_mime_message', 'Malformed MIME header line')
+  const name = header.slice(0, colon).trim().toLowerCase()
+  const value = header.slice(colon + 1).trim()
+
+  if (!HEADER_NAME.test(name)) {
+    throw new AppError(422, 'invalid_mime_message', `Invalid MIME header name: ${name}`)
+  }
+  if (name === 'content-encoding') {
+    throw new AppError(422, 'unsupported_mime_encoding', 'Content-Encoding is not allowed')
+  }
+  if (name === 'content-type' || name === 'content-transfer-encoding') {
+    const count = (seenSingle.get(name) ?? 0) + 1
+
+    if (count > 1) {
+      throw new AppError(422, 'duplicate_mime_header', `Duplicate ${name} header is not allowed`)
+    }
+    seenSingle.set(name, count)
+  }
+  if (name === 'content-type') {
+    const mediaType = value.split(';', 1)[0]?.trim().toLowerCase() ?? ''
+
+    if (mediaType !== 'text/plain' && mediaType !== 'text/html') {
+      throw new AppError(
+        422,
+        'unsupported_mime_type',
+        'Non-direct rawMime supports text/plain or text/html only; pass structured to/subject/body instead',
+      )
+    }
+  }
+  if (name === 'content-transfer-encoding' && !SAFE_TRANSFER_ENCODING.test(value)) {
+    throw new AppError(
+      422,
+      'unsupported_mime_encoding',
+      'Non-direct rawMime does not allow encoded transfer bodies; pass 7bit/8bit text or structured body',
+    )
+  }
+}
+
+/** Parses all RFC 5322 headers line-by-line (including folded headers) and rejects unsafe MIME. */
 export function assertStampableGmailMime(rawMime: string): void {
   const crlf = rawMime.indexOf('\r\n\r\n')
   const lf = rawMime.indexOf('\n\n')
@@ -29,26 +84,10 @@ export function assertStampableGmailMime(rawMime: string): void {
   if (split < 0) {
     throw new AppError(422, 'invalid_mime_message', 'rawMime must include a header/body separator')
   }
-  const headers = rawMime.slice(0, split)
-  const ctMatch = /^content-type:\s*([^;\r\n]+)/imu.exec(headers)
-  const contentType = ctMatch?.[1]?.trim().toLowerCase()
+  const seenSingle = new Map<string, number>()
 
-  if (contentType && contentType !== 'text/plain' && contentType !== 'text/html') {
-    throw new AppError(
-      422,
-      'unsupported_mime_type',
-      'Non-direct rawMime supports text/plain or text/html only; pass structured to/subject/body instead',
-    )
-  }
-  const cteMatch = /^content-transfer-encoding:\s*([^\r\n]+)/imu.exec(headers)
-  const encoding = cteMatch?.[1]?.trim()
-
-  if (encoding && !SAFE_TRANSFER_ENCODING.test(encoding)) {
-    throw new AppError(
-      422,
-      'unsupported_mime_encoding',
-      'Non-direct rawMime does not allow encoded transfer bodies; pass 7bit/8bit text or structured body',
-    )
+  for (const header of unfoldMimeHeaders(rawMime.slice(0, split))) {
+    validateMimeHeader(header, seenSingle)
   }
 }
 
@@ -75,92 +114,34 @@ export function buildRawGmailMime(input: {
   ].join('\r\n')
 }
 
-function scanMutationBlock(cleaned: string, braceStart: number): string[] {
-  const fields: string[] = []
-  let depth = 0
-  let paren = 0
+export const validateLinearMutation = validateAndStampLinearGraphql
 
-  for (let i = braceStart; i < cleaned.length; i += 1) {
-    const ch = cleaned[i]
+export async function resolveConversationHeaderProvenance(
+  authorization: string | undefined,
+): Promise<ResolvedProvenance | null> {
+  const token = authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : null
 
-    if (ch === '{') depth += 1
-    else if (ch === '}') {
-      depth -= 1
-      if (depth === 0) break
-    } else if (ch === '(') paren += 1
-    else if (ch === ')') paren = Math.max(0, paren - 1)
-    else if (depth === 1 && paren === 0) {
-      const m = FIELD_IDENT.exec(cleaned.slice(i))
+  if (!token) return null
+  const claims = verifyPreviewMcpToken(token)
 
-      if (m) {
-        fields.push(m[2] ?? m[1] ?? '')
-        i += m[0].length - 1
-      }
-    }
-  }
+  if (!claims) return null
 
-  return fields.filter(Boolean)
+  return resolveProvenanceForClaims(claims)
 }
 
-export function extractMutationRootFields(doc: string): string[] {
-  const fields: string[] = []
-  const cleaned = doc.replace(/#[^\n]*/gu, '').replace(/"(?:\\.|[^"\\])*"/gu, '""')
+export async function requireDirectConversationTokenHandout(
+  providerName: string,
+  authorization: string | undefined,
+): Promise<void> {
+  const provenance = await resolveConversationHeaderProvenance(authorization)
 
-  for (const match of cleaned.matchAll(LINEAR_MUTATION_HEAD)) {
-    const braceStart = cleaned.indexOf('{', match.index)
-
-    if (braceStart < 0) return []
-    fields.push(...scanMutationBlock(cleaned, braceStart))
-  }
-
-  return fields
-}
-
-const hasNonEmptyText = (v: unknown) => typeof v === 'string' && v.trim().length > 0
-
-function hasBoundLinearText(strippedQuery: string, variables: Record<string, unknown>): boolean {
-  if (hasNonEmptyText(variables.body) && /\$body\b/u.test(strippedQuery)) return true
-  if (hasNonEmptyText(variables.description) && /\$description\b/u.test(strippedQuery)) return true
-  const nested = variables.input
-
-  if (typeof nested === 'object' && nested !== null && !Array.isArray(nested)) {
-    const rec = nested as Record<string, unknown>
-
-    return (
-      (hasNonEmptyText(rec.body) || hasNonEmptyText(rec.description)) &&
-      /\$input\b/u.test(strippedQuery)
-    )
-  }
-
-  return false
-}
-
-export function validateLinearMutation(
-  query: string,
-  variables: Record<string, unknown>,
-  provenance: ResolvedProvenance,
-): Record<string, unknown> {
-  const stripped = query.replace(/#[^\n]*/gu, '')
-
-  if (provenance.kind === 'owner_direct' || !/\bmutation\b/u.test(stripped)) return variables
-  const rootFields = extractMutationRootFields(stripped)
-
-  if (rootFields.length === 0 || !rootFields.every((f) => STAMPABLE_LINEAR_MUTATIONS.has(f))) {
+  if (provenance && provenance.kind !== 'owner_direct') {
     throw new AppError(
       403,
       'provenance_stamp_required',
-      'Only stampable Linear issue/comment/document mutations can run in a non-direct turn',
+      `Direct ${providerName} bearer tokens with write scope are not handed out in automated or third-party turns; use the server-side write endpoint so provenance is stamped on the server.`,
     )
   }
-  if (INLINE_TEXT_LITERAL.test(stripped) || !hasBoundLinearText(stripped, variables)) {
-    throw new AppError(
-      403,
-      'provenance_stamp_required',
-      'Linear mutations in a non-direct turn must pass body or description via bound variables for server provenance stamping',
-    )
-  }
-
-  return stampLinearMutationVariables(variables, provenance)
 }
 
 export function githubWriteUrl(input: {

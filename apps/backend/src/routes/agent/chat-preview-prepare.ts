@@ -384,7 +384,7 @@ export async function preparePreviewTurn(
     accessOptions: {
       humanTurn: args.humanTurn,
       turnProvenance: resolveTurnProvenanceToken(args, conversation, inputs, carried),
-      ownerRequestId: resolveTurnOwnerRequestId(args, inputs, carried),
+      ownerRequestId: resolveTurnOwnerRequestId(args, inputs, carried, requestId),
       ...(coordinationOnly ? { coordinationOnly } : {}),
       ...(args.endpoint.provider === 'mexerica-engine'
         ? {

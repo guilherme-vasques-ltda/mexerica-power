@@ -602,7 +602,12 @@ useAgentDb({
     return found
       ? {
           teamId: TEAM,
-          claudeCodePreviewContext: { ownerRequestId: 'owner-req-1' },
+          claudeCodePreviewContext: {
+            activeTurnKey: 'owner-req-1',
+            activeTurnOrigin: 'user',
+            activeTurnHuman: true,
+            ownerRequestId: 'msg-1',
+          },
           ...found,
         }
       : null
@@ -1022,7 +1027,12 @@ describe('GitHub and Linear handout without a team binding', () => {
     conversation = {
       userId: 'owner',
       teamId: TEAM,
-      claudeCodePreviewContext: { ownerRequestId: 'owner-req-1' },
+      claudeCodePreviewContext: {
+        activeTurnKey: 'owner-req-1',
+        activeTurnOrigin: 'user',
+        activeTurnHuman: true,
+        ownerRequestId: 'msg-1',
+      },
       credentialAccess: { personalCredentialIds: ['github', 'linear'] },
     }
     const directToken = await mintPreviewMcpToken({

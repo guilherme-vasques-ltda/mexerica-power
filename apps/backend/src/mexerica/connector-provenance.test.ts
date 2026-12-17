@@ -31,13 +31,14 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
       humanTurn: true,
       expectedTeamId: 'team-1',
       tokenProvenance: 'owner_direct',
-      ownerRequestId: 'msg-1',
+      ownerRequestId: 'turn-exec-1',
       conversation: {
         sessionId: 'conv-1',
         userId: 'owner-1',
         teamId: 'team-1',
         metadata: { source: 'app' },
         claudeCodePreviewContext: {
+          activeTurnKey: 'turn-exec-1',
           activeTurnOrigin: 'user',
           activeTurnHuman: true,
           ownerRequestId: 'msg-1',
@@ -57,48 +58,84 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
     })
   })
 
-  test('fails closed to automation when prv/ownerRequestId is missing, invalidated by steer, or conversation read fails', () => {
+  test('fails closed to automation when prv/active turn proof is missing, invalidated by steer or turn end, or conversation read fails', () => {
     const activeConv = {
       sessionId: 'conv-1',
       userId: 'owner-1',
       teamId: 'team-1',
       metadata: { source: 'app' },
-      claudeCodePreviewContext: { ownerRequestId: 'msg-1' },
+      claudeCodePreviewContext: {
+        activeTurnKey: 'turn-exec-1',
+        activeTurnOrigin: 'user' as const,
+        activeTurnHuman: true as const,
+        ownerRequestId: 'msg-1',
+      },
     }
     const cases = [
       // Missing prv claim fails closed even if conversation looks direct.
-      { tokenProvenance: null, ownerRequestId: 'msg-1', conversation: activeConv },
-      // Missing ownerRequestId in JWT fails closed.
+      { tokenProvenance: null, ownerRequestId: 'turn-exec-1', conversation: activeConv },
+      // Missing req execution ID in JWT fails closed.
       { tokenProvenance: 'owner_direct' as const, ownerRequestId: null, conversation: activeConv },
-      // Unsigned steer clears ownerRequestId on conversation -> pre-steer JWT fails closed!
+      // After turn end (clearConversationPreviewTurn unsets activeTurnKey/ownerRequestId), pre-end JWT fails closed!
       {
         tokenProvenance: 'owner_direct' as const,
-        ownerRequestId: 'msg-1',
+        ownerRequestId: 'turn-exec-1',
         conversation: { ...activeConv, claudeCodePreviewContext: {} },
+      },
+      // Stale ownerRequestId left without activeTurnKey fails closed!
+      {
+        tokenProvenance: 'owner_direct' as const,
+        ownerRequestId: 'turn-exec-1',
+        conversation: { ...activeConv, claudeCodePreviewContext: { ownerRequestId: 'msg-1' } },
+      },
+      // Unsigned/channel steer clears ownerRequestId while turn is still active -> pre-steer JWT fails closed!
+      {
+        tokenProvenance: 'owner_direct' as const,
+        ownerRequestId: 'turn-exec-1',
+        conversation: {
+          ...activeConv,
+          claudeCodePreviewContext: {
+            activeTurnKey: 'turn-exec-1',
+            activeTurnOrigin: 'user' as const,
+            activeTurnHuman: true as const,
+          },
+        },
+      },
+      // Next turn rotates activeTurnKey -> old turn JWT fails closed!
+      {
+        tokenProvenance: 'owner_direct' as const,
+        ownerRequestId: 'turn-exec-1',
+        conversation: {
+          ...activeConv,
+          claudeCodePreviewContext: {
+            ...activeConv.claudeCodePreviewContext,
+            activeTurnKey: 'turn-exec-2',
+          },
+        },
       },
       {
         tokenProvenance: 'owner_direct' as const,
-        ownerRequestId: 'msg-1',
+        ownerRequestId: 'turn-exec-1',
         conversation: null,
       },
       {
         tokenProvenance: 'owner_direct' as const,
-        ownerRequestId: 'msg-1',
+        ownerRequestId: 'turn-exec-1',
         conversation: { ...activeConv, userId: 'other' },
       },
       {
         tokenProvenance: 'owner_direct' as const,
-        ownerRequestId: 'msg-1',
+        ownerRequestId: 'turn-exec-1',
         conversation: { ...activeConv, teamId: 'wrong-team' },
       },
       {
         tokenProvenance: 'owner_direct' as const,
-        ownerRequestId: 'msg-1',
+        ownerRequestId: 'turn-exec-1',
         conversation: { ...activeConv, archivedAt: new Date() },
       },
       {
         tokenProvenance: 'owner_direct' as const,
-        ownerRequestId: 'msg-1',
+        ownerRequestId: 'turn-exec-1',
         conversation: { ...activeConv, metadata: { source: 'unknown-bridge' } },
       },
     ]
@@ -300,13 +337,17 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
 
     expect(appendProvenanceStamp(htmlOnce, thirdParty, { format: 'html' })).toBe(htmlOnce)
 
-    // Unclosed HTML comments or open hiding containers (including nested tags) MUST be rejected,
-    // never appended inside an invisible context.
+    // Unclosed HTML comments, HTML5 non-void self-closing hiding tags, and commented-out closers MUST be rejected.
     const realStamp = formatProvenanceStamp(thirdParty, 'html')!
 
     for (const unsafeHtml of [
       `<p>Hi</p><!--\n${realStamp}`,
       `<p>Hi</p><div style="display:none">\n${realStamp}`,
+      `<p>Hi</p><div style="display:none" /><p>Visible?</p>`,
+      `<p>Hi</p><style />`,
+      `<p>Hi</p><script />`,
+      `<p>Hi</p><span hidden />`,
+      `<p>Hi</p><div style="display:none"><!-- </div> --><p>Still hidden</p>`,
       `<p>Hi</p><div style="display:none"><div>inner</div>`,
       `<p>Hi</p><style>.x{display:none}`,
     ]) {
@@ -315,8 +356,8 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       )
     }
 
-    // Properly closed hiding container before visible body succeeds and appends visibly.
-    const closedHidden = '<div style="display:none">preheader</div><p>Hello</p>'
+    // Properly closed hiding container and HTML5 void tags before visible body succeed and append visibly.
+    const closedHidden = '<div style="display:none">preheader</div><br /><p>Hello</p>'
 
     expect(appendProvenanceStamp(closedHidden, thirdParty, { format: 'html' })).toBe(
       `${closedHidden}\n${realStamp}`,
@@ -437,16 +478,27 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
       body: plainStamp,
     })
 
-    // Calendar PATCH (even without description), QUICK_ADD & BATCH_EVENTS
+    // Calendar PATCH with explicit description preserves it; omitting description fails closed (must be hydrated first).
     const calStamp = formatProvenanceStamp(auto, 'calendar') ?? ''
 
     expect(
       enforceComposioToolProvenance(
         'GOOGLECALENDAR_PATCH_EVENT',
+        { event_id: 'e1', summary: 'Moved', description: 'Original agenda' },
+        auto,
+      ),
+    ).toEqual({
+      event_id: 'e1',
+      summary: 'Moved',
+      description: `Original agenda\n\n${calStamp}`,
+    })
+    expect(() =>
+      enforceComposioToolProvenance(
+        'GOOGLECALENDAR_PATCH_EVENT',
         { event_id: 'e1', summary: 'Moved' },
         auto,
       ),
-    ).toEqual({ event_id: 'e1', summary: 'Moved', description: calStamp })
+    ).toThrow(AppError)
 
     expect(
       enforceComposioToolProvenance(
@@ -456,20 +508,29 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
       ),
     ).toEqual({ text: `Sync tomorrow 10am\n\n${plainStamp}` })
 
+    // GOOGLECALENDAR_BATCH_EVENTS uses real Composio schema field `operations`.
     expect(
       enforceComposioToolProvenance(
         'GOOGLECALENDAR_BATCH_EVENTS',
-        { events: [{ summary: 'A' }, { summary: 'B', description: 'Notes' }] },
+        {
+          operations: [
+            { operation: 'create', event_data: { summary: 'A' } },
+            { operation: 'patch', event_data: { summary: 'B', description: 'Notes' } },
+          ],
+        },
         auto,
       ),
     ).toEqual({
-      events: [
-        { summary: 'A', description: calStamp },
-        { summary: 'B', description: `Notes\n\n${calStamp}` },
+      operations: [
+        { operation: 'create', event_data: { summary: 'A', description: calStamp } },
+        {
+          operation: 'patch',
+          event_data: { summary: 'B', description: `Notes\n\n${calStamp}` },
+        },
       ],
     })
 
-    // Outlook Mail flat schema { body: string, is_html: boolean }
+    // Outlook Mail flat schema { body: string, is_html: boolean } rejects Graph ItemBody objects.
     expect(
       stampComposioToolArguments(
         'OUTLOOK_CREATE_DRAFT',
@@ -477,8 +538,15 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
         auto,
       ),
     ).toEqual({ subject: 'Flat', body: `<p>Hi</p>\n${htmlStamp}`, is_html: true })
+    expect(() =>
+      enforceComposioToolProvenance(
+        'OUTLOOK_CREATE_DRAFT',
+        { subject: 'Wrong shape', body: { contentType: 'HTML', content: '<p>Hi</p>' } },
+        auto,
+      ),
+    ).toThrow(AppError)
 
-    // Outlook Calendar create/update without body injects Graph ItemBody object { contentType, content }
+    // Outlook Calendar create/update uses Graph ItemBody object { contentType, content } and rejects raw string body.
     expect(
       enforceComposioToolProvenance(
         'OUTLOOK_CREATE_CALENDAR_EVENT',
@@ -490,6 +558,13 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
       start: { dateTime: '2026-12-20T10:00:00Z' },
       body: { contentType: 'Text', content: plainStamp },
     })
+    expect(() =>
+      enforceComposioToolProvenance(
+        'OUTLOOK_CREATE_CALENDAR_EVENT',
+        { subject: 'Bad string body', body: 'not-an-item-body' },
+        auto,
+      ),
+    ).toThrow(AppError)
 
     expect(
       enforceComposioToolProvenance(
@@ -529,10 +604,20 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
       ['OUTLOOK_DELETE_EVENT', { event_id: 'e2' }],
       ['ONE_DRIVE_ONEDRIVE_UPLOAD_FILE', { file: 'bin' }],
       ['GMAIL_UNCLASSIFIED_WRITE', { foo: 'bar' }],
-      ['GOOGLECALENDAR_BATCH_EVENTS', { events: [] }],
+      ['GOOGLECALENDAR_BATCH_EVENTS', { operations: [] }],
+      ['GOOGLECALENDAR_BATCH_EVENTS', { events: [{ summary: 'Wrong key' }] }],
       [
         'GOOGLECALENDAR_BATCH_EVENTS',
-        { events: [{ summary: 'OK' }, { method: 'DELETE', eventId: 'e1' }] },
+        {
+          operations: [
+            { operation: 'create', event_data: { summary: 'OK' } },
+            { operation: 'delete', event_id: 'e1' },
+          ],
+        },
+      ],
+      [
+        'GOOGLECALENDAR_BATCH_EVENTS',
+        { operations: [{ operation: 'patch', event_data: { summary: 'No description' } }] },
       ],
     ] as const) {
       expect(() => enforceComposioToolProvenance(tool, { ...args }, auto)).toThrow(AppError)

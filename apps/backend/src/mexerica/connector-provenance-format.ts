@@ -40,34 +40,17 @@ const LINE_BREAK_OR_TAB = /[\r\n\t\u2028\u2029]+/gu
 const BIDI_OR_INVISIBLE = /[\p{Bidi_Control}\u200B-\u200D\uFEFF]/gu
 const HTML_CLOSING_TAIL = /<\/body>\s*(?:<\/html>\s*)?$|<\/html>\s*$/iu
 const HTML_TAG_PATTERN = /<(!doctype|[a-z][a-z0-9]*)\b[^>]*>/giu
-const HTML_TAG_NAMES = new Set([
-  '!doctype',
-  'html',
-  'head',
-  'body',
-  'p',
-  'div',
-  'br',
-  'span',
-  'table',
-  'tr',
-  'td',
-  'ul',
-  'ol',
-  'li',
-  'h1',
-  'h2',
-  'h3',
-  'h4',
-  'h5',
-  'h6',
-  'a',
-  'strong',
-  'em',
-  'b',
-  'i',
-])
+const HTML_TAG_NAMES = new Set(
+  '!doctype html head body p div br span table tr td ul ol li h1 h2 h3 h4 h5 h6 a strong em b i'.split(
+    ' ',
+  ),
+)
 const HIDING_BLOCK_TAGS = new Set(['style', 'script', 'template', 'noscript'])
+const RAW_TEXT_BLOCK_TAGS = new Set(['style', 'script'])
+const HTML5_VOID_ELEMENTS = new Set(
+  'area base br col embed hr img input link meta param source track wbr'.split(' '),
+)
+const CLOSED_HTML_COMMENT = /<!--[\s\S]*?-->/gu
 const ANY_HTML_TAG = /<(\/?)([a-z][a-z0-9]*)\b([^>]*)>/giu
 const HIDDEN_ATTR = /\bhidden\b/iu
 const HIDDEN_DISPLAY = /display\s*:\s*none/iu
@@ -168,41 +151,66 @@ function isHidingOpenTag(tagName: string, attrs: string): boolean {
   return HIDING_BLOCK_TAGS.has(tagName) || HIDDEN_ATTR.test(attrs) || hasHiddenStyle(attrs)
 }
 
+type HtmlScanState = {
+  hiddenStack: string[]
+  nestedDepth: Map<string, number>
+  activeRawTextTag: string | null
+}
+
+function closeHtmlTag(state: HtmlScanState, tagName: string): void {
+  const depth = state.nestedDepth.get(tagName) ?? 0
+
+  if (depth > 0) {
+    state.nestedDepth.set(tagName, depth - 1)
+
+    return
+  }
+  const idx = state.hiddenStack.lastIndexOf(tagName)
+
+  if (idx >= 0) state.hiddenStack.splice(idx, 1)
+}
+
+function stepHtmlTag(state: HtmlScanState, isClose: boolean, tagName: string, attrs: string): void {
+  if (state.activeRawTextTag) {
+    if (isClose && tagName === state.activeRawTextTag) {
+      closeHtmlTag(state, tagName)
+      state.activeRawTextTag = null
+    }
+
+    return
+  }
+  if (isClose) {
+    closeHtmlTag(state, tagName)
+
+    return
+  }
+  // HTML5 only treats void elements as self-closing; `<div style="display:none" />` stays open.
+  if (HTML5_VOID_ELEMENTS.has(tagName)) return
+  if (isHidingOpenTag(tagName, attrs)) {
+    state.hiddenStack.push(tagName)
+    if (RAW_TEXT_BLOCK_TAGS.has(tagName)) state.activeRawTextTag = tagName
+  } else if (state.hiddenStack.includes(tagName)) {
+    state.nestedDepth.set(tagName, (state.nestedDepth.get(tagName) ?? 0) + 1)
+  }
+}
+
 function hasUnclosedHtmlHidingContext(html: string): boolean {
-  const lastCommentOpen = html.lastIndexOf('<!--')
-  const lastCommentClose = html.lastIndexOf('-->')
+  const withoutClosedComments = html.replace(CLOSED_HTML_COMMENT, '')
 
-  if (lastCommentOpen > lastCommentClose) return true
-  const hiddenStack: string[] = []
-  const nestedDepth = new Map<string, number>()
-
-  for (const match of html.matchAll(ANY_HTML_TAG)) {
-    const isClose = match[1] === '/'
-    const tagName = match[2]?.toLowerCase()
-    const attrs = match[3] ?? ''
-
-    if (!tagName) continue
-    if (isClose) {
-      const depth = nestedDepth.get(tagName) ?? 0
-
-      if (depth > 0) {
-        nestedDepth.set(tagName, depth - 1)
-      } else {
-        const idx = hiddenStack.lastIndexOf(tagName)
-
-        if (idx >= 0) hiddenStack.splice(idx, 1)
-      }
-      continue
-    }
-    if (attrs.trimEnd().endsWith('/')) continue
-    if (isHidingOpenTag(tagName, attrs)) {
-      hiddenStack.push(tagName)
-    } else if (hiddenStack.includes(tagName)) {
-      nestedDepth.set(tagName, (nestedDepth.get(tagName) ?? 0) + 1)
-    }
+  if (withoutClosedComments.includes('<!--')) return true
+  const state: HtmlScanState = {
+    hiddenStack: [],
+    nestedDepth: new Map<string, number>(),
+    activeRawTextTag: null,
   }
 
-  return hiddenStack.length > 0
+  for (const match of withoutClosedComments.matchAll(ANY_HTML_TAG)) {
+    const tagName = match[2]?.toLowerCase()
+
+    if (tagName) stepHtmlTag(state, match[1] === '/', tagName, match[3] ?? '')
+  }
+
+  return state.hiddenStack.length > 0
 }
 
 function endsWithDelimitedBlock(trimmed: string, block: string): boolean {

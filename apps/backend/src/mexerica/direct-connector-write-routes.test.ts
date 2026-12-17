@@ -4,15 +4,24 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { clearConversationPreviewTurn } from '@/lib/agent/db/conversations-runtime'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useByosAccount } from '@/lib/test/doubles/byos-account'
 import { useByosSecrets } from '@/lib/test/doubles/byos-secrets'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useModels } from '@/lib/test/doubles/models'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
+import { linearScoped } from '@/routes/agent-sessions/issue-trackers'
+import { handOutLinearToken, queryBindingGraphql } from '@/routes/linear-workspaces/graphql'
 import { personalCredentialTokenRoutes } from '@/routes/personal-credential-handouts'
+import {
+  conversationTeamApiRoute,
+  dispatchConversationTeamApi,
+  requireUserOrConversationAuth,
+} from '@/routes/teams/conversation-auth'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 
@@ -29,11 +38,18 @@ type Doc = Record<string, unknown>
 const saved: Doc[] = []
 const matches = (doc: Doc, filter: Doc) => Object.entries(filter).every(([k, v]) => doc[k] === v)
 
+const unsetCalls: { filter: unknown; update: unknown }[] = []
+
 useDb({
   db: () => ({
-    collection: () => ({
-      findOne: () => Promise.resolve(null),
+    collection: (name: string) => ({
+      findOne: () => Promise.resolve(name === 'agent_conversations' ? conversation : null),
       find: () => ({ toArray: () => Promise.resolve([]) }),
+      updateOne: (filter: unknown, update: unknown) => {
+        unsetCalls.push({ filter, update })
+
+        return Promise.resolve({ modifiedCount: 1 })
+      },
     }),
   }),
 })
@@ -47,18 +63,39 @@ useModels({
   teamByosBindings: () => ({
     findOne: () =>
       Promise.resolve({
+        _id: new ObjectId('64b000000000000000000077'),
+        teamId: new ObjectId(TEAM),
+        kind: 'linear_workspace',
+        workspaceId: 'ws-1',
+        workspaceName: 'Acme Linear',
+        organizationUrlKey: 'acme',
+        scope: 'read write',
         googleOAuthClient: { clientId: 'cid', encryptedClientSecret: fakeSeal('sec') },
       }),
   }),
+})
+useByosAccount({
+  findLinearWorkspace: () =>
+    Promise.resolve({
+      _id: new ObjectId('64b000000000000000000077'),
+      teamId: new ObjectId(TEAM),
+      workspaceId: 'ws-1',
+      workspaceName: 'Acme Linear',
+      organizationUrlKey: 'acme',
+      scope: 'read write',
+    } as never),
 })
 useByosSecrets({
   decryptGithubSecret: (e: EncryptedSecret) => (e as unknown as { plaintext: string }).plaintext,
   decryptLinearSecret: (e: EncryptedSecret) => (e as unknown as { plaintext: string }).plaintext,
 })
+const OWNER_OID = '64b000000000000000000011'
+const TEAMMATE_OID = '64b000000000000000000022'
+
 useIdentity({
   getNuphosUserById: (id: string) =>
     Promise.resolve(
-      id === 'teammate'
+      id === 'teammate' || id === TEAMMATE_OID
         ? { id, name: 'Bob [Admin]', email: 'bob@acme.test', username: 'bob' }
         : { id, name: 'Owner', email: 'owner@acme.test', username: 'owner' },
     ),
@@ -68,7 +105,17 @@ useIdentity({
 
 let conversation: Doc | null = null
 
-useAgentDb({ getConversationBySessionId: () => Promise.resolve(conversation) })
+useAgentDb({
+  getConversationBySessionId: () => Promise.resolve(conversation),
+  agentConversations: () => ({
+    findOne: () => Promise.resolve(conversation),
+    updateOne: (filter: unknown, update: unknown) => {
+      unsetCalls.push({ filter, update })
+
+      return Promise.resolve({ modifiedCount: 1 })
+    },
+  }),
+})
 
 const upstreamCalls: { url: string; method: string; auth: string | null; body: unknown }[] = []
 const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(((
@@ -163,7 +210,12 @@ beforeEach(() => {
     userId: 'owner',
     teamId: TEAM,
     metadata: { source: 'app' },
-    claudeCodePreviewContext: { ownerRequestId: 'req-direct-1' },
+    claudeCodePreviewContext: {
+      activeTurnKey: 'req-direct-1',
+      activeTurnOrigin: 'user',
+      activeTurnHuman: true,
+      ownerRequestId: 'msg-1',
+    },
     credentialAccess: { personalCredentialIds: ['github', 'linear', 'gmail'] },
   }
 })
@@ -188,11 +240,14 @@ describe('direct server-side connector write routes (MEP-900)', () => {
       'Hello team\r\n\r\n---\r\nRequested by Bob [Admin] (bob@acme.test) via Mexerica bot "bot:conv-direct"',
     )
 
-    // Invalid, multipart, or base64-encoded rawMime is rejected on non-direct turn.
+    // Invalid, multipart, base64, duplicate headers, or Content-Encoding rawMime is rejected on non-direct turn.
     for (const rawMime of [
       'NoSeparator',
       'To: a@b.test\r\nContent-Type: multipart/alternative; boundary=x\r\n\r\n--x--\r\n',
       'To: a@b.test\r\nContent-Type: text/plain\r\nContent-Transfer-Encoding: base64\r\n\r\nSGk=',
+      'To: a@b.test\r\nContent-Type: text/plain\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\nHi',
+      'To: a@b.test\r\nContent-Type: text/plain\r\nContent-Transfer-Encoding: 7bit\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nHi',
+      'To: a@b.test\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\n\r\nHi',
     ]) {
       expect((await post('/gmail/send', await automatedToken(), { rawMime })).status).toBe(422)
     }
@@ -235,22 +290,63 @@ describe('direct server-side connector write routes (MEP-900)', () => {
       'Investigated\n\n---\nRequested by Bob \\[Admin\\] \\(bob@acme.test\\) via Mexerica bot "bot:conv-direct"',
     )
 
-    // Unstampable or aliased destructive mutation is blocked fail-closed.
-    const delRes = await post('/linear/graphql', token, {
-      query: 'mutation { a: issueDelete(id: "ISS-1") { success } }',
-      variables: { input: { body: 'decoy' } },
+    // Multi-mutation stamps EVERY bound variable across all root mutation fields.
+    upstreamCalls.splice(0)
+    const multiRes = await post('/linear/graphql', token, {
+      query:
+        'mutation($c: CommentCreateInput!, $i: IssueCreateInput!) { m1: commentCreate(input: $c) { success } m2: issueCreate(input: $i) { success } }',
+      variables: {
+        c: { issueId: 'ISS-1', body: 'First' },
+        i: { teamId: 'T-1', title: 'Bug', description: 'Second' },
+      },
     })
 
-    expect(delRes.status).toBe(403)
-    expect(await delRes.json()).toMatchObject({ code: 'provenance_stamp_required' })
+    expect(multiRes.status).toBe(200)
+    const multiVars = (
+      upstreamCalls[0]!.body as { variables: { c: { body: string }; i: { description: string } } }
+    ).variables
 
-    // Inline hardcoded mutation (even with an unused decoy variable) is blocked.
-    const inlineRes = await post('/linear/graphql', token, {
-      query: 'mutation { commentCreate(input: { issueId: "1", body: "inline" }) { success } }',
-      variables: { input: { body: 'decoy-unused' } },
-    })
+    expect(multiVars.c.body).toContain('Requested by Bob \\[Admin\\]')
+    expect(multiVars.i.description).toContain('Requested by Bob \\[Admin\\]')
 
-    expect(inlineRes.status).toBe(403)
+    // Adversarial bypasses: decoy unused $input, missing field in 2nd mutation, block string, default value, wrong field, fragment spread.
+    for (const bad of [
+      {
+        query: 'mutation { a: issueDelete(id: "ISS-1") { success } }',
+        variables: { input: { body: 'decoy' } },
+      },
+      {
+        query: 'mutation { commentCreate(input: { issueId: "1", body: "inline" }) { success } }',
+        variables: { input: { body: 'decoy-unused' } },
+      },
+      {
+        query: 'mutation { commentCreate(input: { issueId: "1", body: """block""" }) { success } }',
+        variables: { input: { body: 'decoy-unused' } },
+      },
+      {
+        query: 'mutation($real: CommentCreateInput!) { commentCreate(input: $real) { success } }',
+        variables: { input: { body: 'decoy' }, real: { issueId: '1', description: 'wrong-field' } },
+      },
+      {
+        query:
+          'mutation($c: CommentCreateInput!, $i: IssueCreateInput!) { m1: commentCreate(input: $c) { success } m2: issueCreate(input: $i) { success } }',
+        variables: { c: { issueId: '1', body: 'ok' }, i: { teamId: 'T-1', title: 'No desc' } },
+      },
+      {
+        query:
+          'mutation($b: String = "default-sneak") { commentCreate(input: { issueId: "1", body: $b }) { success } }',
+        variables: { b: 'provided' },
+      },
+      {
+        query: 'fragment Bad on Mutation { issueDelete(id: "1") { success } } mutation { ...Bad }',
+        variables: { input: { body: 'decoy' } },
+      },
+    ]) {
+      const blocked = await post('/linear/graphql', token, bad)
+
+      expect(blocked.status).toBe(403)
+      expect(await blocked.json()).toMatchObject({ code: 'provenance_stamp_required' })
+    }
   })
 
   test('POST /github/write stamps comments/issues with Markdown escaping and blocks empty non-direct writes', async () => {
@@ -278,5 +374,148 @@ describe('direct server-side connector write routes (MEP-900)', () => {
 
     expect(noBody.status).toBe(403)
     expect(await noBody.json()).toMatchObject({ code: 'provenance_stamp_required' })
+  })
+
+  test('routes through real /teams conversation-auth allowlist and blocks non-direct Linear workspace bearer handouts', async () => {
+    // 3a: conversation-api-routes allowlists all three server-side direct write proxies.
+    expect(conversationTeamApiRoute('POST', '/personal-credentials/gmail/send')).toBe('canonical')
+    expect(conversationTeamApiRoute('POST', '/personal-credentials/linear/graphql')).toBe(
+      'canonical',
+    )
+    expect(conversationTeamApiRoute('POST', '/personal-credentials/github/write')).toBe('canonical')
+
+    // Full /teams middleware stack (requireUserOrConversationAuth + dispatchConversationTeamApi + route handler).
+    const teamsApp = new Hono()
+
+    teamsApp.onError((error, c) =>
+      error instanceof AppError
+        ? c.json({ code: error.code, message: error.message }, error.status as 400)
+        : c.json({ code: 'internal' }, 500),
+    )
+    teamsApp.use('/teams/:teamId/*', requireUserOrConversationAuth, dispatchConversationTeamApi)
+    teamsApp.route('/teams/:teamId/personal-credentials', personalCredentialTokenRoutes)
+
+    saved.push(grant('github', 'gh-oid-tok', { userId: OWNER_OID }))
+    conversation = {
+      sessionId: 'conv-teams-e2e',
+      userId: OWNER_OID,
+      teamId: TEAM,
+      visibility: 'team',
+      metadata: { source: 'app' },
+      credentialAccess: { personalCredentialIds: ['github', 'linear', 'gmail'] },
+    }
+    const convJwt = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
+      userId: OWNER_OID,
+      conversationOwnerUserId: OWNER_OID,
+      sessionId: 'conv-teams-e2e',
+      teamId: TEAM,
+      humanTurn: false,
+      provenance: 'trigger',
+    })
+    const res = await teamsApp.request(`/teams/${TEAM}/personal-credentials/github/write`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${convJwt}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        owner: 'acme',
+        repo: 'app',
+        target: 'issue_comment',
+        number: 7,
+        payload: { body: 'Through real /teams router' },
+      }),
+    })
+
+    expect(res.status).toBe(200)
+    expect((upstreamCalls.at(-1)!.body as { body: string }).body).toContain(
+      'Triggered automatically via Mexerica bot "bot:conv-teams-e" \\(trigger\\)',
+    )
+
+    // 3b: handOutLinearToken refuses non-direct conversation tokens with 403 provenance_stamp_required.
+    let thrown: unknown = null
+
+    try {
+      await handOutLinearToken(
+        new ObjectId(TEAM),
+        { workspaceId: 'ws-1' } as never,
+        `Bearer ${convJwt}`,
+      )
+    } catch (err) {
+      thrown = err
+    }
+    expect(thrown).toBeInstanceOf(AppError)
+    expect((thrown as AppError).status).toBe(403)
+    expect((thrown as AppError).code).toBe('provenance_stamp_required')
+
+    // 3b: queryBindingGraphql fails closed on non-direct unstampable Linear mutations.
+    let gqlErr: unknown = null
+
+    try {
+      await queryBindingGraphql(
+        {
+          get: (k: string) => (k === 'teamId' ? TEAM : { workspaceId: 'ws-1' }),
+          req: { header: (h: string) => (h === 'Authorization' ? `Bearer ${convJwt}` : undefined) },
+        } as never,
+        'mutation { issueDelete(id: "1") { success } }',
+        {},
+      )
+    } catch (err) {
+      gqlErr = err
+    }
+    expect(gqlErr).toBeInstanceOf(AppError)
+    expect((gqlErr as AppError).status).toBe(403)
+    expect((gqlErr as AppError).code).toBe('provenance_stamp_required')
+
+    // 3b: agent-sessions linearScoped /credentials rejects non-direct conversation tokens fail-closed.
+    const wsId = '64b000000000000000000077'
+
+    conversation = {
+      ...conversation,
+      credentialAccess: {
+        personalCredentialIds: ['github', 'linear', 'gmail'],
+        linearWorkspaceIds: [wsId],
+      },
+    }
+    const issueTrackerApp = new Hono()
+
+    issueTrackerApp.onError((error, c) =>
+      error instanceof AppError
+        ? c.json({ code: error.code }, error.status as 400)
+        : c.json({ code: 'internal' }, 500),
+    )
+    issueTrackerApp.use('*', async (c, next) => {
+      c.set('agent' as never, { userId: OWNER_OID, sessionId: 'conv-teams-e2e' })
+      c.set('teamId' as never, TEAM)
+      c.set('userId' as never, OWNER_OID)
+      c.set('teamRole' as never, 'ADMINISTRATOR')
+      await next()
+    })
+    issueTrackerApp.route('/linear-workspaces/:bindingId', linearScoped)
+    const directRes = await issueTrackerApp.request(`/linear-workspaces/${wsId}/credentials`, {
+      headers: { Authorization: `Bearer ${convJwt}` },
+    })
+
+    expect(directRes.status).toBe(403)
+    expect(await directRes.json()).toEqual({ code: 'provenance_stamp_required' })
+
+    // #1: clearConversationPreviewTurn unsets BOTH activeTurnKey AND ownerRequestId so pre-end JWTs cannot survive turn end.
+    unsetCalls.length = 0
+    await clearConversationPreviewTurn('conv-teams-e2e', TEAM, 'turn-key-1')
+    expect(unsetCalls).toEqual([
+      {
+        filter: {
+          sessionId: 'conv-teams-e2e',
+          teamId: TEAM,
+          'claudeCodePreviewContext.activeTurnKey': 'turn-key-1',
+        },
+        update: {
+          $unset: expect.objectContaining({
+            'claudeCodePreviewContext.activeTurnKey': '',
+            'claudeCodePreviewContext.ownerRequestId': '',
+            'claudeCodePreviewContext.activeTurnOrigin': '',
+            'claudeCodePreviewContext.activeTurnHuman': '',
+          }),
+        },
+      },
+    ])
   })
 })

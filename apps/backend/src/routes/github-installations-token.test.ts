@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -39,9 +40,22 @@ useByosGithub({
   getInstallationToken: () => Promise.resolve({ token: 'ghs_team', expiresAt: new Date() }),
 })
 useIdentity({ getNuphosUserById: () => Promise.resolve(null) })
+let conversationContext: Record<string, unknown> = {
+  activeTurnKey: 'exec-1',
+  activeTurnOrigin: 'user',
+  activeTurnHuman: true,
+  ownerRequestId: 'msg-1',
+}
+
 useAgentDb({
   getConversationBySessionId: (sessionId: string) =>
-    Promise.resolve({ sessionId } as unknown as AgentConversation),
+    Promise.resolve({
+      sessionId,
+      userId: MEMBER,
+      teamId: TEAM,
+      metadata: { source: 'app' },
+      claudeCodePreviewContext: conversationContext,
+    } as unknown as AgentConversation),
   credentialSource: (conversation: unknown) => Promise.resolve(conversation),
 })
 useByosSecrets({
@@ -81,13 +95,17 @@ app.onError((err, c) =>
     : c.text('boom', 500),
 )
 
-async function requestToken() {
+async function requestToken(
+  overrides: { humanTurn?: boolean; provenance?: 'owner_direct' | 'trigger'; req?: string } = {},
+) {
   const authorization = `Bearer ${await mintPreviewMcpToken({
     apiOrigin: 'https://unit-test.invalid',
     userId: MEMBER,
     sessionId: 'conv-1',
     teamId: TEAM,
-    humanTurn: true,
+    humanTurn: overrides.humanTurn ?? true,
+    provenance: overrides.provenance ?? 'owner_direct',
+    ownerRequestId: overrides.req ?? 'exec-1',
   })}`
 
   return app.request(`/teams/${TEAM}/github-installations/${String(INSTALLATION)}/token`, {
@@ -96,6 +114,12 @@ async function requestToken() {
 }
 
 beforeEach(() => {
+  conversationContext = {
+    activeTurnKey: 'exec-1',
+    activeTurnOrigin: 'user',
+    activeTurnHuman: true,
+    ownerRequestId: 'msg-1',
+  }
   installations = () => Response.json({ installations: [{ id: INSTALLATION }] })
 })
 
@@ -126,5 +150,30 @@ describe('GET /github-installations/:id/token for a member with a Personal Crede
       code: 'github_api_error',
       message: expect.stringContaining('API rate limit exceeded'),
     })
+  })
+
+  test('blocks raw GitHub token handouts in automated turns and after turn end or steer (MEP-900)', async () => {
+    const automated = await requestToken({ humanTurn: false, provenance: 'trigger' })
+
+    expect(automated.status).toBe(403)
+    expect(await automated.json()).toMatchObject({ code: 'provenance_stamp_required' })
+
+    // After clearConversationPreviewTurn unsets activeTurnKey/ownerRequestId, pre-end direct JWT is blocked.
+    conversationContext = {}
+    const afterTurnEnd = await requestToken()
+
+    expect(afterTurnEnd.status).toBe(403)
+    expect(await afterTurnEnd.json()).toMatchObject({ code: 'provenance_stamp_required' })
+
+    // After unsigned/channel steer clears ownerRequestId while turn is still active, direct JWT is blocked.
+    conversationContext = {
+      activeTurnKey: 'exec-1',
+      activeTurnOrigin: 'user',
+      activeTurnHuman: true,
+    }
+    const afterSteer = await requestToken()
+
+    expect(afterSteer.status).toBe(403)
+    expect(await afterSteer.json()).toMatchObject({ code: 'provenance_stamp_required' })
   })
 })

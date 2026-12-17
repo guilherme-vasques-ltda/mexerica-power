@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -304,6 +305,62 @@ describe('deciding', () => {
     }
     expect((await store.get(scope, id))?.status).toBe('pending')
     expect(sends).toHaveLength(0)
+  })
+  test('legacy v1 clients cannot blindly read or approve stamped proposals without provenanceFooter=1 (MEP-900)', async () => {
+    const stamp = '---\nRequested by Bob (bob@acme.test) via Mexerica bot "bot:session-1"'
+    const created = await service().propose({
+      origin,
+      selection: null,
+      requestId: 'req-stamped-route',
+      mail: { to: 'ana@exemplo.test', subject: 'Com carimbo', body: 'Corpo' },
+      provenanceStamp: stamp,
+    })
+    const revision = (await store.get(scope, created.approvalId))!.revision
+
+    // List bumps contract version to 2 whenever a pending review carries provenanceStamp so legacy v1 rejects it.
+    const listRes = await get()
+
+    expect(listRes.status).toBe(200)
+    expect(await listRes.json()).toMatchObject({
+      version: 2,
+      pending: [{ approvalId: created.approvalId, body: 'Corpo', provenanceStamp: stamp }],
+    })
+
+    // Single read without provenanceFooter=1 returns 409 client_upgrade_required.
+    const legacyRead = await get(`/${created.approvalId}`)
+
+    expect(legacyRead.status).toBe(409)
+    expect(await legacyRead.json()).toEqual({ code: 'client_upgrade_required' })
+
+    // Decision without provenanceFooter=1 returns 409 client_upgrade_required and sends nothing.
+    const legacyDecide = await decide(created.approvalId, { revision, decision: 'allow' })
+
+    expect(legacyDecide.status).toBe(409)
+    expect(await legacyDecide.json()).toEqual({ code: 'client_upgrade_required' })
+    expect(sends).toHaveLength(0)
+
+    // Updated Desktop client advertising provenanceFooter=1 reads and approves cleanly.
+    const modernRead = await get(`/${created.approvalId}?provenanceFooter=1`)
+
+    expect(modernRead.status).toBe(200)
+    expect(await modernRead.json()).toMatchObject({
+      approvalId: created.approvalId,
+      body: 'Corpo',
+      provenanceStamp: stamp,
+    })
+
+    const modernDecide = await app.request(
+      `${base}/${created.approvalId}/decision?provenanceFooter=1`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ revision, decision: 'allow' }),
+      },
+    )
+
+    expect(modernDecide.status).toBe(200)
+    expect(sends).toHaveLength(1)
+    expect(JSON.parse(sends[0]!).arguments.body).toBe(`Corpo\n\n${stamp}`)
   })
 })
 

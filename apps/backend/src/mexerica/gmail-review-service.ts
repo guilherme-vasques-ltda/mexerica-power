@@ -22,7 +22,7 @@ import type {
   ReviewStatus,
 } from './gmail-review-store'
 
-export type { DecisionResult } from './gmail-review-decide'
+export type { DecideOptions, DecisionResult } from './gmail-review-decide'
 
 export const REVIEW_TTL_MS = 10 * 60_000
 /** A proposal shorter-lived than this is refused: no one could review it in time. */
@@ -168,8 +168,12 @@ export function createGmailReviewService(deps: ReviewDeps) {
 
   return {
     propose,
-    decide: (scope: ReviewScope, approvalId: string, raw: Uint8Array) =>
-      decideReview(deps, scope, approvalId, raw),
+    decide: (
+      scope: ReviewScope,
+      approvalId: string,
+      raw: Uint8Array,
+      options?: { supportsProvenanceFooter?: boolean },
+    ) => decideReview(deps, scope, approvalId, raw, options),
   }
 }
 

@@ -6,12 +6,6 @@ import {
   detectProvenanceFormat,
   formatProvenanceStamp,
 } from './connector-provenance-format'
-import {
-  GCAL_CREATE_TOOLS,
-  GCAL_UPDATE_TOOLS,
-  OUTLOOK_CAL_COMMENT_TOOLS,
-  OUTLOOK_CAL_EVENT_TOOLS,
-} from './connector-provenance-tools'
 
 import type { ProvenanceFormat, ResolvedProvenance } from './connector-provenance-format'
 
@@ -93,121 +87,6 @@ export function stampBodyOrGraph(
   }
 
   return stampTextField(args, 'body', provenance)
-}
-
-const calendarFormat = (args: Record<string, unknown>, text: string): ProvenanceFormat =>
-  resolveArgsFormat(args, text) === 'html' ? 'html' : 'calendar'
-
-function stampCalendarEventRecord(
-  event: Record<string, unknown>,
-  provenance: ResolvedProvenance,
-): Record<string, unknown> {
-  if (isRecord(event.body) && typeof event.body.description === 'string') {
-    const format = calendarFormat(event.body, event.body.description)
-
-    return {
-      ...event,
-      body: {
-        ...event.body,
-        description: appendProvenanceStamp(event.body.description, provenance, { format }),
-      },
-    }
-  }
-  const current = typeof event.description === 'string' ? event.description : ''
-
-  return {
-    ...event,
-    description: appendProvenanceStamp(current, provenance, {
-      format: current ? calendarFormat(event, current) : 'calendar',
-    }),
-  }
-}
-
-const UNSTAMPABLE_BATCH_OPS = new Set(['delete', 'remove', 'cancel', 'move'])
-
-function isStampableBatchEntry(entry: Record<string, unknown>): boolean {
-  for (const opKey of ['method', 'action', 'operation', 'type']) {
-    const raw = entry[opKey]
-
-    if (typeof raw === 'string' && UNSTAMPABLE_BATCH_OPS.has(raw.trim().toLowerCase())) {
-      return false
-    }
-  }
-
-  return true
-}
-
-function stampCalendarBatch(
-  args: Record<string, unknown>,
-  provenance: ResolvedProvenance,
-): StampOutcome {
-  const listKey = ['events', 'items', 'requests'].find((key) => Array.isArray(args[key]))
-  const entries = listKey ? (args[listKey] as unknown[]) : []
-
-  if (
-    !listKey ||
-    entries.length === 0 ||
-    !entries.every((e): e is Record<string, unknown> => isRecord(e) && isStampableBatchEntry(e))
-  ) {
-    return { args, stamped: false }
-  }
-
-  return {
-    args: { ...args, [listKey]: entries.map((e) => stampCalendarEventRecord(e, provenance)) },
-    stamped: true,
-    stampedFields: [listKey],
-  }
-}
-
-function stampOutlookCalendarEvent(
-  args: Record<string, unknown>,
-  provenance: ResolvedProvenance,
-): StampOutcome {
-  const existing =
-    stampBodyOrGraph(args, provenance) ?? stampTextField(args, 'description', provenance)
-
-  if (existing) return existing
-  const format = resolveArgsFormat(args, '')
-  const stamp = appendProvenanceStamp('', provenance, { format })
-
-  return {
-    args: {
-      ...args,
-      body: { contentType: format === 'html' ? 'HTML' : 'Text', content: stamp },
-    },
-    stamped: true,
-    stampedFields: ['body'],
-  }
-}
-
-export function stampCalendarArgs(
-  tool: string,
-  args: Record<string, unknown>,
-  provenance: ResolvedProvenance,
-): StampOutcome | null {
-  if (tool === 'GOOGLECALENDAR_QUICK_ADD') {
-    return stampTextField(args, 'text', provenance, 'text') ?? { args, stamped: false }
-  }
-  if (tool === 'GOOGLECALENDAR_BATCH_EVENTS') return stampCalendarBatch(args, provenance)
-  if (GCAL_CREATE_TOOLS.has(tool) || GCAL_UPDATE_TOOLS.has(tool)) {
-    const stampedField =
-      isRecord(args.body) && typeof args.body.description === 'string' ? 'body' : 'description'
-
-    return {
-      args: stampCalendarEventRecord(args, provenance),
-      stamped: true,
-      stampedFields: [stampedField],
-    }
-  }
-  if (OUTLOOK_CAL_EVENT_TOOLS.has(tool)) return stampOutlookCalendarEvent(args, provenance)
-  if (OUTLOOK_CAL_COMMENT_TOOLS.has(tool)) {
-    return (
-      stampTextField(args, 'comment', provenance) ??
-      injectField(args, 'comment', provenance, 'text')
-    )
-  }
-
-  return null
 }
 
 export type ProvenanceHandoutMetadata =
