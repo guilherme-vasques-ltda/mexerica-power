@@ -158,6 +158,7 @@ export function withResourceTitleNote(payload: unknown): unknown {
 /** The leading data block, as outsideOutputBlocks adds it. */
 export function isOutsideOutputBlock(part: unknown): boolean {
   return (
+    config.mexericaOutsideContentNotes &&
     typeof part === 'object' &&
     part !== null &&
     (part as { type?: unknown }).type === 'text' &&
