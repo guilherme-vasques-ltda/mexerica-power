@@ -12,8 +12,8 @@ import { CalendarMonth } from './CalendarMonth'
 import { CalendarTimeGrid } from './CalendarTimeGrid'
 import { StatusMark } from './StatusMark'
 
-import type { CalendarOccurrence } from './calendarData'
 import type { ScheduleViewMode } from '../../views/triggers/calendar/model'
+import type { CalendarEvent } from './calendarData'
 import type { ReactNode } from 'react'
 
 const weekFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
@@ -46,10 +46,10 @@ export function CalendarPeriod({
   days: Date[]
   day: Date
   now: Date
-  events: Map<string, CalendarOccurrence[]>
+  events: Map<string, CalendarEvent[]>
   notice?: ReactNode
   empty?: ReactNode
-  botName: (row: CalendarOccurrence) => string | undefined
+  botName: (row: CalendarEvent) => string | undefined
   openDay: (date: Date) => void
   openOccurrence: (key: string) => void
   step: (direction: -1 | 1) => void
