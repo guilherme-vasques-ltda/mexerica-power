@@ -219,7 +219,7 @@ export function Demo() {
         <span className="text-xs text-secondary">Demonstração · dados fictícios</span>
       </header>
       {page === 'plugins' ? (
-        <PluginsPage teamId="demo" />
+        <PluginsPage teamId="demo" userId="demo" />
       ) : page === 'chat' ? (
         <ChatDemo />
       ) : (

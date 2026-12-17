@@ -246,7 +246,7 @@ test('the credential never lands in storage', async () => {
 
 test('opening turns the top button into Cancel, and closing gives focus back to it', async () => {
   ops.length = 0
-  const view = await render(createElement(PluginsPage, { teamId: 'team' }))
+  const view = await render(createElement(PluginsPage, { teamId: 'team', userId: 'ana' }))
 
   try {
     const add = button(view.container, 'Add service')!
@@ -270,7 +270,7 @@ test('opening turns the top button into Cancel, and closing gives focus back to 
 
 test('a server without services or without the newer fields still opens', async () => {
   snapshot = { destinations: [], plans: [], providers: [] }
-  const none = await render(createElement(PluginsPage, { teamId: 'team' }))
+  const none = await render(createElement(PluginsPage, { teamId: 'team', userId: 'ana' }))
 
   try {
     assert.equal(button(none.container, 'Add service')?.disabled, true)
@@ -279,7 +279,7 @@ test('a server without services or without the newer fields still opens', async 
     await none.close()
   }
   snapshot = { destinations: [], plans: [], providers: ['capy'] } as Snapshot
-  const older = await render(createElement(PluginsPage, { teamId: 'team' }))
+  const older = await render(createElement(PluginsPage, { teamId: 'team', userId: 'ana' }))
 
   try {
     assert.equal(button(older.container, 'Add service')?.disabled, false)
