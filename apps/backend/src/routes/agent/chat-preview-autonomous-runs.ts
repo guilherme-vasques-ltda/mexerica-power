@@ -70,6 +70,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
         handlePreviewToolUpdate(state.emit, tools, toolUpdate)
       },
       toolSteps: tools.list,
+      knownTool: (toolCallId) => tools.states.get(toolCallId),
     }
   },
 })
