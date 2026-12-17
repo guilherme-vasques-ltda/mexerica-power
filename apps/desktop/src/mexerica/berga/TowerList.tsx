@@ -4,9 +4,9 @@ import { useState } from 'react'
 
 import { t } from '../../i18n'
 
-import { anyStatusLabel, pauseLabel, shortTime, statusLabel, stepReason } from './labels'
+import { shortTime, statusLabel } from './labels'
 import { StatusIcon } from './StatusIcon'
-import { stepProgress } from './tower-model'
+import { TowerRequestRow } from './TowerRequestRow'
 
 import type { BergaRequest, TowerStatus } from './contract'
 import type { TowerRow } from './tower-model'
@@ -21,6 +21,17 @@ type Props = {
   botName: (botId: string) => string | undefined
   onSelect: (selection: Selection) => void
   onOpenSession: (sessionId: string) => void
+}
+
+const STATUS_PILL_TONE: Record<TowerStatus, string> = {
+  attention: 'bg-status-attention/15 text-status-attention',
+  ready: 'bg-status-attention/15 text-status-attention',
+  blocked: 'bg-status-danger/15 text-status-danger',
+  failed: 'bg-status-danger/15 text-status-danger',
+  done: 'bg-status-success/15 text-status-success',
+  unknown: 'bg-status-warning/15 text-status-warning',
+  working: 'bg-surface-sunken text-secondary',
+  waiting: 'bg-surface-sunken text-secondary',
 }
 
 /** Up and down move between rows, as in a mail list; Home and End go to the ends. */
@@ -60,13 +71,13 @@ function GroupHeader({
   controls: string
 }) {
   return (
-    <h3 className="sticky top-0 z-[1] bg-surface-sheet">
+    <h3 className="sticky top-0 z-[1] border-b border-line-control/50 bg-surface-sunken/55 backdrop-blur-sm">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={controls}
         onClick={onToggle}
-        className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-md bg-surface-sunken/70 px-2 text-left text-[12.5px] font-semibold text-primary outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus"
+        className="flex h-8 w-full cursor-pointer items-center gap-2 px-3 text-left text-[11.5px] font-semibold uppercase tracking-wide text-secondary outline-none hover:bg-state-hover hover:text-primary focus-visible:ring-2 focus-visible:ring-line-focus @[40rem]:px-4"
       >
         {open ? (
           <ChevronDown aria-hidden className="size-3.5 text-tertiary" />
@@ -75,7 +86,7 @@ function GroupHeader({
         )}
         {icon}
         <span className="min-w-0 truncate">{label}</span>
-        <span className="rounded px-1 text-[11px] font-medium tabular-nums text-secondary">
+        <span className="rounded-full bg-surface-raised/80 px-1.5 py-0.5 text-[11px] font-medium leading-none tabular-nums text-secondary">
           {count}
         </span>
       </button>
@@ -85,111 +96,61 @@ function GroupHeader({
 
 const rowClass = (selected: boolean) =>
   clsx(
-    'group flex min-h-9 w-full cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-left text-[13px] outline-none',
-    'hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus',
+    'group flex min-h-12 w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left text-[13.5px] outline-none transition-colors @[40rem]:px-4',
+    'hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line-focus',
     selected && 'bg-state-selected',
   )
 
-function RequestRow({
-  request,
+function ItemRow({
+  row,
   selected,
-  botName,
+  executor,
   onSelect,
-  onOpenSession,
 }: {
-  request: BergaRequest
+  row: TowerRow
   selected: boolean
-  botName: Props['botName']
+  executor?: string
   onSelect: () => void
-  onOpenSession: (sessionId: string) => void
 }) {
-  const [open, setOpen] = useState(false)
-  const { done, total } = stepProgress(request)
-  const stepsId = `berga-request-steps-${request.id}`
+  const origin = row.source === 'bot' ? t('Bot conversation') : t('Task')
+  const subtitle = [executor, row.summary ?? origin].filter(Boolean).join(' · ')
 
   return (
-    <li>
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={stepsId}
-          aria-label={open ? t('Hide steps') : t('Show steps')}
-          onClick={() => setOpen(!open)}
-          className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-tertiary outline-none hover:bg-state-hover hover:text-primary focus-visible:ring-2 focus-visible:ring-line-focus"
-        >
-          {open ? (
-            <ChevronDown aria-hidden className="size-3.5" />
-          ) : (
-            <ChevronRight aria-hidden className="size-3.5" />
-          )}
-        </button>
-        <button
-          type="button"
-          data-tower-row=""
-          aria-current={selected || undefined}
-          onClick={onSelect}
-          className={rowClass(selected)}
-        >
-          <StatusIcon status={request.status} />
-          <span className="min-w-0 flex-1 truncate text-primary">
-            {request.title || t('Untitled')}
+    <li className="border-b border-line-control/40 last:border-b-0">
+      <button
+        type="button"
+        data-tower-row=""
+        aria-current={selected || undefined}
+        onClick={onSelect}
+        className={rowClass(selected)}
+      >
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-sunken/80">
+          <StatusIcon status={row.live} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium text-primary">
+            {row.title || t('Untitled')}
           </span>
-          {pauseLabel(request) && (
-            <span className="shrink-0 rounded-md bg-surface-sunken px-1.5 py-0.5 text-[12px] font-medium text-secondary">
-              {pauseLabel(request)}
-            </span>
+          {subtitle && (
+            <span className="mt-0.5 block truncate text-[12px] text-secondary">{subtitle}</span>
           )}
-          <span className="shrink-0 text-[12px] tabular-nums text-secondary">
-            {t('{done} of {total} steps', { done, total })}
-          </span>
-          {(!pauseLabel(request) || request.status === 'attention') && (
-            <span className="hidden w-24 shrink-0 truncate text-right text-[12px] text-secondary @[40rem]:inline">
-              {anyStatusLabel(request.status)}
-            </span>
+        </span>
+        <span
+          className={clsx(
+            'hidden shrink-0 rounded-md px-2 py-0.5 text-[11.5px] font-medium @[44rem]:inline',
+            STATUS_PILL_TONE[row.live],
           )}
-        </button>
-      </div>
-      {open && (
-        <ol
-          id={stepsId}
-          aria-label={t('Steps')}
-          className="ml-9 border-l border-line-control/70 pl-2"
         >
-          {request.steps.map((step, index) => {
-            const { sessionId } = step
-
-            return (
-              <li
-                key={`${String(index)}-${step.sessionId ?? step.title}`}
-                className="flex min-h-8 items-center gap-2 py-1 text-[12.5px]"
-              >
-                <StatusIcon status={step.status} labelled />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-primary">{step.title || t('Untitled')}</span>
-                  {stepReason(step) && (
-                    <span className="block truncate text-[12px] text-secondary">
-                      {stepReason(step)}
-                    </span>
-                  )}
-                </span>
-                <span className="shrink-0 truncate text-[12px] text-secondary">
-                  {botName(step.botId) ?? ''}
-                </span>
-                {sessionId && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenSession(sessionId)}
-                    className="shrink-0 cursor-pointer rounded px-1.5 py-0.5 text-[12px] font-medium text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-line-focus"
-                  >
-                    {t('Open')}
-                  </button>
-                )}
-              </li>
-            )
-          })}
-        </ol>
-      )}
+          {statusLabel(row.live)}
+        </span>
+        <span className="w-20 shrink-0 text-right text-[12px] tabular-nums text-tertiary">
+          {shortTime(row.updatedAt)}
+        </span>
+        <ChevronRight
+          aria-hidden
+          className="size-4 shrink-0 text-tertiary/60 transition-transform group-hover:translate-x-0.5 group-hover:text-secondary"
+        />
+      </button>
     </li>
   )
 }
@@ -206,7 +167,7 @@ export function TowerList({ requests, groups, selected, botName, onSelect, onOpe
   }
 
   return (
-    <div className="flex flex-col gap-3" onKeyDown={moveFocus}>
+    <div className="flex flex-col" onKeyDown={moveFocus}>
       {requests.length > 0 && (
         <section aria-label={t('Requests')}>
           <GroupHeader
@@ -218,9 +179,9 @@ export function TowerList({ requests, groups, selected, botName, onSelect, onOpe
             icon={<Workflow aria-hidden className="size-3.5 text-secondary" />}
           />
           {!closed.has('requests') && (
-            <ul id="berga-group-requests" className="mt-1 flex flex-col">
+            <ul id="berga-group-requests" className="flex flex-col">
               {requests.map((request) => (
-                <RequestRow
+                <TowerRequestRow
                   key={request.id}
                   request={request}
                   selected={selected?.kind === 'request' && selected.id === request.id}
@@ -244,33 +205,16 @@ export function TowerList({ requests, groups, selected, botName, onSelect, onOpe
             icon={<StatusIcon status={status} />}
           />
           {!closed.has(status) && (
-            <ul id={`berga-group-${status}`} className="mt-1 flex flex-col">
-              {rows.map((row) => {
-                const isSelected = selected?.kind === 'item' && selected.id === row.sessionId
-
-                return (
-                  <li key={row.sessionId}>
-                    <button
-                      type="button"
-                      data-tower-row=""
-                      aria-current={isSelected || undefined}
-                      onClick={() => onSelect({ kind: 'item', id: row.sessionId })}
-                      className={rowClass(isSelected)}
-                    >
-                      <StatusIcon status={row.live} />
-                      <span className="min-w-0 flex-1 truncate text-primary">
-                        {row.title || t('Untitled')}
-                      </span>
-                      <span className="hidden max-w-36 shrink-0 truncate text-[12px] text-secondary @[32rem]:inline">
-                        {row.botName ?? (row.botId ? botName(row.botId) : undefined) ?? ''}
-                      </span>
-                      <span className="w-20 shrink-0 text-right text-[12px] tabular-nums text-tertiary">
-                        {shortTime(row.updatedAt)}
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
+            <ul id={`berga-group-${status}`} className="flex flex-col">
+              {rows.map((row) => (
+                <ItemRow
+                  key={row.sessionId}
+                  row={row}
+                  selected={selected?.kind === 'item' && selected.id === row.sessionId}
+                  executor={row.botName ?? (row.botId ? botName(row.botId) : undefined)}
+                  onSelect={() => onSelect({ kind: 'item', id: row.sessionId })}
+                />
+              ))}
             </ul>
           )}
         </section>
