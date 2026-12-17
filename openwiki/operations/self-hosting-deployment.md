@@ -5,7 +5,7 @@ description: How to run your own Mexerica — the minimal service set (MongoDB r
 tags: [operations, self-hosting, docker-compose, helm, railway, deployment]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-16T19:42:30.984Z
 sources:
   - id: openwiki-source-dd585fac04b577a955b69bc3
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/RuntimeEngine.kt
