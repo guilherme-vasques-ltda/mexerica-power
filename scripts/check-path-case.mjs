@@ -12,7 +12,7 @@ const MODULE_TAG = '\0module'
 export function findCaseClashes(paths) {
   const groups = new Map()
   const record = (entry) => {
-    const key = entry.toLowerCase()
+    const key = entry.normalize('NFC').toLowerCase()
     let seen = groups.get(key)
 
     if (!seen) {
@@ -31,9 +31,12 @@ export function findCaseClashes(paths) {
     const dot = base.lastIndexOf('.')
 
     if (dot > 0 && SCRIPT_EXTENSIONS.has(base.slice(dot + 1).toLowerCase())) {
-      const stem = [...parts.slice(0, -1), base.slice(0, dot)].join('/')
+      const name = base.slice(0, dot)
+      const dir = parts.slice(0, -1).join('/')
+      const stem = dir ? `${dir}/${name}` : name
 
       record(`${stem}${MODULE_TAG}`)
+      if (name.toLowerCase() === 'index' && dir) record(`${dir}${MODULE_TAG}`)
     }
   }
 

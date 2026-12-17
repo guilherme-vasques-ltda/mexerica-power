@@ -27,6 +27,17 @@ test('allows non-script assets with the same stem in different case', () => {
   assert.deepEqual(findCaseClashes(['src/WorkTrail.tsx', 'src/workTrail.css']), [])
 })
 
+test('detects NFC vs NFD normalized collisions on APFS', () => {
+  assert.deepEqual(findCaseClashes(['src/caf\u00e9.ts', 'src/cafe\u0301.ts']), [
+    ['src/cafe\u0301', 'src/caf\u00e9'],
+    ['src/cafe\u0301.ts', 'src/caf\u00e9.ts'],
+  ])
+})
+
+test('detects script file colliding with folder index module', () => {
+  assert.deepEqual(findCaseClashes(['src/Foo.ts', 'src/foo/index.ts']), [['src/Foo', 'src/foo']])
+})
+
 test('returns empty array when all tracked paths are case-distinct', () => {
   assert.deepEqual(
     findCaseClashes([
