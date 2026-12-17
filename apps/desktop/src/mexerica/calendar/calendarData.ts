@@ -8,6 +8,7 @@ import { buildScheduleEvents } from '../../views/triggers/calendar/occurrences.t
 
 import type { AgentTrigger, AgentTriggerRunAnomaly } from '../../api/agent-trigger-types.ts'
 import type { LoopOccurrence } from './calendarLoops.ts'
+import type { ReminderOccurrence, TaskOccurrence } from './calendarPersonal.ts'
 
 export const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'full' })
 
@@ -39,17 +40,39 @@ export type CalendarOccurrence = {
   anomaly?: Pick<AgentTriggerRunAnomaly, 'kind' | 'reason'>
 }
 
-/** Anything the grid places: an automation's run or, with Loops on, a loop's next check. */
-export type CalendarEvent = CalendarOccurrence | LoopOccurrence
+/**
+ * Anything the grid places: an automation's run, a loop's next check (with Loops on), one of the
+ * person's one-time reminders or the due date of one of their personal tasks.
+ */
+export type CalendarEvent =
+  CalendarOccurrence | LoopOccurrence | ReminderOccurrence | TaskOccurrence
 
+export const isAutomationEvent = (row: CalendarEvent): row is CalendarOccurrence => 'trigger' in row
 export const isLoopEvent = (row: CalendarEvent): row is LoopOccurrence => 'loop' in row
+export const isReminderEvent = (row: CalendarEvent): row is ReminderOccurrence => 'reminder' in row
+export const isTaskEvent = (row: CalendarEvent): row is TaskOccurrence => 'task' in row
+export const isAllDay = (row: CalendarEvent) => isTaskEvent(row) && row.allDay
 
-export const eventName = (row: CalendarEvent) =>
-  isLoopEvent(row) ? row.loop.reason : row.trigger.name
+export function eventName(row: CalendarEvent): string {
+  if (isAutomationEvent(row)) return row.trigger.name
+  if (isLoopEvent(row)) return row.loop.reason
+  if (isReminderEvent(row)) return row.reminder.text
 
-/** Where the event lands: the automation's destination or the loop's conversation. */
-export const eventSessionId = (row: CalendarEvent) =>
-  isLoopEvent(row) ? row.loop.sessionId : row.trigger.targetSessionId
+  return row.task.title
+}
+
+/** Where the event lands: the automation's destination or the loop's or reminder's conversation. */
+export function eventSessionId(row: CalendarEvent): string | undefined {
+  if (isAutomationEvent(row)) return row.trigger.targetSessionId
+  if (isLoopEvent(row)) return row.loop.sessionId
+  if (isReminderEvent(row)) return row.reminder.sessionId
+
+  return undefined
+}
+
+/** The time a chip shows: the hour, or "All day" for a task due on a day. */
+export const eventTime = (row: CalendarEvent) =>
+  isAllDay(row) ? t('All day') : formatEventTime(row.start)
 
 /** Merges a day's events in time order, then by name. */
 export const byStart = (a: CalendarEvent, b: CalendarEvent) =>
@@ -140,7 +163,7 @@ export const statusLabels: Record<Status, string> = {
 
 /** Why a missed run went wrong, as far as the server knows; undefined for other statuses. */
 export function anomalyReasonLabel(row: CalendarEvent): string | undefined {
-  if (isLoopEvent(row) || row.status !== 'missed') return undefined
+  if (!isAutomationEvent(row) || row.status !== 'missed') return undefined
   if (row.anomaly?.reason === 'did-not-run') return t('Did not start')
   if (row.anomaly?.reason === 'cut-off-after-tools')
     return t('Stopped after using tools. Check what it did before running it again.')
@@ -155,16 +178,23 @@ export const isRecord = (row: CalendarEvent) =>
 export const loopCheckLabel = (row: LoopOccurrence) =>
   t('Loop check {count} of {max}', { count: row.loop.checks + 1, max: row.loop.maxChecks })
 
-export function occurrenceLabel(row: CalendarEvent, bot?: string) {
-  const loop = isLoopEvent(row)
+/** What the event is: an automation's status, the loop's check, a reminder or a task. */
+export function eventKindLabel(row: CalendarEvent): string {
+  if (isAutomationEvent(row)) return statusLabels[row.status]
+  if (isLoopEvent(row)) return loopCheckLabel(row)
+  if (isReminderEvent(row)) return t('Reminder')
 
+  return t('My tasks')
+}
+
+export function occurrenceLabel(row: CalendarEvent, bot?: string) {
   return [
     dayFormat.format(row.start),
-    formatEventTime(row.start),
+    eventTime(row),
     eventName(row),
     bot,
-    loop ? loopCheckLabel(row) : statusLabels[row.status],
-    !loop && row.anomaly?.kind === 'manual' && t('Manual run'),
+    eventKindLabel(row),
+    isAutomationEvent(row) && row.anomaly?.kind === 'manual' && t('Manual run'),
     anomalyReasonLabel(row),
   ]
     .filter(Boolean)

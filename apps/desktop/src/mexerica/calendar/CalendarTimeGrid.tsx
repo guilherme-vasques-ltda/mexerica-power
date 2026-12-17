@@ -10,15 +10,16 @@ import {
   sameDay,
 } from '../../views/triggers/calendar/model'
 
+import { AllDayRow } from './AllDayRow'
 import {
   dayFormat,
   dayLabel,
+  eventKindLabel,
   eventName,
-  isLoopEvent,
+  eventTime,
+  isAllDay,
   isRecord,
-  loopCheckLabel,
   occurrenceLabel,
-  statusLabels,
 } from './calendarData'
 import { BLOCK_HEIGHT, timeGrid } from './calendarPeriod'
 import { StatusMark } from './StatusMark'
@@ -46,7 +47,9 @@ export function CalendarTimeGrid({
   empty?: ReactNode
 }) {
   const single = days.length === 1
-  const columns = days.map((date) => events.get(dayKey(date)) ?? [])
+  const all = days.map((date) => events.get(dayKey(date)) ?? [])
+  const columns = all.map((rows) => rows.filter((row) => !isAllDay(row)))
+  const allDay = all.map((rows) => rows.filter(isAllDay))
   const today = days.find((date) => sameDay(date, now))
   const grid = timeGrid(columns, today && now)
   const template = {
@@ -55,20 +58,20 @@ export function CalendarTimeGrid({
 
   return (
     <div className="@container relative min-h-0 flex-1 overflow-y-auto [--gutter:2.5rem] @2xl:[--gutter:3.5rem]">
-      <div
-        style={template}
-        className="sticky top-0 z-20 grid border-b border-line-control bg-surface-sheet"
-      >
-        <span />
-        {days.map((date, index) => (
-          <DayHeader
-            key={dayKey(date)}
-            date={date}
-            now={now}
-            count={columns[index].length}
-            openDay={single ? undefined : openDay}
-          />
-        ))}
+      <div className="sticky top-0 z-20 border-b border-line-control bg-surface-sheet">
+        <div style={template} className="grid">
+          <span />
+          {days.map((date, index) => (
+            <DayHeader
+              key={dayKey(date)}
+              date={date}
+              now={now}
+              count={all[index].length}
+              openDay={single ? undefined : openDay}
+            />
+          ))}
+        </div>
+        <AllDayRow days={days} rows={allDay} template={template} openOccurrence={openOccurrence} />
       </div>
 
       <div style={{ ...template, height: grid.height }} className="relative mb-6 mt-2 grid">
@@ -209,7 +212,7 @@ function Occurrence({
   const label = occurrenceLabel(row, bot)
   const past = isRecord(row)
   const paused = row.status === 'paused'
-  const time = formatEventTime(row.start)
+  const time = eventTime(row)
 
   return (
     <div
@@ -259,17 +262,13 @@ function Occurrence({
           >
             {time}
           </time>
-          <StatusMark status={row.status} loop={isLoopEvent(row)} />
+          <StatusMark row={row} />
         </span>
         <span
           aria-hidden
           className={clsx('truncate text-secondary', !single && 'hidden @2xl:block')}
         >
-          {[
-            bot ?? t('Unknown destination'),
-            time,
-            single && (isLoopEvent(row) ? loopCheckLabel(row) : statusLabels[row.status]),
-          ]
+          {[bot ?? t('Unknown destination'), time, single && eventKindLabel(row)]
             .filter(Boolean)
             .join(' · ')}
         </span>

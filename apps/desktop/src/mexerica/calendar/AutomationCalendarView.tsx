@@ -13,7 +13,7 @@ import { viewerTimeZone, zoneLabel } from '../../views/triggers/cronTime'
 import { LoopsPanel } from '../loops/LoopsPanel'
 import { loopsSupportedQuery } from '../loops/queries'
 
-import { calendarQuery, eventName, eventSessionId, isLoopEvent } from './calendarData'
+import { calendarQuery, eventName, eventSessionId, isTaskEvent } from './calendarData'
 import { CalendarEmpty } from './CalendarEmpty'
 import { calendarDays, shiftCalendarPeriod } from './calendarPeriod'
 import { CalendarPeriod } from './CalendarPeriodView'
@@ -23,9 +23,8 @@ import {
   writeHiddenSources,
   writePanelHidden,
 } from './calendarSources'
-import { LoopCheckDetails } from './LoopCheckDetails'
+import { EventDetails } from './EventDetails'
 import { MiniMonth } from './MiniMonth'
-import { OccurrenceDetails } from './OccurrenceDetails'
 import { SourceFilters } from './SourceFilters'
 import { useCalendarEvents } from './useCalendarEvents'
 
@@ -244,7 +243,7 @@ export function AutomationCalendarView({
             days={days}
             now={now}
             events={events}
-            botName={(row) => target(row)?.title}
+            botName={(row) => (isTaskEvent(row) ? t('My tasks') : target(row)?.title)}
             notice={notice}
             empty={empty}
             openDay={(next) => {
@@ -263,24 +262,15 @@ export function AutomationCalendarView({
         onClose={() => setDetailKey(null)}
         title={detail ? eventName(detail) : t('Details')}
       >
-        {detail && isLoopEvent(detail) && (
-          <LoopCheckDetails
+        {detail && (
+          <EventDetails
             row={detail}
             teamId={teamId}
             userId={userId}
             timeZone={timeZone}
-            bot={target(detail)?.title}
-            onOpenConversation={onOpenConversation}
-            onDone={() => setDetailKey(null)}
-          />
-        )}
-        {detail && !isLoopEvent(detail) && (
-          <OccurrenceDetails
-            row={detail}
-            teamId={teamId}
-            timeZone={timeZone}
             target={target(detail)}
             onOpenConversation={onOpenConversation}
+            onDone={() => setDetailKey(null)}
           />
         )}
       </Modal>

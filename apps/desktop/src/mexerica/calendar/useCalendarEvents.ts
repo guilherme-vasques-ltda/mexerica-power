@@ -1,16 +1,33 @@
-// The events the grid shows: automations' runs and, with Loops on, each running loop's next check,
-// each kind behind its own box in the filters (MEP-994).
+// The events the grid shows: automations' runs, each running loop's next check (with Loops on), the
+// person's reminders still to come and their personal tasks' due dates, each kind behind its own
+// box in the filters, and each event behind its Bot's (or the "Personal" source's) box.
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 
 import { t } from '../../i18n'
 import { isBotRow, useAgentAvatarPicks } from '../../lib/agentAvatarChoices'
+import { queryKeys } from '../../lib/query/keys'
 import { addDays, dayKey } from '../../views/triggers/calendar/model'
 import { loopsQuery } from '../loops/queries'
 
-import { byStart, calendarOccurrences, isLoopEvent } from './calendarData'
+import {
+  byStart,
+  calendarOccurrences,
+  isAutomationEvent,
+  isLoopEvent,
+  isReminderEvent,
+  isTaskEvent,
+} from './calendarData'
 import { loopOccurrences, loopSourceId, loopSourceItems } from './calendarLoops'
+import {
+  PERSONAL_SOURCE,
+  reminderOccurrences,
+  reminderSourceId,
+  reminderSourceItems,
+  taskOccurrences,
+} from './calendarPersonal'
 import { calendarSources, readHiddenLayers, writeHiddenLayers } from './calendarSources'
+import { readPersonalTasks, readReminders } from './personalClient'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types'
 import type { AgentConversation } from '../../api/agent-types'
@@ -18,6 +35,36 @@ import type { ScheduleViewMode } from '../../views/triggers/calendar/model'
 import type { CalendarEvent } from './calendarData'
 import type { CalendarLayer } from './calendarSources'
 import type { LayerOption } from './SourceFilters'
+
+function layerOf(row: CalendarEvent): CalendarLayer {
+  if (isAutomationEvent(row)) return 'automations'
+  if (isLoopEvent(row)) return 'loops'
+  if (isReminderEvent(row)) return 'reminders'
+
+  return 'tasks'
+}
+
+/** The person's reminders and tasks, read only and kept under the team and the person. */
+function usePersonalItems(teamId: string, userId: string) {
+  const base = [...queryKeys.team(teamId), 'calendar-personal', userId] as const
+  const enabled = Boolean(teamId && userId)
+  const reminders = useQuery({
+    queryKey: [...base, 'reminders'],
+    queryFn: () => readReminders(teamId),
+    enabled,
+    refetchInterval: 60_000,
+    retry: false,
+  }).data
+  const tasks = useQuery({
+    queryKey: [...base, 'tasks'],
+    queryFn: () => readPersonalTasks(teamId, userId),
+    enabled,
+    refetchInterval: 60_000,
+    retry: false,
+  }).data
+
+  return { reminders, tasks }
+}
 
 export function useCalendarEvents({
   teamId,
@@ -49,29 +96,45 @@ export function useCalendarEvents({
     () => (loopsOn ? (loopsData?.loops ?? []).filter((loop) => loop.status === 'active') : []),
     [loopsOn, loopsData],
   )
+  const personal = usePersonalItems(teamId, userId)
+  const reminders = useMemo(() => personal.reminders ?? [], [personal.reminders])
+  const tasks = useMemo(
+    () =>
+      (personal.tasks ?? []).filter((task) => task.due && !task.completedAt && !task.archivedAt),
+    [personal.tasks],
+  )
   const { sources, sourceOf, colorOf } = useMemo(
     () =>
-      calendarSources([...triggers, ...loopSourceItems(loops)], sessions, (row) =>
-        isBotRow(row, picks.get(row.sessionId)),
+      calendarSources(
+        [...triggers, ...loopSourceItems(loops), ...reminderSourceItems(reminders)],
+        sessions,
+        (row) => isBotRow(row, picks.get(row.sessionId)),
+        tasks.length,
       ),
-    [triggers, loops, sessions, picks],
+    [triggers, loops, reminders, tasks.length, sessions, picks],
   )
-  const eventsIn = useCallback(
+  const allIn = useCallback(
     (start: Date, end: Date): CalendarEvent[] =>
       [
-        ...(hiddenLayers.has('automations')
-          ? []
-          : calendarOccurrences(triggers, start, end, now, colorOf)),
-        ...(hiddenLayers.has('loops')
-          ? []
-          : loopOccurrences(loops, start, end, (loop) => colorOf({ id: loopSourceId(loop) }))),
+        ...calendarOccurrences(triggers, start, end, now, colorOf),
+        ...loopOccurrences(loops, start, end, (loop) => colorOf({ id: loopSourceId(loop) })),
+        ...reminderOccurrences(reminders, start, end, (row) =>
+          colorOf({ id: reminderSourceId(row) }),
+        ),
+        ...taskOccurrences(tasks, start, end, colorOf({ id: PERSONAL_SOURCE })),
       ].sort(byStart),
-    [triggers, loops, hiddenLayers, now, colorOf],
+    [triggers, loops, reminders, tasks, now, colorOf],
   )
   const shown = useCallback(
-    (row: CalendarEvent) =>
-      !hidden.has(sourceOf(isLoopEvent(row) ? { id: loopSourceId(row.loop) } : row.trigger)),
-    [hidden, sourceOf],
+    (row: CalendarEvent) => {
+      if (hiddenLayers.has(layerOf(row))) return false
+      if (isTaskEvent(row)) return !hidden.has(PERSONAL_SOURCE)
+      if (isAutomationEvent(row)) return !hidden.has(sourceOf(row.trigger))
+      const id = isLoopEvent(row) ? loopSourceId(row.loop) : reminderSourceId(row.reminder)
+
+      return !hidden.has(sourceOf({ id }))
+    },
+    [hidden, hiddenLayers, sourceOf],
   )
   const [events, hiddenCount] = useMemo(() => {
     const byDay = new Map<string, CalendarEvent[]>()
@@ -79,33 +142,35 @@ export function useCalendarEvents({
 
     for (const date of days) {
       if (mode === 'month' && date.getMonth() !== day.getMonth()) continue
-      const next = addDays(date, 1)
-      const all =
-        calendarOccurrences(triggers, date, next, now).length +
-        loopOccurrences(loops, date, next).length
-      const rows = eventsIn(date, next).filter(shown)
+      const all = allIn(date, addDays(date, 1))
+      const rows = all.filter(shown)
 
-      filteredOut += all - rows.length
+      filteredOut += all.length - rows.length
       if (rows.length) byDay.set(dayKey(date), rows)
     }
 
     return [byDay, filteredOut] as const
-  }, [days, day, mode, triggers, loops, now, eventsIn, shown])
+  }, [days, day, mode, allIn, shown])
   const marked = useCallback(
     (start: Date, end: Date) =>
       new Set(
-        eventsIn(start, end)
+        allIn(start, end)
           .filter(shown)
           .map((row) => dayKey(row.start)),
       ),
-    [eventsIn, shown],
+    [allIn, shown],
   )
-  const layers: LayerOption[] = loopsOn
-    ? [
-        { layer: 'automations', title: t('Automations'), count: triggers.length },
-        { layer: 'loops', title: t('Loops'), count: loops.length },
-      ]
-    : []
+  const offered: (LayerOption | false)[] = [
+    { layer: 'automations', title: t('Automations'), count: triggers.length },
+    loopsOn && { layer: 'loops', title: t('Loops'), count: loops.length },
+    Boolean(personal.reminders) && {
+      layer: 'reminders',
+      title: t('Reminders'),
+      count: reminders.length,
+    },
+    Boolean(personal.tasks) && { layer: 'tasks', title: t('My tasks'), count: tasks.length },
+  ]
+  const layers = offered.filter((option): option is LayerOption => Boolean(option))
 
   function changeLayers(next: Set<CalendarLayer>) {
     setHiddenLayers(next)

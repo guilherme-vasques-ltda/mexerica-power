@@ -1,7 +1,9 @@
 import clsx from 'clsx'
-import { Check, Pause, Repeat, Webhook, X } from 'lucide-react'
+import { Bell, Check, ListTodo, Pause, Repeat, Webhook, X } from 'lucide-react'
 
-import type { CalendarEvent } from './calendarData'
+import { isAutomationEvent, isLoopEvent, isReminderEvent } from './calendarData'
+
+import type { CalendarEvent, CalendarOccurrence } from './calendarData'
 
 const icons = { started: Check, missed: X, paused: Pause, webhook: Webhook, scheduled: undefined }
 const colors = {
@@ -12,17 +14,25 @@ const colors = {
   scheduled: '',
 }
 
-/** A loop's check carries the loop mark; an automation's run, its status. */
-export function StatusMark({ status, loop }: { status: CalendarEvent['status']; loop?: boolean }) {
-  const Icon = loop ? Repeat : icons[status]
+/**
+ * An automation's run carries its status; a loop check, a reminder or a task, its own mark. The
+ * legend passes a bare status.
+ */
+export function StatusMark(
+  props: { row: CalendarEvent } | { status: CalendarOccurrence['status'] },
+) {
+  if ('row' in props && !isAutomationEvent(props.row)) {
+    const { row } = props
+    const Kind = isLoopEvent(row) ? Repeat : isReminderEvent(row) ? Bell : ListTodo
+
+    return <Kind aria-hidden strokeWidth={2.5} className="size-3 shrink-0 text-secondary" />
+  }
+  const status = 'row' in props ? props.row.status : props.status
+  const Icon = icons[status]
 
   return (
     Icon && (
-      <Icon
-        aria-hidden
-        strokeWidth={2.5}
-        className={clsx('size-3 shrink-0', loop ? 'text-secondary' : colors[status])}
-      />
+      <Icon aria-hidden strokeWidth={2.5} className={clsx('size-3 shrink-0', colors[status])} />
     )
   )
 }
