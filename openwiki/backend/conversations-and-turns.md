@@ -43,6 +43,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
   - id: openwiki-source-f5d3802b59beff600742c6b2
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts
+  - id: openwiki-source-4c8b142406b3848733bb3b59
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts
   - id: openwiki-source-99ead5c12a50c1227d2b134b
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.test.ts
   - id: openwiki-source-d296e57467c69e4eb24726d0
@@ -55,6 +57,10 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts
   - id: openwiki-source-c0acfd7bc4302c11bad5a1a9
     resource: repo://apps/backend/src/lib/diagram-ops.test.ts
+  - id: openwiki-source-6719860b1600b915f87fb128
+    resource: repo://apps/backend/src/mexerica/agent-prompt/index.test.ts
+  - id: openwiki-source-96a9a1a7f1a1f864d8afa4d3
+    resource: repo://apps/backend/src/mexerica/agent-prompt/index.ts
   - id: openwiki-source-640d464eae5b87a453ab1ff6
     resource: repo://apps/backend/src/mexerica/ai-gateway-routes.mongo.test.ts
   - id: openwiki-source-b3a555d1e473cc8fd4d6771f
@@ -324,6 +330,14 @@ delivery capability or promise atomicity of work done by external services.
 The transfer laboratory is an unmounted route factory that requires a simulated
 adapter. It reserves and verifies tickets against the existing group and part
 without production registration or a public capability announcement.
+
+### Bot base prompt
+
+The backend selects the localized base prompt before adding the Bot's
+identity. By default it uses the Mexerica opening and retains the remaining
+applicable sections from the original template. If expected sections are
+missing, it falls back to the original template rather than applying a
+partial change. See the [server setting](../operations/self-hosting-deployment.md#bot-base-prompt).
 
 ## Runs and streaming
 

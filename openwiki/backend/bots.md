@@ -55,6 +55,10 @@ sources:
     resource: repo://apps/backend/src/routes/agent/routes-conversations-avatar.ts
   - id: openwiki-source-408efa2c75bc9cd7f1415ee2
     resource: repo://apps/desktop/electron/agent/channels.ts
+  - id: openwiki-source-f75c1589b3a6789d8d82f91c
+    resource: repo://apps/desktop/src/components/agent/panel/ModelSelector.tsx
+  - id: openwiki-source-f11025ccfdf1fd50372f8023
+    resource: repo://apps/desktop/src/components/channels/BotRuntimeSection.tsx
   - id: openwiki-source-37e8e78ceda4765e41f343ab
     resource: repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx
   - id: openwiki-source-ad67b02301aa719d3f4df798
@@ -67,6 +71,10 @@ sources:
     resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.session.test.ts
   - id: openwiki-source-0d6b34dbae8b03562813a4d6
     resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.ts
+  - id: openwiki-source-322cde77cfe40948b6f3abc6
+    resource: repo://apps/desktop/src/mexerica/bot-settings/BotSettingsDetail.tsx
+  - id: openwiki-source-d014175afba8e646d7b1f903
+    resource: repo://apps/desktop/src/mexerica/bot-settings/BotsSettings.test.tsx
   - id: openwiki-source-a619b69877389858cc5e42ca
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx
   - id: openwiki-source-7823bdf9a19b658ecd583028
@@ -156,6 +164,17 @@ Bot that a Task created greet its owner in their first private chat.
 manifest schema with hard limits (100 MB upload, 500 MB expanded, 25 MB per file,
 10 000 entries, a maximum compression ratio), with keys, names, instructions
 and memories length-bounded. Routes are in `routes/agent/routes-bot-imports.ts`.
+
+## Bot settings on Desktop
+
+Open **Settings → Bot settings** to see each Bot's icon and assigned
+computer, or an indication that no computer is selected. Selecting a Bot
+opens its details inside Settings, not a conversation. Use **Bot settings**
+to return to the list or **Open chat** when available to start chatting.
+
+The editor reuses the Bot's details and access controls, including ownership
+checks. **Where it runs** identifies the execution environment, while
+**AI used** identifies the model.
 
 ## Choosing an engine
 
