@@ -212,6 +212,7 @@
   "A short name such as security or staging": "簡短名稱，例如 security 或 staging",
   "A skill with this name already exists.": "已存在同名技能。",
   "A tab is open on a team this account can’t access. Pick one below to continue.": "有分頁開啟在此帳號無法存取的團隊。請在下方選擇一個以繼續。",
+  "A task you can no longer open": "你已無法開啟的任務",
   "A team administrator adds MCP servers in Connectors.": "團隊管理員可在連接器中新增 MCP 伺服器。",
   "A team administrator adds this official endpoint in Settings → MCP servers.": "團隊管理員可在「設定 → MCP 伺服器」中新增此官方端點。",
   "A team skill has this name, and Nuphos uses the team skill. Rename this one to use it.": "已有團隊技能使用此名稱，Nuphos 會使用團隊技能。請重新命名此技能以使用它。",

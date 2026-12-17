@@ -212,6 +212,7 @@
   "A short name such as security or staging": "Un nombre corto, como security o staging",
   "A skill with this name already exists.": "Ya existe una skill con este nombre.",
   "A tab is open on a team this account can’t access. Pick one below to continue.": "Hay una pestaña abierta en un equipo al que esta cuenta no puede acceder. Elige uno de los siguientes para continuar.",
+  "A task you can no longer open": "Una tarea que ya no puedes abrir",
   "A team administrator adds MCP servers in Connectors.": "Un administrador del equipo agrega servidores MCP en Conectores.",
   "A team administrator adds this official endpoint in Settings → MCP servers.": "Un administrador del equipo añade esta URL oficial en Configuración → Servidores MCP.",
   "A team skill has this name, and Nuphos uses the team skill. Rename this one to use it.": "Una habilidad del equipo tiene este nombre y Nuphos usa la habilidad del equipo. Cambia el nombre de esta para usarla.",

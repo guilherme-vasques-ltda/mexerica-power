@@ -212,6 +212,7 @@
   "A short name such as security or staging": "ชื่อสั้นๆ เช่น security หรือ staging",
   "A skill with this name already exists.": "มีสกิลชื่อนี้อยู่แล้ว",
   "A tab is open on a team this account can’t access. Pick one below to continue.": "มีแท็บเปิดอยู่บนทีมที่บัญชีนี้เข้าถึงไม่ได้ เลือกทีมด้านล่างเพื่อดำเนินการต่อ",
+  "A task you can no longer open": "งานที่คุณเปิดไม่ได้แล้ว",
   "A team administrator adds MCP servers in Connectors.": "ผู้ดูแลทีมเพิ่มเซิร์ฟเวอร์ MCP ได้ในตัวเชื่อมต่อ",
   "A team administrator adds this official endpoint in Settings → MCP servers.": "ผู้ดูแลทีมเพิ่มปลายทางอย่างเป็นทางการนี้ใน การตั้งค่า → เซิร์ฟเวอร์ MCP",
   "A team skill has this name, and Nuphos uses the team skill. Rename this one to use it.": "มีทักษะของทีมที่ใช้ชื่อนี้อยู่ และ Nuphos จะใช้ทักษะของทีม เปลี่ยนชื่อทักษะนี้เพื่อใช้งาน",

@@ -137,6 +137,17 @@ const lines = (raw: unknown) =>
     .map(parseDirectorLine)
     .filter((line): line is DirectorBriefLine => line !== null)
 
+/** The log keeps a line about a Task the person can no longer open: its verdict, not its title. */
+function parseLoggedLine(raw: Raw): DirectorBriefLine | null {
+  const verdict = pick(DIRECTOR_VERDICTS, raw.verdict)
+
+  if (!verdict) return null
+  if (raw.sessionId === undefined)
+    return { sessionId: '', verdict, title: '', reason: text(raw.reason) ?? '' }
+
+  return parseDirectorLine(raw)
+}
+
 function parseLogEntry(raw: Raw): DirectorLogEntry | null {
   const id = text(raw.id)
   const kind = pick(['wake', 'settings', 'lesson', 'reset'] as const, raw.kind)
@@ -151,7 +162,9 @@ function parseLogEntry(raw: Raw): DirectorLogEntry | null {
       kind,
       at: text(raw.at) ?? '',
       looked: count(raw.looked),
-      items: lines(raw.items),
+      items: list(raw.items)
+        .map(parseLoggedLine)
+        .filter((line): line is DirectorBriefLine => line !== null),
       ...(via ? { via } : {}),
       ...(outcome ? { outcome } : {}),
     },

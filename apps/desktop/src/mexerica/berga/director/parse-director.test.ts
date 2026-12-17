@@ -137,7 +137,7 @@ test('max and ultra never come through as a level, and unknown engines are left 
   )
 })
 
-test('the log keeps what each wake looked at, and drops lines it cannot show', () => {
+test('the log keeps what each wake looked at, hides a task the person cannot open, and drops bad lines', () => {
   const log = parseDirectorLog({
     entries: [
       {
@@ -150,7 +150,8 @@ test('the log keeps what each wake looked at, and drops lines it cannot show', (
         items: [
           { sessionId: 's1', title: 'Deploy', verdict: 'needs_you', reason: 'Pede a chave' },
           { sessionId: 's2', title: 'Sem veredito', verdict: 'maybe' },
-          { title: 'Sem tarefa', verdict: 'finished' },
+          { verdict: 'finished', reason: 'Terminou' },
+          { sessionId: 7, title: 'Id inválido', verdict: 'finished' },
         ],
       },
       { id: 'l2', kind: 'settings', note: 'mode: learning → off' },
@@ -163,6 +164,7 @@ test('the log keeps what each wake looked at, and drops lines it cannot show', (
   assert.equal(log[0].looked, 6)
   assert.deepEqual(log[0].items, [
     { sessionId: 's1', title: 'Deploy', verdict: 'needs_you', reason: 'Pede a chave' },
+    { sessionId: '', title: '', verdict: 'finished', reason: 'Terminou' },
   ])
   assert.equal(log[1].note, 'mode: learning → off')
   assert.equal(log[1].looked, 0)

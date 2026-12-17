@@ -30,7 +30,7 @@ function loggedTasks(entries: DirectorLogEntry[] | undefined) {
 
   for (const entry of entries ?? [])
     for (const item of entry.items)
-      if (!seen.has(item.sessionId)) seen.set(item.sessionId, item.title)
+      if (item.sessionId && !seen.has(item.sessionId)) seen.set(item.sessionId, item.title)
 
   return [...seen].map(([sessionId, title]) => ({ sessionId, title }))
 }

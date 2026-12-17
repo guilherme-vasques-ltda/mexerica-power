@@ -23,8 +23,11 @@ export function DirectorLines({
 }) {
   return (
     <ul className="flex flex-col gap-1">
-      {lines.map((line) => (
-        <li key={line.sessionId} className="flex items-start gap-2 text-[12px]">
+      {lines.map((line, index) => (
+        <li
+          key={line.sessionId || `hidden-${String(index)}`}
+          className="flex items-start gap-2 text-[12px]"
+        >
           <span
             className={clsx(
               'mt-px shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium',
@@ -34,13 +37,19 @@ export function DirectorLines({
             {verdictLabel(line.verdict)}
           </span>
           <span className="min-w-0 flex-1">
-            <button
-              type="button"
-              className="cursor-pointer font-medium text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-line-focus"
-              onClick={() => onOpenSession(line.sessionId)}
-            >
-              {line.title || t('Untitled task')}
-            </button>
+            {line.sessionId ? (
+              <button
+                type="button"
+                className="cursor-pointer font-medium text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-line-focus"
+                onClick={() => onOpenSession(line.sessionId)}
+              >
+                {line.title || t('Untitled task')}
+              </button>
+            ) : (
+              <span className="font-medium text-secondary">
+                {t('A task you can no longer open')}
+              </span>
+            )}
             {line.reason && <span className="text-secondary"> · {line.reason}</span>}
           </span>
         </li>
