@@ -39,6 +39,7 @@ import {
   OpenAbRpcError,
 } from '@/lib/claude-code-preview/openab-acp-errors'
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
+import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-registry'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
@@ -85,7 +86,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     userId,
     sessionId,
     observeFrame: (frame) => {
-      if (frame.type === 'tool-approval-request') repeats.stopFailures()
+      if (frame.type === 'tool-approval-request' || frame.type === 'mcp-elicitation-state') {
+        repeats.stopFailures()
+        observeElicitationTurnFrame(teamId, sessionId, frame)
+      }
     },
   })
 

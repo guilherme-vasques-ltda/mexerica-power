@@ -1,5 +1,6 @@
 import { createContext } from 'react'
 
+import type { McpPromptDescriptor } from '../../../mexerica/mcp-extras/contract.ts'
 import type { AgentCommand } from '../../../lib/runtimeExecution.ts'
 
 /** A Nuphos action the composer's `/` menu offers. It runs only when picked. */
@@ -13,9 +14,11 @@ export type SlashCommand = {
 
 export const SlashCommandsContext = createContext<SlashCommand[]>([])
 
-/** A row in the `/` menu: one of the agent's own commands, or a Nuphos action. */
+/** A row in the `/` menu: an agent command, a Nuphos action, or an MCP prompt. */
 export type SlashOption =
-  { kind: 'agent'; command: AgentCommand } | { kind: 'nuphos'; action: SlashCommand }
+  | { kind: 'agent'; command: AgentCommand }
+  | { kind: 'nuphos'; action: SlashCommand }
+  | { kind: 'mcp-prompt'; prompt: McpPromptDescriptor }
 
 /**
  * The `/query` being typed at the caret. `leading` when the message so far is
@@ -75,12 +78,24 @@ export function slashNameRank(name: string, needle: string): number {
  * does; the most used ahead within each (A to Z among equals). Then the Nuphos
  * actions (only for a leading `/`).
  */
+function mcpPromptRank(prompt: McpPromptDescriptor, needle: string): number {
+  const qualified = `${prompt.serverName}:${prompt.name}`
+  const nameRank = slashNameRank(prompt.name, needle)
+  const qualRank = slashNameRank(qualified, needle)
+  const serverRank = slashNameRank(prompt.serverName, needle)
+
+  const ranks = [nameRank, qualRank, serverRank].filter((r) => r >= 0)
+
+  return ranks.length > 0 ? Math.min(...ranks) : -1
+}
+
 export function matchSlashOptions(
   agent: readonly AgentCommand[],
   actions: readonly SlashCommand[],
   query: string,
   leading = true,
   usage: Readonly<Record<string, number>> = {},
+  mcpPrompts: readonly McpPromptDescriptor[] = [],
 ): SlashOption[] {
   const needle = query.toLowerCase()
   const uses = (command: AgentCommand) => usage[command.name] ?? 0
@@ -100,6 +115,18 @@ export function matchSlashOptions(
       kind: 'nuphos' as const,
       action,
     })),
+    ...(leading ? mcpPrompts : [])
+      .map((prompt) => ({ prompt, rank: mcpPromptRank(prompt, needle) }))
+      .filter(({ rank }) => rank >= 0)
+      .sort(
+        (a, b) =>
+          a.rank - b.rank ||
+          a.prompt.serverName.localeCompare(b.prompt.serverName, undefined, {
+            sensitivity: 'base',
+          }) ||
+          a.prompt.name.localeCompare(b.prompt.name, undefined, { sensitivity: 'base' }),
+      )
+      .map(({ prompt }) => ({ kind: 'mcp-prompt' as const, prompt })),
   ]
 }
 
@@ -135,7 +162,7 @@ export function slashEnterTarget(
   if (action) return action
   const candidate = options[pick.active >= 0 ? pick.active : 0]
 
-  return candidate.kind === 'agent' ? candidate : null
+  return candidate.kind === 'agent' || candidate.kind === 'mcp-prompt' ? candidate : null
 }
 
 /** The row the menu shows highlighted: the one picked, else the one Enter completes. */
