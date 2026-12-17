@@ -30,6 +30,7 @@ export function createComposioCatalogRoutes(
   flags: {
     mexericaComposioCatalog: boolean
     mexericaComposioCatalogIndex?: boolean
+    mexericaComposioCustomToolkits?: boolean
     mexericaComposioCatalogGoogledrive?: boolean
     mexericaComposioCatalogGooglecalendar?: boolean
     mexericaComposioCatalogGmail?: boolean
@@ -85,6 +86,9 @@ export function createComposioCatalogRoutes(
             composioCatalog: true,
             ...(flags.mexericaComposioCatalogIndex ? { composioCatalogIndex: 1 } : {}),
             ...(connections ? { composioConnections: true } : {}),
+            ...(connections && flags.mexericaComposioCustomToolkits
+              ? { composioCustomToolkits: 1 }
+              : {}),
             ...(connections && genericKeysEnabled(flags) ? { composioGenericKeys: true } : {}),
             ...(connections && flags.mexericaComposioProjectConnectors
               ? { composioProjectConnectors: true }

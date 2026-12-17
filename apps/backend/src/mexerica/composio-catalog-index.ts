@@ -3,6 +3,7 @@ import { composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 
 import { lookupSize, pageSchema, service, toolkitSchema } from './composio-catalog'
+import { createCustomToolkits } from './composio-custom-toolkits'
 import { migratedCatalogToolkits } from './composio-google-toolkits'
 
 const freshMs = 6 * 60 * 60 * 1000
@@ -21,8 +22,10 @@ export function createCatalogIndex(
     genericKeys?: () => boolean
     migrated?: () => readonly string[]
     now?: () => number
+    custom?: ReturnType<typeof createCustomToolkits>
   } = {},
 ) {
+  const custom = options.custom ?? createCustomToolkits(request)
   const genericKeys = options.genericKeys ?? (() => config.byos.mexericaComposioGenericKeys)
   const migrated = options.migrated ?? (() => migratedCatalogToolkits())
   const now = options.now ?? Date.now
@@ -68,7 +71,7 @@ export function createCatalogIndex(
     return reading
   }
 
-  return async function listIndex() {
+  async function nativeIndex() {
     const age = index ? now() - index.readAt : Infinity
 
     if (index && age < freshMs) return index.page
@@ -85,5 +88,12 @@ export function createCatalogIndex(
       }
       throw new AppError(503, 'composio_catalog_unavailable', 'Could not read the Composio catalog')
     }
+  }
+
+  /** The project's own toolkits first, read apart (kept 5 minutes): a failure there hides only them. */
+  return async function listIndex() {
+    const [own, page] = await Promise.all([custom.list().catch(() => []), nativeIndex()])
+
+    return { items: [...own, ...page.items], nextCursor: null }
   }
 }
