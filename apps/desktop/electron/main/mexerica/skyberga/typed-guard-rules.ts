@@ -40,18 +40,6 @@ export const AGENT_PACKAGES = new Set([
   'opencode-ai',
 ])
 
-export const SHELLS = new Set([
-  'bash',
-  'cmd',
-  'dash',
-  'fish',
-  'ksh',
-  'powershell',
-  'pwsh',
-  'sh',
-  'zsh',
-])
-
 export const BYPASS_FLAGS = [
   /^--dangerously-skip-permissions$/u,
   /^--allow-dangerously-skip-permissions$/u,

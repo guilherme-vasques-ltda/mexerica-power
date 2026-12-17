@@ -35,6 +35,10 @@ test('detectSelfLaunch denies agent launches with permission/sandbox bypass flag
     'codex --config sandbox_mode=danger-full-access',
     'codex --config=approval_policy=never',
     'echo $(codex --ask-for-approval never)',
+    'echo "claude --dangerously-skip-permissions" | sh',
+    'printf "codex --yolo" | bash',
+    'eval "claude --yolo"',
+    'cla\\\nude --yolo',
     'claude --dangerously-skip-permissionx\bs\n',
     'bash -c "sh -c \'zsh -c \\"bash -c \\\\\\"echo hi\\\\\\"\\"\'"',
   ]

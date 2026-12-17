@@ -8,7 +8,6 @@ import {
   BYPASS_FLAG_PAIRS,
   MAX_TRACKED_SCOPES,
   SEGMENT_SEPARATORS,
-  SHELLS,
   SHORT_BYPASS_CHARS,
   TYPED_LINE_CAP,
 } from './typed-guard-rules.ts'
@@ -129,11 +128,9 @@ function segmentVerdict(words: readonly string[]): SelfLaunchVerdict | null {
   return verdict
 }
 
-function nestedShellPayloads(words: readonly string[]): string[] {
+function nestedWordPayloads(words: readonly string[]): string[] {
   const payloads: string[] = []
-  const hasShell = words.some((word) => SHELLS.has(commandBase(word)))
 
-  if (!hasShell) return payloads
   for (const word of words) if (/\s/u.test(word)) payloads.push(word)
 
   return payloads
@@ -162,7 +159,7 @@ function inspectSelfLaunch(source: string, depth: number): SelfLaunchVerdict | n
 
     if (seg === 'deny') return 'deny'
     if (seg) verdict = seg
-    for (const payload of nestedShellPayloads(words)) {
+    for (const payload of nestedWordPayloads(words)) {
       const nested = inspectSelfLaunch(payload, depth + 1)
 
       if (nested === 'deny') return 'deny'
@@ -175,7 +172,7 @@ function inspectSelfLaunch(source: string, depth: number): SelfLaunchVerdict | n
 
 /** Detects coding-agent CLI launches; returns 'deny' on permission/sandbox bypass flags. */
 export function detectSelfLaunch(text: string): SelfLaunchVerdict | null {
-  return inspectSelfLaunch(normalizeBackspaces(text), 0)
+  return inspectSelfLaunch(normalizeBackspaces(text).replace(/\\\r?\n/gu, ''), 0)
 }
 
 function applyCommittedChunk(state: ScopeState, chunk: string): ScopeState {
@@ -222,9 +219,17 @@ export class TypedLineTracker {
     const existing = this.scopes.get(scopeKey) ?? { buffer: '', overflow: false }
 
     if (!this.scopes.has(scopeKey) && this.scopes.size >= MAX_TRACKED_SCOPES) {
-      const oldest = this.scopes.keys().next().value
+      let evict: string | undefined
 
-      if (oldest !== undefined) this.scopes.delete(oldest)
+      for (const [key, state] of this.scopes) {
+        if (state.buffer === '' && !state.overflow) {
+          evict = key
+          break
+        }
+      }
+      const victim = evict ?? this.scopes.keys().next().value
+
+      if (victim !== undefined) this.scopes.delete(victim)
     }
     this.scopes.set(scopeKey, applyCommittedChunk(existing, chunk))
   }
