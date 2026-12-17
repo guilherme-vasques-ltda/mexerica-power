@@ -1,7 +1,6 @@
 import { ipcRenderer } from 'electron'
 
-import type { LinkMode } from '../../src/mexerica/skill-links/contract'
-import type { SkillPackScope as SkillScope } from '../../src/mexerica/skill-packs/contract'
+import type { LinkMode, SkillLinkScope as SkillScope } from '../../shared/mexerica/skill-links.ts'
 
 /** Skills linked to GitHub, asked of main, which holds the sign-in. */
 export const skillLinksPreloadApi = {

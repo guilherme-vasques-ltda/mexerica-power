@@ -5,27 +5,20 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { SKILL_ORIGINS_COLLECTION, skillOriginId } from '@/lib/agent/skill-store/github/origin'
-import { personalSkillsScope, teamSkillsScope } from '@/lib/agent/skill-store/service'
 import { config } from '@/config'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
-import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
-import { requireTeamRole } from '@/middleware/auth'
 
+import { appSessionGate, requireRole, scopeOf } from '../skill-packs/scope-gates'
 import { holdSkillPackSkills, storedScopeOrigins } from '../skill-packs/stored-origins'
 
 import { linkSkill } from './link'
 import { LINK_MODES, linkId, modeOf, pendingUpdate, skillLinks, teamOfScope } from './store'
 import { startSkillLinkWatch } from './watch'
 
+import type { ScopeVariables as Variables } from '../skill-packs/scope-gates'
 import type { LinkMode } from './store'
-import type { NuphosTeamRole } from '@/lib/identity'
-import type { TeamAuthVariables } from '@/middleware/auth'
-import type { Context, MiddlewareHandler } from 'hono'
-
-type Variables = TeamAuthVariables & { requestId?: string }
-type LinkContext = Context<{ Variables: Variables }>
 
 export const skillLinksEnabled = () => config.mexericaSkillLinks.enabled
 
@@ -39,36 +32,7 @@ const skipSchema = z.object({ name, commit: sha })
 const nameSchema = z.object({ name })
 const linkSchema = z.object({ name, source: z.string().trim().min(1).max(500) })
 
-function isPersonal(c: LinkContext): boolean {
-  const scope = c.req.query('scope')
-
-  if (scope !== undefined && scope !== 'team' && scope !== 'personal')
-    throw new AppError(400, 'invalid_input', 'scope must be team or personal')
-
-  return scope === 'personal'
-}
-
-function scopeOf(c: LinkContext): string {
-  const teamId = parseObjectId(c.get('teamId'), 'teamId').toHexString()
-
-  return isPersonal(c)
-    ? personalSkillsScope(teamId, parseObjectId(c.get('userId'), 'userId').toHexString())
-    : teamSkillsScope(teamId)
-}
-
-/** The same gates as team skills: team writes are role-gated, personal skills are the member's own. */
-function requireRole(...allowed: NuphosTeamRole[]): MiddlewareHandler<{ Variables: Variables }> {
-  const teamGate = requireTeamRole(...allowed)
-
-  return (c, next) => (isPersonal(c) ? next() : teamGate(c, next))
-}
-
-/** Linking and choosing how updates arrive are a person's choice in the app, never an agent's. */
-const requireAppSession: MiddlewareHandler<{ Variables: Variables }> = async (c, next) => {
-  if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun'))
-    throw new AppError(403, 'session_required', 'Sign in to the app to manage skill links')
-  await next()
-}
+const requireAppSession = appSessionGate('skill links')
 
 export type SkillLinkDTO = {
   name: string

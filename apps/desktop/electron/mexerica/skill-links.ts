@@ -1,11 +1,7 @@
-import {
-  parseSkillLinkCapabilities,
-  parseSkillLinks,
-} from '../../src/mexerica/skill-links/contract'
+import { parseSkillLinkCapabilities, parseSkillLinks } from '../../shared/mexerica/skill-links.ts'
 import { call } from '../atlas/client'
 
-import type { SkillScope } from '../../src/api/plan-types'
-import type { LinkMode } from '../../src/mexerica/skill-links/contract'
+import type { LinkMode, SkillLinkScope as SkillScope } from '../../shared/mexerica/skill-links.ts'
 
 function route(teamId: string, tail: string, scope?: SkillScope) {
   const query = scope === 'personal' ? '?scope=personal' : ''
