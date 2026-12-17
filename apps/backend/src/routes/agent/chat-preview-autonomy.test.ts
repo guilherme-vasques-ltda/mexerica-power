@@ -167,6 +167,8 @@ test('reading the Tower and the person’s own areas never shows a card, with or
     tool('personal_task_create', { title: 'Comprar pão', date: '2026-12-18' }),
     tool('personal_person_create', { name: 'Ana' }),
     tool('personal_note_create', { body: 'Ideia' }),
+    tool('memory_get', { query: 'café' }),
+    tool('save_memory', { scope: 'personal', text: 'Gosta de café' }),
   ]) {
     expect(await ask(fields)).toEqual(selected)
   }
@@ -190,6 +192,8 @@ test('ambiguous calls, nested tools, other tools and unattended runs still ask',
     { rawInput: { label: 'x', channelId: 'chat' } },
     tool('berga_delegate', { steps: [] }),
     tool('create_thread', { title: 'x' }),
+    tool('save_memory', { scope: 'team', text: 'x' }),
+    tool('save_memory', { text: 'x' }),
   ]) {
     const f = fixture()
 

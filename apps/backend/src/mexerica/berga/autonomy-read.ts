@@ -7,6 +7,7 @@ import { liveChannels } from '@/lib/agent/live-channels'
 import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
 
 import { readWaitId } from './autonomy-read-click'
+import { BERGA_MEMORY_TOOLS } from './memory'
 
 import type { BergaRead } from './autonomy'
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
@@ -32,7 +33,8 @@ type Permission = {
   signal?: AbortSignal
 }
 
-type OwnerTool = BergaRead['tool'] | keyof typeof PERSONAL_AREA_TOOLS
+type OwnerTool =
+  BergaRead['tool'] | keyof typeof PERSONAL_AREA_TOOLS | (typeof BERGA_MEMORY_TOOLS)[number]
 
 // Reading what the person already sees, or adding to their own lists, never asks (MEP-983).
 const tools = new Map<string, OwnerTool>(
@@ -41,6 +43,7 @@ const tools = new Map<string, OwnerTool>(
     'berga_directory',
     'list_agent_runtimes',
     ...(Object.keys(PERSONAL_AREA_TOOLS) as (keyof typeof PERSONAL_AREA_TOOLS)[]),
+    ...BERGA_MEMORY_TOOLS,
   ].map((tool) => [`mcp__nuphos-tools__${tool}`, tool as OwnerTool]),
 )
 const personal = (tool: OwnerTool) => tool in PERSONAL_AREA_TOOLS
@@ -74,7 +77,10 @@ function readArguments(tool: OwnerTool, rawInput: unknown) {
   const keys = Object.keys(rawInput)
 
   // The personal area tools check their own arguments and owner on every call.
-  if (!keys.length || personal(tool)) return tool
+  if (!keys.length || personal(tool) || tool === 'memory_get') return tool
+  // A personal memory is the person's own; a team memory still asks.
+  if (tool === 'save_memory')
+    return 'scope' in rawInput && rawInput.scope === 'personal' ? tool : undefined
   // Every tool takes a display label; it never reaches the read itself.
   if (keys.length !== 1 || !('label' in rawInput)) return
   const { label } = rawInput

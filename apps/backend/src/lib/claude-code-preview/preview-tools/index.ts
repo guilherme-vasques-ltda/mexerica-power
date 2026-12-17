@@ -14,6 +14,7 @@ import { createSessionTools } from '@/lib/agent/tools-sessions'
 import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
 import { createChartTool } from '@/lib/agent/tools-skilled/chart-tool'
 import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
+import { personalMemoryOnly } from '@/mexerica/berga/memory'
 import { leaderTools, onlyTool, specialistTools } from '@/mexerica/berga/tools'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
@@ -234,6 +235,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
         onlyTool(threadToolModule(), 'list_agent_runtimes'),
         onlyTool(decisionToolModule(), 'request_user_decision'),
         await personalAreasToolModule(ctx),
+        personalMemoryOnly(toolModuleFromAiSdkTools(await memoryTools(ctx))),
       ]),
       ctx.agentRuntime,
     )
