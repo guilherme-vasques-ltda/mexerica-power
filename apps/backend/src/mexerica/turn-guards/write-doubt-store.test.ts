@@ -8,13 +8,17 @@ import {
   hasBlockingWriteDoubts,
   listOpenDoubts,
   markReadCheckObserved,
+  markToolInFlight,
   markWaitingApproval,
   promoteSessionOpenStepsToDoubt,
   promoteTurnOpenStepsToDoubt,
   reconcileOrphanedOpenSteps,
   recordOpenWriteStep,
+  registerActiveTurn,
   settleDoubt,
   settleVerifiedDoubtsOnCleanFinish,
+  unmarkToolInFlight,
+  unregisterActiveTurn,
 } from './write-doubt-store'
 import { MAX_DOUBTS_PER_SESSION, MAX_OPEN_STEPS_PER_SESSION } from './write-doubt-types'
 
@@ -257,5 +261,48 @@ describe('write-doubt store atomic state transitions', () => {
     const [first] = await listOpenDoubts('t1', 's1', 1, col)
 
     expect(await settleDoubt('t1', 's1', first!.id, 'rejected_by_user', 'u1', col)).toBe(true)
+  })
+
+  test('sets expiresAt on open/waiting_approval, scopes read checks, and protects active in-flight steps', async () => {
+    const col = createInMemoryGuardCollection()
+    const now = new Date('2026-12-17T00:00:00.000Z')
+
+    await markWaitingApproval(baseStep('w1', { now }), col)
+    expect((await col.findOne({ toolCallId: 'w1' }))?.expiresAt).toBeInstanceOf(Date)
+
+    await recordOpenWriteStep(baseStep('o1', { canonicalTool: 'Edit', now }), {}, col)
+    expect((await col.findOne({ toolCallId: 'o1' }))?.expiresAt).toBeInstanceOf(Date)
+
+    await recordOpenWriteStep(baseStep('c1', { canonicalTool: 'channel_post', now }), {}, col)
+    await promoteSessionOpenStepsToDoubt('t1', 's1', 'timeout', col, now)
+
+    await markReadCheckObserved('t1', 's1', 'turn-2', 'ask_user', col)
+    expect(
+      (await findMatchingDoubt('t1', 's1', 'Edit', col))?.readVerifiedInTurnKey,
+    ).toBeUndefined()
+
+    await markReadCheckObserved('t1', 's1', 'turn-2', 'Read', col)
+    expect((await findMatchingDoubt('t1', 's1', 'Edit', col))?.readVerifiedInTurnKey).toBe('turn-2')
+    expect(
+      (await findMatchingDoubt('t1', 's1', 'channel_post', col))?.readVerifiedInTurnKey,
+    ).toBeUndefined()
+
+    const colLive = createInMemoryGuardCollection()
+
+    await recordOpenWriteStep(baseStep('in-flight', { turnKey: 'turn-other' }), {}, colLive)
+    await recordOpenWriteStep(baseStep('active-turn-step', { turnKey: 'turn-active' }), {}, colLive)
+    await recordOpenWriteStep(baseStep('dead-step', { turnKey: 'turn-crashed' }), {}, colLive)
+
+    markToolInFlight('s1', 'in-flight')
+    registerActiveTurn('s1', 'turn-active')
+    try {
+      expect(await reconcileOrphanedOpenSteps('t1', 's1', 'turn-current', colLive)).toBe(1)
+      expect((await colLive.findOne({ toolCallId: 'in-flight' }))?.state).toBe('open')
+      expect((await colLive.findOne({ toolCallId: 'active-turn-step' }))?.state).toBe('open')
+      expect((await colLive.findOne({ toolCallId: 'dead-step' }))?.state).toBe('doubt')
+    } finally {
+      unmarkToolInFlight('s1', 'in-flight')
+      unregisterActiveTurn('s1', 'turn-active')
+    }
   })
 })

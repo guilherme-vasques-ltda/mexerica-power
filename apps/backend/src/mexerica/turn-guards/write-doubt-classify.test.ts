@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
+  canReadVerifyDoubt,
   classifyPermissionTool,
   classifyToolUpdate,
   fingerprintToolInput,
@@ -104,5 +105,71 @@ describe('write-doubt classification', () => {
       }),
     ).toBe(true)
     expect(isIndeterminateConnectorOutput({ ok: true })).toBe(false)
+  })
+
+  test('normalizes real claude-agent-acp _meta.claudeCode.toolName and knownTool.acpToolName', () => {
+    const bash = classifyPermissionTool({
+      toolCallId: 'c-bash',
+      title: 'git push origin main',
+      toolKind: 'execute',
+      rawInput: { command: 'git push origin main' },
+      _meta: { claudeCode: { toolName: 'Bash' } },
+    })
+    const edit = classifyPermissionTool({
+      toolCallId: 'c-edit',
+      title: 'Edit `src/a.ts`',
+      metaToolName: 'Edit',
+      toolKind: 'edit',
+      rawInput: { file_path: 'src/a.ts' },
+    })
+    const knownEdit = classifyPermissionTool(
+      { toolCallId: 'c-edit-2', title: 'Edit `src/b.ts`', rawInput: { file_path: 'src/b.ts' } },
+      { acpToolName: 'Edit' },
+    )
+
+    expect(bash.canonicalTool).toBe('Bash')
+    expect(edit.canonicalTool).toBe('Edit')
+    expect(knownEdit.canonicalTool).toBe('Edit')
+    expect(bash.isReadOnly).toBe(false)
+    expect(edit.isReadOnly).toBe(false)
+  })
+
+  test('redacts inline Bearer tokens, URL creds, CLI flags, and env vars in commands', () => {
+    const summary = summarizeRedactedArgs({
+      command:
+        'API_KEY=secret_val_123 GITHUB_TOKEN="ghp_tok456" curl -H "Authorization: Bearer tok_live_xyz789" --token cli_tok https://svc:pw99@api.example/x',
+    })
+
+    expect(summary).not.toContain('secret_val_123')
+    expect(summary).not.toContain('ghp_tok456')
+    expect(summary).not.toContain('tok_live_xyz789')
+    expect(summary).not.toContain('pw99')
+    expect(summary).not.toContain('cli_tok')
+    expect(summary).toContain('[redacted]')
+  })
+
+  test('scopes verification reads and excludes ask_user and schema checks', () => {
+    const ask = classifyToolUpdate({ title: 'ask_user', rawInput: { question: 'ok?' } })
+    const search = classifyToolUpdate({ title: 'ToolSearch', rawInput: { query: 'slack' } })
+    const read = classifyToolUpdate({
+      title: 'Read `a.ts`',
+      acpCall: { started: true, tool: 'Read' },
+      rawInput: { file_path: 'a.ts' },
+    })
+
+    expect(ask.isReadOnly).toBe(true)
+    expect(ask.isVerificationRead).toBe(false)
+    expect(search.isVerificationRead).toBe(false)
+    expect(read.isVerificationRead).toBe(true)
+
+    expect(canReadVerifyDoubt('Read', 'Edit')).toBe(true)
+    expect(canReadVerifyDoubt('Read', 'Bash')).toBe(true)
+    expect(canReadVerifyDoubt('Read', 'channel_post')).toBe(false)
+    expect(canReadVerifyDoubt('Read', 'mcp__slack__post_message')).toBe(false)
+    expect(canReadVerifyDoubt('channel_read', 'channel_post')).toBe(true)
+    expect(canReadVerifyDoubt('channel_read', 'Edit')).toBe(false)
+    expect(canReadVerifyDoubt('mcp__slack__list_channels', 'mcp__slack__post_message')).toBe(true)
+    expect(canReadVerifyDoubt('mcp__slack__list_channels', 'mcp__github__create_issue')).toBe(false)
+    expect(canReadVerifyDoubt('ask_user', 'Bash')).toBe(false)
   })
 })

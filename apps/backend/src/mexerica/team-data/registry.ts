@@ -37,6 +37,7 @@ import { SKYBERGA_TEAM_DATA } from './skyberga-data'
 import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
+import { WRITE_DOUBT_TEAM_DATA } from './write-doubt-data'
 
 import type { Exclusion } from '@/lib/team-migration/report'
 import type { ClientSession } from 'mongodb'
@@ -278,6 +279,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...GOOGLE_LINK_TEAM_DATA,
   ...ADMIN_DATA,
   ...VAULT_ENTRIES_TEAM_DATA,
+  ...WRITE_DOUBT_TEAM_DATA,
   {
     collection: 'mexerica_data_erasures',
     holds: 'Which deleted team or account already had this data erased, and when',

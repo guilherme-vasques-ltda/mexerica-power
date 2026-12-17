@@ -112,8 +112,8 @@ export function unattendedDeniedText(title: string): string {
   )
 }
 
-/** A call as its own tool update described it: the Nuphos tool it runs, and its input. */
-export type KnownTool = { mcpToolName?: string; input?: unknown }
+/** A call as its own tool update described it: the Nuphos or ACP tool it runs, and its input. */
+export type KnownTool = { mcpToolName?: string; acpToolName?: string; input?: unknown }
 
 /** The run a turn's permission requests come from, as far as unattended rules go. */
 export type UnattendedRun = {

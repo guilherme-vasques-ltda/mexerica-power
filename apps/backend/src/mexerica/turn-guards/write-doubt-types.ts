@@ -1,7 +1,5 @@
 import type { ObjectId } from 'mongodb'
 
-export const WRITE_STEP_GUARDS_COLLECTION = 'mexerica_write_step_guards'
-
 export const MAX_OPEN_STEPS_PER_SESSION = 64
 export const MAX_DOUBTS_PER_SESSION = 16
 export const MAX_PROMPT_DOUBTS = 10

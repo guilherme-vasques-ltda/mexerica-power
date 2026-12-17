@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto'
-
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
 import { OpenAbConnectionLostError } from '@/lib/claude-code-preview/openab-acp-errors'
@@ -8,19 +6,23 @@ import { classifyPreviewInterruption } from '@/lib/claude-code-preview/preview-t
 import { logError } from '@/lib/observability'
 
 import { classifyToolUpdate, isIndeterminateConnectorOutput } from './write-doubt-classify'
-import { formatWriteDoubtRecoveryNotice } from './write-doubt-prompt'
+import { loadWriteDoubtLead } from './write-doubt-prompt'
 import {
   closeWriteStep,
   discardUnstartedStep,
   isDatabaseDisconnectedError,
-  listOpenDoubts,
   markReadCheckObserved,
+  markToolInFlight,
   promoteStepToDoubt,
   promoteTurnOpenStepsToDoubt,
-  reconcileOrphanedOpenSteps,
   recordOpenWriteStep,
+  registerActiveTurn,
   settleVerifiedDoubtsOnCleanFinish,
+  unmarkToolInFlight,
+  unregisterActiveTurn,
 } from './write-doubt-store'
+
+export { loadWriteDoubtLead }
 
 import type { WriteStepInput } from './write-doubt-store'
 import type { WriteDoubtReason } from './write-doubt-types'
@@ -100,7 +102,15 @@ export function createWriteDoubtTracker(args: {
   const store = args.store ?? defaultStore
   const chains = new Map<string, Promise<void>>()
   const retriedTools = new Set<string>()
+  const activeCallIds = new Set<string>()
   let readChain = Promise.resolve()
+
+  registerActiveTurn(sessionId, turnKey)
+  const releaseTracking = () => {
+    unregisterActiveTurn(sessionId, turnKey)
+    for (const id of activeCallIds) unmarkToolInFlight(sessionId, id)
+    activeCallIds.clear()
+  }
 
   const runSafe = (label: string, work: () => Promise<unknown>): Promise<void> =>
     trackAgentProducer(() =>
@@ -143,6 +153,8 @@ export function createWriteDoubtTracker(args: {
       }
 
       if (update.acpCall?.didNotRun) {
+        activeCallIds.delete(update.toolCallId)
+        unmarkToolInFlight(sessionId, update.toolCallId)
         enqueue(update.toolCallId, () => store.closeWriteStep(teamId, sessionId, update.toolCallId))
 
         return
@@ -153,7 +165,12 @@ export function createWriteDoubtTracker(args: {
           isIndeterminateConnectorOutput(update.rawOutput) ||
           isIndeterminateConnectorOutput(update.contentText)
 
-        if (update.status === 'completed' && !result?.isError && !indeterminate) {
+        if (
+          classified.isVerificationRead &&
+          update.status === 'completed' &&
+          !result?.isError &&
+          !indeterminate
+        ) {
           readChain = readChain.then(() =>
             runSafe('read_verify_failed', () =>
               store.markReadCheckObserved(teamId, sessionId, turnKey, classified.canonicalTool),
@@ -170,6 +187,8 @@ export function createWriteDoubtTracker(args: {
         isIndeterminateConnectorOutput(update.contentText)
 
       if (update.status === 'completed' || update.status === 'failed') {
+        activeCallIds.delete(update.toolCallId)
+        unmarkToolInFlight(sessionId, update.toolCallId)
         enqueue(update.toolCallId, () =>
           store.closeWriteStep(teamId, sessionId, update.toolCallId, {
             outcomeUnknown,
@@ -180,6 +199,8 @@ export function createWriteDoubtTracker(args: {
         return
       }
       if (update.status === 'cancelled' || update.status === 'stopped') {
+        activeCallIds.delete(update.toolCallId)
+        unmarkToolInFlight(sessionId, update.toolCallId)
         enqueue(update.toolCallId, async () => {
           await store.discardUnstartedStep(teamId, sessionId, update.toolCallId)
           await store.promoteStepToDoubt(teamId, sessionId, update.toolCallId, 'cancelled')
@@ -187,11 +208,14 @@ export function createWriteDoubtTracker(args: {
 
         return
       }
+      activeCallIds.add(update.toolCallId)
+      markToolInFlight(sessionId, update.toolCallId)
       enqueue(update.toolCallId, () =>
         store.recordOpenWriteStep(stepInput, { inProgress: update.status === 'in_progress' }),
       )
     },
     async onInterrupted(error: unknown, aborted: boolean): Promise<void> {
+      releaseTracking()
       await flush()
       await runSafe('interrupt_promote_failed', () =>
         store.promoteTurnOpenStepsToDoubt(
@@ -204,9 +228,11 @@ export function createWriteDoubtTracker(args: {
     },
     async onHandedOff(): Promise<void> {
       // MEP-470: leave open steps open so the adopting replica closes them cleanly.
+      releaseTracking()
       await flush()
     },
     async onCleanFinish(): Promise<void> {
+      releaseTracking()
       await flush()
       await runSafe('clean_finish_settle_failed', () =>
         store.settleVerifiedDoubtsOnCleanFinish(teamId, sessionId, turnKey, retriedTools),
@@ -257,25 +283,5 @@ export async function recordAutonomousToolWriteGuard(
   } catch (err) {
     if (!isDatabaseDisconnectedError(err))
       logError('mexerica.write_doubt.autonomous_step_failed', err, { session_id: sessionId })
-  }
-}
-
-export async function loadWriteDoubtLead(
-  teamId: string,
-  sessionId: string,
-  turnKey?: string,
-): Promise<string> {
-  const key = turnKey ?? randomUUID()
-
-  try {
-    await reconcileOrphanedOpenSteps(teamId, sessionId, key)
-    const doubts = await listOpenDoubts(teamId, sessionId)
-
-    return formatWriteDoubtRecoveryNotice(doubts)
-  } catch (err) {
-    if (!isDatabaseDisconnectedError(err))
-      logError('mexerica.write_doubt.lead_load_failed', err, { session_id: sessionId })
-
-    return ''
   }
 }

@@ -1,3 +1,4 @@
+import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
 import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { AppError } from '@/lib/errors'
 import { toolError } from '@/lib/mcp/protocol'
@@ -10,11 +11,14 @@ import {
   sanitizeDisplayName,
   summarizeRedactedArgs,
 } from './write-doubt-classify'
+import { NON_VERIFICATION_TOOLS } from './write-doubt-scope'
 import {
   closeWriteStep,
   findMatchingDoubt,
   isDatabaseDisconnectedError,
   markReadCheckObserved,
+  markToolInFlight,
+  unmarkToolInFlight,
 } from './write-doubt-store'
 
 import type { WriteDoubtSummary } from './write-doubt-types'
@@ -108,8 +112,17 @@ export function guardMcpWriteDoubts(
           async (args) => {
             if (isReadOnlyTool({ canonicalTool: name, rawInput: args })) {
               const result = await handler(args)
+              const isVerificationRead =
+                !NON_VERIFICATION_TOOLS.has(name) &&
+                !name.startsWith('select:') &&
+                name !== DISPATCH_TOOL
 
-              if (ctx.turnKey && !result.isError && !isIndeterminateConnectorOutput(result)) {
+              if (
+                isVerificationRead &&
+                ctx.turnKey &&
+                !result.isError &&
+                !isIndeterminateConnectorOutput(result)
+              ) {
                 await markRead(ctx.teamId, ctx.sessionId, ctx.turnKey, name).catch(
                   (err: unknown) => {
                     if (!isDatabaseDisconnectedError(err))
@@ -148,6 +161,9 @@ export function guardMcpWriteDoubts(
                 )
               }
             }
+            const callId = `mcp:${ctx.turnKey ?? 'mcp'}:${name}:${fingerprintToolInput(args)}`
+
+            markToolInFlight(ctx.sessionId, callId)
             try {
               const result = await handler(args)
 
@@ -187,6 +203,8 @@ export function guardMcpWriteDoubts(
                 })
               }
               throw err
+            } finally {
+              unmarkToolInFlight(ctx.sessionId, callId)
             }
           },
         ]),

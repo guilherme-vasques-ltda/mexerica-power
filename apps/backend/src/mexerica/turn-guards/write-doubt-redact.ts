@@ -9,6 +9,25 @@ const SENSITIVE_TOKEN_RE = /pass(?:word|phrase)?|secret|token|cookie|bearer/iu
 const SENSITIVE_AUTH_RE =
   /api[-_]?key|auth(?:orization)?|private[-_]?key|credential|session[-_]?id/iu
 const CONTROL_CHARS = /\p{Cc}+/gu
+const INLINE_BEARER_RE = /\bbearer\s+[^\s"']{6,}/giu
+const INLINE_URL_CREDS_RE = /(https?:\/\/[^/\s:@]+:)[^@\s/]+@/giu
+const INLINE_ASSIGN_TOKEN_RE =
+  /\b(\w*(?:key|token|secret)\w*)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
+const INLINE_ASSIGN_PASS_RE =
+  /\b(\w*(?:password|passphrase|credential|auth)\w*)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
+const INLINE_FLAG_TOKEN_RE =
+  /(--(?:api-key|api_key|key|token)[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
+const INLINE_FLAG_SECRET_RE = /(--(?:secret|password|auth)[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
+
+export function redactInlineSecrets(text: string): string {
+  return redactSignedTokens(text)
+    .replace(INLINE_BEARER_RE, 'Bearer [redacted]')
+    .replace(INLINE_URL_CREDS_RE, '$1[redacted]@')
+    .replace(INLINE_ASSIGN_TOKEN_RE, '$1=[redacted]')
+    .replace(INLINE_ASSIGN_PASS_RE, '$1=[redacted]')
+    .replace(INLINE_FLAG_TOKEN_RE, '$1[redacted]')
+    .replace(INLINE_FLAG_SECRET_RE, '$1[redacted]')
+}
 
 const isSensitiveKey = (key: string): boolean =>
   SENSITIVE_TOKEN_RE.test(key) || SENSITIVE_AUTH_RE.test(key)
@@ -45,7 +64,7 @@ function redactAndBound(
   if (value == null || typeof value === 'number' || typeof value === 'boolean')
     return { ok: true, value }
   if (typeof value === 'string') {
-    const redacted = redactSignedTokens(value).replace(CONTROL_CHARS, ' ')
+    const redacted = redactInlineSecrets(value).replace(CONTROL_CHARS, ' ')
 
     budget.remaining -= redacted.length
     if (budget.remaining < 0) return { ok: false, value: `${redacted.slice(0, 128)}…` }
@@ -91,7 +110,7 @@ export function summarizeRedactedArgs(rawInput: unknown): string {
   if (!hasRealArguments(rawInput)) return ''
   const bounded = redactAndBound(rawInput, { remaining: MAX_INPUT_BUDGET_BYTES }, 0)
   const serialized = typeof bounded.value === 'string' ? bounded.value : stableJson(bounded.value)
-  const cleaned = redactSignedTokens(serialized).replace(CONTROL_CHARS, ' ').trim()
+  const cleaned = redactInlineSecrets(serialized).replace(CONTROL_CHARS, ' ').trim()
 
   return cleaned.length > MAX_ARG_SUMMARY_CHARS
     ? `${cleaned.slice(0, MAX_ARG_SUMMARY_CHARS - 1)}…`

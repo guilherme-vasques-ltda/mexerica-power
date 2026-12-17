@@ -1,15 +1,28 @@
 import {
+  activeExclusionsForSession,
   closedExpiry,
   doubtExpiry,
   enforceDoubtCap,
   isDatabaseDisconnectedError,
+  markToolInFlight,
+  registerActiveTurn,
+  unmarkToolInFlight,
+  unregisterActiveTurn,
   writeStepGuards,
 } from './write-doubt-store-core'
 import { MAX_OPEN_STEPS_PER_SESSION } from './write-doubt-types'
 
 import type { WriteStepGuardCollection, WriteStepInput } from './write-doubt-store-core'
 
-export { isDatabaseDisconnectedError, writeStepGuards }
+export {
+  activeExclusionsForSession,
+  isDatabaseDisconnectedError,
+  markToolInFlight,
+  registerActiveTurn,
+  unmarkToolInFlight,
+  unregisterActiveTurn,
+  writeStepGuards,
+}
 export type { WriteStepGuardCollection, WriteStepInput }
 export {
   findMatchingDoubt,
@@ -24,6 +37,7 @@ export {
   settleMatchingDoubtsForTool,
   settleVerifiedDoubtsOnCleanFinish,
 } from './write-doubt-queries'
+export type { ReconcileOrphansOptions } from './write-doubt-queries'
 
 export async function setupWriteDoubtIndexes(
   col: WriteStepGuardCollection = writeStepGuards(),
@@ -56,7 +70,13 @@ export async function markWaitingApproval(
     if (existing.state === 'open') {
       await col.updateOne(
         { ...key, state: 'open' },
-        { $set: { state: 'waiting_approval', updatedAt: now }, $unset: { expiresAt: '' } },
+        {
+          $set: {
+            state: 'waiting_approval',
+            updatedAt: now,
+            expiresAt: closedExpiry(now),
+          },
+        },
       )
     }
 
@@ -83,6 +103,7 @@ export async function markWaitingApproval(
         state: 'waiting_approval',
         startedAt: now,
         updatedAt: now,
+        expiresAt: closedExpiry(now),
       },
     },
     { upsert: true },
@@ -113,9 +134,9 @@ export async function recordOpenWriteStep(
           inputHash: input.inputHash,
           argSummary: input.argSummary,
           updatedAt: now,
+          expiresAt: closedExpiry(now),
           ...(canOpenWaiting ? { startedAt: now } : {}),
         },
-        $unset: { expiresAt: '' },
       },
     )
 
@@ -142,6 +163,7 @@ export async function recordOpenWriteStep(
         state: 'open',
         startedAt: now,
         updatedAt: now,
+        expiresAt: closedExpiry(now),
       },
     },
     { upsert: true },

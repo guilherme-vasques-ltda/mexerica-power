@@ -1,11 +1,7 @@
+import { config } from '@/config'
 import { db } from '@/lib/db'
 
-import {
-  CLOSED_TTL_MS,
-  DOUBT_TTL_MS,
-  MAX_DOUBTS_PER_SESSION,
-  WRITE_STEP_GUARDS_COLLECTION,
-} from './write-doubt-types'
+import { CLOSED_TTL_MS, DOUBT_TTL_MS, MAX_DOUBTS_PER_SESSION } from './write-doubt-types'
 
 import type { WriteDoubtSummary, WriteStepGuardDoc } from './write-doubt-types'
 import type { Collection } from 'mongodb'
@@ -28,11 +24,72 @@ export type WriteStepGuardCollection = Pick<
   'createIndex' | 'findOne' | 'updateOne' | 'updateMany' | 'countDocuments' | 'find'
 >
 
+const activeTurnsBySession = new Map<string, Set<string>>()
+const inFlightToolsBySession = new Map<string, Set<string>>()
+
+function addTracked(map: Map<string, Set<string>>, sessionId: string, item: string): void {
+  if (!sessionId || !item) return
+  let set = map.get(sessionId)
+
+  if (!set) {
+    set = new Set()
+    map.set(sessionId, set)
+  }
+  set.add(item)
+}
+
+function removeTracked(map: Map<string, Set<string>>, sessionId: string, item: string): void {
+  const set = map.get(sessionId)
+
+  if (!set) return
+  set.delete(item)
+  if (set.size === 0) map.delete(sessionId)
+}
+
+export const registerActiveTurn = (sessionId: string, turnKey: string): void => {
+  addTracked(activeTurnsBySession, sessionId, turnKey)
+}
+
+export const unregisterActiveTurn = (sessionId: string, turnKey: string): void => {
+  removeTracked(activeTurnsBySession, sessionId, turnKey)
+}
+
+export const markToolInFlight = (sessionId: string, toolCallId: string): void => {
+  addTracked(inFlightToolsBySession, sessionId, toolCallId)
+}
+
+export const unmarkToolInFlight = (sessionId: string, toolCallId: string): void => {
+  removeTracked(inFlightToolsBySession, sessionId, toolCallId)
+}
+
+export function activeExclusionsForSession(sessionId: string): {
+  turnKeys: string[]
+  toolCallIds: string[]
+} {
+  return {
+    turnKeys: [...(activeTurnsBySession.get(sessionId) ?? [])],
+    toolCallIds: [...(inFlightToolsBySession.get(sessionId) ?? [])],
+  }
+}
+
 export const writeStepGuards = (): Collection<WriteStepGuardDoc> =>
-  db().collection<WriteStepGuardDoc>(WRITE_STEP_GUARDS_COLLECTION)
+  db().collection<WriteStepGuardDoc>('mexerica_write_step_guards')
 
 export function isDatabaseDisconnectedError(err: unknown): boolean {
-  return err instanceof Error && err.message.includes('Database not connected')
+  return (
+    config.nodeEnv === 'test' &&
+    err instanceof Error &&
+    err.message.includes('Database not connected')
+  )
+}
+
+export function isTestDoubleMissingDbCollection(col: Partial<WriteStepGuardCollection>): boolean {
+  return (
+    config.nodeEnv === 'test' &&
+    (typeof col.findOne !== 'function' ||
+      typeof col.updateMany !== 'function' ||
+      typeof col.find !== 'function')
+  )
 }
 
 export const closedExpiry = (now: Date) => new Date(now.getTime() + CLOSED_TTL_MS)

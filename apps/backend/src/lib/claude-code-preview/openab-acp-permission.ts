@@ -18,8 +18,10 @@ export type OpenAbPermissionRequest = {
     toolCallId: string
     title: string
     name?: string
+    metaToolName?: string
     toolKind?: string
     rawInput?: unknown
+    _meta?: { claudeCode?: { toolName?: string } }
   }
   rootTool?: boolean
   options: OpenAbPermissionOption[]
@@ -59,6 +61,15 @@ function parsePermissionRequest(params: unknown): OpenAbPermissionRequest | null
   })
 
   const call = toolCall as Record<string, unknown>
+  const rawMeta =
+    call._meta && typeof call._meta === 'object'
+      ? (call._meta as Record<string, unknown>)
+      : undefined
+  const claudeCode =
+    rawMeta?.claudeCode && typeof rawMeta.claudeCode === 'object'
+      ? (rawMeta.claudeCode as Record<string, unknown>)
+      : undefined
+  const metaToolName = typeof claudeCode?.toolName === 'string' ? claudeCode.toolName : undefined
   // Claude stamps a nested permission with _meta.claudeCode.parentToolUseId.
   const rootTool =
     call.kind === 'other' &&
@@ -73,6 +84,7 @@ function parsePermissionRequest(params: unknown): OpenAbPermissionRequest | null
       toolCallId: call.toolCallId as string,
       title: typeof call.title === 'string' ? call.title : 'OpenAB tool request',
       ...(typeof call.name === 'string' ? { name: call.name } : {}),
+      ...(metaToolName ? { metaToolName } : {}),
       ...(typeof call.kind === 'string' ? { toolKind: call.kind } : {}),
       ...(call.rawInput === undefined ? {} : { rawInput: call.rawInput }),
     },

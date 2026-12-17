@@ -11,13 +11,19 @@ import {
   isIndeterminateConnectorOutput,
   summarizeRedactedArgs,
 } from './write-doubt-redact'
+import { NON_VERIFICATION_TOOLS, canReadVerifyDoubt } from './write-doubt-scope'
 import { MAX_DISPLAY_NAME_CHARS } from './write-doubt-types'
 
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'
 
-export { fingerprintToolInput, isIndeterminateConnectorOutput, summarizeRedactedArgs }
+export {
+  canReadVerifyDoubt,
+  fingerprintToolInput,
+  isIndeterminateConnectorOutput,
+  summarizeRedactedArgs,
+}
 
 const READ_ONLY_NATIVE_TOOLS = new Set([
   'Read',
@@ -90,8 +96,18 @@ export type ClassifiedToolCall = {
   displayName: string
   toolKind?: string
   isReadOnly: boolean
+  isVerificationRead: boolean
   inputHash: string
   argSummary: string
+}
+
+function readClaudeCodeToolName(toolCall: OpenAbPermissionRequest['toolCall']): string | undefined {
+  if (typeof toolCall.metaToolName === 'string' && toolCall.metaToolName.trim()) {
+    return toolCall.metaToolName.trim()
+  }
+  const metaName = toolCall._meta?.claudeCode?.toolName
+
+  return typeof metaName === 'string' && metaName.trim() ? metaName.trim() : undefined
 }
 
 export function sanitizeDisplayName(raw: string): string {
@@ -111,6 +127,7 @@ export function canonicalToolKey(input: {
   knownMcpToolName?: string
 }): string {
   if (input.knownMcpToolName) return sanitizeDisplayName(input.knownMcpToolName)
+  if (input.acpTool === 'Bash') return 'Bash'
   const nuphos = nuphosToolName(input.mcpToolId)
 
   if (nuphos) return sanitizeDisplayName(nuphos)
@@ -168,20 +185,27 @@ export function classifyToolUpdate(
   const canonicalTool = canonicalToolKey({
     title: update.title,
     mcpToolId: update.mcpToolId,
-    acpTool: update.acpCall?.tool,
+    acpTool: update.acpCall?.tool ?? known?.acpToolName,
     knownMcpToolName: known?.mcpToolName,
   })
+  const readOnly = isReadOnlyTool({
+    canonicalTool,
+    title: update.title,
+    toolKind: update.toolKind,
+    rawInput,
+  })
+  const verificationRead =
+    readOnly &&
+    !NON_VERIFICATION_TOOLS.has(canonicalTool) &&
+    !isToolSearchTitle(update.title) &&
+    !isDispatcherSchemaCheck(canonicalTool, rawInput)
 
   return {
     canonicalTool,
     displayName: sanitizeDisplayName(update.title || canonicalTool),
     ...(update.toolKind ? { toolKind: update.toolKind } : {}),
-    isReadOnly: isReadOnlyTool({
-      canonicalTool,
-      title: update.title,
-      toolKind: update.toolKind,
-      rawInput,
-    }),
+    isReadOnly: readOnly,
+    isVerificationRead: verificationRead,
     inputHash: fingerprintToolInput(rawInput),
     argSummary: summarizeRedactedArgs(rawInput),
   }
@@ -194,26 +218,40 @@ export function classifyPermissionTool(
   const parsed = parseToolUpdate(toolCall.toolCallId, { ...toolCall })
   const rawInput =
     (parsed.kind === 'tool' ? parsed.rawInput : undefined) ?? toolCall.rawInput ?? known?.input
+  const metaName = readClaudeCodeToolName(toolCall) ?? known?.acpToolName
+  const parsedMcpId = parsed.kind === 'tool' ? parsed.mcpToolId : undefined
+  const mcpToolId = metaName === 'Bash' ? undefined : parsedMcpId
+  const parsedAcpTool = parsed.kind === 'tool' ? parsed.acpCall?.tool : undefined
   const canonicalTool = canonicalToolKey({
     title: toolCall.title,
-    mcpToolId: parsed.kind === 'tool' ? parsed.mcpToolId : undefined,
-    acpTool: parsed.kind === 'tool' ? parsed.acpCall?.tool : undefined,
+    mcpToolId,
+    acpTool: parsedAcpTool ?? metaName,
     name: toolCall.name,
     knownMcpToolName: known?.mcpToolName,
   })
+  const readOnly = isReadOnlyTool({
+    canonicalTool,
+    title: toolCall.title,
+    toolKind: toolCall.toolKind,
+    rawInput,
+  })
+  const verificationRead =
+    readOnly &&
+    !NON_VERIFICATION_TOOLS.has(canonicalTool) &&
+    !isToolSearchTitle(toolCall.title) &&
+    !isDispatcherSchemaCheck(canonicalTool, rawInput)
 
   return {
     canonicalTool,
     displayName: sanitizeDisplayName(
-      toolCall.name ?? (parsed.kind === 'tool' ? parsed.title : toolCall.title) ?? canonicalTool,
+      toolCall.name ??
+        metaName ??
+        (parsed.kind === 'tool' ? parsed.title : toolCall.title) ??
+        canonicalTool,
     ),
     ...(toolCall.toolKind ? { toolKind: toolCall.toolKind } : {}),
-    isReadOnly: isReadOnlyTool({
-      canonicalTool,
-      title: toolCall.title,
-      toolKind: toolCall.toolKind,
-      rawInput,
-    }),
+    isReadOnly: readOnly,
+    isVerificationRead: verificationRead,
     inputHash: fingerprintToolInput(rawInput),
     argSummary: summarizeRedactedArgs(rawInput),
   }

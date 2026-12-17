@@ -9,6 +9,7 @@ type ToolState = {
   input?: unknown
   hidden: boolean
   mcpToolName?: string
+  acpToolName?: string
 } & PreviewToolAttribution
 
 /**

@@ -78,6 +78,7 @@ export function handlePreviewToolUpdate(
   const title = oneLineTitle(update.title)
   const name = title === '' ? (known?.name ?? 'tool') : title
   const classic = nuphosToolName(update.mcpToolId) ?? known?.mcpToolName
+  const acpToolName = update.acpCall?.tool ?? known?.acpToolName
   const result = classic ? runtimeToolResult(update.rawOutput) : null
 
   const runtimeOwned =
@@ -104,6 +105,7 @@ export function handlePreviewToolUpdate(
       input,
       hidden,
       ...(classic ? { mcpToolName: classic } : {}),
+      ...(acpToolName ? { acpToolName } : {}),
       ...attribution,
     })
     if (!isToolSearchTitle(name)) log.record(update.toolCallId, classic ?? name, shownInput ?? {})
