@@ -1,9 +1,8 @@
-import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
 
-import { extractRetryAfterMs, isDefinitiveSlackApiRefusal } from './slack-decision-errors'
+import { extractRetryAfterMs } from './slack-decision-errors'
 import { executePublishIntentJob } from './slack-decision-publish-intent'
 import {
   hasMatchingOrphanThreadBinding,
@@ -14,13 +13,14 @@ import {
   resolveAuthoritativePayload,
 } from './slack-decision-retry-payload'
 import {
-  MAX_RETRY_ATTEMPTS,
-  RETRY_BASE_DELAY_MS,
-  RETRY_MAX_DELAY_MS,
+  isRetryableReconcileError,
+  persistRetrySchedule,
+  runWithLiveJobSchedule,
+} from './slack-decision-retry-schedule'
+import {
   ensureRetryIndexes,
   jobCasFilter,
   resolveRetryCollection,
-  shouldRetryCardUpdateError,
 } from './slack-decision-retry-store'
 import {
   noteCardProgress,
@@ -41,19 +41,11 @@ const SWEEP_BATCH_SIZE = 25
 
 type JobExecutionOutcome =
   | { action: 'drop' }
-  | { action: 'retry'; resetAttempts?: boolean; retryAfterMs?: number }
+  | { action: 'stale' }
+  | { action: 'deferred' }
+  | { action: 'scheduled' }
+  | { action: 'retry'; retryAfterMs?: number }
   | { action: 'sent'; payload: UpdatePayload }
-
-function isRetryableReconcileError(error: unknown, isPublishIntent = false): boolean {
-  return (
-    shouldRetryCardUpdateError(error) ||
-    (error instanceof AppError && error.code === 'slack_reconcile_db_error') ||
-    (isPublishIntent &&
-      error instanceof AppError &&
-      error.code === 'slack_api_error' &&
-      !isDefinitiveSlackApiRefusal(error))
-  )
-}
 
 async function attachOrphanRefIfNeeded(
   job: SlackDecisionReconcileJob,
@@ -134,52 +126,81 @@ async function resolveAndAttachUnderLock(
   return { action: 'retry' }
 }
 
+async function runCardUpdateUnderLock(
+  liveJob: SlackDecisionReconcileJob,
+  lease: SlackCardLeaseGuard,
+): Promise<{ action: 'drop' } | { action: 'retry' } | { action: 'sent'; payload: UpdatePayload }> {
+  const prepared = await resolveAndAttachUnderLock(liveJob, lease)
+
+  if (prepared.action !== 'ready') return prepared
+  if (!(await lease.verifyLease()) || lease.isLost()) return { action: 'retry' }
+  if ((await loadConversationForJob(liveJob.sessionId))?.userId !== liveJob.ownerUserId) {
+    return { action: 'drop' }
+  }
+  try {
+    await updateSlackMessage({
+      token: prepared.botToken,
+      channel: liveJob.ref.channel,
+      ts: liveJob.ref.ts,
+      text: prepared.payload.text,
+      blocks: prepared.payload.blocks,
+      signal: lease.signal,
+    })
+  } catch (error) {
+    if (lease.isLost()) return { action: 'retry' }
+    throw error
+  }
+  if (lease.isLost()) return { action: 'retry' }
+
+  return { action: 'sent', payload: prepared.payload }
+}
+
 async function executeLockedReconcileJob(
+  col: RetryCollection,
   key: string,
   job: SlackDecisionReconcileJob,
+  sweepNow: Date,
 ): Promise<JobExecutionOutcome> {
-  return runSerializedForRequestAndCard(job.sessionId, job.requestId, key, async (lease) => {
-    const prepared = await resolveAndAttachUnderLock(job, lease)
+  return runSerializedForRequestAndCard(job.sessionId, job.requestId, key, (lease) =>
+    runWithLiveJobSchedule({
+      col,
+      job,
+      sweepNow,
+      isPublishIntent: false,
+      run: async (liveJob, nowMs) => {
+        const result = await runCardUpdateUnderLock(liveJob, lease)
 
-    if (prepared.action !== 'ready') return prepared
-    if (!(await lease.verifyLease()) || lease.isLost()) return { action: 'retry' }
-    if ((await loadConversationForJob(job.sessionId))?.userId !== job.ownerUserId) {
-      return { action: 'drop' }
-    }
-    try {
-      await updateSlackMessage({
-        token: prepared.botToken,
-        channel: job.ref.channel,
-        ts: job.ref.ts,
-        text: prepared.payload.text,
-        blocks: prepared.payload.blocks,
-        signal: lease.signal,
-      })
-    } catch (error) {
-      if (lease.isLost()) return { action: 'retry' }
-      throw error
-    }
-    if (lease.isLost()) return { action: 'retry' }
+        if (result.action !== 'retry') return result
+        await persistRetrySchedule(col, liveJob, {}, nowMs())
 
-    return { action: 'sent', payload: prepared.payload }
-  })
+        return { action: 'scheduled' as const }
+      },
+    }),
+  )
 }
 
 async function runSingleReconcileJob(
   col: RetryCollection,
   job: SlackDecisionReconcileJob,
+  sweepNow: Date,
 ): Promise<boolean> {
   const key = slackCardKey(job.ref)
   const casFilter = jobCasFilter(job)
-  let resetAttempts = false
   let retryAfterMs: number | undefined
 
   try {
     const outcome =
       job.kind === 'publish_intent'
-        ? await executePublishIntentJob(job)
-        : await executeLockedReconcileJob(key, job)
+        ? await executePublishIntentJob(col, job, sweepNow)
+        : await executeLockedReconcileJob(col, key, job, sweepNow)
 
+    if (
+      outcome.action === 'stale' ||
+      outcome.action === 'deferred' ||
+      outcome.action === 'scheduled'
+    ) {
+      return false
+    }
     if (outcome.action === 'drop') {
       const del = (await col.deleteOne(casFilter)) as { deletedCount?: number } | undefined
 
@@ -199,7 +220,6 @@ async function runSingleReconcileJob(
 
       return true
     }
-    resetAttempts = Boolean(outcome.resetAttempts)
     retryAfterMs = outcome.retryAfterMs
   } catch (error) {
     const retryable = isRetryableReconcileError(error, job.kind === 'publish_intent')
@@ -217,26 +237,7 @@ async function runSingleReconcileJob(
     }
     retryAfterMs = extractRetryAfterMs(error)
   }
-  const nextAttempts = resetAttempts ? 0 : job.attempts + 1
-
-  if (!resetAttempts && nextAttempts >= MAX_RETRY_ATTEMPTS) {
-    await col.deleteOne(casFilter)
-
-    return false
-  }
-  const defaultBackoffMs = resetAttempts
-    ? RETRY_BASE_DELAY_MS
-    : Math.min(RETRY_BASE_DELAY_MS * 2 ** nextAttempts, RETRY_MAX_DELAY_MS)
-  const delayMs =
-    retryAfterMs !== undefined ? Math.max(defaultBackoffMs, retryAfterMs) : defaultBackoffMs
-
-  await col.updateOne(casFilter, {
-    $set: {
-      attempts: nextAttempts,
-      nextAttemptAt: new Date(Date.now() + delayMs),
-      updatedAt: new Date(),
-    },
-  })
+  await persistRetrySchedule(col, job, { retryAfterMs }, Math.max(sweepNow.getTime(), Date.now()))
 
   return false
 }
@@ -259,7 +260,7 @@ export async function processDueSlackDecisionReconcileRetries(
 
   for (const job of jobs) {
     if (isShuttingDown()) break
-    if (await runSingleReconcileJob(col, job)) settledCount += 1
+    if (await runSingleReconcileJob(col, job, now)) settledCount += 1
   }
 
   return settledCount

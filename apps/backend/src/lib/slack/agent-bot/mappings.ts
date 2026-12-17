@@ -129,6 +129,13 @@ export async function upsertSlackChannelMapping(data: {
   return mapping
 }
 
+function buildExternalChatFilter(expectedExternalChatId?: string | null): Record<string, unknown> {
+  if (expectedExternalChatId === undefined) return {}
+  if (expectedExternalChatId === null) return { externalChatId: { $exists: false } }
+
+  return { externalChatId: expectedExternalChatId }
+}
+
 /** Disconnects a channel: the mapping it removed, if there was one. */
 export async function deleteSlackChannelMapping(
   slackWorkspaceId: string,
@@ -137,18 +144,11 @@ export async function deleteSlackChannelMapping(
   session?: ClientSession,
   expectedExternalChatId?: string | null,
 ): Promise<SlackChannelMapping | null> {
-  const externalFilter =
-    expectedExternalChatId === undefined
-      ? {}
-      : expectedExternalChatId === null
-        ? { externalChatId: { $exists: false } }
-        : { externalChatId: expectedExternalChatId }
-
   const filter = {
     slackWorkspaceId,
     slackChannelId,
     teamId,
-    ...externalFilter,
+    ...buildExternalChatFilter(expectedExternalChatId),
   }
 
   return session

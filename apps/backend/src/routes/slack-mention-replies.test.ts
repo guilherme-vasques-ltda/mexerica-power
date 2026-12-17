@@ -115,7 +115,7 @@ useSlackAgentBot({
   getCrossWorkspaceChannelMapping: async () => null,
   getSlackUserMapping: async () => state.userMapping,
   upsertSlackUserMapping: async () => makeUserMapping(),
-  insertAutoSlackUserMapping: async () => makeUserMapping(),
+  insertAutoSlackUserMapping: () => Promise.resolve(makeUserMapping()),
   getSlackAgentThread: async () => state.thread,
   getOrCreateSlackAgentThread: async (data: {
     slackThreadTs: string

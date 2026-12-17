@@ -44,6 +44,19 @@ function matchesRetryFilter(
   ) {
     return false
   }
+  if (
+    'cursorResetCount' in filter &&
+    !matchesOptionalField(job.cursorResetCount, filter.cursorResetCount)
+  ) {
+    return false
+  }
+  if (typeof filter.attempts === 'number' && job.attempts !== filter.attempts) return false
+  if (
+    filter.nextAttemptAt instanceof Date &&
+    job.nextAttemptAt.getTime() !== filter.nextAttemptAt.getTime()
+  ) {
+    return false
+  }
   if (typeof filter.ownerUserId === 'string' && job.ownerUserId !== filter.ownerUserId) return false
   if (typeof filter.sessionId === 'string' && job.sessionId !== filter.sessionId) return false
   const orClauses = filter.$or as Record<string, unknown>[] | undefined
@@ -4461,11 +4474,13 @@ describe('distributed Slack decision card lock across replicas', () => {
     }
 
     // Start sweep 1 (acquires session+req lock, pauses on page 1).
-    const sweep1Promise = processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))
+    const baseSweepMs = Date.now() + 60_000
+    const sweep1Promise = processDueSlackDecisionReconcileRetries(new Date(baseSweepMs))
 
     await sweep1Entered
-    // Start sweep 2 while sweep 1 holds lock: sweep 2's find() snapshot has publishLookupCursor === undefined.
-    const sweep2Promise = processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))
+    // Start sweep 2 while sweep 1 holds lock: sweep 2's find() snapshot has publishLookupCursor === undefined,
+    // and its clock is past sweep 1's 1s page-cap delay so it proceeds once sweep 1 releases the lock.
+    const sweep2Promise = processDueSlackDecisionReconcileRetries(new Date(baseSweepMs + 2_000))
 
     await sleep(20)
     releaseSweep1()
@@ -4676,6 +4691,387 @@ describe('distributed Slack decision card lock across replicas', () => {
     expect(slackPostsSent).toHaveLength(1)
     expect(sharedConversation?.inputRequests?.[0]?.slackMessages?.[0]?.ts).toBe(
       '1700.found-page-13',
+    )
+    expect(retryStore.size).toBe(0)
+  })
+
+  test('publish_intent never reposts when job or conversation is deleted mid-replies (with or without cursor)', async () => {
+    const req = {
+      id: 'req-del-mid-lookup',
+      category: 'approval' as const,
+      question: 'Should not repost after deletion?',
+      options: ['Yes', 'No'],
+      askedAt: new Date(),
+      status: 'open' as const,
+      revision: 0,
+    }
+
+    // Part A: Saved cursor ('p5') cleared after last empty page, but job was deleted mid-replies -> CAS miss -> stale, 0 reposts.
+    setSharedConversation({
+      sessionId: 'sess-del-a',
+      userId: 'owner-del',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = () => {
+      throw Object.assign(new Error('socket reset'), { code: 'ECONNRESET' })
+    }
+    await publishDecisionToSlack({
+      sessionId: 'sess-del-a',
+      ownerUserId: 'owner-del',
+      teamId: 'team-1',
+      request: req,
+    })
+    const [jobA] = [...retryStore.values()]
+
+    retryStore.set(jobA!._id, { ...jobA!, publishLookupCursor: 'p5' })
+    onPostSlackMessage = null
+    onFetchThreadReplies = () => {
+      // Job removed while conversations.replies is in flight.
+      retryStore.delete(jobA!._id)
+
+      return Promise.resolve({ messages: [], hasMore: false })
+    }
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))).toBe(0)
+    expect(slackPostsSent).toHaveLength(1)
+    expect(retryStore.size).toBe(0)
+
+    // Part B: Started WITHOUT cursor, and job is deleted while conversations.replies is in flight -> revalidation catches stale, 0 reposts.
+    slackPostsSent.length = 0
+    retryStore.clear()
+    setSharedConversation({
+      sessionId: 'sess-del-b',
+      userId: 'owner-del',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, id: 'req-del-b', slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = () => {
+      throw Object.assign(new Error('socket reset'), { code: 'ECONNRESET' })
+    }
+    await publishDecisionToSlack({
+      sessionId: 'sess-del-b',
+      ownerUserId: 'owner-del',
+      teamId: 'team-1',
+      request: { ...req, id: 'req-del-b' },
+    })
+    const [jobB] = [...retryStore.values()]
+
+    expect(jobB?.publishLookupCursor).toBeUndefined()
+    onPostSlackMessage = null
+    onFetchThreadReplies = () => {
+      retryStore.delete(jobB!._id)
+
+      return Promise.resolve({ messages: [], hasMore: false })
+    }
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))).toBe(0)
+    expect(slackPostsSent).toHaveLength(1)
+    expect(retryStore.size).toBe(0)
+
+    // Part C: Started WITHOUT cursor, and conversation is deleted while conversations.replies is in flight -> 0 reposts.
+    slackPostsSent.length = 0
+    retryStore.clear()
+    setSharedConversation({
+      sessionId: 'sess-del-c',
+      userId: 'owner-del',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, id: 'req-del-c', slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = () => {
+      throw Object.assign(new Error('socket reset'), { code: 'ECONNRESET' })
+    }
+    await publishDecisionToSlack({
+      sessionId: 'sess-del-c',
+      ownerUserId: 'owner-del',
+      teamId: 'team-1',
+      request: { ...req, id: 'req-del-c' },
+    })
+    onPostSlackMessage = null
+    onFetchThreadReplies = () => {
+      setSharedConversation(null)
+
+      return Promise.resolve({ messages: [], hasMore: false })
+    }
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))).toBe(1)
+    expect(slackPostsSent).toHaveLength(1)
+    expect(retryStore.size).toBe(0)
+  })
+
+  test('concurrent sweep defers without calling Slack or shortening Retry-After recorded by first sweep', async () => {
+    const req = {
+      id: 'req-concurrent-429',
+      category: 'approval' as const,
+      question: 'Do not shorten Retry-After?',
+      options: ['Yes', 'No'],
+      askedAt: new Date(),
+      status: 'open' as const,
+      revision: 0,
+    }
+
+    setSharedConversation({
+      sessionId: 'sess-concurrent-429',
+      userId: 'owner-c429',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = () => {
+      throw Object.assign(new Error('socket reset'), { code: 'ECONNRESET' })
+    }
+    await publishDecisionToSlack({
+      sessionId: 'sess-concurrent-429',
+      ownerUserId: 'owner-c429',
+      teamId: 'team-1',
+      request: req,
+    })
+
+    const [job] = [...retryStore.values()]
+    let markSweep1InSlack!: () => void
+    const sweep1InSlack = new Promise<void>((resolve) => {
+      markSweep1InSlack = resolve
+    })
+    let releaseSweep1!: () => void
+    const sweep1Gate = new Promise<void>((resolve) => {
+      releaseSweep1 = resolve
+    })
+    let repliesCalls = 0
+
+    onFetchThreadReplies = async () => {
+      repliesCalls += 1
+      if (repliesCalls === 1) {
+        markSweep1InSlack()
+        await sweep1Gate
+        throw new AppError(502, 'slack_api_error', 'ratelimited', undefined, {
+          cause: { httpStatus: 429, slackError: 'ratelimited', retryAfterMs: 60_000 },
+        })
+      }
+      // If sweep 2 mistakenly called Slack, this 503 would shorten nextAttemptAt to ~2s.
+      throw new AppError(502, 'slack_api_error', 'service_unavailable', undefined, {
+        cause: { httpStatus: 503, slackError: 'service_unavailable' },
+      })
+    }
+
+    const sweepNow = new Date(Date.now() + 60_000)
+    const sweep1 = processDueSlackDecisionReconcileRetries(sweepNow)
+
+    await sweep1InSlack
+    // Sweep 2 selects the exact same due job before Sweep 1 writes Retry-After: 60.
+    const sweep2 = processDueSlackDecisionReconcileRetries(sweepNow)
+
+    await sleep(20)
+    releaseSweep1()
+    const [res1, res2] = await Promise.all([sweep1, sweep2])
+
+    expect(res1).toBe(0)
+    expect(res2).toBe(0)
+    // Sweep 2 saw live nextAttemptAt > sweepNow inside lock and deferred with ZERO Slack calls!
+    expect(repliesCalls).toBe(1)
+    const afterJob = retryStore.get(job!._id)
+
+    expect(afterJob).toBeDefined()
+    expect(afterJob?.attempts).toBe(1)
+    expect(afterJob!.nextAttemptAt.getTime() - sweepNow.getTime()).toBeGreaterThanOrEqual(59_500)
+  })
+
+  test('invalid_cursor on last attempt (attempts: 11) resets cursor via CAS with bounded budget and recovers ts on page 1', async () => {
+    const req = {
+      id: 'req-last-attempt-cursor',
+      category: 'approval' as const,
+      question: 'Recover on last attempt after invalid_cursor?',
+      options: ['Proceed', 'Cancel'],
+      askedAt: new Date(),
+      status: 'open' as const,
+      revision: 0,
+    }
+    let postedBlocks: unknown[] | undefined
+
+    setSharedConversation({
+      sessionId: 'sess-last-cursor',
+      userId: 'owner-lc',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = ({ blocks }) => {
+      postedBlocks = blocks
+      throw Object.assign(new Error('socket reset'), { code: 'ECONNRESET' })
+    }
+    await publishDecisionToSlack({
+      sessionId: 'sess-last-cursor',
+      ownerUserId: 'owner-lc',
+      teamId: 'team-1',
+      request: req,
+    })
+
+    const [job] = [...retryStore.values()]
+
+    // Place job on its last normal attempt (11 of 12) with an expired cursor.
+    retryStore.set(job!._id, {
+      ...job!,
+      attempts: 11,
+      publishLookupCursor: 'expired-cursor-11',
+    })
+
+    const cursorsSeen: (string | undefined)[] = []
+
+    onFetchThreadReplies = ({ cursor }) => {
+      cursorsSeen.push(cursor)
+      if (cursor === 'expired-cursor-11') {
+        return Promise.reject(
+          new AppError(502, 'slack_api_error', 'invalid_cursor', undefined, {
+            cause: { httpStatus: 200, slackError: 'invalid_cursor' },
+          }),
+        )
+      }
+
+      return Promise.resolve({
+        messages: [{ ts: '1700.recovered-page-1-last-try', blocks: postedBlocks }],
+        hasMore: false,
+      })
+    }
+
+    // Sweep 1 (attempts: 11): invalid_cursor clears cursor via CAS, increments cursorResetCount: 1, keeps job alive!
+    const sweep1Now = new Date(Date.now() + 60_000)
+
+    expect(await processDueSlackDecisionReconcileRetries(sweep1Now)).toBe(0)
+    const afterReset = retryStore.get(job!._id)
+
+    expect(afterReset).toBeDefined()
+    expect(afterReset?.publishLookupCursor).toBeUndefined()
+    expect(afterReset?.cursorResetCount).toBe(1)
+    expect(afterReset?.attempts).toBe(11)
+
+    // Sweep 2: restarts from page 1 (cursor: undefined), finds ts, attaches ref, deletes publish_intent!
+    expect(
+      await processDueSlackDecisionReconcileRetries(
+        new Date(afterReset!.nextAttemptAt.getTime() + 1_000),
+      ),
+    ).toBe(1)
+    expect(cursorsSeen).toEqual(['expired-cursor-11', undefined])
+    expect(slackPostsSent).toHaveLength(1)
+    expect(sharedConversation?.inputRequests?.[0]?.slackMessages?.[0]?.ts).toBe(
+      '1700.recovered-page-1-last-try',
+    )
+    expect(retryStore.size).toBe(0)
+
+    // Part B: Bounded cursorResetCount prevents infinite loops when Slack always returns invalid_cursor.
+    slackPostsSent.length = 0
+    retryStore.clear()
+    setSharedConversation({
+      sessionId: 'sess-cursor-cap',
+      userId: 'owner-lc',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, id: 'req-cursor-cap', slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = () => {
+      throw Object.assign(new Error('socket reset'), { code: 'ECONNRESET' })
+    }
+    await publishDecisionToSlack({
+      sessionId: 'sess-cursor-cap',
+      ownerUserId: 'owner-lc',
+      teamId: 'team-1',
+      request: { ...req, id: 'req-cursor-cap' },
+    })
+    const [capJob] = [...retryStore.values()]
+
+    // Already used all 2 cursor resets and sitting at attempts: 11 -> next invalid_cursor exhausts and drops.
+    retryStore.set(capJob!._id, {
+      ...capJob!,
+      attempts: 11,
+      cursorResetCount: 2,
+      publishLookupCursor: 'bad-cursor-forever',
+    })
+    onFetchThreadReplies = () =>
+      Promise.reject(
+        new AppError(502, 'slack_api_error', 'invalid_cursor', undefined, {
+          cause: { httpStatus: 200, slackError: 'invalid_cursor' },
+        }),
+      )
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))).toBe(0)
+    expect(retryStore.size).toBe(0)
+  })
+
+  test('HTTP 429 with ok:false error:too_many_requests and Retry-After:90 prevails over definitive refusal and preserves publish_intent', async () => {
+    const req = {
+      id: 'req-429-too-many',
+      category: 'approval' as const,
+      question: 'Handle HTTP 429 too_many_requests?',
+      options: ['Proceed', 'Cancel'],
+      askedAt: new Date(),
+      status: 'open' as const,
+      revision: 0,
+    }
+    let postedBlocks: unknown[] | undefined
+
+    setSharedConversation({
+      sessionId: 'sess-429-tmr',
+      userId: 'owner-tmr',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+
+    // 1) Initial chat.postMessage fails with HTTP 429 + slackError: 'too_many_requests' + Retry-After: 90.
+    // Must NOT treat as definitive refusal -> publish_intent MUST be preserved.
+    onPostSlackMessage = ({ blocks }) => {
+      postedBlocks = blocks
+      throw new AppError(502, 'slack_api_error', 'too_many_requests', undefined, {
+        cause: { httpStatus: 429, slackError: 'too_many_requests', retryAfterMs: 90_000 },
+      })
+    }
+    const pubRes = await publishDecisionToSlack({
+      sessionId: 'sess-429-tmr',
+      ownerUserId: 'owner-tmr',
+      teamId: 'team-1',
+      request: req,
+    })
+
+    expect(pubRes).toBeNull()
+    expect(retryStore.size).toBe(1)
+    const [job] = [...retryStore.values()]
+
+    // 2) Sweep lookup hits HTTP 429 + slackError: 'too_many_requests' (or any custom body error) + Retry-After: 90 ->
+    // HTTP 429 prevails, preserves publish_intent, and schedules nextAttemptAt >= 90s!
+    let failOnce = true
+
+    onFetchThreadReplies = () => {
+      if (failOnce) {
+        failOnce = false
+
+        return Promise.reject(
+          new AppError(502, 'slack_api_error', 'custom_edge_rate_limit', undefined, {
+            cause: { httpStatus: 429, slackError: 'custom_edge_rate_limit', retryAfterMs: 90_000 },
+          }),
+        )
+      }
+
+      return Promise.resolve({
+        messages: [{ ts: '1700.recovered-after-429-90s', blocks: postedBlocks }],
+        hasMore: false,
+      })
+    }
+
+    const sweepNow = new Date(Date.now() + 60_000)
+
+    expect(await processDueSlackDecisionReconcileRetries(sweepNow)).toBe(0)
+    const rescheduled = retryStore.get(job!._id)
+
+    expect(rescheduled).toBeDefined()
+    expect(rescheduled?.kind).toBe('publish_intent')
+    expect(rescheduled!.nextAttemptAt.getTime() - sweepNow.getTime()).toBeGreaterThanOrEqual(89_500)
+
+    // 3) Sweep after 90s recovers ts with zero duplicate posts.
+    expect(
+      await processDueSlackDecisionReconcileRetries(
+        new Date(rescheduled!.nextAttemptAt.getTime() + 1_000),
+      ),
+    ).toBe(1)
+    expect(slackPostsSent).toHaveLength(1)
+    expect(sharedConversation?.inputRequests?.[0]?.slackMessages?.[0]?.ts).toBe(
+      '1700.recovered-after-429-90s',
     )
     expect(retryStore.size).toBe(0)
   })

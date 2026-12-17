@@ -3,6 +3,7 @@ import { AppError } from '@/lib/errors'
 const TRANSIENT_SLACK_ERROR_CODES = new Set([
   'rate_limited',
   'ratelimited',
+  'too_many_requests',
   '429',
   'internal_error',
   'service_unavailable',
@@ -66,6 +67,17 @@ function isTransientHttpStatus(value: unknown): boolean {
   return typeof value === 'number' && TRANSIENT_HTTP_STATUS_CODES.has(value)
 }
 
+function hasHttp429Status(error: unknown): boolean {
+  return (
+    walkErrorChain(error, (node) => {
+      if (node.httpStatus === 429) return true
+      if (!(node instanceof AppError) && (node.status === 429 || node.statusCode === 429)) {
+        return true
+      }
+    }) ?? false
+  )
+}
+
 function classifyErrorNode(node: Record<string, unknown>): boolean | null {
   const name = typeof node.name === 'string' ? node.name : ''
 
@@ -89,28 +101,20 @@ function classifyErrorNode(node: Record<string, unknown>): boolean | null {
 
 /**
  * Strict allowlist for transient Slack `chat.update` delivery failures. Unwraps structured
- * `.cause` chains up to a bounded depth and never treats generic request-failed messages,
- * `TypeError`/`RangeError`, invalid URLs, or Slack permission/token errors as transient.
+ * `.cause` chains up to a bounded depth, letting HTTP 429 rate-limit status prevail over any
+ * body error token, and never treats generic request-failed messages, `TypeError`/`RangeError`,
+ * invalid URLs, or Slack permission/token errors as transient.
  */
 export function isTransientSlackUpdateError(error: unknown): boolean {
-  const seen = new Set<unknown>()
-  let current: unknown = error
+  if (hasHttp429Status(error)) return true
 
-  for (
-    let depth = 0;
-    depth <= MAX_ERROR_CAUSE_DEPTH && current && typeof current === 'object';
-    depth += 1
-  ) {
-    if (seen.has(current)) break
-    seen.add(current)
-    const node = current as Record<string, unknown>
-    const verdict = classifyErrorNode(node)
+  return (
+    walkErrorChain(error, (node) => {
+      const verdict = classifyErrorNode(node)
 
-    if (verdict !== null) return verdict
-    current = node.cause
-  }
-
-  return false
+      if (verdict !== null) return verdict
+    }) ?? false
+  )
 }
 
 export function isTransientTransactionError(error: unknown): boolean {

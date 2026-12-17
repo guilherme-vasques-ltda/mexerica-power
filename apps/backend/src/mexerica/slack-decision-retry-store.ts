@@ -38,6 +38,7 @@ export type SlackDecisionReconcileJob = {
   publishStartedAt?: Date
   publishRevision?: number
   publishLookupCursor?: string
+  cursorResetCount?: number
   enqueueToken?: string
   attempts: number
   nextAttemptAt: Date
@@ -127,6 +128,7 @@ export type ReconcileRetryArgs = Omit<
   SlackDecisionReconcileJob,
   | '_id'
   | 'publishLookupCursor'
+  | 'cursorResetCount'
   | 'enqueueToken'
   | 'attempts'
   | 'nextAttemptAt'
@@ -175,7 +177,10 @@ export async function enqueueSlackDecisionReconcileRetry(
   if (!args.session) await ensureRetryIndexes(resolved.col, resolved.canIndex)
   await resolved.col.updateOne(
     { _id: reconcileJobId(args.ref, args.requestId) },
-    { $set: buildRetryJobSetFields(args, Date.now()) },
+    {
+      $set: buildRetryJobSetFields(args, Date.now()),
+      $unset: { publishLookupCursor: '', cursorResetCount: '' },
+    },
     { upsert: true, ...(args.session && { session: args.session }) },
   )
 
@@ -218,10 +223,6 @@ export async function queueReconcileRetry(args: ReconcileRetryArgs): Promise<boo
   }
 }
 
-/**
- * Verifies lease ownership before `chat.update`, propagates `lease.signal` to Slack HTTP,
- * and enqueues durable reconciliation if ownership is lost or transport fails retryably.
- */
 export async function sendCardWithLeaseGuard(args: {
   lease: SlackCardLeaseGuard
   token: string
@@ -232,9 +233,7 @@ export async function sendCardWithLeaseGuard(args: {
   throwOnEnqueueFailure?: boolean
 }): Promise<boolean> {
   const queueOrThrow = async (cause?: unknown): Promise<false> => {
-    const queued = await queueReconcileRetry(args.retry)
-
-    if (!queued && args.throwOnEnqueueFailure) {
+    if (!(await queueReconcileRetry(args.retry)) && args.throwOnEnqueueFailure) {
       throw toReconcileDbError(
         'Failed to enqueue Slack decision card reconciliation retry',
         cause ?? new Error('retry_enqueue_failed'),

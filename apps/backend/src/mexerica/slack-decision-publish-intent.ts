@@ -8,14 +8,22 @@ import {
   isSensitiveSecretRequest,
 } from './slack-decision-blocks'
 import { extractRetryAfterMs, isDefinitiveSlackApiRefusal } from './slack-decision-errors'
-import { matchesRecordedSlackMessage } from './slack-decision-format'
-import { lookupPublishCorrelationInThread } from './slack-decision-publish-lookup'
-import { reconcileOrphanedPost } from './slack-decision-refresh'
+import {
+  handOffOrphan,
+  lookupPublishCorrelationInThread,
+  orphanRefInput,
+  reconcileMatchedPost,
+} from './slack-decision-publish-lookup'
 import {
   hasMatchingOrphanThreadBinding,
   loadConversationForJob,
   persistOrphanOpenRef,
 } from './slack-decision-retry-payload'
+import {
+  loadLiveReconcileJob,
+  persistRetrySchedule,
+  runWithLiveJobSchedule,
+} from './slack-decision-retry-schedule'
 import { enqueueSlackDecisionReconcileRetry, reconcileJobId } from './slack-decision-retry-store'
 import {
   noteCardProgress,
@@ -25,7 +33,7 @@ import {
 } from './slack-decision-sync'
 
 import type { DecisionCardRequest } from './slack-decision-blocks'
-import type { SlackDecisionReconcileJob } from './slack-decision-retry-store'
+import type { RetryCollection, SlackDecisionReconcileJob } from './slack-decision-retry-store'
 import type { SlackCardLeaseGuard } from './slack-decision-sync'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 
@@ -41,7 +49,11 @@ type ThreadTarget = {
 export const PUBLISH_INTENT_DELAY_MS = 15_000
 
 export type PublishIntentOutcome =
-  { action: 'drop' } | { action: 'retry'; resetAttempts?: boolean; retryAfterMs?: number }
+  | { action: 'drop' }
+  | { action: 'stale' }
+  | { action: 'deferred' }
+  | { action: 'scheduled' }
+  | { action: 'retry'; retryAfterMs?: number }
 
 export const publishIntentRef = (
   thread: ThreadTarget,
@@ -80,86 +92,6 @@ export async function enqueuePublishIntent(args: {
   })
 
   return { correlationId, intentId: reconcileJobId(intentRef, args.request.id), persisted }
-}
-
-const buildFallbackRequest = (job: SlackDecisionReconcileJob): DecisionCardRequest => ({
-  id: job.requestId,
-  category: job.sensitive ? 'credential' : 'approval',
-  question: job.question ?? '',
-  askedAt: job.publishStartedAt ?? new Date(),
-  status: 'open',
-  revision: job.publishRevision ?? 0,
-})
-
-const orphanRefInput = (job: SlackDecisionReconcileJob, ref: SlackDecisionMessageRef) => ({
-  sessionId: job.sessionId,
-  ownerUserId: job.ownerUserId,
-  requestId: job.requestId,
-  ref,
-})
-
-const handOffOrphan = (
-  job: SlackDecisionReconcileJob,
-  teamId: string | undefined,
-  request: DecisionCardRequest,
-  ref: SlackDecisionMessageRef,
-) =>
-  reconcileOrphanedPost({
-    sessionId: job.sessionId,
-    ownerUserId: job.ownerUserId,
-    teamId: teamId ?? '',
-    request,
-    ref,
-    allowRefreshOpen: true,
-    strictHandoff: true,
-  })
-
-async function tryFastAttachOpenRef(
-  job: SlackDecisionReconcileJob,
-  lease: SlackCardLeaseGuard,
-  realRef: SlackDecisionMessageRef,
-  open: DecisionCardRequest & { slackMessages?: SlackDecisionMessageRef[] },
-): Promise<'done' | 'retry' | 'reconcile'> {
-  const rev = open.revision ?? 0
-
-  if (matchesRecordedSlackMessage(open.slackMessages, realRef)) {
-    noteCardProgress(slackCardKey(realRef), { closed: false, revision: rev })
-
-    return 'done'
-  }
-  if (!(await lease.verifyLease()) || lease.isLost()) return 'retry'
-  if (!(await persistOrphanOpenRef(orphanRefInput(job, realRef), rev))) return 'reconcile'
-  const after = await loadConversationForJob(job.sessionId)
-  const stillOpen =
-    after &&
-    !after.archivedAt &&
-    !after.closedInputRequests?.some((entry) => entry.id === job.requestId) &&
-    after.inputRequests?.some((entry) => entry.id === job.requestId)
-
-  if (!stillOpen) return 'reconcile'
-  noteCardProgress(slackCardKey(realRef), { closed: false, revision: rev })
-
-  return 'done'
-}
-
-async function reconcileMatchedPost(args: {
-  job: SlackDecisionReconcileJob
-  lease: SlackCardLeaseGuard
-  realRef: SlackDecisionMessageRef
-  effectiveTeamId: string | undefined
-  open: (DecisionCardRequest & { slackMessages?: SlackDecisionMessageRef[] }) | undefined
-}): Promise<PublishIntentOutcome> {
-  const { job, lease, realRef, effectiveTeamId, open } = args
-
-  if (open && (open.revision ?? 0) === (job.publishRevision ?? 0)) {
-    const fast = await tryFastAttachOpenRef(job, lease, realRef, open)
-
-    if (fast === 'done') return { action: 'drop' }
-    if (fast === 'retry') return { action: 'retry' }
-  }
-  await handOffOrphan(job, effectiveTeamId, open ?? buildFallbackRequest(job), realRef)
-
-  return { action: 'drop' }
 }
 
 async function repostMissingOpenCard(args: {
@@ -238,9 +170,114 @@ async function loadPublishIntentContext(job: SlackDecisionReconcileJob) {
   return { botToken: bot.botToken, effectiveTeamId, open }
 }
 
+async function runExhaustedRepost(args: {
+  col: RetryCollection
+  liveJob: SlackDecisionReconcileJob
+  lease: SlackCardLeaseGuard
+  correlationId: string
+  sweepNow: Date
+}): Promise<PublishIntentOutcome> {
+  const { col, liveJob, lease, correlationId, sweepNow } = args
+  const liveAfterLookup = await loadLiveReconcileJob(col, liveJob)
+
+  if (!liveAfterLookup) return { action: 'stale' }
+  const freshCtx = await loadPublishIntentContext(liveAfterLookup)
+
+  if (!freshCtx?.open || (freshCtx.open.slackMessages?.length ?? 0) > 0) return { action: 'drop' }
+  const repost = await repostMissingOpenCard({
+    ...freshCtx,
+    job: liveAfterLookup,
+    lease,
+    correlationId,
+    open: freshCtx.open,
+  })
+
+  if (repost.action === 'retry') {
+    await persistRetrySchedule(
+      col,
+      liveAfterLookup,
+      { retryAfterMs: repost.retryAfterMs },
+      Math.max(sweepNow.getTime(), Date.now()),
+    )
+
+    return { action: 'scheduled' }
+  }
+
+  return repost
+}
+
+async function runPublishIntentUnderLock(args: {
+  col: RetryCollection
+  liveJob: SlackDecisionReconcileJob
+  lease: SlackCardLeaseGuard
+  threadTs: string
+  correlationId: string
+  sweepNow: Date
+}): Promise<PublishIntentOutcome> {
+  const { col, liveJob, lease, threadTs, correlationId, sweepNow } = args
+  const nowMs = () => Math.max(sweepNow.getTime(), Date.now())
+  const ctx = await loadPublishIntentContext(liveJob)
+
+  if (!ctx) return { action: 'drop' }
+  const lookup = await lookupPublishCorrelationInThread({
+    col,
+    job: liveJob,
+    botToken: ctx.botToken,
+    threadTs,
+    correlationId,
+  })
+
+  if (lookup.kind === 'stale') return { action: 'stale' }
+  if (lookup.kind === 'cursor_reset') {
+    await persistRetrySchedule(
+      col,
+      liveJob,
+      { cursorReset: true, retryAfterMs: lookup.retryAfterMs },
+      nowMs(),
+    )
+
+    return { action: 'scheduled' }
+  }
+  if (lookup.kind === 'incomplete') {
+    await persistRetrySchedule(
+      col,
+      liveJob,
+      {
+        resetAttempts: lookup.cursorAdvanced,
+        nextCursor: lookup.nextCursor,
+        retryAfterMs: lookup.retryAfterMs,
+      },
+      nowMs(),
+    )
+
+    return { action: 'scheduled' }
+  }
+  if (lookup.kind === 'found') {
+    const matched = await reconcileMatchedPost({
+      job: liveJob,
+      lease,
+      realRef: { ...liveJob.ref, ts: lookup.ts, threadTs, teamId: ctx.effectiveTeamId },
+      effectiveTeamId: ctx.effectiveTeamId,
+      open: ctx.open,
+    })
+
+    if (matched.action === 'retry') {
+      await persistRetrySchedule(col, liveJob, {}, nowMs())
+
+      return { action: 'scheduled' }
+    }
+
+    return matched
+  }
+
+  return runExhaustedRepost({ col, liveJob, lease, correlationId, sweepNow })
+}
+
 /** Resolves an uncertain initial Slack publish via thread reply lookup before any repost. */
 export async function executePublishIntentJob(
+  col: RetryCollection,
   job: SlackDecisionReconcileJob,
+  sweepNow: Date,
 ): Promise<PublishIntentOutcome> {
   if (!job.sessionId || !job.ownerUserId || !job.correlationId || !job.ref.threadTs) {
     return { action: 'drop' }
@@ -248,36 +285,14 @@ export async function executePublishIntentJob(
   const { correlationId } = job
   const threadTs = job.ref.threadTs
 
-  return runSerializedForSessionAndRequest(job.sessionId, job.requestId, async (lease) => {
-    const ctx = await loadPublishIntentContext(job)
-
-    if (!ctx) return { action: 'drop' }
-    const lookup = await lookupPublishCorrelationInThread({
+  return runSerializedForSessionAndRequest(job.sessionId, job.requestId, (lease) =>
+    runWithLiveJobSchedule({
+      col,
       job,
-      botToken: ctx.botToken,
-      threadTs,
-      correlationId,
-    })
-
-    if (lookup.kind === 'found') {
-      return reconcileMatchedPost({
-        job,
-        lease,
-        realRef: { ...job.ref, ts: lookup.ts, threadTs, teamId: ctx.effectiveTeamId },
-        effectiveTeamId: ctx.effectiveTeamId,
-        open: ctx.open,
-      })
-    }
-    if (lookup.kind === 'stale') return { action: 'drop' }
-    if (lookup.kind === 'incomplete') {
-      return {
-        action: 'retry',
-        resetAttempts: lookup.cursorAdvanced,
-        retryAfterMs: lookup.retryAfterMs,
-      }
-    }
-    if (!ctx.open || (ctx.open.slackMessages?.length ?? 0) > 0) return { action: 'drop' }
-
-    return repostMissingOpenCard({ ...ctx, job, lease, correlationId, open: ctx.open })
-  })
+      sweepNow,
+      isPublishIntent: true,
+      run: (liveJob) =>
+        runPublishIntentUnderLock({ col, liveJob, lease, threadTs, correlationId, sweepNow }),
+    }),
+  )
 }

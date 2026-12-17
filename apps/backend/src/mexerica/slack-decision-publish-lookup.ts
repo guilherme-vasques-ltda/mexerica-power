@@ -7,9 +7,16 @@ import {
   getSlackErrorCode,
   isDefinitiveSlackApiRefusal,
 } from './slack-decision-errors'
-import { jobCasFilter, resolveRetryCollection } from './slack-decision-retry-store'
+import { matchesRecordedSlackMessage } from './slack-decision-format'
+import { reconcileOrphanedPost } from './slack-decision-refresh'
+import { loadConversationForJob, persistOrphanOpenRef } from './slack-decision-retry-payload'
+import { clearPublishLookupCursor } from './slack-decision-retry-schedule'
+import { noteCardProgress, slackCardKey } from './slack-decision-sync'
 
-import type { SlackDecisionReconcileJob } from './slack-decision-retry-store'
+import type { DecisionCardRequest } from './slack-decision-blocks'
+import type { RetryCollection, SlackDecisionReconcileJob } from './slack-decision-retry-store'
+import type { SlackCardLeaseGuard } from './slack-decision-sync'
+import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 
 const REPLIES_OLDEST_SKEW_SEC = 5
 const LOOKUP_PAGE_SIZE = 200
@@ -19,7 +26,13 @@ export type PublishLookupResult =
   | { kind: 'found'; ts: string }
   | { kind: 'exhausted' }
   | { kind: 'stale' }
-  | { kind: 'incomplete'; cursorAdvanced: boolean; retryAfterMs?: number }
+  | { kind: 'cursor_reset'; retryAfterMs?: number }
+  | {
+      kind: 'incomplete'
+      cursorAdvanced: boolean
+      nextCursor?: string
+      retryAfterMs?: number
+    }
 
 export function findPostedMessageByCorrelationId(
   messages: readonly Record<string, unknown>[],
@@ -55,89 +68,27 @@ const buildLookupOldest = (job: SlackDecisionReconcileJob): string | undefined =
       )
     : undefined
 
-const cursorCasFilter = (
-  job: SlackDecisionReconcileJob,
-  expectedPrevCursor: string | undefined,
-) => ({
-  ...jobCasFilter(job),
-  publishLookupCursor: expectedPrevCursor ?? { $exists: false },
-})
-
-async function loadLivePublishIntentJob(
-  job: SlackDecisionReconcileJob,
-): Promise<SlackDecisionReconcileJob | null> {
-  const resolved = resolveRetryCollection()
-
-  if (!resolved) return job
-  const filter = jobCasFilter(job)
-
-  if (resolved.col.findOne) return await resolved.col.findOne(filter)
-  const [live] = await resolved.col.find(filter, { limit: 1 }).toArray()
-
-  return live ?? null
-}
-
-async function savePublishLookupCursor(
-  job: SlackDecisionReconcileJob,
-  cursor: string | null,
-  expectedPrevCursor: string | undefined,
-): Promise<boolean> {
-  const resolved = resolveRetryCollection()
-
-  if (!resolved) return false
-  const update =
-    cursor === null
-      ? { $unset: { publishLookupCursor: '' }, $set: { updatedAt: new Date() } }
-      : { $set: { publishLookupCursor: cursor, updatedAt: new Date() } }
-
-  try {
-    const res = (await resolved.col.updateOne(cursorCasFilter(job, expectedPrevCursor), update)) as
-      { matchedCount?: number } | undefined
-
-    return res?.matchedCount !== 0
-  } catch (error) {
-    logError('slack.decision.publish_lookup_cursor_save_error', error, {
-      request_id: job.requestId,
-      session_id: job.sessionId,
-    })
-
-    return false
-  }
-}
-
-async function persistCursorIfAdvanced(
-  job: SlackDecisionReconcileJob,
-  cursor: string | undefined,
-  initialCursor: string | undefined,
-): Promise<boolean> {
-  if (!cursor || cursor === initialCursor) return false
-
-  return await savePublishLookupCursor(job, cursor, initialCursor)
-}
-
-async function handleLookupPageError(args: {
+function handleLookupPageError(args: {
   job: SlackDecisionReconcileJob
   error: unknown
   cursor: string | undefined
   initialCursor: string | undefined
-}): Promise<PublishLookupResult> {
+}): PublishLookupResult {
   const { job, error, cursor, initialCursor } = args
-  const slackCode = getSlackErrorCode(error)
+  const retryAfterMs = extractRetryAfterMs(error)
 
-  if (slackCode === 'invalid_cursor') {
-    if (initialCursor) await savePublishLookupCursor(job, null, initialCursor)
+  if (getSlackErrorCode(error) === 'invalid_cursor') {
     logError('slack.decision.publish_lookup_cursor_reset', error, {
       request_id: job.requestId,
       session_id: job.sessionId,
       retryable: true,
     })
 
-    return { kind: 'incomplete', cursorAdvanced: false }
+    return { kind: 'cursor_reset', retryAfterMs }
   }
-  const cursorAdvanced = await persistCursorIfAdvanced(job, cursor, initialCursor)
-
   if (isDefinitiveSlackApiRefusal(error)) throw error
-  const retryAfterMs = extractRetryAfterMs(error)
+  const nextCursor = cursor && cursor !== initialCursor ? cursor : undefined
+  const cursorAdvanced = nextCursor !== undefined
 
   logError('slack.decision.publish_lookup_retry', error, {
     request_id: job.requestId,
@@ -147,27 +98,52 @@ async function handleLookupPageError(args: {
     ...(retryAfterMs !== undefined ? { retry_after_ms: retryAfterMs } : {}),
   })
 
-  return { kind: 'incomplete', cursorAdvanced, retryAfterMs }
+  return { kind: 'incomplete', cursorAdvanced, nextCursor, retryAfterMs }
+}
+
+const incompleteLookupResult = (
+  cursor: string | undefined,
+  initialCursor: string | undefined,
+): PublishLookupResult => {
+  const advancedCursor = cursor && cursor !== initialCursor ? cursor : undefined
+
+  return {
+    kind: 'incomplete',
+    cursorAdvanced: advancedCursor !== undefined,
+    nextCursor: advancedCursor,
+  }
+}
+
+async function finishExhaustedLookup(
+  col: RetryCollection,
+  job: SlackDecisionReconcileJob,
+  initialCursor: string | undefined,
+): Promise<PublishLookupResult> {
+  if (!initialCursor) return { kind: 'exhausted' }
+  const cleared = await clearPublishLookupCursor(col, job)
+
+  if (cleared === 'cas_miss') return { kind: 'stale' }
+  if (cleared === 'db_error') return { kind: 'incomplete', cursorAdvanced: false }
+
+  return { kind: 'exhausted' }
 }
 
 /**
- * Re-reads the live `publish_intent` job under lock, walks `conversations.replies`
- * following `nextCursor`, and persists `publishLookupCursor` with CAS on the previous
- * cursor so concurrent sweeps never regress pagination and transient/inconclusive errors
- * preserve `publish_intent`.
+ * Walks `conversations.replies` following `nextCursor` across pages using the live
+ * `publish_intent` job read under lock. Returns cursor progress / reset instructions for
+ * atomic CAS persistence inside the lock, and returns `stale` if clearing a finished cursor
+ * loses its CAS against a deleted or replaced job.
  */
 export async function lookupPublishCorrelationInThread(args: {
+  col: RetryCollection
   job: SlackDecisionReconcileJob
   botToken: string
   threadTs: string
   correlationId: string
 }): Promise<PublishLookupResult> {
-  const { job, botToken, threadTs, correlationId } = args
-  const liveJob = await loadLivePublishIntentJob(job)
-
-  if (!liveJob) return { kind: 'stale' }
-  const oldest = buildLookupOldest(liveJob)
-  const initialCursor = trimCursor(liveJob.publishLookupCursor)
+  const { col, job, botToken, threadTs, correlationId } = args
+  const oldest = buildLookupOldest(job)
+  const initialCursor = trimCursor(job.publishLookupCursor)
   let cursor = initialCursor
 
   for (let page = 0; page < MAX_LOOKUP_PAGES_PER_SWEEP; page += 1) {
@@ -176,7 +152,7 @@ export async function lookupPublishCorrelationInThread(args: {
     try {
       pageResult = await fetchSlackThreadReplies({
         token: botToken,
-        channel: liveJob.ref.channel,
+        channel: job.ref.channel,
         threadTs,
         maxMessages: LOOKUP_PAGE_SIZE,
         maxPages: 1,
@@ -184,7 +160,7 @@ export async function lookupPublishCorrelationInThread(args: {
         cursor,
       })
     } catch (error) {
-      return await handleLookupPageError({ job: liveJob, error, cursor, initialCursor })
+      return handleLookupPageError({ job, error, cursor, initialCursor })
     }
     const matchedTs = findPostedMessageByCorrelationId(pageResult.messages, correlationId)
 
@@ -195,16 +171,90 @@ export async function lookupPublishCorrelationInThread(args: {
       cursor = nextCursor
       continue
     }
-    if (!pageResult.hasMore) {
-      if (initialCursor) await savePublishLookupCursor(liveJob, null, initialCursor)
+    if (!pageResult.hasMore) return await finishExhaustedLookup(col, job, initialCursor)
 
-      return { kind: 'exhausted' }
-    }
-    const cursorAdvanced = await persistCursorIfAdvanced(liveJob, cursor, initialCursor)
-
-    return { kind: 'incomplete', cursorAdvanced }
+    return incompleteLookupResult(cursor, initialCursor)
   }
-  const cursorAdvanced = await persistCursorIfAdvanced(liveJob, cursor, initialCursor)
 
-  return { kind: 'incomplete', cursorAdvanced }
+  return incompleteLookupResult(cursor, initialCursor)
+}
+
+const buildFallbackRequest = (job: SlackDecisionReconcileJob): DecisionCardRequest => ({
+  id: job.requestId,
+  category: job.sensitive ? 'credential' : 'approval',
+  question: job.question ?? '',
+  askedAt: job.publishStartedAt ?? new Date(),
+  status: 'open',
+  revision: job.publishRevision ?? 0,
+})
+
+export const orphanRefInput = (job: SlackDecisionReconcileJob, ref: SlackDecisionMessageRef) => ({
+  sessionId: job.sessionId,
+  ownerUserId: job.ownerUserId,
+  requestId: job.requestId,
+  ref,
+})
+
+export const handOffOrphan = (
+  job: SlackDecisionReconcileJob,
+  teamId: string | undefined,
+  request: DecisionCardRequest,
+  ref: SlackDecisionMessageRef,
+) =>
+  reconcileOrphanedPost({
+    sessionId: job.sessionId,
+    ownerUserId: job.ownerUserId,
+    teamId: teamId ?? '',
+    request,
+    ref,
+    allowRefreshOpen: true,
+    strictHandoff: true,
+  })
+
+async function tryFastAttachOpenRef(
+  job: SlackDecisionReconcileJob,
+  lease: SlackCardLeaseGuard,
+  realRef: SlackDecisionMessageRef,
+  open: DecisionCardRequest & { slackMessages?: SlackDecisionMessageRef[] },
+): Promise<'done' | 'retry' | 'reconcile'> {
+  const rev = open.revision ?? 0
+
+  if (matchesRecordedSlackMessage(open.slackMessages, realRef)) {
+    noteCardProgress(slackCardKey(realRef), { closed: false, revision: rev })
+
+    return 'done'
+  }
+  if (!(await lease.verifyLease()) || lease.isLost()) return 'retry'
+  if (!(await persistOrphanOpenRef(orphanRefInput(job, realRef), rev))) return 'reconcile'
+  const after = await loadConversationForJob(job.sessionId)
+  const stillOpen =
+    after &&
+    !after.archivedAt &&
+    !after.closedInputRequests?.some((entry) => entry.id === job.requestId) &&
+    after.inputRequests?.some((entry) => entry.id === job.requestId)
+
+  if (!stillOpen) return 'reconcile'
+  noteCardProgress(slackCardKey(realRef), { closed: false, revision: rev })
+
+  return 'done'
+}
+
+export async function reconcileMatchedPost(args: {
+  job: SlackDecisionReconcileJob
+  lease: SlackCardLeaseGuard
+  realRef: SlackDecisionMessageRef
+  effectiveTeamId: string | undefined
+  open: (DecisionCardRequest & { slackMessages?: SlackDecisionMessageRef[] }) | undefined
+}): Promise<{ action: 'drop' } | { action: 'retry' }> {
+  const { job, lease, realRef, effectiveTeamId, open } = args
+
+  if (open && (open.revision ?? 0) === (job.publishRevision ?? 0)) {
+    const fast = await tryFastAttachOpenRef(job, lease, realRef, open)
+
+    if (fast === 'done') return { action: 'drop' }
+    if (fast === 'retry') return { action: 'retry' }
+  }
+  await handOffOrphan(job, effectiveTeamId, open ?? buildFallbackRequest(job), realRef)
+
+  return { action: 'drop' }
 }
