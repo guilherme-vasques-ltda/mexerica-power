@@ -102,7 +102,12 @@ test('same-channel steering stays live, including an owner DM', async () => {
   // Channel steers revoke direct-owner provenance before delivering to the runtime (MEP-900).
   expect(unsetOwner).toHaveBeenCalledWith(
     { sessionId: 'bot' },
-    { $unset: { 'claudeCodePreviewContext.ownerRequestId': '' } },
+    {
+      $unset: {
+        'claudeCodePreviewContext.ownerRequestId': '',
+        'claudeCodePreviewContext.directTurnNonce': '',
+      },
+    },
   )
 })
 

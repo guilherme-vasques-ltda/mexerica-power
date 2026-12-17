@@ -85,6 +85,7 @@ useAgentDb({
           teamId: TEAM,
           claudeCodePreviewContext: {
             activeTurnKey: 'owner-req-1',
+            directTurnNonce: 'owner-req-1',
             activeTurnOrigin: 'user',
             activeTurnHuman: true,
             ownerRequestId: 'msg-1',
@@ -118,22 +119,23 @@ const vend = (token: string, path = `/conv-1/teams/${TEAM}/personal-credentials/
   agentSessions.request(path, { headers: { Authorization: `Bearer ${token}` } })
 
 describe('Personal credentials on the agent-session mount', () => {
-  test('the owner gets their own token', async () => {
+  test('raw write bearer token handouts are always blocked for conversation runtimes (MEP-900)', async () => {
     selectGithub()
     const res = await vend(await turn('owner'))
 
-    expect(res.status).toBe(200)
-    expect(await res.json()).toMatchObject({ token: 'owner-gh', login: 'owner-github' })
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({ error: { code: 'provenance_stamp_required' } })
   })
 
-  test('an All selection stored before the credential was connected still reaches it', async () => {
+  test('an All selection stored before the credential was connected reaches provenance gate instead of selection error', async () => {
     conversation = {
       userId: 'owner',
       credentialAccess: { allCredentials: true, personalCredentialIds: [] },
     }
     const res = await vend(await turn('owner'))
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({ error: { code: 'provenance_stamp_required' } })
   })
 
   test('a non-owner human participant is refused', async () => {

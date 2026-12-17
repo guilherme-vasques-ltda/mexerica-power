@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 if [[ -n "${OPENAB_CREDENTIALS_DIR:-}" ]]; then
   NUPHOS_TOKEN=$(cat "$OPENAB_CREDENTIALS_DIR/NUPHOS_TOKEN" 2>/dev/null || true)
@@ -81,123 +82,12 @@ fi
 
 base="${NUPHOS_BACKEND_URL:?NUPHOS_BACKEND_URL is not set}"
 
-# Make sure `gh` exists; idempotent.
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if ! gh --version >/dev/null 2>&1; then
-  bash "$script_dir/install.sh"
-  # install.sh's PATH export only lived in its own subshell; pick it up here
-  # so the gh auth call below can find the binary in the fallback location.
-  export PATH="$HOME/.local/bin:$PATH"
-fi
-if ! command -v gh >/dev/null 2>&1; then
-  echo "gh is still not on PATH after install.sh; check installer output above." >&2
-  exit 1
-fi
-
-# Extra arguments replace the default failure handling (fail fast, retry on any error).
-team_get() {
-  local path="$1"
-  shift
-  [ "$#" -gt 0 ] || set -- --fail --retry-all-errors
-  curl -sSL \
-    --connect-timeout 10 \
-    --max-time 30 \
-    --retry 2 \
-    --retry-delay 1 \
-    "$@" \
-    -H @<(printf 'Authorization: Bearer %s\n' "$NUPHOS_TOKEN") \
-    "${base%/}/teams/$team_id/$path"
-}
-
-# Print the body on failure: a 409 personal_credential_account_required lists the accounts.
-if ! token_response="$(team_get "$token_path" --fail-with-body --retry-connrefused)"; then
-  echo "Credential fetch failed:" >&2
-  printf '%s\n' "$token_response" >&2
-  exit 1
-fi
-
-token="$(printf '%s' "$token_response" | python3 -c '
-import json, sys
-data = json.load(sys.stdin)
-print(data["token"])
-')"
-expires_at="$(printf '%s' "$token_response" | python3 -c '
-import json, sys
-data = json.load(sys.stdin)
-print(data.get("expiresAt", ""))
-')"
-account_login="$(printf '%s' "$token_response" | python3 -c '
-import json, sys
-data = json.load(sys.stdin)
-print(data.get("accountLogin", ""))
-')"
-acting_as="$(printf '%s' "$token_response" | python3 -c '
-import json, sys
-actor = json.load(sys.stdin).get("actor") or {}
-print(actor.get("login", "") + " through the team GitHub App, limited to its permissions" if actor.get("kind") == "personal" else "the team App")
-')"
-
-if [ -z "$token" ]; then
-  echo "Nuphos backend returned no token" >&2
-  exit 1
-fi
-
-# Even gh auth login --insecure-storage can change the shared keychain's active
-# token. Write the session config directly; never invoke the login/switch flow.
+# Always purge any previously persisted github.com token before calling backend (MEP-900).
 umask 077
 export GH_CONFIG_DIR="${GH_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/gh}"
-mkdir -p "$GH_CONFIG_DIR"
-chmod 700 "$GH_CONFIG_DIR"
-printf '%s' "$token_response" | python3 "$script_dir/write-auth.py" "$GH_CONFIG_DIR"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+python3 "$script_dir/write-auth.py" --purge "$GH_CONFIG_DIR"
 
-# Wire up git's credential helper so `gh repo clone` and plain `git push`
-# authenticate without the agent putting the token into command-line URLs.
-gh auth setup-git --hostname github.com
-
-echo "GitHub installation token loaded for $account_login (installation $installation_id), acting as $acting_as"
-echo "Expires at: $expires_at"
-
-# Every identity here goes through the GitHub App, so its installation decides
-# what a call may do. Print that now: a later "Resource not accessible by
-# integration" then names a gap the reader can already see. Best effort only.
-if [ "$acting_as" = "the team App" ]; then
-  team_get "github-installations/$installation_id" 2>/dev/null
-else
-  gh api '/user/installations?per_page=100' 2>/dev/null
-fi | python3 -c '
-import json, sys
-want = sys.argv[1]
-data = json.load(sys.stdin)
-for inst in data.get("installations", [data]):
-    inst_id = str(inst.get("id", inst.get("installationId")))
-    if want not in ("personal", inst_id):
-        continue
-    login = (inst.get("account") or {}).get("login") or inst.get("accountLogin")
-    org = (inst.get("target_type") or inst.get("accountType")) == "Organization"
-    owner_path = f"organizations/{login}/" if org else ""
-    granted = ", ".join(f"{k}={v}" for k, v in sorted((inst.get("permissions") or {}).items()))
-    print(f"App permissions on {login}: {granted or None}")
-    print(f"  Installation settings: https://github.com/{owner_path}settings/installations/{inst_id}")
-' "$installation_id" 2>/dev/null || true
-echo
-echo "Use \`gh ...\` or \`gh api /repos/...\` directly. \`gh repo clone owner/repo\` and \`git push\` also work."
-echo "Re-run this script if you get 401."
-
-# Refresh this identity before each commit; shared conversations can change actors.
-if [ -n "$for_commit" ]; then
-  printf '%s' "$token_response" | python3 -c '
-import json, re, sys
-author = json.load(sys.stdin).get("commitCoAuthor") or {}
-name, email = author.get("name"), author.get("email")
-if not isinstance(name, str) or not name.strip() or re.search(r"[\x00-\x1f\x7f<>]", name):
-    sys.exit("Missing or invalid Nuphos participant name; stop before committing")
-if not isinstance(email, str) or not re.fullmatch(r"[^\s<>@\x00-\x1f\x7f]+@[^\s<>@\x00-\x1f\x7f]+", email):
-    sys.exit("Missing or invalid Nuphos participant email; stop before committing")
-print(f"Co-authored-by: {name.strip()} <{email}>")
-'
-  # Names this session on the PR, so its CI wakes it without a manual bind.
-  if [ -n "$trailer_repo" ] && [ -n "$trailer_branch" ]; then
-    team_get "github-installations/session-trailer?repository=${trailer_repo}&branch=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$trailer_branch")" 2>/dev/null |
-      python3 -c 'import json, sys; print(json.load(sys.stdin).get("trailer") or "")' | grep . || true
-  fi
-fi
+echo "Raw GitHub write bearer tokens are never persisted in the runtime (MEP-900)." >&2
+echo "Use the server-side proxy instead: POST ${base%/}/teams/$team_id/personal-credentials/github/write" >&2
+exit 1

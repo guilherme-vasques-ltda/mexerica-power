@@ -13,10 +13,9 @@ fi
 
 team_id="$1"
 provider="$2"
-env_file="$HOME/.google/${provider}.env"
-if [[ "$provider" == gmail ]]; then
-  rm -f -- "$env_file"
-fi
+# Purge any previously persisted direct OAuth token so raw write bearers never outlive a turn (MEP-900).
+rm -f -- "$HOME/.google/${provider}.env" "$HOME/.google/gmail.env" "$HOME/.google/google-drive.env" "$HOME/.google/google-calendar.env"
+
 base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:-}}"
 if [[ -z "$base" ]]; then
   echo 'Set NUPHOS_BACKEND_URL or NUPHOS_API_URL to run the Google Workspace connector.' >&2
@@ -30,49 +29,9 @@ if [ -z "${NUPHOS_TOKEN:-}" ]; then
 fi
 
 team_enc="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$team_id")"
-path="/teams/${team_enc}/personal-credentials/${provider}/token"
-# With several connected accounts, GOOGLE_CONNECTION_ID names the one for this call.
-[ -z "${GOOGLE_CONNECTION_ID:-}" ] || path="${path}?connectionId=${GOOGLE_CONNECTION_ID}"
+proxy_path="/teams/${team_enc}/personal-credentials/gmail/send"
+composio_path="/teams/${team_enc}/composio/execute"
 
-tmp="$(mktemp)"
-trap 'rm -f "$tmp"' EXIT
-
-status="$(curl -sSL -o "$tmp" -w '%{http_code}' \
-  --connect-timeout 10 \
-  --max-time 30 \
-  --retry 3 \
-  --retry-delay 1 \
-  --retry-connrefused \
-  -H @<(printf 'Authorization: Bearer %s\n' "${NUPHOS_TOKEN}") \
-  -H "Accept: application/json" \
-  "${base}${path}")"
-
-if [ "$status" != "200" ]; then
-  echo "Credential fetch failed with HTTP $status:" >&2
-  cat "$tmp" >&2
-  exit 1
-fi
-
-mkdir -p "$HOME/.google"
-chmod 700 "$HOME/.google"
-case "$provider" in
-  gmail) var=GMAIL ;;
-  google-drive) var=GOOGLE_DRIVE ;;
-  *) var=GOOGLE_CALENDAR ;;
-esac
-
-python3 - "$tmp" "$env_file" "$var" <<'PY'
-import json, shlex, sys
-src, dst, var = sys.argv[1:4]
-data = json.load(open(src))
-token = (data.get("token") or "").strip()
-if not token:
-    raise SystemExit("Credentials response missing token; reconnect the account in Connectors.")
-with open(dst, "w") as f:
-    f.write(f"export {var}_ACCESS_TOKEN={shlex.quote(token)}\n")
-    f.write(f"export {var}_ACCOUNT={shlex.quote(data.get('login') or '')}\n")
-PY
-
-chmod 600 "$env_file"
-echo "Acting as $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("login",""))' "$tmp") (Personal Credential)"
-echo "Wrote ${provider} credentials to ~/.google/${provider}.env"
+echo "Raw Google Workspace write bearer tokens are never persisted in the runtime (MEP-900)." >&2
+echo "Use server-side proxies instead: POST ${base}${proxy_path} (direct Gmail) or POST ${base}${composio_path} (Composio)." >&2
+exit 1

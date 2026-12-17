@@ -193,6 +193,17 @@ function detectAutomationOrigin(input: ResolveProvenanceInput): AutomationProven
   return detectConversationOrigin(input.conversation, input.actorChainSub)
 }
 
+function contextMatchesDirectTurn(
+  ctx: ProvenanceConversationSnapshot['claudeCodePreviewContext'],
+  reqId: string,
+): boolean {
+  if (!ctx?.activeTurnKey || !ctx.ownerRequestId) return false
+
+  return (
+    ctx.directTurnNonce === reqId && ctx.activeTurnOrigin === 'user' && ctx.activeTurnHuman === true
+  )
+}
+
 function conversationMatchesOwner(
   conv: ProvenanceConversationSnapshot | null | undefined,
   ownerUserId: string,
@@ -200,11 +211,7 @@ function conversationMatchesOwner(
   expectedTeamId: string | null | undefined,
 ): boolean {
   if (!conv || conv.archivedAt || conv.userId !== ownerUserId) return false
-  const ctx = conv.claudeCodePreviewContext
-
-  if (!ctx?.activeTurnKey || ctx.activeTurnKey !== reqId) return false
-  if (!ctx.ownerRequestId) return false
-  if (ctx.activeTurnOrigin !== 'user' || ctx.activeTurnHuman !== true) return false
+  if (!contextMatchesDirectTurn(conv.claudeCodePreviewContext, reqId)) return false
   if (expectedTeamId && conv.teamId !== expectedTeamId) return false
   const rawSource = conv.metadata?.source?.trim().toLowerCase()
 

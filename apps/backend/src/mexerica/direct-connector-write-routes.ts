@@ -14,15 +14,13 @@ import { NAMES } from '@/lib/personal-credentials/exchange'
 import { zv } from '@/lib/validate'
 
 import { enforcePersonalConnectionPolicy } from './connection-policy-store'
+import { resolveProvenanceForClaims } from './connector-provenance'
 import {
-  resolveProvenanceForClaims,
-  stampDirectGmailMimeMessage,
-  stampGitHubWritePayload,
-} from './connector-provenance'
-import {
-  assertStampableGmailMime,
   buildRawGmailMime,
+  enforceGitHubWriteProvenance,
   githubWriteUrl,
+  parseStampableGmailMime,
+  stampParsedGmailMimeMessage,
   validateLinearMutation,
 } from './direct-connector-write-helpers'
 import { requireDirectGoogleOAuth } from './google-direct-oauth'
@@ -115,9 +113,10 @@ directConnectorWriteRoutes.post('/gmail/send', zv('json', gmailSendSchema), asyn
   if (!personal) throw notConnected(NAMES.gmail)
   const provenance = await resolveProvenanceForClaims(claims)
   const rawMime = buildRawGmailMime(input)
-
-  if (provenance.kind !== 'owner_direct') assertStampableGmailMime(rawMime)
-  const stampedMime = stampDirectGmailMimeMessage(rawMime, provenance)
+  const stampedMime =
+    provenance.kind === 'owner_direct'
+      ? rawMime
+      : stampParsedGmailMimeMessage(parseStampableGmailMime(rawMime), provenance)
   const encoded = Buffer.from(stampedMime, 'utf8').toString('base64url')
   const { data } = await forwardJson(
     'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
@@ -149,7 +148,12 @@ directConnectorWriteRoutes.post('/linear/graphql', zv('json', linearGraphqlSchem
 
   if (!personal) throw notConnected(NAMES.linear)
   const provenance = await resolveProvenanceForClaims(claims)
-  const variables = validateLinearMutation(input.query, input.variables, provenance)
+  const variables = validateLinearMutation(
+    input.query,
+    input.variables,
+    provenance,
+    input.operationName,
+  )
   const { data } = await forwardJson(
     'https://api.linear.app/graphql',
     {
@@ -181,18 +185,7 @@ directConnectorWriteRoutes.post('/github/write', zv('json', githubWriteSchema), 
 
   if (!personal) throw notConnected(NAMES.github)
   const provenance = await resolveProvenanceForClaims(claims)
-  let payload = input.payload
-
-  if (provenance.kind !== 'owner_direct') {
-    if (typeof payload.body !== 'string' || !payload.body.trim()) {
-      throw new AppError(
-        403,
-        'provenance_stamp_required',
-        'GitHub writes in a non-direct turn require a non-empty body for server provenance stamping',
-      )
-    }
-    payload = stampGitHubWritePayload(payload, provenance)
-  }
+  const payload = enforceGitHubWriteProvenance(input.target, input.payload, provenance)
   const url = githubWriteUrl(input)
   const { data } = await forwardJson(
     url,

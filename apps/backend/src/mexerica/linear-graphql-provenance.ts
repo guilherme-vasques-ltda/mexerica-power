@@ -11,6 +11,12 @@ import {
 import type { ResolvedProvenance } from './connector-provenance-format'
 import type { GraphqlToken, StampBinding, ValueNode } from './linear-graphql-lexer'
 
+type ParsedOperation = {
+  kind: 'query' | 'mutation'
+  name: string | null
+  bindings: StampBinding[]
+}
+
 const isPunct = (tok: GraphqlToken | undefined, val: string) =>
   tok?.kind === 'punct' && tok.value === val
 
@@ -166,13 +172,14 @@ class GraphqlMutationParser {
     }
   }
 
-  private parseDefinition(bindings: StampBinding[]): boolean {
+  private parseDefinition(operations: ParsedOperation[]): void {
     const tok = this.peek()
 
     if (isPunct(tok, '{')) {
       this.skipBalanced('{', '}')
+      operations.push({ kind: 'query', name: null, bindings: [] })
 
-      return false
+      return
     }
     if (tok?.kind !== 'name') throw blocked('Unsupported GraphQL definition')
     const def = this.next().value
@@ -184,33 +191,62 @@ class GraphqlMutationParser {
       this.skipDirectives()
       this.skipBalanced('{', '}')
 
-      return false
+      return
     }
     if (def !== 'query' && def !== 'mutation')
       throw blocked(`Unsupported GraphQL operation: ${def}`)
-    if (this.peek()?.kind === 'name') this.next()
+    const name = this.peek()?.kind === 'name' ? this.next().value : null
+
     this.skipVarDefs(def === 'mutation')
     this.skipDirectives()
     if (def === 'mutation') {
-      this.parseMutationRootSelection(bindings)
+      const bindings: StampBinding[] = []
 
-      return true
+      this.parseMutationRootSelection(bindings)
+      operations.push({ kind: 'mutation', name, bindings })
+
+      return
     }
     this.skipBalanced('{', '}')
-
-    return false
+    operations.push({ kind: 'query', name, bindings: [] })
   }
 
-  private parseDocument(): { hasMutation: boolean; bindings: StampBinding[] } {
-    const bindings: StampBinding[] = []
-    let hasMutation = false
+  private parseDocument(): ParsedOperation[] {
+    const operations: ParsedOperation[] = []
 
-    while (this.peek()) if (this.parseDefinition(bindings)) hasMutation = true
+    while (this.peek()) this.parseDefinition(operations)
+    if (operations.length === 0) throw blocked('GraphQL document contains no executable operation')
 
-    return { hasMutation, bindings }
+    return operations
   }
 
   run = () => this.parseDocument()
+}
+
+function selectOperation(
+  operations: readonly ParsedOperation[],
+  operationName?: string,
+): ParsedOperation {
+  const seenNames = new Set<string>()
+
+  for (const op of operations) {
+    if (op.name === null && operations.length > 1) {
+      throw blocked('Anonymous GraphQL operation must be the only operation in the document')
+    }
+    if (op.name !== null) {
+      if (seenNames.has(op.name)) throw blocked(`Duplicate GraphQL operation name: ${op.name}`)
+      seenNames.add(op.name)
+    }
+  }
+  if (!operationName) {
+    if (operations.length === 1 && operations[0]) return operations[0]
+    throw blocked('operationName is required when a GraphQL document defines multiple operations')
+  }
+  const match = operations.find((op) => op.name === operationName)
+
+  if (!match) throw blocked(`Unknown GraphQL operationName: ${operationName}`)
+
+  return match
 }
 
 function applyBinding(
@@ -239,20 +275,22 @@ function applyBinding(
   next[binding.varName] = copy
 }
 
-/** Validates every mutation field in a Linear GraphQL document and stamps its exact bound variable(s). */
+/** Parses and validates the executed Linear GraphQL operation and stamps its exact bound variable(s). */
 export function validateAndStampLinearGraphql(
   query: string,
   variables: Record<string, unknown>,
   provenance: ResolvedProvenance,
+  operationName?: string,
 ): Record<string, unknown> {
   if (provenance.kind === 'owner_direct') return variables
-  const parsed = new GraphqlMutationParser(tokenizeGraphql(query)).run()
+  const operations = new GraphqlMutationParser(tokenizeGraphql(query)).run()
+  const selected = selectOperation(operations, operationName)
 
-  if (!parsed.hasMutation) return variables
+  if (selected.kind !== 'mutation') return variables
   const next: Record<string, unknown> = { ...variables }
   const stampMd = (v: string) => appendProvenanceStamp(v, provenance, { format: 'markdown' })
 
-  for (const binding of parsed.bindings) applyBinding(next, binding, stampMd)
+  for (const binding of selected.bindings) applyBinding(next, binding, stampMd)
 
   return next
 }

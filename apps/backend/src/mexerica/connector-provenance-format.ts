@@ -3,6 +3,8 @@
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { AppError } from '@/lib/errors'
 
+import { hasUnclosedHtmlHidingContext } from './connector-provenance-html'
+
 export type AutomationProvenanceOrigin =
   'trigger' | 'webhook' | 'reminder_task' | 'external_channel' | 'delegation'
 
@@ -45,28 +47,7 @@ const HTML_TAG_NAMES = new Set(
     ' ',
   ),
 )
-const HIDING_BLOCK_TAGS = new Set(['style', 'script', 'template', 'noscript'])
-const RAW_TEXT_BLOCK_TAGS = new Set(['style', 'script'])
-const HTML5_VOID_ELEMENTS = new Set(
-  'area base br col embed hr img input link meta param source track wbr'.split(' '),
-)
-const CLOSED_HTML_COMMENT = /<!--[\s\S]*?-->/gu
-const ANY_HTML_TAG = /<(\/?)([a-z][a-z0-9]*)\b([^>]*)>/giu
-const HIDDEN_ATTR = /\bhidden\b/iu
-const HIDDEN_DISPLAY = /display\s*:\s*none/iu
-const HIDDEN_VISIBILITY = /visibility\s*:\s*hidden/iu
-const HIDDEN_OPACITY = /opacity\s*:\s*0(?:\.0+)?(?:\s*[;"']|$)/iu
-const HIDDEN_FONT_SIZE = /font-size\s*:\s*0(?:\.0+)?/iu
 const MARKDOWN_SPECIAL = /[\\`*_[\]()<>#!|~]/gu
-
-function hasHiddenStyle(attrs: string): boolean {
-  return (
-    HIDDEN_DISPLAY.test(attrs) ||
-    HIDDEN_VISIBILITY.test(attrs) ||
-    HIDDEN_OPACITY.test(attrs) ||
-    HIDDEN_FONT_SIZE.test(attrs)
-  )
-}
 
 function looksLikeHtml(text: string): boolean {
   for (const match of text.matchAll(HTML_TAG_PATTERN)) {
@@ -145,72 +126,6 @@ export function formatProvenanceStamp(
   if (format === 'calendar') return `---\n${escapeProvenanceHtml(plain)}`
 
   return `---\n${plain}`
-}
-
-function isHidingOpenTag(tagName: string, attrs: string): boolean {
-  return HIDING_BLOCK_TAGS.has(tagName) || HIDDEN_ATTR.test(attrs) || hasHiddenStyle(attrs)
-}
-
-type HtmlScanState = {
-  hiddenStack: string[]
-  nestedDepth: Map<string, number>
-  activeRawTextTag: string | null
-}
-
-function closeHtmlTag(state: HtmlScanState, tagName: string): void {
-  const depth = state.nestedDepth.get(tagName) ?? 0
-
-  if (depth > 0) {
-    state.nestedDepth.set(tagName, depth - 1)
-
-    return
-  }
-  const idx = state.hiddenStack.lastIndexOf(tagName)
-
-  if (idx >= 0) state.hiddenStack.splice(idx, 1)
-}
-
-function stepHtmlTag(state: HtmlScanState, isClose: boolean, tagName: string, attrs: string): void {
-  if (state.activeRawTextTag) {
-    if (isClose && tagName === state.activeRawTextTag) {
-      closeHtmlTag(state, tagName)
-      state.activeRawTextTag = null
-    }
-
-    return
-  }
-  if (isClose) {
-    closeHtmlTag(state, tagName)
-
-    return
-  }
-  // HTML5 only treats void elements as self-closing; `<div style="display:none" />` stays open.
-  if (HTML5_VOID_ELEMENTS.has(tagName)) return
-  if (isHidingOpenTag(tagName, attrs)) {
-    state.hiddenStack.push(tagName)
-    if (RAW_TEXT_BLOCK_TAGS.has(tagName)) state.activeRawTextTag = tagName
-  } else if (state.hiddenStack.includes(tagName)) {
-    state.nestedDepth.set(tagName, (state.nestedDepth.get(tagName) ?? 0) + 1)
-  }
-}
-
-function hasUnclosedHtmlHidingContext(html: string): boolean {
-  const withoutClosedComments = html.replace(CLOSED_HTML_COMMENT, '')
-
-  if (withoutClosedComments.includes('<!--')) return true
-  const state: HtmlScanState = {
-    hiddenStack: [],
-    nestedDepth: new Map<string, number>(),
-    activeRawTextTag: null,
-  }
-
-  for (const match of withoutClosedComments.matchAll(ANY_HTML_TAG)) {
-    const tagName = match[2]?.toLowerCase()
-
-    if (tagName) stepHtmlTag(state, match[1] === '/', tagName, match[3] ?? '')
-  }
-
-  return state.hiddenStack.length > 0
 }
 
 function endsWithDelimitedBlock(trimmed: string, block: string): boolean {

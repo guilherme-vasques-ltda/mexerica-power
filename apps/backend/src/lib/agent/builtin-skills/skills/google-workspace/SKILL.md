@@ -63,7 +63,7 @@ them to reconnect a connected one. If the backend reports
 suggest configuring a Google OAuth client. Ask the user to connect through
 Mexerica Plugins in Connectors. There is no team credential fallback.
 
-If setup returns `403 provenance_stamp_required` in an automated or third-party turn, raw direct OAuth bearer tokens with write scope are not handed out: send direct Gmail through `POST /teams/$TEAM/personal-credentials/gmail/send` (or use Mexerica Plugins `POST /teams/$TEAM/composio/execute`) so the server stamps provenance deterministically.
+Raw direct OAuth bearer tokens with write scope are never handed out to conversation runtimes (`403 provenance_stamp_required`): send direct Gmail through `POST /teams/$TEAM/personal-credentials/gmail/send` (or use Mexerica Plugins `POST /teams/$TEAM/composio/execute`) so the server enforces provenance deterministically on every turn.
 
 If setup returns 409 and says the account is connected through Mexerica Plugins,
 no token is available. Skip the curl recipes and use the Mexerica Plugins

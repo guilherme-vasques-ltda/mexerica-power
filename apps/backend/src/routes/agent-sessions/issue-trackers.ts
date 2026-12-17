@@ -9,7 +9,6 @@ import {
 import { getAccessTokenWithExpiry as getJiraAccessTokenWithExpiry } from '@/lib/byos/jira'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
-import { resolveConversationHeaderProvenance } from '@/mexerica/direct-connector-write-helpers'
 import {
   requireLinearWorkspace,
   requireLinearMemberAccess,
@@ -19,7 +18,6 @@ import {
   requireAsanaMemberAccess,
 } from '@/middleware/auth'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
-import { handOutLinearToken } from '@/routes/linear-workspaces/graphql'
 
 import type { AgentAsanaVars, AgentJiraVars, AgentLinearVars } from '@/routes/agent-sessions/shared'
 import type { MiddlewareHandler } from 'hono'
@@ -30,43 +28,12 @@ linearScoped.use('*', requireLinearWorkspace())
 linearScoped.use('*', requireLinearMemberAccess())
 linearScoped.use('*', requireSelectedLinearAgentCredential())
 
-linearScoped.get('/credentials', async (c) => {
-  const provenance = await resolveConversationHeaderProvenance(c.req.header('Authorization'))
-
-  if (provenance?.kind !== 'owner_direct') {
-    throw new AppError(
-      403,
-      'provenance_stamp_required',
-      'Direct Linear bearer tokens with write scope require a direct owner turn; use POST /teams/:teamId/personal-credentials/linear/graphql in automated or third-party turns.',
-    )
-  }
-  const agent = c.get('agent')
-  const teamId = parseObjectId(c.get('teamId'), 'teamId')
-  const binding = c.get('linearBinding')
-  const { token, expiresAt, personalLogin } = await handOutLinearToken(
-    teamId,
-    binding,
-    c.req.header('Authorization'),
-    c.req.query('identity'),
+linearScoped.get('/credentials', () => {
+  throw new AppError(
+    403,
+    'provenance_stamp_required',
+    'Raw Linear bearer tokens with write scope are never handed out to conversation runtimes; use POST /teams/:teamId/personal-credentials/linear/graphql instead.',
   )
-
-  c.header('X-Atlas-Agent', agentSubjectId(agent))
-  if (expiresAt) c.header('X-Credentials-Expires-At', expiresAt.toISOString())
-  // A reusable bearer token over GET must never be cached by intermediaries.
-  c.header('Cache-Control', 'no-store, private')
-  c.header('Pragma', 'no-cache')
-
-  return c.json({
-    bindingId: c.get('linearWorkspaceId'),
-    workspaceId: binding.workspaceId,
-    workspaceName: binding.workspaceName,
-    organizationUrlKey: binding.organizationUrlKey,
-    scope: binding.scope,
-    accessToken: token,
-    expiresAt: expiresAt?.toISOString() ?? null,
-    authType: 'oauth_bearer',
-    actor: personalLogin ? { kind: 'personal', login: personalLogin } : { kind: 'team' },
-  })
 })
 
 export const jiraScoped = new Hono<{ Variables: AgentJiraVars }>()

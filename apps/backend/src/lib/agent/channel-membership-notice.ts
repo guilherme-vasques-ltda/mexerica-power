@@ -57,6 +57,7 @@ export async function steerMembershipNotice(
         text: membershipNotice(channel, joined),
         userId: agent.userId,
         metadata: systemSender(SENDER, 'Nuphos'),
+        expectedTurnKey: agent.claudeCodePreviewContext?.activeTurnKey,
       },
       randomUUID(),
     )

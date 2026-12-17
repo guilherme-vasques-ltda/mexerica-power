@@ -23,6 +23,8 @@ import {
   requireUserOrConversationAuth,
 } from '@/routes/teams/conversation-auth'
 
+import { guardSteerDirectProvenance } from './connector-provenance-steer'
+
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 
 useTokenRevocation({
@@ -212,6 +214,7 @@ beforeEach(() => {
     metadata: { source: 'app' },
     claudeCodePreviewContext: {
       activeTurnKey: 'req-direct-1',
+      directTurnNonce: 'req-direct-1',
       activeTurnOrigin: 'user',
       activeTurnHuman: true,
       ownerRequestId: 'msg-1',
@@ -341,15 +344,58 @@ describe('direct server-side connector write routes (MEP-900)', () => {
         query: 'fragment Bad on Mutation { issueDelete(id: "1") { success } } mutation { ...Bad }',
         variables: { input: { body: 'decoy' } },
       },
+      // GraphQL §2.1.3 isolated CR comment terminator MUST end the comment before `mutation`.
+      {
+        query: '# comment\rmutation { issueDelete(id: "1") { success } }',
+        variables: {},
+      },
+      // Multi-operation without operationName or unknown operationName or unparseable syntax MUST fail closed.
+      {
+        query:
+          'query Read { viewer { id } } mutation Mut($input: CommentCreateInput!) { commentCreate(input: $input) { success } }',
+        variables: { input: { issueId: '1', body: 'hi' } },
+      },
+      {
+        query:
+          'query Read { viewer { id } } mutation Mut($input: CommentCreateInput!) { commentCreate(input: $input) { success } }',
+        operationName: 'DoesNotExist',
+        variables: { input: { issueId: '1', body: 'hi' } },
+      },
+      {
+        query: 'mutation { commentCreate(unterminated',
+        variables: {},
+      },
     ]) {
+      upstreamCalls.splice(0)
       const blocked = await post('/linear/graphql', token, bad)
 
       expect(blocked.status).toBe(403)
       expect(await blocked.json()).toMatchObject({ code: 'provenance_stamp_required' })
+      expect(upstreamCalls).toHaveLength(0)
     }
+
+    // Multi-operation document with explicit operationName selects the exact operation.
+    const multiDoc =
+      'query Read { viewer { id } } mutation AddComment($input: CommentCreateInput!) { commentCreate(input: $input) { success } }'
+
+    upstreamCalls.splice(0)
+    expect(
+      (await post('/linear/graphql', token, { query: multiDoc, operationName: 'Read' })).status,
+    ).toBe(200)
+    upstreamCalls.splice(0)
+    const namedMut = await post('/linear/graphql', token, {
+      query: multiDoc,
+      operationName: 'AddComment',
+      variables: { input: { issueId: 'ISS-1', body: 'Named op' } },
+    })
+
+    expect(namedMut.status).toBe(200)
+    expect(
+      (upstreamCalls[0]!.body as { variables: { input: { body: string } } }).variables.input.body,
+    ).toContain('Requested by Bob \\[Admin\\]')
   })
 
-  test('POST /github/write stamps comments/issues with Markdown escaping and blocks empty non-direct writes', async () => {
+  test('POST /github/write stamps comments/issues and pull_review inline comments, blocking empty/malformed non-direct writes', async () => {
     const token = await automatedToken('teammate')
     const res = await post('/github/write', token, {
       owner: 'acme',
@@ -364,6 +410,68 @@ describe('direct server-side connector write routes (MEP-900)', () => {
     expect((upstreamCalls[0]!.body as { body: string }).body).toBe(
       'LGTM\n\n---\nRequested by Bob \\[Admin\\] \\(bob@acme.test\\) via Mexerica bot "bot:conv-direct"',
     )
+
+    // pull_review stamps BOTH top-level body AND every inline review comment body.
+    upstreamCalls.splice(0)
+    const reviewRes = await post('/github/write', token, {
+      owner: 'acme',
+      repo: 'app',
+      target: 'pull_review',
+      number: 12,
+      payload: {
+        event: 'COMMENT',
+        body: 'Overall summary',
+        comments: [
+          { path: 'src/a.ts', position: 3, body: 'Inline nit 1' },
+          { path: 'src/b.ts', position: 7, body: 'Inline nit 2' },
+        ],
+      },
+    })
+
+    expect(reviewRes.status).toBe(200)
+    const reviewBody = upstreamCalls[0]!.body as {
+      body: string
+      comments: { path: string; body: string }[]
+    }
+
+    expect(reviewBody.body).toContain('Requested by Bob \\[Admin\\]')
+    expect(reviewBody.comments[0]!.body).toContain('Inline nit 1\n\n---\nRequested by Bob')
+    expect(reviewBody.comments[1]!.body).toContain('Inline nit 2\n\n---\nRequested by Bob')
+
+    // pull_review with malformed comments or missing inline comment body is rejected.
+    expect(
+      (
+        await post('/github/write', token, {
+          owner: 'acme',
+          repo: 'app',
+          target: 'pull_review',
+          number: 12,
+          payload: { event: 'COMMENT', body: 'Hi', comments: 'not-an-array' },
+        })
+      ).status,
+    ).toBe(400)
+    expect(
+      (
+        await post('/github/write', token, {
+          owner: 'acme',
+          repo: 'app',
+          target: 'pull_review',
+          number: 12,
+          payload: { event: 'COMMENT', comments: [{ path: 'src/a.ts', position: 1 }] },
+        })
+      ).status,
+    ).toBe(403)
+    expect(
+      (
+        await post('/github/write', token, {
+          owner: 'acme',
+          repo: 'app',
+          target: 'pull_review',
+          number: 12,
+          payload: { event: 'APPROVE' },
+        })
+      ).status,
+    ).toBe(403)
 
     const noBody = await post('/github/write', token, {
       owner: 'acme',
@@ -497,7 +605,7 @@ describe('direct server-side connector write routes (MEP-900)', () => {
     expect(directRes.status).toBe(403)
     expect(await directRes.json()).toEqual({ code: 'provenance_stamp_required' })
 
-    // #1: clearConversationPreviewTurn unsets BOTH activeTurnKey AND ownerRequestId so pre-end JWTs cannot survive turn end.
+    // #1: clearConversationPreviewTurn unsets activeTurnKey, directTurnNonce, and ownerRequestId.
     unsetCalls.length = 0
     await clearConversationPreviewTurn('conv-teams-e2e', TEAM, 'turn-key-1')
     expect(unsetCalls).toEqual([
@@ -510,10 +618,46 @@ describe('direct server-side connector write routes (MEP-900)', () => {
         update: {
           $unset: expect.objectContaining({
             'claudeCodePreviewContext.activeTurnKey': '',
+            'claudeCodePreviewContext.directTurnNonce': '',
             'claudeCodePreviewContext.ownerRequestId': '',
             'claudeCodePreviewContext.activeTurnOrigin': '',
             'claudeCodePreviewContext.activeTurnHuman': '',
           }),
+        },
+      },
+    ])
+  })
+
+  test('guardSteerDirectProvenance rejects rotated turns (409) and revokes ownerRequestId + directTurnNonce on non-direct steer', async () => {
+    conversation = {
+      sessionId: 'conv-teams-e2e',
+      userId: OWNER_OID,
+      teamId: TEAM,
+      claudeCodePreviewContext: { activeTurnKey: 'turn-key-2', directTurnNonce: 'nonce-2' },
+    }
+    await expect(
+      guardSteerDirectProvenance({
+        sessionId: 'conv-teams-e2e',
+        expectedTurnKey: 'turn-key-1',
+        keepDirectOwnerProvenance: false,
+      }),
+    ).rejects.toMatchObject({ status: 409, code: 'runtime_steering_unavailable' })
+
+    const beforeUnset = unsetCalls.length
+
+    await guardSteerDirectProvenance({
+      sessionId: 'conv-teams-e2e',
+      expectedTurnKey: 'turn-key-2',
+      keepDirectOwnerProvenance: false,
+    })
+    expect(unsetCalls.slice(beforeUnset)).toEqual([
+      {
+        filter: { sessionId: 'conv-teams-e2e' },
+        update: {
+          $unset: {
+            'claudeCodePreviewContext.ownerRequestId': '',
+            'claudeCodePreviewContext.directTurnNonce': '',
+          },
         },
       },
     ])

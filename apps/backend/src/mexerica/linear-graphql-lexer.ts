@@ -130,12 +130,13 @@ export function tokenizeGraphql(src: string): GraphqlToken[] {
   while (i < src.length) {
     const ch = src[i] ?? ''
 
-    if (/[\s,]/u.test(ch)) {
+    if (/[\s,\uFEFF]/u.test(ch)) {
       i += 1
       continue
     }
     if (ch === '#') {
-      while (i < src.length && src[i] !== '\n') i += 1
+      // GraphQL spec §2.1.3: LineTerminator is LF (\n), CR (\r), or CRLF (\r\n).
+      while (i < src.length && src[i] !== '\n' && src[i] !== '\r') i += 1
       continue
     }
     const { token, next } = nextToken(src, i)

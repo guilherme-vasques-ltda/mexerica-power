@@ -1,95 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Request validation, strict MIME parsing and route helpers for direct write proxies (MEP-900).
+// Request validation, single-pass MIME parsing and route helpers for direct write proxies (MEP-900).
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
 
-import { resolveProvenanceForClaims } from './connector-provenance'
+import { appendProvenanceStamp, resolveProvenanceForClaims } from './connector-provenance'
+import { parseStampableGmailMime, stampParsedGmailMimeMessage } from './connector-provenance-direct'
 import { validateAndStampLinearGraphql } from './linear-graphql-provenance'
 
 import type { ResolvedProvenance } from './connector-provenance'
+import type { ParsedGmailMime } from './connector-provenance-direct'
+
+export { parseStampableGmailMime, stampParsedGmailMimeMessage }
+export type { ParsedGmailMime }
 
 const cleanHeader = (v: string) => v.replace(/[\r\n]+/gu, ' ').trim()
-const HEADER_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/u
-const SAFE_TRANSFER_ENCODING = /^(?:7bit|8bit|binary)$/iu
-
-function unfoldMimeHeaders(headerBlock: string): string[] {
-  const unfolded: string[] = []
-
-  for (const line of headerBlock.split(/\r\n|\n/u)) {
-    if (line.includes('\r')) {
-      throw new AppError(422, 'invalid_mime_message', 'rawMime contains a bare CR in headers')
-    }
-    if (/^[ \t]/u.test(line)) {
-      const prev = unfolded.at(-1)
-
-      if (prev === undefined) {
-        throw new AppError(422, 'invalid_mime_message', 'rawMime starts with a folded header line')
-      }
-      unfolded[unfolded.length - 1] = `${prev} ${line.trim()}`
-    } else {
-      unfolded.push(line)
-    }
-  }
-
-  return unfolded
-}
-
-function validateMimeHeader(header: string, seenSingle: Map<string, number>): void {
-  const colon = header.indexOf(':')
-
-  if (colon <= 0) throw new AppError(422, 'invalid_mime_message', 'Malformed MIME header line')
-  const name = header.slice(0, colon).trim().toLowerCase()
-  const value = header.slice(colon + 1).trim()
-
-  if (!HEADER_NAME.test(name)) {
-    throw new AppError(422, 'invalid_mime_message', `Invalid MIME header name: ${name}`)
-  }
-  if (name === 'content-encoding') {
-    throw new AppError(422, 'unsupported_mime_encoding', 'Content-Encoding is not allowed')
-  }
-  if (name === 'content-type' || name === 'content-transfer-encoding') {
-    const count = (seenSingle.get(name) ?? 0) + 1
-
-    if (count > 1) {
-      throw new AppError(422, 'duplicate_mime_header', `Duplicate ${name} header is not allowed`)
-    }
-    seenSingle.set(name, count)
-  }
-  if (name === 'content-type') {
-    const mediaType = value.split(';', 1)[0]?.trim().toLowerCase() ?? ''
-
-    if (mediaType !== 'text/plain' && mediaType !== 'text/html') {
-      throw new AppError(
-        422,
-        'unsupported_mime_type',
-        'Non-direct rawMime supports text/plain or text/html only; pass structured to/subject/body instead',
-      )
-    }
-  }
-  if (name === 'content-transfer-encoding' && !SAFE_TRANSFER_ENCODING.test(value)) {
-    throw new AppError(
-      422,
-      'unsupported_mime_encoding',
-      'Non-direct rawMime does not allow encoded transfer bodies; pass 7bit/8bit text or structured body',
-    )
-  }
-}
-
-/** Parses all RFC 5322 headers line-by-line (including folded headers) and rejects unsafe MIME. */
-export function assertStampableGmailMime(rawMime: string): void {
-  const crlf = rawMime.indexOf('\r\n\r\n')
-  const lf = rawMime.indexOf('\n\n')
-  const split = crlf >= 0 && (lf < 0 || crlf <= lf) ? crlf : lf
-
-  if (split < 0) {
-    throw new AppError(422, 'invalid_mime_message', 'rawMime must include a header/body separator')
-  }
-  const seenSingle = new Map<string, number>()
-
-  for (const header of unfoldMimeHeaders(rawMime.slice(0, split))) {
-    validateMimeHeader(header, seenSingle)
-  }
-}
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
 
 export function buildRawGmailMime(input: {
   rawMime?: string
@@ -129,25 +55,94 @@ export async function resolveConversationHeaderProvenance(
   return resolveProvenanceForClaims(claims)
 }
 
-export async function requireDirectConversationTokenHandout(
+/** Never hand out raw write-scoped provider bearers to ANY conversation runtime turn (MEP-900). */
+export function requireDirectConversationTokenHandout(
   providerName: string,
   authorization: string | undefined,
 ): Promise<void> {
-  const provenance = await resolveConversationHeaderProvenance(authorization)
+  const token = authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : null
 
-  if (provenance && provenance.kind !== 'owner_direct') {
+  if (token && verifyPreviewMcpToken(token)) {
     throw new AppError(
       403,
       'provenance_stamp_required',
-      `Direct ${providerName} bearer tokens with write scope are not handed out in automated or third-party turns; use the server-side write endpoint so provenance is stamped on the server.`,
+      `Raw ${providerName} bearer tokens with write scope are never handed out to conversation runtimes; use the server-side proxy endpoints so provenance is enforced on the server for every turn.`,
     )
+  }
+
+  return Promise.resolve()
+}
+
+export type GitHubWriteTarget =
+  'issue' | 'issue_comment' | 'pull_request' | 'pull_review' | 'pull_comment'
+
+function stampPullReviewComments(
+  rawComments: unknown,
+  provenance: ResolvedProvenance,
+): Record<string, unknown>[] {
+  if (!Array.isArray(rawComments)) {
+    throw new AppError(400, 'invalid_github_payload', 'pull_review comments must be an array')
+  }
+
+  return rawComments.map((entry) => {
+    if (!isRecord(entry) || typeof entry.body !== 'string' || !entry.body.trim()) {
+      throw new AppError(
+        403,
+        'provenance_stamp_required',
+        'Every pull_review inline comment requires a non-empty body for server provenance stamping',
+      )
+    }
+
+    return { ...entry, body: appendProvenanceStamp(entry.body, provenance, { format: 'markdown' }) }
+  })
+}
+
+/** Validates per-operation GitHub write payload schema and stamps body + pull_review inline comments. */
+export function enforceGitHubWriteProvenance(
+  target: GitHubWriteTarget,
+  payload: Record<string, unknown>,
+  provenance: ResolvedProvenance,
+): Record<string, unknown> {
+  if (provenance.kind === 'owner_direct') return payload
+  const hasBody = typeof payload.body === 'string' && payload.body.trim().length > 0
+
+  if (target === 'pull_review') {
+    const comments =
+      payload.comments !== undefined
+        ? stampPullReviewComments(payload.comments, provenance)
+        : undefined
+
+    if (!hasBody && (!comments || comments.length === 0)) {
+      throw new AppError(
+        403,
+        'provenance_stamp_required',
+        'GitHub pull_review writes in a non-direct turn require a non-empty body or inline comments for server provenance stamping',
+      )
+    }
+    const stampedBody = appendProvenanceStamp(hasBody ? (payload.body as string) : '', provenance, {
+      format: 'markdown',
+    })
+
+    return { ...payload, body: stampedBody, ...(comments ? { comments } : {}) }
+  }
+  if (!hasBody) {
+    throw new AppError(
+      403,
+      'provenance_stamp_required',
+      'GitHub writes in a non-direct turn require a non-empty body for server provenance stamping',
+    )
+  }
+
+  return {
+    ...payload,
+    body: appendProvenanceStamp(payload.body as string, provenance, { format: 'markdown' }),
   }
 }
 
 export function githubWriteUrl(input: {
   owner: string
   repo: string
-  target: 'issue' | 'issue_comment' | 'pull_request' | 'pull_review' | 'pull_comment'
+  target: GitHubWriteTarget
   number?: number
   method: 'POST' | 'PATCH'
 }): string {

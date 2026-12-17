@@ -576,6 +576,7 @@ useAgentDb({
     credentialAccess: { personalCredentialIds: selected },
     claudeCodePreviewContext: {
       activeTurnKey: 'owner-req-1',
+      directTurnNonce: 'owner-req-1',
       activeTurnOrigin: 'user',
       activeTurnHuman: true,
       ownerRequestId: 'msg-1',
@@ -1496,15 +1497,29 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
       ],
     })
 
-    // GOOGLECALENDAR_PATCH_EVENT omitting description hydrates existing description via GOOGLECALENDAR_EVENTS_GET.
-    toolAnswers.set('GOOGLECALENDAR_EVENTS_GET', {
-      body: { successful: true, data: { id: 'ev-9', description: 'Existing client agenda' } },
+    // GOOGLECALENDAR_PATCH_EVENT omitting description fails closed (no blind GET->PATCH without If-Match).
+    requests.length = 0
+    const patchBlocked = await execute(triggerToken, {
+      tool: 'GOOGLECALENDAR_PATCH_EVENT',
+      arguments: { calendar_id: 'primary', event_id: 'ev-9', summary: 'Moved 15m' },
     })
+
+    expect(patchBlocked.status).toBe(403)
+    expect(await patchBlocked.json()).toEqual({ code: 'provenance_stamp_required' })
+    expect(requests.some((r) => r.path === '/tools/execute/GOOGLECALENDAR_EVENTS_GET')).toBe(false)
+    expect(requests.some((r) => r.path === '/tools/execute/GOOGLECALENDAR_PATCH_EVENT')).toBe(false)
+
+    // GOOGLECALENDAR_PATCH_EVENT with explicit description stamps safely without wiping existing text.
     expect(
       (
         await execute(triggerToken, {
           tool: 'GOOGLECALENDAR_PATCH_EVENT',
-          arguments: { calendar_id: 'primary', event_id: 'ev-9', summary: 'Moved 15m' },
+          arguments: {
+            calendar_id: 'primary',
+            event_id: 'ev-9',
+            summary: 'Moved 15m',
+            description: 'Existing client agenda',
+          },
         })
       ).status,
     ).toBe(200)
@@ -1516,23 +1531,6 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
       summary: 'Moved 15m',
       description: `Existing client agenda\n\n${webhookCalStamp}`,
     })
-
-    // If GOOGLECALENDAR_EVENTS_GET fails, patch fails closed and never wipes existing description.
-    requests.length = 0
-    toolAnswers.set('GOOGLECALENDAR_EVENTS_GET', {
-      body: { successful: false, error: 'backend timeout' },
-    })
-    const patchBlocked = await execute(triggerToken, {
-      tool: 'GOOGLECALENDAR_PATCH_EVENT',
-      arguments: { calendar_id: 'primary', event_id: 'ev-9', summary: 'Moved again' },
-    })
-
-    expect(patchBlocked.status).toBe(503)
-    expect(await patchBlocked.json()).toEqual({
-      code: 'provenance_existing_description_unavailable',
-    })
-    expect(requests.some((r) => r.path === '/tools/execute/GOOGLECALENDAR_PATCH_EVENT')).toBe(false)
-    toolAnswers.delete('GOOGLECALENDAR_EVENTS_GET')
 
     expect(
       (

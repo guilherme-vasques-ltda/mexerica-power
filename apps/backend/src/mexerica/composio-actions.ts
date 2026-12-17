@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
@@ -24,6 +25,7 @@ import {
   listedTeamConnections,
 } from './composio-team-connections'
 import { authorizeConnectionDispatch, mongoConnectionPolicyStore } from './connection-policy-store'
+import { enforceCatalogActionProvenance } from './connector-provenance-catalog'
 import { mailDispatchError } from './mail-sanitize'
 
 import type { CatalogBot, CatalogTool } from './composio-action-parts'
@@ -239,6 +241,14 @@ export function createCatalogActions(
         async () => {
           await recheck(bot, connection, true)
           await assertCurrentConnection(connection, bot.ownerUserId)
+          const dispatchArgs = await enforceCatalogActionProvenance({
+            bot,
+            toolkit: connection.toolkit,
+            action,
+            effects: classified.effects,
+            arguments: args.arguments,
+          })
+
           // Until Composio answers, whether the action ran is unknown.
           outcome = 'started'
           const call = () =>
@@ -248,7 +258,7 @@ export function createCatalogActions(
               {
                 connected_account_id: connection.composioAccountId,
                 user_id: connection.composioUserId,
-                arguments: args.arguments,
+                arguments: dispatchArgs,
                 ...(action.version ? { version: action.version } : {}),
               },
             )

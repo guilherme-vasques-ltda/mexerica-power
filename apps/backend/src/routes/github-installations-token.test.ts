@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
+import { personalGithubToken } from '@/lib/personal-credentials'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useByosAccount } from '@/lib/test/doubles/byos-account'
 import { useByosGithub } from '@/lib/test/doubles/byos-github'
@@ -42,6 +43,7 @@ useByosGithub({
 useIdentity({ getNuphosUserById: () => Promise.resolve(null) })
 let conversationContext: Record<string, unknown> = {
   activeTurnKey: 'exec-1',
+  directTurnNonce: 'exec-1',
   activeTurnOrigin: 'user',
   activeTurnHuman: true,
   ownerRequestId: 'msg-1',
@@ -113,9 +115,16 @@ async function requestToken(
   })
 }
 
+function requestNonConversationToken() {
+  return app.request(`/teams/${TEAM}/github-installations/${String(INSTALLATION)}/token`, {
+    headers: { Authorization: 'Bearer user-session-jwt' },
+  })
+}
+
 beforeEach(() => {
   conversationContext = {
     activeTurnKey: 'exec-1',
+    directTurnNonce: 'exec-1',
     activeTurnOrigin: 'user',
     activeTurnHuman: true,
     ownerRequestId: 'msg-1',
@@ -124,17 +133,23 @@ beforeEach(() => {
 })
 
 describe('GET /github-installations/:id/token for a member with a Personal Credential', () => {
-  test('acts as the member when GitHub lists the installation for them', async () => {
-    const res = await requestToken()
+  test('returns the team App installation token for non-conversation user calls and resolves personalGithubToken directly', async () => {
+    const res = await requestNonConversationToken()
 
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({
+      token: 'ghs_team',
+      actor: { kind: 'team' },
+    })
+
+    // Server-side personalGithubToken helper resolves the member's personal token when GitHub lists the installation.
+    await expect(personalGithubToken(MEMBER, INSTALLATION)).resolves.toMatchObject({
       token: 'ghu_member',
-      actor: { kind: 'personal', login: 'octocat' },
+      login: 'octocat',
     })
   })
 
-  test('fails instead of handing out the team App when GitHub refuses the lookup', async () => {
+  test('personalGithubToken fails instead of falling back when GitHub refuses the lookup', async () => {
     // What GitHub answers once the member's hourly REST quota, shared by every
     // token of that user, runs out.
     installations = () =>
@@ -143,29 +158,31 @@ describe('GET /github-installations/:id/token for a member with a Personal Crede
         { status: 403, headers: { 'X-RateLimit-Remaining': '0' } },
       )
 
-    const res = await requestToken()
-
-    expect(res.status).toBe(502)
-    expect(await res.json()).toMatchObject({
-      code: 'github_api_error',
+    await expect(personalGithubToken(MEMBER, INSTALLATION)).rejects.toMatchObject({
+      status: 403,
       message: expect.stringContaining('API rate limit exceeded'),
     })
   })
 
-  test('blocks raw GitHub token handouts in automated turns and after turn end or steer (MEP-900)', async () => {
+  test('blocks raw GitHub token handouts for ALL conversation runtime turns (direct and automated) (MEP-900)', async () => {
+    const direct = await requestToken()
+
+    expect(direct.status).toBe(403)
+    expect(await direct.json()).toMatchObject({ code: 'provenance_stamp_required' })
+
     const automated = await requestToken({ humanTurn: false, provenance: 'trigger' })
 
     expect(automated.status).toBe(403)
     expect(await automated.json()).toMatchObject({ code: 'provenance_stamp_required' })
 
-    // After clearConversationPreviewTurn unsets activeTurnKey/ownerRequestId, pre-end direct JWT is blocked.
+    // After clearConversationPreviewTurn unsets activeTurnKey/directTurnNonce/ownerRequestId, pre-end JWT is blocked.
     conversationContext = {}
     const afterTurnEnd = await requestToken()
 
     expect(afterTurnEnd.status).toBe(403)
     expect(await afterTurnEnd.json()).toMatchObject({ code: 'provenance_stamp_required' })
 
-    // After unsigned/channel steer clears ownerRequestId while turn is still active, direct JWT is blocked.
+    // After unsigned/channel steer clears ownerRequestId/directTurnNonce, JWT is blocked.
     conversationContext = {
       activeTurnKey: 'exec-1',
       activeTurnOrigin: 'user',

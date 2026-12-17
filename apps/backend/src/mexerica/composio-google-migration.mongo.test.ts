@@ -1,4 +1,5 @@
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server (a replica set).
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -112,6 +113,15 @@ const bot = (botId: string): CatalogBot => ({
   teamId: team,
   ownerUserId: alice,
   botId,
+  claims: {
+    sub: alice,
+    own: alice,
+    sid: botId,
+    tid: team,
+    hum: true,
+    prv: 'owner_direct',
+    req: 'direct-nonce-1',
+  },
   stillAllowed: () => Promise.resolve(true),
 })
 
@@ -383,6 +393,27 @@ describe.skipIf(!mongoEnabled)(
       await db()
         .collection('mexerica_connection_names')
         .deleteMany({ _id: { $regex: `^personal:${alice}:` } } as never)
+      for (const sid of ['bot-a', 'bot-b']) {
+        await agentConversations().updateOne(
+          { sessionId: sid },
+          {
+            $set: {
+              sessionId: sid,
+              userId: alice,
+              teamId: team,
+              metadata: { source: 'app' },
+              claudeCodePreviewContext: {
+                activeTurnKey: 'turn-1',
+                directTurnNonce: 'direct-nonce-1',
+                activeTurnOrigin: 'user',
+                activeTurnHuman: true,
+                ownerRequestId: 'msg-1',
+              },
+            } as never,
+          },
+          { upsert: true },
+        )
+      }
     })
 
     afterAll(async () => {
@@ -393,7 +424,10 @@ describe.skipIf(!mongoEnabled)(
       await composioConnections().deleteMany({ teamId: team })
       await revocations().deleteMany({ teamId: team })
       await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
-      await agentConversations().deleteMany({ sessionId: LEGACY_SESSION })
+      await agentConversations().deleteMany({
+        sessionId: { $in: [LEGACY_SESSION, 'bot-a', 'bot-b'] },
+        teamId: team,
+      })
       await closeDb()
     })
 

@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable sonarjs/no-os-command-from-path -- Exercises shell scripts with a test-owned PATH and fake credential tools. */
 /* eslint-disable sonarjs/no-hardcoded-passwords -- Synthetic credential fixture; no real secrets or cloud requests. */
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -76,33 +77,43 @@ else:
     legacy.CLOUDSDK_CONFIG = join(legacy.HOME, '.config/gcloud')
     legacy.GH_CONFIG_DIR = join(legacy.HOME, '.config/gh')
     for (const env of [b, a, legacy]) {
-      for (const [provider, account] of [
-        ['gcloud', 'project'],
-        ['github', '123'],
-      ]) {
-        execFileSync(
-          'bash',
-          [join(skills, provider!, 'scripts/setup-credentials.sh'), team, account!],
-          {
-            env:
-              env === legacy
-                ? Object.fromEntries(
-                    Object.entries(env).filter(
-                      ([key]) =>
-                        ![
-                          'NUPHOS_SESSION_HOME',
-                          'NUPHOS_SESSION_ID',
-                          'CLOUDSDK_CONFIG',
-                          'GH_CONFIG_DIR',
-                          'GIT_CONFIG_GLOBAL',
-                        ].includes(key),
-                    ),
-                  )
-                : env,
-            stdio: 'pipe',
-          },
-        )
-      }
+      const effectiveEnv =
+        env === legacy
+          ? Object.fromEntries(
+              Object.entries(env).filter(
+                ([key]) =>
+                  ![
+                    'NUPHOS_SESSION_HOME',
+                    'NUPHOS_SESSION_ID',
+                    'CLOUDSDK_CONFIG',
+                    'GH_CONFIG_DIR',
+                    'GIT_CONFIG_GLOBAL',
+                  ].includes(key),
+              ),
+            )
+          : env
+
+      execFileSync('bash', [join(skills, 'gcloud/scripts/setup-credentials.sh'), team, 'project'], {
+        env: effectiveEnv,
+        stdio: 'pipe',
+      })
+
+      // Seed a stale github.com token and verify github setup-credentials purges it and refuses persisting raw write tokens (MEP-900).
+      mkdirSync(env.GH_CONFIG_DIR, { recursive: true })
+      writeFileSync(
+        join(env.GH_CONFIG_DIR, 'hosts.yml'),
+        'github.com:\n    oauth_token: stale-token\n',
+      )
+      const ghResult = spawnSync(
+        'bash',
+        [join(skills, 'github/scripts/setup-credentials.sh'), team, '123'],
+        { env: effectiveEnv, encoding: 'utf8', stdio: 'pipe' },
+      )
+
+      expect(ghResult.status).not.toBe(0)
+      expect(ghResult.stderr).toContain('personal-credentials/github/write')
+      expect(readFileSync(join(env.GH_CONFIG_DIR, 'hosts.yml'), 'utf8')).not.toContain('stale-token')
+      expect(readFileSync(join(env.GH_CONFIG_DIR, 'hosts.yml'), 'utf8')).not.toContain('github-')
     }
     for (const env of [b, a, legacy]) {
       const active = readFileSync(join(env.CLOUDSDK_CONFIG, 'active_config'), 'utf8')
@@ -113,23 +124,24 @@ else:
 
       expect(config).toContain(`account = ${env.TEST_ACCOUNT}@example.invalid`)
       expect(config).toContain(`project = project-${env.TEST_ACCOUNT}`)
-      expect(readFileSync(join(env.GH_CONFIG_DIR, 'hosts.yml'), 'utf8')).toContain(
-        `github-${env.TEST_ACCOUNT}`,
-      )
       expect(statSync(join(env.GH_CONFIG_DIR, 'hosts.yml')).mode & 0o777).toBe(0o600)
-      expect(readFileSync(env.GIT_CONFIG_GLOBAL, 'utf8')).toBe(`session-helper-${env.TEST_ACCOUNT}`)
     }
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
 })
 
-test('GitHub token refresh preserves other hosts and writes the entry gh reads', () => {
+test('GitHub write-auth.py purges github.com while preserving other hosts and refuses persisting raw write tokens (MEP-900)', () => {
   const root = mkdtempSync(join(tmpdir(), 'nuphos-gh-auth-'))
   const target = join(root, 'hosts.yml')
-  const write = (token: string) =>
-    execFileSync('python3', [join(skills, 'github/scripts/write-auth.py'), root], {
+  const purge = () =>
+    execFileSync('python3', [join(skills, 'github/scripts/write-auth.py'), '--purge', root], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
+  const attemptWrite = (token: string) =>
+    spawnSync('python3', [join(skills, 'github/scripts/write-auth.py'), root], {
       input: JSON.stringify({ token }),
+      encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],
     })
 
@@ -138,25 +150,32 @@ test('GitHub token refresh preserves other hosts and writes the entry gh reads',
       'enterprise.example.invalid:\n    user: enterprise-bot\n    oauth_token: enterprise-synthetic\n'
 
     writeFileSync(target, `github.com:\n    oauth_token: old\n${other}`)
-    write('synthetic-first')
-    write('synthetic-refreshed')
+    purge()
     expect(readFileSync(target, 'utf8')).toContain(other)
-    expect(readFileSync(target, 'utf8')).not.toContain('synthetic-first')
+    expect(readFileSync(target, 'utf8')).not.toContain('old')
     expect(statSync(target).mode & 0o777).toBe(0o600)
-    // Exactly the multi-account entry gh reads; installation tokens have no /user.
-    expect(readFileSync(target, 'utf8')).toContain(
-      'github.com: {"user": "x-access-token", "oauth_token": "synthetic-refreshed", "git_protocol": "https", "users": {"x-access-token": {"oauth_token": "synthetic-refreshed"}}}\n',
-    )
+
+    const blocked = attemptWrite('synthetic-should-never-persist')
+
+    expect(blocked.status).not.toBe(0)
+    expect(readFileSync(target, 'utf8')).not.toContain('synthetic-should-never-persist')
+    expect(readFileSync(target, 'utf8')).toContain(other)
+
     writeFileSync(
       target,
-      JSON.stringify({ 'enterprise.example.invalid': { oauth_token: 'enterprise-synthetic' } }),
+      JSON.stringify({
+        'github.com': { oauth_token: 'old-json' },
+        'enterprise.example.invalid': { oauth_token: 'enterprise-synthetic' },
+      }),
     )
-    write('synthetic-json')
-    expect(JSON.parse(readFileSync(target, 'utf8'))['enterprise.example.invalid'].oauth_token).toBe(
-      'enterprise-synthetic',
-    )
+    purge()
+    const parsed = JSON.parse(readFileSync(target, 'utf8'))
+
+    expect(parsed['github.com']).toBeUndefined()
+    expect(parsed['enterprise.example.invalid'].oauth_token).toBe('enterprise-synthetic')
+
     writeFileSync(target, 'unsupported: [custom-format]\n')
-    expect(() => write('never-written')).toThrow()
+    expect(() => purge()).toThrow()
     expect(readFileSync(target, 'utf8')).toBe('unsupported: [custom-format]\n')
   } finally {
     rmSync(root, { recursive: true, force: true })

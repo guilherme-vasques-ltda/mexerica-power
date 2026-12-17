@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Calendar-specific provenance stamping and existing-description preservation (MEP-900).
+// Calendar-specific provenance stamping (MEP-900).
 import { AppError } from '@/lib/errors'
-import { executeComposioTool } from '@/lib/personal-credentials/composio'
 
 import { injectField, resolveArgsFormat, stampTextField } from './connector-provenance-direct'
 import { appendProvenanceStamp, detectProvenanceFormat } from './connector-provenance-format'
@@ -190,68 +189,4 @@ export function stampCalendarArgs(
   }
 
   return null
-}
-
-function unwrapEventData(data: unknown): Record<string, unknown> | null {
-  if (!isRecord(data)) return null
-  if (isRecord(data.data)) return data.data
-  if (isRecord(data.event)) return data.event
-
-  return data
-}
-
-function firstStringArg(
-  args: Record<string, unknown>,
-  keys: readonly string[],
-  fallback = '',
-): string {
-  for (const key of keys) {
-    const val = args[key]
-
-    if (typeof val === 'string' && val.trim()) return val
-  }
-
-  return fallback
-}
-
-/** Preserves existing Calendar event description before stamping a patch/update that omitted it. */
-export async function hydrateCalendarPatchArgs(params: {
-  tool: string
-  args: Record<string, unknown>
-  provenance: ResolvedProvenance
-  connectedAccountId: string
-  composioUserId: string
-}): Promise<Record<string, unknown>> {
-  const { tool, args, provenance, connectedAccountId, composioUserId } = params
-
-  if (provenance.kind === 'owner_direct' || !GCAL_UPDATE_TOOLS.has(tool)) return args
-  if (hasExplicitDescription(args)) return args
-  const eventId = firstStringArg(args, ['event_id', 'eventId'])
-  const calendarId = firstStringArg(args, ['calendar_id', 'calendarId'], 'primary')
-
-  if (!eventId) {
-    throw new AppError(
-      403,
-      'provenance_stamp_required',
-      `${tool} requires event_id to preserve existing description before stamping provenance`,
-    )
-  }
-  const existing = await executeComposioTool({
-    tool: 'GOOGLECALENDAR_EVENTS_GET',
-    connectedAccountId,
-    composioUserId,
-    arguments: { calendar_id: calendarId, event_id: eventId },
-  }).catch(() => null)
-  const record = existing?.successful ? unwrapEventData(existing.data) : null
-
-  if (!record) {
-    throw new AppError(
-      503,
-      'provenance_existing_description_unavailable',
-      `Could not load existing event ${eventId} to preserve description before provenance stamping`,
-    )
-  }
-  const description = typeof record.description === 'string' ? record.description : ''
-
-  return { ...args, description }
 }

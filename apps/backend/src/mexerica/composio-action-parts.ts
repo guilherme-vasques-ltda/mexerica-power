@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { credentialSource, getConversationBySessionId } from '@/lib/agent/db'
@@ -14,11 +15,14 @@ import { leavingAmong, teamRowUsable } from './composio-team-connections'
 
 import type { ComposioConnection } from './composio-connections'
 import type { ConnectionEffect } from './connection-policy'
+import type { ProvenanceClaims } from './connector-provenance'
 
 export type CatalogBot = {
   teamId: string
   ownerUserId: string
   botId: string
+  /** Verified conversation JWT claims for deterministic provenance enforcement (MEP-900). */
+  claims?: ProvenanceClaims
   /** Asked again right before a call is sent: the token and membership still hold. */
   stillAllowed: () => Promise<boolean>
 }
@@ -105,6 +109,7 @@ export async function resolveCatalogBot(authorization: string): Promise<CatalogB
     teamId: claims.tid,
     ownerUserId: claims.own,
     botId: source?.sessionId ?? claims.sid,
+    claims,
     stillAllowed: async () =>
       claims.exp * 1000 > Date.now() &&
       !(await isTokenRevoked(claims, true)) &&

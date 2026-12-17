@@ -39,6 +39,7 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
         metadata: { source: 'app' },
         claudeCodePreviewContext: {
           activeTurnKey: 'turn-exec-1',
+          directTurnNonce: 'turn-exec-1',
           activeTurnOrigin: 'user',
           activeTurnHuman: true,
           ownerRequestId: 'msg-1',
@@ -66,6 +67,7 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
       metadata: { source: 'app' },
       claudeCodePreviewContext: {
         activeTurnKey: 'turn-exec-1',
+        directTurnNonce: 'turn-exec-1',
         activeTurnOrigin: 'user' as const,
         activeTurnHuman: true as const,
         ownerRequestId: 'msg-1',
@@ -76,7 +78,22 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
       { tokenProvenance: null, ownerRequestId: 'turn-exec-1', conversation: activeConv },
       // Missing req execution ID in JWT fails closed.
       { tokenProvenance: 'owner_direct' as const, ownerRequestId: null, conversation: activeConv },
-      // After turn end (clearConversationPreviewTurn unsets activeTurnKey/ownerRequestId), pre-end JWT fails closed!
+      // Matching activeTurnKey (e.g. client X-Request-Id) without matching directTurnNonce fails closed!
+      {
+        tokenProvenance: 'owner_direct' as const,
+        ownerRequestId: 'turn-exec-1',
+        conversation: {
+          ...activeConv,
+          claudeCodePreviewContext: {
+            activeTurnKey: 'turn-exec-1',
+            directTurnNonce: 'different-server-nonce',
+            activeTurnOrigin: 'user' as const,
+            activeTurnHuman: true as const,
+            ownerRequestId: 'msg-1',
+          },
+        },
+      },
+      // After turn end (clearConversationPreviewTurn unsets activeTurnKey/directTurnNonce/ownerRequestId), pre-end JWT fails closed!
       {
         tokenProvenance: 'owner_direct' as const,
         ownerRequestId: 'turn-exec-1',
@@ -88,7 +105,7 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
         ownerRequestId: 'turn-exec-1',
         conversation: { ...activeConv, claudeCodePreviewContext: { ownerRequestId: 'msg-1' } },
       },
-      // Unsigned/channel steer clears ownerRequestId while turn is still active -> pre-steer JWT fails closed!
+      // Unsigned/channel steer clears ownerRequestId & directTurnNonce while turn is still active -> pre-steer JWT fails closed!
       {
         tokenProvenance: 'owner_direct' as const,
         ownerRequestId: 'turn-exec-1',
@@ -101,7 +118,7 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
           },
         },
       },
-      // Next turn rotates activeTurnKey -> old turn JWT fails closed!
+      // Next turn rotates directTurnNonce -> old turn JWT fails closed!
       {
         tokenProvenance: 'owner_direct' as const,
         ownerRequestId: 'turn-exec-1',
@@ -110,6 +127,7 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
           claudeCodePreviewContext: {
             ...activeConv.claudeCodePreviewContext,
             activeTurnKey: 'turn-exec-2',
+            directTurnNonce: 'turn-exec-2',
           },
         },
       },
@@ -349,6 +367,8 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<p>Hi</p><span hidden />`,
       `<p>Hi</p><div style="display:none"><!-- </div> --><p>Still hidden</p>`,
       `<p>Hi</p><div style="display:none"><div>inner</div>`,
+      `<p>Hi</p><div title=">" style="display:none">Quoted gt hides`,
+      `<p>Hi</p><div title='>' hidden>Single-quoted gt hides`,
       `<p>Hi</p><style>.x{display:none}`,
     ]) {
       expect(() => appendProvenanceStamp(unsafeHtml, thirdParty, { format: 'html' })).toThrow(
@@ -356,8 +376,9 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       )
     }
 
-    // Properly closed hiding container and HTML5 void tags before visible body succeed and append visibly.
-    const closedHidden = '<div style="display:none">preheader</div><br /><p>Hello</p>'
+    // Properly closed hiding container, style block, and HTML5 void tags before visible body succeed and append visibly.
+    const closedHidden =
+      '<style>.x{color:red}</style><div title=">" style="display:none">preheader</div><br /><p>Hello</p>'
 
     expect(appendProvenanceStamp(closedHidden, thirdParty, { format: 'html' })).toBe(
       `${closedHidden}\n${realStamp}`,

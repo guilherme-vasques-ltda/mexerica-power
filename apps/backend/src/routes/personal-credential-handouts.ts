@@ -2,21 +2,14 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { config } from '@/config'
 import { AppError } from '@/lib/errors'
-import { getNuphosUserById } from '@/lib/identity'
-import {
-  teamCredentialFor,
-  personalGoogleTokenOf,
-  personalOwnToken,
-} from '@/lib/personal-credentials'
+import { teamCredentialFor } from '@/lib/personal-credentials'
 import {
   composioToolProvider,
   composioUserId,
   executeComposioTool,
 } from '@/lib/personal-credentials/composio'
 import { NAMES } from '@/lib/personal-credentials/exchange'
-import { isGoogleProvider, teamGoogleClient } from '@/lib/personal-credentials/google'
 import { isTeamScoped } from '@/lib/personal-credentials/team-scoped'
 import { zv } from '@/lib/validate'
 import { pluginsBrandText } from '@/mexerica/brand'
@@ -25,15 +18,14 @@ import { enforcePersonalConnectionPolicy } from '@/mexerica/connection-policy-st
 import {
   classifyComposioToolProvenance,
   enforceComposioToolProvenanceWithFields,
-  provenanceHandoutMetadata,
   resolveProvenanceForClaims,
 } from '@/mexerica/connector-provenance'
-import { hydrateCalendarPatchArgs } from '@/mexerica/connector-provenance-calendar'
 import { directConnectorWriteRoutes } from '@/mexerica/direct-connector-write-routes'
 import { createGmailReviewProposalRoutes } from '@/mexerica/gmail-review-proposal-routes'
-import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
+import { requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { mailDispatchError, sanitizeMailResult } from '@/mexerica/mail-sanitize'
 import { ownerClaims } from '@/mexerica/personal-owner-access'
+import { personalCredentials } from '@/models'
 
 import type { MailSource } from '@/mexerica/mail-sanitize'
 
@@ -57,29 +49,12 @@ const notConnected = (name: string) =>
     `This member has not connected ${name}, or must reconnect it. Ask for it with request_user_decision \`credentials\`: the card lets them connect it.`,
   )
 
-const handedOut = (
-  personal: { token: string; expiresAt: Date | null; login: string },
-  provenance: ReturnType<typeof provenanceHandoutMetadata>,
-) => ({
-  token: personal.token,
-  expiresAt: personal.expiresAt?.toISOString() ?? null,
-  login: personal.login,
-  provenance,
-})
-
-const requireDirectTokenHandout = (
-  providerName: string,
-  provenance: Awaited<ReturnType<typeof resolveProvenanceForClaims>>,
-) => {
-  if (provenance.kind !== 'owner_direct') {
-    throw new AppError(
-      403,
-      'provenance_stamp_required',
-      `Direct ${providerName} bearer tokens with write scope are not handed out in automated or third-party turns; use the server-side write endpoint so provenance is stamped on the server.`,
-    )
-  }
-
-  return provenanceHandoutMetadata(provenance)
+const blockRawWriteTokenHandout = (providerName: string): never => {
+  throw new AppError(
+    403,
+    'provenance_stamp_required',
+    `Raw ${providerName} bearer tokens with write scope are never handed out to conversation runtimes; use the server-side proxy endpoints so provenance is enforced on the server for every turn.`,
+  )
 }
 
 personalCredentialTokenRoutes.route('/', directConnectorWriteRoutes)
@@ -90,69 +65,27 @@ personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
 
   if (provider === 'github' || provider === 'linear') {
     const claims = await ownerClaims(authorization, provider)
-    const personal = await personalOwnToken(claims.own, provider, c.req.query('connectionId'))
+    const doc = await personalCredentials().findOne({ userId: claims.own, provider })
 
-    if (!personal) throw notConnected(NAMES[provider])
-    const provenance = requireDirectTokenHandout(
-      NAMES[provider],
-      await resolveProvenanceForClaims(claims),
-    )
-
-    // In the shape each skill's setup script already reads for the team handout.
-    if (provider === 'linear')
-      return c.json({ ...handedOut(personal, provenance), accessToken: personal.token })
-    const owner = await getNuphosUserById(claims.own)
-
-    return c.json({
-      ...handedOut(personal, provenance),
-      accountLogin: personal.login,
-      actor: { kind: 'personal', login: personal.login },
-      commitCoAuthor: owner ? { name: owner.name, email: owner.email } : null,
-    })
+    if (!doc) throw notConnected(NAMES[provider])
+    blockRawWriteTokenHandout(NAMES[provider])
   }
   if (!isTeamScoped(provider)) {
     throw new AppError(404, 'not_found', 'Unknown Personal Credential provider')
   }
   const claims = await ownerClaims(authorization, provider, c.req.query('connectionId'))
-  // The conversation token is only valid under its own /teams/:teamId.
-  const teamId = claims.tid
+  const credential = await teamCredentialFor(claims.own, provider, claims.tid, claims.connectionId)
 
-  const directOAuth = directGoogleOAuthEnabled()
-
-  // Microsoft accounts have no Google OAuth client to check.
-  if (
-    isGoogleProvider(provider) &&
-    directOAuth &&
-    !config.byos.composio.apiKey &&
-    !(await teamGoogleClient(teamId))
-  ) {
-    throw new AppError(
-      409,
-      'google_oauth_client_not_configured',
-      'This team has not added a Google OAuth client. An administrator can add one in Team settings.',
-    )
-  }
-  const credential = await teamCredentialFor(claims.own, provider, teamId, claims.connectionId)
-
-  if (!credential && isGoogleProvider(provider)) requireDirectGoogleOAuth()
-
-  if (credential?.composioAccountId) {
+  if (!credential) throw notConnected(NAMES[provider])
+  if (credential.composioAccountId) {
     throw new AppError(
       409,
       'personal_credential_via_composio',
-      'This member connected through Composio: run its tools with POST /teams/:teamId/composio/execute',
+      `${NAMES[provider]} is connected through Composio: run tools through POST /teams/:teamId/composio/execute instead of asking for a raw token.`,
     )
   }
-  if (credential) await enforcePersonalConnectionPolicy(claims, credential)
-  const personal = credential && (await personalGoogleTokenOf(credential))
-
-  if (!personal) throw notConnected(NAMES[provider])
-  const provenance = requireDirectTokenHandout(
-    NAMES[provider],
-    await resolveProvenanceForClaims(claims),
-  )
-
-  return c.json(handedOut(personal, provenance))
+  requireDirectGoogleOAuth()
+  blockRawWriteTokenHandout(NAMES[provider])
 })
 
 // Mounted under /teams/:teamId for conversation tokens: runs one Gmail or
@@ -196,26 +129,14 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   await assertOlderRecordCurrent(credential)
 
   const cUserId = composioUserId(claims.tid, claims.own)
-  let enforced: {
-    arguments: Record<string, unknown>
-    requireSchema: boolean
-    stampedFields: readonly string[]
-  }
-
-  if (classifyComposioToolProvenance(tool) === 'read_only') {
-    enforced = { arguments: args, requireSchema: false, stampedFields: [] }
-  } else {
-    const provenance = await resolveProvenanceForClaims(claims)
-    const hydratedArgs = await hydrateCalendarPatchArgs({
-      tool,
-      args,
-      provenance,
-      connectedAccountId: credential.composioAccountId,
-      composioUserId: cUserId,
-    })
-
-    enforced = enforceComposioToolProvenanceWithFields(tool, hydratedArgs, provenance)
-  }
+  const enforced =
+    classifyComposioToolProvenance(tool) === 'read_only'
+      ? { arguments: args, requireSchema: false, stampedFields: [] as readonly string[] }
+      : enforceComposioToolProvenanceWithFields(
+          tool,
+          args,
+          await resolveProvenanceForClaims(claims),
+        )
 
   const source: MailSource = { channel: 'personal', toolkit: provider, action: tool }
   const raw = await executeComposioTool({
