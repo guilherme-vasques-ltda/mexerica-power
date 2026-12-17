@@ -1,6 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What an automatic turn may run when nobody is there to approve it (#4147).
-import { UNRESOLVED_DISPATCH, dispatchedToolName } from '@/mexerica/dispatched-tool/permission-name'
+import {
+  UNRESOLVED_DISPATCH,
+  dispatchedToolName,
+  permissionCall,
+} from '@/mexerica/dispatched-tool/permission-name'
 
 import { nuphosToolName, parseToolUpdate, prettifyToolTitle } from './preview-agent-update'
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
@@ -28,11 +32,7 @@ export function resolveRevealedToolName(
   toolCall: OpenAbPermissionRequest['toolCall'],
   known?: KnownTool,
 ): string | null {
-  if (known?.mcpToolName) return dispatchedToolName(known.mcpToolName, toolCall, known).name
-  const update = parseToolUpdate(toolCall.toolCallId, { ...toolCall })
-  const fromUpdate = update.kind === 'tool' ? nuphosToolName(update.mcpToolId) : null
-
-  return dispatchedToolName(fromUpdate ?? nuphosToolName(toolCall.title), toolCall, known).name
+  return permissionCall(toolCall, known).name
 }
 
 /** Drops `allow_always` options for always-ask tools so a runtime cannot cache approval. */

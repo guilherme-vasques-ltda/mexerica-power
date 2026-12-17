@@ -4,7 +4,6 @@ import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
 import type { UnattendedRun } from '@/lib/claude-code-preview/unattended-permission'
-import type * as dbActual from '@/lib/db'
 
 const memory = portabilityDb()
 
@@ -125,11 +124,13 @@ async function decide(
   call: Call,
   setting: { conversationId: string; fullAccess?: boolean; run?: UnattendedRun },
   updates = call.updates,
+  { id = 'call-1', answer }: { id?: string; answer?: string } = {},
 ) {
   const { log, recorded } = toolLog()
+  let card: Payload | undefined
 
   for (const payload of updates) {
-    const update = parseToolUpdate('call-1', payload)
+    const update = parseToolUpdate(id, payload)
 
     if (update.kind === 'tool') handlePreviewToolUpdate(() => {}, log, update)
   }
@@ -141,10 +142,10 @@ async function decide(
       conversationId: setting.conversationId,
       request: {
         sessionId: 'session',
-        toolCall: { toolCallId: 'call-1', ...call.permission } as never,
+        toolCall: { toolCallId: id, ...call.permission } as never,
         options,
       },
-      knownTool: log.states.get('call-1'),
+      knownTool: log.states.get(id),
       emit: (frame) => frames.push(frame),
       handleTool: () => {},
       ...(setting.run ? { run: setting.run } : {}),
@@ -155,17 +156,29 @@ async function decide(
       hasPendingMessages: async () => false,
       registerWait: async (wait) => {
         asked = true
+        card = wait.toolCall
 
         return { ...wait, waitId: 'wait-1', createdAt: 1 }
       },
-      awaitDecision: async () => ({ timedOut: true as const }),
+      awaitDecision: async () =>
+        answer === undefined
+          ? { timedOut: true as const }
+          : {
+              timedOut: false as const,
+              decision: { payload: { decision: 'approved', selectedOptionId: answer } } as never,
+            },
     },
   )
   const layer = frames.find((frame) => frame.type === 'authorization-decision')?.layer
 
+  const shown = frames.find((frame) => frame.type === 'tool-approval-request')?.options
+
   return {
     decision: asked ? 'asked' : (layer ?? JSON.stringify(outcome)),
     recorded: recorded.at(-1),
+    outcome,
+    card,
+    shown: (shown as { optionId: string }[] | undefined)?.map((option) => option.optionId),
   }
 }
 
@@ -202,9 +215,13 @@ describe('a call through each runtime and the dispatcher is decided as the tool 
 
       expect(expected.decision).not.toBe('bypass')
       for (const [runtime, form] of Object.entries(runtimes)) {
-        const result = await decide(form(tool, args), setting)
+        const { decision, recorded } = await decide(form(tool, args), setting)
 
-        expect({ runtime, ...result }).toEqual({ runtime, ...expected })
+        expect({ runtime, decision, recorded }).toEqual({
+          runtime,
+          decision: expected.decision,
+          recorded: expected.recorded,
+        })
       }
     })
   }
@@ -326,5 +343,102 @@ describe('the call shape', () => {
     const update = parseToolUpdate('call-1', payload)
 
     expect(update.kind === 'tool' ? update.mcpToolId : 'none').toBeUndefined()
+  })
+})
+
+const dispatchers = Object.keys(runtimes).filter((runtime) => runtime.includes('dispatcher'))
+let calls = 0
+
+describe('an approval through the dispatcher counts for that call only', () => {
+  test.each(dispatchers)('%s offers no standing approval', async (runtime) => {
+    const call = runtimes[runtime]!('memory_get', { memoryId: 'memory-1' })
+    const result = await decide(call, { conversationId: PLAIN }, call.updates, {
+      id: `dispatched-${String(++calls)}`,
+    })
+
+    expect(result.shown).toEqual(['once', 'reject'])
+  })
+  test.each(dispatchers)('%s takes a standing answer as once', async (runtime) => {
+    const call = runtimes[runtime]!('memory_get', { memoryId: 'memory-1' })
+    const result = await decide(call, { conversationId: PLAIN }, call.updates, {
+      id: `dispatched-${String(++calls)}`,
+      answer: 'always',
+    })
+
+    expect(result.outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'once' } })
+  })
+  test.each(['OpenCode dispatcher', 'Codex dispatcher'])(
+    '%s asks again for the next call with another tool',
+    async (runtime) => {
+      const first = runtimes[runtime]!('channel_read', { channelId: 'channel-1' })
+      const approved = await decide(first, { conversationId: PLAIN }, first.updates, {
+        id: `dispatched-${String(++calls)}`,
+        answer: 'always',
+      })
+      const next = runtimes[runtime]!('local_exec', { command: 'ls' })
+      const result = await decide(next, { conversationId: PLAIN }, next.updates, {
+        id: `dispatched-${String(++calls)}`,
+      })
+
+      expect(approved.outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'once' } })
+      expect(result.decision).toBe('asked')
+      expect(result.card).toEqual({
+        title: 'mcp__nuphos-tools__local_exec',
+        input: { command: 'ls' },
+      })
+    },
+  )
+  test('a direct call keeps the options its runtime offered', async () => {
+    const call = runtimes['OpenCode direct']!('memory_get', { memoryId: 'memory-1' })
+    const result = await decide(call, { conversationId: PLAIN }, call.updates, {
+      id: `direct-${String(++calls)}`,
+    })
+
+    expect(result.shown).toEqual(['once', 'always', 'reject'])
+  })
+})
+
+describe('the card shows the call as it was decided', () => {
+  test.each(dispatchers)('%s', async (runtime) => {
+    const call = runtimes[runtime]!('memory_get', { memoryId: 'memory-1' })
+    const result = await decide(call, { conversationId: PLAIN }, call.updates, {
+      id: `shown-${String(++calls)}`,
+    })
+
+    expect(result.card).toEqual({
+      title: 'mcp__nuphos-tools__memory_get',
+      input: { memoryId: 'memory-1' },
+    })
+  })
+  test('OpenCode direct shows the input its update carried', async () => {
+    const call = runtimes['OpenCode direct']!('memory_get', { memoryId: 'memory-1' })
+    const result = await decide(call, { conversationId: PLAIN }, call.updates, {
+      id: `shown-${String(++calls)}`,
+    })
+
+    expect(result.card).toEqual({
+      title: 'nuphos-tools_memory_get',
+      input: { memoryId: 'memory-1' },
+    })
+  })
+  test('a request naming another tool than its update is not resolved', async () => {
+    const call = runtimes['Antigravity dispatcher']!('memory_get', { memoryId: 'memory-1' })
+    const mismatched = {
+      ...call,
+      permission: {
+        title: 'mcp__nuphos-tools__nuphos_tool',
+        rawInput: { tool: 'local_exec', arguments: { command: 'ls' } },
+      },
+    }
+    const result = await decide(
+      mismatched,
+      { conversationId: PLAIN, fullAccess: true },
+      call.updates,
+      { id: `shown-${String(++calls)}` },
+    )
+
+    expect(result.decision).toBe('asked')
+    expect(result.shown).toEqual(['once', 'reject'])
+    expect(result.card?.title).toBe('mcp__nuphos-tools__nuphos_tool')
   })
 })

@@ -212,7 +212,7 @@ export function parseToolUpdate(
   toolCallId: string,
   codexOrClaudeUpdate: Record<string, unknown>,
 ): PreviewAgentUpdate {
-  const updatePayload = asClaudeCodeMcpCall(asNuphosToolCall(codexOrClaudeUpdate))
+  const updatePayload = asClaudeCodeMcpCall(asNuphosToolCall(codexOrClaudeUpdate, toolCallId))
   const contentText = extractToolContentText(updatePayload.content)
   const terminalId = extractTerminalId(updatePayload.content)
   const rawTitle = typeof updatePayload.title === 'string' ? updatePayload.title : ''
