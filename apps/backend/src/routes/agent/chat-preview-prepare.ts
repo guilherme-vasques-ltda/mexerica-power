@@ -3,6 +3,9 @@
 // composed system prompt, the history preamble for a fresh inner session, and
 // any messages queued while no turn was running (they ride the first prompt).
 
+import { randomUUID } from 'node:crypto'
+
+import { config } from '@/config'
 import { wakeAfterTurn } from '@/lib/agent/channel-chat'
 import {
   agentConversations,
@@ -32,7 +35,8 @@ import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
-import { engineWorkspace, workspacePrompt } from '@/mexerica/engine/workspace-offer'
+import { workspaceForTurn } from '@/mexerica/engine/workspace-authorization'
+import { workspacePrompt } from '@/mexerica/engine/workspace-offer'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
@@ -205,6 +209,12 @@ export async function persistPreviewTurnContext(
         ? { notebookSource: { ...notebookSource, streamId: args.run.streamId } }
         : {}),
       ...(ownerRequestId ? { ownerRequestId } : {}),
+      ...(ownerRequestId &&
+      args.privateAppTurn &&
+      args.endpoint.provider === 'mexerica-engine' &&
+      config.agent.engineWorkspaceTest
+        ? { engineWorkspaceNonce: randomUUID() }
+        : {}),
       ...(pluginWake && args.run.streamId
         ? { pluginWake: { streamId: args.run.streamId, messageId: incoming[0]!.id } }
         : {}),
@@ -266,19 +276,6 @@ export async function preparePreviewTurn(
   const conversation = await getConversationBySessionId(sessionId).catch(() => null)
   // If the full read failed, check the marker separately before allowing ordinary tools.
   const coordinationOnly = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
-  const workspace =
-    args.endpoint.provider === 'mexerica-engine' &&
-    args.humanTurn &&
-    actorUserId === userId &&
-    !coordinationOnly
-      ? engineWorkspace({
-          userId,
-          teamId,
-          sessionId,
-          turn: requestId,
-          runtime: args.endpoint.runtimeId ?? '',
-        })
-      : undefined
   const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
       resolvePreviewTurnMemory({
@@ -318,6 +315,10 @@ export async function preparePreviewTurn(
     ])
   // A channel that syncs its thread into the transcript may already hold a queued message.
   const carried = drained.filter((entry) => !args.messages.some((m) => m.id === entry.id))
+  const workspace =
+    carried.length || coordinationOnly
+      ? undefined
+      : await workspaceForTurn(args, conversation, requestId)
 
   // Mexerica: only a send typed alone is the owner's own request (owner-typed.ts).
   await settleOwnerRequest({ sessionId, teamId, turnKey: requestId }, carried.length)
@@ -390,7 +391,7 @@ export async function preparePreviewTurn(
       memory?.turnMemory.resolution,
     ),
     attachments,
-    systemPrompt: workspace ? workspacePrompt(workspace, systemPrompt) : systemPrompt,
+    systemPrompt: workspace ? workspacePrompt(workspace.workspace, systemPrompt) : systemPrompt,
     accessOptions: {
       humanTurn: args.humanTurn,
       ...(coordinationOnly ? { coordinationOnly } : {}),
@@ -399,7 +400,7 @@ export async function preparePreviewTurn(
             engine: {
               turn: requestId,
               runtime: args.endpoint.runtimeId ?? '',
-              ...(workspace && { workspace }),
+              ...workspace,
               channels: [...new Set(args.run.channelIds ?? [])],
             },
           }

@@ -4,6 +4,7 @@ import { agentConfig } from './agent'
 
 const keys = [
   'NODE_ENV',
+  'MEXERICA_ENGINE_WORKSPACE_TEST',
   'NUPHOS_LOCAL_STACK',
   'NUPHOS_TURN_OFFLINE_GRACE_MS',
   'NUPHOS_SESSION_REATTACH_DELAYS_MS',
@@ -19,6 +20,18 @@ afterEach(() => {
     if (value === undefined) delete process.env[key]
     else process.env[key] = value
   }
+})
+
+test('workspace test capabilities are opt-in and cannot be enabled in production', () => {
+  process.env.NODE_ENV = 'development'
+  delete process.env.MEXERICA_ENGINE_WORKSPACE_TEST
+  expect(agentConfig().engineWorkspaceTest).toBe(false)
+  process.env.MEXERICA_ENGINE_WORKSPACE_TEST = 'true'
+  expect(agentConfig().engineWorkspaceTest).toBe(true)
+  process.env.NODE_ENV = 'production'
+  expect(agentConfig().engineWorkspaceTest).toBe(false)
+  delete process.env.NODE_ENV
+  expect(agentConfig().engineWorkspaceTest).toBe(false)
 })
 
 const shortened = (nodeEnv: string) => {

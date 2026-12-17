@@ -37,7 +37,7 @@ function color(name: string): string {
 }
 
 /** Static, script-free document: resource names and errors are always text. */
-export function appDialogHtml(options: AppDialogOptions): string {
+export function appDialogHtml(options: AppDialogOptions, guarded = false): string {
   const cancel = escapeHtml(options.confirmLabel ? (options.cancelLabel ?? t('Cancel')) : t('OK'))
 
   return `<!doctype html><html lang="${activeLocaleCode()}"><head><meta charset="utf-8">
@@ -46,7 +46,7 @@ export function appDialogHtml(options: AppDialogOptions): string {
 :root { color-scheme: light dark; font: 13px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color: ${color('text.primary')}; background: ${color('surface.sheet')}; }
 * { box-sizing: border-box; }
 body { margin: 0; height: 100vh; display: flex; flex-direction: column; border: 1px solid ${color('line.control')}; border-radius: 12px; overflow: hidden; }
-header { padding: 20px 24px 8px; font-size: 12px; color: ${color('text.tertiary')}; -webkit-app-region: drag; }
+header { padding: 20px 24px 8px; font-size: 12px; color: ${color('text.tertiary')}; ${guarded ? '' : '-webkit-app-region: drag;'} }
 main { padding: 8px 24px 24px; overflow: auto; flex: 1; overflow-wrap: anywhere; }
 h1 { margin: 0 0 12px; font-size: 16px; line-height: 1.5; }
 p { margin: 0; white-space: pre-wrap; line-height: 1.6; color: ${color('text.secondary')}; }
@@ -57,7 +57,7 @@ button:focus-visible { outline: 2px solid ${color('line.focus')}; outline-offset
 button:hover { filter: brightness(1.1); }
 .confirm { background: ${color('action.primary')}; border-color: ${color('action.primary')}; color: ${color('text.inverse')}; }
 </style></head><body><header>${BRAND_NAME} · ${escapeHtml(options.title)}</header>
-<main><h1>${escapeHtml(options.message)}</h1><p>${escapeHtml(options.detail ?? '')}</p></main>
+<main${guarded ? ' tabindex="0"' : ''}><h1>${escapeHtml(options.message)}</h1><p>${escapeHtml(options.detail ?? '')}</p></main>
 <footer><form action="https://nuphos-dialog.invalid/cancel"><button autofocus>${cancel}</button></form>
 ${options.confirmLabel ? `<form action="https://nuphos-dialog.invalid/confirm"><button class="confirm">${escapeHtml(options.confirmLabel)}</button></form>` : ''}
 </footer></body></html>`

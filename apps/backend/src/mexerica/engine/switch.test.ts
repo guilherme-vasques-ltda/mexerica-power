@@ -47,6 +47,7 @@ test('only the selected Bot switches, retaining its transcript and return config
         runtimeId: first.runtimeId,
       })
       expect(update.$unset).toMatchObject({ claudeCodePreview: '', claudeCodePreviewContext: '' })
+      expect(update.$unset).toHaveProperty('mexericaEngineWorkspace', '')
       expect(update.$set).not.toHaveProperty('messageCount')
       for (const field of ['visualOnlyAvatar', 'instructions']) {
         expect(update.$set).not.toHaveProperty(field)
@@ -54,6 +55,7 @@ test('only the selected Bot switches, retaining its transcript and return config
       }
       Object.assign(first, update.$set)
       delete first.claudeCodePreview
+      delete first.mexericaEngineWorkspace
 
       return { matchedCount: 1 }
     },
@@ -70,6 +72,12 @@ test('only the selected Bot switches, retaining its transcript and return config
   expect(resolveConversationRuntimeId(first, external.id)).toBe(embedded.id)
   await expect(switchEngine(request, store)).rejects.toThrow()
   first.messageCount++
+  first.mexericaEngineWorkspace = {
+    runtimeId: embedded.id,
+    folder: 'ce70af35-0880-43df-bf7f-49fa8aa411ff',
+    version: 2,
+    revision: 'previous-selection',
+  }
   first.claudeCodePreview = {
     openabSessionId: 'fresh',
     runtimeUrl: 'new-session',
@@ -82,6 +90,7 @@ test('only the selected Bot switches, retaining its transcript and return config
     messageCount: 4,
   })
   expect(first.claudeCodePreview).toBeUndefined()
+  expect(first.mexericaEngineWorkspace).toBeUndefined()
   expect(second).toEqual(other)
   expect(ended).toEqual(['first', 'first'])
 })

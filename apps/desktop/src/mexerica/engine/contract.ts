@@ -22,6 +22,7 @@ export type Profile = {
   kind: 'card' | 'managed'
 }
 export type LocalEngine = {
+  workspaceVersion?: 1 | 2 | null
   build: string
   profiles: (Profile & { ready: boolean; runtimeId: string; protocol?: CompatibleProtocol })[]
 }
@@ -42,6 +43,7 @@ export type EngineSwitch = {
 
 export type EngineApi = {
   engineEnabled(): Promise<boolean>
+  engineWorkspace(input: WorkspaceChoice): Promise<boolean>
   engineDefault(
     team: string,
     source: string,
@@ -51,4 +53,12 @@ export type EngineApi = {
   engineConnect(team: string, setup: EngineSetup): Promise<LocalEngine['profiles'][number]>
   engineRemove(instance: string): Promise<void>
   engineChange(input: EngineSwitch): Promise<{ runtimeId: string }>
+}
+
+export type WorkspaceChoice = {
+  teamId: string
+  sessionId: string
+  runtimeId: string
+  version: 1 | 2
+  action: 'select' | 'disconnect'
 }

@@ -3,9 +3,35 @@ import { stillCurrent } from '../account-request.ts'
 import { callJson } from '../agent/http.ts'
 import { acceptEngineOffer } from '../main/mexerica/engine/activation.ts'
 import { serverSupportsEngine } from '../main/mexerica/engine/platform.ts'
+import { workspaceTestBuild } from '../main/mexerica/engine/workspace-test-build.ts'
 
+import type { LocalEngine } from '../../src/mexerica/engine/contract'
 import type { SignedIn } from '../account-request.ts'
 import type { EngineCapabilities } from '../main/mexerica/engine/platform.ts'
+
+export async function workspaceCapability(account: SignedIn) {
+  const features = await callJson<{ mexericaEngineWorkspace?: unknown }>(
+    'GET',
+    '/agent/bots/capabilities',
+    undefined,
+    5000,
+    account,
+  ).catch(() => null)
+
+  stillCurrent(account)
+
+  return features?.mexericaEngineWorkspace === 2
+    ? 2
+    : features?.mexericaEngineWorkspace === 1
+      ? 1
+      : null
+}
+
+export async function withWorkspaceCapability(state: LocalEngine, account: SignedIn) {
+  if (!workspaceTestBuild) return state
+
+  return { ...state, workspaceVersion: await workspaceCapability(account) }
+}
 
 export async function capable(account: SignedIn, recovery = false) {
   if (!MEXERICA_ENGINE_ENABLED) return false

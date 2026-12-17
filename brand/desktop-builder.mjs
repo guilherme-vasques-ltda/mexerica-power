@@ -10,8 +10,8 @@ import { macUsageDescriptions } from './mac-usage-descriptions.mjs'
 const installerArt = (file) =>
   fileURLToPath(new URL(`./assets/instalador/${file}`, import.meta.url))
 const publisher = { name: identity.profileName, email: 'support@mexerica.app' }
-const includeWorkspace = false
-const includeEditor = false
+const includeWorkspace = process.env.MEXERICA_WORKSPACE_TEST_BUILD === '1'
+const includeEditor = includeWorkspace
 
 const engineResource = {
   from: 'build/local-runtime/.cache/mexerica-engine',

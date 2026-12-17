@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalog'
 import { AppError } from '@/lib/errors'
@@ -8,6 +9,7 @@ import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-
 import { requireEmbedded, requireEngineEnabled, unavailable } from './choice'
 import { ENGINE } from './report'
 import { switchEngine } from './switch'
+import { saveWorkspace, signedInApp } from './workspace-authorization'
 
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { AuthVariables } from '@/middleware/auth'
@@ -17,13 +19,7 @@ type AppContext = Context<{ Variables: AuthVariables }>
 
 function appUser(c: AppContext) {
   requireEngineEnabled()
-  if (
-    !c.get('sessionId') ||
-    c.get('cliToken') ||
-    c.get('agentRun') ||
-    c.get('previewConversationOwnerUserId')
-  )
-    throw new AppError(403, 'forbidden', 'Choose the engine from the app.')
+  if (!signedInApp(c.var)) throw new AppError(403, 'forbidden', 'Choose the engine from the app.')
 
   return c.get('userId')
 }
@@ -37,6 +33,31 @@ const choice = z
     recover: z.literal(true).optional(),
   })
   .strict()
+
+const workspace = z
+  .object({
+    teamId: z.string().min(1).max(64),
+    runtimeId: address,
+    folder: z.string().uuid().toLowerCase().nullable(),
+    version: z.union([z.literal(1), z.literal(2)]),
+  })
+  .strict()
+
+export async function changeEngineWorkspace(c: AppContext) {
+  if (!config.agent.engineWorkspaceTest)
+    throw new AppError(404, 'not_found', 'Workspace selection is not available.')
+  const userId = appUser(c)
+  const body = workspace.safeParse(await c.req.json().catch(() => null))
+
+  if (!body.success) throw new AppError(400, 'invalid_request', 'Invalid workspace selection.')
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.data.teamId))
+
+  if (!teamId) throw new AppError(403, 'forbidden', 'Team membership is required.')
+  const { runtimeId, folder, version } = body.data
+  const sessionId = c.req.param('sessionId') ?? ''
+
+  return c.json(await saveWorkspace({ teamId, sessionId, userId, runtimeId }, { folder, version }))
+}
 
 export async function changeBotEngine(c: AppContext) {
   const userId = appUser(c)

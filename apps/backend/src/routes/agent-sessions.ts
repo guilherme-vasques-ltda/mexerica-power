@@ -43,8 +43,8 @@ import { conversationTeamApiPathAllowed } from '@/routes/teams/conversation-api-
 
 import type { AgentRef } from '@/lib/agents/identity'
 import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
-import type { ChatAuth } from '@/mexerica/engine/chat'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { ChatGrant } from '@/mexerica/engine/actions'
+import type { AuthVariables, TeamAuthVariables } from '@/middleware/auth'
 import type { AgentVars } from '@/routes/agent-sessions/shared'
 import type { FileTransferVariables } from '@/routes/file-transfers'
 import type { Context, MiddlewareHandler } from 'hono'
@@ -54,6 +54,8 @@ import type { Context, MiddlewareHandler } from 'hono'
  * session id in the path identifies which agent is calling; we verify that
  * the authenticated user owns that session before honoring the request.
  */
+type ChatAuth = AuthVariables & { engineGrant?: ChatGrant }
+
 export const agentSessions = new Hono<{ Variables: AgentVars }>()
 
 // This router is also dispatched internally by the ordinary /teams API for a

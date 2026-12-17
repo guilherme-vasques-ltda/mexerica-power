@@ -16,10 +16,7 @@ import { validWorkspace } from './workspace-offer'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
-import type { AuthVariables } from '@/middleware/auth'
 import type { ChatGrant } from './actions'
-
-export type ChatAuth = AuthVariables & { engineGrant?: ChatGrant }
 
 export function chatTools(ctx: PreviewToolContext, payload: unknown, grant?: ChatGrant) {
   if (grant || ctx.agentRuntime === 'mexerica-engine')

@@ -1318,6 +1318,7 @@
   "GET /trello-app/setup": "public",
   "POST /agent-sessions/:sessionId/teams/:teamId/trello-integrations/:integrationId/execute": "user",
   "POST /agent/bots/:sessionId/engine": "user",
+  "POST /agent/bots/:sessionId/engine/workspace": "user",
   "POST /agent/bots/:sessionId/mexerica-storage/backup": "user",
   "POST /agent/bots/:sessionId/mexerica-storage/conversations/export": "user",
   "POST /agent/bots/:sessionId/mexerica-storage/deletions/:requestId/confirm": "user",

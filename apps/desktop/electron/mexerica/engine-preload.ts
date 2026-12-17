@@ -5,6 +5,7 @@ export const enginePreload = {
   mexericaAiOffered: () => ipcRenderer.invoke('agent:mexericaAiOffered'),
   mexericaConnectAiProveKey: (baseUrl: string, protocol: string, key: string) =>
     ipcRenderer.invoke('agent:mexericaConnectAiProveKey', baseUrl, protocol, key),
+  engineWorkspace: (input: unknown) => ipcRenderer.invoke('agent:engineWorkspace', input),
   mexericaConnectAiLinks: () => ipcRenderer.invoke('agent:mexericaConnectAiLinks'),
   mexericaConnectAiLink: (link: unknown) => ipcRenderer.invoke('agent:mexericaConnectAiLink', link),
   mexericaConnectAiUnlink: (instanceId: string) =>

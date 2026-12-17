@@ -225,7 +225,7 @@ agent.post('/chat', async (c) => {
       isInApp: true,
       agentOrigin: 'user',
       client: requestClient(header),
-      signedIn: fromSignedInApp(c),
+      signedIn: fromSignedInApp(c) && !c.var.previewConversationOwnerUserId,
       catalogSignInId: catalogSignIn(c.var, header('X-Mexerica-Mcp-Approval') === '1'),
     }
 

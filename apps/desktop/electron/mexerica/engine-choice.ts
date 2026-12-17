@@ -20,7 +20,7 @@ import { unavailable } from '../main/mexerica/engine/bindings.ts'
 
 import { engineWindow } from './app-window.ts'
 import { readLinks, writeLinks } from './connect-ai.ts'
-import { capable } from './engine-capabilities.ts'
+import { capable, withWorkspaceCapability } from './engine-capabilities.ts'
 import { confirmedVps } from './vps-engine.ts'
 
 import type { EngineSetup, EngineSwitch } from '../../src/mexerica/engine/contract'
@@ -287,7 +287,7 @@ export const engineChannels = {
 
     stillCurrent(account)
 
-    return state
+    return withWorkspaceCapability(state, account)
   },
   'agent:engineConnect': setup,
   'agent:engineRemove': async (event: IpcMainInvokeEvent, instanceId: string) => {

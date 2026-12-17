@@ -54,6 +54,7 @@ export type ConversationPreviewContext = {
    * activity back to the turn accumulator across backend replicas. */
   activeTurnKey?: string
   ownerRequestId?: string
+  engineWorkspaceNonce?: string
   /** Origin of that active turn; conversation-principal writes that must come
    * from a live user (e.g. Instructions) require `user`. */
   activeTurnOrigin?: AgentSessionOrigin
@@ -147,6 +148,7 @@ export type AgentConversation = ConversationTaskState & {
   /** Runtimes this conversation left, so its files there stay readable after a move. */
   previousRuntimeUrls?: string[]
   mexericaPreviousEngine?: { runtimeId: string; config?: RuntimeDefaults }
+  mexericaEngineWorkspace?: { runtimeId: string; folder: string; version: 1 | 2; revision: string }
   runtimeOperation?: { token: string; expiresAt: Date }
   runtimeMigration?: {
     fromRuntimeId?: string

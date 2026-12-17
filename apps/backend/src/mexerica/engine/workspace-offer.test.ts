@@ -1,17 +1,29 @@
 import { expect, test } from 'bun:test'
 
+import { config } from '@/config'
 import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
-import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
+import {
+  mintPreviewMcpToken,
+  signClaims,
+  signedPayload,
+  verifyPreviewMcpToken,
+} from '@/lib/claude-code-preview/mcp-token'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useAgentsIdentity } from '@/lib/test/doubles/agents-identity'
+import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { useLocalRuntimeCatalog } from '@/lib/test/doubles/local-runtime-catalog'
 import { usePreviewToolContextResolve } from '@/lib/test/doubles/preview-tool-context-resolve'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 import { agentSessions } from '@/routes/agent-sessions'
 
+import { useEnabledEngine } from './test-enabled'
 import { engineChat } from './chat'
-import { engineWorkspace, workspaceOffer, workspacePrompt } from './workspace-offer'
+import { workspaceOffer, workspacePrompt } from './workspace-offer'
+
+useEnabledEngine()
 
 const userId = '64b000000000000000000001'
 const runtime = `local_${userId}_desktop_mexerica-engine_engine-11111111-1111-1111-1111-111111111111`
@@ -26,6 +38,8 @@ const ctx = {
 }
 const grant = { turn: 'turn', runtime, channels: [] }
 const scope = { ...ctx, ...grant, folder: 'ce70af35-0880-43df-bf7f-49fa8aa411ff' }
+const revision = 'selection-revision'
+const nonce = 'turn-nonce'
 
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useTokenRevocation({ isTokenRevoked: async () => false, waitPastSessionCutoffs: async () => {} })
@@ -36,13 +50,51 @@ const bot = {
   ...ctx,
   avatar: 'bot',
   runtimeId: runtime,
-  claudeCodePreviewContext: { activeTurnKey: grant.turn },
+  claudeCodePreviewContext: {
+    activeTurnKey: grant.turn,
+    activeTurnOrigin: 'user',
+    ownerRequestId: 'message',
+    engineWorkspaceNonce: nonce,
+  },
+  mexericaEngineWorkspace: { runtimeId: runtime, folder: scope.folder, version: 1, revision },
 }
 const conversations = useAgentDb({ getConversationBySessionId: async () => bot })
 
-test('workspace is disabled and an absent or mismatched device cannot mint an offer', () => {
-  expect(engineWorkspace(scope)).toBeUndefined()
-  expect(engineWorkspace(scope, scope.folder)).toEqual(workspaceOffer(scope))
+useAutoModeStore({ getSessionBypass: async () => false })
+useAgentDeviceStore({
+  getAgentDevice: async () => ({
+    userId,
+    deviceId: 'desktop',
+    label: 'Desktop',
+    platform: 'linux',
+    allowLocalExec: false,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  }),
+})
+const catalog = useLocalRuntimeCatalog({
+  listOwnLocalRuntimes: async () => [
+    {
+      id: runtime,
+      provider: ctx.agentRuntime,
+      label: 'Desktop',
+      status: 'active',
+      kind: 'local',
+      createdAt: '',
+      local: {
+        deviceId: 'desktop',
+        deviceLabel: 'Desktop',
+        ownerUserId: userId,
+        instanceId: 'engine-11111111-1111-1111-1111-111111111111',
+        online: true,
+        signedIn: true,
+        engine: { origin: 'embedded', model: 'model', kind: 'card', version: '1.8.0' },
+      },
+    },
+  ],
+})
+
+test('an absent or mismatched device cannot mint an offer', () => {
   for (const change of [{ runtime: '' }, { userId: 'guest' }, { turn: '' }, { folder: '/tmp' }])
     expect(() => workspaceOffer({ ...scope, ...change })).toThrow()
 })
@@ -99,7 +151,7 @@ test('an explicit editing grant does not upgrade inspection or allow external ac
 
 test('the signed workspace grant authorizes exactly the active read, never an outbound tool', async () => {
   const workspace = workspaceOffer(scope)
-  const engine = { ...grant, workspace }
+  const engine = { ...grant, workspace, workspaceStamp: `${revision}:${nonce}` }
   const access = await previewSessionAccess(ctx.sessionId, ctx.teamId, userId, userId, {
     engine,
     agentRuntime: ctx.agentRuntime,
@@ -109,10 +161,11 @@ test('the signed workspace grant authorizes exactly the active read, never an ou
   expect(access.mcpServers).toEqual([])
   expect(access.runtimeEnv?.MEXERICA_WORKSPACE_OFFER).toBe(JSON.stringify(workspace))
   const token = await mintPreviewMcpToken({ ...ctx, engine, apiOrigin: 'https://example.invalid' })
-  const check = async (name: string, args: object) => {
-    const response = await agentSessions.request(`/bot/teams/${ctx.teamId}/mcp-tools`, {
+  const path = `/bot/teams/${ctx.teamId}/mcp-tools`
+  const check = async (name: string, args: object, bearer = token) => {
+    const response = await agentSessions.request(path, {
       method: 'POST',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         id: 1,
         jsonrpc: '2.0',
@@ -128,28 +181,79 @@ test('the signed workspace grant authorizes exactly the active read, never an ou
   const args = { runtimeId: runtime, hash: workspace.hash, action: 'read' }
   const denied = { result: { isError: true } }
 
-  expect(await check('engine_authorize', args)).toMatchObject({
-    result: { structuredContent: { authorized: true, hash: workspace.hash, action: 'read' } },
-  })
-  for (const change of [
-    { hash: 'old' },
-    { action: 'local_exec' },
-    { action: 'channel_post' },
-    { runtimeId: '' },
-  ])
-    expect(await check('engine_authorize', { ...args, ...change })).toMatchObject(denied)
-  for (const name of [
-    'channel_post',
-    'update_self',
-    'local_exec',
-    'send_message_to_thread',
-    'plugin_destinations',
-  ])
-    expect(await check(name, {})).toMatchObject(denied)
-  conversations({ getConversationBySessionId: async () => ({ ...bot, archivedAt: new Date() }) })
+  const initialFlag = config.agent.engineWorkspaceTest
+
   try {
+    expect(await check('engine_authorize', args)).toMatchObject(denied)
+    config.agent.engineWorkspaceTest = true
+    expect(await check('engine_authorize', args)).toMatchObject({
+      result: { structuredContent: { authorized: true, hash: workspace.hash, action: 'read' } },
+    })
+    expect(await check('engine_authorize', { ...args, action: 'edit' })).toMatchObject(denied)
+    expect(await check('engine_authorize', { runtimeId: runtime })).toMatchObject(denied)
+    catalog({ listOwnLocalRuntimes: async () => [] })
+    expect(await check('engine_authorize', args)).toMatchObject(denied)
+    catalog()
+    for (const change of [
+      { hash: 'old' },
+      { action: 'local_exec' },
+      { action: 'channel_post' },
+      { runtimeId: '' },
+    ])
+      expect(await check('engine_authorize', { ...args, ...change })).toMatchObject(denied)
+    for (const name of [
+      'channel_post',
+      'update_self',
+      'local_exec',
+      'send_message_to_thread',
+      'plugin_destinations',
+    ])
+      expect(await check(name, {})).toMatchObject(denied)
+    for (const change of [
+      { archivedAt: new Date() },
+      { mexericaEngineWorkspace: undefined },
+      { mexericaEngineWorkspace: { ...bot.mexericaEngineWorkspace, revision: 'new' } },
+      { mexericaEngineWorkspace: { ...bot.mexericaEngineWorkspace, version: 2 } },
+      {
+        claudeCodePreviewContext: {
+          ...bot.claudeCodePreviewContext,
+          engineWorkspaceNonce: 'other-turn',
+        },
+      },
+    ]) {
+      conversations({ getConversationBySessionId: async () => ({ ...bot, ...change }) })
+      expect(await check('engine_authorize', args)).toMatchObject(denied)
+    }
+    const v2 = workspaceOffer(scope, 2)
+    const editing = await mintPreviewMcpToken({
+      ...ctx,
+      engine: { ...engine, workspace: v2 },
+      apiOrigin: 'https://example.invalid',
+    })
+    const claims = signedPayload(editing)
+
+    expect(claims?.aud).toBe('mexerica-engine-workspace')
+    expect(
+      verifyPreviewMcpToken(signClaims({ ...claims, aud: 'mexerica-engine' }), path),
+    ).toBeNull()
+    conversations({
+      getConversationBySessionId: async () => ({
+        ...bot,
+        mexericaEngineWorkspace: { ...bot.mexericaEngineWorkspace, version: 2 },
+      }),
+    })
+    expect(await check('engine_authorize', { runtimeId: runtime }, editing)).toMatchObject(denied)
+    expect(
+      await check('engine_authorize', { ...args, hash: v2.hash, action: 'edit' }, editing),
+    ).toMatchObject({
+      result: { structuredContent: { authorized: true, hash: v2.hash, action: 'edit' } },
+    })
+    config.agent.engineWorkspaceTest = false
+    conversations()
     expect(await check('engine_authorize', args)).toMatchObject(denied)
   } finally {
     conversations()
+    catalog()
+    config.agent.engineWorkspaceTest = initialFlag
   }
 })

@@ -25,6 +25,7 @@ import type { ChatGrant } from '@/mexerica/engine/actions'
 
 const AUDIENCE = 'nuphos-preview-mcp'
 const ENGINE = 'mexerica-engine'
+const ENGINE_WORKSPACE = 'mexerica-engine-workspace'
 const COORDINATION = 'mexerica-coordination'
 const DEFAULT_TTL_SEC = 24 * 60 * 60
 
@@ -39,7 +40,12 @@ export type CredentialLimit = Readonly<Record<string, readonly string[]>>
 
 export type PreviewMcpClaims = {
   /** `nuphos-preview-mcp`, followed by `credential:<provider>/<id>` resources on exchanged tokens. */
-  aud: typeof AUDIENCE | typeof ENGINE | typeof COORDINATION | [typeof AUDIENCE, ...string[]]
+  aud:
+    | typeof AUDIENCE
+    | typeof ENGINE
+    | typeof ENGINE_WORKSPACE
+    | typeof COORDINATION
+    | [typeof AUDIENCE, ...string[]]
   engine?: ChatGrant
   /** Execution actor. */
   sub: string
@@ -111,7 +117,9 @@ export async function mintPreviewMcpToken(args: {
       : args.resources?.length
         ? [AUDIENCE, ...args.resources]
         : AUDIENCE,
-    ...(args.engine ? { aud: ENGINE, engine: args.engine } : {}),
+    ...(args.engine
+      ? { aud: args.engine.workspace ? ENGINE_WORKSPACE : ENGINE, engine: args.engine }
+      : {}),
     sub: args.userId,
     own: args.conversationOwnerUserId ?? args.userId,
     sid: args.sessionId,
@@ -231,9 +239,13 @@ export function verifyPreviewMcpToken(token: string, toolsPath?: string): Previe
   if (!payload) return null
   const claims = payload as PreviewMcpClaims
 
-  if ((claims.aud === ENGINE) !== Boolean(claims.engine)) return null
-  if (claims.aud === ENGINE && !config.mexericaEngineEnabled) return null
-  if (claims.aud === COORDINATION || claims.aud === ENGINE) {
+  const engine = claims.aud === ENGINE || claims.aud === ENGINE_WORKSPACE
+
+  if (engine && !config.mexericaEngineEnabled) return null
+  if (engine !== Boolean(claims.engine)) return null
+  if ((claims.aud === ENGINE_WORKSPACE) !== Boolean(claims.engine?.workspace)) return null
+  if (claims.aud === ENGINE_WORKSPACE && !claims.engine?.workspaceStamp) return null
+  if (claims.aud === COORDINATION || engine) {
     // All other verifiers (including credential exchange) reject this audience by default.
     const expected = `/${claims.sid}/teams/${claims.tid}/mcp-tools`
 

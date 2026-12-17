@@ -39,12 +39,6 @@ export function workspaceOffer(scope: Scope, version: 1 | 2 = 1) {
 
 export type WorkspaceOffer = ReturnType<typeof workspaceOffer>
 
-export function engineWorkspace(scope: Omit<Scope, 'folder'>, authorizedFolder?: string) {
-  if (authorizedFolder === undefined) return undefined
-
-  return workspaceOffer({ ...scope, folder: authorizedFolder })
-}
-
 export function validWorkspace(ctx: PreviewToolContext, grant: ChatGrant) {
   if (
     !grant.workspace ||

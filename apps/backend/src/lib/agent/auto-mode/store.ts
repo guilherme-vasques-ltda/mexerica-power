@@ -4,7 +4,9 @@
 // under a Bot has no switch of its own and runs in the mode of its topmost
 // parent, the conversation its credentials come from. The collection keeps its
 // original name; it once also held per-command grants.
+import { config } from '@/config'
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
@@ -50,6 +52,23 @@ export async function modeSource(conversationId: string): Promise<string> {
   return (await credentialSourceOf(conversationId))?.sessionId ?? conversationId
 }
 
+async function automaticWorkspace(sessionId: string, userId: string) {
+  return (
+    config.agent.engineWorkspaceTest &&
+    Boolean(
+      await agentConversations().findOne(
+        {
+          sessionId,
+          userId,
+          agentRuntime: 'mexerica-engine',
+          mexericaEngineWorkspace: { $exists: true },
+        },
+        { projection: { _id: 1 } },
+      ),
+    )
+  )
+}
+
 /** First-turn preference: never overwrite an explicit toggle or a retry's state. */
 export async function initializeSessionBypass(
   conversationId: string,
@@ -59,7 +78,10 @@ export async function initializeSessionBypass(
   // Mexerica: a conversation a voice turn opens keeps that for good (voice/relay/origin.ts).
   await bornOfVoice(conversationId)
   if ((await modeSource(conversationId)) !== conversationId) return
-  const bypass = enabled && !(await isBergaSession(conversationId))
+  const bypass =
+    enabled &&
+    !(await isBergaSession(conversationId)) &&
+    !(await automaticWorkspace(conversationId, userId))
   const now = new Date()
 
   await authorizations().updateOne(
@@ -90,6 +112,8 @@ export async function setSessionBypass(
     )
   }
   if (enabled) await refuseBerga('full_access', conversationId)
+  if (enabled && (await automaticWorkspace(conversationId, userId)))
+    throw new AppError(409, 'workspace_auto_only', 'This workspace only supports Automatic mode.')
   const now = new Date()
 
   await authorizations().updateOne(
