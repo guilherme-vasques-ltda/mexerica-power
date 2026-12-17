@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2a9febdc15a003907d52191e0e3686493f40a949dc7056355518f12de72c50c4",
+  "pageVersion": "sha256:1e31b125d4b8b390a27ffd6b6177fdaf2d1c7201f36d3460bb3f59968a5a727d",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -90,11 +90,11 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:93a295ae9c96db0591db1e33996074e0e43b4c263bd3b6e7d7fb79ff5fa07cda"
+          "version": "repo-file-v1:sha256:f63566c741dc67d76ffd46f4699afee53d11d85ddc7c77ac4f84691128e4b868"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:5a20b58a7558a6bd279abb165144f914d92a52c8ffcc4d71e0444625b42e352f"
+          "version": "repo-file-v1:sha256:7a2581ca4e94235f85573487f5654d8dfe9626ca052b2fdf170684d2637c0ecf"
         }
       ]
     },
@@ -108,7 +108,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:93a295ae9c96db0591db1e33996074e0e43b4c263bd3b6e7d7fb79ff5fa07cda"
+          "version": "repo-file-v1:sha256:f63566c741dc67d76ffd46f4699afee53d11d85ddc7c77ac4f84691128e4b868"
         }
       ]
     },
@@ -118,15 +118,15 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:93a295ae9c96db0591db1e33996074e0e43b4c263bd3b6e7d7fb79ff5fa07cda"
+          "version": "repo-file-v1:sha256:f63566c741dc67d76ffd46f4699afee53d11d85ddc7c77ac4f84691128e4b868"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:5a20b58a7558a6bd279abb165144f914d92a52c8ffcc4d71e0444625b42e352f"
+          "version": "repo-file-v1:sha256:7a2581ca4e94235f85573487f5654d8dfe9626ca052b2fdf170684d2637c0ecf"
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:ee7c20a93fad6bba314090cad2e63f4c61e7bdecf5303e107ab208226d0b41e8"
+          "version": "repo-file-v1:sha256:73c4c7a9ab7ab08f115a9c4788ffcef652525d65797c2ca9b22f8e8383dc71e7"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:93a295ae9c96db0591db1e33996074e0e43b4c263bd3b6e7d7fb79ff5fa07cda"
+          "version": "repo-file-v1:sha256:f63566c741dc67d76ffd46f4699afee53d11d85ddc7c77ac4f84691128e4b868"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
@@ -190,7 +190,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:93a295ae9c96db0591db1e33996074e0e43b4c263bd3b6e7d7fb79ff5fa07cda"
+          "version": "repo-file-v1:sha256:f63566c741dc67d76ffd46f4699afee53d11d85ddc7c77ac4f84691128e4b868"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
@@ -226,7 +226,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:93a295ae9c96db0591db1e33996074e0e43b4c263bd3b6e7d7fb79ff5fa07cda"
+          "version": "repo-file-v1:sha256:f63566c741dc67d76ffd46f4699afee53d11d85ddc7c77ac4f84691128e4b868"
         }
       ]
     },
@@ -291,7 +291,7 @@
           "version": "repo-lines-v1:sha256:c4d61ae5b14c5e51204265eeea59ffc381b547a61e01a3e5f8ca89d29af82ca2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlMzZmNzhhMTIwZWFjNjNiMjM0MTYwNGIyMTg2NjIxZmY5NjFlNWY4MGYzZWRjMDM5MjY1MTQ4N2E2MzhhMDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MjY3OTM1ZmM2MzM0NjVkODQ4YjQwYTRlZDY5NjdlN2I3YTMyM2Y4MWNkNTNjMTEwYWUyMTAyOTY4N2FhMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5ZDU0MDE0OWQ2ZWQ4ZWQxODg5OTVlZTQwNjYzYTE1MTg0NzcxNTVhMTIxZWRmMGU1YzQ2YzFjZGEwZDQwYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxZmNkMzQ2OTBmYjk3ODhjODA4ZjBmMmY0ZGFlNTNjODI4MjBhMzdkZTkzMDc4YzgzZGYwYjE3MmJkN2Q5MjEifQ"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L218-L219",
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L219-L220",
           "version": "repo-lines-v1:sha256:eddcf2bb0d7d1d0080ca88c2f09542c5a8194edcbf42b9b7174279f64501a216:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJjNTQ2OTEyOGM2ZGRjYmIyMmIxMTk4MzA1MjJjMDcwNDUyYjdiMTg2MWFjNWIwN2VlZmY2NDg2MzRkNjQ3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDI5MTU3OTc2MzM0M2U3ZDk3ZDA5ODgxNzNiYzdhMzlhY2EyOGRhY2JhZGI5ZTZmMzI3OGVkNjg1ZmQzNGYyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzAwNTE3YWJlNTBlOWQ5ZGRmYzdhNTUwMmVlYmFmZDg4MTQ2MjdlNjU4ODExZjczNmZhYmUwZjc3MjU0MDY4MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzBiZjM4OTMwMTYxNzRjZDcwNjc4MTBjM2U4NjRlN2RiYzkzZmE1Nzk4NThiMmVjYmNkMGU4YWM5MWE1ZGFjZCJ9"
         }
       ]
@@ -342,7 +342,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:93a295ae9c96db0591db1e33996074e0e43b4c263bd3b6e7d7fb79ff5fa07cda"
+          "version": "repo-file-v1:sha256:f63566c741dc67d76ffd46f4699afee53d11d85ddc7c77ac4f84691128e4b868"
         }
       ]
     },
@@ -374,7 +374,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:93a295ae9c96db0591db1e33996074e0e43b4c263bd3b6e7d7fb79ff5fa07cda"
+          "version": "repo-file-v1:sha256:f63566c741dc67d76ffd46f4699afee53d11d85ddc7c77ac4f84691128e4b868"
         }
       ]
     },
@@ -474,11 +474,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:93a295ae9c96db0591db1e33996074e0e43b4c263bd3b6e7d7fb79ff5fa07cda"
+          "version": "repo-file-v1:sha256:f63566c741dc67d76ffd46f4699afee53d11d85ddc7c77ac4f84691128e4b868"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:5a20b58a7558a6bd279abb165144f914d92a52c8ffcc4d71e0444625b42e352f"
+          "version": "repo-file-v1:sha256:7a2581ca4e94235f85573487f5654d8dfe9626ca052b2fdf170684d2637c0ecf"
         },
         {
           "resource": "repo://scripts/mexerica/receita-flags.sh",
@@ -528,11 +528,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:ee7c20a93fad6bba314090cad2e63f4c61e7bdecf5303e107ab208226d0b41e8"
+          "version": "repo-file-v1:sha256:73c4c7a9ab7ab08f115a9c4788ffcef652525d65797c2ca9b22f8e8383dc71e7"
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:93a295ae9c96db0591db1e33996074e0e43b4c263bd3b6e7d7fb79ff5fa07cda"
+          "version": "repo-file-v1:sha256:f63566c741dc67d76ffd46f4699afee53d11d85ddc7c77ac4f84691128e4b868"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.test.ts",
@@ -560,11 +560,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:ee7c20a93fad6bba314090cad2e63f4c61e7bdecf5303e107ab208226d0b41e8"
+          "version": "repo-file-v1:sha256:73c4c7a9ab7ab08f115a9c4788ffcef652525d65797c2ca9b22f8e8383dc71e7"
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:93a295ae9c96db0591db1e33996074e0e43b4c263bd3b6e7d7fb79ff5fa07cda"
+          "version": "repo-file-v1:sha256:f63566c741dc67d76ffd46f4699afee53d11d85ddc7c77ac4f84691128e4b868"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/outside-content.ts",
@@ -592,11 +592,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:ee7c20a93fad6bba314090cad2e63f4c61e7bdecf5303e107ab208226d0b41e8"
+          "version": "repo-file-v1:sha256:73c4c7a9ab7ab08f115a9c4788ffcef652525d65797c2ca9b22f8e8383dc71e7"
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:93a295ae9c96db0591db1e33996074e0e43b4c263bd3b6e7d7fb79ff5fa07cda"
+          "version": "repo-file-v1:sha256:f63566c741dc67d76ffd46f4699afee53d11d85ddc7c77ac4f84691128e4b868"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/read.ts",
@@ -614,7 +614,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:93a295ae9c96db0591db1e33996074e0e43b4c263bd3b6e7d7fb79ff5fa07cda"
+          "version": "repo-file-v1:sha256:f63566c741dc67d76ffd46f4699afee53d11d85ddc7c77ac4f84691128e4b868"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
@@ -661,7 +661,7 @@
           "version": "repo-lines-v1:sha256:c4d61ae5b14c5e51204265eeea59ffc381b547a61e01a3e5f8ca89d29af82ca2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlMzZmNzhhMTIwZWFjNjNiMjM0MTYwNGIyMTg2NjIxZmY5NjFlNWY4MGYzZWRjMDM5MjY1MTQ4N2E2MzhhMDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MjY3OTM1ZmM2MzM0NjVkODQ4YjQwYTRlZDY5NjdlN2I3YTMyM2Y4MWNkNTNjMTEwYWUyMTAyOTY4N2FhMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5ZDU0MDE0OWQ2ZWQ4ZWQxODg5OTVlZTQwNjYzYTE1MTg0NzcxNTVhMTIxZWRmMGU1YzQ2YzFjZGEwZDQwYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxZmNkMzQ2OTBmYjk3ODhjODA4ZjBmMmY0ZGFlNTNjODI4MjBhMzdkZTkzMDc4YzgzZGYwYjE3MmJkN2Q5MjEifQ"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L218-L219",
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L219-L220",
           "version": "repo-lines-v1:sha256:eddcf2bb0d7d1d0080ca88c2f09542c5a8194edcbf42b9b7174279f64501a216:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJjNTQ2OTEyOGM2ZGRjYmIyMmIxMTk4MzA1MjJjMDcwNDUyYjdiMTg2MWFjNWIwN2VlZmY2NDg2MzRkNjQ3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDI5MTU3OTc2MzM0M2U3ZDk3ZDA5ODgxNzNiYzdhMzlhY2EyOGRhY2JhZGI5ZTZmMzI3OGVkNjg1ZmQzNGYyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzAwNTE3YWJlNTBlOWQ5ZGRmYzdhNTUwMmVlYmFmZDg4MTQ2MjdlNjU4ODExZjczNmZhYmUwZjc3MjU0MDY4MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzBiZjM4OTMwMTYxNzRjZDcwNjc4MTBjM2U4NjRlN2RiYzkzZmE1Nzk4NThiMmVjYmNkMGU4YWM5MWE1ZGFjZCJ9"
         }
       ]
@@ -672,11 +672,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:93a295ae9c96db0591db1e33996074e0e43b4c263bd3b6e7d7fb79ff5fa07cda"
+          "version": "repo-file-v1:sha256:f63566c741dc67d76ffd46f4699afee53d11d85ddc7c77ac4f84691128e4b868"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:5a20b58a7558a6bd279abb165144f914d92a52c8ffcc4d71e0444625b42e352f"
+          "version": "repo-file-v1:sha256:7a2581ca4e94235f85573487f5654d8dfe9626ca052b2fdf170684d2637c0ecf"
         },
         {
           "resource": "repo://scripts/mexerica/receita-flags.sh",
@@ -698,7 +698,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:5a20b58a7558a6bd279abb165144f914d92a52c8ffcc4d71e0444625b42e352f"
+          "version": "repo-file-v1:sha256:7a2581ca4e94235f85573487f5654d8dfe9626ca052b2fdf170684d2637c0ecf"
         }
       ]
     },
@@ -713,6 +713,24 @@
         {
           "resource": "repo://apps/backend/bin/nuphos-admin",
           "version": "repo-file-v1:sha256:0eef10388896e1dae35cfe8aa61b2fcd70b3fc1a2018ce51e51f489d6095d7ee"
+        }
+      ]
+    },
+    {
+      "id": "claim_9ae03d43bc828c86002f9d57287fd619",
+      "statement": "The lean tool list for Codex and OpenCode is on by default and is switched off by its deployment setting.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/lean-tools.ts",
+          "version": "repo-file-v1:sha256:14848108255bb214a4b21f9353e640f5f6d07438acbcaf42316ede45dc46e87d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/lean-tools.test.ts",
+          "version": "repo-file-v1:sha256:afc87c901b51771f2af2aea6b17891548353dafc4956df943f80eddc7a0a1c8e"
+        },
+        {
+          "resource": "repo://deploy/mexerica/env.exemplo",
+          "version": "repo-file-v1:sha256:7a2581ca4e94235f85573487f5654d8dfe9626ca052b2fdf170684d2637c0ecf"
         }
       ]
     }
