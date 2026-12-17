@@ -6,7 +6,7 @@
 // its own server-side API key. https://docs.composio.dev/docs/authenticating-users
 import { composioAuthConfigId, composioRequest as call } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
-import { assertComposioProvenanceSchema } from '@/mexerica/connector-provenance-tools'
+import { validateComposioExecutionArguments } from '@/mexerica/connector-provenance-tools'
 import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
 import { personalCredentialPendingOAuth } from '@/models'
 
@@ -131,12 +131,6 @@ function toolArguments(tool: string): Promise<Set<string> | null> {
   return known.catch(() => null)
 }
 
-// Outgoing mail with no text in its body field is never sent as a success.
-const MAIL_BODY: Record<string, string> = {
-  GMAIL_SEND_EMAIL: 'body',
-  GMAIL_REPLY_TO_THREAD: 'message_body',
-}
-
 export async function executeComposioTool(args: {
   tool: string
   connectedAccountId: string
@@ -147,24 +141,13 @@ export async function executeComposioTool(args: {
 }): Promise<ComposioResult> {
   const declared = await toolArguments(args.tool)
 
-  if (args.requireSchema) {
-    assertComposioProvenanceSchema(args.tool, declared, args.requiredDeclaredFields)
-  }
-  const unknown = declared ? Object.keys(args.arguments).filter((k) => !declared.has(k)) : []
-
-  if (declared && unknown.length > 0) {
-    throw new AppError(
-      400,
-      'unknown_tool_arguments',
-      `${args.tool} does not take ${unknown.join(', ')}; it takes ${[...declared].join(', ')}`,
-    )
-  }
-  const bodyField = MAIL_BODY[args.tool]
-  const text = bodyField ? args.arguments[bodyField] : undefined
-
-  if (bodyField && !args.arguments.attachment && (typeof text !== 'string' || !text.trim())) {
-    throw new AppError(400, 'empty_mail_body', `${args.tool} needs a non-empty ${bodyField}`)
-  }
+  validateComposioExecutionArguments({
+    tool: args.tool,
+    args: args.arguments,
+    declared,
+    requireSchema: args.requireSchema,
+    requiredDeclaredFields: args.requiredDeclaredFields,
+  })
 
   return call<ComposioResult>('POST', `/tools/execute/${args.tool}`, {
     connected_account_id: args.connectedAccountId,

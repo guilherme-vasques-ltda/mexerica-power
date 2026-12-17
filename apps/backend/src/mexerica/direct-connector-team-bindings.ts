@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Server-side team binding token resolution for GitHub & Linear write proxies (MEP-900).
-import { credentialSource, getConversationBySessionId } from '@/lib/agent/db'
+import { getConversationBySessionId } from '@/lib/agent/db'
 import { canPrincipalsUseAllowList, isPrivateAccess } from '@/lib/byos/access'
 import { findGithubInstallation, findLinearWorkspace } from '@/lib/byos/account'
-import { getInstallationToken } from '@/lib/byos/github'
+import { canMintCredentials } from '@/lib/byos/credential-role'
+import { getInstallationToken, listInstallationRepositories } from '@/lib/byos/github'
 import { getAccessTokenWithExpiry, LinearReconnectRequired } from '@/lib/byos/linear'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
@@ -15,14 +16,16 @@ import {
   personalGithubToken,
   personalLinearToken,
 } from '@/lib/personal-credentials'
+import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
+import type { AgentRef } from '@/lib/agents/identity'
 import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
 import type { BindingAccess } from '@/models'
 
 type VerifiedBindingCaller = {
   claims: PreviewMcpClaims
   role: string
-  credentialAccess: Record<string, unknown> | undefined
+  effectiveAccess: Awaited<ReturnType<typeof getAgentCredentialAccess>>
 }
 
 async function authenticateBindingProxyCaller(
@@ -48,42 +51,15 @@ async function authenticateBindingProxyCaller(
   if (conversation?.userId !== claims.own || conversation.teamId !== claims.tid) {
     throw new AppError(403, 'forbidden', 'Conversation not found or does not match caller')
   }
-  const source = await credentialSource(conversation)
-
-  return {
-    claims,
-    role: membership.role,
-    credentialAccess: source.credentialAccess as Record<string, unknown> | undefined,
+  const agent: AgentRef = {
+    userId: claims.sub,
+    sessionId: claims.sid,
+    conversationOwnerUserId: claims.own,
+    ...(claims.lim ? { credentialLimit: claims.lim } : {}),
   }
-}
+  const effectiveAccess = await getAgentCredentialAccess(agent, claims.tid)
 
-function assertSelected(params: {
-  access: Record<string, unknown> | undefined
-  limit: Readonly<Record<string, readonly string[]>> | undefined
-  accessKey: 'linearWorkspaceIds' | 'githubInstallationIds'
-  limitKey: 'linear' | 'github'
-  bindingKey: string
-  label: string
-}): void {
-  const { access, limit, accessKey, limitKey, bindingKey, label } = params
-
-  if (limit) {
-    const allowed = limit[limitKey]
-
-    if (!allowed?.includes(bindingKey)) {
-      throw new AppError(403, 'connector_not_selected', `${label} is not allowed by this token`)
-    }
-  }
-  if (!access || access.allCredentials === true) return
-  const selected = access[accessKey]
-
-  if (Array.isArray(selected) && !selected.includes(bindingKey)) {
-    throw new AppError(
-      403,
-      'connector_not_selected',
-      `${label} is not selected for this conversation`,
-    )
-  }
+  return { claims, role: membership.role, effectiveAccess }
 }
 
 function assertBindingAccess(
@@ -100,38 +76,74 @@ function assertBindingAccess(
   }
 }
 
+async function resolveOptionalPersonalToken(params: {
+  provider: 'linear' | 'github'
+  authorization: string
+  identity?: 'personal' | 'team'
+  lookup: (userId: string) => Promise<{ token: string } | null>
+}): Promise<string | null> {
+  if (params.identity === 'team') return null
+  const subject = await personalCredentialSubjectFor(
+    params.provider,
+    params.authorization,
+    params.identity,
+  )
+
+  if (!subject) {
+    if (params.identity === 'personal') {
+      throw new AppError(
+        403,
+        'personal_identity_forbidden',
+        `Personal ${params.provider} identity is not permitted for this conversation turn`,
+      )
+    }
+
+    return null
+  }
+  const personal = await params.lookup(subject.userId)
+
+  if (!personal && params.identity === 'personal') {
+    throw new AppError(
+      404,
+      'personal_credential_not_connected',
+      `This member has not connected personal ${params.provider} for this team connector`,
+    )
+  }
+
+  return personal?.token ?? null
+}
+
 export async function resolveTeamLinearProxyToken(params: {
   authorization: string
   bindingId: string
   identity?: 'personal' | 'team'
   expectedTeamId?: string
 }): Promise<{ claims: PreviewMcpClaims; token: string }> {
-  const { claims, role, credentialAccess } = await authenticateBindingProxyCaller(
+  const { claims, role, effectiveAccess } = await authenticateBindingProxyCaller(
     params.authorization,
     params.expectedTeamId,
   )
 
-  assertSelected({
-    access: credentialAccess,
-    limit: claims.lim,
-    accessKey: 'linearWorkspaceIds',
-    limitKey: 'linear',
-    bindingKey: params.bindingId,
-    label: 'Linear workspace',
-  })
+  if (!effectiveAccess.linearWorkspaceIds.includes(params.bindingId)) {
+    throw new AppError(
+      403,
+      'linear_workspace_agent_access_denied',
+      'This Linear workspace is not enabled for this agent session',
+    )
+  }
   const teamId = parseObjectId(claims.tid, 'teamId')
   const binding = await findLinearWorkspace(teamId, parseObjectId(params.bindingId, 'bindingId'))
 
   if (!binding) throw new AppError(404, 'linear_workspace_not_found', 'Linear workspace not found')
   assertBindingAccess(claims, role, binding.access, 'linear_access_denied')
-  const subject = await personalCredentialSubjectFor(
-    'linear',
-    params.authorization,
-    params.identity,
-  )
-  const personal = subject ? await personalLinearToken(subject.userId, binding.workspaceId) : null
+  const personal = await resolveOptionalPersonalToken({
+    provider: 'linear',
+    authorization: params.authorization,
+    identity: params.identity,
+    lookup: (userId) => personalLinearToken(userId, binding.workspaceId),
+  })
 
-  if (personal) return { claims, token: personal.token }
+  if (personal) return { claims, token: personal }
   try {
     const { token } = await getAccessTokenWithExpiry(teamId, binding)
 
@@ -151,27 +163,29 @@ export async function resolveTeamLinearProxyToken(params: {
 export async function resolveTeamGithubProxyToken(params: {
   authorization: string
   installationId: number
+  owner: string
+  repo: string
   identity?: 'personal' | 'team'
   expectedTeamId?: string
 }): Promise<{ claims: PreviewMcpClaims; token: string }> {
-  const { claims, role, credentialAccess } = await authenticateBindingProxyCaller(
+  const { claims, role, effectiveAccess } = await authenticateBindingProxyCaller(
     params.authorization,
     params.expectedTeamId,
   )
 
-  if (role !== 'ADMINISTRATOR' && role !== 'EDITOR') {
+  if (!(await canMintCredentials(claims.tid, [claims.sub, claims.own]))) {
     throw new AppError(403, 'forbidden', 'GitHub writes require editor or administrator role')
   }
   const key = String(params.installationId)
+  const selectedIds = effectiveAccess.githubInstallationIds
 
-  assertSelected({
-    access: credentialAccess,
-    limit: claims.lim,
-    accessKey: 'githubInstallationIds',
-    limitKey: 'github',
-    bindingKey: key,
-    label: 'GitHub installation',
-  })
+  if (selectedIds !== undefined && !selectedIds.includes(key)) {
+    throw new AppError(
+      403,
+      'github_installation_agent_access_denied',
+      'This GitHub installation is not enabled for this agent session',
+    )
+  }
   const teamId = parseObjectId(claims.tid, 'teamId')
   const binding = await findGithubInstallation(teamId, params.installationId)
 
@@ -179,14 +193,24 @@ export async function resolveTeamGithubProxyToken(params: {
     throw new AppError(404, 'github_installation_not_found', 'GitHub installation not found')
   }
   assertBindingAccess(claims, role, binding.access, 'github_access_denied')
-  const subject = await personalCredentialSubjectFor(
-    'github',
-    params.authorization,
-    params.identity,
-  )
-  const personal = subject ? await personalGithubToken(subject.userId, params.installationId) : null
+  const repos = await listInstallationRepositories(params.installationId)
+  const targetRepo = `${params.owner}/${params.repo}`.toLowerCase()
 
-  if (personal) return { claims, token: personal.token }
+  if (!repos.some((entry) => entry.fullName.toLowerCase() === targetRepo)) {
+    throw new AppError(
+      403,
+      'github_repo_not_in_installation',
+      `Repository ${params.owner}/${params.repo} does not belong to GitHub installation ${key}`,
+    )
+  }
+  const personal = await resolveOptionalPersonalToken({
+    provider: 'github',
+    authorization: params.authorization,
+    identity: params.identity,
+    lookup: (userId) => personalGithubToken(userId, params.installationId),
+  })
+
+  if (personal) return { claims, token: personal }
   const { token } = await getInstallationToken(params.installationId)
 
   return { claims, token }

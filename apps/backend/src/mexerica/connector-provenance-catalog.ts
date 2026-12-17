@@ -7,7 +7,7 @@ import {
   enforceComposioToolProvenanceWithFields,
   resolveProvenanceForClaims,
 } from './connector-provenance'
-import { assertComposioProvenanceSchema } from './connector-provenance-tools'
+import { validateComposioExecutionArguments } from './connector-provenance-tools'
 
 import type { CatalogBot, CatalogTool } from './composio-action-parts'
 import type { ConnectionEffect } from './connection-policy'
@@ -71,17 +71,26 @@ export async function enforceCatalogActionProvenance(params: {
   arguments: Record<string, unknown>
 }): Promise<Record<string, unknown>> {
   const { bot, toolkit, action, effects, arguments: rawArgs } = params
+  const declared = declaredProperties(action)
   const isKnownProvider = isProvenanceCatalogAction(toolkit, action.slug)
+  const isReadOnly =
+    (isKnownProvider && classifyComposioToolProvenance(action.slug) === 'read_only') ||
+    Boolean(!isKnownProvider && effects?.length && effects.every((effect) => effect === 'read'))
 
-  if (isKnownProvider && classifyComposioToolProvenance(action.slug) === 'read_only') return rawArgs
-  if (!isKnownProvider && effects?.length && effects.every((effect) => effect === 'read')) {
+  if (isReadOnly) {
+    validateComposioExecutionArguments({ tool: action.slug, args: rawArgs, declared })
+
     return rawArgs
   }
   const provenance: ResolvedProvenance = bot.claims
     ? await resolveProvenanceForClaims(bot.claims)
     : { kind: 'automation', origin: 'trigger', botTitle: fallbackBotLabel(bot.botId) }
 
-  if (provenance.kind === 'owner_direct') return rawArgs
+  if (provenance.kind === 'owner_direct') {
+    validateComposioExecutionArguments({ tool: action.slug, args: rawArgs, declared })
+
+    return rawArgs
+  }
   if (!isKnownProvider) {
     throw new AppError(
       403,
@@ -91,9 +100,13 @@ export async function enforceCatalogActionProvenance(params: {
   }
   const enforced = enforceComposioToolProvenanceWithFields(action.slug, rawArgs, provenance)
 
-  if (enforced.requireSchema) {
-    assertComposioProvenanceSchema(action.slug, declaredProperties(action), enforced.stampedFields)
-  }
+  validateComposioExecutionArguments({
+    tool: action.slug,
+    args: enforced.arguments,
+    declared,
+    requireSchema: enforced.requireSchema,
+    requiredDeclaredFields: enforced.stampedFields,
+  })
 
   return enforced.arguments
 }

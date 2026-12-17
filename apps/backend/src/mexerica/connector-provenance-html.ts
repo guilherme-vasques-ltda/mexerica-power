@@ -1,17 +1,28 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Character-by-character HTML5 state-machine scanner detecting unclosed comments or
-// hidden containers before appending a provenance footer (MEP-900). No regex sanitization.
+// Character-by-character WHATWG HTML5 state-machine scanner detecting unclosed comments,
+// bogus comments, RCDATA/RAWTEXT/SCRIPT blocks, unclosed tags/attributes, or open hidden
+// containers before appending a provenance footer (MEP-900). No regex sanitization.
 
-const HIDING_BLOCK_TAGS = new Set(['style', 'script', 'template', 'noscript'])
-const RAW_TEXT_BLOCK_TAGS = new Set(['style', 'script'])
+const HIDING_BLOCK_TAGS = new Set(['template', 'noscript'])
+// WHATWG HTML5 RAWTEXT + SCRIPT + RCDATA elements whose bodies suppress normal tag parsing.
+const RAW_OR_RCDATA_TAGS = new Set([
+  'style',
+  'script',
+  'textarea',
+  'title',
+  'xmp',
+  'iframe',
+  'noembed',
+  'noframes',
+])
 const HTML5_VOID_ELEMENTS = new Set(
   'area base br col embed hr img input link meta param source track wbr'.split(' '),
 )
 
 const HIDDEN_DISPLAY = /display\s*:\s*none/iu
-const HIDDEN_VISIBILITY = /visibility\s*:\s*hidden/iu
+const HIDDEN_VISIBILITY = /visibility\s*:\s*(?:hidden|collapse)/iu
 const HIDDEN_OPACITY = /opacity\s*:\s*0(?:\.0+)?(?:\s*[;"']|$)/iu
-const HIDDEN_FONT_SIZE = /font-size\s*:\s*0(?:\.0+)?/iu
+const HIDDEN_FONT_SIZE = /font-size\s*:\s*0(?:\.0+)?(?:px|em|rem|pt|%)?(?:\s*[;"']|$)/iu
 
 const isAsciiAlpha = (ch: string) => (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')
 const isTagNameChar = (ch: string) => isAsciiAlpha(ch) || (ch >= '0' && ch <= '9') || ch === '-'
@@ -35,13 +46,30 @@ type ParsedTag = {
   unclosed: boolean
 }
 
+/** WHATWG HTML5 comment state: handles abrupt `<!-->` / `<!--->`, normal `-->`, and `--!>`. */
 function skipComment(html: string, start: number): number {
-  const closeIdx = html.indexOf('-->', start + 4)
+  const afterOpen = start + 4
 
-  return closeIdx < 0 ? -1 : closeIdx + 3
+  if (html[afterOpen] === '>') return afterOpen + 1
+  if (html.startsWith('->', afterOpen)) return afterOpen + 2
+  let i = afterOpen
+
+  while (i < html.length) {
+    if (html.startsWith('-->', i)) return i + 3
+    if (html.startsWith('--!>', i)) return i + 4
+    i += 1
+  }
+
+  return -1
 }
 
+/** Handles `<![CDATA[...]]>`, `<!DOCTYPE ...>`, and WHATWG bogus comments (`<?...`, `<!...`, `</!`). */
 function skipSpecialMarkup(html: string, start: number): number {
+  if (html.startsWith('<![CDATA[', start)) {
+    const close = html.indexOf(']]>', start + 9)
+
+    return close < 0 ? -1 : close + 3
+  }
   const closeIdx = html.indexOf('>', start + 2)
 
   return closeIdx < 0 ? -1 : closeIdx + 1
@@ -150,6 +178,10 @@ function closeStackTag(
   if (idx >= 0) hiddenStack.splice(idx, 1)
 }
 
+/**
+ * Scans RAWTEXT / SCRIPT / RCDATA content until a valid WHATWG closing tag `</tagName...>`
+ * whose trailing attributes/quotes are also properly closed with `>`.
+ */
 function findRawTextClose(html: string, from: number, tagName: string): number {
   const needle = `</${tagName}`
   const lower = html.toLowerCase()
@@ -163,9 +195,9 @@ function findRawTextClose(html: string, from: number, tagName: string): number {
     const ch = html[after] ?? ''
 
     if (ch === '>' || isSpace(ch) || ch === '/') {
-      const gt = html.indexOf('>', after)
+      const closeAttrs = scanTagAttributes(html, after)
 
-      return gt < 0 ? -1 : gt + 1
+      return closeAttrs.unclosed ? -1 : closeAttrs.nextIndex
     }
     pos = after
   }
@@ -184,8 +216,9 @@ function applyParsedTag(
 
     return { nextIndex: tag.nextIndex, unclosed: false }
   }
+  if (tag.name === 'plaintext') return { nextIndex: html.length, unclosed: true }
   if (HTML5_VOID_ELEMENTS.has(tag.name)) return { nextIndex: tag.nextIndex, unclosed: false }
-  if (RAW_TEXT_BLOCK_TAGS.has(tag.name)) {
+  if (RAW_OR_RCDATA_TAGS.has(tag.name)) {
     const closedAt = findRawTextClose(html, tag.nextIndex, tag.name)
 
     return closedAt < 0
@@ -203,7 +236,8 @@ function applyParsedTag(
 
 /**
  * Returns true if appending HTML after `html` would land inside an unclosed comment,
- * `<style>`/`<script>`/`<template>`/`<noscript>` block, or open hidden container.
+ * bogus comment, CDATA, RAWTEXT/SCRIPT/RCDATA block (`style`, `script`, `textarea`, `title`,
+ * `xmp`, `iframe`, `noembed`, `noframes`, `plaintext`), unclosed tag/attribute, or open hidden container.
  */
 export function hasUnclosedHtmlHidingContext(html: string): boolean {
   const hiddenStack: string[] = []
@@ -221,7 +255,9 @@ export function hasUnclosedHtmlHidingContext(html: string): boolean {
       i = next
       continue
     }
-    if (html[lt + 1] === '!' || html[lt + 1] === '?') {
+    const nextCh = html[lt + 1] ?? ''
+
+    if (nextCh === '!' || nextCh === '?' || (nextCh === '/' && !isAsciiAlpha(html[lt + 2] ?? ''))) {
       const next = skipSpecialMarkup(html, lt)
 
       if (next < 0) return true

@@ -10,8 +10,12 @@ import {
 import { parseGraphqlDocument } from './linear-graphql-parser'
 
 import type { ResolvedProvenance } from './connector-provenance-format'
-import type { StampBinding } from './linear-graphql-lexer'
-import type { OperationNode, SelectionNode } from './linear-graphql-parser'
+import type {
+  FragmentNode,
+  OperationNode,
+  SelectionNode,
+  StampBinding,
+} from './linear-graphql-lexer'
 
 function selectOperation(
   operations: readonly OperationNode[],
@@ -41,19 +45,20 @@ function selectOperation(
 
 function validateSelectionSetFragments(
   selections: readonly SelectionNode[],
-  fragments: ReadonlyMap<string, SelectionNode[]>,
+  fragments: ReadonlyMap<string, FragmentNode>,
   visiting: Set<string>,
   visited: Set<string>,
+  collectedVars?: Set<string>,
 ): void {
   for (const sel of selections) {
     if (sel.kind === 'field') {
       if (sel.selectionSet) {
-        validateSelectionSetFragments(sel.selectionSet, fragments, visiting, visited)
+        validateSelectionSetFragments(sel.selectionSet, fragments, visiting, visited, collectedVars)
       }
       continue
     }
     if (sel.kind === 'inline_fragment') {
-      validateSelectionSetFragments(sel.selectionSet, fragments, visiting, visited)
+      validateSelectionSetFragments(sel.selectionSet, fragments, visiting, visited, collectedVars)
       continue
     }
     const target = fragments.get(sel.name)
@@ -61,10 +66,33 @@ function validateSelectionSetFragments(
     if (!target) throw blocked(`Unknown GraphQL fragment spread: ${sel.name}`)
     if (visiting.has(sel.name)) throw blocked(`Cyclic GraphQL fragment spread: ${sel.name}`)
     if (visited.has(sel.name)) continue
+    if (collectedVars) {
+      for (const v of target.usedVars) collectedVars.add(v)
+    }
     visiting.add(sel.name)
-    validateSelectionSetFragments(target, fragments, visiting, visited)
+    validateSelectionSetFragments(target.selectionSet, fragments, visiting, visited, collectedVars)
     visiting.delete(sel.name)
     visited.add(sel.name)
+  }
+}
+
+function validateAllDocumentFragments(fragments: ReadonlyMap<string, FragmentNode>): void {
+  const visited = new Set<string>()
+
+  for (const [name, frag] of fragments) {
+    if (visited.has(name)) continue
+    const visiting = new Set([name])
+
+    validateSelectionSetFragments(frag.selectionSet, fragments, visiting, visited)
+    visited.add(name)
+  }
+}
+
+function assertDeclaredVariables(op: OperationNode, usedVars: ReadonlySet<string>): void {
+  for (const varName of usedVars) {
+    if (!op.variables.has(varName)) {
+      throw blocked(`Undeclared GraphQL variable: $${varName}`)
+    }
   }
 }
 
@@ -118,8 +146,9 @@ function applyBinding(
 }
 
 /**
- * Parses the full GraphQL document, selects `operationName`, validates reachable fragments,
- * and enforces write/stamping policy exclusively on the executed operation.
+ * Parses and validates the full GraphQL document first (operations, fragments, cycles,
+ * unique definitions, declared variables), selects `operationName`, and enforces
+ * write/stamping policy exclusively on the executed operation.
  */
 export function validateAndStampLinearGraphql(
   query: string,
@@ -129,9 +158,19 @@ export function validateAndStampLinearGraphql(
 ): Record<string, unknown> {
   if (provenance.kind === 'owner_direct') return variables
   const doc = parseGraphqlDocument(tokenizeGraphql(query))
-  const selected = selectOperation(doc.operations, operationName)
 
-  validateSelectionSetFragments(selected.selectionSet, doc.fragments, new Set(), new Set())
+  validateAllDocumentFragments(doc.fragments)
+  const selected = selectOperation(doc.operations, operationName)
+  const usedVars = new Set(selected.usedVars)
+
+  validateSelectionSetFragments(
+    selected.selectionSet,
+    doc.fragments,
+    new Set(),
+    new Set(),
+    usedVars,
+  )
+  assertDeclaredVariables(selected, usedVars)
   if (selected.kind === 'query') return variables
   if (selected.kind === 'subscription') {
     throw blocked('GraphQL subscriptions are not allowed in non-direct turns')

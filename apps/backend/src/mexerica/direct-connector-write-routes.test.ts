@@ -113,6 +113,7 @@ useByosAccount({
 useByosGithub({
   getInstallationToken: () =>
     Promise.resolve({ token: 'ghs_team_install_tok', expiresAt: new Date(Date.now() + 3600_000) }),
+  listInstallationRepositories: () => Promise.resolve([{ fullName: 'acme/app' } as never]),
 })
 useByosSecrets({
   decryptGithubSecret: (e: EncryptedSecret) => (e as unknown as { plaintext: string }).plaintext,
@@ -698,7 +699,7 @@ describe('direct server-side connector write routes (MEP-900)', () => {
     ])
   })
 
-  test('team-bound Linear workspaces and GitHub App installations work through server-side write proxies with selection, allowlist, role and provenance checks (MEP-900)', async () => {
+  test('team-bound Linear workspaces and GitHub App installations work through server-side write proxies with selection, allowlist, repo-scope, identity, role and provenance checks (MEP-900)', async () => {
     // Clear personal credentials to prove team bindings work without personal OAuth grants.
     saved.splice(0)
     const wsId = '64b000000000000000000077'
@@ -710,7 +711,7 @@ describe('direct server-side connector write routes (MEP-900)', () => {
       metadata: { source: 'app' },
       credentialAccess: { linearWorkspaceIds: [wsId], githubInstallationIds: ['77'] },
     }
-    const token = await automatedToken('teammate')
+    const token = await automatedToken('owner')
 
     // Team Linear workspace proxy stamps mutation and uses team workspace token server-side.
     const linRes = await post('/linear/graphql', token, {
@@ -723,9 +724,44 @@ describe('direct server-side connector write routes (MEP-900)', () => {
     expect(upstreamCalls[0]!.auth).toBe('Bearer team-lin-tok')
     expect(
       (upstreamCalls[0]!.body as { variables: { input: { body: string } } }).variables.input.body,
-    ).toContain('Requested by Bob \\[Admin\\]')
+    ).toContain('Triggered automatically via Mexerica bot')
 
-    // Disallowed allow-list or unselected Linear workspace fails closed (403).
+    // Requesting identity: 'personal' without personal credentials fails closed (never falls back to team).
+    expect(
+      (
+        await post('/linear/graphql', token, {
+          bindingId: wsId,
+          identity: 'personal',
+          query: 'query { viewer { id } }',
+        })
+      ).status,
+    ).toBe(404)
+
+    // Omitting linearWorkspaceIds on conversation.credentialAccess fails closed (403, matches issue-trackers).
+    conversation = {
+      sessionId: 'conv-direct',
+      userId: 'owner',
+      teamId: TEAM,
+      metadata: { source: 'app' },
+      credentialAccess: {},
+    }
+    expect(
+      (
+        await post('/linear/graphql', token, {
+          bindingId: wsId,
+          query: 'query { viewer { id } }',
+        })
+      ).status,
+    ).toBe(403)
+    conversation = {
+      sessionId: 'conv-direct',
+      userId: 'owner',
+      teamId: TEAM,
+      metadata: { source: 'app' },
+      credentialAccess: { linearWorkspaceIds: [wsId], githubInstallationIds: ['77'] },
+    }
+
+    // Disallowed allow-list fails closed (403).
     linearBindingAllowList = ['someone-else']
     expect(
       (
@@ -750,7 +786,37 @@ describe('direct server-side connector write routes (MEP-900)', () => {
 
     expect(ghRes.status).toBe(200)
     expect(upstreamCalls[0]!.auth).toBe('Bearer ghs_team_install_tok')
-    expect((upstreamCalls[0]!.body as { body: string }).body).toContain('Requested by Bob')
+    expect((upstreamCalls[0]!.body as { body: string }).body).toContain(
+      'Triggered automatically via Mexerica bot',
+    )
+
+    // Repository outside authorized installation fails closed (403 github_repo_not_in_installation).
+    const crossRepoRes = await post('/github/write', token, {
+      installationId: 77,
+      owner: 'acme',
+      repo: 'other-repo',
+      target: 'issue_comment',
+      number: 99,
+      payload: { body: 'Cross-installation write' },
+    })
+
+    expect(crossRepoRes.status).toBe(403)
+    expect(await crossRepoRes.json()).toMatchObject({ code: 'github_repo_not_in_installation' })
+
+    // Requesting identity: 'personal' on GitHub proxy without personal grant fails closed (404).
+    expect(
+      (
+        await post('/github/write', token, {
+          installationId: 77,
+          identity: 'personal',
+          owner: 'acme',
+          repo: 'app',
+          target: 'issue_comment',
+          number: 99,
+          payload: { body: 'Needs personal' },
+        })
+      ).status,
+    ).toBe(404)
 
     // Viewer/Member role without editor/admin or unselected installation is refused (403).
     membershipRole = 'MEMBER'
@@ -781,7 +847,7 @@ describe('direct server-side connector write routes (MEP-900)', () => {
     ).toBe(403)
   })
 
-  test('prepareExecutionBoundSteer & deliverFencedSteer fail closed on missing/rotated/errored turns and fence non-direct steers across turn boundaries', async () => {
+  test('prepareExecutionBoundSteer & deliverFencedSteer fail closed on missing/rotated/errored turns and durably latch uncertain fences', async () => {
     conversation = {
       sessionId: 'conv-teams-e2e',
       userId: OWNER_OID,
@@ -828,7 +894,7 @@ describe('direct server-side connector write routes (MEP-900)', () => {
     ).rejects.toMatchObject({ status: 409, code: 'runtime_steering_unavailable' })
     readConversationError = null
 
-    // Matching non-direct steer atomically unsets direct provenance + installs pendingUnsignedSteers fence, passes executionId, and settles with revoke+pull on injected.
+    // Matching non-direct steer atomically revokes direct provenance, installs durable pending fence, and releases on same-turn injection.
     const beforeInjected = unsetCalls.length
     let seenExecutionId = ''
 
@@ -859,12 +925,20 @@ describe('direct server-side connector write routes (MEP-900)', () => {
           'claudeCodePreviewContext.directTurnNonce': '',
         },
         $push: {
-          pendingUnsignedSteers: { id: 'm-ok', expiresAt: expect.any(Date) },
+          pendingUnsignedSteers: {
+            id: 'm-ok',
+            turnKey: 'turn-key-2',
+            state: 'pending',
+            createdAt: expect.any(Date),
+          },
         },
       },
     })
     expect(injectedOps[1]).toEqual({
-      filter: { sessionId: 'conv-teams-e2e' },
+      filter: {
+        sessionId: 'conv-teams-e2e',
+        'claudeCodePreviewContext.activeTurnKey': 'turn-key-2',
+      },
       update: {
         $unset: {
           'claudeCodePreviewContext.ownerRequestId': '',
@@ -873,6 +947,63 @@ describe('direct server-side connector write routes (MEP-900)', () => {
         $pull: { pendingUnsignedSteers: { id: 'm-ok' } },
       },
     })
+
+    // Timeout / transport error latches the fence durably as `uncertain` (NEVER pulls it).
+    const beforeUncertain = unsetCalls.length
+
+    await expect(
+      deliverFencedSteer({
+        sessionId: 'conv-teams-e2e',
+        expectedTurnKey: 'turn-key-2',
+        messageId: 'm-timeout',
+        keepDirectOwnerProvenance: false,
+        send: () => Promise.reject(new Error('steer rpc timeout')),
+        checkRefused: () => null,
+      }),
+    ).rejects.toThrow('steer rpc timeout')
+    expect(unsetCalls.slice(beforeUncertain).at(-1)).toEqual({
+      filter: { sessionId: 'conv-teams-e2e', 'pendingUnsignedSteers.id': 'm-timeout' },
+      update: {
+        $unset: {
+          'claudeCodePreviewContext.ownerRequestId': '',
+          'claudeCodePreviewContext.directTurnNonce': '',
+        },
+        $set: { 'pendingUnsignedSteers.$.state': 'uncertain' },
+      },
+    })
+
+    // Unconfirmed injection after turn rotation also latches durably as `uncertain` (does not pull).
+    const beforeRace = unsetCalls.length
+
+    await deliverFencedSteer({
+      sessionId: 'conv-teams-e2e',
+      expectedTurnKey: 'turn-key-2',
+      messageId: 'm-raced',
+      keepDirectOwnerProvenance: false,
+      send: () => {
+        conversation = {
+          ...conversation!,
+          claudeCodePreviewContext: { activeTurnKey: 'turn-key-3', directTurnNonce: 'nonce-3' },
+        }
+
+        return Promise.resolve({ outcome: 'injected' })
+      },
+      checkRefused: () => null,
+    })
+    expect(unsetCalls.slice(beforeRace).at(-1)).toEqual({
+      filter: { sessionId: 'conv-teams-e2e', 'pendingUnsignedSteers.id': 'm-raced' },
+      update: {
+        $unset: {
+          'claudeCodePreviewContext.ownerRequestId': '',
+          'claudeCodePreviewContext.directTurnNonce': '',
+        },
+        $set: { 'pendingUnsignedSteers.$.state': 'uncertain' },
+      },
+    })
+    conversation = {
+      ...conversation,
+      claudeCodePreviewContext: { activeTurnKey: 'turn-key-2', directTurnNonce: 'nonce-2' },
+    }
 
     // Refused steer ONLY pulls pendingUnsignedSteers without unsetting any successor turn's direct provenance.
     const beforeRefused = unsetCalls.length

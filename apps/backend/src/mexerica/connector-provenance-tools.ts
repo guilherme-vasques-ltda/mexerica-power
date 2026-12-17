@@ -262,3 +262,36 @@ export function assertComposioProvenanceSchema(
     )
   }
 }
+
+const MAIL_BODY: Record<string, string> = {
+  GMAIL_SEND_EMAIL: 'body',
+  GMAIL_REPLY_TO_THREAD: 'message_body',
+}
+
+/** Shared final argument & empty-mail-body validator for `/composio/execute` and Catalog (MEP-900). */
+export function validateComposioExecutionArguments(params: {
+  tool: string
+  args: Record<string, unknown>
+  declared: ReadonlySet<string> | null
+  requireSchema?: boolean
+  requiredDeclaredFields?: readonly string[]
+}): void {
+  const { tool, args, declared, requireSchema, requiredDeclaredFields } = params
+
+  if (requireSchema) assertComposioProvenanceSchema(tool, declared, requiredDeclaredFields)
+  const unknown = declared ? Object.keys(args).filter((k) => !declared.has(k)) : []
+
+  if (declared && unknown.length > 0) {
+    throw new AppError(
+      400,
+      'unknown_tool_arguments',
+      `${tool} does not take ${unknown.join(', ')}; it takes ${[...declared].join(', ')}`,
+    )
+  }
+  const bodyField = MAIL_BODY[tool]
+  const text = bodyField ? args[bodyField] : undefined
+
+  if (bodyField && !args.attachment && (typeof text !== 'string' || !text.trim())) {
+    throw new AppError(400, 'empty_mail_body', `${tool} needs a non-empty ${bodyField}`)
+  }
+}

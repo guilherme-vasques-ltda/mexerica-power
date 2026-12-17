@@ -207,15 +207,7 @@ function contextMatchesDirectTurn(
 function hasActivePendingUnsignedSteer(
   entries: ProvenanceConversationSnapshot['pendingUnsignedSteers'],
 ): boolean {
-  if (!Array.isArray(entries) || entries.length === 0) return false
-  const now = Date.now()
-
-  return entries.some((entry) => {
-    const raw = entry.expiresAt as Date | string
-    const exp = raw instanceof Date ? raw.getTime() : Date.parse(raw)
-
-    return Number.isFinite(exp) && exp > now
-  })
+  return Array.isArray(entries) && entries.length > 0
 }
 
 function conversationMatchesOwner(

@@ -1,9 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Pure formatting, sanitization, escaping and anti-spoofing idempotent stamping (MEP-900).
+import { marked } from 'marked'
+
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { AppError } from '@/lib/errors'
 
 import { hasUnclosedHtmlHidingContext } from './connector-provenance-html'
+
+import type { Token, Tokens } from 'marked'
 
 export type AutomationProvenanceOrigin =
   'trigger' | 'webhook' | 'reminder_task' | 'external_channel' | 'delegation'
@@ -164,52 +168,59 @@ function appendHtmlProvenanceStamp(content: string, trimmed: string, stamp: stri
   return `${bodyPart}\n${stamp}${tail}`
 }
 
-const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/u
-const FENCE_CLOSE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/u
+const MD_FOOTER_PROBE = 'MEXERICA_PROVENANCE_FOOTER_PROBE_900'
 
-function stripInlineCodeSpans(line: string): string {
-  let out = ''
-  let i = 0
+function collectNestedCells(cells: readonly { tokens?: Token[] }[], out: string[]): void {
+  for (const cell of cells) {
+    if (Array.isArray(cell.tokens)) collectMarkdownNonCodeText(cell.tokens, out)
+  }
+}
 
-  while (i < line.length) {
-    if (line[i] !== '`') {
-      out += line.charAt(i)
-      i += 1
+function collectMarkdownNonCodeText(tokens: readonly Token[], out: string[]): void {
+  for (const token of tokens) {
+    if (token.type === 'code' || token.type === 'codespan') continue
+    if (token.type === 'html') {
+      out.push(token.raw)
       continue
     }
-    let ticks = 0
+    if ('tokens' in token && Array.isArray(token.tokens) && token.tokens.length > 0) {
+      collectMarkdownNonCodeText(token.tokens, out)
+      continue
+    }
+    if (token.type === 'text') out.push(token.raw)
+    if ('items' in token && Array.isArray(token.items)) {
+      collectNestedCells(token.items as { tokens?: Token[] }[], out)
+    }
+    if (token.type === 'table') {
+      const table = token as Tokens.Table
 
-    while (line[i + ticks] === '`') ticks += 1
-    const closeIdx = line.indexOf('`'.repeat(ticks), i + ticks)
-
-    if (closeIdx < 0) return out + line.slice(i)
-    i = closeIdx + ticks
+      collectNestedCells(table.header, out)
+      for (const row of table.rows) collectNestedCells(row, out)
+    }
   }
-
-  return out
 }
 
 export function hasUnclosedMarkdownContext(markdown: string): boolean {
-  const outsideCode: string[] = []
-  let fence: { ch: string; len: number } | null = null
+  const probed = marked.lexer(`${markdown}\n\n${MD_FOOTER_PROBE}`)
+  const last = probed.at(-1) as Tokens.Paragraph | undefined
 
-  for (const line of markdown.split(/\r\n|\n|\r/u)) {
-    if (fence) {
-      const close = FENCE_CLOSE.exec(line)?.[1]
-
-      if (close?.startsWith(fence.ch) && close.length >= fence.len) fence = null
-      continue
-    }
-    const open = FENCE_OPEN.exec(line)
-
-    if (open?.[1] && (!open[1].startsWith('`') || !line.slice(open[0].length).includes('`'))) {
-      fence = { ch: open[1].charAt(0), len: open[1].length }
-      continue
-    }
-    outsideCode.push(stripInlineCodeSpans(line))
+  if (
+    last?.type !== 'paragraph' ||
+    last.text.trim() !== MD_FOOTER_PROBE ||
+    !Array.isArray(last.tokens) ||
+    last.tokens.length !== 1 ||
+    last.tokens[0]?.type !== 'text'
+  ) {
+    return true
   }
+  const rendered = marked.parse(markdown, { async: false })
 
-  return fence !== null || hasUnclosedHtmlHidingContext(outsideCode.join('\n'))
+  if (hasUnclosedHtmlHidingContext(rendered)) return true
+  const nonCodeText: string[] = []
+
+  collectMarkdownNonCodeText(marked.lexer(markdown), nonCodeText)
+
+  return nonCodeText.length > 0 && hasUnclosedHtmlHidingContext(nonCodeText.join('\n'))
 }
 
 export function appendProvenanceStamp(

@@ -197,6 +197,8 @@ directConnectorWriteRoutes.post('/github/write', zv('json', githubWriteSchema), 
     ? await resolveTeamGithubProxyToken({
         authorization,
         installationId: input.installationId,
+        owner: input.owner,
+        repo: input.repo,
         identity: input.identity,
         expectedTeamId: c.req.param('teamId'),
       })

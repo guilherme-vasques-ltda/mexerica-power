@@ -2,30 +2,15 @@
 // Strict recursive-descent GraphQL executable-document AST parser (MEP-900).
 import { graphqlBlocked as blocked } from './linear-graphql-lexer'
 
-import type { GraphqlToken, ValueNode } from './linear-graphql-lexer'
+import type {
+  FragmentNode,
+  GraphqlToken,
+  ParsedGraphqlDocument,
+  SelectionNode,
+  ValueNode,
+} from './linear-graphql-lexer'
 
-export type SelectionNode =
-  | {
-      kind: 'field'
-      name: string
-      args: Map<string, ValueNode>
-      selectionSet?: SelectionNode[]
-    }
-  | { kind: 'fragment_spread'; name: string }
-  | { kind: 'inline_fragment'; selectionSet: SelectionNode[] }
-
-export type OperationNode = {
-  kind: 'query' | 'mutation' | 'subscription'
-  name: string | null
-  hasVarDefaults: boolean
-  selectionSet: SelectionNode[]
-}
-
-export type ParsedGraphqlDocument = {
-  operations: OperationNode[]
-  fragments: Map<string, SelectionNode[]>
-}
-
+const MAX_DEPTH = 64
 const isPunct = (tok: GraphqlToken | undefined, val: string) =>
   tok?.kind === 'punct' && tok.value === val
 
@@ -33,7 +18,20 @@ const NUMBER_PATTERN = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/u
 
 class GraphqlDocumentParser {
   private pos = 0
+  private depth = 0
+  private currentUsedVars = new Set<string>()
+
   constructor(private readonly tokens: readonly GraphqlToken[]) {}
+
+  private withDepth<T>(fn: () => T): T {
+    this.depth += 1
+    if (this.depth > MAX_DEPTH) throw blocked('GraphQL nesting depth limit exceeded')
+    try {
+      return fn()
+    } finally {
+      this.depth -= 1
+    }
+  }
 
   private peek(): GraphqlToken | undefined {
     return this.tokens[this.pos]
@@ -49,9 +47,7 @@ class GraphqlDocumentParser {
   }
 
   private expectPunct(p: string): void {
-    const tok = this.next()
-
-    if (!isPunct(tok, p)) throw blocked(`Expected '${p}' in GraphQL`)
+    if (!isPunct(this.next(), p)) throw blocked(`Expected '${p}' in GraphQL`)
   }
 
   private expectName(context: string): string {
@@ -63,29 +59,33 @@ class GraphqlDocumentParser {
   }
 
   private parseType(): void {
-    if (isPunct(this.peek(), '[')) {
-      this.next()
-      this.parseType()
-      this.expectPunct(']')
-    } else {
-      this.expectName('type')
-    }
-    if (isPunct(this.peek(), '!')) this.next()
+    this.withDepth(() => {
+      if (isPunct(this.peek(), '[')) {
+        this.next()
+        this.parseType()
+        this.expectPunct(']')
+      } else {
+        this.expectName('type')
+      }
+      if (isPunct(this.peek(), '!')) this.next()
+    })
   }
 
   private parseObjectValue(allowVar: boolean): ValueNode {
-    const fields = new Map<string, ValueNode>()
+    return this.withDepth(() => {
+      const fields = new Map<string, ValueNode>()
 
-    while (!isPunct(this.peek(), '}')) {
-      const key = this.expectName('input object field')
+      while (!isPunct(this.peek(), '}')) {
+        const key = this.expectName('input object field')
 
-      if (fields.has(key)) throw blocked(`Duplicate GraphQL input object field: ${key}`)
-      this.expectPunct(':')
-      fields.set(key, this.parseValue(allowVar))
-    }
-    this.expectPunct('}')
+        if (fields.has(key)) throw blocked(`Duplicate GraphQL input object field: ${key}`)
+        this.expectPunct(':')
+        fields.set(key, this.parseValue(allowVar))
+      }
+      this.expectPunct('}')
 
-    return { kind: 'object', fields }
+      return { kind: 'object', fields }
+    })
   }
 
   private parseValue(allowVar: boolean): ValueNode {
@@ -93,8 +93,11 @@ class GraphqlDocumentParser {
 
     if (isPunct(tok, '$')) {
       if (!allowVar) throw blocked('Variables are not allowed in constant GraphQL values')
+      const name = this.expectName('variable reference')
 
-      return { kind: 'variable', name: this.expectName('variable reference') }
+      this.currentUsedVars.add(name)
+
+      return { kind: 'variable', name }
     }
     if (tok.kind === 'string') return { kind: 'string' }
     if (tok.kind === 'number') {
@@ -105,10 +108,12 @@ class GraphqlDocumentParser {
     if (tok.kind === 'name') return { kind: 'other' }
     if (isPunct(tok, '{')) return this.parseObjectValue(allowVar)
     if (isPunct(tok, '[')) {
-      while (!isPunct(this.peek(), ']')) this.parseValue(allowVar)
-      this.expectPunct(']')
+      return this.withDepth(() => {
+        while (!isPunct(this.peek(), ']')) this.parseValue(allowVar)
+        this.expectPunct(']')
 
-      return { kind: 'other' }
+        return { kind: 'other' }
+      })
     }
     throw blocked(`Unexpected token in GraphQL value: ${tok.value}`)
   }
@@ -139,15 +144,20 @@ class GraphqlDocumentParser {
     }
   }
 
-  private parseVariableDefinitions(): boolean {
-    if (!isPunct(this.peek(), '(')) return false
+  private parseVariableDefinitions(): { variables: Set<string>; hasDefaults: boolean } {
+    const variables = new Set<string>()
+
+    if (!isPunct(this.peek(), '(')) return { variables, hasDefaults: false }
     this.expectPunct('(')
     if (isPunct(this.peek(), ')')) throw blocked('Empty GraphQL variable definitions')
     let hasDefaults = false
 
     while (!isPunct(this.peek(), ')')) {
       this.expectPunct('$')
-      this.expectName('variable definition')
+      const varName = this.expectName('variable definition')
+
+      if (variables.has(varName)) throw blocked(`Duplicate GraphQL variable: $${varName}`)
+      variables.add(varName)
       this.expectPunct(':')
       this.parseType()
       if (isPunct(this.peek(), '=')) {
@@ -159,7 +169,7 @@ class GraphqlDocumentParser {
     }
     this.expectPunct(')')
 
-    return hasDefaults
+    return { variables, hasDefaults }
   }
 
   private parseSpread(): SelectionNode {
@@ -183,8 +193,7 @@ class GraphqlDocumentParser {
   }
 
   private parseField(): SelectionNode {
-    const first = this.expectName('field')
-    let name = first
+    let name = this.expectName('field')
 
     if (isPunct(this.peek(), ':')) {
       this.next()
@@ -199,19 +208,21 @@ class GraphqlDocumentParser {
   }
 
   private parseSelectionSet(): SelectionNode[] {
-    this.expectPunct('{')
-    const selections: SelectionNode[] = []
+    return this.withDepth(() => {
+      this.expectPunct('{')
+      const selections: SelectionNode[] = []
 
-    while (!isPunct(this.peek(), '}')) {
-      selections.push(isPunct(this.peek(), '...') ? this.parseSpread() : this.parseField())
-    }
-    this.expectPunct('}')
-    if (selections.length === 0) throw blocked('Empty GraphQL selection set')
+      while (!isPunct(this.peek(), '}')) {
+        selections.push(isPunct(this.peek(), '...') ? this.parseSpread() : this.parseField())
+      }
+      this.expectPunct('}')
+      if (selections.length === 0) throw blocked('Empty GraphQL selection set')
 
-    return selections
+      return selections
+    })
   }
 
-  private parseFragmentDefinition(fragments: Map<string, SelectionNode[]>): void {
+  private parseFragmentDefinition(fragments: Map<string, FragmentNode>): void {
     const name = this.expectName('fragment name')
 
     if (name === 'on') throw blocked('Fragment cannot be named "on"')
@@ -220,17 +231,24 @@ class GraphqlDocumentParser {
       throw blocked('Expected "on" in GraphQL fragment definition')
     }
     this.expectName('fragment target type')
+    const usedVars = new Set<string>()
+
+    this.currentUsedVars = usedVars
     this.parseDirectives(true)
-    fragments.set(name, this.parseSelectionSet())
+    fragments.set(name, { selectionSet: this.parseSelectionSet(), usedVars })
   }
 
   private parseDefinition(doc: ParsedGraphqlDocument): void {
     const tok = this.peek()
+    const usedVars = new Set<string>()
 
+    this.currentUsedVars = usedVars
     if (isPunct(tok, '{')) {
       doc.operations.push({
         kind: 'query',
         name: null,
+        variables: new Set(),
+        usedVars,
         hasVarDefaults: false,
         selectionSet: this.parseSelectionSet(),
       })
@@ -248,13 +266,15 @@ class GraphqlDocumentParser {
       throw blocked(`Unsupported GraphQL definition: ${def}`)
     }
     const name = this.peek()?.kind === 'name' ? this.next().value : null
-    const hasVarDefaults = this.parseVariableDefinitions()
+    const { variables, hasDefaults } = this.parseVariableDefinitions()
 
     this.parseDirectives(true)
     doc.operations.push({
       kind: def,
       name,
-      hasVarDefaults,
+      variables,
+      usedVars,
+      hasVarDefaults: hasDefaults,
       selectionSet: this.parseSelectionSet(),
     })
   }

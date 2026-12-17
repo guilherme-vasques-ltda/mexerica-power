@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -100,6 +101,7 @@ app.use('/teams/:teamId/*', async (c, next) => {
   c.set('teamId' as never, c.req.param('teamId'))
   c.set('teamRole' as never, 'ADMINISTRATOR')
   c.set('userId' as never, ADMIN)
+  c.set('sessionId' as never, 'test-admin-session')
   await next()
 })
 app.route('/teams/:teamId/github-installations', githubInstallationsRoutes)

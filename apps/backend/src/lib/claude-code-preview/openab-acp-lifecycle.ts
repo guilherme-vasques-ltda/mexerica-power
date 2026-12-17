@@ -41,6 +41,7 @@ export abstract class OpenAbAcpLifecycle {
     params: Record<string, unknown>,
     context?: PendingCallContext,
     timeoutMs?: number,
+    closeOnTimeout?: boolean,
   ): Promise<Record<string, unknown>>
 
   runJob(request: RuntimeJobRequest, callTimeoutMs: number): Promise<Record<string, unknown>> {
@@ -56,11 +57,17 @@ export abstract class OpenAbAcpLifecycle {
     lead = '',
     executionId?: string,
   ): Promise<Record<string, unknown>> {
-    return this.call('_openab/session/steer', {
-      ...attachmentPrompt(sessionId, text, attachments, {}, lead),
-      messageId,
-      ...(executionId ? { executionId } : {}),
-    })
+    return this.call(
+      '_openab/session/steer',
+      {
+        ...attachmentPrompt(sessionId, text, attachments, {}, lead),
+        messageId,
+        ...(executionId ? { executionId } : {}),
+      },
+      {},
+      undefined,
+      true,
+    )
   }
 
   /**

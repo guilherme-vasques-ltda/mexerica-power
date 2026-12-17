@@ -70,6 +70,14 @@ githubInstallationsRoutes.get('/session-trailer', (c) => {
 })
 
 githubInstallationsRoutes.get('/install-url', requireTeamRole('ADMINISTRATOR'), (c) => {
+  if (
+    (c.var as Record<string, unknown>).conversationAgent ||
+    c.get('cliToken') ||
+    c.get('agentRun') ||
+    !c.get('sessionId')
+  ) {
+    throw new AppError(403, 'forbidden', 'Interactive administrator session required')
+  }
   const slug = getGithubAppSlug()
   const state = c.req.query('state')
   const share = c.req.query('shareMode')

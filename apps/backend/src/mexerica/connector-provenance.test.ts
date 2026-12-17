@@ -22,6 +22,7 @@ import {
   stampGitHubWritePayload,
   stampLinearMutationVariables,
 } from './connector-provenance'
+import { validateAndStampLinearGraphql } from './linear-graphql-provenance'
 
 describe('fail-closed provenance resolution (MEP-900)', () => {
   test('direct interactive owner turn with positive evidence produces owner_direct', () => {
@@ -131,13 +132,20 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
           },
         },
       },
-      // Active in-flight non-direct steer fence blocks owner_direct even if directTurnNonce matches (MEP-900).
+      // Active or old uncertain non-direct steer fence blocks owner_direct with zero TTL expiry (MEP-900).
       {
         tokenProvenance: 'owner_direct' as const,
         ownerRequestId: 'turn-exec-1',
         conversation: {
           ...activeConv,
-          pendingUnsignedSteers: [{ id: 'steer-1', expiresAt: new Date(Date.now() + 30_000) }],
+          pendingUnsignedSteers: [
+            {
+              id: 'steer-1',
+              turnKey: 'turn-exec-1',
+              state: 'uncertain' as const,
+              createdAt: new Date(0),
+            },
+          ],
         },
       },
       {
@@ -383,24 +391,38 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<p>Hi</p><div class="unclosed-tag"`,
       `<p>Hi</p><!doctype html`,
       `<p>Hi</p><style>.x{display:none}`,
+      `<p>Hi</p><style>.x{}</style title=">unclosed-quote-gt`,
+      `<p>Hi</p><style>.x{}</style title=">"><div hidden>hidden after quoted end tag`,
+      `<p>Hi</p><textarea>trapped`,
+      `<p>Hi</p><title>trapped`,
+      `<p>Hi</p><xmp>trapped`,
+      `<p>Hi</p><iframe>trapped`,
+      `<p>Hi</p><noembed>trapped`,
+      `<p>Hi</p><noframes>trapped`,
+      `<p>Hi</p><plaintext>never closes`,
+      `<p>Hi</p><?xml unclosed`,
+      `<p>Hi</p><![CDATA[unclosed`,
+      `<p>Hi</p></!bogus unclosed`,
     ]) {
       expect(() => appendProvenanceStamp(unsafeHtml, thirdParty, { format: 'html' })).toThrow(
         AppError,
       )
     }
 
-    // Properly closed hiding container, style block, and HTML5 void tags before visible body succeed and append visibly.
+    // Properly closed hiding container, style/RCDATA blocks, abrupt comment, and HTML5 void tags succeed.
     const closedHidden =
-      '<style>.x{color:red}</style><div title=">" style="display:none">preheader</div><br /><p>Hello</p>'
+      '<!--><textarea>note</textarea><style>.x{color:red}</style><div title=">" style="display:none">preheader</div><br /><p>Hello</p>'
 
     expect(appendProvenanceStamp(closedHidden, thirdParty, { format: 'html' })).toBe(
       `${closedHidden}\n${realStamp}`,
     )
 
-    // Markdown unclosed HTML comment, hidden tag, unclosed attribute, or unclosed code fence MUST fail closed.
+    // Markdown unclosed HTML comment, hidden tag, RCDATA, unclosed attribute, or unclosed code fence MUST fail closed.
     for (const unsafeMd of [
       'Looks good!\n<!--',
-      'Looks good!\n<div style="display:none">',
+      'Looks good! <!-- unclosed inline',
+      'Looks good!\n<div style="display:none">\n\nparagraph',
+      'Looks good!\n<textarea>trapped',
       'Looks good!\n<a title="unclosed',
       'Looks good!\n```ts\nconst x = 1',
       'Looks good!\n~~~\nraw block',
@@ -410,8 +432,8 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       )
     }
 
-    // Properly closed code spans and fenced code blocks mentioning `<!--` stamp cleanly.
-    const safeMd = 'Use `<!--` in comments.\n```html\n<!-- example\n```\nDone.'
+    // Properly closed code spans, fenced code blocks, and benign `<` math stamp cleanly.
+    const safeMd = 'Use `<!--` and `<div hidden>` when 2 < 3.\n```html\n<!-- example\n```\nDone.'
 
     expect(appendProvenanceStamp(safeMd, thirdParty, { format: 'markdown' })).toContain(
       '\n\n---\nRequested by ',
@@ -455,6 +477,26 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
     )
 
     expect((linVars.input as { body: string }).body).toContain('\\[Bob\\]\\(https://evil.test\\)')
+
+    // GraphQL Sept 2025 lexical & structural validation: escapes, surrogates, duplicate/undeclared vars, number lookahead.
+    for (const badGql of [
+      'query { issue(id: "\\q") { id } }',
+      'query { issue(id: "\\uD800") { id } }',
+      'query { issue(id: "\\uDC00") { id } }',
+      'query { issue(id: "\\u{110000}") { id } }',
+      'query($a: String, $a: Int) { viewer { id } }',
+      'query { issue(id: $undeclared) { id } }',
+      'query { issues(first: 10abc) { nodes { id } } }',
+    ]) {
+      expect(() => validateAndStampLinearGraphql(badGql, {}, thirdParty)).toThrow(AppError)
+    }
+    expect(
+      validateAndStampLinearGraphql(
+        'query { a: issue(id: "\\u{1F600}") { id } b: issue(id: "\\uD83D\\uDE00") { id } }',
+        {},
+        thirdParty,
+      ),
+    ).toEqual({})
 
     const ghBody = stampGitHubWritePayload({ body: 'LGTM' }, thirdParty)
 

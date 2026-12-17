@@ -18,6 +18,7 @@ import type { AgentTokenUsageSummary } from '@/lib/agent/token-usage'
 import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { SessionConfigOption } from '@/lib/claude-code-preview/session-config-options'
+import type { PendingUnsignedSteer } from '@/mexerica/connector-provenance-steer'
 import type { GmailGrant } from '@/mexerica/gmail-policy'
 import type { TaskPlan } from '@/mexerica/task-plan/plan'
 import type { Collection, ObjectId } from 'mongodb'
@@ -169,8 +170,8 @@ export type AgentConversation = ConversationTaskState & {
   mexericaProjectId?: string
   mexericaTaskPlan?: TaskPlan
   claudeCodePreviewContext?: ConversationPreviewContext
-  /** Active non-direct steer fences blocking owner_direct across turn boundaries (MEP-900). */
-  pendingUnsignedSteers?: { id: string; expiresAt: Date }[]
+  /** Active or uncertain non-direct steer fences blocking owner_direct until cleared (MEP-900). */
+  pendingUnsignedSteers?: PendingUnsignedSteer[]
   // Background work loss left by an inner agent process; kept outside claudeCodePreview
   // so re-attachment cannot drop it, and durable across backend replica rolls.
   claudeCodePreviewWorkLost?: { at: Date; reason: BackgroundWorkLoss }

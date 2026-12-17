@@ -134,7 +134,7 @@ test('catalog action provenance stamps Gmail/Calendar writes, validates schemas,
     input_parameters: { properties: { recipient_email: {}, subject: {}, body: {} } },
   }
 
-  // Direct interactive owner turn runs unstamped.
+  // Direct interactive owner turn runs unstamped, but still enforces shared argument and empty-body checks.
   expect(
     await enforceCatalogActionProvenance({
       bot: directBot,
@@ -144,6 +144,26 @@ test('catalog action provenance stamps Gmail/Calendar writes, validates schemas,
       arguments: { recipient_email: 'a@b.test', subject: 'Hi', body: 'Direct' },
     }),
   ).toEqual({ recipient_email: 'a@b.test', subject: 'Hi', body: 'Direct' })
+
+  await expect(
+    enforceCatalogActionProvenance({
+      bot: directBot,
+      toolkit: 'gmail',
+      action: gmailSend,
+      effects: ['create'],
+      arguments: { recipient_email: 'a@b.test', subject: 'Empty body on direct' },
+    }),
+  ).rejects.toMatchObject({ status: 400, code: 'empty_mail_body' })
+
+  await expect(
+    enforceCatalogActionProvenance({
+      bot: directBot,
+      toolkit: 'gmail',
+      action: gmailSend,
+      effects: ['create'],
+      arguments: { recipient_email: 'a@b.test', body: 'Direct', undeclared_extra: 1 },
+    }),
+  ).rejects.toMatchObject({ status: 400, code: 'unknown_tool_arguments' })
 
   // Direct owner turn can also run non-Google/Microsoft mutating catalog actions.
   expect(

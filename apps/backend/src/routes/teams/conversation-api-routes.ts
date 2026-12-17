@@ -114,6 +114,14 @@ const CANONICAL_ROUTES: { method: string; path: RegExp }[] = [
   },
 ]
 
+const GITHUB_READ_ROUTES = [
+  /^\/github-installations$/u,
+  /^\/github-installations\/\d+$/u,
+  /^\/github-installations\/\d+\/repositories$/u,
+  /^\/github-installations\/\d+\/repositories\/[^/]+\/[^/]+\/pulls$/u,
+  /^\/github-installations\/\d+\/repositories\/[^/]+\/[^/]+\/actions\/runs$/u,
+]
+
 // Connector discovery and read/proxy surfaces stay on their canonical
 // handlers so they retain the same team-role, member allow-list, audit, and
 // response behavior as Desktop. Raw credential paths that participate in a
@@ -125,6 +133,11 @@ function conversationConnectorApiPathAllowed(method: string, path: string): bool
   // denied; only the already-bound instance's proxy subtree is exposed.
   if (/^\/grafana-instances\/[^/]+\/proxy\//u.test(path)) return true
   if (method !== 'GET') return false
+  // GitHub installations expose only explicit non-secret read routes to conversation
+  // and panel principals; /token, /install-url, and /session-trailer stay denied (MEP-900).
+  if (/^\/github-installations(?:\/|$)/u.test(path)) {
+    return GITHUB_READ_ROUTES.some((pattern) => pattern.test(path))
+  }
   if (/^\/connectors\/?$/u.test(path)) return true
   const match = /^\/([^/]+)(?:\/(.*))?$/u.exec(path)
   const collection = match?.[1]
@@ -173,13 +186,6 @@ export function conversationTeamApiRoute(
 }
 
 const PANEL_READS = [/^\/(?:billing\/)?usage$/u, /^\/(?:cost-)?dashboards(?:\/|$)/u]
-const PANEL_GITHUB_READS = [
-  /^\/github-installations$/u,
-  /^\/github-installations\/\d+$/u,
-  /^\/github-installations\/\d+\/repositories$/u,
-  /^\/github-installations\/\d+\/repositories\/[^/]+\/[^/]+\/pulls$/u,
-  /^\/github-installations\/\d+\/repositories\/[^/]+\/[^/]+\/actions\/runs$/u,
-]
 
 /**
  * A dashboard panel script only reads: its selected credentials (enforced by the
@@ -192,7 +198,7 @@ export function dashboardPanelTeamApiRoute(
 ): 'session' | 'canonical' | null {
   if (method.toUpperCase() !== 'GET') return null
   if (/^\/github-installations(?:\/|$)/u.test(path)) {
-    return PANEL_GITHUB_READS.some((pattern) => pattern.test(path)) ? 'canonical' : null
+    return GITHUB_READ_ROUTES.some((pattern) => pattern.test(path)) ? 'canonical' : null
   }
   if (conversationTeamApiPathAllowed('GET', path)) return 'session'
   if (conversationConnectorApiPathAllowed('GET', path)) return 'canonical'
