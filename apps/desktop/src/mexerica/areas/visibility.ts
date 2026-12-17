@@ -21,29 +21,48 @@ export const AREA_OF_PAGE: Readonly<Record<string, AreaKey>> = {
 export type AreasSend = (request: AreasRequest) => Promise<AreasReply>
 
 const CHANGED = 'mexerica-areas-changed'
-const storageKey = (userId: string) => `mexerica.areas.hidden.${userId}`
-const pendingKey = (userId: string) => `mexerica.areas.pending.${userId}`
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
-const local = (): Store | undefined => globalThis.localStorage
 
-/** Keys the server keeps that this app does not know yet; they are sent back untouched. */
-const unknownOnServer = new Map<string, string[]>()
-const syncing = new Map<string, Promise<void>>()
+/** Where a choice lives: one person on one server; tests pass their own. */
+export type AreasPlace = { storage?: Store; server?: string; send?: AreasSend }
 
-function bridge(userId: string): AreasSend | undefined {
+function currentServer() {
+  return (globalThis as { window?: Window }).window?.api?.apiUrlSync?.() ?? ''
+}
+
+function bridge(userId: string, server: string): AreasSend | undefined {
   const api = (globalThis as { window?: Window }).window?.api
-  const server = api?.apiUrlSync?.() ?? ''
 
   if (!userId || !server || !api?.mexericaAreas) return undefined
 
   return (request) => api.mexericaAreas({ userId, server }, request)
 }
 
-function read(userId: string, storage = local()): string {
-  if (!userId || !storage) return '[]'
+function place(userId: string, given: AreasPlace = {}) {
+  const server = given.server ?? currentServer()
+  const owner = `${encodeURIComponent(server)}.${userId}`
+
+  return {
+    owner,
+    storage: 'storage' in given ? given.storage : globalThis.localStorage,
+    send: 'send' in given ? given.send : bridge(userId, server),
+    hiddenKey: `mexerica.areas.hidden.${owner}`,
+    pendingKey: `mexerica.areas.pending.${owner}`,
+  }
+}
+
+type Place = ReturnType<typeof place>
+
+/** Keys the server keeps that this app does not know yet; they are sent back untouched. */
+const unknownOnServer = new Map<string, string[]>()
+const syncing = new Map<string, Promise<void>>()
+const isArea = (key: string): key is AreaKey => (AREA_KEYS as readonly string[]).includes(key)
+
+function read(userId: string, at: Place): string {
+  if (!userId || !at.storage) return '[]'
   try {
-    const value: unknown = JSON.parse(storage.getItem(storageKey(userId)) ?? '[]')
+    const value: unknown = JSON.parse(at.storage.getItem(at.hiddenKey) ?? '[]')
 
     return JSON.stringify(
       Array.isArray(value) ? AREA_KEYS.filter((key) => value.includes(key)) : [],
@@ -53,23 +72,26 @@ function read(userId: string, storage = local()): string {
   }
 }
 
-function keep(userId: string, hidden: Iterable<string>, storage: Store) {
+function keep(at: Place, storage: Store, hidden: Iterable<string>) {
   const known = AREA_KEYS.filter((key) => [...hidden].includes(key))
 
-  if (known.length) storage.setItem(storageKey(userId), JSON.stringify(known))
-  else storage.removeItem(storageKey(userId))
+  if (known.length) storage.setItem(at.hiddenKey, JSON.stringify(known))
+  else storage.removeItem(at.hiddenKey)
   globalThis.dispatchEvent?.(new Event(CHANGED))
 }
 
-/** The areas this person turned off. Every area is on until they turn one off. */
-export function hiddenAreas(userId: string, storage = local()): ReadonlySet<AreaKey> {
-  return new Set(JSON.parse(read(userId, storage)) as AreaKey[])
+/** The areas this person turned off on this server. Every area is on until they turn one off. */
+export function hiddenAreas(userId: string, given?: AreasPlace): ReadonlySet<AreaKey> {
+  return new Set(JSON.parse(read(userId, place(userId, given))) as AreaKey[])
 }
 
-async function save(userId: string, storage: Store, send: AreasSend) {
-  const hidden = [...hiddenAreas(userId, storage), ...(unknownOnServer.get(userId) ?? [])]
+async function save(userId: string, at: Place, storage: Store, send: AreasSend) {
+  const hidden = [
+    ...(JSON.parse(read(userId, at)) as AreaKey[]),
+    ...(unknownOnServer.get(at.owner) ?? []),
+  ]
 
-  storage.setItem(pendingKey(userId), '1')
+  storage.setItem(at.pendingKey, '1')
   const reply = await send({ kind: 'put', hidden }).catch((): AreasReply => ({
     ok: false,
     status: 0,
@@ -77,13 +99,11 @@ async function save(userId: string, storage: Store, send: AreasSend) {
 
   if (reply.ok)
     unknownOnServer.set(
-      userId,
+      at.owner,
       reply.hidden.filter((key) => !isArea(key)),
     )
-  if (reply.ok || reply.status === 404) storage.removeItem(pendingKey(userId))
+  if (reply.ok || reply.status === 404) storage.removeItem(at.pendingKey)
 }
-
-const isArea = (key: string): key is AreaKey => (AREA_KEYS as readonly string[]).includes(key)
 
 /**
  * Turning an area off only hides it; nothing it holds is deleted. The choice shows at once
@@ -93,42 +113,47 @@ export async function setAreaHidden(
   userId: string,
   area: AreaKey,
   hidden: boolean,
-  storage = local(),
-  send = bridge(userId),
+  given?: AreasPlace,
 ) {
+  const at = place(userId, given)
+  const { storage, send } = at
+
   if (!userId || !storage) return
-  const next = new Set(hiddenAreas(userId, storage))
+  const next = new Set(JSON.parse(read(userId, at)) as AreaKey[])
 
   if (hidden) next.add(area)
   else next.delete(area)
-  keep(userId, next, storage)
-  if (send) await save(userId, storage, send)
+  keep(at, storage, next)
+  if (send) await save(userId, at, storage, send)
 }
 
 /**
  * Brings this computer in line with the server, which holds the person's choice. A change
  * that did not reach it yet is sent first; no answer keeps what is here.
  */
-export function syncAreas(userId: string, storage = local(), send = bridge(userId)) {
+export function syncAreas(userId: string, given?: AreasPlace) {
+  const at = place(userId, given)
+  const { storage, send } = at
+
   if (!userId || !storage || !send) return Promise.resolve()
-  const running = syncing.get(userId)
+  const running = syncing.get(at.owner)
 
   if (running) return running
   const run = (async () => {
-    if (storage.getItem(pendingKey(userId))) return save(userId, storage, send)
+    if (storage.getItem(at.pendingKey)) return save(userId, at, storage, send)
     const reply = await send({ kind: 'get' })
 
     if (!reply.ok) return
     unknownOnServer.set(
-      userId,
+      at.owner,
       reply.hidden.filter((key) => !isArea(key)),
     )
-    keep(userId, reply.hidden, storage)
+    keep(at, storage, reply.hidden)
   })()
     .catch(() => {})
-    .finally(() => syncing.delete(userId))
+    .finally(() => syncing.delete(at.owner))
 
-  syncing.set(userId, run)
+  syncing.set(at.owner, run)
 
   return run
 }
@@ -143,9 +168,10 @@ export function useHiddenAreas(userId: string): ReadonlySet<AreaKey> {
       globalThis.removeEventListener?.('storage', notify)
     }
   }, [])
-  const snapshot = useSyncExternalStore(subscribe, () => read(userId))
+  const server = currentServer()
+  const snapshot = useSyncExternalStore(subscribe, () => read(userId, place(userId, { server })))
 
-  useEffect(() => void syncAreas(userId), [userId])
+  useEffect(() => void syncAreas(userId, { server }), [userId, server])
 
   return useMemo(() => new Set(JSON.parse(snapshot) as AreaKey[]), [snapshot])
 }
