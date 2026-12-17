@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -114,6 +114,20 @@ describe('agentBasePrompt', () => {
     expect(branded).toContain('starting with `nuphos`')
     expect(branded).toContain('`nuphos-agent-skills-prod`')
     expect(branded).toContain(`You are the ${BRAND_NAME} Agent.`)
+  })
+
+  test('falls back to the origin prompt when an anchor is gone', async () => {
+    const path = mkdtempSync(join(tmpdir(), 'mexerica-prompt-'))
+    const file = join(path, 'atlas-agent-system.md')
+
+    dirs.push(path)
+    writeFileSync(file, UPSTREAM.replace(UPSTREAM_ZEABUR_HEADING, '# Zeabur'))
+    utimesSync(file, new Date(0), new Date(0))
+
+    const prompt = await agentBasePrompt('pt-BR', pathToFileURL(`${path}/`))
+
+    expect(prompt).toEqual(await getSystemPrompt('pt-BR'))
+    expect(prompt.prompt).toStartWith(UPSTREAM_OPENING)
   })
 
   test('with the flag off, serves the origin prompt byte for byte', async () => {

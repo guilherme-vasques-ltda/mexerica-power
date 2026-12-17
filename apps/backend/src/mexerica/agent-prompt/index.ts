@@ -33,12 +33,12 @@ export function withMexericaCore(upstream: string, core: string): string {
 }
 
 /** The base prompt every conversation's system prompt starts with. */
-export async function agentBasePrompt(locale: string): Promise<ResolvedPrompt> {
+export async function agentBasePrompt(locale: string, dir?: URL): Promise<ResolvedPrompt> {
   if (!config.mexericaAgentCorePrompt) return getSystemPrompt(locale)
   let template: string
 
   try {
-    template = withMexericaCore(loadTemplate(UPSTREAM_FILE), loadTemplate(CORE_FILE, CORE_DIR))
+    template = withMexericaCore(loadTemplate(UPSTREAM_FILE, dir), loadTemplate(CORE_FILE, CORE_DIR))
   } catch (error) {
     logEvent('error', 'mexerica.agent_prompt.anchor_missing', { error: String(error) })
 
