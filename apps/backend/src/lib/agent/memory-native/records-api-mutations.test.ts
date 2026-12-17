@@ -6,6 +6,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { invalidateDerived } from '@/mexerica/memory-control/removal'
 
 import { deleteMemoryItem, restoreMemoryItem } from './records-api-mutations'
+import { createMemoryRecord } from './store/records'
 import { createReviewControls } from './store/reviews'
 
 import type { Quote } from '@/mexerica/memory-control/evidence'
@@ -78,7 +79,7 @@ function matchOp(actual: unknown, op: string, val: unknown): boolean {
     case '$type':
       return val !== 'string' || typeof actual === 'string'
     default:
-      return true
+      throw new Error(`Unsupported filter operator: ${op}`)
   }
 }
 
@@ -250,6 +251,20 @@ class MemCollection {
     })
 
     return { matchedCount: 1, modifiedCount: 1 }
+  }
+
+  insertOne(doc: Doc, opts?: { session?: ClientSession }) {
+    const tx = opts?.session as TxSession | undefined
+    const stored = cloneValue(doc)
+
+    this.docs.push(stored)
+    tx?.undo.push(() => {
+      const pos = this.docs.findIndex((d) => valuesEqual(d._id, stored._id))
+
+      if (pos !== -1) this.docs.splice(pos, 1)
+    })
+
+    return Promise.resolve({ insertedId: stored._id })
   }
 
   updateMany() {
@@ -555,5 +570,47 @@ describe('invalidateDerived dismissal retention (MEP-908)', () => {
       true,
     )
     expect(col('mexerica_memory_reviews').docs).toEqual([])
+  })
+
+  test('createMemoryRecord supersede retire invalidates active reviews in the same transaction while keeping dismissed', async () => {
+    const targetId = new ObjectId()
+    const targetHex = targetId.toHexString()
+
+    col('agent_memories').docs.push({
+      _id: targetId,
+      scope: 'personal',
+      ownerUserId: USER,
+      teamId: TEAM,
+      type: 'fact',
+      source: 'save_memory',
+      conversationId: 'sess-1',
+      text: 'Old preference',
+      categories: [],
+      revision: 0,
+      createdAt: t(-10_000),
+      updatedAt: t(-10_000),
+    })
+    col('mexerica_memory_reviews').docs.push(
+      { _id: 'p1', userId: USER, teamId: TEAM, memoryId: targetHex, state: 'pending' },
+      { _id: 'c1', userId: USER, teamId: TEAM, memoryId: targetHex, state: 'candidate' },
+      { _id: 'd1', userId: USER, teamId: TEAM, memoryId: targetHex, state: 'dismissed' },
+    )
+
+    const saved = await createMemoryRecord({
+      scope: 'personal',
+      ownerUserId: USER,
+      teamId: TEAM,
+      type: 'fact',
+      source: 'save_memory',
+      conversationId: 'sess-1',
+      text: 'Updated preference',
+      supersedes: targetHex,
+    })
+
+    expect(saved.ok).toBe(true)
+    expect(
+      col('agent_memories').docs.find((d) => valuesEqual(d._id, targetId))?.disabledAt,
+    ).toBeInstanceOf(Date)
+    expect(col('mexerica_memory_reviews').docs.map((d) => d._id)).toEqual(['d1'])
   })
 })

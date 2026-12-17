@@ -83,7 +83,7 @@ export function startMemoryReview() {
     db().collection('mexerica_memory_skill_cleanup').createIndex({ dueAt: 1 }),
     db()
       .collection('mexerica_memory_reviews')
-      .createIndex({ userId: 1, teamId: 1, state: 1, createdAt: -1 }),
+      .createIndex({ userId: 1, teamId: 1, state: 1, createdAt: -1, _id: -1 }),
   ]).catch((err: unknown) => {
     logError('memory.review_index_failed', err)
   })

@@ -87,7 +87,7 @@ function matchOperator(actual: unknown, op: string, val: unknown): boolean {
     case '$type':
       return val !== 'string' || typeof actual === 'string'
     default:
-      return true
+      throw new Error(`Unsupported filter operator: ${op}`)
   }
 }
 
@@ -890,7 +890,7 @@ describe('decide(), list() and reviewDue() fencing (MEP-908)', () => {
     expect(h.settingsCol.docs[0]?.nextReview?.getTime()).toBe(now.getTime() + 3_600_000)
   })
 
-  test('list/reviews is strictly read-only and never deletes a valid proposal created after a preference change', async () => {
+  test('list/reviews fences pruning on preferences revision and never deletes a newly valid proposal', async () => {
     const row = makeRecord()
     const quotes = [
       makeQuote('Idioma: inglês', 'sess-1', t(-10_000)),
@@ -928,7 +928,7 @@ describe('decide(), list() and reviewDue() fencing (MEP-908)', () => {
     expect(h.queueCol.docs[0]?.state).toBe('pending')
   })
 
-  test('list/reviews paginates past 16 recent ignored-source proposals to surface an older valid proposal', async () => {
+  test('list/reviews prunes orphaned proposals from newly ignored sources while surfacing older valid ones', async () => {
     const validRow = makeRecord({
       _id: new ObjectId('650000000000000000000001'),
       conversationId: 'sess-valid',
@@ -990,8 +990,96 @@ describe('decide(), list() and reviewDue() fencing (MEP-908)', () => {
       memoryId: validRow._id.toHexString(),
       suggestedText: 'Idioma: português',
     })
-    // Listing stays read-only: ignored proposals are not deleted out of band.
-    expect(h.queueCol.docs).toHaveLength(17)
+    // Fenced pruning cleared all 16 orphaned ignored-source proposals and kept the valid one.
+    expect(h.queueCol.docs.map((d) => d._id)).toEqual([validId])
+  })
+
+  test('list/reviews caps pagination to 4 pages per call and drains orphans incrementally', async () => {
+    const validRow = makeRecord({
+      _id: new ObjectId('650000000000000000000001'),
+      conversationId: 'sess-valid',
+      text: 'Idioma: inglês',
+      createdAt: t(-100_000),
+      updatedAt: t(-100_000),
+    })
+    const validQuotes = [
+      makeQuote('Idioma: inglês', 'sess-valid', t(-100_000)),
+      makeQuote('Idioma: português', 'sess-valid', t(-90_000)),
+    ]
+    const validDraft = propose(validRow, [validRow], validQuotes, now)!
+    const validId = proposalId(owner, validDraft)
+    const olderValidProposal: Proposal = {
+      _id: validId,
+      ...owner,
+      ...validDraft,
+      state: 'pending',
+      createdAt: t(-80_000),
+    }
+    const ignoredProposals: Proposal[] = Array.from({ length: 64 }, (_, i) => ({
+      _id: `ignored-${String(i).padStart(2, '0')}`,
+      ...owner,
+      memoryId: new ObjectId().toHexString(),
+      revision: 0,
+      kind: 'stale',
+      refs: [validQuotes[0]!.pointer],
+      state: 'pending',
+      createdAt: t(-70_000 + i * 100),
+    }))
+    let findCalls = 0
+    const h = buildHarness({
+      memories: [validRow],
+      quotes: validQuotes,
+      setting: makeSetting({ revision: 2, ignoredSources: ['sess-ignored'] }),
+      proposals: [olderValidProposal, ...ignoredProposals],
+      onQueueFind: () => {
+        findCalls++
+      },
+    })
+
+    // First call stops at 4 pages (64 rows), pruning those 64 orphans without unbounded scanning.
+    expect(await h.controls.reviews(owner)).toEqual([])
+    expect(findCalls).toBe(4)
+    expect(h.queueCol.docs.map((d) => d._id)).toEqual([validId])
+
+    // Subsequent call immediately surfaces the valid proposal on page 1.
+    const next = await h.controls.reviews(owner)
+
+    expect(next).toHaveLength(1)
+    expect(next[0]?.id).toBe(validId)
+  })
+
+  test('prunePending fences deleteOne on revision so a concurrently updated pending proposal is not deleted', async () => {
+    const row = makeRecord({ _id: new ObjectId('650000000000000000000009'), revision: 0 })
+    const quotes = [makeQuote('Idioma: inglês', 'sess-1', t(-10_000))]
+    const stalePending: Proposal = {
+      _id: 'shared-proposal-id',
+      ...owner,
+      memoryId: row._id.toHexString(),
+      revision: 0,
+      kind: 'stale',
+      refs: [quotes[0]!.pointer],
+      state: 'pending',
+      createdAt: t(-5_000),
+    }
+    let mutated = false
+    const h = buildHarness({
+      memories: [row],
+      quotes,
+      // Cursor already passed row._id so scan() skips row on this pass and list() runs prunePending.
+      setting: makeSetting({ cursor: new ObjectId('650000000000000000000001') }),
+      proposals: [stalePending],
+      onVerifiedQuotes: () => {
+        if (mutated) return
+        mutated = true
+        // Concurrently, the proposal document is replaced at revision 1 before deleteOne runs.
+        h.queueCol.docs[0] = { ...h.queueCol.docs[0]!, revision: 1 }
+      },
+    })
+
+    await h.controls.reviews(owner)
+    // deleteOne matched revision 0 only, so the newer revision 1 proposal survives.
+    expect(h.queueCol.docs).toHaveLength(1)
+    expect(h.queueCol.docs[0]?.revision).toBe(1)
   })
 
   test('reviews() purges a legacy pending proposal for a memory marked wrong via fenced scan', async () => {

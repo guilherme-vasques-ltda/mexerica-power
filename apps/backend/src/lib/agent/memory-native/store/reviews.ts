@@ -58,6 +58,32 @@ async function resolveWithDeps(
 }
 
 const LIST_LIMIT = 16
+const LIST_MAX_PAGES = 4
+
+async function prunePending(
+  owner: Owner,
+  p: Proposal,
+  prefs: Preferences,
+  deps: ReviewDeps,
+): Promise<void> {
+  await deps.inMemoryPool({ ...owner, scope: 'personal' }, async (session) => {
+    const current = await allowed(owner, deps, session)
+
+    if (!current) return
+    if (current.revision !== prefs.revision) return
+    if (await resolveWithDeps(owner, current, p, deps, session)) return
+    await deps.queue().deleteOne(
+      {
+        _id: p._id,
+        userId: owner.userId,
+        teamId: owner.teamId,
+        state: 'pending',
+        revision: p.revision,
+      },
+      { session },
+    )
+  })
+}
 
 async function listWithDeps(owner: Owner, state: 'pending' | 'candidate', deps: ReviewDeps) {
   const prefs = await allowed(owner, deps)
@@ -66,7 +92,7 @@ async function listWithDeps(owner: Owner, state: 'pending' | 'candidate', deps: 
   const result: { item: ReviewItem; text: string }[] = []
   let cursor: { createdAt: Date; _id: string } | undefined
 
-  while (result.length < LIST_LIMIT) {
+  for (let page = 0; page < LIST_MAX_PAGES && result.length < LIST_LIMIT; page++) {
     const cursorFilter = cursor
       ? {
           $or: [
@@ -89,6 +115,8 @@ async function listWithDeps(owner: Owner, state: 'pending' | 'candidate', deps: 
       if (verified) {
         result.push(verified)
         if (result.length >= LIST_LIMIT) break
+      } else if (state === 'pending') {
+        await prunePending(owner, p, prefs, deps)
       }
     }
     const last = rows.at(-1)
