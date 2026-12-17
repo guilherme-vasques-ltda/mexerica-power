@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -264,6 +265,20 @@ class FakeCollection {
 
     return { matchedCount: doc ? 1 : 0, modifiedCount: doc ? 1 : 0 }
   }
+  async updateMany(filter: FakeDoc, update: { $set?: FakeDoc; $unset?: FakeDoc }) {
+    const hits = this.docs.filter((d) => matchesFilter(d, filter))
+
+    for (const doc of hits) applyUpdate(doc, update)
+
+    return { matchedCount: hits.length, modifiedCount: hits.length }
+  }
+  async deleteMany(filter: FakeDoc) {
+    const before = this.docs.length
+
+    this.docs = this.docs.filter((d) => !matchesFilter(d, filter))
+
+    return { deletedCount: before - this.docs.length }
+  }
   async findOneAndUpdate(filter: FakeDoc, update: { $set?: FakeDoc; $unset?: FakeDoc }) {
     const doc = this.docs.find((d) => matchesFilter(d, filter))
 
@@ -289,7 +304,7 @@ const fakeCollection = (name: string): FakeCollection => {
 }
 
 useDb({
-  withTransaction: async (body) => body({} as ClientSession),
+  withTransaction: async (body) => body({ inTransaction: () => true } as unknown as ClientSession),
   db: () => ({ collection: fakeCollection }),
 })
 

@@ -1811,6 +1811,15 @@ Inherited files modified for Chrome profile and macOS keyboard control:
 - apps/desktop/src/components/agent/panel/useAuthorizationFlows.ts
 - apps/desktop/tsconfig.json
 
+Inherited files modified for transactional memory review fencing:
+
+- apps/backend/src/lib/agent/memory-native/memory-native.test.ts
+- apps/backend/src/lib/agent/memory-native/records-api-mutations.ts
+- apps/backend/src/lib/agent/memory-native/store/records.ts
+- apps/backend/src/lib/agent/memory-slots/native.conformance.test.ts
+- apps/backend/src/lib/agent/memory-slots/native.test.ts
+- apps/backend/src/lib/agent/memory-slots/types-records.ts
+
 Mexerica Skyberga adapts background interaction and action verification
 patterns from Freefall (https://github.com/walidboulanouar/freefall).
 https://github.com/walidboulanouar/freefall/blob/main/LICENSE
