@@ -281,6 +281,7 @@ export default defineConfig([
       'src/components/agent/panel/panelViews.tsx',
       'src/components/agent/panel/useTurnDispatch.ts',
       'src/components/channels/ChannelPane.tsx',
+      'src/app/workspace/WorkspaceAgentPane.tsx',
       'src/views/bind-account/forms-access.tsx',
       'src/views/settings/CustomProviderFields.tsx',
     ],
