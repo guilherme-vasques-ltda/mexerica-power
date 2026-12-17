@@ -11,6 +11,7 @@ import type { ResolvedPrompt } from '@/lib/agent/system-prompt'
 const UPSTREAM_FILE = 'atlas-agent-system.md'
 const CORE_FILE = 'core.md'
 const CORE_DIR = new URL('./', import.meta.url)
+const ENGINE_FILE = 'core-engine.md'
 
 export const UPSTREAM_OPENING = 'You are the Nuphos Agent.'
 export const UPSTREAM_ZEABUR_HEADING = '# Nuphos ≠ Zeabur'
@@ -30,6 +31,21 @@ export function withMexericaCore(upstream: string, core: string): string {
   const rest = upstream.slice(openingEnd + 2, zeabur + 1) + upstream.slice(afterZeabur + 1)
 
   return `${core.trim()}\n\n${rest}`
+}
+
+/**
+ * The Mexerica core for the Engine, which reads none of the origin's base prompt. It has four chat
+ * actions, so it reads a core of its own; once it has the other runtimes' tools, it reads CORE_FILE.
+ */
+export function agentCorePrompt(): string {
+  if (!config.mexericaAgentCorePrompt) return ''
+  try {
+    return loadTemplate(ENGINE_FILE, CORE_DIR).trim()
+  } catch (error) {
+    logEvent('error', 'mexerica.agent_prompt.core_missing', { error: String(error) })
+
+    return ''
+  }
 }
 
 /** The base prompt every conversation's system prompt starts with. */
