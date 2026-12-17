@@ -114,8 +114,8 @@
       "pageVersion": "sha256:70d76b6742ca9ff95d6b60380acd81093c2238854e9b686badaab12f31407d26"
     },
     "/openwiki/testing/testing-strategy.md": {
-      "gitHead": "8a836c3425f384006e6c61664341a836a5e91d05",
-      "pageVersion": "sha256:e083b135e005f9d9989454816cdc635eda44a6776835b0cb556800ac42969964"
+      "pageVersion": "sha256:1c43cb36a9eb10c464cd21cfe3f9acaafcb88c3af73cce01d823804f252bb6ba",
+      "gitHead": "8df2d75f806e9055b37568dcfefb6d0d626cbae8"
     }
   }
 }
