@@ -6,15 +6,16 @@ import {
   MACHINE_MEMORY_FULL,
   memoryBlocked,
   memoryPercent,
-} from '../../../../src/mexerica/machine-memory/limit.ts'
+} from '../../../../shared/mexerica/machine-memory.ts'
 
 import { readMemoryLimit, writeMemoryLimit } from './prefs.ts'
 import { sessionMemoryReader } from './sessions.ts'
 
-import type { DeviceMetrics } from '../../../../src/api/device-types.ts'
-import type { MemoryLimit } from '../../../../src/mexerica/machine-memory/limit.ts'
+import type { readDeviceMetrics } from '../../device-metrics.ts'
+import type { MemoryLimit } from '../../../../shared/mexerica/machine-memory.ts'
 import type { RunningRuntime } from '../../local-runtime/controller-types.ts'
 
+type DeviceMetrics = NonNullable<Awaited<ReturnType<typeof readDeviceMetrics>>>
 type Rpc = { jsonrpc?: unknown; id?: unknown; method?: unknown }
 
 /** The JSON-RPC error answering a new session on a full machine, or null to let it through. */

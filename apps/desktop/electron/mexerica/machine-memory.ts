@@ -1,8 +1,8 @@
 // MEP-997: setting a machine's RAM limit for new sessions, asked of main, which holds the sign-in.
-import { parseMemoryLimit } from '../../src/mexerica/machine-memory/limit.ts'
+import { parseMemoryLimit } from '../../shared/mexerica/machine-memory.ts'
 import { callJson } from '../agent/http.ts'
 
-import type { MemoryLimit } from '../../src/mexerica/machine-memory/limit.ts'
+import type { MemoryLimit } from '../../shared/mexerica/machine-memory.ts'
 
 export async function setMachineMemoryLimit(
   deviceId: string,

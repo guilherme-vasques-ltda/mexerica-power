@@ -4,13 +4,10 @@ import { requireDeviceAccess } from '@/lib/agent/devices/box-access'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { requestInstances } from '@/lib/agent/devices/local-runtime/instances'
 import { AppError } from '@/lib/errors'
-import { zv } from '@/lib/validate'
 
 import { memoryLimitSchema } from './limit'
 
 import type { MemoryLimit } from './limit'
-import type { TeamAuthVariables } from '@/middleware/auth'
-import type { Hono } from 'hono'
 
 export type MemoryLimitDeps = {
   manage: (actorId: string, teamId: string, deviceId: string) => Promise<{ userId: string }>
@@ -55,17 +52,4 @@ export async function setComputerMemoryLimit(
     )
 
   return saved.data
-}
-
-export function registerMemoryLimitRoute(teamScoped: Hono<{ Variables: TeamAuthVariables }>) {
-  teamScoped.put('/computers/:deviceId/memory-limit', zv('json', memoryLimitSchema), async (c) =>
-    c.json(
-      await setComputerMemoryLimit(
-        c.get('teamId'),
-        c.get('userId'),
-        c.req.param('deviceId'),
-        c.req.valid('json'),
-      ),
-    ),
-  )
 }

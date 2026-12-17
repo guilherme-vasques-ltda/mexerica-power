@@ -1,6 +1,5 @@
 // The chat footer's RAM meter, its popover, the hold on a new chat and the setting, with
 // fictitious data: ?theme=light|dark.
-import React from 'react'
 import { createRoot } from 'react-dom/client'
 
 const params = new URLSearchParams(location.search)
@@ -64,7 +63,7 @@ const machines = [
   device('mac-c', 'Computador de exemplo', 14.9),
 ]
 
-function Footer({ index }: { index: number }) {
+export function Footer({ index }: { index: number }) {
   const d = machines[index]!
 
   return (
@@ -78,7 +77,7 @@ function Footer({ index }: { index: number }) {
   )
 }
 
-function Preview() {
+export function Preview() {
   const full = machineMemory(machines[2])!
 
   return (

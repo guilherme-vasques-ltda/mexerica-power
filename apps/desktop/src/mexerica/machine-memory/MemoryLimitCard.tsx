@@ -7,10 +7,14 @@ import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { DEFAULT_MEMORY_LIMIT, LIMIT_CHOICES, parseMemoryLimit } from './limit'
+import {
+  DEFAULT_MEMORY_LIMIT,
+  LIMIT_CHOICES,
+  parseMemoryLimit,
+} from '../../../shared/mexerica/machine-memory'
 
 import type { AgentDevice } from '../../api/device-types'
-import type { MemoryLimit } from './limit'
+import type { MemoryLimit } from '../../../shared/mexerica/machine-memory'
 
 const CARD = 'rounded-lg border border-line-control/70 bg-surface'
 

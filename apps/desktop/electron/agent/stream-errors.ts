@@ -2,7 +2,7 @@
 /* eslint-disable max-lines -- the file was at the limit; the machine memory refusal adds its lines */
 import { inspect } from 'node:util'
 
-import { machineMemoryRefusal } from '../../src/mexerica/machine-memory/limit.ts'
+import { machineMemoryRefusal } from '../../shared/mexerica/machine-memory.ts'
 
 import { computerWaitOfferEvent } from './computer-wait-offer.ts'
 

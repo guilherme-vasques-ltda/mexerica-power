@@ -7,10 +7,10 @@ import {
   MEMORY_WARN_PERCENT,
   memoryPercent,
   parseMemoryLimit,
-} from './limit.ts'
+} from '../../../shared/mexerica/machine-memory.ts'
 
 import type { AgentDevice } from '../../api/device-types.ts'
-import type { MemoryLimit } from './limit.ts'
+import type { MemoryLimit } from '../../../shared/mexerica/machine-memory.ts'
 
 export type RamTone = 'neutral' | 'warn' | 'danger'
 

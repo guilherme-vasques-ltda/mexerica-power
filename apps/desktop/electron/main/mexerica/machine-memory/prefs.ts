@@ -5,9 +5,9 @@ import path from 'node:path'
 import {
   DEFAULT_MEMORY_LIMIT,
   parseMemoryLimit,
-} from '../../../../src/mexerica/machine-memory/limit.ts'
+} from '../../../../shared/mexerica/machine-memory.ts'
 
-import type { MemoryLimit } from '../../../../src/mexerica/machine-memory/limit.ts'
+import type { MemoryLimit } from '../../../../shared/mexerica/machine-memory.ts'
 
 export const memoryLimitFile = (dir: string) => path.join(dir, 'memory-limit.json')
 

@@ -4,7 +4,7 @@ import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-com
 import type { LocalRuntimeState } from '../api/device-types'
 import type { AdminOp } from './admin/contract'
 import type { ComputerWaitWindowApi } from './computer-wait/window-api'
-import type { MemoryLimit } from './machine-memory/limit'
+import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'

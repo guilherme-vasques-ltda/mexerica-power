@@ -8,8 +8,6 @@ import { hostMemoryLimit, refuseNewSession } from './host.ts'
 import { memoryLimitFile, readMemoryLimit, writeMemoryLimit } from './prefs.ts'
 import { sessionMemory, sessionMemoryReader } from './sessions.ts'
 
-import type { DeviceMetrics } from '../../../../src/api/device-types.ts'
-
 const GB = 1024 ** 3
 const newSession = JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'session/new', params: {} })
 const limit = { enabled: true, percent: 90 }
@@ -134,7 +132,7 @@ test('the host reports its limit, takes a new one, and refuses from its last rea
   let used = 15 * GB
   const sample = host.sample(
     () =>
-      Promise.resolve<DeviceMetrics>({
+      Promise.resolve({
         sampledAt: new Date().toISOString(),
         cpuPercent: 5,
         memory: { used, total: 16 * GB },

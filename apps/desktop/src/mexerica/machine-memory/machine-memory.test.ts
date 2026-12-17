@@ -9,7 +9,7 @@ import {
   memoryBlocked,
   memoryPercent,
   parseMemoryLimit,
-} from './limit.ts'
+} from '../../../shared/mexerica/machine-memory.ts'
 import { blockedReason, machineMemory, ramTone, sessionLabel } from './presentation.ts'
 import { memoryRefusalToast } from './refusal.ts'
 

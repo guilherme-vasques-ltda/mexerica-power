@@ -15,7 +15,8 @@ import { runtimeDesktopEvents } from '@/lib/claude-code-preview/runtime-desktop-
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import { addComputerToVault } from '@/lib/vault-computer'
-import { registerMemoryLimitRoute } from '@/mexerica/machine-memory/routes'
+import { memoryLimitSchema } from '@/mexerica/machine-memory/limit'
+import { setComputerMemoryLimit } from '@/mexerica/machine-memory/routes'
 
 import type { DesktopOwner } from '@/lib/claude-code-preview/runtime-desktop'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -119,7 +120,17 @@ export function registerRuntimeDesktopRoutes(teamScoped: Hono<{ Variables: TeamA
       ),
   )
 
-  registerMemoryLimitRoute(teamScoped)
+  // Mexerica (MEP-997): whoever manages a machine sets its RAM limit for new sessions.
+  teamScoped.put('/computers/:deviceId/memory-limit', zv('json', memoryLimitSchema), async (c) =>
+    c.json(
+      await setComputerMemoryLimit(
+        c.get('teamId'),
+        c.get('userId'),
+        c.req.param('deviceId'),
+        c.req.valid('json'),
+      ),
+    ),
+  )
 
   // Whoever manages a Box frees its disk of the caches its tools rebuild.
   teamScoped.post('/computers/:deviceId/clear-caches', async (c) =>
