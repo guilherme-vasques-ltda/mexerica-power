@@ -7522,6 +7522,7 @@
   "The value is written to a file on the runtime and never appears in this conversation.": "値はランタイム上のファイルに書き込まれ、この会話には表示されません。",
   "The values are written to files on the runtime and entered on {site} without passing through this conversation.": "値はランタイム上のファイルに書き込まれ、この会話を経由せずに {site} に入力されます。",
   "The vault password opens everything in your vault. Keep it safe: if you forget it and lose all your devices, what is in the vault cannot be recovered.": "保管庫のパスワードは保管庫の中身すべてを開きます。大切に保管してください。忘れてすべてのデバイスを失うと、保管庫の中身は復元できません。",
+  "The vault sent a key that does not match this computer. Nothing was changed.": "金庫から、このコンピューターと一致しない鍵が届きました。何も変更されていません。",
   "The version before ({version}) is kept on this computer to go back to.": "以前のバージョン（{version}）は戻せるようにこのコンピューターに保管されます。",
   "The visualization wants to send this as your next message. You can edit it first.": "このビジュアライゼーションが、次のメッセージとしてこの内容を送信しようとしています。送信前に編集できます。",
   "The voice connection reached its time limit. Call again.": "音声接続が上限時間に達しました。もう一度電話してください。",

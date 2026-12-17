@@ -7522,6 +7522,7 @@
   "The value is written to a file on the runtime and never appears in this conversation.": "此值會寫入執行環境中的檔案，絕不會出現在此對話中。",
   "The values are written to files on the runtime and entered on {site} without passing through this conversation.": "這些值會寫入執行環境中的檔案，並填入 {site}，填入過程不經過此對話。",
   "The vault password opens everything in your vault. Keep it safe: if you forget it and lose all your devices, what is in the vault cannot be recovered.": "保險庫密碼能開啟保險庫中的所有內容。請妥善保管：如果忘記密碼且遺失所有裝置，保險庫中的內容將無法復原。",
+  "The vault sent a key that does not match this computer. Nothing was changed.": "保險庫傳來的金鑰與這台電腦不符。沒有做任何變更。",
   "The version before ({version}) is kept on this computer to go back to.": "先前的版本（{version}）會保存在這台電腦上，方便還原。",
   "The visualization wants to send this as your next message. You can edit it first.": "這個視覺化想把下面的內容當成你的下一則訊息送出。送出前可以先修改。",
   "The voice connection reached its time limit. Call again.": "語音連線已達時長上限。請重新撥打。",

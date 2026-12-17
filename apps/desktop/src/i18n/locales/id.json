@@ -7522,6 +7522,7 @@
   "The value is written to a file on the runtime and never appears in this conversation.": "Nilai ini ditulis ke file di runtime dan tidak pernah muncul di percakapan ini.",
   "The values are written to files on the runtime and entered on {site} without passing through this conversation.": "Nilai-nilai ini ditulis ke file di runtime dan dimasukkan di {site} tanpa melewati percakapan ini.",
   "The vault password opens everything in your vault. Keep it safe: if you forget it and lose all your devices, what is in the vault cannot be recovered.": "Kata sandi brankas membuka semua isi brankas Anda. Simpan baik-baik: jika Anda lupa dan kehilangan semua perangkat, isi brankas tidak dapat dipulihkan.",
+  "The vault sent a key that does not match this computer. Nothing was changed.": "Brankas mengirim kunci yang tidak cocok dengan komputer ini. Tidak ada yang diubah.",
   "The version before ({version}) is kept on this computer to go back to.": "Versi sebelumnya ({version}) disimpan di komputer ini untuk kembali.",
   "The visualization wants to send this as your next message. You can edit it first.": "Visualisasi ini ingin mengirim ini sebagai pesan Anda berikutnya. Anda bisa mengeditnya dulu.",
   "The voice connection reached its time limit. Call again.": "Koneksi suara mencapai batas waktunya. Telepon lagi.",

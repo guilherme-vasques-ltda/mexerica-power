@@ -7522,6 +7522,7 @@
   "The value is written to a file on the runtime and never appears in this conversation.": "ค่านี้จะถูกเขียนลงไฟล์บนรันไทม์ และจะไม่ปรากฏในบทสนทนานี้",
   "The values are written to files on the runtime and entered on {site} without passing through this conversation.": "ค่าเหล่านี้จะถูกเขียนลงไฟล์บนรันไทม์ และกรอกใน {site} โดยไม่ผ่านบทสนทนานี้",
   "The vault password opens everything in your vault. Keep it safe: if you forget it and lose all your devices, what is in the vault cannot be recovered.": "รหัสผ่านตู้นิรภัยเปิดทุกอย่างในตู้นิรภัยของคุณ เก็บไว้ให้ดี: หากลืมและทำอุปกรณ์หายทั้งหมด จะกู้สิ่งที่อยู่ในตู้นิรภัยคืนไม่ได้",
+  "The vault sent a key that does not match this computer. Nothing was changed.": "ตู้นิรภัยส่งกุญแจที่ไม่ตรงกับคอมพิวเตอร์เครื่องนี้ ไม่มีอะไรถูกเปลี่ยน",
   "The version before ({version}) is kept on this computer to go back to.": "เวอร์ชันก่อนหน้า ({version}) จะเก็บไว้ในคอมพิวเตอร์เครื่องนี้เพื่อย้อนกลับ",
   "The visualization wants to send this as your next message. You can edit it first.": "การแสดงผลนี้ต้องการส่งข้อความนี้เป็นข้อความถัดไปของคุณ คุณแก้ไขก่อนส่งได้",
   "The voice connection reached its time limit. Call again.": "การเชื่อมต่อเสียงถึงเวลาสูงสุดแล้ว โทรอีกครั้ง",

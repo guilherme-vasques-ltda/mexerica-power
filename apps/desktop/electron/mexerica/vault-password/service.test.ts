@@ -15,6 +15,10 @@ import {
 import { vaultPassword } from './service.ts'
 import { trustEndorsed, vaultSync } from './sync.ts'
 
+import type {
+  VaultPasswordStatus,
+  VaultPasswordWindowApi,
+} from '../../../src/mexerica/vault-password/contract'
 import type { PasswordApi, PasswordRecord, Wrap } from './api.ts'
 import type { PasswordDeps } from './service.ts'
 
@@ -57,10 +61,18 @@ function world(opts: {
   me: ReturnType<typeof device>
   others?: ReturnType<typeof device>[]
   record?: PasswordRecord | null
+  /** What the server lists in place of the devices' own public keys. */
+  listedKeys?: Record<string, string>
+  /** What the server sends back in place of the record it was given. */
+  stored?: (write: PasswordRecord) => PasswordRecord
+  removed?: boolean
 }) {
   const calls: { name: string; args: unknown[] }[] = []
   let kept: { publicKey: string; privateKey: string } | null = null
-  const listed = [opts.me, ...(opts.others ?? [])]
+  const listed = [...(opts.removed ? [] : [opts.me]), ...(opts.others ?? [])].map((one) => ({
+    ...one,
+    publicKey: opts.listedKeys?.[one.id] ?? one.publicKey,
+  }))
   const api = {
     userId: async () => USER,
     device: async () => ({ deviceId: opts.me.id, privateKey: b64(opts.me.privateKey) }),
@@ -69,7 +81,9 @@ function world(opts: {
     put: async (write: unknown) => {
       calls.push({ name: 'put', args: [write] })
 
-      return { password: { id: 'record-2', version: 1, ...(write as object) } as PasswordRecord }
+      const password = { id: 'record-2', version: 1, ...(write as object) } as PasswordRecord
+
+      return { password: opts.stored ? opts.stored(password) : password }
     },
     endorse: async (...args: unknown[]) => void calls.push({ name: 'endorse', args }),
     challenge: async (deviceId: string) => {
@@ -92,8 +106,13 @@ function world(opts: {
     saveKey: async (key) => {
       kept = key
     },
-    sync: async () => {
-      calls.push({ name: 'sync', args: [] })
+    forgetKey: async () => {
+      calls.push({ name: 'forgetKey', args: [] })
+      kept = null
+    },
+    sync: async (at, _known, putWraps) => {
+      calls.push({ name: 'sync', args: [at] })
+      await putWraps([])
 
       return { healed: 0, wrapped: 0 }
     },
@@ -102,7 +121,14 @@ function world(opts: {
       new Set((opts.others ?? []).map((one) => `${one.id}\t${printOf(one.publicKey)}`)),
   }
 
-  return { calls, deps, kept: () => kept }
+  return {
+    calls,
+    deps,
+    kept: () => kept,
+    keep: (key: { publicKey: string; privateKey: string }) => {
+      kept = key
+    },
+  }
 }
 
 test('a device in the Vault creates the password: the seal opens only with it, and it endorses what it trusts', async () => {
@@ -308,3 +334,100 @@ test('sync takes in an item only the Vault key reaches, and wraps for it what th
     ],
   )
 })
+
+test('this device is endorsed only under the public key it holds, never the one the server lists', async () => {
+  const me = device('laptop')
+  const record = await recordFor('café na varanda às sete')
+  const swapped = b64(generateDeviceKey().publicKey)
+  const joining = world({
+    me: { ...me, state: 'pending' },
+    record,
+    listedKeys: { laptop: swapped },
+  })
+
+  await assert.rejects(
+    vaultPassword(joining.deps).unlock('café na varanda às sete'),
+    /does not match/,
+  )
+  assert.deepEqual(joining.calls, [])
+  assert.equal(joining.kept(), null)
+
+  const creating = world({ me, listedKeys: { laptop: swapped } })
+
+  await assert.rejects(
+    vaultPassword(creating.deps).create('password', 'café na varanda às sete'),
+    /does not match/,
+  )
+  assert.deepEqual(creating.calls, [])
+})
+
+test('a record the server stores under another Vault key is not kept and nothing is wrapped for it', async () => {
+  const me = device('laptop')
+  const other = b64(generateDeviceKey().publicKey)
+  const w = world({ me, stored: (write) => ({ ...write, publicKey: other }) })
+
+  await assert.rejects(
+    vaultPassword(w.deps).create('password', 'café na varanda às sete'),
+    /does not match/,
+  )
+  assert.equal(w.kept(), null)
+  assert.equal(w.calls.filter((c) => c.name === 'sync').length, 0)
+})
+
+test('a kept Vault key whose private half does not yield the record key is not used', async () => {
+  const me = device('laptop')
+  const record = await recordFor('café na varanda às sete')
+  const w = world({ me, record })
+
+  w.keep({ publicKey: record.publicKey, privateKey: b64(generateDeviceKey().privateKey) })
+  const status: VaultPasswordStatus = await vaultPassword(w.deps).status()
+
+  assert.equal(status.unlockedHere, false)
+  await vaultPassword(w.deps).sync()
+  assert.equal(w.calls.filter((c) => c.name === 'sync').length, 0)
+})
+
+test('a device removed from the Vault forgets the Vault key it kept', async () => {
+  const me = device('laptop')
+  const vault = generateDeviceKey()
+  const record = await recordFor('café na varanda às sete', vault)
+  const w = world({ me, record, removed: true })
+
+  w.keep({ publicKey: record.publicKey, privateKey: b64(vault.privateKey) })
+  await vaultPassword(w.deps).sync()
+  assert.equal(w.kept(), null)
+  assert.equal(w.calls.filter((c) => c.name === 'sync').length, 0)
+})
+
+test('a fresh Vault key replaces the old one: the old key stops opening the new seal and wraps go to the new key', async () => {
+  const me = device('laptop')
+  const old = generateDeviceKey()
+  const record = await recordFor('café na varanda às sete', old)
+  const w = world({ me, record })
+  const service = vaultPassword(w.deps)
+
+  await service.unlock('café na varanda às sete')
+  await service.create('password', 'outra frase bem comprida aqui', true)
+  const put = w.calls.findLast((c) => c.name === 'put')!.args[0] as PasswordRecord
+
+  assert.notEqual(put.publicKey, record.publicKey)
+  assert.equal(w.kept()?.publicKey, put.publicKey)
+  assert.notEqual(w.kept()?.privateKey, b64(old.privateKey))
+  const derived = await deriveKey(
+    'password',
+    'café na varanda às sete',
+    Buffer.from(put.salt, 'base64'),
+    put.kdf,
+  )
+
+  assert.equal(openVaultKey(derived, put.sealed, { userId: USER, ...put }), null)
+  const at = w.calls.findLast((c) => c.name === 'sync')!.args[0] as {
+    vault: { publicKey: Buffer }
+  }
+
+  assert.equal(b64(at.vault.publicKey), put.publicKey)
+  assert.equal(w.calls.findLast((c) => c.name === 'putWraps')?.args[0], put.publicKey)
+})
+
+type PreloadApi = (typeof import('./preload.ts'))['vaultPasswordPreloadApi']
+export const preloadMatchesWindow: PreloadApi extends VaultPasswordWindowApi ? true : never = true

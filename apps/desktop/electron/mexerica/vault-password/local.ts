@@ -6,11 +6,11 @@ import path from 'node:path'
 
 import { credentialServices } from '../../../../../brand/credential-services.ts'
 import { signedIn } from '../../account-request.ts'
+import { buildAtlasError } from '../../atlas/error.ts'
 import { keychainFor, secureStorageEnabled } from '../../auth/token-store.ts'
 import { readYaml, writeYaml } from '../../auth/yaml-file.ts'
 import { DESKTOP_CONFIG_PATH } from '../../cli-config-path.ts'
 import { t } from '../../main/i18n.ts'
-import { fail } from '../../vault/vault.ts'
 
 export type KeptVaultKey = { publicKey: string; privateKey: string }
 
@@ -19,7 +19,7 @@ const keychain = keychainFor(credentialServices.vault)
 async function where() {
   const { api, userId } = await signedIn()
 
-  if (!userId) throw fail(t('Sign in again to use the vault.'))
+  if (!userId) throw buildAtlasError(t('Sign in again to use the vault.'), 'vault_desktop')
 
   return {
     item: `${userId}@${api}#vault-password`,

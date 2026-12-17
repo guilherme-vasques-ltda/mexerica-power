@@ -5,6 +5,7 @@
 import { randomBytes } from 'node:crypto'
 
 import { t } from '../../main/i18n.ts'
+import { publicKeyFromPrivate } from '../../vault/crypto.ts'
 import { fail, devices } from '../../vault/vault.ts'
 import { proofAnswer } from '../vault-approval.ts'
 import { trustedPairs, printOf } from '../vault-trust.ts'
@@ -21,10 +22,9 @@ import {
   openVaultKey,
   sealVaultKey,
 } from './crypto.ts'
-import { loadVaultKey, saveVaultKey } from './local.ts'
+import { forgetVaultKey, loadVaultKey, saveVaultKey } from './local.ts'
 import { trustEndorsed, vaultSync } from './sync.ts'
 
-import type { VaultPasswordStatus } from '../../../src/mexerica/vault-password/contract'
 import type { PasswordApi, PasswordRecord } from './api.ts'
 import type { SecretKind } from './crypto.ts'
 
@@ -33,6 +33,7 @@ export type PasswordDeps = {
   devices: typeof devices
   loadKey: typeof loadVaultKey
   saveKey: typeof saveVaultKey
+  forgetKey: typeof forgetVaultKey
   sync: ReturnType<typeof vaultSync>
   trustEndorsed: typeof trustEndorsed
   trusted: typeof trustedPairs
@@ -46,6 +47,7 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
     devices,
     loadKey: loadVaultKey,
     saveKey: saveVaultKey,
+    forgetKey: forgetVaultKey,
     sync: vaultSync(),
     trustEndorsed,
     trusted: trustedPairs,
@@ -57,23 +59,53 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
     const stored = await d.api.device()
 
     if (!stored) throw fail(t('Add this computer to your vault first.'))
+    const privateKey = Buffer.from(stored.privateKey, 'base64')
 
-    return { deviceId: stored.deviceId, privateKey: Buffer.from(stored.privateKey, 'base64') }
+    return {
+      deviceId: stored.deviceId,
+      privateKey,
+      publicKey: publicKeyFromPrivate(privateKey).toString('base64'),
+    }
   }
 
+  /** The server's entry for this device, only when it lists the public key this device holds. */
+  function listedSelf(
+    listed: Awaited<ReturnType<typeof devices>>,
+    mine: { deviceId: string; publicKey: string },
+  ) {
+    const me = listed.find((one) => one.id === mine.deviceId)
+
+    if (me && me.publicKey !== mine.publicKey) throw mismatch()
+
+    return me
+  }
+
+  const mismatch = () =>
+    fail(t('The vault sent a key that does not match this computer. Nothing was changed.'))
+
+  /** The Vault key kept here, only when its private half yields the record's public key. */
   async function held(record: PasswordRecord | null) {
     const kept = await d.loadKey()
 
-    return record && kept?.publicKey === record.publicKey
-      ? Buffer.from(kept.privateKey, 'base64')
+    if (!record || kept?.publicKey !== record.publicKey) return null
+    const privateKey = Buffer.from(kept.privateKey, 'base64')
+
+    return publicKeyFromPrivate(privateKey).toString('base64') === record.publicKey
+      ? privateKey
       : null
   }
 
   async function syncNow(record: PasswordRecord, vaultKey: Buffer) {
+    if (publicKeyFromPrivate(vaultKey).toString('base64') !== record.publicKey) throw mismatch()
     const [userId, mine] = await Promise.all([d.api.userId(), own()])
-    const listed = await d.devices()
+    const me = listedSelf(await d.devices(), mine)
 
-    if (listed.find((one) => one.id === mine.deviceId)?.state !== 'enrolled') return
+    if (!me) {
+      await d.forgetKey()
+
+      return
+    }
+    if (me.state !== 'enrolled') return
     lastSync = Date.now()
     await d.trustEndorsed(record, vaultKey, { userId, ownId: mine.deviceId })
     await d.sync(
@@ -100,7 +132,7 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
   }
 
   return {
-    async status(): Promise<VaultPasswordStatus> {
+    async status() {
       if (!(await d.api.available())) return { available: false, set: false, unlockedHere: false }
       const record = await d.api.record()
       const key = await held(record)
@@ -146,6 +178,8 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
         publicKey,
       })
       const listed = await d.devices()
+
+      if (!listedSelf(listed, mine)) throw fail(t('Add this computer to your vault first.'))
       const trusted = await d.trusted()
       const endorsements = listed
         .filter(
@@ -172,6 +206,7 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
         endorsements,
       })
 
+      if (password.publicKey !== publicKey) throw mismatch()
       await d.saveKey({ publicKey, privateKey: pair.privateKey.toString('base64') })
       await syncNow(password, pair.privateKey)
     },
@@ -187,14 +222,14 @@ export function vaultPassword(deps: Partial<PasswordDeps> = {}) {
       const vaultKey = await open(record, userId, secret)
 
       if (!vaultKey) throw fail(t('This is not the vault password.'))
-      const listed = await d.devices()
-      const me = listed.find((one) => one.id === mine.deviceId)
+      if (publicKeyFromPrivate(vaultKey).toString('base64') !== record.publicKey) throw mismatch()
+      const me = listedSelf(await d.devices(), mine)
 
       if (!me) throw fail(t('Add this computer to your vault first.'))
       const endorsement = endorsementMac(vaultKey, {
         userId,
         deviceId: me.id,
-        devicePublicKey: me.publicKey,
+        devicePublicKey: mine.publicKey,
       })
 
       if (me.state === 'pending') {

@@ -7522,6 +7522,7 @@
   "The value is written to a file on the runtime and never appears in this conversation.": "O valor é gravado em um arquivo no runtime e nunca aparece nesta conversa.",
   "The values are written to files on the runtime and entered on {site} without passing through this conversation.": "Os valores são gravados em arquivos no runtime e digitados em {site} sem passar por esta conversa.",
   "The vault password opens everything in your vault. Keep it safe: if you forget it and lose all your devices, what is in the vault cannot be recovered.": "A senha do cofre abre tudo o que está no seu cofre. Guarde-a bem: se você esquecer a senha e perder todos os seus dispositivos, o que está no cofre não pode ser recuperado.",
+  "The vault sent a key that does not match this computer. Nothing was changed.": "O cofre mandou uma chave que não bate com este computador. Nada foi alterado.",
   "The version before ({version}) is kept on this computer to go back to.": "A versão anterior ({version}) fica guardada neste computador para você voltar.",
   "The visualization wants to send this as your next message. You can edit it first.": "A visualização quer enviar este texto como sua próxima mensagem. Você pode editá-lo antes.",
   "The voice connection reached its time limit. Call again.": "A conexão de voz chegou ao tempo máximo. Ligue de novo.",
