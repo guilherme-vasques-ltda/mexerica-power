@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:491605fce51bac8c6e83d13ca7c10a6e7eaf4696d1227be9f092c02c87039a29",
+  "pageVersion": "sha256:0a58c7171856fbf7bcf31f5584f205eceaae47193bdbe497d5bbae9198ba50d9",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -317,6 +317,24 @@
         {
           "resource": "repo://apps/desktop/electron/mexerica/engine-updates.test.ts",
           "version": "repo-file-v1:sha256:8edd7ef2ba5bf33f670839664cbde065b66b0542de8dd685a64793037fec529f"
+        }
+      ]
+    },
+    {
+      "id": "claim_555bc20183a1345e5235f5161eec2633",
+      "statement": "Desktop refreshes macOS Accessibility status and displays pairing instructions only for a disconnected Chrome profile.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/views/settings/NativeControlSection.test.tsx",
+          "version": "repo-file-v1:sha256:7607badf919fb970c5094f8a2c86b9582a7043dcc4109c04ff7579f6566af712"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/settings/NativeControlSection.tsx",
+          "version": "repo-file-v1:sha256:aafbbf1f0cbfdc5d0736dcaeaeddbc23c52ceec31f0953fe426692ddce0fd969"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/chrome-agent/channels.ts",
+          "version": "repo-file-v1:sha256:a50e8739ecbdcae83b5c17853dbc5e0da8420121bb53c0559f59e49e70461f84"
         }
       ]
     }
