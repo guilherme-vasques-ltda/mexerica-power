@@ -6,6 +6,8 @@ import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 
+import { mongoImageMethods } from './image-store'
+
 export const REPORT_KINDS = ['bug', 'feature'] as const
 export type ReportKind = (typeof REPORT_KINDS)[number]
 
@@ -42,6 +44,10 @@ export type SupportReport = {
   issue?: IssueLink
   statusChangedAt?: Date
   statusChangedBy?: string
+  /** How many screenshots the person sent with it, kept apart from the report. */
+  images?: number
+  /** The app version the team fixed it in, shown back in the person's card. */
+  fixedIn?: string
   /** Set while unsent: the TTL index removes the proposal then. */
   purgeAt?: Date
 }
@@ -51,7 +57,7 @@ export type NewReport = Omit<
   '_id' | 'status' | 'createdAt' | 'expiresAt' | 'purgeAt'
 >
 
-export type SentFacts = { client?: string; platform?: string }
+export type SentFacts = { client?: string; platform?: string; images?: number }
 
 export type QuotaResult = { ok: true } | { ok: false; reason: 'interval' | 'day'; retryAt: Date }
 
@@ -71,7 +77,21 @@ export type SupportReportStore = {
   expire(id: string): Promise<void>
   setIssue(id: string, issue: IssueLink): Promise<void>
   list(filter: { status?: TicketStatus; before?: string }, limit: number): Promise<TicketPage>
-  setStatus(id: string, status: TicketStatus, by: string, now: Date): Promise<SupportReport | null>
+  /** A version only goes with `resolved`; any other state clears it. */
+  setStatus(
+    id: string,
+    status: TicketStatus,
+    by: string,
+    now: Date,
+    fixedIn?: string,
+  ): Promise<SupportReport | null>
+  /** Writes a send's screenshots, in the order the person marked them, pending until kept. */
+  saveImages(report: SupportReport, images: Buffer[], now: Date): Promise<void>
+  /** Keeps them once their report is sent; pending ones are gone a day later. */
+  keepImages(id: string): Promise<void>
+  dropImages(id: string): Promise<void>
+  /** A kept screenshot; a pending one reads as missing. */
+  image(id: string, index: number): Promise<Buffer | null>
   /** Takes one send from the person's allowance, or says why not; a refusal takes nothing. */
   consumeQuota(userId: string, now: Date): Promise<QuotaResult>
 }
@@ -188,17 +208,27 @@ export const mongoSupportReportStore: SupportReportStore = {
       next: rows.length > limit ? (tickets.at(-1)?._id.toHexString() ?? null) : null,
     }
   },
-  async setStatus(id, status, by, now) {
+  async setStatus(id, status, by, now, fixedIn) {
     const _id = objectId(id)
 
     if (!_id) return null
+    const fix = status === 'resolved' && fixedIn ? fixedIn : undefined
 
     return await supportReports().findOneAndUpdate(
       { _id, status: { $in: SENT_STATUSES } },
-      { $set: { status, statusChangedAt: now, statusChangedBy: by } },
+      {
+        $set: {
+          status,
+          statusChangedAt: now,
+          statusChangedBy: by,
+          ...(fix ? { fixedIn: fix } : {}),
+        },
+        ...(fix ? {} : { $unset: { fixedIn: '' } }),
+      },
       { returnDocument: 'after' },
     )
   },
+  ...mongoImageMethods,
   async consumeQuota(userId, now) {
     await ensureIndexes()
     const dayAgo = new Date(now.getTime() - DAY_MS)

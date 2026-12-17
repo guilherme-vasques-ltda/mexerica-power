@@ -2,7 +2,7 @@
 // A provider whose model list answers anyone (OpenRouter) proves a key on a route of its own,
 // which the Connect your AI catalog names; Test connection asks it before listing models.
 
-import { keyProofRoute, withoutTrailingSlash } from '../../../src/mexerica/connect-ai/catalog.ts'
+import { keyProofRoute, keyProofUrl } from '../../../src/mexerica/connect-ai/catalog.ts'
 
 import { compatibleHeaders } from './compatible-provider-bridge.ts'
 
@@ -16,9 +16,10 @@ export async function provedKeyFailure(
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ failure?: { reason: 'key' | 'api'; request: string } } | undefined> {
   const route = keyProofRoute(baseUrl)
+  const url = keyProofUrl(baseUrl)
 
-  if (!route) return
-  const response = await fetchImpl(withoutTrailingSlash(baseUrl) + route, {
+  if (!route || !url) return
+  const response = await fetchImpl(url, {
     headers: compatibleHeaders(protocol, key),
     redirect: 'manual',
     signal: AbortSignal.timeout(10_000),

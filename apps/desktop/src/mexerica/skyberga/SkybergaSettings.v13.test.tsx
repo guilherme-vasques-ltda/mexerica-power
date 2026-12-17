@@ -566,7 +566,7 @@ const later = (run: () => unknown) =>
 
 /** The four sources that have a key, each chosen with its key saved and consent given. */
 const KEYED = {
-  byok: { field: 'keySaved', name: 'TypeSafe', model: 'jev-1.14.0' },
+  byok: { field: 'keySaved', name: 'TypeSafe', model: 'jev-1.16.0' },
   openrouter: { field: 'openrouterKeySaved', name: 'OpenRouter', model: JEV_MODELS.openrouter },
   gemini: { field: 'geminiKeySaved', name: 'Gemini', model: JEV_MODELS.gemini },
   openai: { field: 'openaiKeySaved', name: 'OpenAI', model: JEV_MODELS.openai },

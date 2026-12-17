@@ -27,6 +27,7 @@ import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-pre
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
+import { outsideSpansBody } from '@/mexerica/outside-content'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
@@ -117,7 +118,9 @@ export function turnPrompt(args: {
       [history, ...turn, args.carried, args.language && responseLanguageLine(args.language), header]
         .filter(Boolean)
         .join('\n\n'),
-    text: args.resume ?? (last ? userText(last) : ''),
+    text:
+      args.resume ??
+      (last ? outsideSpansBody(parseMessageMetadata(last.metadata), userText(last)) : ''),
   }
 }
 

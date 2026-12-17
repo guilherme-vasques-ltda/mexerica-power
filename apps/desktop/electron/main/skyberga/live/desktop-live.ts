@@ -31,8 +31,21 @@ export function registerDesktopLive(
   core: NonNullable<ReturnType<typeof createDesktopSession>>,
   trusted: (sender: electron.WebContents) => TrustedFrame | undefined,
   settingsFrame: typeof trusted,
+  enabled = true,
 ) {
   const { runtime, driver, controller, capture, screenAllowed, liveInput } = core
+
+  if (!enabled)
+    return {
+      request: desktopRequest({
+        runtime,
+        binding: core.active,
+        current: core.current,
+        cloudConsent: () => false,
+        prepareBrowser: driver.prepareBrowser,
+        browserAllowed: driver.refreshBrowser,
+      }),
+    }
   let bound: SurfaceIdentity | null = null
   let phase: string | null = null
   let claimed = false

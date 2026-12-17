@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:fc7a7bea8325ad60900ef51a44c7ef2d2ee49cda1c49ce25f1dd8c46ea4bdd2c"
+          "version": "repo-file-v1:sha256:30acd6cec5e53bf95869bfba56388af61c4600c7d62771872e1b0de284b5376f"
         }
       ]
     },
@@ -590,7 +590,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts",
-          "version": "repo-file-v1:sha256:0aca0faf1db20a43b90da2a7f9858e80978a2577158e67e23b70eb9f81f3335f"
+          "version": "repo-file-v1:sha256:ff0a15e2babeb34e348ac443672b9228bc75762e8495fa744786b74a925bb674"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-wait/sequence.ts",
@@ -617,6 +617,16 @@
         {
           "resource": "repo://apps/backend/src/mexerica/session-recents/routes.test.ts",
           "version": "repo-file-v1:sha256:e93cfd334a3c762210bc0496cbb51bfd107a48b9d180723be4c01d656e9ffc9b"
+        }
+      ]
+    },
+    {
+      "id": "claim_3e33c9dade951aa8767371ca40ee0919",
+      "statement": "setupIndexes creates indexes in named groups delegated to each module, and tolerates Mongo index conflict errors 85/86 with a warning instead of aborting startup.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/models/indexes.ts",
+          "version": "repo-file-v1:sha256:30acd6cec5e53bf95869bfba56388af61c4600c7d62771872e1b0de284b5376f"
         }
       ]
     }

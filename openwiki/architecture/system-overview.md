@@ -155,6 +155,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/shared-tasks/shared-tasks.mongo.test.ts
   - id: openwiki-source-9c1210536418c14e1e757172
     resource: repo://apps/backend/src/mexerica/shared-tasks/store.ts
+  - id: openwiki-source-1fabf20bef40206a2eae6db0
+    resource: repo://apps/backend/src/mexerica/support-tickets/issue.ts
   - id: openwiki-source-00ddf50536ae402e49db901a
     resource: repo://apps/backend/src/mexerica/support-tickets/mask.ts
   - id: openwiki-source-b49e4abe6ceca41808cd622e
@@ -513,6 +515,9 @@ secrets and obvious personal data such as e-mail addresses, phone numbers,
 tax ids, card numbers and credentials in links. The report can go to an
 external tracker that the operator configures. Support reports are enabled
 by default.
+
+A screenshot attached to a report is kept only until the report is sent. The
+person can add a follow-up to a report they sent.
 
 ### Berga Director mode
 

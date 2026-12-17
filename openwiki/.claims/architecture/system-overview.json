@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6f21d1feb327b229a9ffb9124e122a10cb2e36f5102e15c2c9d6e12336b0eeba",
+  "pageVersion": "sha256:9ce19c3cbc4f424811df8fb47c09a4f6dcdcb3962ccc11e1cdcca1108674069a",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:e14d224c732b8c48a9d82aab6b07d075306733878d8a923a4c95334af7163cf5"
+          "version": "repo-file-v1:sha256:50b4b411878a9a5ae9e1628dd76d26f9d190592b025f40c1b896cf7569077e90"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:99aa69146464be1a394eef38886675f3623c71fa857e262b7a8d23dfb14a59a9"
+          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
         }
       ]
     },
@@ -306,7 +306,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:466fe55f68516c506427a9eea227a1ee378bb0b97118afbd334d9658c77c79b1"
+          "version": "repo-file-v1:sha256:78ada220121fcbcfef2c3241ddceb6133a35a6617442d989f4868f7de7b6d0a5"
         }
       ]
     },
@@ -338,7 +338,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:466fe55f68516c506427a9eea227a1ee378bb0b97118afbd334d9658c77c79b1"
+          "version": "repo-file-v1:sha256:78ada220121fcbcfef2c3241ddceb6133a35a6617442d989f4868f7de7b6d0a5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
@@ -732,7 +732,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:e14d224c732b8c48a9d82aab6b07d075306733878d8a923a4c95334af7163cf5"
+          "version": "repo-file-v1:sha256:50b4b411878a9a5ae9e1628dd76d26f9d190592b025f40c1b896cf7569077e90"
         }
       ]
     },
@@ -858,11 +858,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/lean-tools.ts",
-          "version": "repo-file-v1:sha256:1c982482bbd09e8e1401112fa0ab30bbc6a174d5d875999bb1603c2ecd9a2948"
+          "version": "repo-file-v1:sha256:14848108255bb214a4b21f9353e640f5f6d07438acbcaf42316ede45dc46e87d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/lean-tools.test.ts",
-          "version": "repo-file-v1:sha256:92d9864cbd8ae8d36a21f978c10dbf14ac7a1b335241113644cc1cf8f9f331aa"
+          "version": "repo-file-v1:sha256:afc87c901b51771f2af2aea6b17891548353dafc4956df943f80eddc7a0a1c8e"
         }
       ]
     },
@@ -876,11 +876,35 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/support-tickets/routes.ts",
-          "version": "repo-file-v1:sha256:bceda90034b1ba26ae468b268975c1b15eacaafdb21ef8402ebb6376863731f9"
+          "version": "repo-file-v1:sha256:c192a9e7f64ce1f9f72c9762f8f0fd3e7a296d1593ef250b2fa36ebc1a74a583"
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-support-tickets.ts",
           "version": "repo-file-v1:sha256:e2d791da42a23626416fd4182937c7c192e344f320950148232dea80c57fdacb"
+        }
+      ]
+    },
+    {
+      "id": "claim_3017d942322d7b5e52815f72309112a2",
+      "statement": "The runtime is a long-lived container with one coding agent behind the OpenAB gateway; the backend does not run the agent but opens an ACP session against a runtime.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/README.md",
+          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e4a82e53686b093d0fa1aec4444ac085",
+      "statement": "A report screenshot is kept only until the report is sent, and a sender can add a follow-up to a report they sent.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-tickets/routes.ts",
+          "version": "repo-file-v1:sha256:c192a9e7f64ce1f9f72c9762f8f0fd3e7a296d1593ef250b2fa36ebc1a74a583"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-tickets/issue.ts",
+          "version": "repo-file-v1:sha256:e299dae42c91371077245d2e2bccb836fbd3c1d377a1616a1cf20e64888afbe2"
         }
       ]
     }
