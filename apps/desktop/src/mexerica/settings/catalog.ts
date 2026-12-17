@@ -11,6 +11,7 @@ import {
 
 import { t } from '../../i18n/index.ts'
 import { BERGA_NAME } from '../berga/name.ts'
+import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav.ts'
 import { desktopBridge, SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 
 import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/settingsNav'
@@ -22,6 +23,20 @@ export const APPROVALS_SECTION = 'bots.approvals'
 export const ENGINES_SECTION = 'ai.engines'
 export const CONNECTORS_SECTION = 'connections.connectors'
 export const HELP_SECTION = 'help.main'
+export const APPEARANCE_SECTION = 'device.appearance'
+
+/** Sections that live inside Appearance now, each with the anchor it scrolls to there. */
+export const APPEARANCE_PARTS: Readonly<Record<string, string>> = {
+  [NOTICES_SECTION]: 'settings-notices',
+  [BOT_REACTIONS_SECTION]: 'settings-bot-reactions',
+}
+
+/** An old section key lands on Appearance, at the part it became. */
+export function resolveSection(key: string): { section: string; anchor?: string } {
+  const anchor = APPEARANCE_PARTS[key]
+
+  return anchor ? { section: APPEARANCE_SECTION, anchor } : { section: key }
+}
 
 export type SettingsOffers = {
   /** The server offers BERGA: its notices and automatic approvals. */
@@ -36,10 +51,8 @@ const LAYOUT: { title: string; keys: string[] }[] = [
     title: t('You'),
     keys: [
       'account.profile',
-      'device.appearance',
-      NOTICES_SECTION,
+      APPEARANCE_SECTION,
       'preferences.instructions',
-      'preferences.botReactions',
       'preferences.localSetup',
       FILES_SECTION,
     ],
@@ -95,7 +108,6 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     BERGA_NAME,
   ],
   'preferences.instructions': [t('My preferences')],
-  'preferences.botReactions': [t('My preferences')],
   'preferences.localSetup': [t('My preferences')],
   [FILES_SECTION]: [t('Mexerica storage'), t('Where new files go'), t('Space used'), t('Storage')],
   'workspace.general': [t('Team settings'), t('Team ID'), t('Name')],
@@ -166,6 +178,13 @@ export function unifiedSettingsGroups(
 
   for (const item of [...base.flatMap((group) => group.items), ...ownItems(offers)])
     items.set(item.key, item)
+  const folded = Object.keys(APPEARANCE_PARTS).flatMap((key) => {
+    const item = items.get(key)
+
+    items.delete(key)
+
+    return item ? [item.label, ...(item.keywords ?? []), ...(KEYWORDS[key] ?? [])] : []
+  })
   const placed = new Set(LAYOUT.flatMap((group) => group.keys))
   const groups = LAYOUT.map(({ title, keys }) => ({
     title,
@@ -180,6 +199,7 @@ export function unifiedSettingsGroups(
               keywords: withoutAccents([
                 ...(item.keywords ?? []),
                 ...(KEYWORDS[key] ?? []),
+                ...(key === APPEARANCE_SECTION ? folded : []),
                 title,
                 LABELS[key] ? item.label : '',
                 LABELS[key] ?? item.label,
