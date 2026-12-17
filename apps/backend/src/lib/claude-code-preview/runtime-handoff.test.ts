@@ -1510,3 +1510,44 @@ test('adopter crashing after acquiring MongoDB lease does not lose handoff; next
     clock.mockRestore()
   }
 })
+
+test('live adopter startup exceeding 45s without intermediate renewal requeues instead of ACKing as skipped and recovers', async () => {
+  forceRedisReservation = true
+  activePreviewContext = { handedOffTurnKey: 'turn-slow-startup' }
+  conversationGeneration = 1
+  let now = Date.now()
+  const clock = spyOn(Date, 'now').mockImplementation(() => now)
+
+  try {
+    stored.set(
+      'team:conv',
+      JSON.stringify({
+        ...handoff(now - HANDOFF_SETTLE_MS),
+        turnKey: 'turn-slow-startup',
+        turnOrigin: 'user',
+      }),
+    )
+
+    // Simulate startup stalling 45,001 ms during registry.acquire before confirmConversationHandoffAdoption runs.
+    acquire.mockImplementationOnce(() => {
+      now += 45_001
+
+      return Promise.resolve(client)
+    })
+    await adoptRuntimeHandoffs()
+
+    // Handoff MUST NOT be ACKed/dropped as skipped; it MUST be requeued in Redis!
+    expect(loads).toHaveLength(0)
+    expect(stored.has('team:conv')).toBe(true)
+    expect(activePreviewContext.handedOffTurnKey).toBe('turn-slow-startup')
+    const requeued = JSON.parse(stored.get('team:conv')!) as RuntimeHandoff
+
+    // Next sweep after retryAfter adopts cleanly!
+    now = (requeued.retryAfter ?? now) + 1
+    await adoptRuntimeHandoffs()
+    expect(loads).toHaveLength(1)
+    expect(stored.size).toBe(0)
+  } finally {
+    clock.mockRestore()
+  }
+})

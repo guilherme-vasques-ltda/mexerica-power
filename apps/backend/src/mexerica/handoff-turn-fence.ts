@@ -5,11 +5,7 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
 
-export {
-  clearOrReleaseHandoffTurn,
-  confirmHandoffBeforeLoad,
-  releaseIdleHandedOffSession,
-} from './handoff-admission'
+export { confirmHandoffBeforeLoad, releaseIdleHandedOffSession } from './handoff-admission'
 export {
   admitSessionResumeGeneration,
   getSessionResumeFence,
@@ -197,6 +193,28 @@ export async function confirmConversationHandoffAdoption(
   return result.matchedCount !== 0
 }
 
+/** Periodically renews an active adoption lease during long startup without changing adoptionId or handoffEpoch. */
+export async function withHandoffAdoptionRenewal<T>(
+  input: HandoffAdoptionInput,
+  run: () => Promise<T>,
+  confirm: typeof confirmConversationHandoffAdoption = confirmConversationHandoffAdoption,
+  intervalMs = Math.floor(HANDOFF_ADOPTION_LEASE_MS / 3),
+): Promise<T> {
+  const timer = setInterval(() => {
+    void confirm(input)
+      .then((ok) => {
+        if (!ok) clearInterval(timer)
+      })
+      .catch(() => null)
+  }, intervalMs)
+
+  try {
+    return await run()
+  } finally {
+    clearInterval(timer)
+  }
+}
+
 const UNSET_LEASE = {
   'claudeCodePreviewContext.handoffAdoptionId': '',
   'claudeCodePreviewContext.handoffAdoptionExpiresAt': '',
@@ -257,4 +275,19 @@ export async function clearConversationHandedOffTurn(
     },
     { $unset: { 'claudeCodePreviewContext.handedOffTurnKey': '' as const, ...UNSET_LEASE } },
   )
+}
+
+/** Clears handedOffTurnKey or releases adoption lease depending on whether a turnKey is bound. */
+export function clearOrReleaseHandoffTurn(
+  sessionId: string,
+  teamId: string,
+  turnKey: string | undefined,
+  adoptionId: string | undefined,
+  store: HandoffCleanupStore,
+): Promise<void> {
+  if (turnKey) return store.clearConversationHandedOffTurn(sessionId, teamId, turnKey, adoptionId)
+
+  return adoptionId
+    ? store.releaseConversationHandoffAdoption(sessionId, teamId, adoptionId)
+    : Promise.resolve()
 }

@@ -62,7 +62,11 @@ export function getSessionResumeFence(session: object): SessionResumeFence | und
   }
 }
 
-/** Merges the latest DB `(generation, handoffEpoch)` with any cached same-rank reservation token. */
+/**
+ * Merges the latest DB `(generation, handoffEpoch)` with any cached same-generation state.
+ * When the generation advances, uses the new generation's DB epoch (defaulting to `0` when absent)
+ * and never carries over a stale epoch or reservation token from a previous generation.
+ */
 export function resolveRefreshResumeFence(
   session: object,
   dbGeneration: number | undefined,
@@ -70,11 +74,12 @@ export function resolveRefreshResumeFence(
 ): SessionResumeFence | undefined {
   const cached = sessionResumeFences.get(session)
   const generation = typeof dbGeneration === 'number' ? dbGeneration : cached?.generation
-  const handoffEpoch = typeof dbHandoffEpoch === 'number' ? dbHandoffEpoch : cached?.handoffEpoch
 
   if (generation === undefined) return undefined
-  const sameRank =
-    cached?.generation === generation && (cached.handoffEpoch ?? 0) === (handoffEpoch ?? 0)
+  const sameGeneration = cached?.generation === generation
+  const fallbackEpoch = sameGeneration ? cached.handoffEpoch : 0
+  const handoffEpoch = typeof dbHandoffEpoch === 'number' ? dbHandoffEpoch : fallbackEpoch
+  const sameRank = sameGeneration && (cached.handoffEpoch ?? 0) === (handoffEpoch ?? 0)
 
   return {
     generation,

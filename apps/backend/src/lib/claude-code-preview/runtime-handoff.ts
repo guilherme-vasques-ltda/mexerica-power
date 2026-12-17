@@ -100,11 +100,14 @@ export async function publishRuntimeHandoffs(): Promise<number> {
   return handoffs.length
 }
 
-const skipStaleHandoff = (handoff: RuntimeHandoff) =>
+const skipStaleHandoff = (handoff: RuntimeHandoff): 'skipped' => {
   logEvent('info', 'agent.runtime_handoff.stale_turn_skipped', {
     team_id: handoff.teamId,
     session_id: handoff.conversationId,
   })
+
+  return 'skipped'
+}
 
 /** Resume the session on this replica so its observer carries the rest of the turn. */
 export async function adoptRuntimeHandoff(
@@ -116,11 +119,7 @@ export async function adoptRuntimeHandoff(
     throw new Error('The handed-off conversation is not in this team')
   const initialCheck = fence.evaluateHandoffTurn(handoff, conversation)
 
-  if (!initialCheck.ok) {
-    skipStaleHandoff(handoff)
-
-    return 'skipped'
-  }
+  if (!initialCheck.ok) return skipStaleHandoff(handoff)
   const activeTurnMatches = initialCheck.mode === 'active'
   const activeTurnOrigin = initialCheck.activeTurnOrigin
 
@@ -190,9 +189,8 @@ export async function adoptRuntimeHandoff(
     const latest = await agentDb.getConversationBySessionId(handoff.conversationId)
 
     if (fence.evaluateHandoffTurn(handoff, latest).ok) return 'contended'
-    skipStaleHandoff(handoff)
 
-    return 'skipped'
+    return skipStaleHandoff(handoff)
   }
   if (stale) {
     stale.stopObserving?.()
@@ -210,34 +208,35 @@ export async function adoptRuntimeHandoff(
     })
 
   try {
-    await openConversationSession(
-      handoff.teamId,
-      handoff.conversationId,
-      handoff.actorUserId,
-      conversation.metadata?.locale ?? handoff.locale,
-      endpoint,
-      access.mcpServers,
-      undefined,
-      { provider: endpoint.provider ?? 'claude-code', env: access.runtimeEnv },
-      undefined,
-      handoff.ownerUserId,
-      {
-        turnKey: handoff.turnKey,
-        turnOrigin: handoff.turnOrigin,
-        handoffAdoptionId: adoptionId,
-        confirmBeforeLoad,
-      },
+    await fence.withHandoffAdoptionRenewal(
+      input,
+      () =>
+        openConversationSession(
+          handoff.teamId,
+          handoff.conversationId,
+          handoff.actorUserId,
+          conversation.metadata?.locale ?? handoff.locale,
+          endpoint,
+          access.mcpServers,
+          undefined,
+          { provider: endpoint.provider ?? 'claude-code', env: access.runtimeEnv },
+          undefined,
+          handoff.ownerUserId,
+          {
+            turnKey: handoff.turnKey,
+            turnOrigin: handoff.turnOrigin,
+            handoffAdoptionId: adoptionId,
+            confirmBeforeLoad,
+          },
+        ),
+      agentDb.confirmConversationHandoffAdoption,
     )
   } catch (error) {
     await agentDb
       .releaseConversationHandoffAdoption(handoff.conversationId, handoff.teamId, adoptionId)
       .catch(() => null)
     if (error instanceof admission.HandoffContentionError) return 'contended'
-    if (error instanceof fence.StaleHandoffAbortError) {
-      skipStaleHandoff(handoff)
-
-      return 'skipped'
-    }
+    if (error instanceof fence.StaleHandoffAbortError) return skipStaleHandoff(handoff)
     throw error
   }
   logEvent('info', 'agent.runtime_handoff.adopted', {

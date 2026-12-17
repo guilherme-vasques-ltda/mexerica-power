@@ -19,6 +19,9 @@ import {
   confirmHandoffBeforeLoad,
   releaseConversationHandoffAdoption,
   releasePublishedHandoffAdoptions,
+  resolveRefreshResumeFence,
+  setSessionResumeFence,
+  withHandoffAdoptionRenewal,
 } from './handoff-turn-fence'
 
 import type { AgentConversation, ConversationPreviewContext } from '@/lib/agent/db/shared'
@@ -129,6 +132,10 @@ useDb({
     }),
   }),
 })
+
+const noopClaim = () => {
+  // no-op release for test double
+}
 
 const baseInput = {
   sessionId: 'conv-1',
@@ -270,7 +277,23 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
       released++
     }
 
-    // Without prior acquisition, confirmation fails and releases the run claim.
+    // Without prior acquisition while turn is still valid, confirmation throws HandoffContentionError and releases claim once.
+    await expect(
+      confirmHandoffBeforeLoad({
+        handoff,
+        expectedMode: 'handedOff',
+        adoptionId: 'adopt-missing',
+        store: {
+          getConversationBySessionId: () => Promise.resolve(doc as unknown as AgentConversation),
+        },
+        hasActiveRun: () => Promise.resolve(null),
+        claimSessionRun: () => Promise.resolve(releaseClaim),
+      }),
+    ).rejects.toBeInstanceOf(HandoffContentionError)
+    expect(released).toBe(1)
+
+    // When the turn has been superseded, confirmation returns null and releases the claim.
+    doc!.claudeCodePreviewContext = {}
     const res = await confirmHandoffBeforeLoad({
       handoff,
       expectedMode: 'handedOff',
@@ -283,7 +306,8 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
     })
 
     expect(res).toBeNull()
-    expect(released).toBe(1)
+    expect(released).toBe(2)
+    doc!.claudeCodePreviewContext = { handedOffTurnKey: 'turn-1' }
 
     // Graceful re-handoff releases active adoption leases on published sessions.
     await acquireConversationHandoffAdoption({ ...baseInput, adoptionId: 'adopt-pub' })
@@ -393,7 +417,7 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
         claimSessionRun: () => Promise.resolve(lostClaim),
       }),
     ).rejects.toBeInstanceOf(HandoffContentionError)
-    expect(released).toBe(2)
+    expect(released).toBe(1)
   })
 
   test('requeueContendedHandoff applies bounded backoff and admitSessionResumeGeneration enforces monotonicity', async () => {
@@ -491,5 +515,118 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
     expect(admitSessionResumeGeneration('team:conv:sess', 2, 1)).toBe(false)
     expect(admitSessionResumeGeneration('team:conv:sess', 1, 99)).toBe(false)
     expect(admitSessionResumeGeneration('team:conv:sess', 3, 0)).toBe(true)
+  })
+
+  test('resolveRefreshResumeFence resets handoffEpoch on generation change and preserves only within same generation', () => {
+    const session = {}
+
+    setSessionResumeFence(session, {
+      generation: 1,
+      handoffEpoch: 7,
+      reservationToken: 'tok-gen1',
+    })
+
+    // Generation changed in MongoDB without a handoffEpoch yet -> MUST reset epoch to 0 and drop stale token
+    // so subsequent legitimate handoffs (2, 1)..(2, 5) are never blocked by a stale (2, 7) refresh.
+    expect(resolveRefreshResumeFence(session, 2)).toEqual({
+      generation: 2,
+      handoffEpoch: 0,
+    })
+
+    // Explicit DB epoch on the new generation is honored, still without carrying over gen-1 reservationToken.
+    expect(resolveRefreshResumeFence(session, 2, 3)).toEqual({
+      generation: 2,
+      handoffEpoch: 3,
+    })
+
+    // Within the exact same generation (when DB has no handoffEpoch), cached epoch and token ARE reused.
+    expect(resolveRefreshResumeFence(session, 1)).toEqual({
+      generation: 1,
+      handoffEpoch: 7,
+      reservationToken: 'tok-gen1',
+    })
+  })
+
+  test('confirmHandoffBeforeLoad throws HandoffContentionError on expired lease (not null) and withHandoffAdoptionRenewal keeps lease alive', async () => {
+    const handoff: RuntimeHandoff = {
+      teamId: 'team-1',
+      conversationId: 'conv-1',
+      ownerUserId: 'owner-1',
+      actorUserId: 'actor-1',
+      locale: 'en-US',
+      turnKey: 'turn-1',
+      turnOrigin: 'user',
+      at: Date.now(),
+    }
+    const t0 = new Date(Date.now() - HANDOFF_ADOPTION_LEASE_MS - 1)
+
+    await acquireConversationHandoffAdoption({
+      ...baseInput,
+      adoptionId: 'adopt-slow',
+      expectedGeneration: 1,
+      now: t0,
+    })
+    expect(doc?.claudeCodePreviewContext?.handoffEpoch).toBe(1)
+
+    // Startup took 45,001 ms so MongoDB lease expired, but turn binding & generation are STILL valid ->
+    // MUST throw HandoffContentionError (requeue) rather than returning null (which ACKs as skipped!).
+    await expect(
+      confirmHandoffBeforeLoad({
+        handoff,
+        expectedMode: 'handedOff',
+        adoptionId: 'adopt-slow',
+        expectedGeneration: 1,
+        store: {
+          getConversationBySessionId: () => Promise.resolve(doc as unknown as AgentConversation),
+        },
+        hasActiveRun: () => Promise.resolve(null),
+        claimSessionRun: () => Promise.resolve(noopClaim),
+      }),
+    ).rejects.toBeInstanceOf(HandoffContentionError)
+
+    // Once a newer generation supersedes the turn, confirmHandoffBeforeLoad returns null (genuinely skipped).
+    doc!.claudeCodePreviewGeneration = 2
+    expect(
+      await confirmHandoffBeforeLoad({
+        handoff,
+        expectedMode: 'handedOff',
+        adoptionId: 'adopt-slow',
+        expectedGeneration: 1,
+        store: {
+          getConversationBySessionId: () => Promise.resolve(doc as unknown as AgentConversation),
+        },
+        hasActiveRun: () => Promise.resolve(null),
+        claimSessionRun: () => Promise.resolve(noopClaim),
+      }),
+    ).toBeNull()
+
+    // withHandoffAdoptionRenewal refreshes expiry while preserving adoptionId and handoffEpoch.
+    doc!.claudeCodePreviewGeneration = 1
+    const acquiredAt = new Date()
+
+    await acquireConversationHandoffAdoption({
+      ...baseInput,
+      adoptionId: 'adopt-renew',
+      expectedGeneration: 1,
+      now: acquiredAt,
+    })
+    const epochBefore = doc?.claudeCodePreviewContext?.handoffEpoch
+    let renewals = 0
+
+    await withHandoffAdoptionRenewal(
+      { ...baseInput, adoptionId: 'adopt-renew', expectedGeneration: 1 },
+      async () => {
+        await Bun.sleep(35)
+      },
+      async (renewInput) => {
+        renewals++
+
+        return confirmConversationHandoffAdoption(renewInput)
+      },
+      10,
+    )
+    expect(renewals).toBeGreaterThanOrEqual(1)
+    expect(doc?.claudeCodePreviewContext?.handoffAdoptionId).toBe('adopt-renew')
+    expect(doc?.claudeCodePreviewContext?.handoffEpoch).toBe(epochBefore)
   })
 })

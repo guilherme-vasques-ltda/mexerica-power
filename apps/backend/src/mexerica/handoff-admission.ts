@@ -4,6 +4,7 @@ import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
 import {
+  clearOrReleaseHandoffTurn,
   confirmConversationHandoffAdoption,
   evaluateHandoffTurn,
   handoffAdoptionInput,
@@ -19,6 +20,7 @@ import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { SessionRunClaim } from '@/lib/agent/run-admission'
 import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
 
+export { clearOrReleaseHandoffTurn } from './handoff-turn-fence'
 export type { SessionResumeFence } from './resume-fence'
 export {
   admitSessionResumeGeneration,
@@ -47,11 +49,7 @@ export class HandoffContentionError extends Error {
 export const CONTENTION_BASE_DELAY_MS = 1_000
 export const CONTENTION_MAX_DELAY_MS = 8_000
 
-/**
- * Re-enqueues a valid handoff hit by temporary contention with exponential backoff,
- * bounded attempts, and max-age TTL cap. Logs `contention_requeued` ONLY when Redis
- * explicitly confirms persistence; otherwise leaves the claimed lease recoverable in Redis.
- */
+/** Re-enqueues a contended handoff with capped backoff until maxAgeMs; logs success only on Redis confirm. */
 export async function requeueContendedHandoff(
   handoff: RuntimeHandoff,
   options: {
@@ -193,6 +191,16 @@ function buildLoadFence(
   }
 }
 
+function matchesExpectedGen(expected: number | undefined, actual: number | undefined): boolean {
+  return expected === undefined || (actual ?? 0) === expected
+}
+
+async function ensureClaimStillHeld(claim: SessionRunClaim): Promise<void> {
+  if (claim.isLost?.() || (claim.verify && !(await claim.verify()))) {
+    throw new HandoffContentionError('Session reservation lost while confirming handoff')
+  }
+}
+
 /** Serializes final confirmation and `loadSession` admission against new-turn starts and lease loss. */
 export async function confirmHandoffBeforeLoad(input: {
   handoff: RuntimeHandoff
@@ -210,14 +218,19 @@ export async function confirmHandoffBeforeLoad(input: {
     const latest = await store.getConversationBySessionId(handoff.conversationId)
     const recheck = evaluateHandoffTurn(handoff, latest)
 
-    if (recheck.ok && recheck.mode === expectedMode) {
+    if (recheck.ok && recheck.mode === expectedMode)
       throw new HandoffContentionError('Session claim temporarily busy before loadSession')
-    }
 
     return null
   }
   try {
     const { eligible, generation, handoffEpoch } = await isHandoffStillEligible(input)
+
+    if (!eligible || !matchesExpectedGen(input.expectedGeneration, generation)) {
+      claim()
+
+      return null
+    }
     const confirm = store.confirmConversationHandoffAdoption ?? confirmConversationHandoffAdoption
     const confirmInput = handoffAdoptionInput(
       handoff,
@@ -226,35 +239,22 @@ export async function confirmHandoffBeforeLoad(input: {
       input.expectedGeneration,
     )
 
-    if (!eligible || !(await confirm(confirmInput))) {
+    if (!(await confirm(confirmInput))) {
+      const post = await isHandoffStillEligible(input)
+
+      if (post.eligible && matchesExpectedGen(input.expectedGeneration, post.generation))
+        throw new HandoffContentionError('Handoff adoption lease expired before confirmation')
       claim()
 
       return null
     }
-    if (claim.isLost?.() || (claim.verify && !(await claim.verify()))) {
-      claim()
-      throw new HandoffContentionError('Session reservation lost while confirming handoff')
-    }
+    await ensureClaimStillHeld(claim)
 
     return buildLoadFence(claim, generation ?? input.expectedGeneration ?? 0, handoffEpoch)
   } catch (error) {
     claim()
     throw error
   }
-}
-
-export function clearOrReleaseHandoffTurn(
-  sessionId: string,
-  teamId: string,
-  turnKey: string | undefined,
-  adoptionId: string | undefined,
-  store: HandoffCleanupStore,
-): Promise<void> {
-  if (turnKey) return store.clearConversationHandedOffTurn(sessionId, teamId, turnKey, adoptionId)
-
-  return adoptionId
-    ? store.releaseConversationHandoffAdoption(sessionId, teamId, adoptionId)
-    : Promise.resolve()
 }
 
 export function releaseIdleHandedOffSession(
