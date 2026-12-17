@@ -38,8 +38,8 @@
       "pageVersion": "sha256:4d4241279075aa045e1b4d6f93193ccfcfe2874ab4e845cf944c3c9030115322"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
-      "pageVersion": "sha256:7be34291c58731689b2b6d190b11173dcef9a3ef98a848c3f674c5f9d9eedf01",
-      "gitHead": "2a67a6aa86a7e686ac290459469a7538bf84a30c"
+      "pageVersion": "sha256:87e1c2b46622a56efda6a25c59494592d340dd9af7cf084228ba44d1548bfcea",
+      "gitHead": "5f073ee107096177d57dd2e3481ec65a791c70e1"
     },
     "/openwiki/backend/mcp-server.md": {
       "gitHead": "b75c32f928a676c1264084aeef455e06a3c3c176",
