@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
 
+import { isTransientMongoError } from './slack-decision-errors'
 import {
   isSlackCardLockError,
   isTransientSlackUpdateError,
@@ -199,6 +200,7 @@ export function shouldRetryCardUpdateError(error: unknown, leaseLost = false): b
     leaseLost ||
     isSlackCardLockError(error) ||
     isTransientSlackUpdateError(error) ||
+    isTransientMongoError(error) ||
     (error instanceof AppError && error.code === 'slack_reconcile_db_error')
   )
 }

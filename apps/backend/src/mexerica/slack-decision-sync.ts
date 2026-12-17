@@ -27,20 +27,13 @@ export type CardLockOptions = {
   owner?: string
 }
 
-export function slackCardKey(ref: { workspaceId: string; channel: string; ts: string }): string {
-  return `${ref.workspaceId}:${ref.channel}:${ref.ts}`
-}
-
-export function slackRequestLockKey(sessionId: string, requestId: string): string {
-  return `req:${sessionId}:${requestId}`
-}
-
-export function getHeldRequestLease(
-  sessionId: string,
-  requestId: string,
-): SlackCardLeaseGuard | undefined {
-  return heldLocksStore.getStore()?.get(slackRequestLockKey(sessionId, requestId))
-}
+export const slackCardKey = (ref: { workspaceId: string; channel: string; ts: string }) =>
+  `${ref.workspaceId}:${ref.channel}:${ref.ts}`
+export const slackSessionLockKey = (sessionId: string) => `sess:${sessionId}`
+export const slackRequestLockKey = (sessionId: string, requestId: string) =>
+  `req:${sessionId}:${requestId}`
+export const getHeldRequestLease = (sessionId: string, requestId: string) =>
+  heldLocksStore.getStore()?.get(slackRequestLockKey(sessionId, requestId))
 
 export async function runSerializedForCard<T>(
   key: string,
@@ -79,6 +72,14 @@ export async function runSerializedForCard<T>(
   }
 }
 
+export function runSerializedForSession<T>(
+  sessionId: string,
+  fn: (lease: SlackCardLeaseGuard) => Promise<T>,
+  options?: CardLockOptions,
+): Promise<T> {
+  return runSerializedForCard(slackSessionLockKey(sessionId), fn, options)
+}
+
 export function runSerializedForRequest<T>(
   sessionId: string,
   requestId: string,
@@ -86,6 +87,27 @@ export function runSerializedForRequest<T>(
   options?: CardLockOptions,
 ): Promise<T> {
   return runSerializedForCard(slackRequestLockKey(sessionId, requestId), fn, options)
+}
+
+function combineLeaseGuards(leases: readonly SlackCardLeaseGuard[]): SlackCardLeaseGuard {
+  const primary = leases.at(-1)
+
+  return {
+    lockKey: primary?.lockKey,
+    owner: primary?.owner,
+    signal: AbortSignal.any(leases.map((lease) => lease.signal)),
+    isLost: () => leases.some((lease) => lease.isLost()),
+    verifyLease: async () => {
+      for (const lease of leases) {
+        if (!(await lease.verifyLease())) return false
+      }
+
+      return true
+    },
+    assertOwnedInSession: async (session?: ClientSession) => {
+      for (const lease of leases) await lease.assertOwnedInSession(session)
+    },
+  }
 }
 
 export function runSerializedForRequestAndCard<T>(
@@ -97,25 +119,18 @@ export function runSerializedForRequestAndCard<T>(
 ): Promise<T> {
   if (!sessionId || !requestId) return runSerializedForCard(cardKey, fn, options)
 
-  return runSerializedForRequest(
+  return runSerializedForSession(
     sessionId,
-    requestId,
-    (reqLease) =>
-      runSerializedForCard(
-        cardKey,
-        (cardLease) =>
-          fn({
-            lockKey: cardLease.lockKey ?? reqLease.lockKey,
-            owner: cardLease.owner ?? reqLease.owner,
-            signal: AbortSignal.any([reqLease.signal, cardLease.signal]),
-            isLost: () => reqLease.isLost() || cardLease.isLost(),
-            verifyLease: async () =>
-              (await reqLease.verifyLease()) && (await cardLease.verifyLease()),
-            assertOwnedInSession: async (session?: ClientSession) => {
-              await reqLease.assertOwnedInSession(session)
-              await cardLease.assertOwnedInSession(session)
-            },
-          }),
+    (sessionLease) =>
+      runSerializedForRequest(
+        sessionId,
+        requestId,
+        (reqLease) =>
+          runSerializedForCard(
+            cardKey,
+            (cardLease) => fn(combineLeaseGuards([sessionLease, reqLease, cardLease])),
+            options,
+          ),
         options,
       ),
     options,

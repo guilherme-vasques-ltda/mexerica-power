@@ -26,6 +26,17 @@ const TRANSIENT_NETWORK_ERROR_CODES = new Set([
 
 const TRANSIENT_HTTP_STATUS_CODES = new Set([429, 500, 502, 503, 504])
 
+const TRANSIENT_MONGO_ERROR_CODES = new Set([
+  6, 7, 89, 91, 112, 189, 9001, 10107, 11600, 11602, 13435, 13436,
+])
+
+const TRANSIENT_MONGO_ERROR_NAMES = new Set([
+  'MongoNetworkError',
+  'MongoNetworkTimeoutError',
+  'MongoServerSelectionError',
+  'MongoWriteConcernError',
+])
+
 const MAX_ERROR_CAUSE_DEPTH = 5
 
 function isTransientHttpStatus(value: unknown): boolean {
@@ -92,4 +103,50 @@ export function isTransientTransactionError(error: unknown): boolean {
     (Array.isArray(err.errorLabels) && err.errorLabels.includes('TransientTransactionError')) ||
     err.code === 112
   )
+}
+
+function isTransientMongoNode(node: Record<string, unknown>): boolean {
+  if (isTransientTransactionError(node)) return true
+  const err = node as {
+    hasErrorLabel?: (label: string) => boolean
+    errorLabels?: unknown
+    code?: unknown
+    codeName?: unknown
+    name?: unknown
+  }
+
+  if (
+    err.hasErrorLabel?.('RetryableWriteError') === true ||
+    (Array.isArray(err.errorLabels) && err.errorLabels.includes('RetryableWriteError'))
+  ) {
+    return true
+  }
+  if (typeof err.code === 'number' && TRANSIENT_MONGO_ERROR_CODES.has(err.code)) return true
+  if (err.codeName === 'WriteConflict') return true
+
+  return typeof err.name === 'string' && TRANSIENT_MONGO_ERROR_NAMES.has(err.name)
+}
+
+export function isTransientMongoError(error: unknown): boolean {
+  const seen = new Set<unknown>()
+  let current: unknown = error
+
+  for (
+    let depth = 0;
+    depth <= MAX_ERROR_CAUSE_DEPTH && current && typeof current === 'object';
+    depth += 1
+  ) {
+    if (seen.has(current)) break
+    seen.add(current)
+    const node = current as Record<string, unknown>
+
+    if (isTransientMongoNode(node)) return true
+    current = node.cause
+  }
+
+  return false
+}
+
+export function toReconcileDbError(message: string, error: unknown): AppError {
+  return new AppError(503, 'slack_reconcile_db_error', message, undefined, { cause: error })
 }

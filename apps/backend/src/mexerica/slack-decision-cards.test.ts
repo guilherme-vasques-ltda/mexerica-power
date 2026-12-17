@@ -52,6 +52,13 @@ useDb({
         if (set && 'inputRequests.$.slackPublishPending' in set) {
           return Promise.resolve({ matchedCount: markPublishMatchedCount })
         }
+        if ('closedInputRequests.id' in filter) {
+          const matched = freshConversation?.closedInputRequests?.some(
+            (entry) => entry.id === filter['closedInputRequests.id'],
+          )
+
+          return Promise.resolve({ matchedCount: matched ? 1 : 0 })
+        }
 
         return Promise.resolve({ matchedCount: recordMatchedCount })
       },

@@ -6,6 +6,7 @@ import { updateSlackMessage } from '@/lib/slack/api'
 import {
   hasMatchingOrphanThreadBinding,
   isOrphanRetryJob,
+  loadConversationForJob,
   persistOrphanClosedRef,
   persistOrphanOpenRef,
   resolveAuthoritativePayload,
@@ -134,6 +135,9 @@ async function executeLockedReconcileJob(
 
     if (prepared.action !== 'ready') return prepared
     if (!(await lease.verifyLease()) || lease.isLost()) return { action: 'retry' }
+    if ((await loadConversationForJob(job.sessionId))?.userId !== job.ownerUserId) {
+      return { action: 'drop' }
+    }
     try {
       await updateSlackMessage({
         token: prepared.botToken,

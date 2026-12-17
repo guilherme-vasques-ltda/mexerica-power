@@ -16,12 +16,14 @@ import {
 import type { DecisionCardRequest } from './slack-decision-blocks'
 import type { SlackDecisionReconcileJob } from './slack-decision-retry-store'
 import type { DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
+import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 
 type ClosedOutcome = 'answered' | 'withdrawn' | 'answered_in_chat'
-type OrphanClosedRecord = {
+export type OrphanClosedRecord = {
   question?: string
   outcome?: ClosedOutcome
   resolution?: DecisionClosureMeta
+  slackMessages?: SlackDecisionMessageRef[]
 }
 type OpenInputRequest = NonNullable<
   Awaited<ReturnType<typeof getConversationBySessionId>>
@@ -262,7 +264,9 @@ export async function persistOrphanOpenRef(
   }
 }
 
-export async function persistOrphanClosedRef(job: SlackDecisionReconcileJob): Promise<boolean> {
+export async function persistOrphanClosedRef(
+  job: Pick<SlackDecisionReconcileJob, 'sessionId' | 'ownerUserId' | 'requestId' | 'ref'>,
+): Promise<boolean> {
   try {
     return await recordClosedInputRequestSlackMessage(
       job.sessionId,

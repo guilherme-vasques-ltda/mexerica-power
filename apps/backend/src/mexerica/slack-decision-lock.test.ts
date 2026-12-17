@@ -80,6 +80,7 @@ const lockCollectionDouble = {
     const orClauses = filter.$or as { until?: { $lte?: Date }; owner?: string }[] | undefined
 
     if (orClauses) {
+      if (lockAcquireError) return Promise.reject(lockAcquireError)
       const nowLte = orClauses.find((c) => c.until !== undefined)?.until?.$lte
       const wantOwner = orClauses.find((c) => c.owner !== undefined)?.owner
       const matchesExisting =
@@ -229,6 +230,9 @@ let onSlackUpdate: ((args: { signal?: AbortSignal }) => Promise<void>) | null = 
 let onGetConversation: (() => Promise<void>) | null = null
 let failNextConversationWrite = false
 let failNextClosedAttachWrite = false
+let lockAcquireError: Error | null = null
+let onPostSlackMessage: (() => Promise<void> | void) | null = null
+let nextPostTs = '1700.posted-1'
 let onBeforeClosedAttach: (() => void) | null = null
 let onAfterClosedAttach: (() => Promise<void> | void) | null = null
 let onBeforeOpenAttach: (() => void) | null = null
@@ -308,6 +312,20 @@ const agentConversationsDouble = {
       sharedConversation.userId !== filter.userId
     ) {
       return { matchedCount: 0 }
+    }
+    const set = update.$set as { 'inputRequests.$.slackPublishPending'?: boolean } | undefined
+
+    if (set && 'inputRequests.$.slackPublishPending' in set) {
+      const elemMatch = (
+        filter.inputRequests as { $elemMatch?: { id?: string; status?: string } } | undefined
+      )?.$elemMatch
+      const req = elemMatch
+        ? sharedConversation.inputRequests?.find(
+            (entry) => entry.id === elemMatch.id && entry.status === elemMatch.status,
+          )
+        : undefined
+
+      return { matchedCount: req ? 1 : 0 }
     }
     if (applyConversationCloseOrWaiting(sharedConversation, update)) return { matchedCount: 1 }
     const push = update.$push as
@@ -395,6 +413,15 @@ const agentConversationsDouble = {
 
     return { matchedCount: 0 }
   },
+  deleteOne: (filter: Record<string, unknown>) => {
+    if (sharedConversation && sharedConversation.sessionId === filter.sessionId) {
+      sharedConversation = null
+
+      return Promise.resolve({ deletedCount: 1 })
+    }
+
+    return Promise.resolve({ deletedCount: 0 })
+  },
 }
 
 function setSharedConversation(next: AgentConversation | null): void {
@@ -423,6 +450,9 @@ useDb({
       if (name === 'mexerica_slack_decision_card_locks') return lockCollectionDouble
       if (name === 'mexerica_slack_decision_reconcile_jobs') return retryCollectionDouble
       if (name === 'agent_conversations') return agentConversationsDouble
+      if (name === 'agent_messages') {
+        return { deleteMany: () => Promise.resolve({ deletedCount: 0 }) }
+      }
 
       return {}
     },
@@ -464,6 +494,11 @@ useSlackInstallations({
   },
 })
 useSlackApi({
+  postSlackMessage: async () => {
+    await onPostSlackMessage?.()
+
+    return { ok: true, ts: nextPostTs }
+  },
   updateSlackMessage: async (args) => {
     await onSlackUpdate?.({ signal: args.signal })
     slackMessagesSent.push({ text: args.text, blocks: args.blocks, signal: args.signal })
@@ -474,8 +509,10 @@ useSlackApi({
 
 const { closeInputRequestRecord } = await import('@/lib/agent/db/closed-input-requests')
 const { reopenInputRequest } = await import('@/lib/agent/db/pending-decision')
+const { removeExternalChat } = await import('@/lib/slack/external-chats')
 const { concludeChatConnect } = await import('./chat-connect-mcp-select')
 const { parseDecisionChoiceValue } = await import('./slack-decision-blocks')
+const { publishDecisionToSlack } = await import('./slack-decision-cards')
 const { withDistributedSlackCardLock } = await import('./slack-decision-lock')
 const { reconcileSlackDecisionCards, updateVerifiedSlackDecisionMessages } =
   await import('./slack-decision-reconcile')
@@ -504,6 +541,9 @@ beforeEach(() => {
   failNextLockRenew = false
   failNextConversationWrite = false
   failNextClosedAttachWrite = false
+  lockAcquireError = null
+  onPostSlackMessage = null
+  nextPostTs = '1700.posted-1'
   onBeforeClosedAttach = null
   onAfterClosedAttach = null
   onBeforeOpenAttach = null
@@ -3078,5 +3118,423 @@ describe('distributed Slack decision card lock across replicas', () => {
     expect(botLookupCount).toBe(0)
     expect(slackMessagesSent).toEqual([])
     expect(retryStore.size).toBe(0)
+  })
+
+  test('WriteConflict (112) during lock acquisition preserves posted.ts in outbox across publish, refresh, and sweep', async () => {
+    const writeConflictErr = Object.assign(new Error('WriteConflict'), {
+      code: 112,
+      codeName: 'WriteConflict',
+      errorLabels: ['TransientTransactionError'],
+    })
+
+    // Part A: publishDecisionToSlack loses initial record write AND hits WriteConflict acquiring recovery lock.
+    nextPostTs = '1700.lock-wc-pub'
+    sharedConversation = {
+      sessionId: 'sess-lock-wc',
+      userId: 'owner-wc',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-lock-wc',
+          category: 'approval',
+          question: 'Ship with lock conflict?',
+          options: ['Yes', 'No'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 0,
+          slackMessages: [],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation
+    onPostSlackMessage = () => {
+      failNextConversationWrite = true
+      lockAcquireError = writeConflictErr
+    }
+
+    const published = await publishDecisionToSlack({
+      sessionId: 'sess-lock-wc',
+      ownerUserId: 'owner-wc',
+      teamId: 'team-1',
+      request: {
+        id: 'req-lock-wc',
+        category: 'approval',
+        question: 'Ship with lock conflict?',
+        options: ['Yes', 'No'],
+        askedAt: new Date(),
+        status: 'open',
+        revision: 0,
+      },
+    })
+
+    expect(published).toBeNull()
+    expect(retryStore.size).toBe(1)
+    expect([...retryStore.values()][0]?.kind).toBe('orphan_open')
+    expect([...retryStore.values()][0]?.ref.ts).toBe('1700.lock-wc-pub')
+
+    // Part B: Sweep hitting WriteConflict on lock acquisition reschedules backoff instead of deleting job.
+    const settled = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))
+
+    expect(settled).toBe(0)
+    expect(retryStore.size).toBe(1)
+    expect([...retryStore.values()][0]?.attempts).toBe(1)
+
+    // Part C: refreshSingleSlackDecisionCard hitting WriteConflict on lock acquisition queues retry cleanly.
+    retryStore.clear()
+    const refreshRef: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.lock-wc-refresh',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    await refreshSingleSlackDecisionCard({
+      sessionId: 'sess-lock-wc',
+      ownerUserId: 'owner-wc',
+      teamId: 'team-1',
+      requestId: 'req-lock-wc',
+      ref: refreshRef,
+    })
+
+    expect(slackMessagesSent).toEqual([])
+    expect(retryStore.size).toBe(1)
+    expect([...retryStore.values()][0]?.ref).toEqual(refreshRef)
+  })
+
+  test('sendOrphanClosedCard persists closed ref before Dismissed and queues orphan_closed on WriteConflict so reopen updates Slack', async () => {
+    const writeConflictErr = Object.assign(new Error('WriteConflict'), {
+      code: 112,
+      codeName: 'WriteConflict',
+      errorLabels: ['TransientTransactionError'],
+    })
+
+    // Part A: Request closes in flight; initial record AND recovery closed-ref persist both hit WriteConflict.
+    nextPostTs = '1700.closed-wc-1'
+    sharedConversation = {
+      sessionId: 'sess-closed-wc',
+      userId: 'owner-cwc',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-closed-wc',
+          category: 'approval',
+          question: 'Deploy closed race?',
+          options: ['Deploy', 'Cancel'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 0,
+          slackMessages: [],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation
+    onPostSlackMessage = () => {
+      sharedConversation = {
+        sessionId: 'sess-closed-wc',
+        userId: 'owner-cwc',
+        teamId: 'team-1',
+        inputRequests: [],
+        closedInputRequests: [
+          {
+            id: 'req-closed-wc',
+            question: 'Deploy closed race?',
+            outcome: 'withdrawn',
+            resolution: { source: 'mexerica', kind: 'dismissed' },
+            slackMessages: [],
+          },
+        ],
+      } as unknown as AgentConversation
+      failNextConversationWrite = true
+      onBeforeClosedAttach = () => {
+        throw writeConflictErr
+      }
+    }
+
+    const resA = await publishDecisionToSlack({
+      sessionId: 'sess-closed-wc',
+      ownerUserId: 'owner-cwc',
+      teamId: 'team-1',
+      request: {
+        id: 'req-closed-wc',
+        category: 'approval',
+        question: 'Deploy closed race?',
+        options: ['Deploy', 'Cancel'],
+        askedAt: new Date(),
+        status: 'open',
+        revision: 0,
+      },
+    })
+
+    expect(resA).toBeNull()
+    expect(slackMessagesSent).toEqual([])
+    expect(sharedConversation.closedInputRequests?.[0]?.slackMessages).toEqual([])
+    expect(retryStore.size).toBe(1)
+    expect([...retryStore.values()][0]?.kind).toBe('orphan_closed')
+    expect([...retryStore.values()][0]?.ref.ts).toBe('1700.closed-wc-1')
+
+    // Part B: Once DB recovers on closed ref persist, recovery records ref BEFORE sending Dismissed,
+    // so a subsequent reopen carries ref and refreshes Slack back to open buttons.
+    retryStore.clear()
+    nextPostTs = '1700.closed-wc-2'
+    onPostSlackMessage = () => {
+      sharedConversation = {
+        sessionId: 'sess-closed-wc',
+        userId: 'owner-cwc',
+        teamId: 'team-1',
+        inputRequests: [],
+        closedInputRequests: [
+          {
+            id: 'req-closed-wc-2',
+            question: 'Deploy closed then reopen?',
+            outcome: 'withdrawn',
+            resolution: { source: 'mexerica', kind: 'dismissed' },
+            slackMessages: [],
+          },
+        ],
+      } as unknown as AgentConversation
+      failNextConversationWrite = true
+    }
+    sharedConversation = {
+      sessionId: 'sess-closed-wc',
+      userId: 'owner-cwc',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-closed-wc-2',
+          category: 'approval',
+          question: 'Deploy closed then reopen?',
+          options: ['Deploy', 'Cancel'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 0,
+          slackMessages: [],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation
+
+    await publishDecisionToSlack({
+      sessionId: 'sess-closed-wc',
+      ownerUserId: 'owner-cwc',
+      teamId: 'team-1',
+      request: {
+        id: 'req-closed-wc-2',
+        category: 'approval',
+        question: 'Deploy closed then reopen?',
+        options: ['Deploy', 'Cancel'],
+        askedAt: new Date(),
+        status: 'open',
+        revision: 0,
+      },
+    })
+
+    expect(slackMessagesSent.map((m) => m.text)).toEqual(['Dismissed in Mexerica'])
+    const savedRef = sharedConversation.closedInputRequests?.[0]?.slackMessages?.[0]
+
+    expect(savedRef?.ts).toBe('1700.closed-wc-2')
+
+    await reopenInputRequest('sess-closed-wc', 'owner-cwc', {
+      id: 'req-closed-wc-2',
+      category: 'approval',
+      question: 'Deploy closed then reopen?',
+      options: ['Deploy', 'Cancel'],
+      askedAt: new Date(),
+      status: 'open',
+      revision: 1,
+    })
+
+    expect(sharedConversation.inputRequests?.[0]?.slackMessages?.[0]?.ts).toBe('1700.closed-wc-2')
+    if (!savedRef) throw new Error('expected savedRef to be persisted on closedInputRequests')
+    await refreshSingleSlackDecisionCard({
+      sessionId: 'sess-closed-wc',
+      ownerUserId: 'owner-cwc',
+      teamId: 'team-1',
+      requestId: 'req-closed-wc-2',
+      ref: savedRef,
+    })
+    expect(slackMessagesSent.at(-1)?.text).toBe('Decision needed: Deploy closed then reopen?')
+  })
+
+  test('removeExternalChat serializes with sweep on session lock and never dispatches deleted conversation payload to Slack', async () => {
+    const refA: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.ext-del-a',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    // Part A: Healthy session lock — removeExternalChat blocks until in-flight sweep completes,
+    // so conversation is not deleted before Slack send and no payload fires after deletion.
+    sharedConversation = {
+      sessionId: 'sess-ext-a',
+      userId: 'owner-ext',
+      teamId: 'team-1',
+      external: 'slack',
+      inputRequests: [
+        {
+          id: 'req-ext-a',
+          category: 'approval',
+          question: 'Sensitive external chat question?',
+          options: ['Allow', 'Deny'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 1,
+          slackMessages: [refA],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-ext-a',
+      sessionId: 'sess-ext-a',
+      ownerUserId: 'owner-ext',
+      teamId: 'team-1',
+      kind: 'orphan_open',
+      ref: refA,
+      delayMs: 0,
+    })
+
+    let readCount = 0
+    let reachedRead!: () => void
+    let resumeSweep!: () => void
+    const readReached = new Promise<void>((resolve) => {
+      reachedRead = resolve
+    })
+    const sweepGate = new Promise<void>((resolve) => {
+      resumeSweep = resolve
+    })
+
+    onGetConversation = async () => {
+      readCount += 1
+      if (readCount === 1) {
+        reachedRead()
+        await sweepGate
+      }
+    }
+
+    const sweepPromise = processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
+
+    await readReached
+    let removeDone = false
+    const removePromise = removeExternalChat('sess-ext-a').then(() => {
+      removeDone = true
+    })
+
+    await sleep(40)
+    expect(removeDone).toBe(false)
+    expect(sharedConversation).not.toBeNull()
+
+    resumeSweep()
+    await Promise.all([sweepPromise, removePromise])
+    expect(removeDone).toBe(true)
+    expect(sharedConversation).toBeNull()
+    expect(retryStore.size).toBe(0)
+
+    // Part B: Sweep pauses after final DB read long enough for session lease to expire;
+    // removeExternalChat steals sess:<id>, deletes conversation & job; resumed sweep sends ZERO Slack messages.
+    slackMessagesSent.length = 0
+    retryStore.clear()
+    lockStore.clear()
+    const refB: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.ext-del-b',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    sharedConversation = {
+      sessionId: 'sess-ext-b',
+      userId: 'owner-ext',
+      teamId: 'team-1',
+      external: 'slack',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-ext-b',
+          question: 'Deleted secret question B?',
+          outcome: 'withdrawn',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [refB],
+        },
+      ],
+    } as unknown as AgentConversation
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-ext-b',
+      sessionId: 'sess-ext-b',
+      ownerUserId: 'owner-ext',
+      teamId: 'team-1',
+      kind: 'orphan_closed',
+      ref: refB,
+      fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
+      delayMs: 0,
+    })
+
+    readCount = 0
+    let reachedPauseB!: () => void
+    let resumeB!: () => void
+    const pauseBReached = new Promise<void>((resolve) => {
+      reachedPauseB = resolve
+    })
+    const gateB = new Promise<void>((resolve) => {
+      resumeB = resolve
+    })
+
+    onGetConversation = async () => {
+      readCount += 1
+      if (readCount === 1) {
+        reachedPauseB()
+        await gateB
+      }
+    }
+
+    const sweepPromiseB = processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
+
+    await pauseBReached
+    // Simulate remote replica takeover of sess:sess-ext-b after GC pause + conversation/job deletion.
+    lockStore.set('sess:sess-ext-b', {
+      _id: 'sess:sess-ext-b',
+      owner: 'remote-remove-external-chat',
+      until: new Date(Date.now() + 15_000),
+    })
+    setSharedConversation(null)
+    retryStore.clear()
+
+    resumeB()
+    const settledB = await sweepPromiseB
+
+    expect(settledB).toBe(0)
+    expect(slackMessagesSent).toEqual([])
+    expect(retryStore.size).toBe(0)
+
+    // Part C: removeExternalChat runs before sweep starts -> deletes conversation & jobs;
+    // any stale in-flight job drops with zero bot lookups and zero Slack sends.
+    onGetConversation = null
+    botLookupCount = 0
+    setSharedConversation({
+      sessionId: 'sess-ext-c',
+      userId: 'owner-ext',
+      teamId: 'team-1',
+      external: 'slack',
+      inputRequests: [],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-ext-c',
+      sessionId: 'sess-ext-c',
+      ownerUserId: 'owner-ext',
+      teamId: 'team-1',
+      kind: 'orphan_open',
+      ref: { ...refB, ts: '1700.ext-del-c' },
+      delayMs: 0,
+    })
+    await removeExternalChat('sess-ext-c')
+    expect(sharedConversation).toBeNull()
+    expect(retryStore.size).toBe(0)
+    await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
+    expect(botLookupCount).toBe(0)
+    expect(slackMessagesSent).toEqual([])
   })
 })

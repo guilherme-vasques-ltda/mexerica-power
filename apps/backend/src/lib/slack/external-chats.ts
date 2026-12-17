@@ -7,6 +7,7 @@ import { logError } from '@/lib/observability'
 import { setSlackChannelExternalChat } from '@/lib/slack/agent-bot'
 import { guardExternalLink } from '@/mexerica/plugins/private-bots'
 import { eraseSessionSlackDecisionReconcileJobs } from '@/mexerica/slack-decision-retry-store'
+import { runSerializedForSession } from '@/mexerica/slack-decision-sync'
 
 import type { SlackChannelMapping } from '@/lib/slack/agent-bot'
 
@@ -105,11 +106,13 @@ export async function unwatchExternalChats(): Promise<void> {
 
 /** A disconnected channel's record goes, with the Slack messages it held. */
 export async function removeExternalChat(externalChatId: string): Promise<void> {
-  await agentMessages().deleteMany({ sessionId: externalChatId })
-  await agentConversations().deleteOne({ sessionId: externalChatId, external: 'slack' })
-  await eraseSessionSlackDecisionReconcileJobs(externalChatId).catch((error: unknown) => {
-    logError('slack.external_chat.reconcile_jobs_cleanup_failed', error, {
-      session_id: externalChatId,
+  await runSerializedForSession(externalChatId, async () => {
+    await agentMessages().deleteMany({ sessionId: externalChatId })
+    await agentConversations().deleteOne({ sessionId: externalChatId, external: 'slack' })
+    await eraseSessionSlackDecisionReconcileJobs(externalChatId).catch((error: unknown) => {
+      logError('slack.external_chat.reconcile_jobs_cleanup_failed', error, {
+        session_id: externalChatId,
+      })
     })
   })
 }

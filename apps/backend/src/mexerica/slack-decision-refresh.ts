@@ -8,6 +8,7 @@ import {
 import { buildResolvedDecisionBlocks, matchesRecordedSlackMessage } from './slack-decision-format'
 import {
   loadConversationForJob,
+  persistOrphanClosedRef,
   persistOrphanOpenRef,
   resolveOrphanClosedCopy,
 } from './slack-decision-retry-payload'
@@ -25,6 +26,7 @@ import {
 } from './slack-decision-sync'
 
 import type { DecisionCardRequest } from './slack-decision-blocks'
+import type { OrphanClosedRecord } from './slack-decision-retry-payload'
 import type { CardLockOptions, SlackCardLeaseGuard } from './slack-decision-sync'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 
@@ -47,6 +49,13 @@ type OrphanLockArgs = ReconcileOrphanArgs & {
   markObservedOpen: () => void
 }
 
+const orphanJobRef = (args: OrphanLockArgs) => ({
+  sessionId: args.sessionId,
+  ownerUserId: args.ownerUserId,
+  requestId: args.request.id,
+  ref: args.ref,
+})
+
 async function tryRefreshOpenOrphan(
   args: OrphanLockArgs & { botToken: string; freshOpen: DecisionCardRequest },
 ): Promise<'sent' | 'not_recorded' | 'retry_queued'> {
@@ -55,12 +64,7 @@ async function tryRefreshOpenOrphan(
   if (!canApplyOpenCardUpdate(args.key, revision, { liveOpenVerified: true })) {
     return 'not_recorded'
   }
-  const job = {
-    sessionId: args.sessionId,
-    ownerUserId: args.ownerUserId,
-    requestId: args.request.id,
-    ref: args.ref,
-  }
+  const job = orphanJobRef(args)
 
   if (!(await persistOrphanOpenRef(job, revision))) return 'not_recorded'
   const sent = await sendCardWithLeaseGuard({
@@ -83,34 +87,43 @@ async function tryRefreshOpenOrphan(
 }
 
 async function sendOrphanClosedCard(
-  args: OrphanLockArgs & {
-    botToken: string
-    closed: Parameters<typeof resolveOrphanClosedCopy>[1]
-  },
-): Promise<null> {
+  args: OrphanLockArgs & { botToken: string; closed: OrphanClosedRecord | undefined },
+): Promise<void> {
   const copy = resolveOrphanClosedCopy(args.request, args.closed, args.sensitive)
+  const retry = {
+    ...orphanJobRef(args),
+    teamId: args.teamId,
+    question: copy.question,
+    sensitive: copy.sensitive,
+    kind: 'orphan_closed' as const,
+    fallbackResolution: args.closed?.resolution,
+  }
+
+  if (args.closed && !matchesRecordedSlackMessage(args.closed.slackMessages, args.ref)) {
+    const ok =
+      (await args.lease.verifyLease()) &&
+      !args.lease.isLost() &&
+      (await persistOrphanClosedRef(orphanJobRef(args)).catch((error: unknown) => {
+        if (shouldRetryCardUpdateError(error)) return false
+        throw error
+      }))
+
+    if (!ok) {
+      await queueReconcileRetry(retry)
+
+      return
+    }
+  }
   const sent = await sendCardWithLeaseGuard({
     lease: args.lease,
     token: args.botToken,
     ref: args.ref,
     text: copy.fallbackText,
     blocks: buildResolvedDecisionBlocks(copy),
-    retry: {
-      requestId: args.request.id,
-      sessionId: args.sessionId,
-      ownerUserId: args.ownerUserId,
-      teamId: args.teamId,
-      question: copy.question,
-      sensitive: copy.sensitive,
-      kind: 'orphan_closed',
-      ref: args.ref,
-      fallbackResolution: args.closed?.resolution,
-    },
+    retry,
   })
 
   if (sent) noteCardProgress(args.key, { closed: true })
-
-  return null
 }
 
 async function runOrphanAttempt(
@@ -146,10 +159,9 @@ async function runOrphanAttempt(
       : undefined
 
   if (!freshOpen) {
-    return {
-      done: true,
-      ref: await sendOrphanClosedCard({ ...args, botToken: bot.botToken, closed }),
-    }
+    await sendOrphanClosedCard({ ...args, botToken: bot.botToken, closed })
+
+    return { done: true, ref: null }
   }
   args.markObservedOpen()
   const recorded = matchesRecordedSlackMessage(freshOpen.slackMessages, args.ref)
@@ -174,14 +186,7 @@ async function resolveOrphanUnderLock(
     if (step.done) return step.ref
     lastRecorded = step.recorded
   }
-  await queueReconcileRetry({
-    requestId: args.request.id,
-    sessionId: args.sessionId,
-    ownerUserId: args.ownerUserId,
-    teamId: args.teamId,
-    kind: 'orphan_open',
-    ref: args.ref,
-  })
+  await queueReconcileRetry({ ...orphanJobRef(args), teamId: args.teamId, kind: 'orphan_open' })
 
   return lastRecorded ? args.ref : null
 }
@@ -205,21 +210,19 @@ export async function reconcileOrphanedPost(
       args.lockOptions,
     )
   } catch (error) {
-    if (shouldRetryCardUpdateError(error)) {
-      await queueReconcileRetry({
-        requestId: args.request.id,
-        sessionId: args.sessionId,
-        ownerUserId: args.ownerUserId,
-        teamId: args.teamId,
-        question: sensitive ? undefined : args.request.question,
-        sensitive,
-        kind: args.allowRefreshOpen || state.observedOpen ? 'orphan_open' : 'orphan_closed',
-        ref: args.ref,
-      })
+    if (!shouldRetryCardUpdateError(error)) throw error
+    await queueReconcileRetry({
+      requestId: args.request.id,
+      sessionId: args.sessionId,
+      ownerUserId: args.ownerUserId,
+      teamId: args.teamId,
+      question: sensitive ? undefined : args.request.question,
+      sensitive,
+      kind: args.allowRefreshOpen || state.observedOpen ? 'orphan_open' : 'orphan_closed',
+      ref: args.ref,
+    })
 
-      return null
-    }
-    throw error
+    return null
   }
 }
 
@@ -233,6 +236,13 @@ export async function refreshSingleSlackDecisionCard(args: {
 }): Promise<void> {
   const key = slackCardKey(args.ref)
   const effectiveTeamId = args.ref.teamId ?? args.teamId
+  const baseRetry = {
+    requestId: args.requestId,
+    sessionId: args.sessionId,
+    ownerUserId: args.ownerUserId,
+    teamId: effectiveTeamId,
+    ref: args.ref,
+  }
 
   try {
     await runSerializedForRequestAndCard(
@@ -268,13 +278,7 @@ export async function refreshSingleSlackDecisionCard(args: {
             teamId: args.teamId,
             request: freshOpen,
           }),
-          retry: {
-            requestId: args.requestId,
-            sessionId: args.sessionId,
-            ownerUserId: fresh.userId || args.ownerUserId,
-            teamId: effectiveTeamId,
-            ref: args.ref,
-          },
+          retry: { ...baseRetry, ownerUserId: fresh.userId || args.ownerUserId },
         })
 
         if (sent) noteCardProgress(key, { closed: false, revision })
@@ -282,17 +286,7 @@ export async function refreshSingleSlackDecisionCard(args: {
       args.lockOptions,
     )
   } catch (error) {
-    if (shouldRetryCardUpdateError(error)) {
-      await queueReconcileRetry({
-        requestId: args.requestId,
-        sessionId: args.sessionId,
-        ownerUserId: args.ownerUserId,
-        teamId: effectiveTeamId,
-        ref: args.ref,
-      })
-
-      return
-    }
-    throw error
+    if (!shouldRetryCardUpdateError(error)) throw error
+    await queueReconcileRetry(baseRetry)
   }
 }

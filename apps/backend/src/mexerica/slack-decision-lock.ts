@@ -4,27 +4,20 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
-import { isTransientTransactionError } from './slack-decision-errors'
+import {
+  isTransientMongoError,
+  isTransientTransactionError,
+  toReconcileDbError,
+} from './slack-decision-errors'
 
 import type { ClientSession } from 'mongodb'
 
-type SlackDecisionCardLockDoc = {
-  _id: string
-  owner: string
-  until: Date
-}
-
+type Doc = Record<string, unknown>
+type LockDoc = { _id: string; owner: string; until: Date }
 type LockCollection = {
-  updateOne: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
-    options?: Record<string, unknown>,
-  ) => Promise<unknown>
-  deleteOne: (filter: Record<string, unknown>) => Promise<unknown>
-  createIndex?: (
-    keys: Record<string, 1 | -1>,
-    options?: { expireAfterSeconds?: number },
-  ) => Promise<unknown>
+  updateOne: (filter: Doc, update: Doc, options?: Doc) => Promise<unknown>
+  deleteOne: (filter: Doc) => Promise<unknown>
+  createIndex?: (k: Record<string, 1 | -1>, o?: { expireAfterSeconds?: number }) => Promise<unknown>
 }
 
 export type SlackCardLeaseGuard = {
@@ -42,8 +35,7 @@ const LOCK_WAIT_BUDGET_MS = 20_000
 const LOCK_INITIAL_BACKOFF_MS = 25
 const LOCK_MAX_BACKOFF_MS = 200
 
-const cardLocks = () =>
-  db().collection<SlackDecisionCardLockDoc>('mexerica_slack_decision_card_locks')
+const cardLocks = () => db().collection<LockDoc>('mexerica_slack_decision_card_locks')
 
 const isDuplicateKeyError = (error: unknown): boolean =>
   typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
@@ -83,7 +75,9 @@ function ensureLockIndex(col: LockCollection, canIndex: boolean): Promise<unknow
   if (!pending) {
     pending = col.createIndex({ until: 1 }, { expireAfterSeconds: 0 }).catch((error: unknown) => {
       indexedDbs.delete(cacheKey)
-      throw error
+      throw isTransientMongoError(error)
+        ? toReconcileDbError('Transient DB error indexing Slack decision card locks', error)
+        : error
     })
     indexedDbs.set(cacheKey, pending)
   }
@@ -117,6 +111,9 @@ async function acquireCardLock(
 
       return until
     } catch (error) {
+      if (isTransientMongoError(error)) {
+        throw toReconcileDbError(`Transient DB error acquiring Slack card lock (${key})`, error)
+      }
       if (!isDuplicateKeyError(error)) throw error
       const remaining = deadline - Date.now()
 
