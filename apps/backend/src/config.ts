@@ -30,6 +30,9 @@ import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
+import { mexericaPersonalTasksConfig } from './config/mexerica-personal-tasks'
+import { mexericaPersonalNotesConfig } from './config/mexerica-personal-notes'
+import { mexericaPersonalPeopleConfig } from './config/mexerica-personal-people'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
 import { mexericaSharedTasksConfig } from './config/mexerica-shared-tasks'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
@@ -71,11 +74,15 @@ export const config = {
   mexericaSkyberga: mexericaSkybergaConfig(),
   mexericaComputerUse: mexericaComputerUseConfig(),
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
+  mexericaAgentCorePrompt: bool('MEXERICA_AGENT_CORE_PROMPT', true),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),
   mexericaGestao: mexericaGestaoConfig(),
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
+  mexericaPersonalTasks: mexericaPersonalTasksConfig(),
+  mexericaPersonalNotes: mexericaPersonalNotesConfig(),
+  mexericaPersonalPeople: mexericaPersonalPeopleConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),
   mexericaPrivateRooms: mexericaPrivateRoomsConfig(),
   mexericaSharedTasks: mexericaSharedTasksConfig(),

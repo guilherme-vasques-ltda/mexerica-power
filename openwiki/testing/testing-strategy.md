@@ -17,6 +17,12 @@ sources:
     resource: repo://apps/backend/fixtures/mexerica/mcp-login/app-child.mjs
   - id: openwiki-source-57f3ee22799f8aea0824da7b
     resource: repo://apps/backend/fixtures/mexerica/mcp-login/consent.ts
+  - id: openwiki-source-4a2bfda8786cb5a368da17b0
+    resource: repo://apps/backend/scripts/agent-eval/README.md
+  - id: openwiki-source-f556f0439cf71c56a1dda765
+    resource: repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts
+  - id: openwiki-source-b80f48ef88bc89e543b5fe9d
+    resource: repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts
   - id: openwiki-source-e8928fa660596691f86f1ec4
     resource: repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts
   - id: openwiki-source-c17568425f77cb1ecee29ff2
@@ -91,6 +97,14 @@ Repository tooling has its own Node tests (`bun run test` at the root).
 | End to end              | scenario harness                     | `scripts/e2e/`                                                                               |
 
 ## Backend
+
+From `apps/backend`, run `bun test src/mexerica/agent-prompt/scenarios.test.ts`
+to check [Bot base prompt](../backend/conversations-and-turns.md#bot-base-prompt)
+assembly for ordinary chats, Bots, delegated tasks and Bots in channels.
+The suite uses an in-memory database, checks the core switch in both states
+and enforces a size budget for ordinary chats. It verifies that the expected
+instructions are present, not that a model follows them. See the
+[scenario guide](../../apps/backend/scripts/agent-eval/README.md).
 
 `src/mexerica/mcp-assist/app-proof.test.ts` starts a separate app fixture
 process to exercise [device-assisted MCP](../backend/mcp-server.md#device-assisted-access).

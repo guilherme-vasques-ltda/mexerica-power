@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:286beedaba85f872b0ecd64f9e138af507b43a010a3ebbcb0660bf77dc86d714",
+  "pageVersion": "sha256:9ba31de91195925ac2b4900172aabcc1f224e212fb605b882193fd5168ee6989",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -290,7 +290,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts",
-          "version": "repo-file-v1:sha256:e28e4348b8bb8a352841d6cf1e02c4b3b07a9d106fc11b75b22a588aac293056"
+          "version": "repo-file-v1:sha256:8dbe6c40e491d37b073253b71ca95cbd4ca310e698b9d2b253dcf657b7f9db07"
         }
       ]
     },
@@ -611,6 +611,24 @@
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post-new-conversation.test.ts",
           "version": "repo-file-v1:sha256:a7861acc789e86de90f566924c026f0c70d813b8639581f9eb23b08df539c6f4"
+        }
+      ]
+    },
+    {
+      "id": "claim_f204dbb6bfa11c19d40b593adb4d1804",
+      "statement": "Bot prompt assembly falls back to the original localized template if expected anchors are missing.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.ts",
+          "version": "repo-file-v1:sha256:9627b231e8a5281f72d9526b874cdd6ebfd5ad4e3357654f229e0e9a5896c9a0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.test.ts",
+          "version": "repo-file-v1:sha256:2d184370f4dba1a81b9ef4685f7fa87118897f249f9e0f365a835c58bd4e237f"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts",
+          "version": "repo-file-v1:sha256:13cc0105fa20de7ee3393e16e1cf06898efca29a5840c5e8ba0a0d716f28d9c2"
         }
       ]
     }
