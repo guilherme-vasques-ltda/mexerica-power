@@ -469,6 +469,8 @@ details.personal-task-group + .personal-task-group,
   }
   .personal-task-dialog.personal-task-detail {
     position: absolute;
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
     inset: 0.75rem 0.75rem 0.75rem auto;
     inline-size: min(26rem, calc(100% - 1.5rem));
     z-index: 2;
