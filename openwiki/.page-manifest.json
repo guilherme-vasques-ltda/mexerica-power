@@ -10,8 +10,8 @@
       "pageVersion": "sha256:6f21d1feb327b229a9ffb9124e122a10cb2e36f5102e15c2c9d6e12336b0eeba"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
-      "gitHead": "88c2d9cd541548470daf00a24f9f20550db4ab73",
-      "pageVersion": "sha256:008eb13d96eeab2d6cf65e42ab80f8cda200ceb19a1f839ed32bea8002ae5410"
+      "gitHead": "da99fe32c707ea0c9f130d28f0fa4f9f070d04e5",
+      "pageVersion": "sha256:47f1e5489d97991d4051e14cce4b12a1ffc29745f0990ec0edf4e3fc4d174ab7"
     },
     "/openwiki/backend/auth-and-identity.md": {
       "pageVersion": "sha256:196bfba363b81d93e180f8789d247c3992cd12a2a9ae6473691ce0b886bfcbbf",
@@ -26,8 +26,8 @@
       "pageVersion": "sha256:642b0828718953f7161da9c89db9d00f9c7cdec3a0368e1726e7b9ebdf4d4977"
     },
     "/openwiki/backend/conversations-and-turns.md": {
-      "gitHead": "a6a68219c9ed389a54dcf3a68abdf7519d0b4b2d",
-      "pageVersion": "sha256:ad37288ef6adacab18c6660686acdfe795dba1f490acac65acb94c013dcee698"
+      "pageVersion": "sha256:ad37288ef6adacab18c6660686acdfe795dba1f490acac65acb94c013dcee698",
+      "gitHead": "da99fe32c707ea0c9f130d28f0fa4f9f070d04e5"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
       "gitHead": "88c2d9cd541548470daf00a24f9f20550db4ab73",
