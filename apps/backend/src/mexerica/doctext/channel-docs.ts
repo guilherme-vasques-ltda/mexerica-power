@@ -79,7 +79,7 @@ export async function resolveChannelDocuments(
       const firstText = record.segments[0]?.text
       const preview =
         firstText && (record.status === 'ok' || record.status === 'partial')
-          ? neutralizeDocText(firstText).slice(0, 600)
+          ? neutralizeDocText(firstText.slice(0, 1200)).slice(0, 600)
           : undefined
 
       out.push({

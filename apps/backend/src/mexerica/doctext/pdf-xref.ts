@@ -8,7 +8,7 @@ import {
   readPdfWord,
   skipPdfWs,
 } from './pdf-objects'
-import { decodePdfStreamBytes } from './pdf-streams'
+import { decodePdfStreamBytes, readUintBe } from './pdf-streams'
 import { DEFAULT_DOC_LIMITS, DocExtractError, checkDeadline } from './types'
 
 import type { PdfDict, PdfStream, PdfVal } from './pdf-objects'
@@ -51,14 +51,6 @@ function streamMetaFromDict(
   }
 }
 
-function readUintBe(bytes: Uint8Array, offset: number, width: number): number {
-  let val = 0
-
-  for (let i = 0; i < width; i++) val = val * 256 + bytes[offset + i]!
-
-  return val
-}
-
 type XrefEntry = { type: 1; offset: number } | { type: 2; stm: number; idx: number }
 
 export function openPdfDocument(
@@ -72,6 +64,15 @@ export function openPdfDocument(
   const pdfStart = Math.max(0, buf.subarray(0, 1024).indexOf('%PDF-'))
   const bytes = pdfStart > 0 ? buf.subarray(pdfStart) : buf
   const xrefEntries = new Map<number, XrefEntry>()
+  const maxXrefEntries = Math.min(250_000, Math.max(4096, bytes.length))
+  const addXrefEntry = (objNum: number, entry: XrefEntry) => {
+    if (xrefEntries.has(objNum)) return
+    if (entry.type === 1 && (entry.offset < 0 || entry.offset >= bytes.length)) return
+    if (xrefEntries.size >= maxXrefEntries) {
+      throw new DocExtractError('error', 'PDF xref entry limit exceeded')
+    }
+    xrefEntries.set(objNum, entry)
+  }
   const objCache = new Map<number, PdfVal>()
   const objStmLoaded = new Set<number>()
   const streamCache = new WeakMap<PdfStream, Uint8Array>()
@@ -209,9 +210,7 @@ export function openPdfDocument(
           if ((k & 0xff) === 0) checkDeadline(deadlineAt)
           const off = Number(bytes.subarray(cur, cur + 10).toString('latin1'))
 
-          if (bytes[cur + 17] === 0x6e && !xrefEntries.has(startNum + k)) {
-            xrefEntries.set(startNum + k, { type: 1, offset: off })
-          }
+          if (bytes[cur + 17] === 0x6e) addXrefEntry(startNum + k, { type: 1, offset: off })
           cur += 20
         }
         if (rawCount > count) break
@@ -231,9 +230,16 @@ export function openPdfDocument(
     const dict = stmRes.val.dict
 
     if (!primaryTrailer) primaryTrailer = dict
-    const wArr = (dict.get('W') as PdfVal[] | undefined)?.map((x) => Number(x)) ?? []
+    const rawW = dict.get('W')
 
-    if (wArr.length !== 3) throw new DocExtractError('error', 'Invalid PDF XRef /W array')
+    if (!Array.isArray(rawW) || rawW.length !== 3) {
+      throw new DocExtractError('error', 'Invalid PDF XRef /W array')
+    }
+    const wArr = rawW.map((x) => (typeof x === 'number' ? x : Number.NaN))
+
+    if (wArr.some((w) => !Number.isInteger(w) || w < 0 || w > 8)) {
+      throw new DocExtractError('error', 'Invalid PDF XRef /W widths')
+    }
     const [w0, w1, w2] = [wArr[0]!, wArr[1]!, wArr[2]!]
     const stride = w0 + w1 + w2
 
@@ -249,7 +255,9 @@ export function openPdfDocument(
     let cursor = 0
 
     for (const [startObj, rawCount] of ranges) {
-      const count = Number.isSafeInteger(rawCount) && rawCount > 0 ? rawCount : 0
+      if (cursor + stride > decoded.length) break
+      const maxRows = Math.floor((decoded.length - cursor) / stride)
+      const count = Number.isSafeInteger(rawCount) && rawCount > 0 ? Math.min(rawCount, maxRows) : 0
 
       for (let k = 0; k < count && cursor + stride <= decoded.length; k++) {
         if ((k & 0xff) === 0) checkDeadline(deadlineAt)
@@ -258,10 +266,8 @@ export function openPdfDocument(
         const f2 = readUintBe(decoded, cursor + w0 + w1, w2)
         const objNum = startObj + k
 
-        if (!xrefEntries.has(objNum)) {
-          if (type === 1) xrefEntries.set(objNum, { type: 1, offset: f1 })
-          else if (type === 2) xrefEntries.set(objNum, { type: 2, stm: f1, idx: f2 })
-        }
+        if (type === 1) addXrefEntry(objNum, { type: 1, offset: f1 })
+        else if (type === 2) addXrefEntry(objNum, { type: 2, stm: f1, idx: f2 })
         cursor += stride
       }
     }

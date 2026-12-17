@@ -218,6 +218,14 @@ function inflateBounded(data: Uint8Array, maxBytes: number): Uint8Array {
   }
 }
 
+export function readUintBe(bytes: Uint8Array, offset: number, width: number): number {
+  let val = 0
+
+  for (let i = 0; i < width; i++) val = val * 256 + bytes[offset + i]!
+
+  return val
+}
+
 export function decodePdfStreamBytes(
   raw: Uint8Array,
   meta: PdfStreamLike,

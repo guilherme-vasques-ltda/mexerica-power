@@ -4,6 +4,7 @@ import { deflateSync } from 'node:zlib'
 
 import { extractDocumentText, extractDocumentTextSafe } from './extract'
 import { extractPdf } from './pdf'
+import { tokenizePdfContent } from './pdf-lexer'
 import { DEFAULT_DOC_LIMITS } from './types'
 
 function buildClassicPdf(
@@ -368,5 +369,38 @@ endcmap`,
 
     expect(expiredRes?.status).toBe('error')
     expect(expiredRes?.note).toContain('timed out')
+  })
+
+  test('rejects fractional /W widths, huge /Type /XRef streams, and excessive content tokens cleanly', () => {
+    const buildXrefStreamPdf = (wField: string, size: number, decodedRows: Uint8Array) => {
+      const compressed = deflateSync(decodedRows)
+      const head = '%PDF-1.4\n'
+      const xrefOffset = head.length
+      const stm = Buffer.concat([
+        Buffer.from(
+          `1 0 obj\n<< /Type /XRef /Size ${String(size)} /W ${wField} /Root 2 0 R /Filter /FlateDecode /Length ${String(compressed.length)} >>\nstream\n`,
+          'latin1',
+        ),
+        compressed,
+        Buffer.from(`\nendstream\nendobj\nstartxref\n${String(xrefOffset)}\n%%EOF\n`, 'latin1'),
+      ])
+
+      return Buffer.concat([Buffer.from(head, 'latin1'), stm])
+    }
+
+    const fractionalPdf = buildXrefStreamPdf('[0 0.001 0]', 10, Buffer.alloc(16, 1))
+
+    expect(() => extractPdf(fractionalPdf)).toThrow('Invalid PDF XRef /W widths')
+
+    // 50 KB zero-filled /W [0 1 0] xref stream exceeds maxXrefEntries (~50 KB -> cap) without OOM
+    const hugeXrefPdf = buildXrefStreamPdf('[0 1 0]', 20_971_520, Buffer.alloc(50_000, 1))
+    const t0 = Date.now()
+
+    expect(() => extractPdf(hugeXrefPdf)).toThrow('xref entry limit exceeded')
+    expect(Date.now() - t0).toBeLessThan(1000)
+
+    const tokenBomb = Buffer.from('1 '.repeat(100), 'latin1')
+
+    expect(() => tokenizePdfContent(tokenBomb, undefined, 50)).toThrow('token limit exceeded')
   })
 })

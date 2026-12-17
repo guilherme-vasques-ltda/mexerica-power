@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { checkDeadline } from './types'
+import { DocExtractError, checkDeadline } from './types'
+
+export const PDF_MAX_CONTENT_TOKENS = 2_000_000
 
 export type ContentToken =
   | { type: 'op'; value: string }
@@ -93,8 +95,19 @@ function readHexString(bytes: Uint8Array, start: number): { value: Uint8Array; n
   return { value: out, next: i }
 }
 
-export function tokenizePdfContent(bytes: Uint8Array, deadlineAt?: number): ContentToken[] {
+export function tokenizePdfContent(
+  bytes: Uint8Array,
+  deadlineAt?: number,
+  maxTokens = PDF_MAX_CONTENT_TOKENS,
+): ContentToken[] {
   const stack: ContentToken[][] = [[]]
+  let tokenCount = 0
+  const push = (tok: ContentToken) => {
+    if (++tokenCount > maxTokens) {
+      throw new DocExtractError('error', 'PDF content stream token limit exceeded')
+    }
+    stack[stack.length - 1]!.push(tok)
+  }
   let i = 0
   let steps = 0
 
@@ -113,7 +126,7 @@ export function tokenizePdfContent(bytes: Uint8Array, deadlineAt?: number): Cont
     if (b === 0x28) {
       const lit = readLiteralString(bytes, i)
 
-      stack[stack.length - 1]!.push({ type: 'bytes', value: lit.value })
+      push({ type: 'bytes', value: lit.value })
       i = lit.next
       continue
     }
@@ -124,7 +137,7 @@ export function tokenizePdfContent(bytes: Uint8Array, deadlineAt?: number): Cont
       }
       const hex = readHexString(bytes, i)
 
-      stack[stack.length - 1]!.push({ type: 'bytes', value: hex.value })
+      push({ type: 'bytes', value: hex.value })
       i = hex.next
       continue
     }
@@ -138,11 +151,7 @@ export function tokenizePdfContent(bytes: Uint8Array, deadlineAt?: number): Cont
       continue
     }
     if (b === 0x5d) {
-      if (stack.length > 1) {
-        const arr = stack.pop()!
-
-        stack[stack.length - 1]!.push({ type: 'array', value: arr })
-      }
+      if (stack.length > 1) push({ type: 'array', value: stack.pop()! })
       i++
       continue
     }
@@ -151,7 +160,7 @@ export function tokenizePdfContent(bytes: Uint8Array, deadlineAt?: number): Cont
       const start = i
 
       while (i < bytes.length && !isPdfWhitespace(bytes[i]!) && !isPdfDelimiter(bytes[i]!)) i++
-      stack[stack.length - 1]!.push({
+      push({
         type: 'name',
         value: Buffer.from(bytes.subarray(start, i)).toString('latin1'),
       })
@@ -172,9 +181,9 @@ export function tokenizePdfContent(bytes: Uint8Array, deadlineAt?: number): Cont
       (/^[+-]?\d+(?:\.\d+)?$/u.test(word) || /^[+-]?\.\d+$/u.test(word)) &&
       Number.isFinite(num)
     ) {
-      stack[stack.length - 1]!.push({ type: 'num', value: num })
+      push({ type: 'num', value: num })
     } else {
-      stack[stack.length - 1]!.push({ type: 'op', value: word })
+      push({ type: 'op', value: word })
     }
   }
 

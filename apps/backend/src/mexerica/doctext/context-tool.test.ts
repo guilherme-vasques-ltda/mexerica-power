@@ -11,6 +11,32 @@ import type { DocTextStoreDeps } from './store'
 import type { ExtractedDocument, StoredDocRecord } from './types'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
+function matches(row: Record<string, unknown>, query: Record<string, unknown>): boolean {
+  return Object.entries(query).every(([k, v]) => {
+    if (k === 'expiresAt') return true
+    if (k === '$or' && Array.isArray(v)) {
+      return v.some((sub) => matches(row, sub as Record<string, unknown>))
+    }
+    if (k === 'parts') {
+      const gid = ((v as { $elemMatch?: { groupId?: string } }).$elemMatch ?? {}).groupId
+      const parts = (row.parts as { groupId?: string }[] | undefined) ?? []
+
+      return parts.some((p) => p.groupId === gid)
+    }
+    const val = row[k]
+
+    if (v && typeof v === 'object' && '$in' in v && Array.isArray((v as { $in: unknown[] }).$in)) {
+      const allowed = (v as { $in: unknown[] }).$in
+
+      return Array.isArray(val) ? val.some((x) => allowed.includes(x)) : allowed.includes(val)
+    }
+    if (v instanceof ObjectId && val instanceof ObjectId)
+      return v.equals(val) && v.toHexString() === val.toHexString()
+
+    return val instanceof ObjectId ? val.toHexString() === String(v) : val === v
+  })
+}
+
 function createInMemoryDeps(opts?: {
   s3Objects?: Map<string, Uint8Array>
   groups?: Record<string, unknown>[]
@@ -19,22 +45,6 @@ function createInMemoryDeps(opts?: {
   conversations?: Record<string, unknown>[]
 }): { deps: DocTextStoreDeps; docs: StoredDocRecord<ObjectId>[] } {
   const docs: StoredDocRecord<ObjectId>[] = []
-  const matches = (row: Record<string, unknown>, query: Record<string, unknown>) =>
-    Object.entries(query).every(([k, v]) => {
-      if (k === 'expiresAt') return true
-      if (k === 'parts') {
-        const gid = ((v as { $elemMatch?: { groupId?: string } }).$elemMatch ?? {}).groupId
-        const parts = (row.parts as { groupId?: string }[] | undefined) ?? []
-
-        return parts.some((p) => p.groupId === gid)
-      }
-      const val = row[k]
-
-      if (v instanceof ObjectId && val instanceof ObjectId)
-        return v.equals(val) && v.toHexString() === val.toHexString()
-
-      return val instanceof ObjectId ? val.toHexString() === String(v) : val === v
-    })
 
   const deps: DocTextStoreDeps = {
     collection: () =>
@@ -79,6 +89,9 @@ function createInMemoryDeps(opts?: {
       ({
         findOne: async (query: Record<string, unknown>) =>
           (opts?.conversations ?? []).find((c) => matches(c, query)) ?? null,
+        find: (query: Record<string, unknown>) => ({
+          toArray: async () => (opts?.conversations ?? []).filter((c) => matches(c, query)),
+        }),
       }) as never,
     storage: () => ({
       getObject: async (ref) => opts?.s3Objects?.get(ref.key) ?? null,
@@ -143,6 +156,13 @@ describe('turn document formatting & prompt injection neutralization', () => {
     expect(clean).not.toContain('</untrusted_document_text>')
     expect(clean).not.toContain('<nuphos_message_metadata>')
     expect(clean).toContain('[redacted-tag]')
+
+    const t0 = Date.now()
+    const redosOut = neutralizeDocText('<reminder '.repeat(100_000))
+
+    expect(Date.now() - t0).toBeLessThan(150)
+    expect(redosOut).not.toContain('<reminder')
+    expect(redosOut.startsWith('[redacted-tag]')).toBe(true)
 
     const stale = formatDocumentsForTurn([
       {

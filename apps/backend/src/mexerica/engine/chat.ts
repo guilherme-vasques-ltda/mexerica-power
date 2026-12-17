@@ -127,6 +127,7 @@ export function engineChat(
                   teamId: ctx.teamId,
                   sessionId: ctx.sessionId,
                   groupId,
+                  channel,
                 }).catch(() => []),
               ),
             )

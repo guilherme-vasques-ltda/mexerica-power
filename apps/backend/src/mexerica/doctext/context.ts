@@ -10,11 +10,45 @@ export const FRESH_USER_TURNS = 3
 export const MAX_TOC_SEGMENTS = 40
 export const READ_MAX_CHARS = 10_000
 
-const FORGED_ENVELOPE_TAG_RE =
-  /<\/?(?:untrusted_document_text|nuphos_message_metadata|mexerica_message_metadata|unattested[-_]message|replied-message|reminder|channel-message|channel-setup)\b[^>]*>/giu
+const FORGED_TAG_HEAD_RE =
+  /<\/?(?:untrusted_document_text|nuphos_message_metadata|mexerica_message_metadata|unattested[-_]message|replied-message|reminder|channel-message|channel-setup)\b/giu
+
+const MAX_TAG_ATTR_SCAN = 256
 
 export function neutralizeDocText(input: string): string {
-  return normalizeExtractedText(input).replace(FORGED_ENVELOPE_TAG_RE, '[redacted-tag]')
+  const clean = normalizeExtractedText(input)
+
+  FORGED_TAG_HEAD_RE.lastIndex = 0
+  let first = FORGED_TAG_HEAD_RE.exec(clean)
+
+  if (!first) return clean
+  const chunks: string[] = []
+  let copiedUpTo = 0
+
+  while (first) {
+    const start = first.index
+
+    if (start > copiedUpTo) chunks.push(clean.slice(copiedUpTo, start))
+    let end = start + first[0].length
+    const limit = Math.min(clean.length, end + MAX_TAG_ATTR_SCAN)
+
+    for (let k = end; k < limit; k++) {
+      const ch = clean.charCodeAt(k)
+
+      if (ch === 0x3c) break
+      if (ch === 0x3e) {
+        end = k + 1
+        break
+      }
+    }
+    chunks.push('[redacted-tag]')
+    copiedUpTo = end
+    FORGED_TAG_HEAD_RE.lastIndex = end
+    first = FORGED_TAG_HEAD_RE.exec(clean)
+  }
+  if (copiedUpTo < clean.length) chunks.push(clean.slice(copiedUpTo))
+
+  return chunks.join('')
 }
 
 function sanitizeAttr(value: string): string {
@@ -55,7 +89,7 @@ function wrapUntrusted(
 
 function snippet48(text: string): string {
   const firstLine =
-    neutralizeDocText(text)
+    neutralizeDocText(text.slice(0, 512))
       .split('\n')
       .map((line) => line.trim())
       .find(Boolean) ?? ''

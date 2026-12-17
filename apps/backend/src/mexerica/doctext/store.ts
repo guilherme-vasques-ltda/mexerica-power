@@ -143,7 +143,9 @@ export async function readDocumentPage(
 
   for (let i = startIdx; i < record.segments.length; i++) {
     const seg = record.segments[i]!
-    const block = `[${seg.label}]\n${neutralizeDocText(seg.text)}`
+    const remainingBudget = Math.max(0, READ_MAX_CHARS - chars)
+    const boundedRaw = seg.text.slice(0, remainingBudget + 1024)
+    const block = `[${seg.label}]\n${neutralizeDocText(boundedRaw)}`
 
     if (parts.length > 0 && chars + block.length + 2 > READ_MAX_CHARS) break
     if (parts.length === 0 && block.length > READ_MAX_CHARS) {

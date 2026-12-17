@@ -146,9 +146,39 @@ export async function isGroupAuthorizedForScope(
   }
   if (!scope.sessionId) return false
 
+  let candidateChannelIds: readonly string[] | undefined = scope.channelIds?.length
+    ? scope.channelIds
+    : undefined
+
+  if (!candidateChannelIds) {
+    const selfDoc = await deps
+      .conversations()
+      .findOne(
+        { sessionId: scope.sessionId, teamId: scope.teamId },
+        { projection: { parentSessionId: 1 } },
+      )
+    const memberIds = selfDoc?.parentSessionId
+      ? [scope.sessionId, selfDoc.parentSessionId]
+      : [scope.sessionId]
+    const teamChannels = await deps
+      .conversations()
+      .find(
+        {
+          teamId: scope.teamId,
+          kind: 'channel',
+          $or: [{ agentSessionIds: { $in: memberIds } }, { guestAgentIds: scope.sessionId }],
+        },
+        { projection: { sessionId: 1 } },
+      )
+      .toArray()
+
+    if (teamChannels.length === 0) return false
+    candidateChannelIds = teamChannels.map((c) => c.sessionId)
+  }
+
   const msg = await deps.messages().findOne(
     {
-      ...(scope.channelIds?.length ? { sessionId: { $in: [...scope.channelIds] } } : {}),
+      sessionId: { $in: [...candidateChannelIds] },
       parts: { $elemMatch: { type: { $in: ['transfer-upload', 'transfer-download'] }, groupId } },
     },
     { projection: { sessionId: 1 } },

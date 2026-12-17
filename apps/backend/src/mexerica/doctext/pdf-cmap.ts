@@ -18,8 +18,32 @@ function decodeUtf16BeHex(hex: string): string {
   if (units.length === 0 && padded.length >= 2) {
     return String.fromCodePoint(Number.parseInt(padded.slice(0, 2), 16))
   }
+  let out = ''
 
-  return String.fromCharCode(...units)
+  for (let i = 0; i < units.length; i += 4096) {
+    out += String.fromCharCode(...units.slice(i, i + 4096))
+  }
+
+  return out
+}
+
+function extractCMapBlocks(text: string, startTag: string, endTag: string): string[] {
+  const blocks: string[] = []
+  let pos = 0
+
+  while (pos < text.length) {
+    const start = text.indexOf(startTag, pos)
+
+    if (start < 0) break
+    const bodyStart = start + startTag.length
+    const end = text.indexOf(endTag, bodyStart)
+
+    if (end < 0) break
+    blocks.push(text.slice(bodyStart, end))
+    pos = end + endTag.length
+  }
+
+  return blocks
 }
 
 type ToUnicodeMap = {
@@ -28,24 +52,25 @@ type ToUnicodeMap = {
 }
 
 export function parseToUnicodeCMap(bytes: Uint8Array): ToUnicodeMap {
-  const text = Buffer.from(bytes).toString('latin1')
+  const buf = Buffer.isBuffer(bytes)
+    ? bytes
+    : Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const text = buf.toString('latin1')
   const map = new Map<number, string>()
   let codeBytes: 1 | 2 = 1
 
-  for (const cs of text.matchAll(/begincodespacerange([\s\S]*?)endcodespacerange/gu)) {
-    for (const hex of cs[1]!.matchAll(/<([0-9A-Fa-f]+)>/gu)) {
+  for (const cs of extractCMapBlocks(text, 'begincodespacerange', 'endcodespacerange')) {
+    for (const hex of cs.matchAll(/<([0-9A-Fa-f]+)>/gu)) {
       if (hex[1]!.length >= 4) codeBytes = 2
     }
   }
-  for (const block of text.matchAll(/beginbfchar([\s\S]*?)endbfchar/gu)) {
-    for (const line of block[1]!.matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/gu)) {
+  for (const body of extractCMapBlocks(text, 'beginbfchar', 'endbfchar')) {
+    for (const line of body.matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/gu)) {
       if (line[1]!.length >= 4) codeBytes = 2
       map.set(Number.parseInt(line[1]!, 16), decodeUtf16BeHex(line[2]!))
     }
   }
-  for (const block of text.matchAll(/beginbfrange([\s\S]*?)endbfrange/gu)) {
-    const body = block[1]!
-
+  for (const body of extractCMapBlocks(text, 'beginbfrange', 'endbfrange')) {
     for (const m of body.matchAll(/<([0-9A-Fa-f]+)>\s{0,8}<([0-9A-Fa-f]+)>\s{0,8}\[([^\]]+)\]/gu)) {
       if (m[1]!.length >= 4) codeBytes = 2
       const start = Number.parseInt(m[1]!, 16)
