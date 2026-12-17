@@ -11,6 +11,7 @@ import { homePreloadApi } from './home-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
 import { sealedPreloadApi } from './sealed-preload'
+import { personalAreasPreloadApi } from './personal-areas-preload'
 import { sharedTasksPreloadApi } from './shared-tasks-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
@@ -210,6 +211,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...projectsPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
+    ...personalAreasPreloadApi,
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),

@@ -122,6 +122,8 @@ const CASES: { name: string; nav: NavigationSnapshot }[] = [
     name: 'personal tasks',
     nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.personalTasks'),
   },
+  { name: 'people', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.personalPeople') },
+  { name: 'notes', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.personalNotes') },
   { name: 'members', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.members') },
   { name: 'architecture', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.architecture') },
   {
@@ -712,6 +714,20 @@ test('personal tasks has its own address and never resolves as Tasks or Agenda',
   assert.equal(pageLocationForNavigation(nav).href, path)
   assert.equal(navigationFromAppPath(path)?.active, 'team.personalTasks')
   assert.equal(navigationFromAppPath(`${path}/item`), null)
+})
+
+test('People and Notes have their own addresses and nothing below them', () => {
+  for (const [segment, active] of [
+    ['people', 'team.personalPeople'],
+    ['notes', 'team.personalNotes'],
+  ] as const) {
+    const path = `/teams/${T}/${segment}`
+    const nav = emptyNavigation({ kind: 'team', teamId: T }, active)
+
+    assert.equal(pageLocationForNavigation(nav).href, path)
+    assert.equal(navigationFromAppPath(path)?.active, active)
+    assert.equal(navigationFromAppPath(`${path}/someone`), null)
+  }
 })
 
 test('route table round-trips: produce → parse → produce is a fixed point', () => {

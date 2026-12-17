@@ -1,4 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { notesScope } from './personal-notes/client'
+import { PERSONAL_NOTES_PAGE } from './personal-notes/contract'
+import { PersonalNotesPage } from './personal-notes/PersonalNotesPage'
+import { peopleScope } from './personal-people/client'
+import { PERSONAL_PEOPLE_PAGE } from './personal-people/contract'
+import { PersonalPeoplePage } from './personal-people/PersonalPeoplePage'
 import { PluginsPage } from './plugins/PluginsPage'
 import { PERSONAL_TASKS_PAGE } from './personal-tasks/contract'
 import { ProjectsPage } from './projects-area/ProjectsPage'
@@ -23,6 +29,10 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         onSelect={(key) => ctx.onSelectActive(key)}
       />
     )
+  if (active === PERSONAL_PEOPLE_PAGE)
+    return <PersonalPeoplePage scope={peopleScope(scope.teamId, currentUserId)} />
+  if (active === PERSONAL_NOTES_PAGE)
+    return <PersonalNotesPage scope={notesScope(scope.teamId, currentUserId)} />
   if (active === 'team.plugins')
     return <PluginsPage key={`${scope.teamId}:${currentUserId}`} teamId={scope.teamId} />
   if (active === 'team.projects')

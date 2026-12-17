@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { CalendarDays, HardDrive, ListChecks, Plug, Puzzle } from 'lucide-react'
+import { CalendarDays, HardDrive, ListChecks, NotebookPen, Plug, Puzzle, Users } from 'lucide-react'
 
 import { SidebarUserEntry } from '../../components/sidebar/header'
 import { SidebarInvitations } from '../../components/sidebar/parts'
@@ -48,6 +48,8 @@ export type AppRailProps = SettingsMenuProps &
     calendar?: { active: boolean; onOpen: () => void }
     sharedTasks?: { active: boolean; onOpen: () => void }
     personalTasks?: { active: boolean; onOpen: () => void }
+    people?: { active: boolean; onOpen: () => void }
+    notes?: { active: boolean; onOpen: () => void }
     plugins?: { active: boolean; onOpen: () => void }
     /** The Connectors dialog: whether it is open, and opening it. Left out with no team. */
     connectors?: { open: boolean; onOpen: () => void }
@@ -66,6 +68,8 @@ export function AppRail({
   calendar,
   sharedTasks,
   personalTasks,
+  people,
+  notes,
   drive,
   connectors,
   plugins,
@@ -104,6 +108,8 @@ export function AppRail({
             calendar?.active ||
             sharedTasks?.active ||
             personalTasks?.active ||
+            people?.active ||
+            notes?.active ||
             plugins?.active ||
             drive?.active ||
             stats?.active === BERGA_TOWER_PAGE
@@ -128,6 +134,22 @@ export function AppRail({
           icon={<ListChecks strokeWidth={1.8} aria-hidden />}
           aria-pressed={Boolean(personalTasks?.active || sharedTasks?.active)}
           onClick={tasksEntry.onOpen}
+        />
+      )}
+      {people && (
+        <RailButton
+          label={t('People')}
+          icon={<Users strokeWidth={1.8} aria-hidden />}
+          aria-pressed={people.active}
+          onClick={people.onOpen}
+        />
+      )}
+      {notes && (
+        <RailButton
+          label={t('Notes')}
+          icon={<NotebookPen strokeWidth={1.8} aria-hidden />}
+          aria-pressed={notes.active}
+          onClick={notes.onOpen}
         />
       )}
       {drive && (

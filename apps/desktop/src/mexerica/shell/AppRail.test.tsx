@@ -163,6 +163,40 @@ test('personal and shared tasks share one rail entry that keeps the page that is
   }
 })
 
+test('People and Notes appear only when each is offered, and open their own page', async () => {
+  const calls: string[] = []
+  const none = await render(team(calls))
+
+  try {
+    assert.equal(none.button('People'), undefined)
+    assert.equal(none.button('Notes'), undefined)
+  } finally {
+    await none.unmount()
+  }
+  const view = await render({
+    ...team(calls),
+    people: { active: true, onOpen: () => calls.push('people') },
+    notes: { active: false, onOpen: () => calls.push('notes') },
+  })
+
+  try {
+    assert.equal(view.button('People')?.getAttribute('aria-pressed'), 'true')
+    assert.equal(view.button('Notes')?.getAttribute('aria-pressed'), 'false')
+    await act(() => view.button('Notes')?.click())
+    assert.deepEqual(calls, ['notes'])
+  } finally {
+    await view.unmount()
+  }
+  const notesOnly = await render({ ...team([]), notes: { active: false, onOpen: () => {} } })
+
+  try {
+    assert.equal(notesOnly.button('People'), undefined)
+    assert.ok(notesOnly.button('Notes'))
+  } finally {
+    await notesOnly.unmount()
+  }
+})
+
 test('the gear opens Settings itself, with no menu in between', async () => {
   const calls: string[] = []
   const view = await render(team(calls))

@@ -33,6 +33,8 @@ import { vaultRestartChannels } from './vault-restart'
 import { vaultFileChannels } from './vault-entries/file-channels'
 import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
+import { personalNotesChannels } from './personal-notes'
+import { personalPeopleChannels } from './personal-people'
 import { projectChannels } from './projects'
 import { personalTasksChannels } from './personal-tasks'
 import { voiceChannels } from './voice-realtime'
@@ -56,6 +58,8 @@ export const mexericaAppChannels = {
   ...homeChannels,
   ...projectChannels,
   ...personalTasksChannels,
+  ...personalPeopleChannels,
+  ...personalNotesChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),
