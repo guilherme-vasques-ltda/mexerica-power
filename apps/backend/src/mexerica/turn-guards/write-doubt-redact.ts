@@ -10,36 +10,87 @@ const SENSITIVE_AUTH_RE =
   /api[-_]?key|auth(?:orization)?|private[-_]?key|credential|session[-_]?id/iu
 const CONTROL_CHARS = /\p{Cc}+/gu
 const INLINE_BEARER_RE = /\bbearer\s+[^\s"']{6,}/giu
-const INLINE_URL_CREDS_RE = /(\b[a-z][a-z0-9+.-]{0,19}:\/\/)[^/\s@]{1,256}@/giu
+const INLINE_URL_CREDS_RE = /(\b[a-z][a-z0-9+.-]{0,19}:\/\/)[^/\s]{1,256}@/giu
 const INLINE_HEADER_KEY_RE =
   /\b(x-api-key|x-auth-token|x-secret-key|x-api-secret)\s*:\s*(?:"[^"]*"|'[^']*'|[^\s"',}]+)/giu
-const INLINE_HEADER_AUTH_RE = /\b((?:proxy-)?authorization)\s*:[^\r\n]*/giu
+const INLINE_HEADER_AUTH_PREFIX_RE = /\b((?:proxy-)?authorization)\s*:/giu
 const INLINE_HEADER_COOKIE_RE = /\b((?:set-)?cookie)\s*:\s*(?:"[^"]*"|'[^']*'|[^"'\r\n}]+)/giu
 const INLINE_ASSIGN_TOKEN_RE =
   /\b(\w*(?:key|token|secret)\w*)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
 const INLINE_ASSIGN_PASS_RE =
   /\b(\w*(?:password|passphrase|credential|auth)\w*)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
 const INLINE_FLAG_TOKEN_RE =
-  /(--(?:api-key|api_key|key|token)[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
+  /(--(?:api-key|api_key|key|token|user)[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
 const INLINE_FLAG_SECRET_RE = /(--(?:secret|password|auth)[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
-const INLINE_FLAG_USER_RE = /((?:^|\s)-u\s+|--user[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/gu
-const INLINE_FLAG_USER_NOSPACE_RE = /((?:^|\s)-u)[^\s"':]{1,64}:[^\s"']+/gu
+const INLINE_FLAG_USER_RE = /((?:^|\s)-u\s+)("[^"\r\n]{0,256}"|'[^'\r\n]{0,256}'|[^\s"']+)/gu
+const INLINE_FLAG_USER_NOSPACE_RE = /((?:^|\s)-u)("[^"\r\n]{1,256}"|'[^'\r\n]{1,256}'|[^\s"']+)/gu
 const MYSQL_CMD_RE = /\b(?:mysql|mariadb)/iu
 const MYSQL_PASS_FLAG_RE = /(\s-p)(?:"[^"]*"|'[^']*'|[^\s"'-][^\s"']*)/gu
+const JSON_ESCAPED_REDACTED_RE = /^\s*\[redacted\]\\"/iu
+
+function findAuthValueEnd(text: string, start: number, quote: string | null): number {
+  if (quote) {
+    const limit = Math.min(text.length, start + 512)
+
+    for (let i = start; i < limit; i++) {
+      if (text[i] === '\\') {
+        i++
+        continue
+      }
+      if (text[i] === quote) return i
+      if (text[i] === '\r' || text[i] === '\n') break
+    }
+  }
+  let end = start
+
+  while (end < text.length && text[end] !== '\r' && text[end] !== '\n') end++
+
+  return end
+}
+
+function redactHeaderAuth(text: string): string {
+  INLINE_HEADER_AUTH_PREFIX_RE.lastIndex = 0
+  let out = ''
+  let cursor = 0
+  let match = INLINE_HEADER_AUTH_PREFIX_RE.exec(text)
+
+  while (match) {
+    const start = match.index
+    const after = start + match[0].length
+    const prev = text[start - 1] ?? ''
+    const jsonQuoted = start >= 2 && text.slice(start - 2, start) === '\\"'
+
+    if (!jsonQuoted || !JSON_ESCAPED_REDACTED_RE.test(text.slice(after))) {
+      const quote = (prev === '"' || prev === "'") && !jsonQuoted ? prev : null
+      const end = findAuthValueEnd(text, after, quote)
+
+      out += `${text.slice(cursor, start)}${match[1]}: [redacted]`
+      cursor = end
+      INLINE_HEADER_AUTH_PREFIX_RE.lastIndex = end
+    }
+    match = INLINE_HEADER_AUTH_PREFIX_RE.exec(text)
+  }
+
+  return cursor === 0 ? text : `${out}${text.slice(cursor)}`
+}
 
 export function redactInlineSecrets(text: string): string {
-  const out = redactSignedTokens(text)
+  const step1 = redactSignedTokens(text)
     .replace(INLINE_BEARER_RE, 'Bearer [redacted]')
     .replace(INLINE_URL_CREDS_RE, '$1[redacted]@')
     .replace(INLINE_HEADER_KEY_RE, '$1: [redacted]')
-    .replace(INLINE_HEADER_AUTH_RE, '$1: [redacted]')
+  const out = redactHeaderAuth(step1)
     .replace(INLINE_HEADER_COOKIE_RE, '$1: [redacted]')
     .replace(INLINE_ASSIGN_TOKEN_RE, '$1=[redacted]')
     .replace(INLINE_ASSIGN_PASS_RE, '$1=[redacted]')
     .replace(INLINE_FLAG_TOKEN_RE, '$1[redacted]')
     .replace(INLINE_FLAG_SECRET_RE, '$1[redacted]')
-    .replace(INLINE_FLAG_USER_RE, '$1[redacted]')
-    .replace(INLINE_FLAG_USER_NOSPACE_RE, '$1[redacted]')
+    .replace(INLINE_FLAG_USER_RE, (m, prefix: string, val: string) =>
+      val.includes(':') ? `${prefix}[redacted]` : m,
+    )
+    .replace(INLINE_FLAG_USER_NOSPACE_RE, (m, prefix: string, val: string) =>
+      val.startsWith('"') || val.startsWith("'") || val.includes(':') ? `${prefix}[redacted]` : m,
+    )
 
   return MYSQL_CMD_RE.test(out) ? out.replace(MYSQL_PASS_FLAG_RE, '$1[redacted]') : out
 }

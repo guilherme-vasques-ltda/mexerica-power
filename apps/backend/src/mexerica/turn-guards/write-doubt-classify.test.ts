@@ -197,11 +197,14 @@ describe('write-doubt classification', () => {
 
     const cliCreds = summarizeRedactedArgs({
       command:
-        'curl -u apiuser:apipw55 -uuserns:nospacepw77 --user "u2:pw22" -H "Cookie: sid=sess_secret_42; csrf=tok" https://api.example && mysql -uroot -pMysqlSecret44 appdb',
+        'curl -u apiuser:apipw55 -uuserns:nospacepw77 -u\'admin:hunter2\' -u"adm2:pw3" --user "u2:pw22" -H "Cookie: sid=sess_secret_42; csrf=tok" https://api.example && mysql -uroot -pMysqlSecret44 appdb',
     })
 
     expect(cliCreds).not.toContain('apipw55')
     expect(cliCreds).not.toContain('nospacepw77')
+    expect(cliCreds).not.toContain('hunter2')
+    expect(cliCreds).not.toContain('adm2')
+    expect(cliCreds).not.toContain('pw3')
     expect(cliCreds).not.toContain('pw22')
     expect(cliCreds).not.toContain('sess_secret_42')
     expect(cliCreds).not.toContain('MysqlSecret44')
@@ -210,6 +213,21 @@ describe('write-doubt classification', () => {
     expect(cliCreds).toContain('--user [redacted]')
     expect(cliCreds).toContain('Cookie: [redacted]')
     expect(cliCreds).toContain('-p[redacted]')
+    expect(cliCreds).toContain('https://api.example')
+
+    // Quoted auth header preserves trailing URL for distinct fingerprinting, while unquoted still runs to EOL.
+    const deleteA = { command: 'curl -X DELETE -H "Authorization: Bearer tok" https://api/x/123' }
+    const deleteB = { command: 'curl -X DELETE -H "Authorization: Bearer tok" https://api/x/999' }
+
+    expect(summarizeRedactedArgs(deleteA)).toContain('https://api/x/123')
+    expect(fingerprintToolInput(deleteA)).not.toBe(fingerprintToolInput(deleteB))
+
+    // Password containing @ cuts at last @; ls -u file stays untouched.
+    const atPass = summarizeRedactedArgs({ command: 'curl https://user:p@ss@host/path' })
+
+    expect(atPass).not.toContain('p@ss')
+    expect(atPass).toContain('https://[redacted]@host/path')
+    expect(summarizeRedactedArgs({ command: 'ls -u file' })).toContain('ls -u file')
   })
 
   test('scopes verification reads and excludes ask_user and schema checks', () => {
