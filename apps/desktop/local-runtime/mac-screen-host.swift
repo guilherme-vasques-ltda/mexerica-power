@@ -960,6 +960,12 @@ private struct PidTarget: Encodable {
         path = app.executableURL?.path
     }
 
+    var isOwnDesktop: Bool {
+        let bundle = bundleId.lowercased()
+        return pid == getppid() || bundle == "computer.mexerica.desktop" ||
+            bundle.hasPrefix("computer.mexerica.desktop.")
+    }
+
     func valid() -> Bool {
         guard let current = PidTarget(NSRunningApplication(processIdentifier: pid)) else { return false }
         return current.pid == pid && current.bundleId == bundleId && current.launchTime == launchTime
@@ -1230,7 +1236,7 @@ private final class PidFocus: @unchecked Sendable {
 }
 
 private func pidDeliver(_ request: PidRequest, _ target: PidTarget, _ response: inout PidResponse) -> String? {
-    guard !pidSensitive(target) else { return "SENSITIVE_TARGET" }
+    guard !target.isOwnDesktop, !pidSensitive(target) else { return "SENSITIVE_TARGET" }
     guard target.valid(), request.expectedBundleId == target.bundleId,
           request.expectedLaunchTime == target.launchTime else { return "PROCESS_CHANGED" }
     guard AXIsProcessTrusted() else { return "ACCESSIBILITY_REQUIRED" }
@@ -1272,7 +1278,7 @@ private func pidDeliver(_ request: PidRequest, _ target: PidTarget, _ response: 
         // Each batch is balanced before checking for cancellation again. A PID
         // change invalidates even the releases to avoid typing into its replacement.
         for event in batch.events {
-            guard target.valid() else { return "PROCESS_CHANGED" }
+            guard target.valid(), !target.isOwnDesktop else { return "PROCESS_CHANGED" }
             event.postToPid(target.pid)
             response.posted = true
         }
