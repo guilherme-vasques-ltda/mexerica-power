@@ -5,7 +5,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
 
-import { isTransientMongoError } from './slack-decision-errors'
+import { isTransientMongoError, toReconcileDbError } from './slack-decision-errors'
 import {
   isSlackCardLockError,
   isTransientSlackUpdateError,
@@ -37,6 +37,7 @@ export type SlackDecisionReconcileJob = {
   correlationId?: string
   publishStartedAt?: Date
   publishRevision?: number
+  publishLookupCursor?: string
   enqueueToken?: string
   attempts: number
   nextAttemptAt: Date
@@ -64,21 +65,17 @@ const reconcileJobs = () =>
 
 const indexedDbs = new WeakMap<object, Promise<unknown>>()
 
+const hasOwn = (obj: object, prop: string) => Object.prototype.hasOwnProperty.call(obj, prop)
+
 export function resolveRetryCollection(): { col: RetryCollection; canIndex: boolean } | null {
   try {
     const col = reconcileJobs() as unknown as RetryCollection & Record<string, unknown>
-    const isRealMongo = Object.prototype.hasOwnProperty.call(col, 's')
-    const isTestDouble =
-      Object.prototype.hasOwnProperty.call(col, 'updateOne') &&
-      Object.prototype.hasOwnProperty.call(col, 'deleteOne') &&
-      Object.prototype.hasOwnProperty.call(col, 'find')
+    const isRealMongo = hasOwn(col, 's')
+    const isTestDouble = hasOwn(col, 'updateOne') && hasOwn(col, 'deleteOne') && hasOwn(col, 'find')
 
-    if (!isRealMongo && !isTestDouble) return null
-
-    return {
-      col,
-      canIndex: isRealMongo || Object.prototype.hasOwnProperty.call(col, 'createIndex'),
-    }
+    return isRealMongo || isTestDouble
+      ? { col, canIndex: isRealMongo || hasOwn(col, 'createIndex') }
+      : null
   } catch {
     return null
   }
@@ -91,12 +88,16 @@ export function ensureRetryIndexes(col: RetryCollection, canIndex: boolean): Pro
   let pending = indexedDbs.get(cacheKey)
 
   if (!pending) {
+    const keys: Record<string, 1>[] = [
+      { nextAttemptAt: 1 },
+      { teamId: 1 },
+      { ownerUserId: 1 },
+      { sessionId: 1 },
+    ]
+
     pending = Promise.all([
       col.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-      col.createIndex({ nextAttemptAt: 1 }),
-      col.createIndex({ teamId: 1 }),
-      col.createIndex({ ownerUserId: 1 }),
-      col.createIndex({ sessionId: 1 }),
+      ...keys.map((spec) => col.createIndex?.(spec)),
     ]).catch((error: unknown) => {
       indexedDbs.delete(cacheKey)
       throw error
@@ -121,20 +122,15 @@ export async function ensureSlackDecisionRetryIndexes(): Promise<void> {
   if (resolved) await ensureRetryIndexes(resolved.col, resolved.canIndex)
 }
 
-export type ReconcileRetryArgs = Pick<
+export type ReconcileRetryArgs = Omit<
   SlackDecisionReconcileJob,
-  | 'requestId'
-  | 'sessionId'
-  | 'ownerUserId'
-  | 'teamId'
-  | 'question'
-  | 'sensitive'
-  | 'kind'
-  | 'ref'
-  | 'fallbackResolution'
-  | 'correlationId'
-  | 'publishStartedAt'
-  | 'publishRevision'
+  | '_id'
+  | 'publishLookupCursor'
+  | 'enqueueToken'
+  | 'attempts'
+  | 'nextAttemptAt'
+  | 'expiresAt'
+  | 'updatedAt'
 > & { delayMs?: number; session?: ClientSession }
 
 function buildRetryJobSetFields(args: ReconcileRetryArgs, now: number): Doc {
@@ -214,11 +210,13 @@ export function shouldRetryCardUpdateError(error: unknown, leaseLost = false): b
   )
 }
 
-export async function queueReconcileRetry(args: ReconcileRetryArgs): Promise<void> {
+export async function queueReconcileRetry(args: ReconcileRetryArgs): Promise<boolean> {
   try {
-    await enqueueSlackDecisionReconcileRetry(args)
+    return await enqueueSlackDecisionReconcileRetry(args)
   } catch (retryError) {
     logError('slack.decision.reconcile_enqueue_error', retryError, { request_id: args.requestId })
+
+    return false
   }
 }
 
@@ -233,12 +231,22 @@ export async function sendCardWithLeaseGuard(args: {
   text: string
   blocks: unknown[]
   retry: ReconcileRetryArgs
+  throwOnEnqueueFailure?: boolean
 }): Promise<boolean> {
-  if (!(await args.lease.verifyLease()) || args.lease.isLost()) {
-    await queueReconcileRetry(args.retry)
+  const queueOrThrow = async (cause?: unknown): Promise<false> => {
+    const queued = await queueReconcileRetry(args.retry)
+
+    if (!queued && args.throwOnEnqueueFailure) {
+      throw toReconcileDbError(
+        'Failed to enqueue Slack decision card reconciliation retry',
+        cause ?? new Error('retry_enqueue_failed'),
+      )
+    }
 
     return false
   }
+
+  if (!(await args.lease.verifyLease()) || args.lease.isLost()) return queueOrThrow()
   try {
     await updateSlackMessage({
       token: args.token,
@@ -249,18 +257,10 @@ export async function sendCardWithLeaseGuard(args: {
       signal: args.lease.signal,
     })
   } catch (error) {
-    if (shouldRetryCardUpdateError(error, args.lease.isLost())) {
-      await queueReconcileRetry(args.retry)
-
-      return false
-    }
+    if (shouldRetryCardUpdateError(error, args.lease.isLost())) return queueOrThrow(error)
     throw error
   }
-  if (args.lease.isLost()) {
-    await queueReconcileRetry(args.retry)
-
-    return false
-  }
+  if (args.lease.isLost()) return queueOrThrow()
 
   return true
 }

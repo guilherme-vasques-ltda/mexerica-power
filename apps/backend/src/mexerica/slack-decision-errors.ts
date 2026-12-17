@@ -150,3 +150,32 @@ export function isTransientMongoError(error: unknown): boolean {
 export function toReconcileDbError(message: string, error: unknown): AppError {
   return new AppError(503, 'slack_reconcile_db_error', message, undefined, { cause: error })
 }
+
+/**
+ * True ONLY when Slack returned a valid parsed JSON error response (`ok: false`) carrying a
+ * structured non-transient Slack error code (e.g. `channel_not_found`, `is_archived`).
+ * Truncated/unparseable HTTP 200 responses, aborts, network errors, and 5xx/rate-limits return false.
+ */
+export function isDefinitiveSlackApiRefusal(error: unknown): boolean {
+  if (isTransientSlackUpdateError(error) || isTransientMongoError(error)) return false
+  const seen = new Set<unknown>()
+  let current: unknown = error
+
+  for (
+    let depth = 0;
+    depth <= MAX_ERROR_CAUSE_DEPTH && current && typeof current === 'object';
+    depth += 1
+  ) {
+    if (seen.has(current)) break
+    seen.add(current)
+    const node = current as Record<string, unknown>
+
+    if (node.parseError !== undefined) return false
+    if (typeof node.slackError === 'string' && node.slackError.trim().length > 0) {
+      return !TRANSIENT_SLACK_ERROR_CODES.has(node.slackError.trim().toLowerCase())
+    }
+    current = node.cause
+  }
+
+  return false
+}

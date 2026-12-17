@@ -10,12 +10,10 @@ import { postSlackMessage } from '@/lib/slack/api'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 
 import { buildDecisionCardBlocks, buildDecisionFallbackText } from './slack-decision-blocks'
+import { isDefinitiveSlackApiRefusal } from './slack-decision-errors'
 import { enqueuePublishIntent } from './slack-decision-publish-intent'
 import { reconcileOrphanedPost, refreshSingleSlackDecisionCard } from './slack-decision-refresh'
-import {
-  deleteSlackDecisionReconcileJob,
-  shouldRetryCardUpdateError,
-} from './slack-decision-retry-store'
+import { deleteSlackDecisionReconcileJob } from './slack-decision-retry-store'
 import {
   hasActiveSlackTeamAccess,
   runSerializedForSessionAndRequest,
@@ -150,6 +148,7 @@ async function recordOrReconcilePostedRef(args: {
   teamId: string
   request: DecisionCardRequest
   ref: SlackDecisionMessageRef
+  strictHandoff: boolean
 }): Promise<SlackDecisionMessageRef | null> {
   const recorded = await recordInputRequestSlackMessage(
     args.sessionId,
@@ -174,6 +173,7 @@ async function recordOrReconcilePostedRef(args: {
       request: args.request,
       ref: args.ref,
       allowRefreshOpen: true,
+      strictHandoff: args.strictHandoff,
     })
   }
   const verify = await getConversationBySessionId(args.sessionId).catch(() => null)
@@ -186,6 +186,7 @@ async function recordOrReconcilePostedRef(args: {
       request: args.request,
       ref: args.ref,
       allowRefreshOpen: false,
+      strictHandoff: args.strictHandoff,
     })
   }
 
@@ -221,7 +222,7 @@ export async function publishDecisionToSlack(args: {
         }
         if (!(await lease.verifyLease()) || lease.isLost()) return null
         const { thread, botToken } = target
-        const { correlationId, intentId } = await enqueuePublishIntent({
+        const { correlationId, intentId, persisted } = await enqueuePublishIntent({
           sessionId: args.sessionId,
           ownerUserId: args.ownerUserId,
           request: args.request,
@@ -246,17 +247,13 @@ export async function publishDecisionToSlack(args: {
             signal: lease.signal,
           })
         } catch (error) {
-          if (!lease.isLost() && !shouldRetryCardUpdateError(error)) await clearIntentJob(intentId)
+          // Only clear publish_intent on a structured definitive Slack API refusal (ok: false + non-transient code).
+          if (!lease.isLost() && isDefinitiveSlackApiRefusal(error)) await clearIntentJob(intentId)
           throw error
         }
 
-        // Never write to MongoDB under a lost lease; the durable publish_intent outbox job will recover.
-        if (lease.isLost()) return null
-        if (!posted.ts) {
-          await clearIntentJob(intentId)
-
-          return null
-        }
+        // Never write to MongoDB under a lost lease or drop intent when ts is missing; outbox sweep recovers.
+        if (lease.isLost() || !posted.ts) return null
         const ref: SlackDecisionMessageRef = {
           workspaceId: thread.slackWorkspaceId,
           channel: thread.slackChannelId,
@@ -270,6 +267,7 @@ export async function publishDecisionToSlack(args: {
           teamId: thread.teamId,
           request: args.request,
           ref,
+          strictHandoff: persisted,
         })
 
         if (!lease.isLost()) await clearIntentJob(intentId)

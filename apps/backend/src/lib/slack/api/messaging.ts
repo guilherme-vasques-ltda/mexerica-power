@@ -27,13 +27,21 @@ export async function fetchSlackThreadReplies(args: {
   maxMessages?: number
   /** Slack ts lower bound (inclusive); limits replies to messages at/after this timestamp. */
   oldest?: string
-}): Promise<{ messages: Record<string, unknown>[]; hasMore: boolean }> {
+  /** Optional pagination cursor to resume from a previous page. */
+  cursor?: string
+  /** Optional cap on API pages fetched per call (defaults to THREAD_REPLIES_MAX_PAGES). */
+  maxPages?: number
+}): Promise<{ messages: Record<string, unknown>[]; hasMore: boolean; nextCursor?: string }> {
   const maxMessages = Math.min(args.maxMessages ?? 200, 1000)
+  const maxPages = Math.max(
+    1,
+    Math.min(args.maxPages ?? THREAD_REPLIES_MAX_PAGES, THREAD_REPLIES_MAX_PAGES),
+  )
   const messages: Record<string, unknown>[] = []
-  let cursor: string | undefined
+  let cursor: string | undefined = args.cursor?.trim() || undefined
   let hasMore = false
 
-  for (let page = 0; page < THREAD_REPLIES_MAX_PAGES; page++) {
+  for (let page = 0; page < maxPages; page++) {
     let json: SlackApiResponse
 
     try {
@@ -52,12 +60,18 @@ export async function fetchSlackThreadReplies(args: {
       break
     }
     if (Array.isArray(json.messages)) messages.push(...json.messages)
-    cursor = json.response_metadata?.next_cursor || undefined
-    hasMore = Boolean(json.has_more) && Boolean(cursor)
-    if (!hasMore || messages.length >= maxMessages) break
+    const rawNextCursor = json.response_metadata?.next_cursor?.trim()
+
+    cursor = rawNextCursor && rawNextCursor.length > 0 ? rawNextCursor : undefined
+    hasMore = Boolean(cursor) || Boolean(json.has_more)
+    if (!cursor || messages.length >= maxMessages) break
   }
 
-  return { messages: messages.slice(0, maxMessages), hasMore }
+  return {
+    messages: maxPages === 1 ? messages : messages.slice(0, maxMessages),
+    hasMore,
+    ...(cursor ? { nextCursor: cursor } : {}),
+  }
 }
 
 // Reads the most recent top-level messages of a channel (conversations.history),

@@ -1,14 +1,15 @@
 import { randomUUID } from 'node:crypto'
 
-import { fetchSlackThreadReplies, postSlackMessage } from '@/lib/slack/api'
+import { postSlackMessage } from '@/lib/slack/api'
 
 import {
   buildDecisionCardBlocks,
   buildDecisionFallbackText,
-  buildPublishCorrelationBlockId,
   isSensitiveSecretRequest,
 } from './slack-decision-blocks'
+import { isDefinitiveSlackApiRefusal } from './slack-decision-errors'
 import { matchesRecordedSlackMessage } from './slack-decision-format'
+import { lookupPublishCorrelationInThread } from './slack-decision-publish-lookup'
 import { reconcileOrphanedPost } from './slack-decision-refresh'
 import {
   hasMatchingOrphanThreadBinding,
@@ -28,6 +29,8 @@ import type { SlackDecisionReconcileJob } from './slack-decision-retry-store'
 import type { SlackCardLeaseGuard } from './slack-decision-sync'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 
+export { findPostedMessageByCorrelationId } from './slack-decision-publish-lookup'
+
 type ThreadTarget = {
   slackWorkspaceId: string
   slackChannelId: string
@@ -36,7 +39,6 @@ type ThreadTarget = {
 }
 
 export const PUBLISH_INTENT_DELAY_MS = 15_000
-const REPLIES_OLDEST_SKEW_SEC = 5
 
 export type PublishIntentOutcome = { action: 'drop' } | { action: 'retry' }
 
@@ -57,12 +59,11 @@ export async function enqueuePublishIntent(args: {
   ownerUserId: string
   request: DecisionCardRequest
   thread: ThreadTarget
-}): Promise<{ correlationId: string; intentId: string }> {
+}): Promise<{ correlationId: string; intentId: string; persisted: boolean }> {
   const correlationId = randomUUID()
   const intentRef = publishIntentRef(args.thread, correlationId)
   const sensitive = isSensitiveSecretRequest(args.request)
-
-  await enqueueSlackDecisionReconcileRetry({
+  const persisted = await enqueueSlackDecisionReconcileRetry({
     requestId: args.request.id,
     sessionId: args.sessionId,
     ownerUserId: args.ownerUserId,
@@ -77,28 +78,7 @@ export async function enqueuePublishIntent(args: {
     delayMs: PUBLISH_INTENT_DELAY_MS,
   })
 
-  return { correlationId, intentId: reconcileJobId(intentRef, args.request.id) }
-}
-
-export function findPostedMessageByCorrelationId(
-  messages: readonly Record<string, unknown>[],
-  correlationId: string,
-): string | null {
-  const expected = buildPublishCorrelationBlockId(correlationId)
-  const hit = messages.find(
-    (msg) =>
-      typeof msg.ts === 'string' &&
-      msg.ts.length > 0 &&
-      Array.isArray(msg.blocks) &&
-      msg.blocks.some(
-        (b) =>
-          typeof b === 'object' &&
-          b !== null &&
-          (b as { block_id?: unknown }).block_id === expected,
-      ),
-  )
-
-  return typeof hit?.ts === 'string' ? hit.ts : null
+  return { correlationId, intentId: reconcileJobId(intentRef, args.request.id), persisted }
 }
 
 const buildFallbackRequest = (job: SlackDecisionReconcileJob): DecisionCardRequest => ({
@@ -130,6 +110,7 @@ const handOffOrphan = (
     request,
     ref,
     allowRefreshOpen: true,
+    strictHandoff: true,
   })
 
 async function tryFastAttachOpenRef(
@@ -208,11 +189,10 @@ async function repostMissingOpenCard(args: {
       signal: lease.signal,
     })
   } catch (error) {
-    if (lease.isLost()) return { action: 'retry' }
+    if (lease.isLost() || !isDefinitiveSlackApiRefusal(error)) return { action: 'retry' }
     throw error
   }
-  if (lease.isLost()) return { action: 'retry' }
-  if (!posted.ts) return { action: 'drop' }
+  if (lease.isLost() || !posted.ts) return { action: 'retry' }
   const realRef: SlackDecisionMessageRef = {
     workspaceId: job.ref.workspaceId,
     channel: job.ref.channel,
@@ -232,7 +212,7 @@ async function repostMissingOpenCard(args: {
   return { action: 'drop' }
 }
 
-async function loadPublishIntentContext(job: SlackDecisionReconcileJob, threadTs: string) {
+async function loadPublishIntentContext(job: SlackDecisionReconcileJob) {
   const fresh = await loadConversationForJob(job.sessionId)
 
   if (fresh?.userId !== job.ownerUserId) return null
@@ -246,24 +226,13 @@ async function loadPublishIntentContext(job: SlackDecisionReconcileJob, threadTs
 
   if (!bot?.botToken) return null
   if (!(await hasMatchingOrphanThreadBinding(job, effectiveTeamId))) return null
-  const oldest = job.publishStartedAt
-    ? String(
-        Math.max(0, Math.floor(job.publishStartedAt.getTime() / 1000) - REPLIES_OLDEST_SKEW_SEC),
-      )
-    : undefined
-  const replies = await fetchSlackThreadReplies({
-    token: bot.botToken,
-    channel: job.ref.channel,
-    threadTs,
-    oldest,
-  })
   const closed = fresh.closedInputRequests?.find((entry) => entry.id === job.requestId)
   const open =
     !fresh.archivedAt && !closed
       ? fresh.inputRequests?.find((entry) => entry.id === job.requestId)
       : undefined
 
-  return { botToken: bot.botToken, effectiveTeamId, replies, open }
+  return { botToken: bot.botToken, effectiveTeamId, open }
 }
 
 /** Resolves an uncertain initial Slack publish via thread reply lookup before any repost. */
@@ -277,21 +246,26 @@ export async function executePublishIntentJob(
   const threadTs = job.ref.threadTs
 
   return runSerializedForSessionAndRequest(job.sessionId, job.requestId, async (lease) => {
-    const ctx = await loadPublishIntentContext(job, threadTs)
+    const ctx = await loadPublishIntentContext(job)
 
     if (!ctx) return { action: 'drop' }
-    const matchedTs = findPostedMessageByCorrelationId(ctx.replies.messages, correlationId)
+    const lookup = await lookupPublishCorrelationInThread({
+      job,
+      botToken: ctx.botToken,
+      threadTs,
+      correlationId,
+    })
 
-    if (matchedTs) {
+    if (lookup.kind === 'found') {
       return reconcileMatchedPost({
         job,
         lease,
-        realRef: { ...job.ref, ts: matchedTs, threadTs, teamId: ctx.effectiveTeamId },
+        realRef: { ...job.ref, ts: lookup.ts, threadTs, teamId: ctx.effectiveTeamId },
         effectiveTeamId: ctx.effectiveTeamId,
         open: ctx.open,
       })
     }
-    if (ctx.replies.hasMore) return { action: 'retry' }
+    if (lookup.kind === 'incomplete') return { action: 'retry' }
     if (!ctx.open || (ctx.open.slackMessages?.length ?? 0) > 0) return { action: 'drop' }
 
     return repostMissingOpenCard({ ...ctx, job, lease, correlationId, open: ctx.open })

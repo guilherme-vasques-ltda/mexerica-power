@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
+import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
 import { useSlackAgentBot } from '@/lib/test/doubles/slack-agent-bot'
@@ -81,6 +82,9 @@ const lockCollectionDouble = {
 
     if (orClauses) {
       if (lockAcquireError) return Promise.reject(lockAcquireError)
+      const targetedErr = lockAcquireErrorForId?.(id)
+
+      if (targetedErr) return Promise.reject(targetedErr)
       const nowLte = orClauses.find((c) => c.until !== undefined)?.until?.$lte
       const wantOwner = orClauses.find((c) => c.owner !== undefined)?.owner
       const matchesExisting =
@@ -170,6 +174,9 @@ const retryCollectionDouble = {
     update: Record<string, unknown>,
     options?: { upsert?: boolean },
   ) => {
+    const injectedErr = retryUpdateError?.(filter, update, options)
+
+    if (injectedErr) return Promise.reject(injectedErr)
     const id = filter._id as string
     const existing = retryStore.get(id)
 
@@ -181,12 +188,15 @@ const retryCollectionDouble = {
     }
     const set = (update.$set ?? {}) as Partial<SlackDecisionReconcileJob>
     const setOnInsert = (update.$setOnInsert ?? {}) as Partial<SlackDecisionReconcileJob>
-    const next = {
+    const unsetRaw = update.$unset
+    const unsetKeys = new Set(unsetRaw && typeof unsetRaw === 'object' ? Object.keys(unsetRaw) : [])
+    const merged = {
       ...(existing ?? { _id: id, ...setOnInsert }),
       ...set,
-    } as SlackDecisionReconcileJob
+    } as Record<string, unknown>
+    const next = Object.fromEntries(Object.entries(merged).filter(([k]) => !unsetKeys.has(k)))
 
-    retryStore.set(id, next)
+    retryStore.set(id, next as unknown as SlackDecisionReconcileJob)
 
     return Promise.resolve({ matchedCount: existing ? 1 : 0, upsertedCount: existing ? 0 : 1 })
   },
@@ -234,7 +244,23 @@ let onGetConversation: (() => Promise<void>) | null = null
 let failNextConversationWrite = false
 let failNextClosedAttachWrite = false
 let lockAcquireError: Error | null = null
+let lockAcquireErrorForId: ((id: string) => Error | null) | null = null
+let retryUpdateError:
+  | ((
+      filter: Record<string, unknown>,
+      update: Record<string, unknown>,
+      options?: { upsert?: boolean },
+    ) => Error | null)
+  | null = null
 let failNextRepliesError: Error | null = null
+let onFetchThreadReplies:
+  | ((args: {
+      cursor?: string
+      oldest?: string
+      maxMessages?: number
+      maxPages?: number
+    }) => Promise<{ messages: Record<string, unknown>[]; hasMore: boolean; nextCursor?: string }>)
+  | null = null
 let onPostSlackMessage:
   ((args: { blocks?: unknown[]; signal?: AbortSignal }) => Promise<void> | void) | null = null
 let onAfterMarkPublishPending: (() => Promise<void> | void) | null = null
@@ -520,7 +546,8 @@ useSlackInstallations({
   },
 })
 useSlackApi({
-  fetchSlackThreadReplies: () => {
+  fetchSlackThreadReplies: (args) => {
+    if (onFetchThreadReplies) return onFetchThreadReplies(args)
     if (failNextRepliesError) {
       const err = failNextRepliesError
 
@@ -583,7 +610,10 @@ beforeEach(() => {
   failNextConversationWrite = false
   failNextClosedAttachWrite = false
   lockAcquireError = null
+  lockAcquireErrorForId = null
+  retryUpdateError = null
   failNextRepliesError = null
+  onFetchThreadReplies = null
   onPostSlackMessage = null
   onAfterMarkPublishPending = null
   onBeforeMessageDelete = null
@@ -4069,5 +4099,273 @@ describe('distributed Slack decision card lock across replicas', () => {
       '1700.reposted-once',
     )
     expect(retryStore.size).toBe(0)
+  })
+
+  test('publish_intent paginates conversations.replies via nextCursor, saves publishLookupCursor on rate_limited, and resumes on next sweep without reposting', async () => {
+    const req = {
+      id: 'req-paginated-1',
+      category: 'approval' as const,
+      question: 'Ship in busy >200-reply thread?',
+      options: ['Ship', 'Hold'],
+      askedAt: new Date(),
+      status: 'open' as const,
+      revision: 0,
+    }
+    let postedBlocks: unknown[] | undefined
+
+    setSharedConversation({
+      sessionId: 'sess-paginated',
+      userId: 'owner-paginated',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = ({ blocks }) => {
+      postedBlocks = blocks
+      throw Object.assign(new Error('socket reset'), { code: 'ECONNRESET' })
+    }
+
+    const res = await publishDecisionToSlack({
+      sessionId: 'sess-paginated',
+      ownerUserId: 'owner-paginated',
+      teamId: 'team-1',
+      request: req,
+    })
+
+    expect(res).toBeNull()
+    expect(slackPostsSent).toHaveLength(1)
+    expect(retryStore.size).toBe(1)
+
+    const cursorsRequested: (string | undefined)[] = []
+    let failPage2Once = true
+
+    onFetchThreadReplies = ({ cursor }) => {
+      cursorsRequested.push(cursor)
+      if (!cursor) {
+        // Page 1 (>200 replies): simulates Slack returning hasMore: false alongside nextCursor.
+        return Promise.resolve({
+          messages: [{ ts: '1700.other-1', blocks: [] }],
+          hasMore: false,
+          nextCursor: 'cursor-p2',
+        })
+      }
+      if (cursor === 'cursor-p2') {
+        if (failPage2Once) {
+          failPage2Once = false
+
+          return Promise.reject(
+            new AppError(502, 'slack_api_error', 'rate_limited', undefined, {
+              cause: { httpStatus: 429, slackError: 'rate_limited' },
+            }),
+          )
+        }
+
+        return Promise.resolve({
+          messages: [{ ts: '1700.other-2', blocks: [] }],
+          hasMore: true,
+          nextCursor: 'cursor-p3',
+        })
+      }
+      if (cursor === 'cursor-p3') {
+        return Promise.resolve({
+          messages: [{ ts: '1700.found-on-page-3', blocks: postedBlocks }],
+          hasMore: false,
+        })
+      }
+
+      return Promise.resolve({ messages: [], hasMore: false })
+    }
+
+    // Sweep 1: fetches page 1 -> advances to cursor-p2 -> rate_limited on page 2 -> saves cursor-p2, zero reposts.
+    const sweep1 = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))
+
+    expect(sweep1).toBe(0)
+    expect(cursorsRequested).toEqual([undefined, 'cursor-p2'])
+    expect(slackPostsSent).toHaveLength(1)
+    expect(retryStore.size).toBe(1)
+    const [savedJob] = [...retryStore.values()]
+
+    expect(savedJob?.kind).toBe('publish_intent')
+    expect(savedJob?.publishLookupCursor).toBe('cursor-p2')
+    expect(savedJob?.attempts).toBe(1)
+
+    // Sweep 2: resumes directly at cursor-p2 (does NOT re-fetch page 1!), follows cursor-p3, attaches ref cleanly.
+    const sweep2 = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 120_000))
+
+    expect(sweep2).toBe(1)
+    expect(cursorsRequested).toEqual([undefined, 'cursor-p2', 'cursor-p2', 'cursor-p3'])
+    expect(slackPostsSent).toHaveLength(1)
+    expect(sharedConversation?.inputRequests?.[0]?.slackMessages?.[0]?.ts).toBe(
+      '1700.found-on-page-3',
+    )
+    expect(retryStore.size).toBe(0)
+  })
+
+  test('publishDecisionToSlack preserves publish_intent on HTTP 200 truncated JSON and only clears it on structured definitive Slack refusal', async () => {
+    const req = {
+      id: 'req-truncated-1',
+      category: 'approval' as const,
+      question: 'Recover after HTTP 200 truncated JSON?',
+      options: ['Proceed', 'Cancel'],
+      askedAt: new Date(),
+      status: 'open' as const,
+      revision: 0,
+    }
+
+    // Part A: Slack accepted chat.postMessage, then HTTP 200 body truncated before valid JSON finished.
+    setSharedConversation({
+      sessionId: 'sess-truncated-a',
+      userId: 'owner-trunc',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = ({ blocks }) => {
+      slackThreadReplies.push({ ts: '1700.accepted-truncated-json', blocks })
+      throw new AppError(
+        502,
+        'slack_api_error',
+        'Slack chat.postMessage returned an unparseable response',
+        undefined,
+        { cause: { httpStatus: 200, parseError: new SyntaxError('Unexpected end of JSON input') } },
+      )
+    }
+
+    const resA = await publishDecisionToSlack({
+      sessionId: 'sess-truncated-a',
+      ownerUserId: 'owner-trunc',
+      teamId: 'team-1',
+      request: req,
+    })
+
+    expect(resA).toBeNull()
+    expect(slackPostsSent).toHaveLength(1)
+    // publish_intent MUST be preserved (not deleted!) so the sweep recovers the posted message.
+    expect(retryStore.size).toBe(1)
+    expect([...retryStore.values()][0]?.kind).toBe('publish_intent')
+
+    onPostSlackMessage = null
+    const settled = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))
+
+    expect(settled).toBe(1)
+    expect(slackPostsSent).toHaveLength(1)
+    expect(sharedConversation?.inputRequests?.[0]?.slackMessages?.[0]?.ts).toBe(
+      '1700.accepted-truncated-json',
+    )
+    expect(retryStore.size).toBe(0)
+
+    // Part B: Structured Slack API refusal (ok: false + non-transient slackError) DOES clear publish_intent.
+    slackPostsSent.length = 0
+    slackThreadReplies.length = 0
+    retryStore.clear()
+    setSharedConversation({
+      sessionId: 'sess-refusal-b',
+      userId: 'owner-trunc',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, id: 'req-refusal-b', slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = () => {
+      throw new AppError(502, 'slack_api_error', 'channel_not_found', undefined, {
+        cause: { httpStatus: 200, slackError: 'channel_not_found' },
+      })
+    }
+
+    const resB = await publishDecisionToSlack({
+      sessionId: 'sess-refusal-b',
+      ownerUserId: 'owner-trunc',
+      teamId: 'team-1',
+      request: { ...req, id: 'req-refusal-b' },
+    })
+
+    expect(resB).toBeNull()
+    expect(slackPostsSent).toHaveLength(1)
+    expect(retryStore.size).toBe(0)
+  })
+
+  test('publish_intent is preserved when post is found on newer revision and both card lock and orphan_open handoff fail with WriteConflict (112)', async () => {
+    const reqV0 = {
+      id: 'req-handoff-1',
+      category: 'approval' as const,
+      question: 'Original v0 question?',
+      options: ['Approve v0', 'Cancel'],
+      askedAt: new Date(),
+      status: 'open' as const,
+      revision: 0,
+    }
+    const foundTs = '1700.found-newer-rev'
+
+    setSharedConversation({
+      sessionId: 'sess-handoff',
+      userId: 'owner-handoff',
+      teamId: 'team-1',
+      inputRequests: [{ ...reqV0, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = ({ blocks }) => {
+      slackThreadReplies.push({ ts: foundTs, blocks })
+      throw Object.assign(new Error('socket reset'), { code: 'ECONNRESET' })
+    }
+
+    await publishDecisionToSlack({
+      sessionId: 'sess-handoff',
+      ownerUserId: 'owner-handoff',
+      teamId: 'team-1',
+      request: reqV0,
+    })
+
+    expect(retryStore.size).toBe(1)
+    expect([...retryStore.values()][0]?.kind).toBe('publish_intent')
+
+    // Meanwhile MongoDB moved to revision 1, AND both card lock acquisition and orphan_open upsert hit WriteConflict (112).
+    setSharedConversation({
+      sessionId: 'sess-handoff',
+      userId: 'owner-handoff',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          ...reqV0,
+          question: 'Updated v1 question?',
+          options: ['Approve v1', 'Cancel'],
+          revision: 1,
+          slackMessages: [],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    lockAcquireErrorForId = (id) =>
+      id === `T1:C1:${foundTs}` ? Object.assign(new Error('WriteConflict'), { code: 112 }) : null
+    retryUpdateError = (_filter, update, options) =>
+      options?.upsert && (update.$set as { kind?: string } | undefined)?.kind === 'orphan_open'
+        ? Object.assign(new Error('WriteConflict'), { code: 112 })
+        : null
+
+    // Sweep 1: publish_intent finds ts, tries orphan handoff, both card lock & orphan_open upsert fail ->
+    // MUST NOT delete publish_intent!
+    const sweep1 = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))
+
+    expect(sweep1).toBe(0)
+    expect(retryStore.size).toBe(1)
+    expect([...retryStore.values()][0]?.kind).toBe('publish_intent')
+    expect([...retryStore.values()][0]?.attempts).toBe(1)
+    expect(sharedConversation?.inputRequests?.[0]?.slackMessages).toEqual([])
+    expect(slackMessagesSent).toEqual([])
+
+    // DB recovers: Sweep 2 persists ref onto revision 1, updates Slack card to v1, and drops publish_intent.
+    lockAcquireErrorForId = null
+    retryUpdateError = null
+    const sweep2 = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 120_000))
+
+    expect(sweep2).toBe(1)
+    expect(retryStore.size).toBe(0)
+    expect(slackPostsSent).toHaveLength(1)
+    expect(sharedConversation?.inputRequests?.[0]?.slackMessages?.[0]?.ts).toBe(foundTs)
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.text).toBe('Decision needed: Updated v1 question?')
+    const actionsBlock = (
+      slackMessagesSent[0]?.blocks as { type: string; elements?: { value: string }[] }[]
+    ).find((block) => block.type === 'actions')
+
+    expect(parseDecisionChoiceValue(actionsBlock?.elements?.[0]?.value ?? '')?.revision).toBe(1)
   })
 })
