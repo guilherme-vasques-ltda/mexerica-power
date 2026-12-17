@@ -300,7 +300,18 @@ describe('write-doubt classification', () => {
     expect(numSecret).toContain('[redacted]')
 
     const yamlCmd = summarizeRedactedArgs({
-      command: 'echo "password: pss52\napi_key: k52" && curl https://t',
+      command: 'cat <<EOF\npassword: pss52\napi_key: k52\nEOF\ncurl https://t',
+    })
+    const yamlPunctuation = summarizeRedactedArgs({
+      command:
+        'printf \'db:\n  password: Tr0ub,4dor"end\' > config.yml\necho "token: abc\\"LEAKQ"\nflow={password: flowpw1, ok: 1}',
+    })
+    const yamlBlocks = summarizeRedactedArgs({
+      command:
+        'password: |\n  block_secret_1\n  block_secret_2\napi_token: >-\n  folded_secret_3\ncredentials:\n  nested_key: nest_pw_4\n  nested_pw: nest_pw_5\npublic: keep_visible',
+    })
+    const argvSshpass = summarizeRedactedArgs({
+      args: ['sshpass', '-p', 'sshpw45', 'ssh', 'user@host'],
     })
     const pemFull = summarizeRedactedArgs({
       command:
@@ -314,6 +325,22 @@ describe('write-doubt classification', () => {
     expect(yamlCmd).not.toContain('pss52')
     expect(yamlCmd).not.toContain('k52')
     expect(yamlCmd).toContain('https://t')
+
+    expect(yamlPunctuation).not.toContain('Tr0ub')
+    expect(yamlPunctuation).not.toContain('4dor')
+    expect(yamlPunctuation).not.toContain('LEAKQ')
+    expect(yamlPunctuation).not.toContain('flowpw1')
+    expect(yamlPunctuation).toContain('ok: 1')
+
+    expect(yamlBlocks).not.toContain('block_secret_1')
+    expect(yamlBlocks).not.toContain('block_secret_2')
+    expect(yamlBlocks).not.toContain('folded_secret_3')
+    expect(yamlBlocks).not.toContain('nest_pw_4')
+    expect(yamlBlocks).not.toContain('nest_pw_5')
+    expect(yamlBlocks).toContain('public: keep_visible')
+
+    expect(argvSshpass).not.toContain('sshpw45')
+    expect(argvSshpass).toContain('[redacted]')
     expect(pemFull).not.toContain('b3BlbnNzaC1rZXktdjEA')
     expect(pemFull).toContain('[redacted private key]')
     expect(pemTrunc).not.toContain('MIIEowIBAAKCAQEASECRET')

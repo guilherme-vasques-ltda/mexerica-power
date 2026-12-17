@@ -27,6 +27,8 @@ import type { WriteStepGuardDoc } from './write-doubt-types'
 
 function matches(doc: Record<string, unknown>, filter: Record<string, unknown>): boolean {
   return Object.entries(filter).every(([key, expected]) => {
+    if (key === '$or' && Array.isArray(expected))
+      return expected.some((sub) => matches(doc, sub as Record<string, unknown>))
     const actual = doc[key]
 
     if (
@@ -313,5 +315,20 @@ describe('write-doubt store atomic state transitions', () => {
       unmarkToolInFlight('s1', 'in-flight')
       unregisterActiveTurn('s1', 'turn-active')
     }
+
+    // Late clean completion after reconcileOrphanedOpenSteps settles crash_or_restart doubt to closed.
+    const colLate = createInMemoryGuardCollection()
+
+    await recordOpenWriteStep(
+      baseStep('late-call-1', { canonicalTool: 'Bash', turnKey: 'turn-1' }),
+      { inProgress: true },
+      colLate,
+    )
+    expect(await reconcileOrphanedOpenSteps('t1', 's1', 'turn-2', colLate)).toBe(1)
+    expect(await listOpenDoubts('t1', 's1', 10, colLate)).toHaveLength(1)
+
+    await closeWriteStep('t1', 's1', 'late-call-1', { outcomeUnknown: false }, colLate)
+    expect(await listOpenDoubts('t1', 's1', 10, colLate)).toEqual([])
+    expect((await colLate.findOne({ toolCallId: 'late-call-1' }))?.state).toBe('closed')
   })
 })

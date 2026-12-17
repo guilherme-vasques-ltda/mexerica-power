@@ -23,8 +23,10 @@ import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 
 function localGuardCollection(): WriteStepGuardCollection {
   const docs: WriteStepGuardDoc[] = []
-  const match = (d: Record<string, unknown>, f: Record<string, unknown>) =>
+  const match = (d: Record<string, unknown>, f: Record<string, unknown>): boolean =>
     Object.entries(f).every(([k, v]) => {
+      if (k === '$or' && Array.isArray(v))
+        return v.some((sub) => match(d, sub as Record<string, unknown>))
       const a = d[k]
 
       if (v && typeof v === 'object' && !(v instanceof ObjectId) && !(v instanceof Date)) {

@@ -239,7 +239,15 @@ export async function closeWriteStep(
     return
   }
   await col.updateOne(
-    { teamId, sessionId, toolCallId, state: { $in: ['waiting_approval', 'open'] } },
+    {
+      teamId,
+      sessionId,
+      toolCallId,
+      $or: [
+        { state: { $in: ['waiting_approval', 'open'] } },
+        { state: 'doubt', doubtReason: 'crash_or_restart' },
+      ],
+    },
     { $set: { state: 'closed', updatedAt: now, expiresAt: closedExpiry(now) } },
   )
 }
