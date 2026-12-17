@@ -1,6 +1,6 @@
 import { t } from '../../i18n'
 
-import type { Priority } from './contract'
+import type { Area, Priority, RepeatInput, TaskType } from './contract'
 
 export const priorities: Priority[] = ['none', 'low', 'normal', 'high']
 export function priorityName(priority: Priority) {
@@ -13,6 +13,30 @@ export function priorityName(priority: Priority) {
       return t('Normal')
     case 'high':
       return t('High')
+  }
+}
+
+export function typeName(value: TaskType) {
+  return value === 'appointment' ? t('Appointment') : t('Task|personalTasks')
+}
+
+export function areaName(value: Area | '') {
+  if (value === 'personal') return t('Personal')
+  if (value === 'work') return t('Work')
+
+  return t('Not set')
+}
+
+export function repeatName(value: RepeatInput['every'] | '') {
+  switch (value) {
+    case 'day':
+      return t('Every day')
+    case 'week':
+      return t('Every week')
+    case 'month':
+      return t('Every month')
+    default:
+      return t('Does not repeat')
   }
 }
 

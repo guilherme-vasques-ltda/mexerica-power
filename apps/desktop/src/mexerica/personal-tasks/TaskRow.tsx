@@ -1,9 +1,9 @@
-import { Check, Flag } from 'lucide-react'
+import { CalendarClock, Check, Flag, Repeat } from 'lucide-react'
 
 import { locale, t } from '../../i18n'
 
 import { dayIn, timeIn } from './groups'
-import { priorityName } from './inputs'
+import { areaName, priorityName, repeatName } from './inputs'
 
 import type { Item, List } from './contract'
 
@@ -14,7 +14,9 @@ export function TaskRow({
   blocked,
   open,
   change,
+  selected = false,
 }: {
+  selected?: boolean
   item: Item
   lists: List[]
   zone: string
@@ -28,7 +30,11 @@ export function TaskRow({
   const label = lists.find(({ id }) => id === item.listId)?.name ?? t('Inbox|personalTasks')
 
   return (
-    <li className="personal-task-row">
+    <li
+      className="personal-task-row"
+      data-priority={item.priority}
+      aria-current={selected ? 'true' : undefined}
+    >
       <button
         className="personal-task-check"
         type="button"
@@ -51,13 +57,27 @@ export function TaskRow({
         aria-label={t('Edit {title}', { title: item.title })}
       >
         <span className={item.completedAt ? 'personal-task-done' : undefined}>{item.title}</span>
-        <small>{t('Created by you')}</small>
+        <small>
+          {item.type === 'appointment' && (
+            <>
+              <CalendarClock size={13} aria-hidden /> {t('Appointment')} ·{' '}
+            </>
+          )}
+          {item.area ? `${areaName(item.area)} · ` : ''}
+          {t('Created by you')}
+        </small>
       </button>
       <div className="personal-task-row-meta">
         {item.priority !== 'none' && (
           <span>
             <Flag size={14} aria-hidden />
             {priorityName(item.priority)}
+          </span>
+        )}
+        {item.repeat && (
+          <span title={repeatName(item.repeat.every)}>
+            <Repeat size={14} aria-hidden />
+            {repeatName(item.repeat.every)}
           </span>
         )}
         <span>{label}</span>

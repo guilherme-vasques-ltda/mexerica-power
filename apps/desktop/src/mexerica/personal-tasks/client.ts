@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { queryClient } from '../../lib/query/client'
 
-import type { Command, Operation, Reply, Request, TaskScope } from './contract'
+import type { Command, Feature, Operation, Reply, Request, TaskScope } from './contract'
 
 export function taskScope(teamId: string, userId: string): TaskScope {
   return { teamId, userId, server: window.api?.apiUrlSync?.() ?? '' }
@@ -18,13 +18,26 @@ export async function request(scope: TaskScope, operation: Request): Promise<Rep
   }
 }
 
-export function capability(value: unknown): { teamName?: string } | null {
+const known: Feature[] = ['details', 'repeat', 'archive']
+
+export function capability(
+  value: unknown,
+): { teamName?: string; features: ReadonlySet<Feature> } | null {
   if (!value || typeof value !== 'object') return null
-  const flags = value as { personalTasks?: unknown; version?: unknown; teamName?: unknown }
+  const flags = value as {
+    personalTasks?: unknown
+    version?: unknown
+    teamName?: unknown
+    features?: unknown
+  }
 
   if (flags.personalTasks !== true || flags.version !== 1) return null
+  const offered = Array.isArray(flags.features) ? flags.features : []
 
-  return { teamName: typeof flags.teamName === 'string' ? flags.teamName : undefined }
+  return {
+    teamName: typeof flags.teamName === 'string' ? flags.teamName : undefined,
+    features: new Set(known.filter((feature) => offered.includes(feature))),
+  }
 }
 
 export function usePersonalTasksEnabled(teamId: string, userId: string): boolean {

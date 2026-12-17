@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { groupTasks } from './groups.ts'
+import { groupTasks, todayProgress } from './groups.ts'
 
 import type { Item } from './contract.ts'
 
@@ -62,4 +62,44 @@ test('a date-only task keeps its civil date; a fixed time follows the viewing zo
     groupTasks(items, 'undated', today, 'UTC')[0]?.items.map(({ id }) => id),
     ['unscheduled'],
   )
+})
+
+test('All keeps future dates in a later group and hides archived items everywhere but Archived', () => {
+  const extra = [
+    ...items,
+    item('next-month', { due: { date: '2027-02-10' } }),
+    item('archived', { archivedAt: '2027-01-09T10:00:00Z' }),
+  ]
+  const groups = groupTasks(extra, 'all', today, 'America/Sao_Paulo')
+
+  assert.deepEqual(
+    groups.map(({ key, items }) => [key, items.map(({ id }) => id)]),
+    [
+      ['overdue', ['late']],
+      ['timed', ['timed']],
+      ['flexible', ['unscheduled', 'important', 'civil']],
+      ['later', ['soon', 'next-month']],
+    ],
+  )
+  assert.deepEqual(
+    groupTasks(extra, 'archived', today, 'UTC').map(({ items }) => items.map(({ id }) => id)),
+    [['archived']],
+  )
+  assert.deepEqual(
+    groupTasks(extra, 'upcoming', today, 'UTC').flatMap(({ items }) => items.map(({ id }) => id)),
+    ['soon'],
+  )
+})
+
+test('progress counts today and the occurrences finished today', () => {
+  const done = item('done-series', {
+    due: { date: today },
+    occurrence: today,
+    completedAt: '2027-01-10T12:00:00Z',
+  })
+
+  assert.deepEqual(todayProgress([...items, done], today, 'America/Sao_Paulo'), {
+    done: 1,
+    total: 4,
+  })
 })

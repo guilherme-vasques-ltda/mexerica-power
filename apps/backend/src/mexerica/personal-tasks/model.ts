@@ -2,6 +2,10 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
+import { nextDay, occurrenceId } from './recurrence'
+
+import type { Repeat } from './recurrence'
+
 export const INBOX = 'inbox'
 export const RECEIPT_WINDOW_MS = 86_400_000
 export const MAX_RECEIPTS = 4_000
@@ -43,6 +47,13 @@ const base = {
 }
 const update = { ...base, baseRev: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER) }
 const name = z.string().trim().min(1).max(100)
+const repeat = z
+  .object({
+    every: z.enum(['day', 'week', 'month']),
+    interval: z.number().int().min(1).max(30),
+    until: civilDay.optional(),
+  })
+  .strict()
 const fields = z
   .object({
     title: z.string().trim().min(1).max(300),
@@ -50,6 +61,9 @@ const fields = z
     listId: z.union([z.literal(INBOX), id]),
     priority: z.enum(['none', 'low', 'normal', 'high']),
     due,
+    type: z.enum(['task', 'appointment']).optional(),
+    area: z.enum(['personal', 'work']).nullable().optional(),
+    repeat: repeat.nullable().optional(),
   })
   .strict()
 
@@ -59,6 +73,8 @@ export const operation = z.discriminatedUnion('kind', [
   z.object({ ...update, kind: z.literal('item.complete') }).strict(),
   z.object({ ...update, kind: z.literal('item.reopen') }).strict(),
   z.object({ ...update, kind: z.literal('item.delete') }).strict(),
+  z.object({ ...update, kind: z.literal('item.archive') }).strict(),
+  z.object({ ...update, kind: z.literal('item.unarchive') }).strict(),
   z.object({ ...base, kind: z.literal('list.create'), name }).strict(),
   z.object({ ...update, kind: z.literal('list.rename'), name }).strict(),
   z.object({ ...update, kind: z.literal('list.move'), direction: z.enum(['up', 'down']) }).strict(),
@@ -70,8 +86,15 @@ type Due =
   | null
   | { date: string }
   | { date: string; time: string; zone: string; offset: string; instant: string }
-type Fields = Omit<z.infer<typeof fields>, 'due'> & { due: Due }
-export type Item = Fields & { id: string; rev: number; completedAt: string | null }
+type Fields = Omit<z.infer<typeof fields>, 'due' | 'repeat'> & { due: Due; repeat?: Repeat | null }
+export type Item = Fields & {
+  id: string
+  rev: number
+  completedAt: string | null
+  archivedAt?: string | null
+  seriesId?: string
+  occurrence?: string
+}
 export type List = { id: string; rev: number; name: string }
 export type Snapshot = { revision: number; lists: List[]; items: Item[] }
 export type Result = { revision: number }
@@ -108,9 +131,7 @@ function clockError(details?: { offsets: string[] }): never {
   )
 }
 
-function resolveDue(value: z.infer<typeof due>): Due {
-  if (!value || !('time' in value)) return value
-  const { date, time, zone } = value
+function wallCandidates(date: string, time: string, zone: string) {
   let formatter: Intl.DateTimeFormat
 
   try {
@@ -133,11 +154,21 @@ function resolveDue(value: z.infer<typeof due>): Due {
 
   for (const hours of [-48, -24, 0, 24, 48]) offsets.add(offsetAt(wall + hours * hour))
 
-  const candidates = [...offsets].flatMap((offset) => {
-    const at = Date.parse(`${date}T${time}:00${offset}`)
+  const candidates = [...offsets]
+    .flatMap((offset) => {
+      const at = Date.parse(`${date}T${time}:00${offset}`)
 
-    return Number.isFinite(at) && offsetAt(at) === offset ? [{ offset, at }] : []
-  })
+      return Number.isFinite(at) && offsetAt(at) === offset ? [{ offset, at }] : []
+    })
+    .sort((a, b) => a.at - b.at)
+
+  return { candidates, before: offsetAt(wall - 24 * hour) }
+}
+
+function resolveDue(value: z.infer<typeof due>): Due {
+  if (!value || !('time' in value)) return value
+  const { date, time, zone } = value
+  const { candidates } = wallCandidates(date, time, zone)
   const single = candidates.length === 1 ? candidates[0] : undefined
   const selected = value.offset
     ? candidates.find((option) => option.offset === value.offset)
@@ -148,10 +179,76 @@ function resolveDue(value: z.infer<typeof due>): Due {
   return { date, time, zone, offset: selected.offset, instant: new Date(selected.at).toISOString() }
 }
 
-function itemFields(snapshot: Snapshot, input: z.infer<typeof fields>): Fields {
-  if (input.listId !== INBOX && !snapshot.lists.some((list) => list.id === input.listId)) notFound()
+/** The next occurrence keeps the series' wall time; a repeated hour takes its first instant and a skipped hour moves forward by the gap. */
+function advanceDue(current: NonNullable<Due>, date: string): NonNullable<Due> {
+  if (!('time' in current)) return { date }
+  const { time, zone } = current
+  const { candidates, before } = wallCandidates(date, time, zone)
+  const first = candidates[0]
 
-  return { ...input, due: resolveDue(input.due) }
+  if (first)
+    return { date, time, zone, offset: first.offset, instant: new Date(first.at).toISOString() }
+  const at = Date.parse(`${date}T${time}:00${before}`)
+
+  return { date, time, zone, offset: before, instant: new Date(at).toISOString() }
+}
+
+function seriesRepeat(input: z.infer<typeof repeat> | null | undefined, resolved: Due): Repeat | null {
+  if (!input) return null
+  if (!resolved)
+    throw new AppError(400, 'personal_tasks_repeat', 'A repeating task needs a date.')
+  if (input.until && input.until < resolved.date)
+    throw new AppError(400, 'personal_tasks_repeat', 'The repeat ends before the first date.')
+  const day = Number(resolved.date.slice(8, 10))
+
+  return input.every === 'month' ? { ...input, day } : { ...input }
+}
+
+function itemFields(snapshot: Snapshot, input: z.infer<typeof fields>, previous?: Item): Fields {
+  if (input.listId !== INBOX && !snapshot.lists.some((list) => list.id === input.listId)) notFound()
+  const resolved = resolveDue(input.due)
+  const result: Fields = { ...input, due: resolved }
+
+  if (!('type' in input) && previous?.type !== undefined) result.type = previous.type
+  if (!('area' in input) && previous?.area !== undefined) result.area = previous.area
+  if ('repeat' in input) result.repeat = seriesRepeat(input.repeat, resolved)
+  else if (previous?.repeat) {
+    if (!resolved) throw new AppError(400, 'personal_tasks_repeat', 'A repeating task needs a date.')
+    result.repeat =
+      previous.repeat.every === 'month'
+        ? { ...previous.repeat, day: Number(resolved.date.slice(8, 10)) }
+        : previous.repeat
+  }
+
+  return result
+}
+
+function completeSeries(snapshot: Snapshot, index: number, now: number) {
+  const { items, revision: rev } = snapshot
+  const item = items[index] as Item
+  const { repeat: series, due: current } = item
+
+  if (!series || !current) return false
+  const next = nextDay(current.date, series)
+
+  if (series.until && next > series.until) return false
+  const copyId = occurrenceId(item.id, current.date)
+
+  if (items.some((entry) => entry.id === copyId)) conflict()
+  if (items.length >= MAX_ITEMS) capacity()
+  const { repeat: _repeat, ...rest } = item
+
+  items.push({
+    ...rest,
+    id: copyId,
+    seriesId: item.id,
+    occurrence: current.date,
+    completedAt: new Date(now).toISOString(),
+    rev,
+  })
+  items[index] = { ...item, due: advanceDue(current, next), rev }
+
+  return true
 }
 
 function applyItem(
@@ -176,14 +273,23 @@ function applyItem(
   switch (command.kind) {
     case 'item.edit':
       items[index] = {
-        ...itemFields(snapshot, command.fields),
+        ...itemFields(snapshot, command.fields, item),
         id: item.id,
         completedAt: item.completedAt,
+        ...(item.archivedAt ? { archivedAt: item.archivedAt } : {}),
+        ...(item.seriesId ? { seriesId: item.seriesId, occurrence: item.occurrence } : {}),
         rev,
       }
       break
     case 'item.complete':
+      if (!item.completedAt && completeSeries(snapshot, index, now)) break
       items[index] = { ...item, completedAt: item.completedAt ?? new Date(now).toISOString(), rev }
+      break
+    case 'item.archive':
+      items[index] = { ...item, archivedAt: item.archivedAt ?? new Date(now).toISOString(), rev }
+      break
+    case 'item.unarchive':
+      items[index] = { ...item, archivedAt: null, rev }
       break
     case 'item.reopen':
       items[index] = { ...item, completedAt: null, rev }
@@ -252,6 +358,8 @@ export function apply(snapshot: Snapshot, command: Operation, now: number): Snap
     case 'item.complete':
     case 'item.reopen':
     case 'item.delete':
+    case 'item.archive':
+    case 'item.unarchive':
       applyItem(next, command, now)
   }
 

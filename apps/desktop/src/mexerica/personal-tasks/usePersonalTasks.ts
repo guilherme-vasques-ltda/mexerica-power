@@ -2,11 +2,17 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 
 import { capability, newOperation, request } from './client'
 
-import type { Command, Operation, Reply, Snapshot, TaskScope } from './contract'
+import type { Command, Feature, Operation, Reply, Snapshot, TaskScope } from './contract'
 
 type Load =
   | { kind: 'loading' | 'denied' | 'unreachable' }
-  | { kind: 'ready'; snapshot: Snapshot; stale: boolean; teamName?: string }
+  | {
+      kind: 'ready'
+      snapshot: Snapshot
+      stale: boolean
+      teamName?: string
+      features: ReadonlySet<Feature>
+    }
 type Rejected = Extract<Reply, { ok: false }>
 
 const unreachable = (status: number) =>
@@ -89,6 +95,8 @@ export function usePersonalTasks({ teamId, userId, server }: TaskScope) {
           stale: false,
           teamName:
             enabled?.teamName ?? (previous.kind === 'ready' ? previous.teamName : undefined),
+          features:
+            enabled?.features ?? (previous.kind === 'ready' ? previous.features : new Set()),
         }))
       }
     },

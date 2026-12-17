@@ -52,7 +52,12 @@ export function createPersonalTasksRoutes(
   })
 
   app.get('/capability', (c) =>
-    c.json({ personalTasks: true, version: 1, teamName: c.get('team').name }),
+    c.json({
+      personalTasks: true,
+      version: 1,
+      features: ['details', 'repeat', 'archive'],
+      teamName: c.get('team').name,
+    }),
   )
   app.get('/snapshot', async (c) =>
     c.json(await deps.service.snapshot(c.get('personalTasksOwner'))),

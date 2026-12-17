@@ -12,7 +12,9 @@ export function Panel({
   close,
   busy,
   submit,
+  side = false,
 }: {
+  side?: boolean
   title: string
   children: ReactNode
   actions: ReactNode
@@ -29,20 +31,26 @@ export function Panel({
     if (!element) return
     const opener = document.activeElement
 
-    element.showModal()
+    if (side) element.show()
+    else element.showModal()
     element.querySelector<HTMLElement>('[data-task-focus]')?.focus()
 
     return () => {
       element.close()
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
     }
-  }, [])
+  }, [side])
 
   return (
     <dialog
       ref={dialog}
-      className="personal-task-dialog"
+      className={side ? 'personal-task-dialog personal-task-detail' : 'personal-task-dialog'}
       aria-labelledby={heading}
+      onKeyDown={(event) => {
+        if (!side || event.key !== 'Escape') return
+        event.preventDefault()
+        if (!busy) close()
+      }}
       onCancel={(event) => {
         event.preventDefault()
         if (!busy) close()

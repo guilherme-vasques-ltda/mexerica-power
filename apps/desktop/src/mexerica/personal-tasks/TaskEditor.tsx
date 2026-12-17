@@ -3,51 +3,81 @@ import { useState } from 'react'
 import { t } from '../../i18n'
 
 import { INBOX } from './contract'
-import { fieldText, priorities, priorityName } from './inputs'
+import { areaName, fieldText, priorities, priorityName, repeatName, typeName } from './inputs'
 import { Panel } from './Panel'
 
-import type { Command, DueInput, Item, List, Priority } from './contract'
+import type {
+  Area,
+  Command,
+  DueInput,
+  Feature,
+  Fields,
+  Item,
+  List,
+  Priority,
+  RepeatInput,
+  TaskType,
+} from './contract'
 import type { ReactNode } from 'react'
+
+type Every = RepeatInput['every'] | ''
 
 export function TaskEditor({
   item,
   initialList,
+  initialDate = '',
   lists,
   zone,
   busy,
   blocked,
   offsets,
   notice,
+  features,
   submit,
   close,
   remove,
 }: {
   item?: Item
   initialList: string
+  initialDate?: string
   lists: readonly List[]
   zone: string
   busy: boolean
   blocked: boolean
   offsets?: string[]
   notice: ReactNode
+  features: ReadonlySet<Feature>
   submit: (command: Command) => void
   close: () => void
   remove: (item: Item) => void
 }) {
   const due = item?.due
   const fixed = due && 'time' in due ? due : null
-  const [date, setDate] = useState(due?.date ?? '')
+  const [date, setDate] = useState(due?.date ?? (item ? '' : initialDate))
   const [time, setTime] = useState(fixed?.time ?? '')
   const [offset, setOffset] = useState(fixed?.offset ?? '')
   const [chooseOffset, setChooseOffset] = useState(true)
+  const [every, setEvery] = useState<Every>(item?.repeat?.every ?? '')
+  const [dirty, setDirty] = useState(false)
+  const [discarding, setDiscarding] = useState(false)
   const timeZone = fixed?.zone ?? zone
   const choices = chooseOffset ? (offsets ?? []) : []
+  const details = features.has('details')
+  const repeats = features.has('repeat') && !item?.seriesId
+  const archives = features.has('archive') && Boolean(item)
+  const guardedClose = () => {
+    if (dirty && !busy) setDiscarding(true)
+    else close()
+  }
+  const toggle = (kind: 'item.complete' | 'item.reopen' | 'item.archive' | 'item.unarchive') =>
+    item && submit({ kind, id: item.id, baseRev: item.rev })
 
   return (
     <Panel
-      title={item ? t('Edit task') : t('New task')}
+      side
+      title={item ? t('Task details') : t('New task')}
       busy={busy}
-      close={close}
+      close={guardedClose}
       submit={(event) => {
         event.preventDefault()
         if (blocked) return
@@ -62,7 +92,7 @@ export function TaskEditor({
                 zone: timeZone,
                 ...(offset ? { offset } : {}),
               }
-        const fields = {
+        const fields: Fields = {
           title: fieldText(data, 'title'),
           notes: fieldText(data, 'notes'),
           listId: fieldText(data, 'list') || INBOX,
@@ -70,8 +100,19 @@ export function TaskEditor({
           due: deadline,
         }
 
+        if (details) {
+          fields.type = (fieldText(data, 'type') || 'task') as TaskType
+          fields.area = (fieldText(data, 'area') || null) as Area | null
+        }
+        if (repeats) {
+          const until = fieldText(data, 'until')
+
+          fields.repeat =
+            every && date ? { every, interval: 1, ...(until ? { until } : {}) } : null
+        }
         if (!fields.title) return
         setChooseOffset(true)
+        setDirty(false)
         submit(
           item
             ? { kind: 'item.edit', id: item.id, baseRev: item.rev, fields }
@@ -90,17 +131,43 @@ export function TaskEditor({
               {t('Delete task')}
             </button>
           )}
+          {archives && item && (
+            <button
+              type="button"
+              disabled={blocked || dirty}
+              onClick={() => toggle(item.archivedAt ? 'item.unarchive' : 'item.archive')}
+            >
+              {item.archivedAt ? t('Restore from archive') : t('Archive')}
+            </button>
+          )}
           <span className="personal-task-spacer" />
-          <button type="button" disabled={busy} onClick={close}>
-            {t('Cancel')}
-          </button>
+          {item && !item.archivedAt && (
+            <button
+              type="button"
+              disabled={blocked || dirty}
+              onClick={() => toggle(item.completedAt ? 'item.reopen' : 'item.complete')}
+            >
+              {item.completedAt ? t('Reopen') : t('Complete')}
+            </button>
+          )}
           <button className="personal-task-primary" disabled={blocked} type="submit">
             {t('Save')}
           </button>
         </>
       }
     >
-      <fieldset disabled={blocked}>
+      {discarding && (
+        <div className="personal-task-notice" role="alert">
+          <p>{t('Discard the unsaved changes to this task?')}</p>
+          <button type="button" onClick={close}>
+            {t('Discard changes')}
+          </button>
+          <button type="button" data-task-focus="" onClick={() => setDiscarding(false)}>
+            {t('Keep editing')}
+          </button>
+        </div>
+      )}
+      <fieldset disabled={blocked} onChange={() => setDirty(true)}>
         <label>
           {t('Title')}
           <input
@@ -112,10 +179,22 @@ export function TaskEditor({
             data-task-focus=""
           />
         </label>
-        <label>
-          {t('Notes (optional)')}
-          <textarea name="notes" rows={2} maxLength={2000} defaultValue={item?.notes} />
-        </label>
+        {details && (
+          <div className="personal-task-choice" role="radiogroup" aria-label={t('Type')}>
+            <span>{t('Type')}</span>
+            {(['task', 'appointment'] as const).map((value) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="type"
+                  value={value}
+                  defaultChecked={(item?.type ?? 'task') === value}
+                />
+                {typeName(value)}
+              </label>
+            ))}
+          </div>
+        )}
         <div className="personal-task-fields">
           <label>
             {t('Date (optional)')}
@@ -128,7 +207,10 @@ export function TaskEditor({
                 setDate(event.target.value)
                 setOffset('')
                 setChooseOffset(false)
-                if (!event.target.value) setTime('')
+                if (!event.target.value) {
+                  setTime('')
+                  setEvery('')
+                }
               }}
             />
           </label>
@@ -160,6 +242,34 @@ export function TaskEditor({
             </select>
           </label>
         )}
+        {repeats && (
+          <div className="personal-task-fields">
+            <label>
+              {t('Repeat')}
+              <select
+                value={every}
+                disabled={!date}
+                onChange={(event) => setEvery(event.target.value as Every)}
+              >
+                {(['', 'day', 'week', 'month'] as const).map((value) => (
+                  <option key={value} value={value}>
+                    {repeatName(value)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('Ends on (optional)')}
+              <input
+                type="date"
+                name="until"
+                min={date || undefined}
+                disabled={!every || !date}
+                defaultValue={item?.repeat?.until}
+              />
+            </label>
+          </div>
+        )}
         <div className="personal-task-fields">
           <label>
             {t('Priority')}
@@ -183,6 +293,27 @@ export function TaskEditor({
             </select>
           </label>
         </div>
+        {details && (
+          <div className="personal-task-choice" role="radiogroup" aria-label={t('Personal or work')}>
+            <span>{t('Personal or work')}</span>
+            {(['', 'personal', 'work'] as const).map((value) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="area"
+                  value={value}
+                  defaultChecked={(item?.area ?? '') === value}
+                />
+                {areaName(value)}
+              </label>
+            ))}
+          </div>
+        )}
+        <label>
+          {t('Notes (optional)')}
+          <textarea name="notes" rows={3} maxLength={2000} defaultValue={item?.notes} />
+        </label>
+        {item?.seriesId && <small>{t('Done occurrence of a repeating task.')}</small>}
       </fieldset>
       {notice}
     </Panel>
