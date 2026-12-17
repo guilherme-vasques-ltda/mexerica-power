@@ -1596,49 +1596,62 @@ impl SessionPool {
         drop(credentials_guard);
         let _create_guard = create_gate.lock().await;
 
-        // If proactive hibernation is currently tearing down the previous child
-        // process for this thread, wait outside `state` until teardown reports
-        // `Completed` (process group exited and permit released). A closed channel
-        // or `Failed` status never counts as completion — fail closed so we never
-        // race a still-running CLI holding session locks.
-        let mut hibernating_rx = {
-            let state = self.state.read().await;
-            state.hibernating.get(thread_id).cloned()
-        };
-        if let Some(ref mut rx) = hibernating_rx {
-            match rx
-                .wait_for(|status| *status != TeardownStatus::InProgress)
-                .await
-            {
-                Ok(status) if *status == TeardownStatus::Completed => {}
-                Ok(status) => {
-                    return Err(anyhow!(
-                        "hibernating session teardown did not complete ({status:?})"
-                    )
-                    .into());
+        // Atomically check for an in-flight teardown barrier AND snapshot
+        // `active`/`suspended` under the *same* `state.read()`. If a barrier is
+        // present, drop `state.read()`, await completion (`Completed` or fail
+        // closed on `Failed`/closed), and loop back to re-read under `state.read()`
+        // so `suspend_session_with_guard` / `hibernate_idle_sessions` can never
+        // slip between barrier check and session snapshot.
+        let (existing, saved_session_id) = loop {
+            enum RestoreSnapshot {
+                Wait(tokio::sync::watch::Receiver<TeardownStatus>),
+                Ready(Option<SessionGuard>, Option<String>),
+            }
+
+            let snapshot = {
+                let state = self.state.read().await;
+                if let Some(rx) = state.hibernating.get(thread_id).cloned() {
+                    RestoreSnapshot::Wait(rx)
+                } else {
+                    let existing = state.active.get(thread_id).cloned().and_then(|conn| {
+                        let activity = state.activity.get(thread_id).cloned()?;
+                        activity.acquire_lease();
+                        Some(SessionGuard {
+                            thread_id: thread_id.to_string(),
+                            conn: Some(conn),
+                            activity,
+                            is_fresh: false,
+                        })
+                    });
+                    RestoreSnapshot::Ready(existing, state.suspended.get(thread_id).cloned())
                 }
-                Err(_) => {
-                    return Err(anyhow!(
-                        "hibernating session teardown channel closed before completion"
-                    )
-                    .into());
+            };
+
+            match snapshot {
+                RestoreSnapshot::Wait(mut rx) => {
+                    match rx
+                        .wait_for(|status| *status != TeardownStatus::InProgress)
+                        .await
+                    {
+                        Ok(status) if *status == TeardownStatus::Completed => continue,
+                        Ok(status) => {
+                            return Err(anyhow!(
+                                "hibernating session teardown did not complete ({status:?})"
+                            )
+                            .into());
+                        }
+                        Err(_) => {
+                            return Err(anyhow!(
+                                "hibernating session teardown channel closed before completion"
+                            )
+                            .into());
+                        }
+                    }
+                }
+                RestoreSnapshot::Ready(existing, saved_session_id) => {
+                    break (existing, saved_session_id);
                 }
             }
-        }
-
-        let (existing, saved_session_id) = {
-            let state = self.state.read().await;
-            let existing = state.active.get(thread_id).cloned().and_then(|conn| {
-                let activity = state.activity.get(thread_id).cloned()?;
-                activity.acquire_lease();
-                Some(SessionGuard {
-                    thread_id: thread_id.to_string(),
-                    conn: Some(conn),
-                    activity,
-                    is_fresh: false,
-                })
-            });
-            (existing, state.suspended.get(thread_id).cloned())
         };
 
         let had_existing = existing.is_some();
@@ -5713,6 +5726,163 @@ for line in sys.stdin:
             .await
             .expect("pool must reclaim idle session once unread approval is dropped");
         drop(guard);
+        pool.shutdown().await;
+    }
+
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn get_or_restore_rechecks_barrier_and_snapshot_under_same_read_lock() {
+        const COUNTING_LOCK_AGENT: &str = r#"#!/usr/bin/env python3
+import json, os, signal, sys, time
+from pathlib import Path
+
+sid = None
+lock_path = None
+exiting = False
+
+def send(**fields):
+    print(json.dumps({"jsonrpc": "2.0", **fields}), flush=True)
+
+def handle_sigterm(signum, frame):
+    global exiting
+    if exiting:
+        return
+    exiting = True
+    Path("sigterm_seen").write_text(str(os.getpid()))
+    time.sleep(0.35)
+    if lock_path is not None and lock_path.exists():
+        lock_path.unlink()
+    sys.exit(0)
+
+signal.signal(signal.SIGTERM, handle_sigterm)
+
+for line in sys.stdin:
+    req = json.loads(line)
+    method = req.get("method")
+    if method == "initialize":
+        send(id=req["id"], result={"agentCapabilities": {"loadSession": True}})
+    elif method == "session/new":
+        sid = "sess_" + str(os.getpid())
+        Path(sid).write_text("[]")
+        lock_path = Path(sid + ".lock")
+        lock_path.write_text(str(os.getpid()))
+        send(id=req["id"], result={"sessionId": sid})
+    elif method == "session/load":
+        req_sid = req["params"]["sessionId"]
+        with open("load_calls.log", "a") as f:
+            f.write(req_sid + "\n")
+        candidate_lock = Path(req_sid + ".lock")
+        if candidate_lock.exists():
+            with open("lock_errors.log", "a") as f:
+                f.write("locked\n")
+            send(id=req["id"], error={"code": -32603, "message": "Internal error", "data": {"details": "temporarily locked by previous process"}})
+            continue
+        sid = req_sid
+        lock_path = candidate_lock
+        lock_path.write_text(str(os.getpid()))
+        send(id=req["id"], result={})
+    elif method == "session/prompt":
+        text = req["params"]["prompt"][0]["text"]
+        history = json.loads(Path(sid).read_text()) + [text]
+        Path(sid).write_text(json.dumps(history))
+        send(id=req["id"], result={"stopReason": "end_turn", "history": history})
+"#;
+
+        let dir = tempfile::tempdir().unwrap();
+        let pool = test_pool_with_custom_agent(&dir, COUNTING_LOCK_AGENT, 1, 60, Some(5));
+        let key = "acp:unified_barrier_loop";
+
+        let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
+        let original_sid = pool
+            .with_leased_connection(&guard, |conn| {
+                Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
+            })
+            .await
+            .unwrap();
+
+        // Park `acquire_session` right at `_create_guard`, then publish the barrier
+        // via `suspend_session_with_guard` before releasing `_create_guard` so
+        // `get_or_restore` enters its unified `state.read()` loop mid-teardown.
+        let gate = {
+            let state = pool.state.read().await;
+            state.creating.get(key).cloned().unwrap()
+        };
+        let held_gate = gate.lock().await;
+
+        let pool_acq = Arc::clone(&pool);
+        let acq_task =
+            tokio::spawn(async move { pool_acq.acquire_session(key, None, &[], None).await });
+        tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+
+        let pool_sus = Arc::clone(&pool);
+        let sus_task =
+            tokio::spawn(
+                async move { pool_sus.suspend_session_with_guard(key, Some(guard)).await },
+            );
+
+        let sigterm_marker = dir.path().join("sigterm_seen");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while !sigterm_marker.exists() {
+            assert!(std::time::Instant::now() < deadline);
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+
+        // Release `_create_guard` while teardown is actively running: `get_or_restore`
+        // must see the barrier under the same `state.read()`, wait for `Completed`,
+        // and execute `session/load` with zero lock-contention errors.
+        drop(held_gate);
+        let resumed_guard = acq_task.await.unwrap().unwrap();
+        sus_task.await.unwrap().unwrap();
+
+        let (resumed_sid, was_reset) = pool
+            .with_leased_connection(&resumed_guard, |conn| {
+                Box::pin(
+                    async move { Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset)) },
+                )
+            })
+            .await
+            .unwrap();
+        drop(resumed_guard);
+
+        assert_eq!(resumed_sid, original_sid);
+        assert!(!was_reset);
+        assert!(
+            !dir.path().join("lock_errors.log").exists(),
+            "session/load must never fire while previous process still holds the lock"
+        );
+        let loads = std::fs::read_to_string(dir.path().join("load_calls.log")).unwrap();
+        assert_eq!(loads.lines().count(), 1, "expected exactly 1 session/load");
+
+        // Verify the loop re-checks `state.hibernating` after a barrier completes:
+        // when barrier 1 finishes and barrier 2 is installed as `Failed` before the
+        // next iteration's `state.read()`, `acquire_session` must fail closed.
+        let key2 = "acp:back_to_back_barriers";
+        let (tx1, rx1) = tokio::sync::watch::channel(super::TeardownStatus::InProgress);
+        pool.state
+            .write()
+            .await
+            .hibernating
+            .insert(key2.into(), rx1);
+
+        let pool_acq2 = Arc::clone(&pool);
+        let acq2 =
+            tokio::spawn(async move { pool_acq2.acquire_session(key2, None, &[], None).await });
+        tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+
+        let (tx2, rx2) = tokio::sync::watch::channel(super::TeardownStatus::Failed);
+        pool.state
+            .write()
+            .await
+            .hibernating
+            .insert(key2.into(), rx2);
+        let _ = tx1.send(super::TeardownStatus::Completed);
+        drop(tx2);
+
+        assert!(
+            acq2.await.unwrap().is_err(),
+            "loop must re-read state.hibernating after barrier 1 and fail closed on barrier 2"
+        );
+
         pool.shutdown().await;
     }
 }

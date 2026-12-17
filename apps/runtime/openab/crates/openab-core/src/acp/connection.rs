@@ -711,6 +711,11 @@ pub struct AcpConnection {
     _proc: Child,
     /// PID of the direct child, used as the process group ID for cleanup.
     child_pgid: Option<i32>,
+    /// Native Windows Job Object owning the agent leader and every descendant
+    /// process so teardown terminates and confirms exit of the entire tree
+    /// atomically even if the leader exits before its children.
+    #[cfg(windows)]
+    windows_job: Option<windows_job::JobHandle>,
     stdin: Arc<Mutex<ChildStdin>>,
     next_id: Arc<AtomicU64>,
     pending: Arc<Mutex<HashMap<u64, oneshot::Sender<JsonRpcMessage>>>>,
@@ -1041,16 +1046,176 @@ fn track_stopping_thread(stopping: std::thread::JoinHandle<()>) {
     all.push(stopping);
 }
 
-/// Interpret a Windows `taskkill /T /F /PID` exit code together with a live
-/// process probe (`process_still_alive`).
+/// Interpret a fallback Windows `taskkill /T /F /PID` exit code together with a
+/// live process probe (`process_still_alive`) when no Job Object is attached.
 ///
-/// Exit code `0` means `taskkill` terminated the tree; exit code `128`
-/// (`ERROR_WAIT_NO_CHILDREN` / "process not found") means the target was already
-/// gone. Both require the live probe to agree (`!process_still_alive`). Any
-/// other exit code or spawn failure fails closed (`false`).
+/// Only exit code `0` with `!process_still_alive` confirms tree termination.
+/// Exit code `128` ("process not found") fails closed because without a Job
+/// Object, absence of the root PID does not prove descendants have exited.
 #[cfg(any(windows, test))]
 fn windows_taskkill_confirmed_gone(exit_code: Option<i32>, process_still_alive: bool) -> bool {
-    matches!(exit_code, Some(0 | 128)) && !process_still_alive
+    exit_code == Some(0) && !process_still_alive
+}
+
+#[cfg(windows)]
+mod windows_job {
+    use std::ffi::c_void;
+    use std::ptr::NonNull;
+
+    const JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: u32 = 0x0000_2000;
+    const JOB_OBJECT_BASIC_ACCOUNTING_INFORMATION: u32 = 1;
+    const JOB_OBJECT_EXTENDED_LIMIT_INFORMATION: u32 = 9;
+
+    #[repr(C)]
+    struct JobObjectBasicAccountingInformation {
+        total_user_time: i64,
+        total_kernel_time: i64,
+        this_period_total_user_time: i64,
+        this_period_total_kernel_time: i64,
+        total_page_fault_count: u32,
+        total_processes: u32,
+        active_processes: u32,
+        total_terminated_processes: u32,
+    }
+
+    #[repr(C)]
+    struct JobObjectBasicLimitInformation {
+        per_process_user_time_limit: i64,
+        per_job_user_time_limit: i64,
+        limit_flags: u32,
+        minimum_working_set_size: usize,
+        maximum_working_set_size: usize,
+        active_process_limit: u32,
+        affinity: usize,
+        priority_class: u32,
+        scheduling_class: u32,
+    }
+
+    #[repr(C)]
+    struct IoCounters {
+        read_operation_count: u64,
+        write_operation_count: u64,
+        other_operation_count: u64,
+        read_transfer_count: u64,
+        write_transfer_count: u64,
+        other_transfer_count: u64,
+    }
+
+    #[repr(C)]
+    struct JobObjectExtendedLimitInformation {
+        basic_limit_information: JobObjectBasicLimitInformation,
+        io_info: IoCounters,
+        process_memory_limit: usize,
+        job_memory_limit: usize,
+        peak_process_memory_used: usize,
+        peak_job_memory_used: usize,
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn CreateJobObjectW(lp_job_attributes: *mut c_void, lp_name: *const u16) -> *mut c_void;
+        fn SetInformationJobObject(
+            h_job: *mut c_void,
+            job_object_information_class: u32,
+            lp_job_object_information: *const c_void,
+            cb_job_object_information_length: u32,
+        ) -> i32;
+        fn AssignProcessToJobObject(h_job: *mut c_void, h_process: *mut c_void) -> i32;
+        fn TerminateJobObject(h_job: *mut c_void, u_exit_code: u32) -> i32;
+        fn QueryInformationJobObject(
+            h_job: *mut c_void,
+            job_object_information_class: u32,
+            lp_job_object_information: *mut c_void,
+            cb_job_object_information_length: u32,
+            lp_return_length: *mut u32,
+        ) -> i32;
+        fn CloseHandle(h_object: *mut c_void) -> i32;
+    }
+
+    pub(crate) struct JobHandle(NonNull<c_void>);
+
+    // SAFETY: Win32 Job Object HANDLEs are kernel handles safe to transfer across threads.
+    unsafe impl Send for JobHandle {}
+    unsafe impl Sync for JobHandle {}
+
+    impl JobHandle {
+        pub(crate) fn assign_process(process_handle: *mut c_void) -> Option<Self> {
+            let raw = unsafe { CreateJobObjectW(std::ptr::null_mut(), std::ptr::null()) };
+            let job = NonNull::new(raw)?;
+            let mut info: JobObjectExtendedLimitInformation = unsafe { std::mem::zeroed() };
+            info.basic_limit_information.limit_flags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            let configured = unsafe {
+                SetInformationJobObject(
+                    job.as_ptr(),
+                    JOB_OBJECT_EXTENDED_LIMIT_INFORMATION,
+                    (&info as *const JobObjectExtendedLimitInformation).cast::<c_void>(),
+                    std::mem::size_of::<JobObjectExtendedLimitInformation>() as u32,
+                )
+            };
+            if configured == 0 {
+                unsafe {
+                    CloseHandle(job.as_ptr());
+                }
+                return None;
+            }
+            let assigned = unsafe { AssignProcessToJobObject(job.as_ptr(), process_handle) };
+            if assigned == 0 {
+                unsafe {
+                    CloseHandle(job.as_ptr());
+                }
+                return None;
+            }
+            Some(Self(job))
+        }
+
+        fn active_processes(&self) -> Option<u32> {
+            let mut info: JobObjectBasicAccountingInformation = unsafe { std::mem::zeroed() };
+            let ok = unsafe {
+                QueryInformationJobObject(
+                    self.0.as_ptr(),
+                    JOB_OBJECT_BASIC_ACCOUNTING_INFORMATION,
+                    (&mut info as *mut JobObjectBasicAccountingInformation).cast::<c_void>(),
+                    std::mem::size_of::<JobObjectBasicAccountingInformation>() as u32,
+                    std::ptr::null_mut(),
+                )
+            };
+            (ok != 0).then_some(info.active_processes)
+        }
+
+        /// Terminate every process in the job (leader + all descendants) and poll
+        /// until `active_processes == 0` within `limit`.
+        pub(crate) fn terminate_and_wait(self, limit: std::time::Duration) -> bool {
+            let terminated = unsafe { TerminateJobObject(self.0.as_ptr(), 1) } != 0;
+            if !terminated && self.active_processes() != Some(0) {
+                return false;
+            }
+            let deadline = std::time::Instant::now() + limit;
+            loop {
+                if self.active_processes() == Some(0) {
+                    return true;
+                }
+                if std::time::Instant::now() >= deadline {
+                    return false;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+        }
+
+        pub(crate) fn terminate_detached(self) {
+            let stopping = std::thread::spawn(move || {
+                let _ = self.terminate_and_wait(std::time::Duration::from_millis(3000));
+            });
+            super::track_stopping_thread(stopping);
+        }
+    }
+
+    impl Drop for JobHandle {
+        fn drop(&mut self) {
+            unsafe {
+                CloseHandle(self.0.as_ptr());
+            }
+        }
+    }
 }
 
 #[cfg(windows)]
@@ -1229,6 +1394,10 @@ impl AcpConnection {
             source,
         })?;
         let child_pgid = proc.id().and_then(|pid| i32::try_from(pid).ok());
+        #[cfg(windows)]
+        let windows_job = proc
+            .raw_handle()
+            .and_then(windows_job::JobHandle::assign_process);
 
         let stdout = proc.stdout.take().ok_or_else(|| anyhow!("no stdout"))?;
         let stdin = proc.stdin.take().ok_or_else(|| anyhow!("no stdin"))?;
@@ -1289,6 +1458,8 @@ impl AcpConnection {
         Ok(Self {
             _proc: proc,
             child_pgid,
+            #[cfg(windows)]
+            windows_job,
             stdin,
             next_id: Arc::new(AtomicU64::new(1)),
             pending,
@@ -1828,10 +1999,13 @@ impl AcpConnection {
     pub(crate) fn kill_agent(&mut self) {
         #[cfg(windows)]
         {
-            if let Some(pgid) = self.child_pgid.take() {
-                // `taskkill /T /F /PID` walks the child tree from the leader PID
-                // and terminates both children and leader; killing `_proc` first
-                // would orphan children before `/T` can locate them.
+            if let Some(job) = self.windows_job.take() {
+                self.child_pgid.take();
+                job.terminate_detached();
+            } else if let Some(pgid) = self.child_pgid.take() {
+                // Fallback when no Job Object was attached: `taskkill /T /F /PID`
+                // walks the child tree from the leader PID, so keep `_proc` alive
+                // until `/T` runs.
                 kill_process_group(pgid);
             } else {
                 let _ = self._proc.start_kill();
@@ -1845,13 +2019,27 @@ impl AcpConnection {
     }
 
     /// Synchronously terminate this connection and wait for its child process
-    /// group to exit and be reaped. Call from `tokio::task::spawn_blocking`.
-    /// Returns `true` when the child process group is confirmed gone.
+    /// group (or Windows Job Object tree) to exit and be reaped. Call from
+    /// `tokio::task::spawn_blocking`.
+    /// Returns `true` when the entire child tree is confirmed gone.
     pub(crate) fn terminate_blocking(mut self) -> bool {
         self.activity.mark_connection_ended();
         if let Some(handle) = self._stderr_handle.take() {
             handle.abort();
         }
+        #[cfg(windows)]
+        let exited = {
+            if let Some(job) = self.windows_job.take() {
+                self.child_pgid.take();
+                job.terminate_and_wait(std::time::Duration::from_millis(3000))
+            } else {
+                match self.child_pgid.take() {
+                    Some(pgid) => kill_process_group_blocking(pgid),
+                    None => true,
+                }
+            }
+        };
+        #[cfg(not(windows))]
         let exited = match self.child_pgid.take() {
             Some(pgid) => kill_process_group_blocking(pgid),
             None => true,
@@ -1926,6 +2114,12 @@ impl Drop for AcpConnection {
         self.activity.mark_connection_ended();
         if let Some(handle) = self._stderr_handle.take() {
             handle.abort();
+        }
+        #[cfg(windows)]
+        if let Some(job) = self.windows_job.take() {
+            self.child_pgid.take();
+            job.terminate_detached();
+            return;
         }
         self.kill_process_group();
     }
@@ -3187,7 +3381,9 @@ mod reader_loop_tests {
     fn windows_taskkill_status_interpretation_requires_confirmed_exit() {
         assert!(super::windows_taskkill_confirmed_gone(Some(0), false));
         assert!(!super::windows_taskkill_confirmed_gone(Some(0), true));
-        assert!(super::windows_taskkill_confirmed_gone(Some(128), false));
+        // Without a Job Object, exit code 128 only says the root PID is absent
+        // and cannot confirm descendants exited, so fallback fails closed.
+        assert!(!super::windows_taskkill_confirmed_gone(Some(128), false));
         assert!(!super::windows_taskkill_confirmed_gone(Some(128), true));
         assert!(!super::windows_taskkill_confirmed_gone(Some(1), false));
         assert!(!super::windows_taskkill_confirmed_gone(Some(5), false));
