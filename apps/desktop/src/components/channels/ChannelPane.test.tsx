@@ -220,8 +220,8 @@ test('a listed Bot chat opens with its name, runtime and credentials before it l
   assert.equal(settingsOpened, 1)
   // #3298: Bot details edit the Bot's own permission mode, the composer its model.
   assert.deepEqual(bypassQueries, ['bot'], "reads the Bot's permission mode, not its chat's")
-  assert.deepEqual(sectionRows(panel, 'Runtime'), [
-    { text: 'RuntimeClaude Code on a laptop', opens: true },
+  assert.deepEqual(sectionRows(panel, 'Where it runs'), [
+    { text: 'Where it runsClaude Code on a laptop', opens: true },
   ])
 
   // The Bot's runtime line is the Task's: a runtime with quota data shows its usage in both.
@@ -393,7 +393,7 @@ test("a teammate's Bot chat shows its runtime and access read-only", async () =>
     { text: 'Computers0', opens: false },
     { text: 'Full Access', opens: false },
   ])
-  assert.deepEqual(sectionRows(panel, 'Runtime'), [{ text: 'Runtime', opens: false }])
+  assert.deepEqual(sectionRows(panel, 'Where it runs'), [{ text: 'Where it runs', opens: false }])
   assert.equal(frames.at(-1)?.runtimeControl, undefined)
   assert.equal(frames.at(-1)?.modelSession, undefined)
   await act(() => root.unmount())

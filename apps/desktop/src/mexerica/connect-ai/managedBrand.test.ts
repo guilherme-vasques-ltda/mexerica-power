@@ -6,14 +6,13 @@ import { brandText } from '../brand.ts'
 
 const KEYS = [
   'Restart Nuphos, then check again.',
-  'Needs {name}',
-  'Mexerica AI runs through {name}, a third-party tool that is not on this computer. The button below installs it from npm (package {package}). Nothing is installed until you press it.',
-  'Or pick your Claude or ChatGPT subscription above.',
+  'Mexerica AI needs no key: it uses your account.',
+  'This server is not offering Mexerica Engine for this computer. Ask your server administrator to check that it is enabled and supports your system.',
   'Your Bot needs an AI to think with before it can be created.',
 ]
 const LOCALES = Object.entries(loadAllLocalesForTest())
 
-test('the install and blocker texts reach the screen as Mexerica in English and every language', () => {
+test('the connection and blocker texts reach the screen as Mexerica in English and every language', () => {
   for (const key of KEYS) assert.ok(!brandText(key).includes('Nuphos'), key)
   for (const [code, messages] of LOCALES)
     for (const key of KEYS) {
@@ -26,8 +25,9 @@ test('the install and blocker texts reach the screen as Mexerica in English and 
   )
 })
 
-test('the third-party name and package are passed as values, so the disabled build never renames them', () => {
-  for (const key of KEYS) assert.ok(!key.includes('OpenCode'), key)
-  assert.ok(KEYS.some((key) => key.includes('{name}') && key.includes('{package}')))
-  assert.equal(brandText('Needs {name}', false), 'Needs {name}')
+test('the connection and blocker texts never suggest OpenCode or a separate install', () => {
+  for (const key of KEYS) {
+    assert.doesNotMatch(key, /OpenCode|\{package\}/)
+    for (const [, messages] of LOCALES) assert.doesNotMatch(messages[key], /OpenCode|\{package\}/)
+  }
 })

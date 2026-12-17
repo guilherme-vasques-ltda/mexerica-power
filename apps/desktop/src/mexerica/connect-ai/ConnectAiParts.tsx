@@ -96,20 +96,18 @@ export function ConnectedCard({
 
 export function ConnectionFields({
   cards,
-  enabled,
   saving,
   change,
   setKey,
   apiKey,
 }: {
   cards: CardsDraft
-  enabled: boolean
   saving: boolean
   change: (next: CardsDraft) => void
   setKey: (key: string) => void
   apiKey: string
 }) {
-  const { url, model } = cards
+  const { url } = cards
 
   return (
     <>
@@ -130,19 +128,6 @@ export function ConnectionFields({
             value={url}
             placeholder="https://"
             onChange={(event) => change({ ...cards, url: event.target.value })}
-            className={clsx(inputClasses, 'font-mono')}
-          />
-        </Field>
-      )}
-      {!enabled && cards.selected === 'other' && (
-        <Field
-          label={t('Model (optional)')}
-          hint={t('Leave it empty to use the models the AI lists.')}
-        >
-          <input
-            spellCheck={false}
-            value={model}
-            onChange={(event) => change({ ...cards, model: event.target.value.trim() })}
             className={clsx(inputClasses, 'font-mono')}
           />
         </Field>

@@ -11,10 +11,7 @@ import {
   useBotDetailsOpen,
 } from '../../lib/botDetailsPanel'
 import { useChatSummaryDocked } from '../../lib/chatSummaryPanel'
-import { BotToolsSection } from '../../mexerica/bot-tools/BotToolsSection'
-import { BotFilesSection } from '../../mexerica/files/BotFiles'
-import { PrivateConversationSection } from '../../mexerica/private-room/PrivateConversation'
-import { BotWhatsappSection } from '../../mexerica/whatsapp/WhatsappSection'
+import { BotSettingsSections } from '../../mexerica/bot-settings/BotSettingsSections'
 import { selectInboxQuestion } from '../../views/inbox/inboxSelection'
 import { EditableConversationTitle } from '../agent/panel/ConversationTitleEditor'
 import { useBypassControl } from '../agent/panel/sessionBypass'
@@ -31,8 +28,6 @@ import { Tooltip } from '../ui/tooltip'
 import { BotAccessSection } from './BotAccessSection'
 import { botOfChannel } from './botChats'
 import { BotDetailsCard } from './BotDetailsCard'
-import { BotGuestChatsSection } from './BotGuestChatsSection'
-import { BotRuntimeSection } from './BotRuntimeSection'
 import { ChatHeaderIcon } from './channelParts'
 import { canChangeGroupPhoto } from './canChangeGroupPhoto'
 import { GroupPhotoButton } from './GroupPhotoButton'
@@ -274,8 +269,7 @@ export function BotDetailsPanel({
               runtime={runtime}
               onClose={() => setBotDetailsOpen(bot, false)}
             />
-            <BotGuestChatsSection teamId={teamId} bot={bot} owned={owned} />
-            <BotRuntimeSection
+            <BotSettingsSections
               teamId={teamId}
               bot={bot}
               runtime={runtime}
@@ -283,10 +277,6 @@ export function BotDetailsPanel({
               owned={owned}
               readable={readable}
             />
-            <BotFilesSection teamId={teamId} bot={bot} owned={owned} />
-            <BotWhatsappSection teamId={teamId} bot={bot} owned={owned} />
-            <BotToolsSection teamId={teamId} bot={bot} owned={owned} />
-            <PrivateConversationSection botSessionId={bot} botRuntimeId={listed?.runtimeId} />
           </>
         }
       />

@@ -17,9 +17,6 @@ let protocol = 'openai-chat'
 let connects = 0
 let selected = ''
 let sourceInstanceId = ''
-let polls = 0
-let committed = false
-let installing = false
 let api = ''
 const posts: unknown[] = []
 const entry = () => ({
@@ -35,25 +32,9 @@ const entry = () => ({
 })
 const linked = { card: 'other', instanceId, runtimeId: source }
 const declared = {
-  discardLocalAgent: assert.fail,
-  commitLocalAgent: async (id: string) => {
-    assert.equal(id, instanceId)
-    committed = true
-  },
   engineIssue: undefined,
   engineCatalog: {
-    current: () => ({ profiles: installing ? [{ runtimeId, instanceId: 'engine-one' }] : [] }),
-    share: async (
-      id: string,
-      create: (row: { label: string; card: string }) => Promise<string>,
-      confirm: (id: string) => Promise<void>,
-    ) => {
-      assert.equal(id, 'engine-one')
-      sourceInstanceId = await create({ label: 'Demo', card: 'mexerica' })
-      await confirm(sourceInstanceId)
-
-      return sourceInstanceId
-    },
+    current: () => ({ profiles: [] }),
     connect: (_setup: unknown, model: string, id: string) => {
       connects++
       selected = model
@@ -65,7 +46,6 @@ const declared = {
   getLocalRuntimeState: () => ({
     instanceProviders: { [instanceId]: { type: protocol, name: 'Saved', models: ['demo'] } },
   }),
-  setLocalCustomProvider: assert.fail,
 }
 
 mock.module('electron', { namedExports: { BrowserWindow: { fromWebContents: () => ({}) } } })
@@ -93,36 +73,10 @@ mock.module('../agent/http.ts', {
   },
 })
 mock.module('../atlas/boxes.ts', {
-  namedExports: {
-    createDeviceAgent: async () => {
-      assert.ok(installing)
-
-      return { instanceId, runtimeId: source }
-    },
-    removeDeviceAgent: assert.fail,
-  },
+  namedExports: { createDeviceAgent: assert.fail, removeDeviceAgent: assert.fail },
 })
 mock.module('../atlas/runtime-instances.ts', {
-  namedExports: {
-    listRuntimeInstances: async () =>
-      installing
-        ? [
-            entry(),
-            {
-              id: source,
-              provider: 'opencode',
-              status: 'active',
-              local: {
-                ownerUserId: 'owner',
-                deviceId: 'mac',
-                instanceId,
-                online: true,
-                signedIn: ++polls > 1,
-              },
-            },
-          ]
-        : [entry()],
-  },
+  namedExports: { listRuntimeInstances: async () => [entry()] },
 })
 mock.module('../main/device-identity.ts', {
   namedExports: { readDeviceIdentity: () => ({ deviceId: 'mac' }) },
@@ -224,21 +178,21 @@ test('an unrelated connection with the same model cannot become an engine defaul
   }
 })
 
-test('card and managed defaults use the exact selection and only explicit acceptance moves a Bot', async () => {
+test('an external program does not borrow a card on default selection, but an existing Bot can opt into Pi', async () => {
   capabilities = 1
-  assert.equal((await resolve(event, 'team', source, 'nuphos-custom/demo'))?.id, runtimeId)
-  assert.equal(selected, 'demo')
-  assert.equal(sourceInstanceId, instanceId)
+  const before = connects
+
+  assert.equal(await resolve(event, 'team', source, 'nuphos-custom/demo'), null)
   assert.equal(
-    (await resolve(event, 'team', 'local_owner_mac_opencode', 'mexerica-ai/managed'))?.id,
-    runtimeId,
+    await resolve(event, 'team', 'local_owner_mac_opencode', 'mexerica-ai/managed'),
+    null,
   )
-  assert.equal(selected, 'managed')
-  assert.equal(sourceInstanceId, 'default')
-  assert.deepEqual(posts, [])
+  assert.equal(connects, before)
   const choice = { teamId: 'team', sessionId: 'bot', fromRuntimeId: source, runtimeId: 'embedded' }
 
   await engineChannels['agent:engineChange'](event, choice)
+  assert.equal(selected, 'demo')
+  assert.equal(sourceInstanceId, instanceId)
   assert.deepEqual(posts, [
     {
       method: 'POST',
@@ -248,47 +202,33 @@ test('card and managed defaults use the exact selection and only explicit accept
   ])
 })
 
-test('recovery requests explicitly name a live destination and never install a fallback', async () => {
+test('recovery does not switch a Pi connection to an external program', async () => {
   capabilities = 1
-  const body = {
-    teamId: 'team',
-    fromRuntimeId: runtimeId,
-    runtimeId: source,
-    recover: true as const,
-  }
-  const move = { ...body, sessionId: 'bot' }
   const before = posts.length
 
-  await engineChannels['agent:engineChange'](event, move)
-  assert.deepEqual(posts.slice(before), [{ method: 'POST', path: '/agent/bots/bot/engine', body }])
   await assert.rejects(
-    engineChannels['agent:engineChange'](event, { ...move, runtimeId: 'external' }),
+    engineChannels['agent:engineChange'](event, {
+      teamId: 'team',
+      sessionId: 'bot',
+      fromRuntimeId: runtimeId,
+      runtimeId: source,
+      recover: true,
+    }),
   )
-  assert.equal(posts.length, before + 1)
+  assert.equal(posts.length, before)
 })
 
-test('first-time OpenCode setup waits for both profiles before asking the server to move', async () => {
+test('a Pi connection never installs or moves to OpenCode', async () => {
   capabilities = 1
-  installing = true
   const before = posts.length
 
-  try {
-    await engineChannels['agent:engineChange'](event, {
+  await assert.rejects(
+    engineChannels['agent:engineChange'](event, {
       teamId: 'team',
       sessionId: 'bot',
       fromRuntimeId: runtimeId,
       runtimeId: 'external',
-    })
-    assert.equal(committed, true)
-    assert.equal(polls, 2)
-    assert.deepEqual(posts.slice(before), [
-      {
-        method: 'POST',
-        path: '/agent/bots/bot/engine',
-        body: { teamId: 'team', fromRuntimeId: runtimeId, runtimeId: source },
-      },
-    ])
-  } finally {
-    installing = false
-  }
+    }),
+  )
+  assert.equal(posts.length, before)
 })

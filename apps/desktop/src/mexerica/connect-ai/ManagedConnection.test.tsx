@@ -101,11 +101,11 @@ afterEach(async () => {
   offer.mockClear()
 })
 
-test('the original managed offer stays informational on a server without Engine support', async () => {
+test('a server without Engine support cannot connect managed AI', async () => {
   supported = false
   models = ['default-model']
   await show()
-  await click(card())
+  assert.equal(card(), undefined)
   assert.equal(offer.mock.calls.length, 0)
   assert.equal(trigger(), null)
   assert.equal(button('Connect Mexerica AI'), undefined)

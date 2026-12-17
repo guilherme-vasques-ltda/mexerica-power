@@ -92,51 +92,17 @@ afterEach(async () => {
   local = null
 })
 
-test('a clean computer without OpenCode never says Mexerica AI is ready, and says why', async () => {
-  local = computer({ installed: false })
-  await show()
-  assert.ok(!card()?.textContent.includes('Ready with your account'))
-  assert.ok(card()?.textContent.includes('Needs OpenCode'))
-  await click(card())
-  assert.ok(
-    body.textContent.includes(
-      'Mexerica AI runs through OpenCode, a third-party tool that is not on this computer.',
-    ),
-  )
-  assert.ok(body.textContent.includes('package opencode-ai'))
-  assert.ok(body.textContent.includes('Nothing is installed until you press it.'))
-  assert.ok(!body.textContent.includes('Mexerica Engine'), body.textContent)
+test('unsupported servers never expose managed connections or install OpenCode', async () => {
+  for (const installed of [false, true]) {
+    local = computer({ installed, loggedIn: installed })
+    await show()
+    assert.equal(card(), undefined)
+    assert.equal(button('Install OpenCode'), undefined)
+    assert.equal(button('Connect Mexerica AI'), undefined)
+    assert.match(body.textContent, /This server is not offering Mexerica Engine for this computer/)
+    assert.equal(body.querySelector('[role="radiogroup"]'), null)
+    if (!installed) await act(async () => root.unmount())
+  }
   assert.equal(installs.length, 0)
-})
-
-test('the way out is an Install OpenCode button the person presses; nothing installs by itself', async () => {
-  local = computer({ installed: false })
-  await show()
-  await click(card())
-  assert.equal(installs.length, 0)
-  await click(button('Install OpenCode'))
-  assert.deepEqual(installs, ['opencode'])
-})
-
-test('with OpenCode on the computer the card is ready as before and offers no install', async () => {
-  local = computer({ installed: true, loggedIn: true })
-  await show()
-  assert.ok(card()?.textContent.includes('Ready with your account'))
-  await click(card())
-  assert.equal(button('Install OpenCode'), undefined)
-})
-
-test('while the computer still checks, the card does not flash a blocker', async () => {
-  local = computer(undefined)
-  await show()
-  assert.ok(card()?.textContent.includes('Ready with your account'))
-})
-
-test('OpenCode installed but not signed in is not missing: no blocker, no install offered', async () => {
-  local = computer({ installed: true, loggedIn: false })
-  await show()
-  assert.ok(card()?.textContent.includes('Ready with your account'))
-  await click(card())
-  assert.equal(button('Install OpenCode'), undefined)
-  assert.equal(installs.length, 0)
+  assert.equal(offer.mock.calls.length, 0)
 })
