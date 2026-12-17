@@ -221,6 +221,19 @@ describe('Slack decision card Block Kit builder', () => {
     expect(blocksWithinSlackLimits(blocks)).toBe(true)
   })
 
+  test('falls back to Open in Mexerica when brandPayload causes distinct options to converge', () => {
+    const request = baseRequest({ options: ['Use Nuphos', 'Use Mexerica'] })
+    const blocks = buildDecisionCardBlocks({ sessionId: 'sess-1', teamId: 'team-1', request }) as {
+      type: string
+      elements?: { action_id?: string }[]
+    }[]
+
+    expect(canAnswerInlineInSlack(request, 'sess-1')).toBe(false)
+    expect(blocks.find((b) => b.type === 'actions')?.elements?.[0]?.action_id).toBe(
+      DECISION_OPEN_ACTION,
+    )
+  })
+
   test('falls back to Open in Mexerica when full option text cannot fit within Slack block limits', () => {
     const hugeOption = `Option ${'&<>'.repeat(400)}`
     const request = baseRequest({ options: [hugeOption, 'Short fallback'] })

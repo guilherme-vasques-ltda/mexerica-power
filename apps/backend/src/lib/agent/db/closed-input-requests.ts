@@ -125,10 +125,8 @@ export async function closeInputRequestRecord(
       await collection.updateOne(
         patchFilter,
         {
-          $set: {
-            'closedInputRequests.$.slackMessages': actualRefs,
-            'closedInputRequests.$.resolution': effectiveResolution,
-          },
+          $addToSet: { 'closedInputRequests.$.slackMessages': { $each: actualRefs } },
+          $set: { 'closedInputRequests.$.resolution': effectiveResolution },
         },
         ...(session ? [{ session }] : []),
       )

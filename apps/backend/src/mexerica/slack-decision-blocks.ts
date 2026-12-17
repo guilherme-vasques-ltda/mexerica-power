@@ -76,6 +76,10 @@ function formatNumberedButtonLabel(option: string, index: number): string {
 
 function buildInlineOptionSections(options: readonly string[]): Record<string, unknown>[] | null {
   const brandedOptions = options.map((option) => brandPayload(option).trim())
+
+  if (brandedOptions.some((branded) => !branded)) return null
+  // Distinct choices whose visible text converges after branding must fall back to Mexerica.
+  if (new Set(brandedOptions).size !== brandedOptions.length) return null
   const needsFullSections = brandedOptions.some(
     (branded, index) =>
       `${String(index + 1)}. ${branded}` !== formatNumberedButtonLabel(branded, index),

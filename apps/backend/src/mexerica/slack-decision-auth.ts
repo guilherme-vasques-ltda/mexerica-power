@@ -85,7 +85,15 @@ async function resolveClickUserMapping(args: {
   const existing = await getSlackUserMapping(args.slackWorkspaceId, args.teamId, args.slackUserId)
 
   if (existing) {
-    if (isSensitive && !isConfirmedSlackUserMapping(existing)) {
+    if (
+      isSensitive &&
+      !isConfirmedSlackUserMapping(existing, {
+        slackWorkspaceId: args.slackWorkspaceId,
+        teamId: args.teamId,
+        slackUserId: args.slackUserId,
+        nuphosUserId: existing.nuphosUserId,
+      })
+    ) {
       return failDecisionClick(
         args.repliers,
         'unconfirmed_user_mapping',

@@ -62,6 +62,8 @@ const testState = {
     ts: string
     teamId: string
   } | null,
+  onAfterAtomicClose: null as (() => Promise<void>) | null,
+  onStartTurn: null as (() => void) | null,
 }
 
 function makeThread(extra: Partial<SlackAgentThread> = {}): SlackAgentThread {
@@ -83,15 +85,20 @@ function makeThread(extra: Partial<SlackAgentThread> = {}): SlackAgentThread {
 function makeMapping(
   userId: string,
   enabled = true,
-  options: { createdBy?: string; confirmed?: boolean } = {},
+  options: { createdBy?: string; confirmed?: boolean; confirmedFor?: string } = {},
 ): SlackUserMapping {
+  const confirmed = options.confirmed ?? true
+  const defaultConfirmedFor = confirmed ? `${WORKSPACE}:${TEAM}:${SLACK_USER}:${userId}` : undefined
+  const confirmedFor = options.confirmedFor ?? defaultConfirmedFor
+
   return {
     slackWorkspaceId: WORKSPACE,
     slackUserId: SLACK_USER,
     teamId: TEAM,
     nuphosUserId: userId,
     enabled,
-    confirmed: options.confirmed ?? true,
+    confirmed,
+    ...(confirmedFor ? { confirmedFor } : {}),
     createdBy: options.createdBy ?? userId,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -179,6 +186,7 @@ function applyConversationUpdate(doc: AgentConversation, update: Record<string, 
   const push = update.$push as
     { closedInputRequests?: { $each: unknown[] }; waitingAnswers?: unknown } | undefined
   const set = update.$set as Record<string, unknown> | undefined
+  const addToSet = update.$addToSet as Record<string, unknown> | undefined
 
   if (pulled && doc.inputRequests) {
     doc.inputRequests = doc.inputRequests.filter((entry) => entry.id !== pulled)
@@ -186,7 +194,9 @@ function applyConversationUpdate(doc: AgentConversation, update: Record<string, 
   if (push?.closedInputRequests) {
     doc.closedInputRequests = [
       ...(doc.closedInputRequests ?? []),
-      ...(push.closedInputRequests.$each as NonNullable<AgentConversation['closedInputRequests']>),
+      ...structuredClone(
+        push.closedInputRequests.$each as NonNullable<AgentConversation['closedInputRequests']>,
+      ),
     ]
   }
   if (push?.waitingAnswers) {
@@ -194,6 +204,25 @@ function applyConversationUpdate(doc: AgentConversation, update: Record<string, 
       ...(doc.waitingAnswers ?? []),
       push.waitingAnswers as NonNullable<AgentConversation['waitingAnswers']>[number],
     ]
+  }
+  if (addToSet?.['closedInputRequests.$.slackMessages'] && doc.closedInputRequests?.length) {
+    const last = doc.closedInputRequests.at(-1)
+
+    if (last) {
+      type RefList = NonNullable<typeof last.slackMessages>
+      const payload = addToSet['closedInputRequests.$.slackMessages'] as
+        { $each: RefList } | RefList[number]
+      const incoming: RefList = '$each' in payload ? payload.$each : [payload]
+      const existing = last.slackMessages ?? []
+      const merged = [...existing]
+
+      for (const ref of incoming) {
+        if (!merged.some((item) => item.workspaceId === ref.workspaceId && item.ts === ref.ts)) {
+          merged.push(ref)
+        }
+      }
+      last.slackMessages = merged
+    }
   }
   if (set && doc.closedInputRequests?.length) {
     const last = doc.closedInputRequests.at(-1)
@@ -274,6 +303,15 @@ useDb({
           const before = structuredClone(doc)
 
           applyConversationUpdate(doc, update)
+          if (testState.onAfterAtomicClose) {
+            const hook = testState.onAfterAtomicClose
+
+            testState.onAfterAtomicClose = null
+
+            return hook().then(() =>
+              opts?.returnDocument === 'before' ? before : structuredClone(doc),
+            )
+          }
 
           return Promise.resolve(opts?.returnDocument === 'before' ? before : structuredClone(doc))
         },
@@ -320,6 +358,7 @@ useAgentDb({
 useConversationTurn({
   startConversationTurn: (data, _target, text) => {
     wokenTurns.push({ session: data.targetSessionId, text, answers: data.answers })
+    testState.onStartTurn?.()
 
     return Promise.resolve({ status: 'started' as const, run: Promise.resolve(undefined) })
   },
@@ -341,9 +380,7 @@ useSlackAgentBot({
   insertAutoSlackUserMapping: (args) => {
     testState.autoLinkCalls += 1
 
-    return Promise.resolve(
-      makeMapping(args.nuphosUserId, true, { createdBy: args.createdBy, confirmed: false }),
-    )
+    return realSlackAgentBot.insertAutoSlackUserMapping(args)
   },
 })
 useSlackApi({
@@ -368,8 +405,13 @@ useSlackApi({
 })
 
 const { answerDecision, dismissDecision } = await import('@/lib/agent/decision-answer')
-const { resolveInputRequestRecord, withdrawExpiredInputRequests, withdrawInputRequest } =
-  await import('@/lib/agent/db/pending-decision')
+const {
+  recordInputRequestSlackMessage,
+  resolveInputRequestRecord,
+  withdrawExpiredInputRequests,
+  withdrawInputRequest,
+} = await import('@/lib/agent/db/pending-decision')
+const { resolveSlackSelfMapping } = await import('@/lib/slack/self-mapping')
 const { concludeChatConnect } = await import('@/mexerica/chat-connect-mcp-select')
 const { resolveByReply } = await import('@/mexerica/chat-connect-reply')
 const { concludeSettingsCard } = await import('@/mexerica/chat-settings/conclude')
@@ -434,6 +476,8 @@ beforeEach(() => {
   testState.failSlackUpdate = false
   testState.storedSlackMappingRow = null
   testState.injectRefBeforeAtomicClose = null
+  testState.onAfterAtomicClose = null
+  testState.onStartTurn = null
 })
 
 describe('handleDecisionChoiceInteraction security & lifecycle', () => {
@@ -823,17 +867,32 @@ describe('bidirectional reconciliation, transactions, atomic capture, and settin
     expect(updates[0]?.text).toBe('✓ Answered in Mexerica')
   })
 
-  test('atomic close captures Slack ref recorded between findOne and findOneAndUpdate', async () => {
+  test('atomic close merges concurrent Slack ref appended to closedInputRequests without overwriting it', async () => {
     const baseReq = makeConversation().inputRequests?.[0]
 
-    testState.activeConversation = makeConversation({
-      inputRequests: baseReq ? [{ ...baseReq, slackMessages: undefined }] : [],
-    })
-    testState.injectRefBeforeAtomicClose = {
+    setConversation(
+      makeConversation({
+        inputRequests: baseReq ? [{ ...baseReq, slackMessages: undefined }] : [],
+      }),
+    )
+    const ref1 = {
       workspaceId: WORKSPACE,
       channel: CHANNEL,
       ts: '1700000999.000001',
       teamId: TEAM,
+    }
+    const ref2 = {
+      workspaceId: WORKSPACE,
+      channel: CHANNEL,
+      ts: '1700000999.000002',
+      teamId: TEAM,
+    }
+
+    testState.injectRefBeforeAtomicClose = ref1
+    testState.onAfterAtomicClose = async () => {
+      const recordedOpen = await recordInputRequestSlackMessage(SESSION, OWNER_ID, 'req-1', ref2, 0)
+
+      expect(recordedOpen).toBe(false)
     }
 
     const closed = await resolveInputRequestRecord(SESSION, OWNER_ID, 'req-1', {
@@ -843,6 +902,149 @@ describe('bidirectional reconciliation, transactions, atomic capture, and settin
     await flushMicrotasks()
     expect(closed?.slackMessages).toHaveLength(1)
     expect(updates).toHaveLength(1)
-    expect(updates[0]?.ts).toBe('1700000999.000001')
+    expect(updates[0]?.ts).toBe(ref1.ts)
+    const persistedRefs =
+      testState.activeConversation?.closedInputRequests?.[0]?.slackMessages ?? []
+
+    expect(persistedRefs.map((ref) => ref.ts)).toEqual([ref2.ts, ref1.ts])
+  })
+
+  test('revoking grant during click blocks both chat.update and response_url replace_original, while transient update error on active grant uses response_url', async () => {
+    testState.activeBotTeamId = 'other-host-team'
+    testState.activeChannelGrant = {
+      slackWorkspaceId: WORKSPACE,
+      slackChannelId: CHANNEL,
+      teamId: TEAM,
+      enabled: true,
+      createdBy: 'admin',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }
+    testState.onStartTurn = () => {
+      testState.activeChannelGrant = null
+    }
+
+    await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 0 }))
+    expect(updates).toEqual([])
+    expect(responseUrls).toEqual([])
+
+    testState.onStartTurn = null
+    testState.activeBotTeamId = TEAM
+    testState.failSlackUpdate = true
+    testState.tsSeq += 1
+    testState.messageTs = `1700000001.${String(testState.tsSeq).padStart(6, '0')}`
+    setConversation(makeConversation())
+
+    await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 0 }))
+    expect(updates).toEqual([])
+    expect(responseUrls).toHaveLength(1)
+    expect(responseUrls[0]).toMatchObject({ replace_original: true })
+  })
+
+  test('self-mapping never reactivates disabled row or inherits another user confirmed flag, and mismatched confirmedFor is refused on approval', async () => {
+    testState.storedSlackMappingRow = makeMapping(OWNER_ID, false, {
+      createdBy: OWNER_ID,
+      confirmed: true,
+    })
+    const selfDeps = {
+      getExisting: () => Promise.resolve(null),
+      getMembers: () => Promise.resolve([{ id: TEAMMATE_ID, email: 'teammate@mexerica.test' }]),
+      lookupByEmail: () => Promise.resolve(SLACK_USER),
+      claim: realSlackAgentBot.claimSlackUserMapping,
+    }
+    const disabledAttempt = await resolveSlackSelfMapping(
+      {
+        botToken: 'xoxb-test',
+        slackWorkspaceId: WORKSPACE,
+        teamId: TEAM,
+        nuphosUserId: TEAMMATE_ID,
+      },
+      selfDeps,
+    )
+
+    expect(disabledAttempt).toBeNull()
+    expect(testState.storedSlackMappingRow.enabled).toBe(false)
+    expect(testState.storedSlackMappingRow.nuphosUserId).toBe(OWNER_ID)
+
+    testState.storedSlackMappingRow = makeMapping(OWNER_ID, true, {
+      createdBy: OWNER_ID,
+      confirmed: true,
+    })
+    const takeoverAttempt = await resolveSlackSelfMapping(
+      {
+        botToken: 'xoxb-test',
+        slackWorkspaceId: WORKSPACE,
+        teamId: TEAM,
+        nuphosUserId: TEAMMATE_ID,
+      },
+      selfDeps,
+    )
+
+    expect(takeoverAttempt).toBeNull()
+    expect(testState.storedSlackMappingRow.nuphosUserId).toBe(OWNER_ID)
+
+    setConversation(
+      makeConversation({
+        inputRequests: [
+          {
+            id: 'req-approval',
+            category: 'approval',
+            question: 'Delete prod bucket?',
+            options: ['Approve', 'Cancel'],
+            askedAt: new Date(),
+            status: 'open',
+            slackMessages: [
+              {
+                workspaceId: WORKSPACE,
+                channel: CHANNEL,
+                ts: testState.messageTs,
+                threadTs: THREAD_TS,
+                teamId: TEAM,
+              },
+            ],
+          },
+        ],
+      }),
+    )
+    testState.activeMapping = makeMapping(OWNER_ID, true, {
+      createdBy: OWNER_ID,
+      confirmed: true,
+      confirmedFor: `${WORKSPACE}:${TEAM}:${SLACK_USER}:${TEAMMATE_ID}`,
+    })
+    testState.anyMapping = testState.activeMapping
+
+    await handleDecisionChoiceInteraction(clickPayload({ requestId: 'req-approval' }))
+    expect(wokenTurns).toEqual([])
+    expect(ephemerals[0]?.text).toContain('Confirm your Slack account link')
+  })
+
+  test('click on decision whose options converge after brandPayload is refused fail-closed', async () => {
+    setConversation(
+      makeConversation({
+        inputRequests: [
+          {
+            id: 'req-brand',
+            category: 'preference',
+            question: 'Which backend?',
+            options: ['Use Nuphos', 'Use Mexerica'],
+            askedAt: new Date(),
+            status: 'open',
+            slackMessages: [
+              {
+                workspaceId: WORKSPACE,
+                channel: CHANNEL,
+                ts: testState.messageTs,
+                threadTs: THREAD_TS,
+                teamId: TEAM,
+              },
+            ],
+          },
+        ],
+      }),
+    )
+
+    await handleDecisionChoiceInteraction(clickPayload({ requestId: 'req-brand', optionIndex: 0 }))
+    expect(wokenTurns).toEqual([])
+    expect(ephemerals[0]?.text).toContain('answered in the Mexerica app')
   })
 })

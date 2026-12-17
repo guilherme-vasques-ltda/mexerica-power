@@ -26,6 +26,8 @@ export type SlackUserMapping = {
   enabled: boolean
   /** True when explicitly linked/confirmed by user/admin/OAuth; false for email auto-links. */
   confirmed?: boolean
+  /** Identity tuple (`workspace:team:slackUser:nuphosUser`) that `confirmed` applies to. */
+  confirmedFor?: string
   createdBy: string
   createdAt: Date
   updatedAt: Date

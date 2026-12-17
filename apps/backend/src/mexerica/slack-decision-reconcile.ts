@@ -3,7 +3,6 @@ import { updateSlackMessage } from '@/lib/slack/api'
 
 import { buildResolvedCopy, buildResolvedDecisionBlocks } from './slack-decision-format'
 import {
-  hasActiveSlackTeamAccess,
   noteCardProgress,
   resolveVerifiedBotForTarget,
   runSerializedForCard,
@@ -83,7 +82,7 @@ export async function updateVerifiedSlackDecisionMessages(args: {
     args.clickedTarget,
     args.recordedRefs,
   )
-  const state = { clickedUpdated: false }
+  const state = { clickedUpdated: false, clickedDeliveryFailedWhileAuthorized: false }
 
   for (const target of targets) {
     const key = slackCardKey({
@@ -91,30 +90,39 @@ export async function updateVerifiedSlackDecisionMessages(args: {
       channel: target.channel,
       ts: target.ts,
     })
+    const isClicked =
+      target.channel === args.clickedTarget.channel && target.ts === args.clickedTarget.ts
 
     await runSerializedForCard(key, async () => {
-      try {
-        const allowed = await hasActiveSlackTeamAccess({
-          botNuphosTeamId: args.botNuphosTeamId,
-          slackWorkspaceId: args.slackWorkspaceId,
-          slackChannelId: target.channel,
-          threadTeamId: target.teamId,
-          conversationTeamId: args.teamId,
+      const bot = await resolveVerifiedBotForTarget({
+        workspaceId: args.slackWorkspaceId,
+        channel: target.channel,
+        teamId: target.teamId,
+        conversationTeamId: args.teamId,
+      })
+
+      if (!bot) {
+        logEvent('warn', 'slack.decision.update_access_revoked', {
+          request_id: args.requestId,
+          slack_workspace_id: args.slackWorkspaceId,
+          slack_channel_id: target.channel,
+          team_id: target.teamId,
         })
 
-        if (!allowed) return
+        return
+      }
+      try {
         await updateSlackMessage({
-          token: args.botToken,
+          token: bot.botToken,
           channel: target.channel,
           ts: target.ts,
           text: args.fallbackText,
           blocks,
         })
         noteCardProgress(key, { closed: true })
-        if (target.channel === args.clickedTarget.channel && target.ts === args.clickedTarget.ts) {
-          state.clickedUpdated = true
-        }
+        if (isClicked) state.clickedUpdated = true
       } catch (error) {
+        if (isClicked) state.clickedDeliveryFailedWhileAuthorized = true
         logError('slack.decision.update_error', error, {
           slack_workspace_id: args.slackWorkspaceId,
           slack_channel_id: target.channel,
@@ -125,7 +133,7 @@ export async function updateVerifiedSlackDecisionMessages(args: {
     })
   }
 
-  if (!state.clickedUpdated) {
+  if (!state.clickedUpdated && state.clickedDeliveryFailedWhileAuthorized) {
     await args.repliers.reply({ replace_original: true, text: args.fallbackText, blocks })
   }
 }

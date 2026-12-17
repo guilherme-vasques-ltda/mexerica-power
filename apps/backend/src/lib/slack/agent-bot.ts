@@ -35,6 +35,7 @@ export {
 export {
   insertAutoSlackUserMapping,
   isConfirmedSlackUserMapping,
+  slackMappingPairKey,
 } from '@/mexerica/slack-user-mapping-auto'
 export { bindSlackAgentThread } from '@/lib/slack/agent-bot/thread-binding'
 export {

@@ -5,6 +5,7 @@ import {
   slackChannelMappings,
   slackUserMappings,
 } from '@/lib/slack/agent-bot/collections'
+import { insertAutoSlackUserMapping, slackMappingPairKey } from '@/mexerica/slack-user-mapping-auto'
 
 import type { SlackChannelMapping, SlackUserMapping } from '@/lib/slack/agent-bot/collections'
 
@@ -190,9 +191,11 @@ export async function upsertSlackUserMapping(data: {
         slackUserId: { $ne: data.slackUserId },
         enabled: true,
       },
-      { $set: { enabled: false, updatedAt: now } },
+      { $set: { enabled: false, confirmed: false, updatedAt: now }, $unset: { confirmedFor: '' } },
     )
   }
+  const confirmed = enabled && !data.createdBy.startsWith('auto:')
+
   try {
     const mapping = await slackUserMappings().findOneAndUpdate(
       {
@@ -208,9 +211,11 @@ export async function upsertSlackUserMapping(data: {
         $set: {
           nuphosUserId: data.nuphosUserId,
           enabled,
-          confirmed: !data.createdBy.startsWith('auto:'),
+          confirmed,
+          ...(confirmed ? { confirmedFor: slackMappingPairKey(data) } : {}),
           updatedAt: now,
         },
+        ...(confirmed ? {} : { $unset: { confirmedFor: '' } }),
       },
       { upsert: true, returnDocument: 'after' },
     )
@@ -231,9 +236,8 @@ export async function upsertSlackUserMapping(data: {
 }
 
 /**
- * Atomically claim a Slack identity for the same Nuphos user. Unlike the
- * administrator-facing upsert, this auto-link path never overwrites another
- * user's active claim; a duplicate-key race is reported as null.
+ * Atomically claim a Slack identity for the same Nuphos user without ever
+ * reactivating a disabled mapping or overwriting/inheriting another user's row.
  */
 export async function claimSlackUserMapping(data: {
   slackWorkspaceId: string
@@ -242,34 +246,7 @@ export async function claimSlackUserMapping(data: {
   nuphosUserId: string
   createdBy: string
 }): Promise<SlackUserMapping | null> {
-  const now = new Date()
-
-  try {
-    return await slackUserMappings().findOneAndUpdate(
-      {
-        slackWorkspaceId: data.slackWorkspaceId,
-        teamId: data.teamId,
-        slackUserId: data.slackUserId,
-        $or: [
-          { nuphosUserId: data.nuphosUserId },
-          { enabled: false },
-          { nuphosUserId: { $exists: false } },
-        ],
-      },
-      {
-        $setOnInsert: { createdAt: now, createdBy: data.createdBy },
-        $set: {
-          nuphosUserId: data.nuphosUserId,
-          enabled: true,
-          updatedAt: now,
-        },
-      },
-      { upsert: true, returnDocument: 'after' },
-    )
-  } catch (err) {
-    if ((err as { code?: number }).code === 11000) return null
-    throw err
-  }
+  return await insertAutoSlackUserMapping(data)
 }
 
 export async function deleteSlackUserMapping(
