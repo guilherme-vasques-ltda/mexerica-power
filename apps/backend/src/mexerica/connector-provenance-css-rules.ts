@@ -9,6 +9,8 @@ import {
   MIN_DIM_PROPS,
   NONE_ONLY_PROPS,
   OFFSET_PROPS,
+  OUT_OF_BOX_PREFIXES,
+  OUT_OF_BOX_PROPS,
   OVERFLOW_SINGLE_PROPS,
   SAFE_BOX_DIM_KEYWORDS,
   SAFE_DISPLAY_VALUES,
@@ -70,6 +72,15 @@ function isAlwaysUnsafeProp(prop: string): boolean {
   }
 
   return prop.startsWith('text-decoration-') && prop !== 'text-decoration-line'
+}
+
+function isOutOfBoxProp(prop: string): boolean {
+  return (
+    OUT_OF_BOX_PROPS.has(prop) ||
+    OUT_OF_BOX_PREFIXES.some((p) => prop.startsWith(p)) ||
+    isOffsetProp(prop) ||
+    isMarginProp(prop)
+  )
 }
 
 function stripImportant(val: string): string {
@@ -254,10 +265,19 @@ function isUnsafePropSpecific(prop: string, normVal: string): boolean {
   return HIDDEN_SCALE_ZERO.test(normVal)
 }
 
-/** Validates a CSS declaration (normalizing vendor prefixes & aliases) against allowlist-first rules. */
-export function isUnsafeCssDeclaration({ prop: rawProp, val }: CssDecl): boolean {
+/**
+ * Validates a CSS declaration (normalizing vendor prefixes & aliases) against allowlist-first rules.
+ * When `outOfBoxOnly` is true, checks only properties that can escape the element's box or overlap
+ * siblings (e.g. `position`, offsets, `z-index`, `box-shadow`, `outline*`, `border-image*`,
+ * negative `margin*`, `transform`/`rotate`/`translate`/`scale`/`offset*`, `filter`, `all`).
+ */
+export function isUnsafeCssDeclaration(
+  { prop: rawProp, val }: CssDecl,
+  outOfBoxOnly = false,
+): boolean {
   const prop = normalizeCssProp(rawProp)
 
+  if (outOfBoxOnly && !isOutOfBoxProp(prop)) return false
   if (isAlwaysUnsafeProp(prop)) return true
   const blocksDynamic =
     SENSITIVE_STYLE_PROPS.has(prop) ||

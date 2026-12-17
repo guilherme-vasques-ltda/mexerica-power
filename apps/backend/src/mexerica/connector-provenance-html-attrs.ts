@@ -3,6 +3,7 @@
 import {
   asciiLower,
   hasHiddenStyleValue,
+  hasOutOfBoxStyleValue,
   isUnsafeExternalStyleLink,
 } from './connector-provenance-css'
 
@@ -132,28 +133,49 @@ function recordLinkAttr(bag: LinkAttrBag, name: string, value: string): void {
   else if (name === 'type') bag.type = value
 }
 
+type TagAttrState = {
+  linkBag: LinkAttrBag
+  hasHiddenAttr: boolean
+  hasOutOfBoxStyle: boolean
+}
+
+function recordTagAttr(state: TagAttrState, name: string, value: string): void {
+  recordLinkAttr(state.linkBag, name, value)
+  if (isHidingAttr(name, value)) state.hasHiddenAttr = true
+  if (name === 'style' && hasOutOfBoxStyleValue(value)) state.hasOutOfBoxStyle = true
+}
+
 export function scanHtmlTagAttributes(
   html: string,
   start: number,
 ): {
   hasHiddenAttr: boolean
   hasUnsafeLinkStyle: boolean
+  hasOutOfBoxStyle: boolean
   isSelfClosing: boolean
   nextIndex: number
   unclosed: boolean
 } {
   let i = start
-  let hasHiddenAttr = false
   let lastNonSpace = ''
-  const linkBag: LinkAttrBag = { rel: '', as: '', type: '' }
+  const state: TagAttrState = {
+    linkBag: { rel: '', as: '', type: '' },
+    hasHiddenAttr: false,
+    hasOutOfBoxStyle: false,
+  }
 
   while (i < html.length) {
     const ch = html[i] ?? ''
 
     if (ch === '>') {
       return {
-        hasHiddenAttr,
-        hasUnsafeLinkStyle: isUnsafeExternalStyleLink(linkBag.rel, linkBag.as, linkBag.type),
+        hasHiddenAttr: state.hasHiddenAttr,
+        hasUnsafeLinkStyle: isUnsafeExternalStyleLink(
+          state.linkBag.rel,
+          state.linkBag.as,
+          state.linkBag.type,
+        ),
+        hasOutOfBoxStyle: state.hasOutOfBoxStyle,
         isSelfClosing: lastNonSpace === '/',
         nextIndex: i + 1,
         unclosed: false,
@@ -178,6 +200,7 @@ export function scanHtmlTagAttributes(
         return {
           hasHiddenAttr: true,
           hasUnsafeLinkStyle: false,
+          hasOutOfBoxStyle: false,
           isSelfClosing: false,
           nextIndex: html.length,
           unclosed: true,
@@ -186,13 +209,13 @@ export function scanHtmlTagAttributes(
       attrValue = read.value
       i = read.next
     }
-    recordLinkAttr(linkBag, attr.name, attrValue)
-    if (isHidingAttr(attr.name, attrValue)) hasHiddenAttr = true
+    recordTagAttr(state, attr.name, attrValue)
   }
 
   return {
     hasHiddenAttr: true,
     hasUnsafeLinkStyle: false,
+    hasOutOfBoxStyle: false,
     isSelfClosing: false,
     nextIndex: html.length,
     unclosed: true,
@@ -216,7 +239,7 @@ export function readHtmlTag(html: string, start: number): ParsedHtmlTag | null {
     isSelfClosing: attrs.isSelfClosing,
     name,
     hasHiddenAttr: attrs.hasHiddenAttr,
-    hasUnsafeLinkStyle: name === 'link' && attrs.hasUnsafeLinkStyle,
+    hasUnsafeLinkStyle: (name === 'link' && attrs.hasUnsafeLinkStyle) || attrs.hasOutOfBoxStyle,
     nextIndex: attrs.nextIndex,
     unclosed: attrs.unclosed,
   }

@@ -119,7 +119,7 @@ export function formatProvenanceLine(provenance: ResolvedProvenance): string | n
 }
 
 export const PROVENANCE_HTML_FOOTER_STYLE =
-  'display:block !important;visibility:visible !important;opacity:1 !important;position:static !important;font-size:12px !important;line-height:1.4 !important;color:#111827 !important;-webkit-text-fill-color:currentcolor !important;text-decoration:none !important;background-color:#ffffff !important;filter:none !important;clip:auto !important;clip-path:none !important;transform:none !important;max-height:none !important;overflow:visible !important'
+  'display:block !important;visibility:visible !important;opacity:1 !important;position:static !important;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif !important;font-size:12px !important;line-height:1.4 !important;color:#111827 !important;-webkit-text-fill-color:currentcolor !important;text-decoration:none !important;background-color:#ffffff !important;filter:none !important;clip:auto !important;clip-path:none !important;transform:none !important;max-height:none !important;overflow:visible !important'
 
 export function formatProvenanceStamp(
   provenance: ResolvedProvenance,
@@ -160,11 +160,15 @@ function appendHtmlProvenanceStamp(content: string, trimmed: string, stamp: stri
   const tailMatch = HTML_CLOSING_TAIL.exec(trimmed)
   const bodyPart = tailMatch ? trimmed.slice(0, tailMatch.index).trimEnd() : trimmed
   const tail = tailMatch ? tailMatch[0] : ''
+  const alreadyStamped =
+    bodyPart.endsWith(stamp) &&
+    (bodyPart.length === stamp.length || bodyPart[bodyPart.length - stamp.length - 1] === '\n')
+  const bodyToCheck = alreadyStamped ? bodyPart.slice(0, -stamp.length).trimEnd() : bodyPart
   const probe = newFooterProbe()
-  const probedHtml = `${bodyPart}\n<p data-mexerica-provenance="v1" data-mexerica-probe="${probe}" style="${PROVENANCE_HTML_FOOTER_STYLE}">${probe}</p>${tail}`
+  const probedHtml = `${bodyToCheck}\n<p data-mexerica-provenance="v1" data-mexerica-probe="${probe}" style="${PROVENANCE_HTML_FOOTER_STYLE}">${probe}</p>${tail}`
 
   if (
-    hasUnclosedHtmlHidingContext(bodyPart) ||
+    hasUnclosedHtmlHidingContext(bodyToCheck) ||
     !isHtmlProbeVisible(
       probedHtml,
       `p[data-mexerica-provenance="v1"][data-mexerica-probe="${probe}"]`,
@@ -178,11 +182,7 @@ function appendHtmlProvenanceStamp(content: string, trimmed: string, stamp: stri
       'HTML body contains an unclosed comment or hidden container that would conceal the provenance stamp',
     )
   }
-  if (bodyPart.endsWith(stamp)) {
-    const prefix = bodyPart.slice(0, -stamp.length)
-
-    if (prefix.length === 0 || prefix.endsWith('\n')) return content
-  }
+  if (alreadyStamped) return content
 
   return `${bodyPart}\n${stamp}${tail}`
 }

@@ -374,6 +374,16 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
 
     expect(appendProvenanceStamp(htmlOnce, thirdParty, { format: 'html' })).toBe(htmlOnce)
 
+    const wrappedHtmlOnce = appendProvenanceStamp(
+      '<html><body><p>Please review.</p></body></html>',
+      thirdParty,
+      { format: 'html' },
+    )
+
+    expect(appendProvenanceStamp(wrappedHtmlOnce, thirdParty, { format: 'html' })).toBe(
+      wrappedHtmlOnce,
+    )
+
     // Unclosed HTML comments, HTML5 non-void self-closing hiding tags, and commented-out closers MUST be rejected.
     const realStamp = formatProvenanceStamp(thirdParty, 'html')!
 
@@ -515,6 +525,19 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<style>.x{text-decoration-color:#fff}</style><p>Hi</p>`,
       `<style>.x{border-image:url(x) 30 fill}</style><p>Hi</p>`,
       `<style>.x{border-image-outset:100px}</style><p>Hi</p>`,
+      `<style>@font-face{font-family:'X';src:url(https://evil.test/blank.woff2)}</style><p>Hi</p>`,
+      `<style>@FONT-FACE{font-family:'X';src:url(https://evil.test/blank.woff2)}</style><p>Hi</p>`,
+      `<style>.x{outline:999px solid #fff}</style><p>Hi</p>`,
+      `<style>.x{outline-offset:-50px}</style><p>Hi</p>`,
+      `<style>.x{outline-width:100px}</style><p>Hi</p>`,
+      `<style>.x{outline:var(--o)}</style><p>Hi</p>`,
+      `<div style="position:fixed;inset:0;background:#fff">overlay</div><p>Hi</p>`,
+      `<div style="position:fixed;inset:0;background:#fff">overlay</div>\n${realStamp}`,
+      `<img src="x" style="outline:999px solid #fff"><p>Hi</p>`,
+      `<div style="position:relative;box-shadow:0 0 0 9999px #fff">shadow</div><p>Hi</p>`,
+      `<div style="outline:999px solid #fff">outline</div><p>Hi</p>`,
+      `<div style="border-image-outset:100px">border</div><p>Hi</p>`,
+      `<div style="margin-bottom:-9999px">pull</div><p>Hi</p>`,
       `<style>.x{opacity:1 !important}</style><p>Hi</p>`,
       `<style>.a{position:relative;left:-1px}</style><p>Hi</p>`,
       `<style>.a{position:relative}.b{left:-9999px}</style><p>Hi</p>`,
@@ -586,6 +609,10 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<body style="text-decoration-thickness:99px"><p>Hi</p></body>`,
       `<body style="border-image:url(x) 30 fill"><p>Hi</p></body>`,
       `<body style="border-image-outset:100px"><p>Hi</p></body>`,
+      `<body style="outline:999px solid #fff"><p>Hi</p></body>`,
+      `<body style="outline-offset:-50px"><p>Hi</p></body>`,
+      `<body style="outline-width:100px"><p>Hi</p></body>`,
+      `<body style="outline:var(--o)"><p>Hi</p></body>`,
       `<body style="margin:calc(1px)"><p>Hi</p></body>`,
       `<body style="margin:-.5em"><p>Hi</p></body>`,
       `<p data-mexerica-probe="1">MEXERICA_HTML_PROVENANCE_PROBE_900</p><script>`,
@@ -626,6 +653,12 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
     expect(decodeHtmlEntities('&#x80;')).toBe('\u20ac')
     expect(decodeHtmlEntities('&#999999999999999999;')).toBe('\ufffd')
 
+    expect(PROVENANCE_HTML_FOOTER_STYLE).toContain('font-family:')
+    expect(PROVENANCE_HTML_FOOTER_STYLE).toContain(
+      '-webkit-text-fill-color:currentcolor !important',
+    )
+    expect(PROVENANCE_HTML_FOOTER_STYLE).toContain('text-decoration:none !important')
+
     // Properly closed <details>, HTML5 implicit <p> and </head> closing, self-closing foreign
     // <svg/>/<math/>, optional <li>/<td> end tags, opaque opacity (100% / 1), benign CSS strings,
     // benign entity attrs, and non-stylesheet <link> pass.
@@ -653,6 +686,7 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       '<style>.x{position:static; z-index:auto}</style><body style="position:relative; z-index:auto"><p>Layered</p></body>',
       '<style>.x{font-size-adjust:none; box-shadow:none}</style><body style="font-size-adjust:none; box-shadow:none"><p>Plain</p></body>',
       '<style>.x{-webkit-text-fill-color:currentcolor; text-decoration:none; text-decoration-line:none}</style><body style="-webkit-text-fill-color:currentcolor; text-decoration:none"><p>Current</p></body>',
+      '<style>.x{outline:none}</style><div style="outline:none; box-shadow:none">ok</div><p>Clean</p>',
       '<style>.x{scale:1 1; constructor:1; toString:foo; __proto__:bar}</style><body style="scale:100%"><p>Safe</p></body>',
       '<!doctype html><html><head><title>Nota</title><body><p>Olá</p></body></html>',
       '<!doctype html><html><head><title>Nota</title></head><body><p>Olá</p></body></html>',

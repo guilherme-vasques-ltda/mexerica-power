@@ -4,6 +4,7 @@
 import {
   asciiLower,
   hasHiddenStyleValue,
+  hasOutOfBoxStyleValue,
   hasUnsafeStyleSheet,
   isUnsafeExternalStyleLink,
 } from './connector-provenance-css'
@@ -231,14 +232,7 @@ function isUnsafeAncestorElement(el: {
   return style !== null && hasHiddenStyleValue(style)
 }
 
-/**
- * Uses Bun's built-in WHATWG HTML5 `HTMLRewriter` (lol-html) when available to verify that the
- * exact appended footer probe element parses as live visible text at top-level (or direct child of
- * a clean `<body>`/`<html>`), outside ANY agent-opened container such as collapsed `<details>`,
- * `<dialog>`, `<template>`, `<noscript>`, `[hidden]`, `[inert]`, or hidden inline-style elements,
- * while honoring HTML5 implicit closing (e.g. `<p>A<p>B`) and self-closing foreign elements
- * (e.g. `<svg .../>`).
- */
+/** Verifies via Bun's WHATWG HTML5 `HTMLRewriter` that the footer probe is live, un-overlapped, and outside unsafe containers. */
 export function isHtmlProbeVisible(
   renderedHtml: string,
   selector: string,
@@ -247,7 +241,7 @@ export function isHtmlProbeVisible(
 ): boolean {
   if (typeof HTMLRewriter === 'undefined') return true
   const stack: AncestorFrame[] = []
-  const probeState = { count: 0, text: '', safe: false, unsafeLink: false }
+  const probeState = { count: 0, text: '', safe: false, unsafeGlobal: false }
 
   new HTMLRewriter()
     .on('link', {
@@ -259,14 +253,22 @@ export function isHtmlProbeVisible(
             el.getAttribute('type'),
           )
         ) {
-          probeState.unsafeLink = true
+          probeState.unsafeGlobal = true
         }
       },
     })
     .on('*', {
       element(el) {
         const tag = asciiLower(el.tagName)
+        const style = el.getAttribute('style')
 
+        if (
+          style !== null &&
+          el.getAttribute('data-mexerica-probe') !== probe &&
+          hasOutOfBoxStyleValue(style)
+        ) {
+          probeState.unsafeGlobal = true
+        }
         applyHtml5ImplicitClose(stack, tag)
         if (!el.canHaveContent || HTML5_VOID_ELEMENTS.has(tag)) return
         const frame: AncestorFrame = { tag, unsafe: isUnsafeAncestorElement(el) }
@@ -291,7 +293,7 @@ export function isHtmlProbeVisible(
     })
     .transform(renderedHtml)
 
-  if (probeState.unsafeLink) return false
+  if (probeState.unsafeGlobal) return false
   if (options?.uniqueElement && probeState.count !== 1) return false
 
   return probeState.count >= 1 && probeState.safe && probeState.text.trim() === probe
