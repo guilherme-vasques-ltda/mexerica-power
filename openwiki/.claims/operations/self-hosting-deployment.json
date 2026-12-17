@@ -126,7 +126,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:b441431dcd87a0322c5153a2c4be6806216d5c49ec690dcbc4b3f1eff2d0e21a"
+          "version": "repo-file-v1:sha256:2ec85f2390866704bba0b4c52ecfbea886fe5a912f25099751c73423769ed322"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
