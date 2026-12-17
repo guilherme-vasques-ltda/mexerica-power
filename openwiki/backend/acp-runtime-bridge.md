@@ -5,8 +5,10 @@ description: How the Mexerica backend connects to OpenAB runtimes over the Agent
 tags: [backend, acp, openab, runtime, permissions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-17T19:13:07.210Z
 sources:
+  - id: openwiki-source-ab1dc665c2f20402528853b8
+    resource: repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts
   - id: openwiki-source-b834431503595edd8e94dcba
     resource: repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts
   - id: openwiki-source-f7feb925d0b1730ce7f4520f
@@ -17,6 +19,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts
   - id: openwiki-source-df72dd2fbb6a043bc64bd1ff
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts
+  - id: openwiki-source-3f6f465028a62e71ad6ac61b
+    resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-errors.test.ts
   - id: openwiki-source-e30d1356c65fd22bd34092ab
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-timers.ts
   - id: openwiki-source-6bb1d0392fb1208e27db26a2
@@ -49,6 +53,10 @@ sources:
     resource: repo://apps/backend/src/lib/meetings/credits.test.ts
   - id: openwiki-source-d2bd21ff519acfbee0c5ecfb
     resource: repo://apps/backend/src/lib/meetings/credits.ts
+  - id: openwiki-source-baeb360b05a209a658cab18a
+    resource: repo://apps/backend/src/lib/meetings/join-availability.test.ts
+  - id: openwiki-source-ea9619480beb25a987c368b7
+    resource: repo://apps/backend/src/lib/meetings/join-availability.ts
   - id: openwiki-source-7911ebeef16e0bddc6aced60
     resource: repo://apps/backend/src/lib/meetings/meetings.ts
   - id: openwiki-source-fe3d32dc3ad178dd4f1989bd
@@ -219,6 +227,11 @@ A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
 
 ### Meeting participation
 
+The availability check considers the maintenance pause first, then the
+team's meeting account. A rejected team account does not fall back to the
+managed account. Without a team account, the managed service must allow
+the team. A failed lookup reports unknown availability.
+
 Successful transcript reads include a [data notice](../operations/self-hosting-deployment.md#outside-content-notes)
 by default. It applies to the whole result without rewriting individual
 segments. Refused reads still return an error without the notice.
@@ -295,6 +308,10 @@ there is no separate team registry of remote URLs and keys. See
 A missing or no-longer-authorized runtime still returns the same not-found
 response. The backend records the refusal category and runtime kind without
 including the team or runtime ID in that diagnostic.
+
+An explicit insufficient-balance refusal calls for replenishing the
+provider account rather than waiting for a temporary limit to reset.
+The normalized notice omits the provider's request ID.
 
 ## Moving a conversation to another runtime
 

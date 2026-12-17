@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:491605fce51bac8c6e83d13ca7c10a6e7eaf4696d1227be9f092c02c87039a29",
+  "pageVersion": "sha256:932144ef0dfab6f84c9c6cdc62b75ce4e560a34784a08e40b751c67b992a1b08",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -88,7 +88,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:f57d919a58024184d524473196486182ed2fc656206128c64a0f197545bde465"
+          "version": "repo-file-v1:sha256:3da3e0679b7c377519f86f4500c1d57ebd7bc42e45e4f842e7cb5adc48822f12"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts",
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/engine-choice.test.ts",
-          "version": "repo-file-v1:sha256:468b282f48586748ebe641c39f2d9218f29c9ac3b0b3f2e8548410934bbf28c5"
+          "version": "repo-file-v1:sha256:004d07ce1ca12d194b1bd31bc2288fb5753bb3691e8e9b34433bba87803de6c3"
         }
       ]
     },
@@ -152,7 +152,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:0ea9e5d72cc78931bd3149e46f9342e5fcff5572601381b0e27b8c14a95af341"
+          "version": "repo-file-v1:sha256:3efba82a9465d597d55fd42d8484ceecaff237a4ba522248e7230cc5fb763908"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
@@ -290,7 +290,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/engine/newBot.test.ts",
-          "version": "repo-file-v1:sha256:36d4227a2142a73f76c974d5aea0d31be102a7a539b6612f763a80b6e08cf10b"
+          "version": "repo-file-v1:sha256:57cfaa96be1803778760d1b6ac313d131a6bd1740bc569b97f73e5823b379640"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/availability.ts",
@@ -304,7 +304,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
-          "version": "repo-file-v1:sha256:8dbf3ca323b7162337972d15ef83359e1ae469e1cd5bbd3dbc463dde5672c160"
+          "version": "repo-file-v1:sha256:589a278002e14e0c238ed3bc74ad1ff3842a8af344ca5696688f71dcf3bf6732"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/ai-for-bots/ProgramsPart.test.tsx",
@@ -317,6 +317,92 @@
         {
           "resource": "repo://apps/desktop/electron/mexerica/engine-updates.test.ts",
           "version": "repo-file-v1:sha256:8edd7ef2ba5bf33f670839664cbde065b66b0542de8dd685a64793037fec529f"
+        }
+      ]
+    },
+    {
+      "id": "claim_555bc20183a1345e5235f5161eec2633",
+      "statement": "Desktop refreshes macOS Accessibility status and displays pairing instructions only for a disconnected Chrome profile.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/views/settings/NativeControlSection.test.tsx",
+          "version": "repo-file-v1:sha256:7607badf919fb970c5094f8a2c86b9582a7043dcc4109c04ff7579f6566af712"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/settings/NativeControlSection.tsx",
+          "version": "repo-file-v1:sha256:aafbbf1f0cbfdc5d0736dcaeaeddbc23c52ceec31f0953fe426692ddce0fd969"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/chrome-agent/channels.ts",
+          "version": "repo-file-v1:sha256:a50e8739ecbdcae83b5c17853dbc5e0da8420121bb53c0559f59e49e70461f84"
+        }
+      ]
+    },
+    {
+      "id": "claim_6dec5cd71ea44822472974a46ac7364c",
+      "statement": "The embedded connection flow creates embedded profiles only and does not install OpenCode when the server does not offer the engine.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
+          "version": "repo-file-v1:sha256:3efba82a9465d597d55fd42d8484ceecaff237a4ba522248e7230cc5fb763908"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
+          "version": "repo-file-v1:sha256:f6490514262cd3fa7f0f6faffca291eedf1ac1eb8db6c59d903ce98a03c457e0"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
+          "version": "repo-file-v1:sha256:3ec9125742fe5f656fee772211ab2aa202f676e2641270773ddf077a9a3c6005"
+        }
+      ]
+    },
+    {
+      "id": "claim_048276e63aaeebece61e3da8b11cac69",
+      "statement": "Each direct provider can have several numbered connections; an existing profile appears as connection 1 unchanged, and an idle Bot can switch between direct profiles on the same computer when the server allows it.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-desktop.md",
+          "version": "repo-file-v1:sha256:3da3e0679b7c377519f86f4500c1d57ebd7bc42e45e4f842e7cb5adc48822f12"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
+          "version": "repo-file-v1:sha256:3efba82a9465d597d55fd42d8484ceecaff237a4ba522248e7230cc5fb763908"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/choice.ts",
+          "version": "repo-file-v1:sha256:e5ed26672c9c573738ba322a9ac09717dbc1d882d4d001ade0e5f86ed7fcbad9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
+          "version": "repo-file-v1:sha256:fc770764743add7ea799176ec0172af502b98186e8e79acbf4e2beeffaa072ee"
+        }
+      ]
+    },
+    {
+      "id": "claim_0b30836a82c3f6a03a7811cb9c8ef5c9",
+      "statement": "prepare.mjs stages the local runtime per platform target with an openab binary, patched runtime-image adapters and a manifest; openab is built from apps/runtime/openab into a shared cache unless a binary is supplied, and without --require a target lacking openab is staged without it and reported unavailable.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/local-runtime/prepare.mjs#L2-L13",
+          "version": "repo-lines-v1:sha256:5b853297e31f4c4a53a045379636b40cb9c9628c22146dd544b5e972d26f5f1f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMzRiZGVjZTgwOTI4NmM0YTg1MDZkZDI1MDA0ZDNkYzUxZmJiODYwNzllZjkzMWU1MDg2YzhjOWI0MzgwNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0NGUwMmNmZmQyZjhjNmZlMjllY2FkMWIyMzc3MGFmMDE0ZWMzMjU1OTVhZTU0NTczYmU2YmJmYzM3MzZlYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlNmJhMzA0YzI1ZTY3MTg1NjMxZTQxY2ZjMzIwNWYxOTdhZWE5ODhhMDA4MDM2ZjU1MjBiMjkwMTI3ZDMwNTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_09e7ba0a532b01156e8fd3380402274c",
+      "statement": "An older API connection backed by OpenCode is not offered as an OpenCode choice for a new Bot; a current server can reuse its key as an Engine profile that refers to the original credential.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-desktop.md",
+          "version": "repo-file-v1:sha256:3da3e0679b7c377519f86f4500c1d57ebd7bc42e45e4f842e7cb5adc48822f12"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
+          "version": "repo-file-v1:sha256:3efba82a9465d597d55fd42d8484ceecaff237a4ba522248e7230cc5fb763908"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/LegacyConnectionActions.tsx",
+          "version": "repo-file-v1:sha256:796564b485f8d8ce0554e6d96d7d1a3cd70b5054ed26e06533f933c51cfe53f3"
         }
       ]
     }

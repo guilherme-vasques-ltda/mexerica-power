@@ -20,6 +20,9 @@ const save = mock(async (_runtime: string, _input: unknown, _instanceId: string)
 const engineSave = mock(async (_team: string, _input: unknown) => ({
   runtimeId: 'embedded-fixture',
 }))
+const engineRename = mock(async (_id: string, _label: string) => {})
+const engineRemove = mock(async (_id: string) => {})
+const engineAdoptLegacy = mock(async (_team: string, _id: string) => null)
 let engine: LocalEngine | null = null
 let enabled = true
 let externalProtocol: CompatibleProtocol = 'anthropic-messages'
@@ -30,6 +33,9 @@ Object.assign(dom, {
     localRuntimeCheckCustomProvider: legacyCheck,
     localRuntimeSetCustomProvider: save,
     engineConnect: engineSave,
+    engineRename,
+    engineRemove,
+    engineAdoptLegacy,
   },
 })
 for (const [key, value] of Object.entries({
@@ -97,8 +103,11 @@ async function openSettings() {
   const root = createRoot(container as unknown as HTMLElement)
 
   await act(() => root.render(<ConnectAiSection teamId="fixture-team" />))
-  async function click(label: string) {
-    const button = [...container.querySelectorAll('button')].find((item) =>
+  async function click(
+    label: string,
+    scope: Pick<typeof container, 'querySelectorAll'> = container,
+  ) {
+    const button = [...scope.querySelectorAll('button')].find((item) =>
       item.textContent?.startsWith(label),
     )
 
@@ -199,6 +208,7 @@ test('the direct Engine card opens its own protocol without reusing the paired O
     const settings = (input as { value: { type: string; baseUrl: string; models: string[] } }).value
 
     assert.equal(team, 'fixture-team')
+    assert.equal((input as { instanceId: string }).instanceId, 'engine-fixture')
     assert.equal(settings.type, 'anthropic-messages')
     assert.equal(settings.baseUrl, replacement)
     assert.deepEqual(settings.models, ['fixture-direct-model'])
@@ -208,5 +218,74 @@ test('the direct Engine card opens its own protocol without reusing the paired O
     dropDraft()
     engine = null
     externalProtocol = 'anthropic-messages'
+  }
+})
+
+test('the provider counts both profiles and edits only the selected connection', async () => {
+  enabled = true
+  engineSave.mockClear()
+  engineRename.mockClear()
+  engineRemove.mockClear()
+  keepDraft({ selected: 'maritaca', url: '', model: '' })
+  engine = {
+    build: 'fixture',
+    profiles: [1, 2].map((number) => ({
+      instanceId: `engine-${number}`,
+      runtimeId: `embedded-${number}`,
+      label: `Maritaca AI - Connection ${number}`,
+      kind: 'card',
+      card: 'maritaca',
+      ready: true,
+      primary: true,
+      number,
+      model,
+    })),
+  }
+  const ui = await openSettings()
+
+  try {
+    assert.match(ui.container.textContent ?? '', /2 connections/)
+    const rows = [...ui.container.querySelectorAll('li')]
+
+    assert.equal(rows.length, 2)
+    assert.match(rows[0].textContent ?? '', /Connection 1/)
+    assert.match(rows[1].textContent ?? '', /Connection 2/)
+    await ui.click('Rename', rows[1])
+    await fill(rows[1].querySelector('input'), 'Studio')
+    await ui.click('Save', rows[1])
+    assert.deepEqual(engineRename.mock.calls, [['engine-2', 'Studio']])
+    await ui.click('Add connection')
+    assert.ok(ui.container.querySelector('input[type=password]'))
+    assert.equal(engineSave.mock.calls.length, 0)
+    assert.equal(engineRemove.mock.calls.length, 0)
+  } finally {
+    await ui.close()
+    dropDraft()
+    engine = null
+  }
+})
+
+test('an old saved key offers explicit Pi approval instead of a key form or an OpenCode choice', async () => {
+  enabled = true
+  engineAdoptLegacy.mockClear()
+  keepDraft({ selected: 'maritaca', url: '', model: '' })
+  engine = {
+    build: 'fixture',
+    profiles: [],
+    legacy: [{ instanceId: 'legacy-card', card: 'maritaca' }],
+  }
+  const ui = await openSettings()
+
+  try {
+    assert.match(ui.container.textContent ?? '', /A saved key is ready to connect/)
+    assert.doesNotMatch(ui.container.textContent ?? '', /OpenCode/)
+    assert.equal(ui.container.querySelector('input[type=password]'), null)
+    await ui.click('Use Mexerica Engine')
+    assert.deepEqual(engineAdoptLegacy.mock.calls, [['fixture-team', 'legacy-card']])
+    assert.match(ui.container.textContent ?? '', /A saved key is ready to connect/)
+  } finally {
+    await ui.close()
+    dropDraft()
+    engine = null
   }
 })

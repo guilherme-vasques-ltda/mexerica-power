@@ -54,6 +54,8 @@ export type BergaCapabilities = {
   autopilotSchedule: boolean
   autopilotAuto: boolean
   autopilotRules: boolean
+  /** BERGA may use a Bot's Files, Bot tools and Private conversation. */
+  botSections: boolean
 }
 
 /** BERGA capabilities on this server; an old server answers 404 and hides BERGA cleanly. */
@@ -67,6 +69,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
       autopilotSchedule?: unknown
       autopilotAuto?: unknown
       autopilotRules?: unknown
+      botSections?: unknown
     } | null
     const berga = value?.berga === 1
     const autopilot = berga && value.autopilot === 1
@@ -80,6 +83,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
       autopilotSchedule,
       autopilotAuto: autopilotSchedule && value.autopilotAuto === 1,
       autopilotRules: autopilot && value.autopilotRules === 1,
+      botSections: berga && value.botSections === 1,
     }
   } catch (error) {
     if (error instanceof BergaError && error.status === 404)
@@ -91,6 +95,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
         autopilotSchedule: false,
         autopilotAuto: false,
         autopilotRules: false,
+        botSections: false,
       }
     throw error
   }

@@ -15,6 +15,9 @@ export type Profile = {
   /** This connection was created directly here, even if later paired with OpenCode. */
   primary?: true
   label: string
+  number?: number
+  customLabel?: string
+  imported?: true
   card: CardId
   model: string
   sourceInstanceId?: string
@@ -22,11 +25,14 @@ export type Profile = {
 }
 export type LocalEngine = {
   build: string
+  canSwitchProfiles?: true
+  legacy?: { instanceId: string; card: CardId }[]
   profiles: (Profile & { ready: boolean; runtimeId: string; protocol?: CompatibleProtocol })[]
 }
 export type EngineSetup = {
   card: CardId
   label: string
+  instanceId?: string
   value?: CustomProviderSaved & { apiKey?: string }
   model?: string
 }
@@ -48,6 +54,8 @@ export type EngineApi = {
   ): Promise<import('../../types/runtime').RuntimeInstance | null>
   engineOffer(): Promise<LocalEngine | 'unsupported-linux' | null>
   engineConnect(team: string, setup: EngineSetup): Promise<LocalEngine['profiles'][number]>
+  engineRename(instance: string, label: string): Promise<void>
+  engineAdoptLegacy(team: string, instance: string): Promise<LocalEngine['profiles'][number] | null>
   engineRemove(instance: string): Promise<void>
   engineChange(input: EngineSwitch): Promise<{ runtimeId: string }>
 }

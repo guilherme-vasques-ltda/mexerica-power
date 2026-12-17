@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { useState } from 'react'
 
 import { runtimeAllows } from '../../../lib/runtimeExecution'
+import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
 import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
@@ -273,7 +274,7 @@ export function Composer({
         <div className="@container flex min-w-0 items-center gap-1 px-1 pt-1 text-xs text-secondary empty:hidden">
           {picker && (
             <ModelSelector
-              control={picker}
+              control={withEngine(picker, runtimeControl, setAgentMenuOpen)}
               provider={runtimeControl?.value?.provider}
               disabled={readOnly}
               inComposer

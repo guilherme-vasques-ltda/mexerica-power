@@ -51,9 +51,55 @@ export function cardActions({
       const profile = await window.api.engineConnect(teamId, {
         card: selected,
         label: selected === 'other' ? name : cardName(selected),
-        ...(selected === 'mexerica' ? { model: managedModel } : { value }),
+        ...(selected === 'mexerica'
+          ? { model: managedModel }
+          : { value, instanceId: embedded?.instanceId }),
       })
 
+      await offer.refetch()
+      if (!embedded) onConnected?.(profile.runtimeId)
+      done()
+    } catch (cause) {
+      toast.apiError(t('Could not connect {name}', { name }), cause, {
+        fallback: t('Try again in a moment.'),
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const remove = async (instanceId: string) => {
+    if (!here || !teamId) return
+    await window.api.engineRemove(instanceId)
+    await offer.refetch()
+    done()
+  }
+
+  const rename = async (instanceId: string, label: string) => {
+    if (!here || !teamId || !offer.data || !label.trim()) return false
+    setSaving(true)
+    try {
+      await window.api.engineRename(instanceId, label.trim())
+      await offer.refetch()
+      done()
+
+      return true
+    } catch (cause) {
+      toast.apiError(t('Rename connection'), cause, { fallback: t('Try again in a moment.') })
+
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const adopt = async (instanceId: string) => {
+    if (!here || !teamId || !offer.data) return
+    setSaving(true)
+    try {
+      const profile = await window.api.engineAdoptLegacy(teamId, instanceId)
+
+      if (!profile) return
       await offer.refetch()
       onConnected?.(profile.runtimeId)
       done()
@@ -66,12 +112,5 @@ export function cardActions({
     }
   }
 
-  const remove = async () => {
-    if (!embedded || !here || !teamId) return
-    await window.api.engineRemove(embedded.instanceId)
-    await offer.refetch()
-    done()
-  }
-
-  return { save, remove }
+  return { save, remove, rename, adopt }
 }

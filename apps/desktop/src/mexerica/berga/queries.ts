@@ -157,6 +157,18 @@ export function useBergaEnabled(teamId: string | undefined): boolean {
   return Boolean(teamId && userId) && !check.isError && check.data?.berga === true
 }
 
+/** The server lets BERGA use a Bot's Files, Bot tools and Private conversation. */
+export function useBergaBotSections(teamId: string | undefined): boolean {
+  const user = useCurrentUser()
+  const userId = user?.id ?? ''
+  const check = useQuery(
+    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && !check.isError && check.data?.botSections === true
+}
+
 export function useBergaAutopilotEnabled(teamId: string | undefined): boolean {
   const user = useCurrentUser()
   const userId = user?.id ?? ''

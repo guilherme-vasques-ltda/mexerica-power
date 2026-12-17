@@ -34,6 +34,19 @@ test('the catalog shows only when the server announces it', () => {
   assert.deepEqual(parseCatalogCapabilities(null), { catalog: false, connections: false })
 })
 
+test('the whole catalog in one list is used only when the server announces it with the catalog', () => {
+  assert.equal(
+    parseCatalogCapabilities({ composioCatalog: true, composioCatalogIndex: 1 }).index,
+    true,
+  )
+  assert.equal(parseCatalogCapabilities({ composioCatalog: true }).index, undefined)
+  assert.equal(parseCatalogCapabilities({ composioCatalogIndex: 1 }).index, undefined)
+  assert.equal(
+    parseCatalogCapabilities({ composioCatalog: true, composioCatalogIndex: true }).index,
+    undefined,
+  )
+})
+
 test('an old server, the flag off or a bot token hides the catalog without an error', () => {
   for (const code of [
     'route_not_found',

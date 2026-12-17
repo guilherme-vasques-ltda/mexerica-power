@@ -13,12 +13,16 @@ const ORDER: CardId[] = ['maritaca', 'fireworks', 'mexerica', 'kimi', 'glm', 'op
 export function CardGrid({
   selected,
   connected,
+  saved,
+  legacy,
   offered,
   onPick,
 }: {
   selected: CardId | null
   /** The cards connected on this computer. */
   connected: readonly CardId[]
+  saved: readonly CardId[]
+  legacy: readonly CardId[]
   /** IA do Mexerica shows only once the server offers it. */
   offered: boolean
   onPick: (id: CardId) => void
@@ -26,7 +30,11 @@ export function CardGrid({
   const cardState = (id: CardId) => {
     if (id === 'mexerica')
       return connected.includes(id) ? t('Ready with your account') : t('Not connected')
-    if (connected.includes(id)) return t('Key set')
+    const count = saved.filter((card) => card === id).length
+
+    if (count === 1) return t('1 connection')
+    if (count > 1) return t('{count} connections', { count })
+    if (legacy.includes(id)) return t('Not connected')
 
     return t('Needs a key')
   }

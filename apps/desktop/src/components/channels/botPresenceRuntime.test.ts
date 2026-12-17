@@ -153,6 +153,14 @@ test("a Bot's own chat names why its last reply failed, never in the provider's 
     ],
     ['spawn /usr/local/bin/claude ENOENT', 'The runtime couldn’t start'],
     ["Internal error: You've hit your 5-hour limit · resets 3pm", 'Usage limit reached'],
+    ['Insufficient Balance', 'Usage limit reached'],
+    [
+      'Internal error: turn failed: Insufficient Balance (request_id: sample-request)',
+      'Usage limit reached',
+    ],
+    ['Found a report about Insufficient Balance', 'Something went wrong'],
+    ['Tool wrote: Insufficient Balance', 'Something went wrong'],
+    ['turn failed: Insufficient Balance Check Failed', 'Something went wrong'],
     [
       '**Internal Error** (code: -32603) Internal error > unexpected status 401 Unauthorized: Incorrect API key provided: sk-inval***-key., url: https://api.openai.com/v1/responses',
       'The API key or sign-in was rejected',

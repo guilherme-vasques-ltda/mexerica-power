@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3a75c8051a5d4feeded3bc40d4afd0a16f93636089b58e3416991f124145204c",
+  "pageVersion": "sha256:b90144ea9afa4addc01a58d76df3ec77bbea11adb371013d945d6481a95cd8f0",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -114,7 +114,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
-          "version": "repo-file-v1:sha256:e952173b288397ca365083d48e619c312dfcf514ebf431d3070d2f0d1541fc1b"
+          "version": "repo-file-v1:sha256:fc770764743add7ea799176ec0172af502b98186e8e79acbf4e2beeffaa072ee"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/recovery.test.ts",
@@ -122,7 +122,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:8a94e24585bde8c0e27bff9f7045e713cb94c952c8988756789e559b2d644399"
+          "version": "repo-file-v1:sha256:c4c2d88fe33b025a29c60f11b7c254ce437d56a65698261cbffd28a0596832dc"
         }
       ]
     },
@@ -190,11 +190,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.ts",
-          "version": "repo-file-v1:sha256:50b1b32c8b684efc94be1345440caef2cc9cdf7a745c5df5b2550817b30e351b"
+          "version": "repo-file-v1:sha256:5645290c3ede8368236d186c248c979db4d2bcb8a84815ae9e6d85cddb3b546c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts",
-          "version": "repo-file-v1:sha256:dee17174cf94d29d345e43019c5b9925468217326dbe6835df838df7f924c7ec"
+          "version": "repo-file-v1:sha256:7f66c049426c35835c0680db94ceb67a52232f187afcb9db5422a26f8b0363e7"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/db/conversations.ts",
@@ -272,11 +272,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/BotRuntimeSection.tsx",
-          "version": "repo-file-v1:sha256:f89ef2199c571bf22acee3267d8b006bdba562d2cc80976621f62489c3c20549"
+          "version": "repo-file-v1:sha256:a0faf51b55c8e29d3a81e132cb81aae15a4965808fd2b7bd4c6c7c898f7eb991"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/ModelSelector.tsx",
-          "version": "repo-file-v1:sha256:65a17bb5fe8f8eff904981b85bd7cf911b98cb0007737c9ccbc11c309b760544"
+          "version": "repo-file-v1:sha256:7af14443e0927ab31b08a81f8292e0724a50075bc6216cec5b36941a4d908d1a"
         }
       ]
     },
@@ -299,6 +299,46 @@
         {
           "resource": "repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts",
           "version": "repo-file-v1:sha256:16d5930e7ea16d0c094204568f11fc1572c04ec8fbc3974fe9ca7dbf7345cc9d"
+        }
+      ]
+    },
+    {
+      "id": "claim_4ce10d4f77ef67e81bc4b2c8e35b005b",
+      "statement": "The worker disabling an expired trigger attempts a localized note only in its own active team conversation; note failure does not block expiration.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/follow-up-end.ts",
+          "version": "repo-file-v1:sha256:28918933d9de48103e1aa72104d4fada03a0cbfec450abd64a30e430aa86d5b0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/follow-up-end.test.ts",
+          "version": "repo-file-v1:sha256:704330fe6eed7565fc8e2aea413f01104b49384106d1f25580b86ca33d9ec28c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/follow-up-end-sweep.test.ts",
+          "version": "repo-file-v1:sha256:a384075df316505cf08cc27b7ef8da90a2dbab61f1f6ef6b5727997a6bff2890"
+        }
+      ]
+    },
+    {
+      "id": "claim_fd920ffe896c6cd728529e119ef0579c",
+      "statement": "Desktop shows each Bot's connection permissions in one list, grouped by service, with read, custom and all-actions choices. Services with many connections start closed. Confirmation is required before applying all actions to a service.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/BotConnectionPolicies.tsx",
+          "version": "repo-file-v1:sha256:82302eb127d7319bc8c76b6b76a46cdc4043849b512ff7b1724685784fb15263"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/BotConnectionPolicies.test.tsx",
+          "version": "repo-file-v1:sha256:d9e61d918ddc67ce320e553c1aa1510db31af2a387004f71d772120c4e87b768"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connection-policy-view.ts",
+          "version": "repo-file-v1:sha256:c5fceed9b23bb83ffaa55e63524de2d46324227f5821381f4ae15e4e59c44437"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connection-policy-view.test.ts",
+          "version": "repo-file-v1:sha256:2379379bed8acaed96a0924275a8a6bd79e42d9c4abd02c60337b055d1c2aa22"
         }
       ]
     }

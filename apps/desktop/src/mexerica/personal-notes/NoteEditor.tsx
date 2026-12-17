@@ -7,6 +7,7 @@ import { IconButton } from '../../components/ui/icon-button'
 import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
+import { CategoryPicker } from '../personal-areas/CategoryPicker'
 
 import { apply, describe, fieldsOf, saveNote, when } from './actions'
 import { notesCall, NotesError } from './client'
@@ -14,6 +15,7 @@ import { MAX_BODY } from './contract'
 import { discardDraft, draftKey, dropDraft, keepDraft, takeDraft } from './drafts'
 import { createSaver } from './saver'
 
+import type { Category } from '../personal-areas/categories'
 import type { Note, NoteFields, NotesScope } from './contract'
 
 type Props = { scope: NotesScope }
@@ -24,12 +26,14 @@ type Saver = ReturnType<typeof createSaver>
 export function NoteEditor({
   scope,
   note,
+  categories,
   register,
   offline,
   onGone,
   onBack,
 }: Props & {
   note: Note
+  categories: readonly Category[]
   register: (note: OpenNote | null) => void
   offline: boolean
   onGone: () => void
@@ -152,15 +156,6 @@ export function NoteEditor({
         />
       </div>
       <div className="flex flex-wrap items-center gap-2 text-[12px] text-tertiary">
-        <input
-          className={`${fieldClass} h-7 w-44`}
-          aria-label={t('Category')}
-          placeholder={t('Category (optional)')}
-          value={draft.category}
-          maxLength={40}
-          readOnly={status === 'conflict'}
-          onChange={(event) => edit({ category: event.target.value })}
-        />
         <span className="flex-1" role="status" aria-live="polite">
           {label} · {t('Edited {date}', { date: when(note.updatedAt) })}
         </span>
@@ -175,6 +170,14 @@ export function NoteEditor({
           </Button>
         )}
       </div>
+      <CategoryPicker
+        kind="notes"
+        categories={categories}
+        value={draft.category}
+        maxLength={40}
+        disabled={status === 'conflict'}
+        onChange={(category) => edit({ category })}
+      />
       {status === 'conflict' && server && (
         <section
           aria-label={t('Compare versions')}

@@ -65,9 +65,8 @@ export function pushTemplate(language: string | null, name: string): string {
 }
 
 export function fillTemplate(template: string, vars: Record<string, string | number>): string {
-  return Object.entries(vars).reduce(
-    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
-    template,
+  return template.replace(/\{(\w+)\}/gu, (whole, key: string) =>
+    Object.hasOwn(vars, key) ? String(vars[key]) : whole,
   )
 }
 

@@ -29,6 +29,10 @@ sources:
     resource: repo://apps/backend/src/lib/slack/external-chats.ts
   - id: openwiki-source-6e7d06ba79f71810755708fa
     resource: repo://apps/backend/src/mexerica/composio-actions.mongo.test.ts
+  - id: openwiki-source-f9910f69b6c73abe708dc3ca
+    resource: repo://apps/backend/src/mexerica/composio-custom-toolkits.test.ts
+  - id: openwiki-source-7e661c1db209c28ae5124d23
+    resource: repo://apps/backend/src/mexerica/composio-custom-toolkits.ts
   - id: openwiki-source-26d083b2bc8198a6b36da55a
     resource: repo://apps/backend/src/mexerica/gmail-review-live.test.ts
   - id: openwiki-source-676fdc29f47cc24745c5b57a
@@ -125,6 +129,12 @@ sources:
     resource: repo://apps/desktop/src/mexerica/composio/CatalogGrid.test.tsx
   - id: openwiki-source-ac9ccd83e50c023651596460
     resource: repo://apps/desktop/src/mexerica/composio/ConnectionLogo.test.tsx
+  - id: openwiki-source-d5df20a7d6ed6426cc2b544f
+    resource: repo://apps/desktop/src/mexerica/composio/SourceTag.tsx
+  - id: openwiki-source-74fa8801be73ba2d77addd62
+    resource: repo://apps/desktop/src/mexerica/composio/catalog-index-store.test.ts
+  - id: openwiki-source-18c2f19e7b263ace81ae6a03
+    resource: repo://apps/desktop/src/mexerica/composio/use-catalog-source.ts
   - id: openwiki-source-fd9fc9a32496cdbf0cac6a1b
     resource: repo://apps/desktop/src/mexerica/device-apps/AccessChoice.tsx
   - id: openwiki-source-ec602fc27f5652055786f6ae
@@ -145,6 +155,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/connect-form.test.tsx
   - id: openwiki-source-8610e506189ab735deae1007
     resource: repo://apps/desktop/src/mexerica/plugins/save-error.test.ts
+  - id: openwiki-source-a97d0ea3266f26aab53e5f80
+    resource: repo://apps/desktop/src/mexerica/settings/catalog.test.ts
   - id: openwiki-source-2a0b742bb337c75d7d16ccd0
     resource: repo://apps/desktop/src/views/cloud/connector-search.test.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -349,9 +361,17 @@ the policy layer checks which connections a conversation may use. See
 
 ### Connector search on Desktop
 
-Desktop loads the dialog content and service logos on demand. Mexerica
-Plugins waits for typing to pause before searching the catalog and hides
-cards from the previous query. In the suggestion list, arrow keys move
+Open **Connectors** from the Desktop sidebar, not Settings. Source tags
+distinguish **Mexerica Native** from **Mexerica Plugins**. Desktop loads
+logos on demand and shows counts on category filters.
+
+When the server advertises the [catalog index](../operations/self-hosting-deployment.md#connector-catalog-index),
+Desktop searches and filters the full list locally. It can show the last
+saved list for the current team while refreshing. Without index support,
+or if the index request fails and no list is available, Desktop uses paged
+search. It waits for typing to pause and hides stale search results.
+
+In the suggestion list, arrow keys move
 the highlight and Enter opens the highlighted connector. New results
 preserve a keyboard selection even when another connector has the same
 name. Pressing Enter without a selection does not open a late result.
@@ -365,6 +385,13 @@ existing state. The owner can [review it in Desktop](../desktop/agent-chat-ui.md
 Approval rechecks the original account, authorization, revision and expiry.
 A changed or expired proposal cannot send. Only a Gmail send receipt counts
 as success; a draft is not a sent message.
+
+### Own account plugins
+
+The Mexerica Plugins catalog can include plugins the person connected to their
+own account. They appear in the same catalog and carry their own source label.
+Desktop groups them with the catalog categories. The server accepts them only
+for the account that owns them.
 
 ### Development plugins
 
