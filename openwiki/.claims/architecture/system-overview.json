@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:99aa69146464be1a394eef38886675f3623c71fa857e262b7a8d23dfb14a59a9"
+          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
         }
       ]
     },
@@ -881,6 +881,16 @@
         {
           "resource": "repo://apps/backend/src/config/mexerica-support-tickets.ts",
           "version": "repo-file-v1:sha256:e2d791da42a23626416fd4182937c7c192e344f320950148232dea80c57fdacb"
+        }
+      ]
+    },
+    {
+      "id": "claim_3017d942322d7b5e52815f72309112a2",
+      "statement": "The runtime is a long-lived container with one coding agent behind the OpenAB gateway; the backend does not run the agent but opens an ACP session against a runtime.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/README.md",
+          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
         }
       ]
     }
