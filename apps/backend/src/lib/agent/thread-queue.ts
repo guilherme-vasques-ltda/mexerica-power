@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
+
 import { Queue } from 'bullmq'
 
 import { redisEnabled } from '@/lib/redis'
@@ -72,7 +74,7 @@ export async function enqueueResourceTurn(data: ResourceTurn): Promise<void> {
   queue ??= new Queue(AGENT_TRIGGER_QUEUE, { connection: buildBullMQConnection() })
   await queue.add(
     'resource-session-turn',
-    { ...data, producer: 'resource_webhook' as const },
+    { ...data, producer: 'resource_webhook' as const, enqueueNonce: randomUUID() },
     {
       jobId: data.messageId,
       attempts: 6,
@@ -121,6 +123,7 @@ export type BotDispatchTurnJob = {
   externalActor: BotDispatchExternalActor
   resourceScope: BotDispatchResourceScope
   producer?: 'bot_dispatch'
+  enqueueNonce?: string
 }
 
 export async function enqueueBotDispatchTurn(data: BotDispatchTurnJob): Promise<void> {
@@ -128,7 +131,7 @@ export async function enqueueBotDispatchTurn(data: BotDispatchTurnJob): Promise<
   queue ??= new Queue(AGENT_TRIGGER_QUEUE, { connection: buildBullMQConnection() })
   await queue.add(
     'bot-dispatch-turn',
-    { ...data, producer: 'bot_dispatch' as const },
+    { ...data, producer: 'bot_dispatch' as const, enqueueNonce: randomUUID() },
     {
       jobId: data.messageId,
       attempts: 6,

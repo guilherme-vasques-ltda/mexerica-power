@@ -38,6 +38,7 @@ export type BullJobLike = {
   id?: string
   name: string
   data?: unknown
+  timestamp?: number
   getState: () => Promise<string>
 }
 
@@ -74,34 +75,68 @@ function classifyJobState(source: QueuedJobProducer, state: string): QueuedJobIn
   return { kind: 'inconclusive', source, state }
 }
 
+function jobInstanceFingerprint(job: BullJobLike, source: QueuedJobProducer): string {
+  const data =
+    job.data && typeof job.data === 'object' ? (job.data as Record<string, unknown>) : null
+  const nonce = typeof data?.enqueueNonce === 'string' ? data.enqueueNonce : ''
+  const ts = typeof job.timestamp === 'number' ? String(job.timestamp) : ''
+
+  return JSON.stringify([job.name, source, nonce, ts, job.data ?? null])
+}
+
+type SnapshotAttempt =
+  QueuedJobInspection | { kind: 'unstable'; source?: QueuedJobProducer; state: string }
+
+async function readConsistentJobSnapshot(
+  q: Pick<BullQueueLike, 'getJob'>,
+  jobId: string,
+): Promise<SnapshotAttempt> {
+  const before = await q.getJob(jobId)
+
+  if (!before) return { kind: 'missing' }
+  const source = resolveJobProducer(before)
+
+  if (!source) return { kind: 'inconclusive', state: 'unknown_producer' }
+  const fpBefore = jobInstanceFingerprint(before, source)
+  const state = await before.getState()
+  const after = await q.getJob(jobId)
+
+  if (!after) return { kind: 'unstable', state: 'job_replaced' }
+  const afterSource = resolveJobProducer(after)
+
+  if (!afterSource || jobInstanceFingerprint(after, afterSource) !== fpBefore) {
+    return { kind: 'unstable', state: 'job_replaced' }
+  }
+  if (state === 'unknown') return { kind: 'unstable', source, state: 'unknown' }
+
+  return classifyJobState(source, state)
+}
+
 /**
- * Inspect whether a durable BullMQ job exists for `jobId`, validate its producer
- * metadata, and classify its state. Re-inspects once on `unknown` and never
- * treats `failed` or `unknown` as admitted.
+ * Inspect whether a durable BullMQ job exists for `jobId`, verify that the same
+ * job instance was read before and after `getState()`, validate its producer
+ * metadata, and classify its state. Retries once on `unknown` or mid-read
+ * replacement and never combines an old job's producer with a new job's state.
  */
 export async function inspectQueuedJobOnQueue(
   q: Pick<BullQueueLike, 'getJob'>,
   jobId: string,
 ): Promise<QueuedJobInspection> {
   if (!jobId) return { kind: 'missing' }
-  const existing = await q.getJob(jobId)
+  const first = await readConsistentJobSnapshot(q, jobId)
 
-  if (!existing) return { kind: 'missing' }
-  const source = resolveJobProducer(existing)
+  if (first.kind !== 'unstable') return first
+  const second = await readConsistentJobSnapshot(q, jobId)
 
-  if (!source) return { kind: 'inconclusive', state: 'unknown_producer' }
-  const state = await existing.getState()
+  if (second.kind === 'unstable') {
+    return {
+      kind: 'inconclusive',
+      ...(second.source ? { source: second.source } : {}),
+      state: second.state,
+    }
+  }
 
-  if (state !== 'unknown') return classifyJobState(source, state)
-
-  const retried = await q.getJob(jobId)
-
-  if (!retried) return { kind: 'missing' }
-  const retriedSource = resolveJobProducer(retried)
-
-  if (!retriedSource) return { kind: 'inconclusive', state: 'unknown_producer' }
-
-  return classifyJobState(retriedSource, await retried.getState())
+  return second
 }
 
 /**

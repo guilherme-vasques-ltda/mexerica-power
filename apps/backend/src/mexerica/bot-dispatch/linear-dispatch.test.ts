@@ -533,6 +533,7 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
     const makeDurableDeps = (opts: {
       throwAmbiguousBeforeLateWrite?: boolean
       throwDeterministicPreEnqueue?: boolean
+      failRenewLease?: boolean
       otherProducerState?: 'delayed' | 'failed'
       activeSessions?: Map<string, AgentConversation>
     }): Partial<LinearDispatchDeps> => {
@@ -542,6 +543,10 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
         ...base,
         turnDeps: {
           ...base.turnDeps,
+          renewLease: (key, leaseToken) =>
+            opts.failRenewLease
+              ? Promise.resolve(false)
+              : base.turnDeps!.renewLease!(key, leaseToken),
           ensureLinkedSession: (
             bot: AgentConversation,
             resource: SessionResourceDraft,
@@ -720,6 +725,52 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
     expect(ensureCalls).toBe(ensureBeforePinnedRetry)
     expect(enqueuedJobIds).toEqual([pinnedJobId, pinnedJobId])
     expect(retried.dispatched).toHaveLength(1)
+
+    // 2b. renewLease failure during retry_pinned_session MUST NOT delete the original pending reservation,
+    // allowing a subsequent late Redis write + retry to recover the original session with 0 duplicate jobs!
+    pendingByKey.clear()
+    enqueuedJobIds.length = 0
+    await expect(
+      dispatchLinearBotWebhook(
+        payload,
+        'd-lin-pinned-renew-fail',
+        makeDurableDeps({ throwAmbiguousBeforeLateWrite: true }),
+      ),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+    const renewPinnedJobId = enqueuedJobIds[0]!
+    const renewActiveSessions = new Map<string, AgentConversation>()
+
+    for (const conv of state.reservedSessions.values()) {
+      renewActiveSessions.set(conv.sessionId, conv)
+    }
+    const ensureBeforeRenewFail = ensureCalls
+
+    await expect(
+      dispatchLinearBotWebhook(
+        payload,
+        'd-lin-pinned-renew-fail',
+        makeDurableDeps({ activeSessions: renewActiveSessions, failRenewLease: true }),
+      ),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+    expect(releaseSessionCalls).toBe(0)
+    expect(pendingByKey.size).toBe(1)
+
+    // Late write lands in Redis + original session archived: next retry recovers without creating a 2nd job!
+    persistedJobs.set(renewPinnedJobId, {
+      kind: 'admitted',
+      source: 'bot_dispatch',
+      state: 'waiting',
+    })
+    state.reservedSessions.clear()
+    const recoveredAfterRenewFail = await dispatchLinearBotWebhook(
+      payload,
+      'd-lin-pinned-renew-fail',
+      makeDurableDeps({}),
+    )
+
+    expect(ensureCalls).toBe(ensureBeforeRenewFail)
+    expect(enqueuedJobIds).toEqual([renewPinnedJobId])
+    expect(recoveredAfterRenewFail.dispatched).toEqual([])
 
     // 3. Deterministic pre-enqueue failure releases `pending` cleanly.
     pendingByKey.clear()

@@ -156,4 +156,47 @@ describe('bullmq-job-guard — conclusive state inspection & post-add producer v
       ),
     ).resolves.toBeUndefined()
   })
+
+  test('never pairs an old foreign job producer with a replacement job state when replaced mid-read', async () => {
+    const oldForeignJob = makeJob(
+      'resource-session-turn',
+      {
+        producer: 'resource_webhook',
+        enqueueNonce: 'nonce-old',
+        sessionId: 's1',
+        resourceId: 'r1',
+      },
+      // Simulates BullMQ reading `waiting` from the replacement job that now occupies the same jobId!
+      ['waiting'],
+    )
+    const newBotJob = makeJob(
+      'bot-dispatch-turn',
+      { producer: 'bot_dispatch', enqueueNonce: 'nonce-new', botSessionId: 'b1', deliveryId: 'd1' },
+      ['waiting'],
+    )
+
+    // 1. Replaced between 1st getJob (foreign) and 2nd getJob (bot_dispatch), then stable on retry:
+    // MUST NOT return resource_webhook/waiting; returns consistent bot_dispatch/waiting!
+    const sequence = [oldForeignJob, newBotJob, newBotJob, newBotJob]
+    let idx = 0
+
+    expect(
+      await inspectQueuedJobOnQueue(
+        { getJob: () => Promise.resolve(sequence[Math.min(idx++, sequence.length - 1)]) },
+        'shared-job-id',
+      ),
+    ).toEqual({ kind: 'admitted', source: 'bot_dispatch', state: 'waiting' })
+
+    // 2. Continuously replaced across both attempts: returns `inconclusive` (`job_replaced`), never admitted!
+    let flip = 0
+
+    expect(
+      await inspectQueuedJobOnQueue(
+        {
+          getJob: () => Promise.resolve(flip++ % 2 === 0 ? oldForeignJob : newBotJob),
+        },
+        'shared-job-id',
+      ),
+    ).toEqual({ kind: 'inconclusive', state: 'job_replaced' })
+  })
 })

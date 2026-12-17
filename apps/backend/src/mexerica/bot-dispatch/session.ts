@@ -131,7 +131,7 @@ async function runWithSessionClaim(args: SessionClaimRunArgs): Promise<DispatchB
       .catch(ignoreNonFatalError)
 
   if (!(await deps.renewLease(deliveryKey, leaseToken))) {
-    await releaseSession()
+    if (!pinnedJobId) await releaseSession()
     throw new BotDispatchTransientError('Lost webhook dispatch lease before starting turn')
   }
 
@@ -151,6 +151,7 @@ async function runWithSessionClaim(args: SessionClaimRunArgs): Promise<DispatchB
         ),
         leaseToken: sessionClaim.leaseToken,
         jobId: messageId,
+        preservePending: Boolean(pinnedJobId),
         reconcileProducerConflict: deps.reconcileProducerConflict,
         release: deps.releaseSessionDelivery,
       })
@@ -162,7 +163,7 @@ async function runWithSessionClaim(args: SessionClaimRunArgs): Promise<DispatchB
       }
       throw error
     }
-    await releaseSession()
+    if (!pinnedJobId) await releaseSession()
     throw error
   }
 

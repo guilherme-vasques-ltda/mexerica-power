@@ -262,6 +262,7 @@ export async function reconcileFailedDurableEnqueue(args: {
   sessionDeliveryId: string
   leaseToken: string
   jobId: string
+  preservePending?: boolean
   reconcileProducerConflict?: ReconcileProducerConflictFn
   release: (
     provider: BotDispatchProvider,
@@ -285,7 +286,7 @@ export async function reconcileFailedDurableEnqueue(args: {
 
     return confirmed ? 'producer_conflict' : 'rethrow'
   }
-  if (args.error instanceof DeterministicPreEnqueueError) {
+  if (!args.preservePending && args.error instanceof DeterministicPreEnqueueError) {
     await args
       .release(args.provider, args.deliveryId, args.sessionId, args.leaseToken)
       .catch(ignoreCleanupError)
