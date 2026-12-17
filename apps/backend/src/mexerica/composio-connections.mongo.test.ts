@@ -54,9 +54,18 @@ const authStates: Record<string, 'composio_managed' | 'personal_key' | 'needs_se
   notion: 'composio_managed',
   airtable: 'composio_managed',
   someapikey: 'personal_key',
+  custom_pomar: 'composio_managed',
 }
 
 const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
+  if (method === 'GET' && path.startsWith('/auth_configs?toolkit_slug=custom_')) {
+    return Promise.resolve({
+      items: [
+        { id: 'ac_custom_pomar', auth_scheme: 'DCR_OAUTH', created_at: '2026-01-01' },
+        { id: 'ac_custom_pomar_key', auth_scheme: 'API_KEY', created_at: '2025-01-01' },
+      ],
+    } as T)
+  }
   if (method === 'POST' && path === '/connected_accounts/link') {
     const { user_id, auth_config_id } = body as { user_id: string; auth_config_id: string }
     const id = `ca_test${String(++nextAccount)}`
@@ -254,6 +263,15 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     }
 
     expect(list.connections.map((c) => c.displayName)).toEqual(['Notion 1', 'Notion 2'])
+  })
+
+  test("a project's own toolkit connects through the provider's sign-in config for it", async () => {
+    const first = await connect(alice, 'custom_pomar')
+    const saved = await complete(first.app, first.state, first.code)
+
+    expect(accounts.get(first.accountId)?.auth_config).toEqual({ id: 'ac_custom_pomar' })
+    expect(saved.status).toBe(200)
+    expect(await saved.json()).toMatchObject({ toolkit: 'custom_pomar', status: 'active' })
   })
 
   test('two connections without identity are two records', async () => {

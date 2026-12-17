@@ -38,6 +38,7 @@ import {
   redactPersonalKeyError,
   requirePersonalKeyConfig,
 } from './composio-personal-key'
+import { customAuthConfigId, isCustomSlug } from './composio-custom-toolkits'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { leavingAmong } from './composio-team-connections'
 import { closeRemovedCatalogPolicies } from './composio-removed-policies'
@@ -117,7 +118,9 @@ export function createComposioConnectionStore(
         )
       : prepared
         ? await preparedPersonalKeyConfig(request, prepared.toolkit, prepared.id)
-        : await authConfig(toolkit)
+        : isCustomSlug(toolkit)
+          ? await customAuthConfigId(toolkit, request)
+          : await authConfig(toolkit)
     const state = randomBytes(32).toString('base64url')
     const openedAt = new Date()
     const expiresAt = new Date(openedAt.getTime() + PENDING_TTL_MS)

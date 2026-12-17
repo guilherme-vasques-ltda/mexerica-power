@@ -46,6 +46,7 @@ test('every category line and category title is translated', () => {
 
     assert.ok(text && translated(text), `${slug}: "${text}" is missing a translation`)
   }
+  assert.ok(translated(categoryText(categoryOf('custom_pomar', 'yours')) ?? ''), 'own plugins line')
   const titles = categoryOrder([
     { id: 'project-management', title: 'Projects & tasks' },
     { id: 'document', title: 'Docs & knowledge' },
@@ -55,6 +56,7 @@ test('every category line and category title is translated', () => {
   assert.deepEqual(
     titles.map(({ id }) => id),
     [
+      'yours',
       'project-management',
       'meetings',
       'document',

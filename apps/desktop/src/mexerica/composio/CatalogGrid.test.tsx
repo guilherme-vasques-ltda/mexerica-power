@@ -539,3 +539,39 @@ test('the last catalog list this computer saw shows before the server answers, a
   known.atlasCatalogServices = record('services', page)
   await view.unmount()
 })
+
+test("the project's own plugins come first, in a section of their own", async () => {
+  caps = { catalog: true, connections: true, index: true }
+  filter = ''
+  known.atlasCatalogServices = record('services', {
+    items: [
+      ...indexPage.items,
+      {
+        slug: 'custom_pomar',
+        name: 'Pomar Tools',
+        description: '',
+        logoUrl: null,
+        authState: 'composio_managed',
+        category: 'yours',
+      },
+    ],
+    nextCursor: null,
+  })
+  const view = await render()
+  const sections = [...view.container.querySelectorAll('[data-category]')].map((section) =>
+    section.getAttribute('data-category'),
+  )
+
+  assert.equal(sections[0], 'yours')
+  const own = view.container.querySelector('[data-category="yours"]')?.textContent ?? ''
+
+  assert.ok(own.includes('Your plugins') && own.includes('Pomar Tools'))
+  assert.ok(own.includes('A plugin of your own.'))
+  await view.click('Pomar Tools')
+  assert.deepEqual(
+    calls.filter(({ name }) => name === 'start').map(({ args }) => args.slice(0, 2)),
+    [['team', 'custom_pomar']],
+  )
+  known.atlasCatalogServices = record('services', page)
+  await view.unmount()
+})
