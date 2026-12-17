@@ -27,6 +27,7 @@ export type ClaudeCodeAutonomousContext = {
   conversationOwnerUserId: string
   locale: string
   handedOffTurnKey?: string
+  handoffAdoptionId?: string
 }
 
 export type ClaudeCodeAutonomousUpdate = ClaudeCodeAutonomousContext & {
@@ -72,6 +73,7 @@ function autonomousContext(session: TeamSession): ClaudeCodeAutonomousContext {
     conversationOwnerUserId: session.conversationOwnerUserId ?? session.userId,
     locale: session.locale,
     ...(session.turnKey ? { handedOffTurnKey: session.turnKey } : {}),
+    ...(session.handoffAdoptionId ? { handoffAdoptionId: session.handoffAdoptionId } : {}),
   }
 }
 

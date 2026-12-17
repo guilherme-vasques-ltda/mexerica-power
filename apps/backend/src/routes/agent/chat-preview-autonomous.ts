@@ -66,6 +66,7 @@ function beginTurn(context: ClaudeCodeAutonomousContext, deps: AutonomousTurnDep
       conversationOwnerUserId: context.conversationOwnerUserId,
       locale: context.locale,
       ...(context.handedOffTurnKey ? { handedOffTurnKey: context.handedOffTurnKey } : {}),
+      ...(context.handoffAdoptionId ? { handoffAdoptionId: context.handoffAdoptionId } : {}),
     },
     text: '',
     reasoning: '',
@@ -86,6 +87,7 @@ async function finishTurn(
     conversationOwnerUserId: userId,
     locale,
     handedOffTurnKey,
+    handoffAdoptionId,
   } = turn.context
   const steps =
     interrupted || toolError ? interruptToolSteps(turn.toolSteps(), toolError) : turn.toolSteps()
@@ -93,6 +95,21 @@ async function finishTurn(
     ...withoutEmptyTurnSentinel(turn.orderedParts.materialize(steps)),
     ...(interrupted ? [interrupted as unknown as UIMessage['parts'][number]] : []),
   ]
+
+  // Clear handedOffTurnKey BEFORE releasing the run and BEFORE awaiting transcript storage,
+  // so no concurrent re-adoption can observe the completed handoff and call loadSession again.
+  if (!toolError && handedOffTurnKey) {
+    try {
+      await trackAgentProducer(() =>
+        clearConversationHandedOffTurn(conversationId, teamId, handedOffTurnKey, handoffAdoptionId),
+      )
+    } catch (error) {
+      logError('agent.chat.preview_handoff_clear.error', error, {
+        session_id: conversationId,
+        team_id: teamId,
+      })
+    }
+  }
 
   // Runtime termination ends the stream and its lease immediately. Database
   // persistence must not keep an idle runtime displayed as Thinking.
@@ -118,18 +135,6 @@ async function finishTurn(
       session_id: conversationId,
       team_id: teamId,
     })
-  }
-  if (!toolError && handedOffTurnKey) {
-    try {
-      await trackAgentProducer(() =>
-        clearConversationHandedOffTurn(conversationId, teamId, handedOffTurnKey),
-      )
-    } catch (error) {
-      logError('agent.chat.preview_handoff_clear.error', error, {
-        session_id: conversationId,
-        team_id: teamId,
-      })
-    }
   }
 }
 
@@ -186,6 +191,7 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
                 update.conversationId,
                 update.teamId,
                 staleHandedOffKey,
+                update.handoffAdoptionId,
               ),
             ).catch((error: unknown) => {
               logError('agent.chat.preview_handoff_clear.error', error, {

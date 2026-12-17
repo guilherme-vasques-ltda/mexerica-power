@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
+
 import { claimConversationHandoffAdoption, getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/read-state'
 import { liveAttachment } from '@/lib/agent/db/shared'
@@ -12,7 +14,11 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
 import { isBerga } from '@/mexerica/berga/marker'
-import { confirmHandoffBeforeLoad, evaluateHandoffTurn } from '@/mexerica/handoff-turn-fence'
+import {
+  StaleHandoffAbortError,
+  confirmHandoffBeforeLoad,
+  evaluateHandoffTurn,
+} from '@/mexerica/handoff-turn-fence'
 
 import { sessionsByConversation } from './agent-chat-registry'
 import { resolveConversationChatRuntime } from './conversation-chat-route'
@@ -45,16 +51,7 @@ const RUNTIME_OWNED_PHASES = new Set([
   'background_tools',
 ])
 
-/**
- * The sessions whose output this replica still carries. A turn that runs here
- * (a person's turn force-paused by the drain keeps running on the runtime, and
- * its output keeps coming to this replica's connection) or a runtime-started
- * turn whose transcript is open here needs a new carrier. So does a session
- * whose runtime owns work it will continue on its own: its output goes to the
- * connection that last resumed it, and once this replica exits the runtime
- * parks it as "output connection lost" until something resumes the session
- * again. An idle session needs nobody.
- */
+// Sessions whose output this replica still carries; idle sessions need nobody.
 async function sessionsToHandOff(): Promise<TeamSession[]> {
   const sessions = await Promise.all(
     [...sessionsByConversation.values()].map(async (session) => {
@@ -101,6 +98,12 @@ export async function publishRuntimeHandoffs(): Promise<number> {
   return handoffs.length
 }
 
+const skipStaleHandoff = (handoff: RuntimeHandoff) =>
+  logEvent('info', 'agent.runtime_handoff.stale_turn_skipped', {
+    team_id: handoff.teamId,
+    session_id: handoff.conversationId,
+  })
+
 /** Resume the session on this replica so its observer carries the rest of the turn. */
 export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void> {
   const conversation = await getConversationBySessionId(handoff.conversationId)
@@ -110,10 +113,7 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
   const initialCheck = evaluateHandoffTurn(handoff, conversation)
 
   if (!initialCheck.ok) {
-    logEvent('info', 'agent.runtime_handoff.stale_turn_skipped', {
-      team_id: handoff.teamId,
-      session_id: handoff.conversationId,
-    })
+    skipStaleHandoff(handoff)
 
     return
   }
@@ -172,20 +172,19 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
   const stale = sessionsByConversation.get(field(handoff))
 
   if (stale?.activeTurn) return
-  // Re-verify and atomically claim the DB fence right before loadSession.
-  const confirmed = await confirmHandoffBeforeLoad({
-    handoff,
-    expectedMode: initialCheck.mode,
-    readConversation: getConversationBySessionId,
-    hasActiveRun: getActiveAgentRunForSession,
-    claimAdoption: claimConversationHandoffAdoption,
-  })
-
-  if (!confirmed) {
-    logEvent('info', 'agent.runtime_handoff.stale_turn_skipped', {
-      team_id: handoff.teamId,
-      session_id: handoff.conversationId,
+  const adoptionId = randomUUID()
+  const confirmFence = () =>
+    confirmHandoffBeforeLoad({
+      handoff,
+      expectedMode: initialCheck.mode,
+      adoptionId,
+      readConversation: getConversationBySessionId,
+      hasActiveRun: getActiveAgentRunForSession,
+      claimAdoption: claimConversationHandoffAdoption,
     })
+
+  if (!(await confirmFence())) {
+    skipStaleHandoff(handoff)
 
     return
   }
@@ -193,21 +192,33 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
     stale.stopObserving?.()
     sessionsByConversation.delete(field(handoff))
   }
-  const session = await openConversationSession(
-    handoff.teamId,
-    handoff.conversationId,
-    handoff.actorUserId,
-    conversation.metadata?.locale ?? handoff.locale,
-    endpoint,
-    access.mcpServers,
-    undefined,
-    { provider: endpoint.provider ?? 'claude-code', env: access.runtimeEnv },
-    undefined,
-    handoff.ownerUserId,
-    { turnKey: handoff.turnKey, turnOrigin: handoff.turnOrigin },
-  )
+  try {
+    await openConversationSession(
+      handoff.teamId,
+      handoff.conversationId,
+      handoff.actorUserId,
+      conversation.metadata?.locale ?? handoff.locale,
+      endpoint,
+      access.mcpServers,
+      undefined,
+      { provider: endpoint.provider ?? 'claude-code', env: access.runtimeEnv },
+      undefined,
+      handoff.ownerUserId,
+      {
+        turnKey: handoff.turnKey,
+        turnOrigin: handoff.turnOrigin,
+        handoffAdoptionId: adoptionId,
+        confirmBeforeLoad: confirmFence,
+      },
+    )
+  } catch (error) {
+    if (error instanceof StaleHandoffAbortError) {
+      skipStaleHandoff(handoff)
 
-  session.conversationOwnerUserId = handoff.ownerUserId
+      return
+    }
+    throw error
+  }
   logEvent('info', 'agent.runtime_handoff.adopted', {
     team_id: handoff.teamId,
     session_id: handoff.conversationId,

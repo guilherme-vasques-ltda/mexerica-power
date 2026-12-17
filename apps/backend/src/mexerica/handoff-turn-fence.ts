@@ -12,6 +12,14 @@ export type HandoffTurnMode = 'active' | 'handedOff' | 'untagged'
 export type HandoffTurnCheck =
   { ok: true; mode: HandoffTurnMode; activeTurnOrigin?: AgentSessionOrigin } | { ok: false }
 
+/** Thrown inside `attachOpenAbSession` when the pre-RPC handoff fence fails right before `loadSession`. */
+export class StaleHandoffAbortError extends Error {
+  constructor(message = 'Handoff superseded before runtime loadSession') {
+    super(message)
+    this.name = 'StaleHandoffAbortError'
+  }
+}
+
 function evaluateTaggedHandoff(
   handoff: RuntimeHandoff,
   ctx: AgentConversation['claudeCodePreviewContext'],
@@ -96,12 +104,13 @@ export async function claimConversationHandoffAdoption(input: {
 
 /**
  * Clears `handedOffTurnKey` when a resumed continuation finishes terminally,
- * guarded by the exact handed-off key and absence of a newer active turn.
+ * guarded by the exact handed-off key, optional `adoptionId`, and absence of a newer active turn.
  */
 export async function clearConversationHandedOffTurn(
   sessionId: string,
   teamId: string,
   turnKey: string,
+  adoptionId?: string,
 ): Promise<void> {
   await agentConversations().updateOne(
     {
@@ -109,6 +118,14 @@ export async function clearConversationHandedOffTurn(
       teamId,
       'claudeCodePreviewContext.handedOffTurnKey': turnKey,
       'claudeCodePreviewContext.activeTurnKey': { $exists: false },
+      ...(adoptionId
+        ? {
+            $or: [
+              { 'claudeCodePreviewContext.handoffAdoptionId': adoptionId },
+              { 'claudeCodePreviewContext.handoffAdoptionId': { $exists: false } },
+            ],
+          }
+        : {}),
     },
     {
       $unset: {
@@ -123,6 +140,7 @@ export async function clearConversationHandedOffTurn(
 export async function confirmHandoffBeforeLoad(input: {
   handoff: RuntimeHandoff
   expectedMode: HandoffTurnMode
+  adoptionId?: string
   readConversation: (sessionId: string) => Promise<AgentConversation | null>
   hasActiveRun: (ownerUserId: string, sessionId: string) => Promise<unknown>
   claimAdoption?: typeof claimConversationHandoffAdoption
@@ -143,7 +161,7 @@ export async function confirmHandoffBeforeLoad(input: {
     sessionId: handoff.conversationId,
     teamId: handoff.teamId,
     ownerUserId: handoff.ownerUserId,
-    adoptionId: randomUUID(),
+    adoptionId: input.adoptionId ?? randomUUID(),
     mode: expectedMode,
     turnKey: handoff.turnKey,
     turnOrigin: handoff.turnOrigin,
@@ -157,10 +175,11 @@ export function releaseIdleHandedOffSession(
     teamId: string
     turnKey?: string
     turnOrigin?: AgentSessionOrigin
+    handoffAdoptionId?: string
     activeTurn?: unknown
   },
   observed: { kind: string; reason?: string },
-  clear: (sessionId: string, teamId: string, turnKey: string) => Promise<void>,
+  clear: (sessionId: string, teamId: string, turnKey: string, adoptionId?: string) => Promise<void>,
 ): void {
   if (
     !session.turnKey ||
@@ -169,8 +188,10 @@ export function releaseIdleHandedOffSession(
   )
     return
   const key = session.turnKey
+  const adoptionId = session.handoffAdoptionId
 
   session.turnKey = undefined
   session.turnOrigin = undefined
-  void clear(session.conversationId, session.teamId, key).catch(() => null)
+  session.handoffAdoptionId = undefined
+  void clear(session.conversationId, session.teamId, key, adoptionId).catch(() => null)
 }

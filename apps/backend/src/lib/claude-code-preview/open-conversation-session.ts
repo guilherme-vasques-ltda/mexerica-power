@@ -23,7 +23,12 @@ export async function openConversationSession(
   runtime: OpenAbSessionRuntime | undefined,
   onFreshSession?: () => void,
   conversationOwnerUserId = userId,
-  turnIdentity?: { turnKey?: string; turnOrigin?: AgentSessionOrigin },
+  turnIdentity?: {
+    turnKey?: string
+    turnOrigin?: AgentSessionOrigin
+    handoffAdoptionId?: string
+    confirmBeforeLoad?: () => Promise<boolean>
+  },
 ): Promise<TeamSession> {
   const key = `${teamId}:${conversationId}`
   const route = runtimeRoute(endpoint)
@@ -86,6 +91,9 @@ export async function openConversationSession(
         ...(systemPrompt ? { systemPrompt } : {}),
         ...(turnIdentity?.turnKey ? { turnKey: turnIdentity.turnKey } : {}),
         ...(turnIdentity?.turnOrigin ? { turnOrigin: turnIdentity.turnOrigin } : {}),
+        ...(turnIdentity?.handoffAdoptionId
+          ? { handoffAdoptionId: turnIdentity.handoffAdoptionId }
+          : {}),
         runtime: { ...runtime, defaults, ...(workingDirectory && { workingDirectory }) },
         contextDeliveredAt: Date.now(),
       }
@@ -103,6 +111,7 @@ export async function openConversationSession(
         systemPrompt,
         runtime,
         observe,
+        turnIdentity?.confirmBeforeLoad,
       )
 
       if (fresh) onFreshSession?.()

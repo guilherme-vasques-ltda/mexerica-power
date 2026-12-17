@@ -50,9 +50,15 @@ let hasAttachment = true
 let attachedRuntimeUrl = endpoint.url
 let activeStream: string | null = null
 let activePreviewContext:
-  | { activeTurnKey?: string; activeTurnOrigin?: 'user' | 'trigger'; handedOffTurnKey?: string }
+  | {
+      activeTurnKey?: string
+      activeTurnOrigin?: 'user' | 'trigger'
+      handedOffTurnKey?: string
+      handoffAdoptionId?: string
+    }
   | undefined
 let onResolveRuntime: (() => Promise<void>) | undefined
+let onAppendTurn: (() => Promise<void>) | undefined
 let forceClaimFail = false
 let restoredOwner = false
 let emit: (update: OpenAbSessionUpdate) => void = noop
@@ -118,6 +124,7 @@ useAgentDb({
     userId: string
     message: { parts: unknown[] }
   }) => {
+    await onAppendTurn?.()
     persisted.push({ sessionId: data.sessionId, userId: data.userId, parts: data.message.parts })
   },
   markConversationWorkLost: async (
@@ -128,32 +135,41 @@ useAgentDb({
     workLost.push({ sessionId, reason })
   },
   claimConversationHandoffAdoption: async (input: {
+    adoptionId: string
     mode: 'active' | 'handedOff' | 'untagged'
     turnKey?: string
     turnOrigin?: 'user' | 'trigger'
   }) => {
     if (forceClaimFail) return false
     const ctx = activePreviewContext
+    const ok =
+      input.mode === 'active'
+        ? ctx?.activeTurnKey === input.turnKey &&
+          (!input.turnOrigin || ctx?.activeTurnOrigin === input.turnOrigin)
+        : input.mode === 'handedOff'
+          ? !ctx?.activeTurnKey && ctx?.handedOffTurnKey === input.turnKey
+          : !ctx?.activeTurnKey
 
-    if (input.mode === 'active') {
-      return (
-        ctx?.activeTurnKey === input.turnKey &&
-        (!input.turnOrigin || ctx?.activeTurnOrigin === input.turnOrigin)
-      )
-    }
-    if (input.mode === 'handedOff') {
-      return !ctx?.activeTurnKey && ctx?.handedOffTurnKey === input.turnKey
-    }
+    if (ok && ctx) ctx.handoffAdoptionId = input.adoptionId
 
-    return !ctx?.activeTurnKey
+    return ok
   },
-  clearConversationHandedOffTurn: async (_sessionId: string, _teamId: string, turnKey: string) => {
+  clearConversationHandedOffTurn: async (
+    _sessionId: string,
+    _teamId: string,
+    turnKey: string,
+    adoptionId?: string,
+  ) => {
     if (
       activePreviewContext &&
       !activePreviewContext.activeTurnKey &&
-      activePreviewContext.handedOffTurnKey === turnKey
+      activePreviewContext.handedOffTurnKey === turnKey &&
+      (!adoptionId ||
+        !activePreviewContext.handoffAdoptionId ||
+        activePreviewContext.handoffAdoptionId === adoptionId)
     ) {
       delete activePreviewContext.handedOffTurnKey
+      delete activePreviewContext.handoffAdoptionId
     }
   },
 })
@@ -186,6 +202,7 @@ beforeEach(() => {
   activeStream = null
   activePreviewContext = undefined
   onResolveRuntime = undefined
+  onAppendTurn = undefined
   forceClaimFail = false
   restoredOwner = false
   loads.length = 0
@@ -907,4 +924,83 @@ test('stale adoption aborts before loadSession when a newer turn takes over duri
     turnOrigin: 'user',
   })
   expect(loads).toHaveLength(0)
+})
+
+test('handedOffTurnKey is cleared before appendAutonomousConversationTurn so re-adoption mid-finishTurn makes 0 loadSession calls', async () => {
+  activePreviewContext = { handedOffTurnKey: 'turn-mid-finish' }
+  let enteredAppend!: () => void
+  let releaseAppend!: () => void
+  const appendStarted = new Promise<void>((resolve) => {
+    enteredAppend = resolve
+  })
+  const appendGate = new Promise<void>((resolve) => {
+    releaseAppend = resolve
+  })
+
+  onAppendTurn = async () => {
+    enteredAppend()
+    await appendGate
+  }
+
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-mid-finish',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(1)
+
+  emit({ kind: 'status', status: 'active' })
+  emit({ kind: 'text', text: 'Final answer' })
+  emit({ kind: 'status', status: 'idle' })
+
+  // Pause right inside appendAutonomousConversationTurn: handedOffTurnKey must already be cleared!
+  await appendStarted
+  expect(activePreviewContext.handedOffTurnKey).toBeUndefined()
+
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-mid-finish',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(1)
+
+  releaseAppend()
+  await until(() => persisted.length === 1)
+})
+
+test('stale adoption aborts with 0 loadSession calls when a new turn starts while acquiring client inside openConversationSession', async () => {
+  activePreviewContext = { handedOffTurnKey: 'turn-during-acquire' }
+  let enteredAcquire!: () => void
+  let releaseAcquire!: () => void
+  const acquireStarted = new Promise<void>((resolve) => {
+    enteredAcquire = resolve
+  })
+  const acquireGate = new Promise<void>((resolve) => {
+    releaseAcquire = resolve
+  })
+
+  acquire.mockImplementation(async () => {
+    enteredAcquire()
+    await acquireGate
+
+    return client
+  })
+
+  const adoption = adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-during-acquire',
+    turnOrigin: 'user',
+  })
+
+  // Pause after outer fence passed, inside openConversationSession awaiting registry.acquire.
+  await acquireStarted
+  activePreviewContext = { activeTurnKey: 'turn-2-new', activeTurnOrigin: 'user' }
+  releaseAcquire()
+  await adoption
+
+  expect(loads).toHaveLength(0)
+  expect(sessionsByConversation.has('team:conv')).toBe(false)
 })

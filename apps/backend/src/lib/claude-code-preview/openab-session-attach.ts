@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   agentConversations,
   getConversationPreviewAttachment,
@@ -6,6 +7,7 @@ import {
 } from '@/lib/agent/db'
 import { runtimeAddress, sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logEvent } from '@/lib/observability'
+import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 
 import { assertConversationRuntimeAvailable } from './runtime-portability-store'
 import { storedPick } from './session-config-options'
@@ -32,6 +34,7 @@ export async function attachOpenAbSession(
   systemPrompt: string | undefined,
   runtime: OpenAbSessionRuntime | undefined,
   onResume?: (sessionId: string, defaults: RuntimeDefaults, workingDirectory?: string) => void,
+  confirmBeforeLoad?: () => Promise<boolean>,
 ): Promise<{
   openabSessionId: string
   fresh: boolean
@@ -50,6 +53,11 @@ export async function attachOpenAbSession(
   const defaults = (stored ? storedPick(stored) : conversation?.initialSessionConfig) ?? {}
   const workingDirectory = workspaceDirectory(conversation, endpoint.runtimeId)
   const sessionRuntime = { ...runtime, defaults, ...(workingDirectory && { workingDirectory }) }
+
+  // Final fence after acquireClient and DB reads, immediately before loadSession/createSession.
+  if (confirmBeforeLoad && !(await confirmBeforeLoad())) {
+    throw new StaleHandoffAbortError()
+  }
 
   if (stored && sameRuntimeUrl(stored.runtimeUrl, endpoint.url)) {
     // Resuming may immediately replay output, before the RPC response.
