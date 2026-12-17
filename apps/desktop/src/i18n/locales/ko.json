@@ -3466,7 +3466,6 @@
   "Install Nuphos in Slack, connect channels here, and choose the Bot that answers in each one.": "Slack에 Nuphos를 설치하고, 여기에서 채널을 연결한 뒤 채널마다 응답할 Bot을 선택하세요.",
   "Install OpenSSH, or run the command on the machine yourself.": "OpenSSH를 설치하거나 머신에서 직접 명령을 실행하세요.",
   "Install Slack App": "Slack 앱 설치",
-  "Install WhatsApp in Plugins to use it on this computer": "이 컴퓨터에서 사용하려면 플러그인에서 WhatsApp을 설치하세요",
   "Install a voice for your language in your system settings, or choose a provider voice in Settings > Voice.": "시스템 설정에서 사용 언어의 음성을 설치하거나 설정 > 음성에서 제공업체 음성을 선택하세요.",
   "Install from GitHub": "GitHub에서 설치",
   "Install skill packs from official sources": "공식 소스에서 스킬 팩 설치",

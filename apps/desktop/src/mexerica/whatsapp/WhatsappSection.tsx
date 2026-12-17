@@ -1,11 +1,8 @@
-import { AlertTriangle, Download, MessageCircle, MessagesSquare } from 'lucide-react'
+import { AlertTriangle, MessageCircle, MessagesSquare } from 'lucide-react'
 
-import { openInApp } from '../../app/workspace/openInApp'
 import { SummaryRow } from '../../components/agent/summary/ChatSummaryRows'
 import { SummarySection } from '../../components/agent/summary/SummarySection'
-import { t } from '../../i18n'
-import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
-import { usePluginComponents } from '../plugins/use-plugin-components'
+import { useComponentInstalled } from '../plugins/use-plugin-components'
 
 import { openWhatsappPane } from './pane-state'
 import { refusalText, stateText, waText } from './texts'
@@ -31,8 +28,9 @@ function ConversationsRow({ teamId, bot }: { teamId: string; bot: string }) {
 }
 
 /**
- * The Bot panel's "WhatsApp" entry, for the Bot's owner only and only on a server that announces
- * WhatsApp by bot: an old server, the area off, or someone else's Bot shows nothing.
+ * The Bot panel's "WhatsApp" entry, for the Bot's owner only, only once the WhatsApp plugin is
+ * installed on this computer (Plugins page), and only on a server that announces WhatsApp by bot:
+ * the plugin not installed, an old server, the area off, or someone else's Bot shows nothing.
  */
 export function BotWhatsappSection({
   teamId,
@@ -43,11 +41,11 @@ export function BotWhatsappSection({
   bot: string
   owned: boolean
 }) {
+  const installed = useComponentInstalled('whatsapp-bridge')
   const capabilities = useWhatsappCapabilities()
-  const number = useWhatsappNumber(teamId, bot, owned && capabilities !== null).data
-  const bridge = usePluginComponents().find((status) => status.id === 'whatsapp-bridge')
+  const number = useWhatsappNumber(teamId, bot, owned && installed && capabilities !== null).data
 
-  if (!owned || !capabilities) return null
+  if (!owned || !installed || !capabilities) return null
   const refusal = number?.turnRefusal
 
   return (
@@ -60,18 +58,6 @@ export function BotWhatsappSection({
       />
       {capabilities.contacts && number && number.state !== 'off' && (
         <ConversationsRow teamId={teamId} bot={bot} />
-      )}
-      {bridge && !bridge.installed && (
-        <SummaryRow
-          icon={<Download className="size-3.5" strokeWidth={1.8} />}
-          label={t('Install WhatsApp in Plugins to use it on this computer')}
-          onClick={() =>
-            openInApp(
-              pageLocationForNavigation(emptyNavigation({ kind: 'team', teamId }, 'team.plugins'))
-                .href,
-            )
-          }
-        />
       )}
       {refusal && (
         <SummaryRow
