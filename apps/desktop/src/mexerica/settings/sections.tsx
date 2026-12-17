@@ -1,13 +1,11 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { api } from '../../api'
-import { agentSessionsQuery } from '../../components/sidebar/agentSessions'
 import { useHelpMenu } from '../../components/sidebar/useHelpMenu'
 import { Button } from '../../components/ui/button'
 import { Kbd } from '../../components/ui/kbd'
 import { t } from '../../i18n'
-import { isBotRow } from '../../lib/agentAvatarChoices'
 import { queryClient } from '../../lib/query/client'
 import { CHANGELOG_INDEX_URL } from '../../lib/whatsNew'
 import { LoadFailed, SectionHeader } from '../../views/settings/shared'
@@ -17,6 +15,7 @@ import { BriefSettings } from '../berga/BriefSettings'
 import { towerQuery } from '../berga/queries'
 import { mergePages } from '../berga/tower-model'
 import { useBrief } from '../berga/useBrief'
+import { BotsSettings } from '../bot-settings/BotsSettings'
 import { EngineUpdatesCard } from '../engine-updates/EngineUpdatesCard'
 import { useEngineUpdates } from '../engine-updates/use-engine-updates'
 import { StoragePlace } from '../files/StoragePlace'
@@ -114,42 +113,6 @@ function FilesSection({ teamId }: { teamId: string }) {
       />
       {typeof quota?.limitBytes === 'number' && <StorageUsageBar quota={quota} usage={undefined} />}
       {capabilities.move && <StoragePlace teamId={teamId} />}
-    </div>
-  )
-}
-
-function BotsSection({ teamId, onOpenConversation }: SectionContext & { teamId: string }) {
-  const rows = useQuery(agentSessionsQuery(teamId), queryClient).data
-  const bots = (rows ?? []).filter(
-    (row) => isBotRow(row) && row.isOwner !== false && !row.group && row.kind !== 'channel',
-  )
-
-  return (
-    <div>
-      <SectionHeader
-        title={t('Bot settings')}
-        description={t(
-          'Access, computers, credentials, tools, files and WhatsApp of each Bot open beside its chat.',
-        )}
-      />
-      {!rows && <p className="text-[13px] text-tertiary">{t('Loading…')}</p>}
-      {rows && bots.length === 0 && <p className="text-[13px] text-tertiary">{t('No Bots yet')}</p>}
-      <ul className="divide-y divide-line-control">
-        {bots.map((bot) => (
-          <li key={bot.sessionId} className={ROW}>
-            <span className="min-w-0 truncate text-[13px] text-main">
-              {bot.title || t('Bot|deviceApps')}
-            </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => onOpenConversation?.(bot.sessionId)}
-            >
-              {t('Open')}
-            </Button>
-          </li>
-        ))}
-      </ul>
     </div>
   )
 }
@@ -270,7 +233,8 @@ export function MexericaSettingsSection({
   if (teamId && section === APPROVALS_SECTION)
     return <ApprovalsSection {...context} teamId={teamId} />
   if (teamId && section === FILES_SECTION) return <FilesSection teamId={teamId} />
-  if (teamId && section === BOTS_SECTION) return <BotsSection {...context} teamId={teamId} />
+  if (teamId && section === BOTS_SECTION)
+    return <BotsSettings teamId={teamId} onOpenConversation={context.onOpenConversation} />
 
   return <>{fallback}</>
 }
