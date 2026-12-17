@@ -35,14 +35,17 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
   const op = input as Record<string, unknown>
   const id = (value: unknown) => {
     if (!isBridgeId(value)) throw new Error('Invalid Bot bridge identifier')
+
     return value
   }
   const text = (value: unknown, max: number) => {
     if (typeof value !== 'string' || !value.trim() || value.length > max)
       throw new Error('Invalid Bot bridge text')
+
     return value.trim()
   }
   let body: BridgeOp
+
   switch (op.kind) {
     case 'list':
       body = { kind: 'list' }
@@ -82,5 +85,6 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
     default:
       throw new Error('Unknown Bot bridge operation')
   }
+
   return { path: `/mexerica-bot-bridge/owner/${teamId}`, body }
 }

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
+import { botConnectorsPreloadApi } from './bot-connectors-preload'
 import { catalogPreloadApi } from './catalog-preload'
 import { computerWaitPreloadApi } from './computer-wait-preload'
 import { deviceAppsPreloadApi } from './device-apps-preload'
@@ -18,7 +19,6 @@ import { sessionRecentsPreloadApi } from './session-recents-preload'
 import { storagePreloadApi } from './storage-preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'
-import type { BergaOperation } from '../../src/mexerica/berga/contract'
 import type { BotTools } from '../../src/mexerica/bot-tools/client'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { ChatSettingsDecision } from '../../src/mexerica/chat-settings/contract'
@@ -202,10 +202,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     },
     ...storagePreloadApi,
     ...pluginsPreloadApi,
-    mexericaBotBridge: (teamId: string, op: unknown) =>
-      ipcRenderer.invoke('mexerica:botBridge', teamId, op),
-    mexericaBerga: (teamId: string, op: BergaOperation) =>
-      ipcRenderer.invoke('mexerica:berga', teamId, op),
+    ...botConnectorsPreloadApi,
     ...homePreloadApi,
     ...projectsPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),

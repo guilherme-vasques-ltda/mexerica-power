@@ -29,6 +29,7 @@ test('private link and group mention do not fall through or share pause', () => 
   })
   assert.deepEqual(chooseExternalDestination([], room, [externalMention(id)]), { refused: true })
   const open = { ...link, conversations: [{ channel: room, kind: 'room' as const }] }
+
   assert.equal(chooseExternalDestination([open], room, [externalMention(id)]).link, open)
   assert.deepEqual(chooseExternalDestination([open], room, [externalMention(id), 'native']), {
     refused: true,
@@ -37,6 +38,7 @@ test('private link and group mention do not fall through or share pause', () => 
 
 test('IPC builds only a fixed authenticated route and operation', () => {
   const ask = { kind: 'ask', id, channel: room, request, text: 'Text' } as const
+
   assert.deepEqual(bridgeRequest(team, { ...ask, url: 'https://invalid.example' }), {
     path: `/mexerica-bot-bridge/owner/${team}`,
     body: ask,

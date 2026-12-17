@@ -6,12 +6,15 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { authenticateSession } from '@/lib/identity/auth'
 
-import { ask, attach, bridgeLinks, connector, enroll, invite, list, pause, revoke } from './channel'
+import { attach, enroll, invite, list, pause, revoke } from './channel'
+import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
 import { withoutBridgeTelemetry } from './privacy'
 import { takeMcpSlot } from './rate-limit'
+import { bridgeLinks } from './store'
+import { ask } from './turns'
 
-import type { Scope } from './channel'
+import type { Scope } from './store'
 
 type BridgeVariables = {
   userId: string
@@ -61,14 +64,18 @@ export function createBotBridge({
 }) {
   let indexes: Promise<unknown> | undefined
   const app = new Hono<{ Variables: BridgeVariables }>()
-  const ensureIndexes = () =>
-    (indexes ??= Promise.all([
+  const ensureIndexes = () => {
+    indexes ??= Promise.all([
       bridgeLinks().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       bridgeLinks().createIndex({ bearer: 1 }, { unique: true, sparse: true }),
     ]).catch((error: unknown) => {
       indexes = undefined
       throw error
-    }))
+    })
+
+    return indexes
+  }
+
   app.onError((error, c) => {
     c.header('Cache-Control', 'no-store')
     if (error instanceof AppError && error.status < 500)
@@ -76,12 +83,14 @@ export function createBotBridge({
         { error: { code: error.code, message: 'Operação indisponível.' } },
         error.status,
       )
+
     return c.json({ error: { code: 'bridge_unavailable', message: 'Operação indisponível.' } }, 503)
   })
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
     if (!allowed.length || c.req.method !== 'POST') return c.body(null, 404)
     const url = new URL(c.req.url)
+
     if (url.href !== `${url.origin}${c.req.path}`) return c.body(null, 404)
     await withoutBridgeTelemetry(next)
   })
@@ -95,30 +104,38 @@ export function createBotBridge({
       throw error
     }
   }, mcpPath)
+
   app.post('/mcp', async (c) => {
     if (c.req.path !== mcpPath) return c.body(null, 404)
     if (c.req.raw.headers.has('Origin')) return c.body(null, 403)
     if (Number(c.req.header('Content-Length')) > 48_000) return c.body(null, 413)
     const slot = await takeSlot()
+
     if (slot === 'unavailable') return c.body(null, 503)
     if (slot === 'limited') {
       c.header('Retry-After', '1')
+
       return c.body(null, 429)
     }
     const headers = new Headers()
+
     for (const name of mcpHeaders) {
       const value = c.req.header(name)
+
       if (value !== undefined) headers.set(name, value)
     }
+
     return mcp(new Request(c.req.raw, { headers }))
   })
   app.post(
     '/owner/:teamId',
     async (c, next) => {
       const teamId = c.req.param('teamId')
+
       if (!allowed.some((scope) => scope.teamId === teamId))
         throw new AppError(404, 'bridge_unavailable', 'Vínculo ou conversa indisponível.')
       const authorization = c.req.header('Authorization')
+
       if (!authorization) throw new AppError(401, 'unauthorized', 'Sessão necessária.')
       if (
         c.var.previewConversationOwnerUserId ||
@@ -131,6 +148,7 @@ export function createBotBridge({
         throw new AppError(403, 'bridge_session_required', 'Use a sessão humana do aplicativo.')
       const token = /^Bearer (\S+)$/u.exec(authorization)?.[1]
       const identity = token && (await authenticateSession(token))
+
       if (!identity || !identity.sessionId)
         throw new AppError(403, 'bridge_session_required', 'Use a sessão humana do aplicativo.')
       if (!allowed.some((scope) => scope.teamId === teamId && scope.userId === identity.user.id))
@@ -143,10 +161,13 @@ export function createBotBridge({
       if (!/^application\/json(?:;|$)/iu.test(c.req.header('content-type') ?? ''))
         throw new AppError(400, 'bridge_invalid', 'Entrada inválida.')
       const parsed = operation.safeParse(await c.req.json().catch(() => null))
+
       if (!parsed.success) throw new AppError(400, 'bridge_invalid', 'Entrada inválida.')
       const scope = { userId: c.var.userId, teamId: c.req.param('teamId') }
+
       await ensureIndexes()
       const op = parsed.data
+
       if (op.kind === 'list') return c.json(await list(scope))
       if (op.kind === 'invite') return c.json(await invite(scope, op.name, op.account))
       if (op.kind === 'enroll') return c.json(await enroll(scope, op.id, op.code))
@@ -154,9 +175,11 @@ export function createBotBridge({
       if (op.kind === 'ask') return c.json(await ask(scope, op.id, op.channel, op.request, op.text))
       if (op.kind === 'revoke') await revoke(scope, op.id, op.channel)
       if (op.kind === 'pause') await pause(scope, op.id, op.channel, op.paused)
+
       return c.json({ ok: true })
     },
   )
   app.all('*', (c) => c.body(null, 404))
+
   return app
 }

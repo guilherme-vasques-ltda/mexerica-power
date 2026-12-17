@@ -146,6 +146,7 @@ conversationParticipantsRoutes.post('/conversations/:sessionId/participants', as
   if (body.role !== undefined && body.role !== 'reply')
     throw new AppError(400, 'invalid_request', 'role must be "reply"')
   const conversation = assertShareable(await requireInviter(sessionId, userId, teamId))
+
   if (conversation.externalBotPrivateRoom || conversation.externalBotDirectLink)
     throw new AppError(
       403,

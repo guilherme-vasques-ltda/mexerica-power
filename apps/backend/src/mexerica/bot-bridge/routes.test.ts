@@ -13,12 +13,14 @@ test('disabled bridge is a private 404, without downstream middleware or quota c
   const takeSlot = mock(async () => 'allowed' as const)
   const later = mock(() => {})
   const app = new Hono().route(GROK_BRIDGE_PATH, createBotBridge({ allowed: [], takeSlot }))
+
   app.use('*', async (_c, next) => {
     later()
     await next()
   })
   for (const path of [mcp, owner]) {
     const response = await app.request(path, { method: 'POST' })
+
     expect(response.status).toBe(404)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
   }
@@ -29,9 +31,11 @@ test('disabled bridge is a private 404, without downstream middleware or quota c
 test('only the exact POST reaches the global quota; Origin and oversized bodies are refused', async () => {
   const takeSlot = mock(async () => {
     expect(isBridgeRequest()).toBe(true)
+
     return 'allowed' as const
   })
   const app = new Hono().route(GROK_BRIDGE_PATH, createBotBridge({ allowed, takeSlot }))
+
   for (const [path, method] of [
     [mcp, 'GET'],
     [mcp, 'OPTIONS'],
@@ -49,6 +53,7 @@ test('only the exact POST reaches the global quota; Origin and oversized bodies 
   ).toBe(413)
   expect(takeSlot).not.toHaveBeenCalled()
   const unauthenticated = await app.request(mcp, { method: 'POST' })
+
   expect(unauthenticated.status).toBe(401)
   expect(unauthenticated.headers.get('WWW-Authenticate')).toBe('Bearer')
   expect(takeSlot).toHaveBeenCalledTimes(1)
@@ -72,6 +77,7 @@ test('shared rate limit denies requests; quota errors do not disclose input or e
       headers: { Authorization: 'Bearer fixture-secret' },
       body: 'fixture sensitive request',
     })
+
     expect(response.status).toBe(status)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
     if (status === 429) expect(response.headers.get('Retry-After')).toBe('1')
@@ -81,6 +87,7 @@ test('shared rate limit denies requests; quota errors do not disclose input or e
 
 test('management is POST-only and rejects browser Origin, basic auth and an unlisted team', async () => {
   const app = new Hono().route(GROK_BRIDGE_PATH, createBotBridge({ allowed }))
+
   expect((await app.request(owner, { method: 'GET' })).status).toBe(404)
   expect((await app.request(owner, { method: 'POST' })).status).toBe(401)
   expect(

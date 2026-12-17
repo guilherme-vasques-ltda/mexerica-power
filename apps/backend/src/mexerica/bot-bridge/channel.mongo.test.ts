@@ -14,7 +14,7 @@ import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
 import { signNuphosToken } from '@/lib/identity/token'
 
-import { bridgeLinks } from './channel'
+import { bridgeLinks } from './store'
 import { createBotBridge } from './routes'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -23,7 +23,7 @@ import type { AuthVariables } from '@/middleware/auth'
 test.skipIf(!process.env.TEST_MONGODB_URI)(
   'signed-in private bridge persists scoped posts without waking the channel',
   async () => {
-    if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/u.test(config.mongoDb))
+    if (config.mongoUri !== process.env.TEST_MONGODB_URI || !config.mongoDb.includes('test'))
       throw new Error('Disposable Mongo required')
     await connectDb()
     const owner = new ObjectId(),
@@ -52,6 +52,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     })
     const wake = spyOn(channelChat, 'wakeChannelAgents')
     const normalPost = spyOn(channelChat, 'postChannelMessage')
+
     try {
       await users().insertMany(
         [owner, guest].map((_id) => ({
@@ -112,11 +113,14 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
             params: { name, arguments: args },
           }),
         })
+
         return { status: response.status, body: response.ok ? await response.json() : null }
       }
       const accept = { kind: 'invite', name: 'Sabiá', account: 'Conta A' }
+
       expect((await mutate(accept, signNuphosToken(userId, 60))).status).toBe(403)
       const cli = await mintCliToken({ kind: 'personal', userId, name: 'Fixture' })
+
       expect((await mutate(accept, cli.token)).status).toBe(403)
       for (const variant of ['conversationAgent', 'previewConversationOwnerUserId'] as const) {
         const blocked = new Hono<{ Variables: AuthVariables & { conversationAgent?: unknown } }>()
@@ -125,6 +129,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
             await next()
           })
           .route('/', bridge())
+
         expect(
           (
             await blocked.request(`/owner/${teamId}`, {
@@ -137,10 +142,13 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       }
       const offer = (await (await mutate(accept)).json()) as { id: string; code: string }
       const enrollment = { ...offer, kind: 'enroll' }
+
       expect((await mutate(enrollment, foreign)).status).toBe(404)
       const { credential } = (await (await mutate(enrollment)).json()) as { credential: string }
+
       expect((await mutate(enrollment)).status).toBe(404)
       const direct = { kind: 'attach', id: offer.id, channel: privateChat, mode: 'direct' }
+
       expect((await mutate(direct, foreign)).status).not.toBe(200)
       expect((await mutate({ ...direct, channel: unrelated })).status).toBe(404)
       expect((await mutate(direct)).status).toBe(200)
@@ -157,6 +165,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           headers: { Authorization: `Bearer ${auth}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ kind: 'list' }),
         })
+
       expect((await listPilot(foreign)).status).toBe(404)
       expect((await listPilot(token)).status).toBe(200)
       expect(
@@ -189,14 +198,18 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         text: 'MARCA PRIVADA',
       }
       const retries = await Promise.all([mutate(ask), mutate(ask)])
+
       expect(retries.map((item) => item.status)).toEqual([200, 200])
       const privateTurn = (await retries[0]!.json()) as { id: string }
+
       expect(await retries[1]!.json()).toEqual(privateTurn)
       const roomTurn = (await (
         await mutate({ ...ask, channel: room, text: 'Somente Sala' })
       ).json()) as { id: string }
+
       expect(await (await mutate(ask)).json()).toEqual(privateTurn)
       const pauseRoom = { kind: 'pause', id: offer.id, channel: room, paused: true }
+
       expect((await mutate(pauseRoom, foreign)).status).toBe(404)
       expect((await mutate(pauseRoom)).status).toBe(200)
       expect(
@@ -207,6 +220,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       const replacement = (await (
         await mutate({ ...ask, channel: room, request: randomUUID(), text: 'Sala retomada' })
       ).json()) as { id: string }
+
       expect((await mutate({ ...ask, text: 'Texto trocado' })).status).toBe(409)
       expect(await agentMessages().countDocuments({ userId, sessionId: room })).toBe(2)
       expect(
@@ -240,8 +254,13 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           (item.body as { result: { structuredContent: { status: string } } }).result
             .structuredContent.status,
       )
-      expect(statuses.sort()).toEqual(['applied', 'duplicate'])
+
+      expect(statuses.toSorted((left, right) => left.localeCompare(right))).toEqual([
+        'applied',
+        'duplicate',
+      ])
       const saved = await agentMessages().find({ userId, sessionId: room }).toArray()
+
       expect(saved).toHaveLength(3)
       expect(JSON.stringify(saved)).not.toContain('MARCA PRIVADA')
       expect(
@@ -255,6 +274,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         }
       const expired = await queued('Prazo vence')
       const baseTime = Date.now()
+
       setSystemTime(new Date(baseTime + 120_000))
       expect(
         (await rpc('pull_directed_message', { room_id: room }, credential)).body,
@@ -272,6 +292,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       setSystemTime()
 
       const inFlight = await queued('Expira antes do commit')
+
       expect(
         (await rpc('pull_directed_message', { room_id: room }, credential)).body,
       ).toMatchObject({
@@ -284,6 +305,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       ).toMatchObject({ state: 'claimed' })
       const appendReal = transcript.appendTranscriptMessages
       const appendSpy = spyOn(transcript, 'appendTranscriptMessages')
+
       type AppendArgs = Parameters<typeof appendReal>
       const once = (
         guarded: (...args: Parameters<typeof appendReal>) => ReturnType<typeof appendReal>,
@@ -295,6 +317,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           after?: AppendArgs[3],
         ) => (guard ? guarded(data, guard, before, after) : appendReal(data))) as typeof appendReal)
       }
+
       once((data, guard, before, after) =>
         appendReal(data, guard, before, async (session) => {
           await bridgeLinks().updateOne(
@@ -319,6 +342,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       )
 
       const erased = await queued('Conta excluída enquanto responde')
+
       expect(
         (await rpc('pull_directed_message', { room_id: room }, credential)).body,
       ).toMatchObject({
@@ -327,6 +351,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       appendSpy.mockClear()
       once(async (data, guard, before, after) => {
         await users().updateOne({ _id: owner }, { $set: { deletedAt: new Date() } })
+
         return appendReal(data, guard, before, after)
       })
       const erasedReply = await rpc(
@@ -334,6 +359,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         { ...reply, request_id: erased.id },
         credential,
       )
+
       expect(appendSpy).toHaveBeenCalledTimes(1)
       expect((await users().findOne({ _id: owner }))?.deletedAt).toBeInstanceOf(Date)
       expect(
@@ -347,10 +373,12 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect((await mutate({ kind: 'list' })).status).not.toBe(200)
       await users().updateOne({ _id: owner }, { $unset: { deletedAt: '' } })
       const due = await queued('Conta com exclusão vencida antes da resposta')
+
       await rpc('pull_directed_message', { room_id: room }, credential)
       appendSpy.mockClear()
       once(async (data, guard, before, after) => {
         await deletions.insertOne({ _id: userId, dueAt: new Date(0) })
+
         return appendReal(data, guard, before, after)
       })
       const overdue = await rpc(
@@ -358,6 +386,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         { ...reply, request_id: due.id },
         credential,
       )
+
       expect(appendSpy).toHaveBeenCalledTimes(1)
       expect(overdue.body).toMatchObject({ result: { isError: true } })
       expect(await agentMessages().countDocuments({ messageId: `bridge-reply-${due.id}` })).toBe(0)
@@ -366,10 +395,12 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       const pending = (await (
         await mutate({ ...ask, channel: room, request: randomUUID(), text: 'Em voo' })
       ).json()) as { id: string }
+
       await rpc('pull_directed_message', { room_id: room }, credential)
       appendSpy.mockClear()
       once(async (data, guard, before, after) => {
         expect((await mutate({ kind: 'revoke', id: offer.id, channel: room })).status).toBe(200)
+
         return appendReal(data, guard, before, after)
       })
       expect(

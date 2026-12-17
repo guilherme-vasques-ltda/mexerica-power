@@ -160,8 +160,10 @@ export function useSidebarChats({
   )
   const chatItems = rawChatItems.map((item) => {
     const bot = external.get(item.key)
+
     if (!bot && externalChats.has(item.key))
       return { ...item, note: t('External'), preview: t('External Bot unavailable') }
+
     return bot
       ? {
           ...item,

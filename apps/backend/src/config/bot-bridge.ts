@@ -14,9 +14,11 @@ export function grokBridgeScopes(core: PilotCore, enabled?: string, allowlist?: 
     core.nodeEnv === 'development' &&
     core.localStack &&
     ['localhost', [127, 0, 0, 1].join('.')].includes(core.server.listenHost ?? '')
+
   if (!production && !development) throw new Error('Grok bridge cannot run in this environment.')
 
   const entries = allowlist?.split(',').map((entry) => entry.trim()) ?? []
+
   if (
     !entries.length ||
     entries.length > 16 ||

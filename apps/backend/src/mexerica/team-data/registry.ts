@@ -78,17 +78,6 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...SKYBERGA_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
-  {
-    collection: 'mexerica_external_bot_bridge',
-    holds:
-      'Private directed Bot bridge invitations, link digests and pending or deduplicated requests',
-    exported: false,
-    why: 'Bridge credentials and pending deliveries cannot be moved to another installation',
-    eraseTeam: (teamId) =>
-      collection('mexerica_external_bot_bridge').deleteMany({ teamId: sameTeam(teamId) }),
-    eraseAccount: (userId) => collection('mexerica_external_bot_bridge').deleteMany({ userId }),
-    expiresWithin: '24 hours from enrollment; unused invitations expire after ten minutes',
-  },
   ...APPROVAL_DATA,
   {
     collection: 'mexerica_connection_names',

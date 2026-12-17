@@ -11,20 +11,25 @@ import type { BridgeLink, BridgeOp } from '../../../shared/mexerica/bot-bridge'
 
 const key = (team: string, user: string) =>
   [...queryKeys.team(team), 'external-bots', user] as const
+
 export const externalMention = (id: string) => `bridge:${id}`
 export function externalMentionId(value: string) {
   const id = value.startsWith('bridge:') ? value.slice('bridge:'.length) : ''
+
   return isBridgeId(id) ? id : undefined
 }
 
 export async function bridgeCall<T>(teamId: string, op: BridgeOp): Promise<T> {
   const invoke = window.api?.mexericaBotBridge
+
   if (!invoke) throw new Error('External Bots unavailable')
+
   return (await invoke(teamId, op)) as T
 }
 
 export function decodeLinks(value: unknown): BridgeLink[] {
   if (!Array.isArray(value)) throw new Error('Invalid external Bots response')
+
   return value.filter((item): item is BridgeLink =>
     Boolean(
       item &&
@@ -57,6 +62,7 @@ export function useExternalBots(teamId: string) {
     },
     queryClient,
   )
+
   return {
     available: query.isSuccess,
     links: query.isSuccess ? (query.data ?? []) : [],
@@ -76,6 +82,7 @@ export function chooseExternalDestination(
   const linked =
     directed.length === 1 ? links.find((bot) => bot.id === externalMentionId(directed[0]!)) : direct
   const grant = linked?.conversations.find((c) => c.channel === channel)
+
   if (
     directed.length &&
     (directed.length !== 1 ||
@@ -85,5 +92,6 @@ export function chooseExternalDestination(
   )
     return { refused: true }
   if (grant?.paused) return { refused: true }
+
   return { link: linked && grant ? linked : undefined, refused: false }
 }

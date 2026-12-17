@@ -34,6 +34,7 @@ export function serializeConversationDoc(
     waitingAnswers,
     ...rest
   } = conversation
+
   if (externalBotDirectLink) rest.externalBotDirect = true
   const open = openInputRequests(conversation as ConversationInputRequests, answering)
 

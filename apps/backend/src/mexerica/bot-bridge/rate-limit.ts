@@ -16,5 +16,6 @@ export async function takeMcpSlot(): Promise<McpSlot> {
   const result = await withRedis((redis) =>
     redis.eval(consumeMcpSlotScript, 1, 'mexerica:grok-bridge:mcp:v1'),
   )
+
   return result === 1 ? 'allowed' : result === 0 ? 'limited' : 'unavailable'
 }

@@ -51,6 +51,7 @@ import { voiceConfig } from './config/voice'
 import { webhooksConfig } from './config/webhooks'
 
 const core = coreConfig()
+
 export const config = {
   ...core,
   botBridgePilot: botBridgeConfig(core),

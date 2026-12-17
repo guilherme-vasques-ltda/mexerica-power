@@ -27,8 +27,10 @@ export function ExternalBotContext({
   const grants = bots
     .map((bot) => ({ bot, grant: bot.conversations.find((c) => c.channel === channel) }))
     .filter((entry) => entry.grant !== undefined)
+
   if (!grants.length) return null
   const paused = grants.every(({ grant }) => grant?.paused)
+
   return (
     <>
       <button

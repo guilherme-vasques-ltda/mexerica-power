@@ -6,6 +6,7 @@ export const botBridgeChannels = {
   'mexerica:botBridge': async (_event: unknown, teamId: string, op: unknown) => {
     const { path, body } = bridgeRequest(teamId, op)
     const account = await agentAccount()
+
     return callJson('POST', path, body, 30_000, account)
   },
 }

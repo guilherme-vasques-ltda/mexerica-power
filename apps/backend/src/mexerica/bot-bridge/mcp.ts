@@ -73,6 +73,7 @@ export function createOriginalMcp(
     if (new URL(req.url).pathname !== path) return new Response(null, { status: 404 })
     if (req.headers.has('Origin')) return new Response(null, { status: 403 })
     const key = /^Bearer ([\w-]{43})$/u.exec(req.headers.get('Authorization') ?? '')?.[1]
+
     if (!key || !(await identify(key)))
       return new Response(null, {
         status: 401,
@@ -83,19 +84,24 @@ export function createOriginalMcp(
     if (!/^application\/json(?:;|$)/iu.test(req.headers.get('Content-Type') ?? ''))
       return new Response(null, { status: 415 })
     const version = req.headers.get('MCP-Protocol-Version')
+
     if (version && !versions.includes(version)) return new Response(null, { status: 400 })
-    const read = req.body?.getReader()
+    const read = (req.body as ReadableStream<Uint8Array> | null)?.getReader()
+
     if (!read) return new Response(null, { status: 400 })
     let body = ''
     let length = 0
     const decoder = new TextDecoder()
+
     try {
       for (;;) {
         const part = await read.read()
+
         if (part.done) break
         length += part.value.byteLength
         if (length > 48_000) {
           void read.cancel().catch(() => {})
+
           return new Response(null, { status: 413 })
         }
         body += decoder.decode(part.value, { stream: true })
@@ -105,15 +111,18 @@ export function createOriginalMcp(
       return json(fail(null, -32700, 'Parse error'), 400)
     }
     let raw: unknown
+
     try {
       raw = JSON.parse(body)
     } catch {
       return json(fail(null, -32700, 'Parse error'), 400)
     }
     const parsed = input.safeParse(raw)
+
     if (!parsed.success) return json(fail(null, -32600, 'Invalid request'), 400)
     const { id, method, params } = parsed.data
     const inbox = await identify(key)
+
     if (!inbox) return new Response(null, { status: 401 })
     if (id === undefined)
       return new Response(null, { status: method.startsWith('notifications/') ? 202 : 400 })
@@ -125,8 +134,10 @@ export function createOriginalMcp(
           clientInfo: z.object({ name: z.string(), version: z.string() }),
         })
         .safeParse(params)
+
       if (!requested.success) return json(fail(id, -32602, 'Invalid initialize parameters'))
       const preferred = requested.data.protocolVersion
+
       return json(
         ok(id, {
           protocolVersion: versions.includes(preferred) ? preferred : '2025-06-18',
@@ -139,17 +150,23 @@ export function createOriginalMcp(
     if (method === 'tools/list') return json(ok(id, { tools }))
     if (method !== 'tools/call') return json(fail(id, -32601, 'Method not found'))
     const call = z.object({ name: z.string(), arguments: z.unknown().optional() }).safeParse(params)
+
     if (!call.success) return json(fail(id, -32602, 'Invalid tool parameters'))
     const args = call.data.arguments ?? {}
+
     try {
       const directed = pull.safeParse(args)
+
       if (call.data.name === 'pull_directed_message' && directed.success) {
         const scoped = directed.data.room_id ? await identify(key, directed.data.room_id) : inbox
+
         if (scoped) return json(ok(id, toolResult({ request: await scoped.pull() })))
       }
       const returned = reply.safeParse(args)
+
       if (call.data.name === 'return_directed_reply' && returned.success) {
         const scoped = returned.data.room_id ? await identify(key, returned.data.room_id) : inbox
+
         if (scoped)
           return json(
             ok(
@@ -160,6 +177,7 @@ export function createOriginalMcp(
             ),
           )
       }
+
       return json(ok(id, toolError('Tool or arguments unavailable')))
     } catch {
       return json(ok(id, toolError('Request unavailable')))

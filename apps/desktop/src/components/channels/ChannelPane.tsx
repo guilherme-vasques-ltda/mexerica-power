@@ -95,13 +95,12 @@ export function ChannelPane({
   const bridgeBots = externalBots.links.filter((item) =>
     item.conversations.some((grant) => grant.channel === channelId),
   )
-  const externalDirect = Boolean(
+  const externalDirect =
     detail?.externalBotDirect ||
     chat?.externalBotDirect ||
     bridgeBots.some((bot) =>
       bot.conversations.some((grant) => grant.channel === channelId && grant.kind === 'direct'),
-    ),
-  )
+    )
   const virtualAgents = bridgeBots.map((bot) => ({
     id: bot.id,
     sessionId: externalMention(bot.id),
@@ -187,45 +186,43 @@ export function ChannelPane({
       channelId,
       (mentions ?? []).map(({ id }) => id),
     )
+    let accepted: ReturnType<ComposerSend> = false
+
     if (destination.refused || (externalDirect && !destination.link)) {
       toast.error(t('This external Bot is unavailable in this conversation.'))
-      return false
+    } else if (!destination.link) {
+      void postDraft(text, filePaths, mentions, options)
+      accepted = true
+    } else if (filePaths.length || replying || options?.mode === 'queue' || !text.trim()) {
+      toast.error(t('External Bots accept directed text only.'))
+    } else if (!externalPending.current) {
+      accepted = sendExternal(destination.link.id, text)
     }
-    if (destination.link) {
-      if (filePaths.length || replying || options?.mode === 'queue' || !text.trim()) {
-        toast.error(t('External Bots accept directed text only.'))
-        return false
-      }
-      if (externalPending.current) return false
-      const stamp = JSON.stringify([teamId, channelId, destination.link.id, text])
-      const request =
-        externalRequest.current?.stamp === stamp ? externalRequest.current.id : crypto.randomUUID()
-      externalRequest.current = { stamp, id: request }
-      externalPending.current = true
-      return bridgeCall(teamId, {
-        kind: 'ask',
-        id: destination.link.id,
-        channel: channelId,
-        request,
-        text: text.trim(),
-      })
-        .then(() => {
-          externalRequest.current = undefined
-          stickToBottom()
-          refresh()
-          return true
-        })
-        .catch((error: unknown) => {
-          toast.apiError(t('Could not send the message'), error)
-          return false
-        })
-        .finally(() => {
-          externalPending.current = false
-        })
-    }
-    void postDraft(text, filePaths, mentions, options)
 
-    return true
+    return accepted
+  }
+
+  async function sendExternal(id: string, text: string) {
+    const stamp = JSON.stringify([teamId, channelId, id, text])
+    const request =
+      externalRequest.current?.stamp === stamp ? externalRequest.current.id : crypto.randomUUID()
+
+    externalRequest.current = { stamp, id: request }
+    externalPending.current = true
+    try {
+      await bridgeCall(teamId, { kind: 'ask', id, channel: channelId, request, text: text.trim() })
+      externalRequest.current = undefined
+      stickToBottom()
+      refresh()
+
+      return true
+    } catch (error) {
+      toast.apiError(t('Could not send the message'), error)
+
+      return false
+    } finally {
+      externalPending.current = false
+    }
   }
 
   async function postDraft(...[text, paths, mentions, options]: Parameters<ComposerSend>) {

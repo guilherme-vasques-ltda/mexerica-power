@@ -24,11 +24,14 @@ export function ExternalBotDialog({
   const [credential, setCredential] = useState<string>()
   const [channel, setChannel] = useState<string>()
   const [busy, setBusy] = useState(false)
+  const [hasDraft, setHasDraft] = useState(false)
   const running = useRef(false)
   const draft = useRef<{ id: string; channel?: string } | undefined>(undefined)
   const open = useRef(true)
+
   useEffect(() => {
     open.current = true
+
     return () => {
       open.current = false
     }
@@ -39,6 +42,7 @@ export function ExternalBotDialog({
     running.current = true
     setBusy(true)
     let minted: string | undefined
+
     try {
       if (!draft.current) {
         const offer = await bridgeCall<{ id: string; code: string }>(teamId, {
@@ -46,17 +50,21 @@ export function ExternalBotDialog({
           name: name.trim(),
           account: account.trim(),
         })
+
         if (!isBridgeId(offer.id)) throw new Error('Invalid invitation')
         const result = await bridgeCall<{ credential: string }>(teamId, {
           kind: 'enroll',
           id: offer.id,
           code: offer.code,
         })
+
         if (!/^[\w-]{43}$/u.test(result.credential)) throw new Error('Invalid credential')
         minted = result.credential
         draft.current = { id: offer.id }
+        if (open.current) setHasDraft(true)
       }
       const saved = draft.current
+
       if (!saved.channel)
         saved.channel = (await api.agentCreateChannel(teamId, false, name.trim())).sessionId
       await bridgeCall(teamId, {
@@ -104,7 +112,7 @@ export function ExternalBotDialog({
                 value={name}
                 maxLength={80}
                 required
-                disabled={busy || !!draft.current}
+                disabled={busy || hasDraft}
                 className="rounded border border-border bg-appBg p-2"
                 onChange={(event) => setName(event.target.value)}
               />
@@ -115,7 +123,7 @@ export function ExternalBotDialog({
                 value={account}
                 maxLength={80}
                 required
-                disabled={busy || !!draft.current}
+                disabled={busy || hasDraft}
                 className="rounded border border-border bg-appBg p-2"
                 onChange={(event) => setAccount(event.target.value)}
               />

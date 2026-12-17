@@ -84,6 +84,7 @@ export function NewGroupChatDialog({
           ? (existing?.channel ??
             (await api.agentCreateChannel(teamId, false, link?.name ?? directBot.name)).sessionId)
           : await openChatWithBot(teamId, directBot.id)
+
         if (directBot.externalLinkId && !existing) {
           await bridgeCall(teamId, {
             kind: 'attach',
@@ -99,9 +100,11 @@ export function NewGroupChatDialog({
         return
       }
       const people = picked.filter((member) => !member.agent).map((member) => member.id)
+
       if (people.length && picked.some((member) => member.externalLinkId)) {
         toast.error(t('External Bots are only available in your private groups for now.'))
         setBusy(false)
+
         return
       }
       const { sessionId } = await api.agentCreateChannel(teamId, true, name.trim())
