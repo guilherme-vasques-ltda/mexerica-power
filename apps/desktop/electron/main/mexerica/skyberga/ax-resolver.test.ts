@@ -247,12 +247,12 @@ test('C.1 Cloud and BYOK export functional labels and suppress Unicode names, em
       check(String(options?.body))
       const request = JSON.parse(String(options?.body))
 
-      assert.equal(request.model, 'jev-1.14.0')
+      assert.equal(request.model, 'jev-1.16.0')
       assert.equal(request.questions.must_abstain.type, 'noul')
       assert.equal(request.grant, undefined)
 
       return Response.json({
-        model: 'jev-1.14.0',
+        model: 'jev-1.16.0',
         answers: {
           candidate: { choice: 'c2', type: 'choice', confidence: 0.9 },
           must_abstain: { type: 'noul', noul: 0.05 },

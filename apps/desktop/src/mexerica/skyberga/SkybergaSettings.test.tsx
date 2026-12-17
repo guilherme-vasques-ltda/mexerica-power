@@ -655,7 +655,7 @@ test('choosing OpenRouter asks main for that source and shows its key and its mo
 
   assert.equal(box?.getAttribute('data-jev-key'), 'openrouter')
   assert.match(box?.textContent ?? '', /^OpenRouter keyModel typesafe\/jev-1\.14No key saved\./)
-  assert.doesNotMatch(box?.textContent ?? '', /TYPESAFE_API_KEY|jev-1\.14\.0/)
+  assert.doesNotMatch(box?.textContent ?? '', /TYPESAFE_API_KEY|jev-1\.16\.0/)
   assert.ok(button('Add the OpenRouter key'))
   assert.equal(button('Add the TypeSafe key'), undefined)
   assert.equal(button('Test connection')?.disabled, true)
@@ -668,7 +668,7 @@ test('choosing OpenRouter asks main for that source and shows its key and its mo
   await click(radio('Your TypeSafe key'))
   assert.match(
     container.querySelector('[data-jev-key="byok"]')?.textContent ?? '',
-    /^TypeSafe keyTYPESAFE_API_KEYModel jev-1\.14\.0/,
+    /^TypeSafe keyTYPESAFE_API_KEYModel jev-1\.16\.0/,
   )
 })
 

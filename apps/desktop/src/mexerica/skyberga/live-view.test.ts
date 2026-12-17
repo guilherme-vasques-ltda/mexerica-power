@@ -13,7 +13,8 @@ import {
   LIVE_PROVIDERS,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 
-import { LIVE_PT_BR } from './copy.live.ts'
+import { LOCALES } from '../../i18n/languages.ts'
+import { LIVE_AVAILABILITY, LIVE_PT_BR } from './copy.live.ts'
 import { SKY_PT_BR } from './copy.ts'
 import { sayIn } from './describe.ts'
 import {
@@ -250,6 +251,17 @@ test('the question before Live turns on names what goes live, the provider and t
   )
 })
 
+test('Live availability and the off state are distinct in every Desktop locale', () => {
+  for (const { code } of LOCALES) {
+    const { setup, off } = LIVE_AVAILABILITY[code]
+
+    assert.ok(setup.trim() && off.trim())
+    assert.notEqual(setup, off)
+  }
+  assert.equal(LIVE_AVAILABILITY['pt-BR'].setup, 'Disponível · falta configurar')
+  assert.equal(LIVE_AVAILABILITY.en.setup, 'Available · setup required')
+})
+
 test('the Live words are Portuguese of their own and keep the product names', () => {
   for (const [key, portuguese] of Object.entries(LIVE_PT_BR))
     assert.equal(SKY_PT_BR[key as keyof typeof SKY_PT_BR], portuguese, key)
@@ -316,7 +328,7 @@ test('the status line says ready only with a config, its own permission and its 
   assert.deepEqual(status({}), {
     tone: 'neutral',
     ready: false,
-    line: 'Ainda não configurado. Falta: o provedor, de onde vem a credencial, voz ou tela.',
+    line: 'Falta: o provedor, de onde vem a credencial, voz ou tela.',
   })
   assert.equal(status({ liveConfig: configs.gemini }).ready, false)
   assert.equal(
