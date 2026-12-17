@@ -27,6 +27,7 @@ import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-pre
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
+import { AppError } from '@/lib/errors'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
@@ -269,14 +270,13 @@ export type PreparedPreviewTurn = {
 
 async function resolveTurnClientTime(args: {
   turn: PreviewChatTurnArgs
-  requestId: string
   actorUserId: string
   conversationRead:
     | { ok: true; conversation: Awaited<ReturnType<typeof getConversationBySessionId>> }
     | { ok: false; conversation: null }
   now: Date
 }) {
-  const { turn, requestId, actorUserId, conversationRead, now } = args
+  const { turn, actorUserId, conversationRead, now } = args
 
   if (turn.endpoint.provider === 'mexerica-engine') return EMPTY_PROMPT_CACHE_TIME
   try {
@@ -291,16 +291,6 @@ async function resolveTurnClientTime(args: {
     })
   } catch (err: unknown) {
     traceAgentChatError('agent.chat.preview_prompt.error', err, turn.run.trace, {})
-    await clearConversationPreviewTurn(turn.sessionId, turn.teamId, requestId).catch(
-      (clearErr: unknown) => {
-        traceAgentChatError(
-          'agent.chat.preview_active_turn_clear.error',
-          clearErr,
-          turn.run.trace,
-          {},
-        )
-      },
-    )
     throw err
   }
 }
@@ -313,21 +303,32 @@ export async function preparePreviewTurn(
   const actorUserId = args.actorUserId ?? userId
   const userTexts = getUserMessageTexts(args.messages)
 
-  await persistPreviewTurnContext(args, requestId)
   const conversationRead = await getConversationBySessionId(sessionId).then(
     (doc) => ({ ok: true as const, conversation: doc }),
     () => ({ ok: false as const, conversation: null }),
   )
   const { conversation } = conversationRead
   // If the full read failed, check the marker separately before allowing ordinary tools.
-  const coordinationOnly = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
+  const coordinationOnly = conversation
+    ? isBerga(conversation)
+    : await isBergaSession(sessionId).catch((err: unknown): never => {
+        traceAgentChatError('agent.chat.preview_prompt.error', err, args.run.trace, {})
+        throw new AppError(
+          503,
+          'conversation_read_unavailable',
+          `Could not classify conversation ${sessionId}`,
+          undefined,
+          { cause: err },
+        )
+      })
   const resolvedClientTime = await resolveTurnClientTime({
     turn: args,
-    requestId,
     actorUserId,
     conversationRead,
     now: new Date(),
   })
+
+  await persistPreviewTurnContext(args, requestId)
   const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
       resolvePreviewTurnMemory({

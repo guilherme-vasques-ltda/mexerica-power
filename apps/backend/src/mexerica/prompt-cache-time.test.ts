@@ -40,22 +40,38 @@ let memory = portabilityDb()
 let failCollection: string | null = null
 let failConversationReads = false
 let staleFirstConversationRead: Record<string, unknown> | null = null
+let conversationUpdateCount = 0
 
 useDb({
   db: () => ({
     collection: (name: string) => {
       const inner = memory.collection(name)
+      const trackUpdate =
+        name === 'agent_conversations'
+          ? {
+              updateOne: (...args: Parameters<typeof inner.updateOne>) => {
+                conversationUpdateCount += 1
+
+                return inner.updateOne(...args)
+              },
+            }
+          : {}
 
       if (failCollection === name) {
         return {
           ...inner,
           findOne: () => Promise.reject(new Error(`${name} read failed`)),
-          updateOne: () => Promise.reject(new Error(`${name} write failed`)),
+          updateOne: () => {
+            if (name === 'agent_conversations') conversationUpdateCount += 1
+
+            return Promise.reject(new Error(`${name} write failed`))
+          },
         }
       }
       if (name === 'agent_conversations' && (failConversationReads || staleFirstConversationRead)) {
         return {
           ...inner,
+          ...trackUpdate,
           findOne: (filter: Record<string, unknown>, options?: Record<string, unknown>) => {
             const projection = options?.projection as Record<string, unknown> | undefined
             const isFullOrAnchorRead = !projection || 'mexericaPromptCacheTime' in projection
@@ -76,7 +92,7 @@ useDb({
         }
       }
 
-      return inner
+      return name === 'agent_conversations' ? { ...inner, ...trackUpdate } : inner
     },
   }),
 })
@@ -189,6 +205,7 @@ beforeEach(() => {
   failCollection = null
   failConversationReads = false
   staleFirstConversationRead = null
+  conversationUpdateCount = 0
   clearPromptCacheTimeMemory()
   seedUserTimeZone('America/Sao_Paulo')
 })
@@ -197,6 +214,7 @@ afterEach(() => {
   failCollection = null
   failConversationReads = false
   staleFirstConversationRead = null
+  conversationUpdateCount = 0
   setSystemTime()
   clearPromptCacheTimeMemory()
 })
@@ -716,15 +734,17 @@ describe('initial absent timezone and transient read errors', () => {
     const sessionId = 'cold-replica-outage'
     const conversation = seedConversation(sessionId)
 
-    // Day 1 anchors on pod A.
+    // Day 1 anchors on pod A and finishes cleanly.
     setSystemTime(BEFORE_LOCAL_MIDNIGHT)
     const day1 = await preparePreviewTurn(turnArgs(sessionId), 'req-day1')
 
     expect(day1.systemPrompt).toContain('<current_date>2026-12-14</current_date>')
+    await day1.clearActiveTurn()
 
     // Cold pod B (empty cache) hits transient agent_conversations read error after midnight.
     clearPromptCacheTimeMemory()
     failConversationReads = true
+    conversationUpdateCount = 0
     setSystemTime(AFTER_LOCAL_MIDNIGHT)
 
     await expect(
@@ -746,7 +766,7 @@ describe('initial absent timezone and transient read errors', () => {
       }),
     ).rejects.toThrow(PromptCacheTimeReadError)
 
-    // preparePreviewTurn propagates retryable 503 PromptCacheTimeReadError instead of returning systemPrompt: undefined.
+    // preparePreviewTurn propagates retryable 503 PromptCacheTimeReadError without ever writing activeTurnKey.
     const outageError = await preparePreviewTurn(turnArgs(sessionId), 'req-outage').catch(
       (err: unknown) => err,
     )
@@ -755,6 +775,7 @@ describe('initial absent timezone and transient read errors', () => {
     expect(outageError).toBeInstanceOf(AppError)
     expect((outageError as AppError).status).toBe(503)
     expect((outageError as AppError).code).toBe('prompt_cache_time_unavailable')
+    expect(conversationUpdateCount).toBe(0)
     expect(conversation.claudeCodePreviewContext?.activeTurnKey).toBeUndefined()
     expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-14')
 
@@ -783,6 +804,7 @@ describe('initial absent timezone and transient read errors', () => {
       // Cold replica with NO existing native session hits transient conversation read error.
       clearPromptCacheTimeMemory()
       failConversationReads = true
+      conversationUpdateCount = 0
       setSystemTime(AFTER_LOCAL_MIDNIGHT)
 
       const caught = await runClaudeCodePreviewChatTurn(turnArgs(sessionId)).catch(
@@ -798,6 +820,7 @@ describe('initial absent timezone and transient read errors', () => {
         errorCode: 'prompt_cache_time_unavailable',
       })
       expect(createSessionCalls).toHaveLength(0)
+      expect(conversationUpdateCount).toBe(0)
       expect(conversation.claudeCodePreview).toBeUndefined()
       expect(conversation.claudeCodePreviewContext?.activeTurnKey).toBeUndefined()
 
@@ -818,6 +841,44 @@ describe('initial absent timezone and transient read errors', () => {
       )
       expect(createSessionCalls).toHaveLength(1)
       expect(createSessionCalls[0]?.prompt).toBe(prepared.systemPrompt)
+    } finally {
+      acquireSpy.mockRestore()
+    }
+  })
+
+  test('conversation read + isBergaSession failure returns retryable 503 without ever writing activeTurnKey or calling session/new', async () => {
+    const sessionId = 'classification-read-outage'
+    const conversation = seedConversation(sessionId)
+    const createSessionCalls: unknown[] = []
+    const client = fakePreviewClient({
+      createSession: (...args) => {
+        createSessionCalls.push(args)
+
+        return Promise.resolve({ sessionId: 'oa-never' })
+      },
+    })
+    const acquireSpy = spyOn(registry, 'acquire').mockResolvedValue(client)
+
+    try {
+      clearPromptCacheTimeMemory()
+      failCollection = 'agent_conversations'
+      conversationUpdateCount = 0
+      setSystemTime(AFTER_LOCAL_MIDNIGHT)
+
+      const caught = await runClaudeCodePreviewChatTurn(turnArgs(sessionId)).catch(
+        (err: unknown) => err,
+      )
+
+      expect(caught).toBeInstanceOf(AppError)
+      expect((caught as AppError).status).toBe(503)
+      expect((caught as AppError).code).toBe('conversation_read_unavailable')
+      expect(agentStreamErrorFrame(caught, undefined)).toMatchObject({
+        errorStatus: 503,
+        errorCode: 'conversation_read_unavailable',
+      })
+      expect(conversationUpdateCount).toBe(0)
+      expect(conversation.claudeCodePreviewContext?.activeTurnKey).toBeUndefined()
+      expect(createSessionCalls).toHaveLength(0)
     } finally {
       acquireSpy.mockRestore()
     }
