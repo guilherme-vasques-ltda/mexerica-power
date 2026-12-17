@@ -2,10 +2,13 @@
 // The AIs the "Connect your AI" cards offer to the embedded engine. Each card brings its
 // address, its API shape and the request that proves a key, so the person pastes only the key.
 
+import { ADDITIONAL_API_PROVIDERS } from './apiProviders.ts'
+
+import type { AdditionalProviderId } from './apiProviders.ts'
 import type { CompatibleProtocol } from '../compatible-provider-types.ts'
 
 export type ConnectAiProvider = {
-  id: 'maritaca' | 'fireworks' | 'kimi' | 'glm' | 'openrouter'
+  id: 'maritaca' | 'fireworks' | 'kimi' | 'glm' | 'openrouter' | AdditionalProviderId
   name: string
   baseUrl: string
   protocol: CompatibleProtocol
@@ -18,6 +21,12 @@ export type ConnectAiProvider = {
    * models to anyone, so only `/key` proves the key.
    */
   keyProof?: string
+  listPath?: string
+  rootProof?: true
+  keyProofOrigin?: string
+  modelFormat?: 'opencode' | 'google' | 'bedrock'
+  endpoint?: 'azure' | 'bedrock' | 'workers'
+  aliases?: string
 }
 
 export const CONNECT_AI_PROVIDERS: readonly ConnectAiProvider[] = [
@@ -44,6 +53,7 @@ export const CONNECT_AI_PROVIDERS: readonly ConnectAiProvider[] = [
     protocol: 'openai-chat',
     keysUrl: 'https://platform.moonshot.ai/console/api-keys',
     models: [],
+    aliases: 'Moonshot Global',
   },
   {
     id: 'glm',
@@ -62,6 +72,7 @@ export const CONNECT_AI_PROVIDERS: readonly ConnectAiProvider[] = [
     models: [],
     keyProof: '/key',
   },
+  ...ADDITIONAL_API_PROVIDERS,
 ]
 
 export const validModel = (model: unknown): model is string =>
@@ -79,11 +90,49 @@ export function withoutTrailingSlash(baseUrl: string) {
 const normalized = (baseUrl: string) => withoutTrailingSlash(baseUrl.trim())
 
 /** The card a saved or typed address belongs to, if any. */
+const endpointRules: Record<NonNullable<ConnectAiProvider['endpoint']>, RegExp> = {
+  azure: /^https:\/\/[a-z0-9][a-z0-9-]*\.openai\.azure\.com\/openai\/v1$/u,
+  bedrock: /^https:\/\/bedrock-mantle\.[a-z]{2}(?:-[a-z0-9]+)+-\d\.api\.aws\/v1$/u,
+  workers: /^https:\/\/api\.cloudflare\.com\/client\/v4\/accounts\/[a-f0-9]{32}\/ai\/v1$/u,
+}
+
+export function providerEndpoint(provider: ConnectAiProvider, input: string) {
+  if (!provider.endpoint) return provider.baseUrl
+  const canonical = normalized(input)
+
+  return endpointRules[provider.endpoint].test(canonical) ? canonical : undefined
+}
+
 export const connectAiProviderFor = (baseUrl: string) =>
-  CONNECT_AI_PROVIDERS.find((provider) => provider.baseUrl === normalized(baseUrl))
+  CONNECT_AI_PROVIDERS.find(
+    (provider) => providerEndpoint(provider, baseUrl) === normalized(baseUrl),
+  )
 
 /** The route that proves a key at this address, for the cards whose model list does not. */
 export const keyProofRoute = (baseUrl: string) => connectAiProviderFor(baseUrl)?.keyProof
+
+export function keyProofUrl(baseUrl: string) {
+  const provider = connectAiProviderFor(baseUrl)
+
+  if (!provider?.keyProof) return
+  if (provider.keyProofOrigin) return provider.keyProofOrigin + provider.keyProof
+
+  return provider.rootProof
+    ? new URL(baseUrl).origin + provider.keyProof
+    : normalized(baseUrl) + provider.keyProof
+}
+
+export function providerModelList(baseUrl: string) {
+  const provider = connectAiProviderFor(baseUrl)
+
+  if (provider?.endpoint === 'workers')
+    return { url: baseUrl.replace(/\/v1$/u, '/models/search'), format: 'workers' as const }
+
+  return {
+    url: provider?.listPath ? new URL(baseUrl).origin + provider.listPath : baseUrl + '/models',
+    format: provider?.modelFormat,
+  }
+}
 
 /** The models to save: the preferred ones the provider lists, else what it lists, else ours. */
 export function chosenModels(preferred: readonly string[], listed: readonly string[] | undefined) {

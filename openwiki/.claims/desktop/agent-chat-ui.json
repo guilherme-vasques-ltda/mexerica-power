@@ -438,7 +438,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/theme/states.test.ts",
-          "version": "repo-file-v1:sha256:25f81abb643e88bf44e41b67658319df77ffb7ca69928ef45b261bfe1e9a9ce6"
+          "version": "repo-file-v1:sha256:4df7c67dffdd2f545a2b64176b890bc68560c2b8257e7cba6d23b3c1b4fef515"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/theme/states.css",
@@ -446,7 +446,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/ProviderMark.tsx",
-          "version": "repo-file-v1:sha256:fe3707f7e0e77d3268e73485ced9afdb82012ebf0539a8d14f66116eefcaf0a5"
+          "version": "repo-file-v1:sha256:004ab2af8f1a2ef7aa25726d19967292c6184aaad5f1aca91f65682051871ec7"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx#L48-L54",
@@ -504,7 +504,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/theme/classic.test.ts",
-          "version": "repo-file-v1:sha256:6624d935b240e9364e1015e8ee4f1110acd12e407d79afd1c3eecda2ec157312"
+          "version": "repo-file-v1:sha256:9dda6bad2622c530835d2ec4eb52957bb5f96610afb2a6f285dc4077b9e45cee"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx",
@@ -700,7 +700,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.test.tsx",
-          "version": "repo-file-v1:sha256:32cec364f97de9cbe3525070c2cbbaf9cfe0f3e247c77c55191f63a8cac84c80"
+          "version": "repo-file-v1:sha256:6a0bf19c8458acd3c936281efe97f334eecebfd1d0a9e105422a9227a3f724d7"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.tsx",

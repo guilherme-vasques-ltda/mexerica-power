@@ -21,6 +21,9 @@ export type ComponentStatus = {
   problem?: ComponentProblem
 }
 
+/** A component's name, the product's own, the same in every language. */
+export const componentName = (id: ComponentId) => ({ 'whatsapp-bridge': 'WhatsApp' })[id]
+
 export const isComponentId = (value: unknown): value is ComponentId =>
   COMPONENT_IDS.includes(value as ComponentId)
 
