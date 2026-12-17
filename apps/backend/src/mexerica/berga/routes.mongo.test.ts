@@ -626,10 +626,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     const bot = { ...row('Specialist'), avatar: '01' }
     const task = { ...row('Result'), parentSessionId: bot.sessionId }
     const id = randomUUID()
+    const projectId = randomUUID()
+    const pull = {
+      id: 'link',
+      key: 'github:org/app#7',
+      provider: 'github' as const,
+      integrationId: '1',
+      resourceId: '7',
+      title: 'Fix',
+      url: 'https://example.test/org/app/pull/7',
+      state: 'open',
+      repository: 'org/app',
+      number: 7,
+      linkedAt: now.toISOString(),
+    }
+
+    await db()
+      .collection('mexerica_projects')
+      .insertOne({ _id: projectId, teamId: scope.teamId, name: 'Site' } as never)
 
     await agentConversations().insertMany([
       bot,
-      { ...task, taskReport: { id, status: 'ready', at: now, summary: 'OK' } },
+      {
+        ...task,
+        taskReport: { id, status: 'ready', at: now, summary: 'OK' },
+        mexericaProjectId: projectId,
+        linkedResources: [pull],
+      },
       { ...row('private'), ...other, generalAccess: 'none' },
       { ...row('archived'), archivedAt: now },
       ...Array.from({ length: 85 }, (_, i) => row(String(i))),
@@ -656,6 +679,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       botId: bot.sessionId,
       status: 'ready',
       reportDelivery: 'delivered',
+      project: { id: projectId, name: 'Site' },
+      prs: [{ number: 7, state: 'open', url: pull.url, repo: 'org/app' }],
     })
     expect(JSON.stringify(items)).not.toContain('secret')
     expect(last.nextCursor).toBeNull()

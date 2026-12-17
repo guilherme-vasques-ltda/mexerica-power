@@ -6,6 +6,8 @@ import { attentionInputRequests } from '@/lib/agent/db/pending-decision'
 import { getActiveAgentRunsForSessions } from '@/lib/agent/run-store'
 import { TASK_STATUSES, taskReportDelivery, taskReports } from '@/lib/agent/task-reports'
 import { currentPick } from '@/lib/agent/thread-runtime'
+import { getTeamMembers } from '@/lib/identity'
+import { projects } from '@/mexerica/projects/store'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { TaskStatus } from '@/lib/agent/task-reports'
@@ -13,6 +15,11 @@ import type { TaskStatus } from '@/lib/agent/task-reports'
 type Scope = { userId: string; teamId: string }
 type Delivery = ReturnType<typeof taskReportDelivery>
 type TowerStatus = TaskStatus | 'working' | 'unknown' | 'attention'
+/** Names the page resolves once: who asked for each row and the owner's projects. */
+type TowerNames = {
+  people?: Map<string, { name: string; avatarUrl?: string }>
+  projects?: Map<string, string>
+}
 
 export const towerCursor = z
   .string()
@@ -43,12 +50,61 @@ function specialist(row: AgentConversation, visible: Map<string, AgentConversati
   }
 }
 
+// The pull requests linked to a row, as its resource links already carry them.
+function pullRequests(row: AgentConversation) {
+  return (row.linkedResources ?? []).flatMap((link) =>
+    link.provider === 'github' && link.kind !== 'issue' && link.number
+      ? [
+          {
+            number: link.number,
+            state: link.mergedAt
+              ? ('merged' as const)
+              : link.state === 'open'
+                ? ('open' as const)
+                : ('closed' as const),
+            url: link.url,
+            ...(link.repository ? { repo: link.repository } : {}),
+          },
+        ]
+      : [],
+  )
+}
+
+async function towerNames(scope: Scope, rows: AgentConversation[]): Promise<TowerNames> {
+  const projectIds = [
+    ...new Set(
+      rows.flatMap((row) =>
+        row.userId === scope.userId && row.mexericaProjectId ? [row.mexericaProjectId] : [],
+      ),
+    ),
+  ]
+  const [members, named] = await Promise.all([
+    rows.length ? getTeamMembers(scope.teamId) : [],
+    projectIds.length
+      ? projects()
+          .find({ _id: { $in: projectIds }, teamId: scope.teamId }, { projection: { name: 1 } })
+          .toArray()
+      : [],
+  ])
+
+  return {
+    people: new Map(
+      members.map(({ id, name, avatarURL }) => [
+        id,
+        { name, ...(avatarURL ? { avatarUrl: avatarURL } : {}) },
+      ]),
+    ),
+    projects: new Map(named.map(({ _id, name }) => [_id, name])),
+  }
+}
+
 export function towerRow(
   row: AgentConversation,
   visible: Map<string, AgentConversation>,
   viewerId: string,
   active: boolean,
   delivery?: Delivery,
+  names: TowerNames = {},
 ) {
   const owned = row.userId === viewerId
   const bot = specialist(row, visible)
@@ -61,6 +117,9 @@ export function towerRow(
   const report = row.taskReport
   const activity: TowerStatus = active ? 'working' : (report?.status ?? 'unknown')
   const status: TowerStatus = question ? 'attention' : activity
+  const person = names.people?.get(row.userId)
+  const projectName = row.mexericaProjectId && names.projects?.get(row.mexericaProjectId)
+  const prs = owned ? pullRequests(row) : []
 
   return {
     sessionId: row.sessionId,
@@ -71,8 +130,11 @@ export function towerRow(
     ...(bot ? { botId: bot.sessionId, botName: bot.title } : {}),
     status,
     ...(question ? { questionId: question.id } : {}),
+    ...(person ? { requester: { userId: row.userId, ...person } } : {}),
     ...(owned
       ? {
+          ...(projectName ? { project: { id: row.mexericaProjectId!, name: projectName } } : {}),
+          ...(prs.length ? { prs } : {}),
           runtime: row.runtimeLabel,
           provider: row.agentRuntime,
           model: currentPick(row).model,
@@ -103,7 +165,7 @@ export async function towerPage(scope: Scope, cursor?: string, mine = false) {
   const ids = rows.flatMap((row) =>
     row.userId === scope.userId && row.taskReport ? [row.taskReport.id] : [],
   )
-  const [runs, reports] = await Promise.all([
+  const [runs, reports, names] = await Promise.all([
     getActiveAgentRunsForSessions(rows),
     ids.length
       ? taskReports()
@@ -113,6 +175,7 @@ export async function towerPage(scope: Scope, cursor?: string, mine = false) {
           )
           .toArray()
       : [],
+    towerNames(scope, rows),
   ])
   const deliveries = new Map<string, Delivery>(
     reports.map((report) => [report._id, taskReportDelivery(report)] as const),
@@ -126,6 +189,7 @@ export async function towerPage(scope: Scope, cursor?: string, mine = false) {
         scope.userId,
         Boolean(runs[i]),
         row.taskReport && deliveries.get(row.taskReport.id),
+        names,
       ),
     ),
     nextCursor,
