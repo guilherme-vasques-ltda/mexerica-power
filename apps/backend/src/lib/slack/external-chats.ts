@@ -1,15 +1,24 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { Collection } from 'mongodb'
+
 import { agentConversations, agentMessages } from '@/lib/agent/db'
 import { assertBot } from '@/lib/agent/db/bot-membership'
+import { withTransaction } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { setSlackChannelExternalChat } from '@/lib/slack/agent-bot'
 import { guardExternalLink } from '@/mexerica/plugins/private-bots'
-import { eraseSessionSlackDecisionReconcileJobs } from '@/mexerica/slack-decision-retry-store'
+import { isTransientMongoError, toReconcileDbError } from '@/mexerica/slack-decision-errors'
+import {
+  ensureSlackDecisionRetryIndexes,
+  eraseSessionSlackDecisionReconcileJobs,
+} from '@/mexerica/slack-decision-retry-store'
 import { runSerializedForSession } from '@/mexerica/slack-decision-sync'
 
 import type { SlackChannelMapping } from '@/lib/slack/agent-bot'
+import type { SlackCardLeaseGuard } from '@/mexerica/slack-decision-sync'
+import type { ClientSession } from 'mongodb'
 
 /**
  * A connected channel's hidden record (#3702): what its Bots read and post
@@ -104,15 +113,74 @@ export async function unwatchExternalChats(): Promise<void> {
   )
 }
 
-/** A disconnected channel's record goes, with the Slack messages it held. */
-export async function removeExternalChat(externalChatId: string): Promise<void> {
-  await runSerializedForSession(externalChatId, async () => {
-    await agentMessages().deleteMany({ sessionId: externalChatId })
-    await agentConversations().deleteOne({ sessionId: externalChatId, external: 'slack' })
-    await eraseSessionSlackDecisionReconcileJobs(externalChatId).catch((error: unknown) => {
-      logError('slack.external_chat.reconcile_jobs_cleanup_failed', error, {
-        session_id: externalChatId,
-      })
+async function deleteExternalChatRecords(
+  externalChatId: string,
+  session?: ClientSession,
+  lease?: SlackCardLeaseGuard,
+): Promise<void> {
+  const opts = session ? { session } : undefined
+
+  if (!session && lease) await lease.assertOwnedInSession()
+  await agentMessages().deleteMany({ sessionId: externalChatId }, opts)
+  if (!session && lease) await lease.assertOwnedInSession()
+  await agentConversations().deleteOne({ sessionId: externalChatId, external: 'slack' }, opts)
+  if (session) {
+    await eraseSessionSlackDecisionReconcileJobs(externalChatId, session)
+
+    return
+  }
+  if (lease) await lease.assertOwnedInSession()
+  await eraseSessionSlackDecisionReconcileJobs(externalChatId).catch((error: unknown) => {
+    logError('slack.external_chat.reconcile_jobs_cleanup_failed', error, {
+      session_id: externalChatId,
     })
+  })
+}
+
+/** A disconnected channel's record goes, with the Slack messages it held. */
+export async function removeExternalChat(
+  externalChatId: string,
+  beforeDelete?: (session?: ClientSession) => Promise<boolean>,
+): Promise<boolean> {
+  return await runSerializedForSession(externalChatId, async (lease) => {
+    const isMongoCollection = (agentConversations() as unknown) instanceof Collection
+
+    if (isMongoCollection) {
+      await ensureSlackDecisionRetryIndexes().catch((error: unknown) => {
+        logError('slack.external_chat.reconcile_index_failed', error, {
+          session_id: externalChatId,
+        })
+      })
+      let proceeded = true
+
+      try {
+        await withTransaction(async (session) => {
+          proceeded = true
+          await lease.assertOwnedInSession(session)
+          if (beforeDelete) {
+            proceeded = await beforeDelete(session)
+            if (!proceeded) return
+          }
+          await deleteExternalChatRecords(externalChatId, session)
+        })
+      } catch (error) {
+        if (isTransientMongoError(error)) {
+          throw toReconcileDbError('Transient DB error removing Slack external chat', error)
+        }
+        throw error
+      }
+
+      return proceeded
+    }
+
+    await lease.assertOwnedInSession()
+    if (beforeDelete) {
+      const ok = await beforeDelete(undefined)
+
+      if (!ok) return false
+    }
+    await deleteExternalChatRecords(externalChatId, undefined, lease)
+
+    return true
   })
 }

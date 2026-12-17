@@ -40,22 +40,14 @@ export type SlackDecisionReconcileJob = {
   updatedAt: Date
 }
 
+type Doc = Record<string, unknown>
+
 export type RetryCollection = {
-  updateOne: (
-    filter: Record<string, unknown>,
-    update: Record<string, unknown>,
-    options?: Record<string, unknown>,
-  ) => Promise<unknown>
-  deleteOne: (filter: Record<string, unknown>) => Promise<unknown>
-  deleteMany?: (filter: Record<string, unknown>) => Promise<unknown>
-  find: (
-    filter: Record<string, unknown>,
-    options?: Record<string, unknown>,
-  ) => { toArray: () => Promise<SlackDecisionReconcileJob[]> }
-  createIndex?: (
-    keys: Record<string, 1 | -1>,
-    options?: { expireAfterSeconds?: number },
-  ) => Promise<unknown>
+  updateOne: (filter: Doc, update: Doc, options?: Doc) => Promise<unknown>
+  deleteOne: (filter: Doc) => Promise<unknown>
+  deleteMany?: (filter: Doc, options?: Doc) => Promise<unknown>
+  find: (filter: Doc, options?: Doc) => { toArray: () => Promise<SlackDecisionReconcileJob[]> }
+  createIndex?: (k: Record<string, 1 | -1>, o?: { expireAfterSeconds?: number }) => Promise<unknown>
 }
 
 export const RETRY_BASE_DELAY_MS = 1_000
@@ -190,8 +182,10 @@ export const eraseTeamSlackDecisionReconcileJobs = (teamId: string) =>
 export const eraseAccountSlackDecisionReconcileJobs = (userId: string) =>
   reconcileJobs().deleteMany({ ownerUserId: userId })
 
-export const eraseSessionSlackDecisionReconcileJobs = (sessionId: string) =>
-  reconcileJobs().deleteMany({ sessionId })
+export const eraseSessionSlackDecisionReconcileJobs = (
+  sessionId: string,
+  session?: ClientSession,
+) => reconcileJobs().deleteMany({ sessionId }, session ? { session } : undefined)
 
 export type ReconcileRetryArgs = Parameters<typeof enqueueSlackDecisionReconcileRetry>[0]
 

@@ -8,6 +8,7 @@ import {
 import { insertAutoSlackUserMapping, slackMappingPairKey } from '@/mexerica/slack-user-mapping-auto'
 
 import type { SlackChannelMapping, SlackUserMapping } from '@/lib/slack/agent-bot/collections'
+import type { ClientSession } from 'mongodb'
 
 export async function getSlackChannelMapping(
   slackWorkspaceId: string,
@@ -20,6 +21,15 @@ export async function getSlackChannelMapping(
   })
 
   return (mapping?.enabled as unknown) === true ? mapping : null
+}
+
+/** Looks up a team's channel mapping regardless of `enabled` (for atomic disconnect). */
+export async function getAnySlackChannelMapping(
+  slackWorkspaceId: string,
+  slackChannelId: string,
+  teamId: string,
+): Promise<SlackChannelMapping | null> {
+  return await slackChannelMappings().findOne({ slackWorkspaceId, slackChannelId, teamId })
 }
 
 /**
@@ -124,12 +134,26 @@ export async function deleteSlackChannelMapping(
   slackWorkspaceId: string,
   slackChannelId: string,
   teamId: string,
+  session?: ClientSession,
+  expectedExternalChatId?: string | null,
 ): Promise<SlackChannelMapping | null> {
-  return await slackChannelMappings().findOneAndDelete({
+  const externalFilter =
+    expectedExternalChatId === undefined
+      ? {}
+      : expectedExternalChatId === null
+        ? { externalChatId: { $exists: false } }
+        : { externalChatId: expectedExternalChatId }
+
+  const filter = {
     slackWorkspaceId,
     slackChannelId,
     teamId,
-  })
+    ...externalFilter,
+  }
+
+  return session
+    ? await slackChannelMappings().findOneAndDelete(filter, { session })
+    : await slackChannelMappings().findOneAndDelete(filter)
 }
 
 export async function getSlackUserMapping(

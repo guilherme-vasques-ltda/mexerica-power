@@ -21,6 +21,7 @@ export {
   claimSlackUserMapping,
   deleteSlackChannelMapping,
   deleteSlackUserMapping,
+  getAnySlackChannelMapping,
   getCrossWorkspaceChannelMapping,
   getSlackChannelMapping,
   getSlackChannelMappingByExternalChat,

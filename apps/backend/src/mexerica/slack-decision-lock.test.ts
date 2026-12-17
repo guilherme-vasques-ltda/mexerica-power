@@ -225,6 +225,8 @@ const retryCollectionDouble = {
 }
 
 const slackMessagesSent: { text: string; blocks?: unknown[]; signal?: AbortSignal }[] = []
+const slackPostsSent: { signal?: AbortSignal }[] = []
+const deletedMessageSessions: string[] = []
 let sharedConversation: AgentConversation | null = null
 let onSlackUpdate: ((args: { signal?: AbortSignal }) => Promise<void>) | null = null
 let onGetConversation: (() => Promise<void>) | null = null
@@ -232,6 +234,8 @@ let failNextConversationWrite = false
 let failNextClosedAttachWrite = false
 let lockAcquireError: Error | null = null
 let onPostSlackMessage: (() => Promise<void> | void) | null = null
+let onAfterMarkPublishPending: (() => Promise<void> | void) | null = null
+let onBeforeMessageDelete: (() => Promise<void> | void) | null = null
 let nextPostTs = '1700.posted-1'
 let onBeforeClosedAttach: (() => void) | null = null
 let onAfterClosedAttach: (() => Promise<void> | void) | null = null
@@ -324,6 +328,13 @@ const agentConversationsDouble = {
             (entry) => entry.id === elemMatch.id && entry.status === elemMatch.status,
           )
         : undefined
+
+      if (req && onAfterMarkPublishPending) {
+        const hook = onAfterMarkPublishPending
+
+        onAfterMarkPublishPending = null
+        await hook()
+      }
 
       return { matchedCount: req ? 1 : 0 }
     }
@@ -451,7 +462,19 @@ useDb({
       if (name === 'mexerica_slack_decision_reconcile_jobs') return retryCollectionDouble
       if (name === 'agent_conversations') return agentConversationsDouble
       if (name === 'agent_messages') {
-        return { deleteMany: () => Promise.resolve({ deletedCount: 0 }) }
+        return {
+          deleteMany: async (filter: Record<string, unknown>) => {
+            if (onBeforeMessageDelete) {
+              const hook = onBeforeMessageDelete
+
+              onBeforeMessageDelete = null
+              await hook()
+            }
+            if (typeof filter.sessionId === 'string') deletedMessageSessions.push(filter.sessionId)
+
+            return { deletedCount: 1 }
+          },
+        }
       }
 
       return {}
@@ -494,7 +517,8 @@ useSlackInstallations({
   },
 })
 useSlackApi({
-  postSlackMessage: async () => {
+  postSlackMessage: async (args) => {
+    slackPostsSent.push({ signal: args.signal })
     await onPostSlackMessage?.()
 
     return { ok: true, ts: nextPostTs }
@@ -534,6 +558,8 @@ beforeEach(() => {
   lockStore.clear()
   retryStore.clear()
   slackMessagesSent.length = 0
+  slackPostsSent.length = 0
+  deletedMessageSessions.length = 0
   sharedConversation = null
   onSlackUpdate = null
   onGetConversation = null
@@ -543,6 +569,8 @@ beforeEach(() => {
   failNextClosedAttachWrite = false
   lockAcquireError = null
   onPostSlackMessage = null
+  onAfterMarkPublishPending = null
+  onBeforeMessageDelete = null
   nextPostTs = '1700.posted-1'
   onBeforeClosedAttach = null
   onAfterClosedAttach = null
@@ -3536,5 +3564,191 @@ describe('distributed Slack decision card lock across replicas', () => {
     await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
     expect(botLookupCount).toBe(0)
     expect(slackMessagesSent).toEqual([])
+  })
+
+  test('publishDecisionToSlack holds session lock, aborts before postSlackMessage if deleted or lease lost, and forwards AbortSignal', async () => {
+    const req = {
+      id: 'req-pub-del',
+      category: 'approval' as const,
+      question: 'Secret external chat decision?',
+      options: ['Approve', 'Reject'],
+      askedAt: new Date(),
+      status: 'open' as const,
+      revision: 0,
+    }
+
+    // Part A: Healthy session lock — publishDecisionToSlack pauses after slackPublishPending;
+    // concurrent removeExternalChat stays blocked until publish finishes; postSlackMessage gets AbortSignal.
+    setSharedConversation({
+      sessionId: 'sess-pub-a',
+      userId: 'owner-pub',
+      teamId: 'team-1',
+      external: 'slack',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+
+    let markReached!: () => void
+    let resumePublish!: () => void
+    const reachedMark = new Promise<void>((resolve) => {
+      markReached = resolve
+    })
+    const publishGate = new Promise<void>((resolve) => {
+      resumePublish = resolve
+    })
+
+    onAfterMarkPublishPending = async () => {
+      markReached()
+      await publishGate
+    }
+
+    const publishPromise = publishDecisionToSlack({
+      sessionId: 'sess-pub-a',
+      ownerUserId: 'owner-pub',
+      teamId: 'team-1',
+      request: req,
+    })
+
+    await reachedMark
+    let removeFinished = false
+    const removePromise = removeExternalChat('sess-pub-a').then(() => {
+      removeFinished = true
+    })
+
+    await sleep(40)
+    expect(removeFinished).toBe(false)
+    expect(sharedConversation).not.toBeNull()
+
+    resumePublish()
+    const [publishedRef] = await Promise.all([publishPromise, removePromise])
+
+    expect(publishedRef?.ts).toBe('1700.posted-1')
+    expect(slackPostsSent).toHaveLength(1)
+    expect(slackPostsSent[0]?.signal).toBeInstanceOf(AbortSignal)
+    expect(removeFinished).toBe(true)
+    expect(sharedConversation).toBeNull()
+
+    // Part B: GC pause after slackPublishPending -> session lease stolen & conversation deleted;
+    // resuming publishDecisionToSlack returns null with ZERO postSlackMessage calls.
+    slackPostsSent.length = 0
+    lockStore.clear()
+    setSharedConversation({
+      sessionId: 'sess-pub-b',
+      userId: 'owner-pub',
+      teamId: 'team-1',
+      external: 'slack',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onAfterMarkPublishPending = () => {
+      lockStore.set('sess:sess-pub-b', {
+        _id: 'sess:sess-pub-b',
+        owner: 'remote-delete-owner',
+        until: new Date(Date.now() + 15_000),
+      })
+      setSharedConversation(null)
+    }
+
+    const resB = await publishDecisionToSlack({
+      sessionId: 'sess-pub-b',
+      ownerUserId: 'owner-pub',
+      teamId: 'team-1',
+      request: req,
+    })
+
+    expect(resB).toBeNull()
+    expect(slackPostsSent).toEqual([])
+
+    // Part C: Lease stolen right between live DB re-read and postSlackMessage -> verifyLease aborts with ZERO posts.
+    lockStore.clear()
+    setSharedConversation({
+      sessionId: 'sess-pub-c',
+      userId: 'owner-pub',
+      teamId: 'team-1',
+      external: 'slack',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onGetConversation = () => {
+      lockStore.set('sess:sess-pub-c', {
+        _id: 'sess:sess-pub-c',
+        owner: 'remote-delete-c',
+        until: new Date(Date.now() + 15_000),
+      })
+
+      return Promise.resolve()
+    }
+
+    const resC = await publishDecisionToSlack({
+      sessionId: 'sess-pub-c',
+      ownerUserId: 'owner-pub',
+      teamId: 'team-1',
+      request: req,
+    })
+
+    expect(resC).toBeNull()
+    expect(slackPostsSent).toEqual([])
+  })
+
+  test('lease-lost removeExternalChat aborts with slack_card_lock_lost without deleting conversation or reconcile jobs', async () => {
+    const ref: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.rm-fence',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    // Part A: Lease stolen before any delete runs -> zero messages, conversation, or jobs deleted.
+    setSharedConversation({
+      sessionId: 'sess-rm-a',
+      userId: 'owner-rm',
+      teamId: 'team-1',
+      external: 'slack',
+      inputRequests: [],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-rm-a',
+      sessionId: 'sess-rm-a',
+      ownerUserId: 'owner-rm',
+      teamId: 'team-1',
+      kind: 'orphan_open',
+      ref,
+      delayMs: 0,
+    })
+    onLockRenew = () => {
+      lockStore.set('sess:sess-rm-a', {
+        _id: 'sess:sess-rm-a',
+        owner: 'replica-2-sweep',
+        until: new Date(Date.now() + 15_000),
+      })
+
+      return Promise.resolve()
+    }
+
+    await expect(removeExternalChat('sess-rm-a')).rejects.toMatchObject({
+      code: 'slack_card_lock_lost',
+    })
+    expect(deletedMessageSessions).toEqual([])
+    expect(sharedConversation?.sessionId).toBe('sess-rm-a')
+    expect(retryStore.size).toBe(1)
+
+    // Part B: Lease stolen during deleteMany -> aborts BEFORE agentConversations().deleteOne and job erasure.
+    lockStore.clear()
+    deletedMessageSessions.length = 0
+    onBeforeMessageDelete = () => {
+      lockStore.set('sess:sess-rm-a', {
+        _id: 'sess:sess-rm-a',
+        owner: 'replica-2-sweep-b',
+        until: new Date(Date.now() + 15_000),
+      })
+    }
+
+    await expect(removeExternalChat('sess-rm-a')).rejects.toMatchObject({
+      code: 'slack_card_lock_lost',
+    })
+    expect(sharedConversation?.sessionId).toBe('sess-rm-a')
+    expect(retryStore.size).toBe(1)
   })
 })

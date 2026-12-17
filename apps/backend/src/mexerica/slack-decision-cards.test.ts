@@ -479,6 +479,13 @@ describe('Slack decision card Block Kit builder', () => {
 describe('Slack decision card publishing, grant enforcement, and reconciliation', () => {
   test('posts card to bound Slack thread and records message ref with teamId, threadTs, and revision guard', async () => {
     activeThread = baseThread()
+    freshConversation = {
+      sessionId: 'sess-1',
+      userId: 'owner-1',
+      teamId: 'team-1',
+      inputRequests: [baseRequest()],
+      closedInputRequests: [],
+    } as unknown as AgentConversation
 
     const ref = await publishDecisionToSlack({
       sessionId: 'sess-1',
@@ -524,6 +531,13 @@ describe('Slack decision card publishing, grant enforcement, and reconciliation'
 
   test('blocks publishing when cross-workspace channel grant is revoked, and allows active grant', async () => {
     activeThread = baseThread({ teamId: 'team-guest' })
+    freshConversation = {
+      sessionId: 'sess-1',
+      userId: 'owner-1',
+      teamId: 'team-guest',
+      inputRequests: [baseRequest()],
+      closedInputRequests: [],
+    } as unknown as AgentConversation
     activeBot = {
       botToken: 'xoxb-host',
       botUserId: 'UBOT',
@@ -602,11 +616,18 @@ describe('Slack decision card publishing, grant enforcement, and reconciliation'
       sessionId: 'sess-1',
       userId: 'owner-1',
       teamId: 'team-guest',
-      inputRequests: [],
-      closedInputRequests: [{ id: 'req-1', question: 'Deploy target?', outcome: 'answered' }],
+      inputRequests: [baseRequest()],
+      closedInputRequests: [],
     } as unknown as AgentConversation
     onPostMessage = () => {
       activeChannelGrant = null
+      freshConversation = {
+        sessionId: 'sess-1',
+        userId: 'owner-1',
+        teamId: 'team-guest',
+        inputRequests: [],
+        closedInputRequests: [{ id: 'req-1', question: 'Deploy target?', outcome: 'answered' }],
+      } as unknown as AgentConversation
     }
 
     expect(
@@ -628,16 +649,25 @@ describe('Slack decision card publishing, grant enforcement, and reconciliation'
       sessionId: 'sess-1',
       userId: 'owner-1',
       teamId: 'team-1',
-      inputRequests: [],
-      closedInputRequests: [
-        {
-          id: 'req-1',
-          question: 'Deploy target?',
-          outcome: 'answered',
-          resolution: { source: 'mexerica', kind: 'dismissed' },
-        },
-      ],
+      inputRequests: [baseRequest()],
+      closedInputRequests: [],
     } as unknown as AgentConversation
+    onPostMessage = () => {
+      freshConversation = {
+        sessionId: 'sess-1',
+        userId: 'owner-1',
+        teamId: 'team-1',
+        inputRequests: [],
+        closedInputRequests: [
+          {
+            id: 'req-1',
+            question: 'Deploy target?',
+            outcome: 'answered',
+            resolution: { source: 'mexerica', kind: 'dismissed' },
+          },
+        ],
+      } as unknown as AgentConversation
+    }
 
     const ref = await publishDecisionToSlack({
       sessionId: 'sess-1',

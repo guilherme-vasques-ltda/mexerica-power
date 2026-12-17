@@ -11,7 +11,11 @@ import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 
 import { buildDecisionCardBlocks, buildDecisionFallbackText } from './slack-decision-blocks'
 import { reconcileOrphanedPost, refreshSingleSlackDecisionCard } from './slack-decision-refresh'
-import { hasActiveSlackTeamAccess, slackCardKey } from './slack-decision-sync'
+import {
+  hasActiveSlackTeamAccess,
+  runSerializedForSession,
+  slackCardKey,
+} from './slack-decision-sync'
 
 import type { DecisionCardRequest } from './slack-decision-blocks'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
@@ -122,6 +126,19 @@ async function resolveAuthorizedPublishTarget(args: {
   return markedOpen ? { thread, botToken: bot.botToken } : null
 }
 
+async function isLiveOpenPublishRequest(
+  sessionId: string,
+  ownerUserId: string,
+  requestId: string,
+): Promise<boolean> {
+  const live = await getConversationBySessionId(sessionId)
+
+  if (!live || live.archivedAt || live.userId !== ownerUserId) return false
+  if (live.closedInputRequests?.some((entry) => entry.id === requestId)) return false
+
+  return Boolean(live.inputRequests?.some((entry) => entry.id === requestId))
+}
+
 export async function publishDecisionToSlack(args: {
   sessionId: string
   ownerUserId: string
@@ -129,74 +146,81 @@ export async function publishDecisionToSlack(args: {
   request: DecisionCardRequest
 }): Promise<SlackDecisionMessageRef | null> {
   try {
-    const target = await resolveAuthorizedPublishTarget({
-      sessionId: args.sessionId,
-      ownerUserId: args.ownerUserId,
-      teamId: args.teamId,
-      requestId: args.request.id,
-    })
-
-    if (!target) return null
-    const { thread, botToken } = target
-    const posted = await postSlackMessage({
-      token: botToken,
-      channel: thread.slackChannelId,
-      threadTs: thread.slackThreadTs,
-      text: buildDecisionFallbackText(args.request),
-      blocks: buildDecisionCardBlocks({
-        sessionId: args.sessionId,
-        teamId: thread.teamId || args.teamId,
-        request: args.request,
-      }),
-    })
-
-    if (!posted.ts) return null
-    const ref: SlackDecisionMessageRef = {
-      workspaceId: thread.slackWorkspaceId,
-      channel: thread.slackChannelId,
-      ts: posted.ts,
-      threadTs: thread.slackThreadTs,
-      teamId: thread.teamId,
-    }
-    const recorded = await recordInputRequestSlackMessage(
-      args.sessionId,
-      args.ownerUserId,
-      args.request.id,
-      ref,
-      args.request.revision ?? 0,
-    ).catch((error: unknown) => {
-      logError('slack.decision.record_ref_error', error, {
-        session_id: args.sessionId,
-        request_id: args.request.id,
-      })
-
-      return false
-    })
-
-    if (!recorded) {
-      return await reconcileOrphanedPost({
+    return await runSerializedForSession(args.sessionId, async (sessionLease) => {
+      const target = await resolveAuthorizedPublishTarget({
         sessionId: args.sessionId,
         ownerUserId: args.ownerUserId,
-        teamId: thread.teamId,
-        request: args.request,
-        ref,
-        allowRefreshOpen: true,
+        teamId: args.teamId,
+        requestId: args.request.id,
       })
-    }
-    const verify = await getConversationBySessionId(args.sessionId).catch(() => null)
 
-    if (verify && !verify.inputRequests?.some((entry) => entry.id === args.request.id)) {
-      await reconcileOrphanedPost({
-        sessionId: args.sessionId,
-        ownerUserId: args.ownerUserId,
-        teamId: thread.teamId,
-        request: args.request,
-        ref,
-        allowRefreshOpen: false,
+      if (!target) return null
+      if (!(await isLiveOpenPublishRequest(args.sessionId, args.ownerUserId, args.request.id))) {
+        return null
+      }
+      if (!(await sessionLease.verifyLease()) || sessionLease.isLost()) return null
+      const { thread, botToken } = target
+      const posted = await postSlackMessage({
+        token: botToken,
+        channel: thread.slackChannelId,
+        threadTs: thread.slackThreadTs,
+        text: buildDecisionFallbackText(args.request),
+        blocks: buildDecisionCardBlocks({
+          sessionId: args.sessionId,
+          teamId: thread.teamId || args.teamId,
+          request: args.request,
+        }),
+        signal: sessionLease.signal,
       })
-    }
 
-    return ref
+      if (!posted.ts) return null
+      const ref: SlackDecisionMessageRef = {
+        workspaceId: thread.slackWorkspaceId,
+        channel: thread.slackChannelId,
+        ts: posted.ts,
+        threadTs: thread.slackThreadTs,
+        teamId: thread.teamId,
+      }
+      const recorded = await recordInputRequestSlackMessage(
+        args.sessionId,
+        args.ownerUserId,
+        args.request.id,
+        ref,
+        args.request.revision ?? 0,
+      ).catch((error: unknown) => {
+        logError('slack.decision.record_ref_error', error, {
+          session_id: args.sessionId,
+          request_id: args.request.id,
+        })
+
+        return false
+      })
+
+      if (!recorded) {
+        return await reconcileOrphanedPost({
+          sessionId: args.sessionId,
+          ownerUserId: args.ownerUserId,
+          teamId: thread.teamId,
+          request: args.request,
+          ref,
+          allowRefreshOpen: true,
+        })
+      }
+      const verify = await getConversationBySessionId(args.sessionId).catch(() => null)
+
+      if (verify && !verify.inputRequests?.some((entry) => entry.id === args.request.id)) {
+        await reconcileOrphanedPost({
+          sessionId: args.sessionId,
+          ownerUserId: args.ownerUserId,
+          teamId: thread.teamId,
+          request: args.request,
+          ref,
+          allowRefreshOpen: false,
+        })
+      }
+
+      return ref
+    })
   } catch (error) {
     logError('slack.decision.publish_failed', error, {
       session_id: args.sessionId,

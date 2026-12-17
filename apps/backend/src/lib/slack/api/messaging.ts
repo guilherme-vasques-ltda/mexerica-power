@@ -92,16 +92,22 @@ export async function postSlackMessage(args: {
   blocks?: unknown[]
   /** The name it shows instead of the app's; needs the chat:write.customize scope. */
   username?: string
+  signal?: AbortSignal
 }): Promise<SlackApiResponse> {
-  return await slackApi(args.token, 'chat.postMessage', {
-    channel: args.channel,
-    ...(args.threadTs ? { thread_ts: args.threadTs } : {}),
-    ...(args.username ? { username: args.username } : {}),
-    text: args.text,
-    ...(args.blocks ? { blocks: args.blocks } : {}),
-    unfurl_links: false,
-    unfurl_media: false,
-  })
+  return await slackApi(
+    args.token,
+    'chat.postMessage',
+    {
+      channel: args.channel,
+      ...(args.threadTs ? { thread_ts: args.threadTs } : {}),
+      ...(args.username ? { username: args.username } : {}),
+      text: args.text,
+      ...(args.blocks ? { blocks: args.blocks } : {}),
+      unfurl_links: false,
+      unfurl_media: false,
+    },
+    args.signal ? { signal: args.signal } : undefined,
+  )
 }
 
 export async function updateSlackMessage(args: {

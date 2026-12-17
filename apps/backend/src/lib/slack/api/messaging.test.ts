@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, spyOn, test } from 'bun:test'
 
-import { fetchSlackChannelHistory, updateSlackMessage } from './messaging'
+import { fetchSlackChannelHistory, postSlackMessage, updateSlackMessage } from './messaging'
 
 test('channel history forwards bounds and cursor and retains Slack pagination', async () => {
   const requests: URL[] = []
@@ -86,6 +86,20 @@ test('updateSlackMessage forwards AbortSignal into fetch and aborts when caller 
     controller.abort()
     expect(receivedSignal?.aborted).toBe(true)
     await expect(pending).rejects.toThrow('Slack chat.update request failed')
+
+    const postController = new AbortController()
+    const pendingPost = postSlackMessage({
+      token: 'test-token',
+      channel: 'C1',
+      text: 'Posted',
+      signal: postController.signal,
+    })
+
+    expect(receivedSignal).toBeInstanceOf(AbortSignal)
+    expect(receivedSignal?.aborted).toBe(false)
+    postController.abort()
+    expect(receivedSignal?.aborted).toBe(true)
+    await expect(pendingPost).rejects.toThrow('Slack chat.postMessage request failed')
   } finally {
     fetch.mockRestore()
   }
