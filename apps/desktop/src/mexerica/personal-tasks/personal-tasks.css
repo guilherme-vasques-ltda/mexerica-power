@@ -395,6 +395,36 @@ html.light :is(.personal-tasks, .personal-task-dialog, .personal-tasks-placehold
 .personal-task-sidebar > button.personal-task-new-list {
   color: var(--pt-muted);
 }
+.personal-task-dialog .personal-task-field {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--pt-muted);
+  font-size: 0.85rem;
+  min-inline-size: 0;
+}
+.personal-task-row-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+.personal-task-progress progress {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--pt-line);
+}
+.personal-task-progress progress::-webkit-progress-bar {
+  background: var(--pt-line);
+}
+.personal-task-progress progress::-webkit-progress-value {
+  background: var(--pt-action);
+  border-radius: 999px;
+}
+.personal-task-progress progress::-moz-progress-bar {
+  background: var(--pt-action);
+}
 .personal-task-row[aria-current='true'] {
   background: var(--pt-tint);
   border-radius: 0.6rem;

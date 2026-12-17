@@ -57,7 +57,7 @@ export function TaskRow({
         aria-label={t('Edit {title}', { title: item.title })}
       >
         <span className={item.completedAt ? 'personal-task-done' : undefined}>{item.title}</span>
-        <small>
+        <small className="personal-task-row-tags">
           {item.type === 'appointment' && (
             <>
               <CalendarClock size={13} aria-hidden /> {t('Appointment')} ·{' '}

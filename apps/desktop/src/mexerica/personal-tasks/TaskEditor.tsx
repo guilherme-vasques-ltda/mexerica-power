@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
 import { INBOX } from './contract'
@@ -20,7 +21,7 @@ import type {
 } from './contract'
 import type { ReactNode } from 'react'
 
-type Every = RepeatInput['every'] | ''
+type Every = RepeatInput['every'] | 'none'
 
 export function TaskEditor({
   item,
@@ -57,7 +58,9 @@ export function TaskEditor({
   const [time, setTime] = useState(fixed?.time ?? '')
   const [offset, setOffset] = useState(fixed?.offset ?? '')
   const [chooseOffset, setChooseOffset] = useState(true)
-  const [every, setEvery] = useState<Every>(item?.repeat?.every ?? '')
+  const [every, setEvery] = useState<Every>(item?.repeat?.every ?? 'none')
+  const [priority, setPriority] = useState<Priority>(item?.priority ?? 'none')
+  const [listId, setListId] = useState(item?.listId ?? initialList)
   const [dirty, setDirty] = useState(false)
   const [discarding, setDiscarding] = useState(false)
   const timeZone = fixed?.zone ?? zone
@@ -95,8 +98,8 @@ export function TaskEditor({
         const fields: Fields = {
           title: fieldText(data, 'title'),
           notes: fieldText(data, 'notes'),
-          listId: fieldText(data, 'list') || INBOX,
-          priority: data.get('priority') as Priority,
+          listId: listId || INBOX,
+          priority,
           due: deadline,
         }
 
@@ -108,9 +111,9 @@ export function TaskEditor({
           const until = fieldText(data, 'until')
 
           fields.repeat =
-            every && date ? { every, interval: 1, ...(until ? { until } : {}) } : null
+            every !== 'none' && date ? { every, interval: 1, ...(until ? { until } : {}) } : null
         }
-        if (!fields.title) return
+        if (!fields.title || (choices.length > 0 && !offset)) return
         setChooseOffset(true)
         setDirty(false)
         submit(
@@ -147,7 +150,7 @@ export function TaskEditor({
               disabled={blocked || dirty}
               onClick={() => toggle(item.completedAt ? 'item.reopen' : 'item.complete')}
             >
-              {item.completedAt ? t('Reopen') : t('Complete')}
+              {item.completedAt ? t('Reopen') : t('Mark as done')}
             </button>
           )}
           <button className="personal-task-primary" disabled={blocked} type="submit">
@@ -209,7 +212,7 @@ export function TaskEditor({
                 setChooseOffset(false)
                 if (!event.target.value) {
                   setTime('')
-                  setEvery('')
+                  setEvery('none')
                 }
               }}
             />
@@ -230,68 +233,80 @@ export function TaskEditor({
         </div>
         {time && <small>{t('Time zone: {zone}', { zone: timeZone })}</small>}
         {choices.length > 0 && (
-          <label>
-            {t('Choose the UTC offset')}
-            <select value={offset} required onChange={(event) => setOffset(event.target.value)}>
-              <option value="">{t('Choose an option')}</option>
-              {choices.map((value) => (
-                <option key={value} value={value}>
-                  UTC{value}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="personal-task-field">
+            <span>{t('Choose the UTC offset')}</span>
+            <AppSelect
+              ariaLabel={t('Choose the UTC offset')}
+              value={offset}
+              placeholder={t('Choose an option')}
+              options={choices.map((value) => ({ value, label: `UTC${value}` }))}
+              onValueChange={(value) => {
+                setOffset(value)
+                setDirty(true)
+              }}
+            />
+          </div>
         )}
         {repeats && (
           <div className="personal-task-fields">
-            <label>
-              {t('Repeat')}
-              <select
+            <div className="personal-task-field">
+              <span>{t('Repeat')}</span>
+              <AppSelect
+                ariaLabel={t('Repeat')}
                 value={every}
                 disabled={!date}
-                onChange={(event) => setEvery(event.target.value as Every)}
-              >
-                {(['', 'day', 'week', 'month'] as const).map((value) => (
-                  <option key={value} value={value}>
-                    {repeatName(value)}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={(['none', 'day', 'week', 'month'] as const).map((value) => ({
+                  value,
+                  label: repeatName(value === 'none' ? '' : value),
+                }))}
+                onValueChange={(value) => {
+                  setEvery(value as Every)
+                  setDirty(true)
+                }}
+              />
+            </div>
             <label>
               {t('Ends on (optional)')}
               <input
                 type="date"
                 name="until"
                 min={date || undefined}
-                disabled={!every || !date}
+                disabled={every === 'none' || !date}
                 defaultValue={item?.repeat?.until}
               />
             </label>
           </div>
         )}
         <div className="personal-task-fields">
-          <label>
-            {t('Priority')}
-            <select name="priority" defaultValue={item?.priority ?? 'none'}>
-              {priorities.map((value) => (
-                <option key={value} value={value}>
-                  {priorityName(value)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('List')}
-            <select name="list" defaultValue={item?.listId ?? initialList}>
-              <option value={INBOX}>{t('Inbox|personalTasks')}</option>
-              {lists.map((list) => (
-                <option key={list.id} value={list.id}>
-                  {list.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="personal-task-field">
+            <span>{t('Priority')}</span>
+            <AppSelect
+              ariaLabel={t('Priority')}
+              value={priority}
+              disabled={blocked}
+              options={priorities.map((value) => ({ value, label: priorityName(value) }))}
+              onValueChange={(value) => {
+                setPriority(value as Priority)
+                setDirty(true)
+              }}
+            />
+          </div>
+          <div className="personal-task-field">
+            <span>{t('List')}</span>
+            <AppSelect
+              ariaLabel={t('List')}
+              value={listId}
+              disabled={blocked}
+              options={[
+                { value: INBOX, label: t('Inbox|personalTasks') },
+                ...lists.map((list) => ({ value: list.id, label: list.name })),
+              ]}
+              onValueChange={(value) => {
+                setListId(value)
+                setDirty(true)
+              }}
+            />
+          </div>
         </div>
         {details && (
           <div className="personal-task-choice" role="radiogroup" aria-label={t('Personal or work')}>

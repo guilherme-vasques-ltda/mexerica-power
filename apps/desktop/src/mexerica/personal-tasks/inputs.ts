@@ -8,11 +8,11 @@ export function priorityName(priority: Priority) {
     case 'none':
       return t('No priority')
     case 'low':
-      return t('Low')
+      return t('Low|taskPriority')
     case 'normal':
-      return t('Normal')
+      return t('Normal|taskPriority')
     case 'high':
-      return t('High')
+      return t('High|taskPriority')
   }
 }
 
