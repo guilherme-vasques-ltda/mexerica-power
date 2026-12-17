@@ -114,7 +114,7 @@ export async function bergaBrief(
 
   await setupBriefIndexes()
   const { doc, preferences, saved, revisions } = await readPreferences(cleanScope)
-  const [signals, sources, decisions, tasks] = await Promise.all([
+  const [signals, sources, decisions, tasks, director] = await Promise.all([
     // Past cards are filtered here: the TTL monitor removes them only up to a minute later.
     briefSignals()
       .find({ ...cleanScope, expiresAt: { $gt: now } })
@@ -124,6 +124,7 @@ export async function bergaBrief(
     deps.sources(cleanScope, preferences),
     deps.decisions(cleanScope, now),
     preferences.digest ? deps.tasks(cleanScope, now) : Promise.resolve(null),
+    deps.director(cleanScope, now),
   ])
   const summary = (day: string) => (tasks ? digestDraft(day, tasks, now) : null)
   const digest = await digestDay(cleanScope, doc, preferences, Boolean(summary('today')), now)
@@ -142,6 +143,7 @@ export async function bergaBrief(
       sourceDraft(source, sources[source], now),
     ),
     digest.day ? summary(digest.day) : null,
+    director,
   ]
 
   for (const draft of extra)
@@ -214,7 +216,7 @@ export async function updateBergaBrief(
       if (!result.matchedCount) throw notFound()
     } else if (id.startsWith('digest.')) {
       await markDigest(cleanScope, id, false, now)
-    } else if (id.startsWith('decisions.') || id.startsWith('source.')) {
+    } else if (['decisions.', 'source.', 'director.'].some((prefix) => id.startsWith(prefix))) {
       await briefPreferences().updateOne(
         cleanScope,
         {

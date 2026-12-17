@@ -23,6 +23,7 @@ import {
   updateAutopilotSettings,
 } from './autopilot-settings'
 import { bergaBrief, updateBergaBrief } from './brief'
+import { directorCapabilities, registerDirectorRoutes } from './director-routes'
 import {
   deliverBergaReport,
   dispatchBerga,
@@ -142,8 +143,10 @@ export function createBergaRoutes(options?: {
       autopilotSchedule: 1,
       ...(config.mexericaBergaAutopilot.autonomousEnabled ? { autopilotAuto: 1 } : {}),
       autopilotRules: 1,
+      ...directorCapabilities(),
     }),
   )
+  registerDirectorRoutes(app, scope)
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),
   )

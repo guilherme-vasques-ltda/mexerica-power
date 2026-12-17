@@ -23,9 +23,11 @@ export type GatewayClassifyDeps = {
   plan: (teamId: string) => Promise<string>
   fetch?: typeof fetch
   meter?: typeof meterAiUsage
+  /** A specific IA do Mexerica route; the first one when absent. */
+  routeId?: string
 }
 
-async function readTeamPlan(teamId: string): Promise<string> {
+export async function readTeamPlan(teamId: string): Promise<string> {
   if (!ObjectId.isValid(teamId)) return 'free'
   const team = (await teams().findOne(
     { _id: new ObjectId(teamId) },
@@ -62,7 +64,9 @@ export async function completeViaMexericaAi(
   overrides: Partial<GatewayClassifyDeps> = {},
 ): Promise<string | null> {
   const settings = overrides.settings ?? config.mexericaAiGateway
-  const route = settings.routes[0]
+  const route = overrides.routeId
+    ? settings.routes.find((entry) => entry.id === overrides.routeId)
+    : settings.routes[0]
 
   if (!settings.enabled || !route) return null
   const isAllowed = overrides.allowed ?? mexericaAiAllowed(settings.allowedUsers)
