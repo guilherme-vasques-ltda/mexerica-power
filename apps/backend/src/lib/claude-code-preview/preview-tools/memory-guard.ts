@@ -59,7 +59,7 @@ export function guardedMemoryTools(
   flush: () => Promise<void>,
   turnKey?: string,
   /** Who started this turn; anything but a person's own turn may not write memory (MEP-716). */
-  turn: { origin?: string; human?: boolean } = {},
+  turn: { origin?: string; human?: boolean; ownerPost?: () => Promise<boolean> } = {},
 ): Record<string, MemoryTool> {
   const audience = async () => {
     if (!ctx.teamId || !(await memoryAllowed(ctx.userId, ctx.teamId, ctx.conversationId)))
@@ -77,7 +77,12 @@ export function guardedMemoryTools(
         ...tool,
         execute: async (input, options) => {
           if (name === 'save_memory') {
-            const verdict = guardMemoryChange({ turn: memoryTurnOf(turn), action: 'write' })
+            const attended =
+              memoryTurnOf(turn) === 'attended' || (await turn.ownerPost?.().catch(() => false))
+            const verdict = guardMemoryChange({
+              turn: attended ? 'attended' : 'unattended',
+              action: 'write',
+            })
 
             if (!verdict.allow) return { ok: false, error: verdict.reason }
           }
