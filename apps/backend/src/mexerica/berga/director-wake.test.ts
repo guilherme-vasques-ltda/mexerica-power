@@ -4,7 +4,8 @@ import { AppError } from '@/lib/errors'
 
 import { DEFAULT_PREFERENCES } from './brief-policy'
 import { classifyCandidate } from './autopilot-classifier'
-import { classifyWithChain, modelDeps } from './director-model'
+import { GatewayUnusableError } from './autopilot-gateway'
+import { classifyWithChain, fallsThrough, modelDeps } from './director-model'
 import { DEFAULT_DIRECTOR_SETTINGS } from './director-policy'
 import { runDirectorWake } from './director-wake'
 
@@ -209,6 +210,32 @@ describe('Director model chain', () => {
     expect(result.confidence).toBe('medium')
   })
 
+  test('a paid but unusable gateway answer never opens a runtime or a reserve', async () => {
+    let runtime = 0
+    const candidate = {
+      sessionId: 'a',
+      taskTitle: 'a',
+      lastHumanMessageId: 'm',
+      idleMinutes: 5,
+      interrupted: false,
+      excerpt: [],
+    }
+
+    await expect(
+      classifyCandidate(scope, candidate, 'pt-BR', {
+        singlePass: true,
+        completeViaGateway: () => Promise.reject(new GatewayUnusableError()),
+        resolveRuntime: () => {
+          runtime += 1
+
+          return Promise.reject(new Error('unexpected'))
+        },
+      }),
+    ).rejects.toThrow('unusable')
+    expect(runtime).toBe(0)
+    expect(fallsThrough(new GatewayUnusableError())).toBe(false)
+  })
+
   test('falls to the next model only on an engine or quota failure', async () => {
     const tried: string[] = []
     const chain = classifyWithChain(
@@ -254,6 +281,8 @@ describe('Director model chain', () => {
       effort: 'high',
     })
     expect(modelDeps({ engine: 'codex' })).toBeNull()
-    expect(modelDeps({ engine: 'berga' })).toEqual({})
+    const berga = modelDeps({ engine: 'berga' })
+
+    expect(Object.keys(berga ?? {})).toEqual(['completeViaGateway'])
   })
 })

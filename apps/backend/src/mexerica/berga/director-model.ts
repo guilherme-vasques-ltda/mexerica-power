@@ -35,17 +35,20 @@ const unsupported = () =>
 
 /** How one entry of the chain runs: its gateway route, its runtime defaults, or neither. */
 export function modelDeps(model: DirectorModel): Partial<ClassifierDeps> | null {
-  if (model.engine === 'berga') return {}
+  // A gateway answer that arrived but cannot be used fails the wake: it is never paid twice.
+  if (model.engine === 'berga') {
+    return {
+      completeViaGateway: (scope, system, user, signal) =>
+        completeViaMexericaAi(scope, system, user, signal, { strict: true }),
+    }
+  }
   if (model.engine === 'mexerica-ai') {
     return {
       completeViaGateway: (scope, system, user, signal) =>
-        completeViaMexericaAi(
-          scope,
-          system,
-          user,
-          signal,
-          model.model ? { routeId: model.model } : {},
-        ),
+        completeViaMexericaAi(scope, system, user, signal, {
+          strict: true,
+          ...(model.model ? { routeId: model.model } : {}),
+        }),
       resolveRuntime: () => Promise.reject(unsupported()),
     }
   }

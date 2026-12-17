@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import {
   autopilotTimeoutError,
   completeViaMexericaAi,
+  gatewayOrNull,
   normalizeRuntimeError,
   raceDeadline,
   runBestEffort,
@@ -196,7 +197,7 @@ async function tryGateway(
     () =>
       deps
         .completeViaGateway(scope, CLASSIFIER_SYSTEM_PROMPT, prompt, controller.signal)
-        .catch(() => null),
+        .catch(gatewayOrNull),
     remainingMs,
     {
       onTimeout: () => {
