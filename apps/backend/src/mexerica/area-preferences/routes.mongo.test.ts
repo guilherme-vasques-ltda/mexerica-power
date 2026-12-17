@@ -9,7 +9,7 @@ import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { users } from '@/lib/identity/shared'
 import { createAreaPreferenceRoutes } from '@/routes/mexerica-areas'
 
-import { eraseAccountAreaPreferences } from './store'
+import { eraseAccountAreaPreferences, personalAreaEnabled } from './store'
 
 const hasMongo = Boolean(
   process.env.TEST_MONGODB_URI && process.env.TEST_MONGODB_URI === config.mongoUri,
@@ -82,6 +82,9 @@ describe.skipIf(!hasMongo)('area switches with real sessions and MongoDB', () =>
       hidden: ['people', 'future-area'],
     })
     expect((await theirs()).json.hidden).toEqual([])
+    expect(await personalAreaEnabled({ userId: ana.toHexString() }, 'people')).toBe(false)
+    expect(await personalAreaEnabled({ userId: ana.toHexString() }, 'notes')).toBe(true)
+    expect(await personalAreaEnabled({ userId: bia.toHexString() }, 'people')).toBe(true)
     const again = await signIn(ana, server())
 
     expect((await again()).json.hidden).toEqual(['people', 'future-area'])

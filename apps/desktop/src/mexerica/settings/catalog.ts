@@ -1,12 +1,4 @@
-import {
-  Accessibility,
-  Bell,
-  Bot,
-  FolderOpen,
-  LifeBuoy,
-  Puzzle,
-  ShieldCheck,
-} from 'lucide-react'
+import { Accessibility, Bell, Bot, FolderOpen, LifeBuoy, Puzzle, ShieldCheck } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
 import { BERGA_NAME } from '../berga/name.ts'

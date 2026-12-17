@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { LocalRuntimeState } from '../api/device-types'
 import type { AdminOp } from './admin/contract'
-import type { PersonalAreasWindowApi } from './areas/window-api'
+import type { ComputerWaitWindowApi } from './computer-wait/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
@@ -10,9 +10,8 @@ import type {
   ChatSettingsDecision,
   SettingProposal,
 } from './chat-settings/contract'
-import type { ShareRequest, TeamConnection } from './composio/team-contract'
 import type { CatalogWindowApi } from './composio/window-bridge'
-import type { ComputerWaitWindowApi } from './computer-wait/window-api'
+import type { ShareRequest, TeamConnection } from './composio/team-contract'
 import type { ConnectionChecksApi } from './connect-ai/checks'
 import type { ConnectAiLink } from './connect-ai/links'
 import type {
@@ -32,14 +31,15 @@ import type {
   ThisMac,
 } from './device-apps/contract'
 import type { EngineApi } from './engine/contract'
-import type { DraftWindowApi } from './files/attachment-upload'
 import type { StorageWindowApi } from './files/window-api'
+import type { DraftWindowApi } from './files/attachment-upload'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
 import type { GmailReviewWindowApi } from './gmail-review/window-bridge'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
 import type { MethodCommand, MethodResult } from './methods/contract'
+import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { PluginOp, Snapshot } from './plugins/contract'
 import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
 import type { ProjectOperation, ProjectResponse } from './projects/contract'
@@ -47,7 +47,6 @@ import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { SealedWindowApi } from './sealed-window-api'
 import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
-import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
 import type {
   SkillPack,
   SkillPackPreview,
@@ -55,6 +54,7 @@ import type {
   SkillPackUpdate,
 } from './skill-packs/contract'
 import type { PlanRequest } from './task-plan/contract'
+import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'

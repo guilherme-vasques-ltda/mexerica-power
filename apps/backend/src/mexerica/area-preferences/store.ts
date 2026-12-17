@@ -26,6 +26,13 @@ export async function hiddenAreasOf(userId: string): Promise<string[]> {
   return row ? cleanAreas(row.hidden) : []
 }
 
+export type PersonalAreaKey = 'tasks' | 'people' | 'notes' | 'agenda'
+
+/** Whether a Bot may offer this person's area; every area is on until they turn it off. */
+export async function personalAreaEnabled(owner: { userId: string }, area: PersonalAreaKey) {
+  return !(await hiddenAreasOf(owner.userId)).includes(area)
+}
+
 /** Writes only while the account is active and not being erased. */
 export async function saveHiddenAreas(userId: string, hidden: readonly string[]) {
   const _id = new ObjectId(userId)
