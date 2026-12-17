@@ -53,10 +53,12 @@ sources:
     resource: repo://apps/desktop/local-runtime/skills-sync.mjs
   - id: openwiki-source-37e8e78ceda4765e41f343ab
     resource: repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx
+  - id: openwiki-source-e5d71bc94f9bd1b7e8522396
+    resource: repo://apps/desktop/src/mexerica/availability.ts
+  - id: openwiki-source-2418f8d01d4c52268aae2415
+    resource: repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx
   - id: openwiki-source-e80d3a0991ed10049e3fed6a
     resource: repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx
-  - id: openwiki-source-1c74c3784fe89e4ee779cbf1
-    resource: repo://apps/desktop/src/mexerica/connect-ai/managedReadiness.ts
   - id: openwiki-source-98c7bba24485f13345d6e20a
     resource: repo://apps/desktop/src/mexerica/device-apps/DestinationList.tsx
   - id: openwiki-source-4f346cbd743b8841c50465ef
@@ -65,6 +67,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/device-apps/destinations.test.ts
   - id: openwiki-source-903e885ebb11d31eed81f3a4
     resource: repo://apps/desktop/src/mexerica/device-apps/model.test.ts
+  - id: openwiki-source-beb1723deffc2757a4ba9b32
+    resource: repo://apps/desktop/src/mexerica/engine/newBot.test.ts
   - id: openwiki-source-ee42d71ec1a330b504844365
     resource: repo://apps/desktop/src/mexerica/skyberga/PointAndAskCard.test.tsx
   - id: openwiki-source-6eab5fa8d0b79a47916f1d07
@@ -116,32 +120,29 @@ files, `runtime-guard.sh` and the inlined session-home helpers when changing sha
 
 ## Embedded engine
 
-Mexerica Engine is an optional local profile, not an update to an installed
+Mexerica Engine is enabled by default in Desktop builds, not an update to an installed
 CLI. Desktop runs a verified JavaScript module with its bundled Electron.
 The module and notices have separate integrity checks. A missing or modified
 module makes the engine unavailable. External CLI updates, profiles and
 sign-out are independent. Do not put the embedded directory on `PATH`.
 
-Installation alone does not activate the feature. Both the Desktop build
-and the [backend](../operations/self-hosting-deployment.md#embedded-engine-availability)
-must support it. A compatible saved connection or managed selection can
-then be used for a [specific Bot](../backend/bots.md#choosing-an-engine).
-An older server or an unavailable offer leaves the normal connection flow
-in place. Existing Bots are not migrated automatically.
+Registration requires a signed-in session and a compatible
+[backend](../operations/self-hosting-deployment.md#embedded-engine-availability).
+A new local [Bot](../backend/bots.md#choosing-an-engine) prefers a ready
+embedded profile unless the user explicitly chose another runtime.
+Existing Bots are not migrated automatically.
 
 See the [packaging guide](../../docs/mexerica/engine-desktop.md) for macOS,
 Windows and Linux on x64 and ARM64. x64 requires AVX2; Linux requires
 glibc 2.36 or later, not musl. The private Linux host uses Node instead of
 Electron and has [separate requirements](../clients/cli.md#private-linux-engine-host).
 
-### Mexerica AI without the embedded engine
+### Connecting an AI
 
-When the engine is disabled, Mexerica AI uses the computer's OpenCode
-installation. **Connect your AI** waits for the local check. If OpenCode is
-missing, the card explains why it is not ready and offers to install the
-third-party `opencode-ai` package. Installation requires a click. A signed-out
-installation is not treated as missing. Returning without a usable connection
-shows an explanation instead of reopening setup automatically.
+**Connect your AI** creates embedded profiles only. If the server does
+not offer the engine, Desktop explains why the connection is unavailable.
+It does not install or start OpenCode as a fallback. Separately configured
+programs remain selectable.
 
 ## Running it
 

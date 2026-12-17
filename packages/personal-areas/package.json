@@ -1,0 +1,13 @@
+{
+  "name": "@mexerica/personal-areas",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Types shared by the Desktop window and its main process for My tasks, People and Notes.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    "./tasks": "./src/tasks.ts",
+    "./people": "./src/people.ts",
+    "./notes": "./src/notes.ts"
+  }
+}

@@ -42,7 +42,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:b441431dcd87a0322c5153a2c4be6806216d5c49ec690dcbc4b3f1eff2d0e21a"
+          "version": "repo-file-v1:sha256:bbe6e8aa250f4dd06c133d1c6923588df004531c49a6fd4ac41c9e96acb83309"
         },
         {
           "resource": "repo://apps/backend/src/config/env.ts",

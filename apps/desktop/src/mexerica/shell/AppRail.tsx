@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { CalendarDays, HardDrive, ListChecks, Plug, Puzzle } from 'lucide-react'
+import { CalendarDays, HardDrive, ListChecks, NotebookPen, Plug, Puzzle, Users } from 'lucide-react'
 
 import { SidebarUserEntry } from '../../components/sidebar/header'
 import { SidebarInvitations } from '../../components/sidebar/parts'
@@ -47,6 +47,9 @@ export type AppRailProps = SettingsMenuProps &
     drive?: { active: boolean; onOpen: () => void }
     calendar?: { active: boolean; onOpen: () => void }
     sharedTasks?: { active: boolean; onOpen: () => void }
+    personalTasks?: { active: boolean; onOpen: () => void }
+    people?: { active: boolean; onOpen: () => void }
+    notes?: { active: boolean; onOpen: () => void }
     plugins?: { active: boolean; onOpen: () => void }
     /** The Connectors dialog: whether it is open, and opening it. Left out with no team. */
     connectors?: { open: boolean; onOpen: () => void }
@@ -64,6 +67,9 @@ export function AppRail({
   stats,
   calendar,
   sharedTasks,
+  personalTasks,
+  people,
+  notes,
   drive,
   connectors,
   plugins,
@@ -75,12 +81,20 @@ export function AppRail({
   onRejectInvitation,
   ...settings
 }: AppRailProps) {
+  const tasksEntry =
+    personalTasks?.active || sharedTasks?.active
+      ? personalTasks?.active
+        ? personalTasks
+        : sharedTasks
+      : (personalTasks ?? sharedTasks)
+
   return (
     // `sidebar-surface` is surface.canvas (--color-appBg), like the desk beside
     // the list card, and in light mode just as translucent over the window's
     // vibrancy, so rail, desk and the gaps round the card read as one canvas.
     <div
       data-app-rail=""
+      data-personal-tasks-rail={personalTasks ? '' : undefined}
       style={{ width: RAIL_WIDTH }}
       className="sidebar-surface relative z-50 flex shrink-0 flex-col items-center gap-1 py-2"
     >
@@ -93,6 +107,9 @@ export function AppRail({
             stats?.active === 'team.home' ||
             calendar?.active ||
             sharedTasks?.active ||
+            personalTasks?.active ||
+            people?.active ||
+            notes?.active ||
             plugins?.active ||
             drive?.active ||
             stats?.active === BERGA_TOWER_PAGE
@@ -102,20 +119,37 @@ export function AppRail({
         />
       )}
       {stats && <SidebarStatsButton rail {...stats} />}
-      {sharedTasks && (
-        <RailButton
-          label={t('Shared tasks')}
-          icon={<ListChecks strokeWidth={1.8} aria-hidden />}
-          aria-pressed={sharedTasks.active}
-          onClick={sharedTasks.onOpen}
-        />
-      )}
       {calendar && (
         <RailButton
           label={t('Automation calendar')}
           icon={<CalendarDays strokeWidth={1.8} aria-hidden />}
           aria-pressed={calendar.active}
           onClick={calendar.onOpen}
+        />
+      )}
+      {tasksEntry && (
+        <RailButton
+          label={personalTasks ? t('My tasks') : t('Shared tasks')}
+          className="personal-tasks-rail-button"
+          icon={<ListChecks strokeWidth={1.8} aria-hidden />}
+          aria-pressed={Boolean(personalTasks?.active || sharedTasks?.active)}
+          onClick={tasksEntry.onOpen}
+        />
+      )}
+      {people && (
+        <RailButton
+          label={t('People')}
+          icon={<Users strokeWidth={1.8} aria-hidden />}
+          aria-pressed={people.active}
+          onClick={people.onOpen}
+        />
+      )}
+      {notes && (
+        <RailButton
+          label={t('Notes')}
+          icon={<NotebookPen strokeWidth={1.8} aria-hidden />}
+          aria-pressed={notes.active}
+          onClick={notes.onOpen}
         />
       )}
       {drive && (

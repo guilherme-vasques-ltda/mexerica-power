@@ -1,0 +1,651 @@
+import assert from 'node:assert/strict'
+
+import { test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+import type { TaskScope } from './contract'
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+Object.defineProperty(globalThis, 'FormData', {
+  configurable: true,
+  writable: true,
+  value: dom.FormData,
+})
+
+const { PersonalTasksPage } = await import('./PersonalTasksPage')
+const { createRoot } = await import('react-dom/client')
+
+const scope = { teamId: 'test-team', userId: 'test-user', server: 'test-server' }
+
+async function mount(api: (scope: unknown, op: { kind: string }) => Promise<unknown>) {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  Object.defineProperty(dom, 'api', { configurable: true, value: { mexericaPersonalTasks: api } })
+  const root = createRoot(container as unknown as HTMLElement)
+
+  const render = (next: TaskScope) =>
+    act(() =>
+      root.render(createElement(PersonalTasksPage, { scope: next, teamName: 'Sample team' })),
+    )
+
+  await render(scope)
+
+  return {
+    container,
+    render,
+    close: async () => {
+      await act(() => root.unmount())
+      container.remove()
+    },
+  }
+}
+
+test('a direct page never requests or displays content when capability is denied', async () => {
+  const calls: string[] = []
+  const view = await mount(async (_, op) => {
+    calls.push(op.kind)
+
+    return { ok: false, status: 404 }
+  })
+
+  try {
+    assert.deepEqual(calls, ['capability'])
+    assert.match(view.container.textContent, /not available/u)
+    assert.doesNotMatch(view.container.textContent, /New task/u)
+  } finally {
+    await view.close()
+  }
+})
+
+const ready = { ok: true, value: { personalTasks: true, version: 1 } }
+const empty = { ok: true, value: { lists: [], items: [], revision: 0 } }
+const saved = {
+  ok: true,
+  value: {
+    lists: [],
+    items: [
+      {
+        id: 'synthetic-id',
+        title: 'Saved private task',
+        listId: 'inbox',
+        priority: 'none',
+        due: null,
+      },
+    ],
+    revision: 1,
+  },
+}
+const draft = 'Unsaved private title'
+const button = (container: ReturnType<typeof dom.document.createElement>, label: string) => {
+  const match = [...container.querySelectorAll('button')].find(
+    (candidate) => candidate.textContent?.trim() === label,
+  )
+
+  assert.ok(match)
+
+  return match
+}
+const focus = () => act(() => void dom.dispatchEvent(new dom.Event('focus')))
+
+async function openEditor(container: ReturnType<typeof dom.document.createElement>) {
+  await act(() => button(container, 'New task').click())
+  const title = container.querySelector<HTMLInputElement>('dialog[open] input[name="title"]')
+
+  assert.ok(title)
+
+  return title
+}
+
+async function openDraft(container: ReturnType<typeof dom.document.createElement>) {
+  const title = await openEditor(container)
+
+  title.value = draft
+
+  return title
+}
+
+test.each([
+  ['capability', 503],
+  ['snapshot', 408],
+  ['snapshot', 429],
+] as const)(
+  'a transient focus refresh failure on %s (%i) retains the same draft but blocks writes until recovery',
+  async (failure, status) => {
+    let failed = false
+    const calls: string[] = []
+    const view = await mount(async (_, op) => {
+      calls.push(op.kind)
+      if (failed && op.kind === failure) return { ok: false, status }
+
+      return op.kind === 'capability' ? ready : saved
+    })
+
+    try {
+      await act(() => button(view.container, 'No date').click())
+      const title = await openDraft(view.container)
+
+      failed = true
+      await focus()
+      assert.match(view.container.textContent, /Saved private task/u)
+      assert.match(view.container.textContent, /out of date/u)
+      assert.equal(view.container.querySelector('dialog[open] input[name="title"]'), title)
+      assert.equal(title.value, draft)
+      assert.equal(button(view.container, 'Save').disabled, true)
+      assert.ok(!calls.includes('apply'))
+
+      failed = false
+      await focus()
+      assert.equal(title.value, draft)
+      assert.equal(button(view.container, 'Save').disabled, false)
+      assert.doesNotMatch(view.container.textContent, /out of date/u)
+      assert.ok(!calls.includes('apply'))
+    } finally {
+      await view.close()
+    }
+  },
+)
+
+test.each([401, 403])('a known denial (%s) wipes the visible list and draft', async (status) => {
+  let denied = false
+  const view = await mount(async (_, op) => {
+    if (op.kind === 'capability') return ready
+
+    return denied ? { ok: false, status } : saved
+  })
+
+  try {
+    await act(() => button(view.container, 'No date').click())
+    await openDraft(view.container)
+    denied = true
+    await focus()
+    assert.match(view.container.textContent, /not available/u)
+    assert.doesNotMatch(view.container.textContent, /Saved private task/u)
+    assert.equal(view.container.querySelector('dialog'), null)
+    denied = false
+    await focus()
+    assert.equal(view.container.querySelector('dialog'), null)
+  } finally {
+    await view.close()
+  }
+})
+
+test.each(['server', 'userId', 'teamId'] as const)(
+  'switching %s clears the view immediately and ignores the old scope response',
+  async (change) => {
+    const next = { ...scope, [change]: 'other-scope' }
+    const past = Promise.withResolvers<unknown>()
+    const incoming = Promise.withResolvers<unknown>()
+    let delayed = false
+    const view = await mount(async (owner, op) => {
+      if (op.kind === 'capability') return ready
+      if ((owner as TaskScope)[change] === next[change]) return incoming.promise
+
+      return delayed ? past.promise : saved
+    })
+
+    try {
+      await act(() => button(view.container, 'No date').click())
+      await openDraft(view.container)
+      delayed = true
+      await focus()
+      await view.render(next)
+      assert.doesNotMatch(view.container.textContent, /Saved private task/u)
+      assert.equal(view.container.querySelector('dialog'), null)
+      await act(() => past.resolve(saved))
+      assert.doesNotMatch(view.container.textContent, /Saved private task/u)
+      await act(() => incoming.resolve(empty))
+      const newTitle = await openEditor(view.container)
+
+      assert.equal(newTitle.value, '')
+    } finally {
+      await view.close()
+    }
+  },
+)
+
+test('after capability succeeds, the private page loads and presents its context', async () => {
+  const calls: string[] = []
+  const view = await mount(async (_, op) => {
+    calls.push(op.kind)
+
+    return op.kind === 'capability'
+      ? { ok: true, value: { personalTasks: true, version: 1 } }
+      : { ok: true, value: { lists: [], items: [], revision: 0 } }
+  })
+
+  try {
+    assert.deepEqual(calls, ['capability', 'snapshot'])
+    assert.match(view.container.textContent, /Sample team/u)
+    assert.match(view.container.textContent, /New task/u)
+    assert.match(view.container.textContent, /Inbox/u)
+  } finally {
+    await view.close()
+  }
+})
+
+test('an editor already open when the connection drops explains why saving is disabled', async () => {
+  const reconnect = Promise.withResolvers<typeof empty>()
+  let offline = false
+  const view = await mount(async (_, op) => {
+    if (op.kind === 'capability') return ready
+
+    return offline ? reconnect.promise : empty
+  })
+
+  try {
+    await openDraft(view.container)
+    assert.ok(view.container.querySelector('dialog[open]'))
+    offline = true
+    Object.defineProperty(dom.navigator, 'onLine', { configurable: true, value: false })
+    await act(() => {
+      dom.dispatchEvent(new dom.Event('offline'))
+    })
+    const dialog = view.container.querySelector('dialog[open]')
+
+    assert.match(dialog?.textContent ?? '', /Changes are not saved or queued/u)
+    assert.equal(dialog?.querySelector('button[type="submit"]')?.getAttribute('disabled'), '')
+    Reflect.deleteProperty(dom.navigator, 'onLine')
+    await act(() => {
+      dom.dispatchEvent(new dom.Event('online'))
+    })
+    assert.equal(button(view.container, 'Save').disabled, true)
+    assert.equal(
+      view.container.querySelector<HTMLInputElement>('dialog[open] input[name="title"]')?.value,
+      draft,
+    )
+    await act(() => reconnect.resolve(empty))
+    assert.equal(button(view.container, 'Save').disabled, false)
+  } finally {
+    Reflect.deleteProperty(dom.navigator, 'onLine')
+    await view.close()
+  }
+})
+
+type Applied = { kind: string; fields?: Record<string, unknown>; [key: string]: unknown }
+
+async function mountWith(capability: object, items: object[] = []) {
+  const applied: Applied[] = []
+  let revision = 0
+  const state = { lists: [] as object[], items: [...items] }
+  const view = await mount(async (_, op) => {
+    if (op.kind === 'capability') return { ok: true, value: capability }
+    if (op.kind === 'apply') {
+      const operation = (op as unknown as { operation: Applied }).operation
+
+      applied.push(operation)
+      revision += 1
+      if (operation.kind === 'item.create')
+        state.items.push({
+          ...operation.fields,
+          id: operation.id,
+          rev: revision,
+          completedAt: null,
+        })
+
+      return { ok: true, value: { revision } }
+    }
+
+    return { ok: true, value: { ...state, revision } }
+  })
+
+  return { view, applied }
+}
+
+const v2 = { personalTasks: true, version: 1, features: ['details', 'repeat', 'archive'] }
+const today = () =>
+  new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+
+async function typeInto(input: HTMLInputElement, value: string) {
+  await act(() => {
+    const setter = Object.getOwnPropertyDescriptor(
+      Object.getPrototypeOf(input) as object,
+      'value',
+    )?.set
+
+    setter?.call(input, value)
+    input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+  })
+}
+
+test('quick add on Today saves with today’s date and says where it went', async () => {
+  const { view, applied } = await mountWith(v2)
+
+  try {
+    const input = view.container.querySelector<HTMLInputElement>('input[aria-label="Add a task"]')
+
+    assert.ok(input)
+    await typeInto(input, 'Comprar pão fictício')
+    await act(() => {
+      input.form?.dispatchEvent(
+        new dom.Event('submit', { bubbles: true, cancelable: true }) as never,
+      )
+    })
+    assert.equal(applied.length, 1)
+    assert.equal(applied[0]?.kind, 'item.create')
+    assert.deepEqual(applied[0]?.fields, {
+      title: 'Comprar pão fictício',
+      listId: 'inbox',
+      priority: 'none',
+      due: { date: today() },
+    })
+    assert.match(view.container.textContent, /Saved in Inbox/u)
+    assert.match(view.container.textContent, /Comprar pão fictício/u)
+  } finally {
+    await view.close()
+  }
+})
+
+test('the side detail sends type, area and repeat only to a server that offers them', async () => {
+  for (const [capability, expectDetails] of [
+    [v2, true],
+    [ready.value, false],
+  ] as const) {
+    const { view, applied } = await mountWith(capability)
+
+    try {
+      const title = await openEditor(view.container)
+      const detail = view.container.querySelector('dialog[open]')
+
+      assert.ok(detail?.classList.contains('personal-task-detail'))
+      assert.equal(Boolean(detail?.querySelector('input[name="type"]')), expectDetails)
+      await typeInto(title, 'Consulta fictícia')
+      if (expectDetails) {
+        detail?.querySelector<HTMLInputElement>('input[name="type"][value="appointment"]')?.click()
+        detail?.querySelector<HTMLInputElement>('input[name="area"][value="work"]')?.click()
+      }
+      await act(() => {
+        detail
+          ?.querySelector('form')
+          ?.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }) as never)
+      })
+      const fields = applied[0]?.fields ?? {}
+
+      assert.equal(fields.title, 'Consulta fictícia')
+      assert.deepEqual(fields.due, { date: today() })
+      if (expectDetails) {
+        assert.equal(fields.type, 'appointment')
+        assert.equal(fields.area, 'work')
+        assert.equal(fields.repeat, null)
+      } else {
+        assert.ok(!('type' in fields) && !('area' in fields) && !('repeat' in fields))
+      }
+    } finally {
+      await view.close()
+    }
+  }
+})
+
+test('closing an edited detail asks before discarding the draft', async () => {
+  const { view, applied } = await mountWith(v2, [
+    {
+      id: 'task-1',
+      rev: 1,
+      title: 'Tarefa fictícia',
+      listId: 'inbox',
+      priority: 'high',
+      due: null,
+      completedAt: null,
+    },
+  ])
+
+  try {
+    await act(() => button(view.container, 'All').click())
+    await act(() =>
+      view.container
+        .querySelector<HTMLButtonElement>('button[aria-label="Edit Tarefa fictícia"]')
+        ?.click(),
+    )
+    const detail = view.container.querySelector('dialog[open]')
+
+    assert.match(detail?.textContent ?? '', /Task details/u)
+    const title = detail?.querySelector<HTMLInputElement>('input[name="title"]')
+
+    assert.ok(title)
+    await typeInto(title, 'Mudou')
+    await act(() => detail?.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click())
+    assert.match(view.container.textContent, /Discard the unsaved changes/u)
+    assert.equal(title.value, 'Mudou')
+    await act(() => button(view.container, 'Keep editing').click())
+    assert.equal(
+      view.container.querySelector<HTMLInputElement>('dialog[open] input[name="title"]')?.value,
+      'Mudou',
+    )
+    await act(() => detail?.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click())
+    await act(() => button(view.container, 'Discard changes').click())
+    assert.equal(view.container.querySelector('dialog[open]'), null)
+    assert.equal(applied.length, 0)
+  } finally {
+    await view.close()
+  }
+})
+
+test('complete and archive from the detail, then find the task under Archived', async () => {
+  const { view, applied } = await mountWith(v2, [
+    {
+      id: 'task-2',
+      rev: 1,
+      title: 'Guardar recibo fictício',
+      listId: 'inbox',
+      priority: 'none',
+      due: null,
+      completedAt: null,
+    },
+  ])
+
+  try {
+    await act(() => button(view.container, 'All').click())
+    await act(() =>
+      view.container
+        .querySelector<HTMLButtonElement>('button[aria-label="Edit Guardar recibo fictício"]')
+        ?.click(),
+    )
+    await act(() => button(view.container, 'Archive').click())
+    assert.deepEqual(
+      applied.map(({ kind }) => kind),
+      ['item.archive'],
+    )
+    assert.ok(button(view.container, 'Archived'))
+  } finally {
+    await view.close()
+  }
+})
+
+test('editing other fields of a repeating task keeps its frequency and interval', async () => {
+  const { view, applied } = await mountWith(v2, [
+    {
+      id: 'series-1',
+      rev: 3,
+      title: 'Pagar aluguel fictício',
+      listId: 'inbox',
+      priority: 'none',
+      due: { date: '2027-02-28' },
+      repeat: { every: 'month', interval: 2, day: 31 },
+      completedAt: null,
+    },
+  ])
+
+  try {
+    await act(() => button(view.container, 'All').click())
+    await act(() =>
+      view.container
+        .querySelector<HTMLButtonElement>('button[aria-label="Edit Pagar aluguel fictício"]')
+        ?.click(),
+    )
+    const detail = view.container.querySelector('dialog[open]')
+    const notes = detail?.querySelector<HTMLTextAreaElement>('textarea[name="notes"]')
+
+    assert.ok(notes)
+    notes.value = 'Só a nota'
+    await act(() => {
+      detail
+        ?.querySelector('form')
+        ?.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }) as never)
+    })
+    const fields = applied[0]?.fields ?? {}
+
+    assert.equal(applied[0]?.kind, 'item.edit')
+    assert.deepEqual(fields.due, { date: '2027-02-28' })
+    assert.deepEqual(fields.repeat, { every: 'month', interval: 2 })
+    assert.equal(fields.notes, 'Só a nota')
+  } finally {
+    await view.close()
+  }
+})
+
+const submitDetail = (detail: Element | null) =>
+  act(() => {
+    detail
+      ?.querySelector('form')
+      ?.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }) as never)
+  })
+const field = (detail: Element | null, label: string) => {
+  const input = detail?.querySelector<HTMLInputElement>(`input[type="text"][aria-label="${label}"]`)
+
+  assert.ok(input, label)
+
+  return input
+}
+const blur = (input: HTMLInputElement) =>
+  act(() => void input.dispatchEvent(new dom.Event('focusout', { bubbles: true }) as never))
+const series = {
+  id: 'series-2',
+  rev: 2,
+  title: 'Regar plantas fictícias',
+  listId: 'inbox',
+  priority: 'none',
+  due: {
+    date: '2027-03-10',
+    time: '16:30',
+    zone: 'America/Sao_Paulo',
+    offset: '-03:00',
+    instant: '2027-03-10T19:30:00Z',
+  },
+  repeat: { every: 'week', interval: 1, until: '2027-12-31' },
+  completedAt: null,
+}
+
+async function openSaved(container: ReturnType<typeof dom.document.createElement>, title: string) {
+  await act(() => button(container, 'All').click())
+  await act(() =>
+    container.querySelector<HTMLButtonElement>(`button[aria-label="Edit ${title}"]`)?.click(),
+  )
+
+  return container.querySelector('dialog[open]')
+}
+
+test('the deadline is typed and shown in the app language and saved as civil date and time', async () => {
+  const { view, applied } = await mountWith(v2, [series])
+
+  try {
+    const detail = await openSaved(view.container, series.title)
+    const date = field(detail, 'Date (optional)')
+    const time = field(detail, 'Time (optional)')
+
+    assert.equal(date.value, '03/10/2027')
+    assert.equal(time.value, '16:30')
+    assert.equal(field(detail, 'Ends on (optional)').value, '12/31/2027')
+    assert.match(detail?.textContent ?? '', /Time zone: America\/Sao_Paulo/u)
+    await typeInto(date, '3/12/27')
+    await blur(date)
+    assert.equal(date.value, '03/12/2027')
+    await typeInto(time, '9h15')
+    await blur(time)
+    assert.equal(time.value, '09:15')
+    await submitDetail(detail)
+    assert.deepEqual(applied[0]?.fields?.due, {
+      date: '2027-03-12',
+      time: '09:15',
+      zone: 'America/Sao_Paulo',
+    })
+    assert.deepEqual(applied[0]?.fields?.repeat, {
+      every: 'week',
+      interval: 1,
+      until: '2027-12-31',
+    })
+  } finally {
+    await view.close()
+  }
+})
+
+test('an unreadable date is flagged, keeps the saved one and the typed text', async () => {
+  const { view, applied } = await mountWith(v2, [series])
+
+  try {
+    const detail = await openSaved(view.container, series.title)
+    const date = field(detail, 'Date (optional)')
+
+    await typeInto(date, '02/31/2027')
+    await blur(date)
+    assert.equal(date.value, '02/31/2027')
+    assert.equal(date.getAttribute('aria-invalid'), 'true')
+    assert.equal(applied.length, 0)
+    await typeInto(date, '02/28/2027')
+    assert.equal(date.getAttribute('aria-invalid'), null)
+    await submitDetail(detail)
+    assert.equal((applied[0]?.fields?.due as { date: string }).date, '2027-02-28')
+  } finally {
+    await view.close()
+  }
+})
+
+test('repeat appears only with a date, and removing the date clears time and repeat', async () => {
+  const { view, applied } = await mountWith(v2, [series])
+
+  try {
+    const detail = await openSaved(view.container, series.title)
+    const labels = () =>
+      [...(detail?.querySelectorAll('.personal-task-property > span') ?? [])].map((label) =>
+        label.textContent.trim(),
+      )
+
+    assert.ok(labels().includes('Repeat'))
+    await act(() => button(view.container, 'Tomorrow').click())
+    assert.notEqual(field(detail, 'Date (optional)').value, '03/10/2027')
+    await act(() => button(view.container, 'Remove date').click())
+    assert.equal(field(detail, 'Date (optional)').value, '')
+    assert.equal(field(detail, 'Time (optional)').disabled, true)
+    assert.ok(!labels().includes('Repeat'))
+    await submitDetail(detail)
+    assert.equal(applied[0]?.fields?.due, null)
+    assert.equal(applied[0]?.fields?.repeat, null)
+  } finally {
+    await view.close()
+  }
+})
+
+test('delete and archive stay apart from save and complete, and delete still asks first', async () => {
+  const { view, applied } = await mountWith(v2, [series])
+
+  try {
+    const detail = await openSaved(view.container, series.title)
+    const names = (selector: string) =>
+      [...(detail?.querySelectorAll(`${selector} button`) ?? [])].map((entry) =>
+        entry.textContent.trim(),
+      )
+
+    assert.deepEqual(names('footer'), ['Mark as done', 'Save'])
+    assert.deepEqual(names('.personal-task-aside'), ['Archive', 'Delete task'])
+    assert.match(detail?.textContent ?? '', /Created by you/u)
+    await act(() => button(view.container, 'Delete task').click())
+    assert.match(view.container.textContent, /This cannot be undone/u)
+    assert.equal(applied.length, 0)
+  } finally {
+    await view.close()
+  }
+})

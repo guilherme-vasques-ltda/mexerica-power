@@ -11,7 +11,6 @@ import {
   deleteTeamComposioConnections,
 } from '../composio-connection-flow'
 import { composioConnections } from '../composio-connections'
-import { SHARED_TASK_DATA } from '../shared-tasks/erasure'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
@@ -22,6 +21,7 @@ import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { MEMORY_DATA } from './memory-data'
+import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
 import {
   eraseDepartureMarks,
   eraseTeamLock,
@@ -74,7 +74,7 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
-  SHARED_TASK_DATA,
+  ...PERSONAL_WORK_TEAM_DATA,
   ...SKYBERGA_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,

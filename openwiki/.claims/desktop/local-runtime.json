@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:834d07e468de94f2c14c5420a5fabf0825d909ee43a1eea645fbd8394f1d6d56",
+  "pageVersion": "sha256:cf0388f2452a3aafe64f859a60bc69424b7958756933704753c9651de388ee9d",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -88,7 +88,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:5588acc285d32eaeca7a733cd20cdeda7caad31752dba7aa9d4363b43adccbf9"
+          "version": "repo-file-v1:sha256:f57d919a58024184d524473196486182ed2fc656206128c64a0f197545bde465"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts",
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/engine-choice.test.ts",
-          "version": "repo-file-v1:sha256:4ab8aebe64702cd077771914f6db48e123488bc61e0b27a6593303145df70305"
+          "version": "repo-file-v1:sha256:468b282f48586748ebe641c39f2d9218f29c9ac3b0b3f2e8548410934bbf28c5"
         }
       ]
     },
@@ -148,19 +148,19 @@
     },
     {
       "id": "claim_517e56512f1a763c76569c538d771dc3",
-      "statement": "Without the embedded engine, a confirmed missing OpenCode installation blocks the ready state. The user must choose installation. Checking and signed-out states do not trigger the missing prompt.",
+      "statement": "Connect your AI creates embedded profiles only and does not install OpenCode when the server does not offer the engine.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/connect-ai/managedReadiness.ts",
-          "version": "repo-file-v1:sha256:a983af8a3582b7a107ab8c48f8b9a5ae8a43e86eb2e5c2f19771039b59877fef"
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
+          "version": "repo-file-v1:sha256:0ea9e5d72cc78931bd3149e46f9342e5fcff5572601381b0e27b8c14a95af341"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
-          "version": "repo-file-v1:sha256:840ad2e2d40f6fffaca7b6e9787c4700e3f75744acff95d9814af6d992bfd0a5"
+          "version": "repo-file-v1:sha256:f6490514262cd3fa7f0f6faffca291eedf1ac1eb8db6c59d903ce98a03c457e0"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
-          "version": "repo-file-v1:sha256:6684ccff44fc16cbaf62ca82d5779ddb0309f1b079cda3fd8e152ee67fbca9ca"
+          "version": "repo-file-v1:sha256:3ec9125742fe5f656fee772211ab2aa202f676e2641270773ddf077a9a3c6005"
         }
       ]
     },
@@ -281,6 +281,20 @@
         {
           "resource": "repo://apps/extension/README.md",
           "version": "repo-file-v1:sha256:2ee29b16943eff60a0262c12f8d81f6385c50b01dcca9ce8a5611b92c1159dd1"
+        }
+      ]
+    },
+    {
+      "id": "claim_c405c75e691c96bd8c8ef25f0537b78f",
+      "statement": "New local Bots prefer a ready embedded profile unless another runtime was explicitly chosen.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/engine/newBot.test.ts",
+          "version": "repo-file-v1:sha256:36d4227a2142a73f76c974d5aea0d31be102a7a539b6612f763a80b6e08cf10b"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/availability.ts",
+          "version": "repo-file-v1:sha256:1565f8d567742198f6ee3cbb4d5e3fb9a7bc1becb04713e466de9eacee431835"
         }
       ]
     }
