@@ -13,11 +13,13 @@ export async function getSlackChannelMapping(
   slackWorkspaceId: string,
   slackChannelId: string,
 ): Promise<SlackChannelMapping | null> {
-  return await slackChannelMappings().findOne({
+  const mapping = await slackChannelMappings().findOne({
     slackWorkspaceId,
     slackChannelId,
     enabled: true,
   })
+
+  return (mapping?.enabled as unknown) === true ? mapping : null
 }
 
 /**
@@ -135,12 +137,14 @@ export async function getSlackUserMapping(
   teamId: string,
   slackUserId: string,
 ): Promise<SlackUserMapping | null> {
-  return await slackUserMappings().findOne({
+  const mapping = await slackUserMappings().findOne({
     slackWorkspaceId,
     teamId,
     slackUserId,
     enabled: true,
   })
+
+  return (mapping?.enabled as unknown) === true ? mapping : null
 }
 
 /** Looks up a Slack user mapping regardless of `enabled`, so disabled links are never silently reactivated. */
@@ -161,12 +165,14 @@ export async function getSlackUserMappingForNuphosUser(
   teamId: string,
   nuphosUserId: string,
 ): Promise<SlackUserMapping | null> {
-  return await slackUserMappings().findOne({
+  const mapping = await slackUserMappings().findOne({
     slackWorkspaceId,
     teamId,
     nuphosUserId,
     enabled: true,
   })
+
+  return (mapping?.enabled as unknown) === true ? mapping : null
 }
 
 export async function upsertSlackUserMapping(data: {

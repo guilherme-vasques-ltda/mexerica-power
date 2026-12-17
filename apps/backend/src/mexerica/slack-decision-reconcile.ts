@@ -3,6 +3,7 @@ import { updateSlackMessage } from '@/lib/slack/api'
 
 import { buildResolvedCopy, buildResolvedDecisionBlocks } from './slack-decision-format'
 import {
+  isTransientSlackUpdateError,
   noteCardProgress,
   resolveVerifiedBotForTarget,
   runSerializedForCard,
@@ -23,43 +24,12 @@ export {
 export {
   canApplyOpenCardUpdate,
   hasActiveSlackTeamAccess,
+  isTransientSlackUpdateError,
   noteCardProgress,
   resolveVerifiedBotForTarget,
   runSerializedForCard,
   slackCardKey,
 } from './slack-decision-sync'
-
-const TRANSIENT_SLACK_ERROR_CODES = new Set([
-  'rate_limited',
-  'ratelimited',
-  'internal_error',
-  'service_unavailable',
-  'fatal_error',
-  'request_timeout',
-])
-
-const TRANSIENT_NETWORK_ERROR_CODES = new Set([
-  'ECONNRESET',
-  'ECONNREFUSED',
-  'ETIMEDOUT',
-  'EAI_AGAIN',
-  'UND_ERR_CONNECT_TIMEOUT',
-  'UND_ERR_HEADERS_TIMEOUT',
-  'UND_ERR_SOCKET',
-])
-
-export function isTransientSlackUpdateError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false
-  if (error.name === 'AbortError' || error.name === 'TimeoutError') return true
-  const code = (error as { code?: unknown }).code
-
-  if (typeof code === 'string' && TRANSIENT_NETWORK_ERROR_CODES.has(code)) return true
-  const message = error.message.trim()
-
-  if (TRANSIENT_SLACK_ERROR_CODES.has(message.toLowerCase())) return true
-
-  return /^Slack chat\.update request failed(?::|$)/u.test(message)
-}
 
 async function tryClickedResponseUrlFallback(args: {
   error: unknown

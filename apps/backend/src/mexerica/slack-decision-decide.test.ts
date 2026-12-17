@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { Collection } from 'mongodb'
 
+import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { useDb } from '@/lib/test/doubles/db'
@@ -265,6 +266,9 @@ useDb({
       Object.assign(Object.create(Collection.prototype) as Record<string, unknown>, {
         insertOne: () => Promise.resolve({ insertedId: 'evt-1' }),
         findOne: (filter: Record<string, unknown>) => {
+          if (name === 'slack_user_mappings') {
+            return Promise.resolve(testState.storedSlackMappingRow)
+          }
           if (name === 'users') {
             return Promise.resolve({
               _id: filter._id,
@@ -432,6 +436,7 @@ const { concludeSettingsCard } = await import('@/mexerica/chat-settings/conclude
 const { DECISION_CHOICE_ACTION_PREFIX, encodeDecisionChoiceValue, parseDecisionChoiceValue } =
   await import('./slack-decision-cards')
 const { handleDecisionChoiceInteraction } = await import('./slack-decision-decide')
+const { isTransientSlackUpdateError } = await import('./slack-decision-reconcile')
 
 async function flushMicrotasks(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 10))
@@ -1003,6 +1008,100 @@ describe('bidirectional reconciliation, transactions, atomic capture, and settin
     await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 0 }))
     expect(updates).toEqual([])
     expect(responseUrls).toEqual([])
+  })
+
+  test('encapsulated permanent request failures are never classified as transient, while structured network/5xx causes are', async () => {
+    const permanentWrapped = new Error('Slack chat.update request failed: Invalid URL', {
+      cause: new TypeError('Invalid URL'),
+    })
+    const permanentAppError = new AppError(
+      502,
+      'slack_api_error',
+      'Slack chat.update request failed: Invalid URL',
+      undefined,
+      { cause: new TypeError('Invalid URL') },
+    )
+    const explicitNonTransientWith503 = new AppError(
+      502,
+      'slack_api_error',
+      'not_in_channel',
+      undefined,
+      { cause: { httpStatus: 503, slackError: 'not_in_channel' } },
+    )
+    const transientNetwork = new AppError(
+      502,
+      'slack_api_error',
+      'Slack chat.update request failed: fetch failed',
+      undefined,
+      {
+        cause: Object.assign(new TypeError('fetch failed'), {
+          cause: Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }),
+        }),
+      },
+    )
+    const transientHttp503 = new AppError(
+      502,
+      'slack_api_error',
+      'Slack chat.update failed',
+      undefined,
+      { cause: { httpStatus: 503 } },
+    )
+
+    expect(isTransientSlackUpdateError(permanentWrapped)).toBe(false)
+    expect(isTransientSlackUpdateError(permanentAppError)).toBe(false)
+    expect(isTransientSlackUpdateError(explicitNonTransientWith503)).toBe(false)
+    expect(isTransientSlackUpdateError(transientNetwork)).toBe(true)
+    expect(isTransientSlackUpdateError(transientHttp503)).toBe(true)
+
+    for (const err of [permanentWrapped, permanentAppError, explicitNonTransientWith503]) {
+      updates.length = 0
+      responseUrls.length = 0
+      testState.tsSeq += 1
+      testState.messageTs = `1700000001.${String(testState.tsSeq).padStart(6, '0')}`
+      setConversation(makeConversation())
+      testState.failSlackUpdate = err
+
+      await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 0 }))
+      expect(updates).toEqual([])
+      expect(responseUrls).toEqual([])
+    }
+
+    updates.length = 0
+    responseUrls.length = 0
+    testState.tsSeq += 1
+    testState.messageTs = `1700000001.${String(testState.tsSeq).padStart(6, '0')}`
+    setConversation(makeConversation())
+    testState.failSlackUpdate = transientNetwork
+
+    await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 0 }))
+    expect(updates).toEqual([])
+    expect(responseUrls).toHaveLength(1)
+    expect(responseUrls[0]).toMatchObject({ replace_original: true })
+  })
+
+  test('non-boolean enabled values are rejected strictly across mapping lookup, confirmation check, and click handler', async () => {
+    for (const rawEnabled of ['true', [true], 1] as unknown[]) {
+      const malformed = {
+        ...makeMapping(OWNER_ID, true, { confirmed: true }),
+        enabled: rawEnabled as boolean,
+      }
+
+      expect(realSlackAgentBot.isConfirmedSlackUserMapping(malformed)).toBe(false)
+
+      testState.storedSlackMappingRow = malformed
+      expect(await realSlackAgentBot.getSlackUserMapping(WORKSPACE, TEAM, SLACK_USER)).toBeNull()
+
+      wokenTurns.length = 0
+      ephemerals.length = 0
+      setMapping(malformed)
+      testState.tsSeq += 1
+      testState.messageTs = `1700000001.${String(testState.tsSeq).padStart(6, '0')}`
+      setConversation(makeConversation())
+
+      await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 0 }))
+      expect(wokenTurns).toEqual([])
+      expect(ephemerals[0]?.text).toContain('disabled')
+    }
   })
 
   test('legacy mapping without confirmed/confirmedFor is refused fail-closed on sensitive approval but still works on preference', async () => {

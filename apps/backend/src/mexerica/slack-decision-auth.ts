@@ -85,6 +85,13 @@ async function resolveClickUserMapping(args: {
   const existing = await getSlackUserMapping(args.slackWorkspaceId, args.teamId, args.slackUserId)
 
   if (existing) {
+    if ((existing.enabled as unknown) !== true) {
+      return failDecisionClick(
+        args.repliers,
+        'user_mapping_disabled',
+        'Your Slack account link is disabled. Re-enable it in Mexerica settings before answering decisions here.',
+      )
+    }
     if (
       isSensitive &&
       !isConfirmedSlackUserMapping(existing, {
@@ -109,7 +116,7 @@ async function resolveClickUserMapping(args: {
     args.slackUserId,
   )
 
-  if (anyExisting && !anyExisting.enabled) {
+  if (anyExisting && (anyExisting.enabled as unknown) !== true) {
     return failDecisionClick(
       args.repliers,
       'user_mapping_disabled',
@@ -130,7 +137,7 @@ async function resolveClickUserMapping(args: {
     args.botToken,
   )
 
-  if (!mapping) {
+  if (!mapping || (mapping.enabled as unknown) !== true) {
     return failDecisionClick(
       args.repliers,
       'user_not_linked',

@@ -23,7 +23,7 @@ export function isConfirmedSlackUserMapping(
   mapping: SlackUserMapping,
   expectedPair?: SlackMappingIdentityPair,
 ): boolean {
-  if (!mapping.enabled || mapping.confirmed !== true) return false
+  if ((mapping.enabled as unknown) !== true || mapping.confirmed !== true) return false
   const pairKey = slackMappingPairKey(mapping)
 
   if (mapping.confirmedFor !== pairKey) return false
@@ -69,7 +69,13 @@ export async function insertAutoSlackUserMapping(data: {
       { upsert: true, returnDocument: 'after' },
     )
 
-    if (!mapping || !mapping.enabled || mapping.nuphosUserId !== data.nuphosUserId) return null
+    if (
+      !mapping ||
+      (mapping.enabled as unknown) !== true ||
+      mapping.nuphosUserId !== data.nuphosUserId
+    ) {
+      return null
+    }
 
     return mapping
   } catch (err) {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 import { config } from '@/config'
@@ -111,6 +112,8 @@ export async function slackApi(
       err instanceof Error
         ? `Slack ${method} request failed: ${err.message}`
         : `Slack ${method} request failed`,
+      undefined,
+      { cause: err },
     )
   }
 
@@ -118,12 +121,20 @@ export async function slackApi(
 
   try {
     json = (await response.json()) as SlackApiResponse
-  } catch {
-    throw new AppError(502, 'slack_api_error', `Slack ${method} returned an unparseable response`)
+  } catch (err) {
+    throw new AppError(
+      502,
+      'slack_api_error',
+      `Slack ${method} returned an unparseable response`,
+      undefined,
+      { cause: { httpStatus: response.status, parseError: err } },
+    )
   }
 
   if (!response.ok || !json.ok) {
-    throw new AppError(502, 'slack_api_error', json.error ?? `Slack ${method} failed`)
+    throw new AppError(502, 'slack_api_error', json.error ?? `Slack ${method} failed`, undefined, {
+      cause: { httpStatus: response.status, slackError: json.error },
+    })
   }
 
   return json
@@ -156,6 +167,8 @@ export async function slackApiGet(
       err instanceof Error
         ? `Slack ${method} request failed: ${err.message}`
         : `Slack ${method} request failed`,
+      undefined,
+      { cause: err },
     )
   }
 
@@ -163,12 +176,20 @@ export async function slackApiGet(
 
   try {
     json = (await response.json()) as SlackApiResponse
-  } catch {
-    throw new AppError(502, 'slack_api_error', `Slack ${method} returned an unparseable response`)
+  } catch (err) {
+    throw new AppError(
+      502,
+      'slack_api_error',
+      `Slack ${method} returned an unparseable response`,
+      undefined,
+      { cause: { httpStatus: response.status, parseError: err } },
+    )
   }
 
   if (!response.ok || !json.ok) {
-    throw new AppError(502, 'slack_api_error', json.error ?? `Slack ${method} failed`)
+    throw new AppError(502, 'slack_api_error', json.error ?? `Slack ${method} failed`, undefined, {
+      cause: { httpStatus: response.status, slackError: json.error },
+    })
   }
 
   return json
