@@ -56,6 +56,8 @@ export type InputRequest = ExplicitUserDecision & {
   expiresAt?: Date
   /** Mexerica: incremented on update_user_decision so stale Slack buttons cannot confirm outdated options. */
   revision?: number
+  /** Mexerica: true once a Slack card publish is in flight, so concurrent closure preserves `resolution`. */
+  slackPublishPending?: boolean
   /** Mexerica: Slack decision card message(s) posted for bidirectional reconciliation. */
   slackMessages?: SlackDecisionMessageRef[]
   /** Always 'open': clients still filter on it. */
@@ -328,6 +330,20 @@ export async function snoozeInputRequest(
   const result = await agentConversations().updateOne(
     { sessionId, userId, inputRequests: { $elemMatch: { id, status: 'open' } } },
     until ? { $set: { [field]: until } } : { $unset: { [field]: '' } },
+  )
+
+  return result.matchedCount > 0
+}
+
+/** Marks an open decision as having a Slack publish in flight; false when it is no longer open. */
+export async function markInputRequestSlackPublishPending(
+  sessionId: string,
+  userId: string,
+  id: string,
+): Promise<boolean> {
+  const result = await agentConversations().updateOne(
+    { sessionId, userId, inputRequests: { $elemMatch: { id, status: 'open' } } },
+    { $set: { 'inputRequests.$.slackPublishPending': true } },
   )
 
   return result.matchedCount > 0

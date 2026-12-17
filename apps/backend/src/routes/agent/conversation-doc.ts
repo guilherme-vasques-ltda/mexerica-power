@@ -33,7 +33,12 @@ export function serializeConversationDoc(
     ...rest
   } = conversation
   const open = openInputRequests(conversation as ConversationInputRequests, answering).map(
-    ({ slackMessages: _slackMessages, revision: _revision, ...publicRequest }) => publicRequest,
+    ({
+      slackMessages: _slackMessages,
+      slackPublishPending: _slackPublishPending,
+      revision: _revision,
+      ...publicRequest
+    }) => publicRequest,
   )
 
   if (open.length > 0) rest.inputRequests = open

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #3753: who may withdraw or correct a question, against a real MongoDB.
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
 import { randomUUID } from 'node:crypto'
@@ -8,6 +9,8 @@ import { closeDb, connectDb } from '@/lib/db'
 
 import {
   findInputRequest,
+  markInputRequestSlackPublishPending,
+  resolveInputRequestRecord,
   resolvePlanInputRequests,
   updateInputRequest,
   withdrawExpiredInputRequests,
@@ -163,6 +166,45 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('withdrawing a question on a real
     expect(conversation?.inputRequests?.map((r) => r.id)).toEqual(['b'])
     expect(conversation?.closedInputRequests).toEqual([
       { id: 'a', question: 'Approve plan #7?', outcome: 'answered' },
+    ])
+
+    await agentConversations().deleteMany({ sessionId: session })
+  })
+
+  test('dismissing while a Slack publish is pending persists resolution in the same closing write', async () => {
+    const [owner, session] = [randomUUID(), randomUUID()]
+    const id = `nuphos-${randomUUID()}`
+
+    await agentConversations().insertOne({
+      sessionId: session,
+      userId: owner,
+      inputRequests: [
+        {
+          id,
+          category: 'approval',
+          question: 'Deploy to prod?',
+          askedAt: new Date(),
+          status: 'open',
+        },
+      ],
+    } as never)
+
+    expect(await markInputRequestSlackPublishPending(session, owner, id)).toBe(true)
+    const closed = await resolveInputRequestRecord(session, owner, id, {
+      resolution: { source: 'mexerica', kind: 'dismissed' },
+    })
+
+    expect(closed?.resolution).toEqual({ source: 'mexerica', kind: 'dismissed' })
+    expect(await markInputRequestSlackPublishPending(session, owner, id)).toBe(false)
+    const conversation = await agentConversations().findOne({ sessionId: session })
+
+    expect(conversation?.closedInputRequests).toEqual([
+      {
+        id,
+        question: 'Deploy to prod?',
+        outcome: 'answered',
+        resolution: { source: 'mexerica', kind: 'dismissed' },
+      },
     ])
 
     await agentConversations().deleteMany({ sessionId: session })

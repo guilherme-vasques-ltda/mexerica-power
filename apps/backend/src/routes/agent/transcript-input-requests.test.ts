@@ -147,6 +147,7 @@ test('internal Slack decision refs and revision are stripped from public convers
         question: 'Deploy?',
         options: ['Yes', 'No'],
         revision: 2,
+        slackPublishPending: true,
         slackMessages: [{ workspaceId: 'T1', channel: 'C1', ts: '1700.1', threadTs: '1700.0' }],
         askedAt: askedAt(1),
         status: 'open',
@@ -157,5 +158,6 @@ test('internal Slack decision refs and revision are stripped from public convers
 
   expect(serialized?.id).toBe('q1')
   expect(serialized).not.toHaveProperty('slackMessages')
+  expect(serialized).not.toHaveProperty('slackPublishPending')
   expect(serialized).not.toHaveProperty('revision')
 })

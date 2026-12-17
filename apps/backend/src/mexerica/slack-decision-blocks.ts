@@ -80,12 +80,8 @@ function buildInlineOptionSections(options: readonly string[]): Record<string, u
   if (brandedOptions.some((branded) => !branded)) return null
   // Distinct choices whose visible text converges after branding must fall back to Mexerica.
   if (new Set(brandedOptions).size !== brandedOptions.length) return null
-  const needsFullSections = brandedOptions.some(
-    (branded, index) =>
-      `${String(index + 1)}. ${branded}` !== formatNumberedButtonLabel(branded, index),
-  )
-
-  if (!needsFullSections) return []
+  // Always list every option in full numbered sections above the buttons so Slack's visual
+  // button truncation (~30 chars) can never hide differences between alternatives.
   const sections: Record<string, unknown>[] = []
   let totalChars = 0
 

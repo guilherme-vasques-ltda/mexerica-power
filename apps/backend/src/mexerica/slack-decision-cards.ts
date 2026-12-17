@@ -1,5 +1,8 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { recordInputRequestSlackMessage } from '@/lib/agent/db/pending-decision'
+import {
+  markInputRequestSlackPublishPending,
+  recordInputRequestSlackMessage,
+} from '@/lib/agent/db/pending-decision'
 import { logError, logEvent } from '@/lib/observability'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { postSlackMessage, updateSlackMessage } from '@/lib/slack/api'
@@ -24,34 +27,14 @@ import {
 import type { DecisionCardRequest } from './slack-decision-blocks'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 
-export {
-  DECISION_CHOICE_ACTION_PREFIX,
-  DECISION_OPEN_ACTION,
-  MAX_SLACK_INLINE_OPTIONS,
-  OWNER_ONLY_DECISION_CATEGORIES,
-  SENSITIVE_DECISION_FALLBACK,
-  SENSITIVE_DECISION_TITLE,
-  SLACK_BUTTON_TEXT_MAX,
-  SLACK_MRKDWN_BLOCK_MAX,
-  SLACK_PLAIN_TEXT_MAX,
-  blocksWithinSlackLimits,
-  buildDecisionCardBlocks,
-  buildDecisionFallbackText,
-  canAnswerInlineInSlack,
-  clampEscapedMrkdwn,
-  decisionOpenUrl,
-  encodeDecisionChoiceValue,
-  isDecisionChoiceAction,
-  isDecisionOpenAction,
-  isSensitiveSecretRequest,
-  parseDecisionChoiceValue,
-} from './slack-decision-blocks'
+export * from './slack-decision-blocks'
 export {
   buildResolvedCopy,
   buildResolvedDecisionBlocks,
   buildSlackAnsweredCopy,
   canApplyOpenCardUpdate,
   hasActiveSlackTeamAccess,
+  isTransientSlackUpdateError,
   matchesRecordedSlackMessage,
   noteCardProgress,
   reconcileSlackDecisionCards,
@@ -61,7 +44,6 @@ export {
   updateVerifiedSlackDecisionMessages,
 } from './slack-decision-reconcile'
 export { refreshSingleSlackDecisionCard, refreshSlackDecisionCards } from './slack-decision-refresh'
-export type { DecisionCardRequest, DecisionChoicePayload } from './slack-decision-blocks'
 
 async function tryRefreshOpenOrphan(args: {
   key: string
@@ -186,6 +168,54 @@ async function reconcileOrphanedPost(args: {
   })
 }
 
+async function resolveAuthorizedPublishTarget(args: {
+  sessionId: string
+  ownerUserId: string
+  teamId?: string
+  requestId: string
+}): Promise<{
+  thread: {
+    slackWorkspaceId: string
+    slackChannelId: string
+    slackThreadTs: string
+    teamId: string
+  }
+  botToken: string
+} | null> {
+  const thread = await getSlackAgentThreadBySessionId(args.sessionId)
+
+  if (!thread?.slackWorkspaceId || !thread.slackChannelId || !thread.slackThreadTs) return null
+  const bot = await resolveSlackBotForWorkspace(thread.slackWorkspaceId)
+
+  if (!bot) return null
+  const allowed = await hasActiveSlackTeamAccess({
+    botNuphosTeamId: bot.nuphosTeamId,
+    slackWorkspaceId: thread.slackWorkspaceId,
+    slackChannelId: thread.slackChannelId,
+    threadTeamId: thread.teamId,
+    conversationTeamId: args.teamId,
+  })
+
+  if (!allowed) {
+    logEvent('warn', 'slack.decision.publish_access_revoked', {
+      session_id: args.sessionId,
+      request_id: args.requestId,
+      slack_workspace_id: thread.slackWorkspaceId,
+      slack_channel_id: thread.slackChannelId,
+      team_id: thread.teamId,
+    })
+
+    return null
+  }
+  const markedOpen = await markInputRequestSlackPublishPending(
+    args.sessionId,
+    args.ownerUserId,
+    args.requestId,
+  )
+
+  return markedOpen ? { thread, botToken: bot.botToken } : null
+}
+
 export async function publishDecisionToSlack(args: {
   sessionId: string
   ownerUserId: string
@@ -193,33 +223,17 @@ export async function publishDecisionToSlack(args: {
   request: DecisionCardRequest
 }): Promise<SlackDecisionMessageRef | null> {
   try {
-    const thread = await getSlackAgentThreadBySessionId(args.sessionId)
-
-    if (!thread?.slackWorkspaceId || !thread.slackChannelId || !thread.slackThreadTs) return null
-    const bot = await resolveSlackBotForWorkspace(thread.slackWorkspaceId)
-
-    if (!bot) return null
-    const allowed = await hasActiveSlackTeamAccess({
-      botNuphosTeamId: bot.nuphosTeamId,
-      slackWorkspaceId: thread.slackWorkspaceId,
-      slackChannelId: thread.slackChannelId,
-      threadTeamId: thread.teamId,
-      conversationTeamId: args.teamId,
+    const target = await resolveAuthorizedPublishTarget({
+      sessionId: args.sessionId,
+      ownerUserId: args.ownerUserId,
+      teamId: args.teamId,
+      requestId: args.request.id,
     })
 
-    if (!allowed) {
-      logEvent('warn', 'slack.decision.publish_access_revoked', {
-        session_id: args.sessionId,
-        request_id: args.request.id,
-        slack_workspace_id: thread.slackWorkspaceId,
-        slack_channel_id: thread.slackChannelId,
-        team_id: thread.teamId,
-      })
-
-      return null
-    }
+    if (!target) return null
+    const { thread, botToken } = target
     const posted = await postSlackMessage({
-      token: bot.botToken,
+      token: botToken,
       channel: thread.slackChannelId,
       threadTs: thread.slackThreadTs,
       text: buildDecisionFallbackText(args.request),

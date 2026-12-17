@@ -81,7 +81,10 @@ export async function closeInputRequestRecord(
     options?.resolution,
   )
   const observedRefs = request.slackMessages ?? []
-  const storeResolution = observedRefs.length > 0 || options?.resolution?.source === 'slack'
+  const storeResolution =
+    observedRefs.length > 0 ||
+    request.slackPublishPending === true ||
+    options?.resolution?.source === 'slack'
   const closed: ClosedInputRequest = {
     id,
     question: request.question,
@@ -112,10 +115,17 @@ export async function closeInputRequestRecord(
     if (!beforeDoc) return null
     teamId = beforeDoc.teamId ?? teamId
     const actualRequest = beforeDoc.inputRequests?.find((entry) => entry.id === id)
+    const hasNewRefs = Boolean(
+      actualRequest?.slackMessages && actualRequest.slackMessages.length > observedRefs.length,
+    )
+    const needsResolutionPatch =
+      !storeResolution && (hasNewRefs || actualRequest?.slackPublishPending === true)
 
-    if (actualRequest?.slackMessages && actualRequest.slackMessages.length > observedRefs.length) {
-      actualRefs = actualRequest.slackMessages
-      closed.slackMessages = actualRefs
+    if (hasNewRefs || needsResolutionPatch) {
+      if (hasNewRefs && actualRequest?.slackMessages) {
+        actualRefs = actualRequest.slackMessages
+        closed.slackMessages = actualRefs
+      }
       closed.resolution = effectiveResolution
       const docWithId = beforeDoc as { _id?: ObjectId; sessionId?: string }
       const patchFilter = docWithId._id
@@ -125,7 +135,9 @@ export async function closeInputRequestRecord(
       await collection.updateOne(
         patchFilter,
         {
-          $addToSet: { 'closedInputRequests.$.slackMessages': { $each: actualRefs } },
+          ...(hasNewRefs
+            ? { $addToSet: { 'closedInputRequests.$.slackMessages': { $each: actualRefs } } }
+            : {}),
           $set: { 'closedInputRequests.$.resolution': effectiveResolution },
         },
         ...(session ? [{ session }] : []),

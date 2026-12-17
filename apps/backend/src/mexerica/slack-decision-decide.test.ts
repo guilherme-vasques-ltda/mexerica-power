@@ -64,6 +64,7 @@ const testState = {
     teamId: string
   } | null,
   onAfterAtomicClose: null as (() => Promise<void>) | null,
+  onPostSlackMessage: null as (() => Promise<void>) | null,
   onStartTurn: null as (() => void) | null,
 }
 
@@ -224,6 +225,9 @@ function applyConversationUpdate(doc: AgentConversation, update: Record<string, 
       }
       last.slackMessages = merged
     }
+  }
+  if (set?.['inputRequests.$.slackPublishPending'] === true && doc.inputRequests?.[0]) {
+    doc.inputRequests[0].slackPublishPending = true
   }
   if (set && doc.closedInputRequests?.length) {
     const last = doc.closedInputRequests.at(-1)
@@ -400,6 +404,12 @@ useSlackApi({
 
     return Promise.resolve({ ok: true })
   },
+  postSlackMessage: async () => {
+    await testState.onPostSlackMessage?.()
+    testState.tsSeq += 1
+
+    return { ok: true, ts: `1700000001.${String(testState.tsSeq).padStart(6, '0')}` }
+  },
   postSlackResponseUrl: (_url, body) => {
     responseUrls.push(body)
 
@@ -433,8 +443,12 @@ const { resolveSlackSelfMapping } = await import('@/lib/slack/self-mapping')
 const { concludeChatConnect } = await import('@/mexerica/chat-connect-mcp-select')
 const { resolveByReply } = await import('@/mexerica/chat-connect-reply')
 const { concludeSettingsCard } = await import('@/mexerica/chat-settings/conclude')
-const { DECISION_CHOICE_ACTION_PREFIX, encodeDecisionChoiceValue, parseDecisionChoiceValue } =
-  await import('./slack-decision-cards')
+const {
+  DECISION_CHOICE_ACTION_PREFIX,
+  encodeDecisionChoiceValue,
+  parseDecisionChoiceValue,
+  publishDecisionToSlack,
+} = await import('./slack-decision-cards')
 const { handleDecisionChoiceInteraction } = await import('./slack-decision-decide')
 const { isTransientSlackUpdateError } = await import('./slack-decision-reconcile')
 
@@ -496,6 +510,7 @@ beforeEach(() => {
   testState.storedSlackMappingRow = null
   testState.injectRefBeforeAtomicClose = null
   testState.onAfterAtomicClose = null
+  testState.onPostSlackMessage = null
   testState.onStartTurn = null
 })
 
@@ -926,6 +941,45 @@ describe('bidirectional reconciliation, transactions, atomic capture, and settin
       testState.activeConversation?.closedInputRequests?.[0]?.slackMessages ?? []
 
     expect(persistedRefs.map((ref) => ref.ts)).toEqual([ref2.ts, ref1.ts])
+  })
+
+  test('dismissing in Mexerica while initial chat.postMessage is in flight persists dismissed resolution and reconciles Slack to Dismissed in Mexerica', async () => {
+    const baseReq = makeConversation().inputRequests?.[0]
+    const openWithoutSlackRefs = baseReq ? { ...baseReq, slackMessages: undefined } : undefined
+    const conversation = makeConversation({
+      inputRequests: openWithoutSlackRefs ? [openWithoutSlackRefs] : [],
+      closedInputRequests: [],
+    })
+
+    setConversation(conversation)
+    testState.onPostSlackMessage = async () => {
+      // By the time chat.postMessage starts, the pending marker is already stamped on the open request.
+      expect(testState.activeConversation?.inputRequests?.[0]?.slackPublishPending).toBe(true)
+      await dismissDecision({
+        conversation: structuredClone(testState.activeConversation!),
+        requestId: 'req-1',
+        actor: { id: OWNER_ID, displayName: 'Ana Silva' },
+        teamId: TEAM,
+      })
+      // Dismissal persisted `resolution: { source: 'mexerica', kind: 'dismissed' }` in the same closing write.
+      expect(testState.activeConversation?.closedInputRequests?.[0]?.resolution).toEqual({
+        source: 'mexerica',
+        kind: 'dismissed',
+      })
+    }
+
+    const ref = await publishDecisionToSlack({
+      sessionId: SESSION,
+      ownerUserId: OWNER_ID,
+      teamId: TEAM,
+      request: openWithoutSlackRefs!,
+    })
+
+    await flushMicrotasks()
+    expect(ref).toBeNull()
+    expect(updates).toHaveLength(1)
+    expect(updates[0]?.text).toBe('Dismissed in Mexerica')
+    expect(updates[0]?.text).not.toContain('Answered in Mexerica')
   })
 
   test('revoking grant during click blocks both chat.update and response_url replace_original, while transient update error on active grant uses response_url', async () => {

@@ -36,6 +36,7 @@ let activeBot: { botToken: string; botUserId: string; nuphosTeamId: string; bind
 let activeChannelGrant: SlackChannelMapping | null = null
 let freshConversation: AgentConversation | null = null
 let recordMatchedCount = 1
+let markPublishMatchedCount = 1
 let failPost = false
 let failUpdate = false
 let postSeq = 0
@@ -46,6 +47,11 @@ useDb({
     collection: () => ({
       updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
         dbUpdates.push({ filter, update })
+        const set = update.$set as Record<string, unknown> | undefined
+
+        if (set && 'inputRequests.$.slackPublishPending' in set) {
+          return Promise.resolve({ matchedCount: markPublishMatchedCount })
+        }
 
         return Promise.resolve({ matchedCount: recordMatchedCount })
       },
@@ -135,6 +141,7 @@ beforeEach(() => {
   activeChannelGrant = null
   freshConversation = null
   recordMatchedCount = 1
+  markPublishMatchedCount = 1
   failPost = false
   failUpdate = false
   onPostMessage = null
@@ -156,14 +163,24 @@ describe('Slack decision card Block Kit builder', () => {
     const fallback = buildDecisionFallbackText(request)
 
     expect(canAnswerInlineInSlack(request, 'sess-1')).toBe(true)
-    expect(blocks.map((block) => block.type)).toEqual(['section', 'actions', 'context'])
+    expect(blocks.map((block) => block.type)).toEqual([
+      'section',
+      'section',
+      'section',
+      'section',
+      'actions',
+      'context',
+    ])
     expect(blocks[0]?.text?.text).toContain('&lt;!channel&gt; &amp; &lt;@U999&gt;')
     expect(blocks[0]?.text?.text).not.toContain('<!channel>')
     expect(blocks[0]?.text?.text).toContain('&lt;https://evil.example|spoof&gt;')
+    expect(blocks[1]?.text?.text).toBe('*1.* Staging')
+    expect(blocks[2]?.text?.text).toBe('*2.* Production')
+    expect(blocks[3]?.text?.text).toBe('*3.* Canary')
     expect(fallback).toContain('&lt;!channel&gt; &amp; &lt;@U999&gt;')
     expect(fallback).not.toContain('<!channel>')
 
-    const buttons = blocks[1]?.elements as {
+    const buttons = blocks[4]?.elements as {
       type: string
       style?: string
       action_id: string
@@ -186,6 +203,56 @@ describe('Slack decision card Block Kit builder', () => {
       optionIndex: 2,
       revision: 2,
     })
+  })
+
+  test('always renders full numbered sections for options with >30-char common prefix (<=75 chars) ending in apply vs skip', () => {
+    const optA = 'Confirm production migration rollout step — apply'
+    const optB = 'Confirm production migration rollout step — skip'
+
+    expect(optA.length).toBeGreaterThan(30)
+    expect(optA.length).toBeLessThanOrEqual(SLACK_BUTTON_TEXT_MAX)
+    expect(optB.length).toBeGreaterThan(30)
+    expect(optB.length).toBeLessThanOrEqual(SLACK_BUTTON_TEXT_MAX)
+    const request = baseRequest({ category: 'approval', options: [optA, optB] })
+    const blocks = buildDecisionCardBlocks({ sessionId: 'sess-1', teamId: 'team-1', request }) as {
+      type: string
+      text?: { text: string }
+      elements?: { text?: { text: string } }[]
+    }[]
+
+    expect(canAnswerInlineInSlack(request, 'sess-1')).toBe(true)
+    expect(blocks.map((b) => b.type)).toEqual([
+      'section',
+      'section',
+      'section',
+      'actions',
+      'context',
+    ])
+    expect(blocks[1]?.text?.text).toBe(`*1.* ${optA}`)
+    expect(blocks[2]?.text?.text).toBe(`*2.* ${optB}`)
+    const buttons = blocks[3]?.elements ?? []
+
+    expect(buttons[0]?.text?.text).toBe(`1. ${optA}`)
+    expect(buttons[1]?.text?.text).toBe(`2. ${optB}`)
+    expect(blocksWithinSlackLimits(blocks)).toBe(true)
+  })
+
+  test('falls back to Open in Mexerica when combined option sections overflow Block Kit total budget', () => {
+    const chunk = 'Confirm migration step with detailed verification checklist '.repeat(45)
+
+    expect(chunk.length).toBeLessThan(SLACK_MRKDWN_BLOCK_MAX)
+    const request = baseRequest({
+      options: [`${chunk}A`, `${chunk}B`, `${chunk}C`, `${chunk}D`],
+    })
+    const blocks = buildDecisionCardBlocks({ sessionId: 'sess-1', teamId: 'team-1', request }) as {
+      type: string
+      elements?: { action_id?: string }[]
+    }[]
+
+    expect(canAnswerInlineInSlack(request, 'sess-1')).toBe(false)
+    expect(blocks.find((b) => b.type === 'actions')?.elements?.[0]?.action_id).toBe(
+      DECISION_OPEN_ACTION,
+    )
   })
 
   test('renders full untruncated per-option sections when options differ only after 240 chars', () => {
@@ -420,7 +487,10 @@ describe('Slack decision card publishing, grant enforcement, and reconciliation'
       teamId: 'team-1',
     })
     expect(posted).toHaveLength(1)
-    expect(dbUpdates[0]?.filter).toEqual({
+    expect(dbUpdates[0]?.update).toEqual({
+      $set: { 'inputRequests.$.slackPublishPending': true },
+    })
+    expect(dbUpdates[1]?.filter).toEqual({
       sessionId: 'sess-1',
       userId: 'owner-1',
       inputRequests: {
@@ -431,6 +501,18 @@ describe('Slack decision card publishing, grant enforcement, and reconciliation'
         },
       },
     })
+
+    posted.length = 0
+    markPublishMatchedCount = 0
+    expect(
+      await publishDecisionToSlack({
+        sessionId: 'sess-1',
+        ownerUserId: 'owner-1',
+        teamId: 'team-1',
+        request: baseRequest(),
+      }),
+    ).toBeNull()
+    expect(posted).toEqual([])
   })
 
   test('blocks publishing when cross-workspace channel grant is revoked, and allows active grant', async () => {
@@ -559,7 +641,7 @@ describe('Slack decision card publishing, grant enforcement, and reconciliation'
     expect(posted).toHaveLength(1)
     expect(updated).toHaveLength(1)
     expect(updated[0]?.text).toBe('Dismissed in Mexerica')
-    expect(dbUpdates[1]?.filter).toEqual({
+    expect(dbUpdates[2]?.filter).toEqual({
       sessionId: 'sess-1',
       userId: 'owner-1',
       'closedInputRequests.id': 'req-1',
