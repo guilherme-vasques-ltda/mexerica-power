@@ -154,7 +154,7 @@ export async function confirmConversationHandoffAdoption(
 const UNSET_LEASE = {
   'claudeCodePreviewContext.handoffAdoptionId': '',
   'claudeCodePreviewContext.handoffAdoptionExpiresAt': '',
-}
+} as const
 
 /** Releases this adopter's lease without touching `handedOffTurnKey` or a newer turn. */
 export async function releaseConversationHandoffAdoption(
@@ -192,7 +192,7 @@ export async function clearConversationHandedOffTurn(
       'claudeCodePreviewContext.activeTurnKey': { $exists: false },
       ...ownerFilter,
     },
-    { $unset: { 'claudeCodePreviewContext.handedOffTurnKey': '', ...UNSET_LEASE } },
+    { $unset: { 'claudeCodePreviewContext.handedOffTurnKey': '' as const, ...UNSET_LEASE } },
   )
 }
 
