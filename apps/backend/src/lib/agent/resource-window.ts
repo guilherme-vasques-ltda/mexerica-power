@@ -5,6 +5,7 @@ import { withRedis } from '@/lib/redis'
 import { TurnRequeueDeferredError } from '@/mexerica/bot-dispatch/deferred-requeue'
 
 import type { ResourceTurn } from './resource-webhook'
+import type { QueuedJobExecutionResult } from '@/mexerica/bot-dispatch/bullmq-job-guard'
 import type { Job } from 'bullmq'
 import type { Redis } from 'ioredis'
 
@@ -61,10 +62,10 @@ export async function collectResourceEvents(
 }
 
 export async function runResourceJob(
-  job: Pick<Job<ResourceTurn>, 'data' | 'moveToDelayed'>,
+  job: Pick<Job<ResourceTurn & { enqueueNonce?: string }>, 'data' | 'moveToDelayed'>,
   token: string | undefined,
-  deliver: (events: ResourceTurn[]) => Promise<void>,
-) {
+  deliver: (events: ResourceTurn[]) => Promise<unknown>,
+): Promise<QueuedJobExecutionResult> {
   const events = await withRedis((redis) => collectResourceEvents(redis, job.data))
 
   if (events === null) throw new Error('Could not collect linked resource events')
@@ -73,9 +74,18 @@ export async function runResourceJob(
     await job.moveToDelayed(Date.now() + events, token)
     throw new DelayedError()
   }
-  if (!events.length) return
+  if (!events.length) {
+    return {
+      executed: false,
+      producer: 'resource_webhook',
+      jobId: job.data.messageId,
+      reason: 'batched_into_owner',
+    }
+  }
+  let ran: unknown
+
   try {
-    await deliver(events)
+    ran = await deliver(events)
   } catch (error) {
     if (error instanceof TurnRequeueDeferredError) {
       await job.moveToDelayed(Date.now() + error.retryDelayMs, token)
@@ -85,4 +95,19 @@ export async function runResourceJob(
   }
   // Only after successful delivery. On failure the next attempt rereads the full list.
   await withRedis((redis) => redis.del(prefix(job.data.sessionId) + 'batch:' + job.data.messageId))
+  if (ran === false) {
+    return {
+      executed: false,
+      producer: 'resource_webhook',
+      jobId: job.data.messageId,
+      reason: 'skipped',
+    }
+  }
+
+  return {
+    executed: true,
+    producer: 'resource_webhook',
+    jobId: job.data.messageId,
+    ...(job.data.enqueueNonce ? { enqueueNonce: job.data.enqueueNonce } : {}),
+  }
 }

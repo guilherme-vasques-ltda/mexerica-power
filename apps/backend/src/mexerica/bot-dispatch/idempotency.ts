@@ -25,6 +25,7 @@ export {
   markSessionDeliveryConfirmed,
   reconcileFailedDurableEnqueue,
   reconcilePendingSessionDelivery,
+  reconcileWorkerSessionDelivery,
   releaseSessionDelivery,
   SESSION_DELIVERY_LEASE_MS,
 } from './session-delivery'

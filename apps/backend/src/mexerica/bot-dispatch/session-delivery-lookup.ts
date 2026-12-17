@@ -60,12 +60,16 @@ export async function probeQueuedJob(
   if (existingJobId) {
     const found = await inspectExistingJob(existingJobId)
 
-    if (found.kind !== 'missing') return { ...found, jobId: existingJobId }
+    if (found.kind !== 'missing' && found.kind !== 'not_executed') {
+      return { ...found, jobId: existingJobId }
+    }
   }
   if (inputJobId && inputJobId !== existingJobId) {
     const found = await inspectExistingJob(inputJobId)
 
-    if (found.kind !== 'missing') return { ...found, jobId: inputJobId }
+    if (found.kind !== 'missing' && found.kind !== 'not_executed') {
+      return { ...found, jobId: inputJobId }
+    }
   }
 
   return { kind: 'missing' }

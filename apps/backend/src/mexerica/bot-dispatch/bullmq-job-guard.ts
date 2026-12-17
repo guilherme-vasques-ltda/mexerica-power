@@ -1,17 +1,33 @@
 export type QueuedJobProducer = 'resource_webhook' | 'bot_dispatch'
 
-export const CONCLUSIVE_ADMITTED_JOB_STATES = new Set([
+export const ACTIVE_ADMITTED_JOB_STATES = new Set([
   'waiting',
   'delayed',
   'active',
   'prioritized',
   'waiting-children',
-  'completed',
 ])
+
+export const CONCLUSIVE_ADMITTED_JOB_STATES = new Set([...ACTIVE_ADMITTED_JOB_STATES, 'completed'])
+
+export type QueuedJobExecutionResult =
+  | {
+      executed: true
+      producer: QueuedJobProducer
+      jobId: string
+      enqueueNonce?: string
+    }
+  | {
+      executed: false
+      producer: QueuedJobProducer
+      jobId: string
+      reason: string
+    }
 
 export type QueuedJobInspection =
   | { kind: 'missing' }
   | { kind: 'admitted'; source: QueuedJobProducer; state: string }
+  | { kind: 'not_executed'; source: QueuedJobProducer; state: 'completed' }
   | { kind: 'failed'; source: QueuedJobProducer; state: 'failed' }
   | { kind: 'inconclusive'; source?: QueuedJobProducer; state: string }
 
@@ -39,7 +55,9 @@ export type BullJobLike = {
   name: string
   data?: unknown
   timestamp?: number
+  returnvalue?: unknown
   getState: () => Promise<string>
+  remove?: () => Promise<void>
 }
 
 export type BullQueueLike = {
@@ -68,8 +86,36 @@ export function resolveJobProducer(job: BullJobLike): QueuedJobProducer | null {
   return typeof data.sessionId === 'string' && typeof data.resourceId === 'string' ? fromName : null
 }
 
-function classifyJobState(source: QueuedJobProducer, state: string): QueuedJobInspection {
-  if (CONCLUSIVE_ADMITTED_JOB_STATES.has(state)) return { kind: 'admitted', source, state }
+/**
+ * Positive proof required before a terminal `completed` BullMQ job can be
+ * treated as admitted: the worker must have returned `{ executed: true }`
+ * matching the job's producer, jobId, and enqueueNonce.
+ */
+export function isPositiveExecutionResult(job: BullJobLike, source: QueuedJobProducer): boolean {
+  const rv =
+    job.returnvalue && typeof job.returnvalue === 'object'
+      ? (job.returnvalue as Record<string, unknown>)
+      : null
+
+  if (rv?.executed !== true || rv.producer !== source) return false
+  if (job.id && rv.jobId !== job.id) return false
+  const data =
+    job.data && typeof job.data === 'object' ? (job.data as Record<string, unknown>) : null
+
+  return typeof data?.enqueueNonce !== 'string' || rv.enqueueNonce === data.enqueueNonce
+}
+
+function classifyJobState(
+  job: BullJobLike,
+  source: QueuedJobProducer,
+  state: string,
+): QueuedJobInspection {
+  if (ACTIVE_ADMITTED_JOB_STATES.has(state)) return { kind: 'admitted', source, state }
+  if (state === 'completed') {
+    return isPositiveExecutionResult(job, source)
+      ? { kind: 'admitted', source, state: 'completed' }
+      : { kind: 'not_executed', source, state: 'completed' }
+  }
   if (state === 'failed') return { kind: 'failed', source, state: 'failed' }
 
   return { kind: 'inconclusive', source, state }
@@ -81,7 +127,7 @@ function jobInstanceFingerprint(job: BullJobLike, source: QueuedJobProducer): st
   const nonce = typeof data?.enqueueNonce === 'string' ? data.enqueueNonce : ''
   const ts = typeof job.timestamp === 'number' ? String(job.timestamp) : ''
 
-  return JSON.stringify([job.name, source, nonce, ts, job.data ?? null])
+  return JSON.stringify([job.name, source, nonce, ts, job.data ?? null, job.returnvalue ?? null])
 }
 
 type SnapshotAttempt =
@@ -109,14 +155,14 @@ async function readConsistentJobSnapshot(
   }
   if (state === 'unknown') return { kind: 'unstable', source, state: 'unknown' }
 
-  return classifyJobState(source, state)
+  return classifyJobState(after, source, state)
 }
 
 /**
  * Inspect whether a durable BullMQ job exists for `jobId`, verify that the same
  * job instance was read before and after `getState()`, validate its producer
- * metadata, and classify its state. Retries once on `unknown` or mid-read
- * replacement and never combines an old job's producer with a new job's state.
+ * metadata, and classify its state. Terminal `completed` jobs are only treated
+ * as `admitted` when `returnvalue` positively proves `executed === true`.
  */
 export async function inspectQueuedJobOnQueue(
   q: Pick<BullQueueLike, 'getJob'>,
@@ -139,13 +185,6 @@ export async function inspectQueuedJobOnQueue(
   return second
 }
 
-/**
- * Verify that the job actually retained in BullMQ after `queue.add(..., { jobId })`
- * belongs to `expectedProducer` and is in a conclusive admitted state (never
- * silently deduplicated against another producer or a `failed`/`unknown` job).
- * Only throws `QueuedJobProducerConflictError` when the foreign job is in a
- * conclusive admitted state — never when it is `failed` or `inconclusive`.
- */
 export async function verifyEnqueuedJobOnQueue(
   q: Pick<BullQueueLike, 'getJob'>,
   jobId: string,
@@ -166,4 +205,59 @@ export async function verifyEnqueuedJobOnQueue(
     return
   }
   throw new Error(`BullMQ job ${jobId} could not be verified as admitted (${inspected.kind})`)
+}
+
+async function removeNonExecutedCompletedJob(
+  q: Pick<BullQueueLike, 'getJob'>,
+  jobId: string,
+): Promise<boolean> {
+  const existing = await q.getJob(jobId)
+
+  if (!existing?.remove) return false
+  const source = resolveJobProducer(existing)
+
+  if (!source) return false
+  const state = await existing.getState()
+
+  if (state !== 'completed' || isPositiveExecutionResult(existing, source)) return false
+  await existing.remove()
+
+  return true
+}
+
+/**
+ * Add a durable BullMQ job with `jobId` and verify the retained instance.
+ * If a prior discarded `completed` job (`executed !== true`) is blocking `jobId`,
+ * removes that stale shell first (or on retry) so the real turn can enqueue cleanly.
+ */
+export async function enqueueVerifiedJobOnQueue(
+  q: BullQueueLike,
+  name: string,
+  data: Record<string, unknown>,
+  opts: Record<string, unknown> & { jobId: string },
+  expectedProducer: QueuedJobProducer,
+): Promise<void> {
+  await removeNonExecutedCompletedJob(q, opts.jobId)
+  await q.add(name, data, opts)
+  const inspected = await inspectQueuedJobOnQueue(q, opts.jobId)
+
+  if (inspected.kind === 'not_executed' && (await removeNonExecutedCompletedJob(q, opts.jobId))) {
+    await q.add(name, data, opts)
+    await verifyEnqueuedJobOnQueue(q, opts.jobId, expectedProducer)
+
+    return
+  }
+  if (inspected.kind === 'admitted') {
+    if (inspected.source !== expectedProducer) {
+      throw new QueuedJobProducerConflictError(
+        expectedProducer,
+        inspected.source,
+        opts.jobId,
+        inspected.state,
+      )
+    }
+
+    return
+  }
+  throw new Error(`BullMQ job ${opts.jobId} could not be verified as admitted (${inspected.kind})`)
 }

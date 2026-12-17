@@ -26,10 +26,13 @@ export async function executeResourceTurn(data: ResourceTurn, notify = notifyNud
 }
 
 /** The webhook stored the state and health. Recheck each binding and its access at delivery. */
-export async function executeResourceBatch(batch: ResourceTurn[], notify = notifyNudge) {
+export async function executeResourceBatch(
+  batch: ResourceTurn[],
+  notify = notifyNudge,
+): Promise<boolean> {
   const owner = batch[0]
 
-  if (!owner) return
+  if (!owner) return false
   const events: Event[] = []
   const checked = new Map<string, Authorized | null>()
 
@@ -44,11 +47,11 @@ export async function executeResourceBatch(batch: ResourceTurn[], notify = notif
   }
   const initial = events[0]
 
-  if (!initial) return
+  if (!initial) return false
   const admitted = await claimResourceBatchEvents(initial.conversation, events)
   const first = admitted[0]
 
-  if (!first) return
+  if (!first) return false
   const { conversation, resource } = first
   const single = admitted.length === 1
   const botBatch = isBotResourceBatch(conversation, admitted)
@@ -81,12 +84,16 @@ export async function executeResourceBatch(batch: ResourceTurn[], notify = notif
       systemSender('github', 'GitHub', !botBatch && single ? resource.url : undefined),
     )
     await recordResourceBatchReceipts(conversation, admitted)
+
+    return true
   } catch (error) {
     if (!(error instanceof AppError && error.code === 'runtime_not_found')) throw error
 
     for (const entry of checked.values()) {
       if (entry) await unlinkGone(entry, error, notify)
     }
+
+    return false
   }
 }
 

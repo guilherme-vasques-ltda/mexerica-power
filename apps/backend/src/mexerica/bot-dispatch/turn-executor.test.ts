@@ -328,19 +328,35 @@ describe('executeBotDispatchTurn — full worker revalidation & busy-session rec
     expect(state.releasedCount).toBe(2)
   })
 
-  test('refuses execution on reconcileSessionDelivery conflict and propagates transient reconcile errors', async () => {
-    const job = makeGithubJob()
+  test('refuses execution on reconcileSessionDelivery conflict, returns executed=false, and propagates transient reconcile errors', async () => {
+    const job = { ...makeGithubJob(), enqueueNonce: 'nonce-exec-1' }
+    const executed = await executeBotDispatchTurn(makeBullJob(job), 'tok-ok', makeDeps())
+
+    expect(executed).toEqual({
+      executed: true,
+      producer: 'bot_dispatch',
+      jobId: job.messageId,
+      enqueueNonce: 'nonce-exec-1',
+    })
+    expect(state.runCalls).toBe(1)
 
     state.reconcileOutcome = 'conflict'
-    await executeBotDispatchTurn(makeBullJob(job), 'tok-conflict', makeDeps())
-    expect(state.runCalls).toBe(0)
-    expect(state.releasedCount).toBe(1)
+    const conflicted = await executeBotDispatchTurn(makeBullJob(job), 'tok-conflict', makeDeps())
+
+    expect(conflicted).toEqual({
+      executed: false,
+      producer: 'bot_dispatch',
+      jobId: job.messageId,
+      reason: 'delivery_conflict',
+    })
+    expect(state.runCalls).toBe(1)
+    expect(state.releasedCount).toBe(2)
 
     state.reconcileThrows = true
     await expect(executeBotDispatchTurn(makeBullJob(job), 'tok-err', makeDeps())).rejects.toThrow(
       'Mongo timeout',
     )
-    expect(state.runCalls).toBe(0)
-    expect(state.releasedCount).toBe(2)
+    expect(state.runCalls).toBe(1)
+    expect(state.releasedCount).toBe(3)
   })
 })

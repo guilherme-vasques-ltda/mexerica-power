@@ -19,6 +19,10 @@ export {
   findAdmittedDeliveryForBot,
   reconcileFailedDurableEnqueue,
 } from './session-delivery-lookup'
+export {
+  reconcilePendingSessionDelivery,
+  reconcileWorkerSessionDelivery,
+} from './session-delivery-reconcile'
 export type {
   AdmittedBotDeliveryLookup,
   InspectQueuedJobFn,
@@ -221,40 +225,6 @@ export async function markSessionDeliveryAdmitted(
   )
 
   return res.matchedCount > 0
-}
-
-export async function reconcilePendingSessionDelivery(
-  provider: BotDispatchProvider,
-  deliveryId: string,
-  sessionId: string,
-  expectedSource: SessionDeliverySource,
-  expectedJobId: string,
-): Promise<'reconciled' | 'already_admitted' | 'conflict'> {
-  const _id = buildSessionDeliveryKey(provider, deliveryId, sessionId)
-  const promoted = await botDispatchDeliveries().findOneAndUpdate(
-    { _id, status: 'pending', admittedBy: expectedSource, jobId: expectedJobId },
-    {
-      $set: { status: 'dispatched', updatedAt: new Date() },
-      $unset: { leaseExpiresAt: '', leaseToken: '' },
-    },
-    { returnDocument: 'after' },
-  )
-
-  if (promoted) return 'reconciled'
-  const existing = await botDispatchDeliveries().findOne(
-    { _id },
-    { projection: { status: 1, admittedBy: 1 } },
-  )
-
-  if (
-    existing &&
-    (existing.status === 'dispatched' || existing.status === 'confirmed') &&
-    existing.admittedBy === expectedSource
-  ) {
-    return 'already_admitted'
-  }
-
-  return 'conflict'
 }
 
 export async function markSessionDeliveryConfirmed(

@@ -12,10 +12,11 @@ import { getTeamMembership } from '@/lib/identity'
 import { canActorDispatchBot, resolveVerifiedActorUserId } from './auth'
 import { BUSY_DEFERRED_REQUEUE_DELAY_MS, TurnRequeueDeferredError } from './deferred-requeue'
 import { checkGithubWritePermission } from './github-api'
-import { reconcilePendingSessionDelivery } from './idempotency'
+import { reconcileWorkerSessionDelivery } from './idempotency'
 import { findLinearTeamsByOrganization } from './linear-api'
 import { resolveBotAncestor } from './resource-guard'
 
+import type { QueuedJobExecutionResult } from './bullmq-job-guard'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { SessionResource } from '@/lib/agent/session-resources'
 import type { BotDispatchExternalActor, BotDispatchTurnJob } from '@/lib/agent/thread-queue'
@@ -35,7 +36,7 @@ export type BotDispatchExecutorDeps = {
   resolveVerifiedActor: typeof resolveVerifiedActorUserId
   checkGithubWrite: typeof checkGithubWritePermission
   findLinearTeams: typeof findLinearTeamsByOrganization
-  reconcileSessionDelivery: typeof reconcilePendingSessionDelivery
+  reconcileSessionDelivery: typeof reconcileWorkerSessionDelivery
 }
 
 function defaultExecutorDeps(): BotDispatchExecutorDeps {
@@ -58,7 +59,7 @@ function defaultExecutorDeps(): BotDispatchExecutorDeps {
       checkGithubWritePermission(installationId, repository, login),
     findLinearTeams: (organizationId) => findLinearTeamsByOrganization(organizationId),
     reconcileSessionDelivery: (provider, deliveryId, sessionId, source, jobId) =>
-      reconcilePendingSessionDelivery(provider, deliveryId, sessionId, source, jobId),
+      reconcileWorkerSessionDelivery(provider, deliveryId, sessionId, source, jobId),
   }
 }
 
@@ -177,16 +178,31 @@ export async function revalidateBotDispatchJob(
  * in `pending-messages`, so full authorization revalidation always runs fresh
  * at the exact moment of execution.
  */
+function skippedResult(job: BotDispatchTurnJob, reason: string): QueuedJobExecutionResult {
+  return { executed: false, producer: 'bot_dispatch', jobId: job.messageId, reason }
+}
+
+function executedResult(job: BotDispatchTurnJob): QueuedJobExecutionResult {
+  return {
+    executed: true,
+    producer: 'bot_dispatch',
+    jobId: job.messageId,
+    ...(job.enqueueNonce ? { enqueueNonce: job.enqueueNonce } : {}),
+  }
+}
+
 export async function executeBotDispatchTurn(
   bullJob: BotDispatchJobLike,
   token: string | undefined,
   depsOverrides?: Partial<BotDispatchExecutorDeps>,
-): Promise<void> {
+): Promise<QueuedJobExecutionResult> {
   const deps: BotDispatchExecutorDeps = { ...defaultExecutorDeps(), ...depsOverrides }
   const job = bullJob.data
   const initial = await deps.getConversation(job.sessionId)
 
-  if (!initial?.teamId || initial.archivedAt || initial.userId !== job.userId) return
+  if (!initial?.teamId || initial.archivedAt || initial.userId !== job.userId) {
+    return skippedResult(job, 'conversation_unavailable')
+  }
   const release = await deps.claimSessionRun(job.userId, job.sessionId)
 
   if (!release) {
@@ -197,14 +213,16 @@ export async function executeBotDispatchTurn(
   try {
     const conversation = await deps.getConversation(job.sessionId)
 
-    if (!conversation?.teamId) return
+    if (!conversation?.teamId) return skippedResult(job, 'conversation_unavailable')
     if (
       (await deps.hasPendingMessage(conversation.userId, conversation.sessionId, job.messageId)) ||
       (await deps.hasPersistedMessage(conversation.userId, conversation.sessionId, job.messageId))
     ) {
-      return
+      return executedResult(job)
     }
-    if (!(await revalidateBotDispatchJob(conversation, job, deps))) return
+    if (!(await revalidateBotDispatchJob(conversation, job, deps))) {
+      return skippedResult(job, 'authorization_denied')
+    }
 
     const deliveryState = await deps.reconcileSessionDelivery(
       job.provider,
@@ -214,7 +232,7 @@ export async function executeBotDispatchTurn(
       job.messageId,
     )
 
-    if (deliveryState === 'conflict') return
+    if (deliveryState === 'conflict') return skippedResult(job, 'delivery_conflict')
 
     const pending = {
       ...buildPendingUserMessage({
@@ -246,6 +264,8 @@ export async function executeBotDispatchTurn(
       }
       throw error
     }
+
+    return executedResult(job)
   } finally {
     release()
   }

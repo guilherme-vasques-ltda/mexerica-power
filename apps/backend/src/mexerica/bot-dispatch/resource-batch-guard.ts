@@ -12,6 +12,7 @@ import {
   markSessionDeliveryConfirmed,
   reconcileFailedDurableEnqueue,
   reconcilePendingSessionDelivery,
+  reconcileWorkerSessionDelivery,
   recordBatchDeliveryReceipt,
   releaseSessionDelivery,
 } from './idempotency'
@@ -182,9 +183,8 @@ async function admitBatchEventReservation(
 
   if (claim.kind === 'already_admitted') return claim.admittedBy === 'resource_webhook'
   if (claim.kind === 'in_flight') {
-    if (claim.admittedBy === 'bot_dispatch') return false
-    if (claim.admittedBy === 'resource_webhook' && claim.jobId === data.messageId) {
-      const reconciled = await reconcilePendingSessionDelivery(
+    if (claim.jobId === data.messageId) {
+      const reconciled = await reconcileWorkerSessionDelivery(
         'github',
         data.deliveryId,
         conversation.sessionId,
@@ -194,6 +194,7 @@ async function admitBatchEventReservation(
 
       if (reconciled !== 'conflict') return true
     }
+    if (claim.admittedBy === 'bot_dispatch') return false
     throw new BotDispatchTransientError('GitHub resource batch delivery is currently in flight')
   }
 

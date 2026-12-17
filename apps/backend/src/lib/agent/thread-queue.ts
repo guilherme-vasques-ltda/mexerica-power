@@ -6,8 +6,8 @@ import { Queue } from 'bullmq'
 import { redisEnabled } from '@/lib/redis'
 import {
   DeterministicPreEnqueueError,
+  enqueueVerifiedJobOnQueue,
   inspectQueuedJobOnQueue,
-  verifyEnqueuedJobOnQueue,
 } from '@/mexerica/bot-dispatch/bullmq-job-guard'
 
 import { enqueueReport } from './task-report-queue'
@@ -72,7 +72,8 @@ export async function enqueueResourceTurn(data: ResourceTurn): Promise<void> {
   if (!redisEnabled())
     throw new DeterministicPreEnqueueError('Resource event queue requires Redis.')
   queue ??= new Queue(AGENT_TRIGGER_QUEUE, { connection: buildBullMQConnection() })
-  await queue.add(
+  await enqueueVerifiedJobOnQueue(
+    queue,
     'resource-session-turn',
     { ...data, producer: 'resource_webhook' as const, enqueueNonce: randomUUID() },
     {
@@ -82,9 +83,8 @@ export async function enqueueResourceTurn(data: ResourceTurn): Promise<void> {
       removeOnComplete: { age: 30 * 86400 },
       removeOnFail: false,
     },
+    'resource_webhook',
   )
-
-  await verifyEnqueuedJobOnQueue(queue, data.messageId, 'resource_webhook')
 }
 
 export type BotDispatchExternalActor =
@@ -129,7 +129,8 @@ export type BotDispatchTurnJob = {
 export async function enqueueBotDispatchTurn(data: BotDispatchTurnJob): Promise<void> {
   if (!redisEnabled()) throw new DeterministicPreEnqueueError('Bot dispatch queue requires Redis.')
   queue ??= new Queue(AGENT_TRIGGER_QUEUE, { connection: buildBullMQConnection() })
-  await queue.add(
+  await enqueueVerifiedJobOnQueue(
+    queue,
     'bot-dispatch-turn',
     { ...data, producer: 'bot_dispatch' as const, enqueueNonce: randomUUID() },
     {
@@ -139,9 +140,8 @@ export async function enqueueBotDispatchTurn(data: BotDispatchTurnJob): Promise<
       removeOnComplete: { age: 30 * 86400 },
       removeOnFail: false,
     },
+    'bot_dispatch',
   )
-
-  await verifyEnqueuedJobOnQueue(queue, data.messageId, 'bot_dispatch')
 }
 
 /** Inspect whether a durable BullMQ job already exists for `jobId` and identify its real producer. */

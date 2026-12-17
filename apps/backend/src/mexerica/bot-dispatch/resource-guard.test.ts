@@ -11,13 +11,18 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useModels } from '@/lib/test/doubles/models'
 import { useThreadQueue } from '@/lib/test/doubles/thread-queue'
 
-import { QueuedJobProducerConflictError } from './bullmq-job-guard'
+import {
+  enqueueVerifiedJobOnQueue,
+  inspectQueuedJobOnQueue,
+  QueuedJobProducerConflictError,
+} from './bullmq-job-guard'
 import {
   buildSessionDeliveryKey,
   claimSessionDelivery,
   findAcceptedDelivery,
   findAdmittedDeliveryForBot,
   reconcileFailedDurableEnqueue,
+  reconcileWorkerSessionDelivery,
   SESSION_DELIVERY_LEASE_MS,
 } from './idempotency'
 import {
@@ -27,10 +32,13 @@ import {
   revalidateResourceTurnActor,
 } from './resource-guard'
 import { dispatchTurnToBot } from './session'
+import { executeBotDispatchTurn } from './turn-executor'
 
+import type { BullJobLike, BullQueueLike } from './bullmq-job-guard'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { ResourceTurn } from '@/lib/agent/resource-webhook'
 import type { SessionResource } from '@/lib/agent/session-resources'
+import type { BotDispatchTurnJob } from '@/lib/agent/thread-queue'
 
 const TEAM_OID = new ObjectId('65f000000000000000000055')
 const TEAM_ID = TEAM_OID.toHexString()
@@ -1015,6 +1023,279 @@ describe('resource-guard ancestry, human PR actions + canPush, worker revalidati
       kind: 'retry_pinned_session',
       sessionId: 'sub-task-2',
       jobId: casJobId,
+    })
+  })
+
+  test('discarded bot_dispatch job marked completed with 0 turns NEVER promotes to dispatched/commentNeeded, and authorized worker resolves pending dispute via CAS', async () => {
+    const t0 = new Date('2026-12-17T02:00:00Z')
+    const tExpired = new Date(t0.getTime() + SESSION_DELIVERY_LEASE_MS + 1_000)
+    const subTask = conversations.get('sub-task-2')!
+    const bot = conversations.get('private-bot')!
+
+    // Scenario A: pending expired -> resource_webhook reclaims pending -> late authorized bot_dispatch
+    // job runs first on worker -> wins CAS on pending -> executes 1 turn and returns executed: true!
+    const casTakeoverJobId = canonicalGithubDeliveryMessageId('sub-task-2', 'del-r10-cas')
+    const casTakeoverKey = buildSessionDeliveryKey('github', 'del-r10-cas', 'sub-task-2')
+
+    await claimSessionDelivery(
+      {
+        provider: 'github',
+        deliveryId: 'del-r10-cas',
+        sessionId: 'sub-task-2',
+        resourceKey: RESOURCE.key,
+        botId: 'private-bot',
+        teamId: TEAM_ID,
+        ownerId: OWNER_ID,
+        source: 'bot_dispatch',
+        jobId: casTakeoverJobId,
+      },
+      t0,
+    )
+    const rwClaim = await claimSessionDelivery(
+      {
+        provider: 'github',
+        deliveryId: 'del-r10-cas',
+        sessionId: 'sub-task-2',
+        resourceKey: RESOURCE.key,
+        botId: 'private-bot',
+        teamId: TEAM_ID,
+        ownerId: OWNER_ID,
+        source: 'resource_webhook',
+        jobId: casTakeoverJobId,
+      },
+      tExpired,
+      () => Promise.resolve({ kind: 'missing' as const }),
+    )
+
+    expect(rwClaim.kind).toBe('claimed')
+    expect(deliveries.get(casTakeoverKey)?.admittedBy).toBe('resource_webhook')
+
+    let workerRuns = 0
+    const lateBotJobData: BotDispatchTurnJob = {
+      sessionId: 'sub-task-2',
+      userId: OWNER_ID,
+      teamId: TEAM_ID,
+      messageId: casTakeoverJobId,
+      locale: 'en-US',
+      promptText: 'prompt',
+      provider: 'github',
+      senderName: 'GitHub Webhook',
+      botSessionId: 'private-bot',
+      deliveryId: 'del-r10-cas',
+      resourceKey: RESOURCE.key,
+      verifiedActorUserId: OWNER_ID,
+      externalActor: {
+        provider: 'github',
+        providerUserId: '5001',
+        login: 'alice',
+        installationId: 77,
+        repository: 'acme/app',
+      },
+      resourceScope: { key: RESOURCE.key, provider: 'github', integrationId: '77' },
+      producer: 'bot_dispatch',
+      enqueueNonce: 'nonce-r10-cas',
+    }
+    const casWorkerResult = await executeBotDispatchTurn(
+      { data: lateBotJobData, moveToDelayed: () => Promise.resolve() },
+      'tok-r10-a',
+      {
+        getConversation: () => Promise.resolve(subTask),
+        hasPendingMessage: () => Promise.resolve(false),
+        hasPersistedMessage: () => Promise.resolve(false),
+        claimSessionRun: () =>
+          Promise.resolve(() => {
+            return
+          }),
+        runTurn: () => {
+          workerRuns += 1
+
+          return Promise.resolve('end_turn')
+        },
+        getMembership: () => Promise.resolve({ role: 'MEMBER' } as never),
+        resolveBotAncestor: () => Promise.resolve(bot),
+        checkCredentialAllowed: () => Promise.resolve(true),
+        resolveVerifiedActor: () => Promise.resolve(OWNER_ID),
+        checkGithubWrite: () => Promise.resolve('allowed'),
+        reconcileSessionDelivery: reconcileWorkerSessionDelivery,
+      },
+    )
+
+    expect(casWorkerResult).toEqual({
+      executed: true,
+      producer: 'bot_dispatch',
+      jobId: casTakeoverJobId,
+      enqueueNonce: 'nonce-r10-cas',
+    })
+    expect(workerRuns).toBe(1)
+    expect(deliveries.get(casTakeoverKey)).toMatchObject({
+      status: 'dispatched',
+      admittedBy: 'bot_dispatch',
+    })
+
+    // Scenario B: discarded late bot_dispatch job runs with 0 turns (e.g. auth denied) -> BullMQ marks
+    // completed with returnvalue { executed: false } -> MUST NOT promote to dispatched/bot_dispatch
+    // or enable commentNeeded: true, AND resource_webhook cleanly removes the stale shell & enqueues!
+    const discardedJobId = canonicalGithubDeliveryMessageId('sub-task-2', 'del-r10-discard')
+    const discardedKey = buildSessionDeliveryKey('github', 'del-r10-discard', 'sub-task-2')
+
+    await claimSessionDelivery(
+      {
+        provider: 'github',
+        deliveryId: 'del-r10-discard',
+        sessionId: 'sub-task-2',
+        resourceKey: RESOURCE.key,
+        botId: 'private-bot',
+        teamId: TEAM_ID,
+        ownerId: OWNER_ID,
+        source: 'bot_dispatch',
+        jobId: discardedJobId,
+      },
+      t0,
+    )
+    await claimSessionDelivery(
+      {
+        provider: 'github',
+        deliveryId: 'del-r10-discard',
+        sessionId: 'sub-task-2',
+        resourceKey: RESOURCE.key,
+        botId: 'private-bot',
+        teamId: TEAM_ID,
+        ownerId: OWNER_ID,
+        source: 'resource_webhook',
+        jobId: discardedJobId,
+      },
+      tExpired,
+      () => Promise.resolve({ kind: 'missing' as const }),
+    )
+
+    let discardedRuns = 0
+    const discardedJobData: BotDispatchTurnJob = {
+      ...lateBotJobData,
+      messageId: discardedJobId,
+      deliveryId: 'del-r10-discard',
+      enqueueNonce: 'nonce-r10-discard',
+    }
+    const discardedResult = await executeBotDispatchTurn(
+      { data: discardedJobData, moveToDelayed: () => Promise.resolve() },
+      'tok-r10-b',
+      {
+        getConversation: () => Promise.resolve(subTask),
+        hasPendingMessage: () => Promise.resolve(false),
+        hasPersistedMessage: () => Promise.resolve(false),
+        claimSessionRun: () =>
+          Promise.resolve(() => {
+            return
+          }),
+        runTurn: () => {
+          discardedRuns += 1
+
+          return Promise.resolve('end_turn')
+        },
+        getMembership: () => Promise.resolve({ role: 'MEMBER' } as never),
+        resolveBotAncestor: () => Promise.resolve(bot),
+        checkCredentialAllowed: () => Promise.resolve(true),
+        resolveVerifiedActor: () => Promise.resolve(OWNER_ID),
+        checkGithubWrite: () => Promise.resolve('denied'),
+        reconcileSessionDelivery: reconcileWorkerSessionDelivery,
+      },
+    )
+
+    expect(discardedResult).toEqual({
+      executed: false,
+      producer: 'bot_dispatch',
+      jobId: discardedJobId,
+      reason: 'authorization_denied',
+    })
+    expect(discardedRuns).toBe(0)
+
+    const bullJobs = new Map<string, BullJobLike>()
+    const makeBullJob = (
+      id: string,
+      name: string,
+      data: unknown,
+      state: string,
+      returnvalue?: unknown,
+    ): BullJobLike => ({
+      id,
+      name,
+      data,
+      returnvalue,
+      getState: () => Promise.resolve(state),
+      remove: () => {
+        bullJobs.delete(id)
+
+        return Promise.resolve()
+      },
+    })
+    const bullQueue: BullQueueLike = {
+      getJob: (id) => Promise.resolve(bullJobs.get(id)),
+      add: (name, data, opts) => {
+        const id = String(opts.jobId)
+
+        if (!bullJobs.has(id)) bullJobs.set(id, makeBullJob(id, name, data, 'waiting'))
+
+        return Promise.resolve(makeBullJob(id, name, data, 'waiting'))
+      },
+    }
+
+    bullJobs.set(
+      discardedJobId,
+      makeBullJob(
+        discardedJobId,
+        'bot-dispatch-turn',
+        discardedJobData,
+        'completed',
+        discardedResult,
+      ),
+    )
+
+    const inspectQueue = (id: string) => inspectQueuedJobOnQueue(bullQueue, id)
+
+    expect(await inspectQueue(discardedJobId)).toEqual({
+      kind: 'not_executed',
+      source: 'bot_dispatch',
+      state: 'completed',
+    })
+
+    // findAdmittedDeliveryForBot MUST NOT promote the discarded completed job to dispatched/already_admitted!
+    const tAfterSecondLease = new Date(tExpired.getTime() + SESSION_DELIVERY_LEASE_MS + 1_000)
+
+    expect(
+      await findAdmittedDeliveryForBot(
+        {
+          provider: 'github',
+          deliveryId: 'del-r10-discard',
+          resourceKey: RESOURCE.key,
+          botId: 'private-bot',
+        },
+        tAfterSecondLease,
+        inspectQueue,
+      ),
+    ).toEqual({
+      kind: 'retry_pinned_session',
+      sessionId: 'sub-task-2',
+      jobId: discardedJobId,
+    })
+    expect(deliveries.get(discardedKey)?.status).toBe('pending')
+
+    // resource_webhook re-enqueues cleanly under the same jobId (clearing the stale non-executed completed shell)!
+    await enqueueVerifiedJobOnQueue(
+      bullQueue,
+      'resource-session-turn',
+      {
+        sessionId: 'sub-task-2',
+        resourceId: RESOURCE.id,
+        messageId: discardedJobId,
+        producer: 'resource_webhook',
+        enqueueNonce: 'nonce-r10-rw',
+      },
+      { jobId: discardedJobId },
+      'resource_webhook',
+    )
+    expect(await inspectQueue(discardedJobId)).toEqual({
+      kind: 'admitted',
+      source: 'resource_webhook',
+      state: 'waiting',
     })
   })
 })

@@ -1,20 +1,27 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
+  enqueueVerifiedJobOnQueue,
   inspectQueuedJobOnQueue,
   QueuedJobProducerConflictError,
   verifyEnqueuedJobOnQueue,
 } from './bullmq-job-guard'
 
-import type { BullJobLike } from './bullmq-job-guard'
+import type { BullJobLike, BullQueueLike } from './bullmq-job-guard'
 
-function makeJob(name: string, data: Record<string, unknown>, states: string[]): BullJobLike {
+function makeJob(
+  name: string,
+  data: Record<string, unknown>,
+  states: string[],
+  returnvalue?: unknown,
+): BullJobLike {
   let idx = 0
 
   return {
     id: 'job-1',
     name,
     data,
+    returnvalue,
     getState: () => Promise.resolve(states[Math.min(idx++, states.length - 1)] ?? 'unknown'),
   }
 }
@@ -198,5 +205,133 @@ describe('bullmq-job-guard — conclusive state inspection & post-add producer v
         'shared-job-id',
       ),
     ).toEqual({ kind: 'inconclusive', state: 'job_replaced' })
+  })
+
+  test('requires positive executed=true returnvalue for completed jobs and unblocks discarded completed shells on re-enqueue', async () => {
+    // 1. Completed job without positive returnvalue -> `not_executed` (never `admitted`).
+    const discardedCompleted = makeJob(
+      'bot-dispatch-turn',
+      { producer: 'bot_dispatch', enqueueNonce: 'n1', botSessionId: 'b1', deliveryId: 'd1' },
+      ['completed'],
+      { executed: false, producer: 'bot_dispatch', jobId: 'job-1', reason: 'delivery_conflict' },
+    )
+
+    expect(
+      await inspectQueuedJobOnQueue({ getJob: () => Promise.resolve(discardedCompleted) }, 'job-1'),
+    ).toEqual({ kind: 'not_executed', source: 'bot_dispatch', state: 'completed' })
+
+    const emptyReturnCompleted = makeJob(
+      'bot-dispatch-turn',
+      { producer: 'bot_dispatch', enqueueNonce: 'n1', botSessionId: 'b1', deliveryId: 'd1' },
+      ['completed'],
+    )
+
+    expect(
+      await inspectQueuedJobOnQueue(
+        { getJob: () => Promise.resolve(emptyReturnCompleted) },
+        'job-1',
+      ),
+    ).toEqual({ kind: 'not_executed', source: 'bot_dispatch', state: 'completed' })
+
+    // 2. Completed job WITH positive executed=true matching producer, jobId, and enqueueNonce -> `admitted`.
+    const positiveCompleted = makeJob(
+      'bot-dispatch-turn',
+      { producer: 'bot_dispatch', enqueueNonce: 'n1', botSessionId: 'b1', deliveryId: 'd1' },
+      ['completed'],
+      { executed: true, producer: 'bot_dispatch', jobId: 'job-1', enqueueNonce: 'n1' },
+    )
+
+    expect(
+      await inspectQueuedJobOnQueue({ getJob: () => Promise.resolve(positiveCompleted) }, 'job-1'),
+    ).toEqual({ kind: 'admitted', source: 'bot_dispatch', state: 'completed' })
+
+    // 3. Faithful BullMQ Queue deduplication: a discarded completed shell is removed before re-enqueueing
+    // so a second producer can enqueue cleanly under the same jobId; a positively executed completed job is NOT removed.
+    const jobs = new Map<string, BullJobLike>()
+    let removedCount = 0
+    const makeStoredJob = (
+      id: string,
+      name: string,
+      data: unknown,
+      state: string,
+      returnvalue?: unknown,
+    ): BullJobLike => ({
+      id,
+      name,
+      data,
+      returnvalue,
+      getState: () => Promise.resolve(state),
+      remove: () => {
+        removedCount += 1
+        jobs.delete(id)
+
+        return Promise.resolve()
+      },
+    })
+    const queue: BullQueueLike = {
+      getJob: (id) => Promise.resolve(jobs.get(id)),
+      add: (name, data, opts) => {
+        const id = String(opts.jobId)
+
+        // Exact BullMQ behavior: silently ignore add when jobId already exists in Redis.
+        if (!jobs.has(id)) {
+          jobs.set(id, makeStoredJob(id, name, data, 'waiting'))
+        }
+
+        return Promise.resolve(makeStoredJob(id, name, data, 'waiting'))
+      },
+    }
+
+    jobs.set(
+      'shared-1',
+      makeStoredJob(
+        'shared-1',
+        'bot-dispatch-turn',
+        { producer: 'bot_dispatch', enqueueNonce: 'n1', botSessionId: 'b1', deliveryId: 'd1' },
+        'completed',
+        {
+          executed: false,
+          producer: 'bot_dispatch',
+          jobId: 'shared-1',
+          reason: 'delivery_conflict',
+        },
+      ),
+    )
+
+    await enqueueVerifiedJobOnQueue(
+      queue,
+      'resource-session-turn',
+      { producer: 'resource_webhook', enqueueNonce: 'n2', sessionId: 's1', resourceId: 'r1' },
+      { jobId: 'shared-1' },
+      'resource_webhook',
+    )
+    expect(removedCount).toBe(1)
+    expect(await inspectQueuedJobOnQueue(queue, 'shared-1')).toEqual({
+      kind: 'admitted',
+      source: 'resource_webhook',
+      state: 'waiting',
+    })
+
+    // Positively executed completed job from bot_dispatch is preserved and raises producer conflict!
+    jobs.set(
+      'shared-2',
+      makeStoredJob(
+        'shared-2',
+        'bot-dispatch-turn',
+        { producer: 'bot_dispatch', enqueueNonce: 'n3', botSessionId: 'b1', deliveryId: 'd2' },
+        'completed',
+        { executed: true, producer: 'bot_dispatch', jobId: 'shared-2', enqueueNonce: 'n3' },
+      ),
+    )
+    await expect(
+      enqueueVerifiedJobOnQueue(
+        queue,
+        'resource-session-turn',
+        { producer: 'resource_webhook', enqueueNonce: 'n4', sessionId: 's1', resourceId: 'r1' },
+        { jobId: 'shared-2' },
+        'resource_webhook',
+      ),
+    ).rejects.toBeInstanceOf(QueuedJobProducerConflictError)
+    expect(removedCount).toBe(1)
   })
 })
