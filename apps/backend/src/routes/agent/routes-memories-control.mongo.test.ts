@@ -17,6 +17,7 @@ import {
   teamMemories,
 } from '@/lib/agent/memory-native/store'
 import { ensurePublishedMemory } from '@/lib/agent/memory-native/store/publish-revision'
+import { createReviewControls } from '@/lib/agent/memory-native/store/reviews'
 import { getMemoryProvider } from '@/lib/agent/memory-slots'
 import { ingestEventSnapshots } from '@/lib/agent/memory-slots/ingest-events'
 import { closeDb, connectDb, db } from '@/lib/db'
@@ -25,6 +26,7 @@ import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
 import { signNuphosToken } from '@/lib/identity/token'
 import { listMethodCandidates } from '@/mexerica/memory-control/candidates'
+import { collectQuotes } from '@/mexerica/memory-control/evidence'
 import { reviewDue } from '@/mexerica/memory-control/scheduler'
 import { memoryAllowed, settings } from '@/mexerica/memory-control/settings'
 import { MEMORY_CONTROL_DATA } from '@/mexerica/team-data/memory-control-data'
@@ -653,13 +655,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     expect(await get(first)).toBeNull()
     expect(await get(next)).not.toBeNull()
   })
-  test('wrong feedback, routine revisions and personal delete fence review proposals (MEP-908)', async () => {
+  test('wrong feedback, routine revisions and concurrent personal delete fence review proposals (MEP-908)', async () => {
+    const t0 = Date.now()
+    const past1 = new Date(t0 - 10_000)
+    const past2 = new Date(t0 - 9_000)
+
     await task(sessionId)
     await update(0, { reviewEnabled: true })
-    const wrongId = await fact('Idioma: inglês', { feedback: 'wrong', validUntil: new Date(1) })
+    const wrongId = await fact('Idioma: inglês', {
+      feedback: 'wrong',
+      validUntil: new Date(1),
+      createdAt: past1,
+      updatedAt: past1,
+    })
 
-    await said(sessionId, 'Idioma: inglês')
-    await said(sessionId, 'Idioma: português')
+    await said(sessionId, 'Idioma: inglês', { createdAt: past1, updatedAt: past1 })
+    await said(sessionId, 'Idioma: português', { createdAt: past2, updatedAt: past2 })
     expect(await list()).toEqual([])
     expect((await change(wrongId, 0, { action: 'feedback', feedback: 'useful' })).status).toBe(200)
     const [pending] = await list()
@@ -670,13 +681,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     expect((await change(wrongId, 1, { action: 'feedback', feedback: 'useful' })).status).toBe(200)
     expect(await list()).toEqual([])
 
-    const removable = await fact('Prefer concise logs', { validUntil: new Date(1) })
+    const removable = await fact('Prefer concise logs', {
+      validUntil: new Date(1),
+      createdAt: past1,
+      updatedAt: past1,
+    })
 
-    await said(sessionId, 'Prefer concise logs')
-    const [beforeDelete] = await list()
+    await said(sessionId, 'Prefer concise logs', { createdAt: past1, updatedAt: past1 })
+    let releaseDelete!: () => void
+    const readyToDelete = new Promise<void>((resolve) => {
+      releaseDelete = resolve
+    })
+    const fencedControls = createReviewControls({
+      collectQuotes: async (o, prefs, sources) => {
+        const quotes = await collectQuotes(o, prefs, sources)
 
-    expect(beforeDelete).toMatchObject({ kind: 'stale', memoryId: removable })
-    expect(await records.delete!(removable, { ...owner, scope: 'personal' })).toBe(true)
+        // Release concurrent personal delete right at the read -> transaction boundary.
+        releaseDelete()
+
+        return quotes
+      },
+    })
+    const [, deleted] = await Promise.all([
+      fencedControls.scan(owner),
+      readyToDelete.then(() => records.delete!(removable, { ...owner, scope: 'personal' })),
+    ])
+
+    expect(deleted).toBe(true)
+    expect((await item(removable))?.disabledAt).toBeInstanceOf(Date)
     expect(await queue().countDocuments({ userId, memoryId: removable, state: 'pending' })).toBe(0)
     expect(await list()).toEqual([])
   })
