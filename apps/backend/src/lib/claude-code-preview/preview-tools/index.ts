@@ -14,6 +14,7 @@ import { createSessionTools } from '@/lib/agent/tools-sessions'
 import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
 import { createChartTool } from '@/lib/agent/tools-skilled/chart-tool'
 import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
+import { coordinatesOnly } from '@/mexerica/berga/full-access'
 import { personalMemoryOnly } from '@/mexerica/berga/memory'
 import { leaderTools, onlyTool, specialistTools } from '@/mexerica/berga/tools'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
@@ -221,14 +222,15 @@ export const EXTRA_MODULES: ModuleFactory[] = [
 export function toolModulesForRuntime(
   modules: PreviewToolModule[],
   agentRuntime?: string,
+  berga = false,
 ): PreviewToolModule[] {
   return agentRuntime === 'antigravity'
     ? [dispatcherModule(modules)]
-    : leanToolModules(modules, agentRuntime)
+    : leanToolModules(modules, agentRuntime, berga)
 }
 
 export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
-  if (ctx.bergaRole === 'leader') {
+  if (coordinatesOnly(ctx.bergaRole)) {
     return toolModulesForRuntime(
       heldBrandModules(ctx, [
         ...leaderTools(),
@@ -256,10 +258,13 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
             .map((tools) => toolModuleFromAiSdkTools(tools)),
           ...(await withReactionTools(extras, ctx)),
           ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
+          // Mexerica: Berga with full access also keeps its coordination tools (MEP-983).
+          ...(ctx.bergaRole === 'leader' ? leaderTools() : []),
         ],
         ctx,
       ),
     ),
     ctx.agentRuntime,
+    ctx.bergaRole === 'leader',
   )
 }

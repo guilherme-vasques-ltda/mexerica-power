@@ -4,6 +4,7 @@ import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 import * as voiceOrigin from '@/mexerica/voice/relay/origin'
 
+import { withBergaFullAccess } from './full-access-test-support'
 import { bergaInstructions, withoutQuestionIds } from './prompt'
 import { coordinatorRole } from './role'
 import { leaderTools, specialistTools, withoutRequestId } from './tools'
@@ -34,8 +35,11 @@ test('a title grants no privileges and a nested task gets no handoff tool', () =
   expect(coordinatorRole({ ...row, metadata: { source: 'agent.berga' } }, ctx)).toBe('leader')
 })
 
-test('coordinator MCP offers and handles exactly the same six tools', async () => {
-  const { surface, tools } = await nuphosToolsMcp({ ...ctx, bergaRole: 'leader' })
+const coordinator = () =>
+  withBergaFullAccess(false, () => nuphosToolsMcp({ ...ctx, bergaRole: 'leader' }))
+
+test('with full access off, the coordinator MCP offers and handles exactly the same six tools', async () => {
+  const { surface, tools } = await coordinator()
   const names = [
     'berga_delegate',
     'berga_overview',
@@ -80,8 +84,8 @@ test('no active private turn, no disclosure or write. Specialist can only sugges
   expect((await unattended.berga_stop!({ requestId: 'id' })).isError).toBe(true)
 })
 
-test('a decision cannot request a secret or wake an unrelated session', async () => {
-  const { tools } = await nuphosToolsMcp({ ...ctx, bergaRole: 'leader' })
+test('a coordinator decision cannot request a secret or wake an unrelated session', async () => {
+  const { tools } = await coordinator()
 
   for (const blocked of [{ category: 'credential' }, { about: ['private'] }, { device: 'host' }]) {
     const result = await tools.request_user_decision!({
@@ -96,8 +100,8 @@ test('a decision cannot request a secret or wake an unrelated session', async ()
   }
 })
 
-test('BERGA may open the Vault card by a secret’s name, and only with one', async () => {
-  const { tools } = await nuphosToolsMcp({ ...ctx, bergaRole: 'leader' })
+test('the coordinator may open the Vault card by a secret’s name, and only with one', async () => {
+  const { tools } = await coordinator()
   const ask = (extra: Record<string, unknown>) =>
     tools.request_user_decision!({
       label: 'Ask',
@@ -112,7 +116,8 @@ test('BERGA may open the Vault card by a secret’s name, and only with one', as
   )
   for (const blocked of [{}, { secretName: 'not a name' }, { secretName: 'X', fields: [] }])
     expect(JSON.stringify((await ask(blocked)).content)).toContain('ordinary decision')
-  expect(bergaInstructions()).toContain('category `credential` with `secretName`')
+  for (const full of [true, false])
+    expect(bergaInstructions(full)).toContain('category `credential` with `secretName`')
 })
 
 test('the decision card’s own id never reaches the coordinator, and an error passes as it is', async () => {
@@ -132,7 +137,7 @@ test('the decision card’s own id never reaches the coordinator, and an error p
 })
 
 test('the coordinator is told to name things, never to show an id', () => {
-  expect(bergaInstructions()).toContain('Names, never ids.')
+  for (const full of [true, false]) expect(bergaInstructions(full)).toContain('Names, never ids.')
 })
 
 test('the notice that a question was answered reaches BERGA without the question’s internal id', async () => {
@@ -165,13 +170,31 @@ test('the notice that a question was answered reaches BERGA without the question
   expect(withoutQuestionIds(stored).split('\n')[0]).toBe('Your question was answered.')
 })
 
-test('Berga carries the product core and does the person’s own simple things itself', async () => {
+test('the coordinator carries the product core and does the person’s own simple things itself', async () => {
   const { bergaCorePrompt } = await import('../agent-prompt/core-berga')
-  const role = bergaInstructions()
+  const role = bergaInstructions(false)
 
   if (bergaCorePrompt()) expect(role).toContain(bergaCorePrompt())
   expect(role).not.toContain('\n\n\n\n')
   for (const name of ['personal_task_create', 'personal_tasks_list', 'save_memory', 'memory_get'])
     expect(role).toContain(name)
   expect(role).toContain('never a Bot')
+})
+
+test('the role follows the switch: full access does the work, the coordinator delegates it', async () => {
+  const full = await withBergaFullAccess(true, () => bergaInstructions())
+  const roleWhenOff = await withBergaFullAccess(false, () => bergaInstructions())
+
+  expect(full).toBe(bergaInstructions(true))
+  expect(roleWhenOff).toBe(bergaInstructions(false))
+  expect(full).toContain('Do it yourself whenever your own tools can')
+  expect(full).toContain('when the work is long')
+  expect(full).toContain('approval card')
+  expect(full).toContain('You never run in Full Access')
+  expect(full).not.toContain('You do not do technical work yourself')
+  expect(roleWhenOff).toContain('You do not do technical work yourself')
+  for (const rule of ['Authority.', 'Truthfulness.', 'Names, never ids.', 'give you Full Access']) {
+    expect(full).toContain(rule)
+    expect(roleWhenOff).toContain(rule)
+  }
 })

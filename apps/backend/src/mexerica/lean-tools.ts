@@ -3,6 +3,7 @@
 // and the rest behind the dispatcher Antigravity already uses: their names stay in its
 // enum, so every tool can still be found and run.
 import { dispatcherModule } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
+import { leaderTools } from '@/mexerica/berga/tools'
 
 import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -30,20 +31,35 @@ function only(module: PreviewToolModule, keep: (name: unknown) => boolean): Prev
   return { ...module, definitions: module.definitions.filter((entry) => keep(nameOf(entry))) }
 }
 
+let bergaEager: ReadonlySet<string> | undefined
+
+/** The Berga with full access carries every Bot tool, so on any runtime it declares only
+ * these and its own coordination tools in full (MEP-983). */
+function bergaEagerTools(): ReadonlySet<string> {
+  bergaEager ??= new Set([
+    ...EAGER_TOOLS,
+    ...leaderTools().flatMap((module) => module.definitions.map((entry) => String(nameOf(entry)))),
+  ])
+
+  return bergaEager
+}
+
 /** The modules as a lean runtime should declare them; any other runtime gets them unchanged. */
 export function leanToolModules(
   modules: PreviewToolModule[],
   agentRuntime?: string,
+  berga = false,
 ): PreviewToolModule[] {
-  if (!agentRuntime || !LEAN_TOOLS_RUNTIMES.has(agentRuntime)) return modules
-  const deferred = modules.map((module) => only(module, (name) => !EAGER_TOOLS.has(String(name))))
+  if (!berga && (!agentRuntime || !LEAN_TOOLS_RUNTIMES.has(agentRuntime))) return modules
+  const eager = berga ? bergaEagerTools() : EAGER_TOOLS
+  const deferred = modules.map((module) => only(module, (name) => !eager.has(String(name))))
 
   if (deferred.every((module) => module.definitions.length === 0)) return modules
   const dispatcher = dispatcherModule(deferred)
   const [definition] = dispatcher.definitions as [Record<string, unknown>]
 
   return [
-    ...modules.map((module) => only(module, (name) => EAGER_TOOLS.has(String(name)))),
+    ...modules.map((module) => only(module, (name) => eager.has(String(name)))),
     { ...dispatcher, definitions: [{ ...definition, description: DESCRIPTION }] },
   ]
 }

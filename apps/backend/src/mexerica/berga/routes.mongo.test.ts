@@ -9,16 +9,19 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import * as admission from '@/lib/agent/run-admission'
 import * as runStore from '@/lib/agent/run-store'
 import { taskReports } from '@/lib/agent/task-reports'
-import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
+import { nuphosToolsMcp, toolsHash } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
+import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { isEmptyCredentialAccess } from '@/routes/agent/credential-access'
 
+import { EAGER_TOOLS } from '../lean-tools'
 import { BERGA_TEAM_DATA } from '../team-data/berga-data'
 
 import { recoverBergaDispatch } from './dispatch'
+import { withBergaFullAccess } from './full-access-test-support'
 import { refuseExecution } from './permission'
 import { listBergaProposals, proposeBerga } from './proposals'
 import { createBergaRoutes } from './routes'
@@ -431,12 +434,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     expect(one).toEqual(two)
     const call = { toolCallId: 'tool', title: 'Bash' }
 
-    expect(await refuseExecution(one.sessionId, call)).toBe(true)
-    expect(await refuseExecution(one.sessionId, call, { mcpToolName: 'berga_overview' })).toBe(
-      false,
-    )
-    expect(await refuseExecution(one.sessionId, call, { mcpToolName: 'create_thread' })).toBe(true)
-    expect(await refuseExecution(randomUUID(), call)).toBe(false)
+    await withBergaFullAccess(false, async () => {
+      expect(await refuseExecution(one.sessionId, call)).toBe(true)
+      expect(await refuseExecution(one.sessionId, call, { mcpToolName: 'berga_overview' })).toBe(
+        false,
+      )
+      expect(await refuseExecution(one.sessionId, call, { mcpToolName: 'create_thread' })).toBe(
+        true,
+      )
+      expect(await refuseExecution(randomUUID(), call)).toBe(false)
+    })
+    // With full access its calls ask like a Bot's instead of being refused.
+    await withBergaFullAccess(true, async () => {
+      expect(await refuseExecution(one.sessionId, call)).toBe(false)
+      expect(await refuseExecution(one.sessionId, call, { mcpToolName: 'create_thread' })).toBe(
+        false,
+      )
+    })
     const result = await app.request('/berga/tower')
 
     expect(await result.json()).toMatchObject({ items: [], requests: [], bots: [], proposals: [] })
@@ -488,6 +502,53 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       active.mockRestore()
       channels.mockRestore()
     }
+  })
+
+  test('the Berga tool set follows MEXERICA_BERGA_FULL_ACCESS: a Bot’s tools and the leader’s, or the coordinator’s', async () => {
+    const { sessionId } = (await (
+      await app.request('/berga/chat', post({ locale: 'pt-BR' }))
+    ).json()) as { sessionId: string }
+    const context = await resolvePreviewToolContext({ ...scope, sessionId })
+    const names = async (on: boolean) =>
+      Object.keys((await withBergaFullAccess(on, () => nuphosToolsMcp(context))).tools)
+    const full = await names(true)
+    const coordinator = await names(false)
+    const leader = ['berga_delegate', 'berga_overview', 'berga_propose_bot', 'berga_stop']
+
+    expect(context.bergaRole).toBe('leader')
+    for (const name of [...leader, 'list_agent_runtimes', 'request_user_decision']) {
+      expect(full).toContain(name)
+      expect(coordinator).toContain(name)
+    }
+    for (const name of ['create_thread', 'render_chart', 'memory_get', 'save_memory'])
+      expect(full).toContain(name)
+    expect(full).not.toContain('berga_consult')
+    expect(coordinator).not.toContain('create_thread')
+    expect(coordinator).not.toContain('render_chart')
+    expect(full.length).toBeGreaterThan(coordinator.length)
+    // On with any runtime, the Bot tools stay behind the dispatcher (MEP-983).
+    const declared = (
+      await withBergaFullAccess(true, () => nuphosToolsMcp(context))
+    ).surface.toolDefinitions.map((entry) => (entry as { name: string }).name)
+
+    expect(declared).toEqual(expect.arrayContaining([...leader, DISPATCH_TOOL]))
+    expect(declared).not.toContain('render_chart')
+    expect(declared.length).toBeLessThanOrEqual(leader.length + EAGER_TOOLS.size + 1)
+    // The same definitions whatever the turn, so the cache and the session survive.
+    const hashes = new Set<string>()
+
+    for (const turn of [
+      {},
+      { turnOrigin: 'trigger' as const },
+      { ownerRequestId: undefined, turnKey: undefined, turnOrigin: undefined },
+    ]) {
+      const { surface } = await withBergaFullAccess(true, () =>
+        nuphosToolsMcp({ ...context, ...turn }),
+      )
+
+      hashes.add(toolsHash(surface.toolDefinitions))
+    }
+    expect(hashes.size).toBe(1)
   })
 
   test('confirming the exact role creates one private bot, even on retry, with no inherited permissions', async () => {

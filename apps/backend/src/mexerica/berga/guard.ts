@@ -3,6 +3,7 @@
 // token or an MCP tool) never reaches it at all. The person's own chat keeps working.
 import { toolError } from '@/lib/mcp/protocol'
 
+import { bergaFullAccess } from './full-access'
 import { bergaProtected, isBergaSession } from './marker'
 
 import type { BergaProtectedAction } from './marker'
@@ -39,12 +40,13 @@ const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 export function personRefusal(method: string, rest: string): BergaProtectedAction | null {
   if (READ_METHODS.has(method)) return null
-
-  return (
+  const action =
     PERSON_REFUSALS.find(
       (rule) => (rule.method === '*' || rule.method === method) && rule.path.test(rest),
     )?.action ?? null
-  )
+
+  // With full access the person chooses Berga's connections as a Bot's (connections.ts).
+  return action === 'credentials' && bergaFullAccess() ? null : action
 }
 
 function sessionAndRest(path: string): { sessionId: string; rest: string } | null {

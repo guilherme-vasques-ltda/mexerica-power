@@ -14,6 +14,7 @@ import { kubeconfigToolModule } from '@/lib/claude-code-preview/preview-tools/ku
 import { threadToolModule } from '@/lib/claude-code-preview/preview-tools/threads'
 import { toolResult } from '@/lib/mcp/protocol'
 
+import { leaderTools } from './berga/tools'
 import { EAGER_TOOLS } from './lean-tools'
 
 import type {
@@ -108,5 +109,39 @@ describe('lean tools on OpenCode', () => {
     expect(await dispatch({ tool: 'no_such_tool' })).toMatchObject({ isError: true })
     expect(typeof handlers.request_user_decision).toBe('function')
     expect(typeof handlers.todos).toBe('function')
+  })
+})
+
+const leader = ['berga_overview', 'berga_delegate', 'berga_propose_bot', 'berga_stop']
+const bergaModules = () => [...modules(), ...leaderTools()]
+const bergaDeclared = (runtime?: string) =>
+  nuphosToolsSurface(toolModulesForRuntime(bergaModules(), runtime, true), runtime).toolDefinitions
+
+describe('lean tools for the Berga with full access (MEP-983)', () => {
+  test('on every runtime but Antigravity, only the eager and leader tools are declared in full', () => {
+    const all = names(nuphosToolsSurface(toolModulesForRuntime(bergaModules())).toolDefinitions)
+    const full = all.filter((name) => EAGER_TOOLS.has(name) || leader.includes(name))
+
+    expect(full).toEqual(expect.arrayContaining(leader))
+    for (const runtime of [undefined, 'claude-code', 'codex', 'opencode']) {
+      const lean = bergaDeclared(runtime)
+
+      expect(names(lean)).toEqual([...full, DISPATCH_TOOL])
+      expect([...full, ...enumOf(lean.at(-1))].sort(byName)).toEqual([...all].sort(byName))
+    }
+    expect(names(bergaDeclared('antigravity'))).toEqual([DISPATCH_TOOL])
+  })
+
+  test('the same definitions every time, and a deferred tool still runs', async () => {
+    expect(bergaDeclared('claude-code')).toEqual(bergaDeclared('claude-code'))
+    const handlers = mergeToolHandlers(
+      toolModulesForRuntime(bergaModules(), 'claude-code', true),
+      ctx,
+    )
+
+    expect(
+      await handlers[DISPATCH_TOOL]!({ tool: 'probe', arguments: { word: 'pong' } }),
+    ).toMatchObject({ structuredContent: { echoed: 'pong' } })
+    expect(typeof handlers.berga_delegate).toBe('function')
   })
 })

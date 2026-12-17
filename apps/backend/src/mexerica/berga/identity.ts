@@ -1,6 +1,7 @@
 // BERGA's identity: one native, private conversation per member of a team, marked by the
 // server and found by that marker alone. It needs no Bot, has no face and no parent, and is
-// created with no credentials, no Full Access and the team's or the member's own agent.
+// created with no Full Access, the team's or the member's own agent, and the owner's connections
+// only when full access is on (connections.ts).
 import { randomUUID } from 'node:crypto'
 
 import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
@@ -10,8 +11,8 @@ import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
+import { newBergaCredentials } from './connections'
 import { BERGA_NAME, BERGA_SOURCE } from './marker'
-import { emptyBergaCredentials } from './permissions'
 
 import type { BergaScope } from './marker'
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -174,7 +175,7 @@ function bergaConversation(
     // A person's own chat: they get its notifications, nobody else reads it.
     watcherIds: [scope.userId],
     generalAccess: 'none',
-    credentialAccess: emptyBergaCredentials(scope.userId),
+    credentialAccess: newBergaCredentials(scope.userId),
     agentRuntime: runtime.agentRuntime,
     ...(runtime.runtimeId
       ? {
