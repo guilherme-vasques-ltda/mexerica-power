@@ -77,6 +77,7 @@ export function registerAgentRuntimeRoutes(teamScoped: Hono<{ Variables: TeamAut
         teamId,
         c.get('userId'),
         c.req.query('mexericaEngine') === '1',
+        c.req.query('mexericaEngineBox') === '1',
       ),
     })
   })

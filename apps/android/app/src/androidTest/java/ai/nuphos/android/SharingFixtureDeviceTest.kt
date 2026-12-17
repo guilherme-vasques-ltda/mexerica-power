@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.graphics.Bitmap
@@ -25,6 +26,7 @@ class SharingFixtureDeviceTest {
     private val person = SessionAccess.Participant("viewer", "Synthetic Viewer", "viewer@example.invalid", false, "view")
     private val member = TeamMember("new", "Synthetic Teammate", "new@example.invalid")
     private class Fixture(initial: SessionAccess, private val member: TeamMember) : SharingTransport {
+        override suspend fun computerSharing(deviceId: String?) = ai.nuphos.android.data.BoxSharing(deviceId)
         var access = initial
         var calls = 0
         var reject = false

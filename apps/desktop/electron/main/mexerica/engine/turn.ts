@@ -5,9 +5,13 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
 
+import { relayBoxWorker, startBoxBridge } from './box-bridge.ts'
+import { boxConfinementFile } from './box-confinement.ts'
+import { boxWorkerEntry, boxWorkerPreload } from './box-worker.ts'
 import { engineVersion } from './inventory.ts'
 import { expectedSettings } from './policy.ts'
 
+import type { BoxTransport } from './box-bridge.ts'
 import type { ManagedGrant } from './managed.ts'
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
 
@@ -43,6 +47,7 @@ type Launch = {
   protocol: CompatibleProtocol
   model: string
   history?: unknown[]
+  box?: BoxTransport
   tools: readonly EngineTool[]
   check: () => void
   key: () => Promise<string | null>
@@ -50,6 +55,7 @@ type Launch = {
 
 type Reply = { history: unknown[]; tokens: number }
 type WorkerEvent =
+  | { kind: 'box-proof'; version: number }
   | { kind: 'ready'; executable: string; version: string; home: string }
   | { kind: 'settings'; settings: unknown }
   | { kind: 'text'; text: string }
@@ -60,11 +66,20 @@ type WorkerEvent =
 const IDLE_TIMEOUT_MS = 300_000
 const failed = () => new Error('Mexerica Engine could not complete this request.')
 
-function startWorker({ home }: Launch) {
-  return spawn(process.execPath, ['--input-type=module', '-'], {
+function startWorker({ home, box }: Launch) {
+  const args = box
+    ? ['--import', boxWorkerPreload, '--input-type=module', '--eval', boxWorkerEntry]
+    : ['--input-type=module', '-']
+
+  return spawn(process.execPath, args, {
     cwd: home,
     env: {
       ...(process.platform === 'win32' && { SystemRoot: process.env.SystemRoot }),
+      ...(box && {
+        LD_PRELOAD: boxConfinementFile,
+        MEXERICA_BOX_PI_BOOTSTRAP: '1',
+        UV_USE_IO_URING: '0',
+      }),
       ELECTRON_RUN_AS_NODE: '1',
       HOME: home,
       USERPROFILE: home,
@@ -76,12 +91,12 @@ function startWorker({ home }: Launch) {
       XDG_CACHE_HOME: path.join(home, 'cache'),
       XDG_STATE_HOME: path.join(home, 'state'),
     },
-    stdio: ['pipe', 'ignore', 'ignore', 'ipc'],
+    stdio: box ? ['pipe', 'ignore', 'ignore', 'ipc', 'pipe'] : ['pipe', 'ignore', 'ignore', 'ipc'],
     windowsHide: true,
   })
 }
 
-type Bridge = Awaited<ReturnType<typeof startCompatibleProviderBridge>>
+type Bridge = Awaited<ReturnType<typeof startCompatibleProviderBridge | typeof startBoxBridge>>
 
 /** Use the exact verified bytes. A probe stops after inspecting the initialized agent. */
 function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
@@ -89,9 +104,11 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
   const { origin } = bridge
   const expected = expectedSettings(origin, protocol, model, tools)
 
+  signal.throwIfAborted()
   check()
   const child = startWorker(launch)
-  let stage: 'ready' | 'settings' | 'active' | 'closed' = 'ready'
+  let closeRelay: (() => void) | undefined
+  let stage: 'proof' | 'ready' | 'settings' | 'active' | 'closed' = launch.box ? 'proof' : 'ready'
   let abort: () => void
   let timer: ReturnType<typeof setTimeout>
   const result = new Promise<Reply>((resolve, reject) => {
@@ -138,6 +155,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
           stage = 'closed'
           resolve(message)
           break
+        case 'box-proof':
         case 'ready':
         case 'settings':
         case 'error':
@@ -155,6 +173,16 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
     child.on('message', (message: WorkerEvent) => {
       try {
         signal.throwIfAborted()
+        if (stage === 'proof') {
+          if (message.kind !== 'box-proof' || message.version !== 1 || !('worker' in bridge))
+            return fail()
+          check()
+          closeRelay = relayBoxWorker(child.stdio[4], bridge.worker)
+          stage = 'ready'
+          child.stdin?.end(launch.bytes)
+
+          return
+        }
         if (stage === 'ready') {
           if (
             message.kind !== 'ready' ||
@@ -206,23 +234,27 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
         fail()
       }
     })
-    child.stdin.end(launch.bytes)
+    if (!launch.box) child.stdin.end(launch.bytes)
   })
 
   return result.finally(() => {
     clearTimeout(timer)
     signal.removeEventListener('abort', abort)
-    child.kill()
+    child.kill(launch.box ? 'SIGKILL' : undefined)
+    closeRelay?.()
   })
 }
 
 export async function runTurn(launch: Launch, baseUrl: string, turn?: Turn) {
-  const bridge = await startCompatibleProviderBridge({
+  const connection = {
     protocol: launch.protocol,
     baseUrl,
     models: [launch.model],
     key: launch.key,
-  })
+  }
+  const bridge = await (launch.box
+    ? startBoxBridge(connection, launch.box)
+    : startCompatibleProviderBridge(connection))
 
   try {
     return await worker(launch, bridge, turn)
@@ -232,7 +264,7 @@ export async function runTurn(launch: Launch, baseUrl: string, turn?: Turn) {
 }
 
 export async function inspectWorker(
-  { home, bytes, check, tools }: Pick<Launch, 'home' | 'bytes' | 'check' | 'tools'>,
+  { home, bytes, check, tools, box }: Pick<Launch, 'home' | 'bytes' | 'check' | 'tools' | 'box'>,
   { model, protocol, baseUrl }: { model: string; protocol: CompatibleProtocol; baseUrl: string },
 ) {
   await runTurn(
@@ -243,6 +275,7 @@ export async function inspectWorker(
       bytes,
       check,
       tools,
+      box,
       signal: AbortSignal.timeout(15000),
       key: () => Promise.resolve(null),
     },

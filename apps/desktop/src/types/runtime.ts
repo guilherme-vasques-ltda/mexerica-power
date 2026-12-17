@@ -87,7 +87,7 @@ export type LocalRuntimeSummary = {
   /** Set when this computer is one of the owner's Boxes: who provides the machine, and no more.
    *  The machine's state belongs to the device list (box-instabox-state.ts), which reads it from
    *  the provider; this list is polled far too often to ask. */
-  box?: { provider: 'instabox' | 'k8s' }
+  box?: { provider: 'instabox' | 'k8s'; mode?: 'isolated-v1' }
   /** Set when it is a teammate's own computer they share with the viewer. */
   shared?: { level: 'full' }
 }

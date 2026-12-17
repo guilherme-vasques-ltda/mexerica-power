@@ -1,7 +1,7 @@
 import { t } from '../../i18n/index.ts'
 import { agentTier, usable } from '../../lib/agentName.ts'
 
-import { availableVps } from './vps.ts'
+import { availableRemoteEngine, remoteEngine } from './vps.ts'
 
 import type { ThisComputer } from '../../lib/agentName.ts'
 import type { RuntimeInstance } from '../../types/runtime.ts'
@@ -32,7 +32,7 @@ export function creationRuntimes(
     if (row.provider !== ENGINE) return !bot || !pinned
     const engine = row.local?.engine
 
-    if (engine?.vps) return bot && availableVps(row, owner?.userId)
+    if (remoteEngine(row)) return bot && availableRemoteEngine(row, owner?.userId)
 
     return (
       bot &&
@@ -44,7 +44,7 @@ export function creationRuntimes(
 
   // Tasks can still pick another runtime explicitly.
   // A VPS is picked separately for each Bot. Never infer consent from an earlier choice.
-  const candidates = options.filter((row) => !row.local?.engine?.vps)
+  const candidates = options.filter((row) => !remoteEngine(row))
 
   return { options, candidates: pinned && !bot ? [] : candidates }
 }
@@ -61,14 +61,19 @@ export async function newBotBinding(
   model?: string,
   resolve = resolveDefault,
 ) {
-  if (source.local?.engine?.vps) {
-    if (!availableVps(source, owner?.userId) || !model || model !== source.local.engine.model)
+  if (remoteEngine(source)) {
+    if (
+      !availableRemoteEngine(source, owner?.userId) ||
+      !model ||
+      model !== source.local?.engine?.model
+    )
       throw new Error(t('Engine unavailable'))
     const target = await resolve(teamId, source.id, model)
 
     if (
       target?.id !== source.id ||
-      !availableVps(target, owner?.userId) ||
+      !availableRemoteEngine(target, owner?.userId) ||
+      target.local?.engine?.box !== source.local.engine.box ||
       target.local?.engine?.model !== model ||
       target.local.engine.kind !== source.local.engine.kind
     )
@@ -96,7 +101,7 @@ function checkedBinding(
   if (
     target?.provider !== ENGINE ||
     target.local?.engine?.origin !== 'embedded' ||
-    target.local.engine.vps ||
+    remoteEngine(target) ||
     !ownComputer(target, owner) ||
     !target.local.online ||
     !target.local.signedIn ||

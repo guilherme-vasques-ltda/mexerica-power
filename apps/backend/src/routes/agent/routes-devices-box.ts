@@ -22,6 +22,7 @@ import { readTeamIdCandidate } from './team-scope'
 import type { AgentDeviceRouteDependencies } from './routes-devices'
 import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { AuthVariables } from '@/middleware/auth'
+import type { Context } from 'hono'
 
 // Boxes: cloud machines made for the caller, listed and driven as their devices.
 
@@ -77,6 +78,9 @@ export function createAgentDeviceBoxRoutes(deps: AgentDeviceRouteDependencies) {
 
     return c.json({
       ...boxListFlags(deps.box?.available() ?? false),
+      ...(role === 'ADMINISTRATOR' && deps.box?.createIsolated && deps.box.available()
+        ? { boxCreationMode: 'isolated-v1' }
+        : {}),
       canCreateBox: role === 'ADMINISTRATOR',
       devices: (
         await Promise.all(
@@ -116,11 +120,18 @@ export function createAgentDeviceBoxRoutes(deps: AgentDeviceRouteDependencies) {
 
   // A Box: a cloud machine made for this user, joined with its own one-time token. With
   // `instaboxAccountId` it is on that team account, which instabox bills, not the deployment's.
-  routes.post('/devices/boxes', zv('json', boxCreateSchema), async (c) => {
+  const create = async (
+    c: Context<{ Variables: AuthVariables }>,
+    body: z.infer<typeof boxCreateSchema>,
+    isolated: boolean,
+  ) => {
     const box = requireBoxes()
 
     requireBoxesAvailable(box.available())
-    const { label, teamId: requestedTeamId, vcpus, access: requested } = c.req.valid('json')
+    const order = isolated ? box.createIsolated : box.create
+
+    if (!order) throw new AppError(503, 'box_unavailable', 'This Box mode is unavailable')
+    const { label, teamId: requestedTeamId, vcpus, access: requested } = body
     const teamId = readTeamIdCandidate(c, requestedTeamId)
 
     if (!teamId)
@@ -133,15 +144,22 @@ export function createAgentDeviceBoxRoutes(deps: AgentDeviceRouteDependencies) {
       )
     // Stored with the Box itself, so a Box is never made without the access asked for.
     const shared = requested && memberAccess(await deps.teamMembers(teamId), requested)
-    const device = await box.create(
+    const device = await order(
       c.get('userId'),
       teamId,
       label ?? nextBoxLabel((await deps.listDevices(c.get('userId'))).map((d) => d.label)),
-      { vcpus, shared, accountId: c.req.valid('json').instaboxAccountId },
+      { vcpus, shared, accountId: body.instaboxAccountId },
     )
 
     return c.json(await viewOrGone(device), 201)
-  })
+  }
+
+  routes.post('/devices/boxes', zv('json', boxCreateSchema), (c) =>
+    create(c, c.req.valid('json'), false),
+  )
+  routes.post('/devices/boxes/isolated', zv('json', boxCreateSchema), (c) =>
+    create(c, c.req.valid('json'), true),
+  )
 
   // Desktop 0.130 and older ask here for an instabox link to a Box's desktop, which instabox
   // no longer gives a workspace key (#4100). Whoever manages it now opens it through its host,

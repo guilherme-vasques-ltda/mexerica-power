@@ -415,6 +415,16 @@ pub fn keygen(user: &str) -> Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "linux")]
+pub(crate) fn box_public_key(user: &str) -> Result<String> {
+    let (key, made) = computer_key(secure_device(user)?)?;
+    if made {
+        let text = json!({ "deviceId": "", "privateKey": B64.encode(key.to_bytes()) });
+        secret::imp::set(&SERVICE, user, &text.to_string())?;
+    }
+    Ok(B64.encode(X25519HkdfSha256::sk_to_pk(&key).to_bytes()))
+}
+
 /// The key `keygen` offers, and whether it is new: one not yet approved is
 /// offered again, and an enrolled one is never replaced.
 fn computer_key(saved: Option<Device>) -> Result<(PrivateKey, bool)> {

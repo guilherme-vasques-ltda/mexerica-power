@@ -98,6 +98,7 @@ const { NoAgentNotice } = await import('../dashboards/NoAgentNotice')
 const { AddIntegrationModal } = await import('../views/AddIntegrationModal')
 const { AddAgentDialog } = await import('../views/settings/AddAgentDialog')
 const { BillingSection } = await import('../views/settings/BillingSection')
+const { BoxAccessDialog } = await import('../views/settings/BoxAccessDialog')
 const { BoxPaywallHost } = await import('../views/settings/BoxPaywall')
 const { boxPaywall, boxPaywallLimitRead, openBoxPlans } =
   await import('../views/settings/boxPaywallStore')
@@ -112,6 +113,78 @@ const { useBoxAvailable } = await import('../views/settings/useAgentDevices')
 const { boxCapabilityQuery } = await import('./box-capability-query')
 const { boxConnectorCatalog } = await import('./box-connector-catalog')
 const { connectorSuggestions } = await import('../views/cloud/connector-suggestions')
+
+test('only an explicitly isolated Box gets the creation and sharing notice', async () => {
+  const container = dom.document.createElement('div')
+  const client = new QueryClient({
+    defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+  })
+  const root = createRoot(container as unknown as HTMLElement)
+  const restriction = 'cannot install system packages, use Docker, or change services'
+
+  dom.document.body.append(container)
+  try {
+    for (const [creationMode, boxMode] of [
+      ['isolated-v1', undefined],
+      [undefined, 'isolated-v1'],
+      ['isolated-v2', 'isolated-v2'],
+      [undefined, undefined],
+    ] as const) {
+      const teamId = `team-${creationMode}-${boxMode}`
+
+      boxCreate.mockClear()
+      devices = {
+        devices: [],
+        boxAvailable: true,
+        canCreateBox: true,
+        ...(creationMode === undefined ? {} : { boxCreationMode: creationMode }),
+      }
+      await act(async () =>
+        root.render(
+          <QueryClientProvider client={client}>
+            <AddAgentDialog key={teamId} teamId={teamId} onClose={mock()} onBoxCreated={mock()} />
+            <div data-testid="box-share">
+              <BoxAccessDialog
+                teamId={teamId}
+                device={{
+                  deviceId: 'sharing-box',
+                  label: 'Sharing test Box',
+                  platform: 'linux',
+                  box: {
+                    provider: 'instabox',
+                    state: 'running',
+                    ...(boxMode === undefined ? {} : { mode: boxMode }),
+                  },
+                }}
+                onClose={mock()}
+                onSaved={mock()}
+              />
+            </div>
+          </QueryClientProvider>,
+        ),
+      )
+      const form = dom.document.querySelector('#new-box-form')
+      const share = container.querySelector('[data-testid="box-share"]')
+
+      assert.ok(form)
+      assert.ok(share)
+      assert.equal(form.textContent?.includes(restriction), creationMode === 'isolated-v1')
+      assert.equal(share.textContent?.includes(restriction), boxMode === 'isolated-v1')
+      assert.ok(share.textContent?.includes(t('Specific people')))
+      if (creationMode !== 'isolated-v2') {
+        await act(async () =>
+          form.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true })),
+        )
+        assert.equal(boxCreate.mock.calls.length, 1)
+        assert.equal(boxCreate.mock.calls[0]?.at(5), creationMode)
+      }
+    }
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
+    client.clear()
+  }
+})
 
 for (const available of [false, true]) {
   test(`runtime sign-in ${available ? 'starts when reachable' : 'shows cloud unavailability'}`, async () => {

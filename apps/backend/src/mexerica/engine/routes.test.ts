@@ -32,6 +32,7 @@ const userId = 'bbbbbbbbbbbbbbbbbbbbbbbb'
 const deviceId = 'device'
 const instanceId = 'engine-61e90c5b-1c7d-4ed1-946a-8818dd75278a'
 const id = localRuntimeId({ userId, deviceId, provider: ENGINE, instanceId })
+const isolatedId = localRuntimeId({ userId, deviceId: 'box', provider: ENGINE, instanceId })
 const selected = {
   teamId,
   runtimeId: id,
@@ -86,6 +87,17 @@ useLocalRuntimeCatalog({
     Promise.resolve({ runtimeId, provider: ENGINE }),
   listOwnLocalRuntimes: async () => [
     { ...sample, local: { ...sample.local, online } },
+    {
+      ...sample,
+      id: isolatedId,
+      local: {
+        ...sample.local,
+        deviceId: 'box',
+        online,
+        box: { provider: 'instabox', mode: 'isolated-v1' },
+        engine: { ...sample.local.engine!, box: true },
+      },
+    },
     {
       ...sample,
       id: 'previous',
@@ -169,10 +181,12 @@ test.each(['opencode', 'pi'])(
 )
 
 test('an older client gets its original inventory and only the negotiated catalog adds the engine', async () => {
-  for (const [suffix, included] of [
-    ['', false],
-    ['?mexericaEngine=2', false],
-    ['?mexericaEngine=1', true],
+  for (const [suffix, included, includesBox] of [
+    ['', false, false],
+    ['?mexericaEngine=2', false, false],
+    ['?mexericaEngine=1', true, false],
+    ['?mexericaEngineBox=1', false, false],
+    ['?mexericaEngine=1&mexericaEngineBox=1', true, true],
   ] as const) {
     const response = await teams.request('/agent-runtimes' + suffix)
 
@@ -181,7 +195,12 @@ test('an older client gets its original inventory and only the negotiated catalo
 
     expect(result.runtimes.some((entry) => entry.id === 'previous')).toBe(true)
     expect(result.runtimes.some((entry) => entry.id === id)).toBe(included)
+    expect(result.runtimes.some((entry) => entry.id === isolatedId)).toBe(includesBox)
   }
+})
+test('an owner can place a new Bot on an isolated Engine Box, without converting other runtimes', async () => {
+  expect((await request({ ...selected, runtimeId: isolatedId })).status).toBe(201)
+  expect(shells).toMatchObject([{ agentRuntime: ENGINE, runtimeId: isolatedId }])
 })
 test('new Bots require an app session and an online engine on their own computer', async () => {
   online = false

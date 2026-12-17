@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A device as its clients see it: never its credential hash, and for a Box what instabox says of it.
 
 import { deviceOwner } from '@/lib/agent/devices/box-access'
@@ -56,6 +57,7 @@ export async function deviceView(
       ? {
           box: {
             provider: device.box.provider,
+            ...(device.box.credentialScope === 'engine-restricted' ? { mode: 'isolated-v1' } : {}),
             ...(level !== 'use' ? { access: teamUse(device, device.box.teamId) } : {}),
             ...(device.box.sandboxId ? { sandboxId: device.box.sandboxId } : {}),
             ...(device.box.accountId ? { instaboxAccountId: device.box.accountId } : {}),

@@ -7,6 +7,7 @@ struct NewBoxView: View {
     @Environment(AgentStore.self) private var store
     @State private var name = ""
     @State private var creating = false
+    @State private var acceptedIsolation = false
     /// The Box this screen made, and when, for Desktop's five-minute timeout.
     @State private var made: (deviceId: String, at: Date)?
     /// Written by the polling loop, so the timeout shows even when the lists stay the same.
@@ -50,6 +51,8 @@ struct NewBoxView: View {
         .navigationTitle("Rent a computer from Mexerica")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(creating)
+        .onChange(of: store.boxCreationMode) { _, _ in acceptedIsolation = false }
+        .onChange(of: store.selectedTeam?.id) { _, _ in acceptedIsolation = false }
         .alert(
             failure?.plan == true ? "Choose a computer plan" : "Could not create computer",
             isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
@@ -84,11 +87,17 @@ struct NewBoxView: View {
                     .disabled(creating)
                 Text("Leave it empty to call it \(placeholder).").font(.footnote).foregroundStyle(Theme.muted)
             }
+            if store.boxCreationMode == NewBox.isolatedMode {
+                if let team = store.selectedTeam { Text(team.name).font(.footnote).foregroundStyle(Theme.muted) }
+                Toggle(isOn: $acceptedIsolation) {
+                    Text("Bots and terminals on this Box cannot install system packages, use Docker, or change services. They can work in project files and install local dependencies. Share only what is necessary. Process debugging with gdb and strace is unavailable.")
+                }.disabled(creating)
+            }
             Button { Task { await create() } } label: {
                 Text(creating ? "Creating…" : "Create computer").frame(maxWidth: .infinity)
             }
             .prominentButton()
-            .disabled(creating)
+            .disabled(creating || !store.canCreateBox || NewBox.creationPath(mode: store.boxCreationMode, accepted: acceptedIsolation) == nil)
         }
     }
 
@@ -118,14 +127,29 @@ struct NewBoxView: View {
 
     private func create() async {
         guard let team = store.selectedTeam, !creating else { return }
+        let account = store.token
+        let mode = store.boxCreationMode
+        let accepted = acceptedIsolation
+        guard NewBox.creationPath(mode: mode, accepted: accepted) != nil else { return }
+        let request = NewBox.request(typed: name, labels: store.agentDevices.map(\.label), teamId: team.id)
         struct Made: Decodable { let deviceId: String }
         creating = true
         defer { creating = false }
+        guard let inventory = await store.refreshAgentDevices(metrics: false),
+              !Task.isCancelled, store.token == account, store.selectedTeam?.id == team.id,
+              let path = NewBox.confirmedPath(shown: mode, refreshed: inventory.boxCreationMode,
+                  offered: NewBox.offered(boxAvailable: inventory.boxAvailable, canCreateBox: inventory.canCreateBox),
+                  accepted: accepted) else {
+            if !Task.isCancelled, store.token == account, store.selectedTeam?.id == team.id {
+                failure = NewBox.Failure(code: nil, message: String(localized: "Try again"))
+            }
+            return
+        }
         do {
             // As long as the proxy waits: the backend waits for instabox to accept the order.
             let data = try await AgentChatAPI.send(
-                "POST", NewBox.path, token: store.token,
-                body: NewBox.request(typed: name, labels: store.agentDevices.map(\.label), teamId: team.id), timeout: 60)
+                "POST", path, token: account, body: request, timeout: 60)
+            guard !Task.isCancelled, store.token == account, store.selectedTeam?.id == team.id else { return }
             let box = try JSONDecoder().decode(Made.self, from: data)
             made = (box.deviceId, Date())
         } catch AgentChatAPI.Conflict.other(let code, let message, _) {

@@ -938,6 +938,7 @@
   "POST /agent/devices/:deviceId/box/pause": "user",
   "POST /agent/devices/:deviceId/box/resume": "user",
   "POST /agent/devices/boxes": "user",
+  "POST /agent/devices/boxes/isolated": "user",
   "POST /agent/devices/join-tokens": "user",
   "POST /agent/memories/:memoryId/restore": "user",
   "POST /agent/mexerica-device-apps/cards/:cardId/decision": "user",

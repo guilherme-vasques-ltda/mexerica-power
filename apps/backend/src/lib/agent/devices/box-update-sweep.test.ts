@@ -43,6 +43,7 @@ async function sweep(hosts: Record<string, Host>, overrides: Partial<UpdateSweep
   const deps: UpdateSweepDeps = {
     running: async () =>
       Object.keys(hosts).map((deviceId) => ({ teamId: 't1', userId: 'u1', deviceId })),
+    canUpdate: () => Promise.resolve(true),
     presence: async (_userId, deviceId) => {
       const { cliVersion, usedAt } = hosts[deviceId]!
 
@@ -79,6 +80,27 @@ afterEach(() => {
 })
 
 describe('Box update sweep', () => {
+  test('skips image-managed Boxes before probing agents or claiming a version', async () => {
+    const old = { cliVersion: '0.26.0', usedAt: idle }
+    const checked: string[] = []
+    const updated = await sweep(
+      { isolated: old, regular: old },
+      {
+        canUpdate: ({ deviceId }) => Promise.resolve(deviceId !== 'isolated'),
+        busy: (_team, { deviceId }) => {
+          checked.push(deviceId)
+
+          return Promise.resolve(false)
+        },
+      },
+    )
+
+    expect(checked).toEqual(['regular'])
+    expect(updated).toEqual(['regular'])
+    expect(claimed.has('once:isolated:0.26.0')).toBeFalse()
+    expect(events).toEqual(['agent.box.auto_update_started'])
+  })
+
   test('updates an idle Box on a CLI that does not update itself', async () => {
     expect(
       await sweep({

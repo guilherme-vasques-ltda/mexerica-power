@@ -7,6 +7,7 @@ import { bool, boundedInt, optional } from './env'
  * deployment; the feature is off when it is unset.
  */
 export type BoxConfig = {
+  isolatedImage?: IsolatedBoxImage
   instabox: { apiKey: string; apiUrl?: string } | null
   /** Where a Box downloads the CLI and its runtime bundle; unset means the GitHub release. */
   downloadUrl?: string
@@ -31,11 +32,38 @@ export type BoxConfig = {
   teamAccountOnly: boolean
 }
 
+export type IsolatedBoxImage = {
+  template: string
+  artifacts: { worker: string; engineHost: string; piChild: string; confinement: string }
+}
+
+export function isolatedImage(value: string | undefined): IsolatedBoxImage | undefined {
+  if (!value) return
+  const [template, worker, engineHost, piChild, confinement, ...rest] = value.split(':')
+
+  if (
+    !template ||
+    !/^sn_[a-zA-Z0-9_-]{1,128}$/u.test(template) ||
+    !worker ||
+    !engineHost ||
+    !piChild ||
+    !confinement ||
+    rest.length ||
+    ![worker, engineHost, piChild, confinement].every((digest) => /^[a-f0-9]{64}$/u.test(digest))
+  )
+    throw new Error('Invalid isolated Box image manifest')
+
+  return { template, artifacts: { worker, engineHost, piChild, confinement } }
+}
+
 export function boxConfig(): BoxConfig {
   const apiKey = optional('INSTABOX_API_KEY')
   const downloadUrl = optional('MEXERICA_BOX_DOWNLOAD_URL') ?? optional('BOX_DEV_DOWNLOAD_URL')
 
   return onlyTeamAccounts(bool('MEXERICA_BOX_TEAM_ACCOUNT_ONLY', false), {
+    ...(apiKey && bool('MEXERICA_ENGINE_ENABLED', false)
+      ? { isolatedImage: isolatedImage(optional('MEXERICA_BOX_ENGINE_IMAGE')) }
+      : {}),
     autoUpdate: bool('BOX_AUTO_UPDATE', true),
     ...(downloadUrl ? { downloadUrl } : {}),
     ...(optional('BOX_DEFAULT_VCPU_LIMIT')

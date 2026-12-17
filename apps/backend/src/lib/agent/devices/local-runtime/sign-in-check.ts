@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /** Sign-outs ask at once (`recheck.ts`); the heartbeat catches expiry and any ask that was missed. */
 const SIGN_IN_CHECK_MS = 5 * 60_000
 
@@ -6,7 +7,11 @@ const SIGN_IN_CHECK_MS = 5 * 60_000
  * minutes after it opened (`due`, on each heartbeat), and calls `signedOut` once it has ended.
  * A failed lookup is not a sign-out: the tunnel stays until a check says so.
  */
-export function signInCheck(signedIn: (() => Promise<boolean>) | undefined, signedOut: () => void) {
+export function signInCheck(
+  signedIn: (() => Promise<boolean>) | undefined,
+  signedOut: () => void,
+  intervalMs = SIGN_IN_CHECK_MS,
+) {
   // Opening the tunnel just checked it.
   let checkedAt = Date.now()
   const check = () => {
@@ -20,7 +25,7 @@ export function signInCheck(signedIn: (() => Promise<boolean>) | undefined, sign
   return {
     check,
     due: () => {
-      if (Date.now() - checkedAt >= SIGN_IN_CHECK_MS) check()
+      if (Date.now() - checkedAt >= intervalMs) check()
     },
   }
 }

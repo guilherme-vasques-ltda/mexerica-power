@@ -5,6 +5,9 @@
 
 import { DEFAULT_API_URL, Sandbox } from '@insforge/instabox-sdk'
 
+import { config } from '@/config'
+import { limitBoxChecks } from '@/mexerica/engine/box-check-limit'
+import { proveBoxIsolation } from '@/mexerica/engine/box-isolation'
 import { confirmMachineDelete } from '@/mexerica/instabox-confirm-delete'
 
 import type { ConnectionOptions } from '@insforge/instabox-sdk'
@@ -33,6 +36,34 @@ export async function machineState(conn: ConnectionOptions, sandboxId: string): 
   const sandbox = await Sandbox.connect(sandboxId, { ...conn, resume: false })
 
   return (await sandbox.getInfo()).state
+}
+
+const limited = limitBoxChecks()
+
+export function confirmEngineIsolation(
+  conn: ConnectionOptions,
+  sandboxId: string,
+  installation: string,
+) {
+  return limited(JSON.stringify([sandboxId, installation]), () =>
+    verifyEngineIsolation(conn, sandboxId),
+  )
+}
+
+async function verifyEngineIsolation(conn: ConnectionOptions, sandboxId: string) {
+  const image = config.box.isolatedImage
+
+  if (!image) return false
+  const sandbox = await Sandbox.connect(sandboxId, { ...conn, resume: false })
+
+  if ((await sandbox.getInfo()).state !== 'running') return false
+  await proveBoxIsolation(
+    (command) => sandbox.commands.run(command, { timeoutMs: 4_000, cwd: '/' }),
+    'offer',
+    image.artifacts,
+  )
+
+  return (await sandbox.getInfo()).state === 'running'
 }
 
 /** Runs a command on a running machine and returns its stdout; a paused one is not woken. */

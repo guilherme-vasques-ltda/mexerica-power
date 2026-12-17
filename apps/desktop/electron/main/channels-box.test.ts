@@ -5,6 +5,8 @@ import { mock, test } from 'node:test'
 import { DEFAULT_API_URL } from '../api-endpoint.ts'
 
 const calls: unknown[][] = []
+let deviceList: Record<string, unknown> = { devices: [], boxAvailable: true }
+let isolatedFailure: Error | undefined
 
 mock.module('../account-request.ts', {
   namedExports: {
@@ -24,11 +26,26 @@ mock.module('../atlas/client.ts', {
     call: (...args: unknown[]) => {
       calls.push(args)
 
-      return Promise.resolve({ devices: [], boxAvailable: true })
+      return args[1] === '/agent/devices/boxes/isolated' && isolatedFailure
+        ? Promise.reject(isolatedFailure)
+        : Promise.resolve(deviceList)
     },
   },
 })
 const { boxChannels } = await import('./channels-box.ts')
+
+mock.module('electron', {
+  namedExports: {
+    ipcRenderer: {
+      invoke: (channel: string, ...[label, teamId, vcpus, access, accountId, mode]: unknown[]) => {
+        assert.equal(channel, 'box:create')
+
+        return boxChannels['box:create'](null, label, teamId, vcpus, access, accountId, mode)
+      },
+    },
+  },
+})
+const { deviceApi } = await import('../preload-parts/api-device.ts')
 
 test('Box IPC channels scope the list and every Box action to the page team', async () => {
   await boxChannels['box:listDevices']()
@@ -90,6 +107,87 @@ test('Box IPC channels add every agent a Box offers', async () => {
     ['claude-code', 'codex', 'grok', 'antigravity', 'opencode'],
   )
   assert.throws(() => boxChannels['box:createAgent'](null, 'dev/1', 'team-1', 'gemini'), TypeError)
+})
+
+test('isolated Box creation checks the current team and never falls back on a missing route', async (t) => {
+  const previousList = deviceList
+
+  t.after(() => {
+    deviceList = previousList
+    isolatedFailure = undefined
+  })
+  const create = () =>
+    deviceApi.boxCreate('Demo', 'team one', 4, undefined, 'billing', 'isolated-v1')
+
+  calls.length = 0
+  deviceList = {
+    devices: [],
+    boxAvailable: false,
+    boxTeamAccountOnly: true,
+    canCreateBox: true,
+    boxCreationMode: 'isolated-v1',
+  }
+  await create()
+  assert.deepEqual(
+    calls.map(([method, route, body]) => [method, route, body]),
+    [
+      ['GET', '/agent/devices?teamId=team+one', undefined],
+      [
+        'POST',
+        '/agent/devices/boxes/isolated',
+        { teamId: 'team one', label: 'Demo', vcpus: 4, instaboxAccountId: 'billing' },
+      ],
+    ],
+  )
+  const check = calls[0][3] as { account: unknown }
+  const write = calls[1][3] as { account: unknown; retry: boolean; noRedirect: boolean }
+
+  assert.equal(write.account, check.account)
+  assert.equal(write.retry, false)
+  assert.equal(write.noRedirect, true)
+
+  calls.length = 0
+  isolatedFailure = Object.assign(new Error('Not found'), { status: 404 })
+  await assert.rejects(create(), isolatedFailure)
+  assert.deepEqual(
+    calls.map(([, route]) => route),
+    ['/agent/devices?teamId=team+one', '/agent/devices/boxes/isolated'],
+  )
+})
+
+test('isolated Box creation refuses missing mode, removed permission and malformed IPC input', async (t) => {
+  const previousList = deviceList
+
+  t.after(() => {
+    deviceList = previousList
+  })
+  const create = boxChannels['box:create']
+
+  for (const flags of [
+    { canCreateBox: true },
+    { boxCreationMode: 'isolated-v1', canCreateBox: false },
+    { boxCreationMode: 'isolated-v2', canCreateBox: true },
+  ]) {
+    deviceList = { ...previousList, ...flags }
+    calls.length = 0
+    await assert.rejects(
+      create(null, 'Demo', 'team-1', undefined, undefined, undefined, 'isolated-v1'),
+    )
+    assert.deepEqual(
+      calls.map(([, route]) => route),
+      ['/agent/devices?teamId=team-1'],
+    )
+  }
+  calls.length = 0
+  for (const invalid of [null, '', false, {}, 'isolated-v2'])
+    assert.throws(
+      () => create(null, 'Demo', 'team-1', undefined, undefined, undefined, invalid),
+      TypeError,
+    )
+  await assert.rejects(
+    create(null, 'Demo', undefined, undefined, undefined, undefined, 'isolated-v1'),
+  )
+  assert.deepEqual(calls, [])
 })
 
 test('Box IPC channels reject arguments that are not strings', () => {

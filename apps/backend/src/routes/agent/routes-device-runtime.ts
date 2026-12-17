@@ -30,25 +30,31 @@ import { requestOrigin } from '@/lib/request-origin'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { wakeComputerWaits } from '@/mexerica/computer-wait/delivery'
+import { engineHostBearerHash } from '@/mexerica/engine/box-host-auth'
+import { allowsBoxEngine, engineBoxTransport, engineBoxTunnel } from '@/mexerica/engine/box-tunnel'
+import { ENGINE } from '@/mexerica/engine/report'
 import { SESSION_TUNNEL_CLOSE_REVOKED, guardSessionTunnel } from '@/mexerica/session-tunnels'
 import { zv } from '@/lib/validate'
 
 import { agent, stillSignedIn } from './router'
 
 import type { LocalRuntimeActivityPage } from '@/lib/agent/devices/local-runtime/activity'
+import type { LocalRuntimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import type { RuntimeTunnel, TunnelHolderDeps } from '@/lib/agent/devices/local-runtime/holder'
 import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { NuphosTeamMember } from '@/lib/identity'
 import type { RequestOrigin } from '@/lib/request-origin'
 import type { SessionTunnelEnd, SessionTunnelGuard } from '@/mexerica/session-tunnels'
-import type { AuthVariables } from '@/middleware/auth'
+import type { AgentAuthVariables } from './router'
+import type { EngineHostIdentity } from '@/mexerica/engine/box-host-auth'
 import type { Context } from 'hono'
 import type { WSContext } from 'hono/ws'
 
 export type DeviceRuntimeRouteDependencies = {
   getAgentDevice: (userId: string, deviceId: string) => Promise<AgentDevice | null>
   holder: TunnelHolderDeps
+  enginePresence?: LocalRuntimePresenceStore
   listActivity: (
     ownerUserId: string,
     deviceId: string,
@@ -138,6 +144,49 @@ const activityQuery = z.object({
     .refine((value) => decodeActivityCursor(value) !== null, 'Invalid cursor')
     .optional(),
 })
+
+function isolatedHolder(
+  host: EngineHostIdentity,
+  device: AgentDevice | null,
+  authorization: string | undefined,
+  deps: DeviceRuntimeRouteDependencies,
+): TunnelHolderDeps {
+  const tunnel = engineBoxTunnel(device)
+  const hash = engineHostBearerHash(authorization)
+
+  if (
+    !tunnel ||
+    !hash ||
+    device?.box?.engineHost?.credentialHash !== hash ||
+    tunnel.installationId !== host.installationId ||
+    tunnel.ownerId !== host.ownerId ||
+    tunnel.teamId !== host.teamId ||
+    tunnel.computer.userId !== host.computer.userId ||
+    tunnel.computer.deviceId !== host.computer.deviceId
+  )
+    throw new AppError(401, 'unauthorized', 'Invalid engine host credential')
+  const signedIn = async () => {
+    const current = await deps.getAgentDevice(host.computer.userId, host.computer.deviceId)
+
+    return (
+      engineBoxTunnel(current)?.key === tunnel.key &&
+      (await deps.holder.isMember(host.ownerId, host.teamId))
+    )
+  }
+
+  return {
+    ...engineBoxTransport(tunnel, deps.holder.bus, deps.enginePresence),
+    isMember: deps.holder.isMember,
+    heartbeatMs: deps.holder.heartbeatMs,
+    idleTimeoutMs: deps.holder.idleTimeoutMs,
+    channelTimeoutMs: deps.holder.channelTimeoutMs,
+    signedIn: () => signedIn().catch(() => false),
+    signInCheckMs: 3_000,
+    canOpen: signedIn,
+    allowStream: (message) => allowsBoxEngine(tunnel, message),
+    publishStatusImmediately: true,
+  }
+}
 
 export function runtimeTunnelEvents(
   userId: string,
@@ -230,7 +279,7 @@ export function runtimeTunnelEvents(
 export function createDeviceRuntimeRoutes(
   deps: DeviceRuntimeRouteDependencies = defaultDependencies(),
 ) {
-  const routes = new Hono<{ Variables: AuthVariables }>()
+  const routes = new Hono<{ Variables: AgentAuthVariables }>()
 
   // A Box is no one's own computer: only its host, signed in with the Box's own device
   // credential (which the router admits on this tunnel alone), reaches its row here.
@@ -238,28 +287,37 @@ export function createDeviceRuntimeRoutes(
     authorization: string | undefined,
     userId: string,
     deviceId: string,
-  ): Promise<void> {
+  ): Promise<AgentDevice> {
     const device = await deps.getAgentDevice(userId, deviceId)
 
     if (!device || (device.box && !authorization?.startsWith(`Bearer ${DEVICE_CREDENTIAL_PREFIX}`)))
       throw new AppError(404, 'device_not_found', 'Device is not registered')
+
+    return device
   }
 
   // Connecting only makes the computer reachable; only its owner can open streams on it.
   routes.get('/devices/:deviceId/runtime-tunnel', zv('param', deviceParam), async (c) => {
     const userId = c.get('userId')
     const { deviceId } = c.req.valid('param')
+    const host = c.get('engineHost')
+    const authorization = c.req.header('Authorization')
+    const device = host
+      ? await deps.getAgentDevice(userId, deviceId)
+      : await requireOwnDevice(authorization, userId, deviceId)
+    const isolated = host && isolatedHolder(host, device, authorization, deps)
 
-    await requireOwnDevice(c.req.header('Authorization'), userId, deviceId)
     if (c.req.header('upgrade')?.toLowerCase() !== 'websocket')
       throw new AppError(426, 'upgrade_required', 'Connect with a WebSocket')
     // An app that was taken over asks back with ?reclaim=1; it gets the computer
     // only once the connection that took it over is gone.
-    if (c.req.query('reclaim') === '1' && (await deps.holder.presence.get(userId, deviceId)))
+    if (
+      c.req.query('reclaim') === '1' &&
+      (await (isolated || deps.holder).presence.get(userId, deviceId))
+    )
       throw new AppError(409, 'device_held', 'Another connection holds this computer')
 
     const from = requestOrigin(c)
-    const authorization = c.req.header('Authorization')
     const { recordAgents } = deps.holder
     const { signedIn } = deps
     // Bounded: it is the caller's own text, kept only to tell one app version from another.
@@ -270,8 +328,11 @@ export function createDeviceRuntimeRoutes(
       runtimeTunnelEvents(
         userId,
         deviceId,
-        {
+        isolated || {
           ...deps.holder,
+          ...(device?.box
+            ? { omitEngineStatus: true, allowStream: (message) => message.provider !== ENGINE }
+            : {}),
           // Seen from where this connection came from.
           ...(recordAgents
             ? { recordAgents: (owner, id, status) => recordAgents(owner, id, status, from) }

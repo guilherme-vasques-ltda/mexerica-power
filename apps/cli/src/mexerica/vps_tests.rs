@@ -8,8 +8,37 @@ fn request() -> Request {
         server: "https://example.invalid".into(),
         access: None,
         socket: String::new(),
+        box_dir: None,
         challenge: String::new(),
     }
+}
+
+#[test]
+fn box_channels_require_the_private_directory_and_a_separate_host_identity() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::net::UnixListener;
+    let mut req = request();
+    let mut saved = json!({"userId":req.owner,"deviceId":req.device,"apiUrl":req.server,
+        "credential":format!("mxe_{}",uuid::Uuid::new_v4().simple()),"box":true,"engineHost":true});
+    assert!(credential(&req, &saved).is_err());
+    let dir = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+    std::fs::create_dir(&dir).unwrap();
+    let dir = dir.canonicalize().unwrap();
+    req.box_dir = Some(dir.clone());
+    req.socket = "b".repeat(64);
+    assert!(credential(&req, &saved).is_ok());
+    saved["credential"] = json!("worker");
+    assert!(credential(&req, &saved).is_err());
+    let file = dir.join(&req.socket);
+    let _listener = UnixListener::bind(&file).unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(channel(&req).is_err());
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+    assert!(channel(&req).is_ok());
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o666)).unwrap();
+    assert!(channel(&req).is_err());
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 fn access() -> Access {

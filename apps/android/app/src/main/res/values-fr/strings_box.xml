@@ -33,4 +33,5 @@
     <string name="box_visit">Visiter Mexerica</string>
     <string name="box_name">Nom</string>
     <string name="box_not_available">La création d’un ordinateur Mexerica n’est plus disponible pour cette équipe.</string>
+    <string name="box_isolated_notice">Les bots et les terminaux de ce Box ne peuvent pas installer de paquets système, utiliser Docker ni modifier les services. Ils peuvent travailler sur les fichiers du projet et installer des dépendances locales. Ne partagez que le nécessaire. Le débogage des processus avec gdb et strace est indisponible.</string>
 </resources>

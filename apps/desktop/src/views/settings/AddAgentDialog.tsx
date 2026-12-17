@@ -53,7 +53,7 @@ export function AddAgentDialog({
   const rental = useMemo(() => createBoxRental(teamId), [teamId])
   const rentalPhase = useSyncExternalStore(rental.subscribe, rental.phase)
   const [createdDeviceId, setCreatedDeviceId] = useState<string | null>(null)
-  const devices = useAgentDevices(() => 0, teamId, { teamId }).list
+  const { list: devices, error: devicesError } = useAgentDevices(() => 0, teamId, { teamId })
   const deploymentBoxes = devices?.boxAvailable === true
   // Boxes only on the team's own instabox accounts: no plan of this deployment's to offer.
   const teamAccountOnly = devices?.boxTeamAccountOnly === true
@@ -61,7 +61,8 @@ export function AddAgentDialog({
   const instaboxAccounts = instabox.accounts ?? []
   const [connecting, setConnecting] = useState(false)
   // Only administrators can rent a computer when this deployment offers Boxes.
-  const boxAvailable = (deploymentBoxes || teamAccountOnly) && devices.canCreateBox === true
+  const boxAvailable =
+    !devicesError && (deploymentBoxes || teamAccountOnly) && devices.canCreateBox === true
 
   useLayoutEffect(() => {
     rental.open()
@@ -209,6 +210,7 @@ export function AddAgentDialog({
                       accounts={instaboxAccounts}
                       deployment={deploymentBoxes}
                       available={boxAvailable}
+                      creationMode={devicesError ? undefined : devices?.boxCreationMode}
                       deviceId={createdDeviceId}
                       onDeviceId={setCreatedDeviceId}
                       rental={rental}

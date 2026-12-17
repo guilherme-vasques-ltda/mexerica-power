@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import ai.nuphos.android.R
@@ -25,7 +26,7 @@ object NewBox {
 /** Scoped to the exact account, team and AI-consent generation. Closing never deletes a paid computer. */
 class NewBoxStore(private val api: BoxTransport, private val catalog: suspend () -> List<AgentRuntime>,
     private val scope: CoroutineScope, private val current: () -> Boolean, private val expired: () -> Unit,
-    private val clock: () -> Long = System::currentTimeMillis) {
+    private val clock: () -> Long = System::currentTimeMillis, val teamName: String = "") {
     var inventory by mutableStateOf(BoxInventory(emptyList(), false)); private set
     var loaded by mutableStateOf(false); private set
     var name by mutableStateOf("")
@@ -41,7 +42,15 @@ class NewBoxStore(private val api: BoxTransport, private val catalog: suspend ()
     private var active = true
     private var job: Job? = null
     val placeholder get() = NewBox.defaultName(inventory.devices.map { it.label })
-    val canCreate get() = active && current() && loaded && inventory.offered && !busy && !uncertain && deviceId == null && name.trim().length <= 200
+    var acceptedIsolation by mutableStateOf(false); private set
+    val isolated get() = inventory.creationMode == BoxMode.ISOLATED
+    val canCreate get() = active && current() && loaded && inventory.offered && !busy && !uncertain && deviceId == null &&
+        name.trim().length <= 200 && BoxMode.creationPath(inventory.creationMode, acceptedIsolation) != null
+    fun acceptIsolation(accepted: Boolean) { if (!busy && isolated) acceptedIsolation = accepted }
+    private fun applyInventory(fresh: BoxInventory) {
+        if (inventory.creationMode != fresh.creationMode) acceptedIsolation = false
+        inventory = fresh
+    }
     val agents get() = NewBox.ordered(runtimes.filter { it.local?.deviceId == deviceId && it.local?.online == true && it.status == "active" && !it.deleting })
     val phase get() = NewBox.phase(madeAt, now, inventory.devices.firstOrNull { it.id == deviceId }?.box?.state, agents.size)
     fun close() { active = false; job?.cancel() }
@@ -52,7 +61,7 @@ class NewBoxStore(private val api: BoxTransport, private val catalog: suspend ()
             val devices = api.inventory()
             val rows = catalog()
             if (!valid()) return
-            inventory = devices; runtimes = rows; loaded = true; now = clock()
+            applyInventory(devices); runtimes = rows; loaded = true; now = clock()
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
             if (valid()) { if (e is NuphosApi.Failure.Unauthorized) expired() else error = Words(R.string.box_refresh_failed) }
         }
@@ -60,6 +69,8 @@ class NewBoxStore(private val api: BoxTransport, private val catalog: suspend ()
     fun create() {
         if (!canCreate) return
         val label = name.trim().ifEmpty { placeholder }
+        val mode = inventory.creationMode
+        val accepted = acceptedIsolation
         busy = true; error = null; planFailure = false
         job = scope.launch {
             try {
@@ -67,9 +78,9 @@ class NewBoxStore(private val api: BoxTransport, private val catalog: suspend ()
                 // Revalidate deployment and administrator flags immediately before ordering.
                 val fresh = api.inventory()
                 if (!valid()) return@launch
-                inventory = fresh
-                if (!fresh.offered) { error = Words(R.string.box_not_available); return@launch }
-                val made = api.createBox(label)
+                applyInventory(fresh)
+                if (!fresh.offered || fresh.creationMode != mode) { error = Words(R.string.box_not_available); return@launch }
+                val made = api.createBox(label, mode, accepted)
                 if (!valid()) return@launch
                 deviceId = made; madeAt = clock(); now = clock()
             } catch (e: CancellationException) { throw e } catch (e: Exception) {

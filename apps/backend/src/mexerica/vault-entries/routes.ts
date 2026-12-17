@@ -10,6 +10,7 @@ import { refuseRetiredWrites, restartEnabled } from '@/mexerica/vault-restart/ge
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { MAX_DEVICES } from '@/lib/vault'
+import { denyRestrictedBoxVault } from '@/mexerica/engine/box-vault-access'
 import { requireAuth } from '@/middleware/auth/core'
 
 import { MAX_SEALED_FILE_BYTES, getVaultFile, putVaultFile } from './files'
@@ -102,7 +103,7 @@ export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
   }
   const app = new Hono<{ Variables: AuthVariables }>()
 
-  app.use('*', requireAuth)
+  app.use('*', denyRestrictedBoxVault, requireAuth)
   app.get('/capabilities', (c) =>
     c.json({
       ...vaultEntryCapabilities(settings()),

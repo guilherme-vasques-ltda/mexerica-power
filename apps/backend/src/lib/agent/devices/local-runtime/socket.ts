@@ -3,12 +3,14 @@ import { randomUUID } from 'node:crypto'
 
 import { errorTelemetryProperties, logEvent } from '@/lib/observability'
 
-import { ENGINE, engineRefusal } from '@/mexerica/engine/report'
+import { resolveEngineTransport } from '@/mexerica/engine/box-tunnel'
+import { ENGINE } from '@/mexerica/engine/report'
 
 import { parseLocalRuntimeUrl, purposeFromProtocols } from './address'
 import { hear, sendHere, tunnelBus } from './bus'
 import { runtimePresenceStore } from './presence'
 import { holderChannel, streamChannel } from './protocol'
+import { refusal } from './socket-refusal'
 
 import type { TunnelBus } from './bus'
 import type { LocalRuntimePresence, LocalRuntimePresenceStore } from './presence'
@@ -28,6 +30,7 @@ export type DeviceRuntimeSocketDeps = {
   presence: LocalRuntimePresenceStore
   livenessMs?: number
   closeRetryMs?: number
+  resolveEngine?: typeof resolveEngineTransport
 }
 
 export type DeviceStreamTarget = {
@@ -40,6 +43,7 @@ export type DeviceStreamTarget = {
   purpose: TunnelPurpose
   provider?: LocalAgentProvider
   instanceId?: string
+  engineInstallationId?: string
 }
 
 const CONNECTING = 0
@@ -54,37 +58,7 @@ const OFFLINE_REASON = 'The computer running this agent is offline'
 
 /** Closes a stream the computer is online for but cannot take, such as a terminal on a Box. */
 export const UNSUPPORTED_CLOSE_CODE = 4400
-const CAPABILITY: Partial<Record<TunnelPurpose, keyof LocalRuntimeStatus>> = {
-  attachments: 'localAttachments',
-  exec: 'localExec',
-  upload: 'localUpload',
-  download: 'localDownload',
-  terminal: 'localTerminal',
-  cua: 'localCua',
-  browser: 'localBrowser',
-  browserView: 'localBrowserView',
-  instances: 'agentInstances',
-  storage: 'botStorageDevice',
-  private: 'privateRoomHost',
-  whatsapp: 'whatsappBridge',
-}
-
-/** Why a connected computer cannot take this stream; the person still reads "offline". */
-function refusal(status: LocalRuntimeStatus | undefined, target: DeviceStreamTarget) {
-  const capability = CAPABILITY[target.purpose]
-
-  if (capability && status?.[capability] !== true) return 'capability_missing'
-  if (target.provider === ENGINE) return engineRefusal(status?.mexericaEngine, target)
-  if (
-    target.instanceId !== undefined &&
-    !status?.instances?.some(
-      (instance) =>
-        instance.instanceId === target.instanceId && instance.provider === target.provider,
-    )
-  ) {
-    return 'instance_missing'
-  }
-}
+type SocketTransport = Pick<DeviceRuntimeSocketDeps, 'bus' | 'presence'>
 
 /**
  * A WebSocket-shaped ACP stream to a computer's local runtime, carried over the
@@ -98,11 +72,15 @@ export class DeviceRuntimeSocket {
   private unsubscribe: (() => void) | undefined
   private liveness: ReturnType<typeof setInterval> | undefined
   private conn: string | undefined
+  private transport: SocketTransport
+  private engineOwner: string | undefined
 
   constructor(
     private readonly target: DeviceStreamTarget,
     private readonly deps: DeviceRuntimeSocketDeps,
-  ) {}
+  ) {
+    this.transport = deps
+  }
 
   addEventListener(type: string, listener: Listener): void {
     const set = this.listeners.get(type) ?? new Set()
@@ -119,13 +97,13 @@ export class DeviceRuntimeSocket {
     if (this.readyState !== OPEN) throw new Error('Local runtime stream is not open')
     const message = { t: 'data', s: this.streamId, d: data, conn: this.conn } as const
 
-    if (!this.conn || !sendHere(this.deps.bus, this.conn, message)) void this.toHolder(message)
+    if (!this.conn || !sendHere(this.transport.bus, this.conn, message)) void this.toHolder(message)
   }
 
   close(): void {
     if (this.readyState === CLOSED) return
     this.finish(1000, '')
-    void this.closeOnHolder()
+    if (this.conn) void this.closeOnHolder()
   }
 
   /** Logs which check found the computer unreachable, since the person only sees "offline". */
@@ -163,7 +141,7 @@ export class DeviceRuntimeSocket {
   }
 
   private publishToHolder(message: HolderMessage): Promise<boolean> {
-    return this.deps.bus
+    return this.transport.bus
       .publish(holderChannel(this.target.userId, this.target.deviceId), JSON.stringify(message))
       .then(
         (received) => received > 0,
@@ -201,7 +179,11 @@ export class DeviceRuntimeSocket {
   }
 
   private presence(): Promise<LocalRuntimePresence | null> {
-    return this.deps.presence.get(this.target.userId, this.target.deviceId).catch(() => null)
+    return this.transport.presence.get(this.target.userId, this.target.deviceId).catch(() => null)
+  }
+
+  private refusal(status: LocalRuntimeStatus | undefined) {
+    return refusal(status, { ...this.target, userId: this.engineOwner ?? this.target.userId })
   }
 
   /**
@@ -210,7 +192,7 @@ export class DeviceRuntimeSocket {
    */
   private moved(presence: LocalRuntimePresence | null): boolean {
     if (!presence || presence.conn === this.conn || this.readyState !== CONNECTING) return false
-    if (this.target.provider === ENGINE && refusal(presence.status, this.target)) return false
+    if (this.target.provider === ENGINE && this.refusal(presence.status)) return false
     this.openOn(presence.conn).catch((error: unknown) => {
       this.fail('send', 'error', error)
     })
@@ -222,7 +204,7 @@ export class DeviceRuntimeSocket {
     const { userId, actorId, deviceId, teamId, purpose, provider, instanceId } = this.target
 
     this.conn = conn
-    await this.deps.bus.publish(
+    await this.transport.bus.publish(
       holderChannel(userId, deviceId),
       JSON.stringify({
         t: 'open',
@@ -238,11 +220,23 @@ export class DeviceRuntimeSocket {
   }
 
   async connect(): Promise<void> {
-    const { userId, deviceId } = this.target
-
     try {
-      const presence = await this.deps.presence.get(userId, deviceId)
-      const cause = presence ? refusal(presence.status, this.target) : 'no_presence'
+      if (this.target.provider === ENGINE && this.deps.resolveEngine) {
+        const resolved = await this.deps.resolveEngine(this.target)
+
+        if (this.readyState === CLOSED) return
+        if (resolved === null) {
+          this.fail('connect', 'no_presence')
+
+          return
+        }
+        if (resolved) {
+          this.engineOwner = resolved.actorId
+          this.transport = resolved
+        }
+      }
+      const presence = await this.presence()
+      const cause = presence ? this.refusal(presence.status) : 'no_presence'
 
       if (!presence || cause) {
         this.fail('connect', cause ?? 'no_presence')
@@ -250,7 +244,7 @@ export class DeviceRuntimeSocket {
         return
       }
       this.unsubscribe = await hear(
-        this.deps.bus,
+        this.transport.bus,
         streamChannel(this.streamId),
         this.streamId,
         this.onStream,
@@ -283,7 +277,11 @@ export class DeviceRuntimeSocket {
 export function openLocalRuntimeSocket(
   url: string,
   protocols: string[],
-  deps: DeviceRuntimeSocketDeps = { bus: tunnelBus(), presence: runtimePresenceStore() },
+  deps: DeviceRuntimeSocketDeps = {
+    bus: tunnelBus(),
+    presence: runtimePresenceStore(),
+    resolveEngine: resolveEngineTransport,
+  },
 ): DeviceRuntimeSocket {
   const target = parseLocalRuntimeUrl(url)
 
