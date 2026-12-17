@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
-          "version": "repo-file-v1:sha256:7389337657eb79d46a8cdcd0b1f4a37a86d0e18f96ee0a833c75c5b52885493c"
+          "version": "repo-file-v1:sha256:b7d1719c1290b935f2980c6fe75aab58fa021c3d32542c5bc7d6705c92a6ef47"
         }
       ]
     },
@@ -471,6 +471,16 @@
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
           "version": "repo-file-v1:sha256:5f623d3570374f0fa23f9eb51885d6a835230a4b62c50dcc9b662b7beb83ce97"
+        }
+      ]
+    },
+    {
+      "id": "claim_8773161f26a9487790dec6a6e1594afb",
+      "statement": "The local runtime keeps agent runtime listeners on loopback and holds one reconnecting tunnel to the backend, treating prolonged silence after the backend's 5-second pings as a dead socket.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
+          "version": "repo-file-v1:sha256:b7d1719c1290b935f2980c6fe75aab58fa021c3d32542c5bc7d6705c92a6ef47"
         }
       ]
     }

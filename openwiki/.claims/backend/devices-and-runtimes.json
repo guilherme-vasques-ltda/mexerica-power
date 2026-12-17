@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4d4241279075aa045e1b4d6f93193ccfcfe2874ab4e845cf944c3c9030115322",
+  "pageVersion": "sha256:29f88eb1156b8993327d3f0cf3e309276daf9940d649a29a905d46532493d173",
   "claims": [
     {
       "id": "claim_a223af2d5c0443e2a982a5dfb2443bcd",
@@ -212,7 +212,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.test.ts",
-          "version": "repo-file-v1:sha256:382f9372a6cce0cac2f36afceccb394c3618b9f6ad240bcd87e850cfb206e794"
+          "version": "repo-file-v1:sha256:f16cc978a5c50845b966295551fa2a49cb9eb73295cc73fff3d44131f5c8be62"
         }
       ]
     },
@@ -222,7 +222,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts",
-          "version": "repo-file-v1:sha256:f6424888aeaad2b70e94ed6f666d9eb7ee3f81f5e62ec95c2efb7e69deaaddf1"
+          "version": "repo-file-v1:sha256:1ac1817a47b0531ffd04be2e79e53e9da8fb9af7e0f31181c3c788079db38011"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.ts",
@@ -239,6 +239,24 @@
         {
           "resource": "repo://apps/desktop/src/views/settings/computerOutdated.test.ts",
           "version": "repo-file-v1:sha256:d88d86b05a1aac1c33538cac0825f1c62c58b23b7e715002a2b2a9d63579acc7"
+        }
+      ]
+    },
+    {
+      "id": "claim_b96d2acfdb6739cf2360ea0a6860a212",
+      "statement": "Desktop shows the computer memory use in the chat, and the server refuses new sessions on that computer while usage is above its configured limit.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/admission.ts",
+          "version": "repo-file-v1:sha256:ad6c5e3507871e9ff336ac4189ac647c684c5beccbe35724dc64ac8065be9b60"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/limit.ts",
+          "version": "repo-file-v1:sha256:2aedd027546177d3026d9cc7ace809445bdd38fe44952800ddc9bf725acfa728"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/machine-memory.test.ts",
+          "version": "repo-file-v1:sha256:893dc0e0ba562040dc981a6839349d3e90964c8a6fb02c6ed402bc6a95b62327"
         }
       ]
     }
