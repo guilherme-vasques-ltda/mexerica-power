@@ -88,7 +88,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:30892c7905467982fe09eb8895394ec3e7017e53d32d0ea02054e0842e0a3b8c"
+          "version": "repo-file-v1:sha256:69325a725a0aabbcffdbe62e002236e1a2af849a28c8f2417c4ed23ab9919040"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts",
@@ -152,11 +152,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:412bf3700c4d56d0be8e35169121c961066df760b9e3623783c584086cc1ed57"
+          "version": "repo-file-v1:sha256:389c0cf76100a76d765fcc18c8106ae2a2d64871aa2799282d9e6ead8f4c5074"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
-          "version": "repo-file-v1:sha256:f6490514262cd3fa7f0f6faffca291eedf1ac1eb8db6c59d903ce98a03c457e0"
+          "version": "repo-file-v1:sha256:9bc43c28c717a502328959c6cd429b97426cb02e6c1bcd8977849b5b713d3aeb"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
@@ -312,7 +312,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/ai-for-bots/ProgramsPart.tsx",
-          "version": "repo-file-v1:sha256:683f50dc71dc8e9515708022084800631193811adf055eed730d60cdfcba05dc"
+          "version": "repo-file-v1:sha256:65dde98a9998d4e214081446716f3e4e2bcb1f3599b997e88206b9c24763779e"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/engine-updates.test.ts",
@@ -344,11 +344,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:412bf3700c4d56d0be8e35169121c961066df760b9e3623783c584086cc1ed57"
+          "version": "repo-file-v1:sha256:389c0cf76100a76d765fcc18c8106ae2a2d64871aa2799282d9e6ead8f4c5074"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
-          "version": "repo-file-v1:sha256:f6490514262cd3fa7f0f6faffca291eedf1ac1eb8db6c59d903ce98a03c457e0"
+          "version": "repo-file-v1:sha256:9bc43c28c717a502328959c6cd429b97426cb02e6c1bcd8977849b5b713d3aeb"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
@@ -362,11 +362,11 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:30892c7905467982fe09eb8895394ec3e7017e53d32d0ea02054e0842e0a3b8c"
+          "version": "repo-file-v1:sha256:69325a725a0aabbcffdbe62e002236e1a2af849a28c8f2417c4ed23ab9919040"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:412bf3700c4d56d0be8e35169121c961066df760b9e3623783c584086cc1ed57"
+          "version": "repo-file-v1:sha256:389c0cf76100a76d765fcc18c8106ae2a2d64871aa2799282d9e6ead8f4c5074"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/choice.ts",
@@ -394,11 +394,11 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:30892c7905467982fe09eb8895394ec3e7017e53d32d0ea02054e0842e0a3b8c"
+          "version": "repo-file-v1:sha256:69325a725a0aabbcffdbe62e002236e1a2af849a28c8f2417c4ed23ab9919040"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:412bf3700c4d56d0be8e35169121c961066df760b9e3623783c584086cc1ed57"
+          "version": "repo-file-v1:sha256:389c0cf76100a76d765fcc18c8106ae2a2d64871aa2799282d9e6ead8f4c5074"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/LegacyConnectionActions.tsx",
@@ -456,7 +456,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:412bf3700c4d56d0be8e35169121c961066df760b9e3623783c584086cc1ed57"
+          "version": "repo-file-v1:sha256:389c0cf76100a76d765fcc18c8106ae2a2d64871aa2799282d9e6ead8f4c5074"
         }
       ]
     },
