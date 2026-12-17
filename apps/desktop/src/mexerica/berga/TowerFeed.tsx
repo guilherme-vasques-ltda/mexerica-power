@@ -1,6 +1,7 @@
-import { ChevronDown, ChevronRight, Search, SlidersHorizontal, TowerControl } from 'lucide-react'
+import { ChevronDown, ChevronRight, SlidersHorizontal, TowerControl } from 'lucide-react'
 import { useState } from 'react'
 
+import { SearchBox } from '../../components/toolbar-search'
 import { Button } from '../../components/ui/button'
 import { StatusDot } from '../../components/ui/status-dot'
 import { t } from '../../i18n'
@@ -136,16 +137,14 @@ function Feed({ teamId, userId, expanded, onOpenConversation, onOpenInbox }: Tow
           ))}
         </div>
         <div className="flex flex-shrink-0 items-center gap-2 px-3 py-2">
-          <label className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-line-control bg-surface-sheet px-2 text-[12px]">
-            <Search aria-hidden className="size-3.5 text-tertiary" />
-            <input
-              aria-label={t('Search work')}
-              placeholder={t('Search work')}
-              value={filter.query}
-              onChange={(event) => state.change({ query: event.target.value })}
-              className="min-w-0 flex-1 bg-transparent text-primary outline-none placeholder:text-tertiary"
+          <div className="min-w-0 flex-1">
+            <SearchBox
+              fill
+              label={t('Search work')}
+              filter={filter.query}
+              onFilterChange={(query) => state.change({ query })}
             />
-          </label>
+          </div>
           {!expanded && (
             <Button
               size="sm"
