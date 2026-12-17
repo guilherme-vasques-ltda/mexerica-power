@@ -518,7 +518,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/Composer.test.tsx",
-          "version": "repo-file-v1:sha256:3a76a61976bab7cea2acb5d00c138b66031440f11da8b9220da69266f4af6411"
+          "version": "repo-file-v1:sha256:da66a3c771a522e3fea7db4b13451ac46985d91e138c7a5e4f7cf8ef2105dc8a"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
