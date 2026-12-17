@@ -14,10 +14,12 @@ import * as runStore from '@/lib/agent/run-store'
 import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import { getSessionBypass, setSessionBypass } from '@/lib/agent/auto-mode/store'
+import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { listBergaRequests } from '@/mexerica/berga/dispatch'
+import { withBergaFullAccess } from '@/mexerica/berga/full-access-test-support'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { listBergaProposals } from '@/mexerica/berga/proposals'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
@@ -56,8 +58,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
   const mike = randomUUID()
   let berga = ''
   const spies: { mockRestore: () => void }[] = []
+  const fullAccess = config.mexericaBergaFullAccess
 
   beforeAll(async () => {
+    // "As it is today": the coordinator, with MEXERICA_BERGA_FULL_ACCESS off.
+    Object.assign(config, { mexericaBergaFullAccess: false })
     await connectDb()
     await setupBergaIndexes()
     await db()
@@ -96,6 +101,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
   })
 
   afterAll(async () => {
+    Object.assign(config, { mexericaBergaFullAccess: fullAccess })
     for (const spy of spies) spy.mockRestore()
     await Promise.all(BERGA_TEAM_DATA.map((entry) => entry.eraseTeam?.(scope.teamId)))
     await db().collection('teams').deleteOne({ _id: team })
@@ -194,6 +200,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
 
     expect((await elsewhere.tools.berga_overview!({})).isError).toBe(true)
     expect((await stale.tools.berga_overview!({})).isError).toBe(true)
+  })
+
+  test('with full access the Berga still reads nothing for another team or a stale turn', async () => {
+    const { context } = await turn('voice-6', 'call')
+
+    await withBergaFullAccess(true, async () => {
+      // Another team is refused while the tools are built, as for a Bot.
+      await expect(nuphosToolsMcp({ ...context, teamId: otherTeam })).rejects.toThrow()
+      const stale = await nuphosToolsMcp({ ...context, turnKey: 'turn-of-another-call' })
+
+      expect((await stale.tools.berga_overview!({})).isError).toBe(true)
+      expect((await stale.tools.berga_tower!({})).isError).toBe(true)
+    })
   })
 
   test('the coordinator that is told the result of a held step cannot act on it: every action needs the owner’s own request', async () => {

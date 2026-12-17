@@ -24,3 +24,8 @@ html.light .composer-surface:not(.theme-dark, .theme-dark *) {
 html.light .composer-surface:not(.theme-dark, .theme-dark *):is(:hover, :focus-within) {
   border-color: rgba(42, 28, 20, 0.24);
 }
+
+/* The message box opens on two lines of text (two of `leading-relaxed`) and still grows to its cap. */
+.composer-two-lines .atlas-composer {
+  min-height: 3.25em;
+}

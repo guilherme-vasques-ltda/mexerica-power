@@ -4,7 +4,7 @@ import { Hono } from 'hono'
 import { errorHandler } from '@/lib/errors'
 
 import { automationRuns } from './automation-runs'
-import { MEXERICA_HOME_CAPABILITIES, createMexericaHomeRoutes } from './routes'
+import { MEXERICA_HOME_CAPABILITIES, createMexericaHomeRoutes, homeCapabilities } from './routes'
 
 import type { CalendarTrigger } from './automation-runs'
 import type { BotSection } from './sections'
@@ -70,7 +70,12 @@ function harness(triggers: CalendarTrigger[] = []) {
   })
   app.route(
     '/',
-    createMexericaHomeRoutes({ store, triggers: async () => triggers, now: () => NOW }),
+    createMexericaHomeRoutes({
+      store,
+      triggers: async () => triggers,
+      now: () => NOW,
+      loops: false,
+    }),
   )
 
   const put = (body: unknown) =>
@@ -104,6 +109,16 @@ describe('capabilities', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ botSections: 1, automationCalendar: 1 })
     expect(MEXERICA_HOME_CAPABILITIES).toEqual({ botSections: 1, automationCalendar: 1 })
+  })
+
+  test('announces loops only while they are on, and serves them only then', async () => {
+    const on = new Hono<{ Variables: TeamAuthVariables }>()
+
+    on.route('/', createMexericaHomeRoutes({ loops: true }))
+    expect(homeCapabilities(true)).toEqual({ botSections: 1, automationCalendar: 1, loops: 1 })
+    expect(homeCapabilities(false)).toEqual({ botSections: 1, automationCalendar: 1 })
+    expect(await (await on.request('/capabilities')).json()).toEqual(homeCapabilities(true))
+    expect((await harness().app.request('/loops')).status).toBe(404)
   })
 })
 

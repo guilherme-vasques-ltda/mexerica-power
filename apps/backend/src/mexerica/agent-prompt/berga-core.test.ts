@@ -5,6 +5,7 @@ import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { config } from '@/config'
 import * as systemPrompt from '@/lib/agent/system-prompt'
 import { leaderTools } from '@/mexerica/berga/tools'
+import { loopToolModule } from '@/mexerica/loops/tools'
 
 import { bergaCorePrompt } from './core-berga'
 
@@ -15,13 +16,14 @@ const realTemplate = systemPrompt.loadTemplate
 const loadTemplate = spyOn(systemPrompt, 'loadTemplate')
 const fileText = (file: string) => readFileSync(new URL(`./${file}`, import.meta.url), 'utf8')
 
-// Berga's chat offers its leader tools, list_agent_runtimes and request_user_decision.
+// Berga's chat offers its leader tools, list_agent_runtimes, request_user_decision and the loop tools.
 const BERGA_TOOLS = [
   ...leaderTools().flatMap((module) =>
     module.definitions.map((tool) => (tool as { name: string }).name),
   ),
   'list_agent_runtimes',
   'request_user_decision',
+  ...loopToolModule(true).definitions.map((tool) => (tool as { name: string }).name),
 ]
 
 afterEach(() => {
@@ -79,11 +81,15 @@ describe('the Berga core', () => {
 
     expect(BERGA_TOOLS).toEqual([
       'berga_overview',
+      'berga_tower',
       'berga_delegate',
       'berga_propose_bot',
       'berga_stop',
       'list_agent_runtimes',
       'request_user_decision',
+      'loop_schedule',
+      'loop_list',
+      'loop_resolve',
     ])
     expect(named.filter((name) => !BERGA_TOOLS.includes(name!))).toEqual([])
     for (const absent of ['create_thread', 'list_credentials', 'memory_get', 'report_task'])

@@ -107,6 +107,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/routing-catalog.ts
   - id: openwiki-source-5c4e8d71471a2e1766ced4f2
     resource: repo://apps/backend/src/mexerica/berga/run-crash.mongo.test.ts
+  - id: openwiki-source-d4774dcc389714e31b56947f
+    resource: repo://apps/backend/src/mexerica/berga/tools.test.ts
   - id: openwiki-source-09a724b345604678783c7503
     resource: repo://apps/backend/src/mexerica/berga/tools.ts
   - id: openwiki-source-e44f342fcf8b3d66f74d3075
@@ -155,6 +157,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/shared-tasks/shared-tasks.mongo.test.ts
   - id: openwiki-source-9c1210536418c14e1e757172
     resource: repo://apps/backend/src/mexerica/shared-tasks/store.ts
+  - id: openwiki-source-1fabf20bef40206a2eae6db0
+    resource: repo://apps/backend/src/mexerica/support-tickets/issue.ts
   - id: openwiki-source-00ddf50536ae402e49db901a
     resource: repo://apps/backend/src/mexerica/support-tickets/mask.ts
   - id: openwiki-source-b49e4abe6ceca41808cd622e
@@ -513,6 +517,16 @@ secrets and obvious personal data such as e-mail addresses, phone numbers,
 tax ids, card numbers and credentials in links. The report can go to an
 external tracker that the operator configures. Support reports are enabled
 by default.
+
+A screenshot attached to a report is kept only until the report is sent. The
+person can add a follow-up to a report they sent.
+
+### Berga full access for Bots
+
+A server key, `MEXERICA_BERGA_FULL_ACCESS`, controls whether a Bot can use
+Berga with full access. Routes for Bots accept the owner's own Berga, and the
+Tower can report who asked for a task and which project and pull requests it
+links to. Connections are set only by an explicit mark, never by a schedule.
 
 ### Berga Director mode
 

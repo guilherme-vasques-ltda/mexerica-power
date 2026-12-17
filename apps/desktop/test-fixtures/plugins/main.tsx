@@ -15,6 +15,7 @@ const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { queryKeys } = await import('../../src/lib/query/keys')
 const { pluginKeys } = await import('../../src/mexerica/plugins/queries')
 const { ChatDemo } = await import('./chat')
+const { BotWhatsappSection } = await import('../../src/mexerica/whatsapp/WhatsappSection')
 const { chatSnapshot } = await import('./chatData')
 
 await import('../../src/index.css')
@@ -148,6 +149,26 @@ const previewApi = {
   },
   agentListConversations: () => Promise.resolve({ conversations: bots, nextCursor: null }),
   ...componentsApi(),
+  mexericaWhatsappCapabilities: async () => ({
+    riskNoticeVersion: 1,
+    pairing: ['qr', 'code'],
+    wake: ['on-demand'],
+    power: ['view'],
+    sendModes: ['ask'],
+    intervalMinutes: { min: 15, max: 1440 },
+    disconnectLocal: true,
+    mediaStored: false,
+    contacts: false,
+    transcription: null,
+  }),
+  mexericaWhatsapp: async () => ({
+    state: 'off',
+    maskedNumber: null,
+    pairedAt: null,
+    settings: {},
+    riskAccepted: false,
+    turnRefusal: null,
+  }),
 }
 
 /** WhatsApp as the Plugins page sees it: `?whatsapp=installed` or `=update`; absent by default. */
@@ -218,7 +239,13 @@ export function Demo() {
         </nav>
         <span className="text-xs text-secondary">Demonstração · dados fictícios</span>
       </header>
-      {page === 'plugins' ? (
+      {page === 'bot' ? (
+        <main className="mx-auto max-w-sm space-y-3 p-8">
+          <h1 className="font-semibold">Bento · painel do Bot</h1>
+          <BotWhatsappSection teamId="demo" bot="bento" owned />
+          <p className="text-xs text-secondary">Fim do painel</p>
+        </main>
+      ) : page === 'plugins' ? (
         <PluginsPage teamId="demo" />
       ) : page === 'chat' ? (
         <ChatDemo />

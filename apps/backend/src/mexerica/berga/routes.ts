@@ -34,12 +34,13 @@ import {
   stopBerga,
 } from './dispatch'
 import { pauseBerga, resumePausedBerga, towerPauseRequests } from './dispatch-pause'
+import { bergaFullAccess } from './full-access'
 import { registerBergaOpenWork } from './history'
 import { bindBerga } from './hooks'
 import { openBerga } from './identity'
 import { proposeBerga, answerBergaProposal, listBergaProposals } from './proposals'
 import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
-import { towerPage } from './tower'
+import { towerCursor, towerPage } from './tower'
 
 import type { AutopilotDeps } from './autopilot'
 import type { DeliverDeps } from './autopilot-deliver'
@@ -69,12 +70,7 @@ const autopilotSendBody = z
       .optional(),
   })
   .strict()
-const cursor = z
-  .string()
-  .max(64)
-  .regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z_[a-f0-9]{24}$/u)
-  .refine((value) => Number.isFinite(Date.parse(value.slice(0, 24))))
-const page = z.object({ cursor: cursor.optional() }).strict()
+const page = z.object({ cursor: towerCursor.optional() }).strict()
 const ruleAnswer = z
   .object({
     revision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
@@ -143,6 +139,7 @@ export function createBergaRoutes(options?: {
       autopilotSchedule: 1,
       ...(config.mexericaBergaAutopilot.autonomousEnabled ? { autopilotAuto: 1 } : {}),
       autopilotRules: 1,
+      ...(bergaFullAccess() ? { botSections: 1 } : {}),
       ...directorCapabilities(),
     }),
   )

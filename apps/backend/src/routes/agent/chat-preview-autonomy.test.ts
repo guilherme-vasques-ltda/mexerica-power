@@ -163,6 +163,11 @@ test('reading the Tower and the person’s own areas never shows a card, with or
     { toolCallId: 'labelled', rawInput: { label: 'Conferir Bots' } },
     tool('berga_directory', { label: 'Bots' }),
     tool('list_agent_runtimes', { label: 'Agentes' }),
+    tool('berga_tower', { label: 'Torre', status: 'attention' }),
+    {
+      ...tool('berga_tower', { cursor: '2026-12-17T10:00:00.000Z_0123456789abcdef01234567' }),
+      toolCallId: 'tower-next',
+    },
     tool('personal_tasks_list', { label: 'Tarefas de hoje' }),
     tool('personal_task_create', { title: 'Comprar pão', date: '2026-12-18' }),
     tool('personal_person_create', { name: 'Ana' }),
@@ -202,6 +207,8 @@ test('ambiguous calls, nested tools, other tools and unattended runs still ask',
     tool('personal_task_create', { title: '' }),
     tool('personal_task_create', { title: 'x', time: '10:00' }),
     tool('personal_note_create', { body: 'x', owner: 'other' }),
+    tool('berga_tower', { status: 'everything' }),
+    tool('berga_tower', { cursor: 'x', channelId: 'chat' }),
   ]) {
     const f = fixture()
 
