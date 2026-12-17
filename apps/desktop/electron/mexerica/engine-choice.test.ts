@@ -19,7 +19,6 @@ let connects = 0
 let selected = ''
 let sourceInstanceId = ''
 let api = ''
-let proofStatus = 'key'
 let canSwitchProfiles = false
 let profiles: LocalEngine['profiles'] = []
 const posts: unknown[] = []
@@ -92,9 +91,6 @@ mock.module('../main/device-identity.ts', {
 mock.module('../main/local-runtime/index.ts', { namedExports: declared })
 mock.module('./connect-ai.ts', {
   namedExports: { readLinks: () => [linked], writeLinks: assert.fail },
-})
-mock.module('../main/mexerica/engine/provider-checks.ts', {
-  namedExports: { providerChecks: async () => ({ status: proofStatus }) },
 })
 
 const { engineChannels } = await import('./engine-choice.ts')
@@ -175,7 +171,7 @@ test('the Desktop only requests a negotiated switch to a ready sibling connectio
   }
 })
 
-test('a rejected key never reaches the catalog and the ready profile still needs server confirmation', async () => {
+test('a rejected key never reaches the catalog and the ready profile still needs server confirmation', async (t) => {
   const connect = engineChannels['agent:engineConnect']
   const input = {
     card: 'other' as const,
@@ -191,17 +187,31 @@ test('a rejected key never reaches the catalog and the ready profile still needs
 
   capabilities = 1
   const before = connects
+  let accepted = false
+  const proof = t.mock.method(
+    globalThis,
+    'fetch',
+    async (url: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      assert.equal(String(url), `${input.value.baseUrl}/models`)
+      assert.equal(init?.redirect, 'manual')
+      if (!accepted || !new Headers(init?.headers).has('authorization'))
+        return new Response('', { status: 401 })
+
+      return Response.json({ data: [{ id: 'demo' }] })
+    },
+  )
 
   try {
     await assert.rejects(connect(event, 'team', input))
     assert.equal(connects, before)
-    proofStatus = 'ok'
+    accepted = true
     await assert.rejects(connect(event, 'team', { ...input, label: input.value.apiKey }))
     assert.equal(connects, before)
+    assert.equal(proof.mock.callCount(), 1)
     assert.equal((await connect(event, 'team', input)).runtimeId, runtimeId)
     assert.equal(connects, before + 1)
+    assert.equal(proof.mock.callCount(), 3)
   } finally {
-    proofStatus = 'key'
     connects = before
   }
 })
