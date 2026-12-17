@@ -80,6 +80,10 @@ struct PoolState {
     /// initiating caller is cancelled mid-teardown, the next caller preserves
     /// the dead-connection `session/new` fallback on non-`session_lost` load errors.
     suspended_dead_rebuild: std::collections::HashSet<String>,
+    /// Active threads whose latest in-memory session installation failed to
+    /// persist to disk (`save_mapping_owned` returned `Err`). Cleared once
+    /// persistence succeeds on a subsequent reuse/re-acquisition or teardown.
+    unpersisted_active: std::collections::HashSet<String>,
     /// In-flight proactive hibernation teardowns: thread_key → watch receiver
     /// that transitions from `InProgress` to `Completed` (or `Failed`) once the
     /// old child process group has exited and its admission permit is released.
@@ -143,6 +147,14 @@ fn restore_map_from_record(
     mapping_path: &Path,
     record: &PendingMapRollbackRecord,
 ) -> std::io::Result<()> {
+    // Validate `prev_map_bytes` strictly before touching any on-disk file so a
+    // corrupt rollback record can never overwrite `thread_map.json` with invalid JSON.
+    let _ = parse_prev_map_from_record(record)?;
+    #[cfg(test)]
+    if let Some((reached, resume)) = take_rollback_backup_read_pause(mapping_path) {
+        reached.notify_one();
+        let _ = resume.recv();
+    }
     if record.prev_map_exists {
         let confirmed = record
             .prev_map_bytes
@@ -198,15 +210,20 @@ fn restore_map_from_record(
     }
 }
 
-fn parse_prev_map_from_record(record: &PendingMapRollbackRecord) -> HashMap<String, String> {
+fn parse_prev_map_from_record(
+    record: &PendingMapRollbackRecord,
+) -> std::io::Result<HashMap<String, String>> {
     if !record.prev_map_exists {
-        return HashMap::new();
+        return Ok(HashMap::new());
     }
-    record
-        .prev_map_bytes
-        .as_deref()
-        .and_then(|bytes| serde_json::from_slice::<HashMap<String, String>>(bytes).ok())
-        .unwrap_or_default()
+    let bytes = record.prev_map_bytes.as_deref().ok_or_else(|| {
+        std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "missing pre-commit map bytes in rollback record",
+        )
+    })?;
+    serde_json::from_slice::<HashMap<String, String>>(bytes)
+        .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -261,18 +278,17 @@ enum RollbackLoadResult {
     BlockedCorruptOrUnreadable,
 }
 
-fn reconciled_state_for_completed_commit(record: &PendingMapRollbackRecord) -> ReconciledDiskState {
-    let prev_map = parse_prev_map_from_record(record);
+fn reconciled_state_for_completed_commit(
+    record: &PendingMapRollbackRecord,
+) -> std::io::Result<ReconciledDiskState> {
+    let prev_map = parse_prev_map_from_record(record)?;
     let authoritative_map =
         serde_json::from_str::<HashMap<String, String>>(&record.expected_map_json)
-            .unwrap_or_default();
-    let authoritative_resumable = record
-        .expected_sidecar_json
-        .as_deref()
-        .and_then(|raw| {
-            serde_json::from_str::<HashMap<String, PersistedResumabilityEntry>>(raw).ok()
-        })
-        .map(|sidecar| {
+            .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
+    let authoritative_resumable = match record.expected_sidecar_json.as_deref() {
+        Some(raw) => {
+            let sidecar = serde_json::from_str::<HashMap<String, PersistedResumabilityEntry>>(raw)
+                .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
             sidecar
                 .into_iter()
                 .filter_map(|(k, entry)| {
@@ -280,13 +296,14 @@ fn reconciled_state_for_completed_commit(record: &PendingMapRollbackRecord) -> R
                         .then_some((k, entry.resumable))
                 })
                 .collect()
-        })
-        .unwrap_or_default();
-    ReconciledDiskState {
+        }
+        None => HashMap::new(),
+    };
+    Ok(ReconciledDiskState {
         expected_stale_map: Some(prev_map),
         authoritative_map,
         authoritative_resumable,
-    }
+    })
 }
 
 fn read_json_map_strict<T: serde::de::DeserializeOwned>(
@@ -304,7 +321,7 @@ fn reconciled_state_for_restored_pre_commit(
     mapping_path: &Path,
     record: &PendingMapRollbackRecord,
 ) -> std::io::Result<ReconciledDiskState> {
-    let authoritative_map = parse_prev_map_from_record(record);
+    let authoritative_map = parse_prev_map_from_record(record)?;
     let sidecar: HashMap<String, PersistedResumabilityEntry> =
         read_json_map_strict(&resumable_path_for(mapping_path))?;
     let authoritative_resumable = sidecar
@@ -463,6 +480,18 @@ fn load_map_reconciling_rollback(mapping_path: &Path) -> RollbackLoadResult {
         }
     };
 
+    let prev_map = match parse_prev_map_from_record(&record) {
+        Ok(map) => map,
+        Err(error) => {
+            warn!(
+                path = %record_path.display(),
+                %error,
+                "corrupt prev_map_bytes in map rollback record; preserving file and blocking active map load"
+            );
+            return RollbackLoadResult::BlockedCorruptOrUnreadable;
+        }
+    };
+
     let disk_state = match classify_rollback_state(mapping_path, &record) {
         Ok(state) => state,
         Err(error) => {
@@ -472,7 +501,7 @@ fn load_map_reconciling_rollback(mapping_path: &Path) -> RollbackLoadResult {
                 "failed to inspect map rollback state; preserving rollback record and using pre-commit fallback"
             );
             return RollbackLoadResult::UseRecoveredMap {
-                map: parse_prev_map_from_record(&record),
+                map: prev_map,
                 pending: Some(PendingRollbackState::Record {
                     record,
                     needs_state_sync: true,
@@ -489,7 +518,7 @@ fn load_map_reconciling_rollback(mapping_path: &Path) -> RollbackLoadResult {
                 }
                 let _ = std::fs::remove_file(&record_path);
                 RollbackLoadResult::UseRecoveredMap {
-                    map: parse_prev_map_from_record(&record),
+                    map: prev_map,
                     pending: None,
                 }
             }
@@ -500,7 +529,7 @@ fn load_map_reconciling_rollback(mapping_path: &Path) -> RollbackLoadResult {
                     "failed to reconcile thread_map.json during load; preserving rollback record and using pre-commit map"
                 );
                 RollbackLoadResult::UseRecoveredMap {
-                    map: parse_prev_map_from_record(&record),
+                    map: prev_map,
                     pending: Some(PendingRollbackState::Record {
                         record,
                         needs_state_sync: true,
@@ -508,7 +537,22 @@ fn load_map_reconciling_rollback(mapping_path: &Path) -> RollbackLoadResult {
                 }
             }
         },
-        RollbackDiskState::DualCommitCompleted | RollbackDiskState::UnchangedPreCommit => {
+        RollbackDiskState::DualCommitCompleted => {
+            if let Err(error) = reconciled_state_for_completed_commit(&record) {
+                warn!(
+                    path = %record_path.display(),
+                    %error,
+                    "corrupt expected_map_json/expected_sidecar_json in map rollback record; preserving file and blocking active map load"
+                );
+                return RollbackLoadResult::BlockedCorruptOrUnreadable;
+            }
+            if let Some(ref backup) = record.prev_map_backup {
+                let _ = std::fs::remove_file(backup);
+            }
+            let _ = std::fs::remove_file(&record_path);
+            RollbackLoadResult::UseActiveMap
+        }
+        RollbackDiskState::UnchangedPreCommit => {
             if let Some(ref backup) = record.prev_map_backup {
                 let _ = std::fs::remove_file(backup);
             }
@@ -632,17 +676,48 @@ fn resolve_pending_map_rollback_for_write(
         return Ok(None);
     };
 
+    // Validate `prev_map_bytes` strictly BEFORE restoring any file or deleting
+    // `prev_map_backup` / `thread_map.rollback.json`. Invalid JSON keeps the
+    // rollback record intact, marks `CorruptOrUnreadable`, and blocks writes.
+    if let Err(error) = parse_prev_map_from_record(&record) {
+        warn!(
+            path = %record_path.display(),
+            %error,
+            "corrupt prev_map_bytes in map rollback record; preserving record and refusing mapping write"
+        );
+        *order
+            .pending_rollback
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some(PendingRollbackState::CorruptOrUnreadable);
+        return Err(error);
+    }
+
     let disk_state = classify_rollback_state(mapping_path, &record)?;
     if disk_state == RollbackDiskState::NeedsRecovery {
         restore_map_from_record(mapping_path, &record)?;
     }
 
     // Compute reconciled state *before* removing the rollback record/backup so
-    // any read/decode error on `thread_resumable.json` leaves the rollback
-    // record intact for retry or restart recovery.
+    // any read/decode error on `thread_resumable.json` or record payloads
+    // leaves the rollback record intact for retry or restart recovery.
     let reconciled = match disk_state {
         RollbackDiskState::DualCommitCompleted => {
-            Some(reconciled_state_for_completed_commit(&record))
+            match reconciled_state_for_completed_commit(&record) {
+                Ok(reconciled) => Some(reconciled),
+                Err(error) => {
+                    warn!(
+                        path = %record_path.display(),
+                        %error,
+                        "corrupt completed commit payload in map rollback record; preserving record and refusing mapping write"
+                    );
+                    *order
+                        .pending_rollback
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner()) =
+                        Some(PendingRollbackState::CorruptOrUnreadable);
+                    return Err(error);
+                }
+            }
         }
         RollbackDiskState::NeedsRecovery | RollbackDiskState::UnchangedPreCommit
             if needs_state_sync =>
@@ -802,100 +877,137 @@ impl StagedTransitionGuard {
         self.staged.is_some()
     }
 
-    /// Synchronously promotes staged `.tmp` files onto `thread_map.json` (when
-    /// changed) and `thread_resumable.json` via atomic POSIX `rename(2)` under
-    /// `&mut PoolState` (zero `.await` points), returning ownership of
-    /// `persist_guard`. If both files change and the second rename fails,
-    /// `thread_map.json` is restored to its pre-commit state before returning;
-    /// if rollback itself fails, the durable rollback record is preserved and
-    /// registered on `mapping_order.pending_rollback`.
-    fn commit(mut self) -> std::io::Result<tokio::sync::OwnedMutexGuard<()>> {
-        if let Some(staged) = self.staged.take() {
-            let mut written = self
-                .mapping_order
-                .written
-                .lock()
-                .unwrap_or_else(|e| e.into_inner());
-            if staged.seq <= *written {
-                staged.cleanup();
-                return Err(std::io::Error::new(
-                    std::io::ErrorKind::Interrupted,
-                    "staged capability transition superseded before commit",
-                ));
-            }
-            if let Some(ref sidecar_src) = staged.sidecar_src {
-                if !sidecar_src.is_file() {
-                    staged.cleanup();
-                    return Err(std::io::Error::new(
-                        std::io::ErrorKind::NotFound,
-                        "staged session resumability sidecar missing before commit",
-                    ));
-                }
-                if staged.sidecar_dst.is_dir() {
-                    staged.cleanup();
-                    return Err(std::io::Error::new(
-                        std::io::ErrorKind::IsADirectory,
-                        "session resumability sidecar target path is a directory",
-                    ));
-                }
-            }
-            let mut map_renamed = false;
-            if let Some(ref map_src) = staged.map_src {
-                if let Err(error) = std::fs::rename(map_src, &staged.map_dst) {
-                    staged.cleanup();
-                    return Err(error);
-                }
-                map_renamed = true;
-            }
-            if let Some(ref sidecar_src) = staged.sidecar_src {
-                #[cfg(test)]
-                if map_renamed {
-                    if let Some(hook) = take_commit_after_map_rename_hook(&staged.map_dst) {
-                        hook(sidecar_src, &staged.sidecar_dst);
-                    }
-                }
-                if let Err(error) = std::fs::rename(sidecar_src, &staged.sidecar_dst) {
-                    if map_renamed {
-                        if let Err(rollback_err) = staged.rollback_map_dst() {
-                            warn!(
-                                path = %staged.map_dst.display(),
-                                rename_error = %error,
-                                rollback_error = %rollback_err,
-                                "failed to roll back thread_map.json after second rename failure; preserving rollback recovery record"
-                            );
-                            if let Some(record) = staged.rollback_record.clone() {
-                                *self
-                                    .mapping_order
-                                    .pending_rollback
-                                    .lock()
-                                    .unwrap_or_else(|e| e.into_inner()) =
-                                    Some(PendingRollbackState::Record {
-                                        record,
-                                        needs_state_sync: false,
-                                    });
-                            }
-                            let _ = std::fs::remove_file(sidecar_src);
-                            return Err(error);
-                        }
-                    }
-                    staged.cleanup();
-                    return Err(error);
-                }
-            }
-            if let Some(ref record) = staged.rollback_record {
-                if let Some(ref backup) = record.prev_map_backup {
-                    let _ = std::fs::remove_file(backup);
-                }
-            }
-            if let Some(ref record_path) = staged.rollback_record_path {
-                let _ = std::fs::remove_file(record_path);
-            }
-            *written = staged.seq;
-        }
-        Ok(self
+    /// Promotes staged `.tmp` files onto `thread_map.json` (when changed) and
+    /// `thread_resumable.json` inside a shielded `tokio::spawn` + `spawn_blocking`
+    /// worker owning `persist_guard`. Never holds `PoolState` write locks or the
+    /// synchronous `order.written` mutex across any disk I/O (including second
+    /// `rename` or rollback backup read/restore). Even if the caller cancels
+    /// mid-commit, `mapping_persist_mu` stays held until promotion or rollback
+    /// finishes.
+    async fn commit_async(mut self) -> std::io::Result<tokio::sync::OwnedMutexGuard<()>> {
+        let Some(staged) = self.staged.take() else {
+            return Ok(self
+                .persist_guard
+                .take()
+                .expect("StagedTransitionGuard committed twice"));
+        };
+        let persist_guard = self
             .persist_guard
             .take()
-            .expect("StagedTransitionGuard committed twice"))
+            .expect("StagedTransitionGuard committed twice");
+        let order = Arc::clone(&self.mapping_order);
+        let (reply_tx, reply_rx) = tokio::sync::oneshot::channel();
+
+        tokio::spawn(async move {
+            let res = tokio::task::spawn_blocking(move || -> std::io::Result<()> {
+                let superseded = {
+                    let written = order.written.lock().unwrap_or_else(|e| e.into_inner());
+                    staged.seq <= *written
+                };
+                if superseded {
+                    staged.cleanup();
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::Interrupted,
+                        "staged capability transition superseded before commit",
+                    ));
+                }
+                if let Some(ref sidecar_src) = staged.sidecar_src {
+                    if !sidecar_src.is_file() {
+                        staged.cleanup();
+                        return Err(std::io::Error::new(
+                            std::io::ErrorKind::NotFound,
+                            "staged session resumability sidecar missing before commit",
+                        ));
+                    }
+                    if staged.sidecar_dst.is_dir() {
+                        staged.cleanup();
+                        return Err(std::io::Error::new(
+                            std::io::ErrorKind::IsADirectory,
+                            "session resumability sidecar target path is a directory",
+                        ));
+                    }
+                }
+                let mut map_renamed = false;
+                if let Some(ref map_src) = staged.map_src {
+                    if let Err(error) = std::fs::rename(map_src, &staged.map_dst) {
+                        staged.cleanup();
+                        return Err(error);
+                    }
+                    map_renamed = true;
+                }
+                if let Some(ref sidecar_src) = staged.sidecar_src {
+                    #[cfg(test)]
+                    if map_renamed {
+                        if let Some(hook) = take_commit_after_map_rename_hook(&staged.map_dst) {
+                            hook(sidecar_src, &staged.sidecar_dst);
+                        }
+                    }
+                    if let Err(error) = std::fs::rename(sidecar_src, &staged.sidecar_dst) {
+                        if map_renamed {
+                            if let Err(rollback_err) = staged.rollback_map_dst() {
+                                warn!(
+                                    path = %staged.map_dst.display(),
+                                    rename_error = %error,
+                                    rollback_error = %rollback_err,
+                                    "failed to roll back thread_map.json after second rename failure; preserving rollback recovery record"
+                                );
+                                if let Some(record) = staged.rollback_record.clone() {
+                                    *order
+                                        .pending_rollback
+                                        .lock()
+                                        .unwrap_or_else(|e| e.into_inner()) =
+                                        Some(PendingRollbackState::Record {
+                                            record,
+                                            needs_state_sync: false,
+                                        });
+                                }
+                                let _ = std::fs::remove_file(sidecar_src);
+                                return Err(error);
+                            }
+                        }
+                        staged.cleanup();
+                        return Err(error);
+                    }
+                }
+                if let Some(ref record) = staged.rollback_record {
+                    if let Some(ref backup) = record.prev_map_backup {
+                        let _ = std::fs::remove_file(backup);
+                    }
+                }
+                if let Some(ref record_path) = staged.rollback_record_path {
+                    let _ = std::fs::remove_file(record_path);
+                }
+                {
+                    let mut written = order.written.lock().unwrap_or_else(|e| e.into_inner());
+                    if staged.seq > *written {
+                        *written = staged.seq;
+                    }
+                }
+                Ok(())
+            })
+            .await;
+
+            let outcome = match res {
+                Ok(Ok(())) => Ok(persist_guard),
+                Ok(Err(error)) => {
+                    drop(persist_guard);
+                    Err(error)
+                }
+                Err(error) => {
+                    drop(persist_guard);
+                    Err(std::io::Error::other(error))
+                }
+            };
+            let _ = reply_tx.send(outcome);
+        });
+
+        match reply_rx.await {
+            Ok(res) => res,
+            Err(_) => Err(std::io::Error::new(
+                std::io::ErrorKind::Interrupted,
+                "shielded staged commit worker terminated unexpectedly",
+            )),
+        }
     }
 }
 
@@ -1019,6 +1131,31 @@ fn take_rollback_reconcile_pause(
     path: &Path,
 ) -> Option<(Arc<tokio::sync::Notify>, std::sync::mpsc::Receiver<()>)> {
     let mut guard = ROLLBACK_RECONCILE_PAUSE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if guard.as_ref().is_some_and(|(p, _, _)| p == path) {
+        guard.take().map(|(_, reached, resume)| (reached, resume))
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+type RollbackBackupReadPauseEntry = (
+    PathBuf,
+    Arc<tokio::sync::Notify>,
+    std::sync::mpsc::Receiver<()>,
+);
+
+#[cfg(test)]
+static ROLLBACK_BACKUP_READ_PAUSE: std::sync::Mutex<Option<RollbackBackupReadPauseEntry>> =
+    std::sync::Mutex::new(None);
+
+#[cfg(test)]
+fn take_rollback_backup_read_pause(
+    path: &Path,
+) -> Option<(Arc<tokio::sync::Notify>, std::sync::mpsc::Receiver<()>)> {
+    let mut guard = ROLLBACK_BACKUP_READ_PAUSE
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     if guard.as_ref().is_some_and(|(p, _, _)| p == path) {
@@ -1473,6 +1610,7 @@ fn prepare_barriered_teardown(
         state.suspended.remove(&key);
         state.suspended_dead_rebuild.remove(&key);
     }
+    state.unpersisted_active.remove(&key);
     let (done_tx, done_rx) = tokio::sync::watch::channel(TeardownStatus::InProgress);
     state.hibernating.insert(key.clone(), done_rx.clone());
     PreparedTeardown {
@@ -1885,6 +2023,7 @@ fn purge_session_entries(state: &mut PoolState, key: &str) {
     state.teardown_handles.remove(key);
     state.suspended.remove(key);
     state.suspended_dead_rebuild.remove(key);
+    state.unpersisted_active.remove(key);
     state.persisted.remove(key);
     state.persisted_resumable.remove(key);
     if state
@@ -2257,6 +2396,7 @@ impl SessionPool {
                 persisted_resumable,
                 suspended,
                 suspended_dead_rebuild: std::collections::HashSet::new(),
+                unpersisted_active: std::collections::HashSet::new(),
                 hibernating: HashMap::new(),
                 creating: HashMap::new(),
                 stopped_at: HashMap::new(),
@@ -2775,6 +2915,116 @@ impl SessionPool {
         }
     }
 
+    /// Ensures an active connection's `(thread_id -> sid, resumable)` entry is
+    /// durably persisted on disk before returning `Ok` from a reuse path.
+    ///
+    /// Fast path: when `thread_id` is not marked `unpersisted_active` and
+    /// `PoolState`'s persisted maps already match `(sid, resumable)`, returns
+    /// `Ok(())` under a short read lock without touching `mapping_persist_mu`.
+    /// Otherwise reconciles any pending rollback and persists under
+    /// `mapping_persist_mu`, reverting `state.persisted` and preserving
+    /// `unpersisted_active` if `save_mapping_owned` fails.
+    async fn ensure_active_session_persisted(
+        &self,
+        thread_id: &str,
+        conn_handle: &Arc<Mutex<AcpConnection>>,
+        sid: Option<&str>,
+        resumable: bool,
+    ) -> Result<(), SessionStartError> {
+        let normalized_sid = sid.filter(|s| !s.is_empty());
+        {
+            let state = self.state.read().await;
+            let already_synced = !state.unpersisted_active.contains(thread_id)
+                && match normalized_sid {
+                    Some(expected_sid) => {
+                        state.persisted.get(thread_id).map(String::as_str) == Some(expected_sid)
+                            && state.persisted_resumable.get(thread_id) == Some(&resumable)
+                    }
+                    None => !state.persisted.contains_key(thread_id),
+                };
+            if already_synced {
+                return Ok(());
+            }
+        }
+
+        let (persist_guard, rollback_reconcile) = self.lock_mapping_persist_and_reconcile().await;
+        if let Err(error) = rollback_reconcile {
+            drop(persist_guard);
+            return Err(anyhow::Error::new(error)
+                .context("Failed to reconcile pending session state rollback")
+                .into());
+        }
+
+        let (origin_epoch, prev_persisted, prev_resumable, mapping) = {
+            let mut state = self.state.write().await;
+            let still_same = state
+                .active
+                .get(thread_id)
+                .is_some_and(|current| Arc::ptr_eq(current, conn_handle));
+            if !still_same {
+                drop(state);
+                drop(persist_guard);
+                return Err(
+                    anyhow!("Session state changed while persisting active session").into(),
+                );
+            }
+            let origin_epoch = state.reset_epoch(thread_id);
+            let prev_persisted = state.persisted.get(thread_id).cloned();
+            let prev_resumable = state.persisted_resumable.get(thread_id).copied();
+            match normalized_sid {
+                Some(expected_sid) => {
+                    state
+                        .persisted
+                        .insert(thread_id.to_string(), expected_sid.to_string());
+                    state
+                        .persisted_resumable
+                        .insert(thread_id.to_string(), resumable);
+                }
+                None => {
+                    state.persisted.remove(thread_id);
+                    state.persisted_resumable.remove(thread_id);
+                }
+            }
+            state.unpersisted_active.remove(thread_id);
+            let mapping = self.snapshot_mapping_state(&state);
+            (origin_epoch, prev_persisted, prev_resumable, mapping)
+        };
+
+        if let Err(error) = self.save_mapping_owned(persist_guard, mapping).await {
+            let mut state = self.state.write().await;
+            if state.reset_epoch(thread_id) == origin_epoch
+                && state
+                    .active
+                    .get(thread_id)
+                    .is_some_and(|current| Arc::ptr_eq(current, conn_handle))
+            {
+                match prev_persisted {
+                    Some(prev_sid) => {
+                        state.persisted.insert(thread_id.to_string(), prev_sid);
+                    }
+                    None => {
+                        state.persisted.remove(thread_id);
+                    }
+                }
+                match prev_resumable {
+                    Some(prev_flag) => {
+                        state
+                            .persisted_resumable
+                            .insert(thread_id.to_string(), prev_flag);
+                    }
+                    None => {
+                        state.persisted_resumable.remove(thread_id);
+                    }
+                }
+                state.unpersisted_active.insert(thread_id.to_string());
+            }
+            return Err(anyhow::Error::new(error)
+                .context("Failed to persist session state")
+                .into());
+        }
+        Ok(())
+    }
+
     /// Phase 1 of two-phase capability transition persistence: writes ONLY
     /// `.tmp` staging files without touching `thread_map.json` or
     /// `thread_resumable.json`. Preflights both target paths so `EISDIR` aborts
@@ -2792,14 +3042,17 @@ impl SessionPool {
                     reached.notify_one();
                     let _ = resume.recv();
                 }
-                let written = order.written.lock().unwrap_or_else(|e| e.into_inner());
-                if cancelled.load(Ordering::Acquire) {
-                    return Err(std::io::Error::new(
-                        std::io::ErrorKind::Interrupted,
-                        "mapping stage cancelled before disk write",
-                    ));
-                }
-                if seq <= *written {
+                let superseded = {
+                    let written = order.written.lock().unwrap_or_else(|e| e.into_inner());
+                    if cancelled.load(Ordering::Acquire) {
+                        return Err(std::io::Error::new(
+                            std::io::ErrorKind::Interrupted,
+                            "mapping stage cancelled before disk write",
+                        ));
+                    }
+                    seq <= *written
+                };
+                if superseded {
                     return Ok(None);
                 }
                 if let Err(error) = resolve_pending_map_rollback_for_write(&path, &order, false) {
@@ -3418,13 +3671,15 @@ impl SessionPool {
             })?;
 
         let pre_suspend_persisted = rollback_guard.has_staged();
-        let (sid, prepared, mapping, persist_guard) = {
-            let mut state = self.state.write().await;
+        {
+            let state = self.state.read().await;
             let same_active = state
                 .active
                 .get(thread_id)
                 .is_some_and(|current| Arc::ptr_eq(current, &handle));
             if !same_active {
+                drop(state);
+                drop(rollback_guard);
                 return Ok(ContextChangeSuspension::Removed(guard));
             }
             let activity = state.activity.get(thread_id).map(Arc::as_ref);
@@ -3440,10 +3695,72 @@ impl SessionPool {
                 || activity.is_some_and(SessionActivity::has_pending_approval)
                 || activity.is_some_and(|a| a.active_lease_count() > 1)
             {
+                drop(state);
+                drop(rollback_guard);
+                return Ok(ContextChangeSuspension::Reuse(guard));
+            }
+            if pre_suspend_persisted {
+                if validated_sid.is_none() {
+                    drop(state);
+                    drop(rollback_guard);
+                    return Ok(ContextChangeSuspension::Reuse(guard));
+                }
+            } else {
+                let maybe_sid = handle.try_lock().ok().and_then(|conn| {
+                    let sid = conn.acp_session_id.clone()?;
+                    if !conn.supports_load_session
+                        || !(mcp_declaration_changed(&conn.mcp_servers, declared)
+                            || env_changed(conn.stable_env.as_ref(), session_meta))
+                    {
+                        return None;
+                    }
+                    Some(sid)
+                });
+                if maybe_sid.is_none() {
+                    drop(state);
+                    drop(rollback_guard);
+                    return Ok(ContextChangeSuspension::Reuse(guard));
+                }
+            }
+        }
+
+        // Promote staged capability files in `spawn_blocking` WITHOUT holding `state.write()`.
+        let persist_guard = rollback_guard.commit_async().await.map_err(|error| {
+            anyhow::Error::new(error).context("Failed to commit updated session resumability state")
+        })?;
+
+        let (sid, prepared, mapping) = {
+            let mut state = self.state.write().await;
+            let same_active = state
+                .active
+                .get(thread_id)
+                .is_some_and(|current| Arc::ptr_eq(current, &handle));
+            if !same_active {
+                drop(state);
+                drop(persist_guard);
+                return Ok(ContextChangeSuspension::Removed(guard));
+            }
+            let activity = state.activity.get(thread_id).map(Arc::as_ref);
+            if candidate_in_flight(activity)
+                || candidate_relaying(
+                    activity,
+                    std::time::Duration::from_secs(AGENT_RELAY_GRACE_SECS),
+                )
+                || candidate_awaiting_permission(
+                    activity,
+                    std::time::Duration::from_secs(self.hung_threshold_secs),
+                )
+                || activity.is_some_and(SessionActivity::has_pending_approval)
+                || activity.is_some_and(|a| a.active_lease_count() > 1)
+            {
+                drop(state);
+                drop(persist_guard);
                 return Ok(ContextChangeSuspension::Reuse(guard));
             }
             let should_suspend = if pre_suspend_persisted {
                 let Some(sid) = validated_sid else {
+                    drop(state);
+                    drop(persist_guard);
                     return Ok(ContextChangeSuspension::Reuse(guard));
                 };
                 sid
@@ -3460,15 +3777,15 @@ impl SessionPool {
                     Some(sid)
                 });
                 let Some(should_suspend) = maybe_sid else {
+                    drop(state);
+                    drop(persist_guard);
                     return Ok(ContextChangeSuspension::Reuse(guard));
                 };
                 should_suspend
             };
-            let persist_guard = rollback_guard.commit().map_err(|error| {
-                anyhow::Error::new(error)
-                    .context("Failed to commit updated session resumability state")
-            })?;
             let Some(removed) = remove_if_same_handle(&mut state.active, thread_id, &handle) else {
+                drop(state);
+                drop(persist_guard);
                 return Ok(ContextChangeSuspension::Removed(guard));
             };
             info!(thread_id = %crate::redact::redact_session_ids(thread_id), "MCP servers or env changed, respawning idle session");
@@ -3481,7 +3798,7 @@ impl SessionPool {
                 Some(true),
             );
             let mapping = (!pre_suspend_persisted).then(|| self.snapshot_mapping_state(&state));
-            (should_suspend, prepared, mapping, persist_guard)
+            (should_suspend, prepared, mapping)
         };
         // Release our duplicate Arcs (strong count 3 -> 2 -> 1 without triggering
         // Drop on the async worker) and launch non-cancellable teardown *before*
@@ -3611,8 +3928,8 @@ impl SessionPool {
         };
 
         let pre_suspend_persisted = rollback_guard.has_staged();
-        let (prepared, mapping, persist_guard) = {
-            let mut state = self.state.write().await;
+        {
+            let state = self.state.read().await;
             let still_same = state
                 .active
                 .get(thread_id)
@@ -3627,19 +3944,24 @@ impl SessionPool {
                 drop_connections_blocking(to_drop).await;
                 return Ok(());
             }
-            let persist_guard = match rollback_guard.commit() {
-                Ok(guard) => guard,
-                Err(error) => {
-                    drop(state);
-                    let mut to_drop = vec![target_handle];
-                    if let Some(conn) = guard_conn {
-                        to_drop.push(conn);
-                    }
-                    drop_connections_blocking(to_drop).await;
-                    return Err(anyhow::Error::new(error)
-                        .context("Failed to commit updated session resumability state"));
+        }
+
+        // Promote staged capability files in `spawn_blocking` WITHOUT holding `state.write()`.
+        let persist_guard = match rollback_guard.commit_async().await {
+            Ok(guard) => guard,
+            Err(error) => {
+                let mut to_drop = vec![target_handle];
+                if let Some(conn) = guard_conn {
+                    to_drop.push(conn);
                 }
-            };
+                drop_connections_blocking(to_drop).await;
+                return Err(anyhow::Error::new(error)
+                    .context("Failed to commit updated session resumability state"));
+            }
+        };
+
+        let (prepared, mapping) = {
+            let mut state = self.state.write().await;
             let Some(handle) = remove_if_same_handle(&mut state.active, thread_id, &target_handle)
             else {
                 drop(state);
@@ -3666,7 +3988,7 @@ impl SessionPool {
                 validated_resumable,
             );
             let mapping = (!pre_suspend_persisted).then(|| self.snapshot_mapping_state(&state));
-            (prepared, mapping, persist_guard)
+            (prepared, mapping)
         };
 
         // Release `guard_conn` before spawning teardown so `prepared.conn` is the sole Arc
@@ -3959,6 +4281,8 @@ impl SessionPool {
             if conn.alive() {
                 conn.last_active = Instant::now();
                 guard.activity.touch();
+                let reuse_sid = conn.acp_session_id.clone();
+                let reuse_resumable = conn.supports_load_session;
                 // The agent read its MCP tool lists and env when it
                 // started. When either has changed since, suspend it between
                 // turns, as the idle sweep does, so the spawn below resumes the
@@ -3969,6 +4293,13 @@ impl SessionPool {
                         || env_changed(conn.stable_env.as_ref(), session_meta));
                 drop(conn);
                 if !needs_context_respawn {
+                    self.ensure_active_session_persisted(
+                        thread_id,
+                        &conn_handle,
+                        reuse_sid.as_deref(),
+                        reuse_resumable,
+                    )
+                    .await?;
                     return Ok(Some(guard));
                 }
                 drop(conn_handle);
@@ -3992,6 +4323,15 @@ impl SessionPool {
                         );
                     }
                     ContextChangeSuspension::Reuse(guard) => {
+                        if let Some(reuse_conn) = guard.conn_handle().cloned() {
+                            self.ensure_active_session_persisted(
+                                thread_id,
+                                &reuse_conn,
+                                reuse_sid.as_deref(),
+                                reuse_resumable,
+                            )
+                            .await?;
+                        }
                         return Ok(Some(guard));
                     }
                     ContextChangeSuspension::Removed(guard) => {
@@ -4587,8 +4927,10 @@ impl SessionPool {
         };
 
         let pre_commit_persisted = rollback_guard.has_staged();
-        let (guard, mapping, meta, persist_guard) = {
-            let mut state = self.state.write().await;
+        // Pre-validate under a short read lock BEFORE promoting staged files on
+        // disk so `state.write()` is NEVER held across promotion or rollback I/O.
+        let pre_reused: Option<(SessionGuard, Option<String>, Option<bool>)> = {
+            let state = self.state.read().await;
             if state.reset_epoch(thread_id) != origin_reset_epoch {
                 drop(state);
                 drop(rollback_guard);
@@ -4605,56 +4947,139 @@ impl SessionPool {
                 drop_connection_blocking(new_conn).await;
                 return Ok(None);
             }
+            let mut reused = None;
+            if let Some(existing) = state.active.get(thread_id).cloned() {
+                let keep_info = match existing.try_lock() {
+                    Ok(mut existing_conn) if existing_conn.alive() => {
+                        existing_conn.last_active = Instant::now();
+                        Some((
+                            existing_conn.acp_session_id.clone(),
+                            Some(existing_conn.supports_load_session),
+                        ))
+                    }
+                    Ok(_) => None,
+                    Err(_) => Some((None, None)),
+                };
+                if let Some((reuse_sid, reuse_resumable)) = keep_info {
+                    if let Some(existing_activity) = state.activity.get(thread_id).cloned() {
+                        existing_activity.acquire_lease();
+                        reused = Some((
+                            SessionGuard {
+                                thread_id: thread_id.to_string(),
+                                conn: Some(existing),
+                                activity: existing_activity,
+                                is_fresh: false,
+                            },
+                            reuse_sid,
+                            reuse_resumable,
+                        ));
+                    }
+                }
+            }
+            reused
+        };
+        if let Some((existing_guard, reuse_sid, reuse_resumable)) = pre_reused {
+            conns_to_drop.push(Arc::new(Mutex::new(new_conn)));
+            drop(rollback_guard);
+            drop_connections_blocking(conns_to_drop).await;
+            if let (Some(reuse_conn), Some(resumable)) =
+                (existing_guard.conn_handle().cloned(), reuse_resumable)
+            {
+                self.ensure_active_session_persisted(
+                    thread_id,
+                    &reuse_conn,
+                    reuse_sid.as_deref(),
+                    resumable,
+                )
+                .await?;
+            }
+            return Ok(Some(existing_guard));
+        }
+
+        // Promote staged capability files in `spawn_blocking` WITHOUT holding `state.write()`.
+        let persist_guard = match rollback_guard.commit_async().await {
+            Ok(guard) => guard,
+            Err(error) => {
+                conns_to_drop.push(Arc::new(Mutex::new(new_conn)));
+                drop_connections_blocking(conns_to_drop).await;
+                return Err(anyhow::Error::new(error)
+                    .context("Failed to commit updated session resumability state")
+                    .into());
+            }
+        };
+
+        let (guard, installed_conn, prev_persisted, prev_resumable, mapping, meta) = {
+            let mut state = self.state.write().await;
+            if state.reset_epoch(thread_id) != origin_reset_epoch {
+                drop(state);
+                drop(persist_guard);
+                drop_connection_blocking(new_conn).await;
+                return Err(anyhow!("Session reset while restore was in flight").into());
+            }
+            if state.suspended.get(thread_id) != saved_session_id.as_ref()
+                || state.persisted.get(thread_id) != origin_persisted_sid.as_ref()
+                || state.persisted_resumable.get(thread_id).copied() != origin_persisted_resumable
+            {
+                drop(state);
+                drop(persist_guard);
+                drop(admission_permit);
+                drop_connection_blocking(new_conn).await;
+                return Ok(None);
+            }
 
             // Another task may have created a healthy connection while we were
             // initializing this one.
             let mut reused_existing = None;
             let mut dead_existing: Option<Arc<Mutex<AcpConnection>>> = None;
             if let Some(existing) = state.active.get(thread_id).cloned() {
-                let keep_existing = match existing.try_lock() {
+                let keep_info = match existing.try_lock() {
                     Ok(mut existing_conn) if existing_conn.alive() => {
                         existing_conn.last_active = Instant::now();
-                        true
+                        Some((
+                            existing_conn.acp_session_id.clone(),
+                            Some(existing_conn.supports_load_session),
+                        ))
                     }
-                    Ok(_) => false,
-                    Err(_) => true,
+                    Ok(_) => None,
+                    Err(_) => Some((None, None)),
                 };
-                if keep_existing {
+                if let Some((reuse_sid, reuse_resumable)) = keep_info {
                     if let Some(existing_activity) = state.activity.get(thread_id).cloned() {
                         existing_activity.acquire_lease();
-                        reused_existing = Some(SessionGuard {
-                            thread_id: thread_id.to_string(),
-                            conn: Some(existing),
-                            activity: existing_activity,
-                            is_fresh: false,
-                        });
+                        reused_existing = Some((
+                            SessionGuard {
+                                thread_id: thread_id.to_string(),
+                                conn: Some(existing),
+                                activity: existing_activity,
+                                is_fresh: false,
+                            },
+                            reuse_sid,
+                            reuse_resumable,
+                        ));
                     }
                 } else {
                     dead_existing = Some(existing);
                 }
             }
 
-            if let Some(existing_guard) = reused_existing {
+            if let Some((existing_guard, reuse_sid, reuse_resumable)) = reused_existing {
                 conns_to_drop.push(Arc::new(Mutex::new(new_conn)));
                 drop(state);
-                drop(rollback_guard);
+                drop(persist_guard);
                 drop_connections_blocking(conns_to_drop).await;
+                if let (Some(reuse_conn), Some(resumable)) =
+                    (existing_guard.conn_handle().cloned(), reuse_resumable)
+                {
+                    self.ensure_active_session_persisted(
+                        thread_id,
+                        &reuse_conn,
+                        reuse_sid.as_deref(),
+                        resumable,
+                    )
+                    .await?;
+                }
                 return Ok(Some(existing_guard));
             } else {
-                let persist_guard = match rollback_guard.commit() {
-                    Ok(guard) => guard,
-                    Err(error) => {
-                        if let Some(existing) = dead_existing {
-                            conns_to_drop.push(existing);
-                        }
-                        conns_to_drop.push(Arc::new(Mutex::new(new_conn)));
-                        drop(state);
-                        drop_connections_blocking(conns_to_drop).await;
-                        return Err(anyhow::Error::new(error)
-                            .context("Failed to commit updated session resumability state")
-                            .into());
-                    }
-                };
                 if let Some(existing) = dead_existing {
                     warn!(thread_id = %crate::redact::redact_session_ids(thread_id), "stale connection, rebuilding");
                     if let Some(stale) = state.active.remove(thread_id) {
@@ -4668,6 +5093,8 @@ impl SessionPool {
                     state.teardown_handles.remove(thread_id);
                 }
 
+                let prev_persisted = state.persisted.get(thread_id).cloned();
+                let prev_resumable = state.persisted_resumable.get(thread_id).copied();
                 let new_conn = Arc::new(Mutex::new(new_conn));
                 if cancel_session_id.is_empty() {
                     state.persisted.remove(thread_id);
@@ -4682,6 +5109,7 @@ impl SessionPool {
                 }
                 state.suspended.remove(thread_id);
                 state.suspended_dead_rebuild.remove(thread_id);
+                state.unpersisted_active.remove(thread_id);
                 state
                     .admission_permits
                     .insert(thread_id.to_string(), admission_permit);
@@ -4696,6 +5124,7 @@ impl SessionPool {
                     activity: Arc::clone(&activity_handle),
                     is_fresh,
                 };
+                let installed_conn = Arc::clone(&new_conn);
                 state.active.insert(thread_id.to_string(), new_conn);
                 if let Some(handle) = steering_handle {
                     state.steering_handles.insert(thread_id.to_string(), handle);
@@ -4736,12 +5165,54 @@ impl SessionPool {
                 } else {
                     None
                 };
-                (guard, mapping, meta, persist_guard)
+                (
+                    guard,
+                    installed_conn,
+                    prev_persisted,
+                    prev_resumable,
+                    mapping,
+                    meta,
+                )
             }
         };
 
         if let Some(mapping) = mapping {
-            let _ = self.save_mapping_owned(persist_guard, mapping).await;
+            if let Err(error) = self.save_mapping_owned(persist_guard, mapping).await {
+                {
+                    let mut state = self.state.write().await;
+                    if state.reset_epoch(thread_id) == origin_reset_epoch
+                        && state
+                            .active
+                            .get(thread_id)
+                            .is_some_and(|current| Arc::ptr_eq(current, &installed_conn))
+                    {
+                        match prev_persisted {
+                            Some(prev_sid) => {
+                                state.persisted.insert(thread_id.to_string(), prev_sid);
+                            }
+                            None => {
+                                state.persisted.remove(thread_id);
+                            }
+                        }
+                        match prev_resumable {
+                            Some(prev_flag) => {
+                                state
+                                    .persisted_resumable
+                                    .insert(thread_id.to_string(), prev_flag);
+                            }
+                            None => {
+                                state.persisted_resumable.remove(thread_id);
+                            }
+                        }
+                        state.unpersisted_active.insert(thread_id.to_string());
+                    }
+                }
+                drop(guard);
+                drop_connections_blocking(conns_to_drop).await;
+                return Err(anyhow::Error::new(error)
+                    .context("Failed to persist session state")
+                    .into());
+            }
         } else {
             drop(persist_guard);
         }
@@ -5907,6 +6378,7 @@ mod tests {
             suspended: HashMap::new(),
             persisted_resumable: HashMap::new(),
             suspended_dead_rebuild: std::collections::HashSet::new(),
+            unpersisted_active: std::collections::HashSet::new(),
             hibernating: HashMap::new(),
             persisted: HashMap::new(),
             creating: HashMap::new(),
@@ -6656,6 +7128,7 @@ mod tests {
                 ("other".to_string(), true),
             ]),
             suspended_dead_rebuild: std::collections::HashSet::new(),
+            unpersisted_active: std::collections::HashSet::new(),
             hibernating: HashMap::new(),
             persisted: HashMap::from([
                 ("hung".to_string(), "session-hung".to_string()),
@@ -13401,6 +13874,357 @@ for raw in sys.stdin:
             Some(&committed_sid),
             "shielded worker must complete PoolState sync even after caller cancellation"
         );
+
+        pool.shutdown().await;
+    }
+
+    /// Reproduces Important #1 (R22): a `PendingMapRollbackRecord` whose JSON
+    /// envelope is valid but whose `prev_map_bytes` contains invalid JSON must
+    /// fail validation *before* restoring files or removing the rollback
+    /// record/backup. Both startup load and subsequent writes (including
+    /// `shutdown()`) must stay blocked (`CorruptOrUnreadable`) and preserve
+    /// existing on-disk map/sidecar data without zeroing them to `{}`.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn invalid_prev_map_bytes_in_rollback_record_blocks_shutdown_and_preserves_disk() {
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let sidecar_path = super::resumable_path_for(&mapping_path);
+        let rollback_record_path = super::rollback_record_path_for(&mapping_path);
+        let backup_path = dir.path().join("thread_map.rollback.r22.tmp");
+
+        let key = "acp:r22_invalid_prev_bytes";
+        let kept_sid = "sess_kept_r22".to_string();
+        let kept_map_json =
+            serde_json::to_string_pretty(&HashMap::from([(key, &kept_sid)])).unwrap();
+        let kept_sidecar_json = serde_json::to_string_pretty(&HashMap::from([(
+            key,
+            super::PersistedResumabilityEntry {
+                session_id: kept_sid.clone(),
+                resumable: true,
+            },
+        )]))
+        .unwrap();
+        std::fs::write(&mapping_path, &kept_map_json).unwrap();
+        std::fs::write(&sidecar_path, &kept_sidecar_json).unwrap();
+        std::fs::write(&backup_path, b"{invalid_prev_json").unwrap();
+
+        let bad_record = super::PendingMapRollbackRecord {
+            expected_map_json: "{}".to_string(),
+            expected_sidecar_json: Some("{}".to_string()),
+            prev_map_exists: true,
+            prev_map_bytes: Some(b"{invalid_prev_json".to_vec()),
+            prev_map_backup: Some(backup_path.clone()),
+        };
+        std::fs::write(
+            &rollback_record_path,
+            serde_json::to_string_pretty(&bad_record).unwrap(),
+        )
+        .unwrap();
+
+        // 1. Startup load must reject invalid `prev_map_bytes`, keep the record
+        // and backup intact, and NEVER overwrite `thread_map.json` with invalid JSON.
+        let (suspended, persisted_resumable, pending_rollback) =
+            super::SessionPool::load_persisted_state_with_status(&mapping_path);
+        assert!(suspended.is_empty());
+        assert!(persisted_resumable.is_empty());
+        assert!(matches!(
+            pending_rollback,
+            Some(super::PendingRollbackState::CorruptOrUnreadable)
+        ));
+        assert!(rollback_record_path.exists());
+        assert!(backup_path.exists());
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            kept_map_json
+        );
+        assert_eq!(
+            std::fs::read_to_string(&sidecar_path).unwrap(),
+            kept_sidecar_json
+        );
+
+        // 2. Subsequent `shutdown()` must stay blocked (`CorruptOrUnreadable`),
+        // keeping `thread_map.rollback.json`, backup, and existing disk files intact.
+        let pool = test_pool_with_mock_agent(&dir, 2, None, None, true);
+        *pool.mapping_order.pending_rollback.lock().unwrap() = pending_rollback;
+        pool.shutdown().await;
+        assert!(matches!(
+            *pool.mapping_order.pending_rollback.lock().unwrap(),
+            Some(super::PendingRollbackState::CorruptOrUnreadable)
+        ));
+        assert!(rollback_record_path.exists());
+        assert!(backup_path.exists());
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            kept_map_json,
+            "shutdown must not wipe thread_map.json when prev_map_bytes is invalid JSON"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&sidecar_path).unwrap(),
+            kept_sidecar_json,
+            "shutdown must not wipe thread_resumable.json when prev_map_bytes is invalid JSON"
+        );
+
+        // 3. Even a fresh live write path (no pre-populated in-memory state)
+        // encountering the bad rollback record on disk must fail closed with
+        // `InvalidData`, mark `CorruptOrUnreadable`, and leave disk untouched.
+        let live_pool = test_pool_with_mock_agent(&dir, 2, None, None, true);
+        let snap = live_pool.snapshot_mapping(&HashMap::new());
+        let err = live_pool
+            .try_save_mapping(snap)
+            .await
+            .expect_err("write must fail closed when rollback record has invalid prev_map_bytes");
+        assert_eq!(err.kind(), std::io::ErrorKind::InvalidData);
+        assert!(matches!(
+            *live_pool.mapping_order.pending_rollback.lock().unwrap(),
+            Some(super::PendingRollbackState::CorruptOrUnreadable)
+        ));
+        assert!(rollback_record_path.exists());
+        assert!(backup_path.exists());
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            kept_map_json
+        );
+    }
+
+    /// Reproduces Important #2 (R22): if `save_mapping_owned` fails after
+    /// installing a connection in `get_or_restore`, the acquisition must
+    /// propagate `Err(...)` (reverting `state.persisted` and marking the active
+    /// session unpersisted). Once disk is unblocked, a subsequent
+    /// acquisition/reuse of that installed session must persist `(key -> sid, resumable)`
+    /// to disk *before* returning `Ok`.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn get_or_restore_propagates_save_mapping_error_and_persists_on_subsequent_reuse() {
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let rollback_record_path = super::rollback_record_path_for(&mapping_path);
+        let pool = Arc::new(test_pool_with_mock_agent(&dir, 2, None, None, true));
+        let key = "acp:r22_save_fail_reuse";
+
+        // Pause the initial `save_mapping_owned` write (seq = 1) right after
+        // `get_or_restore` installs the new connection, then plant a corrupt
+        // rollback record on disk so `save_mapping_owned` fails.
+        let reached = Arc::new(tokio::sync::Notify::new());
+        let (resume_tx, resume_rx) = std::sync::mpsc::channel();
+        *super::BEFORE_WRITE_MAPPING_PAUSE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) =
+            Some((mapping_path.clone(), 1, Arc::clone(&reached), resume_rx));
+
+        let pool_c = Arc::clone(&pool);
+        let acquire_task =
+            tokio::spawn(async move { pool_c.acquire_session(key, None, &[], None).await });
+
+        reached.notified().await;
+        std::fs::write(&rollback_record_path, "{corrupt_r22").unwrap();
+        resume_tx.send(()).unwrap();
+
+        let err = acquire_task
+            .await
+            .unwrap()
+            .err()
+            .expect("get_or_restore must propagate save_mapping_owned failure");
+        assert!(
+            err.to_string().contains("Failed to persist session state"),
+            "unexpected acquire_session error: {err}"
+        );
+
+        // Disk does not have the SID, `state.persisted` was reverted, and the
+        // installed connection is tracked as unpersisted for retry on reuse.
+        assert!(!mapping_path.exists());
+        {
+            let state = pool.state.read().await;
+            assert!(state.active.contains_key(key));
+            assert!(state.persisted.get(key).is_none());
+            assert!(state.unpersisted_active.contains(key));
+        }
+
+        // While the corrupt rollback record remains on disk, reuse must still fail closed.
+        assert!(
+            pool.acquire_session(key, None, &[], None).await.is_err(),
+            "subsequent acquisition must remain blocked while disk rollback is corrupt"
+        );
+
+        // Clear the corrupt rollback record: the next acquisition/reuse must
+        // persist `(key -> sid, resumable)` to disk *before* returning `Ok`.
+        std::fs::remove_file(&rollback_record_path).unwrap();
+        let guard = pool
+            .acquire_session(key, None, &[], None)
+            .await
+            .expect("reuse after unblocking disk must succeed and persist SID");
+        let sid = pool
+            .with_leased_connection(&guard, |conn| {
+                Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
+            })
+            .await
+            .unwrap();
+
+        let (persisted_disk, resumable_disk) =
+            super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(
+            persisted_disk.get(key),
+            Some(&sid),
+            "reuse path must persist active SID to thread_map.json before returning Ok"
+        );
+        assert_eq!(resumable_disk.get(key), Some(&true));
+        assert!(!pool.state.read().await.unpersisted_active.contains(key));
+
+        drop(guard);
+        pool.shutdown().await;
+    }
+
+    /// Reproduces Important #3 (R22): slow rollback I/O triggered by a failed
+    /// second `rename` during staged capability transition commit must run in
+    /// `spawn_blocking` without holding `state.write()` or `order.written`,
+    /// never stalling timers on a single-threaded Tokio runtime, while keeping
+    /// `mapping_persist_mu` held until the shielded rollback worker finishes
+    /// even if the caller is cancelled mid-rollback.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "current_thread")]
+    async fn slow_commit_rollback_does_not_hold_state_or_block_tokio_timers_and_holds_persist_guard(
+    ) {
+        const LOAD_OK_MOCK: &str = r#"#!/usr/bin/env python3
+import json, sys
+
+for raw in sys.stdin:
+    req = json.loads(raw)
+    mid = req.get("id")
+    method = req.get("method")
+    if method == "initialize":
+        resp = {
+            "jsonrpc": "2.0",
+            "id": mid,
+            "result": {
+                "protocolVersion": 1,
+                "agentCapabilities": {"loadSession": True},
+            },
+        }
+    elif method == "session/load":
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    else:
+        continue
+    sys.stdout.write(json.dumps(resp) + "\n")
+    sys.stdout.flush()
+"#;
+
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let sidecar_path = super::resumable_path_for(&mapping_path);
+        let key_a = "acp:r22_slow_rb_a";
+        let key_b = "acp:r22_slow_rb_b";
+        let sid_a = "sess_r22_slow_rb_a".to_string();
+        let sid_b = "sess_r22_slow_rb_b".to_string();
+
+        // Disk differs from in-memory persisted map so both files are staged.
+        let prev_map_bytes =
+            serde_json::to_string_pretty(&HashMap::from([(key_b, &sid_b)])).unwrap();
+        let prev_sidecar_bytes = serde_json::to_string_pretty(&HashMap::from([
+            (
+                key_a,
+                super::PersistedResumabilityEntry {
+                    session_id: sid_a.clone(),
+                    resumable: false,
+                },
+            ),
+            (
+                key_b,
+                super::PersistedResumabilityEntry {
+                    session_id: sid_b.clone(),
+                    resumable: true,
+                },
+            ),
+        ]))
+        .unwrap();
+        std::fs::write(&mapping_path, &prev_map_bytes).unwrap();
+        std::fs::write(&sidecar_path, &prev_sidecar_bytes).unwrap();
+
+        let pool = test_pool_with_custom_agent(&dir, LOAD_OK_MOCK, 2, 60, None);
+        {
+            let mut state = pool.state.write().await;
+            state.persisted.insert(key_a.to_string(), sid_a.clone());
+            state.persisted.insert(key_b.to_string(), sid_b.clone());
+            state.persisted_resumable.insert(key_a.to_string(), false);
+            state.persisted_resumable.insert(key_b.to_string(), true);
+            state.suspended.insert(key_a.to_string(), sid_a.clone());
+            state.suspended.insert(key_b.to_string(), sid_b.clone());
+        }
+
+        // Force second rename (`sidecar_src -> sidecar_dst`) to fail with ENOENT
+        // and pause inside `restore_map_from_record` (backup read/restore I/O).
+        *super::COMMIT_AFTER_MAP_RENAME_HOOK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some((
+            mapping_path.clone(),
+            Box::new(|sidecar_src, _sidecar_dst| {
+                let _ = std::fs::remove_file(sidecar_src);
+            }),
+        ));
+        let reached = Arc::new(tokio::sync::Notify::new());
+        let (resume_tx, resume_rx) = std::sync::mpsc::channel();
+        *super::ROLLBACK_BACKUP_READ_PAUSE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) =
+            Some((mapping_path.clone(), Arc::clone(&reached), resume_rx));
+
+        let pool_c = Arc::clone(&pool);
+        let restore_task =
+            tokio::spawn(async move { pool_c.restore_for_config(key_a, &[], None).await });
+
+        reached.notified().await;
+
+        // 1. A short timer on the single-threaded Tokio runtime must complete promptly.
+        tokio::time::timeout(
+            std::time::Duration::from_millis(250),
+            tokio::time::sleep(std::time::Duration::from_millis(20)),
+        )
+        .await
+        .expect("Tokio timer must not stall while commit rollback I/O is blocked");
+
+        // 2. Neither `state.write()` nor `order.written` may be held across rollback I/O.
+        assert!(
+            pool.state.try_write().is_ok(),
+            "PoolState write lock must NOT be held during staged commit/rollback I/O"
+        );
+        assert!(
+            pool.mapping_order.written.try_lock().is_ok(),
+            "order.written mutex must NOT be held during staged commit/rollback I/O"
+        );
+
+        // 3. `mapping_persist_mu` MUST remain held even if caller cancels mid-rollback.
+        assert!(
+            pool.mapping_persist_mu.try_lock().is_err(),
+            "mapping_persist_mu must remain held while rollback worker is running"
+        );
+        restore_task.abort();
+        assert!(restore_task.await.unwrap_err().is_cancelled());
+        assert!(
+            pool.mapping_persist_mu.try_lock().is_err(),
+            "mapping_persist_mu must stay held after caller cancellation until rollback finishes"
+        );
+
+        // Release rollback I/O -> worker finishes restoring `thread_map.json` and
+        // releases `mapping_persist_mu`.
+        resume_tx.send(()).unwrap();
+        let guard = tokio::time::timeout(
+            std::time::Duration::from_secs(2),
+            pool.mapping_persist_mu.lock(),
+        )
+        .await
+        .expect("mapping_persist_mu must be released once rollback worker finishes");
+        drop(guard);
+
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            prev_map_bytes,
+            "shielded rollback worker must restore thread_map.json to pre-commit bytes"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&sidecar_path).unwrap(),
+            prev_sidecar_bytes
+        );
+        assert!(!super::rollback_record_path_for(&mapping_path).exists());
+        assert_eq!(*pool.mapping_order.written.lock().unwrap(), 0);
 
         pool.shutdown().await;
     }
