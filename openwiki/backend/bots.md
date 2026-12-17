@@ -79,6 +79,10 @@ sources:
     resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.session.test.ts
   - id: openwiki-source-0d6b34dbae8b03562813a4d6
     resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.ts
+  - id: openwiki-source-42703c7a91fd15e7bd43e019
+    resource: repo://apps/desktop/src/mexerica/BotConnectionPolicies.test.tsx
+  - id: openwiki-source-d16492cd7672df249d26c0bb
+    resource: repo://apps/desktop/src/mexerica/BotConnectionPolicies.tsx
   - id: openwiki-source-4df3b0f95b65855a9fbcc91b
     resource: repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotContext.tsx
   - id: openwiki-source-ea2b851723f6451259195383
@@ -89,6 +93,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/bot-settings/BotSettingsDetail.tsx
   - id: openwiki-source-d014175afba8e646d7b1f903
     resource: repo://apps/desktop/src/mexerica/bot-settings/BotsSettings.test.tsx
+  - id: openwiki-source-63cbc8c49410269146436c0e
+    resource: repo://apps/desktop/src/mexerica/connection-policy-view.test.ts
+  - id: openwiki-source-28f461bbe011450ea021e9fd
+    resource: repo://apps/desktop/src/mexerica/connection-policy-view.ts
   - id: openwiki-source-a619b69877389858cc5e42ca
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx
   - id: openwiki-source-7823bdf9a19b658ecd583028
@@ -189,6 +197,16 @@ to return to the list or **Open chat** when available to start chatting.
 The editor reuses the Bot's details and access controls, including ownership
 checks. **Where it runs** identifies the execution environment, while
 **AI used** identifies the model.
+
+### Connection permissions
+
+Under the Bot's settings, **Connection permissions** lists each connection
+the person manages, grouped by service. Each row offers the levels the
+connection supports: none, read only, custom selected actions or all
+actions. A connection that cannot tell its actions apart offers only none
+or all. Choosing all actions for a whole service asks for confirmation
+first. Services with many connections start closed, and search or a
+not-yet-chosen filter narrows the list.
 
 ## Choosing an engine
 
