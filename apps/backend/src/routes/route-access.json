@@ -376,6 +376,7 @@
   "DELETE /mexerica-vault/entries/:id": "user",
   "PUT /mexerica-vault/files/:id": "user",
   "GET /mexerica-vault/files/:id": "user",
+  "GET /mexerica-search/messages": "user",
   "GET /mexerica-skill-packs/notices": "user",
   "POST /mexerica-skill-packs/notices/seen": "user",
   "GET /mexerica-voice/capabilities": "user",
