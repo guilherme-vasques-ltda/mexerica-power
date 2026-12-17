@@ -9,7 +9,9 @@ export const ENGINE = 'mexerica-engine'
 const mexericaEnginePlatforms = ['darwin', 'linux', 'win32']
 
 export const engineCapabilities = () =>
-  config.mexericaEngineEnabled ? { mexericaEngine: 1, mexericaEnginePlatforms } : {}
+  config.mexericaEngineEnabled
+    ? { mexericaEngine: 1, mexericaEnginePlatforms, mexericaEngineProfileSwitch: 1 }
+    : {}
 export const enginePlatform = (platform: string | undefined) =>
   config.mexericaEngineEnabled &&
   platform !== undefined &&

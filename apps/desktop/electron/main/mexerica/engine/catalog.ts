@@ -1,5 +1,13 @@
+import { containsProviderKey } from '../compatible-provider-response.ts'
+
 import { readBinding, unavailable } from './bindings.ts'
-import { advertisedProfiles, checked } from './catalog-profile.ts'
+import {
+  advertisedProfiles,
+  bindConnection,
+  checked,
+  connectionLabel,
+  planConnection,
+} from './catalog-profile.ts'
 import { imageCard } from './image-cards.ts'
 import { engineVersion } from './inventory.ts'
 import { engineProfile, scopeOf, verifiedProgram } from './profile.ts'
@@ -67,7 +75,12 @@ export function selectionCatalog({
     for (const profile of profiles) {
       account.check()
       const runtimeId = account.id(profile.instanceId)
-      const row: LocalEngine['profiles'][number] = { ...profile, runtimeId, ready: false }
+      const row: LocalEngine['profiles'][number] = {
+        ...profile,
+        label: connectionLabel(profile),
+        runtimeId,
+        ready: false,
+      }
 
       try {
         const { account: key } = engineProfile(root, account.scope, profile.instanceId)
@@ -182,53 +195,41 @@ export function selectionCatalog({
           rows.filter((row) => row.instanceId !== id),
         )
       }),
+    rename: (id: string, label: string) =>
+      run(async (account, rows) => {
+        const item = rows.find((row) => row.instanceId === id && row.primary && row.kind === 'card')
+
+        if (!item || typeof label !== 'string') throw unavailable()
+        const next = checked({ ...item, customLabel: label.trim() })
+        const key = engineProfile(root, account.scope, id).account
+        const binding = await readBinding(keys, key)
+
+        if (binding.kind || containsProviderKey(next.customLabel ?? '', binding.key))
+          throw unavailable()
+
+        await save(
+          account,
+          rows.map((row) => (row === item ? next : row)),
+        )
+      }),
     connect: (setup: EngineSetup, model: string, sourceInstanceId?: string) =>
       run(async (account, rows) => {
-        const { card, value, label } = setup
-        const previous = rows.find(
-          (p) =>
-            p.card === card &&
-            (sourceInstanceId ? p.sourceInstanceId === sourceInstanceId : p.primary) &&
-            (!sourceInstanceId || p.model === model),
-        )
-
-        if (previous?.primary && sourceInstanceId) throw unavailable()
-        if (!previous && rows.length >= 100) throw unavailable()
-        const instanceId = previous?.instanceId ?? host.create().instanceId
-        const profile = checked({
-          card,
-          label,
+        const { previous, profile, rotate } = planConnection(
+          host,
+          rows,
+          setup,
           model,
-          instanceId,
-          kind: card === 'mexerica' ? 'managed' : 'card',
-          sourceInstanceId: sourceInstanceId ?? previous?.sourceInstanceId,
-          primary: previous?.primary ?? (sourceInstanceId ? undefined : true),
-        })
+          sourceInstanceId,
+        )
+        const { instanceId } = profile
 
         try {
-          if (card === 'mexerica') await host.connectManaged(instanceId, model)
-          else if (sourceInstanceId) await host.connectCard(instanceId, sourceInstanceId, model)
-          else {
-            if (
-              !value?.apiKey ||
-              !value.models.includes(model) ||
-              (value.type !== 'openai-chat' && value.type !== 'anthropic-messages')
-            )
-              throw unavailable()
-            await host.connect(
-              instanceId,
-              {
-                model,
-                protocol: value.type,
-                baseUrl: value.baseUrl,
-                models: [...new Set(value.models)],
-              },
-              value.apiKey,
-            )
-          }
+          await bindConnection(host, profile, setup.value, sourceInstanceId)
           account.check()
           await host.probe(instanceId)
-          const state = await save(account, [...rows.filter((p) => p !== previous), profile])
+          const state = rotate
+            ? await publish(account, rows)
+            : await save(account, [...rows.filter((p) => p !== previous), profile])
           const item = state.profiles.find((row) => row.instanceId === instanceId && row.ready)
 
           if (!item) throw unavailable()

@@ -57,6 +57,81 @@ test('only the verified build and current account can advertise an embedded prof
   )
 })
 
+test('a legacy connection keeps its ID and key while sibling connections are added and edited', async (t) => {
+  const fixtures = setup(t)
+  const catalog = selectionCatalog({
+    ...fixtures,
+    identity: () => fixtures.identity,
+    notify: t.mock.fn(),
+  })
+  const firstSetup = { label: 'Maritaca AI', card: 'maritaca' as const, value }
+  const first = await catalog.connect(firstSetup, config.model)
+  const metadata = [...fixtures.store.keys()].find((key) =>
+    key.startsWith('mexerica-engine.catalog.'),
+  )
+
+  assert.ok(metadata)
+  const raw = fixtures.store.get(metadata) ?? ''
+  const [{ number: _number, ...legacy }] = JSON.parse(raw)
+
+  fixtures.store.set(metadata, JSON.stringify([legacy]))
+  catalog.reset()
+  const migrated = (await catalog.refresh()).profiles[0]
+
+  assert.equal(migrated.runtimeId, first.runtimeId)
+  assert.equal(migrated.label, 'Maritaca AI - Connection 1')
+  assert.equal(fixtures.store.get(metadata), JSON.stringify([legacy]))
+  const settings = (apiKey: string) => ({ ...firstSetup, value: { ...value, apiKey } })
+  const [second, third] = await Promise.all([
+    catalog.connect(settings('fixture-two'), config.model),
+    catalog.connect(settings('fixture-three'), config.model),
+  ])
+
+  assert.equal(new Set([first.instanceId, second.instanceId, third.instanceId]).size, 3)
+  assert.deepEqual([second.number, third.number], [2, 3])
+  const keyEntries = () => [...fixtures.store.entries()].filter(([key]) => key !== metadata)
+  const beforeRename = keyEntries()
+
+  await catalog.rename(second.instanceId, '  Studio  ')
+  assert.equal(
+    catalog.current()?.profiles.find((row) => row.instanceId === second.instanceId)?.label,
+    'Studio',
+  )
+  assert.deepEqual(keyEntries(), beforeRename)
+  await assert.rejects(catalog.rename(second.instanceId, 'fixture-two'))
+  await assert.rejects(
+    catalog.connect(
+      { ...settings('fixture-new'), instanceId: second.instanceId, card: 'glm' },
+      config.model,
+    ),
+  )
+  await assert.rejects(
+    catalog.connect({ ...settings('fixture-new'), instanceId: second.instanceId }, 'wrong-model'),
+  )
+  const updated = await catalog.connect(
+    { ...settings('fixture-new'), instanceId: second.instanceId },
+    config.model,
+  )
+
+  assert.equal(updated.runtimeId, second.runtimeId)
+  assert.equal(updated.label, 'Studio')
+  assert.equal(keyEntries().length, 3)
+  assert.ok(keyEntries().some(([, saved]) => saved.includes('fixture-new')))
+  assert.ok(keyEntries().every(([, saved]) => !saved.includes('fixture-two')))
+  assert.ok(keyEntries().some(([, saved]) => saved.includes(value.apiKey)))
+  assert.ok(!JSON.stringify(catalog.status()).includes('fixture-new'))
+  fixtures.identity.owner = 'other'
+  await assert.rejects(catalog.rename(second.instanceId, 'Another'))
+  await assert.rejects(catalog.remove(second.instanceId))
+  fixtures.identity.owner = 'owner'
+  await catalog.remove(second.instanceId)
+  assert.deepEqual(
+    catalog.current()?.profiles.map((row) => row.runtimeId),
+    [first.runtimeId, third.runtimeId],
+  )
+  assert.equal(catalog.current()?.profiles.at(-1)?.label, 'Maritaca AI - Connection 3')
+})
+
 test('direct card exposes only its protocol to the local picker, not the runtime announcement', async (t) => {
   const fixtures = setup(t)
   const catalog = selectionCatalog({
@@ -82,7 +157,7 @@ test('direct card exposes only its protocol to the local picker, not the runtime
 
   assert.deepEqual(status.mexericaEngine?.profiles[0], {
     instanceId: profile.instanceId,
-    label: 'Direct card',
+    label: 'Other compatible AI - Connection 1',
     model: config.model,
     kind: 'card',
     sourceInstanceId: undefined,
@@ -188,7 +263,7 @@ test('setting up OpenCode keeps a primary connection visible for rotation and re
 
   assert.equal(paired?.primary, true)
   assert.equal(paired?.sourceInstanceId, externalId)
-  const updated = await catalog.connect(setupCard, config.model)
+  const updated = await catalog.connect({ ...setupCard, instanceId: row.instanceId }, config.model)
 
   assert.equal(updated.instanceId, row.instanceId)
   assert.equal(updated.sourceInstanceId, externalId)

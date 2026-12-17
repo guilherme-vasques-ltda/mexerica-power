@@ -60,9 +60,21 @@ test('only a new Bot uses engine profiles, with no substitute for a saved profil
   assert.deepEqual(creationRuntimes(all, owner, true, card.id).candidates, [card])
   assert.deepEqual(creationRuntimes(all, owner, true).candidates, [direct, card])
   assert.deepEqual(creationRuntimes(all, owner, true, linked.id).candidates, [linked])
+  assert.deepEqual(creationRuntimes([direct, card], owner, true, direct.id).options, [direct, card])
   assert.deepEqual(creationRuntimes([card], owner, true, direct.id).candidates, [])
   assert.deepEqual(creationRuntimes(all, null, true, direct.id).candidates, [])
   assert.deepEqual(creationRuntimes(all, { ...owner, userId: 'other' }, true).candidates, [card])
+})
+
+test('another connection remains an explicit option without silently replacing a pinned profile', () => {
+  const alternate = { ...direct, id: 'local_owner_mac_mexerica-engine_engine-alternate' }
+  const { options, candidates } = creationRuntimes([alternate, card], owner, true, direct.id)
+
+  assert.deepEqual(options, [alternate, card])
+  assert.deepEqual(candidates, [])
+  assert.deepEqual(creationRuntimes([direct, alternate], owner, true, alternate.id).candidates, [
+    alternate,
+  ])
 })
 
 const skip = async () => assert.fail('Unexpected engine lookup')

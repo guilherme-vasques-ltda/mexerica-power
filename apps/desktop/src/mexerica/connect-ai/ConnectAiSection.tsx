@@ -25,6 +25,7 @@ import { useCardProfiles } from './useCardProfiles'
 import { hostOf, useConnectionChecks } from './verifyKey'
 
 import type { CardId, CardsDraft } from './connectAiDraft'
+import type { LocalEngine } from '../engine/contract'
 
 type Props = {
   teamId: string | undefined
@@ -50,22 +51,30 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
   const [cards, setCards] = useState<CardsDraft>(leftDraft)
   const [managedChoice, setManagedChoice] = useState('')
   const [key, setKey] = useState('')
-  const [replacing, setReplacing] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [replaceId, setReplaceId] = useState<string>()
   const [saving, setSaving] = useState(false)
-  const [removing, setRemoving] = useState(false)
+  const [removeId, setRemoveId] = useState<string>()
   const { selected, url, model } = cards
   const managedModel = managedChoice || models[0] || ''
   const managedAvailable = models.includes(managedModel)
   const entry = CONNECT_AI_PROVIDERS.find((provider) => provider.id === selected)
-  const primary = profiles.find((row) => row.card === selected)
-  const embedded = primary
-  const link = embedded
+  const connections = profiles
+    .filter((row) => row.card === selected)
+    .sort((a, b) => (a.number ?? 1) - (b.number ?? 1))
+  const embedded = connections.find((row) => row.instanceId === replaceId)
+  const managed = selected === 'mexerica' ? connections[0] : undefined
+  const removing = connections.find((row) => row.instanceId === removeId)
   const name =
     selected === 'mexerica'
       ? cardName(selected)
       : (embedded?.label ?? entry?.name ?? (hostOf(url) || cardName('other')))
-  const bots = useBotsOn(teamId, link?.runtimeId)
-  const asksKey = selected !== null && selected !== 'mexerica' && (!link || replacing)
+  const bots = useBotsOn(teamId, embedded?.runtimeId)
+  const affected = useBotsOn(teamId, removing?.runtimeId)
+  const asksKey =
+    selected !== null &&
+    selected !== 'mexerica' &&
+    (adding || Boolean(embedded) || !connections.length)
 
   const checks = useConnectionChecks(entry, url, key.trim(), model, enabled && asksKey)
   const value = checks.value
@@ -74,21 +83,35 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
     keepDraft(next)
   }
 
-  const pick = (id: CardId) => {
+  const closeEditor = () => {
     setKey('')
-    setReplacing(false)
+    setAdding(false)
+    setReplaceId(undefined)
+  }
+
+  const pick = (id: CardId) => {
+    if (saving) return
+    closeEditor()
+    checks.setCustom('openai-chat')
     setManagedChoice('')
     change({ ...cards, selected: selected === id ? null : id, model: '' })
   }
 
-  const done = () => {
+  const edit = (profile?: LocalEngine['profiles'][number]) => {
     setKey('')
-    setReplacing(false)
+    setAdding(!profile)
+    setReplaceId(profile?.instanceId)
+    checks.setCustom(profile?.protocol ?? 'openai-chat')
+    change({ ...cards, url: '', model: profile?.model ?? '' })
+  }
+
+  const done = () => {
+    closeEditor()
     dropDraft()
     window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
   }
 
-  const { save, remove } = cardActions({
+  const { save, remove, rename } = cardActions({
     here,
     teamId,
     selected,
@@ -117,7 +140,8 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
           <CardGrid
             selected={selected}
             connected={confirmed.map((item) => item.card)}
-            offered={models.length > 0}
+            saved={profiles.map((item) => item.card)}
+            offered={models.length > 0 || profiles.some((item) => item.card === 'mexerica')}
             onPick={pick}
           />
         ) : (
@@ -134,7 +158,7 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
             {t('Mexerica AI needs no key: it uses your account.')}
           </p>
         )}
-        {selected === 'mexerica' && !embedded && offer.data && models.length > 0 && (
+        {selected === 'mexerica' && !managed && offer.data && models.length > 0 && (
           <ManagedModelPicker
             models={models}
             model={managedModel}
@@ -142,7 +166,7 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
             choose={setManagedChoice}
           />
         )}
-        {(offer.isError || (embedded && !pending && !confirmed.includes(embedded))) && (
+        {(offer.isError || (managed && !pending && !confirmed.includes(managed))) && (
           <p role="status">
             {offer.unsupportedLinux
               ? t(
@@ -155,35 +179,42 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
           <Button
             size="sm"
             type="button"
-            disabled={saving || !teamId || !here || (!embedded && !managedAvailable)}
+            disabled={saving || !teamId || !here || (!managed && !managedAvailable)}
             onClick={() => {
-              if (embedded) setRemoving(true)
+              if (managed) setRemoveId(managed.instanceId)
               else void save().then(() => managedOffer.refetch())
             }}
           >
-            {embedded ? t('Remove') : t('Connect Mexerica AI')}
+            {managed ? t('Remove') : t('Connect Mexerica AI')}
           </Button>
         )}
-        {link && selected !== 'mexerica' && !replacing && (
-          <ConnectedCard
-            name={name}
-            host={undefined}
-            bots={bots}
-            onReplace={() => {
-              if (selected === 'other') {
-                const protocol = embedded?.protocol
-
-                checks.setCustom(protocol === 'anthropic-messages' ? protocol : 'openai-chat')
-              }
-              change({
-                ...cards,
-                url: selected === 'other' ? '' : url,
-                model: embedded?.model ?? '',
-              })
-              setReplacing(true)
-            }}
-            onRemove={() => setRemoving(true)}
-          />
+        {enabled && selected !== 'mexerica' && connections.length > 0 && (
+          <div className="space-y-2">
+            <ul className="space-y-2" aria-label={t('Connections')}>
+              {connections.map((row) => (
+                <ConnectedCard
+                  key={row.instanceId}
+                  profile={row}
+                  teamId={teamId}
+                  ready={confirmed.includes(row)}
+                  disabled={saving || asksKey}
+                  onRename={(label) => rename(row.instanceId, label)}
+                  onReplace={() => edit(row)}
+                  onRemove={() => setRemoveId(row.instanceId)}
+                />
+              ))}
+            </ul>
+            {!asksKey && (
+              <Button
+                size="sm"
+                type="button"
+                disabled={saving || !here || !teamId}
+                onClick={() => edit()}
+              >
+                {t('Add connection')}
+              </Button>
+            )}
+          </div>
         )}
         {asksKey && enabled && (
           <>
@@ -203,11 +234,12 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
               checks={checks}
               name={name}
               model={model}
+              fixedModel={embedded?.model}
               saving={saving}
               other={selected === 'other'}
               choose={(next) => change({ ...cards, model: next })}
             />
-            {link && bots.length > 0 && (
+            {embedded && bots.length > 0 && (
               <p className="text-xs text-secondary">
                 {t('These Bots switch to the new key when you save: {bots}', {
                   bots: bots.join(', '),
@@ -215,16 +247,8 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
               </p>
             )}
             <div className="flex justify-end gap-2">
-              {replacing && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  type="button"
-                  onClick={() => {
-                    setKey('')
-                    setReplacing(false)
-                  }}
-                >
+              {(adding || embedded) && (
+                <Button size="sm" variant="ghost" type="button" onClick={closeEditor}>
                   {t('Cancel')}
                 </Button>
               )}
@@ -241,20 +265,22 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
         )}
       </div>
       <AppAlertDialog
-        open={removing}
+        open={Boolean(removing)}
         destructive
-        title={t('Remove {name}?', { name })}
+        title={t('Remove {name}?', { name: removing?.label ?? '' })}
         description={
-          bots.length
+          affected.length
             ? t('These Bots use {name} and will need another AI: {bots}', {
-                name,
-                bots: bots.join(', '),
+                name: removing?.label ?? '',
+                bots: affected.join(', '),
               })
-            : t('{name} and its key are removed from this computer.', { name })
+            : t('{name} and its key are removed from this computer.', {
+                name: removing?.label ?? '',
+              })
         }
         confirmLabel={t('Remove')}
-        onConfirm={remove}
-        onClose={() => setRemoving(false)}
+        onConfirm={() => removing && remove(removing.instanceId)}
+        onClose={() => setRemoveId(undefined)}
       />
     </div>
   )

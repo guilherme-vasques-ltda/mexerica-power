@@ -21,6 +21,16 @@ Disabling the server refuses existing embedded sessions rather than moving them
 silently to another provider. New mobile catalog support and the
 CLI `mexerica-engine` build feature also stay off by default.
 
+Each direct provider can have several numbered connections. Existing direct
+profiles appear as connection 1 without changing their stored credentials or
+runtime IDs. Renaming changes only the profile label. Rotating a key keeps the
+same profile and selected model; adding and deleting address separate profiles.
+Mexerica AI remains a single managed connection. New Bots can select a specific
+profile. A server advertising `mexericaEngineProfileSwitch: 1` also lets the
+owner explicitly switch an idle Bot between direct profiles on that computer
+without moving its conversation history. Older Desktop versions ignore the
+extra capability; newer builds show no profile switch on older servers.
+
 Run `bash scripts/mexerica/receita-flags.sh` at the repository root to check the
 recipe. The compatibility tests use local fixtures and do not require a deployment.
 
