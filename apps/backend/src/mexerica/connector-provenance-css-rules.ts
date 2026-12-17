@@ -62,7 +62,7 @@ const GEOMETRY_PROPS = new Set(
   ),
 )
 const SENSITIVE_STYLE_PROPS = new Set(
-  'display visibility content-visibility opacity all clip clip-path transform translate scale filter backdrop-filter mix-blend-mode mask mask-image zoom width height max-width max-height min-width min-height inline-size block-size max-inline-size max-block-size min-inline-size min-block-size font font-size line-height position left right top bottom inset overflow overflow-x overflow-y overflow-inline overflow-block pointer-events text-indent color text-fill-color box-sizing'.split(
+  'display visibility content-visibility contain opacity all clip clip-path transform translate scale filter backdrop-filter mix-blend-mode mask mask-image zoom width height max-width max-height min-width min-height inline-size block-size max-inline-size max-block-size min-inline-size min-block-size font font-size line-height position left right top bottom inset overflow overflow-x overflow-y overflow-inline overflow-block pointer-events text-indent color text-fill-color box-sizing'.split(
     ' ',
   ),
 )
@@ -232,6 +232,13 @@ function isSafeTextIndentValue(normVal: string): boolean {
   })
 }
 
+function isSafeOverflowValue(prop: string, normVal: string): boolean {
+  if (prop !== 'overflow') return normVal === 'visible'
+  const parts = normVal.split(/\s+/u)
+
+  return (parts.length === 1 || parts.length === 2) && parts.every((tok) => tok === 'visible')
+}
+
 function isUnsafeDimensionOrTextProp(prop: string, normVal: string): boolean | null {
   if (BASE_DIM_PROPS.has(prop) || MAX_DIM_PROPS.has(prop) || MIN_DIM_PROPS.has(prop)) {
     return !isSafeBoxDimension(prop, normVal)
@@ -240,15 +247,12 @@ function isUnsafeDimensionOrTextProp(prop: string, normVal: string): boolean | n
   if (prop === 'line-height') return !isSafeLineHeightValue(normVal)
   if (prop === 'font') return !isSafeFontShorthand(normVal)
   if (prop === 'text-indent') return !isSafeTextIndentValue(normVal)
+  if (prop === 'contain') return normVal !== 'none'
+  if (prop === 'overflow' || OVERFLOW_SINGLE_PROPS.has(prop)) {
+    return !isSafeOverflowValue(prop, normVal)
+  }
 
   return null
-}
-
-function isSafeOverflowValue(prop: string, normVal: string): boolean {
-  if (prop !== 'overflow') return normVal === 'visible'
-  const parts = normVal.split(/\s+/u)
-
-  return (parts.length === 1 || parts.length === 2) && parts.every((tok) => tok === 'visible')
 }
 
 function isUnsafePropSpecific(prop: string, normVal: string): boolean {
@@ -257,9 +261,6 @@ function isUnsafePropSpecific(prop: string, normVal: string): boolean {
   if (dimResult !== null) return dimResult
   if (prop === 'display') return !SAFE_DISPLAY_VALUES.has(normVal)
   if (prop === 'visibility' || prop === 'content-visibility') return normVal !== 'visible'
-  if (prop === 'overflow' || OVERFLOW_SINGLE_PROPS.has(prop)) {
-    return !isSafeOverflowValue(prop, normVal)
-  }
   if (prop === 'position') return !SAFE_POSITION_VALUES.has(normVal)
   if (prop === 'opacity') return !isOpaqueAlphaValue(normVal)
   if (isOffsetProp(prop)) return !isSafeOffsetValue(normVal)
