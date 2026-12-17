@@ -128,13 +128,11 @@ function Shortcuts({
   )
 }
 
-export function SkybergaSettings({
-  bridge,
-  initial,
-}: {
+type SettingsProps = {
   bridge: SkybergaSettingsBridge
   initial?: SkybergaSettingsState
-}) {
+}
+export function SkybergaSettings({ bridge, initial }: SettingsProps) {
   const [settings, setSettings] = useState<SkybergaSettingsState | null>(initial ?? null)
   const installed = useContext(InstalledSettings)
   const [problem, setProblem] = useState<SkyKey | null>(null)

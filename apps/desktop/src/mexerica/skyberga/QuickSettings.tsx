@@ -38,7 +38,7 @@ const CHILD_TOGGLES: readonly { key: QuickToggle; label: SkyKey; description: Sk
 ]
 
 /**
- * Skyberga Quick feature flags in Settings. Every switch starts off, explains what changes and
+ * Skyberga Quick feature flags in Settings. Explains what changes and
  * what stays protected, and yields to the master Skyberga switch.
  */
 export function QuickSettings({
@@ -54,18 +54,15 @@ export function QuickSettings({
   const childDisabled = disabled || !active.enabled
 
   return (
-    <>
-      <div id="skyberga-quick" />
+    <div id="skyberga-quick">
       <SettingsCard
         title={sky('Skyberga Quick')}
-        footer={sky(
-          'Every Quick option starts off. Turning off Skyberga above disables all of them right away.',
-        )}
+        footer={sky('Turning off Skyberga above disables all of them right away.')}
       >
         <SettingsRow
           label={sky('Enable Skyberga Quick')}
           description={sky(
-            'Unlocks local speed features below. Every option starts off and obeys the main switch, protected apps and single-use approval.',
+            'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.',
           )}
           muted={disabled}
           control={
@@ -94,6 +91,6 @@ export function QuickSettings({
           />
         ))}
       </SettingsCard>
-    </>
+    </div>
   )
 }

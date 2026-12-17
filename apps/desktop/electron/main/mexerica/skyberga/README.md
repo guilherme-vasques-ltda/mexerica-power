@@ -56,7 +56,7 @@ recovery once a second. Recovery never sends a command or starts another generat
 
 ## Skyberga Quick preferences and Practice harness (Phase 0)
 
-- `preferences.ts` persists optional `quick` feature flags (`enabled`, `ink`, `instant`, `instantInShow`, `voiceLocalOnly`, `voiceContinuous`, `wakeWord`, `verify`, `verifyRetryOnce`, `flow`), all defaulting to `false` (wake word `"skyberga"`). Older persisted preference files without `quick` remain valid and load with all Quick flags disabled.
+- `preferences.ts` persists optional `quick` feature flags. The Quick switch defaults to on, but this phase does not enable any child capability or open a microphone. Older profiles without `quick` use these defaults.
 - Both `preferences.ts` and `effectiveQuickSettings` enforce the switch hierarchy: when the master Skyberga switch (`enabled`) is off, no Quick flag can be enabled or take effect; when `quick.enabled` is off, child Quick flags cannot be enabled or take effect.
 - `apps/desktop/local-runtime/skyberga-fixture.swift` adds the `Skyberga Practice` window (`--practice`, `--locale en|pt-BR`, and `practice:*` stdin commands) for local latency and verification tests alongside the existing fixture window, exercised by `skyberga-smoke.mjs` and `apps/desktop/scripts/mexerica/skyberga-bench.mjs`.
 

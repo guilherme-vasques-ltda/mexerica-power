@@ -34,9 +34,7 @@ export type SkyVars = Record<string, string | number>
 /** Active app locale. Quick strings translate in all 10 locales; legacy keys fall back to en/pt-BR. */
 export const skyLanguage = (): SkyLanguage => locale
 
-export function sky(key: SkyKey, vars?: SkyVars, language?: SkyLanguage): string {
-  const active = language ?? skyLanguage()
-
+export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLanguage()): string {
   if (
     key === 'Open Skyberga' ||
     key === 'Ready' ||
@@ -44,13 +42,13 @@ export function sky(key: SkyKey, vars?: SkyVars, language?: SkyLanguage): string
     key === 'Change or remove key' ||
     key === 'Only filtered screen labels go to TypeSafe. Never what you typed.'
   )
-    return launchText(active, key)
-  if (active === 'en') return fillText(englishText(key), vars)
-  const quickTable = QUICK_LOCALES[active]
+    return launchText(language, key)
+  if (language === 'en') return fillText(englishText(key), vars)
+  const quickTable = QUICK_LOCALES[language]
 
   if (Object.hasOwn(quickTable, key)) return fillText(quickTable[key as QuickKey], vars)
 
-  return fillText(active === 'pt-BR' ? SKY_PT_BR[key] : englishText(key), vars)
+  return fillText(language === 'pt-BR' ? SKY_PT_BR[key] : englishText(key), vars)
 }
 
 /** Picks the singular or the plural key and fills `{n}`. */

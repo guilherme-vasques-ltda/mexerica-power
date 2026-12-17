@@ -12,8 +12,8 @@ import {
   validQuickPatch,
 } from './quick-preferences.ts'
 
-test('all Quick flags default to off with skyberga as wake word', () => {
-  assert.equal(DEFAULT_QUICK_SETTINGS.enabled, false)
+test('the Quick master switch defaults to on without enabling future capabilities', () => {
+  assert.equal(DEFAULT_QUICK_SETTINGS.enabled, true)
   assert.equal(DEFAULT_QUICK_SETTINGS.ink, false)
   assert.equal(DEFAULT_QUICK_SETTINGS.instant, false)
   assert.equal(DEFAULT_QUICK_SETTINGS.instantInShow, false)
