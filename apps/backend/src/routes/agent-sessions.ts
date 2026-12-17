@@ -84,6 +84,8 @@ const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: ChatAuth }> = asyn
   }
   c.set('userId', claims.sub)
   c.set('previewConversationOwnerUserId', claims.own)
+  if (claims.tky) c.set('previewTurnKey', claims.tky)
+  if (claims.tor) c.set('previewTurnOrigin', claims.tor)
   if (claims.engine) c.set('engineGrant', claims.engine)
   if (claims.lim) c.set('previewCredentialLimit', claims.lim)
   await next()
@@ -176,6 +178,8 @@ teamScoped.post('/mcp-tools', (c) =>
       conversationOwnerUserId: agent.conversationOwnerUserId,
       teamId: c.get('teamId'),
       sessionId: agent.sessionId,
+      tokenTurnKey: c.get('previewTurnKey'),
+      tokenTurnOrigin: c.get('previewTurnOrigin'),
     })
 
     return chatTools(
@@ -218,17 +222,7 @@ teamScoped.on(['POST', 'GET', 'DELETE'], '/mcp-servers/:serverId', teamMcpProxy)
 // Script-backed native Claude Code skill. The same conversation-scoped bearer
 // as the MCP mounts authenticates these REST calls; Plan itself is not an MCP.
 
-// Mount under team:
-//   /agent-sessions/:sessionId/teams/:teamId/...
-//     aws-accounts/:accountId/credentials
-//     aws-accounts/:accountId/clusters/:name/kubeconfig
-//     gcp-projects/:projectId/clusters/:name/kubeconfig
-//     cloudflare-accounts/:accountId/credentials
-//     linode-accounts/:accountId/credentials
-//     betterstack-integrations/:integrationId/credentials
-//     uptime-kuma-instances/:instanceId/monitors
-//     tailscale-clients/:clientId/credentials
-//     zeabur-providers/:zeaburId/credentials
+// Mounted under `/agent-sessions/:sessionId/teams/:teamId/...` for cloud/connector credentials and kubeconfigs.
 teamScoped.route('/aws-accounts/:accountId', accountScoped)
 teamScoped.route('/gcp-projects/:projectId', projectScoped)
 teamScoped.route('/cloudflare-accounts/:accountId', cloudflareScoped)

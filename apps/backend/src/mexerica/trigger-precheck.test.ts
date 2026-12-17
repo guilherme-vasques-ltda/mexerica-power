@@ -249,15 +249,15 @@ describe('precheck URL and config validation', () => {
     ).toThrow(AppError)
   })
 
-  test('redacts query strings, fragments, secret prefixes and opaque tokens for trigger history', () => {
+  test('redacts precheck down to origin only (no path, short secrets, query or fragment) for trigger history', () => {
     expect(
       redactPrecheckForHistory({
         kind: 'http',
-        url: 'https://status.example.com/v1/whsec_abc123456789/a1b2c3d4e5f6a1b2c3d4e5f6/health?token=secret#frag',
+        url: 'https://status.example.com/v1/short-secret/a1b2/health?token=secret#frag',
       }),
     ).toEqual({
       kind: 'http',
-      url: 'https://status.example.com/v1/[redacted]/[redacted]/health',
+      origin: 'https://status.example.com',
     })
   })
 })
@@ -609,6 +609,97 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
 
     expect(outcome).toEqual({ status: 'skipped', hash: sha256(body) })
     expect(executeCalls).toBe(0)
+    expect(store.doc.precheckState).toBeUndefined()
+  })
+
+  test('parallel rename during fireTrigger still commits lastHash and never fires the same hash twice', async () => {
+    const body = '{"status":"incident-42"}'
+    const nextHash = sha256(body)
+    const t0 = new Date('2026-12-16T12:06:30.000Z')
+    const tAfterLease = new Date('2026-12-16T12:08:30.000Z')
+    const trigger = makeCronTrigger({
+      configRevision: 2,
+      precheckRevision: 1,
+      precheckState: {
+        lastHash: sha256('{"status":"ok"}'),
+        lastCheckedAt: new Date('2026-12-16T12:00:00.000Z'),
+        lastStatus: 'unchanged',
+      },
+    })
+    const store = createInMemoryTriggerStore(trigger)
+    let executeCalls = 0
+
+    const firstOutcome = await runCronTriggerPrecheck(
+      cloneTrigger(trigger),
+      async (onAccepted) => {
+        executeCalls += 1
+        // Unrelated rename bumps configRevision while fireTrigger is in flight, leaving precheckRevision at 1.
+        store.doc.name = 'Status watcher (renamed)'
+        store.doc.configRevision = 3
+        await onAccepted()
+      },
+      {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
+        now: () => t0,
+        triggers: store.collection,
+      },
+    )
+
+    expect(firstOutcome).toEqual({ status: 'changed', hash: nextHash })
+    expect(executeCalls).toBe(1)
+    expect(store.doc.precheckState).toEqual({
+      lastHash: nextHash,
+      lastCheckedAt: t0,
+      lastStatus: 'changed',
+    })
+
+    // Next cron tick well after the lease window sees unchanged and never fires again.
+    const secondOutcome = await runCronTriggerPrecheck(
+      cloneTrigger(store.doc),
+      async (onAccepted) => {
+        executeCalls += 1
+        await onAccepted()
+      },
+      {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
+        now: () => tAfterLease,
+        triggers: store.collection,
+      },
+    )
+
+    expect(secondOutcome).toEqual({ status: 'unchanged', hash: nextHash })
+    expect(executeCalls).toBe(1)
+  })
+
+  test('parallel precheck URL edit during fireTrigger prevents old precheck hash from overwriting new precheck state', async () => {
+    const body = '{"status":"old-endpoint"}'
+    const now = new Date('2026-12-16T12:06:45.000Z')
+    const trigger = makeCronTrigger({ configRevision: 2, precheckRevision: 1 })
+    const store = createInMemoryTriggerStore(trigger)
+
+    await runCronTriggerPrecheck(
+      cloneTrigger(trigger),
+      async (onAccepted) => {
+        // User changed precheck URL concurrently: bumps precheckRevision and clears precheckState.
+        store.doc.configRevision = 3
+        store.doc.precheckRevision = 2
+        store.doc.precheck = { kind: 'http', url: 'https://status.example.com/v2' }
+        delete store.doc.precheckState
+        await onAccepted()
+      },
+      {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
+        now: () => now,
+        triggers: store.collection,
+      },
+    )
+
     expect(store.doc.precheckState).toBeUndefined()
   })
 

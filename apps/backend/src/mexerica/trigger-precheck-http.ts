@@ -24,6 +24,11 @@ export type TriggerPrecheck = {
   url: string
 }
 
+export type TriggerPrecheckHistory = {
+  kind: 'http'
+  origin: string
+}
+
 export type PrecheckFetchDeps = {
   lookup?: HostLookup
   request?: typeof pinnedRequest
@@ -33,10 +38,6 @@ export type PrecheckFetchDeps = {
 
 const CONTROL_CHARS_RE = /\p{Cc}/u
 const MAX_ERROR_LENGTH = 240
-const MAX_HISTORY_PATH_LENGTH = 120
-const SECRET_SEGMENT_PREFIX_RE =
-  /^(?:sk|pk|rk|ghp|gho|ghu|ghs|ghr|xox[a-z]|whsec|pat|tok|key|secret)[_-]|^eyJ[a-z\d_-]{10,}/iu
-const OPAQUE_TOKEN_SEGMENT_RE = /^[A-Za-z\d._~-]{24,}$/u
 const defaultLookup: HostLookup = async (hostname, options) => await dns.lookup(hostname, options)
 
 /** Why `raw` cannot be used as a cron precheck URL, or null when it is safe and public HTTPS on port 443. */
@@ -87,28 +88,14 @@ export function parseTriggerPrecheck(triggerType: TriggerType, raw: unknown): Tr
   return { kind: 'http', url: new URL(record.url.trim()).href }
 }
 
-function redactSegment(segment: string): string {
-  if (!segment) return ''
-  if (SECRET_SEGMENT_PREFIX_RE.test(segment)) return '[redacted]'
-  if (OPAQUE_TOKEN_SEGMENT_RE.test(segment) && /\d/u.test(segment)) return '[redacted]'
-
-  return segment
-}
-
-/** Redacts userinfo, query strings, fragments and token-like path segments for trigger audit history. */
-export function redactPrecheckForHistory(precheck: TriggerPrecheck): TriggerPrecheck {
+/** Redacts a precheck down to `{ kind, origin }` for trigger audit history (no path, query, or fragment). */
+export function redactPrecheckForHistory(precheck: TriggerPrecheck): TriggerPrecheckHistory {
   try {
     const parsed = new URL(precheck.url)
-    const redactedPath = parsed.pathname.split('/').map(redactSegment).join('/')
-    const chars = Array.from(redactedPath)
-    const safePath =
-      chars.length > MAX_HISTORY_PATH_LENGTH
-        ? `${chars.slice(0, MAX_HISTORY_PATH_LENGTH).join('')}…`
-        : redactedPath
 
-    return { kind: precheck.kind, url: `${parsed.origin}${safePath}` }
+    return { kind: precheck.kind, origin: parsed.origin }
   } catch {
-    return { kind: precheck.kind, url: '[redacted-url]' }
+    return { kind: precheck.kind, origin: '[redacted-origin]' }
   }
 }
 

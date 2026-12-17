@@ -23,7 +23,11 @@ export {
   sanitizePrecheckError,
 } from './trigger-precheck-http'
 
-export type { PrecheckFetchDeps, TriggerPrecheck } from './trigger-precheck-http'
+export type {
+  PrecheckFetchDeps,
+  TriggerPrecheck,
+  TriggerPrecheckHistory,
+} from './trigger-precheck-http'
 
 export const PRECHECK_LEASE_MS = 60_000
 
@@ -74,15 +78,23 @@ export async function evaluateTriggerPrecheck(
   }
 }
 
+function precheckRevisionFilter(revision: number) {
+  return revision === 0
+    ? { $or: [{ precheckRevision: 0 }, { precheckRevision: { $exists: false } }] }
+    : { precheckRevision: revision }
+}
+
 function buildClaimFilter(trigger: AgentTrigger, now: Date) {
-  const revision = trigger.configRevision ?? 0
+  const configRevision = trigger.configRevision ?? 0
+  const precheckRevision = trigger.precheckRevision ?? 0
   const previousHash = trigger.precheckState?.lastHash
 
   return {
     _id: trigger._id,
     enabled: true,
-    ...triggerConfigRevisionFilter(revision),
     $and: [
+      triggerConfigRevisionFilter(configRevision),
+      precheckRevisionFilter(precheckRevision),
       { $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: now } }] },
       previousHash === undefined
         ? { 'precheckState.lastHash': { $exists: false } }
@@ -104,35 +116,37 @@ async function recordPassivePrecheckOutcome(
   outcome: { status: 'unchanged'; hash: string } | { status: 'error'; error: string },
   now: Date,
 ): Promise<void> {
-  const revision = trigger.configRevision ?? 0
+  const precheckRevision = trigger.precheckRevision ?? 0
+  const filter = {
+    _id: trigger._id,
+    enabled: true,
+    $and: [
+      precheckRevisionFilter(precheckRevision),
+      { $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: now } }] },
+    ],
+  }
 
   if (outcome.status === 'unchanged') {
-    await triggers.updateOne(
-      { _id: trigger._id, enabled: true, ...triggerConfigRevisionFilter(revision) },
-      {
-        $set: {
-          lastFiredAt: now,
-          'precheckState.lastCheckedAt': now,
-          'precheckState.lastStatus': 'unchanged',
-        },
-        $unset: { 'precheckState.lastError': '' },
+    await triggers.updateOne(filter, {
+      $set: {
+        lastFiredAt: now,
+        'precheckState.lastCheckedAt': now,
+        'precheckState.lastStatus': 'unchanged',
       },
-    )
+      $unset: { 'precheckState.lastError': '' },
+    })
 
     return
   }
 
-  await triggers.updateOne(
-    { _id: trigger._id, enabled: true, ...triggerConfigRevisionFilter(revision) },
-    {
-      $set: {
-        lastFiredAt: now,
-        'precheckState.lastCheckedAt': now,
-        'precheckState.lastStatus': 'error',
-        'precheckState.lastError': outcome.error,
-      },
+  await triggers.updateOne(filter, {
+    $set: {
+      lastFiredAt: now,
+      'precheckState.lastCheckedAt': now,
+      'precheckState.lastStatus': 'error',
+      'precheckState.lastError': outcome.error,
     },
-  )
+  })
   logEvent('warn', 'agent.trigger.precheck_error', {
     trigger_id: triggerId,
     team_id: trigger.teamId,
@@ -150,7 +164,7 @@ type ClaimDispatchInput = {
 
 async function claimAndDispatchPrecheck(input: ClaimDispatchInput): Promise<PrecheckEvaluation> {
   const { triggers, trigger, hash, now, leaseMs, dispatch } = input
-  const revision = trigger.configRevision ?? 0
+  const precheckRevision = trigger.precheckRevision ?? 0
   const leaseToken = randomUUID()
   const leaseExpiresAt = new Date(now.getTime() + leaseMs)
   const claim = await triggers.updateOne(buildClaimFilter(trigger, now), {
@@ -173,10 +187,10 @@ async function claimAndDispatchPrecheck(input: ClaimDispatchInput): Promise<Prec
   try {
     await dispatch(async () => {
       accepted.value = true
-      await triggers.updateOne(
+      const committed = await triggers.updateOne(
         {
           _id: trigger._id,
-          ...triggerConfigRevisionFilter(revision),
+          ...precheckRevisionFilter(precheckRevision),
           'precheckState.inFlight.token': leaseToken,
         },
         {
@@ -191,6 +205,13 @@ async function claimAndDispatchPrecheck(input: ClaimDispatchInput): Promise<Prec
           },
         },
       )
+
+      if (committed.matchedCount === 0) {
+        logEvent('warn', 'agent.trigger.precheck_commit_skipped', {
+          trigger_id: trigger._id?.toHexString(),
+          team_id: trigger.teamId,
+        })
+      }
     })
   } catch (error) {
     if (!accepted.value) {

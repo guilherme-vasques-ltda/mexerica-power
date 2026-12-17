@@ -132,7 +132,7 @@ export async function createTrigger(
       triggerType: input.triggerType,
       ...(cronExpression ? { cronExpression } : {}),
       ...(input.timeZone ? { timeZone: input.timeZone } : {}),
-      ...(precheck ? { precheck } : {}),
+      ...(precheck ? { precheck, precheckRevision: 1 } : {}),
       ...(webhookSecret ? { webhookSecret } : {}),
       ...(composio ? { composio } : {}),
       targetSessionId: input.targetSessionId,

@@ -16840,13 +16840,13 @@
                                       "http"
                                     ]
                                   },
-                                  "url": {
+                                  "origin": {
                                     "type": "string"
                                   }
                                 },
                                 "required": [
                                   "kind",
-                                  "url"
+                                  "origin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -16912,13 +16912,13 @@
                                       "http"
                                     ]
                                   },
-                                  "url": {
+                                  "origin": {
                                     "type": "string"
                                   }
                                 },
                                 "required": [
                                   "kind",
-                                  "url"
+                                  "origin"
                                 ],
                                 "additionalProperties": false
                               },

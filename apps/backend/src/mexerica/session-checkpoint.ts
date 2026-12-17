@@ -63,16 +63,17 @@ const checkpointToolInputSchema = z
 
 /**
  * Deterministic single-line sanitization for a checkpoint summary: repairs lone
- * surrogates, normalizes to NFC, converts line breaks and tabs to spaces,
- * strips control/format/bidi-control characters, collapses whitespace, and
- * truncates to 240 Unicode code points without splitting surrogate pairs.
+ * surrogates, converts line breaks and tabs to spaces, strips control, format,
+ * bidi-control, variation-selector and default-ignorable code points BEFORE
+ * NFC normalization, collapses whitespace, and truncates to 240 Unicode code
+ * points without splitting surrogate pairs.
  */
 export function sanitizeCheckpointSummary(raw: string): string {
   const cleaned = raw
     .toWellFormed()
-    .normalize('NFC')
     .replace(/[\r\n\t]+/gu, ' ')
-    .replace(/[\p{Cc}\p{Cf}\p{Bidi_Control}]+/gu, '')
+    .replace(/[\p{Cc}\p{Cf}\p{Bidi_Control}\p{Default_Ignorable_Code_Point}]+/gu, '')
+    .normalize('NFC')
     .replace(/\s+/gu, ' ')
     .trim()
 
@@ -140,19 +141,22 @@ function resolveCheckpointScope(ctx: PreviewToolContext): CheckpointScopeResult 
   const sessionId = ctx.sessionId.trim()
   const teamId = ctx.teamId.trim()
   const ownerUserId = (ctx.conversationOwnerUserId ?? ctx.userId).trim()
-  const turnKey = ctx.turnKey?.trim()
-  const { turnOrigin } = ctx
+  const turnKey = ctx.callerTurnKey?.trim()
+  const turnOrigin = ctx.callerTurnOrigin
 
   if (!sessionId || !teamId || !ownerUserId) {
     return { ok: false, error: 'Current conversation scope is missing.' }
   }
   if (!turnKey) {
-    return { ok: false, error: 'Session checkpoint updates require an active turn.' }
+    return {
+      ok: false,
+      error: 'Session checkpoint updates require a turn-bound active token.',
+    }
   }
   if (!turnOrigin || !ALLOWED_ORIGINS.has(turnOrigin)) {
     return {
       ok: false,
-      error: 'Session checkpoint updates require an authorized active turn origin.',
+      error: 'Session checkpoint updates require an authorized turn-bound origin.',
     }
   }
 

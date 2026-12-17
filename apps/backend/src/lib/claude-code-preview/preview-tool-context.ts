@@ -16,10 +16,14 @@ export type PreviewToolContext = {
   sessionId: string
   /** Active chat request id, read from the durable conversation context. */
   turnKey?: string
+  /** Immutable turn key bound to the caller's verified MCP token (`tky`). */
+  callerTurnKey?: string
   ownerRequestId?: string
   bergaRole?: 'leader' | 'specialist'
   /** Who started the active turn: a live user, or a trigger/automation/alert. */
   turnOrigin?: AgentSessionOrigin
+  /** Immutable turn origin bound to the caller's verified MCP token (`tor`). */
+  callerTurnOrigin?: AgentSessionOrigin
   /** Mexerica (MEP-716): the active turn is a person's own, not a delegation or automation. */
   turnHuman?: boolean
   locale: string

@@ -379,6 +379,8 @@ export async function preparePreviewTurn(
     systemPrompt,
     accessOptions: {
       humanTurn: args.humanTurn,
+      turnKey: requestId,
+      turnOrigin: args.origin,
       ...(coordinationOnly ? { coordinationOnly } : {}),
       ...(args.endpoint.provider === 'mexerica-engine'
         ? {

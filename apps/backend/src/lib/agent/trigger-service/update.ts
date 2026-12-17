@@ -88,13 +88,10 @@ export async function updateTrigger(
   let nextPrecheck = trigger.precheck
 
   if (patch.precheck !== undefined) {
-    if (trigger.triggerType !== 'cron') {
+    if (trigger.triggerType !== 'cron')
       throw new AppError(400, 'invalid_request', 'precheck is only valid for cron triggers')
-    }
     nextPrecheck =
-      patch.precheck === null
-        ? undefined
-        : parseTriggerPrecheck(trigger.triggerType, patch.precheck)
+      patch.precheck === null ? undefined : parseTriggerPrecheck('cron', patch.precheck)
   }
   const precheckChanged =
     JSON.stringify(nextPrecheck ?? null) !== JSON.stringify(trigger.precheck ?? null)
@@ -151,6 +148,7 @@ export async function updateTrigger(
   }
 
   const currentConfigRevision = trigger.configRevision ?? 0
+  const currentPrecheckRevision = trigger.precheckRevision ?? 0
   const previousInstanceId = trigger.composio?.triggerInstanceId
   const startsInstance =
     trigger.composio !== undefined &&
@@ -189,6 +187,7 @@ export async function updateTrigger(
       ...trigger,
       ...$set,
       configRevision: currentConfigRevision + 1,
+      ...(precheckChanged ? { precheckRevision: currentPrecheckRevision + 1 } : {}),
     }
 
     if (expiresAtChanged && patch.expiresAt === null) delete updated.expiresAt
@@ -215,7 +214,9 @@ export async function updateTrigger(
     if (Object.keys($unset).length > 0) {
       update.$unset = $unset
     }
-    update.$inc = { configRevision: 1 }
+    update.$inc = precheckChanged
+      ? { configRevision: 1, precheckRevision: 1 }
+      : { configRevision: 1 }
     const written = await writeTrigger(
       { before: trigger, after: updated, by: changedBy(actor) },
       async (session) =>

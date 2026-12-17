@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { conversationSummary } from '@/lib/agent/tools-session-summary'
+import { mintPreviewMcpToken, verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { serializeConversationDoc } from '@/routes/agent/conversation-doc'
 import { listRow } from '@/routes/agent/list-row'
 
@@ -24,7 +25,9 @@ function makeContext(overrides: Partial<PreviewToolContext> = {}): PreviewToolCo
     teamId: 'team-1',
     sessionId: 'session-own',
     turnKey: 'turn-active-1',
+    callerTurnKey: 'turn-active-1',
     turnOrigin: 'user',
+    callerTurnOrigin: 'user',
     locale: 'en-US',
     ...overrides,
   }
@@ -39,9 +42,9 @@ function parseToolText(result: ToolResult) {
 }
 
 describe('session checkpoint sanitization and normalization', () => {
-  test('sanitizes multiline, tab, control, format and bidi-control characters into one NFC line', () => {
+  test('strips control, format, bidi-control, variation-selector and ignorable chars BEFORE NFC normalization', () => {
     const raw =
-      '  Step 1:\r\n\tCafe\u0301\u200B\u2060\uFEFF\u202E\u0000 tests\u001b[31m   on\t\nbackend\u007f  '
+      '  Step 1:\r\n\tCafe\u200B\u0301\uFE0F\u{E0100}\u00AD\u2060\uFEFF\u202E\u0000 tests\u001b[31m   on\t\nbackend\u007f  '
 
     expect(sanitizeCheckpointSummary(raw)).toBe('Step 1: Café tests[31m on backend')
   })
@@ -61,12 +64,16 @@ describe('session checkpoint sanitization and normalization', () => {
     expect(sanitizedBoundary.toWellFormed()).toBe(sanitizedBoundary)
   })
 
-  test('repairs lone UTF-16 surrogates and drops invisible-only summaries', () => {
+  test('repairs lone UTF-16 surrogates and drops invisible or variation-selector-only summaries', () => {
     const withLoneSurrogate = `Working \uD800 on step 2`
     const cleaned = sanitizeCheckpointSummary(withLoneSurrogate)
 
     expect(cleaned.toWellFormed()).toBe(cleaned)
-    expect(sanitizeCheckpointSummary('\u200B\u2060\uFEFF\u202E\u200E\u200F   ')).toBe('')
+    expect(
+      sanitizeCheckpointSummary(
+        '\u200B\u2060\uFEFF\u202E\u200E\u200F\uFE00\uFE0F\u{E0100}\u00AD   ',
+      ),
+    ).toBe('')
   })
 
   test('normalizes valid checkpoints and rejects malformed ones', () => {
@@ -130,7 +137,9 @@ describe('update_session_checkpoint tool authorization and active-turn enforceme
         sessionId: 'session-current',
         teamId: 'team-9',
         turnKey: 'turn-trigger-7',
+        callerTurnKey: 'turn-trigger-7',
         turnOrigin: 'trigger',
+        callerTurnOrigin: 'trigger',
       }),
     )[SESSION_CHECKPOINT_TOOL]!
 
@@ -192,17 +201,18 @@ describe('update_session_checkpoint tool authorization and active-turn enforceme
       },
     }
 
-    // Missing turnKey (after clearConversationPreviewTurn) is refused before touching DB.
-    const noTurnKey = await updateSessionCheckpoint(
-      makeContext({ turnKey: undefined, turnOrigin: undefined }),
-      { status: 'working', summary: 'Late write' },
+    // Missing callerTurnKey / callerTurnOrigin is refused before touching DB,
+    // even if mutable DB-read turnKey/turnOrigin are populated on ctx.
+    const noCallerTurnKey = await updateSessionCheckpoint(
+      makeContext({ callerTurnKey: undefined, callerTurnOrigin: undefined }),
+      { status: 'working', summary: 'Unbound token write' },
       deps,
     )
 
-    expect(noTurnKey.isError).toBe(true)
+    expect(noCallerTurnKey.isError).toBe(true)
 
     const noOrigin = await updateSessionCheckpoint(
-      makeContext({ turnKey: 'turn-live-1', turnOrigin: undefined }),
+      makeContext({ callerTurnKey: 'turn-live-1', callerTurnOrigin: undefined }),
       { status: 'working', summary: 'Origin missing' },
       deps,
     )
@@ -212,7 +222,12 @@ describe('update_session_checkpoint tool authorization and active-turn enforceme
 
     // Active turn succeeds.
     const duringTurn = await updateSessionCheckpoint(
-      makeContext({ turnKey: 'turn-live-1', turnOrigin: 'user' }),
+      makeContext({
+        turnKey: 'turn-live-1',
+        callerTurnKey: 'turn-live-1',
+        turnOrigin: 'user',
+        callerTurnOrigin: 'user',
+      }),
       { status: 'working', summary: 'In flight' },
       deps,
     )
@@ -224,12 +239,88 @@ describe('update_session_checkpoint tool authorization and active-turn enforceme
     activeTurnKey = undefined
     activeTurnOrigin = undefined
     const afterTurnEnd = await updateSessionCheckpoint(
-      makeContext({ turnKey: 'turn-live-1', turnOrigin: 'user' }),
+      makeContext({
+        turnKey: 'turn-live-1',
+        callerTurnKey: 'turn-live-1',
+        turnOrigin: 'user',
+        callerTurnOrigin: 'user',
+      }),
       { status: 'done', summary: 'After turn ended' },
       deps,
     )
 
     expect(afterTurnEnd.isError).toBe(true)
+  })
+
+  test('refuses a stale MCP call from turn 1 once turn 2 has started on the same session', async () => {
+    const turn1Token = await mintPreviewMcpToken({
+      userId: 'user-1',
+      sessionId: 'session-own',
+      teamId: 'team-1',
+      apiOrigin: 'https://backend.test',
+      turnKey: 'turn-1',
+      turnOrigin: 'user',
+    })
+    const turn2Token = await mintPreviewMcpToken({
+      userId: 'user-1',
+      sessionId: 'session-own',
+      teamId: 'team-1',
+      apiOrigin: 'https://backend.test',
+      turnKey: 'turn-2',
+      turnOrigin: 'trigger',
+    })
+    const claims1 = verifyPreviewMcpToken(turn1Token)
+    const claims2 = verifyPreviewMcpToken(turn2Token)
+
+    expect(claims1?.tky).toBe('turn-1')
+    expect(claims1?.tor).toBe('user')
+    expect(claims2?.tky).toBe('turn-2')
+    expect(claims2?.tor).toBe('trigger')
+
+    // DB now holds turn 2 as the active turn.
+    const activeTurn = { key: 'turn-2', origin: 'trigger' as const }
+    const deps = {
+      conversations: {
+        updateOne: (filter: Record<string, unknown>) => {
+          const matched =
+            filter['claudeCodePreviewContext.activeTurnKey'] === activeTurn.key &&
+            filter['claudeCodePreviewContext.activeTurnOrigin'] === activeTurn.origin
+
+          return Promise.resolve({
+            matchedCount: matched ? 1 : 0,
+            modifiedCount: matched ? 1 : 0,
+          }) as never
+        },
+      },
+    }
+
+    // Late call from turn 1 carrying its immutable token claims is refused against turn 2.
+    const staleTurn1Call = await updateSessionCheckpoint(
+      makeContext({
+        turnKey: claims1!.tky,
+        callerTurnKey: claims1!.tky,
+        turnOrigin: claims1!.tor,
+        callerTurnOrigin: claims1!.tor,
+      }),
+      { status: 'done', summary: 'Stale write from turn 1' },
+      deps,
+    )
+
+    expect(staleTurn1Call.isError).toBe(true)
+
+    // Current turn 2 call succeeds.
+    const liveTurn2Call = await updateSessionCheckpoint(
+      makeContext({
+        turnKey: claims2!.tky,
+        callerTurnKey: claims2!.tky,
+        turnOrigin: claims2!.tor,
+        callerTurnOrigin: claims2!.tor,
+      }),
+      { status: 'working', summary: 'Legitimate write from turn 2' },
+      deps,
+    )
+
+    expect(liveTurn2Call.isError).toBeUndefined()
   })
 
   test('rejects attempts to target another session or pass unknown fields', async () => {
@@ -292,7 +383,10 @@ describe('update_session_checkpoint tool authorization and active-turn enforceme
 
     const invisibleOnly = await updateSessionCheckpoint(
       makeContext(),
-      { status: 'blocked', summary: '\u0000\u0007\u200B\u2060\u202E\uFEFF\r\n\t   ' },
+      {
+        status: 'blocked',
+        summary: '\u0000\u0007\u200B\u2060\u202E\uFEFF\uFE0E\uFE0F\u{E0100}\u00AD\r\n\t   ',
+      },
       deps,
     )
 
@@ -315,7 +409,7 @@ describe('update_session_checkpoint tool authorization and active-turn enforceme
     let called = 0
 
     const badOrigin = await updateSessionCheckpoint(
-      makeContext({ turnOrigin: 'unknown' as never }),
+      makeContext({ callerTurnOrigin: 'unknown' as never }),
       { status: 'working', summary: 'Should fail' },
       {
         conversations: {

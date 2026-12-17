@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
@@ -22,8 +23,19 @@ useAgentsIdentity({
 useIdentity({
   getTeamMembership: async () => ({ role: 'EDITOR', team: { id: TEAM } }),
 })
+const resolveCalls: Record<string, unknown>[] = []
+
 usePreviewToolContextResolve({
-  resolvePreviewToolContext: async (args) => ({ ...args, locale: 'en' }),
+  resolvePreviewToolContext: async (args) => {
+    resolveCalls.push(args as Record<string, unknown>)
+
+    return {
+      ...args,
+      ...(args.tokenTurnKey ? { callerTurnKey: args.tokenTurnKey } : {}),
+      ...(args.tokenTurnOrigin ? { callerTurnOrigin: args.tokenTurnOrigin } : {}),
+      locale: 'en',
+    }
+  },
 })
 
 // Counts how often the tool modules are built, so the test can see the handshake skip it.
@@ -42,12 +54,17 @@ usePreviewTools({
   },
 })
 
-async function rpc(method: string, params?: unknown) {
+async function rpc(
+  method: string,
+  params?: unknown,
+  turn?: { turnKey?: string; turnOrigin?: 'user' | 'trigger' },
+) {
   const token = await mintPreviewMcpToken({
     userId: USER,
     sessionId: 'conv-1',
     teamId: TEAM,
     apiOrigin: 'https://backend.test',
+    ...turn,
   })
   const response = await agentSessions.request(`/conv-1/teams/${TEAM}/mcp-tools`, {
     method: 'POST',
@@ -74,4 +91,17 @@ test('/mcp-tools answers the handshake without building tools, then lists and ca
 
   expect(call.body.result.content[0].text).toBe('pong')
   expect(built).toBe(2)
+})
+
+test('/mcp-tools forwards immutable token turnKey and turnOrigin into resolvePreviewToolContext', async () => {
+  resolveCalls.length = 0
+  const call = await rpc(
+    'tools/call',
+    { name: 'probe', arguments: {} },
+    { turnKey: 'turn-1-immutable', turnOrigin: 'trigger' },
+  )
+
+  expect(call.status).toBe(200)
+  expect(resolveCalls.at(-1)?.tokenTurnKey).toBe('turn-1-immutable')
+  expect(resolveCalls.at(-1)?.tokenTurnOrigin).toBe('trigger')
 })

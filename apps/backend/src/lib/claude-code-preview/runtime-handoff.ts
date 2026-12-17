@@ -135,6 +135,12 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
       external: endpoint.external,
       backendUrl: endpoint.backendUrl,
       humanTurn: handoff.humanTurn,
+      ...(conversation.claudeCodePreviewContext?.activeTurnKey
+        ? { turnKey: conversation.claudeCodePreviewContext.activeTurnKey }
+        : {}),
+      ...(conversation.claudeCodePreviewContext?.activeTurnOrigin
+        ? { turnOrigin: conversation.claudeCodePreviewContext.activeTurnOrigin }
+        : {}),
       parentSessionId: conversation.parentSessionId,
       sessionHomeEpoch: conversation.sessionHomeEpoch,
       bot: isBot(conversation),

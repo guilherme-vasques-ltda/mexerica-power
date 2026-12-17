@@ -12,7 +12,7 @@ const configSchema = z
     precheck: z
       .object({
         kind: z.literal('http'),
-        url: z.string(),
+        origin: z.string(),
       })
       .optional(),
     targetSessionId: z.string().optional().describe('The Task it runs in.'),

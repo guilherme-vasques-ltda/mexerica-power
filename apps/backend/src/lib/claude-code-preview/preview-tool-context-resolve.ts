@@ -7,12 +7,15 @@ import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { coordinatorRole } from '@/mexerica/berga/role'
 
 import type { PreviewToolContext } from './preview-tool-context'
+import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 
 export async function resolvePreviewToolContext(args: {
   userId: string
   conversationOwnerUserId?: string
   teamId: string
   sessionId: string
+  tokenTurnKey?: string
+  tokenTurnOrigin?: AgentSessionOrigin
 }): Promise<PreviewToolContext> {
   const [conversation, thread] = await Promise.all([
     getConversationBySessionId(args.sessionId),
@@ -20,6 +23,9 @@ export async function resolvePreviewToolContext(args: {
   ])
   const context = conversation?.claudeCodePreviewContext
   const bergaRole = coordinatorRole(conversation, args)
+
+  const turnKey = args.tokenTurnKey ?? context?.activeTurnKey
+  const turnOrigin = args.tokenTurnOrigin ?? context?.activeTurnOrigin
 
   return {
     userId: args.userId,
@@ -30,8 +36,10 @@ export async function resolvePreviewToolContext(args: {
     teamId: args.teamId,
     sessionId: args.sessionId,
     ...(bergaRole && context?.ownerRequestId ? { ownerRequestId: context.ownerRequestId } : {}),
-    ...(context?.activeTurnKey ? { turnKey: context.activeTurnKey } : {}),
-    ...(context?.activeTurnOrigin ? { turnOrigin: context.activeTurnOrigin } : {}),
+    ...(turnKey ? { turnKey } : {}),
+    ...(args.tokenTurnKey ? { callerTurnKey: args.tokenTurnKey } : {}),
+    ...(turnOrigin ? { turnOrigin } : {}),
+    ...(args.tokenTurnOrigin ? { callerTurnOrigin: args.tokenTurnOrigin } : {}),
     ...(context?.activeTurnHuman === true ? { turnHuman: true } : {}),
     ...(context?.localTools === true ? { localTools: true } : {}),
     ...(context?.secretCard === true ? { secretCard: true } : {}),

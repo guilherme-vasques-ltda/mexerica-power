@@ -6,6 +6,7 @@ import { assertTeamMember, readsTriggerConversation } from './trigger-access'
 
 import type { TriggerActor, TriggerActorContext } from './trigger-access'
 import type { AgentTrigger } from './trigger-db'
+import type { TriggerPrecheckHistory } from '@/mexerica/trigger-precheck-http'
 import type { ClientSession, Collection, ObjectId } from 'mongodb'
 
 /** What a Trigger runs with. Its webhook secret is not among them and is never recorded. */
@@ -28,7 +29,10 @@ export const TRIGGER_CONFIG = [
   'sourceContext',
 ] as const
 
-export type TriggerConfig = Partial<Pick<AgentTrigger, (typeof TRIGGER_CONFIG)[number]>>
+export type TriggerConfig = Omit<
+  Partial<Pick<AgentTrigger, (typeof TRIGGER_CONFIG)[number]>>,
+  'precheck'
+> & { precheck?: TriggerPrecheckHistory }
 
 /**
  * Where a change came from. `request`: a call to the API, from an app, an
@@ -81,7 +85,7 @@ export const triggerHistory = (): Collection<TriggerChange> =>
 
 const config = (trigger: AgentTrigger): TriggerConfig =>
   Object.fromEntries(
-    TRIGGER_CONFIG.flatMap((key) => {
+    TRIGGER_CONFIG.flatMap((key): [string, unknown][] => {
       const value = trigger[key]
 
       if (value === undefined) return []
@@ -91,7 +95,7 @@ const config = (trigger: AgentTrigger): TriggerConfig =>
 
       return [[key, value]]
     }),
-  )
+  ) as TriggerConfig
 
 /**
  * The one way to create, change or delete a Trigger. `write` makes the change

@@ -87,6 +87,8 @@ export type AgentTrigger = {
   timeZone?: string
   /** Mexerica (MEP-902): optional zero-token HTTP SHA-256 precheck for cron Triggers. */
   precheck?: TriggerPrecheck
+  /** Mexerica (MEP-902): incremented only when `precheck` changes, independent of unrelated edits. */
+  precheckRevision?: number
   /** Mexerica (MEP-902): latest result of the HTTP precheck. */
   precheckState?: TriggerPrecheckState
   webhookSecret?: string
