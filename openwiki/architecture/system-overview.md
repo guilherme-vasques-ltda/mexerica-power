@@ -15,10 +15,16 @@ sources:
     resource: repo://apps/backend/src/config/mexerica-shared-tasks.test.ts
   - id: openwiki-source-09ae6d9dcc614806593e4c27
     resource: repo://apps/backend/src/config/mexerica-shared-tasks.ts
+  - id: openwiki-source-e244492577f3b4d92fb23619
+    resource: repo://apps/backend/src/config/mexerica-support-tickets.ts
   - id: openwiki-source-db55fb884fc416664bb28299
     resource: repo://apps/backend/src/index-app.ts
   - id: openwiki-source-78369e1a6b03f9e3861b48e2
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-connect.ts
+  - id: openwiki-source-349afaad567912d44edc1a0d
+    resource: repo://apps/backend/src/mexerica/area-preferences/routes.mongo.test.ts
+  - id: openwiki-source-cea03329499064efde729311
+    resource: repo://apps/backend/src/mexerica/area-preferences/store.ts
   - id: openwiki-source-7c9f476566def309c697869c
     resource: repo://apps/backend/src/mexerica/berga/agent-queues-tool.test.ts
   - id: openwiki-source-ccb6a9bf7e9b99088db4dc2e
@@ -89,6 +95,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/identity.ts
   - id: openwiki-source-c7704238691b9619ef6ce1ec
     resource: repo://apps/backend/src/mexerica/berga/name.test.ts
+  - id: openwiki-source-40044cdf3493b1a77ec286a9
+    resource: repo://apps/backend/src/mexerica/berga/permission.ts
   - id: openwiki-source-0ab25c812af094f9ce241fc3
     resource: repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts
   - id: openwiki-source-adb038859565fbb78a246d4c
@@ -117,6 +125,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/gestao/sessions.ts
   - id: openwiki-source-674992775aefa324982fd8ae
     resource: repo://apps/backend/src/mexerica/gestao/usage.ts
+  - id: openwiki-source-8efa56156771aebfa1028e31
+    resource: repo://apps/backend/src/mexerica/lean-tools.test.ts
+  - id: openwiki-source-2593994bf77610b0cc9ca478
+    resource: repo://apps/backend/src/mexerica/lean-tools.ts
   - id: openwiki-source-c6142ebdf5f69558911c2163
     resource: repo://apps/backend/src/mexerica/personal-notes/routes.mongo.test.ts
   - id: openwiki-source-0c4a9cf15c9de4b74993362f
@@ -143,6 +155,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/shared-tasks/shared-tasks.mongo.test.ts
   - id: openwiki-source-9c1210536418c14e1e757172
     resource: repo://apps/backend/src/mexerica/shared-tasks/store.ts
+  - id: openwiki-source-00ddf50536ae402e49db901a
+    resource: repo://apps/backend/src/mexerica/support-tickets/mask.ts
+  - id: openwiki-source-b49e4abe6ceca41808cd622e
+    resource: repo://apps/backend/src/mexerica/support-tickets/routes.ts
   - id: openwiki-source-0d796455088d9502c92133a5
     resource: repo://apps/backend/src/mexerica/team-data/registry.ts
   - id: openwiki-source-77a5ec7690fe81e2f57031da
@@ -167,6 +183,10 @@ sources:
     resource: repo://apps/desktop/src/lib/teamOverviewNav.test.ts
   - id: openwiki-source-816248b78f771ce7a184df3b
     resource: repo://apps/desktop/src/lib/teamOverviewNav.ts
+  - id: openwiki-source-f7e3ca53045358297e4136ac
+    resource: repo://apps/desktop/src/mexerica/areas/visibility.test.ts
+  - id: openwiki-source-ccf14677ab8c071cd6003630
+    resource: repo://apps/desktop/src/mexerica/areas/visibility.ts
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-e08f92b301f7df985ec582f1
@@ -438,6 +458,11 @@ The server enables each area by default. An optional pilot list narrows
 access for that area. Account and team erasure remove the corresponding
 records. Personal tasks are separate from the two-person assignments below.
 
+Each person can turn **My tasks**, **People**, **Notes** and the calendar off.
+The choice is stored on the server for that person; the device is used only
+as a fallback. Turning an area off hides it on this device without deleting
+its records, and the switch is not visible to other members.
+
 ### Human shared tasks
 
 Desktop has a separate team view for work one person assigns to one other
@@ -479,6 +504,23 @@ The shared-task HTTP failure count has
 only two outcome labels, conflict and error, and carries no task content
 or identifiers. The assignment form uses the desktop's labeled, keyboard-
 operable person selector.
+
+### Problem reports from a chat
+
+A person can report a problem from a chat. The offer appears only on the
+official server. Before the person sees the report card, the server masks
+secrets and obvious personal data such as e-mail addresses, phone numbers,
+tax ids, card numbers and credentials in links. The report can go to an
+external tracker that the operator configures. Support reports are enabled
+by default.
+
+### Berga Director mode
+
+On the server, Berga can run in Director mode, which plans and reviews work
+for a team's Bots. Each approved step makes a single model call and checks
+access when the data is read. A paid but unusable gateway response does not
+start another engine in Director mode. The Director routes are declared in
+the access table, so they are not reachable without it.
 
 ### Berga identity
 

@@ -93,5 +93,24 @@ export function cardActions({
     }
   }
 
-  return { save, remove, rename }
+  const adopt = async (instanceId: string) => {
+    if (!here || !teamId || !offer.data) return
+    setSaving(true)
+    try {
+      const profile = await window.api.engineAdoptLegacy(teamId, instanceId)
+
+      if (!profile) return
+      await offer.refetch()
+      onConnected?.(profile.runtimeId)
+      done()
+    } catch (cause) {
+      toast.apiError(t('Could not connect {name}', { name }), cause, {
+        fallback: t('Try again in a moment.'),
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return { save, remove, rename, adopt }
 }

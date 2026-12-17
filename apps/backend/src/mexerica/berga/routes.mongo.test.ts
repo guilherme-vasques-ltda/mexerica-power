@@ -364,6 +364,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       autopilotSchedule: 1,
       autopilotAuto: 1,
       autopilotRules: 1,
+      director: 1,
+      directorLessons: 1,
     })
     expect((await app.request('/berga/tower?cursor=oops')).status).toBe(400)
     expect((await app.request('/berga/chat', post(other))).status).toBe(400)

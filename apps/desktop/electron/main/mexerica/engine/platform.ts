@@ -2,6 +2,7 @@ export type EngineCapabilities = {
   mexericaEngine?: unknown
   mexericaEnginePlatforms?: unknown
   mexericaEngineProfileSwitch?: unknown
+  mexericaEngineModelList?: unknown
 }
 
 // The first server only routed Mac profiles. Recovery to an external runtime remains available.

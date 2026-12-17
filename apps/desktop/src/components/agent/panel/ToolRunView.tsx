@@ -62,6 +62,14 @@ export function ToolRunView({
   const commandTool = isCommandTool(latest)
   const toggle = () => setUserOpen(!open)
 
+  // Mexerica: one call is one line; the run's header would only repeat its title (MEP-983).
+  if (count === 1 && items.length === 1)
+    return (
+      <div className="text-[12.5px]" data-chat-fold="">
+        {items[0].node}
+      </div>
+    )
+
   return (
     <div className="text-[12.5px]" data-chat-fold="">
       <button

@@ -1837,6 +1837,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+Mexerica's macOS and Windows bundles use Cua Driver (cua-driver-rs v0.76.7).
+The release's LICENSE and complete THIRD_PARTY_NOTICES.md ship beside the
+binary as cua-driver-LICENSE and cua-driver-THIRD_PARTY_NOTICES.md. See those
+notices for third-party licenses and corresponding source links.
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

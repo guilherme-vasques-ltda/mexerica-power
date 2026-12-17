@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ad3899202cf47bccd84b14e0cd5e454ba25e4ce40fd66f8ba9a91376f1ebc8e6",
+  "pageVersion": "sha256:0ee1b2215c546ea02eb532b00e283d82428f638482e6574b92e1d47cdc1277f5",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -218,7 +218,7 @@
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
+          "version": "repo-file-v1:sha256:fe6784bcb7b08fdd4d8e42d7b47616e9d9d4bf9d031c611c3b3875b78df5c73b"
         }
       ]
     },
@@ -509,6 +509,38 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/model.ts",
           "version": "repo-file-v1:sha256:2b25392959c24a59518c5adc4a916bc51106fd4a2fc49682c54aaf26441a1cad"
+        }
+      ]
+    },
+    {
+      "id": "claim_988788b5eda7c4389ba660c506b7dea5",
+      "statement": "When the owner posts to a Bot in their own private chat, the Bot turn runs as a channel trigger; memory access is granted only if the server verified the exact owner post. Group chats, delegations, schedules, Slack and guests never receive this grant.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.ts",
+          "version": "repo-file-v1:sha256:97a4bb5d991b83501039d7b569d7e44f9b6b7ed672140206fbdc5d2da4cff117"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.test.ts",
+          "version": "repo-file-v1:sha256:157317f4c34da3dc5b9af1fd083453440792e54fd4d065f4e9f84fad708bec8d"
+        }
+      ]
+    },
+    {
+      "id": "claim_4975164e3932ef08d9335888a0e78273",
+      "statement": "Berga and Bots can use the owner personal tasks, people and notes and read or save personal memories; the tools are listed only when the area is on and checked on each call.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-areas-tools/index.ts",
+          "version": "repo-file-v1:sha256:291f1d3bb2b340905ab7c83b29b7e099f686a538041366b1c7f3de0a10c4500e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-areas-tools/gate.ts",
+          "version": "repo-file-v1:sha256:85aa0282d93d991a18c385f5c6ba7926de5b7e934395d2dd2a41056e65c25142"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/memory.ts",
+          "version": "repo-file-v1:sha256:2d7707f0f0533d8398080a103a2b812e7cb59dc92314d35e89f80361ae649e95"
         }
       ]
     }

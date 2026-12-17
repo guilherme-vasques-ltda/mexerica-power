@@ -74,6 +74,7 @@ import { larkRoutes } from '@/routes/lark'
 import { linearAppRoutes } from '@/routes/linear-app'
 import { mcp } from '@/routes/mcp'
 import { meetingsRoutes } from '@/routes/meetings'
+import { createAreaPreferenceRoutes } from '@/routes/mexerica-areas'
 import { oauthRoutes } from '@/routes/oauth'
 import { personalCredentialRoutes } from '@/routes/personal-credentials'
 import { plaudAppRoutes } from '@/routes/plaud-app'
@@ -157,6 +158,7 @@ app.route('/mexerica-chrome', createChromeExtensionRoutes())
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
+app.route('/mexerica-areas', createAreaPreferenceRoutes())
 app.route('/mexerica-vault', createVaultEntryRoutes())
 app.route(
   '/mexerica-settings',

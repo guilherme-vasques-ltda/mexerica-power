@@ -20,6 +20,7 @@ export type EngineTool = {
 
 export type Turn = {
   conversation: string
+  model?: string
   revision?: string
   tools?: readonly EngineTool[]
   systemPrompt?: string

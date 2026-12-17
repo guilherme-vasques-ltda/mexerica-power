@@ -14,6 +14,7 @@ import { createSessionTools } from '@/lib/agent/tools-sessions'
 import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
 import { createChartTool } from '@/lib/agent/tools-skilled/chart-tool'
 import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
+import { personalMemoryOnly } from '@/mexerica/berga/memory'
 import { leaderTools, onlyTool, specialistTools } from '@/mexerica/berga/tools'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
@@ -23,8 +24,10 @@ import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
+import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
+import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
@@ -43,6 +46,7 @@ import { decisionToolModule } from './decisions'
 import { kubeconfigToolModule } from './kubeconfig'
 import { localBrowserToolModule } from './local-browser'
 import { skybergaModules } from '@/mexerica/skyberga/wiring'
+import { supportReportToolModule } from '@/mexerica/support-tickets/tools'
 import { localCuaToolModule } from './local-cua'
 import { localExecToolModule } from './local-exec'
 import { resolveMeetingToolModule } from './meetings'
@@ -153,7 +157,7 @@ async function memoryTools(ctx: PreviewToolContext): Promise<Record<string, unkn
     () => memoryAudience(ctx),
     () => Promise.all(pendingActivity).then(() => {}),
     ctx.turnKey,
-    { origin: ctx.turnOrigin, human: ctx.turnHuman },
+    { origin: ctx.turnOrigin, human: ctx.turnHuman, ownerPost: () => ownerDmTurn(ctx) },
   )
 }
 
@@ -208,7 +212,9 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => driveToolModule(ctx),
   (ctx) => pluginTools(ctx),
   (ctx) => transcriptionToolModule(ctx),
+  (ctx) => personalAreasToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
+  () => Promise.resolve(supportReportToolModule()),
 ]
 
 /**
@@ -231,6 +237,8 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
         ...leaderTools(),
         onlyTool(threadToolModule(), 'list_agent_runtimes'),
         onlyTool(decisionToolModule(), 'request_user_decision'),
+        await personalAreasToolModule(ctx),
+        personalMemoryOnly(await memoryTools(ctx)),
       ]),
       ctx.agentRuntime,
     )

@@ -18,7 +18,6 @@ for (const key of Object.getOwnPropertyNames(dom))
 for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
-let reply: () => Promise<BergaResponse>
 const asked: { teamId: string; op: BergaOperation }[] = []
 
 Object.assign(dom, {
@@ -26,7 +25,7 @@ Object.assign(dom, {
     mexericaBerga: (teamId: string, op: BergaOperation) => {
       asked.push({ teamId, op })
 
-      return reply()
+      return Promise.resolve<BergaResponse>({ ok: false, status: 500, message: 'unused' })
     },
   },
 })
@@ -54,7 +53,7 @@ async function render(teamId = 'team1') {
     teamId: team,
     userId: 'u1',
     towerActive: false,
-    onOpenSession: (id: string) => events.push(`session:${id}`),
+    onOpenBots: () => events.push('bots'),
     onOpenTower: () => events.push('tower'),
     onOpenComputers: () => events.push('computers'),
   })
@@ -83,50 +82,19 @@ async function render(teamId = 'team1') {
   }
 }
 
-test('BERGA sits above the Control tower and opens the person’s own conversation', async () => {
-  reply = () => Promise.resolve({ ok: true, value: { sessionId: 'berga-1' } })
+test('the Mexerica symbol opens Bots, then a line, then the Control tower', async () => {
   const rail = await render()
-  const labels = [...dom.document.querySelectorAll('[data-berga-rail] button')].map((node) =>
-    node.getAttribute('aria-label'),
+  const parts = [...dom.document.querySelectorAll('[data-berga-rail] > *')].map((node) =>
+    node.tagName === 'DIV' ? 'line' : node.getAttribute('aria-label'),
   )
 
-  assert.deepEqual(labels.slice(0, 2), ['Chat with Berga', 'Control tower'])
-  await rail.press('Chat with Berga')
-  assert.equal(asked[0].op.kind, 'chat')
-  assert.deepEqual(rail.events, ['session:berga-1'])
+  assert.deepEqual(parts, ['Bots', 'line', 'Control tower'])
+  assert.ok(rail.button('Bots')?.querySelector('img[src$="mexerica-simbolo.svg"]'))
+  assert.equal(rail.button('Chat with Berga'), undefined, 'BERGA opens from its card in the list')
+  await rail.press('Bots')
   await rail.press('Control tower')
-  assert.deepEqual(rail.events, ['session:berga-1', 'tower'])
-  await rail.unmount()
-})
-
-test('with no computer, the press offers to connect one or open the tower', async () => {
-  reply = () => Promise.resolve({ ok: false, status: 409, message: 'No computer' })
-  const rail = await render()
-
-  await rail.press('Chat with Berga')
-  assert.ok(rail.button('Connect a computer'))
-  await rail.press('Open Control tower')
-  assert.deepEqual(rail.events, ['tower'])
-  await rail.press('Chat with Berga')
-  await rail.press('Connect a computer')
-  assert.deepEqual(rail.events, ['tower', 'computers'])
-  await rail.unmount()
-})
-
-test('a reply that arrives after the team changed opens nothing', async () => {
-  let release: ((value: BergaResponse) => void) | undefined
-
-  reply = () =>
-    new Promise((resolve) => {
-      release = resolve
-    })
-  const rail = await render('team1')
-
-  await rail.press('Chat with Berga')
-  await rail.rerender('team2')
-  await act(async () => release?.({ ok: true, value: { sessionId: 'old-team-chat' } }))
-  await settle()
-  assert.deepEqual(rail.events, [])
+  assert.deepEqual(rail.events, ['bots', 'tower'])
+  assert.equal(asked.length, 0, 'the rail asks the server nothing')
   await rail.unmount()
 })
 

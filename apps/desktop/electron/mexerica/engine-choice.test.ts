@@ -19,6 +19,9 @@ let connects = 0
 let selected = ''
 let sourceInstanceId = ''
 let api = ''
+let confirmLegacy = () => false
+let legacySession: AbortController | undefined
+const legacyWrites: unknown[][] = []
 let canSwitchProfiles = false
 let profiles: LocalEngine['profiles'] = []
 const posts: unknown[] = []
@@ -45,6 +48,13 @@ const declared = {
 
       return Promise.resolve({ runtimeId })
     },
+    legacyForApproval: (id: string) => (id === instanceId ? { ref: 'legacy-version' } : undefined),
+    adoptLegacy: async (id: string, ref: string) => {
+      legacyWrites.push([id, ref])
+      sourceInstanceId = id
+
+      return { runtimeId }
+    },
   },
   getLocalRuntimeState: () => ({
     instanceProviders: { [instanceId]: { type: protocol, name: 'Saved', models: ['demo'] } },
@@ -52,14 +62,17 @@ const declared = {
 }
 
 mock.module('electron', { namedExports: { BrowserWindow: { fromWebContents: () => ({}) } } })
-mock.module('../account-request.ts', { namedExports: { stillCurrent: () => {} } })
+mock.module('../account-request.ts', {
+  namedExports: { stillCurrent: ({ signal }: { signal: AbortSignal }) => signal.throwIfAborted() },
+})
+mock.module('../app-dialog.ts', { namedExports: { showAppDialog: async () => confirmLegacy() } })
 mock.module('../agent/http.ts', {
   namedExports: {
     agentAccount: async () => ({
       api,
       token: 'fixture',
       userId: 'owner',
-      signal: new AbortController().signal,
+      signal: legacySession?.signal ?? new AbortController().signal,
     }),
     callJson: async (method: string, path: string, body: unknown) => {
       if (method === 'GET') {
@@ -94,7 +107,7 @@ mock.module('./connect-ai.ts', {
 })
 
 const { engineChannels } = await import('./engine-choice.ts')
-const { engineActive, acceptEngineOffer, profileSwitchEnabled } =
+const { engineActive, acceptEngineOffer, modelListEnabled, profileSwitchEnabled } =
   await import('../main/mexerica/engine/activation.ts')
 const resolve = engineChannels['agent:engineDefault']
 
@@ -128,6 +141,19 @@ test('profile switches are separate from the original engine capability and die 
   assert.equal(profileSwitchEnabled(first.signal), true)
   first.abort()
   assert.equal(profileSwitchEnabled(first.signal), false)
+})
+
+test('model preferences and alternate models are negotiated separately per session', () => {
+  const account = new AbortController()
+  const features = { mexericaEngine: 1, mexericaEnginePlatforms: [process.platform] }
+
+  assert.equal(acceptEngineOffer(account.signal, features), true)
+  assert.equal(modelListEnabled(account.signal), false)
+  assert.equal(acceptEngineOffer(account.signal, { ...features, mexericaEngineModelList: 1 }), true)
+  assert.equal(modelListEnabled(account.signal), true)
+  assert.equal(modelListEnabled(new AbortController().signal), false)
+  account.abort()
+  assert.equal(modelListEnabled(account.signal), false)
 })
 
 test('the Desktop only requests a negotiated switch to a ready sibling connection', async () => {
@@ -169,6 +195,36 @@ test('the Desktop only requests a negotiated switch to a ready sibling connectio
     canSwitchProfiles = false
     profiles = []
     posts.length = 0
+  }
+})
+
+test('legacy adoption needs native approval for a specific source and the same live session', async () => {
+  const adopt = engineChannels['agent:engineAdoptLegacy']
+  const previousApi = api
+
+  api = 'https://fixture.invalid'
+  capabilities = 1
+  legacySession = new AbortController()
+  try {
+    await assert.rejects(adopt(event, 'team', 'unknown'))
+    assert.equal(await adopt(event, 'team', instanceId), null)
+    confirmLegacy = () => {
+      legacySession?.abort()
+
+      return true
+    }
+    await assert.rejects(adopt(event, 'team', instanceId), { name: 'AbortError' })
+    assert.deepEqual(legacyWrites, [])
+    legacySession = new AbortController()
+    confirmLegacy = () => true
+    assert.deepEqual(await adopt(event, 'team', instanceId), { runtimeId })
+    assert.deepEqual(legacyWrites, [[instanceId, 'legacy-version']])
+  } finally {
+    api = previousApi
+    legacySession = undefined
+    legacyWrites.length = 0
+    sourceInstanceId = ''
+    confirmLegacy = () => false
   }
 })
 

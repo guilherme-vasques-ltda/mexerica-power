@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
-import { runtimeAllows, runtimeStateLabel } from '../../../lib/runtimeExecution.ts'
+import { runtimeAllows } from '../../../lib/runtimeExecution.ts'
+import { shownRuntimeStateLabel } from '../../../mexerica/chat/runtime-labels.ts'
 
 import { AGENT_PHASE_LABELS } from './agentPhase.ts'
 import { isAgentMemoryIngestEventItem } from './memoryIngestEvent.ts'
@@ -124,7 +125,7 @@ export function computeStatus(tab: Tab, lastMsg: Message | undefined): AgentStat
   if (snapshot.phase === 'background_tools' && shellsFromRuntimeState(snapshot).length > 0)
     return null
 
-  return { label: runtimeStateLabel(snapshot) }
+  return { label: shownRuntimeStateLabel(snapshot) }
 }
 
 export function jsonSize(value: unknown): number {

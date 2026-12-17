@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c2b317fb675a9b10e025c4d2ab6cca9fec1d3ea9d6232775f1f690c7b7544eb2",
+  "pageVersion": "sha256:ad37288ef6adacab18c6660686acdfe795dba1f490acac65acb94c013dcee698",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -326,7 +326,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -344,7 +344,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -362,7 +362,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -428,7 +428,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -442,7 +442,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -620,11 +620,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.ts",
-          "version": "repo-file-v1:sha256:a071b3e7d5446c5c393fd6d61a17375ccab00dafdfea48ffaba98b71f3d7f825"
+          "version": "repo-file-v1:sha256:d7f3b6c3ed8e7ff407d7a420c550db5eb63c1dd427cb6923598fa913a9c66d35"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.test.ts",
-          "version": "repo-file-v1:sha256:2d184370f4dba1a81b9ef4685f7fa87118897f249f9e0f365a835c58bd4e237f"
+          "version": "repo-file-v1:sha256:00473ef9dca0ce395b5356f1b54f81517d86bedb6e27912a66567e50153543a9"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts",
@@ -668,7 +668,25 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/chat-turn.test.ts",
-          "version": "repo-file-v1:sha256:3c269662ff1527e0ad57b889503ea54dc4ffb4b87aee694df1aef224f6ef2fec"
+          "version": "repo-file-v1:sha256:fcfce5d7fa4d72730fae0c356a74bf47c38cafcceb108b7878f0fec10a90f210"
+        }
+      ]
+    },
+    {
+      "id": "claim_9a32680d2de437f8d3077b62d41fb5ba",
+      "statement": "An approval given through the dispatcher covers only that call, and tool names are normalized before the approval check.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/dispatched-tool/permission-name.ts",
+          "version": "repo-file-v1:sha256:ebe278179a0ee29580c8e1541c59d91000dd828b9dff41c23bb2af1696c2e443"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/dispatched-tool/call-shape.ts",
+          "version": "repo-file-v1:sha256:24970edb2e920c3b859d86ee77daa17bf9f10e175fbd1194de755a3f38937e44"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/dispatched-tool/dispatched-tool.test.ts",
+          "version": "repo-file-v1:sha256:f2636e91983192a416eb59d41b0226054e58ca0206f962e8340c7a55d35c7438"
         }
       ]
     }

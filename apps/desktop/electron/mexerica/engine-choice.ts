@@ -1,20 +1,25 @@
 import { setTimeout as delay } from 'node:timers/promises'
 
+import { BrowserWindow } from 'electron'
+
 import { MEXERICA_ENGINE_ENABLED } from '../../src/mexerica/availability.ts'
 import { stillCurrent } from '../account-request.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
+import { showAppDialog } from '../app-dialog.ts'
 import { listRuntimeInstances } from '../atlas/runtime-instances.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
+import { t } from '../main/i18n.ts'
 import { engineCatalog, engineIssue, getLocalRuntimeState } from '../main/local-runtime/index.ts'
 import { offeredModel } from '../main/mexerica/ai-gateway-config.ts'
 import { isCompatibleConnection } from '../main/mexerica/compatible-connection.ts'
-import { profileSwitchEnabled } from '../main/mexerica/engine/activation.ts'
+import { modelListEnabled, profileSwitchEnabled } from '../main/mexerica/engine/activation.ts'
 import { unavailable } from '../main/mexerica/engine/bindings.ts'
 import { verifiedCard } from '../main/mexerica/engine/provider-checks.ts'
 
 import { engineWindow } from './app-window.ts'
 import { readLinks } from './connect-ai.ts'
 import { capable } from './engine-capabilities.ts'
+import { engineModels } from './engine-models.ts'
 import { confirmedVps } from './vps-engine.ts'
 
 import type { EngineSetup, EngineSwitch } from '../../src/mexerica/engine/contract'
@@ -68,6 +73,55 @@ async function setup(event: IpcMainInvokeEvent, team: string, setup: EngineSetup
   await installed(account, team, entry.runtimeId)
 
   return entry
+}
+
+const confirmingLegacy = new WeakSet<IpcMainInvokeEvent['sender']>()
+
+async function adoptLegacy(event: IpcMainInvokeEvent, team: string, instanceId: string) {
+  check(event)
+  const window = BrowserWindow.fromWebContents(event.sender)
+
+  if (
+    !window ||
+    !id(team) ||
+    !id(instanceId) ||
+    !engineCatalog ||
+    confirmingLegacy.has(event.sender)
+  )
+    throw unavailable()
+  confirmingLegacy.add(event.sender)
+  try {
+    const account = await agentAccount()
+
+    if (!(await capable(account))) throw unavailable()
+    const saved = await engineCatalog.legacyForApproval(instanceId)
+
+    stillCurrent(account)
+    if (!saved) throw unavailable()
+    const confirmed = await showAppDialog(window, {
+      title: t('Use Mexerica Engine'),
+      message: t('Use this saved connection on {server}?', { server: new URL(account.api).host }),
+      detail: t(
+        'The Engine uses the key already saved on this computer. Existing Bots keep their current motor.',
+      ),
+      confirmLabel: t('Use Mexerica Engine'),
+      cancelLabel: t('Cancel'),
+    })
+
+    if (!confirmed) return null
+    check(event)
+    stillCurrent(account)
+    if (!(await capable(account))) throw unavailable()
+    check(event)
+    const profile = await engineCatalog.adoptLegacy(instanceId, saved.ref)
+
+    stillCurrent(account)
+    await installed(account, team, profile.runtimeId, instanceId)
+
+    return profile
+  } finally {
+    confirmingLegacy.delete(event.sender)
+  }
 }
 
 // Borrow only an actual connection on this device. A manual or free model never opts in.
@@ -129,7 +183,10 @@ async function engineForNewBot(
 
   if (
     !state.profiles.some(
-      (row) => row.runtimeId === source && row.ready && (!model || row.model === model),
+      (row) =>
+        row.runtimeId === source &&
+        row.ready &&
+        (!model || (row.models ?? [row.model]).includes(model)),
     )
   )
     throw unavailable()
@@ -213,9 +270,15 @@ export const engineChannels = {
 
     stillCurrent(account)
 
-    return profileSwitchEnabled(account.signal) ? { ...state, canSwitchProfiles: true } : state
+    return {
+      ...state,
+      ...(profileSwitchEnabled(account.signal) && { canSwitchProfiles: true }),
+      ...(modelListEnabled(account.signal) && { canChooseModels: true }),
+    }
   },
   'agent:engineConnect': setup,
+  'agent:engineAdoptLegacy': adoptLegacy,
+  'agent:engineModels': engineModels,
   'agent:engineRemove': async (event: IpcMainInvokeEvent, instanceId: string) => {
     check(event)
     if (!engineCatalog || !id(instanceId) || !(await capable(await agentAccount())))
