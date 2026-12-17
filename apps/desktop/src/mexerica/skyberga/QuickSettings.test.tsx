@@ -58,7 +58,7 @@ async function mount(initial: Initial = {}) {
   return { bridge, container, toggle, click }
 }
 
-test('Skyberga Quick flags start off and obey the master switch and parent Quick switch', async () => {
+test('Skyberga Quick preferences obey the Skyberga master switch', async () => {
   const { toggle } = await mount({ enabled: false })
   const quickMaster = toggle('Enable Skyberga Quick')
   const draw = toggle('Draw on screen')
@@ -81,6 +81,9 @@ test('turning on Skyberga Quick unlocks child flags, and turning off the master 
   const quickMaster = toggle('Enable Skyberga Quick')
 
   assert.equal(quickMaster.disabled, false)
+  assert.equal(quickMaster.getAttribute('aria-checked'), 'true')
+  await click(quickMaster)
+  assert.equal(bridge.current().quick?.enabled, false)
   assert.equal(toggle('Draw on screen').disabled, true)
 
   await click(quickMaster)

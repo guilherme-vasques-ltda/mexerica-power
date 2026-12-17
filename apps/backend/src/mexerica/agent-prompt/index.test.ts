@@ -12,7 +12,14 @@ import { renderInstructionsBlock } from '@/lib/instructions/prompt'
 import { BRAND_NAME } from '../brand'
 import { brandSystemPrompt } from '../model-brand'
 
-import { UPSTREAM_OPENING, UPSTREAM_ZEABUR_HEADING, agentBasePrompt, withMexericaCore } from '.'
+import {
+  UPSTREAM_OPENING,
+  UPSTREAM_REPORTING_HEADING,
+  UPSTREAM_ZEABUR_HEADING,
+  agentBasePrompt,
+  withMexericaCore,
+  withMexericaReporting,
+} from '.'
 
 const CORE = readFileSync(new URL('./core.md', import.meta.url), 'utf-8')
 const UPSTREAM = readFileSync(
@@ -118,6 +125,22 @@ describe('agentBasePrompt', () => {
     expect(branded).toContain('starting with `nuphos`')
     expect(branded).toContain('`nuphos-agent-skills-prod`')
     expect(branded).toContain(`You are the ${BRAND_NAME} Agent.`)
+  })
+
+  test('reports through the card, never the public route', async () => {
+    const { prompt } = await agentBasePrompt('en-US')
+    const section = prompt.slice(prompt.indexOf(UPSTREAM_REPORTING_HEADING))
+
+    expect(section).toContain('mexerica_report_problem')
+    expect(section).toContain('`@dev`')
+    expect(prompt).not.toContain('POST /feedback')
+    expect(section.indexOf('\n# ')).toBeGreaterThan(0)
+  })
+
+  test('the reporting section is required: without it the splice fails loudly', () => {
+    expect(() =>
+      withMexericaReporting(UPSTREAM.replace(UPSTREAM_REPORTING_HEADING, '# Reports'), 'x'),
+    ).toThrow(UPSTREAM_REPORTING_HEADING)
   })
 
   test('falls back to the origin prompt when an anchor is gone', async () => {

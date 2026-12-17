@@ -8,7 +8,11 @@ freshly observed editable control and a single-use approval. The HUD receives on
 
 The Mac app and backend default to enabled. Set `MEXERICA_SKYBERGA_ENABLED=false` or `0` to disable
 the feature operationally. The per-account `enabled` preference survives app restarts. A new session
-still requires an explicit user action. Acting and provider consent default to off.
+still requires an explicit user action and starts in Show me. Execution modes
+are available by default on a new profile but require an explicit mode change and
+the action's own approval. Live has no default provider, media or consent.
+This release offers Jev through a dedicated per-account TypeSafe key, validated in a
+separate connection test before storage. Cloud decisions are not offered.
 
 - After explicit confirmation, the main process sends the image directly from memory to the conversation's
   standard attachment store. Only a ready transfer ID and size go to the active chat. The host checks the
@@ -52,6 +56,6 @@ recovery once a second. Recovery never sends a command or starts another generat
 
 ## Skyberga Quick preferences and Practice harness (Phase 0)
 
-- `preferences.ts` persists optional `quick` feature flags (`enabled`, `ink`, `instant`, `instantInShow`, `voiceLocalOnly`, `voiceContinuous`, `wakeWord`, `verify`, `verifyRetryOnce`, `flow`), all defaulting to `false` (wake word `"skyberga"`). Older persisted preference files without `quick` remain valid and load with all Quick flags disabled.
+- `preferences.ts` persists optional `quick` feature flags. The Quick switch defaults to on, but this phase does not enable any child capability or open a microphone. Older profiles without `quick` use these defaults.
 - Both `preferences.ts` and `effectiveQuickSettings` enforce the switch hierarchy: when the master Skyberga switch (`enabled`) is off, no Quick flag can be enabled or take effect; when `quick.enabled` is off, child Quick flags cannot be enabled or take effect.
 - `apps/desktop/local-runtime/skyberga-fixture.swift` adds the `Skyberga Practice` window (`--practice`, `--locale en|pt-BR`, and `practice:*` stdin commands) for local latency and verification tests alongside the existing fixture window, exercised by `skyberga-smoke.mjs` and `apps/desktop/scripts/mexerica/skyberga-bench.mjs`.

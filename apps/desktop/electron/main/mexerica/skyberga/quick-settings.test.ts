@@ -27,7 +27,7 @@ const noopAsync = async () => {
 }
 const subscribeNoop = () => noop
 
-test('fresh account starts with all Quick flags off and respects master switch hierarchy', (t) => {
+test('fresh account offers Quick and respects the master switch hierarchy', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'skyberga-quick-prefs-'))
 
   t.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -35,7 +35,8 @@ test('fresh account starts with all Quick flags off and respects master switch h
   const initial = prefs.load('acct-1')
 
   assert.deepEqual(initial.quick, DEFAULT_QUICK_SETTINGS)
-  assert.equal(effectiveQuickSettings(initial).enabled, false)
+  assert.equal(effectiveQuickSettings(initial).enabled, true)
+  prefs.update('acct-1', { quick: { enabled: false } })
 
   // Cannot enable a child flag while Quick parent flag is off.
   assert.throws(
@@ -71,7 +72,7 @@ test('fresh account starts with all Quick flags off and respects master switch h
   assert.throws(() => prefs.update('acct-1', { quick: { enabled: true } }), /Skyberga is disabled/)
 })
 
-test('persisted settings saved before Phase 0 (without quick field) stay enabled and default quick off', (t) => {
+test('persisted settings saved before Phase 0 stay enabled without enabling child capabilities', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'skyberga-quick-legacy-'))
 
   t.after(() => rmSync(dir, { recursive: true, force: true }))

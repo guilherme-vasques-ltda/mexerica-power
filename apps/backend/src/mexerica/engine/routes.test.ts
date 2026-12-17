@@ -58,6 +58,7 @@ const sample: LocalRuntimeInstance = {
 const stored = { ...bot('saved'), ...selected, userId, claudeCodePreview: undefined }
 let memory = portabilityDb()
 let online = true
+let visible: string[] | undefined
 const shells: unknown[] = []
 
 useIdentity({
@@ -85,7 +86,14 @@ useLocalRuntimeCatalog({
   resolveLocalRuntimeEndpoint: (_team, runtimeId) =>
     Promise.resolve({ runtimeId, provider: ENGINE }),
   listOwnLocalRuntimes: async () => [
-    { ...sample, local: { ...sample.local, online } },
+    {
+      ...sample,
+      local: {
+        ...sample.local,
+        online,
+        engine: { ...sample.local.engine!, ...(visible && { models: visible }) },
+      },
+    },
     {
       ...sample,
       id: 'previous',
@@ -123,7 +131,17 @@ useEnabledEngine()
 beforeEach(() => {
   memory = portabilityDb()
   online = true
+  visible = undefined
   shells.length = 0
+})
+
+test('a new Bot starts on a visible model, and an empty list never chooses a hidden model', async () => {
+  visible = ['alternate']
+  expect((await request(selected)).status).toBe(201)
+  expect(shells.at(-1)).toMatchObject({ runtimeId: id, initialModel: 'alternate' })
+  visible = []
+  expect((await request(selected)).status).toBe(409)
+  expect(shells).toHaveLength(1)
 })
 
 test('disabled servers reject direct placement, switches and saved sessions without fallback', async () => {

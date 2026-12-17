@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { catalogCardState } from './catalog-card.ts'
+import { accountsLines, catalogCardState } from './catalog-card.ts'
 
 test('a service with no account offers Connect', () => {
   assert.deepEqual(catalogCardState([]), { summary: null, action: 'Connect' })
@@ -36,4 +36,19 @@ test('an account that stopped asks to reconnect', () => {
       action: 'Reconnect',
     },
   )
+})
+
+test("one account shared with the team says so instead of being the member's own", () => {
+  assert.deepEqual(
+    catalogCardState(accountsLines([{ displayName: 'Sales', status: 'active' }], true)),
+    {
+      summary: { text: 'Shared with the team · Sales', attention: false },
+      action: 'Connect',
+    },
+    'the member can still connect an account of their own',
+  )
+  assert.deepEqual(catalogCardState(accountsLines([{ displayName: 'Mine', status: 'active' }])), {
+    summary: { text: 'Only me · Mine', attention: false },
+    action: 'Manage',
+  })
 })

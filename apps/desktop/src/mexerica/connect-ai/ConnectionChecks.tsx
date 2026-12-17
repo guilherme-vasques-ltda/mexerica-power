@@ -4,6 +4,7 @@ import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
 
 import { Field } from './ConnectAiParts'
+import { SearchableModelSelect } from './SearchableModelSelect'
 import { StatusLine } from './StatusLine'
 
 import type { useConnectionChecks } from './verifyKey'
@@ -14,6 +15,7 @@ export function ConnectionChecks({
   name,
   model,
   fixedModel,
+  fixedVisible = true,
   choose,
   saving,
 }: {
@@ -22,6 +24,7 @@ export function ConnectionChecks({
   name: string
   model: string
   fixedModel?: string
+  fixedVisible?: boolean
   choose: (value: string) => void
   saving: boolean
 }) {
@@ -87,13 +90,11 @@ export function ConnectionChecks({
       )}
       {!fixedModel && listed.length > 0 && (
         <Field label={t('Model')}>
-          <AppSelect
-            ariaLabel={t('Model')}
+          <SearchableModelSelect
             disabled={disabled}
-            placeholder={t('Select model')}
             value={selected}
-            onValueChange={change}
-            options={listed.map((id) => ({ value: id, label: id }))}
+            onChange={change}
+            models={listed}
           />
         </Field>
       )}
@@ -120,7 +121,7 @@ export function ConnectionChecks({
         type="button"
         size="sm"
         variant="neutral"
-        disabled={!ready || disabled || !usable || results.key === 'key'}
+        disabled={!ready || disabled || !usable || !fixedVisible || results.key === 'key'}
         onClick={() => void check('tools')}
       >
         {t('Test tools')}

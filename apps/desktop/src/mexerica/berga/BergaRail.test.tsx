@@ -52,9 +52,7 @@ async function render(teamId = 'team1') {
   const props = (team: string) => ({
     teamId: team,
     userId: 'u1',
-    towerActive: false,
     onOpenBots: () => events.push('bots'),
-    onOpenTower: () => events.push('tower'),
     onOpenComputers: () => events.push('computers'),
   })
 
@@ -82,23 +80,23 @@ async function render(teamId = 'team1') {
   }
 }
 
-test('the Mexerica symbol opens Bots, then a line, then the Control tower', async () => {
+test('the Mexerica symbol opens Bots, then a line; the Control tower lives in BERGA’s chat', async () => {
   const rail = await render()
   const parts = [...dom.document.querySelectorAll('[data-berga-rail] > *')].map((node) =>
     node.tagName === 'DIV' ? 'line' : node.getAttribute('aria-label'),
   )
 
-  assert.deepEqual(parts, ['Bots', 'line', 'Control tower'])
+  assert.deepEqual(parts, ['Bots', 'line'])
   assert.ok(rail.button('Bots')?.querySelector('img[src$="mexerica-simbolo.svg"]'))
   assert.equal(rail.button('Chat with Berga'), undefined, 'BERGA opens from its card in the list')
+  assert.equal(rail.button('Control tower'), undefined, 'no tower button on the rail')
   await rail.press('Bots')
-  await rail.press('Control tower')
-  assert.deepEqual(rail.events, ['bots', 'tower'])
+  assert.deepEqual(rail.events, ['bots'])
   assert.equal(asked.length, 0, 'the rail asks the server nothing')
   await rail.unmount()
 })
 
-test('the existing brief marks only this team’s tower, respecting quiet hours and focus without extra reads', async () => {
+test('the existing brief marks the symbol for this team only, respecting quiet hours and focus without extra reads', async () => {
   const { queryClient } = await import('../../lib/query/client')
   const { bergaKeys } = await import('./queries')
   const { parseBrief } = await import('./contract')
@@ -108,28 +106,34 @@ test('the existing brief marks only this team’s tower, respecting quiet hours 
       parseBrief({ items: [], autonomySuggested: true, quiet, preferences: { focus } }),
     )
 
+  const mark = () =>
+    dom.document.querySelector(
+      '[data-berga-rail] [aria-label="Control tower: automatic approval suggested"]',
+    )
+
   update(false, false)
   const rail = await render()
 
-  await rail.press('Control tower: automatic approval suggested')
-  assert.deepEqual(rail.events, ['tower'])
+  assert.ok(mark(), 'a suggestion marks the symbol')
+  await rail.press('Bots')
+  assert.deepEqual(rail.events, ['bots'])
   await act(async () => {
     update(true, false)
   })
   await settle()
-  assert.ok(rail.button('Control tower'))
+  assert.equal(mark(), null, 'quiet hours hold it')
   await act(async () => {
     update(false, true)
   })
   await settle()
-  assert.ok(rail.button('Control tower'))
+  assert.equal(mark(), null, 'focus holds it')
   await act(async () => {
     update(false, false)
   })
   await settle()
-  assert.ok(rail.button('Control tower: automatic approval suggested'))
+  assert.ok(mark())
   await rail.rerender('team2')
-  assert.ok(rail.button('Control tower'))
+  assert.equal(mark(), null, 'another team has its own brief')
   assert.deepEqual(asked, [])
   await rail.unmount()
   queryClient.clear()

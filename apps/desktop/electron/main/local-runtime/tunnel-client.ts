@@ -251,6 +251,9 @@ export class RuntimeTunnelClient {
       case 'data': {
         if (this.instanceStreams.data(frame.s, frame.d)) return
         const stream = this.streams.get(frame.s)
+        const refused = stream && this.deps.refuseData?.(frame.d)
+
+        if (refused) return this.send({ t: 'data', s: frame.s, d: refused })
 
         if (stream?.runtime.readyState === OPEN) stream.send(frame.d)
         else stream?.pending.push(frame.d)

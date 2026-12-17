@@ -42,6 +42,7 @@ export type SettingsOptions = {
   }
   liveKeys?: () => Promise<{ geminiLiveKeySaved: boolean; openaiRealtimeKeySaved: boolean }>
   credentials?: ReturnType<typeof import('./decision-credentials.ts').createDecisionCredentials>
+  manageByok?: (revoke: () => Promise<void>, current: () => boolean) => Promise<boolean>
   directTest?: (source: 'gemini' | 'openai', key: string, signal: AbortSignal) => Promise<unknown>
   prompt: (source: JevKeySource) => Promise<string | null>
   pickApp: () => Promise<ProtectedApp | null>
@@ -111,6 +112,7 @@ export async function pickMacProtectedApp(
 export function nativeTypeSafePrompt(
   executable: string,
   source: JevKeySource = 'byok',
+  testFirst?: { test: string; cancel: string; detail: string },
 ): Promise<string | null> {
   if (!isAbsolute(executable) || process.platform !== 'darwin') return Promise.resolve(null)
   const direct = isDirectSource(source)
@@ -122,7 +124,9 @@ export function nativeTypeSafePrompt(
           name +
           '." with title "Skyberga" default answer "" with hidden answer buttons {"Cancel", "Save"} default button "Save" cancel button "Cancel")',
       ]
-    : ['--key-prompt', source]
+    : testFirst
+      ? ['--key-probe', source, testFirst.test, testFirst.cancel, testFirst.detail]
+      : ['--key-prompt', source]
 
   return new Promise((resolve) => {
     const child = spawn(direct ? '/usr/bin/osascript' : executable, args, {
@@ -157,14 +161,16 @@ export async function settingsView(
   mandatoryApps: readonly ProtectedApp[],
   mandatory: ReadonlySet<string>,
 ): Promise<SkybergaSettingsState> {
-  const keys = options.credentials
-    ? await options.credentials.status()
-    : {
-        keySaved: Boolean(await options.keychain.get(jevKeyAccount('byok')).catch(() => null)),
-        openrouterKeySaved: Boolean(
-          await options.keychain.get(jevKeyAccount('openrouter')).catch(() => null),
-        ),
-      }
+  const keys = options.manageByok
+    ? { keySaved: Boolean(await options.keychain.get(jevKeyAccount('byok')).catch(() => null)) }
+    : options.credentials
+      ? await options.credentials.status()
+      : {
+          keySaved: Boolean(await options.keychain.get(jevKeyAccount('byok')).catch(() => null)),
+          openrouterKeySaved: Boolean(
+            await options.keychain.get(jevKeyAccount('openrouter')).catch(() => null),
+          ),
+        }
   const liveKeys = await options.liveKeys?.()
   const values = await options.load(user)
   const value = {
@@ -172,9 +178,10 @@ export async function settingsView(
       keyStatusFields.filter((key) => Object.hasOwn(keys, key)).map((key) => [key, keys[key]]),
     ),
     keySaved: keys.keySaved,
-    ...Object.fromEntries(
-      reuseFields.filter((key) => Object.hasOwn(values, key)).map((key) => [key, values[key]]),
-    ),
+    ...(!options.manageByok &&
+      Object.fromEntries(
+        reuseFields.filter((key) => Object.hasOwn(values, key)).map((key) => [key, values[key]]),
+      )),
     ...(liveKeys && {
       geminiLiveKeySaved: liveKeys.geminiLiveKeySaved,
       openaiRealtimeKeySaved: liveKeys.openaiRealtimeKeySaved,

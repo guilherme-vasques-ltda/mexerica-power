@@ -38,6 +38,7 @@ import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
 import { mexericaSharedTasksConfig } from './config/mexerica-shared-tasks'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
 import { mexericaReactionsConfig } from './config/mexerica-reactions'
+import { mexericaSupportTicketsConfig } from './config/mexerica-support-tickets'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
@@ -81,6 +82,7 @@ export const config = {
   mexericaAgentCorePrompt: bool('MEXERICA_AGENT_CORE_PROMPT', true),
   mexericaOutsideContentNotes: bool('MEXERICA_OUTSIDE_CONTENT_NOTES', true),
   mexericaFollowUpEndNote: bool('MEXERICA_FOLLOW_UP_END_NOTE', true),
+  mexericaLeanToolsCodex: bool('MEXERICA_LEAN_TOOLS_CODEX', true),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),
   mexericaGestao: mexericaGestaoConfig(),
   ...mexericaMemoryConfig(),
@@ -95,6 +97,7 @@ export const config = {
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),
+  mexericaSupportTickets: mexericaSupportTicketsConfig(),
   mexericaGmailReview: mexericaGmailReviewConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),

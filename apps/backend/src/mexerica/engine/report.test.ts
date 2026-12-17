@@ -75,6 +75,18 @@ beforeEach(() => {
   status = localRuntimeStatusSchema.parse({ ...externalHost, mexericaEngine: report })
 })
 
+test('the negotiated runtime catalogue only lists enabled models and supports an empty list', async () => {
+  for (const models of [['alternate'], []]) {
+    const filtered = localRuntimeStatusSchema.parse({
+      ...externalHost,
+      mexericaEngine: { ...report, profiles: [{ ...profile, models }] },
+    })
+    const result = await localRuntimeModels(id, undefined, fixture(filtered))
+
+    expect(result.models.map((row) => row.id)).toEqual(models)
+  }
+})
+
 function fixture(live: LocalRuntimeStatus | undefined = status, platform = 'darwin') {
   const box: AgentDevice = {
     userId: owner,

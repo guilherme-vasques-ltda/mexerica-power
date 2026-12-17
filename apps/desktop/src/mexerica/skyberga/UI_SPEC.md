@@ -1445,7 +1445,7 @@ nenhuma frase leva a outro provedor ou a outra credencial.
 
 ### 22.6 Configurações: cartão “Modo Live”
 
-- **Linha de estado:** “Ainda não configurado. Falta: …”, “Escolhido, sem permissão: …”,
+- **Linha de estado:** “Skyberga desligado”, “Disponível · falta configurar” com “Falta: …”, “Escolhido, sem permissão: …”,
   “Falta a chave. O Live não começa sem ela, e nenhuma outra credencial é usada.” ou “Pronto:
   Gemini Live pelo Mexerica Cloud, com microfone e tela.”
 - **Provedor do Live:** Gemini Live ou OpenAI Realtime. **Credencial do Live:** Mexerica Cloud
@@ -1492,14 +1492,14 @@ nenhuma frase leva a outro provedor ou a outra credencial.
 
 ## 23. Configurações: cartão “Skyberga Rápido” (Fase 0)
 
-- **Chaves desligadas por padrão:** `quick.enabled` (chave pai do modo Rápido) e as chaves filhas
+- **Chave pai ligada por padrão:** `quick.enabled` fica em `true`. As chaves filhas
   `ink` (Anotar na tela), `instant` (Comandos rápidos), `voiceLocalOnly` (Voz local) e `verify`
   (Verificar resultado) começam todas em `false`.
 - **Hierarquia da chave principal:** desligar o Skyberga (`enabled: false`) desativa e esmaece
   imediatamente todo o cartão do Skyberga Rápido. Com `quick.enabled: false`, as opções filhas
   permanecem desabilitadas tanto na UI quanto na validação do processo principal.
 - **Retrocompatibilidade:** arquivos de preferências salvos antes desta mudança (sem o campo
-  `quick`) continuam válidos e carregam com todas as chaves do Skyberga Rápido desligadas.
+  `quick`) continuam válidos. A chave pai aparece ligada, sem ativar as capacidades filhas.
 - **Idiomas:** os textos do cartão têm tradução nos 10 idiomas suportados pelo aplicativo
   (`copy.quick.ts` + `copy.ts`).
 - **Arquivos:** `quick-preferences.ts`, `QuickSettings.tsx`, `copy.quick.ts`.

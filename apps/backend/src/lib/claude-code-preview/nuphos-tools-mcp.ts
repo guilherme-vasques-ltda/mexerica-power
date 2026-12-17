@@ -39,7 +39,7 @@ const CALLS =
 export const NUPHOS_TOOLS_INSTRUCTIONS =
   `Nuphos's native tools for this conversation: memory (save_memory / ` +
   `memory_get), charts, artifacts, team-skill authoring, decisions, local Desktop actions, ` +
-  `connector setup (create_connector), computers from Nuphos on team instabox accounts (list_boxes / create_box / update_box), Nuphos sub-agents (create_thread / send_message_to_thread / update_task / list_agent_runtimes / set_thread_parent / archive_thread / stop_thread), Nuphos channels (channel_read / channel_post / channel_create / channel_invite / team_directory), emoji reactions on people's messages (message_react), meetings (meeting_join / meeting_chat / meeting_leave, when set up), and channel delivery. ${
+  `connector setup (create_connector), computers from Nuphos on team instabox accounts (list_boxes / create_box / update_box), Nuphos sub-agents (create_thread / send_message_to_thread / update_task / list_agent_runtimes / set_thread_parent / archive_thread / stop_thread), Nuphos channels (channel_read / channel_post / channel_create / channel_invite / team_directory), emoji reactions on people's messages (message_react), meetings (meeting_join / meeting_chat / meeting_leave, when set up), the owner's My tasks, People and Notes in their private chat (personal_tasks_list / personal_task_create / personal_people_find / personal_person_create / personal_notes_find / personal_note_create, when on), and channel delivery. ${
     SUB_AGENTS
   }List yours with list_recent_conversations children:true. ${
     DECISIONS
@@ -53,7 +53,7 @@ export function nuphosToolsSurface(
 ): McpSurface {
   const advice =
     role === 'leader'
-      ? `Coordinate with berga_overview and berga_delegate. ${DECISIONS}`
+      ? `Coordinate with berga_overview and berga_delegate. The person's own tasks, contacts and notes you handle yourself with the personal_* tools. ${DECISIONS}`
       : NUPHOS_TOOLS_INSTRUCTIONS
 
   return brandSurface({

@@ -102,8 +102,7 @@ const windowApi = new Proxy(known, {
   get: (target, key: string) => target[key] ?? (async () => null),
 })
 
-const { CatalogCategoryCards, CatalogGrid, CategoryChips, useCatalogGrid } =
-  await import('./catalog-grid')
+const { ConnectorBrowse, useCatalogGrid } = await import('./catalog-grid')
 const { queryClient } = await import('../../lib/query/client')
 const { AVAILABLE_CATALOG } = await import('../../views/addIntegrationCatalog')
 
@@ -122,25 +121,19 @@ function Grid() {
   const sentry = AVAILABLE_CATALOG.flatMap(({ items }) => items).find(({ key }) => key === 'sentry')
   const openSentry = sentry && grid.activate(sentry, null, () => {})
 
-  const picked = grid.pickFrom(grid.categories([]))
-
   return createElement(
     'div',
     { 'data-searching': grid.searching },
-    createElement(CategoryChips, { grid, sections: grid.categories([]) }),
     openSentry && createElement('button', { onClick: openSentry }, 'Native Sentry'),
     grid
       .searchProps(() => {})
       .extra.map(({ key, name }) => createElement('p', { key, 'data-suggestion': key }, name)),
-    picked.sections.map(({ id, title }) =>
-      createElement(
-        'section',
-        { key: id, 'data-category': id },
-        createElement('h2', null, title),
-        createElement(CatalogCategoryCards, { grid, category: id }),
-      ),
-    ),
-    createElement(CatalogGrid, { grid, showRest: picked.rest }),
+    grid.enabled &&
+      createElement(ConnectorBrowse, {
+        grid,
+        sections: grid.categories([]).map(({ id, title }) => ({ id, title, cards: [] })),
+        empty: null,
+      }),
   )
 }
 
@@ -191,8 +184,8 @@ async function render(saved?: Record<string, string>) {
   await act(() => root.render(createElement(Harness)))
   await settle()
   await settle()
-  const click = async (label: string) => {
-    const button = [...dom.document.querySelectorAll('button')].find((b) =>
+  const click = async (label: string, within = 'button') => {
+    const button = [...dom.document.querySelectorAll(within)].find((b) =>
       b.textContent?.includes(label),
     )
 
@@ -455,6 +448,42 @@ const indexPage: CatalogPage = {
   nextCursor: null,
 }
 
+test('the tabs keep every service, the connected ones, or the ones shared with the team, each with its count', async () => {
+  caps = { catalog: true, connections: true, teamConnections: true }
+  role = 'MEMBER'
+  filter = ''
+  known.atlasTeamConnections = async () => [
+    { ...connection('t1', 'Team'), toolkit: 'hubspot', serviceName: 'HubSpot', stopped: false },
+    { ...connection('t2', 'Old'), toolkit: 'acmeapp', serviceName: 'Acme App', stopped: true },
+  ]
+  const view = await render()
+  const tabs = () =>
+    [...view.container.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)
+  const text = () => view.container.textContent ?? ''
+
+  try {
+    assert.deepEqual(tabs(), ['All4', 'Connected2', 'Shared1'])
+    assert.ok(text().includes('HubSpot') && text().includes('Acme App'))
+    assert.ok(text().includes('Shared with the team · Team'), 'a shared one is not "Only me"')
+    assert.ok(!text().includes('Only me · Team'))
+
+    await view.click('Connected2', '[role="tab"]')
+    assert.ok(text().includes('Google Sheets') && text().includes('HubSpot'))
+    assert.ok(!text().includes('Acme App'), 'a stopped team connection does not count')
+
+    await view.click('Shared1', '[role="tab"]')
+    assert.ok(text().includes('HubSpot'))
+    assert.ok(
+      !text().includes('Google Sheets') && !text().includes('Acme App'),
+      'a stopped one is not shared',
+    )
+    assert.ok(!text().includes('More services'), 'a category left empty by the tab is hidden')
+  } finally {
+    delete known.atlasTeamConnections
+    await view.unmount()
+  }
+})
+
 test('with the whole catalog kept by the server, it is read once and filtered by category chips with counts', async () => {
   caps = { catalog: true, connections: true, index: true }
   filter = ''
@@ -490,7 +519,7 @@ test('with the whole catalog kept by the server, it is read once and filtered by
   assert.ok(social().includes('Social 7'))
   assert.equal(view.container.querySelector('[data-category="ai"]'), null, 'only the picked one')
 
-  await view.click('All')
+  await view.click('All', '[role="group"] button')
   assert.ok(view.container.querySelector('[data-category="ai"]'))
 
   await view.changeFilter('perplex')

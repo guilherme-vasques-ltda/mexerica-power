@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Pure Quick-mode preferences shared by main, preload and renderer. All flags default to off,
-// and the master Skyberga switch always overrides every child flag.
+// The master Skyberga switch overrides the Quick preferences shared by main, preload and renderer.
 
 export type SkybergaQuickSettings = {
   enabled: boolean
@@ -20,7 +19,7 @@ export type SkybergaQuickPatch = Partial<SkybergaQuickSettings>
 export const DEFAULT_WAKE_WORD = 'skyberga'
 
 export const DEFAULT_QUICK_SETTINGS: Readonly<SkybergaQuickSettings> = Object.freeze({
-  enabled: false,
+  enabled: true,
   ink: false,
   instant: false,
   instantInShow: false,
@@ -147,7 +146,7 @@ export function effectiveQuickSettings(state: {
   const raw = state.quick ?? DEFAULT_QUICK_SETTINGS
 
   if (!state.enabled || !raw.enabled) {
-    return { ...DEFAULT_QUICK_SETTINGS, wakeWord: raw.wakeWord }
+    return { ...DEFAULT_QUICK_SETTINGS, enabled: false, wakeWord: raw.wakeWord }
   }
 
   return {

@@ -20,5 +20,7 @@ export const enginePreload = {
     ipcRenderer.invoke('agent:engineRename', instance, label),
   engineAdoptLegacy: (team: string, instance: string) =>
     ipcRenderer.invoke('agent:engineAdoptLegacy', team, instance),
+  engineModels: (instance: string, action: unknown) =>
+    ipcRenderer.invoke('agent:engineModels', instance, action),
   engineChange: (input: unknown) => ipcRenderer.invoke('agent:engineChange', input),
 }

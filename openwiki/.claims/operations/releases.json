@@ -48,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:7b5bba837a5a6ea19c008766ed74fd1ff55c503b33902cc89e57d43b007ca15c"
+          "version": "repo-file-v1:sha256:b023951c477258a1f3ca55085471d6891cc57c475307a2f64f6775025ccb3a24"
         }
       ]
     },
@@ -78,11 +78,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:a14e70f4e6b5230543c911a41795676bfb970903ebcfc8a27548b9a352481fc8"
+          "version": "repo-file-v1:sha256:1085030cf8df42a1c580a396a4b00707e3991850ff32de6c07fc8dddf9bac041"
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:554f7d6c882de7db4f94b078784b8a22fb3d335533fc06ffc8b3910694c333d0"
+          "version": "repo-file-v1:sha256:3642b43157c09f29e1c0ced7219467341e1da8683a2ebc6a2c2f4286131ebd5a"
         },
         {
           "resource": "repo://apps/runtime/package.json",
@@ -132,11 +132,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:a14e70f4e6b5230543c911a41795676bfb970903ebcfc8a27548b9a352481fc8"
+          "version": "repo-file-v1:sha256:1085030cf8df42a1c580a396a4b00707e3991850ff32de6c07fc8dddf9bac041"
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:554f7d6c882de7db4f94b078784b8a22fb3d335533fc06ffc8b3910694c333d0"
+          "version": "repo-file-v1:sha256:3642b43157c09f29e1c0ced7219467341e1da8683a2ebc6a2c2f4286131ebd5a"
         },
         {
           "resource": "repo://apps/android/package.json",
@@ -149,6 +149,16 @@
         {
           "resource": "repo://apps/runtime/package.json",
           "version": "repo-file-v1:sha256:d6dbac1bf56fdfee99b3b213f1eed4d4d6f81266929302c8954e0ab061880c1f"
+        }
+      ]
+    },
+    {
+      "id": "claim_696bef3cd94794134623bc0c5a51f95e",
+      "statement": "The backend image can be built from its own Dockerfile.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/Dockerfile",
+          "version": "repo-file-v1:sha256:b023951c477258a1f3ca55085471d6891cc57c475307a2f64f6775025ccb3a24"
         }
       ]
     }

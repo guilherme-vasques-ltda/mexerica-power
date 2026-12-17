@@ -3,6 +3,7 @@
 // merged there. It follows the same rules: the English text is the key, `{name}` marks a
 // placeholder, and a `|context` suffix only tells keys apart.
 import { locale } from '../../i18n/index.ts'
+import { launchText } from '../../../../../packages/skyberga/src/launch-copy.ts'
 import { englishText, fillText } from '../../i18n/languages.ts'
 
 import { HUD_PT_BR } from './copy.hud.ts'
@@ -34,6 +35,14 @@ export type SkyVars = Record<string, string | number>
 export const skyLanguage = (): SkyLanguage => locale
 
 export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLanguage()): string {
+  if (
+    key === 'Open Skyberga' ||
+    key === 'Ready' ||
+    key === 'Thinking' ||
+    key === 'Change or remove key' ||
+    key === 'Only filtered screen labels go to TypeSafe. Never what you typed.'
+  )
+    return launchText(language, key)
   if (language === 'en') return fillText(englishText(key), vars)
   const quickTable = QUICK_LOCALES[language]
 
