@@ -39,7 +39,10 @@ test('Berga gets only reading and saving its person’s own memories', async () 
   expect((module.definitions[0] as { description: string }).description).toContain('"personal"')
   const handlers = module.handlers(ctx)
 
-  expect(Object.keys(handlers).sort()).toEqual(['memory_get', 'save_memory'])
+  expect(Object.keys(handlers).sort((a, b) => a.localeCompare(b))).toEqual([
+    'memory_get',
+    'save_memory',
+  ])
   expect(
     (await handlers.save_memory?.({ scope: 'personal', text: 'Gosta de café' }))?.isError,
   ).toBeUndefined()

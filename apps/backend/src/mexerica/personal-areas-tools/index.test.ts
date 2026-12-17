@@ -39,11 +39,11 @@ test('an area that is off hides its tools; the rest stay', async () => {
     area: (_, area) => area !== 'notes',
   })
 
-  expect(names(module).sort()).toEqual(
+  expect(names(module).sort((a, b) => a.localeCompare(b))).toEqual(
     Object.entries(PERSONAL_AREA_TOOLS)
       .filter(([, area]) => area !== 'notes')
       .map(([name]) => name)
-      .sort(),
+      .sort((a, b) => a.localeCompare(b)),
   )
   const none = await personalAreasToolModule(ctx, { turn: open, area: () => false })
 

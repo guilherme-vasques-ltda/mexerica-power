@@ -160,6 +160,7 @@ export function readPermissions(turn: ReadTurn) {
 
     if (!tool || !(await current(turn, request.sessionId)) || (await pending()) || signal?.aborted)
       return
+
     // Reading what the person already sees, or adding to their own lists, never waits for a card.
     return {
       allowed: true,
