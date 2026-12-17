@@ -1,120 +1,24 @@
 import { createHash } from 'node:crypto'
 
-import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
-
 import { hasRealArguments, stableJson } from './repeat-detector'
+import {
+  ARGV_DB_CMD_RE,
+  ARGV_SECRET_FLAG_RE,
+  isSensitiveKey,
+  redactInlineSecrets,
+} from './write-doubt-redact-patterns'
 import { MAX_ARG_SUMMARY_CHARS, MAX_INPUT_BUDGET_BYTES, MAX_JSON_DEPTH } from './write-doubt-types'
 
-const SENSITIVE_TOKEN_RE = /pass(?:word|phrase)?|secret|token|cookie|bearer/iu
-const SENSITIVE_AUTH_RE =
-  /api[-_]?key|auth(?:orization)?|private[-_]?key|credential|session[-_]?id/iu
+export { redactInlineSecrets }
+
 const CONTROL_CHARS = /\p{Cc}+/gu
-const INLINE_BEARER_RE = /\bbearer\s+[^\s"']{6,}/giu
-const INLINE_URL_CREDS_RE = /(\b[a-z][a-z0-9+.-]{0,19}:\/\/)[^/\s]{1,256}@/giu
-const INLINE_HEADER_KEY_RE =
-  /\b(x-api-key|x-auth-token|x-secret-key|x-api-secret)\s*:\s*(?:"[^"]*"|'[^']*'|[^\s"',}]+)/giu
-const INLINE_HEADER_AUTH_PREFIX_RE = /\b((?:proxy-)?authorization)\s*:/giu
-const INLINE_HEADER_COOKIE_RE = /\b((?:set-)?cookie)\s*:\s*(?:"[^"]*"|'[^']*'|[^"'\r\n}]+)/giu
-const INLINE_ASSIGN_TOKEN_RE =
-  /\b(\w*(?:key|token|secret)\w*)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
-const INLINE_ASSIGN_PASS_RE =
-  /\b(\w*(?:password|passphrase|credential|auth)\w*)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
-const INLINE_FLAG_TOKEN_RE =
-  /(--(?:api-key|api_key|key|token|user)[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
-const INLINE_FLAG_SECRET_RE = /(--(?:secret|password|auth)[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
-const INLINE_FLAG_USER_QUOTED_RE =
-  /((?:^|\s)-u)(\s*)(?:"((?:\\.|[^"\\\r\n]){1,256})"|'((?:\\.|[^'\\\r\n]){1,256})')/gu
-const INLINE_FLAG_USER_BARE_RE = /((?:^|\s)-u\s?)([^\s"':]{1,64}:[^\s"']+)/gu
-const JSON_KV_DQ_RE = /"([\w-]{1,64})"\s*:\s*"(?:\\.|[^"\\\r\n]){1,512}"/gu
-const JSON_KV_ESC_RE = /\\"([\w-]{1,64})\\"\s*:\s*\\"[^"\r\n]{1,512}\\"/gu
-const JSON_KV_SQ_RE = /'([\w-]{1,64})'\s*:\s*'(?:\\.|[^'\\\r\n]){1,512}'/gu
-const ARGV_SECRET_FLAG_RE = /^--(?:api-key|api_key|key|token|user|secret|password|auth)$/iu
-const ARGV_DB_CMD_RE = /(?:^|[/\\])(?:mysql\w*|mariadb\w*|mongo(?:sh)?)(?:\.exe)?$/iu
-const MYSQL_CMD_RE = /\b(?:mysql|mariadb)/iu
-const MYSQL_PASS_FLAG_RE = /(\s-p)(?:"[^"]*"|'[^']*'|[^\s"'-][^\s"']*)/gu
-const JSON_ESCAPED_REDACTED_RE = /^\s*\[redacted\]\\"/iu
+const FILE_BODY_KEYS = new Set(['content', 'new_string', 'old_string', 'new_source'])
 
-function redactJsonKeyValues(text: string): string {
-  return text
-    .replace(JSON_KV_DQ_RE, (m, key: string) => (isSensitiveKey(key) ? `"${key}":"[redacted]"` : m))
-    .replace(JSON_KV_ESC_RE, (m, key: string) =>
-      isSensitiveKey(key) ? `\\"${key}\\":\\"[redacted]\\"` : m,
-    )
-    .replace(JSON_KV_SQ_RE, (m, key: string) => (isSensitiveKey(key) ? `'${key}':'[redacted]'` : m))
+function summarizeBodyString(text: string): string {
+  const digest = createHash('sha256').update(text).digest('hex').slice(0, 12)
+
+  return `[${String(text.length)} chars, sha256:${digest}]`
 }
-
-function findAuthValueEnd(text: string, start: number, quote: string | null): number {
-  if (quote) {
-    const limit = Math.min(text.length, start + 512)
-
-    for (let i = start; i < limit; i++) {
-      if (text[i] === '\\') {
-        i++
-        continue
-      }
-      if (text[i] === quote) return i
-      if (text[i] === '\r' || text[i] === '\n') break
-    }
-  }
-  let end = start
-
-  while (end < text.length && text[end] !== '\r' && text[end] !== '\n') end++
-
-  return end
-}
-
-function redactHeaderAuth(text: string): string {
-  INLINE_HEADER_AUTH_PREFIX_RE.lastIndex = 0
-  let out = ''
-  let cursor = 0
-  let match = INLINE_HEADER_AUTH_PREFIX_RE.exec(text)
-
-  while (match) {
-    const start = match.index
-    const after = start + match[0].length
-    const prev = text[start - 1] ?? ''
-    const jsonQuoted = start >= 2 && text.slice(start - 2, start) === '\\"'
-
-    if (!jsonQuoted || !JSON_ESCAPED_REDACTED_RE.test(text.slice(after))) {
-      const quote = (prev === '"' || prev === "'") && !jsonQuoted ? prev : null
-      const end = findAuthValueEnd(text, after, quote)
-
-      out += `${text.slice(cursor, start)}${match[1] ?? match[0]}: [redacted]`
-      cursor = end
-      INLINE_HEADER_AUTH_PREFIX_RE.lastIndex = end
-    }
-    match = INLINE_HEADER_AUTH_PREFIX_RE.exec(text)
-  }
-
-  return cursor === 0 ? text : `${out}${text.slice(cursor)}`
-}
-
-export function redactInlineSecrets(text: string): string {
-  const step1 = redactJsonKeyValues(redactSignedTokens(text))
-    .replace(INLINE_BEARER_RE, 'Bearer [redacted]')
-    .replace(INLINE_URL_CREDS_RE, '$1[redacted]@')
-    .replace(INLINE_HEADER_KEY_RE, '$1: [redacted]')
-  const out = redactHeaderAuth(step1)
-    .replace(INLINE_HEADER_COOKIE_RE, '$1: [redacted]')
-    .replace(INLINE_ASSIGN_TOKEN_RE, '$1=[redacted]')
-    .replace(INLINE_ASSIGN_PASS_RE, '$1=[redacted]')
-    .replace(INLINE_FLAG_TOKEN_RE, '$1[redacted]')
-    .replace(INLINE_FLAG_SECRET_RE, '$1[redacted]')
-    .replace(
-      INLINE_FLAG_USER_QUOTED_RE,
-      (m, prefix: string, sp: string, dq: string | undefined, sq: string | undefined) => {
-        const inner = dq ?? sq ?? ''
-
-        return sp === '' || inner.includes(':') ? `${prefix}${sp}[redacted]` : m
-      },
-    )
-    .replace(INLINE_FLAG_USER_BARE_RE, '$1[redacted]')
-
-  return MYSQL_CMD_RE.test(out) ? out.replace(MYSQL_PASS_FLAG_RE, '$1[redacted]') : out
-}
-
-const isSensitiveKey = (key: string): boolean =>
-  SENSITIVE_TOKEN_RE.test(key) || SENSITIVE_AUTH_RE.test(key)
 
 function redactObject(
   fields: Record<string, unknown>,
@@ -130,7 +34,17 @@ function redactObject(
       out[key] = '[redacted]'
       continue
     }
-    const next = redactAndBound(fields[key], budget, depth + 1)
+    const raw = fields[key]
+
+    if (FILE_BODY_KEYS.has(key) && typeof raw === 'string') {
+      const summary = summarizeBodyString(raw)
+
+      budget.remaining -= summary.length
+      out[key] = summary
+      if (budget.remaining < 0) return { ok: false, value: out }
+      continue
+    }
+    const next = redactAndBound(raw, budget, depth + 1)
 
     out[key] = next.value
     if (!next.ok) return { ok: false, value: out }

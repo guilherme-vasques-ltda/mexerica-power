@@ -278,6 +278,69 @@ describe('write-doubt classification', () => {
     expect(lsSafe).toContain('file.txt')
   })
 
+  test('redacts >512-char & numeric JSON secrets, YAML k:v, PEM blocks, sshpass, and Write/Edit file bodies', () => {
+    const longJwt = `${'a'.repeat(300)}.${'b'.repeat(300)}.sig99`
+    const longDq = summarizeRedactedArgs({ command: `curl -d '{"token":"${longJwt}"}' https://t` })
+    const longEsc = summarizeRedactedArgs({
+      command: `curl -d "{\\"access_token\\":\\"${longJwt}\\"}" https://t`,
+    })
+    const longSq = summarizeRedactedArgs({ command: `python -c "{'password':'${longJwt}'}"` })
+    const unclosed = summarizeRedactedArgs({ command: `{"access_token":"${'Z'.repeat(600)}` })
+    const numSecret = summarizeRedactedArgs({ command: '{"password":123456789}' })
+
+    for (const s of [longDq, longEsc, longSq]) {
+      expect(s).not.toContain('sig99')
+      expect(s).not.toContain('bbbb')
+      expect(s).toContain('[redacted]')
+    }
+    expect(longDq).toContain('https://t')
+    expect(unclosed).not.toContain('ZZZZ')
+    expect(unclosed).toContain('[redacted]')
+    expect(numSecret).not.toContain('123456789')
+    expect(numSecret).toContain('[redacted]')
+
+    const yamlCmd = summarizeRedactedArgs({
+      command: 'echo "password: pss52\napi_key: k52" && curl https://t',
+    })
+    const pemFull = summarizeRedactedArgs({
+      command:
+        'printf "-----BEGIN OPENSSH PRIVATE KEY-----\\nb3BlbnNzaC1rZXktdjEA\\n-----END OPENSSH PRIVATE KEY-----\\n" > k',
+    })
+    const pemTrunc = summarizeRedactedArgs({
+      command: '-----BEGIN RSA PRIVATE KEY----- MIIEowIBAAKCAQEASECRET',
+    })
+    const sshpassCmd = summarizeRedactedArgs({ command: 'sshpass -p sshpw44 ssh u@host' })
+
+    expect(yamlCmd).not.toContain('pss52')
+    expect(yamlCmd).not.toContain('k52')
+    expect(yamlCmd).toContain('https://t')
+    expect(pemFull).not.toContain('b3BlbnNzaC1rZXktdjEA')
+    expect(pemFull).toContain('[redacted private key]')
+    expect(pemTrunc).not.toContain('MIIEowIBAAKCAQEASECRET')
+    expect(pemTrunc).toContain('[redacted private key]')
+    expect(sshpassCmd).not.toContain('sshpw44')
+    expect(sshpassCmd).toContain('[redacted]')
+
+    const writeBody = summarizeRedactedArgs({
+      file_path: '/home/u/.ssh/id_rsa',
+      content: '-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEA',
+    })
+    const editBody = summarizeRedactedArgs({
+      file_path: 'src/cfg.yaml',
+      edits: [{ old_string: 'password: old1', new_string: 'password: new2' }],
+      new_source: 'secret_body_val',
+    })
+
+    expect(writeBody).toContain('/home/u/.ssh/id_rsa')
+    expect(writeBody).not.toContain('b3BlbnNzaC1rZXktdjEA')
+    expect(writeBody).toContain('sha256:')
+    expect(editBody).toContain('src/cfg.yaml')
+    expect(editBody).not.toContain('old1')
+    expect(editBody).not.toContain('new2')
+    expect(editBody).not.toContain('secret_body_val')
+    expect(editBody).toContain('sha256:')
+  })
+
   test('scopes verification reads and excludes ask_user and schema checks', () => {
     const ask = classifyToolUpdate({ title: 'ask_user', rawInput: { question: 'ok?' } })
     const search = classifyToolUpdate({ title: 'ToolSearch', rawInput: { query: 'slack' } })
