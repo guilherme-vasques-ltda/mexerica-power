@@ -42,6 +42,27 @@ export function isValidAnchor(value: unknown): value is PromptCacheTimeAnchor {
   )
 }
 
+/** Returns the non-negative manual prompt-cache generation for a conversation (0 when absent). */
+export function promptCacheManualEpoch(
+  conversation?:
+    Pick<PromptCacheTimeConversation, 'mexericaPromptCacheEpoch'> | AgentConversation | null,
+): number {
+  const value = (
+    conversation as Pick<PromptCacheTimeConversation, 'mexericaPromptCacheEpoch'> | null | undefined
+  )?.mexericaPromptCacheEpoch
+
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : 0
+}
+
+/** Builds a Mongo filter matching one observed manual prompt-cache generation. */
+export function promptCacheEpochFilter(expectedEpoch: number): Record<string, unknown> {
+  return expectedEpoch === 0
+    ? {
+        $or: [{ mexericaPromptCacheEpoch: { $exists: false } }, { mexericaPromptCacheEpoch: 0 }],
+      }
+    : { mexericaPromptCacheEpoch: expectedEpoch }
+}
+
 /** Builds the stable epoch identifier for one conversation generation / compaction epoch. */
 export function promptCacheTimeEpoch(
   conversation: PromptCacheTimeConversation | null | undefined,
@@ -49,7 +70,7 @@ export function promptCacheTimeEpoch(
 ): string {
   const home = conversation?.sessionHomeEpoch ?? 0
   const compaction = conversation?.compactionMessageCount ?? 0
-  const manual = conversation?.mexericaPromptCacheEpoch ?? 0
+  const manual = promptCacheManualEpoch(conversation)
   const base = `${String(home)}:${String(compaction)}:${String(manual)}`
 
   return explicitEpoch !== undefined ? `${base}:${String(explicitEpoch)}` : base

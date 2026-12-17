@@ -5,6 +5,7 @@ import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
 import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { RunHandoff } from '@/lib/lifecycle'
+import { readPromptCacheManualEpoch } from '@/mexerica/prompt-cache-time'
 
 import { registry } from './agent-chat-registry'
 import {
@@ -170,6 +171,10 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
     const rebind = session.client !== client || principalChanged
 
     if (rebind || sessionContextStale(session, Date.now())) {
+      const observedPromptCacheEpoch = await readPromptCacheManualEpoch(
+        session.conversationId,
+        session.teamId,
+      )
       const { alive } = await client.loadSession(
         session.openabSessionId,
         RUNTIME_CWD,
@@ -179,7 +184,8 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
       )
 
       session.contextDeliveredAt = Date.now()
-      if (!alive) fresh = await markBackgroundWorkLost(session, 'session_lost')
+      if (!alive)
+        fresh = await markBackgroundWorkLost(session, 'session_lost', observedPromptCacheEpoch)
       if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
       // Transport routing only; runtime admission owns execution.
       if (rebind) {

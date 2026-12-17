@@ -4,6 +4,7 @@
 import { ObjectId } from 'mongodb'
 
 import { liveAttachment } from '@/lib/agent/db/shared'
+import { AppError } from '@/lib/errors'
 import { localDay } from '@/mexerica/berga/brief-policy'
 import { clientTimeBlockForDate } from '@/mexerica/language-prompt'
 
@@ -31,12 +32,18 @@ export {
   anchorMatchesSession,
   buildWriteGuardFilter,
   clientTimeUpdateBlock,
+  promptCacheEpochFilter,
+  promptCacheManualEpoch,
   promptCacheTimeEpoch,
   renderAnchorSystemBlock,
   withPromptCacheTimeReset,
 } from './prompt-cache-time-policy'
 export type { PromptCacheTimeAnchor, PromptCacheTimeConversation } from './prompt-cache-time-policy'
-export { clearPromptCacheTimeMemory, renewPromptCacheTimeAnchor } from './prompt-cache-time-store'
+export {
+  clearPromptCacheTimeMemory,
+  readPromptCacheManualEpoch,
+  renewPromptCacheTimeAnchor,
+} from './prompt-cache-time-store'
 
 export type ResolvedPromptCacheTime = {
   anchor: PromptCacheTimeAnchor | null
@@ -57,9 +64,13 @@ export type PromptCacheTimeScope = {
   now?: Date
 }
 
-export class PromptCacheTimeReadError extends Error {
+export class PromptCacheTimeReadError extends AppError {
   constructor(sessionId: string) {
-    super(`Could not read prompt-cache time anchor for session ${sessionId}`)
+    super(
+      503,
+      'prompt_cache_time_unavailable',
+      `Could not read prompt-cache time anchor for session ${sessionId}`,
+    )
     this.name = 'PromptCacheTimeReadError'
   }
 }

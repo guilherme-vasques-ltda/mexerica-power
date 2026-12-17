@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { getConversationPreviewAttachment, isConversationArchived } from '@/lib/agent/db'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
@@ -9,6 +10,7 @@ import { trackAgentProducer } from '@/lib/agent/producer-drain'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { notifyLiveActivities } from '@/lib/push/live-activities'
+import { readPromptCacheManualEpoch } from '@/mexerica/prompt-cache-time'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { invokeUpdateHandler, observeAutonomousUpdates } from './autonomous-session-observer'
@@ -134,6 +136,7 @@ export async function resumeSessionOn(
 
   session.client = client
   observeSession(session)
+  const epoch = await readPromptCacheManualEpoch(session.conversationId, session.teamId)
   let result: { alive: boolean }
 
   try {
@@ -158,7 +161,7 @@ export async function resumeSessionOn(
       session_id: session.conversationId,
       openab_session_id: session.openabSessionId,
     })
-    await markBackgroundWorkLost(session, 'session_lost')
+    await markBackgroundWorkLost(session, 'session_lost', epoch)
   }
 
   return result

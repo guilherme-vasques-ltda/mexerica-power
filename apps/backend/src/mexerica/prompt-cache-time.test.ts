@@ -2,19 +2,22 @@
 // cycle the composer's imports would otherwise trip (same as sibling preview tests).
 import '@/routes/agent'
 
-import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, setSystemTime, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import {
   forgetConversationPreviewSession,
   markConversationWorkLost,
 } from '@/lib/agent/db/conversations-runtime'
+import { registry } from '@/lib/claude-code-preview/agent-chat-registry'
 import { markBackgroundWorkLost } from '@/lib/claude-code-preview/background-work'
 import { attachOpenAbSession } from '@/lib/claude-code-preview/openab-session-attach'
 import { sessionConfigRestoreContext } from '@/lib/claude-code-preview/session-config-restore'
+import { AppError } from '@/lib/errors'
 import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { BERGA_SOURCE } from '@/mexerica/berga/marker'
+import { agentStreamErrorFrame } from '@/routes/agent/errors'
 import { createAgentRun } from '@/routes/agent/run-registry'
 
 import {
@@ -80,6 +83,7 @@ useDb({
 
 const { buildPreviewSystemPrompt } = await import('@/lib/claude-code-preview/preview-prompt')
 const { preparePreviewTurn, turnPrompt } = await import('@/routes/agent/chat-preview-prepare')
+const { runClaudeCodePreviewChatTurn } = await import('@/routes/agent/chat-preview-turn')
 
 const TEAM = new ObjectId().toHexString()
 const OWNER = new ObjectId().toHexString()
@@ -742,10 +746,16 @@ describe('initial absent timezone and transient read errors', () => {
       }),
     ).rejects.toThrow(PromptCacheTimeReadError)
 
-    // preparePreviewTurn surfaces systemPrompt: undefined so runtime keeps attached session.systemPrompt.
-    const duringOutage = await preparePreviewTurn(turnArgs(sessionId), 'req-outage')
+    // preparePreviewTurn propagates retryable 503 PromptCacheTimeReadError instead of returning systemPrompt: undefined.
+    const outageError = await preparePreviewTurn(turnArgs(sessionId), 'req-outage').catch(
+      (err: unknown) => err,
+    )
 
-    expect(duringOutage.systemPrompt).toBeUndefined()
+    expect(outageError).toBeInstanceOf(PromptCacheTimeReadError)
+    expect(outageError).toBeInstanceOf(AppError)
+    expect((outageError as AppError).status).toBe(503)
+    expect((outageError as AppError).code).toBe('prompt_cache_time_unavailable')
+    expect(conversation.claudeCodePreviewContext?.activeTurnKey).toBeUndefined()
     expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-14')
 
     // Once DB recovers, pod B reads the exact original day-1 prefix with zero oscillation.
@@ -754,6 +764,63 @@ describe('initial absent timezone and transient read errors', () => {
 
     expect(recovered.systemPrompt).toBe(day1.systemPrompt)
     expect(recovered.message).toContain('<current_date>2026-12-15</current_date>')
+  })
+
+  test('cold replica read failure before session/new propagates retryable 503 and never dispatches createSession without systemPrompt', async () => {
+    const sessionId = 'cold-replica-no-native-session'
+    const conversation = seedConversation(sessionId)
+    const createSessionCalls: { prompt: string | undefined }[] = []
+    const client = fakePreviewClient({
+      createSession: (_cwd, _mcp, prompt) => {
+        createSessionCalls.push({ prompt })
+
+        return Promise.resolve({ sessionId: 'oa-created' })
+      },
+    })
+    const acquireSpy = spyOn(registry, 'acquire').mockResolvedValue(client)
+
+    try {
+      // Cold replica with NO existing native session hits transient conversation read error.
+      clearPromptCacheTimeMemory()
+      failConversationReads = true
+      setSystemTime(AFTER_LOCAL_MIDNIGHT)
+
+      const caught = await runClaudeCodePreviewChatTurn(turnArgs(sessionId)).catch(
+        (err: unknown) => err,
+      )
+
+      expect(caught).toBeInstanceOf(PromptCacheTimeReadError)
+      expect(caught).toBeInstanceOf(AppError)
+      expect((caught as AppError).status).toBe(503)
+      expect((caught as AppError).code).toBe('prompt_cache_time_unavailable')
+      expect(agentStreamErrorFrame(caught, undefined)).toMatchObject({
+        errorStatus: 503,
+        errorCode: 'prompt_cache_time_unavailable',
+      })
+      expect(createSessionCalls).toHaveLength(0)
+      expect(conversation.claudeCodePreview).toBeUndefined()
+      expect(conversation.claudeCodePreviewContext?.activeTurnKey).toBeUndefined()
+
+      // Contrast: genuine absence of a conversation doc with healthy DB reads still initializes session/new with systemPrompt.
+      failConversationReads = false
+      const brandNewId = 'genuinely-absent-conversation'
+      const prepared = await preparePreviewTurn(turnArgs(brandNewId), 'req-absent-ok')
+
+      expect(prepared.systemPrompt).toContain('<current_date>2026-12-15</current_date>')
+      await attachOpenAbSession(
+        client,
+        TEAM,
+        brandNewId,
+        { url: 'wss://runtime.invalid/acp', authKey: 'k', runtimeId: 'rt-1' },
+        [],
+        prepared.systemPrompt,
+        { provider: 'claude-code' },
+      )
+      expect(createSessionCalls).toHaveLength(1)
+      expect(createSessionCalls[0]?.prompt).toBe(prepared.systemPrompt)
+    } finally {
+      acquireSpy.mockRestore()
+    }
   })
 })
 
@@ -944,18 +1011,20 @@ describe('new session, compaction epoch, inner session loss, and atomic renewal'
         openabSessionId: 'oa-stale',
       } as TeamSession,
       'session_lost',
+      0,
     )
     expect(conversation.mexericaPromptCacheTime?.openabSessionId).toBe('oa-replacement')
     expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-15')
     expect(conversation.mexericaPromptCacheEpoch).toBeUndefined()
 
-    // Calling markConversationWorkLost without an observed openabSessionId also never wipes the anchor.
+    // Calling markConversationWorkLost without an observed openabSessionId or generation never wipes the anchor.
     await markConversationWorkLost(sessionId, TEAM, 'session_lost')
+    await markConversationWorkLost(sessionId, TEAM, 'session_lost', 'oa-replacement')
     expect(conversation.mexericaPromptCacheTime?.openabSessionId).toBe('oa-replacement')
     expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-15')
     expect(conversation.mexericaPromptCacheEpoch).toBeUndefined()
 
-    // Matching markBackgroundWorkLost for the live session atomically invalidates its anchor.
+    // Matching markBackgroundWorkLost for the live session and observed generation atomically invalidates its anchor.
     await markBackgroundWorkLost(
       {
         conversationId: sessionId,
@@ -963,9 +1032,107 @@ describe('new session, compaction epoch, inner session loss, and atomic renewal'
         openabSessionId: 'oa-replacement',
       } as TeamSession,
       'session_lost',
+      0,
     )
     expect(conversation.mexericaPromptCacheTime).toBeUndefined()
     expect(conversation.mexericaPromptCacheEpoch).toBe(1)
+  })
+
+  test('reused openabSessionId across generations rejects delayed session_lost from an older generation', async () => {
+    const sessionId = 'reused-openab-id-generations'
+    const endpoint = { url: 'wss://runtime.invalid/acp', authKey: 'k', runtimeId: 'rt-1' }
+    const conversation = seedConversation(sessionId, {
+      claudeCodePreview: { openabSessionId: 'oa-reused', runtimeUrl: endpoint.url },
+    })
+
+    // Generation 0 anchors on day 1 with openabSessionId 'oa-reused'.
+    const gen0Prompt = await buildPreviewSystemPrompt({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      locale: 'en',
+      promptCacheTime: { now: BEFORE_LOCAL_MIDNIGHT },
+    })
+
+    expect(gen0Prompt).toContain('<current_date>2026-12-14</current_date>')
+    expect(conversation.mexericaPromptCacheTime?.epoch).toBe('0:0:0')
+
+    // Pod B starts attachOpenAbSession during generation 0, then its loadSession answer is delayed.
+    let markDelayedLoadEntered:
+      ((resolver: (value: { alive: boolean }) => void) => void) | undefined
+    const delayedLoadEntered = new Promise<(value: { alive: boolean }) => void>((resolve) => {
+      markDelayedLoadEntered = resolve
+    })
+    const delayedAttach = attachOpenAbSession(
+      fakePreviewClient({
+        loadSession: () =>
+          new Promise<{ alive: boolean }>((resolve) => {
+            markDelayedLoadEntered?.(resolve)
+          }),
+      }),
+      TEAM,
+      sessionId,
+      endpoint,
+      [],
+      gen0Prompt,
+      { provider: 'claude-code' },
+    )
+
+    // Wait until delayedAttach has read generation 0 and entered loadSession.
+    const resolveDelayedLoad = await delayedLoadEntered
+
+    // Meanwhile Pod A observes alive: false on generation 0, advancing generation to 1 with the SAME openabSessionId.
+    await attachOpenAbSession(
+      fakePreviewClient({ loadSession: () => Promise.resolve({ alive: false }) }),
+      TEAM,
+      sessionId,
+      endpoint,
+      [],
+      gen0Prompt,
+      { provider: 'claude-code' },
+    )
+    expect(conversation.mexericaPromptCacheEpoch).toBe(1)
+    expect(conversation.mexericaPromptCacheTime).toBeUndefined()
+
+    // Next turn recreates the anchor in generation 1 on day 2 keeping the SAME openabSessionId.
+    const gen1Prompt = await buildPreviewSystemPrompt({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      locale: 'en',
+      promptCacheTime: { now: AFTER_LOCAL_MIDNIGHT },
+    })
+
+    expect(gen1Prompt).toContain('<current_date>2026-12-15</current_date>')
+    expect(conversation.mexericaPromptCacheTime).toMatchObject({
+      epoch: '0:0:1',
+      openabSessionId: 'oa-reused',
+      date: '2026-12-15',
+    })
+
+    // Now Pod B's delayed alive: false from generation 0 completes: must NOT wipe generation 1's anchor!
+    resolveDelayedLoad({ alive: false })
+    await delayedAttach
+    await markBackgroundWorkLost(
+      { conversationId: sessionId, teamId: TEAM, openabSessionId: 'oa-reused' } as TeamSession,
+      'session_lost',
+      0,
+    )
+    expect(conversation.mexericaPromptCacheEpoch).toBe(1)
+    expect(conversation.mexericaPromptCacheTime).toMatchObject({
+      epoch: '0:0:1',
+      openabSessionId: 'oa-reused',
+      date: '2026-12-15',
+    })
+
+    // A genuine session_lost observing generation 1 DOES invalidate generation 1 and advance to generation 2.
+    await markBackgroundWorkLost(
+      { conversationId: sessionId, teamId: TEAM, openabSessionId: 'oa-reused' } as TeamSession,
+      'session_lost',
+      1,
+    )
+    expect(conversation.mexericaPromptCacheEpoch).toBe(2)
+    expect(conversation.mexericaPromptCacheTime).toBeUndefined()
   })
 
   test('explicit renewal via renewPromptCacheTimeAnchor, renew flag, and explicit epoch re-anchors to current date', async () => {

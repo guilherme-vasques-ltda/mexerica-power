@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { validTimeZone } from '@/mexerica/berga/brief-policy'
 import { briefPreferences } from '@/mexerica/berga/brief-store'
 
-import { buildWriteGuardFilter } from './prompt-cache-time-policy'
+import { buildWriteGuardFilter, promptCacheManualEpoch } from './prompt-cache-time-policy'
 
 import type { PromptCacheTimeAnchor, PromptCacheTimeConversation } from './prompt-cache-time-policy'
 
@@ -93,6 +93,16 @@ export async function readConversation(
   } catch {
     return { ok: false, conversation: null }
   }
+}
+
+/** Reads the conversation's current manual prompt-cache generation before a session/load call. */
+export async function readPromptCacheManualEpoch(
+  sessionId: string,
+  teamId: string,
+): Promise<number | undefined> {
+  const result = await readConversation(sessionId, teamId)
+
+  return result.ok ? promptCacheManualEpoch(result.conversation) : undefined
 }
 
 export async function tryPersistAnchor(args: {

@@ -1,5 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { clearPromptCacheTimeMemory, withPromptCacheTimeReset } from '@/mexerica/prompt-cache-time'
+import {
+  clearPromptCacheTimeMemory,
+  promptCacheEpochFilter,
+  withPromptCacheTimeReset,
+} from '@/mexerica/prompt-cache-time'
 
 import { updateConversationSettings } from './settings-history'
 import { agentConversations, liveAttachment } from './shared'
@@ -70,17 +74,32 @@ export async function markConversationWorkLost(
   teamId: string,
   reason: BackgroundWorkLoss,
   openabSessionId?: string,
+  expectedPromptCacheEpoch?: number,
 ): Promise<void> {
   const confirmed = { 'claudeCodePreviewWorkLost.reason': { $ne: 'session_lost' } }
   const baseUpdate = { $set: { claudeCodePreviewWorkLost: { at: new Date(), reason } } }
 
   if (reason === 'session_lost' && openabSessionId) {
-    const result = await agentConversations().updateOne(
-      { sessionId, teamId, 'claudeCodePreview.openabSessionId': openabSessionId },
-      withPromptCacheTimeReset(baseUpdate),
-    )
+    if (typeof expectedPromptCacheEpoch === 'number') {
+      const result = await agentConversations().updateOne(
+        {
+          sessionId,
+          teamId,
+          'claudeCodePreview.openabSessionId': openabSessionId,
+          ...promptCacheEpochFilter(expectedPromptCacheEpoch),
+        },
+        withPromptCacheTimeReset(baseUpdate),
+      )
 
-    if (result.matchedCount > 0) clearPromptCacheTimeMemory(sessionId, teamId)
+      if (result.matchedCount > 0) clearPromptCacheTimeMemory(sessionId, teamId)
+
+      return
+    }
+    // Without an observed generation, never invalidate an anchor that may belong to a newer generation of the same id.
+    await agentConversations().updateOne(
+      { sessionId, teamId, 'claudeCodePreview.openabSessionId': openabSessionId },
+      baseUpdate,
+    )
 
     return
   }
