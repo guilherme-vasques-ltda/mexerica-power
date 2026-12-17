@@ -1,7 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { call } from './client.ts'
 
-import type { McpServerInput, TeamMcpServer } from '../../src/types/mcp-servers'
+import type {
+  McpServerInput,
+  McpServerProbeInput,
+  McpServerProbeResult,
+  TeamMcpServer,
+} from '../../src/types/mcp-servers'
 
 function path(teamId: string, serverId?: string): string {
   const base = `/teams/${encodeURIComponent(teamId)}/mcp-servers`
@@ -42,4 +47,14 @@ export async function updateMcpServer(
 
 export async function deleteMcpServer(teamId: string, serverId: string): Promise<void> {
   await call('DELETE', path(teamId, serverId), undefined, { retry: false })
+}
+
+export async function probeMcpServer(
+  teamId: string,
+  input: McpServerProbeInput,
+): Promise<McpServerProbeResult> {
+  return await call<McpServerProbeResult>('POST', `${path(teamId)}/probe`, input, {
+    retry: false,
+    noRedirect: true,
+  })
 }

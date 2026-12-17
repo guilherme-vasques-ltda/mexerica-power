@@ -3,12 +3,7 @@ import type { Draft } from '../views/connector-info/mcpServerEditorDraft'
 const reservedHeader =
   /^(host|content-length|content-type|transfer-encoding|connection|user-agent|accept-encoding)$/i
 
-export function invalidMcpField(draft: Draft) {
-  const name = draft.name.trim()
-
-  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(name)) return 'name'
-  if (/^nuphos-(credentials|tools)(_|$)/i.test(name)) return 'reserved'
-
+export function invalidMcpProbeField(draft: Draft): 'url' | 'headers' | null {
   const raw = draft.url.trim()
 
   if (raw.length > 2048 || !/^https?:\/\//i.test(raw) || !URL.canParse(raw)) return 'url'
@@ -17,6 +12,15 @@ export function invalidMcpField(draft: Draft) {
   if (url.username || url.password || url.search || url.hash) return 'url'
 
   return invalidHeaders(draft.headers)
+}
+
+export function invalidMcpField(draft: Draft) {
+  const name = draft.name.trim()
+
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(name)) return 'name'
+  if (/^nuphos-(credentials|tools)(_|$)/i.test(name)) return 'reserved'
+
+  return invalidMcpProbeField(draft)
 }
 
 function invalidHeaders(headers: Draft['headers']) {
