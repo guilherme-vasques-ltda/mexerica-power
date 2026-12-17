@@ -29,6 +29,8 @@ sources:
     resource: repo://apps/backend/src/lib/slack/external-chats.ts
   - id: openwiki-source-6e7d06ba79f71810755708fa
     resource: repo://apps/backend/src/mexerica/composio-actions.mongo.test.ts
+  - id: openwiki-source-2d465b9fd05bfa58e8397f92
+    resource: repo://apps/backend/src/mexerica/composio-connection-flow.ts
   - id: openwiki-source-f9910f69b6c73abe708dc3ca
     resource: repo://apps/backend/src/mexerica/composio-custom-toolkits.test.ts
   - id: openwiki-source-7e661c1db209c28ae5124d23
@@ -392,6 +394,11 @@ The Mexerica Plugins catalog can include plugins the person connected to their
 own account. They appear in the same catalog and carry their own source label.
 Desktop groups them with the catalog categories. The server accepts them only
 for the account that owns them.
+
+A toolkit the provider marks as private to one user is never offered, even if
+the query asks for it. The server keeps a custom toolkit's provider auth
+configuration for at most ten minutes, so a replaced or disabled configuration
+stops being used and the next connection reads it again.
 
 ### Development plugins
 
