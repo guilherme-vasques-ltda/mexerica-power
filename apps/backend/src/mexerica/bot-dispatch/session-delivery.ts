@@ -79,7 +79,7 @@ async function reclaimExpiredPendingDelivery(
   const { _id, input, leaseToken, leaseExpiresAt, now, inspectExistingJob } = args
   const probed = await probeQueuedJob(existing.jobId, input.jobId, inspectExistingJob)
 
-  if (probed.kind === 'admitted') {
+  if (probed.kind === 'admitted' && probed.state === 'completed') {
     const promoted = await promotePendingFromQueuedJob(
       _id,
       existing.leaseToken,
@@ -96,7 +96,7 @@ async function reclaimExpiredPendingDelivery(
         }
       : await inspectExistingSessionDelivery(_id, input.sessionId)
   }
-  if (probed.kind === 'failed' || probed.kind === 'inconclusive') {
+  if (probed.kind === 'admitted' || probed.kind === 'failed' || probed.kind === 'inconclusive') {
     return {
       kind: 'in_flight',
       ...(probed.source ? { admittedBy: probed.source } : {}),

@@ -14,7 +14,10 @@ import { useThreadQueue } from '@/lib/test/doubles/thread-queue'
 import {
   enqueueVerifiedJobOnQueue,
   inspectQueuedJobOnQueue,
+  isPositiveExecutionResult,
+  jobInstanceFingerprint,
   QueuedJobProducerConflictError,
+  resolveJobProducer,
 } from './bullmq-job-guard'
 import {
   buildSessionDeliveryKey,
@@ -34,7 +37,7 @@ import {
 import { dispatchTurnToBot } from './session'
 import { executeBotDispatchTurn } from './turn-executor'
 
-import type { BullJobLike, BullQueueLike } from './bullmq-job-guard'
+import type { BullJobLike, BullQueueLike, ExpectedStaleJobMatch } from './bullmq-job-guard'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { ResourceTurn } from '@/lib/agent/resource-webhook'
 import type { SessionResource } from '@/lib/agent/session-resources'
@@ -748,9 +751,9 @@ describe('resource-guard ancestry, human PR actions + canPush, worker revalidati
 
     expect(first.kind).toBe('claimed')
 
-    // Expired pending lease has an existing `resource-session-turn` job in BullMQ:
-    // bot_dispatch MUST NOT overwrite `admittedBy`; it promotes and preserves `resource_webhook`!
-    const blockedTakeover = await claimSessionDelivery(
+    // Expired pending lease has an in-flight `waiting` job from `resource_webhook`:
+    // bot_dispatch MUST NOT overwrite `admittedBy` AND MUST NOT prematurely promote to `dispatched`!
+    const waitingTakeover = await claimSessionDelivery(
       {
         provider: 'github',
         deliveryId: 'del-bull-takeover',
@@ -771,13 +774,46 @@ describe('resource-guard ancestry, human PR actions + canPush, worker revalidati
         ),
     )
 
-    expect(blockedTakeover).toEqual({
+    expect(waitingTakeover).toEqual({
+      kind: 'in_flight',
+      admittedBy: 'resource_webhook',
+      jobId,
+    })
+    const key = buildSessionDeliveryKey('github', 'del-bull-takeover', 'sub-task-2')
+
+    expect(deliveries.get(key)).toMatchObject({
+      status: 'pending',
+      admittedBy: 'resource_webhook',
+    })
+
+    // Once `resource_webhook`'s job positively finishes (`state: 'completed'` with `executed: true`),
+    // promotion to `dispatched/resource_webhook` succeeds and preserves the real producer!
+    const completedTakeover = await claimSessionDelivery(
+      {
+        provider: 'github',
+        deliveryId: 'del-bull-takeover',
+        sessionId: 'sub-task-2',
+        resourceKey: RESOURCE.key,
+        botId: 'private-bot',
+        teamId: TEAM_ID,
+        ownerId: OWNER_ID,
+        source: 'bot_dispatch',
+        jobId,
+      },
+      tExpired,
+      (id) =>
+        Promise.resolve(
+          id === jobId
+            ? { kind: 'admitted' as const, source: 'resource_webhook' as const, state: 'completed' }
+            : { kind: 'missing' as const },
+        ),
+    )
+
+    expect(completedTakeover).toEqual({
       kind: 'already_admitted',
       admittedBy: 'resource_webhook',
       sessionId: 'sub-task-2',
     })
-    const key = buildSessionDeliveryKey('github', 'del-bull-takeover', 'sub-task-2')
-
     expect(deliveries.get(key)).toMatchObject({
       status: 'dispatched',
       admittedBy: 'resource_webhook',
@@ -952,7 +988,7 @@ describe('resource-guard ancestry, human PR actions + canPush, worker revalidati
         return Promise.resolve({
           kind: 'admitted' as const,
           source: 'bot_dispatch' as const,
-          state: 'waiting',
+          state: 'completed',
         })
       },
     )
@@ -971,7 +1007,7 @@ describe('resource-guard ancestry, human PR actions + canPush, worker revalidati
         'bot_dispatch',
         'resource_webhook',
         casJobId,
-        'waiting',
+        'completed',
       ),
       provider: 'github',
       deliveryId: 'del-cas-loss',
@@ -1236,6 +1272,21 @@ describe('resource-guard ancestry, human PR actions + canPush, worker revalidati
 
         return Promise.resolve(makeBullJob(id, name, data, 'waiting'))
       },
+      removeIfMatches: async (id: string, expected: ExpectedStaleJobMatch) => {
+        const current = bullJobs.get(id)
+
+        if (!current) return false
+        const source = resolveJobProducer(current)
+
+        if (!source) return false
+        const state = await current.getState()
+
+        if (state !== 'completed' || isPositiveExecutionResult(current, source)) return false
+        if (jobInstanceFingerprint(current, source) !== expected.fingerprint) return false
+        bullJobs.delete(id)
+
+        return true
+      },
     }
 
     bullJobs.set(
@@ -1293,6 +1344,194 @@ describe('resource-guard ancestry, human PR actions + canPush, worker revalidati
       'resource_webhook',
     )
     expect(await inspectQueue(discardedJobId)).toEqual({
+      kind: 'admitted',
+      source: 'resource_webhook',
+      state: 'waiting',
+    })
+  })
+
+  test('reconcileFailedDurableEnqueue NEVER promotes an active conflict to dispatched when that worker finishes with executed=false', async () => {
+    const t0 = new Date('2026-12-17T03:00:00Z')
+    const tExpired = new Date(t0.getTime() + SESSION_DELIVERY_LEASE_MS + 1_000)
+    const activeConflictJobId = canonicalGithubDeliveryMessageId('sub-task-2', 'del-r11-active')
+    const activeConflictKey = buildSessionDeliveryKey('github', 'del-r11-active', 'sub-task-2')
+
+    // 1. resource_webhook owns a pending sessionDelivery row.
+    const rwClaim = await claimSessionDelivery(
+      {
+        provider: 'github',
+        deliveryId: 'del-r11-active',
+        sessionId: 'sub-task-2',
+        resourceKey: RESOURCE.key,
+        botId: 'private-bot',
+        teamId: TEAM_ID,
+        ownerId: OWNER_ID,
+        source: 'resource_webhook',
+        jobId: activeConflictJobId,
+      },
+      t0,
+    )
+
+    expect(rwClaim.kind).toBe('claimed')
+    const rwLease = rwClaim.kind === 'claimed' ? rwClaim.leaseToken : ''
+
+    // 2. bot_dispatch ('old') currently holds an ACTIVE BullMQ job on the same jobId.
+    const bullJobs = new Map<string, BullJobLike>()
+    const activeJob = { state: 'active', returnvalue: undefined as unknown }
+    const botJobData = {
+      producer: 'bot_dispatch',
+      enqueueNonce: 'old',
+      botSessionId: 'private-bot',
+      deliveryId: 'del-r11-active',
+    }
+    const makeStored = (
+      id: string,
+      name: string,
+      data: unknown,
+      getState: () => Promise<string>,
+      getReturn?: () => unknown,
+    ): BullJobLike => ({
+      id,
+      name,
+      data,
+      get returnvalue() {
+        return getReturn?.()
+      },
+      getState,
+    })
+
+    bullJobs.set(
+      activeConflictJobId,
+      makeStored(
+        activeConflictJobId,
+        'bot-dispatch-turn',
+        botJobData,
+        () => Promise.resolve(activeJob.state),
+        () => activeJob.returnvalue,
+      ),
+    )
+
+    const bullQueue: BullQueueLike = {
+      getJob: (id) => Promise.resolve(bullJobs.get(id)),
+      add: (name, data, opts) => {
+        const id = String(opts.jobId)
+
+        if (!bullJobs.has(id)) {
+          bullJobs.set(
+            id,
+            makeStored(id, name, data, () => Promise.resolve('waiting')),
+          )
+        }
+
+        return Promise.resolve(makeStored(id, name, data, () => Promise.resolve('waiting')))
+      },
+      removeIfMatches: async (id: string, expected: ExpectedStaleJobMatch) => {
+        const current = bullJobs.get(id)
+
+        if (!current) return false
+        const source = resolveJobProducer(current)
+
+        if (!source) return false
+        const state = await current.getState()
+
+        if (state !== 'completed' || isPositiveExecutionResult(current, source)) return false
+        if (jobInstanceFingerprint(current, source) !== expected.fingerprint) return false
+        bullJobs.delete(id)
+
+        return true
+      },
+    }
+
+    // 3. resource_webhook calls enqueueVerifiedJobOnQueue and catches QueuedJobProducerConflictError(state: 'active').
+    let caughtError: unknown
+
+    try {
+      await enqueueVerifiedJobOnQueue(
+        bullQueue,
+        'resource-session-turn',
+        {
+          sessionId: 'sub-task-2',
+          resourceId: RESOURCE.id,
+          messageId: activeConflictJobId,
+          producer: 'resource_webhook',
+          enqueueNonce: 'rw-1',
+        },
+        { jobId: activeConflictJobId },
+        'resource_webhook',
+      )
+    } catch (error) {
+      caughtError = error
+    }
+    expect(caughtError).toBeInstanceOf(QueuedJobProducerConflictError)
+    expect((caughtError as QueuedJobProducerConflictError).state).toBe('active')
+
+    // 4. Immediately, bot_dispatch finishes with executed: false (`authorization_denied`, 0 turns!).
+    activeJob.state = 'completed'
+    activeJob.returnvalue = {
+      executed: false,
+      producer: 'bot_dispatch',
+      jobId: activeConflictJobId,
+      reason: 'authorization_denied',
+    }
+
+    // 5. reconcileFailedDurableEnqueue MUST NOT promote pending -> dispatched/bot_dispatch!
+    const action = await reconcileFailedDurableEnqueue({
+      error: caughtError,
+      provider: 'github',
+      deliveryId: 'del-r11-active',
+      sessionId: 'sub-task-2',
+      sessionDeliveryId: activeConflictKey,
+      leaseToken: rwLease,
+      jobId: activeConflictJobId,
+      release: () => Promise.resolve(),
+    })
+
+    expect(action).toBe('rethrow')
+    expect(deliveries.get(activeConflictKey)).toMatchObject({
+      status: 'pending',
+      admittedBy: 'resource_webhook',
+    })
+
+    // 6. Inspection reports `not_executed`, and findAdmittedDeliveryForBot NEVER returns `already_admitted`!
+    const inspect = (id: string) => inspectQueuedJobOnQueue(bullQueue, id)
+
+    expect(await inspect(activeConflictJobId)).toEqual({
+      kind: 'not_executed',
+      source: 'bot_dispatch',
+      state: 'completed',
+    })
+    expect(
+      await findAdmittedDeliveryForBot(
+        {
+          provider: 'github',
+          deliveryId: 'del-r11-active',
+          resourceKey: RESOURCE.key,
+          botId: 'private-bot',
+        },
+        tExpired,
+        inspect,
+      ),
+    ).toEqual({
+      kind: 'retry_pinned_session',
+      sessionId: 'sub-task-2',
+      jobId: activeConflictJobId,
+    })
+
+    // 7. Next retry cleanly removes the stale non-executed completed shell and enqueues resource_webhook!
+    await enqueueVerifiedJobOnQueue(
+      bullQueue,
+      'resource-session-turn',
+      {
+        sessionId: 'sub-task-2',
+        resourceId: RESOURCE.id,
+        messageId: activeConflictJobId,
+        producer: 'resource_webhook',
+        enqueueNonce: 'rw-2',
+      },
+      { jobId: activeConflictJobId },
+      'resource_webhook',
+    )
+    expect(await inspect(activeConflictJobId)).toEqual({
       kind: 'admitted',
       source: 'resource_webhook',
       state: 'waiting',

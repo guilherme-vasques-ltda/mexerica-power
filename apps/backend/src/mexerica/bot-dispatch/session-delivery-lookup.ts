@@ -1,11 +1,7 @@
 import { config } from '@/config'
 import { inspectQueuedJob } from '@/lib/agent/thread-queue'
 
-import {
-  CONCLUSIVE_ADMITTED_JOB_STATES,
-  DeterministicPreEnqueueError,
-  QueuedJobProducerConflictError,
-} from './bullmq-job-guard'
+import { DeterministicPreEnqueueError, QueuedJobProducerConflictError } from './bullmq-job-guard'
 import { botDispatchDeliveries, buildDeliveryKey } from './idempotency'
 
 import type { QueuedJobInspection } from './bullmq-job-guard'
@@ -139,10 +135,14 @@ async function resolvePendingRow(
   if (row.jobId) {
     const inspected = await inspectExistingJob(row.jobId)
 
-    if (inspected.kind === 'admitted') {
+    if (inspected.kind === 'admitted' && inspected.state === 'completed') {
       return await promoteOrRereadPendingRow(row, row.sessionId, inspected.source, row.jobId, now)
     }
-    if (inspected.kind === 'failed' || inspected.kind === 'inconclusive') {
+    if (
+      inspected.kind === 'admitted' ||
+      inspected.kind === 'failed' ||
+      inspected.kind === 'inconclusive'
+    ) {
       return {
         kind: 'in_flight',
         sessionId: row.sessionId,
@@ -275,10 +275,10 @@ export async function reconcileFailedDurableEnqueue(args: {
     leaseToken: string,
   ) => Promise<void>
 }): Promise<'producer_conflict' | 'rethrow'> {
-  if (
-    args.error instanceof QueuedJobProducerConflictError &&
-    CONCLUSIVE_ADMITTED_JOB_STATES.has(args.error.state)
-  ) {
+  // Only promote on a positively executed terminal `completed` job (executed === true).
+  // In-flight conflicts (`active`/`waiting`/`delayed`) must NOT be prematurely promoted
+  // to `dispatched`, because that worker may still finish with `executed: false`.
+  if (args.error instanceof QueuedJobProducerConflictError && args.error.state === 'completed') {
     const reconcile = args.reconcileProducerConflict ?? defaultReconcileProducerConflict
     const confirmed = await reconcile({
       sessionDeliveryId: args.sessionDeliveryId,

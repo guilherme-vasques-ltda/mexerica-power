@@ -534,7 +534,7 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
       throwAmbiguousBeforeLateWrite?: boolean
       throwDeterministicPreEnqueue?: boolean
       failRenewLease?: boolean
-      otherProducerState?: 'delayed' | 'failed'
+      otherProducerState?: 'delayed' | 'completed' | 'failed'
       activeSessions?: Map<string, AgentConversation>
     }): Partial<LinearDispatchDeps> => {
       const base = makeDeps()
@@ -614,11 +614,11 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
               // Ambiguous network timeout while Redis has NOT yet committed the write (quick read sees missing!).
               return Promise.reject(new Error('ETIMEDOUT waiting for Redis ACK'))
             }
-            if (opts.otherProducerState === 'delayed') {
+            if (opts.otherProducerState === 'delayed' || opts.otherProducerState === 'completed') {
               persistedJobs.set(job.messageId, {
                 kind: 'admitted',
                 source: 'resource_webhook',
-                state: 'delayed',
+                state: opts.otherProducerState,
               })
 
               return Promise.resolve()
@@ -795,12 +795,23 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
     ).rejects.toBeInstanceOf(BotDispatchTransientError)
     expect(producerPromotions).toBe(0)
 
-    // 5. Foreign producer job in conclusive `delayed` state promotes real producer and skips confirmation.
+    // 5. Foreign producer job in in-flight `delayed` state does NOT prematurely promote to dispatched;
+    // only a positively executed `completed` foreign job promotes real producer and returns duplicate_delivery.
+    pendingByKey.clear()
+    await expect(
+      dispatchLinearBotWebhook(
+        payload,
+        'd-lin-foreign-delayed',
+        makeDurableDeps({ otherProducerState: 'delayed' }),
+      ),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+    expect(producerPromotions).toBe(0)
+
     pendingByKey.clear()
     const conflict = await dispatchLinearBotWebhook(
       payload,
-      'd-lin-foreign-delayed',
-      makeDurableDeps({ otherProducerState: 'delayed' }),
+      'd-lin-foreign-completed',
+      makeDurableDeps({ otherProducerState: 'completed' }),
     )
 
     expect(producerPromotions).toBe(1)

@@ -1,3 +1,10 @@
+import { buildExpectedStaleJobMatch, removeStaleCompletedJobFenced } from './bullmq-job-remove'
+
+import type { ExpectedStaleJobMatch } from './bullmq-job-remove'
+
+export type { ExpectedStaleJobMatch } from './bullmq-job-remove'
+export { REMOVE_STALE_COMPLETED_JOB_LUA } from './bullmq-job-remove'
+
 export type QueuedJobProducer = 'resource_webhook' | 'bot_dispatch'
 
 export const ACTIVE_ADMITTED_JOB_STATES = new Set([
@@ -60,9 +67,16 @@ export type BullJobLike = {
   remove?: () => Promise<void>
 }
 
+export type BullRedisEvalClient = {
+  eval: (script: string, numkeys: number, ...args: (string | number)[]) => Promise<unknown>
+}
+
 export type BullQueueLike = {
   getJob: (jobId: string) => Promise<BullJobLike | undefined>
   add: (name: string, data: unknown, opts: Record<string, unknown>) => Promise<BullJobLike>
+  client?: Promise<unknown>
+  toKey?: (type: string) => string
+  removeIfMatches?: (jobId: string, expected: ExpectedStaleJobMatch) => Promise<boolean>
 }
 
 const QUEUED_JOB_SOURCES: Record<string, QueuedJobProducer> = {
@@ -121,7 +135,7 @@ function classifyJobState(
   return { kind: 'inconclusive', source, state }
 }
 
-function jobInstanceFingerprint(job: BullJobLike, source: QueuedJobProducer): string {
+export function jobInstanceFingerprint(job: BullJobLike, source: QueuedJobProducer): string {
   const data =
     job.data && typeof job.data === 'object' ? (job.data as Record<string, unknown>) : null
   const nonce = typeof data?.enqueueNonce === 'string' ? data.enqueueNonce : ''
@@ -207,28 +221,30 @@ export async function verifyEnqueuedJobOnQueue(
   throw new Error(`BullMQ job ${jobId} could not be verified as admitted (${inspected.kind})`)
 }
 
-async function removeNonExecutedCompletedJob(
-  q: Pick<BullQueueLike, 'getJob'>,
-  jobId: string,
-): Promise<boolean> {
+async function clearNonExecutedCompletedShell(q: BullQueueLike, jobId: string): Promise<boolean> {
   const existing = await q.getJob(jobId)
 
-  if (!existing?.remove) return false
+  if (!existing) return false
   const source = resolveJobProducer(existing)
 
   if (!source) return false
   const state = await existing.getState()
 
   if (state !== 'completed' || isPositiveExecutionResult(existing, source)) return false
-  await existing.remove()
+  const expected = buildExpectedStaleJobMatch(
+    existing,
+    source,
+    jobInstanceFingerprint(existing, source),
+  )
 
-  return true
+  return await removeStaleCompletedJobFenced(q, jobId, expected)
 }
 
 /**
  * Add a durable BullMQ job with `jobId` and verify the retained instance.
  * If a prior discarded `completed` job (`executed !== true`) is blocking `jobId`,
- * removes that stale shell first (or on retry) so the real turn can enqueue cleanly.
+ * removes that stale shell atomically via fenced Redis Lua (never un-fenced
+ * `job.remove()`) so a concurrent replacement job can never be deleted.
  */
 export async function enqueueVerifiedJobOnQueue(
   q: BullQueueLike,
@@ -237,11 +253,11 @@ export async function enqueueVerifiedJobOnQueue(
   opts: Record<string, unknown> & { jobId: string },
   expectedProducer: QueuedJobProducer,
 ): Promise<void> {
-  await removeNonExecutedCompletedJob(q, opts.jobId)
+  await clearNonExecutedCompletedShell(q, opts.jobId)
   await q.add(name, data, opts)
   const inspected = await inspectQueuedJobOnQueue(q, opts.jobId)
 
-  if (inspected.kind === 'not_executed' && (await removeNonExecutedCompletedJob(q, opts.jobId))) {
+  if (inspected.kind === 'not_executed' && (await clearNonExecutedCompletedShell(q, opts.jobId))) {
     await q.add(name, data, opts)
     await verifyEnqueuedJobOnQueue(q, opts.jobId, expectedProducer)
 

@@ -3,11 +3,15 @@ import { describe, expect, test } from 'bun:test'
 import {
   enqueueVerifiedJobOnQueue,
   inspectQueuedJobOnQueue,
+  isPositiveExecutionResult,
+  jobInstanceFingerprint,
   QueuedJobProducerConflictError,
+  REMOVE_STALE_COMPLETED_JOB_LUA,
+  resolveJobProducer,
   verifyEnqueuedJobOnQueue,
 } from './bullmq-job-guard'
 
-import type { BullJobLike, BullQueueLike } from './bullmq-job-guard'
+import type { BullJobLike, BullQueueLike, ExpectedStaleJobMatch } from './bullmq-job-guard'
 
 function makeJob(
   name: string,
@@ -261,12 +265,6 @@ describe('bullmq-job-guard — conclusive state inspection & post-add producer v
       data,
       returnvalue,
       getState: () => Promise.resolve(state),
-      remove: () => {
-        removedCount += 1
-        jobs.delete(id)
-
-        return Promise.resolve()
-      },
     })
     const queue: BullQueueLike = {
       getJob: (id) => Promise.resolve(jobs.get(id)),
@@ -279,6 +277,22 @@ describe('bullmq-job-guard — conclusive state inspection & post-add producer v
         }
 
         return Promise.resolve(makeStoredJob(id, name, data, 'waiting'))
+      },
+      removeIfMatches: async (id: string, expected: ExpectedStaleJobMatch) => {
+        const current = jobs.get(id)
+
+        if (!current) return false
+        const source = resolveJobProducer(current)
+
+        if (!source) return false
+        const state = await current.getState()
+
+        if (state !== 'completed' || isPositiveExecutionResult(current, source)) return false
+        if (jobInstanceFingerprint(current, source) !== expected.fingerprint) return false
+        removedCount += 1
+        jobs.delete(id)
+
+        return true
       },
     }
 
@@ -333,5 +347,160 @@ describe('bullmq-job-guard — conclusive state inspection & post-add producer v
       ),
     ).rejects.toBeInstanceOf(QueuedJobProducerConflictError)
     expect(removedCount).toBe(1)
+  })
+
+  test('fenced stale-shell removal NEVER deletes a concurrent replacement job on the same jobId (atomic Redis Lua & no un-fenced remove fallback)', async () => {
+    const jobs = new Map<string, BullJobLike>()
+    const evalCalls: (string | number)[][] = []
+    let releaseProducer1Remove!: () => void
+    const producer1PausedAtRemove = new Promise<void>((resolve) => {
+      releaseProducer1Remove = resolve
+    })
+    let producer1EnteredRemove!: () => void
+    const waitProducer1AtRemove = new Promise<void>((resolve) => {
+      producer1EnteredRemove = resolve
+    })
+    let firstEvalPaused = false
+    const makeStored = (
+      id: string,
+      name: string,
+      data: Record<string, unknown>,
+      state: string,
+      returnvalue?: unknown,
+    ): BullJobLike => ({
+      id,
+      name,
+      data,
+      returnvalue,
+      getState: () => Promise.resolve(state),
+    })
+
+    // Initial state: stale completed bot_dispatch shell (`enqueueNonce: 'old'`, `executed: false`).
+    jobs.set(
+      'shared-race',
+      makeStored(
+        'shared-race',
+        'bot-dispatch-turn',
+        { producer: 'bot_dispatch', enqueueNonce: 'old', botSessionId: 'b1', deliveryId: 'd1' },
+        'completed',
+        { executed: false, producer: 'bot_dispatch', jobId: 'shared-race', reason: 'denied' },
+      ),
+    )
+
+    // Faithful Redis Lua simulation: checks ZSCORE completed + name + producer + enqueueNonce + not executed=true atomically!
+    const queue: BullQueueLike = {
+      getJob: (id) => Promise.resolve(jobs.get(id)),
+      add: (name, data, opts) => {
+        const id = String(opts.jobId)
+        const d = data as Record<string, unknown>
+
+        if (!jobs.has(id)) {
+          const initialState = d.producer === 'resource_webhook' ? 'delayed' : 'waiting'
+
+          jobs.set(id, makeStored(id, name, d, initialState))
+        }
+
+        return Promise.resolve(makeStored(id, name, d, 'waiting'))
+      },
+      toKey: (type) => `bull:agent-trigger:${type}`,
+      client: Promise.resolve({
+        eval: async (script: string, numkeys: number, ...args: (string | number)[]) => {
+          expect(script).toBe(REMOVE_STALE_COMPLETED_JOB_LUA)
+          expect(numkeys).toBe(3)
+          evalCalls.push(args)
+          const [, , , jobId, expectedName, expectedProducer, expectedNonce] = args
+
+          if (!firstEvalPaused && expectedNonce === 'old') {
+            firstEvalPaused = true
+            producer1EnteredRemove()
+            await producer1PausedAtRemove
+          }
+          const current = jobs.get(String(jobId))
+
+          if (!current) return 0
+          const state = await current.getState()
+          const source = resolveJobProducer(current)
+          const curData = (current.data ?? {}) as Record<string, unknown>
+          const curNonce = typeof curData.enqueueNonce === 'string' ? curData.enqueueNonce : ''
+
+          if (
+            state !== 'completed' ||
+            !source ||
+            current.name !== expectedName ||
+            source !== expectedProducer ||
+            curNonce !== expectedNonce ||
+            isPositiveExecutionResult(current, source)
+          ) {
+            return 0
+          }
+          jobs.delete(String(jobId))
+
+          return 1
+        },
+      }),
+    }
+
+    // 1. Producer 1 (`bot_dispatch`, 'late') inspects stale 'old' shell and pauses right before atomic Lua executes.
+    const producer1Promise = enqueueVerifiedJobOnQueue(
+      queue,
+      'bot-dispatch-turn',
+      { producer: 'bot_dispatch', enqueueNonce: 'late', botSessionId: 'b1', deliveryId: 'd1' },
+      { jobId: 'shared-race' },
+      'bot_dispatch',
+    )
+
+    await waitProducer1AtRemove
+
+    // 2. Concurrently, Producer 2 (`resource_webhook`, 'new') removes stale 'old' shell and enqueues its 'delayed' job!
+    await enqueueVerifiedJobOnQueue(
+      queue,
+      'resource-session-turn',
+      { producer: 'resource_webhook', enqueueNonce: 'new', sessionId: 's1', resourceId: 'r1' },
+      { jobId: 'shared-race' },
+      'resource_webhook',
+    )
+
+    // 3. Resume Producer 1's paused removal: Lua sees 'delayed' + nonce 'new' !== 'old' -> returns 0 (does NOT delete Producer 2!).
+    releaseProducer1Remove()
+    await expect(producer1Promise).rejects.toBeInstanceOf(QueuedJobProducerConflictError)
+
+    // Producer 2's replacement job MUST remain completely untouched!
+    expect(await inspectQueuedJobOnQueue(queue, 'shared-race')).toEqual({
+      kind: 'admitted',
+      source: 'resource_webhook',
+      state: 'delayed',
+    })
+    expect((jobs.get('shared-race')?.data as Record<string, unknown>).enqueueNonce).toBe('new')
+    expect(evalCalls.length).toBeGreaterThanOrEqual(2)
+
+    // 4. An un-fenced queue (only `job.remove()`, no `client.eval` or `removeIfMatches`) MUST NEVER call `job.remove()`.
+    let unfencedRemoveCalls = 0
+    const unfencedJob: BullJobLike = {
+      id: 'unfenced-1',
+      name: 'bot-dispatch-turn',
+      data: { producer: 'bot_dispatch', enqueueNonce: 'old', botSessionId: 'b1', deliveryId: 'd1' },
+      returnvalue: { executed: false, producer: 'bot_dispatch', jobId: 'unfenced-1', reason: 'x' },
+      getState: () => Promise.resolve('completed'),
+      remove: () => {
+        unfencedRemoveCalls += 1
+
+        return Promise.resolve()
+      },
+    }
+    const unfencedQueue: BullQueueLike = {
+      getJob: () => Promise.resolve(unfencedJob),
+      add: () => Promise.resolve(unfencedJob),
+    }
+
+    await expect(
+      enqueueVerifiedJobOnQueue(
+        unfencedQueue,
+        'resource-session-turn',
+        { producer: 'resource_webhook', enqueueNonce: 'new', sessionId: 's1', resourceId: 'r1' },
+        { jobId: 'unfenced-1' },
+        'resource_webhook',
+      ),
+    ).rejects.toThrow('could not be verified as admitted (not_executed)')
+    expect(unfencedRemoveCalls).toBe(0)
   })
 })
