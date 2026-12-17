@@ -8,6 +8,7 @@ import { errorTelemetryProperties, logError } from '@/lib/observability'
 import { captureException } from '@/lib/posthog'
 import { brandText, pluginsBrandText } from '@/mexerica/brand'
 import { localizedErrorMessage, resolveLanguage, withoutEnvNames } from '@/mexerica/error-copy'
+import { isSharedTaskPath } from '@/mexerica/shared-tasks/privacy'
 
 import type { Context, ErrorHandler, NotFoundHandler } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
@@ -44,6 +45,17 @@ export const notFoundHandler: NotFoundHandler = (c: Context) => {
 }
 
 export const errorHandler: ErrorHandler = (err, c) => {
+  if (isSharedTaskPath(c.req.path)) {
+    c.header('Cache-Control', 'private, no-store')
+    if (err instanceof HTTPException && err.status < 500)
+      return c.json({ error: { code: 'invalid_request', message: 'Invalid request' } }, err.status)
+    if (!(err instanceof AppError && err.status < 500) && !(err instanceof ZodError)) {
+      return c.json(
+        { error: { code: 'internal_error', message: 'Shared tasks are unavailable' } },
+        500,
+      )
+    }
+  }
   if (err instanceof AppError) {
     captureHttpError(err, c, err.status, err.code)
 

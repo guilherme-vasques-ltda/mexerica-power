@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { CalendarDays, HardDrive, Plug, Puzzle } from 'lucide-react'
+import { CalendarDays, HardDrive, ListChecks, Plug, Puzzle } from 'lucide-react'
 
 import { SidebarUserEntry } from '../../components/sidebar/header'
 import { SidebarInvitations } from '../../components/sidebar/parts'
@@ -46,6 +46,7 @@ export type AppRailProps = SettingsMenuProps &
     stats?: SidebarStatsButtonProps
     drive?: { active: boolean; onOpen: () => void }
     calendar?: { active: boolean; onOpen: () => void }
+    sharedTasks?: { active: boolean; onOpen: () => void }
     plugins?: { active: boolean; onOpen: () => void }
     /** The Connectors dialog: whether it is open, and opening it. Left out with no team. */
     connectors?: { open: boolean; onOpen: () => void }
@@ -62,6 +63,7 @@ export function AppRail({
   tabs,
   stats,
   calendar,
+  sharedTasks,
   drive,
   connectors,
   plugins,
@@ -90,6 +92,7 @@ export function AppRail({
           panels={
             stats?.active === 'team.home' ||
             calendar?.active ||
+            sharedTasks?.active ||
             plugins?.active ||
             drive?.active ||
             stats?.active === BERGA_TOWER_PAGE
@@ -99,6 +102,14 @@ export function AppRail({
         />
       )}
       {stats && <SidebarStatsButton rail {...stats} />}
+      {sharedTasks && (
+        <RailButton
+          label={t('Shared tasks')}
+          icon={<ListChecks strokeWidth={1.8} aria-hidden />}
+          aria-pressed={sharedTasks.active}
+          onClick={sharedTasks.onOpen}
+        />
+      )}
       {calendar && (
         <RailButton
           label={t('Automation calendar')}

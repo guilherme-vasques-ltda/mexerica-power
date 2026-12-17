@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { PluginsPage } from './plugins/PluginsPage'
 import { ProjectsPage } from './projects-area/ProjectsPage'
+import { SHARED_TASKS_PAGE } from './shared-tasks/contract'
+import { SharedTasksPage } from './shared-tasks/SharedTasksPage'
 
 import type { ScopeRenderContext } from '../app/scopeContent/context'
 import type { ReactNode } from 'react'
@@ -10,6 +12,7 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
   const { scope, active, currentUserId } = ctx
 
   if (scope.kind !== 'team') return undefined
+  if (active === SHARED_TASKS_PAGE) return <SharedTasksPage teamId={scope.teamId} />
   if (active === 'team.plugins')
     return <PluginsPage key={`${scope.teamId}:${currentUserId}`} teamId={scope.teamId} />
   if (active === 'team.projects')
