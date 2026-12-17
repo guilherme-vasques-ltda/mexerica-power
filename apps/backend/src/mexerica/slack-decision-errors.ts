@@ -27,6 +27,24 @@ const TRANSIENT_NETWORK_ERROR_CODES = new Set([
 
 const TRANSIENT_HTTP_STATUS_CODES = new Set([429, 500, 502, 503, 504])
 
+const EXPLICIT_ACCESS_OR_AUTH_REFUSAL_CODES = new Set([
+  'not_in_channel',
+  'channel_not_found',
+  'is_archived',
+  'missing_scope',
+  'not_authed',
+  'invalid_auth',
+  'account_inactive',
+  'token_revoked',
+  'token_expired',
+  'ekm_access_denied',
+  'access_denied',
+  'team_access_not_granted',
+  'org_login_required',
+  'enterprise_is_restricted',
+  'no_permission',
+])
+
 const TRANSIENT_MONGO_ERROR_CODES = new Set([
   6, 7, 89, 91, 112, 189, 9001, 10107, 11600, 11602, 13435, 13436,
 ])
@@ -67,7 +85,7 @@ function isTransientHttpStatus(value: unknown): boolean {
   return typeof value === 'number' && TRANSIENT_HTTP_STATUS_CODES.has(value)
 }
 
-function hasHttp429Status(error: unknown): boolean {
+export function hasHttp429Status(error: unknown): boolean {
   return (
     walkErrorChain(error, (node) => {
       if (node.httpStatus === 429) return true
@@ -76,6 +94,12 @@ function hasHttp429Status(error: unknown): boolean {
       }
     }) ?? false
   )
+}
+
+export function isExplicitSlackAccessRefusal(error: unknown): boolean {
+  const code = getSlackErrorCode(error)
+
+  return code !== null && EXPLICIT_ACCESS_OR_AUTH_REFUSAL_CODES.has(code)
 }
 
 function classifyErrorNode(node: Record<string, unknown>): boolean | null {
@@ -100,12 +124,13 @@ function classifyErrorNode(node: Record<string, unknown>): boolean | null {
 }
 
 /**
- * Strict allowlist for transient Slack `chat.update` delivery failures. Unwraps structured
- * `.cause` chains up to a bounded depth, letting HTTP 429 rate-limit status prevail over any
- * body error token, and never treats generic request-failed messages, `TypeError`/`RangeError`,
- * invalid URLs, or Slack permission/token errors as transient.
+ * Strict allowlist for transient Slack `chat.update` delivery failures. Explicit access,
+ * channel, permission, and auth refusals always return false even under HTTP 429 so `chat.update`
+ * never falls back to `response_url` on a revoked channel/token. Otherwise HTTP 429 prevails
+ * over rate-limit body tokens (`too_many_requests`, `ratelimited`, etc.).
  */
 export function isTransientSlackUpdateError(error: unknown): boolean {
+  if (isExplicitSlackAccessRefusal(error)) return false
   if (hasHttp429Status(error)) return true
 
   return (
@@ -181,10 +206,17 @@ export function toReconcileDbError(message: string, error: unknown): AppError {
 /**
  * True ONLY when Slack returned a valid parsed JSON error response (`ok: false`) carrying a
  * structured non-transient Slack error code (e.g. `channel_not_found`, `is_archived`).
- * Truncated/unparseable HTTP 200 responses, aborts, network errors, and 5xx/rate-limits return false.
+ * HTTP 429 ALWAYS returns false here so publish/lookup never drops `publish_intent` on rate limits;
+ * truncated/unparseable HTTP 200 responses, aborts, network errors, and 5xx also return false.
  */
 export function isDefinitiveSlackApiRefusal(error: unknown): boolean {
-  if (isTransientSlackUpdateError(error) || isTransientMongoError(error)) return false
+  if (
+    hasHttp429Status(error) ||
+    isTransientSlackUpdateError(error) ||
+    isTransientMongoError(error)
+  ) {
+    return false
+  }
 
   return (
     walkErrorChain(error, (node) => {

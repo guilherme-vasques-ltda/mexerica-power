@@ -12,7 +12,6 @@ import {
   slackCardKey,
   tryClickedResponseUrlFallback,
 } from './slack-decision-sync'
-import { sameTeam } from './team-data/sign-in-erasure'
 
 import type { SlackCardLeaseGuard } from './slack-decision-sync'
 import type { DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
@@ -192,14 +191,6 @@ export async function deleteSlackDecisionReconcileJob(id: string): Promise<void>
 
   if (resolved) await resolved.col.deleteOne({ _id: id })
 }
-
-export const eraseTeamSlackDecisionReconcileJobs = (teamId: string) =>
-  reconcileJobs().deleteMany({
-    $or: [{ teamId: sameTeam(teamId) }, { 'ref.teamId': sameTeam(teamId) }],
-  })
-
-export const eraseAccountSlackDecisionReconcileJobs = (userId: string) =>
-  reconcileJobs().deleteMany({ ownerUserId: userId })
 
 export const eraseSessionSlackDecisionReconcileJobs = (
   sessionId: string,

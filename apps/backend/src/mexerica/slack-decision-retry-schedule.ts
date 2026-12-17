@@ -1,23 +1,31 @@
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
-import { extractRetryAfterMs, isDefinitiveSlackApiRefusal } from './slack-decision-errors'
+import {
+  extractRetryAfterMs,
+  hasHttp429Status,
+  isDefinitiveSlackApiRefusal,
+  isTransientMongoError,
+} from './slack-decision-errors'
 import {
   MAX_RETRY_ATTEMPTS,
   RETRY_BASE_DELAY_MS,
   RETRY_MAX_DELAY_MS,
   jobCasFilter,
+  resolveRetryCollection,
   shouldRetryCardUpdateError,
 } from './slack-decision-retry-store'
 
 import type { RetryCollection, SlackDecisionReconcileJob } from './slack-decision-retry-store'
 
 export const MAX_CURSOR_RESETS = 2
+const MAX_SCHEDULE_WRITE_ATTEMPTS = 3
 
 export function isRetryableReconcileError(error: unknown, isPublishIntent = false): boolean {
   return (
     shouldRetryCardUpdateError(error) ||
     (error instanceof AppError && error.code === 'slack_reconcile_db_error') ||
+    (isPublishIntent && hasHttp429Status(error)) ||
     (isPublishIntent &&
       error instanceof AppError &&
       error.code === 'slack_api_error' &&
@@ -26,6 +34,8 @@ export function isRetryableReconcileError(error: unknown, isPublishIntent = fals
 }
 
 export type RetryScheduleOptions = {
+  /** Defers without incrementing `attempts` or dropping (used on lock-acquisition failures). */
+  deferOnly?: boolean
   resetAttempts?: boolean
   retryAfterMs?: number
   /** Persists (`string`) or clears (`null`) `publishLookupCursor` atomically with scheduling. */
@@ -101,28 +111,24 @@ function computeNextSchedule(
   const withRetryAfter = (baseMs: number) =>
     opts.retryAfterMs !== undefined ? Math.max(baseMs, opts.retryAfterMs) : baseMs
 
+  if (opts.deferOnly) {
+    return {
+      drop: false,
+      attempts: baseJob.attempts,
+      delayMs: withRetryAfter(RETRY_BASE_DELAY_MS),
+    }
+  }
   if (opts.cursorReset) {
     const prevResets = baseJob.cursorResetCount ?? 0
 
-    if (prevResets < MAX_CURSOR_RESETS) {
-      return {
-        drop: false,
-        attempts: Math.min(baseJob.attempts, MAX_RETRY_ATTEMPTS - 1),
-        delayMs: withRetryAfter(RETRY_BASE_DELAY_MS),
-        cursorResetCount: prevResets + 1,
-        cursorOp: 'unset',
-      }
-    }
-    const nextAttempts = baseJob.attempts + 1
-
-    if (nextAttempts >= MAX_RETRY_ATTEMPTS) return { drop: true }
+    // Monotonic reset cap: once exhausted, any further invalid_cursor is immediately terminal.
+    if (prevResets >= MAX_CURSOR_RESETS) return { drop: true }
 
     return {
       drop: false,
-      attempts: nextAttempts,
-      delayMs: withRetryAfter(
-        Math.min(RETRY_BASE_DELAY_MS * 2 ** nextAttempts, RETRY_MAX_DELAY_MS),
-      ),
+      attempts: Math.min(baseJob.attempts, MAX_RETRY_ATTEMPTS - 1),
+      delayMs: withRetryAfter(RETRY_BASE_DELAY_MS),
+      cursorResetCount: prevResets + 1,
       cursorOp: 'unset',
     }
   }
@@ -153,9 +159,23 @@ function computeNextSchedule(
   }
 }
 
+function buildScheduleUpdate(plan: Exclude<ComputedSchedule, { drop: true }>, nextAt: Date) {
+  const setFields: Record<string, unknown> = {
+    attempts: plan.attempts,
+    nextAttemptAt: nextAt,
+    updatedAt: new Date(),
+    ...(plan.cursorResetCount !== undefined ? { cursorResetCount: plan.cursorResetCount } : {}),
+    ...(plan.cursorOp === 'set' && plan.nextCursor ? { publishLookupCursor: plan.nextCursor } : {}),
+  }
+
+  return plan.cursorOp === 'unset'
+    ? { $set: setFields, $unset: { publishLookupCursor: '' } }
+    : { $set: setFields }
+}
+
 /**
  * Atomically updates (or exhausts/drops) a retry job's schedule under CAS on its live
- * `attempts`, `nextAttemptAt`, `publishLookupCursor`, and `cursorResetCount`.
+ * scheduling state, with bounded retries on transient MongoDB conflicts (`WriteConflict 112`).
  */
 export async function persistRetrySchedule(
   col: RetryCollection,
@@ -163,35 +183,67 @@ export async function persistRetrySchedule(
   opts: RetryScheduleOptions,
   effectiveNowMs: number,
 ): Promise<void> {
-  const casFilter = scheduleCasFilter(baseJob)
-  const plan = computeNextSchedule(baseJob, opts)
+  let current = baseJob
 
-  try {
-    if (plan.drop) {
-      await col.deleteOne(casFilter)
+  for (let attempt = 0; attempt < MAX_SCHEDULE_WRITE_ATTEMPTS; attempt += 1) {
+    try {
+      if (attempt > 0) {
+        const refreshed = await loadLiveReconcileJob(col, baseJob)
+
+        if (!refreshed) return
+        current = refreshed
+      }
+      const casFilter = scheduleCasFilter(current)
+      const plan = computeNextSchedule(current, opts)
+
+      if (plan.drop) {
+        await col.deleteOne(casFilter)
+
+        return
+      }
+      await col.updateOne(
+        casFilter,
+        buildScheduleUpdate(plan, new Date(effectiveNowMs + plan.delayMs)),
+      )
+
+      return
+    } catch (error) {
+      if (isTransientMongoError(error) && attempt + 1 < MAX_SCHEDULE_WRITE_ATTEMPTS) continue
+      logError('slack.decision.reconcile_schedule_error', error, {
+        request_id: baseJob.requestId,
+        session_id: baseJob.sessionId,
+      })
 
       return
     }
-    const setFields: Record<string, unknown> = {
-      attempts: plan.attempts,
-      nextAttemptAt: new Date(effectiveNowMs + plan.delayMs),
-      updatedAt: new Date(),
-      ...(plan.cursorResetCount !== undefined ? { cursorResetCount: plan.cursorResetCount } : {}),
-      ...(plan.cursorOp === 'set' && plan.nextCursor
-        ? { publishLookupCursor: plan.nextCursor }
-        : {}),
-    }
-    const update: Record<string, unknown> =
-      plan.cursorOp === 'unset'
-        ? { $set: setFields, $unset: { publishLookupCursor: '' } }
-        : { $set: setFields }
+  }
+}
 
-    await col.updateOne(casFilter, update)
-  } catch (error) {
-    logError('slack.decision.reconcile_schedule_error', error, {
-      request_id: baseJob.requestId,
-      session_id: baseJob.sessionId,
-    })
+/** Extends `publish_intent.nextAttemptAt` when initial `chat.postMessage` returns `Retry-After`. */
+export async function bumpPublishIntentDelay(intentId: string, delayMs: number): Promise<void> {
+  const resolved = resolveRetryCollection()
+
+  if (!resolved) return
+  const targetAt = new Date(Date.now() + delayMs)
+
+  for (let attempt = 0; attempt < MAX_SCHEDULE_WRITE_ATTEMPTS; attempt += 1) {
+    try {
+      const live = resolved.col.findOne
+        ? await resolved.col.findOne({ _id: intentId })
+        : (await resolved.col.find({ _id: intentId }, { limit: 1 }).toArray())[0]
+
+      if (!live || live.nextAttemptAt.getTime() >= targetAt.getTime()) return
+      await resolved.col.updateOne(scheduleCasFilter(live), {
+        $set: { nextAttemptAt: targetAt, updatedAt: new Date() },
+      })
+
+      return
+    } catch (error) {
+      if (isTransientMongoError(error) && attempt + 1 < MAX_SCHEDULE_WRITE_ATTEMPTS) continue
+      logError('slack.decision.publish_intent_delay_bump_error', error, { intent_id: intentId })
+
+      return
+    }
   }
 }
 
@@ -212,13 +264,20 @@ export async function runWithLiveJobSchedule<T extends { action: string }>(args:
   try {
     return await run(liveJob, nowMs)
   } catch (error) {
-    if (!isRetryableReconcileError(error, isPublishIntent)) throw error
+    const retryable = isRetryableReconcileError(error, isPublishIntent)
+
     logError('slack.decision.reconcile_retry_error', error, {
       request_id: liveJob.requestId,
       slack_workspace_id: liveJob.ref.workspaceId,
       slack_channel_id: liveJob.ref.channel,
-      retryable: true,
+      retryable,
     })
+    if (!retryable) {
+      // Non-retryable refusal drops strictly while holding the lock + CAS.
+      await col.deleteOne(scheduleCasFilter(liveJob))
+
+      return { action: 'scheduled' }
+    }
     await persistRetrySchedule(col, liveJob, { retryAfterMs: extractRetryAfterMs(error) }, nowMs())
 
     return { action: 'scheduled' }

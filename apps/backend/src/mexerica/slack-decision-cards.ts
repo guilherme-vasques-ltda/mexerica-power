@@ -10,9 +10,10 @@ import { postSlackMessage } from '@/lib/slack/api'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 
 import { buildDecisionCardBlocks, buildDecisionFallbackText } from './slack-decision-blocks'
-import { isDefinitiveSlackApiRefusal } from './slack-decision-errors'
-import { enqueuePublishIntent } from './slack-decision-publish-intent'
+import { extractRetryAfterMs, isDefinitiveSlackApiRefusal } from './slack-decision-errors'
+import { PUBLISH_INTENT_DELAY_MS, enqueuePublishIntent } from './slack-decision-publish-intent'
 import { reconcileOrphanedPost, refreshSingleSlackDecisionCard } from './slack-decision-refresh'
+import { bumpPublishIntentDelay } from './slack-decision-retry-schedule'
 import { deleteSlackDecisionReconcileJob } from './slack-decision-retry-store'
 import {
   hasActiveSlackTeamAccess,
@@ -165,29 +166,11 @@ async function recordOrReconcilePostedRef(args: {
     return false
   })
 
-  if (!recorded) {
-    return await reconcileOrphanedPost({
-      sessionId: args.sessionId,
-      ownerUserId: args.ownerUserId,
-      teamId: args.teamId,
-      request: args.request,
-      ref: args.ref,
-      allowRefreshOpen: true,
-      strictHandoff: args.strictHandoff,
-    })
-  }
+  if (!recorded) return await reconcileOrphanedPost({ ...args, allowRefreshOpen: true })
   const verify = await getConversationBySessionId(args.sessionId).catch(() => null)
 
   if (verify && !verify.inputRequests?.some((entry) => entry.id === args.request.id)) {
-    await reconcileOrphanedPost({
-      sessionId: args.sessionId,
-      ownerUserId: args.ownerUserId,
-      teamId: args.teamId,
-      request: args.request,
-      ref: args.ref,
-      allowRefreshOpen: false,
-      strictHandoff: args.strictHandoff,
-    })
+    await reconcileOrphanedPost({ ...args, allowRefreshOpen: false })
   }
 
   return args.ref
@@ -197,6 +180,25 @@ const clearIntentJob = (id: string) =>
   deleteSlackDecisionReconcileJob(id).catch(() => {
     // Best-effort cleanup of resolved publish intent.
   })
+
+async function handleInitialPostError(
+  error: unknown,
+  leaseLost: boolean,
+  intentId: string,
+  persisted: boolean,
+): Promise<void> {
+  if (leaseLost) return
+  if (isDefinitiveSlackApiRefusal(error)) {
+    await clearIntentJob(intentId)
+
+    return
+  }
+  const retryAfterMs = persisted ? extractRetryAfterMs(error) : undefined
+
+  if (retryAfterMs !== undefined) {
+    await bumpPublishIntentDelay(intentId, Math.max(PUBLISH_INTENT_DELAY_MS, retryAfterMs))
+  }
+}
 
 export async function publishDecisionToSlack(args: {
   sessionId: string
@@ -247,8 +249,7 @@ export async function publishDecisionToSlack(args: {
             signal: lease.signal,
           })
         } catch (error) {
-          // Only clear publish_intent on a structured definitive Slack API refusal (ok: false + non-transient code).
-          if (!lease.isLost() && isDefinitiveSlackApiRefusal(error)) await clearIntentJob(intentId)
+          await handleInitialPostError(error, lease.isLost(), intentId, persisted)
           throw error
         }
 

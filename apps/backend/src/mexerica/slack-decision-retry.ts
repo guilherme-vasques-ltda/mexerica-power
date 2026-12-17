@@ -230,14 +230,17 @@ async function runSingleReconcileJob(
       slack_channel_id: job.ref.channel,
       retryable,
     })
-    if (!retryable) {
-      await col.deleteOne(casFilter)
-
-      return false
-    }
+    if (!retryable) return false
     retryAfterMs = extractRetryAfterMs(error)
   }
-  await persistRetrySchedule(col, job, { retryAfterMs }, Math.max(sweepNow.getTime(), Date.now()))
+  // Errors escaping outside the lock (e.g. lock acquisition WriteConflict/timeout) only defer
+  // without burning `attempts` or dropping another replica's active job.
+  await persistRetrySchedule(
+    col,
+    job,
+    { deferOnly: true, retryAfterMs },
+    Math.max(sweepNow.getTime(), Date.now()),
+  )
 
   return false
 }

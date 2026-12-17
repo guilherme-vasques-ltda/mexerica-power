@@ -603,6 +603,7 @@ const {
   publishDecisionToSlack,
 } = await import('./slack-decision-cards')
 const { handleDecisionChoiceInteraction } = await import('./slack-decision-decide')
+const { isDefinitiveSlackApiRefusal } = await import('./slack-decision-errors')
 const { isTransientSlackUpdateError, reconcileSlackDecisionCards } =
   await import('./slack-decision-reconcile')
 
@@ -1580,5 +1581,37 @@ describe('bidirectional reconciliation, transactions, atomic capture, and settin
     await handleDecisionChoiceInteraction(clickPayload({ requestId: 'req-brand', optionIndex: 0 }))
     expect(wokenTurns).toEqual([])
     expect(ephemerals[0]?.text).toContain('answered in the Mexerica app')
+  })
+
+  test('chat.update explicit access/auth refusals block response_url fallback even under HTTP 429, while publish/lookup still preserves publish_intent on 429', async () => {
+    for (const slackError of [
+      'not_in_channel',
+      'channel_not_found',
+      'is_archived',
+      'missing_scope',
+      'invalid_auth',
+      'token_revoked',
+      'account_inactive',
+    ]) {
+      const err429AccessRefusal = new AppError(502, 'slack_api_error', slackError, undefined, {
+        cause: { httpStatus: 429, slackError, retryAfterMs: 60_000 },
+      })
+
+      // Edit path: explicit access/auth refusal MUST block response_url fallback even under HTTP 429.
+      expect(isTransientSlackUpdateError(err429AccessRefusal)).toBe(false)
+      // Publish / lookup path: HTTP 429 MUST still never be treated as a definitive refusal that deletes publish_intent.
+      expect(isDefinitiveSlackApiRefusal(err429AccessRefusal)).toBe(false)
+
+      updates.length = 0
+      responseUrls.length = 0
+      testState.tsSeq += 1
+      testState.messageTs = `1700000001.${String(testState.tsSeq).padStart(6, '0')}`
+      setConversation(makeConversation())
+      testState.failSlackUpdate = err429AccessRefusal
+
+      await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 0 }))
+      expect(updates).toEqual([])
+      expect(responseUrls).toEqual([])
+    }
   })
 })

@@ -5,6 +5,7 @@ import { buildPublishCorrelationBlockId } from './slack-decision-blocks'
 import {
   extractRetryAfterMs,
   getSlackErrorCode,
+  hasHttp429Status,
   isDefinitiveSlackApiRefusal,
 } from './slack-decision-errors'
 import { matchesRecordedSlackMessage } from './slack-decision-format'
@@ -76,8 +77,9 @@ function handleLookupPageError(args: {
 }): PublishLookupResult {
   const { job, error, cursor, initialCursor } = args
   const retryAfterMs = extractRetryAfterMs(error)
+  const isRateLimited429 = hasHttp429Status(error)
 
-  if (getSlackErrorCode(error) === 'invalid_cursor') {
+  if (!isRateLimited429 && getSlackErrorCode(error) === 'invalid_cursor') {
     logError('slack.decision.publish_lookup_cursor_reset', error, {
       request_id: job.requestId,
       session_id: job.sessionId,
@@ -86,7 +88,7 @@ function handleLookupPageError(args: {
 
     return { kind: 'cursor_reset', retryAfterMs }
   }
-  if (isDefinitiveSlackApiRefusal(error)) throw error
+  if (!isRateLimited429 && isDefinitiveSlackApiRefusal(error)) throw error
   const nextCursor = cursor && cursor !== initialCursor ? cursor : undefined
   const cursorAdvanced = nextCursor !== undefined
 

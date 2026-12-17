@@ -4,7 +4,7 @@ import { logError, logEvent } from '@/lib/observability'
 import { getSlackChannelMapping } from '@/lib/slack/agent-bot'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 
-import { isTransientSlackUpdateError } from './slack-decision-errors'
+import { isExplicitSlackAccessRefusal, isTransientSlackUpdateError } from './slack-decision-errors'
 import { withDistributedSlackCardLock } from './slack-decision-lock'
 
 import type { SlackCardLeaseGuard } from './slack-decision-lock'
@@ -245,7 +245,9 @@ export async function tryClickedResponseUrlFallback(args: {
   repliers: InteractionRepliers
 }): Promise<'sent' | 'revoked' | 'retry' | 'skip'> {
   if (args.lease.isLost()) return 'retry'
-  if (!isTransientSlackUpdateError(args.error)) return 'skip'
+  if (isExplicitSlackAccessRefusal(args.error) || !isTransientSlackUpdateError(args.error)) {
+    return 'skip'
+  }
   const verifiedBot = await resolveVerifiedBotForTarget({
     workspaceId: args.slackWorkspaceId,
     channel: args.channel,
