@@ -255,3 +255,35 @@ test('browser binding, mutation authority and destination are checked independen
   f.setSurface({ focused: false })
   assert.deepEqual(f.gate.action(action), denied)
 })
+
+test('split typed destructive and unchecked self-launch commands are denied across calls', () => {
+  const f = fixture()
+  const type = (text: string): ActionIntent => ({
+    ...intent,
+    action: 'type_text',
+    args: { text },
+  })
+
+  // Repeated gate checks before dispatch are idempotent.
+  const first = type('git ')
+
+  assert.deepEqual(f.gate.action(first), { kind: 'allowed' })
+  assert.deepEqual(f.gate.action(first), { kind: 'allowed' })
+  f.gate.recordDispatched(first)
+  assert.deepEqual(f.gate.action(type('reset --hard')), denied)
+
+  // Clicking clears the accumulated line so unrelated later text is allowed.
+  f.gate.recordDispatched(intent)
+  assert.deepEqual(f.gate.action(type('hello')), { kind: 'allowed' })
+
+  // Split agent launch with bypass flags is denied; ordinary mention is allowed.
+  const agentHead = type('claude ')
+
+  assert.deepEqual(f.gate.action(agentHead), { kind: 'allowed' })
+  f.gate.recordDispatched(agentHead)
+  assert.deepEqual(f.gate.action(type('--dangerously-skip-permissions')), denied)
+
+  f.gate.clearTypedLine()
+  assert.deepEqual(f.gate.action(type('bash -c "codex --yolo"')), denied)
+  assert.deepEqual(f.gate.action(type('we discussed claude yesterday')), { kind: 'allowed' })
+})
