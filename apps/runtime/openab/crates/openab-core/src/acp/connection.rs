@@ -573,6 +573,10 @@ impl SessionActivity {
         self.active_leases.load(Ordering::Acquire) > 0
     }
 
+    pub(crate) fn active_lease_count(&self) -> usize {
+        self.active_leases.load(Ordering::Acquire)
+    }
+
     pub(crate) fn activity_seq(&self) -> u64 {
         self.fence
             .lock()

@@ -142,6 +142,38 @@ pub struct SessionPool {
     spare: Option<Arc<Spare>>,
 }
 
+#[cfg(test)]
+type ContextRespawnPauseEntry = (String, Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>);
+
+#[cfg(test)]
+static CONTEXT_RESPAWN_PAUSE: std::sync::Mutex<Option<ContextRespawnPauseEntry>> =
+    std::sync::Mutex::new(None);
+
+#[cfg(test)]
+fn arm_context_respawn_pause(
+    thread_id: &str,
+    reached: Arc<tokio::sync::Notify>,
+    resume: Arc<tokio::sync::Notify>,
+) {
+    *CONTEXT_RESPAWN_PAUSE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = Some((thread_id.to_string(), reached, resume));
+}
+
+#[cfg(test)]
+fn take_context_respawn_pause(
+    thread_id: &str,
+) -> Option<(Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>)> {
+    let mut slot = CONTEXT_RESPAWN_PAUSE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if slot.as_ref().is_some_and(|(key, _, _)| key == thread_id) {
+        slot.take().map(|(_, reached, resume)| (reached, resume))
+    } else {
+        None
+    }
+}
+
 /// `meta` plus, under `ai.nuphos/spawnEnv`, what the session's spawn env adds to the pool's:
 /// a spare started before the session takes it from its first session/new or load.
 fn with_spawn_env(
@@ -291,8 +323,17 @@ struct PreparedTeardown {
 }
 
 enum ContextChangeSuspension {
+    /// Context changed and the old connection was removed and torn down behind
+    /// its barrier; resume with this saved session id.
     Suspended(String),
-    Unchanged(Arc<Mutex<AcpConnection>>),
+    /// The exact same connection is still active and cannot be respawned now
+    /// (unchanged, busy, or pinned by another lease); reuse the guard directly.
+    Reuse(SessionGuard),
+    /// The connection was concurrently removed or replaced before
+    /// `suspend_for_context_change` acquired `state.write()`; drop the stale
+    /// guard and re-enter the atomic `state.hibernating` / `active` / `suspended`
+    /// loop.
+    Removed(SessionGuard),
 }
 
 /// Effective last-active timestamp combining the last client prompt timestamp
@@ -1517,15 +1558,31 @@ impl SessionPool {
     /// Removes an idle live connection whose MCP declaration or env is out of date, keeping its
     /// native session resumable behind a teardown barrier and waiting for the previous process
     /// tree to exit before returning the resumable session id.
+    ///
+    /// Keeps `guard` alive while acquiring `state.write()` so background sweeps (`cleanup_idle`,
+    /// `hibernate_idle_sessions`, `reclaim_idle_session`, capacity eviction) cannot race in an
+    /// unprotected window. If a concurrent `suspend_session_with_guard` or `reset_session` already
+    /// removed the active entry, returns `ContextChangeSuspension::Removed(guard)` so the caller
+    /// loops back to the atomic `state.hibernating` / `active` / `suspended` check.
     async fn suspend_for_context_change(
         &self,
         thread_id: &str,
-        handle: Arc<Mutex<AcpConnection>>,
+        guard: SessionGuard,
         declared: &[serde_json::Value],
         session_meta: Option<&serde_json::Value>,
     ) -> Result<ContextChangeSuspension, SessionStartError> {
+        let Some(handle) = guard.conn_handle().cloned() else {
+            return Ok(ContextChangeSuspension::Removed(guard));
+        };
         let prepared = {
             let mut state = self.state.write().await;
+            let same_active = state
+                .active
+                .get(thread_id)
+                .is_some_and(|current| Arc::ptr_eq(current, &handle));
+            if !same_active {
+                return Ok(ContextChangeSuspension::Removed(guard));
+            }
             let maybe_sid = handle.try_lock().ok().and_then(|conn| {
                 let sid = conn.acp_session_id.clone()?;
                 // Without session/load the replacement would start a new conversation.
@@ -1538,7 +1595,7 @@ impl SessionPool {
                 Some(sid)
             });
             let Some(should_suspend) = maybe_sid else {
-                return Ok(ContextChangeSuspension::Unchanged(handle));
+                return Ok(ContextChangeSuspension::Reuse(guard));
             };
             let activity = state.activity.get(thread_id).map(Arc::as_ref);
             if candidate_in_flight(activity)
@@ -1551,12 +1608,12 @@ impl SessionPool {
                     std::time::Duration::from_secs(self.hung_threshold_secs),
                 )
                 || activity.is_some_and(SessionActivity::has_pending_approval)
-                || activity.is_some_and(SessionActivity::has_active_lease)
+                || activity.is_some_and(|a| a.active_lease_count() > 1)
             {
-                return Ok(ContextChangeSuspension::Unchanged(handle));
+                return Ok(ContextChangeSuspension::Reuse(guard));
             }
             let Some(removed) = remove_if_same_handle(&mut state.active, thread_id, &handle) else {
-                return Ok(ContextChangeSuspension::Unchanged(handle));
+                return Ok(ContextChangeSuspension::Removed(guard));
             };
             info!(thread_id = %crate::redact::redact_session_ids(thread_id), "MCP servers or env changed, respawning idle session");
             let prepared = prepare_barriered_teardown(
@@ -1570,9 +1627,11 @@ impl SessionPool {
             (should_suspend, prepared, mapping)
         };
         let (sid, prepared, mapping) = prepared;
-        // Release our duplicate Arc (strong count 2 -> 1 without triggering Drop)
-        // and launch non-cancellable teardown *before* any `.await`.
+        // Release our duplicate Arcs (strong count 3 -> 2 -> 1 without triggering
+        // Drop on the async worker) and launch non-cancellable teardown *before*
+        // any `.await`.
         drop(handle);
+        drop(guard.into_conn_handle());
         let teardown_task = spawn_prepared_teardown(Arc::clone(&self.state), prepared);
         self.save_mapping(mapping).await;
         let exited = teardown_task.await.unwrap_or(false);
@@ -1752,11 +1811,24 @@ impl SessionPool {
 
         // Atomically check for an in-flight teardown barrier AND snapshot
         // `active`/`suspended` under the *same* `state.read()`. If a barrier is
-        // present, drop `state.read()`, await completion (`Completed` or fail
-        // closed on `Failed`/closed), and loop back to re-read under `state.read()`
-        // so `suspend_session_with_guard` / `hibernate_idle_sessions` can never
-        // slip between barrier check and session snapshot.
-        let (existing, saved_session_id) = loop {
+        // present, or if an active connection is concurrently removed/replaced
+        // before context-change respawn or dead-connection rebuild, loop back
+        // (bounded by `MAX_RESTORE_RETRIES`) so we always wait for `Completed`
+        // (or fail closed on `Failed`/closed) and recover `state.suspended`.
+        const MAX_RESTORE_RETRIES: usize = 16;
+        let mut had_existing = false;
+        let mut preserve_saved_sid = false;
+        let mut attempts = 0usize;
+        let saved_session_id = loop {
+            attempts += 1;
+            if attempts > MAX_RESTORE_RETRIES {
+                return Err(anyhow!(
+                    "session state changed repeatedly while restoring {}",
+                    crate::redact::redact_session_ids(thread_id)
+                )
+                .into());
+            }
+
             enum RestoreSnapshot {
                 Wait(tokio::sync::watch::Receiver<TeardownStatus>),
                 Ready(Option<SessionGuard>, Option<String>),
@@ -1781,7 +1853,7 @@ impl SessionPool {
                 }
             };
 
-            match snapshot {
+            let (existing, suspended_sid) = match snapshot {
                 RestoreSnapshot::Wait(mut rx) => {
                     match rx
                         .wait_for(|status| *status != TeardownStatus::InProgress)
@@ -1802,16 +1874,18 @@ impl SessionPool {
                         }
                     }
                 }
-                RestoreSnapshot::Ready(existing, saved_session_id) => {
-                    break (existing, saved_session_id);
-                }
-            }
-        };
+                RestoreSnapshot::Ready(existing, suspended_sid) => (existing, suspended_sid),
+            };
 
-        let had_existing = existing.is_some();
-        let mut preserve_saved_sid = saved_session_id.is_some();
-        let mut saved_session_id = saved_session_id;
-        if let Some(guard) = existing {
+            if suspended_sid.is_some() {
+                preserve_saved_sid = true;
+            }
+
+            let Some(guard) = existing else {
+                break suspended_sid;
+            };
+
+            had_existing = true;
             // Never await the existing connection's mutex here: we hold the
             // per-thread creating gate, so blocking on a hung connection would
             // permanently jam ALL future messages for this thread_id (F1).
@@ -1836,44 +1910,57 @@ impl SessionPool {
                 if !needs_context_respawn {
                     return Ok(guard);
                 }
-                let handle = conn_handle;
-                drop(guard);
+                drop(conn_handle);
+                #[cfg(test)]
+                if let Some((reached, resume)) = take_context_respawn_pause(thread_id) {
+                    reached.notify_one();
+                    resume.notified().await;
+                }
                 match self
-                    .suspend_for_context_change(thread_id, handle, mcp_servers, session_meta)
+                    .suspend_for_context_change(thread_id, guard, mcp_servers, session_meta)
                     .await?
                 {
                     ContextChangeSuspension::Suspended(sid) => {
-                        saved_session_id = Some(sid);
                         preserve_saved_sid = true;
+                        break Some(sid);
                     }
-                    ContextChangeSuspension::Unchanged(handle) => {
-                        let reacquired = {
-                            let state = self.state.read().await;
-                            state.active.get(thread_id).cloned().and_then(|conn| {
-                                let activity = state.activity.get(thread_id).cloned()?;
-                                activity.acquire_lease();
-                                Some(SessionGuard {
-                                    thread_id: thread_id.to_string(),
-                                    conn: Some(conn),
-                                    activity,
-                                    is_fresh: false,
-                                })
-                            })
-                        };
-                        drop_connections_blocking(vec![handle]).await;
-                        if let Some(guard) = reacquired {
-                            return Ok(guard);
+                    ContextChangeSuspension::Reuse(guard) => {
+                        return Ok(guard);
+                    }
+                    ContextChangeSuspension::Removed(guard) => {
+                        if let Some(conn) = guard.into_conn_handle() {
+                            drop_connections_blocking(vec![conn]).await;
                         }
+                        continue;
                     }
                 }
             } else {
-                if saved_session_id.is_none() {
-                    saved_session_id = conn.acp_session_id.clone();
-                }
+                let dead_sid = conn.acp_session_id.clone();
                 drop(conn);
-                drop(guard);
+                let weak_conn = Arc::downgrade(&conn_handle);
+                // `conn_handle` still holds one Arc, so releasing `guard`'s
+                // clone never triggers Drop on the async worker.
+                drop(guard.into_conn_handle());
+                drop_connections_blocking(vec![conn_handle]).await;
+                // Confirm under `state.read()` that no concurrent teardown
+                // (`suspend_session_with_guard`, `cleanup_idle`, `reset_session`)
+                // already removed this dead connection or installed a barrier
+                // in `state.hibernating`. If anything changed, loop back to
+                // await the barrier and pick up the authoritative `suspended` SID.
+                let still_same_active = {
+                    let state = self.state.read().await;
+                    !state.hibernating.contains_key(thread_id)
+                        && state
+                            .active
+                            .get(thread_id)
+                            .is_some_and(|current| weak_conn.ptr_eq(&Arc::downgrade(current)))
+                };
+                if !still_same_active {
+                    continue;
+                }
+                break suspended_sid.or(dead_sid);
             }
-        }
+        };
 
         if restore_only {
             let _credentials_guard = credentials_lock.lock().await;
@@ -6287,7 +6374,9 @@ for raw in sys.stdin:
         )
         .unwrap();
 
-        let make_pool = |max_sessions: usize| {
+        let make_pool = |max_sessions: usize, tag: &str| {
+            let pool_dir = dir.path().join(tag);
+            std::fs::create_dir_all(&pool_dir).unwrap();
             let mut config = crate::config::AgentConfig::default();
             config.command = "python3".into();
             config.args = vec![
@@ -6295,12 +6384,25 @@ for raw in sys.stdin:
                 dir.path().to_string_lossy().to_string(),
             ];
             config.working_dir = dir.path().to_string_lossy().to_string();
-            Arc::new(super::SessionPool::new(
+            Arc::new(super::SessionPool {
+                state: Arc::new(tokio::sync::RwLock::new(empty_pool_state())),
                 config,
                 max_sessions,
-                60,
-                HashMap::new(),
-            ))
+                admission: Arc::new(tokio::sync::Semaphore::new(max_sessions)),
+                hung_threshold_secs: 60,
+                idle_hibernate_secs: None,
+                shutting_down: AtomicBool::new(false),
+                mapping_path: pool_dir.join("thread_map.json"),
+                meta_path: pool_dir.join("session_meta.json"),
+                mapping_order: Arc::new(super::OrderedFile::default()),
+                meta_order: Arc::new(super::OrderedFile::default()),
+                credentials_root: pool_dir.join("credentials"),
+                credentials_locks: std::sync::Mutex::new(HashMap::new()),
+                default_config_options: HashMap::new(),
+                session_registrar: None,
+                facade_url: None,
+                spare: None,
+            })
         };
 
         // Helper: wait until `state.hibernating` shows `InProgress` for `key` (proving
@@ -6329,7 +6431,7 @@ for raw in sys.stdin:
 
         // 1. TTL cleanup (`cleanup_idle`) + immediate concurrent resume.
         {
-            let pool = make_pool(2);
+            let pool = make_pool(2, "ttl");
             let key = "acp:barrier_ttl";
             let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
             let sid = pool
@@ -6365,7 +6467,7 @@ for raw in sys.stdin:
 
         // 2. Memory-pressure eviction (`suspend_oldest_idle_for_pressure`) + immediate resume.
         {
-            let pool = make_pool(2);
+            let pool = make_pool(2, "pressure");
             let key = "acp:barrier_pressure";
             let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
             let sid = pool
@@ -6401,7 +6503,7 @@ for raw in sys.stdin:
 
         // 3. Capacity eviction (`reserve_admission`, max_sessions = 1) + immediate resume.
         {
-            let pool = make_pool(1);
+            let pool = make_pool(1, "cap");
             let key_a = "acp:barrier_cap_a";
             let key_b = "acp:barrier_cap_b";
             let guard_a = pool.acquire_session(key_a, None, &[], None).await.unwrap();
@@ -6441,7 +6543,7 @@ for raw in sys.stdin:
         // 4. MCP/env context change (`suspend_for_context_change`) waits for old process exit
         //    before spawning the replacement and issuing `session/load`.
         {
-            let pool = make_pool(1);
+            let pool = make_pool(1, "mcp");
             let key = "acp:barrier_mcp_change";
             let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
             let sid = pool
@@ -6479,5 +6581,310 @@ for raw in sys.stdin:
             !dir.path().join("lock_errors.log").exists(),
             "none of the 4 suspension paths may run session/load before previous process exits"
         );
+    }
+
+    /// Reproduces the exact race between MCP/env context-change respawn in
+    /// `get_or_restore` and a concurrent `suspend_session_with_guard` (e.g.
+    /// `-32002` `SessionGone` retry holding an active teardown barrier):
+    /// - `get_or_restore` detects `needs_context_respawn` and pauses before
+    ///   `suspend_for_context_change` acquires `state.write()`.
+    /// - `suspend_session_with_guard` removes `state.active`, inserts an
+    ///   `InProgress` barrier in `state.hibernating`, preserves the SID in
+    ///   `state.suspended`, and holds the old process teardown blocked.
+    /// - `get_or_restore` must observe `ContextChangeSuspension::Removed`,
+    ///   drop its stale guard, loop back to wait on `state.hibernating` until
+    ///   `Completed`, never issue `session/new` before old process exit, and
+    ///   resume with a single `session/load` keeping the original SID and
+    ///   `session_reset == false`.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn context_change_respawn_racing_with_suspend_session_waits_for_barrier_and_preserves_sid(
+    ) {
+        use crate::acp::connection::ProcessTeardownHandle;
+
+        let dir = tempfile::tempdir().unwrap();
+        let script = dir.path().join("race_context_agent.py");
+        std::fs::write(
+            &script,
+            r#"#!/usr/bin/env python3
+import fcntl, json, os, signal, sys
+
+log_dir = sys.argv[1]
+lock_file = None
+
+def acquire_lock(sid):
+    global lock_file
+    path = os.path.join(log_dir, f"{sid}.lock")
+    f = open(path, "a+")
+    try:
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        f.close()
+        with open(os.path.join(log_dir, "lock_errors.log"), "a") as err:
+            err.write(f"LOCK_BUSY:{sid}\n")
+        return False
+    lock_file = f
+    return True
+
+def on_term(_sig, _frame):
+    if lock_file is not None:
+        lock_file.close()
+    os._exit(0)
+
+signal.signal(signal.SIGTERM, on_term)
+
+counter_path = os.path.join(log_dir, "sid_counter")
+def next_sid():
+    n = 0
+    if os.path.exists(counter_path):
+        n = int(open(counter_path).read().strip() or "0")
+    n += 1
+    with open(counter_path, "w") as f:
+        f.write(str(n))
+    return f"sess_ctx_race_{n}"
+
+for raw in sys.stdin:
+    msg = json.loads(raw)
+    mid = msg.get("id")
+    method = msg.get("method")
+    if method == "initialize":
+        resp = {
+            "jsonrpc": "2.0",
+            "id": mid,
+            "result": {
+                "protocolVersion": 1,
+                "agentCapabilities": {"loadSession": True},
+                "agentInfo": {"name": "race-context-mock", "version": "1.0"},
+            },
+        }
+    elif method == "session/new":
+        sid = next_sid()
+        with open(os.path.join(log_dir, "new_calls.log"), "a") as f:
+            f.write(sid + "\n")
+        acquire_lock(sid)
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {"sessionId": sid}}
+    elif method == "session/load":
+        sid = msg["params"]["sessionId"]
+        with open(os.path.join(log_dir, "load_calls.log"), "a") as f:
+            f.write(sid + "\n")
+        if acquire_lock(sid):
+            resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+        else:
+            resp = {
+                "jsonrpc": "2.0",
+                "id": mid,
+                "error": {"code": -32000, "message": "temporarily locked by previous process"},
+            }
+    else:
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    sys.stdout.write(json.dumps(resp) + "\n")
+    sys.stdout.flush()
+"#,
+        )
+        .unwrap();
+
+        let mut config = crate::config::AgentConfig::default();
+        config.command = "python3".into();
+        config.args = vec![
+            script.to_string_lossy().to_string(),
+            dir.path().to_string_lossy().to_string(),
+        ];
+        config.working_dir = dir.path().to_string_lossy().to_string();
+        let pool = Arc::new(super::SessionPool {
+            state: Arc::new(tokio::sync::RwLock::new(empty_pool_state())),
+            config,
+            max_sessions: 2,
+            admission: Arc::new(tokio::sync::Semaphore::new(2)),
+            hung_threshold_secs: 60,
+            idle_hibernate_secs: None,
+            shutting_down: AtomicBool::new(false),
+            mapping_path: dir.path().join("thread_map.json"),
+            meta_path: dir.path().join("session_meta.json"),
+            mapping_order: Arc::new(super::OrderedFile::default()),
+            meta_order: Arc::new(super::OrderedFile::default()),
+            credentials_root: dir.path().join("credentials"),
+            credentials_locks: std::sync::Mutex::new(HashMap::new()),
+            default_config_options: HashMap::new(),
+            session_registrar: None,
+            facade_url: None,
+            spare: None,
+        });
+        let key = "acp:ctx_change_vs_suspend_race";
+
+        // 1. Create the live session and keep `guard1` (representing the turn
+        //    that will receive `-32002` SessionGone and call `suspend_session_with_guard`).
+        let guard1 = pool.acquire_session(key, None, &[], None).await.unwrap();
+        let (original_sid, real_pgid) = pool
+            .with_leased_connection(&guard1, |conn| {
+                Box::pin(async move {
+                    Ok((
+                        conn.acp_session_id.clone().unwrap(),
+                        conn.child_pgid().unwrap(),
+                    ))
+                })
+            })
+            .await
+            .unwrap();
+
+        // 2. Replace the teardown handle with a deterministic channel-gated mock
+        //    so we hold the predecessor's teardown `InProgress` while `get_or_restore`
+        //    runs `suspend_for_context_change`.
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel::<()>();
+        let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+        let entered_tx = std::sync::Mutex::new(Some(entered_tx));
+        let release_rx = std::sync::Mutex::new(release_rx);
+        let gated_teardown = ProcessTeardownHandle::mock(move || {
+            if let Some(tx) = entered_tx.lock().unwrap().take() {
+                let _ = tx.send(());
+            }
+            let _ = release_rx
+                .lock()
+                .unwrap()
+                .recv_timeout(std::time::Duration::from_secs(5));
+            unsafe {
+                libc::kill(-real_pgid, libc::SIGTERM);
+            }
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+            loop {
+                unsafe {
+                    while libc::waitpid(-real_pgid, std::ptr::null_mut(), libc::WNOHANG) > 0 {}
+                }
+                if unsafe { libc::kill(-real_pgid, 0) } != 0 {
+                    return true;
+                }
+                if std::time::Instant::now() >= deadline {
+                    return false;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        });
+        {
+            let mut state = pool.state.write().await;
+            state
+                .teardown_handles
+                .insert(key.to_string(), gated_teardown.clone());
+            let conn = state.active.get(key).cloned().unwrap();
+            drop(state);
+            conn.lock().await.replace_teardown_handle(gated_teardown);
+        }
+
+        // 3. Arm the deterministic pause right after `needs_context_respawn == true`
+        //    and start a concurrent `acquire_session` with a changed MCP server set.
+        let reached = Arc::new(tokio::sync::Notify::new());
+        let resume = Arc::new(tokio::sync::Notify::new());
+        super::arm_context_respawn_pause(key, Arc::clone(&reached), Arc::clone(&resume));
+
+        let new_mcp = vec![serde_json::json!({
+            "name": "race-mcp-server",
+            "type": "http",
+            "url": "https://example.invalid/mcp"
+        })];
+        let pool_ctx = Arc::clone(&pool);
+        let new_mcp_task = new_mcp.clone();
+        let ctx_task = tokio::spawn(async move {
+            pool_ctx
+                .acquire_session(key, None, &new_mcp_task, None)
+                .await
+        });
+        reached.notified().await;
+
+        // 4. While `ctx_task` is paused right before `suspend_for_context_change`,
+        //    simulate `-32002` `SessionGone` calling `suspend_session_with_guard`.
+        let pool_sus = Arc::clone(&pool);
+        let sus_task =
+            tokio::spawn(
+                async move { pool_sus.suspend_session_with_guard(key, Some(guard1)).await },
+            );
+
+        // Wait until `suspend_session_with_guard` has removed `active` and
+        // registered the `InProgress` barrier in `state.hibernating`.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        loop {
+            {
+                let state = pool.state.read().await;
+                if !state.active.contains_key(key)
+                    && state
+                        .hibernating
+                        .get(key)
+                        .is_some_and(|rx| *rx.borrow() == super::TeardownStatus::InProgress)
+                {
+                    break;
+                }
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "suspend_session_with_guard did not register InProgress barrier"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+
+        // 5. Release `ctx_task` into `suspend_for_context_change`. It must observe
+        //    `Removed`, drop its stale guard (allowing teardown to enter the mock),
+        //    and block on `state.hibernating` WITHOUT starting `session/new`.
+        resume.notify_one();
+        tokio::task::spawn_blocking(move || {
+            entered_rx
+                .recv_timeout(std::time::Duration::from_secs(5))
+                .expect("teardown mock must start after ctx_task drops stale guard");
+        })
+        .await
+        .unwrap();
+
+        tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+        assert!(
+            !ctx_task.is_finished(),
+            "get_or_restore must wait on state.hibernating instead of spawning before teardown exits"
+        );
+        let new_before_exit = std::fs::read_to_string(dir.path().join("new_calls.log")).unwrap();
+        assert_eq!(
+            new_before_exit.lines().count(),
+            1,
+            "no session/new may run while previous process is still tearing down"
+        );
+        assert!(
+            !dir.path().join("load_calls.log").exists(),
+            "no session/load may run before teardown barrier completes"
+        );
+
+        // 6. Release teardown -> old process exits -> `ctx_task` resumes with a
+        //    single `session/load`, original SID, `session_reset == false`, and `new_mcp`.
+        release_tx.send(()).unwrap();
+        sus_task.await.unwrap().unwrap();
+        let resumed_guard = ctx_task.await.unwrap().unwrap();
+
+        let (resumed_sid, was_reset, resumed_mcp) = pool
+            .with_leased_connection(&resumed_guard, |conn| {
+                Box::pin(async move {
+                    Ok((
+                        conn.acp_session_id.clone().unwrap(),
+                        conn.session_reset,
+                        conn.mcp_servers.clone(),
+                    ))
+                })
+            })
+            .await
+            .unwrap();
+        drop(resumed_guard);
+
+        assert_eq!(resumed_sid, original_sid);
+        assert!(!was_reset, "resumed session must not report session_reset");
+        assert_eq!(resumed_mcp, new_mcp);
+        let new_after = std::fs::read_to_string(dir.path().join("new_calls.log")).unwrap();
+        assert_eq!(
+            new_after.lines().count(),
+            1,
+            "expected zero extra session/new calls"
+        );
+        let load_after = std::fs::read_to_string(dir.path().join("load_calls.log")).unwrap();
+        assert_eq!(
+            load_after.lines().collect::<Vec<_>>(),
+            vec![original_sid.as_str()]
+        );
+        assert!(
+            !dir.path().join("lock_errors.log").exists(),
+            "no lock contention error may occur on resumed session/load"
+        );
+
+        pool.shutdown().await;
     }
 }
