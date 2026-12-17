@@ -246,7 +246,7 @@ export function Demo() {
           <p className="text-xs text-secondary">Fim do painel</p>
         </main>
       ) : page === 'plugins' ? (
-        <PluginsPage teamId="demo" />
+        <PluginsPage teamId="demo" userId="demo" />
       ) : page === 'chat' ? (
         <ChatDemo />
       ) : (
