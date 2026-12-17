@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6bc67d47668e6b78175ccb665fd6e6ef75a95cabd67873f9106a7d45f14cf175",
+  "pageVersion": "sha256:fe477eb6e1625c94de7c0ee795fb85c1ac4a0c324197de41a8748ced99f8568c",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -420,7 +420,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:632d2fbeff0bb49827a381483828644c77ff1bd46f180c0c75a20704d0270e39"
+          "version": "repo-file-v1:sha256:efa17008e4246286da80ccee57bdacdbe0b68eb75dfbea62cf82104a493b14bc"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts",
@@ -532,11 +532,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/queuedAutoSend.ts",
-          "version": "repo-file-v1:sha256:5ce2c70d5e7038fc6c5189c6a8126fa2fe53467f45eabacdd77acfe837364a34"
+          "version": "repo-file-v1:sha256:9ec30f61631241e56a766f61308dba0e5de4913d3365450ce43edb249194eb74"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/status.ts",
-          "version": "repo-file-v1:sha256:571fe3492013e2ba3bfa9d4a404a871738ce063043515a1106b17df825a355c6"
+          "version": "repo-file-v1:sha256:1c0a78ea9243c42a122395fb119182aa1f77552ca2531443ff4a84489cb33aae"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/status.test.ts",
@@ -562,7 +562,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts",
-          "version": "repo-file-v1:sha256:052859c9de455577d35a39577a150cdf50eea0d8278e13083df0b24aaff3c085"
+          "version": "repo-file-v1:sha256:673eaa295fd2996c23a3429ebc2aebffc23afbf57b5dbf0eec4356119d343c46"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts",
@@ -768,11 +768,75 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/channels/failedReplyReason.ts",
-          "version": "repo-file-v1:sha256:6d73f4e8f98637ce2fdfdd3ea8f36b309114abe573a8b8218a41dd2de9a95ee5"
+          "version": "repo-file-v1:sha256:cc85801170a1505e5aef2a077f5081e5d0a62150ef2df95634d29526cdac0136"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:632d2fbeff0bb49827a381483828644c77ff1bd46f180c0c75a20704d0270e39"
+          "version": "repo-file-v1:sha256:efa17008e4246286da80ccee57bdacdbe0b68eb75dfbea62cf82104a493b14bc"
+        }
+      ]
+    },
+    {
+      "id": "claim_846178769f309a2ec43a054f7d06414d",
+      "statement": "Tool calls, approval requests and created items are shown in plain language, and a single-line tool entry still counts as activity.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/approval-copy.ts",
+          "version": "repo-file-v1:sha256:b80286ef5d9476a86e4c44ac730a8aff17041c39dc608876040c45c46880fbfc"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/approval-copy.test.ts",
+          "version": "repo-file-v1:sha256:ef110de4eba941a22efca4272d2e113a2c8e30d92c65527719201ca444d2f87f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/created-item.ts",
+          "version": "repo-file-v1:sha256:4b1bd72c28cc515e65d0d039c2a8fb01a7cd1a529fe7217ea0c2e3944dec1bb1"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat/CreatedItemLine.tsx",
+          "version": "repo-file-v1:sha256:688c6141d340518c77bfee4843997d2d2935c3a42088900015a42958090e0ce5"
+        }
+      ]
+    },
+    {
+      "id": "claim_3f7738d88c95c520c6fb9c5b8452c0ca",
+      "statement": "A turn with server-attributed routine or delegation inputs emits the existing repeat notice once after three serial calls to the same tool with distinct inputs and identical complete failure evidence. Claude Code Bash uses its full terminal output and reported nonzero exit code. The notice omits failure evidence and the turn continues. A human response in the inputs or carried queue disables this observation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
+          "version": "repo-file-v1:sha256:3ae6385cb6c838d9025b043c37192a89f71982f3455f07d01bfa96cc21eb88a3"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
+          "version": "repo-file-v1:sha256:6b682bbae9fb42410d4bf5a3d71eaf1fa7445cb7959599f8cdff93aa976ba33e"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
+          "version": "repo-file-v1:sha256:21604418f64aafdfac7eed80b72530aa39720f760667471d13d2cad6505e5e80"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts",
+          "version": "repo-file-v1:sha256:673eaa295fd2996c23a3429ebc2aebffc23afbf57b5dbf0eec4356119d343c46"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts",
+          "version": "repo-file-v1:sha256:2b284c6bc57bbd6dbea858450341b259ab9c30445cdaae1fb98ff43f0544c57d"
+        },
+        {
+          "resource": "repo://apps/runtime/image/claude-agent-acp/package.json",
+          "version": "repo-file-v1:sha256:98e47ff45a0b9a70e1a9f562c71f799d53e1b01e4aefb6aaf17c35ed1b5a0671"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/repeated-failures.ts",
+          "version": "repo-file-v1:sha256:2ab6e4c7a79062f873035df688c7557ccc170e4478305d2879c71875126cd53e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/frames.ts",
+          "version": "repo-file-v1:sha256:cf6500c2cbfed3d94af44adfd609dbb7f1d72c848b09921a1ac955b91cb5e762"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
+          "version": "repo-file-v1:sha256:ee5af0587ac7eae62f8224cceca887a8d14131d77428df8ab9178579e39ceebb"
         }
       ]
     }

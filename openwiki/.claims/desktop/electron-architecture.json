@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:a14e70f4e6b5230543c911a41795676bfb970903ebcfc8a27548b9a352481fc8"
+          "version": "repo-file-v1:sha256:1085030cf8df42a1c580a396a4b00707e3991850ff32de6c07fc8dddf9bac041"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
@@ -416,7 +416,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
+          "version": "repo-file-v1:sha256:f0296a1f3e90cc2b237b83acf531261c15598e48192c1517a5c2b6e92091352f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/tools.test.ts",
@@ -424,7 +424,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.v13.test.tsx",
-          "version": "repo-file-v1:sha256:a25bef7384361e6d11b529997a07f0c763284301393798b5e7ce19d594e40bbf"
+          "version": "repo-file-v1:sha256:4324f06bd19e89a1982a5e4578871a8d430278e496750146b4d202a81a975337"
         }
       ]
     },
@@ -442,11 +442,25 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.test.tsx",
-          "version": "repo-file-v1:sha256:95575acb1222e83e0881ffaf3e4d1b0042f18afc0fe04a49f5f3ca6257105909"
+          "version": "repo-file-v1:sha256:1f8f27cd0802b0cb98f65e092e5ee29296b19c05c478ae224d4160200b6655ba"
         },
         {
           "resource": "repo://packages/skyberga/src/providers.test.ts",
-          "version": "repo-file-v1:sha256:c0bbf2a713489febefed67f8ea1d6d23bed7dbe5412d79b005da73a56618cebf"
+          "version": "repo-file-v1:sha256:b13601b22e138eb5d12959e3a1029ef99db4c96d6a79f89aeb6c6a11388dbb20"
+        }
+      ]
+    },
+    {
+      "id": "claim_89039beb866767a1903ec509607556d8",
+      "statement": "Vite builds the renderer and, through vite-plugin-electron, the Electron main entry electron/main.ts and the preload and browser-preload scripts into dist-electron; package.json's main is dist-electron/main.js.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/package.json",
+          "version": "repo-file-v1:sha256:1085030cf8df42a1c580a396a4b00707e3991850ff32de6c07fc8dddf9bac041"
+        },
+        {
+          "resource": "repo://apps/desktop/vite.config.ts",
+          "version": "repo-file-v1:sha256:40077f5c78d645d43cabb37c88e84c1e9887c058bc63bb1f71a51799f06957a4"
         }
       ]
     }

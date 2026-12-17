@@ -78,7 +78,7 @@ export type SkybergaHudViewProps = {
   /** The person said yes to the first-time explanation of this mode. */
   onAcknowledged?: (mode: ExecutionMode) => void
   onReleaseFocus?: () => void
-  /** Number of active screen annotations; when > 0 with `onClearInk`, HUD shows Clear drawings. */
+  cornerStatus?: boolean
   inkCount?: number
   onClearInk?: () => void
 }
@@ -167,8 +167,25 @@ function useHudControls(props: SkybergaHudViewProps, modeLocked: boolean) {
 }
 
 /** While Live is on there is something to stop, whatever the session is doing. */
-function headerOf(view: HudView, live: HudLive | undefined): HudView {
-  return live?.entry.on ? { ...view, headerAction: 'stop' } : view
+function headerOf(
+  view: HudView,
+  { live, voice, snapshot, cornerStatus }: SkybergaHudViewProps,
+): HudView {
+  const header = live?.entry.on ? { ...view, headerAction: 'stop' as const } : view
+
+  if (!cornerStatus) return header
+
+  if (
+    voice?.recording ||
+    (live?.view.phase === 'listening' &&
+      live.view.media.some(({ kind, state }) => kind === 'mic' && state === 'live'))
+  )
+    return { ...header, title: sky('Listening') }
+  if (snapshot?.state === 'observing' && snapshot.activity !== 'highlighting')
+    return { ...header, title: sky('Thinking') }
+  if (snapshot?.state === 'idle' && !live?.entry.on) return { ...header, title: sky('Ready') }
+
+  return header
 }
 
 /** The view of a snapshot, or of a refusal when there is no session to show. */
@@ -180,12 +197,6 @@ function viewOf({ snapshot, refused, shortcuts }: SkybergaHudViewProps) {
   return { view: hudView(snapshot, options), refusedLine: snapshot ? (refused ?? null) : null }
 }
 
-/**
- * The floating panel, drawn from one snapshot. It keeps nothing of its own but focus, the draft
- * and the first-time question of a mode that acts; every decision is reported to the host as a
- * callback. Show me is where every session starts, Stop is always there, and Resume is only
- * ever a click.
- */
 export function SkybergaHudView(props: SkybergaHudViewProps) {
   const { snapshot, now = Date.now, shortcuts } = props
   const { view, refusedLine } = viewOf(props)
@@ -196,7 +207,7 @@ export function SkybergaHudView(props: SkybergaHudViewProps) {
     props.onClose,
   )
 
-  const header = headerOf(view, props.live)
+  const header = headerOf(view, props)
 
   return (
     <section

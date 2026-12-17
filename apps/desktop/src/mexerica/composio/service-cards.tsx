@@ -1,0 +1,74 @@
+import { credentialsFor } from '../../views/settings/personalAccounts'
+import { nameOf } from '../../views/settings/personalCredentials'
+
+import { CatalogPersonal } from './CatalogPersonal'
+import { ServiceRow } from './CatalogServiceRow'
+import { ConnectionLogo } from './ConnectionLogo'
+
+import type { BrowseCard } from './browse-card'
+import type { CatalogGridState } from './use-catalog-grid'
+import type { PersonalCredential, PersonalCredentialProvider } from '../../types'
+import type { PersonalConnector } from '../../views/settings/personalCredentials'
+
+type Service = CatalogGridState['services'][number]
+
+/** The catalog services as cards of the grid, with what the tabs and the sort read. */
+export function serviceCards(grid: CatalogGridState, services: readonly Service[]): BrowseCard[] {
+  return services.map((service) => ({
+    key: `plugins-${service.slug}`,
+    name: service.name,
+    ...grid.flags(service.slug),
+    node: (
+      <ServiceRow
+        key={`plugins-${service.slug}`}
+        slug={service.slug}
+        name={service.name}
+        text={service.text}
+        logo={
+          <ConnectionLogo
+            teamId={grid.teamId}
+            toolkit={service.slug}
+            name={service.name}
+            logoUrl={service.logoUrl}
+            size={20}
+            lazyImage
+          />
+        }
+        accounts={grid.linesOf(service.slug)}
+        onActivate={() => grid.open(service)}
+      />
+    ),
+  }))
+}
+
+/** The member's own accounts of a category as cards of the grid; never shared with the team. */
+export function personalCards({
+  grid,
+  items,
+  credentials,
+  onOpenAccount,
+}: {
+  grid: CatalogGridState
+  items: readonly PersonalConnector[]
+  credentials: PersonalCredential[] | null
+  onOpenAccount: (provider: PersonalCredentialProvider) => void
+}): BrowseCard[] {
+  return items.map((item) => ({
+    key: item.provider,
+    name: nameOf(item.provider),
+    connected:
+      credentialsFor(credentials, item.provider, grid.teamId).length > 0 ||
+      (grid.googleRoute(item.provider)?.plugin.length ?? 0) > 0,
+    shared: false,
+    node: (
+      <CatalogPersonal
+        key={item.provider}
+        grid={grid}
+        hideHeading
+        teamId={grid.teamId}
+        items={[item]}
+        onOpenAccount={onOpenAccount}
+      />
+    ),
+  }))
+}

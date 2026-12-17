@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { test, expect } from 'bun:test'
 import { Hono } from 'hono'
+import { config } from '@/config'
 import { skybergaFixtures } from '../../../../../packages/skyberga/src/fixtures.ts'
 import { registerSkybergaRoutes, skybergaModules } from './wiring'
 import { allowUnscopedCall } from './session-policy'
@@ -33,7 +34,7 @@ test('disabled has no POST route or advertised handlers', async () => {
   expect((await routes(false).request(path, { method: 'POST' })).status).toBe(404)
   expect(skybergaModules(() => false)).toEqual([])
 })
-test('enabled team POST requires login, validates body and checks live desktop consent', async () => {
+test('the enabled panel does not authorize server-funded Jev', async () => {
   const candidate = { id: 'c1', role: 'AXButton', label: 'Save', description: '', title: '' }
   const input = {
     grant,
@@ -46,14 +47,34 @@ test('enabled team POST requires login, validates body and checks live desktop c
     candidates: [candidate, { ...candidate, id: 'c2' }],
   }
 
-  expect((await routes(true, false).request(path, { method: 'POST' })).status).toBe(403)
-  expect((await routes(true).request(path, { method: 'POST', body: '{}' })).status).toBe(400)
+  expect((await routes(true, false).request(path, { method: 'POST' })).status).toBe(404)
+  expect((await routes(true).request(path, { method: 'POST', body: '{}' })).status).toBe(404)
   const response = await routes(true).request(path, { method: 'POST', body: JSON.stringify(input) })
 
-  expect(await response.json()).toEqual({ reason: 'consent_required' })
+  expect(response.status).toBe(404)
+})
+test('Live has its own server switch, separate from Bot calls', async () => {
+  const previous = config.mexericaSkyberga.live
+  const realtime = config.mexericaVoice.realtime
+  const path = '/teams/team/skyberga/live/session'
+  const request = { method: 'POST', body: '{}' }
+
+  try {
+    config.mexericaVoice.realtime = false
+    config.mexericaSkyberga.live = true
+    expect((await routes(true).request(path, request)).status).toBe(400)
+    expect((await routes(true, false).request(path, request)).status).toBe(403)
+    config.mexericaSkyberga.live = false
+    expect((await routes(true).request(path, request)).status).toBe(404)
+    expect(config.mexericaVoice.realtime).toBe(false)
+  } finally {
+    config.mexericaSkyberga.live = previous
+    config.mexericaVoice.realtime = realtime
+  }
 })
 test('enabled handlers bind only a live device grant and stop on revocation', async () => {
   let revoked = false
+  let blocked = false
   let runs = 0
   const module = await skybergaModules(
     () => true,
@@ -77,6 +98,11 @@ test('enabled handlers bind only a live device grant and stop on revocation', as
         }
       },
     }),
+    async (context, turn) => {
+      expect(context).toEqual(ctx)
+      expect(turn).toBe(ctx.turnKey)
+      if (blocked) throw new Error('fixture')
+    },
   )[0]!()
   const handlers = module.handlers(ctx)
 
@@ -87,6 +113,8 @@ test('enabled handlers bind only a live device grant and stop on revocation', as
     status: 'completed',
   })
   expect((await handlers.skyberga_show!({ ...input, grant })).isError).toBe(true)
+  blocked = true
+  expect((await handlers.skyberga_show!(input)).isError).toBe(true)
   revoked = true
   expect((await handlers.skyberga_show!(input)).isError).toBe(true)
   expect(runs).toBe(1)
@@ -158,6 +186,7 @@ test('skyberga_ink negotiates v1.5 + flag, blocks secrets server-side and relays
         throw new Error(`Unexpected op ${op}`)
       },
     }),
+    undefined,
     () => true,
   )[0]!()
   const handlers = mod.handlers(ctx)

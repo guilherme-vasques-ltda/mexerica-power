@@ -1,12 +1,12 @@
 import { readBinding, unavailable } from './bindings.ts'
+import { advertisedModels, connectionModels } from './catalog-models.ts'
 import {
   adoptLegacyProfile,
   advertisedProfiles,
   availableLegacy,
-  bindConnection,
   checked,
+  connectProfile,
   connectionLabel,
-  planConnection,
   profileProtocol,
   renameProfile,
 } from './catalog-profile.ts'
@@ -16,6 +16,7 @@ import { engineProfile, scopeOf, verifiedProgram } from './profile.ts'
 
 import type { EngineCards } from './card.ts'
 import type { EngineHost } from './host.ts'
+import type { ModelMenuRequest } from './catalog-models.ts'
 import type { Identity } from './profile.ts'
 import type { EngineSetup, LocalEngine, Profile } from '../../../../src/mexerica/engine/contract'
 import type { KeyStore } from '../compatible-connection.ts'
@@ -24,6 +25,7 @@ import type { ImageConnection, ImageConnections } from '../image-connections.ts'
 type Settings = {
   connections?: ImageConnections
   legacy?: EngineCards
+  modelList?: () => boolean
   host: EngineHost
   file: string
   root: string
@@ -40,6 +42,7 @@ export function selectionCatalog({
   notify,
   connections,
   legacy,
+  modelList,
 }: Settings) {
   let live: { scope: string; data: LocalEngine; images: ImageConnection[] } | undefined
   let serial = Promise.resolve()
@@ -98,7 +101,7 @@ export function selectionCatalog({
       }
 
       try {
-        const { account: key } = engineProfile(root, account.scope, profile.instanceId)
+        const { account: key, folder } = engineProfile(root, account.scope, profile.instanceId)
         const binding = await readBinding(keys, key)
         const protocol = profileProtocol(profile, binding, legacy, account.identity.owner)
 
@@ -108,6 +111,7 @@ export function selectionCatalog({
 
         if (image) images.push(image)
         row.ready = true
+        if (modelList?.()) row.models = advertisedModels(folder, binding)
       } catch {
         /* Keep the identity visible for recovery. Never repair it by opening a CLI. */
       }
@@ -209,34 +213,28 @@ export function selectionCatalog({
       run(async (account, rows) => {
         await save(account, await renameProfile(legacyDeps, account, rows, id, label))
       }),
-    connect: (setup: EngineSetup, model: string, sourceInstanceId?: string) =>
+    models: (request: ModelMenuRequest) =>
       run(async (account, rows) => {
-        const { previous, profile, rotate } = planConnection(
+        if (!rows.some((row) => row.instanceId === request.id && row.primary)) throw unavailable()
+        const result = await connectionModels({ ...legacyDeps, ...account, ...request })
+
+        if (request.action !== 'read') await publish(account, rows)
+
+        return result
+      }),
+    connect: (setup: EngineSetup, model: string, sourceInstanceId?: string) =>
+      run((account, rows) =>
+        connectProfile(
           host,
           rows,
           setup,
           model,
           sourceInstanceId,
-        )
-        const { instanceId } = profile
-
-        try {
-          await bindConnection(host, profile, setup.value, sourceInstanceId)
-          account.check()
-          await host.probe(instanceId)
-          const state = rotate
-            ? await publish(account, rows)
-            : await save(account, [...rows.filter((p) => p !== previous), profile])
-          const item = state.profiles.find((row) => row.instanceId === instanceId && row.ready)
-
-          if (!item) throw unavailable()
-
-          return item
-        } catch (error) {
-          if (!previous) await host.remove(instanceId).catch(() => {})
-          throw error
-        }
-      }),
+          account.check,
+          (next) => publish(account, next),
+          (next) => save(account, next),
+        ),
+      ),
     async share(
       id: string,
       install: (profile: Profile, settings: EngineSetup['value']) => Promise<string>,

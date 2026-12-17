@@ -21,6 +21,8 @@ sources:
     resource: repo://apps/desktop/electron/main/local-runtime/agent-login.test.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
     resource: repo://apps/runtime/README.md
+  - id: openwiki-source-5815e161116864777e2ad052
+    resource: repo://apps/runtime/image/Dockerfile
   - id: openwiki-source-7c6b8427f7535b1794b3c276
     resource: repo://apps/runtime/image/acp-shim.mjs
   - id: openwiki-source-d12a16afa9f9481c9015f24e
@@ -182,7 +184,7 @@ still decides whether a spoken request may start a Bot turn.
 
 Two builds in order: the **base** image builds OpenAB from `openab/`, and the
 **runtime** image takes only the `openab` binary from it and builds everything
-else on `node:22-trixie-slim`. `BASE_IMAGE` has no default so no registry path is
+else on a digest-pinned `node:26.15.0-trixie-slim` image. `BASE_IMAGE` has no default so no registry path is
 baked in. Versioning and tags are covered in
 [Releases](../operations/releases.md#component-notes).
 

@@ -1445,7 +1445,7 @@ nenhuma frase leva a outro provedor ou a outra credencial.
 
 ### 22.6 Configurações: cartão “Modo Live”
 
-- **Linha de estado:** “Ainda não configurado. Falta: …”, “Escolhido, sem permissão: …”,
+- **Linha de estado:** “Skyberga desligado”, “Disponível · falta configurar” com “Falta: …”, “Escolhido, sem permissão: …”,
   “Falta a chave. O Live não começa sem ela, e nenhuma outra credencial é usada.” ou “Pronto:
   Gemini Live pelo Mexerica Cloud, com microfone e tela.”
 - **Provedor do Live:** Gemini Live ou OpenAI Realtime. **Credencial do Live:** Mexerica Cloud

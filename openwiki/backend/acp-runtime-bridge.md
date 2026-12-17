@@ -81,6 +81,10 @@ sources:
     resource: repo://apps/backend/src/lib/meetings/wake-phrases.ts
   - id: openwiki-source-ccd06a76d2e8e1d482f4cd45
     resource: repo://apps/backend/src/lib/meetings/webhook-auth.ts
+  - id: openwiki-source-d2860384f9680e062464ae47
+    resource: repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts
+  - id: openwiki-source-2eb74e91e36b4702dffa48d5
+    resource: repo://apps/backend/src/mexerica/computer-access/command-approval.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-37e997c61eef7379dc910960
@@ -188,6 +192,9 @@ rather than killing other conversations sharing it. `runClaudeCodePreviewPrompt`
 `session/load` after a transport loss and keeps one active turn per conversation.
 
 ## Permission requests
+
+For Codex, the server checks the approval itself before the runtime runs the
+action.
 
 Native computer-control requests keep the action summary with the pending
 decision rather than publishing raw input in the transcript. The approval

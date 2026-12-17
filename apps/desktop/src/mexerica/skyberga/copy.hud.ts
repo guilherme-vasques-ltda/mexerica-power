@@ -17,6 +17,9 @@ export const HUD_PT_BR = {
   'Ask with text only': 'Perguntar só com texto',
 
   'Ready to help': 'Pronto para ajudar',
+  'Open Skyberga': 'Abrir Skyberga',
+  Ready: 'Pronto',
+  Thinking: 'Pensando',
   'Hold {keys} and point, or write below.': 'Segure {keys} e aponte, ou escreva abaixo.',
   Pointing: 'Apontando',
   'Release {keys} to check and ask.': 'Solte {keys} para conferir e perguntar.',

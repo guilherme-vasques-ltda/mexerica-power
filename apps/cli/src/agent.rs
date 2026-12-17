@@ -3,7 +3,7 @@
 //! for Nuphos, as the desktop app does, without the app. The runtime (openab,
 //! the ACP adapters and the desktop's host code) is a per-platform asset of
 //! this CLI release, fetched on first use and run on the user's own Node, or
-//! on Node.js 22 fetched from nodejs.org when the computer has no new enough one.
+//! on Node.js 26 fetched from nodejs.org when the computer has no new enough one.
 
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -124,10 +124,11 @@ pub async fn run(join: Option<String>) -> Result<i32> {
     Err(error).context("could not start node")
 }
 
-/// Node.js 22 LTS from the official builds, for a computer without a new enough Node.js.
-const NODE_DIST: &str = "https://nodejs.org/dist/latest-v22.x";
+/// The Node.js LTS line fetched for a computer without a new enough Node.js, and its official builds.
+const NODE_FETCH: u64 = 26;
+const NODE_DIST: &str = "https://nodejs.org/dist/latest-v26.x";
 
-/// The Node.js on PATH when it is new enough. Otherwise Node.js 22 LTS kept in
+/// The Node.js on PATH when it is new enough. Otherwise Node.js 26 LTS kept in
 /// Node in the product data directory, fetched once and checked against the release's
 /// SHASUMS256.txt, with its bin directory to put first on the host's PATH.
 async fn node() -> Result<(PathBuf, Option<PathBuf>)> {
@@ -139,10 +140,10 @@ async fn node() -> Result<(PathBuf, Option<PathBuf>)> {
         Some(dir) => dir,
         None => {
             let platform = platform()?;
-            eprintln!("{missing}; downloading Node.js {MIN_NODE} for {platform} from nodejs.org…");
+            eprintln!("{missing}; downloading Node.js {NODE_FETCH} for {platform} from nodejs.org…");
             let sums = get(format!("{NODE_DIST}/SHASUMS256.txt")).await?;
             let (sum, asset) = node_asset(&String::from_utf8_lossy(&sums), platform)
-                .ok_or_else(|| anyhow!("no Node.js {MIN_NODE} build for {platform} at {NODE_DIST}"))?;
+                .ok_or_else(|| anyhow!("no Node.js {NODE_FETCH} build for {platform} at {NODE_DIST}"))?;
             let archive = get(format!("{NODE_DIST}/{asset}")).await?;
             let dir = root.join(asset.trim_end_matches(".tar.gz"));
             // The archive holds one node-v…-<platform> folder.

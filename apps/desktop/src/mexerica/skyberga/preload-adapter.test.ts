@@ -543,7 +543,7 @@ function wireCases() {
     tests: [
       { ok: true, latencyMs: 0 },
       { ok: true, latencyMs: 211.6 },
-      { ok: true, latencyMs: 12, model: 'jev-1.14.0' },
+      { ok: true, latencyMs: 12, model: 'jev-1.16.0' },
       { ok: true, latencyMs: 12, model: 'jev-1' },
       { ok: true, latencyMs: 12, model: undefined },
       { ok: true, latencyMs: -1 },
@@ -934,7 +934,7 @@ test('only the newest request gives consent; an older no takes it away at once',
 })
 
 test('a test answer is read in its known shape; anything else is no answer', () => {
-  const good = { ok: true, latencyMs: 211.6, model: 'jev-1.14.0' }
+  const good = { ok: true, latencyMs: 211.6, model: 'jev-1.16.0' }
   const refused = { ok: false, reason: 'invalid_key', status: 401 }
 
   assert.deepEqual(readConnectionTest(good), good)

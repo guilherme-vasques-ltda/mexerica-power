@@ -13,6 +13,10 @@ sources:
     resource: repo://.github/workflows/mexerica-pr-checks.yml
   - id: openwiki-source-e9146e148376fdf6f6f74f04
     resource: repo://.prettierrc.json
+  - id: openwiki-source-23775c3de52f3ab95a13cb8b
+    resource: repo://README.md
+  - id: openwiki-source-faf9b23d544f7b940f16665f
+    resource: repo://apps/backend/Dockerfile
   - id: openwiki-source-b2229ecd768c1f89caaaf3dc
     resource: repo://apps/extension/package.json
   - id: openwiki-source-5b7b09afbbf76089e78c1fca
@@ -56,7 +60,7 @@ scripts and dev tools.
 | Path                     | Contents                                                                                                | Toolchain                                                             |
 | ------------------------ | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `apps/backend`           | Bun + Hono API server (accounts, teams, conversations, runtimes, integrations)                          | Bun (version pinned in `.bun-version`)                                |
-| `apps/desktop`           | Electron + Vite + React client, plus `local-runtime/` (the runtime bundle shipped to people's machines) | Node.js 22, pnpm 10 (`packageManager` in `apps/desktop/package.json`) |
+| `apps/desktop`           | Electron + Vite + React client, plus `local-runtime/` (the runtime bundle shipped to people's machines) | Node.js 24, pnpm 10 (`packageManager` in `apps/desktop/package.json`) |
 | `apps/runtime`           | Agent runtime container image (`image/`) and the vendored Rust OpenAB gateway (`openab/`)               | Docker, Node, Cargo                                                   |
 | `apps/ios`               | SwiftUI app with notification, widget and share extensions                                              | Xcode                                                                 |
 | `apps/android`           | Jetpack Compose app                                                                                     | Gradle (Kotlin DSL)                                                   |

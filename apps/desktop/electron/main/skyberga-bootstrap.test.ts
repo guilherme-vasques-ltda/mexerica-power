@@ -33,6 +33,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   let enabled = false
   let shortcut = false
   let liveStops = 0
+  let liveStarts = 0
   const stopped: string[] = []
   const win = new EventEmitter()
   const sent: unknown[] = []
@@ -120,7 +121,9 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     },
   })
   stub('../auth/token-store.ts', {
-    keychainFor: () => ({ get: async () => null }),
+    keychainFor: () => ({
+      get: async (name: string) => (name.startsWith('TYPESAFE_API_KEY:') ? 'fixture-key' : null),
+    }),
     secureStorageEnabled: () => false,
   })
   stub('./env.ts', { isDev: false })
@@ -139,6 +142,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   stub('./skyberga/live/live-provider.ts', {
     liveAccounts: {},
     createLiveProvider: () => async (_: unknown, signal: AbortSignal) => {
+      liveStarts++
       signal.addEventListener('abort', () => stopped.push('abort'))
 
       return { close: () => stopped.push('transport') }
@@ -260,13 +264,15 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.deepEqual(await stale, { ok: false, error: 'policy_denied' })
     assert.equal(panels, 0)
     assert.equal(guards, 0)
-    await update({ source: 'openrouter', consent: true })
+    assert.equal(await update({ source: 'openrouter', consent: true }), null)
+    await update({ source: 'byok', consent: true })
     const result = (await start()) as {
       ok: boolean
       snapshot: { sessionId: string; generation: number }
     }
 
     assert.equal(result.ok, true)
+    assert.equal(liveStarts, 0)
     assert.equal(entry.skybergaLocked(), true)
     assert.equal(guards, 1)
     assert.equal(shows, 1)
@@ -284,8 +290,8 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
 
     assert.ok(isSessionSnapshot(result.snapshot))
     assert.deepEqual(result.snapshot.decision, {
-      source: 'openrouter',
-      model: 'typesafe/jev-1.14',
+      source: 'byok',
+      model: 'jev-1.16.0',
       consent: true,
       availability: 'available',
     })
@@ -300,22 +306,22 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.ok(isSessionSnapshot(revoked))
     assert.equal(revoked.generation, generation)
     assert.ok(revoked.revision > revision)
-    assert.equal(revoked.jevSource, 'openrouter')
+    assert.equal(revoked.jevSource, 'byok')
     assert.equal(revoked.decision.consent, false)
-    await update({ source: 'cloud' })
+    assert.equal(await update({ source: 'cloud' }), null)
     assert.equal(await consent(), false)
     await update({ consent: true })
-    assert.equal(await consent(), true)
+    assert.equal(await consent(), false)
 
     for (const enabled of [true, false]) {
       await handlers.get(SKYBERGA_IPC.command)!(event, {
         type: 'configureDecision',
-        source: 'cloud',
+        source: 'byok',
         consent: enabled,
         sessionId,
         generation,
       })
-      assert.equal(await consent(), enabled)
+      assert.equal(await consent(), false)
     }
     const host = handlers.get(HOST_IPC)! as (...args: unknown[]) => Promise<unknown>
 
@@ -389,6 +395,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
       false,
     )
     assert.equal((await feed.command(begin)).ok, true)
+    assert.equal(liveStarts, 1)
     assert.equal((await feed.getSnapshot())?.broadcast.state, 'live_listening')
     const revoking = settings.update({ liveConsent: false })
 

@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the file was at the limit; the minimax/custom providers add their lines */
 import { z } from 'zod'
 import { engineReport } from '@/mexerica/engine/report'
+import { memoryLimitSchema } from '@/mexerica/machine-memory/limit'
 import { boxMetricsSchema } from '../metrics-schema'
 import { agentUpdateSchema } from './agent-update-schema'
 import { localUsageSchema } from './usage-schema'
@@ -190,6 +191,8 @@ export const localRuntimeStatusSchema = z.object({
     .object({ enabled: z.boolean(), stopDocker: z.boolean() })
     .optional()
     .catch(undefined),
+  /** Mexerica (MEP-997): above this share of RAM the machine starts no new session. */
+  memoryLimit: memoryLimitSchema.optional().catch(undefined),
   /** Standing access an agent may use without asking (MEP-393); the computer keeps these switches. */
   skyberga: z.literal(true).optional().catch(undefined),
   computerAccess: z
