@@ -2,6 +2,7 @@
 import { LINEAR_PAGE_KEY } from '../../lib/linearNav'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page'
+import { SHARED_TASKS_PAGE } from '../../mexerica/shared-tasks/contract'
 
 import type { ScopeRenderContext } from './context'
 
@@ -27,6 +28,7 @@ const TEAM_TOOL_ACTIVE_KEYS = new Set([
   'team.plugins',
   'team.projects',
   BERGA_TOWER_PAGE,
+  SHARED_TASKS_PAGE,
   ...DRIVE_NAV_ITEMS.map((item) => item.key),
   'team.files',
   'team.artifact',
