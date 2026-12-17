@@ -12,12 +12,12 @@ import {
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { getAgentDevice } from '@/lib/agent/devices/store'
-import { getSystemPrompt } from '@/lib/agent/system-prompt'
 import { isUnnamedTask } from '@/lib/agent/title-fallback'
 import { turnPending } from '@/lib/agent/todos'
 import { COMPUTER_CARDS } from '@/lib/agent/tools-skilled/decision-tools'
 import { generateContextPrompt, parseUrlContext } from '@/lib/agent/url-context'
 import { loadInstructionsBlock } from '@/lib/instructions/prompt'
+import { agentBasePrompt } from '@/mexerica/agent-prompt'
 import { bergaInstructions } from '@/mexerica/berga/prompt'
 import { chromeExtNote, chromeExtTurnLine } from '@/mexerica/chrome-extension/tool-module'
 import { catalogPromptSection } from '@/mexerica/composio-catalog-prompt'
@@ -259,7 +259,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
   const noAccess = { credentials: '', permissionWall: '' }
   const [base, cloudAccess, instructions, clientTime, where, taskName, channels] =
     await Promise.all([
-      getSystemPrompt(args.locale),
+      agentBasePrompt(args.locale),
       credentialAndPermissionWallSections(args).catch(() => noAccess),
       loadInstructionsBlock(args.teamId, args.userId, args.sessionId),
       clientTimeBlockFor(args.teamId, args.userId).catch(() => ''),
