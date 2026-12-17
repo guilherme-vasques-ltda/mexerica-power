@@ -68,6 +68,11 @@ struct PoolState {
     /// Used at runtime to decide which thread can be resumed via `session/load`
     /// because it no longer has a live in-memory connection.
     suspended: HashMap<String, String>,
+    /// Whether each suspended session came from an agent that advertised
+    /// `loadSession`. Entries loaded from legacy `thread_map.json` default to
+    /// `true`; entries explicitly recorded as `false` fall back cleanly to
+    /// `session/new` (`session_reset = true`) instead of getting stuck.
+    suspended_resumable: HashMap<String, bool>,
     /// In-flight proactive hibernation teardowns: thread_key → watch receiver
     /// that transitions from `InProgress` to `Completed` (or `Failed`) once the
     /// old child process group has exited and its admission permit is released.
@@ -143,35 +148,52 @@ pub struct SessionPool {
 }
 
 #[cfg(test)]
-type ContextRespawnPauseEntry = (String, Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>);
+type TestPauseEntry = (String, Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>);
 
 #[cfg(test)]
-static CONTEXT_RESPAWN_PAUSE: std::sync::Mutex<Option<ContextRespawnPauseEntry>> =
+static CONTEXT_RESPAWN_PAUSE: std::sync::Mutex<Option<TestPauseEntry>> =
     std::sync::Mutex::new(None);
 
 #[cfg(test)]
-fn arm_context_respawn_pause(
+static DEAD_CONN_REBUILD_PAUSE: std::sync::Mutex<Option<TestPauseEntry>> =
+    std::sync::Mutex::new(None);
+
+#[cfg(test)]
+static CLEANUP_IDLE_BEFORE_WRITE_PAUSE: std::sync::Mutex<Option<TestPauseEntry>> =
+    std::sync::Mutex::new(None);
+
+#[cfg(test)]
+fn arm_pause(
+    slot: &std::sync::Mutex<Option<TestPauseEntry>>,
     thread_id: &str,
     reached: Arc<tokio::sync::Notify>,
     resume: Arc<tokio::sync::Notify>,
 ) {
-    *CONTEXT_RESPAWN_PAUSE
-        .lock()
-        .unwrap_or_else(|e| e.into_inner()) = Some((thread_id.to_string(), reached, resume));
+    *slot.lock().unwrap_or_else(|e| e.into_inner()) =
+        Some((thread_id.to_string(), reached, resume));
 }
 
 #[cfg(test)]
-fn take_context_respawn_pause(
+fn take_pause(
+    slot: &std::sync::Mutex<Option<TestPauseEntry>>,
     thread_id: &str,
 ) -> Option<(Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>)> {
-    let mut slot = CONTEXT_RESPAWN_PAUSE
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-    if slot.as_ref().is_some_and(|(key, _, _)| key == thread_id) {
-        slot.take().map(|(_, reached, resume)| (reached, resume))
+    let mut guard = slot.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.as_ref().is_some_and(|(key, _, _)| key == thread_id) {
+        guard.take().map(|(_, reached, resume)| (reached, resume))
     } else {
         None
     }
+}
+
+#[cfg(test)]
+fn take_any_pause(
+    slot: &std::sync::Mutex<Option<TestPauseEntry>>,
+) -> Option<(Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>)> {
+    slot.lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take()
+        .map(|(_, reached, resume)| (reached, resume))
 }
 
 /// `meta` plus, under `ai.nuphos/spawnEnv`, what the session's spawn env adds to the pool's:
@@ -433,18 +455,21 @@ fn prepare_barriered_teardown(
     key: String,
     conn: Arc<Mutex<AcpConnection>>,
     sid: Option<&str>,
+    resumable: bool,
 ) -> PreparedTeardown {
     let teardown = state.teardown_handles.remove(&key);
     let permit = state.admission_permits.remove(&key);
     revoke_facade_token_for_key(state, &key, registrar);
     if let Some(sid) = sid {
-        suspend_entry(state, &key, sid);
+        suspend_entry(state, &key, sid, resumable);
     } else {
         state.cancel_handles.remove(&key);
         state.steering_handles.remove(&key);
         state.activity.remove(&key);
         state.pgids.remove(&key);
         state.persisted.remove(&key);
+        state.suspended.remove(&key);
+        state.suspended_resumable.remove(&key);
     }
     let (done_tx, done_rx) = tokio::sync::watch::channel(TeardownStatus::InProgress);
     state.hibernating.insert(key.clone(), done_rx.clone());
@@ -461,8 +486,10 @@ fn prepare_barriered_teardown(
 /// Spawn a non-cancellable teardown task that waits for `conn`'s process tree
 /// to exit, then releases (or transfers) `permit` and publishes `TeardownStatus`
 /// in strict order:
-/// - On success: release/transfer `permit` -> `send(Completed)` -> remove `key`
-///   from `state.hibernating` (only if the registered receiver still matches).
+/// - On success: release/transfer `permit` -> acquire `state.write()`, remove
+///   `key` from `state.hibernating` (only if the registered receiver still
+///   matches), and `send(Completed)` under that *same* write lock so no waiter
+///   can wake up and re-read the completed barrier.
 /// - On failure: `drop(permit)` -> `send(Failed)` and **retain** the `Failed`
 ///   barrier in `state.hibernating` so no subsequent acquisition skips past a
 ///   potentially live process until an explicit `reset_session` clears it.
@@ -492,7 +519,6 @@ fn spawn_teardown_task_inner(
                     drop(permit);
                 }
             }
-            let _ = done_tx.send(TeardownStatus::Completed);
             let mut state = state.write().await;
             if state
                 .hibernating
@@ -501,6 +527,7 @@ fn spawn_teardown_task_inner(
             {
                 state.hibernating.remove(&key);
             }
+            let _ = done_tx.send(TeardownStatus::Completed);
         } else {
             drop(permit);
             let _ = done_tx.send(TeardownStatus::Failed);
@@ -818,16 +845,29 @@ async fn setup_facade_session(
 /// clone of the connection, so the agent process may be alive and mid-turn. If the session id
 /// stayed in `suspended`/`persisted`, the next message would `session/load` the same session while
 /// the old process still owns an in-flight turn.
-/// Forgets a thread's live connection state but keeps its session id, persisted and
-/// suspended, so the next `get_or_restore` loads that session instead of starting fresh.
-fn suspend_entry(state: &mut PoolState, thread_id: &str, sid: &str) {
+/// Forgets a thread's live connection state and records its suspended session id
+/// along with whether the agent advertised `loadSession`. Only resumable
+/// sessions are written to `state.persisted` (`thread_map.json`) so agents
+/// without `loadSession` never get stuck across a restart.
+fn suspend_entry(state: &mut PoolState, thread_id: &str, sid: &str, resumable: bool) {
     state.cancel_handles.remove(thread_id);
     state.steering_handles.remove(thread_id);
     state.activity.remove(thread_id);
     state.pgids.remove(thread_id);
     state.teardown_handles.remove(thread_id);
-    state.persisted.insert(thread_id.to_string(), sid.to_string());
-    state.suspended.insert(thread_id.to_string(), sid.to_string());
+    if resumable {
+        state
+            .persisted
+            .insert(thread_id.to_string(), sid.to_string());
+    } else {
+        state.persisted.remove(thread_id);
+    }
+    state
+        .suspended
+        .insert(thread_id.to_string(), sid.to_string());
+    state
+        .suspended_resumable
+        .insert(thread_id.to_string(), resumable);
 }
 
 fn purge_session_entries(state: &mut PoolState, key: &str) {
@@ -838,6 +878,7 @@ fn purge_session_entries(state: &mut PoolState, key: &str) {
     state.pgids.remove(key);
     state.teardown_handles.remove(key);
     state.suspended.remove(key);
+    state.suspended_resumable.remove(key);
     state.persisted.remove(key);
     if state
         .hibernating
@@ -1196,6 +1237,7 @@ impl SessionPool {
                 pgids: HashMap::new(),
                 teardown_handles: HashMap::new(),
                 persisted: suspended.clone(),
+                suspended_resumable: suspended.keys().map(|k| (k.clone(), true)).collect(),
                 suspended,
                 hibernating: HashMap::new(),
                 creating: HashMap::new(),
@@ -1406,16 +1448,18 @@ impl SessionPool {
                 if let Some((key, expected_conn, _, sid)) = eviction_candidate {
                     // The candidate was idle when scanned, but it may have started a
                     // turn or been leased since then. Never evict a connection that is busy now.
-                    let busy_or_protected = match expected_conn.try_lock() {
+                    let (busy_or_protected, evict_sid, evict_resumable) = match expected_conn
+                        .try_lock()
+                    {
                         Err(_) => {
                             warn!(
                                 max_sessions = self.max_sessions,
                                 "pool full but the idle eviction candidate became busy"
                             );
                             early_err = Some(SessionStartError::PoolExhausted(self.max_sessions));
-                            true
+                            (true, sid, true)
                         }
-                        Ok(_idle_guard) => {
+                        Ok(idle_guard) => {
                             let activity = state.activity.get(&key).map(Arc::as_ref);
                             if candidate_in_flight(activity)
                                 || candidate_relaying(
@@ -1431,9 +1475,13 @@ impl SessionPool {
                             {
                                 early_err =
                                     Some(SessionStartError::PoolExhausted(self.max_sessions));
-                                true
+                                (true, sid, idle_guard.supports_load_session)
                             } else {
-                                false
+                                (
+                                    false,
+                                    idle_guard.acp_session_id.clone().or(sid),
+                                    idle_guard.supports_load_session,
+                                )
                             }
                         }
                     };
@@ -1450,7 +1498,8 @@ impl SessionPool {
                                 self.session_registrar.as_ref(),
                                 key,
                                 removed,
-                                sid.as_deref(),
+                                evict_sid.as_deref(),
+                                evict_resumable,
                             ));
                             mapping = Some(self.snapshot_mapping(&state.persisted));
                         } else {
@@ -1622,6 +1671,7 @@ impl SessionPool {
                 thread_id.to_string(),
                 removed,
                 Some(&should_suspend),
+                true,
             );
             let mapping = self.snapshot_mapping(&state.persisted);
             (should_suspend, prepared, mapping)
@@ -1687,17 +1737,29 @@ impl SessionPool {
             return Ok(());
         };
 
-        let sid = handle
-            .try_lock()
-            .ok()
-            .and_then(|conn| conn.acp_session_id.clone())
-            .or_else(|| state.persisted.get(thread_id).cloned())
-            .or_else(|| {
-                state
-                    .cancel_handles
-                    .get(thread_id)
-                    .map(|(_, sid)| sid.clone())
-            });
+        let (sid, resumable) = match handle.try_lock() {
+            Ok(conn) => (
+                conn.acp_session_id
+                    .clone()
+                    .or_else(|| state.persisted.get(thread_id).cloned())
+                    .or_else(|| {
+                        state
+                            .cancel_handles
+                            .get(thread_id)
+                            .map(|(_, sid)| sid.clone())
+                    }),
+                conn.supports_load_session,
+            ),
+            Err(_) => (
+                state.persisted.get(thread_id).cloned().or_else(|| {
+                    state
+                        .cancel_handles
+                        .get(thread_id)
+                        .map(|(_, sid)| sid.clone())
+                }),
+                state.persisted.contains_key(thread_id),
+            ),
+        };
         if sid.is_some() {
             info!(thread_id = %crate::redact::redact_session_ids(thread_id), "agent lost its session, restoring it");
         }
@@ -1707,6 +1769,7 @@ impl SessionPool {
             thread_id.to_string(),
             handle,
             sid.as_deref(),
+            resumable,
         );
         let mapping = sid
             .is_some()
@@ -1817,9 +1880,9 @@ impl SessionPool {
         // (or fail closed on `Failed`/closed) and recover `state.suspended`.
         const MAX_RESTORE_RETRIES: usize = 16;
         let mut had_existing = false;
-        let mut preserve_saved_sid = false;
+        let mut dead_connection_rebuilt = false;
         let mut attempts = 0usize;
-        let saved_session_id = loop {
+        let (saved_session_id, preserve_saved_sid) = loop {
             attempts += 1;
             if attempts > MAX_RESTORE_RETRIES {
                 return Err(anyhow!(
@@ -1831,7 +1894,7 @@ impl SessionPool {
 
             enum RestoreSnapshot {
                 Wait(tokio::sync::watch::Receiver<TeardownStatus>),
-                Ready(Option<SessionGuard>, Option<String>),
+                Ready(Option<SessionGuard>, Option<(String, bool)>),
             }
 
             let snapshot = {
@@ -1849,11 +1912,19 @@ impl SessionPool {
                             is_fresh: false,
                         })
                     });
-                    RestoreSnapshot::Ready(existing, state.suspended.get(thread_id).cloned())
+                    let suspended = state.suspended.get(thread_id).cloned().map(|sid| {
+                        let resumable = state
+                            .suspended_resumable
+                            .get(thread_id)
+                            .copied()
+                            .unwrap_or(true);
+                        (sid, resumable)
+                    });
+                    RestoreSnapshot::Ready(existing, suspended)
                 }
             };
 
-            let (existing, suspended_sid) = match snapshot {
+            let (existing, suspended_entry) = match snapshot {
                 RestoreSnapshot::Wait(mut rx) => {
                     match rx
                         .wait_for(|status| *status != TeardownStatus::InProgress)
@@ -1874,15 +1945,19 @@ impl SessionPool {
                         }
                     }
                 }
-                RestoreSnapshot::Ready(existing, suspended_sid) => (existing, suspended_sid),
+                RestoreSnapshot::Ready(existing, suspended_entry) => (existing, suspended_entry),
             };
 
-            if suspended_sid.is_some() {
-                preserve_saved_sid = true;
-            }
-
             let Some(guard) = existing else {
-                break suspended_sid;
+                let (saved_sid, resumable) = match suspended_entry {
+                    Some((sid, resumable)) => (Some(sid), resumable),
+                    None => (None, false),
+                };
+                // Preserve the saved SID only when the suspended session came from
+                // a `loadSession`-capable agent and was cleanly suspended (not a
+                // dead-connection crash rebuild where a failing load must still
+                // fall back to `session/new`).
+                break (saved_sid, resumable && !dead_connection_rebuilt);
             };
 
             had_existing = true;
@@ -1912,7 +1987,7 @@ impl SessionPool {
                 }
                 drop(conn_handle);
                 #[cfg(test)]
-                if let Some((reached, resume)) = take_context_respawn_pause(thread_id) {
+                if let Some((reached, resume)) = take_pause(&CONTEXT_RESPAWN_PAUSE, thread_id) {
                     reached.notify_one();
                     resume.notified().await;
                 }
@@ -1921,8 +1996,7 @@ impl SessionPool {
                     .await?
                 {
                     ContextChangeSuspension::Suspended(sid) => {
-                        preserve_saved_sid = true;
-                        break Some(sid);
+                        break (Some(sid), true);
                     }
                     ContextChangeSuspension::Reuse(guard) => {
                         return Ok(guard);
@@ -1936,29 +2010,67 @@ impl SessionPool {
                 }
             } else {
                 let dead_sid = conn.acp_session_id.clone();
+                let dead_resumable = conn.supports_load_session;
                 drop(conn);
-                let weak_conn = Arc::downgrade(&conn_handle);
-                // `conn_handle` still holds one Arc, so releasing `guard`'s
-                // clone never triggers Drop on the async worker.
-                drop(guard.into_conn_handle());
-                drop_connections_blocking(vec![conn_handle]).await;
-                // Confirm under `state.read()` that no concurrent teardown
-                // (`suspend_session_with_guard`, `cleanup_idle`, `reset_session`)
-                // already removed this dead connection or installed a barrier
-                // in `state.hibernating`. If anything changed, loop back to
-                // await the barrier and pick up the authoritative `suspended` SID.
-                let still_same_active = {
-                    let state = self.state.read().await;
-                    !state.hibernating.contains_key(thread_id)
-                        && state
-                            .active
-                            .get(thread_id)
-                            .is_some_and(|current| weak_conn.ptr_eq(&Arc::downgrade(current)))
-                };
-                if !still_same_active {
-                    continue;
+                #[cfg(test)]
+                if let Some((reached, resume)) = take_pause(&DEAD_CONN_REBUILD_PAUSE, thread_id) {
+                    reached.notify_one();
+                    resume.notified().await;
                 }
-                break suspended_sid.or(dead_sid);
+                // Under a single `state.write()`, verify this exact dead entry is
+                // still registered in `state.active`, remove it, install a
+                // barriered `PreparedTeardown` (retaining `admission_permit` and
+                // publishing `state.hibernating`), then await exit confirmation
+                // before looping back to read the authoritative SID.
+                let prepared_dead = {
+                    let mut state = self.state.write().await;
+                    if let Some(removed) =
+                        remove_if_same_handle(&mut state.active, thread_id, &conn_handle)
+                    {
+                        let prepared = prepare_barriered_teardown(
+                            &mut state,
+                            self.session_registrar.as_ref(),
+                            thread_id.to_string(),
+                            removed,
+                            dead_sid.as_deref(),
+                            dead_resumable,
+                        );
+                        let mapping = dead_sid
+                            .is_some()
+                            .then(|| self.snapshot_mapping(&state.persisted));
+                        Some((prepared, mapping))
+                    } else {
+                        None
+                    }
+                };
+                if let Some((prepared, mapping)) = prepared_dead {
+                    // Release our duplicate Arcs (strong count 3 -> 2 -> 1 without
+                    // triggering Drop on the async worker) and launch non-cancellable
+                    // teardown *before* any `.await`.
+                    drop(conn_handle);
+                    drop(guard.into_conn_handle());
+                    let teardown_task = spawn_prepared_teardown(Arc::clone(&self.state), prepared);
+                    if let Some(mapping) = mapping {
+                        self.save_mapping(mapping).await;
+                    }
+                    let exited = teardown_task.await.unwrap_or(false);
+                    if !exited {
+                        return Err(anyhow!(
+                            "failed to terminate dead session process for {}",
+                            crate::redact::redact_session_ids(thread_id)
+                        )
+                        .into());
+                    }
+                    dead_connection_rebuilt = true;
+                } else {
+                    // A concurrent path (`suspend_session_with_guard`, `cleanup_idle`,
+                    // `reset_session`) already removed this dead connection; release
+                    // our stale references off the async worker and loop back to await
+                    // any `state.hibernating` barrier and read the authoritative state.
+                    drop(guard.into_conn_handle());
+                    drop_connections_blocking(vec![conn_handle]).await;
+                }
+                continue;
             }
         };
 
@@ -1967,14 +2079,18 @@ impl SessionPool {
             if saved_session_id.is_none() {
                 return Err(anyhow!("No saved native session to restore").into());
             }
-            let mut state = self.state.write().await;
-            state
-                .session_mcp_servers
-                .insert(thread_id.to_string(), mcp_servers.to_vec());
-            if let Some(meta) = session_meta {
-                state
-                    .session_meta
-                    .insert(thread_id.to_string(), meta.clone());
+            if !mcp_servers.is_empty() || session_meta.is_some() {
+                let mut state = self.state.write().await;
+                if !mcp_servers.is_empty() {
+                    state
+                        .session_mcp_servers
+                        .insert(thread_id.to_string(), mcp_servers.to_vec());
+                }
+                if let Some(meta) = session_meta {
+                    state
+                        .session_meta
+                        .insert(thread_id.to_string(), meta.clone());
+                }
             }
         }
 
@@ -2360,6 +2476,7 @@ impl SessionPool {
         let activity_handle = new_conn.activity_handle();
         let child_pgid = new_conn.child_pgid();
         let teardown_handle = new_conn.teardown_handle();
+        let supports_load_session = new_conn.supports_load_session;
         let cancel_session_id = new_conn.acp_session_id.clone().unwrap_or_default();
         new_conn.set_facade_token_guard(facade_token_guard);
         let new_conn = Arc::new(Mutex::new(new_conn));
@@ -2408,7 +2525,7 @@ impl SessionPool {
                 conns_to_drop.push(new_conn);
                 (existing_guard, None, None)
             } else {
-                if cancel_session_id.is_empty() {
+                if cancel_session_id.is_empty() || !supports_load_session {
                     state.persisted.remove(thread_id);
                 } else {
                     state
@@ -2416,6 +2533,7 @@ impl SessionPool {
                         .insert(thread_id.to_string(), cancel_session_id.clone());
                 }
                 state.suspended.remove(thread_id);
+                state.suspended_resumable.remove(thread_id);
                 state
                     .admission_permits
                     .insert(thread_id.to_string(), admission_permit);
@@ -2924,15 +3042,20 @@ impl SessionPool {
                 key.clone(),
                 removed,
                 Some(&sid),
+                true,
             );
             let mapping = self.snapshot_mapping(&state.persisted);
             (key, prepared, mapping)
         };
         let teardown_task = spawn_prepared_teardown(Arc::clone(&self.state), prepared);
         self.save_mapping(mapping).await;
-        let _ = teardown_task.await;
-        info!(thread_id = %crate::redact::redact_session_ids(&key), "suspended idle session under host memory pressure");
-        true
+        let exited = teardown_task.await.unwrap_or(false);
+        if exited {
+            info!(thread_id = %crate::redact::redact_session_ids(&key), "suspended idle session under host memory pressure");
+        } else {
+            warn!(thread_id = %crate::redact::redact_session_ids(&key), "failed to terminate reclaimed idle session process");
+        }
+        exited
     }
 
     /// Proactively hibernate live, idle, resumable sessions that have been
@@ -3129,6 +3252,7 @@ impl SessionPool {
                             key,
                             removed_conn,
                             Some(&sid),
+                            true,
                         );
                         hibernated.push((sid, prepared));
                     } else {
@@ -3201,6 +3325,8 @@ impl SessionPool {
             // Skip active sessions for this cleanup round instead of waiting on
             // their per-connection mutex. A busy session is not idle unless hung.
             let conn_handle = Arc::clone(&conn);
+            let activity = activity_map.get(&key).map(Arc::as_ref);
+            let expected_seq = activity.map(SessionActivity::activity_seq);
             let Ok(conn) = conn.try_lock() else {
                 if let Some(activity) = activity_map.get(&key) {
                     if let Some(reason) = classify_hung_or_stop_ignored(
@@ -3280,24 +3406,62 @@ impl SessionPool {
                 || activity.is_some_and(SessionActivity::has_active_lease);
             let effective_last = effective_last_active_instant(conn.last_active, activity);
             if classify_idle(effective_last, conn.alive(), cutoff, agent_turn_live) {
-                stale.push((key, conn_handle, conn.acp_session_id.clone()));
+                stale.push((key, conn_handle, expected_seq));
             }
         }
 
         if !stale.is_empty() || !hung.is_empty() {
+            #[cfg(test)]
+            if let Some((reached, resume)) = take_any_pause(&CLEANUP_IDLE_BEFORE_WRITE_PAUSE) {
+                reached.notify_one();
+                resume.notified().await;
+            }
             let mut conns_to_drop: Vec<Arc<Mutex<AcpConnection>>> = Vec::new();
             let mut prepared_teardowns: Vec<PreparedTeardown> = Vec::new();
             let (mapping, meta) = {
                 let mut state = self.state.write().await;
-                for (key, expected_conn, sid) in stale {
-                    if state
-                        .activity
+                for (key, expected_conn, expected_seq) in stale {
+                    let same_active = state
+                        .active
                         .get(&key)
-                        .is_some_and(|a| a.has_active_lease() || a.has_pending_approval())
-                    {
+                        .is_some_and(|current| Arc::ptr_eq(current, &expected_conn));
+                    if !same_active {
                         conns_to_drop.push(expected_conn);
                         continue;
                     }
+                    let Ok(conn) = expected_conn.try_lock() else {
+                        conns_to_drop.push(expected_conn);
+                        continue;
+                    };
+                    let is_alive = conn.alive();
+                    let sid = conn.acp_session_id.clone();
+                    let resumable = conn.supports_load_session;
+                    let last_active = conn.last_active;
+                    drop(conn);
+
+                    let activity = state.activity.get(&key).map(Arc::as_ref);
+                    if activity.is_some_and(|a| a.has_active_lease() || a.has_pending_approval()) {
+                        conns_to_drop.push(expected_conn);
+                        continue;
+                    }
+                    if is_alive {
+                        let agent_turn_live = candidate_relaying(activity, relay_grace)
+                            || candidate_awaiting_permission(activity, hung_threshold)
+                            || activity.is_some_and(SessionActivity::has_pending_approval)
+                            || activity.is_some_and(SessionActivity::has_active_lease);
+                        let effective_last = effective_last_active_instant(last_active, activity);
+                        if !classify_idle(effective_last, true, cutoff, agent_turn_live) {
+                            conns_to_drop.push(expected_conn);
+                            continue;
+                        }
+                        if let (Some(activity), Some(seq)) = (activity, expected_seq) {
+                            if !activity.try_begin_hibernation(seq, relay_grace) {
+                                conns_to_drop.push(expected_conn);
+                                continue;
+                            }
+                        }
+                    }
+
                     if let Some(removed) =
                         remove_if_same_handle(&mut state.active, &key, &expected_conn)
                     {
@@ -3314,6 +3478,7 @@ impl SessionPool {
                             key,
                             removed,
                             sid.as_deref(),
+                            resumable,
                         ));
                     } else {
                         conns_to_drop.push(expected_conn);
@@ -3380,18 +3545,23 @@ impl SessionPool {
                 .collect()
         };
 
-        let mut session_ids: Vec<(String, String)> = Vec::new();
+        let mut session_ids: Vec<(String, String, bool)> = Vec::new();
         for (key, conn) in snapshot {
             let conn = conn.lock().await;
             if let Some(sid) = conn.acp_session_id.clone() {
-                session_ids.push((key, sid));
+                session_ids.push((key, sid, conn.supports_load_session));
             }
         }
 
         let (drained, pending_hibernations, mapping, count) = {
             let mut state = self.state.write().await;
-            for (key, sid) in session_ids {
-                state.persisted.insert(key.clone(), sid.clone());
+            for (key, sid, resumable) in session_ids {
+                if resumable {
+                    state.persisted.insert(key.clone(), sid.clone());
+                } else {
+                    state.persisted.remove(&key);
+                }
+                state.suspended_resumable.insert(key.clone(), resumable);
                 state.suspended.insert(key, sid);
             }
             let mapping = self.snapshot_mapping(&state.persisted);
@@ -3507,6 +3677,7 @@ mod tests {
             pgids: HashMap::new(),
             teardown_handles: HashMap::new(),
             suspended: HashMap::new(),
+            suspended_resumable: HashMap::new(),
             hibernating: HashMap::new(),
             persisted: HashMap::new(),
             creating: HashMap::new(),
@@ -4245,6 +4416,10 @@ mod tests {
             suspended: HashMap::from([
                 ("hung".to_string(), "session-hung".to_string()),
                 ("other".to_string(), "session-other".to_string()),
+            ]),
+            suspended_resumable: HashMap::from([
+                ("hung".to_string(), true),
+                ("other".to_string(), true),
             ]),
             hibernating: HashMap::new(),
             persisted: HashMap::from([
@@ -6772,7 +6947,12 @@ for raw in sys.stdin:
         //    and start a concurrent `acquire_session` with a changed MCP server set.
         let reached = Arc::new(tokio::sync::Notify::new());
         let resume = Arc::new(tokio::sync::Notify::new());
-        super::arm_context_respawn_pause(key, Arc::clone(&reached), Arc::clone(&resume));
+        super::arm_pause(
+            &super::CONTEXT_RESPAWN_PAUSE,
+            key,
+            Arc::clone(&reached),
+            Arc::clone(&resume),
+        );
 
         let new_mcp = vec![serde_json::json!({
             "name": "race-mcp-server",
@@ -6884,6 +7064,456 @@ for raw in sys.stdin:
             !dir.path().join("lock_errors.log").exists(),
             "no lock contention error may occur on resumed session/load"
         );
+
+        pool.shutdown().await;
+    }
+
+    /// Reproduces Blocker #1 (R8): when `get_or_restore` sees `!conn.alive()`,
+    /// (a) if a concurrent `suspend_session_with_guard` races before `state.write()`,
+    /// `get_or_restore` observes `None` from `remove_if_same_handle`, drops its stale
+    /// guard, loops back to wait on `state.hibernating` until `Completed`, and resumes
+    /// the authoritative SID without premature `session/new`;
+    /// (b) when `get_or_restore` removes the dead connection itself under `state.write()`,
+    /// it installs `PreparedTeardown` + `state.hibernating` barrier, retains the
+    /// `admission_permit` during teardown, waits for confirmed exit, and only then
+    /// reserves admission and runs `session/load`.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn dead_connection_rebuild_barriers_teardown_and_waits_for_concurrent_suspend() {
+        use crate::acp::connection::ProcessTeardownHandle;
+
+        let dir = tempfile::tempdir().unwrap();
+        let pool = Arc::new(test_pool_with_mock_agent(&dir, 1, None, None, true));
+
+        // --- Subcase (a): concurrent `suspend_session_with_guard` races between
+        // `!conn.alive()` detection and `state.write()` ---
+        let key_a = "acp:dead_conn_race_concurrent";
+        let guard_a = pool.acquire_session(key_a, None, &[], None).await.unwrap();
+        let (sid_a, pgid_a) = pool
+            .with_leased_connection(&guard_a, |conn| {
+                Box::pin(async move {
+                    // Mark connection retired so `conn.alive() == false` while the
+                    // teardown handle still simulates a slow-exiting child process.
+                    conn.retire();
+                    Ok((
+                        conn.acp_session_id.clone().unwrap(),
+                        conn.child_pgid().unwrap(),
+                    ))
+                })
+            })
+            .await
+            .unwrap();
+
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel::<()>();
+        let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+        let entered_tx = std::sync::Mutex::new(Some(entered_tx));
+        let release_rx = std::sync::Mutex::new(release_rx);
+        let gated_a = ProcessTeardownHandle::mock(move || {
+            if let Some(tx) = entered_tx.lock().unwrap().take() {
+                let _ = tx.send(());
+            }
+            let _ = release_rx
+                .lock()
+                .unwrap()
+                .recv_timeout(std::time::Duration::from_secs(5));
+            crate::acp::connection::kill_process_group(pgid_a);
+            true
+        });
+        {
+            let mut state = pool.state.write().await;
+            state
+                .teardown_handles
+                .insert(key_a.to_string(), gated_a.clone());
+            let conn = state.active.get(key_a).cloned().unwrap();
+            drop(state);
+            conn.lock().await.replace_teardown_handle(gated_a);
+        }
+
+        let reached = Arc::new(tokio::sync::Notify::new());
+        let resume = Arc::new(tokio::sync::Notify::new());
+        super::arm_pause(
+            &super::DEAD_CONN_REBUILD_PAUSE,
+            key_a,
+            Arc::clone(&reached),
+            Arc::clone(&resume),
+        );
+
+        let pool_acq = Arc::clone(&pool);
+        let acq_task =
+            tokio::spawn(async move { pool_acq.acquire_session(key_a, None, &[], None).await });
+        reached.notified().await;
+
+        // While `acq_task` is paused right after `!conn.alive()`, `suspend_session_with_guard`
+        // removes the dead entry and installs the `InProgress` barrier.
+        let pool_sus = Arc::clone(&pool);
+        let sus_task = tokio::spawn(async move {
+            pool_sus
+                .suspend_session_with_guard(key_a, Some(guard_a))
+                .await
+        });
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        loop {
+            {
+                let state = pool.state.read().await;
+                if !state.active.contains_key(key_a)
+                    && state
+                        .hibernating
+                        .get(key_a)
+                        .is_some_and(|rx| *rx.borrow() == super::TeardownStatus::InProgress)
+                {
+                    break;
+                }
+            }
+            assert!(std::time::Instant::now() < deadline);
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+
+        // Release `acq_task`: it must drop its stale refs, let teardown start, and
+        // wait on `state.hibernating` (never reserving admission or spawning early).
+        resume.notify_one();
+        tokio::task::spawn_blocking(move || {
+            entered_rx
+                .recv_timeout(std::time::Duration::from_secs(5))
+                .expect("teardown must start once dead-conn rebuild drops stale refs");
+        })
+        .await
+        .unwrap();
+        tokio::time::sleep(std::time::Duration::from_millis(60)).await;
+        assert!(!acq_task.is_finished());
+        assert_eq!(pool.admission.available_permits(), 0);
+
+        release_tx.send(()).unwrap();
+        sus_task.await.unwrap().unwrap();
+        let resumed_a = acq_task.await.unwrap().unwrap();
+        let (resumed_sid_a, was_reset_a) = pool
+            .with_leased_connection(&resumed_a, |conn| {
+                Box::pin(
+                    async move { Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset)) },
+                )
+            })
+            .await
+            .unwrap();
+        drop(resumed_a);
+        assert_eq!(resumed_sid_a, sid_a);
+        assert!(!was_reset_a);
+        assert!(!pool.state.read().await.hibernating.contains_key(key_a));
+
+        // --- Subcase (b): `get_or_restore` itself tears down a dead connection
+        // behind `state.hibernating` and retains its permit until exit ---
+        let (entered_tx2, entered_rx2) = std::sync::mpsc::channel::<()>();
+        let (release_tx2, release_rx2) = std::sync::mpsc::channel::<()>();
+        let entered_tx2 = std::sync::Mutex::new(Some(entered_tx2));
+        let release_rx2 = std::sync::Mutex::new(release_rx2);
+        let pgid_a2 = {
+            let conn = pool.state.read().await.active.get(key_a).cloned().unwrap();
+            let mut c = conn.lock().await;
+            let pgid = c.child_pgid().unwrap();
+            c.retire();
+            pgid
+        };
+        let gated_b = ProcessTeardownHandle::mock(move || {
+            if let Some(tx) = entered_tx2.lock().unwrap().take() {
+                let _ = tx.send(());
+            }
+            let _ = release_rx2
+                .lock()
+                .unwrap()
+                .recv_timeout(std::time::Duration::from_secs(5));
+            crate::acp::connection::kill_process_group(pgid_a2);
+            true
+        });
+        {
+            let mut state = pool.state.write().await;
+            state
+                .teardown_handles
+                .insert(key_a.to_string(), gated_b.clone());
+            let conn = state.active.get(key_a).cloned().unwrap();
+            drop(state);
+            conn.lock().await.replace_teardown_handle(gated_b);
+        }
+
+        let pool_rebuild = Arc::clone(&pool);
+        let rebuild_task =
+            tokio::spawn(async move { pool_rebuild.acquire_session(key_a, None, &[], None).await });
+        tokio::task::spawn_blocking(move || {
+            entered_rx2
+                .recv_timeout(std::time::Duration::from_secs(5))
+                .expect("dead-conn self-teardown must execute before replacement spawn");
+        })
+        .await
+        .unwrap();
+        {
+            let state = pool.state.read().await;
+            assert!(
+                state
+                    .hibernating
+                    .get(key_a)
+                    .is_some_and(|rx| *rx.borrow() == super::TeardownStatus::InProgress),
+                "dead-conn rebuild must register InProgress barrier while tearing down"
+            );
+            assert_eq!(pool.admission.available_permits(), 0);
+        }
+        release_tx2.send(()).unwrap();
+        let rebuilt = rebuild_task.await.unwrap().unwrap();
+        let (rebuilt_sid, rebuilt_reset) = pool
+            .with_leased_connection(&rebuilt, |conn| {
+                Box::pin(
+                    async move { Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset)) },
+                )
+            })
+            .await
+            .unwrap();
+        drop(rebuilt);
+        assert_eq!(rebuilt_sid, sid_a);
+        assert!(!rebuilt_reset);
+        assert!(!pool.state.read().await.hibernating.contains_key(key_a));
+
+        pool.shutdown().await;
+    }
+
+    /// Reproduces Important #2 (R8): an agent without `loadSession` must never
+    /// get stuck after TTL cleanup, capacity eviction, or pool restart.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn non_resumable_agent_falls_back_to_session_new_after_ttl_capacity_and_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let pool = test_pool_with_mock_agent(&dir, 1, None, None, false);
+
+        // 1. TTL cleanup (`cleanup_idle`) on a non-resumable agent.
+        let key_ttl = "acp:no_load_ttl";
+        let g1 = pool
+            .acquire_session(key_ttl, None, &[], None)
+            .await
+            .unwrap();
+        let sid1 = pool
+            .with_leased_connection(&g1, |conn| {
+                Box::pin(async move {
+                    conn.last_active = Instant::now() - std::time::Duration::from_secs(30);
+                    Ok(conn.acp_session_id.clone().unwrap())
+                })
+            })
+            .await
+            .unwrap();
+        drop(g1);
+        pool.cleanup_idle(1).await;
+
+        let g2 = pool
+            .acquire_session(key_ttl, None, &[], None)
+            .await
+            .expect("non-resumable agent must fall back cleanly to session/new after TTL");
+        let (sid2, reset2) = pool
+            .with_leased_connection(&g2, |conn| {
+                Box::pin(
+                    async move { Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset)) },
+                )
+            })
+            .await
+            .unwrap();
+        drop(g2);
+        assert_ne!(sid2, sid1);
+        assert!(reset2, "fallback to session/new must mark session_reset");
+
+        // 2. Capacity eviction (`max_sessions = 1`) on a non-resumable agent.
+        let key_other = "acp:no_load_other";
+        let g_other = pool
+            .acquire_session(key_other, None, &[], None)
+            .await
+            .unwrap();
+        drop(g_other);
+        let g3 = pool
+            .acquire_session(key_ttl, None, &[], None)
+            .await
+            .expect("non-resumable agent must fall back cleanly after capacity eviction");
+        let (sid3, reset3) = pool
+            .with_leased_connection(&g3, |conn| {
+                Box::pin(
+                    async move { Ok((conn.acp_session_id.clone().unwrap(), conn.session_reset)) },
+                )
+            })
+            .await
+            .unwrap();
+        drop(g3);
+        assert_ne!(sid3, sid2);
+        assert!(reset3);
+
+        // 3. Shutdown + restart from `thread_map.json`: non-resumable sessions must
+        //    not be persisted on disk and must start cleanly after restart.
+        pool.shutdown().await;
+        let persisted_on_disk =
+            super::SessionPool::load_mapping(&dir.path().join("thread_map.json"));
+        assert!(
+            !persisted_on_disk.contains_key(key_ttl),
+            "non-resumable sessions must not be persisted into thread_map.json"
+        );
+        let restarted = test_pool_with_mock_agent(&dir, 1, None, None, false);
+        {
+            let mut state = restarted.state.write().await;
+            state.persisted = persisted_on_disk.clone();
+            state.suspended = persisted_on_disk;
+        }
+        let g4 = restarted
+            .acquire_session(key_ttl, None, &[], None)
+            .await
+            .expect("restarted pool must start cleanly for non-resumable agent");
+        drop(g4);
+        restarted.shutdown().await;
+    }
+
+    /// Reproduces Important #3 (R8): if an autonomous `session/update` arrives
+    /// between `cleanup_idle`'s classification scan and `state.write()`, the
+    /// `try_begin_hibernation(expected_seq)` fence must abort removal so live
+    /// autonomous work is never killed.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn cleanup_idle_skips_live_session_when_autonomous_activity_arrives_before_removal() {
+        use crate::acp::protocol::JsonRpcMessage;
+
+        let dir = tempfile::tempdir().unwrap();
+        let pool = Arc::new(test_pool_with_mock_agent(&dir, 2, None, None, true));
+        let key = "acp:ttl_autonomous_race";
+
+        let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
+        let activity = pool
+            .with_leased_connection(&guard, |conn| {
+                Box::pin(async move {
+                    conn.last_active = Instant::now() - std::time::Duration::from_secs(30);
+                    Ok(conn.activity_handle())
+                })
+            })
+            .await
+            .unwrap();
+        drop(guard);
+
+        let reached = Arc::new(tokio::sync::Notify::new());
+        let resume = Arc::new(tokio::sync::Notify::new());
+        super::arm_pause(
+            &super::CLEANUP_IDLE_BEFORE_WRITE_PAUSE,
+            key,
+            Arc::clone(&reached),
+            Arc::clone(&resume),
+        );
+
+        let pool_clean = Arc::clone(&pool);
+        let clean_task = tokio::spawn(async move { pool_clean.cleanup_idle(1).await });
+        reached.notified().await;
+
+        // Simulate an autonomous `session/update` arriving on the reader loop
+        // right before `cleanup_idle` acquires `state.write()`.
+        let mut autonomous_msg = JsonRpcMessage {
+            id: None,
+            method: Some("session/update".into()),
+            params: Some(serde_json::json!({
+                "sessionId": "sess_1",
+                "update": {"sessionUpdate": "agent_message_chunk"}
+            })),
+            result: None,
+            error: None,
+            approval_token: None,
+        };
+        assert!(activity.note_reader_message(&mut autonomous_msg));
+
+        resume.notify_one();
+        clean_task.await.unwrap();
+
+        let state = pool.state.read().await;
+        assert!(
+            state.active.contains_key(key),
+            "cleanup_idle must not evict a session that received autonomous activity"
+        );
+        assert!(!state.hibernating.contains_key(key));
+        assert!(!state.suspended.contains_key(key));
+        drop(state);
+
+        pool.shutdown().await;
+    }
+
+    /// Reproduces Minor #5 and Minor #6 (R8):
+    /// - `reclaim_idle_session` returns `false` when teardown fails.
+    /// - `restore_for_config(key, &[], None)` preserves previously stored `session_mcp_servers`.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn reclaim_reports_teardown_failure_and_restore_for_config_preserves_mcp_servers() {
+        use crate::acp::connection::ProcessTeardownHandle;
+
+        let dir = tempfile::tempdir().unwrap();
+        let pool = test_pool_with_mock_agent(&dir, 2, None, None, true);
+
+        // 1. Minor #5: `reclaim_idle_session` returns `false` when teardown fails.
+        let key_fail = "acp:reclaim_teardown_fail";
+        let g_fail = pool
+            .acquire_session(key_fail, None, &[], None)
+            .await
+            .unwrap();
+        let pgid_fail = pool
+            .with_leased_connection(&g_fail, |conn| {
+                Box::pin(async move {
+                    conn.last_active = Instant::now() - std::time::Duration::from_secs(30);
+                    Ok(conn.child_pgid().unwrap())
+                })
+            })
+            .await
+            .unwrap();
+        drop(g_fail);
+        let failing_teardown = ProcessTeardownHandle::mock(move || {
+            crate::acp::connection::kill_process_group(pgid_fail);
+            false
+        });
+        {
+            let mut state = pool.state.write().await;
+            state
+                .teardown_handles
+                .insert(key_fail.to_string(), failing_teardown.clone());
+            let conn = state.active.get(key_fail).cloned().unwrap();
+            drop(state);
+            conn.lock().await.replace_teardown_handle(failing_teardown);
+        }
+        assert!(
+            !pool.reclaim_idle_session(1).await,
+            "reclaim_idle_session must return false when teardown fails"
+        );
+        assert_eq!(
+            *pool
+                .state
+                .read()
+                .await
+                .hibernating
+                .get(key_fail)
+                .unwrap()
+                .borrow(),
+            super::TeardownStatus::Failed
+        );
+        let _ = pool.reset_session(key_fail).await;
+
+        // 2. Minor #6: `restore_for_config(key, &[], None)` preserves saved `session_mcp_servers`.
+        let key_cfg = "acp:restore_cfg_keeps_mcp";
+        let saved_mcp = vec![serde_json::json!({
+            "name": "kept-mcp",
+            "type": "http",
+            "url": "https://example.invalid/kept"
+        })];
+        let g_cfg = pool
+            .acquire_session(key_cfg, None, &saved_mcp, None)
+            .await
+            .unwrap();
+        pool.suspend_session_with_guard(key_cfg, Some(g_cfg))
+            .await
+            .unwrap();
+        pool.restore_for_config(key_cfg, &[], None).await.unwrap();
+        {
+            let state = pool.state.read().await;
+            assert_eq!(
+                state.session_mcp_servers.get(key_cfg),
+                Some(&saved_mcp),
+                "restore_for_config with empty mcp_servers must preserve saved session_mcp_servers"
+            );
+        }
+        let restored_mcp = pool
+            .with_connection(key_cfg, |conn| {
+                Box::pin(async move { Ok(conn.mcp_servers.clone()) })
+            })
+            .await
+            .unwrap();
+        assert_eq!(restored_mcp, saved_mcp);
 
         pool.shutdown().await;
     }
