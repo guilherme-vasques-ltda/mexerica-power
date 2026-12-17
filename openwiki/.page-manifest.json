@@ -38,7 +38,7 @@
       "pageVersion": "sha256:4d4241279075aa045e1b4d6f93193ccfcfe2874ab4e845cf944c3c9030115322"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
-      "gitHead": "8cc6a72692afc74581fb41fae550f120e147acfb",
+      "gitHead": "98d9de9557469474872a4bdc62394c37a46b0e02",
       "pageVersion": "sha256:5b17f1da399659777f595d2a764cef1a78181af27689d08e1e14965a52ea78b4"
     },
     "/openwiki/backend/mcp-server.md": {
@@ -103,7 +103,7 @@
     },
     "/openwiki/quickstart.md": {
       "pageVersion": "sha256:ea6c4a1642f919276daf76b1755eb3143a0d9726cec4b33bddd9ba6da88e2c64",
-      "gitHead": "864f376c026cedc84e551f794d2473460ec1ba20"
+      "gitHead": "98d9de9557469474872a4bdc62394c37a46b0e02"
     },
     "/openwiki/runtime/openab-gateway.md": {
       "pageVersion": "sha256:1d7d32f1bbdeb88b99cd26f96bfa6fde6f6c6d9f67472a09cd1ffa79b4c40456",
