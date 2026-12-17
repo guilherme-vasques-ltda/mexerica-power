@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { meetingInstructions, triggerEventValuesSentence } from '@/mexerica/outside-content'
+import { meetingInstructions } from '@/mexerica/outside-content'
+import { triggerEventValuesSentence } from '@/mexerica/trigger-event-values'
 
 import { noticeChannelId, SLACK_CHANNEL_SENDER_PREFIX } from './db/channel-notes'
 

@@ -2,7 +2,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import { withRedisLogContext } from '@/lib/redis-op-log'
-import { withTriggerEventSpans } from '@/mexerica/outside-content'
+import { withTriggerEventSpans } from '@/mexerica/trigger-event-values'
 
 import { postChannelMessage } from './channel-chat'
 import { buildTriggerRunStamp } from './conversation-trigger-run'
@@ -150,7 +150,7 @@ async function deliverToTargetSession(
       target,
       text,
       'agent.resource',
-      withTriggerEventSpans(triggerMetadata(trigger), text, delivery.outside),
+      withTriggerEventSpans(triggerMetadata(trigger), delivery.outside),
     ),
   )
 }

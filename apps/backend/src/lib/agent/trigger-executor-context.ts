@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isEventTemplateField } from '@/mexerica/trigger-event-values'
+
 import type { OutsideSpan } from '@/mexerica/outside-content'
 
-/** `spans`, when given, collects where each `payload.*` value landed in the result. */
+/** `spans`, when given, collects where each value that came from the event landed in the result. */
 export function resolveMessageTemplate(
   template: string,
   payload: unknown,
@@ -31,7 +33,7 @@ export function resolveMessageTemplate(
   return template.replace(/\{\{(?=([^}]+))\1\}\}/g, (match, path: string, at: number) => {
     const value = resolved(match, path)
 
-    if (spans && path.trim().split('.')[0] === 'payload' && value !== match)
+    if (spans && isEventTemplateField(path) && value !== match)
       spans.push([at + shift, at + shift + value.length])
     shift += value.length - match.length
 

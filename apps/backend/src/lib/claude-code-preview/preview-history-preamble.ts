@@ -5,6 +5,7 @@
 // limit.
 import { renderAttributedMessage } from '@/lib/agent/message-metadata'
 import { MODEL_CONTEXT_PART, modelContextText } from '@/mexerica/model-context'
+import { shiftedOutsideSpans } from '@/mexerica/outside-content'
 
 import { backgroundWorkNotice } from './background-work'
 import { steeringHistoryText } from './steering-receipt'
@@ -79,14 +80,17 @@ export function previewHistoryPreamble(
       .map(partText)
       .filter((value): value is string => value !== null && value.trim() !== '')
       .join('\n')
-    const render = (body: string) =>
-      `${message.role === 'user' ? 'User' : 'Assistant'}: ${renderAttributedMessage(message.id, body, message.metadata)}`
+    const render = (body: string, metadata: unknown = message.metadata) =>
+      `${message.role === 'user' ? 'User' : 'Assistant'}: ${renderAttributedMessage(message.id, body, metadata)}`
     let line = render(text)
 
     // Only the newest message is ever cut, and from its start: its end is the
     // latest correction or answer, the part an agent most needs.
     if (line.length > budget && lines.length === 0)
-      line = render(`…${text.slice(line.length - budget + 1)}`)
+      line = render(
+        `…${text.slice(line.length - budget + 1)}`,
+        shiftedOutsideSpans(message.metadata, line.length - budget + 1, 1),
+      )
     if (line.length > budget) {
       omitted = true
       break
