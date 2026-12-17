@@ -3105,15 +3105,13 @@ async fn handle_acp_connection(
                                         let ops_check = state.acp_session_operations.clone();
                                         let channel_check = channel.clone();
                                         let expected_check = confirmed_execution_id.clone();
-                                        let require_match = expected_execution_id.is_some();
                                         let still_valid: crate::SteerDeliveryGuard =
                                             Arc::new(move || {
-                                                !require_match
-                                                    || ops_check.execution_matches(
-                                                        &channel_check,
-                                                        steer_generation,
-                                                        expected_check.as_deref(),
-                                                    )
+                                                ops_check.execution_matches(
+                                                    &channel_check,
+                                                    steer_generation,
+                                                    expected_check.as_deref(),
+                                                )
                                             });
                                         if !still_valid() {
                                             JsonRpcResponse::success(
@@ -8628,10 +8626,13 @@ mod acp_ws_integration {
         let ops = state.acp_session_operations.clone();
         let rotate_mid_flight = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let rotate_flag = rotate_mid_flight.clone();
+        let fail_post_write = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let fail_flag = fail_post_write.clone();
         let ops_in_steer = ops.clone();
         state.acp_session_steer = Some(Arc::new(move |channel, _prompt, still_valid| {
             let count = count.clone();
             let rotate = rotate_flag.clone();
+            let fail = fail_flag.clone();
             let ops_in_steer = ops_in_steer.clone();
             Box::pin(async move {
                 if !still_valid() {
@@ -8642,6 +8643,9 @@ mod acp_ws_integration {
                     }));
                 }
                 count.fetch_add(1, Ordering::SeqCst);
+                if fail.swap(false, Ordering::SeqCst) {
+                    return Err((-32004, "Runtime cannot accept steering now".into()));
+                }
                 if rotate.swap(false, Ordering::SeqCst) {
                     // Simulate an out-of-band execution rotation while steer is in flight.
                     let _rotated = ops_in_steer.accepted_execution(&channel, Some("turn-99".into()));
@@ -8693,13 +8697,21 @@ mod acp_ws_integration {
         assert_eq!(injected["result"]["executionId"], "turn-42");
         assert_eq!(calls.load(Ordering::SeqCst), 1);
 
-        // 4) if execution rotates mid-flight, confirmed executionId is stripped (backend latches uncertain).
-        rotate_mid_flight.store(true, Ordering::SeqCst);
+        // 4) post-write provider -32004 error is relayed as JSON-RPC error (never preDeliveryRefusal).
+        fail_post_write.store(true, Ordering::SeqCst);
         send(&mut ws, json!({"jsonrpc":"2.0","id":5,"method":"_openab/session/steer","params":{"sessionId":"sess_173201f5-7973-4186-ae78-e63c2988d1b9","messageId":"173201f5-7973-4186-ae78-e63c2988d1b8","executionId":"turn-42","prompt":[{"type":"text","text":"Hi"}]}})).await;
+        let provider_err = recv(&mut ws).await;
+        assert_eq!(provider_err["error"]["code"], -32004);
+        assert!(provider_err.get("result").is_none());
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+
+        // 5) if execution rotates mid-flight, confirmed executionId is stripped (backend latches uncertain).
+        rotate_mid_flight.store(true, Ordering::SeqCst);
+        send(&mut ws, json!({"jsonrpc":"2.0","id":6,"method":"_openab/session/steer","params":{"sessionId":"sess_173201f5-7973-4186-ae78-e63c2988d1b9","messageId":"173201f5-7973-4186-ae78-e63c2988d1b8","executionId":"turn-42","prompt":[{"type":"text","text":"Hi"}]}})).await;
         let rotated = recv(&mut ws).await;
         assert_eq!(rotated["result"]["outcome"], "injected");
         assert!(rotated["result"].get("executionId").is_none());
-        assert_eq!(calls.load(Ordering::SeqCst), 2);
+        assert_eq!(calls.load(Ordering::SeqCst), 3);
     }
 
     #[tokio::test]

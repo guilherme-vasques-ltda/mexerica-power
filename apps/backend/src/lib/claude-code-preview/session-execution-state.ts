@@ -15,7 +15,7 @@ import { materializeRuntimeAttachments, runtimeAttachments } from './runtime-att
 import { parseSessionExecutionState } from './runtime-execution-snapshot'
 import { rememberRuntimeState } from './runtime-state-store'
 import { withSessionDesktops } from './session-desktops'
-import { isPreDeliverySteerRefusalError, steerNotInjected, steerRejected } from './steer-refusal'
+import { steerNotInjected, steerRejected } from './steer-refusal'
 import { steeringText } from './steering-receipt'
 
 import type { RuntimeAttachment } from './runtime-attachments'
@@ -283,7 +283,6 @@ export async function steerConversationRuntime(
       send: (execId) =>
         client.steerSession(attachment.openabSessionId, text, messageId, attachments, lead, execId),
       checkRefused: steerNotInjected,
-      isPreDeliveryError: isPreDeliverySteerRefusalError,
     })
 
     return text

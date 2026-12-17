@@ -647,7 +647,7 @@ impl SessionPool {
         still_valid: F,
     ) -> Result<serde_json::Value, (i32, String)>
     where
-        F: FnOnce() -> bool,
+        F: Fn() -> bool,
     {
         let Some(handle) = self
             .state
@@ -670,7 +670,7 @@ impl SessionPool {
                 "reason": "execution_mismatch",
             }));
         }
-        handle.steer(prompt).await
+        handle.steer_checked(prompt, still_valid).await
     }
 
     /// Swaps a session's credentials mid-turn: the files the live agent reads,

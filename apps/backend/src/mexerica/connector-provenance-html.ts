@@ -3,6 +3,7 @@
 // + Bun HTMLRewriter (lol-html) visibility verifier for provenance footers (MEP-900).
 import {
   asciiLower,
+  hasHiddenStyleValue,
   hasUnsafeStyleSheet,
   isAsciiAlpha,
   isTagBoundary,
@@ -14,8 +15,13 @@ import {
 
 import type { ParsedHtmlTag } from './connector-provenance-html-attrs'
 
-const HIDING_BLOCK_TAGS = new Set(['template', 'noscript'])
+const HIDING_BLOCK_TAGS = new Set(
+  'template noscript details dialog select option optgroup datalist colgroup frameset object canvas audio video svg math'.split(
+    ' ',
+  ),
+)
 const FOREIGN_ROOT_TAGS = new Set(['svg', 'math'])
+const ALLOWED_OUTER_ANCESTORS = new Set(['html', 'body'])
 const RAW_OR_RCDATA_TAGS = new Set([
   'style',
   'textarea',
@@ -212,11 +218,27 @@ export function hasUnclosedHtmlHidingContext(html: string): boolean {
   return state.hiddenStack.length > 0
 }
 
+type AncestorFrame = { tag: string; unsafe: boolean }
+
+function isUnsafeAncestorElement(el: {
+  tagName: string
+  hasAttribute: (name: string) => boolean
+  getAttribute: (name: string) => string | null
+}): boolean {
+  const tag = asciiLower(el.tagName)
+
+  if (!ALLOWED_OUTER_ANCESTORS.has(tag)) return true
+  if (el.hasAttribute('hidden') || el.hasAttribute('inert')) return true
+  const style = el.getAttribute('style')
+
+  return style !== null && hasHiddenStyleValue(style)
+}
+
 /**
  * Uses Bun's built-in WHATWG HTML5 `HTMLRewriter` (lol-html) when available to verify that the
- * exact appended footer probe element parses as live visible element text (and, when
- * `uniqueElement` is set, matches exactly once) rather than being swallowed by an unclosed
- * script/rawtext/rcdata/comment/plaintext tokenizer state or spoofed by an earlier tag.
+ * exact appended footer probe element parses as live visible text at top-level (or direct child of
+ * a clean `<body>`/`<html>`), outside ANY agent-opened container such as collapsed `<details>`,
+ * `<dialog>`, `<template>`, `<noscript>`, `[hidden]`, `[inert]`, or hidden inline-style elements.
  */
 export function isHtmlProbeVisible(
   renderedHtml: string,
@@ -225,22 +247,40 @@ export function isHtmlProbeVisible(
   options?: { uniqueElement?: boolean },
 ): boolean {
   if (typeof HTMLRewriter === 'undefined') return true
-  let elementCount = 0
-  let lastElementText = ''
+  const stack: AncestorFrame[] = []
+  const probeState = { count: 0, text: '', safe: false }
 
   new HTMLRewriter()
+    .on('*', {
+      element(el) {
+        const tag = asciiLower(el.tagName)
+
+        if (el.selfClosing || HTML5_VOID_ELEMENTS.has(tag)) return
+        const frame: AncestorFrame = { tag, unsafe: isUnsafeAncestorElement(el) }
+
+        stack.push(frame)
+        el.onEndTag(() => {
+          const idx = stack.lastIndexOf(frame)
+
+          if (idx >= 0) stack.splice(idx, 1)
+        })
+      },
+    })
     .on(selector, {
       element() {
-        elementCount += 1
-        lastElementText = ''
+        probeState.count += 1
+        probeState.text = ''
+        // Note: `*` handler ran first for this element and pushed `p` at the top of `stack`,
+        // so check all strict ancestors (everything before the current element).
+        probeState.safe = stack.slice(0, -1).every((frame) => !frame.unsafe)
       },
       text(chunk) {
-        lastElementText += chunk.text
+        probeState.text += chunk.text
       },
     })
     .transform(renderedHtml)
 
-  if (options?.uniqueElement && elementCount !== 1) return false
+  if (options?.uniqueElement && probeState.count !== 1) return false
 
-  return elementCount >= 1 && lastElementText.trim() === probe
+  return probeState.count >= 1 && probeState.safe && probeState.text.trim() === probe
 }

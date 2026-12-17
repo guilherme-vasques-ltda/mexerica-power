@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Native steering uses the existing provider session without taking its prompt lock.
 use super::protocol::{JsonRpcMessage, JsonRpcRequest};
 use serde_json::{json, Value};
@@ -24,6 +25,17 @@ pub(crate) struct SteeringHandle {
 }
 impl SteeringHandle {
     pub async fn steer(&self, prompt: Value) -> Result<Value, (i32, String)> {
+        self.steer_checked(prompt, || true).await
+    }
+
+    pub async fn steer_checked<F>(
+        &self,
+        prompt: Value,
+        still_valid: F,
+    ) -> Result<Value, (i32, String)>
+    where
+        F: FnOnce() -> bool,
+    {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let request = JsonRpcRequest::new(
             id,
@@ -38,8 +50,15 @@ impl SteeringHandle {
         let (tx, rx) = oneshot::channel();
         self.pending.lock().await.insert(id, tx);
         // Never cancel a partially written JSON-RPC line on shared provider stdin.
+        // Re-validate execution/cancellation state AFTER acquiring `stdin.lock().await`
+        // and immediately BEFORE writing the first byte to provider stdin.
+        let mut aborted_pre_write = false;
         let write_result: Result<(), (i32, String)> = async {
             let mut stdin = self.stdin.lock().await;
+            if !still_valid() {
+                aborted_pre_write = true;
+                return Ok(());
+            }
             stdin
                 .write_all(&data)
                 .await
@@ -55,6 +74,14 @@ impl SteeringHandle {
             Ok(())
         }
         .await;
+        if aborted_pre_write {
+            self.pending.lock().await.remove(&id);
+            return Ok(json!({
+                "outcome": "refused",
+                "preDeliveryRefusal": true,
+                "reason": "execution_mismatch",
+            }));
+        }
         if let Err(error) = write_result {
             self.pending.lock().await.remove(&id);
             return Err(error);
@@ -66,9 +93,13 @@ impl SteeringHandle {
             if let Some(error) = response.error {
                 return Err((error.code as i32, error.message));
             }
-            let result = response
+            let mut result = response
                 .result
                 .ok_or_else(|| (-32603, "Missing steering acknowledgement".into()))?;
+            // Providers cannot forge OpenAB's gateway-only preDeliveryRefusal flag post-write.
+            if let Some(obj) = result.as_object_mut() {
+                obj.remove("preDeliveryRefusal");
+            }
             match result["outcome"].as_str() {
                 Some("injected" | "promptRequired") => Ok(result),
                 _ => Err((-32603, "Invalid steering acknowledgement".into())),
@@ -83,5 +114,78 @@ impl SteeringHandle {
         });
         self.pending.lock().await.remove(&id);
         result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::process::Stdio;
+    use std::sync::atomic::AtomicBool;
+    use tokio::io::AsyncReadExt;
+    use tokio::process::Command;
+
+    #[tokio::test]
+    async fn steer_checked_aborts_before_write_all_when_invalidated_while_waiting_for_stdin_lock() {
+        let mut child = Command::new("cat")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("spawn cat");
+        let stdin = Arc::new(Mutex::new(child.stdin.take().expect("piped stdin")));
+        let mut stdout = child.stdout.take().expect("piped stdout");
+        let pending = Arc::new(Mutex::new(HashMap::new()));
+        let handle = SteeringHandle {
+            stdin: stdin.clone(),
+            next_id: Arc::new(AtomicU64::new(1)),
+            pending: pending.clone(),
+            session_id: "sess_1".into(),
+        };
+
+        let valid = Arc::new(AtomicBool::new(true));
+        let valid_for_steer = valid.clone();
+        // Hold stdin lock to simulate an in-flight write while cancellation/rotation occurs.
+        let lock_guard = stdin.lock().await;
+        let steer_task = tokio::spawn({
+            let handle = handle.clone();
+            async move {
+                handle
+                    .steer_checked(json!([{"type": "text", "text": "Steer"}]), move || {
+                        valid_for_steer.load(Ordering::SeqCst)
+                    })
+                    .await
+            }
+        });
+        // Wait until `steer_checked` has registered its pending entry and is awaiting `stdin.lock()`.
+        for _ in 0..50 {
+            if !pending.lock().await.is_empty() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert_eq!(pending.lock().await.len(), 1);
+        // Simulate cancellation or execution rotation occurring before stdin lock is released.
+        valid.store(false, Ordering::SeqCst);
+        drop(lock_guard);
+
+        let result = steer_task
+            .await
+            .expect("steer task joined")
+            .expect("pre-write abort must return typed preDeliveryRefusal");
+        assert_eq!(result["outcome"], "refused");
+        assert_eq!(result["preDeliveryRefusal"], true);
+        assert_eq!(result["reason"], "execution_mismatch");
+        assert!(pending.lock().await.is_empty());
+
+        // Drop all handles to stdin so `cat` closes stdout, and confirm 0 bytes reached stdin.
+        drop(handle);
+        drop(stdin);
+        let mut written = Vec::new();
+        stdout.read_to_end(&mut written).await.expect("read stdout");
+        let _ = child.wait().await;
+        assert!(
+            written.is_empty(),
+            "zero bytes must be written to provider stdin on pre-write abort"
+        );
     }
 }

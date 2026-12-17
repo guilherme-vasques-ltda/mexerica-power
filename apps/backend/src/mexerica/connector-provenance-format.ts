@@ -118,6 +118,9 @@ export function formatProvenanceLine(provenance: ResolvedProvenance): string | n
   return `Triggered automatically via Mexerica bot "${provenance.botTitle}" (${provenance.origin})`
 }
 
+export const PROVENANCE_HTML_FOOTER_STYLE =
+  'display:block !important;visibility:visible !important;opacity:1 !important;position:static !important;font-size:12px !important;line-height:1.4 !important;color:#374151 !important;clip:auto !important;clip-path:none !important;transform:none !important;max-height:none !important;overflow:visible !important'
+
 export function formatProvenanceStamp(
   provenance: ResolvedProvenance,
   format: ProvenanceFormat = 'text',
@@ -126,7 +129,7 @@ export function formatProvenanceStamp(
 
   if (!plain) return null
   if (format === 'html') {
-    return `<p data-mexerica-provenance="v1">${escapeProvenanceHtml(plain)}</p>`
+    return `<p data-mexerica-provenance="v1" style="${PROVENANCE_HTML_FOOTER_STYLE}">${escapeProvenanceHtml(plain)}</p>`
   }
   if (format === 'markdown') return `---\n${escapeProvenanceMarkdown(plain)}`
   if (format === 'calendar') return `---\n${escapeProvenanceHtml(plain)}`
@@ -158,7 +161,7 @@ function appendHtmlProvenanceStamp(content: string, trimmed: string, stamp: stri
   const bodyPart = tailMatch ? trimmed.slice(0, tailMatch.index).trimEnd() : trimmed
   const tail = tailMatch ? tailMatch[0] : ''
   const probe = newFooterProbe()
-  const probedHtml = `${bodyPart}\n<p data-mexerica-provenance="v1" data-mexerica-probe="${probe}">${probe}</p>${tail}`
+  const probedHtml = `${bodyPart}\n<p data-mexerica-provenance="v1" data-mexerica-probe="${probe}" style="${PROVENANCE_HTML_FOOTER_STYLE}">${probe}</p>${tail}`
 
   if (
     hasUnclosedHtmlHidingContext(bodyPart) ||

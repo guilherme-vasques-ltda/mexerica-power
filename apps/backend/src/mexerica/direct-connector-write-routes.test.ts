@@ -6,14 +6,8 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { clearConversationPreviewTurn } from '@/lib/agent/db/conversations-runtime'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
-import {
-  OpenAbConnectionLostError,
-  OpenAbRpcError,
-} from '@/lib/claude-code-preview/openab-acp-errors'
-import {
-  isPreDeliverySteerRefusalError,
-  steerNotInjected,
-} from '@/lib/claude-code-preview/steer-refusal'
+import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
+import { steerNotInjected, steerRejected } from '@/lib/claude-code-preview/steer-refusal'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useByosAccount } from '@/lib/test/doubles/byos-account'
@@ -978,7 +972,8 @@ describe('direct server-side connector write routes (MEP-900)', () => {
     ).rejects.toMatchObject({ status: 409, code: 'runtime_steering_unavailable' })
     readConversationError = null
 
-    // Matching non-direct steer atomically revokes direct provenance, installs durable pending fence, and releases on same-turn injection.
+    // Matching non-direct steer atomically revokes direct provenance, installs durable pending fence,
+    // and releases ONLY when OpenAB explicitly confirms the exact executionId.
     const beforeInjected = unsetCalls.length
     let seenExecutionId = ''
 
@@ -990,14 +985,14 @@ describe('direct server-side connector write routes (MEP-900)', () => {
       send: (executionId) => {
         seenExecutionId = executionId
 
-        return Promise.resolve({ outcome: 'injected' })
+        return Promise.resolve({ outcome: 'injected', executionId: 'turn-key-2' })
       },
       checkRefused: () => null,
     })
     expect(seenExecutionId).toBe('turn-key-2')
     const injectedOps = unsetCalls.slice(beforeInjected)
 
-    expect(injectedOps).toHaveLength(2)
+    expect(injectedOps).toHaveLength(3)
     expect(injectedOps[0]).toEqual({
       filter: {
         sessionId: 'conv-teams-e2e',
@@ -1028,9 +1023,62 @@ describe('direct server-side connector write routes (MEP-900)', () => {
           'claudeCodePreviewContext.ownerRequestId': '',
           'claudeCodePreviewContext.directTurnNonce': '',
         },
-        $pull: { pendingUnsignedSteers: { id: 'm-ok' } },
       },
     })
+    expect(injectedOps[2]).toEqual({
+      filter: { sessionId: 'conv-teams-e2e' },
+      update: { $pull: { pendingUnsignedSteers: { id: 'm-ok' } } },
+    })
+
+    // Injected response with OMITTED executionId (e.g. stripped on OpenAB mid-flight rotation)
+    // MUST latch `uncertain` even when MongoDB activeTurnKey still equals turnKey, blocking owner_direct.
+    const beforeOmittedExecId = unsetCalls.length
+
+    await deliverFencedSteer({
+      sessionId: 'conv-teams-e2e',
+      expectedTurnKey: 'turn-key-2',
+      messageId: 'm-omitted-exec',
+      keepDirectOwnerProvenance: false,
+      send: () => Promise.resolve({ outcome: 'injected' }),
+      checkRefused: steerNotInjected,
+    })
+    expect(unsetCalls.slice(beforeOmittedExecId).at(-1)).toEqual({
+      filter: { sessionId: 'conv-teams-e2e', 'pendingUnsignedSteers.id': 'm-omitted-exec' },
+      update: {
+        $unset: {
+          'claudeCodePreviewContext.ownerRequestId': '',
+          'claudeCodePreviewContext.directTurnNonce': '',
+        },
+        $set: { 'pendingUnsignedSteers.$.state': 'uncertain' },
+      },
+    })
+    expect(
+      resolveConnectorProvenance({
+        ownerUserId: 'owner',
+        actorUserId: 'owner',
+        humanTurn: true,
+        tokenProvenance: 'owner_direct',
+        ownerRequestId: 'nonce-next',
+        conversation: {
+          userId: 'owner',
+          claudeCodePreviewContext: {
+            activeTurnKey: 'turn-key-next',
+            ownerRequestId: 'owner-msg-next',
+            directTurnNonce: 'nonce-next',
+            activeTurnOrigin: 'user',
+            activeTurnHuman: true,
+          },
+          pendingUnsignedSteers: [
+            {
+              id: 'm-omitted-exec',
+              turnKey: 'turn-key-2',
+              state: 'uncertain',
+              createdAt: new Date(),
+            },
+          ],
+        },
+      }).kind,
+    ).toBe('automation')
 
     // Timeout / transport error latches the fence durably as `uncertain` (NEVER pulls it).
     const beforeUncertain = unsetCalls.length
@@ -1107,33 +1155,34 @@ describe('direct server-side connector write routes (MEP-900)', () => {
       update: { $pull: { pendingUnsignedSteers: { id: 'm-refused' } } },
     })
 
-    // Pre-delivery JSON-RPC -32004 ("Runtime cannot accept steering now") settles `refused` (pulls only messageId), NOT `uncertain`.
-    expect(
-      isPreDeliverySteerRefusalError(
-        new OpenAbRpcError('Runtime cannot accept steering now', -32004),
-      ),
-    ).toBe(true)
-    expect(isPreDeliverySteerRefusalError(new OpenAbRpcError('Other error', -32004))).toBe(false)
-    expect(isPreDeliverySteerRefusalError(new OpenAbConnectionLostError('closed'))).toBe(false)
-    expect(isPreDeliverySteerRefusalError(new Error('OpenAB ACP timed out'))).toBe(false)
-
-    const beforeRpcRefused = unsetCalls.length
+    // Post-write provider JSON-RPC -32004 ("Runtime cannot accept steering now") MUST latch `uncertain`
+    // (never release the fence) while still mapping cleanly to HTTP 409 via steerRejected for callers.
+    const beforeRpcError = unsetCalls.length
+    const providerRpcErr = new OpenAbRpcError('Runtime cannot accept steering now', -32004)
 
     await expect(
       deliverFencedSteer({
         sessionId: 'conv-teams-e2e',
         expectedTurnKey: 'turn-key-2',
-        messageId: 'm-rpc-refused',
+        messageId: 'm-provider-32004',
         keepDirectOwnerProvenance: false,
-        send: () =>
-          Promise.reject(new OpenAbRpcError('Runtime cannot accept steering now', -32004)),
+        send: () => Promise.reject(providerRpcErr),
         checkRefused: steerNotInjected,
-        isPreDeliveryError: isPreDeliverySteerRefusalError,
       }),
-    ).rejects.toBeInstanceOf(OpenAbRpcError)
-    expect(unsetCalls.slice(beforeRpcRefused).at(-1)).toEqual({
-      filter: { sessionId: 'conv-teams-e2e' },
-      update: { $pull: { pendingUnsignedSteers: { id: 'm-rpc-refused' } } },
+    ).rejects.toBe(providerRpcErr)
+    expect(steerRejected(providerRpcErr)).toMatchObject({
+      status: 409,
+      code: 'runtime_steering_unavailable',
+    })
+    expect(unsetCalls.slice(beforeRpcError).at(-1)).toEqual({
+      filter: { sessionId: 'conv-teams-e2e', 'pendingUnsignedSteers.id': 'm-provider-32004' },
+      update: {
+        $unset: {
+          'claudeCodePreviewContext.ownerRequestId': '',
+          'claudeCodePreviewContext.directTurnNonce': '',
+        },
+        $set: { 'pendingUnsignedSteers.$.state': 'uncertain' },
+      },
     })
 
     // Typed gateway pre-delivery refusal (`execution_mismatch`) settles `refused` (pulls only messageId).
@@ -1152,7 +1201,6 @@ describe('direct server-side connector write routes (MEP-900)', () => {
             reason: 'execution_mismatch',
           }),
         checkRefused: steerNotInjected,
-        isPreDeliveryError: isPreDeliverySteerRefusalError,
       }),
     ).rejects.toMatchObject({ status: 409, code: 'runtime_steering_unavailable' })
     expect(unsetCalls.slice(beforeTypedRefused).at(-1)).toEqual({
@@ -1177,7 +1225,6 @@ describe('direct server-side connector write routes (MEP-900)', () => {
             reason: 'This session does not support native steering',
           }),
         checkRefused: steerNotInjected,
-        isPreDeliveryError: isPreDeliverySteerRefusalError,
       }),
     ).rejects.toMatchObject({
       status: 409,
@@ -1221,7 +1268,6 @@ describe('direct server-side connector write routes (MEP-900)', () => {
         keepDirectOwnerProvenance: false,
         send: () => Promise.resolve({ outcome: 'unknown_post_dispatch' }),
         checkRefused: steerNotInjected,
-        isPreDeliveryError: isPreDeliverySteerRefusalError,
       }),
     ).rejects.toMatchObject({ status: 409, code: 'runtime_steering_unavailable' })
     expect(unsetCalls.slice(beforeAmbiguous).at(-1)).toEqual({
@@ -1245,7 +1291,6 @@ describe('direct server-side connector write routes (MEP-900)', () => {
       keepDirectOwnerProvenance: false,
       send: () => Promise.resolve({ outcome: 'injected', executionId: 'turn-key-other' }),
       checkRefused: steerNotInjected,
-      isPreDeliveryError: isPreDeliverySteerRefusalError,
     })
     expect(unsetCalls.slice(beforeConfirmedMismatch).at(-1)).toEqual({
       filter: { sessionId: 'conv-teams-e2e', 'pendingUnsignedSteers.id': 'm-wrong-exec' },

@@ -18,8 +18,6 @@ const HIDDEN_TEXT_INDENT = /text-indent\s*:\s*-/iu
 const CSS_POSITION_OUT = /position\s*:\s*(?:absolute|fixed)/iu
 const CSS_NEG_OFFSET = /(?:left|right|top|bottom)\s*:\s*-/iu
 const CSS_IMPORTANT = /!important/iu
-const CSS_LAYOUT_PROP =
-  /(?:display|visibility|opacity|font-size|height|width|color|position|overflow|clip|transform)\s*:/iu
 
 /** 1:1 ASCII-only lowercasing so UTF-16 offsets stay exact (e.g. Turkish 'İ' never expands). */
 export function asciiLower(value: string): string {
@@ -48,7 +46,7 @@ function hasHiddenColor(clean: string): boolean {
   )
 }
 
-function hasHiddenStyleValue(value: string): boolean {
+export function hasHiddenStyleValue(value: string): boolean {
   const clean = stripCssCommentsOrFail(value)
 
   if (clean === null) return true
@@ -67,8 +65,9 @@ function hasHiddenStyleValue(value: string): boolean {
 
 /**
  * Returns true if a `<style>` sheet contains CSS rules that could hide, obscure, or override the
- * stamped provenance footer (escapes, unclosed comments, `@import`, targeting the provenance
- * attribute, or hiding declarations). Benign typography/color styles pass.
+ * stamped provenance footer: escapes, unclosed comments, `@import`, `!important` (which could
+ * compete with the footer's inline `!important` isolation), targeting `data-mexerica-provenance`,
+ * or hiding declarations. Benign typography/color styles without `!important` pass.
  */
 export function hasUnsafeStyleSheet(css: string): boolean {
   const clean = stripCssCommentsOrFail(css)
@@ -76,12 +75,17 @@ export function hasUnsafeStyleSheet(css: string): boolean {
   if (clean === null) return true
   const lowered = asciiLower(clean)
 
-  if (lowered.includes('@import') || lowered.includes('data-mexerica-provenance')) return true
+  if (
+    lowered.includes('@import') ||
+    lowered.includes('data-mexerica-provenance') ||
+    CSS_IMPORTANT.test(clean)
+  ) {
+    return true
+  }
   const offscreen =
     HIDDEN_TEXT_INDENT.test(clean) || (CSS_POSITION_OUT.test(clean) && CSS_NEG_OFFSET.test(clean))
-  const importantOverride = CSS_IMPORTANT.test(clean) && CSS_LAYOUT_PROP.test(clean)
 
-  return hasHiddenStyleValue(clean) || HIDDEN_ZERO_DIM.test(clean) || offscreen || importantOverride
+  return hasHiddenStyleValue(clean) || HIDDEN_ZERO_DIM.test(clean) || offscreen
 }
 
 export type ParsedHtmlTag = {
@@ -156,6 +160,10 @@ function readAttrName(html: string, start: number): { name: string; next: number
   return { name: asciiLower(html.slice(start, i)), next: i }
 }
 
+function isHidingAttr(name: string, value: string): boolean {
+  return name === 'hidden' || name === 'inert' || (name === 'style' && hasHiddenStyleValue(value))
+}
+
 export function scanHtmlTagAttributes(
   html: string,
   start: number,
@@ -196,7 +204,7 @@ export function scanHtmlTagAttributes(
       attrValue = read.value
       i = read.next
     }
-    if (attr.name === 'hidden' || (attr.name === 'style' && hasHiddenStyleValue(attrValue))) {
+    if (isHidingAttr(attr.name, attrValue)) {
       hasHiddenAttr = true
     }
   }

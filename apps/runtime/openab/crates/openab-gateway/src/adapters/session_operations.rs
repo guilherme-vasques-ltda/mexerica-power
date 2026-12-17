@@ -126,8 +126,8 @@ impl SessionOperations {
             current,
         ))
     }
-    /// Verifies that the channel is still on the exact execution generation and execution id
-    /// captured when steering was admitted.
+    /// Verifies that the channel is still active (not cancelling) and on the exact execution
+    /// generation and execution id captured when steering was admitted.
     pub fn execution_matches(
         &self,
         channel: &str,
@@ -136,7 +136,9 @@ impl SessionOperations {
     ) -> bool {
         let all = self.0.lock().unwrap_or_else(|e| e.into_inner());
         all.get(channel).is_some_and(|op| {
-            op.generation == expected_generation
+            !op.cancelling
+                && op.pending > 0
+                && op.generation == expected_generation
                 && op.active_execution_generation == expected_generation
                 && op.active_execution_id.as_deref() == expected_execution_id
         })
@@ -235,6 +237,7 @@ impl SessionOperations {
             return None;
         }
         operation.cancelling = true;
+        operation.active_execution_id = None;
         operation.pending += 1;
         self.1.notify_waiters();
         Some((
@@ -409,6 +412,21 @@ mod tests {
             .try_accept_execution("s", Some("exec-1".into()))
             .expect("new execution after steer completes");
         assert!(!operations.execution_matches("s", generation, Some("exec-1")));
+        // Starting cancellation immediately invalidates execution_matches even while a steer guard is held.
+        let (steer2, gen2, _) = operations
+            .try_steering("s".into(), Some("exec-1"))
+            .expect("second execution accepts steer");
+        assert!(operations.execution_matches("s", gen2, Some("exec-1")));
+        let (cancel_guard, cancel_gen) = operations
+            .start_cancellation("s".into())
+            .expect("cancellation starts");
+        assert_eq!(cancel_gen, gen2);
+        assert!(!operations.execution_matches("s", gen2, Some("exec-1")));
+        operations.finish_cancellation("s", cancel_gen);
+        // Even after cancellation finishes, the cancelled execution stays invalidated.
+        assert!(!operations.execution_matches("s", gen2, Some("exec-1")));
+        drop(cancel_guard);
+        drop(steer2);
         drop(guard2);
     }
 }

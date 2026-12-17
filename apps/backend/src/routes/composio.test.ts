@@ -15,6 +15,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
+import { PROVENANCE_HTML_FOOTER_STYLE } from '@/mexerica/connector-provenance-format'
 
 import { composioRoutes, personalCredentialTokenRoutes } from './personal-credential-handouts'
 import { personalCredentialRoutes } from './personal-credentials'
@@ -1330,7 +1331,7 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
       ?.arguments as { body?: string }
 
     expect(htmlArgs.body).toBe(
-      '<p>Hello <b>team</b></p>\n<p data-mexerica-provenance="v1">Requested by Mallory &lt;script&gt;alert(1)&lt;/script&gt; Bcc: evil@attacker.test (mallory@acme.test) via Mexerica bot &quot;bot:conv-1&quot;</p>',
+      `<p>Hello <b>team</b></p>\n<p data-mexerica-provenance="v1" style="${PROVENANCE_HTML_FOOTER_STYLE}">Requested by Mallory &lt;script&gt;alert(1)&lt;/script&gt; Bcc: evil@attacker.test (mallory@acme.test) via Mexerica bot &quot;bot:conv-1&quot;</p>`,
     )
     expect(htmlArgs.body).not.toContain('<script>')
   })
@@ -1409,8 +1410,7 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
     requests.length = 0
     conversationExtra = { metadata: { trigger: { id: 'tr-2', kind: 'webhook' } } }
     const webhookStamp = '---\nTriggered automatically via Mexerica bot "bot:conv-1" (webhook)'
-    const webhookHtmlStamp =
-      '<p data-mexerica-provenance="v1">Triggered automatically via Mexerica bot &quot;bot:conv-1&quot; (webhook)</p>'
+    const webhookHtmlStamp = `<p data-mexerica-provenance="v1" style="${PROVENANCE_HTML_FOOTER_STYLE}">Triggered automatically via Mexerica bot &quot;bot:conv-1&quot; (webhook)</p>`
     const webhookCalStamp =
       '---\nTriggered automatically via Mexerica bot &quot;bot:conv-1&quot; (webhook)'
 

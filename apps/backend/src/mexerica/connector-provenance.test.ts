@@ -22,6 +22,7 @@ import {
   stampGitHubWritePayload,
   stampLinearMutationVariables,
 } from './connector-provenance'
+import { PROVENANCE_HTML_FOOTER_STYLE } from './connector-provenance-format'
 import { validateAndStampLinearGraphql } from './linear-graphql-provenance'
 
 describe('fail-closed provenance resolution (MEP-900)', () => {
@@ -237,7 +238,7 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
     )
     expect(plain).not.toMatch(/[\r\u2028\u2029\p{Bidi_Control}]/u)
     expect(html).toBe(
-      '<p data-mexerica-provenance="v1">Requested by Mallory &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; Bcc: evil@x.test Hi (mallory@acme.test) via Mexerica bot &quot;bot:bot-42&quot;</p>',
+      `<p data-mexerica-provenance="v1" style="${PROVENANCE_HTML_FOOTER_STYLE}">Requested by Mallory &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; Bcc: evil@x.test Hi (mallory@acme.test) via Mexerica bot &quot;bot:bot-42&quot;</p>`,
     )
     expect(html).not.toContain('<script>')
   })
@@ -407,6 +408,8 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<![CDATA[hello > <script>`,
       `<svg><![CDATA[unclosed`,
       `<style>p{display:none}</style><p>Hi</p>`,
+      `<style>p{display:none !important}</style><p>Hi</p>`,
+      `<style>.x{color:red !important}</style><p>Hi</p>`,
       `<style>p{opacity:0}</style><p>Hi</p>`,
       `<style>p{visibility:hidden}</style><p>Hi</p>`,
       `<style>p{font-size:0}</style><p>Hi</p>`,
@@ -414,11 +417,25 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<style>p{d\\69 splay:none}</style><p>Hi</p>`,
       `<style>p{display/*x*/:none}</style><p>Hi</p>`,
       `<p data-mexerica-probe="1">MEXERICA_HTML_PROVENANCE_PROBE_900</p><script>`,
+      `<details>collapsed hides footer`,
+      `<details><summary>A</summary>still open`,
+      `<dialog>closed dialog hides footer`,
+      `<template>template hides footer`,
+      `<div inert>inert hides footer`,
+      `<div style="display:none">inline display none hides footer`,
+      `<body hidden><p>Hi</p></body>`,
     ]) {
       expect(() => appendProvenanceStamp(unsafeHtml, thirdParty, { format: 'html' })).toThrow(
         AppError,
       )
     }
+
+    // Properly closed <details> passes and stamps outside the <details> element.
+    const closedDetails = '<details><summary>A</summary>B</details>'
+
+    expect(appendProvenanceStamp(closedDetails, thirdParty, { format: 'html' })).toBe(
+      `${closedDetails}\n${realStamp}`,
+    )
 
     // Unicode characters that expand under full Unicode toLowerCase (e.g. Turkish 'İ' -> 'i\u0307')
     // must NOT shift HTML scanner offsets and trigger false 422s on closed rawtext/script tags.
@@ -489,7 +506,9 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
     const htmlMime = 'To: a@b.test\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>Hi</p>'
     const stampedHtml = stampDirectGmailMimeMessage(htmlMime, thirdParty)
 
-    expect(stampedHtml).toContain('<p data-mexerica-provenance="v1">Requested by ')
+    expect(stampedHtml).toContain(
+      `<p data-mexerica-provenance="v1" style="${PROVENANCE_HTML_FOOTER_STYLE}">Requested by `,
+    )
     expect(stampedHtml).not.toContain('<a href=')
 
     const linVars = stampLinearMutationVariables(

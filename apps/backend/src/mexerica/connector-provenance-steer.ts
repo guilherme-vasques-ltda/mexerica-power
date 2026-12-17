@@ -62,43 +62,26 @@ async function settleInjectedFence(
   messageId: string,
   confirmedExecutionId?: string,
 ): Promise<void> {
-  if (confirmedExecutionId !== undefined) {
-    if (confirmedExecutionId !== turnKey) {
-      await latchUncertainFence(sessionId, messageId)
-
-      return
-    }
-    await agentConversations()
-      .updateOne(
-        { sessionId, 'claudeCodePreviewContext.activeTurnKey': turnKey },
-        { $unset: REVOKE_DIRECT },
-      )
-      .catch(() => {
-        /* best effort; direct fields were already unset before RPC */
-      })
-    await agentConversations()
-      .updateOne({ sessionId }, { $pull: { pendingUnsignedSteers: { id: messageId } } })
-      .catch(() => {
-        /* fence remains active (fail-closed) */
-      })
+  // Never release the fence unless OpenAB explicitly confirmed the exact server-generated
+  // executionId. Omitted or mismatched executionId (e.g. mid-flight rotation) latches `uncertain`.
+  if (confirmedExecutionId === undefined || confirmedExecutionId !== turnKey) {
+    await latchUncertainFence(sessionId, messageId)
 
     return
   }
-  // Runtime did not confirm executionId binding: only release the fence if activeTurnKey did not
-  // rotate while the steer was in flight. If the turn rotated, keep the fence durably latched.
-  const sameTurn = await agentConversations()
+  await agentConversations()
     .updateOne(
       { sessionId, 'claudeCodePreviewContext.activeTurnKey': turnKey },
-      {
-        $unset: REVOKE_DIRECT,
-        $pull: { pendingUnsignedSteers: { id: messageId } },
-      },
+      { $unset: REVOKE_DIRECT },
     )
-    .catch(() => ({ matchedCount: 0 }))
-
-  if (sameTurn.matchedCount === 0) {
-    await latchUncertainFence(sessionId, messageId)
-  }
+    .catch(() => {
+      /* best effort; direct fields were already unset before RPC */
+    })
+  await agentConversations()
+    .updateOne({ sessionId }, { $pull: { pendingUnsignedSteers: { id: messageId } } })
+    .catch(() => {
+      /* fence remains active (fail-closed) */
+    })
 }
 
 /**
@@ -199,8 +182,10 @@ function isDefinitePreDeliveryRefusal(result: unknown): boolean {
 
 /**
  * Runs an execution-bound runtime steer inside the durable provenance fence.
- * Definite pre-injection refusals release the fence; timeouts, transport drops, and
- * unconfirmed injections across a turn rotation stay durably latched as `uncertain`.
+ * Only explicit gateway pre-delivery refusals (`preDeliveryRefusal: true`, `promptRequired`,
+ * `noRunningTurn`) release the fence; ALL thrown errors (including post-write provider JSON-RPC
+ * errors, timeouts, and transport drops) and any unconfirmed/mismatched `executionId` stay
+ * durably latched as `uncertain`.
  */
 export async function deliverFencedSteer<T>(params: {
   sessionId: string
@@ -209,7 +194,6 @@ export async function deliverFencedSteer<T>(params: {
   keepDirectOwnerProvenance?: boolean
   send: (executionId: string) => Promise<T>
   checkRefused: (result: T) => Error | null | undefined
-  isPreDeliveryError?: (error: unknown) => boolean
 }): Promise<T> {
   const fence = await prepareExecutionBoundSteer(params)
 
@@ -225,7 +209,7 @@ export async function deliverFencedSteer<T>(params: {
 
     return result
   } catch (error) {
-    await fence.settle(params.isPreDeliveryError?.(error) ? 'refused' : 'uncertain')
+    await fence.settle('uncertain')
     throw error
   }
 }
