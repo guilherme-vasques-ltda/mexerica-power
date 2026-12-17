@@ -118,3 +118,28 @@ export async function enqueueBotDispatchTurn(data: BotDispatchTurnJob): Promise<
     removeOnFail: false,
   })
 }
+
+export type QueuedJobInspection = {
+  source: 'resource_webhook' | 'bot_dispatch'
+  state: string
+}
+
+const QUEUED_JOB_SOURCES: Record<string, 'resource_webhook' | 'bot_dispatch'> = {
+  'resource-session-turn': 'resource_webhook',
+  'bot-dispatch-turn': 'bot_dispatch',
+}
+
+/** Inspect whether a durable BullMQ job already exists for `jobId` and identify its real producer. */
+export async function inspectQueuedJob(jobId: string): Promise<QueuedJobInspection | null> {
+  if (!redisEnabled() || !jobId) return null
+  queue ??= new Queue(AGENT_TRIGGER_QUEUE, { connection: buildBullMQConnection() })
+  const existing = await queue.getJob(jobId)
+
+  if (!existing) return null
+  const source = QUEUED_JOB_SOURCES[existing.name]
+
+  if (!source) return null
+  const state = await existing.getState()
+
+  return { source, state }
+}

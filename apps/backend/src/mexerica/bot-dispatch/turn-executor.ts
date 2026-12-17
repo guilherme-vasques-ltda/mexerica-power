@@ -10,6 +10,7 @@ import { canPrincipalsUseAllowList } from '@/lib/byos/access'
 import { getTeamMembership } from '@/lib/identity'
 
 import { canActorDispatchBot, resolveVerifiedActorUserId } from './auth'
+import { BUSY_DEFERRED_REQUEUE_DELAY_MS, TurnRequeueDeferredError } from './deferred-requeue'
 import { checkGithubWritePermission } from './github-api'
 import { reconcilePendingSessionDelivery } from './idempotency'
 import { findLinearTeamsByOrganization } from './linear-api'
@@ -19,12 +20,6 @@ import type { AgentConversation } from '@/lib/agent/db'
 import type { SessionResource } from '@/lib/agent/session-resources'
 import type { BotDispatchExternalActor, BotDispatchTurnJob } from '@/lib/agent/thread-queue'
 import type { Job } from 'bullmq'
-
-const BUSY_RECHECK_DELAY_MS = 5_000
-
-function ignoreReconcileError(): void {
-  return
-}
 
 export type BotDispatchJobLike = Pick<Job<BotDispatchTurnJob>, 'data' | 'moveToDelayed'>
 
@@ -195,7 +190,7 @@ export async function executeBotDispatchTurn(
   const release = await deps.claimSessionRun(job.userId, job.sessionId)
 
   if (!release) {
-    await bullJob.moveToDelayed(Date.now() + BUSY_RECHECK_DELAY_MS, token)
+    await bullJob.moveToDelayed(Date.now() + BUSY_DEFERRED_REQUEUE_DELAY_MS, token)
     throw new DelayedError()
   }
 
@@ -211,15 +206,15 @@ export async function executeBotDispatchTurn(
     }
     if (!(await revalidateBotDispatchJob(conversation, job, deps))) return
 
-    await deps
-      .reconcileSessionDelivery(
-        job.provider,
-        job.deliveryId,
-        conversation.sessionId,
-        'bot_dispatch',
-        job.messageId,
-      )
-      .catch(ignoreReconcileError)
+    const deliveryState = await deps.reconcileSessionDelivery(
+      job.provider,
+      job.deliveryId,
+      conversation.sessionId,
+      'bot_dispatch',
+      job.messageId,
+    )
+
+    if (deliveryState === 'conflict') return
 
     const pending = {
       ...buildPendingUserMessage({
@@ -231,17 +226,26 @@ export async function executeBotDispatchTurn(
       id: job.messageId,
     }
 
-    await deps.runTurn(
-      {
-        userId: conversation.userId,
-        teamId: conversation.teamId,
-        targetSessionId: conversation.sessionId,
-        locale: job.locale,
-      },
-      conversation,
-      'agent.resource',
-      [pending],
-    )
+    try {
+      await deps.runTurn(
+        {
+          userId: conversation.userId,
+          teamId: conversation.teamId,
+          targetSessionId: conversation.sessionId,
+          locale: job.locale,
+          deferRequeue: true,
+        },
+        conversation,
+        'agent.resource',
+        [pending],
+      )
+    } catch (error) {
+      if (error instanceof TurnRequeueDeferredError) {
+        await bullJob.moveToDelayed(Date.now() + error.retryDelayMs, token)
+        throw new DelayedError()
+      }
+      throw error
+    }
   } finally {
     release()
   }

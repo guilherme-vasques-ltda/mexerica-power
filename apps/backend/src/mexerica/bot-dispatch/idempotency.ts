@@ -19,6 +19,7 @@ export type { ClaimConfirmationOutcome } from './confirmation-state'
 export {
   buildSessionDeliveryKey,
   claimSessionDelivery,
+  findAdmittedDeliveryForBot,
   markSessionDeliveryAdmitted,
   markSessionDeliveryConfirmed,
   reconcilePendingSessionDelivery,
@@ -26,7 +27,9 @@ export {
   SESSION_DELIVERY_LEASE_MS,
 } from './session-delivery'
 export type {
+  AdmittedBotDeliveryLookup,
   ClaimSessionDeliveryOutcome,
+  InspectQueuedJobFn,
   SessionDeliveryClaimInput,
   SessionDeliverySource,
 } from './session-delivery'
@@ -97,6 +100,13 @@ export async function setupBotDispatchIndexes(): Promise<void> {
     { provider: 1, deliveryId: 1, sessionId: 1 },
     {
       name: 'bot_dispatch_deliveries_session',
+      partialFilterExpression: { sessionId: { $type: 'string' } },
+    },
+  )
+  await botDispatchDeliveries().createIndex(
+    { provider: 1, deliveryId: 1, resourceKey: 1, botId: 1 },
+    {
+      name: 'bot_dispatch_deliveries_bot_key',
       partialFilterExpression: { sessionId: { $type: 'string' } },
     },
   )

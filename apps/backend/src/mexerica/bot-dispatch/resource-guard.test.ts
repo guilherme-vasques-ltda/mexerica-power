@@ -15,6 +15,7 @@ import {
   buildSessionDeliveryKey,
   claimSessionDelivery,
   findAcceptedDelivery,
+  findAdmittedDeliveryForBot,
   SESSION_DELIVERY_LEASE_MS,
 } from './idempotency'
 import {
@@ -184,12 +185,36 @@ function makePersonalCredentialsCollection() {
   }
 }
 
+function findMatchingDeliveries(filter: Record<string, unknown>): Record<string, unknown>[] {
+  const neId = (filter._id as { $ne?: string } | undefined)?.$ne
+
+  return [...deliveries.values()]
+    .filter((doc) => {
+      if (filter.provider && doc.provider !== filter.provider) return false
+      if (filter.deliveryId && doc.deliveryId !== filter.deliveryId) return false
+      if (filter.resourceKey && doc.resourceKey !== filter.resourceKey) return false
+      if (filter.botId && doc.botId !== filter.botId) return false
+      if (filter.sessionId && typeof doc.sessionId !== 'string') return false
+      if (neId && doc._id === neId) return false
+
+      return matchesFilter(doc, filter)
+    })
+    .map((doc) => ({ ...doc }))
+}
+
+function makeFindDeliveriesCursor(filter: Record<string, unknown>) {
+  return {
+    limit: () => ({ toArray: () => Promise.resolve(findMatchingDeliveries(filter)) }),
+  }
+}
+
 useDb({
   db: () => ({
     collection: (name: string) => {
       if (name === 'personal_credentials') return makePersonalCredentialsCollection()
       if (name === 'mexerica_bot_dispatch_deliveries') {
         return {
+          find: makeFindDeliveriesCursor,
           insertOne: (doc: Record<string, unknown> & { _id: string }) => {
             if (deliveries.has(doc._id)) return Promise.reject(dupKeyError())
             deliveries.set(doc._id, { ...doc })
@@ -676,5 +701,116 @@ describe('resource-guard ancestry, human PR actions + canPush, worker revalidati
     expect(deliveries.get(key)?.status).toBe('confirmed')
     // Lease duration is strictly shorter than BullMQ's 6-attempt exponential backoff window (~155s).
     expect(SESSION_DELIVERY_LEASE_MS).toBeLessThanOrEqual(30_000)
+  })
+
+  test('preserves real producer when expired pending lease already has a durable BullMQ job, and recovers via findAdmittedDeliveryForBot', async () => {
+    const t0 = new Date('2026-12-17T00:00:00Z')
+    const tExpired = new Date(t0.getTime() + SESSION_DELIVERY_LEASE_MS + 1_000)
+    const jobId = canonicalGithubDeliveryMessageId('sub-task-2', 'del-bull-takeover')
+    const first = await claimSessionDelivery(
+      {
+        provider: 'github',
+        deliveryId: 'del-bull-takeover',
+        sessionId: 'sub-task-2',
+        resourceKey: RESOURCE.key,
+        botId: 'private-bot',
+        teamId: TEAM_ID,
+        ownerId: OWNER_ID,
+        source: 'resource_webhook',
+        jobId,
+      },
+      t0,
+    )
+
+    expect(first.kind).toBe('claimed')
+
+    // Expired pending lease has an existing `resource-session-turn` job in BullMQ:
+    // bot_dispatch MUST NOT overwrite `admittedBy`; it promotes and preserves `resource_webhook`!
+    const blockedTakeover = await claimSessionDelivery(
+      {
+        provider: 'github',
+        deliveryId: 'del-bull-takeover',
+        sessionId: 'sub-task-2',
+        resourceKey: RESOURCE.key,
+        botId: 'private-bot',
+        teamId: TEAM_ID,
+        ownerId: OWNER_ID,
+        source: 'bot_dispatch',
+        jobId,
+      },
+      tExpired,
+      (id) =>
+        Promise.resolve(id === jobId ? { source: 'resource_webhook', state: 'waiting' } : null),
+    )
+
+    expect(blockedTakeover).toEqual({
+      kind: 'already_admitted',
+      admittedBy: 'resource_webhook',
+      sessionId: 'sub-task-2',
+    })
+    const key = buildSessionDeliveryKey('github', 'del-bull-takeover', 'sub-task-2')
+
+    expect(deliveries.get(key)).toMatchObject({
+      status: 'dispatched',
+      admittedBy: 'resource_webhook',
+    })
+
+    // findAdmittedDeliveryForBot locates the admitted record by (provider, deliveryId, resourceKey, botId) without sessionId.
+    expect(
+      await findAdmittedDeliveryForBot(
+        {
+          provider: 'github',
+          deliveryId: 'del-bull-takeover',
+          resourceKey: RESOURCE.key,
+          botId: 'private-bot',
+        },
+        tExpired,
+      ),
+    ).toEqual({
+      kind: 'already_admitted',
+      sessionId: 'sub-task-2',
+      admittedBy: 'resource_webhook',
+    })
+
+    // When NO BullMQ job exists for an expired pending lease, reclamation proceeds normally.
+    const orphanJobId = canonicalGithubDeliveryMessageId('sub-task-2', 'del-orphan')
+
+    await claimSessionDelivery(
+      {
+        provider: 'github',
+        deliveryId: 'del-orphan',
+        sessionId: 'sub-task-2',
+        resourceKey: RESOURCE.key,
+        botId: 'private-bot',
+        teamId: TEAM_ID,
+        ownerId: OWNER_ID,
+        source: 'resource_webhook',
+        jobId: orphanJobId,
+      },
+      t0,
+    )
+    const reclaimed = await claimSessionDelivery(
+      {
+        provider: 'github',
+        deliveryId: 'del-orphan',
+        sessionId: 'sub-task-2',
+        resourceKey: RESOURCE.key,
+        botId: 'private-bot',
+        teamId: TEAM_ID,
+        ownerId: OWNER_ID,
+        source: 'bot_dispatch',
+        jobId: orphanJobId,
+      },
+      tExpired,
+      () => Promise.resolve(null),
+    )
+
+    expect(reclaimed.kind).toBe('claimed')
+    expect(
+      deliveries.get(buildSessionDeliveryKey('github', 'del-orphan', 'sub-task-2')),
+    ).toMatchObject({
+      status: 'pending',
+      admittedBy: 'bot_dispatch',
+    })
   })
 })

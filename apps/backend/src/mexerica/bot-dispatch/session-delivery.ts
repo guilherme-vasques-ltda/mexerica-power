@@ -3,8 +3,17 @@ import { createHash, randomUUID } from 'node:crypto'
 import { MongoServerError } from 'mongodb'
 
 import { botDispatchDeliveries } from './idempotency'
+import {
+  defaultInspectQueuedJob,
+  probeQueuedJob,
+  promotePendingFromQueuedJob,
+} from './session-delivery-lookup'
 
 import type { BotDispatchProvider } from './idempotency'
+import type { InspectQueuedJobFn } from './session-delivery-lookup'
+
+export { findAdmittedDeliveryForBot } from './session-delivery-lookup'
+export type { AdmittedBotDeliveryLookup, InspectQueuedJobFn } from './session-delivery-lookup'
 
 export type SessionDeliverySource = 'bot_dispatch' | 'resource_webhook'
 
@@ -64,20 +73,110 @@ async function inspectExistingSessionDelivery(
   }
 }
 
+type ResolveSessionDeliveryArgs = {
+  _id: string
+  input: SessionDeliveryClaimInput
+  leaseToken: string
+  leaseExpiresAt: Date
+  now: Date
+  inspectExistingJob: InspectQueuedJobFn
+}
+
+async function reclaimExpiredPendingDelivery(
+  args: ResolveSessionDeliveryArgs,
+  existing: { jobId?: string; leaseToken?: string },
+): Promise<ClaimSessionDeliveryOutcome> {
+  const { _id, input, leaseToken, leaseExpiresAt, now, inspectExistingJob } = args
+  const queued = await probeQueuedJob(existing.jobId, input.jobId, inspectExistingJob)
+
+  if (queued) {
+    const promoted = await promotePendingFromQueuedJob(
+      _id,
+      existing.leaseToken,
+      queued.source,
+      queued.jobId,
+      now,
+    )
+
+    return promoted
+      ? {
+          kind: 'already_admitted',
+          admittedBy: queued.source,
+          sessionId: promoted.sessionId ?? input.sessionId,
+        }
+      : await inspectExistingSessionDelivery(_id, input.sessionId)
+  }
+
+  const reclaimed = await botDispatchDeliveries().findOneAndUpdate(
+    {
+      _id,
+      status: 'pending',
+      leaseExpiresAt: { $lte: now },
+      ...(existing.leaseToken ? { leaseToken: existing.leaseToken } : {}),
+    },
+    {
+      $set: {
+        leaseToken,
+        leaseExpiresAt,
+        admittedBy: input.source,
+        ...(input.jobId ? { jobId: input.jobId } : {}),
+        updatedAt: now,
+      },
+    },
+    { returnDocument: 'after' },
+  )
+
+  return reclaimed
+    ? { kind: 'claimed', leaseToken }
+    : await inspectExistingSessionDelivery(_id, input.sessionId)
+}
+
+async function resolveExistingSessionDelivery(
+  args: ResolveSessionDeliveryArgs,
+): Promise<ClaimSessionDeliveryOutcome> {
+  const { _id, input, now } = args
+  const existing = await botDispatchDeliveries().findOne(
+    { _id },
+    {
+      projection: {
+        status: 1,
+        admittedBy: 1,
+        sessionId: 1,
+        jobId: 1,
+        leaseToken: 1,
+        leaseExpiresAt: 1,
+      },
+    },
+  )
+
+  if (existing && (existing.status === 'dispatched' || existing.status === 'confirmed')) {
+    return {
+      kind: 'already_admitted',
+      admittedBy: existing.admittedBy ?? 'bot_dispatch',
+      sessionId: existing.sessionId ?? input.sessionId,
+    }
+  }
+  if (existing?.status !== 'pending' || !existing.leaseExpiresAt || existing.leaseExpiresAt > now) {
+    return await inspectExistingSessionDelivery(_id, input.sessionId)
+  }
+
+  return await reclaimExpiredPendingDelivery(args, existing)
+}
+
 /**
  * Shared atomic per-(provider, deliveryId, sessionId) reservation contended by
- * BOTH direct bot-dispatch and the generic resource router (including every
- * primary and secondary delivery of a resource-window batch) BEFORE durable
- * turn admission.
+ * BOTH direct bot-dispatch and the generic resource router BEFORE durable
+ * turn admission. Before reclaiming an expired `pending` lease, inspects BullMQ
+ * so an existing durable job's real producer is preserved instead of overwritten.
  */
 export async function claimSessionDelivery(
   input: SessionDeliveryClaimInput,
   now = new Date(),
+  inspectExistingJob: InspectQueuedJobFn = defaultInspectQueuedJob,
 ): Promise<ClaimSessionDeliveryOutcome> {
   const _id = buildSessionDeliveryKey(input.provider, input.deliveryId, input.sessionId)
   const leaseToken = randomUUID()
   const leaseExpiresAt = new Date(now.getTime() + SESSION_DELIVERY_LEASE_MS)
-  const jobIdField = input.jobId ? { jobId: input.jobId } : {}
 
   try {
     await botDispatchDeliveries().insertOne({
@@ -90,7 +189,7 @@ export async function claimSessionDelivery(
       ownerId: input.ownerId,
       sessionId: input.sessionId,
       admittedBy: input.source,
-      ...jobIdField,
+      ...(input.jobId ? { jobId: input.jobId } : {}),
       status: 'pending',
       leaseToken,
       leaseExpiresAt,
@@ -104,23 +203,14 @@ export async function claimSessionDelivery(
     if (!(error instanceof MongoServerError) || error.code !== 11000) throw error
   }
 
-  const reclaimed = await botDispatchDeliveries().findOneAndUpdate(
-    { _id, status: 'pending', leaseExpiresAt: { $lte: now } },
-    {
-      $set: {
-        leaseToken,
-        leaseExpiresAt,
-        admittedBy: input.source,
-        ...jobIdField,
-        updatedAt: now,
-      },
-    },
-    { returnDocument: 'after' },
-  )
-
-  return reclaimed
-    ? { kind: 'claimed', leaseToken }
-    : await inspectExistingSessionDelivery(_id, input.sessionId)
+  return await resolveExistingSessionDelivery({
+    _id,
+    input,
+    leaseToken,
+    leaseExpiresAt,
+    now,
+    inspectExistingJob,
+  })
 }
 
 export async function markSessionDeliveryAdmitted(
@@ -145,12 +235,6 @@ export async function markSessionDeliveryAdmitted(
   return res.matchedCount > 0
 }
 
-/**
- * Reconcile a `pending` reservation left behind when a producer enqueued a
- * durable BullMQ job (`jobId`) but crashed or failed before calling
- * `markSessionDeliveryAdmitted`. Only promotes when `admittedBy` and `jobId`
- * match the durable job actually running on the worker.
- */
 export async function reconcilePendingSessionDelivery(
   provider: BotDispatchProvider,
   deliveryId: string,
@@ -160,12 +244,7 @@ export async function reconcilePendingSessionDelivery(
 ): Promise<'reconciled' | 'already_admitted' | 'conflict'> {
   const _id = buildSessionDeliveryKey(provider, deliveryId, sessionId)
   const promoted = await botDispatchDeliveries().findOneAndUpdate(
-    {
-      _id,
-      status: 'pending',
-      admittedBy: expectedSource,
-      jobId: expectedJobId,
-    },
+    { _id, status: 'pending', admittedBy: expectedSource, jobId: expectedJobId },
     {
       $set: { status: 'dispatched', updatedAt: new Date() },
       $unset: { leaseExpiresAt: '', leaseToken: '' },
@@ -174,7 +253,6 @@ export async function reconcilePendingSessionDelivery(
   )
 
   if (promoted) return 'reconciled'
-
   const existing = await botDispatchDeliveries().findOne(
     { _id },
     { projection: { status: 1, admittedBy: 1 } },

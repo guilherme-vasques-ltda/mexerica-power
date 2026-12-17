@@ -2,6 +2,7 @@ import { DelayedError } from 'bullmq'
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { TurnRequeueDeferredError } from './deferred-requeue'
 import { executeBotDispatchTurn } from './turn-executor'
 
 import type { BotDispatchExecutorDeps, BotDispatchJobLike } from './turn-executor'
@@ -27,6 +28,10 @@ type ExecutorHarness = {
   delayedUntil: number[]
   releasedCount: number
   reconciledCount: number
+  reconcileOutcome: 'reconciled' | 'already_admitted' | 'conflict'
+  reconcileThrows: boolean
+  runTurnDeferError: TurnRequeueDeferredError | null
+  lastRunTurnDeferFlag: boolean | undefined
 }
 
 let state: ExecutorHarness
@@ -124,7 +129,9 @@ function makeDeps(): Partial<BotDispatchExecutorDeps> {
               state.releasedCount += 1
             },
       ),
-    runTurn: () => {
+    runTurn: (data) => {
+      state.lastRunTurnDeferFlag = data.deferRequeue
+      if (state.runTurnDeferError) return Promise.reject(state.runTurnDeferError)
       state.runCalls += 1
 
       return Promise.resolve('end_turn')
@@ -149,8 +156,9 @@ function makeDeps(): Partial<BotDispatchExecutorDeps> {
       ]),
     reconcileSessionDelivery: () => {
       state.reconciledCount += 1
+      if (state.reconcileThrows) return Promise.reject(new Error('Mongo timeout'))
 
-      return Promise.resolve('reconciled')
+      return Promise.resolve(state.reconcileOutcome)
     },
   }
 }
@@ -194,6 +202,10 @@ beforeEach(() => {
     delayedUntil: [],
     releasedCount: 0,
     reconciledCount: 0,
+    reconcileOutcome: 'reconciled',
+    reconcileThrows: false,
+    runTurnDeferError: null,
+    lastRunTurnDeferFlag: undefined,
   }
 })
 
@@ -294,5 +306,41 @@ describe('executeBotDispatchTurn — full worker revalidation & busy-session rec
     state.verifiedActorId = null
     await executeBotDispatchTurn(makeBullJob(job), 'tok', makeDeps())
     expect(state.runCalls).toBe(1)
+  })
+
+  test('passes deferRequeue: true, converts TurnRequeueDeferredError into DelayedError, and revalidates fresh on retry', async () => {
+    const job = makeGithubJob()
+
+    state.runTurnDeferError = new TurnRequeueDeferredError(new Error('Runtime draining'), 15_000)
+    await expect(
+      executeBotDispatchTurn(makeBullJob(job), 'tok-refuse', makeDeps()),
+    ).rejects.toBeInstanceOf(DelayedError)
+    expect(state.lastRunTurnDeferFlag).toBe(true)
+    expect(state.delayedUntil).toHaveLength(1)
+    expect(state.runCalls).toBe(0)
+    expect(state.releasedCount).toBe(1)
+
+    // Authorization revoked while delayed after runtime refusal -> retry drops turn fail-closed.
+    state.runTurnDeferError = null
+    state.githubPermission = 'denied'
+    await executeBotDispatchTurn(makeBullJob(job), 'tok-retry', makeDeps())
+    expect(state.runCalls).toBe(0)
+    expect(state.releasedCount).toBe(2)
+  })
+
+  test('refuses execution on reconcileSessionDelivery conflict and propagates transient reconcile errors', async () => {
+    const job = makeGithubJob()
+
+    state.reconcileOutcome = 'conflict'
+    await executeBotDispatchTurn(makeBullJob(job), 'tok-conflict', makeDeps())
+    expect(state.runCalls).toBe(0)
+    expect(state.releasedCount).toBe(1)
+
+    state.reconcileThrows = true
+    await expect(executeBotDispatchTurn(makeBullJob(job), 'tok-err', makeDeps())).rejects.toThrow(
+      'Mongo timeout',
+    )
+    expect(state.runCalls).toBe(0)
+    expect(state.releasedCount).toBe(2)
   })
 })

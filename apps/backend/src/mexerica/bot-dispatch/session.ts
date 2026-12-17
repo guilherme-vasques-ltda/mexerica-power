@@ -165,6 +165,31 @@ async function runClaimedTurn(
   deliveryKey: BotDispatchDeliveryKey,
   leaseToken: string,
 ): Promise<DispatchBotTurnResult> {
+  const priorAdmitted = await deps.findAdmittedDelivery(deliveryKey)
+
+  if (priorAdmitted?.kind === 'already_admitted') {
+    if (priorAdmitted.admittedBy === 'bot_dispatch') {
+      return await recoverAdmittedBotDispatchReceipt(
+        deps,
+        deliveryKey,
+        priorAdmitted.sessionId,
+        leaseToken,
+      )
+    }
+    await deps.releaseDelivery(deliveryKey, leaseToken).catch(ignoreNonFatalError)
+
+    return {
+      dispatched: false,
+      sessionId: priorAdmitted.sessionId,
+      handledSessionId: priorAdmitted.sessionId,
+      commentNeeded: false,
+      reason: 'duplicate_delivery',
+    }
+  }
+  if (priorAdmitted?.kind === 'in_flight') {
+    throw new BotDispatchTransientError('Webhook session delivery is currently in flight')
+  }
+
   const ensured = await deps.ensureLinkedSession(
     input.bot,
     input.resource,

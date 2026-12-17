@@ -14,6 +14,7 @@ import {
   claimBotDispatchDelivery,
   claimSessionDelivery,
   findAcceptedDelivery,
+  findAdmittedDeliveryForBot,
   markBotDispatchConfirmed,
   markBotDispatchDispatched,
   markSessionDeliveryAdmitted,
@@ -27,6 +28,7 @@ import { ensureBotWorkSession } from './work-session'
 
 import type {
   AcceptedDeliveryReceipt,
+  AdmittedBotDeliveryLookup,
   BotDispatchDeliveryKey,
   BotDispatchProvider,
   ClaimConfirmationOutcome,
@@ -46,6 +48,7 @@ export type BotTurnDeps = {
     actorId: string,
   ) => Promise<boolean>
   findAcceptedDelivery: (key: BotDispatchDeliveryKey) => Promise<AcceptedDeliveryReceipt | null>
+  findAdmittedDelivery: (key: BotDispatchDeliveryKey) => Promise<AdmittedBotDeliveryLookup | null>
   claimDelivery: (
     key: BotDispatchDeliveryKey & { teamId: string; ownerId: string },
   ) => Promise<ClaimDeliveryOutcome>
@@ -120,6 +123,7 @@ export function defaultTurnDeps(): BotTurnDeps {
     checkCredentialAllowed: (bot, resource, actorId) =>
       resourceCredentialAllowed(bot, resource, actorId),
     findAcceptedDelivery: (key) => findAcceptedDelivery(key),
+    findAdmittedDelivery: (key) => findAdmittedDeliveryForBot(key),
     claimDelivery: (key) => claimBotDispatchDelivery(key),
     renewLease: (key, leaseToken) => renewBotDispatchLease(key, leaseToken),
     releaseDelivery: (key, leaseToken) => releaseBotDispatchDelivery(key, leaseToken),

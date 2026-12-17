@@ -73,6 +73,7 @@ export async function executeResourceBatch(batch: ResourceTurn[], notify = notif
         // Keep the id stable even if the first binding is no longer authorized on retry.
         messageId: owner.messageId,
         locale: conversation.metadata?.locale ?? 'en-US',
+        ...(botBatch ? { deferRequeue: true as const } : {}),
       },
       conversation,
       summary,

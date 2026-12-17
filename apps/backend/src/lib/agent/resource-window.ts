@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { DelayedError } from 'bullmq'
 
 import { withRedis } from '@/lib/redis'
+import { TurnRequeueDeferredError } from '@/mexerica/bot-dispatch/deferred-requeue'
 
 import type { ResourceTurn } from './resource-webhook'
 import type { Job } from 'bullmq'
@@ -72,7 +74,15 @@ export async function runResourceJob(
     throw new DelayedError()
   }
   if (!events.length) return
-  await deliver(events)
+  try {
+    await deliver(events)
+  } catch (error) {
+    if (error instanceof TurnRequeueDeferredError) {
+      await job.moveToDelayed(Date.now() + error.retryDelayMs, token)
+      throw new DelayedError()
+    }
+    throw error
+  }
   // Only after successful delivery. On failure the next attempt rereads the full list.
   await withRedis((redis) => redis.del(prefix(job.data.sessionId) + 'batch:' + job.data.messageId))
 }

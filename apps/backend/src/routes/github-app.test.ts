@@ -73,6 +73,22 @@ useDb({
       }
       if (name === 'mexerica_bot_dispatch_deliveries') {
         return {
+          find: (filter: Record<string, unknown>) => {
+            const matched = [...webhookDeliveries.values()].filter((doc) => {
+              if (filter.provider && doc.provider !== filter.provider) return false
+              if (filter.deliveryId && doc.deliveryId !== filter.deliveryId) return false
+              if (filter.resourceKey && doc.resourceKey !== filter.resourceKey) return false
+              if (filter.botId && doc.botId !== filter.botId) return false
+              if (filter.sessionId && typeof doc.sessionId !== 'string') return false
+              const neId = (filter._id as { $ne?: string } | undefined)?.$ne
+
+              if (neId && doc._id === neId) return false
+
+              return true
+            })
+
+            return { limit: () => ({ toArray: () => Promise.resolve(matched) }) }
+          },
           insertOne: (doc: Record<string, unknown> & { _id: string }) => {
             if (webhookDeliveries.has(doc._id)) {
               return Promise.reject(

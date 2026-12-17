@@ -164,6 +164,7 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<GithubDispa
           commentPosted: row.status === 'confirmed' || row.confirmationState === 'posted',
         })
       },
+      findAdmittedDelivery: () => Promise.resolve(null),
       claimDelivery: (key) => {
         const digest = buildDeliveryKey(key)
         const existing = state.deliveries.get(digest)
@@ -725,5 +726,89 @@ describe('GitHub bot dispatch — lease idempotency, retries, and anti-loop', ()
     expect(state.startedTurns).toHaveLength(1)
     expect(state.postedComments).toHaveLength(1)
     expect(state.ownCommentIds.has('gh-comment-1')).toBe(true)
+  })
+
+  test('recovers prior admitted delivery BEFORE ensureLinkedSession when markDispatched failed and original session was archived', async () => {
+    const payload = {
+      ...baseRepo,
+      action: 'created',
+      issue: { number: 42, title: 'Archived recovery' },
+      comment: { id: 304, body: '@mexerica qa-bot run' },
+    }
+    const admittedByKey = new Map<string, { sessionId: string; admittedBy: 'bot_dispatch' }>()
+    let ensureCalls = 0
+    const makeArchivedRecoveryDeps = (failMarkDispatched: boolean) => {
+      const base = makeDeps()
+
+      return {
+        ...base,
+        turnDeps: {
+          ...base.turnDeps,
+          findAdmittedDelivery: (key: BotDispatchDeliveryKey) => {
+            const prior = admittedByKey.get(buildDeliveryKey(key))
+
+            return Promise.resolve(prior ? { kind: 'already_admitted' as const, ...prior } : null)
+          },
+          ensureLinkedSession: (
+            bot: AgentConversation,
+            resource: SessionResourceDraft,
+            title: string,
+            firstMessage: string,
+          ) => {
+            ensureCalls += 1
+
+            return base.turnDeps!.ensureLinkedSession!(bot, resource, title, firstMessage)
+          },
+          markSessionDeliveryAdmitted: (_p: unknown, deliveryId: string, sessionId: string) => {
+            admittedByKey.set(
+              buildDeliveryKey({
+                provider: 'github',
+                deliveryId,
+                resourceKey: 'github/77/900/42',
+                botId: PUBLIC_BOT.sessionId,
+              }),
+              { sessionId, admittedBy: 'bot_dispatch' },
+            )
+
+            return Promise.resolve(true)
+          },
+          markDispatched: (key: BotDispatchDeliveryKey, sid: string, token: string) =>
+            failMarkDispatched
+              ? Promise.resolve(false)
+              : base.turnDeps!.markDispatched!(key, sid, token),
+        },
+      }
+    }
+
+    // Attempt 1: work-1 created and turn admitted, markSessionDeliveryAdmitted succeeds, then markDispatched fails.
+    await expect(
+      dispatchGithubBotWebhook(
+        'issue_comment',
+        payload,
+        'del-archived-rec',
+        makeArchivedRecoveryDeps(true),
+      ),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+    expect(ensureCalls).toBe(1)
+    expect(state.startedTurns).toHaveLength(1)
+    expect(state.startedTurns[0]!.sessionId).toBe('work-1')
+
+    // Original session work-1 is archived (removed from active reserved sessions) BEFORE Attempt 2 arrives.
+    state.reservedSessions.clear()
+
+    // Attempt 2: findAdmittedDelivery recovers work-1 BEFORE ensureLinkedSession -> 0 new sessions, 0 new turns, 1 confirmation for work-1!
+    const retry = await dispatchGithubBotWebhook(
+      'issue_comment',
+      payload,
+      'del-archived-rec',
+      makeArchivedRecoveryDeps(false),
+    )
+
+    expect(ensureCalls).toBe(1)
+    expect(state.reservedSessions.size).toBe(0)
+    expect(state.startedTurns).toHaveLength(1)
+    expect(retry.handledSessionIds.has('work-1')).toBe(true)
+    expect(state.postedComments).toHaveLength(1)
+    expect(state.postedComments[0]!.body).toContain('mexerica://thread/work-1')
   })
 })

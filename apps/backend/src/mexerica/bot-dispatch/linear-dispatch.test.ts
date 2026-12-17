@@ -171,6 +171,7 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<LinearDispa
           commentPosted: row.status === 'confirmed' || row.confirmationState === 'posted',
         })
       },
+      findAdmittedDelivery: () => Promise.resolve(null),
       claimDelivery: (key) => {
         const digest = buildDeliveryKey(key)
         const existing = state.deliveries.get(digest)
