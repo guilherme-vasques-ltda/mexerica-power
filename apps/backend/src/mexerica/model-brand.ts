@@ -9,8 +9,9 @@ import { BRAND_NAME } from './brand'
 // an ARN, a host name, `baseUrl=…`). A slash right after code (`` `cli`/Nuphos ``) means "or".
 const DATA = String.raw`\S*?(?:(?<!\x60)[/\\@=]|:(?=\S)|\w\.\w)\S*`
 const PRODUCT_NAME = new RegExp(`(${DATA})|\\bNuphos\\b(?!_)`, 'gu')
+// A block opens and closes on a line of its own; the prompts also name the tags inline.
 const PEOPLES_TEXT =
-  /(<nuphos_instructions>[\s\S]*?<\/nuphos_instructions>|<nuphos_bot_identity>[\s\S]*?<\/nuphos_bot_identity>)/u
+  /(^<nuphos_instructions>$[\s\S]*?^<\/nuphos_instructions>$|^<nuphos_bot_identity>$[\s\S]*?^<\/nuphos_bot_identity>$)/mu
 const INSTRUCTIONS_LEAD = 'standing instructions in Nuphos.'
 
 export function brandForModel<T extends string | undefined>(text: T): T {

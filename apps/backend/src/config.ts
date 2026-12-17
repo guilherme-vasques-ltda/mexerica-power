@@ -71,6 +71,7 @@ export const config = {
   mexericaSkyberga: mexericaSkybergaConfig(),
   mexericaComputerUse: mexericaComputerUseConfig(),
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
+  mexericaAgentCorePrompt: bool('MEXERICA_AGENT_CORE_PROMPT', true),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),
   mexericaGestao: mexericaGestaoConfig(),
   ...mexericaMemoryConfig(),

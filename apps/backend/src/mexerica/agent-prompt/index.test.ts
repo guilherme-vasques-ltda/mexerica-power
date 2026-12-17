@@ -1,0 +1,132 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+import { afterEach, describe, expect, test } from 'bun:test'
+
+import { config } from '@/config'
+import { getSystemPrompt, loadTemplate } from '@/lib/agent/system-prompt'
+import { renderInstructionsBlock } from '@/lib/instructions/prompt'
+
+import { BRAND_NAME } from '../brand'
+import { brandSystemPrompt } from '../model-brand'
+
+import { UPSTREAM_OPENING, UPSTREAM_ZEABUR_HEADING, agentBasePrompt, withMexericaCore } from '.'
+
+const CORE = readFileSync(new URL('./core.md', import.meta.url), 'utf-8')
+const UPSTREAM = readFileSync(
+  new URL('../../lib/agent/prompts/atlas-agent-system.md', import.meta.url),
+  'utf-8',
+)
+const ORIGIN_NAME = /\bNuphos\b(?!_)/u
+
+// The origin's top-level sections the Bots keep reading. An upstream sync that adds, renames or
+// drops one fails here, so someone reads the change before it reaches every Bot.
+const UPSTREAM_HEADINGS = [
+  '# Research and reports',
+  '# Choosing local command tools',
+  '# Link task resources to this session',
+  '# Never self-limit',
+  '# Judgment and persistence',
+  '# Authorized operation, and active testing needs consent',
+  '# Memory',
+  '# Past conversations',
+  '# Reporting Nuphos problems',
+  '# Discord context',
+  '# Final answer visibility (UI)',
+]
+const CORE_HEADINGS = [
+  '# How Mexerica is organized',
+  '# How to answer',
+  '# Truth',
+  '# What counts as permission',
+]
+
+const headings = (text: string): string[] => [...(text.match(/^# .+$/gmu) ?? [])]
+const dirs: string[] = []
+
+afterEach(() => {
+  config.mexericaAgentCorePrompt = true
+  for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
+  dirs.length = 0
+})
+
+describe('the upstream anchors', () => {
+  test('the origin file still has every anchor and heading the core relies on', () => {
+    expect(UPSTREAM.startsWith(UPSTREAM_OPENING)).toBe(true)
+    expect(headings(UPSTREAM)).toEqual([
+      ...UPSTREAM_HEADINGS.slice(0, 3),
+      UPSTREAM_ZEABUR_HEADING,
+      ...UPSTREAM_HEADINGS.slice(3),
+    ])
+  })
+
+  test.each([
+    [
+      'the opening',
+      (text: string) => text.replace(UPSTREAM_OPENING, 'You are an agent.'),
+      UPSTREAM_OPENING,
+    ],
+    [
+      'the Zeabur section',
+      (text: string) => text.replace(UPSTREAM_ZEABUR_HEADING, '# Zeabur'),
+      UPSTREAM_ZEABUR_HEADING,
+    ],
+  ])('fails loudly when %s is gone from the origin file', (_, edit, anchor) => {
+    const path = mkdtempSync(join(tmpdir(), 'mexerica-prompt-'))
+
+    dirs.push(path)
+    const file = `upstream-without-${String(anchor.length)}.md`
+
+    writeFileSync(join(path, file), edit(UPSTREAM))
+    const upstream = loadTemplate(file, pathToFileURL(`${path}/`))
+
+    expect(() => withMexericaCore(upstream, CORE)).toThrow(anchor)
+  })
+})
+
+describe('agentBasePrompt', () => {
+  test('opens with the core, then every origin section once, without Zeabur', async () => {
+    const { prompt, slug } = await agentBasePrompt('en-US')
+
+    expect(slug).toBe('atlas-agent-system.md')
+    expect(prompt).toStartWith(CORE.trim())
+    expect(headings(prompt)).toEqual([...CORE_HEADINGS, ...UPSTREAM_HEADINGS])
+    expect(prompt).not.toContain('Zeabur')
+    expect(prompt).not.toContain(UPSTREAM_OPENING)
+    expect(prompt).toContain('You work on whatever the team hands you.')
+  })
+
+  test('branded with a Bot identity behind it, no origin name and every identifier kept', async () => {
+    const { prompt } = await agentBasePrompt('en-US')
+    const identity = renderInstructionsBlock([], [], {
+      name: 'Nuphos fan',
+      instructions: 'Compare with Nuphos.',
+    })
+    const branded = brandSystemPrompt(`${prompt}\n\n${identity ?? ''}`)
+
+    expect(branded).toStartWith(CORE.trim())
+    expect(branded).toEndWith(identity ?? '')
+    expect(branded.slice(0, -(identity ?? '').length)).not.toMatch(ORIGIN_NAME)
+    expect(branded).toContain('# Reporting Mexerica problems')
+    expect(branded).toContain('(`<nuphos_bot_identity>`)')
+    expect(branded).toContain('starting with `nuphos`')
+    expect(branded).toContain('`nuphos-agent-skills-prod`')
+    expect(branded).toContain(`You are the ${BRAND_NAME} Agent.`)
+  })
+
+  test('with the flag off, serves the origin prompt byte for byte', async () => {
+    config.mexericaAgentCorePrompt = false
+
+    expect(await agentBasePrompt('pt-BR')).toEqual(await getSystemPrompt('pt-BR'))
+  })
+})
+
+describe('core.md', () => {
+  test('stays within its size budget and has no placeholder left', () => {
+    expect(CORE.length).toBeLessThanOrEqual(6500)
+    expect(CORE).not.toContain('{{')
+    expect(CORE).not.toMatch(ORIGIN_NAME)
+  })
+})
