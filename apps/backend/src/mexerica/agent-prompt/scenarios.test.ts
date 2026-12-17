@@ -4,11 +4,14 @@ import { afterAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { systemSender } from '@/lib/agent/message-system-sender'
+import { TRIGGER_SENDER_PREFIX } from '@/lib/agent/trigger-missed-runs'
 import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
-import { brandSystemPrompt } from '@/mexerica/model-brand'
+import { brandForModel, brandSystemPrompt } from '@/mexerica/model-brand'
 
 import { scenarios } from './scenarios'
+import { withUnattendedRun } from './unattended'
 
 import type { ScenarioKind } from './scenarios'
 
@@ -24,6 +27,10 @@ const SESSION: Record<ScenarioKind, string> = {
   bot: 'bot',
   tarefa: 'task',
   canal: 'channel-bot',
+  automacao: 'bot',
+}
+const FIRE = {
+  metadata: systemSender(`${TRIGGER_SENDER_PREFIX}${new ObjectId().toHexString()}`, 'Resumo'),
 }
 
 memory.rows('agent_conversations').push(
@@ -57,7 +64,9 @@ async function prompt(kind: ScenarioKind, corePrompt: boolean) {
     provider: 'claude-code',
   })
 
-  return brandSystemPrompt(text)
+  const lead = kind === 'automacao' ? withUnattendedRun(undefined, 'trigger', [FIRE]) : undefined
+
+  return [brandSystemPrompt(text), lead && brandForModel(lead)].filter(Boolean).join('\n\n')
 }
 
 const has = (text: string, needle: string | RegExp) =>
@@ -79,6 +88,7 @@ const KIND_MARKERS: Record<Exclude<ScenarioKind, 'conversa'>, RegExp[]> = {
   bot: [/^<nuphos_bot_identity>$/mu, /^You are "Lia", a Bot/mu],
   tarefa: [/^<nuphos_task_reporting>$/mu],
   canal: [/^## Channels you are in$/mu, /^<nuphos_bot_identity>$/mu, /^You are "Ana", a Bot/mu],
+  automacao: [/^<nuphos_unattended_run>$/mu],
 }
 
 describe('each kind of conversation carries its own block', () => {

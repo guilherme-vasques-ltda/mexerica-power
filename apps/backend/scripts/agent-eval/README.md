@@ -5,7 +5,7 @@ Confere, sem IA, se o texto que o agente recebe dá apoio a cada comportamento e
 ## O que cobre hoje
 
 - `src/mexerica/agent-prompt/scenarios.ts`: os cenários. Cada um tem a mensagem da pessoa, o contexto, o que se espera da resposta e os trechos que o texto do agente precisa ter. São roteiros iniciais.
-- `src/mexerica/agent-prompt/scenarios.test.ts`: monta o texto-base real de uma conversa comum, de um Bot, de uma Tarefa delegada e de um Bot num canal, com um banco em memória, e confere:
+- `src/mexerica/agent-prompt/scenarios.test.ts`: monta o texto-base real de uma conversa comum, de um Bot, de uma Tarefa delegada, de um Bot num canal e de uma execução de automação num Bot (o texto-base do Bot mais o aviso que abre o turno da automação), com um banco em memória, e confere:
   - que cada tipo de conversa traz o seu bloco próprio, e que a conversa comum não traz;
   - com `MEXERICA_AGENT_CORE_PROMPT` ligada, que cada cenário tem apoio no texto;
   - que o núcleo do Mexerica só entra no texto com a chave ligada;
@@ -13,12 +13,14 @@ Confere, sem IA, se o texto que o agente recebe dá apoio a cada comportamento e
 
 O teste prova que a regra está no texto. Não prova que o modelo a segue.
 
+- `src/mexerica/agent-prompt/roles.test.ts`: confere os papéis de Bot, de Tarefa e de execução sem ninguém olhando: cada um só no tipo certo, nenhum com a chave desligada, o Berga sem mudança, a atualização para sessão já aberta e que as instruções do próprio Bot não abrem nem fecham esses blocos.
+
 ## Como rodar
 
 A partir de `apps/backend`:
 
 ```sh
-bun test src/mexerica/agent-prompt/scenarios.test.ts
+bun test src/mexerica/agent-prompt/scenarios.test.ts src/mexerica/agent-prompt/roles.test.ts
 ```
 
 Se o texto mudar de propósito e passar do teto, ajuste o teto no teste no mesmo PR, dizendo o tamanho novo.
