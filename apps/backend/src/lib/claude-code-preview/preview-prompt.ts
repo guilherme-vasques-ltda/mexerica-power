@@ -253,7 +253,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
   if (args.coordinationOnly) {
     const [preferences, clientTime] = await Promise.all([
       loadInstructionsBlock(args.teamId, args.userId),
-      sessionClientTimeBlockFor(args).catch(() => ''),
+      sessionClientTimeBlockFor(args),
     ])
 
     return [preferences, clientTime, bergaInstructions()].filter(Boolean).join('\n\n')
@@ -264,7 +264,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
       getSystemPrompt(args.locale),
       credentialAndPermissionWallSections(args).catch(() => noAccess),
       loadInstructionsBlock(args.teamId, args.userId, args.sessionId),
-      sessionClientTimeBlockFor(args).catch(() => ''),
+      sessionClientTimeBlockFor(args),
       runtimeWhere(args.runtimeId).catch(() => 'inside the team sandbox'),
       taskNameSection(args.sessionId).catch(() => null),
       channelsSection(args.sessionId).catch(() => null),

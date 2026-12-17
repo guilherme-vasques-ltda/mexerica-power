@@ -1813,6 +1813,7 @@ Inherited files modified for Chrome profile and macOS keyboard control:
 
 Inherited files modified for stable prompt-cache date anchoring:
 
+- apps/backend/src/lib/claude-code-preview/background-work.ts
 - apps/backend/src/lib/claude-code-preview/openab-session-attach.ts
 
 Mexerica Skyberga adapts background interaction and action verification

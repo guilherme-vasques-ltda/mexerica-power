@@ -5,7 +5,11 @@ import '@/routes/agent'
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { forgetConversationPreviewSession } from '@/lib/agent/db/conversations-runtime'
+import {
+  forgetConversationPreviewSession,
+  markConversationWorkLost,
+} from '@/lib/agent/db/conversations-runtime'
+import { markBackgroundWorkLost } from '@/lib/claude-code-preview/background-work'
 import { attachOpenAbSession } from '@/lib/claude-code-preview/openab-session-attach'
 import { sessionConfigRestoreContext } from '@/lib/claude-code-preview/session-config-restore'
 import { useDb } from '@/lib/test/doubles/db'
@@ -18,6 +22,7 @@ import {
   clearPromptCacheTimeMemory,
   clientTimeUpdateBlock,
   promptCacheTimeEpoch,
+  PromptCacheTimeReadError,
   renewPromptCacheTimeAnchor,
   resolvePromptCacheTime,
   withClientTimeUpdate,
@@ -25,24 +30,50 @@ import {
 
 import type { PromptCacheTimeConversation } from './prompt-cache-time'
 import type { AgentConversation } from '@/lib/agent/db/shared'
-import type { TeamPreviewClient } from '@/lib/claude-code-preview/team-openab-runtime'
+import type { TeamPreviewClient, TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 
 let memory = portabilityDb()
 let failCollection: string | null = null
+let failConversationReads = false
+let staleFirstConversationRead: Record<string, unknown> | null = null
 
 useDb({
   db: () => ({
     collection: (name: string) => {
       const inner = memory.collection(name)
 
-      if (failCollection !== name) return inner
-
-      return {
-        ...inner,
-        findOne: () => Promise.reject(new Error(`${name} read failed`)),
-        updateOne: () => Promise.reject(new Error(`${name} write failed`)),
+      if (failCollection === name) {
+        return {
+          ...inner,
+          findOne: () => Promise.reject(new Error(`${name} read failed`)),
+          updateOne: () => Promise.reject(new Error(`${name} write failed`)),
+        }
       }
+      if (name === 'agent_conversations' && (failConversationReads || staleFirstConversationRead)) {
+        return {
+          ...inner,
+          findOne: (filter: Record<string, unknown>, options?: Record<string, unknown>) => {
+            const projection = options?.projection as Record<string, unknown> | undefined
+            const isFullOrAnchorRead = !projection || 'mexericaPromptCacheTime' in projection
+
+            if (failConversationReads && isFullOrAnchorRead) {
+              return Promise.reject(new Error('agent_conversations read failed'))
+            }
+            if (staleFirstConversationRead) {
+              const snapshot = staleFirstConversationRead
+
+              staleFirstConversationRead = null
+
+              return Promise.resolve(snapshot)
+            }
+
+            return inner.findOne(filter, options)
+          },
+        }
+      }
+
+      return inner
     },
   }),
 })
@@ -152,12 +183,16 @@ function fakePreviewClient(overrides: Partial<TeamPreviewClient> = {}): TeamPrev
 beforeEach(() => {
   memory = portabilityDb()
   failCollection = null
+  failConversationReads = false
+  staleFirstConversationRead = null
   clearPromptCacheTimeMemory()
   seedUserTimeZone('America/Sao_Paulo')
 })
 
 afterEach(() => {
   failCollection = null
+  failConversationReads = false
+  staleFirstConversationRead = null
   setSystemTime()
   clearPromptCacheTimeMemory()
 })
@@ -389,29 +424,29 @@ describe('buildPreviewSystemPrompt midnight stability', () => {
 })
 
 describe('atomic conditional writes and concurrency', () => {
-  test('multi-replica midnight race adopts the winning persisted anchor without cache split', async () => {
+  test('multi-replica midnight CAS conflict adopts the winning persisted anchor without cache split', async () => {
     const sessionId = 'replica-race'
     const conversation = seedConversation(sessionId)
-    const unanchoredSnapshot = { ...conversation }
+    const unanchoredRead = structuredClone(conversation)
 
     // Replica A wins at 23:55 (day 1).
     const replicaA = await resolvePromptCacheTime({
       teamId: TEAM,
       userId: OWNER,
       sessionId,
-      conversation: unanchoredSnapshot,
       now: BEFORE_LOCAL_MIDNIGHT,
     })
 
     expect(replicaA.anchor?.date).toBe('2026-12-14')
 
-    // Simulate Replica B on another pod (empty local cache) holding the same pre-write snapshot at 00:05 (day 2).
+    // Simulate Replica B on a cold pod whose initial findOne returned the pre-write unanchored doc
+    // before Replica A's commit: B's conditional updateOne conflicts, re-reads Mongo, and adopts A's anchor.
     clearPromptCacheTimeMemory()
+    staleFirstConversationRead = unanchoredRead
     const replicaB = await resolvePromptCacheTime({
       teamId: TEAM,
       userId: OWNER,
       sessionId,
-      conversation: unanchoredSnapshot,
       now: AFTER_LOCAL_MIDNIGHT,
     })
 
@@ -421,12 +456,30 @@ describe('atomic conditional writes and concurrency', () => {
     expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-14')
   })
 
-  test('a stale pre-compaction or pre-renewal snapshot never overwrites a newer persisted anchor', async () => {
-    const sessionId = 'stale-snapshot'
-    const conversation = seedConversation(sessionId)
-    const stalePreCompactionSnapshot = { ...conversation }
+  test('a stale pre-loaded snapshot with a bound anchor validates against Mongo and adopts newer generation', async () => {
+    const sessionId = 'stale-bound-snapshot'
+    const conversation = seedConversation(sessionId, {
+      claudeCodePreview: { openabSessionId: 'oa-1', runtimeUrl: 'wss://runtime.invalid/acp' },
+    })
 
-    // Compaction and renewal advance DB and anchor day 2.
+    // Turn 1 anchors day 1 and binds oa-1.
+    const day1 = await resolvePromptCacheTime({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      now: BEFORE_LOCAL_MIDNIGHT,
+    })
+
+    expect(day1.anchor).toEqual({
+      epoch: '0:0:0',
+      openabSessionId: 'oa-1',
+      timeZone: 'America/Sao_Paulo',
+      date: '2026-12-14',
+    })
+    // Caller holds a pre-loaded snapshot that already carries the bound day-1 anchor.
+    const staleBoundSnapshot = structuredClone(conversation)
+
+    // Compaction + renewal advance Mongo to a newer generation anchored on day 2.
     conversation.compactionMessageCount = 24
     conversation.mexericaPromptCacheEpoch = 1
     const fresh = await resolvePromptCacheTime({
@@ -439,13 +492,50 @@ describe('atomic conditional writes and concurrency', () => {
     expect(fresh.anchor?.date).toBe('2026-12-15')
     expect(fresh.anchor?.epoch).toBe('0:24:1')
 
-    // Delayed replica carrying pre-compaction snapshot loses conditional write and adopts newer anchor.
+    // Even with staleBoundSnapshot passed in, Mongo is checked authoritatively and day 2 wins.
     clearPromptCacheTimeMemory()
+    const resolved = await resolvePromptCacheTime({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      conversation: staleBoundSnapshot,
+      now: AFTER_LOCAL_MIDNIGHT,
+    })
+    const prompt = await buildPreviewSystemPrompt({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      locale: 'en',
+      promptCacheTime: { conversation: staleBoundSnapshot, now: AFTER_LOCAL_MIDNIGHT },
+    })
+
+    expect(resolved.anchor?.date).toBe('2026-12-15')
+    expect(resolved.anchor?.epoch).toBe('0:24:1')
+    expect(resolved.systemBlock).toBe(fresh.systemBlock)
+    expect(prompt).toContain('<current_date>2026-12-15</current_date>')
+    expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-15')
+  })
+
+  test('a stale CAS write from pre-compaction read never overwrites a newer persisted anchor', async () => {
+    const sessionId = 'stale-cas-write'
+    const conversation = seedConversation(sessionId)
+    const staleUnanchoredRead = structuredClone(conversation)
+
+    conversation.compactionMessageCount = 24
+    conversation.mexericaPromptCacheEpoch = 1
+    const fresh = await resolvePromptCacheTime({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      now: AFTER_LOCAL_MIDNIGHT,
+    })
+
+    clearPromptCacheTimeMemory()
+    staleFirstConversationRead = staleUnanchoredRead
     const delayed = await resolvePromptCacheTime({
       teamId: TEAM,
       userId: OWNER,
       sessionId,
-      conversation: stalePreCompactionSnapshot,
       now: BEFORE_LOCAL_MIDNIGHT,
     })
 
@@ -604,7 +694,7 @@ describe('initial absent timezone and transient read errors', () => {
     expect(duringTzOutage.turnUpdate).toContain('<current_date>2026-12-15</current_date>')
     expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-14')
 
-    // Transient agent_conversations error reuses cached anchor and never wipes DB.
+    // Warm replica with cached anchor during agent_conversations outage reuses cache and never wipes DB.
     failCollection = 'agent_conversations'
     const duringConvOutage = await resolvePromptCacheTime({
       teamId: TEAM,
@@ -616,6 +706,54 @@ describe('initial absent timezone and transient read errors', () => {
     expect(duringConvOutage.systemBlock).toBe(anchored.systemBlock)
     expect(duringConvOutage.turnUpdate).toContain('<current_date>2026-12-15</current_date>')
     expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-14')
+  })
+
+  test('cold replica read failure never fabricates today into systemPrompt or oscillates prefix', async () => {
+    const sessionId = 'cold-replica-outage'
+    const conversation = seedConversation(sessionId)
+
+    // Day 1 anchors on pod A.
+    setSystemTime(BEFORE_LOCAL_MIDNIGHT)
+    const day1 = await preparePreviewTurn(turnArgs(sessionId), 'req-day1')
+
+    expect(day1.systemPrompt).toContain('<current_date>2026-12-14</current_date>')
+
+    // Cold pod B (empty cache) hits transient agent_conversations read error after midnight.
+    clearPromptCacheTimeMemory()
+    failConversationReads = true
+    setSystemTime(AFTER_LOCAL_MIDNIGHT)
+
+    await expect(
+      resolvePromptCacheTime({
+        teamId: TEAM,
+        userId: OWNER,
+        sessionId,
+        now: AFTER_LOCAL_MIDNIGHT,
+      }),
+    ).rejects.toThrow(PromptCacheTimeReadError)
+
+    await expect(
+      buildPreviewSystemPrompt({
+        teamId: TEAM,
+        userId: OWNER,
+        sessionId,
+        locale: 'en',
+        promptCacheTime: { now: AFTER_LOCAL_MIDNIGHT },
+      }),
+    ).rejects.toThrow(PromptCacheTimeReadError)
+
+    // preparePreviewTurn surfaces systemPrompt: undefined so runtime keeps attached session.systemPrompt.
+    const duringOutage = await preparePreviewTurn(turnArgs(sessionId), 'req-outage')
+
+    expect(duringOutage.systemPrompt).toBeUndefined()
+    expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-14')
+
+    // Once DB recovers, pod B reads the exact original day-1 prefix with zero oscillation.
+    failConversationReads = false
+    const recovered = await preparePreviewTurn(turnArgs(sessionId), 'req-recovered')
+
+    expect(recovered.systemPrompt).toBe(day1.systemPrompt)
+    expect(recovered.message).toContain('<current_date>2026-12-15</current_date>')
   })
 })
 
@@ -776,6 +914,58 @@ describe('new session, compaction epoch, inner session loss, and atomic renewal'
     })
 
     expect(nextPrompt).toContain('<current_date>2026-12-15</current_date>')
+  })
+
+  test('delayed session_lost notification never invalidates a replacement session anchor', async () => {
+    const sessionId = 'delayed-session-lost'
+    const conversation = seedConversation(sessionId, {
+      claudeCodePreview: {
+        openabSessionId: 'oa-replacement',
+        runtimeUrl: 'wss://runtime.invalid/acp',
+      },
+    })
+
+    const anchored = await buildPreviewSystemPrompt({
+      teamId: TEAM,
+      userId: OWNER,
+      sessionId,
+      locale: 'en',
+      promptCacheTime: { now: AFTER_LOCAL_MIDNIGHT },
+    })
+
+    expect(anchored).toContain('<current_date>2026-12-15</current_date>')
+    expect(conversation.mexericaPromptCacheTime?.openabSessionId).toBe('oa-replacement')
+
+    // Delayed markBackgroundWorkLost for the old session id must NOT wipe the replacement anchor.
+    await markBackgroundWorkLost(
+      {
+        conversationId: sessionId,
+        teamId: TEAM,
+        openabSessionId: 'oa-stale',
+      } as TeamSession,
+      'session_lost',
+    )
+    expect(conversation.mexericaPromptCacheTime?.openabSessionId).toBe('oa-replacement')
+    expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-15')
+    expect(conversation.mexericaPromptCacheEpoch).toBeUndefined()
+
+    // Calling markConversationWorkLost without an observed openabSessionId also never wipes the anchor.
+    await markConversationWorkLost(sessionId, TEAM, 'session_lost')
+    expect(conversation.mexericaPromptCacheTime?.openabSessionId).toBe('oa-replacement')
+    expect(conversation.mexericaPromptCacheTime?.date).toBe('2026-12-15')
+    expect(conversation.mexericaPromptCacheEpoch).toBeUndefined()
+
+    // Matching markBackgroundWorkLost for the live session atomically invalidates its anchor.
+    await markBackgroundWorkLost(
+      {
+        conversationId: sessionId,
+        teamId: TEAM,
+        openabSessionId: 'oa-replacement',
+      } as TeamSession,
+      'session_lost',
+    )
+    expect(conversation.mexericaPromptCacheTime).toBeUndefined()
+    expect(conversation.mexericaPromptCacheEpoch).toBe(1)
   })
 
   test('explicit renewal via renewPromptCacheTimeAnchor, renew flag, and explicit epoch re-anchors to current date', async () => {

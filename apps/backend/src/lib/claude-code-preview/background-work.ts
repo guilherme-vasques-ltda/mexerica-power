@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { consumeConversationWorkLost, markConversationWorkLost } from '@/lib/agent/db'
 
 import type { BackgroundWorkLoss } from '@/lib/agent/db'
@@ -42,7 +43,12 @@ export async function markBackgroundWorkLost(
   session: TeamSession,
   reason: BackgroundWorkLoss,
 ): Promise<boolean> {
-  await markConversationWorkLost(session.conversationId, session.teamId, reason)
+  await markConversationWorkLost(
+    session.conversationId,
+    session.teamId,
+    reason,
+    reason === 'session_lost' ? session.openabSessionId : undefined,
+  )
 
   return true
 }

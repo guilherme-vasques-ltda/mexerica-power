@@ -72,19 +72,23 @@ export async function markConversationWorkLost(
   openabSessionId?: string,
 ): Promise<void> {
   const confirmed = { 'claudeCodePreviewWorkLost.reason': { $ne: 'session_lost' } }
-  const sessionGuard =
-    reason === 'session_lost' && openabSessionId
-      ? { 'claudeCodePreview.openabSessionId': openabSessionId }
-      : {}
   const baseUpdate = { $set: { claudeCodePreviewWorkLost: { at: new Date(), reason } } }
-  const result = await agentConversations().updateOne(
-    { sessionId, teamId, ...(reason === 'session_lost' ? sessionGuard : confirmed) },
-    reason === 'session_lost' ? withPromptCacheTimeReset(baseUpdate) : baseUpdate,
-  )
 
-  if (reason === 'session_lost' && result.matchedCount > 0) {
-    clearPromptCacheTimeMemory(sessionId, teamId)
+  if (reason === 'session_lost' && openabSessionId) {
+    const result = await agentConversations().updateOne(
+      { sessionId, teamId, 'claudeCodePreview.openabSessionId': openabSessionId },
+      withPromptCacheTimeReset(baseUpdate),
+    )
+
+    if (result.matchedCount > 0) clearPromptCacheTimeMemory(sessionId, teamId)
+
+    return
   }
+  // Without an observed openabSessionId, never invalidate an anchor that may belong to a replacement session.
+  await agentConversations().updateOne(
+    { sessionId, teamId, ...(reason === 'session_lost' ? {} : confirmed) },
+    baseUpdate,
+  )
 }
 
 /** Reads and clears the mark atomically; the reason when this turn owns it. */

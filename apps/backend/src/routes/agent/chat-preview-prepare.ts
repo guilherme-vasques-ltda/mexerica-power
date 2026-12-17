@@ -272,7 +272,11 @@ export async function preparePreviewTurn(
   const userTexts = getUserMessageTexts(args.messages)
 
   await persistPreviewTurnContext(args, requestId)
-  const conversation = await getConversationBySessionId(sessionId).catch(() => null)
+  const conversationRead = await getConversationBySessionId(sessionId).then(
+    (doc) => ({ ok: true as const, conversation: doc }),
+    () => ({ ok: false as const, conversation: null }),
+  )
+  const { conversation } = conversationRead
   // If the full read failed, check the marker separately before allowing ordinary tools.
   const coordinationOnly = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
   const turnNow = new Date()
@@ -283,9 +287,10 @@ export async function preparePreviewTurn(
           teamId,
           userId: actorUserId,
           sessionId,
-          conversation,
+          ...(conversationRead.ok ? { conversation } : { conversationReadFailed: true }),
           now: turnNow,
-        }).catch(() => EMPTY_PROMPT_CACHE_TIME)
+        })
+  const safeClientTime = clientTime.catch(() => EMPTY_PROMPT_CACHE_TIME)
   const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
       resolvePreviewTurnMemory({
@@ -386,7 +391,7 @@ export async function preparePreviewTurn(
       ),
     }),
     clientTimeUpdate:
-      args.endpoint.provider === 'mexerica-engine' ? '' : (await clientTime).turnUpdate,
+      args.endpoint.provider === 'mexerica-engine' ? '' : (await safeClientTime).turnUpdate,
     carried: carried.length > 0 ? renderInjectedUserMessages(carried) : '',
     language,
   })

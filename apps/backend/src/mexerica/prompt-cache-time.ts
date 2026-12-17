@@ -50,9 +50,18 @@ export type PromptCacheTimeScope = {
   userId: string | null | undefined
   sessionId?: string | null
   conversation?: PromptCacheTimeConversation | null
+  /** Set when a caller's pre-fetch of the conversation failed, so absence is not assumed. */
+  conversationReadFailed?: boolean
   epoch?: string | number
   renew?: boolean
   now?: Date
+}
+
+export class PromptCacheTimeReadError extends Error {
+  constructor(sessionId: string) {
+    super(`Could not read prompt-cache time anchor for session ${sessionId}`)
+    this.name = 'PromptCacheTimeReadError'
+  }
 }
 
 export type PromptCacheTimeOptions = Pick<
@@ -88,13 +97,20 @@ const formatResolved = (
   turnUpdate: clientTimeUpdateBlock(anchor, currentTimeZone, now),
 })
 
-function loadConversation(scope: PromptCacheTimeScope, teamId: string): Promise<ConversationRead> {
-  if (scope.conversation !== undefined) {
-    return Promise.resolve({ ok: true, conversation: scope.conversation })
-  }
-  if (!scope.sessionId) return Promise.resolve({ ok: true, conversation: null })
+async function loadAuthoritativeConversation(
+  scope: PromptCacheTimeScope,
+  teamId: string,
+): Promise<ConversationRead> {
+  if (!scope.sessionId) return { ok: true, conversation: scope.conversation ?? null }
+  // Always read Mongo authoritatively so a stale pre-loaded snapshot (even with a bound anchor)
+  // never hides a newer compaction, renewal, or replacement session.
+  const fresh = await readConversation(scope.sessionId, teamId)
 
-  return readConversation(scope.sessionId, teamId)
+  if (!fresh.ok) return fresh
+  if (fresh.conversation) return fresh
+  if (scope.conversationReadFailed) return { ok: false, conversation: null }
+
+  return { ok: true, conversation: scope.conversation ?? null }
 }
 
 function fallbackOnReadError(
@@ -107,14 +123,9 @@ function fallbackOnReadError(
   const cached = renew ? undefined : getCachedAnchor(teamId, sessionId)
 
   if (cached && isValidAnchor(cached)) return formatResolved(cached, tz.timeZone, now)
-  if (!tz.ok || !tz.timeZone) return EMPTY_PROMPT_CACHE_TIME
 
-  return {
-    anchor: null,
-    currentTimeZone: tz.timeZone,
-    systemBlock: clientTimeBlockForDate(tz.timeZone, localDay(now, tz.timeZone)),
-    turnUpdate: '',
-  }
+  // Cold replica with no known cached anchor: never fabricate today's date into the prefix.
+  throw new PromptCacheTimeReadError(sessionId)
 }
 
 type ResolveAnchorInput = {
@@ -167,7 +178,10 @@ async function runAnchorAttempt(input: ResolveAnchorInput): Promise<AttemptOutco
   }
   const latest = await readConversation(sessionId, teamId)
 
-  if (!latest.ok || !latest.conversation) {
+  if (!latest.ok) {
+    return { done: true, result: fallbackOnReadError(teamId, sessionId, tz, renew, now) }
+  }
+  if (!latest.conversation) {
     rememberAnchor(teamId, sessionId, anchor)
 
     return { done: true, result: formatResolved(anchor, tz.timeZone, now) }
@@ -211,7 +225,7 @@ export async function resolvePromptCacheTime(
   }
   const [tz, convRead] = await Promise.all([
     readUserTimeZone(teamId, userId),
-    loadConversation(scope, teamId),
+    loadAuthoritativeConversation(scope, teamId),
   ])
 
   if (!sessionId) {
