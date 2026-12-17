@@ -415,6 +415,10 @@ the query asks for it. The server keeps a custom toolkit's provider auth
 configuration for at most ten minutes, so a replaced or disabled configuration
 stops being used and the next connection reads it again.
 
+The Plugins page shows a grid with logos and tabs. A downloadable component,
+such as WhatsApp, can be installed from the page when the server offers it.
+WhatsApp appears in a Bot's panel only after its plugin is installed.
+
 ### Downloadable plugin components
 
 Some Mexerica Plugins run as separately downloaded components. Desktop

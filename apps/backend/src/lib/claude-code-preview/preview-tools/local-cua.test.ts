@@ -441,7 +441,17 @@ describe('approval on a runtime that does not ask', () => {
     expect(result.isError).toBe(true)
   })
 
-  test.each([['claude-code'], ['codex'], ['antigravity'], [undefined]])(
+  test('an automatic Codex turn in Auto mode does not use Computer Use', async () => {
+    const run = { ...automatic, agentRuntime: 'codex' }
+    const result = await localCuaToolModule.handlers(run).local_cua!({ tool: 'list_apps' })
+
+    expect((result.content[0] as { text: string }).text).toStartWith(
+      'Not run: Screen control needs approval',
+    )
+    expect(result.isError).toBe(true)
+  })
+
+  test.each([['claude-code'], ['antigravity'], [undefined]])(
     'runs local_cua as before on %p, whose own request already reaches the permission bridge',
     async (agentRuntime) => {
       const run = { ...automatic, agentRuntime }

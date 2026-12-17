@@ -2,7 +2,7 @@
 // This computer's own screen (mac-screen.ts) as the app wires it: the tunnel's deps
 // and the notice shown while a phone has control.
 
-import { Notification, systemPreferences } from 'electron'
+import { app, Notification, systemPreferences } from 'electron'
 
 import { t } from '../i18n.ts'
 
@@ -108,6 +108,22 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
       /** The account signed in here: the only one whose phone may open the screen. */
       owner: () => string | null,
       instances?: (request: unknown) => Promise<unknown>,
-    ) => (pool ? macScreenDeps(pool, status, { binary, handOver, owner, ask }, instances) : {}),
+    ) =>
+      pool
+        ? macScreenDeps(
+            pool,
+            status,
+            {
+              binary,
+              handOver,
+              owner,
+              ask,
+              privatePilot:
+                app.getName() === 'Mexerica Piloto Privado' ||
+                app.getPath('exe').includes('/Mexerica Piloto Privado.app/Contents/MacOS/'),
+            },
+            instances,
+          )
+        : {},
   }
 }

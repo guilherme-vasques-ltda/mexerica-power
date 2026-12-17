@@ -7,10 +7,10 @@ import { z } from 'zod'
 
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { isBot } from '@/lib/agent/db/access'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError } from '@/lib/errors'
 import { listVaultDevices } from '@/lib/vault'
+import { botLike } from '@/mexerica/berga/full-access'
 import { requireAuth } from '@/middleware/auth/core'
 
 import {
@@ -115,7 +115,7 @@ const liveBot: PrivateRoomDeps['bot'] = async (sessionId, userId) => {
 
   // The bot itself and its team: a bot is its owner's alone, so a team admin
   // opening another person's bot gets the same answer as a missing one.
-  if (!bot?.teamId || !isBot(bot) || bot.userId !== userId) return null
+  if (!bot?.teamId || !botLike(bot) || bot.userId !== userId) return null
   // No computer on the bot, or one that is not the owner's own, means no host can
   // ever open a packet; it is no room. The runtime's owner is part of its id.
   const ref = bot.runtimeId ? parseLocalRuntimeId(bot.runtimeId) : undefined

@@ -21,7 +21,6 @@ import { StorageUsageBar } from '../files/StorageUsageBar'
 import { useStorageCapabilities, useStorageQuota } from '../files/use-bot-files'
 import { SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 import { DesktopSettings } from '../skyberga/DesktopSettings'
-import { PluginsSection } from '../areas/PluginsSection'
 
 import { AppearanceWithParts } from './AppearanceParts'
 import {
@@ -31,7 +30,6 @@ import {
   FILES_SECTION,
   APPEARANCE_SECTION,
   HELP_SECTION,
-  PLUGINS_SECTION,
 } from './catalog'
 
 import type { ReactNode } from 'react'
@@ -181,7 +179,6 @@ export function MexericaSettingsSection({
 
   if (section === SKYBERGA_SECTION) return <DesktopSettings />
   if (section === HELP_SECTION) return <HelpSection {...context} />
-  if (section === PLUGINS_SECTION) return <PluginsSection userId={context.userId} />
   // Engines was its own screen before AI for Bots; a link to it still lands there.
   if (section === CONNECT_AI_SECTION || section === ENGINES_SECTION)
     return (

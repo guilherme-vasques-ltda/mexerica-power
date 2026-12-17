@@ -26,6 +26,7 @@
     "src",
     "shared/**/*.ts",
     "test-fixtures/appearance/*.tsx",
+    "test-fixtures/machine-memory/*.tsx",
     "test-fixtures/bot-pins/*.tsx",
     "test-fixtures/plugins/*.tsx",
     "test-fixtures/plugins/*.ts",

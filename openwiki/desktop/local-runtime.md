@@ -317,6 +317,11 @@ safety gate requires a verified destination before sending computer input.
 
 ## Skyberga on macOS
 
+Skyberga opens from a corner panel. Jev can be offered through a personal key
+for the signed-in account. The key is checked in a separate connection test
+before it is stored, and cloud decisions are not offered. New profiles start
+in Show me; Act and execution modes need an explicit change and approval.
+
 Skyberga is a user-started Mac session associated with the signed-in
 conversation. **Show me** offers guidance; **Act** is a separate choice.
 Enabling the feature does not start a session or grant permission to act.

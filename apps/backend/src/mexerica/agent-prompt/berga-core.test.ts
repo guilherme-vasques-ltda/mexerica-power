@@ -81,6 +81,7 @@ describe('the Berga core', () => {
 
     expect(BERGA_TOOLS).toEqual([
       'berga_overview',
+      'berga_tower',
       'berga_delegate',
       'berga_propose_bot',
       'berga_stop',

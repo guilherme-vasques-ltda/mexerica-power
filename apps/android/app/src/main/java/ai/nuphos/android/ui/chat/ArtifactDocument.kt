@@ -22,7 +22,7 @@ internal object ArtifactDocument {
         return "<!doctype html><html><head>" +
             "<meta http-equiv=\"x-dns-prefetch-control\" content=\"off\">" +
             "<meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\">" +
-            "<meta charset=\"utf-8\">$viewport<base target=\"_top\"><script>${Visualize.TRUSTED_TYPES_DEFAULT}$NO_WEBRTC</script></head>" +
+            "<meta charset=\"utf-8\">$viewport<base target=\"_top\"><script>${Visualize.TRUSTED_TYPES_DEFAULT}$NO_WEBRTC${Visualize.SANDBOX_FRAME_GUARD}</script></head>" +
             Visualize.stripResourceHints(html)
     }
 

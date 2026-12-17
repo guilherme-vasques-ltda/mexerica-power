@@ -57,7 +57,13 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
       </AreaGate>
     )
   if (active === 'team.plugins')
-    return <PluginsPage key={`${scope.teamId}:${currentUserId}`} teamId={scope.teamId} />
+    return (
+      <PluginsPage
+        key={`${scope.teamId}:${currentUserId}`}
+        teamId={scope.teamId}
+        userId={currentUserId}
+      />
+    )
   if (active === 'team.projects')
     return (
       <ProjectsPage

@@ -254,7 +254,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
       clientTimeBlockFor(args.teamId, args.userId).catch(() => ''),
     ])
 
-    return [preferences, clientTime, bergaInstructions()].filter(Boolean).join('\n\n')
+    return [preferences, clientTime, bergaInstructions(false)].filter(Boolean).join('\n\n')
   }
   const noAccess = { credentials: '', permissionWall: '' }
   const [base, cloudAccess, instructions, clientTime, where, taskName, channels] =
