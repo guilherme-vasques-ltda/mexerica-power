@@ -146,6 +146,12 @@ conversationParticipantsRoutes.post('/conversations/:sessionId/participants', as
   if (body.role !== undefined && body.role !== 'reply')
     throw new AppError(400, 'invalid_request', 'role must be "reply"')
   const conversation = assertShareable(await requireInviter(sessionId, userId, teamId))
+  if (conversation.externalBotPrivateRoom || conversation.externalBotDirectLink)
+    throw new AppError(
+      403,
+      'bridge_private_room',
+      'External Bot conversations stay private in this pilot.',
+    )
   const invitees = userIds.filter((id) => id !== conversation.userId)
   // A private conversation is worth nothing shared with someone who cannot open
   // it, so an invitee outside the team is a request error, not a silent no-op.

@@ -1,0 +1,86 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+export const isBridgeId = (id: unknown): id is string =>
+  typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(id)
+
+export type BridgeLink = {
+  id: string
+  name: string
+  account: string
+  provider: 'Grok Bot'
+  activation: 'manual'
+  conversations: { channel: string; kind: 'direct' | 'room'; paused?: boolean }[]
+}
+export type BridgeOp =
+  | { kind: 'list' }
+  | { kind: 'invite'; name: string; account: string }
+  | { kind: 'enroll'; id: string; code: string }
+  | { kind: 'attach'; id: string; channel: string; mode: 'direct' | 'room' }
+  | { kind: 'ask'; id: string; channel: string; request: string; text: string }
+  | { kind: 'pause'; id: string; channel: string; paused: boolean }
+  | { kind: 'revoke'; id: string; channel?: string }
+
+export type WindowBotBridgeApi = {
+  mexericaBotBridge?: (teamId: string, op: BridgeOp) => Promise<unknown>
+}
+
+export function bridgeRequest(teamId: unknown, input: unknown) {
+  if (
+    typeof teamId !== 'string' ||
+    !/^[0-9a-f]{24}$/u.test(teamId) ||
+    !input ||
+    typeof input !== 'object' ||
+    Array.isArray(input)
+  )
+    throw new Error('Invalid Bot bridge operation')
+  const op = input as Record<string, unknown>
+  const id = (value: unknown) => {
+    if (!isBridgeId(value)) throw new Error('Invalid Bot bridge identifier')
+    return value
+  }
+  const text = (value: unknown, max: number) => {
+    if (typeof value !== 'string' || !value.trim() || value.length > max)
+      throw new Error('Invalid Bot bridge text')
+    return value.trim()
+  }
+  let body: BridgeOp
+  switch (op.kind) {
+    case 'list':
+      body = { kind: 'list' }
+      break
+    case 'invite':
+      body = { kind: 'invite', name: text(op.name, 80), account: text(op.account, 80) }
+      break
+    case 'enroll':
+      if (typeof op.code !== 'string' || !/^[\w-]{43}$/u.test(op.code))
+        throw new Error('Invalid invitation')
+      body = { kind: op.kind, id: id(op.id), code: op.code }
+      break
+    case 'attach':
+      if (op.mode !== 'direct' && op.mode !== 'room') throw new Error('Invalid conversation type')
+      body = { kind: op.kind, id: id(op.id), channel: id(op.channel), mode: op.mode }
+      break
+    case 'ask':
+      body = {
+        kind: op.kind,
+        id: id(op.id),
+        channel: id(op.channel),
+        request: id(op.request),
+        text: text(op.text, 4000),
+      }
+      break
+    case 'pause':
+      if (typeof op.paused !== 'boolean') throw new Error('Invalid pause state')
+      body = { kind: op.kind, id: id(op.id), channel: id(op.channel), paused: op.paused }
+      break
+    case 'revoke':
+      body = {
+        kind: op.kind,
+        id: id(op.id),
+        ...(op.channel === undefined ? {} : { channel: id(op.channel) }),
+      }
+      break
+    default:
+      throw new Error('Unknown Bot bridge operation')
+  }
+  return { path: `/mexerica-bot-bridge/owner/${teamId}`, body }
+}

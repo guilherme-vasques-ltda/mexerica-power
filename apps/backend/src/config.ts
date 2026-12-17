@@ -8,6 +8,7 @@
 
 import { agentConfig } from './config/agent'
 import { boxConfig } from './config/box'
+import { botBridgeConfig } from './config/bot-bridge'
 import { byosCloudConfig } from './config/byos-cloud'
 import { byosIntegrationsConfig } from './config/byos-integrations'
 import { claudeCodePreviewConfig } from './config/claude-code-preview'
@@ -49,8 +50,10 @@ import { storageConfig } from './config/storage'
 import { voiceConfig } from './config/voice'
 import { webhooksConfig } from './config/webhooks'
 
+const core = coreConfig()
 export const config = {
-  ...coreConfig(),
+  ...core,
+  botBridgePilot: botBridgeConfig(core),
   ...platformConfig(),
   ...messagingConfig(),
   // Split across two modules purely for size: the cloud half is the federated

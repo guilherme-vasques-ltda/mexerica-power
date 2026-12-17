@@ -23,6 +23,12 @@ import {
 } from './ShareCard'
 import { useComputerSharing } from './useComputerSharing'
 import { useJoinableBots } from './useJoinableBots'
+import {
+  bridgeCall,
+  externalMention,
+  externalMentionId,
+  useExternalBots,
+} from '../../mexerica/bot-bridge/useExternalBots'
 
 import type { Pickable } from './PersonFace'
 import type {
@@ -66,6 +72,20 @@ export function SessionParticipants({
   const [members, setMembers] = useState<TeamMember[] | null>(null)
   // Teammates' public Bots may join a chat too, like the viewer's own.
   const addable = useJoinableBots(teamId, currentUserId, channel?.agents ?? [], Boolean(channel))
+  const externalBots = useExternalBots(teamId)
+  const externalHere = channel?.agents.filter((agent) => agent.externalLinkId) ?? []
+  const externalChoices: Pickable[] =
+    channel && canManage && channel.ownerId === currentUserId
+      ? externalBots.links
+          .filter((link) => !link.conversations.some((grant) => grant.channel === sessionId))
+          .map((link) => ({
+            id: externalMention(link.id),
+            name: `${link.name} · ${t('External')} · ${link.account}`,
+            email: '',
+            agent: {},
+            externalLinkId: link.id,
+          }))
+      : []
   const [picked, setPicked] = useState<Pickable[]>([])
   // Set once an invite lands: the card shows its receipt instead of the picker.
   const [added, setAdded] = useState<Pickable[] | null>(null)
@@ -131,6 +151,7 @@ export function SessionParticipants({
     setAdded(picked)
     setPicked([])
     channel?.onAgentsChange()
+    void externalBots.refresh()
     announceTimelineChange(sessionId)
   }
 
@@ -140,13 +161,26 @@ export function SessionParticipants({
 
   const invite = () => {
     const people = picked.filter((member) => !member.agent)
+    if (people.length && (externalHere.length || picked.some((member) => member.externalLinkId))) {
+      toast.error(t('External Bots are only available in your private groups for now.'))
+      return
+    }
 
     setPending('invite')
     Promise.all([
       invitePeople(people),
       ...picked
         .filter((member) => member.agent)
-        .map((agent) => api.agentAddChannelAgent(sessionId, teamId, agent.id)),
+        .map((agent) =>
+          agent.externalLinkId
+            ? bridgeCall(teamId, {
+                kind: 'attach',
+                id: agent.externalLinkId,
+                channel: sessionId,
+                mode: 'room',
+              })
+            : api.agentAddChannelAgent(sessionId, teamId, agent.id),
+        ),
     ])
       .then(invited)
       .catch(confirmComputerUse(people, invited))
@@ -166,6 +200,14 @@ export function SessionParticipants({
     const failed = (err: unknown) => toast.apiError(t('Failed to remove {name}', { name }), err)
 
     setPending(id)
+    const externalId = externalMentionId(id)
+    if (externalId) {
+      void bridgeCall(teamId, { kind: 'revoke', id: externalId, channel: sessionId })
+        .then(externalBots.refresh)
+        .catch(failed)
+        .finally(() => setPending(null))
+      return
+    }
     void (
       id === currentUserId
         ? leaveSession(sessionId, teamId, id).catch(failed)
@@ -186,6 +228,23 @@ export function SessionParticipants({
     if (!added) return
     setPending('undo')
     // Undo takes them out of the chat only; whoever is still in stays on the receipt.
+    if (added.some((item) => item.externalLinkId)) {
+      void Promise.all(
+        added.map((item) =>
+          item.externalLinkId
+            ? bridgeCall(teamId, { kind: 'revoke', id: item.externalLinkId, channel: sessionId })
+            : sharing.removeEach([item], (err) => toast.apiError(t('Failed to undo'), err)),
+        ),
+      )
+        .then(() => {
+          setAdded(null)
+          channel?.onAgentsChange()
+          void externalBots.refresh()
+        })
+        .catch((err) => toast.apiError(t('Failed to undo'), err))
+        .finally(() => setPending(null))
+      return
+    }
     void sharing
       .removeEach(added, (err) => toast.apiError(t('Failed to undo'), err))
       .then((left) => {
@@ -205,8 +264,11 @@ export function SessionParticipants({
   const canInvite = canManage || channel !== undefined
   const label = channel ? t('Members') : t('Add people')
   const invitable: Pickable[] = [
-    ...(canInvite ? (members ?? []).filter((m) => !participants.some((p) => p.id === m.id)) : []),
+    ...(canInvite && !externalHere.length
+      ? (members ?? []).filter((m) => !participants.some((p) => p.id === m.id))
+      : []),
     ...addable,
+    ...externalChoices,
   ]
   const canPick = canInvite || addable.length > 0
 

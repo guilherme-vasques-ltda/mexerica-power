@@ -202,6 +202,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     },
     ...storagePreloadApi,
     ...pluginsPreloadApi,
+    mexericaBotBridge: (teamId: string, op: unknown) =>
+      ipcRenderer.invoke('mexerica:botBridge', teamId, op),
     mexericaBerga: (teamId: string, op: BergaOperation) =>
       ipcRenderer.invoke('mexerica:berga', teamId, op),
     ...homePreloadApi,

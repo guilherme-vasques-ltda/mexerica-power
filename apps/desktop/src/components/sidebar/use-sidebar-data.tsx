@@ -15,6 +15,7 @@ import { readSwrCache, writeSwrCache } from '../../lib/swrCache'
 import { toast } from '../ui/toast'
 
 import { removeChat, retitleChat, useAgentSessions } from './agentSessions'
+import { useExternalBots } from '../../mexerica/bot-bridge/useExternalBots'
 import { crdCacheKey } from './state'
 import { useChatItems } from './use-chat-items'
 import { useSidebarArchiveEvents } from './use-sidebar-archive-events'
@@ -128,6 +129,7 @@ export function useSidebarChats({
 }) {
   const client = useQueryClient()
   const listing = useAgentSessions(teamId)
+  const externalBots = useExternalBots(teamId)
   const agentSessions = listing.data ?? NONE
   const refresh = useCallback(
     () => void client.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) }),
@@ -143,7 +145,32 @@ export function useSidebarChats({
 
   const [archivingIds, setArchivingIds] = useState<ReadonlySet<string>>(() => new Set())
   const archiving = useRef(new Set<string>())
-  const chatItems = useChatItems({ agentSessions, teamId, chatShown, agentSessionId })
+  const rawChatItems = useChatItems({ agentSessions, teamId, chatShown, agentSessionId })
+  const external = new Map(
+    externalBots.links.flatMap((bot) =>
+      bot.conversations
+        .filter((grant) => grant.kind === 'direct')
+        .map((grant) => [`agent-session:${grant.channel}` as string, bot] as const),
+    ),
+  )
+  const externalChats = new Set<string>(
+    agentSessions
+      .filter((session) => session.externalBotDirect)
+      .map((session) => `agent-session:${session.sessionId}`),
+  )
+  const chatItems = rawChatItems.map((item) => {
+    const bot = external.get(item.key)
+    if (!bot && externalChats.has(item.key))
+      return { ...item, note: t('External'), preview: t('External Bot unavailable') }
+    return bot
+      ? {
+          ...item,
+          label: bot.name,
+          note: t('External'),
+          preview: `${bot.provider} · ${bot.account}`,
+        }
+      : item
+  })
   const handleArchived = useBotArchiveFocus(() => ({
     teamId,
     selectedId: agentSessionId,

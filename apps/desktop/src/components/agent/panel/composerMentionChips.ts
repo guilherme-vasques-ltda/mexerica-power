@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { renderMentionChip } from '../../../lib/atlasLinkMention'
+import { externalMention } from '../../../mexerica/bot-bridge/useExternalBots'
 
 import { sessionMentionUrl } from './composerMention'
 import { MENTION_ATTR, createMentionSegmenter, mentionSegments } from './messageMentionText'
@@ -176,8 +177,10 @@ export function optionChip(
     case 'device':
       return nameChip(option.device.label)
     case 'session':
-      return chatAgentIds.includes(option.session.sessionId)
-        ? nameChip(option.session.title || option.session.sessionId)
-        : renderMentionChip(sessionMentionUrl(teamId, option.session.sessionId))
+      return option.session.externalLinkId && chatAgentIds.includes(option.session.sessionId)
+        ? nameChip(option.session.title, externalMention(option.session.externalLinkId))
+        : chatAgentIds.includes(option.session.sessionId)
+          ? nameChip(option.session.title || option.session.sessionId)
+          : renderMentionChip(sessionMentionUrl(teamId, option.session.sessionId))
   }
 }

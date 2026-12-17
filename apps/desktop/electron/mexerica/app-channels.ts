@@ -25,6 +25,7 @@ import {
 } from './google-link'
 import { homeChannels } from './home'
 import { pluginChannels } from './plugins'
+import { botBridgeChannels } from './bot-bridge'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
 import { privateRoomChannels } from './private-room-channels'
@@ -55,6 +56,7 @@ export const mexericaAppChannels = {
   ...botStorageChannels,
   ...bergaChannels,
   ...pluginChannels,
+  ...botBridgeChannels,
   ...homeChannels,
   ...projectChannels,
   ...personalTasksChannels,

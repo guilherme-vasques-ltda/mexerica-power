@@ -28,10 +28,13 @@ export function serializeConversationDoc(
     closedInputRequests,
     approvalCards: _approvalCards, // The viewer serializer publishes only public card fields.
     composerCardReceipts: _composerCardReceipts,
+    externalBotDirectLink,
+    externalBotBridgeFence: _externalBotBridgeFence,
     // Sent as the line each answered card shows, never the answer it holds.
     waitingAnswers,
     ...rest
   } = conversation
+  if (externalBotDirectLink) rest.externalBotDirect = true
   const open = openInputRequests(conversation as ConversationInputRequests, answering)
 
   if (open.length > 0) rest.inputRequests = open

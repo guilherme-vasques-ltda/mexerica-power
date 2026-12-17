@@ -4,6 +4,7 @@ import { cors } from 'hono/cors'
 import { requestId } from 'hono/request-id'
 import { trimTrailingSlash } from 'hono/trailing-slash'
 
+import { config } from '@/config'
 import openApiDocument from '@/generated/api/openapi.json'
 import { configureTurnRunner } from '@/lib/agent/turn-runner'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
@@ -12,6 +13,7 @@ import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
 } from '@/mexerica/berga/autopilot-scheduler'
+import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
@@ -96,6 +98,7 @@ configureTurnRunner(agentRoutes)
 
 export const app = new Hono()
 
+app.route(GROK_BRIDGE_PATH, createBotBridge({ allowed: config.botBridgePilot }))
 app.use(trimTrailingSlash())
 // Outermost on purpose: compress() drops Content-Length, and otelHono reads
 // that header in its finally block for http.response.body.size. Registered

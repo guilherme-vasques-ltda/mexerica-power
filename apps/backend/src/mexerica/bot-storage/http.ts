@@ -47,7 +47,7 @@ export function nameOf(value: unknown): string {
  * Deleting for good is the person's alone, signed in to the app: any CLI token, an agent run or a
  * preview is refused, since a bot may hold any of them.
  */
-export function personOnly(c: Context<{ Variables: AuthVariables }>) {
+function personOnly(c: Pick<Context<{ Variables: AuthVariables }>, 'get'>) {
   if (
     !c.get('sessionId') ||
     c.get('cliToken') ||
