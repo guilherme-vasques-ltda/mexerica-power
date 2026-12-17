@@ -168,7 +168,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/availability.ts",
-          "version": "repo-file-v1:sha256:3f40d8913a3e4a33cf282cc21cb035961d7b2dd03f9fa84f970d0bf1c25a1a57"
+          "version": "repo-file-v1:sha256:1565f8d567742198f6ee3cbb4d5e3fb9a7bc1becb04713e466de9eacee431835"
         },
         {
           "resource": "repo://apps/desktop/electron/auth/passkey.ts#L27-L57",

@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 
 import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
 import { useRuntimeInstances } from '../../hooks/useRuntimeInstances'
-import { useMexericaAiOffered } from '../connect-ai/mexerica-ai-offer'
 import { useConnectAiLinks } from '../connect-ai/state'
 
 import { computerLink, hasAi, nextStep } from './readiness'
@@ -12,16 +11,15 @@ export function useFirstUse(teamId: string | undefined) {
   const state = useLocalRuntimeState()
   const { instances, loading } = useRuntimeInstances(teamId)
   const links = useConnectAiLinks()
-  const mexericaAi = useMexericaAiOffered()
   const ai = useMemo(
     () =>
       hasAi({
         state,
         instances,
         cardRuntimeIds: new Set(links.map((link) => link.runtimeId)),
-        mexericaAi,
+        mexericaAi: false,
       }),
-    [state, instances, links, mexericaAi],
+    [state, instances, links],
   )
   const computer = computerLink(state)
 

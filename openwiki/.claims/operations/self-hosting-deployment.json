@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9586a40731f6f03911634105a6ebecc5195a3a05623c8cdc1ba6b08fb1e16d43",
+  "pageVersion": "sha256:6ac7b781931189f6a0d91c5aee7fe68b2ed9829511a2d08065699de5ecdf7983",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -232,11 +232,11 @@
     },
     {
       "id": "claim_68449193af78ecfc2fc6e227e39245ec",
-      "statement": "The engine is disabled by default and requires both client and server support. Turning it off does not migrate existing sessions.",
+      "statement": "Desktop builds enable the engine by default but the server must opt in. Turning it off does not migrate existing sessions.",
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:5588acc285d32eaeca7a733cd20cdeda7caad31752dba7aa9d4363b43adccbf9"
+          "version": "repo-file-v1:sha256:f57d919a58024184d524473196486182ed2fc656206128c64a0f197545bde465"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
@@ -244,7 +244,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/availability.ts",
-          "version": "repo-file-v1:sha256:3f40d8913a3e4a33cf282cc21cb035961d7b2dd03f9fa84f970d0bf1c25a1a57"
+          "version": "repo-file-v1:sha256:1565f8d567742198f6ee3cbb4d5e3fb9a7bc1becb04713e466de9eacee431835"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/RuntimeEngine.swift",

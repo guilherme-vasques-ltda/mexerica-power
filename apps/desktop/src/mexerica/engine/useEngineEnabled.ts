@@ -5,7 +5,7 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { MEXERICA_ENGINE_ENABLED } from '../availability'
 
-export function useEngineEnabled() {
+export function useEngineCapability() {
   const user = useCurrentUser()
   const enabled = MEXERICA_ENGINE_ENABLED && Boolean(user?.id)
   const capability = useQuery(
@@ -19,5 +19,12 @@ export function useEngineEnabled() {
     queryClient,
   )
 
-  return enabled && capability.isSuccess && Object.is(capability.data, true)
+  return {
+    available: enabled && capability.isSuccess && Object.is(capability.data, true),
+    checking: enabled && capability.isLoading,
+  }
+}
+
+export function useEngineEnabled() {
+  return useEngineCapability().available
 }

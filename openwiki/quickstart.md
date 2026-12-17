@@ -126,7 +126,7 @@ participation and usage records, see [meeting Bots](backend/acp-runtime-bridge.m
 Use [Maps and Screens](desktop/agent-chat-ui.md#maps-and-screens) to
 describe a process or try a simulated journey directly from chat.
 
-For the optional [embedded engine](desktop/local-runtime.md#embedded-engine),
+For the [embedded engine](desktop/local-runtime.md#embedded-engine) included by default on Desktop,
 see [per-Bot selection](backend/bots.md#choosing-an-engine),
 [private Linux hosting](clients/cli.md#private-linux-engine-host) and
 [image analysis](desktop/electron-architecture.md#image-analysis).

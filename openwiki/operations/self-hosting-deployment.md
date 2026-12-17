@@ -242,7 +242,7 @@ For image versions and signature verification, see [Releases](releases.md).
 
 `MEXERICA_ENGINE_ENABLED` defaults to false. Enabling it advertises
 `mexericaEngine: 1` and supported platforms. Desktop has a separate build
-switch: setting a runtime environment variable cannot change an installed
+switch, enabled by default: setting a runtime environment variable cannot change an installed
 build. Mobile catalog support and the CLI build feature are also off by
 default. Return trial Bots to their prior connection before disabling the
 server feature: existing embedded sessions will be refused, not migrated.

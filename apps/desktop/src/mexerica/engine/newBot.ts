@@ -49,6 +49,25 @@ export function creationRuntimes(
   return { options, candidates: pinned && !bot ? [] : candidates }
 }
 
+export function preferredBotRuntimes(
+  candidates: RuntimeInstance[],
+  saved: string | undefined,
+  owner: ThisComputer,
+) {
+  if (candidates.some((row) => row.id === saved && usable(row) && !row.deletion)) return candidates
+  const embedded = candidates.filter(
+    (row) =>
+      row.provider === ENGINE &&
+      ownComputer(row, owner) &&
+      row.local?.online === true &&
+      row.local.signedIn === true &&
+      !row.deletion &&
+      usable(row),
+  )
+
+  return embedded.length ? embedded : candidates
+}
+
 const resolveDefault = (teamId: string, sourceId: string, model?: string) =>
   window.api.engineDefault(teamId, sourceId, model)
 
@@ -76,16 +95,9 @@ export async function newBotBinding(
 
     return binding(target)
   }
-  const direct = source.provider === ENGINE
-  const cardCandidate =
-    source.provider === 'opencode' &&
-    source.local?.engine?.origin === 'external' &&
-    ownComputer(source, owner)
-  const target = direct || cardCandidate ? await resolve(teamId, source.id, model) : null
+  if (source.provider !== ENGINE) return binding(source)
 
-  if (!target && !direct) return binding(source)
-
-  return checkedBinding(target, source, owner)
+  return checkedBinding(await resolve(teamId, source.id, model), source, owner)
 }
 
 function checkedBinding(
@@ -105,12 +117,7 @@ function checkedBinding(
   ) {
     throw new Error(t('Engine unavailable'))
   }
-  const matches =
-    source.provider === ENGINE
-      ? target.id === source.id
-      : target.local.engine.sourceInstanceId === (source.local?.instanceId ?? 'default')
-
-  if (!matches) throw new Error(t('Engine unavailable'))
+  if (target.id !== source.id) throw new Error(t('Engine unavailable'))
 
   return binding(target)
 }

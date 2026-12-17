@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { creationRuntimes, newBotBinding } from './newBot.ts'
+import { creationRuntimes, newBotBinding, preferredBotRuntimes } from './newBot.ts'
 
 import type { RuntimeInstance } from '../../types/runtime.ts'
 
@@ -86,22 +86,10 @@ test('subscriptions, legacy, other computers and shared profiles skip the host l
   }
 })
 
-test('the host decides on the exact model and leaves unsupported or manual choices alone', async () => {
-  const resolve = async (team: string, id: string, model?: string) => {
-    assert.equal(team, 'team')
-    assert.equal(id, card.id)
-
-    return model === 'mexerica-ai/chosen' ? linked : null
+test('an explicitly selected external program stays separate even with a managed model name', async () => {
+  for (const model of [undefined, 'manual', 'free', 'mexerica-ai/chosen']) {
+    assert.equal((await newBotBinding('team', card, owner, model, skip)).runtimeId, card.id)
   }
-
-  for (const model of [undefined, 'manual', 'free']) {
-    assert.equal((await newBotBinding('team', card, owner, model, resolve)).runtimeId, card.id)
-  }
-  assert.deepEqual(await newBotBinding('team', card, owner, 'mexerica-ai/chosen', resolve), {
-    agentRuntime: 'mexerica-engine',
-    runtimeId: linked.id,
-    runtimeLabel: 'Studio',
-  })
 })
 
 test('a direct connection requires the same live profile and cannot fall back to another one', async () => {
@@ -115,9 +103,8 @@ test('a direct connection requires the same live profile and cannot fall back to
   await assert.rejects(bind({ ...direct, local: { ...profile, deviceId: 'other' } }))
   await assert.rejects(bind({ ...direct, local: { ...profile, signedIn: false } }))
   await assert.rejects(bind({ ...direct, local: { ...profile, online: false } }))
-  await assert.rejects(newBotBinding('team', card, owner, undefined, async () => direct))
   await assert.rejects(
-    newBotBinding('team', card, owner, undefined, async () => {
+    newBotBinding('team', direct, owner, undefined, async () => {
       throw new Error('host offline')
     }),
     /host offline/u,
@@ -184,4 +171,10 @@ test('recheck the exact VPS, owner and model before creating a Bot', async () =>
       local: { ...vpsProfile, engine: changed },
     })),
   )
+})
+
+test('new local Bots prefer Pi, while an explicit separate runtime stays selected', () => {
+  assert.deepEqual(preferredBotRuntimes([card, direct], undefined, owner), [direct])
+  assert.deepEqual(preferredBotRuntimes([card, direct], card.id, owner), [card, direct])
+  assert.deepEqual(preferredBotRuntimes([card, direct], undefined, null), [card, direct])
 })
