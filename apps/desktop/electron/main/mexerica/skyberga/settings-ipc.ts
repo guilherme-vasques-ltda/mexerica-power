@@ -42,7 +42,9 @@ const same = (a: Owner, b: Owner | null) =>
   a.conversationId === b.conversationId
 
 /** Use the same credential service as PROVIDER_KEYCHAIN_SERVICE. No config file stores the key. */
-export function skybergaProviderKeychain(keychainFor: (service: string) => Options['keychain']) {
+export function skybergaProviderKeychain<T extends Options['keychain']>(
+  keychainFor: (service: string) => T,
+) {
   return keychainFor(credentialServices.provider)
 }
 
@@ -102,9 +104,18 @@ export function registerSkybergaSettingsIpc(
   handle(SETTINGS_IPC.update, 1, async (user, event, patch) => {
     if (
       !isSettingsPatch(patch) ||
+      (options.manageByok &&
+        ((patch.source && patch.source !== 'byok') ||
+          patch.openrouterModel ||
+          wantsReuse(patch))) ||
       Object.values(patch.shortcuts ?? {}).some((combo) => !shortcutAllowed(combo))
     )
       return null
+    if (options.manageByok && patch.consent === true) {
+      const hasKey = await options.keychain.get(jevKeyAccount('byok')).catch(() => null)
+
+      if (!hasKey || !same(user, owner(event.sender, event.senderFrame))) return null
+    }
     let status: JevKeyStatus | undefined
 
     if (wantsReuse(patch)) {
@@ -148,10 +159,21 @@ export function registerSkybergaSettingsIpc(
   handle(SETTINGS_IPC.openKeyPrompt, null, async (user, event, args) => {
     const source = keyPromptSource(args)
 
-    if (!source) return null
+    if (!source || (options.manageByok && source !== 'byok')) return null
     if (prompting) return { saved: false, settings: await state(user) }
     prompting = true
     try {
+      if (options.manageByok) {
+        const saved = await options.manageByok(
+          async () => {
+            probes.invalidate()
+            await options.update(user, { source: 'byok', consent: false })
+          },
+          () => same(user, owner(event.sender, event.senderFrame)),
+        )
+
+        return { saved, settings: await state(user) }
+      }
       const key = await options.prompt(source)
       const saved =
         key !== null &&
@@ -168,7 +190,9 @@ export function registerSkybergaSettingsIpc(
     }
   })
   handle(SETTINGS_IPC.testConnection, 1, (user, event, source) =>
-    probes.test(user, source, () => same(user, owner(event.sender, event.senderFrame))),
+    options.manageByok && source !== 'byok'
+      ? null
+      : probes.test(user, source, () => same(user, owner(event.sender, event.senderFrame))),
   )
   handle(SETTINGS_IPC.crop, 1, (user, event, ref) => {
     if (!isCropRef(ref) || !event.senderFrame) return null

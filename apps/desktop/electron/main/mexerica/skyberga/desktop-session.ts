@@ -7,9 +7,7 @@ import { raiseWindow } from '../../../window-raise.ts'
 import { isDev } from '../../env.ts'
 import { cuaDriverConfig } from '../../local-runtime/cua-stream.ts'
 import { bundleRoot, getLocalRuntimeState } from '../../local-runtime/index.ts'
-import { desktopDecisionCredentials } from './desktop-decision-credentials.ts'
-import { geminiBase } from './decision-providers.ts'
-import { reuseFor, withSessionConsent } from './settings-wire.ts'
+import { withSessionConsent } from './settings-wire.ts'
 import { computerGate } from '../../local-runtime/mac-screen-app.ts'
 import { accountKeyOf } from '../../window-session-core.ts'
 import { activeWindowPane } from '../../window-session.ts'
@@ -31,6 +29,8 @@ import { createSingleCapture } from './point-capture.ts'
 import { sameGrant } from './safety-gate.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
+import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
+import { ownDecision, scopedDecisionKeychain } from './byok-settings.ts'
 import type { SkybergaGrant, DecisionConfig } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createSkybergaHudWindow } from './hud-window.ts'
 import type { Binding } from './session-link.ts'
@@ -54,7 +54,6 @@ export function createDesktopSession(state: PanelState) {
   const access = computerGate(join(dir, 'local-runtime'))
   const guardPath = join(root, 'skyberga-guard')
   const overlayPath = join(root, 'skyberga-overlay')
-  const keychain = skybergaProviderKeychain(keychainFor)
   const prefs = preferences(dir)
   const account = () => {
     const { api, userId } = authSession.context()
@@ -64,10 +63,13 @@ export function createDesktopSession(state: PanelState) {
 
     return key
   }
-  const values = () => prefs.load(account())
-  const credentials = desktopDecisionCredentials(dir, keychain)
+  const keychain = scopedDecisionKeychain(skybergaProviderKeychain(keychainFor), account)
+  const values = () => {
+    const saved = prefs.load(account())
+
+    return { ...saved, allowAct: desktopFeatures.act && saved.allowAct }
+  }
   let live: SkybergaGrant | null = null
-  let cloud = false
   let exclusions: readonly number[] = []
   const overlay = createOverlayHost({
     executable: overlayPath,
@@ -124,20 +126,13 @@ export function createDesktopSession(state: PanelState) {
     connected() &&
     values().enabled &&
     (grant.mode === 'show' || hasExecutionGrant(live, grant, values().allowAct))
-  const decision = (): DecisionConfig => {
-    const config = values().decision
-
-    return { ...config, availability: config.source !== 'cloud' || cloud ? 'available' : 'offline' }
-  }
+  const decision = (): DecisionConfig => ownDecision(values().decision, desktopFeatures.jev)
 
   async function available(b: Binding) {
     const response = await cloudRequest(b, connected())
 
     if (!response.ok) return false
-    const result = (await response.json()) as { enabled?: boolean; cloud?: boolean }
-
-    cloud = result.cloud === true
-    if (matches(b, active())) controller.refreshDecisionSettings()
+    const result = (await response.json()) as { enabled?: boolean }
 
     return result.enabled === true
   }
@@ -162,16 +157,7 @@ export function createDesktopSession(state: PanelState) {
     consentRevision: () => prefs.consentRevision() + runtime.controller.decisionConsentRevision(),
     current,
     keychain,
-    geminiBase,
-    readKey: (source, authorized) =>
-      credentials.read(source, reuseFor(sessionDecision(), values()), authorized),
-    cloud: (body, signal) => {
-      const b = active()
-
-      if (!b) throw new Error('Offline')
-
-      return cloudRequest(b, connected(), body, signal)
-    },
+    cloud: async () => new Response(null, { status: 404 }),
   })
   const crops = createCropDelivery({
     transport: async () => (await import('../../../atlas/misc')).postFileTransfer,
@@ -283,14 +269,9 @@ export function createDesktopSession(state: PanelState) {
     prefs,
     account,
     keychain,
-    credentials,
     pane,
     active,
     decision,
     available,
-    cloudReady: () => cloud,
-    resetCloud: () => {
-      cloud = false
-    },
   }
 }

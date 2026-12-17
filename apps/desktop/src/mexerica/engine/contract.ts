@@ -8,6 +8,7 @@ export type EngineOrigin = {
   version: string
   sourceInstanceId?: string
   model?: string
+  models?: string[]
   kind?: 'card' | 'managed'
 }
 export type Profile = {
@@ -27,7 +28,13 @@ export type LocalEngine = {
   build: string
   canSwitchProfiles?: true
   legacy?: { instanceId: string; card: CardId }[]
-  profiles: (Profile & { ready: boolean; runtimeId: string; protocol?: CompatibleProtocol })[]
+  canChooseModels?: true
+  profiles: (Profile & {
+    ready: boolean
+    runtimeId: string
+    protocol?: CompatibleProtocol
+    models?: string[]
+  })[]
 }
 export type EngineSetup = {
   card: CardId
@@ -56,6 +63,10 @@ export type EngineApi = {
   engineConnect(team: string, setup: EngineSetup): Promise<LocalEngine['profiles'][number]>
   engineRename(instance: string, label: string): Promise<void>
   engineAdoptLegacy(team: string, instance: string): Promise<LocalEngine['profiles'][number] | null>
+  engineModels(
+    instance: string,
+    action: 'read' | 'refresh' | { visible: string[]; showNew: boolean },
+  ): Promise<{ showNew: boolean; models: { id: string; visible: boolean }[] }>
   engineRemove(instance: string): Promise<void>
   engineChange(input: EngineSwitch): Promise<{ runtimeId: string }>
 }

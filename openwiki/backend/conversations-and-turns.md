@@ -111,6 +111,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/decision-cards/lifecycle.mongo.test.ts
   - id: openwiki-source-ec8d0a72cb7e6155f16e0a43
     resource: repo://apps/backend/src/mexerica/decision-cards/store.ts
+  - id: openwiki-source-5bdc2aa3c8bb4275a4e94245
+    resource: repo://apps/backend/src/mexerica/dispatched-tool/call-shape.ts
+  - id: openwiki-source-d797bc1ea630694cf7a927ac
+    resource: repo://apps/backend/src/mexerica/dispatched-tool/dispatched-tool.test.ts
+  - id: openwiki-source-5853d63c9a9631d708d19f88
+    resource: repo://apps/backend/src/mexerica/dispatched-tool/permission-name.ts
   - id: openwiki-source-0460a12d6648c9fa6c007c71
     resource: repo://apps/backend/src/mexerica/engine/actions.test.ts
   - id: openwiki-source-b5ae8fc74188165b1f27cbf2
@@ -388,6 +394,10 @@ Turn phases are appended as frames (`saving-turn`, `connecting-model`,
 `thinking`, …) so clients can show progress before the first token.
 
 ## Decisions and approvals
+
+An approval given through the dispatcher covers only that call. The card shows
+the call that was decided, and tool names are normalized before the approval
+is checked, so the same tool cannot escape the check under another name.
 
 The live wait and the persisted approval card have separate lifetimes.
 When the wait times out, the action does not run. The card can still take

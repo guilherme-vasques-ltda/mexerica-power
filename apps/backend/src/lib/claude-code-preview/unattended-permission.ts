@@ -1,5 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What an automatic turn may run when nobody is there to approve it (#4147).
+import {
+  UNRESOLVED_DISPATCH,
+  dispatchedToolName,
+  permissionCall,
+} from '@/mexerica/dispatched-tool/permission-name'
+
 import { nuphosToolName, parseToolUpdate, prettifyToolTitle } from './preview-agent-update'
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 
@@ -15,7 +21,10 @@ const WAKING_CHANNEL_TOOLS = new Set(['channel_read', 'channel_post', 'message_r
 export const ALWAYS_ASK_TOOLS: ReadonlySet<string> = new Set(['meeting_join'])
 
 export function isAlwaysAskTool(toolName: string | null | undefined): boolean {
-  return typeof toolName === 'string' && ALWAYS_ASK_TOOLS.has(toolName)
+  return (
+    typeof toolName === 'string' &&
+    (ALWAYS_ASK_TOOLS.has(toolName) || toolName === UNRESOLVED_DISPATCH)
+  )
 }
 
 /** Resolves the classic Nuphos tool name from an OpenAB permission request (including dispatched calls). */
@@ -23,11 +32,7 @@ export function resolveRevealedToolName(
   toolCall: OpenAbPermissionRequest['toolCall'],
   known?: KnownTool,
 ): string | null {
-  if (known?.mcpToolName) return known.mcpToolName
-  const update = parseToolUpdate(toolCall.toolCallId, { ...toolCall })
-  const fromUpdate = update.kind === 'tool' ? nuphosToolName(update.mcpToolId) : null
-
-  return fromUpdate ?? nuphosToolName(toolCall.title)
+  return permissionCall(toolCall, known).name
 }
 
 /** Drops `allow_always` options for always-ask tools so a runtime cannot cache approval. */
@@ -85,8 +90,11 @@ export function allowedUnattended(
   const update = parseToolUpdate(toolCall.toolCallId, { ...toolCall })
 
   if (update.kind !== 'tool') return false
-  const tool = nuphosToolName(update.mcpToolId) ?? known?.mcpToolName ?? null
-  const input = update.rawInput ?? known?.input
+  const { name: tool, input } = dispatchedToolName(
+    nuphosToolName(update.mcpToolId) ?? known?.mcpToolName ?? null,
+    toolCall,
+    known,
+  )
 
   // A dispatched call reads as the tool it runs, so the rule below sees that tool. One
   // left as the dispatcher carries no `arguments`: that is Antigravity reading a tool's

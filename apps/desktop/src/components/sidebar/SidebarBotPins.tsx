@@ -8,6 +8,7 @@ import { t } from '../../i18n'
 
 import { BOT_PIN_DRAG_TYPE } from './bot-pin-drag'
 import { bubbled, bubbleSpan, LANE, PIN_FACE, PIN_LABEL, previewPinOrder } from './bot-pin-order'
+import { TypingPreview } from './bot-status-line'
 import { BotPinFace } from './BotPinFace'
 import { PinBubble } from './PinBubble'
 import { setRowDragImage } from './rowDragImage'
@@ -86,7 +87,7 @@ export function SidebarBotPins({
   const faceSize = Math.min(PIN_FACE, cellWidth - 10)
   const cellHeight = LANE + faceSize + PIN_LABEL
   const faces = displayPins.map((pin): PinFace =>
-    bubbled(pin) ? 'bubble' : pin.trailing ? 'mark' : undefined,
+    typingCorner(pin) || pin.trailing ? 'mark' : bubbled(pin) ? 'bubble' : undefined,
   )
 
   const dropBot = (data: DataTransfer) =>
@@ -192,8 +193,13 @@ export function SidebarBotPins({
                 <span className="relative">
                   <BotPinFace item={bot} size={faceSize} />
                   {bot.trailing && <span className="absolute -right-1 top-0">{bot.trailing}</span>}
+                  {typingCorner(bot) && (
+                    <span data-pin-typing className="absolute -right-5 -top-2">
+                      <TypingPreview className="rounded-full border border-line-control bg-surface-raised px-1 py-[3px] shadow-sm" />
+                    </span>
+                  )}
                 </span>
-                {bubbled(bot) && (
+                {bubbled(bot) && !typingCorner(bot) && (
                   <PinBubble
                     bot={bot}
                     span={bubbleSpan(faces, i, columns, cellWidth)}
@@ -232,3 +238,6 @@ export function SidebarBotPins({
     </div>
   )
 }
+
+/** A pin whose chat types shows small dots on the face's top corner, never over the face. */
+const typingCorner = (bot: Item) => bubbled(bot) && bot.typing === true

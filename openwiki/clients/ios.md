@@ -13,6 +13,12 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/EntrySchema.kt
   - id: openwiki-source-a3bf6397ebf82117e7d4f82d
     resource: repo://apps/desktop/electron/mexerica/vault-entries/vectors.json
+  - id: openwiki-source-af57edfde5ffcf1fb188015a
+    resource: repo://apps/ios/README.md
+  - id: openwiki-source-95e7c37543691f7c73ecac17
+    resource: repo://apps/ios/UITests/BergaRowUITests.swift
+  - id: openwiki-source-3951182ce84c95a5b3f4f8b9
+    resource: repo://apps/ios/UITests/MobileOnboardingReleaseUITests.swift
   - id: openwiki-source-39b423f24079baab8de5f501
     resource: repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift
   - id: openwiki-source-99935eee399715137349f749
@@ -79,8 +85,6 @@ sources:
     resource: repo://apps/ios/nuphos-iosTests/VaultRestartTests.swift
   - id: openwiki-source-36597486147fc55737e4e59a
     resource: repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift
-  - id: openwiki-source-af57edfde5ffcf1fb188015a
-    resource: repo://apps/ios/README.md
   - id: openwiki-source-0a85fa798e38e69d666985d8
     resource: repo://apps/ios/tests/ArtifactPageTests.swift
   - id: openwiki-source-3fff2a02beb10148a2a814e5
@@ -95,10 +99,6 @@ sources:
     resource: repo://apps/ios/tests/VoiceMarkRowsTests.swift
   - id: openwiki-source-e5f39e2fc02cb94167c4ade8
     resource: repo://apps/ios/tests/VoiceMarkTests.swift
-  - id: openwiki-source-95e7c37543691f7c73ecac17
-    resource: repo://apps/ios/UITests/BergaRowUITests.swift
-  - id: openwiki-source-3951182ce84c95a5b3f4f8b9
-    resource: repo://apps/ios/UITests/MobileOnboardingReleaseUITests.swift
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 

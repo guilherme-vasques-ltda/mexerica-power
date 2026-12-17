@@ -47,12 +47,14 @@ export function JevConsent({
   consent,
   disabled,
   onChange,
+  onlyOwnKey = false,
 }: {
   /** The chosen source: the one that receives what is sent. */
   source: JevSource
   consent: boolean
   disabled: boolean
   onChange: (consent: boolean) => void
+  onlyOwnKey?: boolean
 }) {
   const [asking, setAsking] = useState(false)
   const [example, setExample] = useState(false)
@@ -66,7 +68,9 @@ export function JevConsent({
     <SettingsRow
       label={sky('Send screen labels to Jev')}
       description={sky(
-        'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.',
+        onlyOwnKey
+          ? 'Only filtered screen labels go to TypeSafe. Never what you typed.'
+          : 'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.',
       )}
       control={
         <Switch
@@ -84,7 +88,7 @@ export function JevConsent({
           receiver: sky(SOURCE_COPY[source].receiver),
         })}
       </p>
-      {asking ? (
+      {asking && !disabled ? (
         <div
           role="group"
           aria-label={sky('Allow sending screen labels to Jev?')}
