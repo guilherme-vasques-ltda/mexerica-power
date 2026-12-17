@@ -141,8 +141,14 @@ sources:
     resource: repo://apps/desktop/src/mexerica/composio/ConnectionLogo.test.tsx
   - id: openwiki-source-d5df20a7d6ed6426cc2b544f
     resource: repo://apps/desktop/src/mexerica/composio/SourceTag.tsx
+  - id: openwiki-source-ac4ea5d9557492b98ffac466
+    resource: repo://apps/desktop/src/mexerica/composio/browse-card.test.ts
+  - id: openwiki-source-3236d12051fc86393786afab
+    resource: repo://apps/desktop/src/mexerica/composio/browse-card.ts
   - id: openwiki-source-74fa8801be73ba2d77addd62
     resource: repo://apps/desktop/src/mexerica/composio/catalog-index-store.test.ts
+  - id: openwiki-source-1ad01053325537ce844452a1
+    resource: repo://apps/desktop/src/mexerica/composio/service-cards.tsx
   - id: openwiki-source-18c2f19e7b263ace81ae6a03
     resource: repo://apps/desktop/src/mexerica/composio/use-catalog-source.ts
   - id: openwiki-source-fd9fc9a32496cdbf0cac6a1b
@@ -373,7 +379,8 @@ the policy layer checks which connections a conversation may use. See
 
 Open **Connectors** from the Desktop sidebar, not Settings. Source tags
 distinguish **Mexerica Native** from **Mexerica Plugins**. Desktop loads
-logos on demand and shows counts on category filters.
+logos on demand. The grid has tabs for all, connected and shared connectors,
+and a category side list. Cards sort by name, or show connected ones first.
 
 When the server advertises the [catalog index](../operations/self-hosting-deployment.md#connector-catalog-index),
 Desktop searches and filters the full list locally. It can show the last
