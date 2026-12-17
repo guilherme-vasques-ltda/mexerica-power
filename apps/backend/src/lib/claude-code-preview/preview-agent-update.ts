@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { asNuphosToolCall } from '@/mexerica/dispatched-tool/call-shape'
+
 import { bashTerminalEvidence } from './bash-terminal-evidence'
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 
@@ -210,7 +212,7 @@ export function parseToolUpdate(
   toolCallId: string,
   codexOrClaudeUpdate: Record<string, unknown>,
 ): PreviewAgentUpdate {
-  const updatePayload = asClaudeCodeMcpCall(codexOrClaudeUpdate)
+  const updatePayload = asClaudeCodeMcpCall(asNuphosToolCall(codexOrClaudeUpdate))
   const contentText = extractToolContentText(updatePayload.content)
   const terminalId = extractTerminalId(updatePayload.content)
   const rawTitle = typeof updatePayload.title === 'string' ? updatePayload.title : ''
