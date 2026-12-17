@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash } from 'node:crypto'
-
 import { z } from 'zod'
 
 import { getGithubAppSlug } from '@/lib/byos/github-app-auth'
+import {
+  githubResourceMessageId,
+  shouldSkipGithubResourceWake,
+} from '@/mexerica/bot-dispatch/resource-guard'
 
 import { getConversationBySessionId } from './db'
 import { commitPullKeys } from './github-commit-pulls'
@@ -23,6 +25,7 @@ import {
 import { enqueueResourceTurn } from './thread-queue'
 
 import type { SessionResource } from './session-resources'
+import type { ResourceWakeOptions } from '@/mexerica/bot-dispatch/resource-guard'
 
 const pr = z.object({ number: z.number().int().positive() })
 const payloadSchema = z.object({
@@ -225,9 +228,9 @@ export async function routeResourceWebhook(
   event: string,
   payload: unknown,
   deliveryId: string,
-  options?: { skipSessionIds?: ReadonlySet<string> },
+  options?: ResourceWakeOptions,
 ) {
-  await wakeLinkedSessions(event, payload, deliveryId, options?.skipSessionIds)
+  await wakeLinkedSessions(event, payload, deliveryId, options)
   await autoBindOpenedPull(event, payload)
 }
 
@@ -235,7 +238,7 @@ async function wakeLinkedSessions(
   event: string,
   payload: unknown,
   deliveryId: string,
-  skip?: ReadonlySet<string>,
+  options?: ResourceWakeOptions,
 ) {
   const pullState = githubPullState(event, payload)
 
@@ -256,30 +259,24 @@ async function wakeLinkedSessions(
     const ci = routed.ci ? settled.get(routed.key) : undefined
 
     if (routed.ci && !ci) continue
-    const conversations = linkedConversations(routed.key)
+    const wakeCtx = { deliveryId, hasHumanActor: Boolean(routed.actor), payload, options }
 
-    for await (const conversation of conversations) {
-      if (skip?.has(conversation.sessionId)) continue
+    for await (const conversation of linkedConversations(routed.key)) {
       const resource = conversation.linkedResources?.find((entry) => entry.key === routed.key)
 
-      if (!resource) continue
+      if (!resource || (await shouldSkipGithubResourceWake(conversation, resource, wakeCtx)))
+        continue
       // A merged or closed PR hears the event that ended it, not late CI or redeliveries after.
       if (resource.state !== 'open' && pullState?.key !== routed.key) continue
       if (!(await resourceCredentialAllowed(conversation, resource))) continue
-      // Only people who can push may wake a session; checked once, after a linked PR matches.
       if (routed.actor) {
         actorAllowed ??= canPush(routed.installationId, routed.actor.repository, routed.actor.login)
         if (!(await actorAllowed)) return
       }
-      // Every suite that settles the same CI result shares one wake.
-      const messageId = createHash('sha256')
-        .update(JSON.stringify([conversation.sessionId, resource.id, ci ? ci.id : deliveryId]))
-        .digest('hex')
-
       await enqueueResourceTurn({
         sessionId: conversation.sessionId,
         resourceId: resource.id,
-        messageId,
+        messageId: githubResourceMessageId(conversation.sessionId, resource.id, deliveryId, ci?.id),
         summary: ci ? ci.summary : routed.summary,
       })
     }

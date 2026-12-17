@@ -1,6 +1,8 @@
 import { linearGraphql, withLinearAccessToken } from '@/lib/byos/linear'
 import { teamByosBindings } from '@/models'
 
+import { BotDispatchTransientError } from './idempotency'
+
 import type { ParsedLinearDispatchEvent } from './linear-parse'
 import type { SessionResourceDraft } from './session'
 import type { LinearWorkspaceBinding } from '@/models'
@@ -23,6 +25,7 @@ const ISSUE_LOOKUP_QUERY =
   'query MexericaBotDispatchIssue($id: String!) { issue(id: $id) { id identifier title url state { name type } } }'
 const COMMENT_CREATE_MUTATION =
   'mutation MexericaBotDispatchComment($issueId: String!, $body: String!) { commentCreate(input: { issueId: $issueId, body: $body }) { success comment { id } } }'
+const TRANSIENT_LINEAR_ERROR = /\b(429|500|502|503|504)\b|rate limit|timeout|network|fetch/i
 
 export async function findLinearTeamsByOrganization(
   organizationId: string,
@@ -36,7 +39,8 @@ export async function findLinearTeamsByOrganization(
   const matches: LinearTeamMatch[] = []
 
   for (const row of rows) {
-    const binding = row.linearWorkspaces.find((w) => w.workspaceId === organizationId)
+    const workspaces = row.linearWorkspaces as LinearWorkspaceBinding[] | undefined
+    const binding = workspaces?.find((w) => w.workspaceId === organizationId)
 
     if (binding) matches.push({ teamId: row._id, binding })
   }
@@ -78,15 +82,24 @@ export async function postLinearConfirmationComment(
   issueId: string,
   body: string,
 ): Promise<string | undefined> {
-  const result = await withLinearAccessToken(teamId, binding, (token) =>
-    linearGraphql<{ commentCreate: { success: boolean; comment?: { id?: string } | null } }>(
-      token,
-      COMMENT_CREATE_MUTATION,
-      { issueId, body },
-    ),
-  )
+  try {
+    const result = await withLinearAccessToken(teamId, binding, (token) =>
+      linearGraphql<{ commentCreate: { success: boolean; comment?: { id?: string } | null } }>(
+        token,
+        COMMENT_CREATE_MUTATION,
+        { issueId, body },
+      ),
+    )
 
-  return result.commentCreate.comment?.id
+    return result.commentCreate.comment?.id
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+
+    if (TRANSIENT_LINEAR_ERROR.test(message)) {
+      throw new BotDispatchTransientError(message)
+    }
+    throw error
+  }
 }
 
 function resolveLinearIssueUrl(

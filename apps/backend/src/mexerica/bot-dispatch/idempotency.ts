@@ -1,14 +1,24 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 import { MongoServerError } from 'mongodb'
 
 import { db } from '@/lib/db'
 
+import { setupBotDispatchSessionIndexes } from './session-reservation'
+
 import type { Collection } from 'mongodb'
 
-export type BotDispatchProvider = 'github' | 'linear'
+export {
+  botDispatchSessions,
+  buildSessionReservationKey,
+  replaceArchivedBotResourceSession,
+  reserveBotResourceSession,
+} from './session-reservation'
+export type { BotDispatchSessionDoc } from './session-reservation'
 
+export type BotDispatchProvider = 'github' | 'linear'
 export type BotDispatchDeliveryStatus = 'pending' | 'dispatched' | 'confirmed'
+export type BotDispatchConfirmationState = 'none' | 'claiming' | 'posted'
 
 export type BotDispatchDeliveryKey = {
   provider: BotDispatchProvider
@@ -22,20 +32,13 @@ export type BotDispatchDeliveryDoc = BotDispatchDeliveryKey & {
   teamId: string
   ownerId: string
   status: BotDispatchDeliveryStatus
+  leaseToken?: string
   leaseExpiresAt?: Date
   sessionId?: string
+  confirmationState?: BotDispatchConfirmationState
+  confirmationLeaseToken?: string
+  confirmationLeaseExpiresAt?: Date
   commentId?: string
-  createdAt: Date
-  updatedAt: Date
-}
-
-export type BotDispatchSessionDoc = {
-  _id: string
-  teamId: string
-  ownerId: string
-  botId: string
-  resourceKey: string
-  sessionId: string
   createdAt: Date
   updatedAt: Date
 }
@@ -50,12 +53,9 @@ export class BotDispatchTransientError extends Error {
 const RETENTION_SECONDS = 30 * 86_400
 const LEASE_MS = 2 * 60_000
 
-// Literal collection names so MEP-183 registry.test.ts tracks both collections.
+// Literal collection name so MEP-183 registry.test.ts tracks it.
 export const botDispatchDeliveries = (): Collection<BotDispatchDeliveryDoc> =>
   db().collection<BotDispatchDeliveryDoc>('mexerica_bot_dispatch_deliveries')
-
-export const botDispatchSessions = (): Collection<BotDispatchSessionDoc> =>
-  db().collection<BotDispatchSessionDoc>('mexerica_bot_dispatch_sessions')
 
 export async function setupBotDispatchIndexes(): Promise<void> {
   await botDispatchDeliveries().createIndex(
@@ -68,14 +68,20 @@ export async function setupBotDispatchIndexes(): Promise<void> {
     { name: 'bot_dispatch_deliveries_owner' },
   )
   await botDispatchDeliveries().createIndex(
+    { provider: 1, deliveryId: 1, sessionId: 1 },
+    {
+      name: 'bot_dispatch_deliveries_session',
+      partialFilterExpression: { sessionId: { $type: 'string' } },
+    },
+  )
+  await botDispatchDeliveries().createIndex(
     { provider: 1, commentId: 1 },
     {
       name: 'bot_dispatch_deliveries_comment',
       partialFilterExpression: { commentId: { $type: 'string' } },
     },
   )
-  await botDispatchSessions().createIndex({ teamId: 1 }, { name: 'bot_dispatch_sessions_team' })
-  await botDispatchSessions().createIndex({ ownerId: 1 }, { name: 'bot_dispatch_sessions_owner' })
+  await setupBotDispatchSessionIndexes()
 }
 
 export function buildDeliveryKey(input: BotDispatchDeliveryKey): string {
@@ -84,26 +90,52 @@ export function buildDeliveryKey(input: BotDispatchDeliveryKey): string {
     .digest('hex')
 }
 
-export function buildSessionReservationKey(
-  teamId: string,
-  botId: string,
-  resourceKey: string,
-): string {
-  return createHash('sha256')
-    .update(JSON.stringify(['mexerica-bot-dispatch-session', teamId, botId, resourceKey]))
-    .digest('hex')
-}
-
 export type ClaimDeliveryOutcome =
-  | { kind: 'claimed' }
+  | { kind: 'claimed'; leaseToken: string }
   | { kind: 'already_dispatched'; sessionId: string; commentPosted: boolean }
   | { kind: 'in_flight' }
+
+export type AcceptedDeliveryReceipt = {
+  sessionId: string
+  commentPosted: boolean
+}
+
+export async function findAcceptedDelivery(
+  input: BotDispatchDeliveryKey,
+): Promise<AcceptedDeliveryReceipt | null> {
+  const existing = await botDispatchDeliveries().findOne(
+    { _id: buildDeliveryKey(input), status: { $ne: 'pending' } },
+    { projection: { status: 1, sessionId: 1, confirmationState: 1 } },
+  )
+
+  if (!existing?.sessionId) return null
+
+  return {
+    sessionId: existing.sessionId,
+    commentPosted: existing.status === 'confirmed' || existing.confirmationState === 'posted',
+  }
+}
+
+export async function hasAcceptedDeliveryForSession(
+  provider: BotDispatchProvider,
+  deliveryId: string,
+  sessionId: string,
+): Promise<boolean> {
+  if (!deliveryId) return false
+  const found = await botDispatchDeliveries().findOne(
+    { provider, deliveryId, sessionId, status: { $in: ['dispatched', 'confirmed'] } },
+    { projection: { _id: 1 } },
+  )
+
+  return Boolean(found)
+}
 
 export async function claimBotDispatchDelivery(
   input: BotDispatchDeliveryKey & { teamId: string; ownerId: string },
   now = new Date(),
 ): Promise<ClaimDeliveryOutcome> {
   const key = buildDeliveryKey(input)
+  const leaseToken = randomUUID()
   const leaseExpiresAt = new Date(now.getTime() + LEASE_MS)
 
   try {
@@ -111,66 +143,133 @@ export async function claimBotDispatchDelivery(
       _id: key,
       ...input,
       status: 'pending',
+      leaseToken,
       leaseExpiresAt,
+      confirmationState: 'none',
       createdAt: now,
       updatedAt: now,
     })
 
-    return { kind: 'claimed' }
+    return { kind: 'claimed', leaseToken }
   } catch (error) {
     if (!(error instanceof MongoServerError) || error.code !== 11000) throw error
   }
 
   const taken = await botDispatchDeliveries().findOneAndUpdate(
     { _id: key, status: 'pending', leaseExpiresAt: { $lte: now } },
-    { $set: { leaseExpiresAt, updatedAt: now } },
+    { $set: { leaseToken, leaseExpiresAt, updatedAt: now } },
     { returnDocument: 'after' },
   )
 
-  if (taken) return { kind: 'claimed' }
+  if (taken) return { kind: 'claimed', leaseToken }
+  const existing = await findAcceptedDelivery(input)
 
-  const existing = await botDispatchDeliveries().findOne({ _id: key })
-
-  if (existing && existing.status !== 'pending' && existing.sessionId) {
-    return {
-      kind: 'already_dispatched',
-      sessionId: existing.sessionId,
-      commentPosted: existing.status === 'confirmed',
-    }
-  }
+  if (existing) return { kind: 'already_dispatched', ...existing }
 
   return { kind: 'in_flight' }
 }
 
-export async function releaseBotDispatchDelivery(input: BotDispatchDeliveryKey): Promise<void> {
-  await botDispatchDeliveries().deleteOne({ _id: buildDeliveryKey(input), status: 'pending' })
+export async function releaseBotDispatchDelivery(
+  input: BotDispatchDeliveryKey,
+  leaseToken: string,
+): Promise<void> {
+  await botDispatchDeliveries().deleteOne({
+    _id: buildDeliveryKey(input),
+    status: 'pending',
+    leaseToken,
+  })
 }
 
 export async function markBotDispatchDispatched(
   input: BotDispatchDeliveryKey,
   sessionId: string,
-): Promise<void> {
-  await botDispatchDeliveries().updateOne(
-    { _id: buildDeliveryKey(input) },
+  leaseToken: string,
+): Promise<boolean> {
+  const res = await botDispatchDeliveries().updateOne(
+    { _id: buildDeliveryKey(input), status: 'pending', leaseToken },
     {
-      $set: { status: 'dispatched', sessionId, updatedAt: new Date() },
-      $unset: { leaseExpiresAt: '' },
+      $set: {
+        status: 'dispatched',
+        sessionId,
+        confirmationState: 'none',
+        updatedAt: new Date(),
+      },
+      $unset: { leaseExpiresAt: '', leaseToken: '' },
     },
   )
+
+  return res.matchedCount > 0
+}
+
+export type ClaimConfirmationOutcome = { kind: 'claimed'; leaseToken: string } | { kind: 'skip' }
+
+export async function claimBotDispatchConfirmation(
+  input: BotDispatchDeliveryKey,
+  now = new Date(),
+): Promise<ClaimConfirmationOutcome> {
+  const leaseToken = randomUUID()
+  const confirmationLeaseExpiresAt = new Date(now.getTime() + LEASE_MS)
+  const claimed = await botDispatchDeliveries().findOneAndUpdate(
+    {
+      _id: buildDeliveryKey(input),
+      status: 'dispatched',
+      $or: [
+        { confirmationState: 'none' },
+        { confirmationState: { $exists: false } },
+        { confirmationState: 'claiming', confirmationLeaseExpiresAt: { $lte: now } },
+      ],
+    },
+    {
+      $set: {
+        confirmationState: 'claiming',
+        confirmationLeaseToken: leaseToken,
+        confirmationLeaseExpiresAt,
+        updatedAt: now,
+      },
+    },
+    { returnDocument: 'after' },
+  )
+
+  return claimed ? { kind: 'claimed', leaseToken } : { kind: 'skip' }
 }
 
 export async function markBotDispatchConfirmed(
   input: BotDispatchDeliveryKey,
+  leaseToken: string,
   commentId?: string,
 ): Promise<void> {
   await botDispatchDeliveries().updateOne(
-    { _id: buildDeliveryKey(input) },
+    {
+      _id: buildDeliveryKey(input),
+      confirmationState: 'claiming',
+      confirmationLeaseToken: leaseToken,
+    },
     {
       $set: {
         status: 'confirmed',
+        confirmationState: 'posted',
         ...(commentId ? { commentId } : {}),
         updatedAt: new Date(),
       },
+      $unset: { confirmationLeaseToken: '', confirmationLeaseExpiresAt: '' },
+    },
+  )
+}
+
+export async function releaseBotDispatchConfirmation(
+  input: BotDispatchDeliveryKey,
+  leaseToken: string,
+): Promise<void> {
+  await botDispatchDeliveries().updateOne(
+    {
+      _id: buildDeliveryKey(input),
+      status: 'dispatched',
+      confirmationState: 'claiming',
+      confirmationLeaseToken: leaseToken,
+    },
+    {
+      $set: { confirmationState: 'none', updatedAt: new Date() },
+      $unset: { confirmationLeaseToken: '', confirmationLeaseExpiresAt: '' },
     },
   )
 }
@@ -186,53 +285,4 @@ export async function isOwnDispatchedComment(
   )
 
   return Boolean(found)
-}
-
-export async function reserveBotResourceSession(input: {
-  teamId: string
-  ownerId: string
-  botId: string
-  resourceKey: string
-  candidateSessionId: string
-}): Promise<string> {
-  const _id = buildSessionReservationKey(input.teamId, input.botId, input.resourceKey)
-  const now = new Date()
-  const doc = await botDispatchSessions().findOneAndUpdate(
-    { _id },
-    {
-      $setOnInsert: {
-        _id,
-        teamId: input.teamId,
-        ownerId: input.ownerId,
-        botId: input.botId,
-        resourceKey: input.resourceKey,
-        sessionId: input.candidateSessionId,
-        createdAt: now,
-        updatedAt: now,
-      },
-    },
-    { upsert: true, returnDocument: 'after' },
-  )
-
-  return doc?.sessionId ?? input.candidateSessionId
-}
-
-export async function replaceArchivedBotResourceSession(input: {
-  teamId: string
-  botId: string
-  resourceKey: string
-  previousSessionId: string
-  nextSessionId: string
-}): Promise<string> {
-  const _id = buildSessionReservationKey(input.teamId, input.botId, input.resourceKey)
-  const updated = await botDispatchSessions().findOneAndUpdate(
-    { _id, sessionId: input.previousSessionId },
-    { $set: { sessionId: input.nextSessionId, updatedAt: new Date() } },
-    { returnDocument: 'after' },
-  )
-
-  if (updated) return updated.sessionId
-  const current = await botDispatchSessions().findOne({ _id }, { projection: { sessionId: 1 } })
-
-  return current?.sessionId ?? input.nextSessionId
 }

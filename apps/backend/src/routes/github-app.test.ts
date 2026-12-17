@@ -32,6 +32,8 @@ let webhookConversations: Record<string, unknown>[] = []
 let startedTurns: { sessionId: string; messageId: string }[] = []
 let queuedResourceTurns: { sessionId: string; resourceId: string }[] = []
 let permissionStatus = 200
+let permissionHeaders: Record<string, string> = {}
+let linkedActorUserId: string | null = ADMIN
 const webhookDeliveries = new Map<string, Record<string, unknown>>()
 const webhookReservations = new Map<string, Record<string, unknown>>()
 
@@ -56,7 +58,10 @@ useDb({
       if (name === 'personal_credentials') {
         return {
           find: () => ({
-            limit: () => ({ toArray: () => Promise.resolve([{ userId: ADMIN }]) }),
+            limit: () => ({
+              toArray: () =>
+                Promise.resolve(linkedActorUserId ? [{ userId: linkedActorUserId }] : []),
+            }),
           }),
         }
       }
@@ -67,10 +72,48 @@ useDb({
 
             return Promise.resolve({ insertedId: doc._id })
           },
-          findOne: (filter: { _id?: string; commentId?: string }) => {
-            if (filter._id) return Promise.resolve(webhookDeliveries.get(filter._id) ?? null)
+          findOne: (filter: {
+            _id?: string
+            provider?: string
+            deliveryId?: string
+            sessionId?: string
+            status?: { $ne?: string; $in?: string[] }
+          }) => {
+            if (filter._id) {
+              const doc = webhookDeliveries.get(filter._id)
+
+              if (!doc) return Promise.resolve(null)
+              if (filter.status?.$ne && doc.status === filter.status.$ne)
+                return Promise.resolve(null)
+
+              return Promise.resolve({ ...doc })
+            }
+            if (filter.deliveryId && filter.sessionId) {
+              for (const doc of webhookDeliveries.values()) {
+                if (
+                  doc.provider === filter.provider &&
+                  doc.deliveryId === filter.deliveryId &&
+                  doc.sessionId === filter.sessionId &&
+                  (!filter.status?.$in || filter.status.$in.includes(String(doc.status)))
+                ) {
+                  return Promise.resolve({ ...doc })
+                }
+              }
+            }
 
             return Promise.resolve(null)
+          },
+          findOneAndUpdate: (
+            filter: { _id: string; status?: string },
+            update: { $set?: Record<string, unknown> },
+          ) => {
+            const doc = webhookDeliveries.get(filter._id)
+
+            if (!doc || (filter.status && doc.status !== filter.status))
+              return Promise.resolve(null)
+            if (update.$set) Object.assign(doc, update.$set)
+
+            return Promise.resolve({ ...doc })
           },
           updateOne: (filter: { _id: string }, update: { $set?: Record<string, unknown> }) => {
             const doc = webhookDeliveries.get(filter._id)
@@ -88,6 +131,8 @@ useDb({
       }
       if (name === 'mexerica_bot_dispatch_sessions') {
         return {
+          findOne: (filter: { _id: string }) =>
+            Promise.resolve(webhookReservations.get(filter._id) ?? null),
           findOneAndUpdate: (
             filter: { _id: string },
             update: { $setOnInsert?: Record<string, unknown> },
@@ -130,6 +175,7 @@ useAgentDb({
       })
 
       return {
+        limit: () => ({ toArray: () => Promise.resolve(matched) }),
         toArray: () => Promise.resolve(matched),
         [Symbol.asyncIterator]: async function* () {
           for (const row of matched) yield row
@@ -206,7 +252,9 @@ globalThis.fetch = ((input: string | URL, init?: RequestInit) => {
   }
   if (pathname === '/repos/acme/app/collaborators/alice/permission') {
     if (permissionStatus !== 200) {
-      return Promise.resolve(new Response('{}', { status: permissionStatus }))
+      return Promise.resolve(
+        new Response('{}', { status: permissionStatus, headers: permissionHeaders }),
+      )
     }
 
     return Promise.resolve(new Response(JSON.stringify({ permission: 'write' })))
@@ -262,6 +310,8 @@ beforeEach(() => {
   startedTurns = []
   queuedResourceTurns = []
   permissionStatus = 200
+  permissionHeaders = {}
+  linkedActorUserId = ADMIN
   webhookDeliveries.clear()
   webhookReservations.clear()
 })
@@ -573,13 +623,78 @@ describe('POST /github-app/webhook bot-dispatch coordination', () => {
     expect(res.status).toBe(204)
     expect(startedTurns.map((t) => t.sessionId)).toEqual(['work-qa'])
     expect(queuedResourceTurns.map((t) => t.sessionId)).toEqual(['other-session'])
+
+    // Redelivery after actor link is revoked still never wakes work-qa via either path.
+    linkedActorUserId = null
+    queuedResourceTurns = []
+    const redelivery = await signedWebhook('issue_comment', 'del-coord-1', {
+      action: 'created',
+      installation: { id: OWN_INSTALLATION },
+      repository: { id: 99, full_name: 'acme/app' },
+      sender: { id: 5001, type: 'User', login: 'alice' },
+      issue: { number: 56, title: 'Fix bug', state: 'open' },
+      comment: { id: 401, body: '@mexerica qa-bot verifique' },
+    })
+
+    expect(redelivery.status).toBe(204)
+    expect(startedTurns.map((t) => t.sessionId)).toEqual(['work-qa'])
+    expect(queuedResourceTurns.map((t) => t.sessionId)).toEqual(['other-session'])
   })
 
-  test('returns 503 on transient GitHub permission lookup errors so GitHub retries', async () => {
+  test('does NOT let routeResourceWebhook wake a private Bot session denied by bot-dispatch', async () => {
+    const teamHex = TEAM.toHexString()
+    const resourceKey = `github/${String(OWN_INSTALLATION)}/99/56`
+
+    bindings = { _id: TEAM, githubInstallations: [{ installationId: OWN_INSTALLATION }] }
+    linkedActorUserId = null
+    webhookConversations = [
+      {
+        sessionId: 'bot-qa',
+        userId: ADMIN,
+        teamId: teamHex,
+        title: 'QA Bot',
+        avatar: '05-rembrandt',
+        agentRuntime: 'claude-code',
+        credentialAccess: { githubInstallationIds: [String(OWN_INSTALLATION)] },
+      },
+      {
+        sessionId: 'work-qa',
+        userId: ADMIN,
+        teamId: teamHex,
+        parentSessionId: 'bot-qa',
+        webhookDispatched: true,
+        credentialAccess: { githubInstallationIds: [String(OWN_INSTALLATION)] },
+        linkedResources: [
+          {
+            id: 'res-qa',
+            key: resourceKey,
+            provider: 'github',
+            integrationId: String(OWN_INSTALLATION),
+            state: 'open',
+          },
+        ],
+      },
+    ]
+
+    const res = await signedWebhook('issue_comment', 'del-denied-priv', {
+      action: 'created',
+      installation: { id: OWN_INSTALLATION },
+      repository: { id: 99, full_name: 'acme/app' },
+      sender: { id: 5001, type: 'User', login: 'alice' },
+      issue: { number: 56, title: 'Private PR', state: 'open' },
+      comment: { id: 405, body: '@mexerica qa-bot rode' },
+    })
+
+    expect(res.status).toBe(204)
+    expect(startedTurns).toEqual([])
+    expect(queuedResourceTurns).toEqual([])
+  })
+
+  test('returns 503 on transient 5xx and 403 rate-limit GitHub permission errors so GitHub retries', async () => {
     bindings = { _id: TEAM, githubInstallations: [{ installationId: OWN_INSTALLATION }] }
     permissionStatus = 502
 
-    const res = await signedWebhook('issue_comment', 'del-503', {
+    const res502 = await signedWebhook('issue_comment', 'del-503', {
       action: 'created',
       installation: { id: OWN_INSTALLATION },
       repository: { id: 99, full_name: 'acme/app' },
@@ -588,6 +703,19 @@ describe('POST /github-app/webhook bot-dispatch coordination', () => {
       comment: { id: 402, body: '@mexerica qa-bot verifique' },
     })
 
-    expect(res.status).toBe(503)
+    expect(res502.status).toBe(503)
+
+    permissionStatus = 403
+    permissionHeaders = { 'x-ratelimit-remaining': '0' }
+    const resRateLimit = await signedWebhook('issue_comment', 'del-403-rl', {
+      action: 'created',
+      installation: { id: OWN_INSTALLATION },
+      repository: { id: 99, full_name: 'acme/app' },
+      sender: { id: 5001, type: 'User', login: 'alice' },
+      issue: { number: 56, title: 'Fix bug', state: 'open' },
+      comment: { id: 403, body: '@mexerica qa-bot verifique' },
+    })
+
+    expect(resRateLimit.status).toBe(503)
   })
 })

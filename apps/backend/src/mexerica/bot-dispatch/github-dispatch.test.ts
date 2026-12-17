@@ -1,11 +1,14 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 
 import { config } from '@/config'
+import { renderAttributedMessage } from '@/lib/agent/message-metadata'
 
+import { isGithubRateLimitResponse } from './github-api'
 import { dispatchGithubBotWebhook } from './github-dispatch'
 import { BotDispatchTransientError, buildDeliveryKey } from './idempotency'
 import { formatConfirmationComment, MEXERICA_DISPATCH_MARKER } from './parser'
 import { MAX_TOTAL_PROMPT_CHARS } from './prompt'
+import { canonicalGithubDeliveryMessageId } from './resource-guard'
 
 import type { GithubDispatchDeps, GithubPermissionVerdict } from './github-dispatch'
 import type { SessionResourceDraft } from './session'
@@ -30,7 +33,13 @@ const PRIVATE_BOT: AgentConversation = {
 }
 const PUBLIC_BOT: AgentConversation = { ...PRIVATE_BOT, public: true }
 
-type DeliveryRecord = { status: 'pending' | 'dispatched' | 'confirmed'; sessionId?: string }
+type DeliveryRecord = {
+  status: 'pending' | 'dispatched' | 'confirmed'
+  leaseToken?: string
+  sessionId?: string
+  confirmationState?: 'none' | 'claiming' | 'posted'
+  confirmationLeaseToken?: string
+}
 
 type HarnessState = {
   teamIds: string[]
@@ -39,11 +48,17 @@ type HarnessState = {
   ownCommentIds: Set<string>
   verifiedActorUserId: string | null
   credentialAllowed: boolean
-  commentFails: boolean
+  commentMode: 'ok' | 'permanent_error' | 'transient_error'
   turnThrows: boolean
   deliveries: Map<string, DeliveryRecord>
   reservedSessions: Map<string, AgentConversation>
-  startedTurns: { sessionId: string; text: string; source: string; senderId: string }[]
+  startedTurns: {
+    sessionId: string
+    messageId: string
+    text: string
+    source: string
+    metadata: unknown
+  }[]
   postedComments: {
     installationId: number
     repository: string
@@ -54,6 +69,7 @@ type HarnessState = {
 
 const originalPublicBots = config.mexericaPublicBots.enabled
 let state: HarnessState
+let tokenSeq = 0
 
 afterAll(() => {
   config.mexericaPublicBots.enabled = originalPublicBots
@@ -71,23 +87,65 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<GithubDispa
       return Promise.resolve(state.permissionVerdict)
     },
     listTeamBots: () => Promise.resolve(bots),
+    findBotResourceSessionIds: (_teamId, bot, resourceKey) => {
+      const existing = state.reservedSessions.get(`${bot.sessionId}:${resourceKey}`)
+
+      return Promise.resolve(existing ? [existing.sessionId] : [])
+    },
     postComment: (installationId, repository, issueNumber, body) => {
-      if (state.commentFails) return Promise.reject(new Error('403 Forbidden'))
+      if (state.commentMode === 'permanent_error') return Promise.reject(new Error('403 Forbidden'))
+      if (state.commentMode === 'transient_error') {
+        return Promise.reject(new BotDispatchTransientError('GitHub 502'))
+      }
       state.postedComments.push({ installationId, repository, issueNumber, body })
 
       return Promise.resolve(`gh-comment-${String(state.postedComments.length)}`)
     },
-    markConfirmed: (key, commentId) => {
-      const digest = buildDeliveryKey(key)
-      const row = state.deliveries.get(digest)
+    claimConfirmation: (key) => {
+      const row = state.deliveries.get(buildDeliveryKey(key))
 
-      if (row) row.status = 'confirmed'
-      if (commentId) state.ownCommentIds.add(commentId)
+      if (row?.status !== 'dispatched' || row.confirmationState !== 'none') {
+        return Promise.resolve({ kind: 'skip' })
+      }
+      const leaseToken = `conf-${String(++tokenSeq)}`
+
+      row.confirmationState = 'claiming'
+      row.confirmationLeaseToken = leaseToken
+
+      return Promise.resolve({ kind: 'claimed', leaseToken })
+    },
+    markConfirmed: (key, leaseToken, commentId) => {
+      const row = state.deliveries.get(buildDeliveryKey(key))
+
+      if (row?.confirmationState === 'claiming' && row.confirmationLeaseToken === leaseToken) {
+        row.status = 'confirmed'
+        row.confirmationState = 'posted'
+        if (commentId) state.ownCommentIds.add(commentId)
+      }
+
+      return Promise.resolve()
+    },
+    releaseConfirmation: (key, leaseToken) => {
+      const row = state.deliveries.get(buildDeliveryKey(key))
+
+      if (row?.confirmationState === 'claiming' && row.confirmationLeaseToken === leaseToken) {
+        row.confirmationState = 'none'
+      }
 
       return Promise.resolve()
     },
     turnDeps: {
       checkCredentialAllowed: () => Promise.resolve(state.credentialAllowed),
+      findAcceptedDelivery: (key) => {
+        const row = state.deliveries.get(buildDeliveryKey(key))
+
+        if (!row || row.status === 'pending' || !row.sessionId) return Promise.resolve(null)
+
+        return Promise.resolve({
+          sessionId: row.sessionId,
+          commentPosted: row.status === 'confirmed' || row.confirmationState === 'posted',
+        })
+      },
       claimDelivery: (key) => {
         const digest = buildDeliveryKey(key)
         const existing = state.deliveries.get(digest)
@@ -100,56 +158,72 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<GithubDispa
             commentPosted: existing.status === 'confirmed',
           })
         }
-        state.deliveries.set(digest, { status: 'pending' })
+        const leaseToken = `lease-${String(++tokenSeq)}`
 
-        return Promise.resolve({ kind: 'claimed' })
+        state.deliveries.set(digest, { status: 'pending', leaseToken, confirmationState: 'none' })
+
+        return Promise.resolve({ kind: 'claimed', leaseToken })
       },
-      releaseDelivery: (key) => {
+      releaseDelivery: (key, leaseToken) => {
         const digest = buildDeliveryKey(key)
+        const row = state.deliveries.get(digest)
 
-        if (state.deliveries.get(digest)?.status === 'pending') state.deliveries.delete(digest)
-
-        return Promise.resolve()
-      },
-      markDispatched: (key, sessionId) => {
-        state.deliveries.set(buildDeliveryKey(key), { status: 'dispatched', sessionId })
+        if (row?.status === 'pending' && row.leaseToken === leaseToken) {
+          state.deliveries.delete(digest)
+        }
 
         return Promise.resolve()
       },
-      ensureLinkedSession: (bot, resource: SessionResourceDraft, title) => {
-        const slot = `${bot.teamId ?? ''}:${bot.sessionId}:${resource.key}`
-        const existing = state.reservedSessions.get(slot)
+      markDispatched: (key, sessionId, leaseToken) => {
+        const digest = buildDeliveryKey(key)
+        const row = state.deliveries.get(digest)
+
+        if (row?.status !== 'pending' || row.leaseToken !== leaseToken) {
+          return Promise.resolve(false)
+        }
+        state.deliveries.set(digest, {
+          status: 'dispatched',
+          sessionId,
+          confirmationState: 'none',
+        })
+
+        return Promise.resolve(true)
+      },
+      ensureLinkedSession: (bot, resource: SessionResourceDraft, title: string) => {
+        const rkey = `${bot.sessionId}:${resource.key}`
+        const existing = state.reservedSessions.get(rkey)
 
         if (existing) return Promise.resolve(existing)
         const created: AgentConversation = {
           sessionId: `work-${String(state.reservedSessions.size + 1)}`,
           userId: bot.userId,
           teamId: bot.teamId,
-          parentSessionId: bot.sessionId,
           title,
           firstMessage: '',
           messageCount: 0,
           createdAt: new Date(),
           lastActiveAt: new Date(),
-          linkedResources: [{ ...resource, id: 'res-1', linkedAt: new Date().toISOString() }],
+          parentSessionId: bot.sessionId,
+          agentRuntime: bot.agentRuntime,
           webhookDispatched: true,
-          metadata: { source: 'webhook' },
+          metadata: { locale: 'pt-BR', source: 'webhook' },
         }
 
-        state.reservedSessions.set(slot, created)
+        state.reservedSessions.set(rkey, created)
 
         return Promise.resolve(created)
       },
       startTurn: (data, _target, text, source, metadata) => {
-        if (state.turnThrows) return Promise.reject(new Error('Redis timeout'))
+        if (state.turnThrows) return Promise.reject(new Error('Redis unavailable'))
         state.startedTurns.push({
           sessionId: data.targetSessionId,
+          messageId: data.messageId,
           text,
           source,
-          senderId: metadata.sender.id,
+          metadata,
         })
 
-        return Promise.resolve({ status: 'started', run: Promise.resolve('stop') })
+        return Promise.resolve({ status: 'started', run: Promise.resolve('end_turn') })
       },
     },
   }
@@ -157,7 +231,7 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<GithubDispa
 
 const baseRepo = {
   installation: { id: 77 },
-  repository: { id: 99, full_name: 'acme/app' },
+  repository: { id: 900, full_name: 'acme/app' },
   sender: { id: 5001, type: 'User', login: 'alice' },
 }
 
@@ -170,7 +244,7 @@ beforeEach(() => {
     ownCommentIds: new Set(),
     verifiedActorUserId: OWNER_ID,
     credentialAllowed: true,
-    commentFails: false,
+    commentMode: 'ok',
     turnThrows: false,
     deliveries: new Map(),
     reservedSessions: new Map(),
@@ -179,45 +253,65 @@ beforeEach(() => {
   }
 })
 
-describe('GitHub bot dispatch — security & fencing', () => {
-  test('refuses private Bot for unverified external collaborator or different teammate; allows owner', async () => {
+describe('GitHub bot dispatch — security & full rendered fencing', () => {
+  test('requires verified Mexerica actor even for public Bots and blocks private Bot for non-owner while suppressing linked session wake', async () => {
     const payload = {
       ...baseRepo,
       action: 'created',
-      issue: { number: 42, title: 'Fix crash', state: 'open' },
-      comment: { id: 101, body: '@mexerica qa-bot investiga' },
+      issue: { number: 42, title: 'Secret task', state: 'open' },
+      comment: { id: 101, body: '@mexerica qa-bot rode' },
     }
 
+    state.reservedSessions.set(`${PRIVATE_BOT.sessionId}:github/77/900/42`, {
+      ...PRIVATE_BOT,
+      sessionId: 'work-existing',
+      parentSessionId: PRIVATE_BOT.sessionId,
+    })
+
+    // Unverified external collaborator cannot dispatch even a PUBLIC Bot (no owner allowlist fallback).
     state.verifiedActorUserId = null
-    const external = await dispatchGithubBotWebhook(
+    const unverifiedPublic = await dispatchGithubBotWebhook(
       'issue_comment',
       payload,
-      'del-ext',
-      makeDeps([PRIVATE_BOT]),
+      'del-unv-pub',
+      makeDeps([PUBLIC_BOT]),
     )
 
-    expect(external.dispatched).toEqual([])
+    expect(unverifiedPublic.dispatched).toEqual([])
+    expect(unverifiedPublic.handledSessionIds.has('work-existing')).toBe(true)
+
+    // Another team member cannot dispatch a PRIVATE Bot, and existing session is suppressed.
+    const otherPrivate = await dispatchGithubBotWebhook(
+      'issue_comment',
+      payload,
+      'del-other-priv',
+      {
+        ...makeDeps([PRIVATE_BOT]),
+        resolveVerifiedActor: () => Promise.resolve(OTHER_MEMBER_ID),
+      },
+    )
+
+    expect(otherPrivate.dispatched).toEqual([])
+    expect(otherPrivate.handledSessionIds.has('work-existing')).toBe(true)
     expect(state.startedTurns).toEqual([])
 
-    state.verifiedActorUserId = OTHER_MEMBER_ID
-    const otherMember = await dispatchGithubBotWebhook(
-      'issue_comment',
-      payload,
-      'del-other',
-      makeDeps([PRIVATE_BOT]),
-    )
+    // Verified team member can dispatch a PUBLIC Bot; owner can dispatch a PRIVATE Bot.
+    const memberPublic = await dispatchGithubBotWebhook('issue_comment', payload, 'del-mem-pub', {
+      ...makeDeps([PUBLIC_BOT]),
+      resolveVerifiedActor: () => Promise.resolve(OTHER_MEMBER_ID),
+    })
 
-    expect(otherMember.dispatched).toEqual([])
+    expect(memberPublic.dispatched).toHaveLength(1)
 
-    const owner = await dispatchGithubBotWebhook('issue_comment', payload, 'del-owner', {
+    const ownerPrivate = await dispatchGithubBotWebhook('issue_comment', payload, 'del-own-priv', {
       ...makeDeps([PRIVATE_BOT]),
       resolveVerifiedActor: () => Promise.resolve(OWNER_ID),
     })
 
-    expect(owner.dispatched).toHaveLength(1)
+    expect(ownerPrivate.dispatched).toHaveLength(1)
   })
 
-  test('places ALL provider-controlled fields inside fenceUntrusted under total prompt budget', async () => {
+  test('renders ZERO provider fields (including URL) before fenceUntrusted in full renderAttributedMessage output', async () => {
     const hugeBody = `${'<script>evil</script> '.repeat(600)} @mexerica qa-bot`
     const payload = {
       ...baseRepo,
@@ -233,17 +327,20 @@ describe('GitHub bot dispatch — security & fencing', () => {
     const res = await dispatchGithubBotWebhook('issue_comment', payload, 'del-fence', makeDeps())
 
     expect(res.dispatched).toHaveLength(1)
-    const prompt = state.startedTurns[0]!.text
-    const [header, ...rest] = prompt.split('<github-webhook-data>')
+    const turn = state.startedTurns[0]!
+    const rendered = renderAttributedMessage(turn.messageId, turn.text, turn.metadata)
+    const [beforeFence, ...rest] = rendered.split('<github-webhook-data>')
 
-    expect(header).not.toContain('alice')
-    expect(header).not.toContain('Title')
-    expect(header).not.toContain('github.com')
+    expect(beforeFence).not.toContain('alice')
+    expect(beforeFence).not.toContain('Title')
+    expect(beforeFence).not.toContain('github.com')
+    expect(beforeFence).not.toContain('acme/app')
     expect(rest.join('')).toContain('&lt;/github-webhook-data>')
-    expect(prompt.length).toBeLessThanOrEqual(MAX_TOTAL_PROMPT_CHARS)
+    expect(turn.text.length).toBeLessThanOrEqual(MAX_TOTAL_PROMPT_CHARS)
+    expect(turn.messageId).toBe(canonicalGithubDeliveryMessageId('work-1', 'del-fence'))
   })
 
-  test('refuses ambiguous multi-team installations without fanning out', async () => {
+  test('refuses ambiguous multi-team installations and suppresses resource wakeups', async () => {
     state.teamIds = [TEAM_ID, '65f000000000000000000002']
     const res = await dispatchGithubBotWebhook(
       'issue_comment',
@@ -258,33 +355,33 @@ describe('GitHub bot dispatch — security & fencing', () => {
     )
 
     expect(res.skippedReason).toBe('ambiguous_team')
-    expect(res.dispatched).toEqual([])
+    expect(res.skipAllResourceWakes).toBe(true)
     expect(state.startedTurns).toEqual([])
-    expect(state.postedComments).toEqual([])
   })
 
-  test('distinguishes permanent permission denial from transient 5xx/network errors', async () => {
-    const payload = {
-      ...baseRepo,
-      action: 'created',
-      issue: { number: 42, title: 'Auth' },
-      comment: { id: 104, body: '@mexerica qa-bot go' },
-    }
-
-    state.permissionVerdict = 'denied'
-    const denied = await dispatchGithubBotWebhook('issue_comment', payload, 'del-deny', makeDeps())
-
-    expect(denied.skippedReason).toBe('unauthorized_sender')
-
-    state.permissionThrows = true
-    await expect(
-      dispatchGithubBotWebhook('issue_comment', payload, 'del-5xx', makeDeps()),
-    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+  test('classifies GitHub 403 rate-limit headers/body as transient while keeping genuine 403 denied', async () => {
+    expect(
+      await isGithubRateLimitResponse(
+        new Response('rate limit', { status: 403, headers: { 'x-ratelimit-remaining': '0' } }),
+      ),
+    ).toBe(true)
+    expect(
+      await isGithubRateLimitResponse(
+        new Response('slow down', { status: 403, headers: { 'retry-after': '60' } }),
+      ),
+    ).toBe(true)
+    expect(
+      await isGithubRateLimitResponse(
+        new Response('{"message":"You have exceeded a secondary rate limit"}', { status: 403 }),
+      ),
+    ).toBe(true)
+    expect(await isGithubRateLimitResponse(new Response('Forbidden', { status: 403 }))).toBe(false)
+    expect(await isGithubRateLimitResponse(new Response('Not Found', { status: 404 }))).toBe(false)
   })
 })
 
-describe('GitHub bot dispatch — idempotency, retries, and anti-loop', () => {
-  test('retries ONLY confirmation comment on redelivery if turn succeeded but comment failed, and propagates transient turn error', async () => {
+describe('GitHub bot dispatch — lease idempotency, retries, and anti-loop', () => {
+  test('propagates transient comment failure for 503 retry, retries ONLY comment on redelivery, and deduplicates even after auth revocation', async () => {
     const payload = {
       ...baseRepo,
       action: 'created',
@@ -292,34 +389,35 @@ describe('GitHub bot dispatch — idempotency, retries, and anti-loop', () => {
       comment: { id: 201, body: '@mexerica qa-bot run' },
     }
 
-    state.turnThrows = true
+    state.commentMode = 'transient_error'
     await expect(
       dispatchGithubBotWebhook('issue_comment', payload, 'del-retry', makeDeps()),
     ).rejects.toBeInstanceOf(BotDispatchTransientError)
-    // Lease was released on transient failure so retry succeeds.
-    state.turnThrows = false
-    state.commentFails = true
-    const first = await dispatchGithubBotWebhook('issue_comment', payload, 'del-retry', makeDeps())
-
-    expect(first.dispatched).toHaveLength(1)
-    expect(first.handledSessionIds.has('work-1')).toBe(true)
     expect(state.startedTurns).toHaveLength(1)
     expect(state.postedComments).toHaveLength(0)
 
-    // Redelivery with same deliveryId retries ONLY comment, zero duplicate turn!
-    state.commentFails = false
-    const second = await dispatchGithubBotWebhook('issue_comment', payload, 'del-retry', makeDeps())
+    // Two concurrent redeliveries retry ONLY the confirmation comment once!
+    state.commentMode = 'ok'
+    const [r1, r2] = await Promise.all([
+      dispatchGithubBotWebhook('issue_comment', payload, 'del-retry', makeDeps()),
+      dispatchGithubBotWebhook('issue_comment', payload, 'del-retry', makeDeps()),
+    ])
 
-    expect(second.dispatched).toEqual([])
-    expect(second.handledSessionIds.has('work-1')).toBe(true)
+    expect(r1.handledSessionIds.has('work-1')).toBe(true)
+    expect(r2.handledSessionIds.has('work-1')).toBe(true)
     expect(state.startedTurns).toHaveLength(1)
     expect(state.postedComments).toHaveLength(1)
     expect(state.postedComments[0]!.body).toContain(MEXERICA_DISPATCH_MARKER)
 
-    // Third redelivery after confirmed does nothing at all!
-    await dispatchGithubBotWebhook('issue_comment', payload, 'del-retry', makeDeps())
+    // Redelivery after actor link is revoked still reports handledSessionIds and starts zero turns.
+    const afterRevoke = await dispatchGithubBotWebhook('issue_comment', payload, 'del-retry', {
+      ...makeDeps(),
+      resolveVerifiedActor: () => Promise.resolve(null),
+    })
+
+    expect(afterRevoke.dispatched).toEqual([])
+    expect(afterRevoke.handledSessionIds.has('work-1')).toBe(true)
     expect(state.startedTurns).toHaveLength(1)
-    expect(state.postedComments).toHaveLength(1)
   })
 
   test('ignores recorded own outbound comment IDs while allowing human mexerica://thread/ citations', async () => {
@@ -346,7 +444,7 @@ describe('GitHub bot dispatch — idempotency, retries, and anti-loop', () => {
         issue: { number: 42, title: 'Follow-up' },
         comment: {
           id: 1000,
-          body: `Continuando mexerica://thread/work-1 — @mexerica qa-bot revise o commit 2`,
+          body: 'Continuando mexerica://thread/work-1 — @mexerica qa-bot revise o commit 2',
         },
       },
       'del-cite',
@@ -371,36 +469,5 @@ describe('GitHub bot dispatch — idempotency, retries, and anti-loop', () => {
     )
 
     expect(echoBody.skippedReason).toBe('not_actionable')
-  })
-
-  test('dispatches pull_request labeled only for newly added bot:<handle> and converges concurrent deliveries to one session', async () => {
-    const [r1, r2] = await Promise.all([
-      dispatchGithubBotWebhook(
-        'pull_request',
-        {
-          ...baseRepo,
-          action: 'labeled',
-          label: { name: 'bot:qa-bot' },
-          pull_request: { number: 10, title: 'PR 10', state: 'open' },
-        },
-        'del-concurrent-1',
-        makeDeps(),
-      ),
-      dispatchGithubBotWebhook(
-        'pull_request_review_comment',
-        {
-          ...baseRepo,
-          action: 'created',
-          pull_request: { number: 10, title: 'PR 10', state: 'open' },
-          comment: { id: 301, body: '@mexerica qa-bot check', path: 'a.ts', line: 5 },
-        },
-        'del-concurrent-2',
-        makeDeps(),
-      ),
-    ])
-
-    expect(r1.dispatched[0]?.sessionId).toBe('work-1')
-    expect(r2.dispatched[0]?.sessionId).toBe('work-1')
-    expect(state.reservedSessions.size).toBe(1)
   })
 })

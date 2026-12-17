@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { renderAttributedMessage } from '@/lib/agent/message-metadata'
 
 import { BotDispatchTransientError, buildDeliveryKey } from './idempotency'
 import { dispatchLinearBotWebhook } from './linear-dispatch'
@@ -53,23 +54,36 @@ const PRIVATE_BOT: AgentConversation = {
 }
 const PUBLIC_BOT: AgentConversation = { ...PRIVATE_BOT, public: true }
 
-type DeliveryRecord = { status: 'pending' | 'dispatched' | 'confirmed'; sessionId?: string }
+type DeliveryRecord = {
+  status: 'pending' | 'dispatched' | 'confirmed'
+  leaseToken?: string
+  sessionId?: string
+  confirmationState?: 'none' | 'claiming' | 'posted'
+  confirmationLeaseToken?: string
+}
 
 type State = {
   teams: { teamId: ObjectId; binding: LinearWorkspaceBinding }[]
   verifiedActorUserId: string | null
   ownCommentIds: Set<string>
   credentialAllowed: boolean
-  commentFails: boolean
+  commentMode: 'ok' | 'transient_error'
   turnThrows: boolean
   deliveries: Map<string, DeliveryRecord>
   reservedSessions: Map<string, AgentConversation>
-  startedTurns: { sessionId: string; text: string; source: string; senderId: string }[]
+  startedTurns: {
+    sessionId: string
+    messageId: string
+    text: string
+    source: string
+    metadata: unknown
+  }[]
   postedComments: { issueId: string; body: string }[]
 }
 
 const originalPublicBots = config.mexericaPublicBots.enabled
 let state: State
+let tokenSeq = 0
 
 afterAll(() => {
   config.mexericaPublicBots.enabled = originalPublicBots
@@ -90,21 +104,58 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<LinearDispa
       }),
     listTeamBots: () => Promise.resolve(bots),
     postComment: (_teamId, _binding, issueId, body) => {
-      if (state.commentFails) return Promise.reject(new Error('Linear 502'))
+      if (state.commentMode === 'transient_error') {
+        return Promise.reject(new BotDispatchTransientError('Linear 502'))
+      }
       state.postedComments.push({ issueId, body })
 
       return Promise.resolve(`lin-comment-${String(state.postedComments.length)}`)
     },
-    markConfirmed: (key, commentId) => {
+    claimConfirmation: (key) => {
       const row = state.deliveries.get(buildDeliveryKey(key))
 
-      if (row) row.status = 'confirmed'
-      if (commentId) state.ownCommentIds.add(commentId)
+      if (row?.status !== 'dispatched' || row.confirmationState !== 'none') {
+        return Promise.resolve({ kind: 'skip' })
+      }
+      const leaseToken = `conf-${String(++tokenSeq)}`
+
+      row.confirmationState = 'claiming'
+      row.confirmationLeaseToken = leaseToken
+
+      return Promise.resolve({ kind: 'claimed', leaseToken })
+    },
+    markConfirmed: (key, leaseToken, commentId) => {
+      const row = state.deliveries.get(buildDeliveryKey(key))
+
+      if (row?.confirmationState === 'claiming' && row.confirmationLeaseToken === leaseToken) {
+        row.status = 'confirmed'
+        row.confirmationState = 'posted'
+        if (commentId) state.ownCommentIds.add(commentId)
+      }
+
+      return Promise.resolve()
+    },
+    releaseConfirmation: (key, leaseToken) => {
+      const row = state.deliveries.get(buildDeliveryKey(key))
+
+      if (row?.confirmationState === 'claiming' && row.confirmationLeaseToken === leaseToken) {
+        row.confirmationState = 'none'
+      }
 
       return Promise.resolve()
     },
     turnDeps: {
       checkCredentialAllowed: () => Promise.resolve(state.credentialAllowed),
+      findAcceptedDelivery: (key) => {
+        const row = state.deliveries.get(buildDeliveryKey(key))
+
+        if (!row || row.status === 'pending' || !row.sessionId) return Promise.resolve(null)
+
+        return Promise.resolve({
+          sessionId: row.sessionId,
+          commentPosted: row.status === 'confirmed' || row.confirmationState === 'posted',
+        })
+      },
       claimDelivery: (key) => {
         const digest = buildDeliveryKey(key)
         const existing = state.deliveries.get(digest)
@@ -117,56 +168,72 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<LinearDispa
             commentPosted: existing.status === 'confirmed',
           })
         }
-        state.deliveries.set(digest, { status: 'pending' })
+        const leaseToken = `lease-${String(++tokenSeq)}`
 
-        return Promise.resolve({ kind: 'claimed' })
+        state.deliveries.set(digest, { status: 'pending', leaseToken, confirmationState: 'none' })
+
+        return Promise.resolve({ kind: 'claimed', leaseToken })
       },
-      releaseDelivery: (key) => {
+      releaseDelivery: (key, leaseToken) => {
         const digest = buildDeliveryKey(key)
+        const row = state.deliveries.get(digest)
 
-        if (state.deliveries.get(digest)?.status === 'pending') state.deliveries.delete(digest)
-
-        return Promise.resolve()
-      },
-      markDispatched: (key, sessionId) => {
-        state.deliveries.set(buildDeliveryKey(key), { status: 'dispatched', sessionId })
+        if (row?.status === 'pending' && row.leaseToken === leaseToken) {
+          state.deliveries.delete(digest)
+        }
 
         return Promise.resolve()
       },
-      ensureLinkedSession: (bot, resource: SessionResourceDraft, title) => {
-        const slot = `${bot.teamId ?? ''}:${bot.sessionId}:${resource.key}`
-        const existing = state.reservedSessions.get(slot)
+      markDispatched: (key, sessionId, leaseToken) => {
+        const digest = buildDeliveryKey(key)
+        const row = state.deliveries.get(digest)
+
+        if (row?.status !== 'pending' || row.leaseToken !== leaseToken) {
+          return Promise.resolve(false)
+        }
+        state.deliveries.set(digest, {
+          status: 'dispatched',
+          sessionId,
+          confirmationState: 'none',
+        })
+
+        return Promise.resolve(true)
+      },
+      ensureLinkedSession: (bot, resource: SessionResourceDraft, title: string) => {
+        const rkey = `${bot.sessionId}:${resource.key}`
+        const existing = state.reservedSessions.get(rkey)
 
         if (existing) return Promise.resolve(existing)
         const created: AgentConversation = {
           sessionId: `lin-work-${String(state.reservedSessions.size + 1)}`,
           userId: bot.userId,
           teamId: bot.teamId,
-          parentSessionId: bot.sessionId,
           title,
           firstMessage: '',
           messageCount: 0,
           createdAt: new Date(),
           lastActiveAt: new Date(),
-          linkedResources: [{ ...resource, id: 'lres-1', linkedAt: new Date().toISOString() }],
+          parentSessionId: bot.sessionId,
+          agentRuntime: bot.agentRuntime,
           webhookDispatched: true,
-          metadata: { source: 'webhook' },
+          metadata: { locale: 'pt-BR', source: 'webhook' },
         }
 
-        state.reservedSessions.set(slot, created)
+        state.reservedSessions.set(rkey, created)
 
         return Promise.resolve(created)
       },
       startTurn: (data, _target, text, source, metadata) => {
-        if (state.turnThrows) return Promise.reject(new Error('Queue down'))
+        if (state.turnThrows) return Promise.reject(new Error('queue down'))
         state.startedTurns.push({
           sessionId: data.targetSessionId,
+          messageId: data.messageId,
           text,
           source,
-          senderId: metadata.sender.id,
+          metadata,
         })
 
-        return Promise.resolve({ status: 'started', run: Promise.resolve('stop') })
+        return Promise.resolve({ status: 'started', run: Promise.resolve('end_turn') })
       },
     },
   }
@@ -179,7 +246,7 @@ beforeEach(() => {
     verifiedActorUserId: OWNER_ID,
     ownCommentIds: new Set(),
     credentialAllowed: true,
-    commentFails: false,
+    commentMode: 'ok',
     turnThrows: false,
     deliveries: new Map(),
     reservedSessions: new Map(),
@@ -195,7 +262,7 @@ describe('Linear bot dispatch — authorization & multi-team safety', () => {
       action: 'create',
       organizationId: ORG_ID,
       actor: { id: 'linear-guest-1', type: 'user', name: 'Guest' },
-      data: { id: COMMENT_ID, issueId: ISSUE_ID, body: '@mexerica triage-bot' },
+      data: { id: COMMENT_ID, issueId: ISSUE_ID, body: '@mexerica triage-bot ajuda' },
     }
 
     state.verifiedActorUserId = null
@@ -246,8 +313,8 @@ describe('Linear bot dispatch — authorization & multi-team safety', () => {
   })
 })
 
-describe('Linear bot dispatch — fencing, labels, retries, and anti-loop', () => {
-  test('fences all Linear provider fields under total prompt budget and links linear/<bindingId>/<issueId>', async () => {
+describe('Linear bot dispatch — full rendered fencing, labels, retries, and anti-loop', () => {
+  test('renders ZERO provider fields (including URL) before fenceUntrusted in renderAttributedMessage output', async () => {
     const payload = {
       type: 'Comment',
       action: 'create',
@@ -262,19 +329,20 @@ describe('Linear bot dispatch — fencing, labels, retries, and anti-loop', () =
     const result = await dispatchLinearBotWebhook(payload, 'lin-del-1', makeDeps())
 
     expect(result.dispatched).toHaveLength(1)
-    const prompt = state.startedTurns[0]!.text
-    const [header, ...rest] = prompt.split('<linear-webhook-data>')
+    const turn = state.startedTurns[0]!
+    const rendered = renderAttributedMessage(turn.messageId, turn.text, turn.metadata)
+    const [beforeFence, ...rest] = rendered.split('<linear-webhook-data>')
 
-    expect(header).not.toContain('Guilherme')
-    expect(header).not.toContain('MEP-903')
-    expect(header).not.toContain('linear.app')
+    expect(beforeFence).not.toContain('Guilherme')
+    expect(beforeFence).not.toContain('MEP-903')
+    expect(beforeFence).not.toContain('linear.app')
     expect(rest.join('')).toContain('&lt;/linear-webhook-data>')
-    expect(prompt.length).toBeLessThanOrEqual(MAX_TOTAL_PROMPT_CHARS)
+    expect(turn.text.length).toBeLessThanOrEqual(MAX_TOTAL_PROMPT_CHARS)
     expect(state.postedComments[0]?.body).toContain(MEXERICA_DISPATCH_MARKER)
     expect(state.postedComments[0]?.body).toContain('mexerica://thread/lin-work-1')
   })
 
-  test('dispatches Issue update ONLY for newly added bot:<handle> labels and handles comment-only retry', async () => {
+  test('dispatches Issue update ONLY for newly added bot:<handle> labels and retries ONLY confirmation on transient comment failure', async () => {
     const statusOnly = await dispatchLinearBotWebhook(
       {
         type: 'Issue',
@@ -315,17 +383,19 @@ describe('Linear bot dispatch — fencing, labels, retries, and anti-loop', () =
       },
     }
 
-    state.commentFails = true
-    const first = await dispatchLinearBotWebhook(payload, '', makeDeps())
-
-    expect(first.dispatched).toHaveLength(1)
+    state.commentMode = 'transient_error'
+    await expect(dispatchLinearBotWebhook(payload, '', makeDeps())).rejects.toBeInstanceOf(
+      BotDispatchTransientError,
+    )
     expect(state.startedTurns).toHaveLength(1)
     expect(state.postedComments).toHaveLength(0)
 
-    state.commentFails = false
-    const retry = await dispatchLinearBotWebhook(payload, '', makeDeps())
+    state.commentMode = 'ok'
+    await Promise.all([
+      dispatchLinearBotWebhook(payload, '', makeDeps()),
+      dispatchLinearBotWebhook(payload, '', makeDeps()),
+    ])
 
-    expect(retry.dispatched).toEqual([])
     expect(state.startedTurns).toHaveLength(1)
     expect(state.postedComments).toHaveLength(1)
   })

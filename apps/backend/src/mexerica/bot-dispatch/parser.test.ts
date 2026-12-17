@@ -47,12 +47,20 @@ describe('bot-dispatch parser', () => {
       '',
       '<!-- @mexerica fake-html-comment -->',
       '',
+      '<code>@mexerica fake-html-code</code>',
+      '<PRE class="lang-ts">@mexerica fake-html-pre</PRE>',
+      '<code>**@mexerica fake-nested-html-code**</code>',
+      'foo<code>bar</code>@mexerica real-boundary',
+      '',
       'Agora sim: @mexerica real-bot!',
     ].join('\n')
 
-    expect(extractMentionHandles(body)).toEqual(['real-bot'])
+    expect(extractMentionHandles(body)).toEqual(['real-boundary', 'real-bot'])
     expect(stripMarkdownCode('    @mexerica indented')).not.toContain('indented')
     expect(extractMentionHandles('```\n@mexerica unclosed-fence')).toEqual([])
+    expect(extractMentionHandles('<code>@mexerica unclosed-html-code')).toEqual([])
+    expect(extractMentionHandles('<code>@mexerica docs</code>')).toEqual([])
+    expect(extractMentionHandles('<pre>@mexerica docs</pre>')).toEqual([])
   })
 
   test('bounds oversized input before lexing to prevent adversarial parser DoS', () => {
@@ -170,6 +178,18 @@ describe('anti-loop guards and confirmation comment', () => {
 
     expect(hasMexericaDispatchMarker(quotedReply)).toBe(false)
     expect(extractMentionHandles(quotedReply)).toEqual(['triage-bot'])
+    // Inline code or fenced snippet illustrating the marker must NOT silence a human mention.
+    const inlineExample = `Documentacao usa \`${MEXERICA_DISPATCH_MARKER}\` — @mexerica docs-bot`
+
+    expect(hasMexericaDispatchMarker(inlineExample)).toBe(false)
+    expect(extractMentionHandles(inlineExample)).toEqual(['docs-bot'])
+
+    const fencedExample = ['```html', MEXERICA_DISPATCH_MARKER, '```', '', '@mexerica qa-bot'].join(
+      '\n',
+    )
+
+    expect(hasMexericaDispatchMarker(fencedExample)).toBe(false)
+    expect(extractMentionHandles(fencedExample)).toEqual(['qa-bot'])
   })
 
   test('filters GitHub bot senders and own app slug', () => {

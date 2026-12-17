@@ -42,24 +42,24 @@ export async function resolveVerifiedActorUserId(
 }
 
 /**
- * Explicit authorization rule per Bot:
+ * Explicit authorization rule per Bot (applied identically across webhook
+ * dispatchers and resource wakeups):
+ * - Every external actor MUST resolve to a verified active Mexerica team member
+ *   (`verifiedActorUserId`). Never fall back silently to the Bot owner's allowlist.
  * - Private Bots (`!isPublicBot(bot)`) may ONLY be dispatched by their verified
- *   owner (or explicit participant) in the same team — never by unlinked external
- *   collaborators or other teammates.
- * - Shared/public Bots (`isPublicBot(bot)`) may be dispatched when the provider
- *   actor passed channel authorization (and if `requireVerifiedActor` is true, as
- *   in Linear, still requires a verified Mexerica team member).
+ *   owner or an explicit participant.
+ * - Shared/public Bots (`isPublicBot(bot)`) may be dispatched by any verified
+ *   active member of the same team, subject to integration credential allowlist
+ *   checks for that verified actor.
  */
 export function canActorDispatchBot(input: {
   bot: Pick<AgentConversation, 'userId' | 'public' | 'participantIds'>
   verifiedActorUserId: string | null
-  requireVerifiedActor: boolean
 }): boolean {
-  const { bot, verifiedActorUserId, requireVerifiedActor } = input
+  const { bot, verifiedActorUserId } = input
 
-  if (requireVerifiedActor && !verifiedActorUserId) return false
-  if (isPublicBot(bot)) return true
   if (!verifiedActorUserId) return false
+  if (isPublicBot(bot)) return true
 
   return (
     bot.userId === verifiedActorUserId || Boolean(bot.participantIds?.includes(verifiedActorUserId))

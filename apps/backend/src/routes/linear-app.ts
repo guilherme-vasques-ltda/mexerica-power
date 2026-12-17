@@ -152,7 +152,8 @@ export async function persistLinearBinding(
     { _id: teamId },
     { projection: { linearWorkspaces: 1 } },
   )
-  const existing = existingDoc?.linearWorkspaces.find((w) => w.workspaceId === draft.workspaceId)
+  const workspaces: LinearWorkspaceBinding[] | undefined = existingDoc?.linearWorkspaces
+  const existing = workspaces?.find((w) => w.workspaceId === draft.workspaceId)
   const bindingId = existing?.id ?? new ObjectId()
   const binding: LinearWorkspaceBinding = {
     ...draft,
