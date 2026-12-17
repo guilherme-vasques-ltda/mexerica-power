@@ -16,9 +16,8 @@
       "pageVersion": "sha256:eff29349918f0e40cf68b6a9731a7e2e7f1711092d68d355636709a12c27ac05"
     },
     "/openwiki/backend/auth-and-identity.md": {
-      "gitHead": "a927b04b67043d390757f89eff6fea942a94aefa",
-      "sourceFingerprint": "sha256:0afeb3f8621e52f6fd289d153659ddaaca308fead0059a13cf9494950fdc771f",
-      "pageVersion": "sha256:877c9769d622f8a6ad8c8c442fc9a410a2434f0811f4b4f6ab263dcd0bba95c9"
+      "pageVersion": "sha256:196bfba363b81d93e180f8789d247c3992cd12a2a9ae6473691ce0b886bfcbbf",
+      "gitHead": "8c02eeed00c79a31705841ff67ef59195004f58b"
     },
     "/openwiki/backend/bots.md": {
       "gitHead": "8a836c3425f384006e6c61664341a836a5e91d05",
