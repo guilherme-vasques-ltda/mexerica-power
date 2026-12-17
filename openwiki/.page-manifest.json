@@ -18,8 +18,8 @@
       "gitHead": "8c02eeed00c79a31705841ff67ef59195004f58b"
     },
     "/openwiki/backend/bots.md": {
-      "gitHead": "e8faf537b2f48b12a64b279f5d61b5f6f9818a10",
-      "pageVersion": "sha256:3a75c8051a5d4feeded3bc40d4afd0a16f93636089b58e3416991f124145204c"
+      "pageVersion": "sha256:85c67ffeac0f8045f21b19b5e84a92a2157a81b0d0135fea3f973cb72d30352d",
+      "gitHead": "33a26b97ffd2a6b0f5a82a816185b1c3ec470c30"
     },
     "/openwiki/backend/chat-platform-integrations.md": {
       "sourceFingerprint": "sha256:4394bb71cdd0ab53e4887b63268cdcfcedf3cee8f54a6d57698d764461ea3eb7",
@@ -50,7 +50,7 @@
       "gitHead": "facb9084d8f7cff1ef92a077a5179a4189ca2aa3"
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
-      "gitHead": "b75c32f928a676c1264084aeef455e06a3c3c176",
+      "gitHead": "33a26b97ffd2a6b0f5a82a816185b1c3ec470c30",
       "pageVersion": "sha256:3319331cc71953e6e0edf5def8e87d3f87d09a742e39cf5bdda34ca56e62050e"
     },
     "/openwiki/backend/triggers-and-reminders.md": {
@@ -98,8 +98,8 @@
       "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "pageVersion": "sha256:271ecba5bf1fa0c9f43c64ab8399a7a42783ba8b2f2150859611848a94d358f2",
-      "gitHead": "f03e9a710c137475aa46345eb049b76df99fc5ea"
+      "gitHead": "33a26b97ffd2a6b0f5a82a816185b1c3ec470c30",
+      "pageVersion": "sha256:326d2fbb94dfd65ba74a661a287b7a8af3f226c6722a3e4d3c7c50c18b934e95"
     },
     "/openwiki/quickstart.md": {
       "pageVersion": "sha256:ea6c4a1642f919276daf76b1755eb3143a0d9726cec4b33bddd9ba6da88e2c64",
@@ -114,8 +114,8 @@
       "pageVersion": "sha256:70d76b6742ca9ff95d6b60380acd81093c2238854e9b686badaab12f31407d26"
     },
     "/openwiki/testing/testing-strategy.md": {
-      "pageVersion": "sha256:e0e4761c30e2f3e472064301354a789d54057e0264754c05b3bd656142527d77",
-      "gitHead": "4ae0cad4ededcd0a8848f4662c1005ff6ef2c5ec"
+      "gitHead": "33a26b97ffd2a6b0f5a82a816185b1c3ec470c30",
+      "pageVersion": "sha256:e0e4761c30e2f3e472064301354a789d54057e0264754c05b3bd656142527d77"
     }
   }
 }

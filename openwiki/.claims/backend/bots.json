@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3a75c8051a5d4feeded3bc40d4afd0a16f93636089b58e3416991f124145204c",
+  "pageVersion": "sha256:85c67ffeac0f8045f21b19b5e84a92a2157a81b0d0135fea3f973cb72d30352d",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -299,6 +299,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts",
           "version": "repo-file-v1:sha256:16d5930e7ea16d0c094204568f11fc1572c04ec8fbc3974fe9ca7dbf7345cc9d"
+        }
+      ]
+    },
+    {
+      "id": "claim_4ce10d4f77ef67e81bc4b2c8e35b005b",
+      "statement": "The worker disabling an expired trigger attempts a localized note only in its own active team conversation; note failure does not block expiration.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/follow-up-end.ts",
+          "version": "repo-file-v1:sha256:28918933d9de48103e1aa72104d4fada03a0cbfec450abd64a30e430aa86d5b0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/follow-up-end.test.ts",
+          "version": "repo-file-v1:sha256:704330fe6eed7565fc8e2aea413f01104b49384106d1f25580b86ca33d9ec28c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/follow-up-end-sweep.test.ts",
+          "version": "repo-file-v1:sha256:a384075df316505cf08cc27b7ef8da90a2dbab61f1f6ef6b5727997a6bff2890"
         }
       ]
     }

@@ -41,6 +41,8 @@ sources:
     resource: repo://apps/backend/src/config/mexerica-vault-entries.test.ts
   - id: openwiki-source-a5f6323474206982025c59f9
     resource: repo://apps/backend/src/config/mexerica-vault-entries.ts
+  - id: openwiki-source-ad3c8569febff608c6143140
+    resource: repo://apps/backend/src/lib/agent/trigger-service/read.ts
   - id: openwiki-source-c5b8396f84cef8ff839d2ad0
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts
   - id: openwiki-source-ddcc452f58ca32e914c00ec0
@@ -249,6 +251,11 @@ feature; a self-hosted deployment serves one team.
 For image versions and signature verification, see [Releases](releases.md).
 
 ## Mexerica deployment settings
+
+### Follow-up notices
+
+`MEXERICA_FOLLOW_UP_END_NOTE` defaults to `true` in the backend and Compose
+overlay. Turning it off suppresses the conversation note, not the end date.
 
 ### Outside content notes
 
