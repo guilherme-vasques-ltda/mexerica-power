@@ -156,8 +156,9 @@ async function watchDockTab(
 
   // One phone per tab: a second would resize the first's page and end its watch on leaving.
   if (!store || isWatchedDockTab(tabId)) return null
-  store.actions.mountTab(sessionId, tabId)
+  // Mark before mountTab so BrowserView sees `agent: true` when creating the <webview>.
   setWatchedDockTab(tabId, { width, height, sessionId, agent })
+  store.actions.mountTab(sessionId, tabId)
   const id = await browserViewId(tabId, ATTACH_TIMEOUT_MS)
 
   // A page that never attached leaves no watch behind to keep the pane laid out.

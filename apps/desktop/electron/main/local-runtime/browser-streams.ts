@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { LocalBrowserStream } from './browser-stream.ts'
-import { runBrowserCall, stopIdleBrowserReaper } from './browser-tabs.ts'
+import { resumeIdleBrowserReaper, runBrowserCall, stopIdleBrowserReaper } from './browser-tabs.ts'
 import { BrowserViewStream } from './browser-view.ts'
 import { watchDockTab } from './dock-tabs.ts'
 
@@ -10,5 +10,6 @@ import type { SocketLike } from './tunnel-client.ts'
 export const browserStreams = {
   connectBrowser: (): SocketLike => new LocalBrowserStream(runBrowserCall),
   connectBrowserView: (): SocketLike => new BrowserViewStream(watchDockTab),
+  start: resumeIdleBrowserReaper,
   stop: stopIdleBrowserReaper,
 }

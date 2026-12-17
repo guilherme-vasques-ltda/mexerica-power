@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useSyncExternalStore } from 'react'
 
 import type { CSSProperties } from 'react'
@@ -28,6 +29,13 @@ export function setWatchedDockTab(tabId: string, size: WatchSize | null): void {
 
 export function isWatchedDockTab(tabId: string): boolean {
   return watched.has(tabId)
+}
+
+/** WebPreferences for a dock tab webview; agent tabs carry their tabId for pre-load adblock. */
+export function agentWebviewPreferences(tabId: string): string {
+  const base = 'sandbox=yes,contextIsolation=yes'
+
+  return watched.get(tabId)?.agent === true ? `${base},mexericaAgentTab=${tabId}` : base
 }
 
 /**

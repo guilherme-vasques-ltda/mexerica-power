@@ -6,6 +6,7 @@ import { app, ipcMain, webContents } from 'electron'
 
 import { attachAgentAdblock, prepareAgentWebviewAdblock } from '../../mexerica/browser-adblock.ts'
 import {
+  ancestorsOf,
   createBrowserIdleReaper,
   descendantsOf,
   isTrackedTabAwaited,
@@ -29,6 +30,7 @@ import { showDownloadNotice } from './download-notice.ts'
 
 import type { BrowserCall } from './browser-stream.ts'
 import type { CuaToolResult } from './cua-host.ts'
+import type { CloseDockTabOptions } from './dock-mirror.ts'
 import type { BrowserWindow, WebContents } from 'electron'
 
 /** How long a window's workspace may take to come up and take a new tab. */
@@ -81,8 +83,9 @@ const idleReaper = createBrowserIdleReaper<WebContents, Tab>({
   isOnScreen: (_contents, tab) => isTrackedTabOnScreen(tabs, onScreen, tab),
   isAwaited: (_contents, tab) => isTrackedTabAwaited(tabs, awaited, tab),
   isBusy: (contents) => isRecordingTab(contents),
+  ancestors: (contents) => ancestorsOf(tabs, contents),
   descendants: (contents) => descendantsOf(tabs, contents),
-  close: (contents, tab, signal) => closeIdleTab(contents, tab, signal),
+  close: (contents, tab, signal, canClose) => closeIdleTab(contents, tab, signal, canClose),
 })
 
 stopOnWillQuit(app, () => idleReaper.stop())
@@ -90,11 +93,17 @@ stopOnWillQuit(app, () => idleReaper.stop())
 /** Runs one idle-tab sweep now (exported for deterministic tests). */
 export const sweepIdleBrowserTabs = (now?: number) => idleReaper.sweep(now)
 
-/** Stops the background idle-tab sweep timer (exported for deterministic cleanup/tests). */
+/** Stops the background idle-tab sweep timer until an explicit resume (exported for runtime teardown/tests). */
 export const stopIdleBrowserReaper = () => idleReaper.stop()
+
+/** Explicitly resumes the idle-tab reaper after a prior stop (exported for runtime start/tests). */
+export const resumeIdleBrowserReaper = () => idleReaper.resume()
 
 /** Whether the background idle-tab sweep timer is currently active (exported for tests). */
 export const isIdleBrowserReaperRunning = () => idleReaper.isRunning()
+
+/** Whether the idle-tab reaper is explicitly paused/stopped (exported for tests). */
+export const isIdleBrowserReaperStopped = () => idleReaper.isStopped()
 
 function touchDockTab(dockTab: string): void {
   for (const [contents, tab] of tabs) if (tab.dockTab === dockTab) idleReaper.touch(contents)
@@ -189,12 +198,12 @@ async function openTab(url: string, conversation: string, dock: string, team: st
   const deadline = Date.now() + HOST_TIMEOUT_MS
 
   for (;;) {
-    // Pre-register before ask() so did-attach-webview applies tracker blocking ahead of dom-ready.
-    const disposePreAttach = prepareAgentWebviewAdblock(
-      window.isDestroyed() ? undefined : window.webContents,
-      url,
-      browserSession(),
-    )
+    // Pre-register before ask() so will-attach-webview / web-contents-created applies tracker blocking before loadURL.
+    const disposePreAttach = prepareAgentWebviewAdblock({
+      app,
+      host: window.isDestroyed() ? undefined : window.webContents,
+      session: browserSession(),
+    })
 
     try {
       // A window still loading, or signed out, has no workspace to answer yet.
@@ -237,38 +246,41 @@ async function show(contents: WebContents, tab: Tab): Promise<CuaToolResult | un
     if (popupTab.opener === contents) await show(popup, popupTab)
 }
 
-/** Revalidates idle eligibility right before closing so focus/activity races cannot close a live tab. */
+/** Revalidates idle eligibility right before closing so focus/activity/descendant races cannot close a live tab. */
 async function closeIdleTab(
   contents: WebContents,
   tab: Tab,
   signal: AbortSignal,
+  canClose: () => boolean,
 ): Promise<boolean> {
-  if (signal.aborted || !tabs.has(contents)) return false
+  const stillEligible = () =>
+    !signal.aborted &&
+    canClose() &&
+    tabs.has(contents) &&
+    !isTrackedTabOnScreen(tabs, onScreen, tab) &&
+    !isTrackedTabAwaited(tabs, awaited, tab) &&
+    !idleReaper.isInFlight(contents) &&
+    !isRecordingTab(contents)
+
   if (contents.isDestroyed()) {
     tabs.delete(contents)
     idleReaper.forget(contents)
 
     return true
   }
-  if (
-    isTrackedTabOnScreen(tabs, onScreen, tab) ||
-    isTrackedTabAwaited(tabs, awaited, tab) ||
-    idleReaper.isInFlight(contents) ||
-    isRecordingTab(contents)
-  ) {
-    return false
-  }
+  if (!stillEligible()) return false
 
-  return close(contents, tab, { onlyIfHidden: true })
+  return close(contents, tab, { onlyIfHidden: true, signal, canClose: stillEligible })
 }
 
 /** Ends a tab: its dock tab, or its popup window. Keeps tracking if the renderer refuses or fails. */
 async function close(
   contents: WebContents,
   tab: Tab,
-  options?: { onlyIfHidden?: boolean },
+  options?: CloseDockTabOptions,
 ): Promise<boolean> {
   if (!tab.dockTab) {
+    if (options?.signal?.aborted || (options?.canClose && !options.canClose())) return false
     if (options?.onlyIfHidden && !tab.window.isDestroyed() && tab.window.isVisible()) return false
     if (!tab.window.isDestroyed()) tab.window.destroy()
     if (contents.isDestroyed() || tab.window.isDestroyed()) {
@@ -372,6 +384,19 @@ async function runTabAction(
   }
 }
 
+async function focusTrackedDockTab(call: BrowserCall): Promise<CuaToolResult> {
+  const matched =
+    call.dockTab !== undefined
+      ? [...tabs].find(([, tab]) => tab.dockTab === call.dockTab)?.[0]
+      : undefined
+
+  if (!matched) return focusDockTab(call)
+  if (idleReaper.hasPendingClose(matched)) await idleReaper.awaitPendingClose(matched)
+  if (!tabs.has(matched) || matched.isDestroyed()) return focusDockTab(call)
+
+  return idleReaper.withActivity(matched, () => focusDockTab(call))
+}
+
 /** Runs one `local_browser` action against the workspace's browser tabs. */
 export async function runBrowserCall(call: BrowserCall): Promise<CuaToolResult> {
   // Without a conversation, tabs nobody opened (the app's own renderer included) would match.
@@ -384,7 +409,7 @@ export async function runBrowserCall(call: BrowserCall): Promise<CuaToolResult> 
     return withDownloadNews(call.session, text(list.map(describe)))
   }
   if (call.action === 'dock') return dockMirrorOf(call)
-  if (call.action === 'focus') return focusDockTab(call)
+  if (call.action === 'focus') return focusTrackedDockTab(call)
   // The iPhone closes a dock tab by its workspace id; an agent closes its own tab.
   if (call.action === 'close' && call.dockTab !== undefined) return closeDockTab(call)
   if (call.action === 'dock_open') return openDockTab(call)
@@ -399,9 +424,16 @@ export async function runBrowserCall(call: BrowserCall): Promise<CuaToolResult> 
     return text(describe(contents))
   }
   const contents = browserTabs(call.session).find((c) => c.id === call.tab)
-  const tab = contents && tabs.get(contents)
 
-  if (!contents || !tab)
+  if (!contents || !tabs.has(contents))
+    return failed(
+      `Tab ${String(call.tab)} is not one this conversation opened; list its tabs with action "tabs".`,
+    )
+  // Serialize with any pending idle close so a command never starts on a closing tab.
+  if (idleReaper.hasPendingClose(contents)) await idleReaper.awaitPendingClose(contents)
+  const tab = tabs.get(contents)
+
+  if (!tab || contents.isDestroyed())
     return failed(
       `Tab ${String(call.tab)} is not one this conversation opened; list its tabs with action "tabs".`,
     )

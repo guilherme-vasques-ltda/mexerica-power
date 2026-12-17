@@ -1,12 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { createWorkspaceTab } from '../workspaceTabFactory.ts'
 
+import { exposeDockBrowserTabs } from './store/dockBrowserTabs.ts'
 import { createWorkspaceState } from './store/workspaceState.ts'
 import { createWorkspaceStore } from './store/workspaceStore.ts'
-import { exposeDockBrowserTabs } from './store/dockBrowserTabs.ts'
 import {
+  agentWebviewPreferences,
   browserViewId,
   isWatchedDockTab,
   paneLayout,
@@ -158,6 +160,11 @@ test("an agent's tab opens unseen in its conversation's dock, painting at a desk
     1440,
   )
   assert.equal(isWatchedDockTab(tab.id), true)
+  assert.equal(
+    agentWebviewPreferences(tab.id),
+    `sandbox=yes,contextIsolation=yes,mexericaAgentTab=${tab.id}`,
+  )
+  assert.equal(agentWebviewPreferences('shown'), 'sandbox=yes,contextIsolation=yes')
   assert.deepEqual(watchedTabsOf('chat'), [])
   setWatchedDockTab(tab.id, null)
   unregister()

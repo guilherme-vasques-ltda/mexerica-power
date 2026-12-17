@@ -1,7 +1,8 @@
 /**
  * Curated tracker and ad hostnames blocked for agent-driven local_browser tabs.
  * Kept narrow so sign-ins, OAuth flows, CDNs, captchas, payments and dashboards keep working.
- * Hosts that mix login SDKs with tracking pixels (e.g. `connect.facebook.net`) are filtered by path.
+ * Hosts that mix login SDKs/OAuth with tracking pixels (`facebook.com`, `connect.facebook.net`)
+ * are filtered by path below.
  */
 export const BLOCKED_TRACKER_DOMAINS: ReadonlySet<string> = new Set([
   // Google ads & analytics tags/beacons (dashboards live on analytics.google.com / tagmanager.google.com)
@@ -71,25 +72,53 @@ export const BLOCKED_TRACKER_DOMAINS: ReadonlySet<string> = new Set([
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0'])
 
+export const AGENT_TAB_PREF_KEY = 'mexericaAgentTab'
+
+/** Extracts the agent dock-tab identifier propagated via `<webview webpreferences="...">`. */
+export function parseAgentTabToken(webpreferences: string | undefined): string | null {
+  if (!webpreferences) return null
+  for (const part of webpreferences.split(',')) {
+    const trimmed = part.trim()
+    const eq = trimmed.indexOf('=')
+
+    if (eq === -1) continue
+    if (trimmed.slice(0, eq).trim() === AGENT_TAB_PREF_KEY) {
+      const value = trimmed.slice(eq + 1).trim()
+
+      return value || null
+    }
+  }
+
+  return null
+}
+
 function isLocalHost(host: string): boolean {
   return LOCAL_HOSTS.has(host) || host.endsWith('.localhost')
 }
 
+function isFacebookPixelEndpoint(lowerPath: string): boolean {
+  return lowerPath === '/tr' || lowerPath.startsWith('/tr/')
+}
+
 /**
  * Path-scoped blocking for hosts that serve both auth/login SDKs and tracking pixels.
- * Preserves Facebook Login SDK (`/en_US/sdk.js`, `/pt_BR/sdk.js`, `/all.js`, etc.) while blocking Meta Pixel paths.
+ * Preserves Facebook OAuth (`/dialog/oauth`) and Login SDK (`/en_US/sdk.js`, `/all.js`, etc.)
+ * while blocking Meta Pixel endpoints (`/tr`, `/fbevents.js`, `/signals/config/`, `/signals/plugins/`).
  */
 function isBlockedHostPath(host: string, pathname: string): boolean {
-  if (host !== 'connect.facebook.net' && !host.endsWith('.connect.facebook.net')) return false
   const lowerPath = pathname.toLowerCase()
+
+  if (host === 'facebook.com' || host === 'www.facebook.com') {
+    return isFacebookPixelEndpoint(lowerPath)
+  }
+  if (host !== 'connect.facebook.net' && !host.endsWith('.connect.facebook.net')) return false
 
   return (
     lowerPath.endsWith('/fbevents.js') ||
     lowerPath === '/signals/config' ||
     lowerPath.startsWith('/signals/config/') ||
     lowerPath.startsWith('/signals/plugins/') ||
-    lowerPath === '/tr' ||
-    lowerPath.startsWith('/tr/')
+    isFacebookPixelEndpoint(lowerPath)
   )
 }
 

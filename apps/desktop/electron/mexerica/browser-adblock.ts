@@ -1,12 +1,18 @@
-import { BLOCKED_TRACKER_DOMAINS, isBlockedTrackerUrl } from './browser-adblock-rules.ts'
+import {
+  AGENT_TAB_PREF_KEY,
+  BLOCKED_TRACKER_DOMAINS,
+  isBlockedTrackerUrl,
+  parseAgentTabToken,
+} from './browser-adblock-rules.ts'
 
-import type { OnBeforeRequestListenerDetails, Session, WebContents } from 'electron'
+import type { App, OnBeforeRequestListenerDetails, Session, WebContents } from 'electron'
 
-export { BLOCKED_TRACKER_DOMAINS, isBlockedTrackerUrl }
+export { BLOCKED_TRACKER_DOMAINS, isBlockedTrackerUrl, parseAgentTabToken }
 
 const DISABLED_VALUES = new Set(['0', 'false', 'off', 'no', 'disabled'])
 const REQUEST_URL_FILTERS = ['*://*/*']
 const BROWSER_PARTITION = 'persist:browser'
+const DEFAULT_PRE_ATTACH_TIMEOUT_MS = 20_000
 
 type RequestDetails = Pick<OnBeforeRequestListenerDetails, 'url' | 'webContentsId' | 'resourceType'>
 type RequestCallback = (response: { cancel?: boolean }) => void
@@ -22,13 +28,14 @@ export type AdblockSession = {
 
 export type AdblockWebContents = Pick<WebContents, 'id'> & {
   session?: AdblockSession
-  getURL?: () => string
+  getType?: () => string
   once(event: 'destroyed', listener: () => void): unknown
 }
 
 type WillAttachParams = {
   src?: string
   partition?: string
+  webpreferences?: string
 }
 
 type WillAttachListener = (
@@ -38,6 +45,7 @@ type WillAttachListener = (
 ) => void
 
 type DidAttachListener = (event: unknown, guest?: AdblockWebContents) => void
+type WebContentsCreatedListener = (event: unknown, guest: AdblockWebContents) => void
 
 export type AdblockHostWebContents = {
   on?: {
@@ -50,11 +58,25 @@ export type AdblockHostWebContents = {
   }
 }
 
+export type AdblockAppTarget = {
+  on?: (event: 'web-contents-created', listener: WebContentsCreatedListener) => unknown
+  off?: (event: 'web-contents-created', listener: WebContentsCreatedListener) => unknown
+}
+
+type PreAttachEntry = {
+  state: 'waiting' | 'awaiting-guest' | 'done'
+  targetSession?: AdblockSession
+  env?: NodeJS.ProcessEnv
+  timer: ReturnType<typeof setTimeout> | null
+}
+
 type HostPreAttachState = {
-  pendingUrls: string[]
-  awaitingAttach: number
+  entries: Set<PreAttachEntry>
+  appTarget?: AdblockAppTarget
   onWillAttach: WillAttachListener
   onDidAttach: DidAttachListener
+  onCreated: WebContentsCreatedListener
+  appListening: boolean
 }
 
 const attachedSessions = new WeakSet<AdblockSession>()
@@ -66,14 +88,6 @@ export function isBrowserAdblockEnabled(env: NodeJS.ProcessEnv = process.env): b
   const raw = env.MEXERICA_BROWSER_ADBLOCK?.trim().toLowerCase()
 
   return !raw || !DISABLED_VALUES.has(raw)
-}
-
-function normalizeUrl(rawUrl: string): string {
-  try {
-    return new URL(rawUrl).href
-  } catch {
-    return rawUrl
-  }
 }
 
 function ensureSessionTrackedSet(
@@ -133,92 +147,140 @@ export function attachAgentAdblock(contents: AdblockWebContents, env?: NodeJS.Pr
   return true
 }
 
-function cleanupPreAttachIfIdle(host: AdblockHostWebContents, state: HostPreAttachState): void {
-  if (state.pendingUrls.length > 0 || state.awaitingAttach > 0) return
-  host.off?.('will-attach-webview', state.onWillAttach)
-  host.off?.('did-attach-webview', state.onDidAttach)
-  preAttachByHost.delete(host)
-}
-
-function consumePendingUrl(pendingUrls: string[], rawUrl: string | undefined): boolean {
-  if (!rawUrl) return false
-  const normalized = normalizeUrl(rawUrl)
-  const index = pendingUrls.indexOf(normalized)
-
-  if (index === -1) return false
-  pendingUrls.splice(index, 1)
-
-  return true
-}
-
 function noop(): void {
   // No pre-attach registration was created.
 }
 
-/**
- * Pre-registers an agent webview open on `host` so the guest `WebContents` receives tracker
- * blocking on `did-attach-webview` before its initial navigation and `<head>` subresources fire
- * (earlier than `dom-ready`). Returns a dispose function to cancel the pending registration.
- */
-export function prepareAgentWebviewAdblock(
-  host: AdblockHostWebContents | undefined,
-  url: string,
-  targetSession?: AdblockSession,
-  env?: NodeJS.ProcessEnv,
-): () => void {
-  if (!isBrowserAdblockEnabled(env)) return noop
-  if (targetSession) ensureSessionTrackedSet(targetSession, env)
-  if (!host || typeof host.on !== 'function' || typeof host.off !== 'function') return noop
-  const normalized = normalizeUrl(url)
-  let state = preAttachByHost.get(host)
-
-  if (!state) {
-    const nextState: HostPreAttachState = {
-      pendingUrls: [],
-      awaitingAttach: 0,
-      onWillAttach: (_event, _webPreferences, params) => {
-        if (params?.partition !== BROWSER_PARTITION) return
-        if (consumePendingUrl(nextState.pendingUrls, params.src)) {
-          nextState.awaitingAttach += 1
-        }
-      },
-      onDidAttach: (_event, guest) => {
-        if (!guest || typeof guest.id !== 'number') return
-        if (nextState.awaitingAttach > 0) {
-          nextState.awaitingAttach -= 1
-          attachAgentAdblock(guest, env)
-          cleanupPreAttachIfIdle(host, nextState)
-
-          return
-        }
-        const guestUrl = typeof guest.getURL === 'function' ? guest.getURL() : undefined
-
-        if (consumePendingUrl(nextState.pendingUrls, guestUrl)) {
-          attachAgentAdblock(guest, env)
-          cleanupPreAttachIfIdle(host, nextState)
-        }
-      },
-    }
-
-    state = nextState
-    preAttachByHost.set(host, state)
-    host.on('will-attach-webview', state.onWillAttach)
-    host.on('did-attach-webview', state.onDidAttach)
+function detachHostListeners(host: AdblockHostWebContents, state: HostPreAttachState): void {
+  if (state.entries.size > 0) return
+  host.off?.('will-attach-webview', state.onWillAttach)
+  host.off?.('did-attach-webview', state.onDidAttach)
+  if (state.appListening) {
+    state.appTarget?.off?.('web-contents-created', state.onCreated)
+    state.appListening = false
   }
-  state.pendingUrls.push(normalized)
-  const activeState = state
-  let disposed = false
+  preAttachByHost.delete(host)
+}
+
+function finishEntry(
+  host: AdblockHostWebContents,
+  state: HostPreAttachState,
+  entry: PreAttachEntry,
+): void {
+  if (entry.state === 'done') return
+  entry.state = 'done'
+  if (entry.timer) {
+    clearTimeout(entry.timer)
+    entry.timer = null
+  }
+  state.entries.delete(entry)
+  detachHostListeners(host, state)
+}
+
+function claimAwaitingEntry(
+  host: AdblockHostWebContents,
+  state: HostPreAttachState,
+  guest: AdblockWebContents | undefined,
+): void {
+  if (!guest || typeof guest.id !== 'number') return
+  if (typeof guest.getType === 'function' && guest.getType() !== 'webview') return
+  const matched = [...state.entries].find(
+    (entry) =>
+      entry.state === 'awaiting-guest' &&
+      (!entry.targetSession || guest.session === entry.targetSession),
+  )
+
+  if (!matched) return
+  attachAgentAdblock(guest, matched.env)
+  finishEntry(host, state, matched)
+}
+
+function ensureHostPreAttachState(
+  host: AdblockHostWebContents,
+  appTarget?: AdblockAppTarget,
+): HostPreAttachState {
+  const existing = preAttachByHost.get(host)
+
+  if (existing) return existing
+  const state: HostPreAttachState = {
+    entries: new Set(),
+    appTarget,
+    appListening: false,
+    onWillAttach: (event, webPreferences, params) => {
+      if (webPreferences && typeof webPreferences === 'object') {
+        Reflect.deleteProperty(webPreferences, AGENT_TAB_PREF_KEY)
+      }
+      if ((event as { defaultPrevented?: boolean } | undefined)?.defaultPrevented) return
+      if (params?.partition !== BROWSER_PARTITION) return
+      if (!parseAgentTabToken(params.webpreferences)) return
+      const waiting = [...state.entries].find((entry) => entry.state === 'waiting')
+
+      if (!waiting) return
+      waiting.state = 'awaiting-guest'
+      if (!state.appListening && typeof state.appTarget?.on === 'function') {
+        state.appTarget.on('web-contents-created', state.onCreated)
+        state.appListening = true
+      }
+    },
+    onCreated: (_event, guest) => {
+      claimAwaitingEntry(host, state, guest)
+    },
+    onDidAttach: (_event, guest) => {
+      claimAwaitingEntry(host, state, guest)
+    },
+  }
+
+  preAttachByHost.set(host, state)
+  host.on?.('will-attach-webview', state.onWillAttach)
+  host.on?.('did-attach-webview', state.onDidAttach)
+
+  return state
+}
+
+/**
+ * Pre-registers an agent webview open on `host` using the tab's explicit `mexericaAgentTab`
+ * identity from `will-attach-webview`, attaching adblock synchronously on `web-contents-created`
+ * before Electron 45's `loadURL` begins (with `did-attach-webview` fallback). Unconditionally
+ * detaches all listeners on `dispose()` or timeout, including after an orphan `will-attach-webview`.
+ */
+export function prepareAgentWebviewAdblock(options: {
+  app?: AdblockAppTarget
+  host?: AdblockHostWebContents
+  session?: AdblockSession
+  env?: NodeJS.ProcessEnv
+  timeoutMs?: number
+}): () => void {
+  const { app, host, session, env, timeoutMs = DEFAULT_PRE_ATTACH_TIMEOUT_MS } = options
+
+  if (!isBrowserAdblockEnabled(env)) return noop
+  if (session) ensureSessionTrackedSet(session, env)
+  if (!host || typeof host.on !== 'function' || typeof host.off !== 'function') return noop
+  const state = ensureHostPreAttachState(host, app)
+  const entry: PreAttachEntry = {
+    state: 'waiting',
+    targetSession: session,
+    env,
+    timer: null,
+  }
+
+  if (timeoutMs > 0) {
+    entry.timer = setTimeout(() => finishEntry(host, state, entry), timeoutMs)
+    if (
+      typeof entry.timer === 'object' &&
+      'unref' in entry.timer &&
+      typeof entry.timer.unref === 'function'
+    ) {
+      entry.timer.unref()
+    }
+  }
+  state.entries.add(entry)
 
   return () => {
-    if (disposed) return
-    disposed = true
-    const index = activeState.pendingUrls.indexOf(normalized)
-
-    if (index !== -1) activeState.pendingUrls.splice(index, 1)
-    cleanupPreAttachIfIdle(host, activeState)
+    finishEntry(host, state, entry)
   }
 }
 
-/** Ensures Electron's `Session` and `WebContents` stay assignable to our narrow contracts. */
+/** Ensures Electron's `Session`, `WebContents`, and `App` stay assignable to our narrow contracts. */
 export type ElectronSessionCheck = Session extends AdblockSession ? true : never
 export type ElectronHostCheck = WebContents extends AdblockHostWebContents ? true : never
+export type ElectronAppCheck = App extends AdblockAppTarget ? true : never

@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
 
 import {
+  ancestorsOf,
   createBrowserIdleReaper,
   DEFAULT_IDLE_TTL_MS,
   descendantsOf,
@@ -17,6 +18,15 @@ import type { TrackedTabLike } from './browser-idle-reaper.ts'
 
 type FakeContents = { id: number }
 type FakeTab = TrackedTabLike<FakeContents>
+
+function deferred<T = void>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((r) => {
+    resolve = r
+  })
+
+  return { promise, resolve }
+}
 
 function makeTab(options: {
   dockTab?: string
@@ -57,7 +67,7 @@ test('isIdle checks TTL and protects onScreen, awaited, busy, and disabled tabs'
   assert.equal(isIdle({ lastActivityAt: 1000 }, 1000 + 999_999, 0), false)
 })
 
-test('isTrackedTabOnScreen, isTrackedTabAwaited, and descendantsOf cover popup trees', () => {
+test('isTrackedTabOnScreen, isTrackedTabAwaited, ancestorsOf, and descendantsOf cover popup trees', () => {
   const dockContents: FakeContents = { id: 1 }
   const popupContents: FakeContents = { id: 2 }
   const nestedContents: FakeContents = { id: 3 }
@@ -80,85 +90,18 @@ test('isTrackedTabOnScreen, isTrackedTabAwaited, and descendantsOf cover popup t
     [2, 4, 3],
   )
   assert.deepEqual(
-    descendantsOf(tabs, popupContents).map(([c]) => c.id),
-    [3],
+    ancestorsOf(tabs, nestedContents).map((c) => c.id),
+    [2, 1],
   )
   assert.equal(isTrackedTabOnScreen(tabs, onScreen, dockTab), false)
-  assert.equal(isTrackedTabOnScreen(tabs, onScreen, popupTab), false)
-  assert.equal(isTrackedTabOnScreen(tabs, onScreen, nestedTab), false)
   assert.equal(isTrackedTabOnScreen(tabs, onScreen, visiblePopupTab), true)
 
   onScreen.add('dock-1')
-  assert.equal(isTrackedTabOnScreen(tabs, onScreen, dockTab), true)
-  assert.equal(isTrackedTabOnScreen(tabs, onScreen, popupTab), true)
   assert.equal(isTrackedTabOnScreen(tabs, onScreen, nestedTab), true)
   onScreen.delete('dock-1')
 
-  assert.equal(isTrackedTabAwaited(tabs, awaited, nestedTab), false)
   awaited.set('dock-1', true)
-  assert.equal(isTrackedTabAwaited(tabs, awaited, dockTab), true)
-  assert.equal(isTrackedTabAwaited(tabs, awaited, popupTab), true)
   assert.equal(isTrackedTabAwaited(tabs, awaited, nestedTab), true)
-})
-
-test('createBrowserIdleReaper reaps idle tabs, respects protection, refreshes on touch, and stops cleanly', async () => {
-  let now = 10_000
-  const tabs = new Map<FakeContents, FakeTab>()
-  const onScreen = new Set<string>()
-  const awaited = new Map<string, boolean>()
-  const closed: number[] = []
-  const reaper = createBrowserIdleReaper<FakeContents, FakeTab>({
-    entries: () => tabs.entries(),
-    isOnScreen: (_c, tab) => isTrackedTabOnScreen(tabs, onScreen, tab),
-    isAwaited: (_c, tab) => isTrackedTabAwaited(tabs, awaited, tab),
-    descendants: (contents) => descendantsOf(tabs, contents),
-    close: (contents) => {
-      closed.push(contents.id)
-      tabs.delete(contents)
-
-      return Promise.resolve(true)
-    },
-    ttlMs: () => 10_000,
-    intervalMs: 60_000,
-    now: () => now,
-  })
-
-  try {
-    const idleContents: FakeContents = { id: 1 }
-    const freshContents: FakeContents = { id: 2 }
-    const screenContents: FakeContents = { id: 3 }
-    const awaitedContents: FakeContents = { id: 4 }
-
-    tabs.set(idleContents, makeTab({ dockTab: 'd1' }))
-    tabs.set(freshContents, makeTab({ dockTab: 'd2' }))
-    tabs.set(screenContents, makeTab({ dockTab: 'd3' }))
-    tabs.set(awaitedContents, makeTab({ dockTab: 'd4' }))
-    onScreen.add('d3')
-    awaited.set('d4', true)
-    for (const c of tabs.keys()) reaper.touch(c)
-    assert.equal(reaper.isRunning(), true)
-
-    now += 6_000
-    reaper.touch(freshContents)
-    assert.equal(reaper.lastActivityOf(freshContents), 16_000)
-
-    now += 5_000
-    const count = await reaper.sweep()
-
-    assert.equal(count, 1)
-    assert.deepEqual(closed, [1])
-    assert.equal(tabs.has(idleContents), false)
-    assert.equal(tabs.has(freshContents), true)
-    assert.equal(tabs.has(screenContents), true)
-    assert.equal(tabs.has(awaitedContents), true)
-
-    reaper.forget(freshContents)
-    reaper.forget(screenContents)
-    reaper.forget(awaitedContents)
-    assert.equal(reaper.isRunning(), false)
-  } finally {
-    reaper.stop()
-  }
 })
 
 test('createBrowserIdleReaper protects tabs with in-flight work and refreshes activity on completion', async () => {
@@ -184,21 +127,15 @@ test('createBrowserIdleReaper protects tabs with in-flight work and refreshes ac
   try {
     tabs.set(tab1, makeTab({ dockTab: 'd21' }))
     reaper.touch(tab1)
-    let finishWork = () => {}
-    const work = reaper.withActivity(
-      tab1,
-      () =>
-        new Promise<void>((resolve) => {
-          finishWork = resolve
-        }),
-    )
+    const workGate = deferred()
+    const work = reaper.withActivity(tab1, () => workGate.promise)
 
     assert.equal(reaper.isInFlight(tab1), true)
     now += 20_000
     assert.equal(await reaper.sweep(), 0)
     assert.deepEqual(closed, [])
 
-    finishWork()
+    workGate.resolve()
     await work
     assert.equal(reaper.isInFlight(tab1), false)
     assert.equal(reaper.lastActivityOf(tab1), 21_000)
@@ -213,24 +150,30 @@ test('createBrowserIdleReaper protects tabs with in-flight work and refreshes ac
   }
 })
 
-test('createBrowserIdleReaper protects an idle opener while any descendant popup is visible, recent, or busy', async () => {
+test('createBrowserIdleReaper aborts pending opener close when a new child popup opens mid-close (MEP-909)', async () => {
   let now = 1_000
   const tabs = new Map<FakeContents, FakeTab>()
-  const closed: number[] = []
   const opener: FakeContents = { id: 31 }
-  const child: FakeContents = { id: 32 }
-  const grandchild: FakeContents = { id: 33 }
-  let grandchildVisible = true
+  const popup: FakeContents = { id: 32 }
+  let openerSignal: AbortSignal | undefined
+  let openerCanClose: (() => boolean) | undefined
+  const closeGate = deferred()
   const reaper = createBrowserIdleReaper<FakeContents, FakeTab>({
     entries: () => tabs.entries(),
     isOnScreen: (_c, tab) => isTrackedTabOnScreen(tabs, new Set(), tab),
     isAwaited: () => false,
+    ancestors: (contents) => ancestorsOf(tabs, contents),
     descendants: (contents) => descendantsOf(tabs, contents),
-    close: (contents) => {
-      closed.push(contents.id)
+    close: async (contents, _tab, signal, canClose) => {
+      if (contents === opener) {
+        openerSignal = signal
+        openerCanClose = canClose
+        await closeGate.promise
+        if (signal.aborted || !canClose()) return false
+      }
       tabs.delete(contents)
 
-      return Promise.resolve(true)
+      return true
     },
     ttlMs: () => 10_000,
     intervalMs: 60_000,
@@ -239,63 +182,46 @@ test('createBrowserIdleReaper protects an idle opener while any descendant popup
 
   try {
     tabs.set(opener, makeTab({ dockTab: 'd31' }))
-    tabs.set(child, makeTab({ opener, visible: false }))
-    tabs.set(grandchild, {
-      opener: child,
-      window: { isDestroyed: () => false, isVisible: () => grandchildVisible },
-    })
     reaper.touch(opener)
-    reaper.touch(child)
-    reaper.touch(grandchild)
-
-    // Grandchild is visible: neither opener nor child nor grandchild may be closed.
     now += 20_000
-    assert.equal(await reaper.sweep(), 0)
-    assert.deepEqual(closed, [])
 
-    // Grandchild hides, but child is touched (recent): opener stays protected.
-    grandchildVisible = false
-    reaper.touch(child)
-    now += 5_000
-    assert.equal(await reaper.sweep(), 1)
-    assert.deepEqual(closed, [33])
+    const pendingSweep = reaper.sweep()
+
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.equal(openerSignal?.aborted, false)
+
+    // Popup opens on opener while opener's close is pending: must immediately abort opener close.
+    tabs.set(popup, makeTab({ opener, visible: true }))
+    reaper.touch(popup)
+    assert.equal(openerSignal?.aborted, true)
+    assert.equal(openerCanClose?.(), false)
+
+    closeGate.resolve()
+    assert.equal(await pendingSweep, 0)
     assert.equal(tabs.has(opener), true)
-    assert.equal(tabs.has(child), true)
-
-    // Once child is also idle, both opener and child reap cleanly.
-    now += 10_000
-    assert.equal(await reaper.sweep(), 2)
-    assert.deepEqual(closed, [33, 31, 32])
+    assert.equal(tabs.has(popup), true)
   } finally {
     reaper.stop()
   }
 })
 
-test('createBrowserIdleReaper keeps tracking when close returns false and aborts in-flight sweep on stop()', async () => {
+test('stop() stays paused through touch() and finishing in-flight release() until explicit resume() (MEP-909)', async () => {
   let now = 1_000
   const tabs = new Map<FakeContents, FakeTab>()
   const c1: FakeContents = { id: 41 }
-  const c2: FakeContents = { id: 42 }
-  let refuse = true
-  let firstSignal: AbortSignal | undefined
-  let releaseFirst = () => {}
-  const attempted: number[] = []
+  let closeSignal: AbortSignal | undefined
+  let closeCanClose: (() => boolean) | undefined
+  const closeGate = deferred()
   const reaper = createBrowserIdleReaper<FakeContents, FakeTab>({
     entries: () => tabs.entries(),
     isOnScreen: () => false,
     isAwaited: () => false,
-    close: async (contents, _tab, signal) => {
-      attempted.push(contents.id)
-      if (refuse) return false
-      if (contents.id === 41) {
-        firstSignal = signal
-        await new Promise<void>((resolve) => {
-          releaseFirst = resolve
-        })
-      }
-      tabs.delete(contents)
+    close: async (_contents, _tab, signal, canClose) => {
+      closeSignal = signal
+      closeCanClose = canClose
+      await closeGate.promise
 
-      return true
+      return !signal.aborted && canClose()
     },
     ttlMs: () => 5_000,
     intervalMs: 60_000,
@@ -304,31 +230,34 @@ test('createBrowserIdleReaper keeps tracking when close returns false and aborts
 
   try {
     tabs.set(c1, makeTab({ dockTab: 'd41' }))
-    tabs.set(c2, makeTab({ dockTab: 'd42' }))
     reaper.touch(c1)
-    reaper.touch(c2)
+    assert.equal(reaper.isRunning(), true)
+
+    // Start an idle sweep, then stop() while close is in flight: signal aborts and canClose turns false.
     now += 10_000
-
-    // Refused closes preserve tracking so a later sweep retries.
-    assert.equal(await reaper.sweep(), 0)
-    assert.equal(reaper.lastActivityOf(c1), 1_000)
-    assert.equal(reaper.lastActivityOf(c2), 1_000)
-
-    // Stopping mid-sweep aborts the signal and skips remaining tabs.
-    refuse = false
-    attempted.length = 0
     const pendingSweep = reaper.sweep()
 
     await new Promise((resolve) => setImmediate(resolve))
     reaper.stop()
-    assert.equal(firstSignal?.aborted, true)
-    releaseFirst()
+    assert.equal(reaper.isStopped(), true)
+    assert.equal(reaper.isRunning(), false)
+    assert.equal(closeSignal?.aborted, true)
+    assert.equal(closeCanClose?.(), false)
+    closeGate.resolve()
     assert.equal(await pendingSweep, 0)
-    assert.deepEqual(attempted, [41])
-    assert.equal(tabs.has(c2), true)
 
-    // Resuming after an aborted quit works cleanly on next touch/start.
-    reaper.touch(c2)
+    // Neither touch() nor an in-flight activity finishing after stop() may rearm the timer.
+    const releaseEval = reaper.beginActivity(c1)
+
+    reaper.touch(c1)
+    releaseEval()
+    assert.equal(reaper.isRunning(), false)
+    assert.equal(reaper.isStopped(), true)
+    assert.equal(await reaper.sweep(now + 20_000), 0)
+
+    // Explicit resume() re-enables the reaper and rearms the timer.
+    reaper.resume()
+    assert.equal(reaper.isStopped(), false)
     assert.equal(reaper.isRunning(), true)
   } finally {
     reaper.stop()

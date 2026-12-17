@@ -118,13 +118,24 @@ export async function focusDockTab(call: BrowserCall): Promise<CuaToolResult> {
   return text({ id: call.dockTab })
 }
 
+export type CloseDockTabOptions = {
+  onlyIfHidden?: boolean
+  signal?: AbortSignal
+  canClose?: () => boolean
+}
+
 /** Closes a dock tab from the phone, as its × does on the Mac. */
 export async function closeDockTab(
   call: BrowserCall,
-  options?: { onlyIfHidden?: boolean },
+  options?: CloseDockTabOptions,
 ): Promise<CuaToolResult> {
+  const cancelled = () =>
+    Boolean(options?.signal?.aborted) || (options?.canClose !== undefined && !options.canClose())
+
+  if (cancelled()) return failed('Tab close cancelled.')
   const window = call.dockTab ? await windowWith(call) : undefined
 
+  if (cancelled()) return failed('Tab close cancelled.')
   if (!window) return notInDock(call)
   const args = options?.onlyIfHidden
     ? [call.session, call.dockTab, { onlyIfHidden: true }]

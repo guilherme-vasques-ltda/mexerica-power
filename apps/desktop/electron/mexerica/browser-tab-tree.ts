@@ -46,6 +46,24 @@ export function isTrackedTabAwaited<
   return Boolean(opener && isTrackedTabAwaited(tabs, awaited, opener, seen))
 }
 
+/** Returns every tracked ancestor opener of `contents`, nearest first. */
+export function ancestorsOf<TContents extends object, TTab extends TrackedTabLike<TContents>>(
+  tabs: ReadonlyMap<TContents, TTab>,
+  contents: TContents,
+): TContents[] {
+  const result: TContents[] = []
+  const visited = new Set<TContents>([contents])
+  let current = tabs.get(contents)?.opener
+
+  while (current && !visited.has(current)) {
+    visited.add(current)
+    if (tabs.has(current)) result.push(current)
+    current = tabs.get(current)?.opener
+  }
+
+  return result
+}
+
 /** Returns every tracked descendant popup opened directly or transitively by `root`. */
 export function descendantsOf<TContents extends object, TTab extends TrackedTabLike<TContents>>(
   tabs: ReadonlyMap<TContents, TTab>,
