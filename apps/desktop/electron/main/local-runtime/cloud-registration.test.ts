@@ -42,6 +42,8 @@ mock.module('../../agent/http.ts', {
   namedExports: {
     callJson: async (_method: string, route: string) => {
       requests.push(route)
+
+      return {}
     },
   },
 })
@@ -106,6 +108,7 @@ const { setApiUrl } = await import('../../api-endpoint.ts')
 const { authSession } = await import('../../auth-session.ts')
 const { initLocalRuntime, getLocalRuntimeState, stopLocalRuntime } = await import('./index.ts')
 const token = 'nus_alice-session'
+const signedInRequests = ['/agent/devices', '/agent/bots/capabilities']
 const settle = async () => {
   for (let i = 0; i < 20; i++) await new Promise((resolve) => setTimeout(resolve, 5))
 }
@@ -137,9 +140,9 @@ test('switching endpoints ends the session, so hosting stops until a sign-in on 
   assert.equal(authSession.current(), null, 'a Cloud token is never sent to the dev backend')
   assert.deepEqual(requests, [])
   authSession.set(token, 'alice')
-  await until(() => sockets.length === 1)
+  await until(() => sockets.length === 1 && requests.length === 2)
   assert.equal(getLocalRuntimeState().userId, 'alice')
-  assert.deepEqual(requests, ['/agent/devices'])
+  assert.deepEqual(requests, signedInRequests)
   assert.deepEqual(sockets, ['ws://127.0.0.1:3718/agent/devices/dev-device/runtime-tunnel'])
   setApiUrl('https://api.mexerica.app')
   await settle()
@@ -147,14 +150,14 @@ test('switching endpoints ends the session, so hosting stops until a sign-in on 
   assert.ok(stopped > 0)
   assert.equal(authSession.current(), null)
   assert.throws(() => connectBackend?.(), /do not register computers with Nuphos Cloud/u)
-  assert.equal(requests.length, 1)
+  assert.deepEqual(requests, signedInRequests)
   assert.equal(sockets.length, 1)
 })
 
 test('another allowed backend hosts only after signing in there', async () => {
   setApiUrl('http://127.0.0.1:3718')
   authSession.set(token, 'alice')
-  await until(() => sockets.length === 2)
+  await until(() => sockets.length === 2 && requests.length === 4)
   const stops = stopped
 
   setApiUrl('http://127.0.0.1:3719')
@@ -162,9 +165,10 @@ test('another allowed backend hosts only after signing in there', async () => {
   assert.ok(stopped > stops)
   assert.equal(getLocalRuntimeState().userId, null)
   assert.equal(sockets.length, 2)
+  assert.deepEqual(requests, [...signedInRequests, ...signedInRequests])
   authSession.set('nus_alice-on-3719', 'alice')
-  await until(() => sockets.length === 3)
+  await until(() => sockets.length === 3 && requests.length === 6)
   assert.equal(getLocalRuntimeState().userId, 'alice')
-  assert.equal(requests.length, 3)
+  assert.deepEqual(requests, [...signedInRequests, ...signedInRequests, ...signedInRequests])
   assert.equal(sockets[2], 'ws://127.0.0.1:3719/agent/devices/dev-device/runtime-tunnel')
 })

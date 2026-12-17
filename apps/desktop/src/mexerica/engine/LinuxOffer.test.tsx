@@ -71,7 +71,12 @@ for (const supported of [undefined, false]) {
     try {
       const html = renderToStaticMarkup(<ConnectAiSection bare teamId="team" />)
 
-      assert.match(html, /Engine unavailable/)
+      assert.match(
+        html,
+        supported === undefined
+          ? /Checking connection…/
+          : /This server is not offering Mexerica Engine for this computer/,
+      )
       assert.doesNotMatch(html, /API key|Protocol|Test key|Connect Mexerica AI|Install OpenCode/)
     } finally {
       queryClient.clear()

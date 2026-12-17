@@ -10,7 +10,7 @@ import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
 import { SectionHeader } from '../../views/settings/shared'
 import { cardActions } from '../engine/cardActions'
-import { useEngineEnabled } from '../engine/useEngineEnabled'
+import { useEngineCapability } from '../engine/useEngineEnabled'
 import { useEngineOffer } from '../engine/useEngineOffer'
 
 import { useBotsOn } from './bots'
@@ -44,7 +44,7 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
   const here = useThisComputer()
   const offer = useEngineOffer()
   const { profiles, confirmed, pending } = useCardProfiles(teamId, offer.data, here)
-  const enabled = useEngineEnabled()
+  const { available: enabled, checking } = useEngineCapability()
   const managedOffer = useMexericaAiModels(enabled)
   const models = managedOffer.data ?? []
   const [cards, setCards] = useState<CardsDraft>(leftDraft)
@@ -113,12 +113,22 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
         />
       )}
       <div className="space-y-4">
-        <CardGrid
-          selected={selected}
-          connected={confirmed.map((item) => item.card)}
-          offered={enabled && models.length > 0}
-          onPick={pick}
-        />
+        {enabled ? (
+          <CardGrid
+            selected={selected}
+            connected={confirmed.map((item) => item.card)}
+            offered={models.length > 0}
+            onPick={pick}
+          />
+        ) : (
+          <p role="status">
+            {checking
+              ? t('Checking connection…')
+              : t(
+                  'This server is not offering Mexerica Engine for this computer. Ask your server administrator to check that it is enabled and supports your system.',
+                )}
+          </p>
+        )}
         {selected === 'mexerica' && enabled && (
           <p className="text-xs leading-5 text-secondary">
             {t('Mexerica AI needs no key: it uses your account.')}
@@ -175,7 +185,6 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
             onRemove={() => setRemoving(true)}
           />
         )}
-        {!enabled && <p role="status">{t('Engine unavailable')}</p>}
         {asksKey && enabled && (
           <>
             <ConnectionFields {...{ cards, saving, change, setKey }} apiKey={key} />

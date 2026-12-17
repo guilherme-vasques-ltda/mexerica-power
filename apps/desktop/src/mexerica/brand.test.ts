@@ -49,9 +49,9 @@ test('error reports carry the English text with the brand name', () => {
 })
 
 test('the disabled build keeps the original OpenCode branding', () => {
-  assert.equal(brandText('OpenCode providers'), 'Mexerica Engine providers')
-  assert.equal(brandText('OpenCode Zen'), 'Mexerica Engine')
-  assert.equal(brandText('OpenCode/Big Pickle'), 'OpenCode/Big Pickle')
+  assert.equal(brandText('OpenCode providers', false), 'Mexerica Engine providers')
+  assert.equal(brandText('OpenCode Zen', false), 'Mexerica Engine')
+  assert.equal(brandText('OpenCode/Big Pickle', false), 'OpenCode/Big Pickle')
 })
 
 test('external programs keep their names alongside the included engine', () => {
@@ -60,8 +60,8 @@ test('external programs keep their names alongside the included engine', () => {
     brandText('Opens OpenCode’s sign-in on {box}.', true),
     'Opens OpenCode’s sign-in on {box}.',
   )
-  assert.equal(brandText('OpenCode providers', true), 'OpenCode providers')
-  assert.equal(brandText('OpenCode Zen', true), 'OpenCode Zen')
+  assert.equal(brandText('OpenCode providers'), 'OpenCode providers')
+  assert.equal(brandText('OpenCode Zen'), 'OpenCode Zen')
   assert.equal(brandText('OpenCode/Big Pickle', true), 'OpenCode/Big Pickle')
 })
 

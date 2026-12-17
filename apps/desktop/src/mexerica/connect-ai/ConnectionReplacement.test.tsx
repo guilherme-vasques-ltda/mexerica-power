@@ -69,7 +69,9 @@ mock.module('../engine/useEngineOffer', () => ({
 }))
 mock.module('./state', () => ({ useConnectAiLinks: () => [link], setConnectAiLinks: mock() }))
 mock.module('./bots', () => ({ useBotsOn: () => [] }))
-mock.module('../engine/useEngineEnabled', () => ({ useEngineEnabled: () => enabled }))
+mock.module('../engine/useEngineEnabled', () => ({
+  useEngineCapability: () => ({ available: enabled, checking: false }),
+}))
 mock.module('./mexerica-ai-offer', () => ({
   useMexericaAiModels: () => ({ data: [] }),
   useLegacyAiOffer: () => false,
@@ -129,7 +131,8 @@ test('a saved OpenCode card is neither edited nor created by Connect your AI', a
     const ui = await openSettings()
 
     try {
-      await ui.click('Other compatible AI')
+      if (supported) await ui.click('Other compatible AI')
+      else assert.equal(ui.container.querySelector('[role="radiogroup"]'), null)
       assert.ok(
         ![...ui.container.querySelectorAll('button')].some(
           (button) => button.textContent === 'Replace',
@@ -147,6 +150,7 @@ test('a saved OpenCode card is neither edited nor created by Connect your AI', a
 })
 
 test('the direct Engine card opens its own protocol without reusing the paired OpenCode address', async () => {
+  enabled = true
   check.mockClear()
   save.mockClear()
   externalProtocol = 'openai-chat'

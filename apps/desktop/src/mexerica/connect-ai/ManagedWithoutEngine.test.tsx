@@ -99,8 +99,10 @@ test('unsupported servers never expose managed connections or install OpenCode',
     assert.equal(card(), undefined)
     assert.equal(button('Install OpenCode'), undefined)
     assert.equal(button('Connect Mexerica AI'), undefined)
-    assert.ok(body.textContent.includes('Engine unavailable'))
+    assert.match(body.textContent, /This server is not offering Mexerica Engine for this computer/)
+    assert.equal(body.querySelector('[role="radiogroup"]'), null)
     if (!installed) await act(async () => root.unmount())
   }
   assert.equal(installs.length, 0)
+  assert.equal(offer.mock.calls.length, 0)
 })

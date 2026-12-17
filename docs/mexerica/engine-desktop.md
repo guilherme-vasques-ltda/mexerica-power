@@ -2,16 +2,17 @@
 
 ## Activation is separate from installation
 
-The embedded engine is off by default. The backend reads `MEXERICA_ENGINE_ENABLED`
-and the deployment recipe passes it through with a default of `false`. The Desktop
-build has its own `MEXERICA_ENGINE_ENABLED` constant in `src/mexerica/availability.ts`.
-Setting an environment variable on an installed Desktop does not change that build.
+The embedded engine is on by default in Desktop builds. It still requires a signed-in
+session and a compatible server advertisement before it can register or run a profile.
+The backend and deployment recipe keep their opt-in default: set
+`MEXERICA_ENGINE_ENABLED=true` in the backend environment to offer it on that installation.
+Setting an environment variable on an installed Desktop does not change the build.
 
-| Desktop build     | Server advertisement                | New Bot on this computer                                                                                            |
-| ----------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Standard or older | Any                                 | Keeps the selected existing runtime.                                                                                |
-| Enabled           | Missing, unsupported or unavailable | Connect your AI cannot create a connection. Programs configured separately remain selectable.                       |
-| Enabled           | Supported                           | Prefers a ready embedded profile on this computer for new Bots, unless a different runtime was explicitly selected. |
+| Desktop build          | Server advertisement                | New Bot on this computer                                                                                               |
+| ---------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Without Engine support | Any                                 | Keeps the selected existing runtime.                                                                                   |
+| Enabled (default)      | Missing, unsupported or unavailable | Connect your AI explains that the server is not offering the engine. Programs configured separately remain selectable. |
+| Enabled (default)      | Supported                           | Prefers a ready embedded profile on this computer for new Bots, unless a different runtime was explicitly selected.    |
 
 Connect your AI creates only embedded profiles and never installs or starts
 OpenCode as a fallback. Manually installed runtimes, including OpenCode,
