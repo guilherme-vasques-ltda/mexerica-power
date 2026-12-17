@@ -35,8 +35,27 @@ export function writable(scope: PeopleScope): boolean {
   return access?.status === 'success' && access.data != null && data?.status === 'success'
 }
 
+/**
+ * When this window's last checks are not both green (a refetch still out, a page opened
+ * again, a session renewed), ask the server again before refusing. A refusal or an
+ * unanswered check still stops the write here.
+ */
+async function confirmWritable(scope: PeopleScope): Promise<boolean> {
+  if (writable(scope)) return true
+  try {
+    const access = await queryClient.fetchQuery({ ...peopleCapabilityQuery(scope), staleTime: 0 })
+
+    if (access == null) return false
+    await queryClient.fetchQuery({ ...peopleSnapshotQuery(scope), staleTime: 0 })
+  } catch {
+    return false
+  }
+
+  return writable(scope)
+}
+
 export async function peopleCall(scope: PeopleScope, request: PeopleRequest): Promise<unknown> {
-  if (request.kind === 'apply' && !writable(scope))
+  if (request.kind === 'apply' && !(await confirmWritable(scope)))
     throw new PeopleError(423, 'personal_people_blocked')
   if (!scope.server || !scope.userId || !scope.teamId || !window.api?.mexericaPersonalPeople)
     throw new PeopleError(404)
