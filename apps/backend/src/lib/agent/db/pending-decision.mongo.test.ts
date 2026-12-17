@@ -209,4 +209,56 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('withdrawing a question on a real
 
     await agentConversations().deleteMany({ sessionId: session })
   })
+
+  test('closing with Slack refs and $-prefixed chosenOption preserves both atomically via pipeline', async () => {
+    const [owner, session] = [randomUUID(), randomUUID()]
+    const id = `nuphos-${randomUUID()}`
+    const ref = { workspaceId: 'T1', channel: 'C1', ts: '1700.1', teamId: 'team-1' }
+
+    await agentConversations().insertOne({
+      sessionId: session,
+      userId: owner,
+      inputRequests: [
+        {
+          id,
+          category: 'preference',
+          question: 'Pick budget?',
+          askedAt: new Date(),
+          status: 'open',
+          slackMessages: [ref],
+        },
+      ],
+    } as never)
+
+    const closed = await resolveInputRequestRecord(session, owner, id, {
+      resolution: { source: 'slack', kind: 'answered', slackUserId: 'U1', chosenOption: '$100' },
+      skipSlackReconcile: true,
+    })
+
+    expect(closed?.resolution).toEqual({
+      source: 'slack',
+      kind: 'answered',
+      slackUserId: 'U1',
+      chosenOption: '$100',
+    })
+    expect(closed?.slackMessages).toEqual([ref])
+    const conversation = await agentConversations().findOne({ sessionId: session })
+
+    expect(conversation?.closedInputRequests).toEqual([
+      {
+        id,
+        question: 'Pick budget?',
+        outcome: 'answered',
+        resolution: {
+          source: 'slack',
+          kind: 'answered',
+          slackUserId: 'U1',
+          chosenOption: '$100',
+        },
+        slackMessages: [ref],
+      },
+    ])
+
+    await agentConversations().deleteMany({ sessionId: session })
+  })
 })

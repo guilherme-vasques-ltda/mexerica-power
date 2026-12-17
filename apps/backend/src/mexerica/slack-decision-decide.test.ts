@@ -63,9 +63,11 @@ const testState = {
     ts: string
     teamId: string
   } | null,
+  onBeforeAtomicClose: null as (() => Promise<void>) | null,
   onAfterAtomicClose: null as (() => Promise<void>) | null,
   onPostSlackMessage: null as (() => Promise<void>) | null,
   onStartTurn: null as (() => void) | null,
+  closedPatchCalls: 0,
 }
 
 function makeThread(extra: Partial<SlackAgentThread> = {}): SlackAgentThread {
@@ -183,7 +185,148 @@ function matchesConversationFilter(
   return true
 }
 
-function applyConversationUpdate(doc: AgentConversation, update: Record<string, unknown>): void {
+function resolvePipelinePath(
+  path: string,
+  doc: Record<string, unknown>,
+  vars: Record<string, unknown>,
+): unknown {
+  const parts = path.startsWith('$$') ? path.slice(2).split('.') : path.slice(1).split('.')
+  let value: unknown = path.startsWith('$$') ? vars[parts[0] ?? ''] : doc[parts[0] ?? '']
+
+  for (const part of parts.slice(1)) {
+    value =
+      value && typeof value === 'object' ? (value as Record<string, unknown>)[part] : undefined
+  }
+
+  return value
+}
+
+function evalPipelineOp(
+  op: string,
+  arg: unknown,
+  doc: Record<string, unknown>,
+  vars: Record<string, unknown>,
+): unknown {
+  const evalExpr = (expr: unknown, nextVars = vars): unknown =>
+    evalPipelineExpr(expr, doc, nextVars)
+
+  switch (op) {
+    case '$literal':
+      return structuredClone(arg)
+    case '$ifNull': {
+      const [first, fallback] = arg as [unknown, unknown]
+
+      return evalExpr(first) ?? evalExpr(fallback)
+    }
+    case '$isArray':
+      return Array.isArray(evalExpr(arg))
+    case '$size':
+      return (evalExpr(arg) as unknown[]).length
+    case '$eq': {
+      const [a, b] = arg as [unknown, unknown]
+
+      return evalExpr(a) === evalExpr(b)
+    }
+    case '$ne': {
+      const [a, b] = arg as [unknown, unknown]
+
+      return evalExpr(a) !== evalExpr(b)
+    }
+    case '$gt': {
+      const [a, b] = arg as [unknown, unknown]
+
+      return (evalExpr(a) as number) > (evalExpr(b) as number)
+    }
+    case '$or':
+      return (arg as unknown[]).some((item) => Boolean(evalExpr(item)))
+    case '$cond': {
+      const [cond, thenExpr, elseExpr] = arg as [unknown, unknown, unknown]
+
+      return evalExpr(cond) ? evalExpr(thenExpr) : evalExpr(elseExpr)
+    }
+    case '$arrayElemAt': {
+      const [arrExpr, idx] = arg as [unknown, number]
+
+      return (evalExpr(arrExpr) as unknown[])[idx]
+    }
+    case '$filter': {
+      const spec = arg as { input: unknown; as: string; cond: unknown }
+
+      return (evalExpr(spec.input) as unknown[]).filter((item) =>
+        Boolean(evalExpr(spec.cond, { ...vars, [spec.as]: item })),
+      )
+    }
+    case '$let': {
+      const spec = arg as { vars: Record<string, unknown>; in: unknown }
+      const scoped = { ...vars }
+
+      for (const [k, v] of Object.entries(spec.vars)) scoped[k] = evalExpr(v)
+
+      return evalExpr(spec.in, scoped)
+    }
+    case '$mergeObjects':
+      return Object.assign(
+        {},
+        ...(arg as unknown[]).map((part) => evalExpr(part) as Record<string, unknown>),
+      )
+    case '$concatArrays':
+      return (arg as unknown[]).flatMap((part) => evalExpr(part) as unknown[])
+    case '$slice': {
+      const [arrExpr, count] = arg as [unknown, number]
+      const arr = evalExpr(arrExpr) as unknown[]
+
+      return count < 0 ? arr.slice(count) : arr.slice(0, count)
+    }
+    default:
+      throw new Error(`Unsupported pipeline op in test double: ${op}`)
+  }
+}
+
+function evalPipelineExpr(
+  expr: unknown,
+  doc: Record<string, unknown>,
+  vars: Record<string, unknown> = {},
+): unknown {
+  if (typeof expr === 'string' && expr.startsWith('$')) return resolvePipelinePath(expr, doc, vars)
+  if (Array.isArray(expr)) return expr.map((item) => evalPipelineExpr(item, doc, vars))
+  if (!expr || typeof expr !== 'object') return expr
+  const entries = Object.entries(expr as Record<string, unknown>)
+
+  if (entries.length === 1 && entries[0]?.[0].startsWith('$')) {
+    return evalPipelineOp(entries[0][0], entries[0][1], doc, vars)
+  }
+
+  return Object.fromEntries(entries.map(([k, v]) => [k, evalPipelineExpr(v, doc, vars)]))
+}
+
+function applyConversationPipeline(
+  doc: AgentConversation,
+  pipeline: Record<string, unknown>[],
+): void {
+  const record = doc as unknown as Record<string, unknown>
+
+  for (const stage of pipeline) {
+    const setStage = stage.$set as Record<string, unknown> | undefined
+
+    if (setStage) {
+      const snapshot = structuredClone(record)
+
+      for (const [field, expr] of Object.entries(setStage)) {
+        record[field] = evalPipelineExpr(expr, snapshot)
+      }
+    }
+  }
+}
+
+function applyConversationUpdate(
+  doc: AgentConversation,
+  update: Record<string, unknown> | Record<string, unknown>[],
+): void {
+  if (Array.isArray(update)) {
+    applyConversationPipeline(doc, update)
+
+    return
+  }
   const pulled = (update.$pull as { inputRequests?: { id: string } } | undefined)?.inputRequests?.id
   const push = update.$push as
     { closedInputRequests?: { $each: unknown[] }; waitingAnswers?: unknown } | undefined
@@ -289,22 +432,29 @@ useDb({
 
           return Promise.resolve(structuredClone(doc))
         },
-        findOneAndUpdate: (
+        findOneAndUpdate: async (
           filter: Record<string, unknown>,
-          update: Record<string, unknown>,
+          update: Record<string, unknown> | Record<string, unknown>[],
           opts?: { returnDocument?: 'before' | 'after' },
         ) => {
           if (name === 'slack_user_mappings') {
-            const setOnInsert = update.$setOnInsert as SlackUserMapping | undefined
+            const setOnInsert = (update as Record<string, unknown>).$setOnInsert as
+              SlackUserMapping | undefined
 
             testState.storedSlackMappingRow ??= setOnInsert ? { ...setOnInsert } : null
 
-            return Promise.resolve(testState.storedSlackMappingRow)
+            return testState.storedSlackMappingRow
+          }
+          if (testState.onBeforeAtomicClose) {
+            const preHook = testState.onBeforeAtomicClose
+
+            testState.onBeforeAtomicClose = null
+            await preHook()
           }
           const doc = testState.activeConversation
 
           if (testState.dbMatchCount === 0 || !doc || !matchesConversationFilter(doc, filter)) {
-            return Promise.resolve(null)
+            return null
           }
           if (testState.injectRefBeforeAtomicClose && doc.inputRequests?.[0]) {
             doc.inputRequests[0].slackMessages = [
@@ -320,13 +470,10 @@ useDb({
             const hook = testState.onAfterAtomicClose
 
             testState.onAfterAtomicClose = null
-
-            return hook().then(() =>
-              opts?.returnDocument === 'before' ? before : structuredClone(doc),
-            )
+            await hook()
           }
 
-          return Promise.resolve(opts?.returnDocument === 'before' ? before : structuredClone(doc))
+          return opts?.returnDocument === 'before' ? before : structuredClone(doc)
         },
         updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
           const doc = testState.activeConversation
@@ -338,6 +485,11 @@ useDb({
 
           if (!matchesClosed && !matchesConversationFilter(doc, filter)) {
             return Promise.resolve({ matchedCount: 0 })
+          }
+          const set = update.$set as Record<string, unknown> | undefined
+
+          if (matchesClosed && set?.['closedInputRequests.$.resolution']) {
+            testState.closedPatchCalls += 1
           }
           applyConversationUpdate(doc, update)
 
@@ -434,6 +586,7 @@ useSlackApi({
 
 const { answerDecision, dismissDecision } = await import('@/lib/agent/decision-answer')
 const {
+  markInputRequestSlackPublishPending,
   recordInputRequestSlackMessage,
   resolveInputRequestRecord,
   withdrawExpiredInputRequests,
@@ -450,7 +603,8 @@ const {
   publishDecisionToSlack,
 } = await import('./slack-decision-cards')
 const { handleDecisionChoiceInteraction } = await import('./slack-decision-decide')
-const { isTransientSlackUpdateError } = await import('./slack-decision-reconcile')
+const { isTransientSlackUpdateError, reconcileSlackDecisionCards } =
+  await import('./slack-decision-reconcile')
 
 async function flushMicrotasks(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 10))
@@ -509,9 +663,11 @@ beforeEach(() => {
   testState.failSlackUpdate = false
   testState.storedSlackMappingRow = null
   testState.injectRefBeforeAtomicClose = null
+  testState.onBeforeAtomicClose = null
   testState.onAfterAtomicClose = null
   testState.onPostSlackMessage = null
   testState.onStartTurn = null
+  testState.closedPatchCalls = 0
 })
 
 describe('handleDecisionChoiceInteraction security & lifecycle', () => {
@@ -940,7 +1096,8 @@ describe('bidirectional reconciliation, transactions, atomic capture, and settin
     const persistedRefs =
       testState.activeConversation?.closedInputRequests?.[0]?.slackMessages ?? []
 
-    expect(persistedRefs.map((ref) => ref.ts)).toEqual([ref2.ts, ref1.ts])
+    expect(testState.closedPatchCalls).toBe(0)
+    expect(persistedRefs.map((ref) => ref.ts)).toEqual([ref1.ts, ref2.ts])
   })
 
   test('dismissing in Mexerica while initial chat.postMessage is in flight persists dismissed resolution and reconciles Slack to Dismissed in Mexerica', async () => {
@@ -977,6 +1134,76 @@ describe('bidirectional reconciliation, transactions, atomic capture, and settin
 
     await flushMicrotasks()
     expect(ref).toBeNull()
+    expect(updates).toHaveLength(1)
+    expect(updates[0]?.text).toBe('Dismissed in Mexerica')
+    expect(updates[0]?.text).not.toContain('Answered in Mexerica')
+  })
+
+  test('markInputRequestSlackPublishPending racing between close findOne and atomic findOneAndUpdate writes dismissed resolution in one atomic update with zero intermediate state', async () => {
+    const baseReq = makeConversation().inputRequests?.[0]
+    const openWithoutSlackRefs = baseReq ? { ...baseReq, slackMessages: undefined } : undefined
+    const conversation = makeConversation({
+      inputRequests: openWithoutSlackRefs ? [openWithoutSlackRefs] : [],
+      closedInputRequests: [],
+    })
+
+    setConversation(conversation)
+    // Simulate dismissDecision reading findOne BEFORE slackPublishPending is set,
+    // and markInputRequestSlackPublishPending running right BEFORE the atomic findOneAndUpdate.
+    testState.onBeforeAtomicClose = async () => {
+      expect(await markInputRequestSlackPublishPending(SESSION, OWNER_ID, 'req-1')).toBe(true)
+    }
+
+    await dismissDecision({
+      conversation: structuredClone(conversation),
+      requestId: 'req-1',
+      actor: { id: OWNER_ID, displayName: 'Ana Silva' },
+      teamId: TEAM,
+    })
+
+    // Zero corrective updateOne patches were issued — resolution was written atomically in findOneAndUpdate.
+    expect(testState.closedPatchCalls).toBe(0)
+    expect(testState.activeConversation?.inputRequests).toEqual([])
+    expect(testState.activeConversation?.closedInputRequests).toEqual([
+      {
+        id: 'req-1',
+        question: 'Which environment?',
+        outcome: 'answered',
+        resolution: { source: 'mexerica', kind: 'dismissed' },
+      },
+    ])
+
+    // When the concurrent Slack post completes and records its ref on closedInputRequests,
+    // reconciliation reads the already-persisted dismissed resolution and shows Dismissed in Mexerica.
+    const orphanRef = {
+      workspaceId: WORKSPACE,
+      channel: CHANNEL,
+      ts: '1700000999.000777',
+      threadTs: THREAD_TS,
+      teamId: TEAM,
+    }
+    const recordedOpen = await recordInputRequestSlackMessage(
+      SESSION,
+      OWNER_ID,
+      'req-1',
+      orphanRef,
+      0,
+    )
+
+    expect(recordedOpen).toBe(false)
+    const closedEntry = testState.activeConversation?.closedInputRequests?.[0]
+
+    expect(closedEntry?.resolution).toEqual({ source: 'mexerica', kind: 'dismissed' })
+    expect(closedEntry?.slackMessages).toEqual([orphanRef])
+    await reconcileSlackDecisionCards(
+      {
+        id: 'req-1',
+        teamId: TEAM,
+        question: closedEntry?.question,
+        slackMessages: closedEntry?.slackMessages,
+      },
+      closedEntry!.resolution!,
+    )
     expect(updates).toHaveLength(1)
     expect(updates[0]?.text).toBe('Dismissed in Mexerica')
     expect(updates[0]?.text).not.toContain('Answered in Mexerica')

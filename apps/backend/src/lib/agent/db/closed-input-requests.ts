@@ -10,7 +10,7 @@ import { agentConversations } from './shared'
 import type { InputRequest, SlackDecisionMessageRef } from './pending-decision'
 import type { AgentConversation } from './shared'
 import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
-import type { ClientSession, Filter, ObjectId } from 'mongodb'
+import type { ClientSession, Document, Filter, ObjectId } from 'mongodb'
 
 /** Mexerica: structured closure metadata for lossless bidirectional Slack reconciliation. */
 export type DecisionClosureMeta = {
@@ -56,6 +56,106 @@ function resolveClosureMeta(
       }
 
   return { sensitive, effectiveResolution }
+}
+
+/**
+ * Single atomic MongoDB aggregation-pipeline update that removes `id` from `inputRequests`
+ * and appends `closedInputRequests` using the live `slackPublishPending` / `slackMessages`
+ * on the document at commit time, eliminating any intermediate state without `resolution`.
+ */
+function buildAtomicClosePipeline(args: {
+  id: string
+  outcome: ClosedInputRequest['outcome']
+  messageId?: string
+  effectiveResolution: DecisionClosureMeta
+  forceResolution: boolean
+  waitingAnswer?: WaitingAnswer
+}): Document[] {
+  const { id, outcome, messageId, effectiveResolution, forceResolution, waitingAnswer } = args
+  const baseClosed: Record<string, unknown> = {
+    id: { $literal: id },
+    question: '$$req.question',
+    outcome: { $literal: outcome },
+    ...(messageId ? { messageId: { $literal: messageId } } : {}),
+    ...(forceResolution ? { resolution: { $literal: effectiveResolution } } : {}),
+  }
+  const closedEntryExpr = {
+    $let: {
+      vars: {
+        req: {
+          $arrayElemAt: [
+            {
+              $filter: {
+                input: { $ifNull: ['$inputRequests', []] },
+                as: 'item',
+                cond: { $eq: ['$$item.id', { $literal: id }] },
+              },
+            },
+            0,
+          ],
+        },
+      },
+      in: {
+        $let: {
+          vars: {
+            refs: {
+              $cond: [{ $isArray: '$$req.slackMessages' }, '$$req.slackMessages', []],
+            },
+            hasPending: { $eq: ['$$req.slackPublishPending', true] },
+          },
+          in: {
+            $mergeObjects: [
+              baseClosed,
+              ...(forceResolution
+                ? []
+                : [
+                    {
+                      $cond: [
+                        { $or: [{ $gt: [{ $size: '$$refs' }, 0] }, '$$hasPending'] },
+                        { resolution: { $literal: effectiveResolution } },
+                        {},
+                      ],
+                    },
+                  ]),
+              {
+                $cond: [{ $gt: [{ $size: '$$refs' }, 0] }, { slackMessages: '$$refs' }, {}],
+              },
+            ],
+          },
+        },
+      },
+    },
+  }
+
+  return [
+    {
+      $set: {
+        inputRequests: {
+          $filter: {
+            input: { $ifNull: ['$inputRequests', []] },
+            as: 'item',
+            cond: { $ne: ['$$item.id', { $literal: id }] },
+          },
+        },
+        closedInputRequests: {
+          $slice: [
+            { $concatArrays: [{ $ifNull: ['$closedInputRequests', []] }, [closedEntryExpr]] },
+            -CLOSED_KEPT,
+          ],
+        },
+        ...(waitingAnswer
+          ? {
+              waitingAnswers: {
+                $concatArrays: [
+                  { $ifNull: ['$waitingAnswers', []] },
+                  [{ $literal: waitingAnswer }],
+                ],
+              },
+            }
+          : {}),
+      },
+    },
+  ]
 }
 
 /** Takes a request off the list and returns the closed record; null when it was not on it. */
@@ -106,7 +206,15 @@ export async function closeInputRequestRecord(
   const isMongoCollection = (collection as unknown) instanceof Collection
 
   if (isMongoCollection) {
-    const beforeDoc = await collection.findOneAndUpdate(filter, update, {
+    const pipeline = buildAtomicClosePipeline({
+      id,
+      outcome,
+      messageId,
+      effectiveResolution,
+      forceResolution: options?.resolution?.source === 'slack',
+      waitingAnswer: options?.waitingAnswer,
+    })
+    const beforeDoc = await collection.findOneAndUpdate(filter, pipeline, {
       projection: { inputRequests: 1, teamId: 1 },
       returnDocument: 'before',
       ...(session && { session }),
@@ -115,33 +223,18 @@ export async function closeInputRequestRecord(
     if (!beforeDoc) return null
     teamId = beforeDoc.teamId ?? teamId
     const actualRequest = beforeDoc.inputRequests?.find((entry) => entry.id === id)
-    const hasNewRefs = Boolean(
-      actualRequest?.slackMessages && actualRequest.slackMessages.length > observedRefs.length,
-    )
-    const needsResolutionPatch =
-      !storeResolution && (hasNewRefs || actualRequest?.slackPublishPending === true)
 
-    if (hasNewRefs || needsResolutionPatch) {
-      if (hasNewRefs && actualRequest?.slackMessages) {
-        actualRefs = actualRequest.slackMessages
-        closed.slackMessages = actualRefs
+    if (actualRequest) {
+      closed.question = actualRequest.question
+      actualRefs = actualRequest.slackMessages ?? []
+      if (actualRefs.length > 0) closed.slackMessages = actualRefs
+      if (
+        actualRefs.length > 0 ||
+        actualRequest.slackPublishPending === true ||
+        options?.resolution?.source === 'slack'
+      ) {
+        closed.resolution = effectiveResolution
       }
-      closed.resolution = effectiveResolution
-      const docWithId = beforeDoc as { _id?: ObjectId; sessionId?: string }
-      const patchFilter = docWithId._id
-        ? { _id: docWithId._id, 'closedInputRequests.id': id }
-        : { ...filter, 'closedInputRequests.id': id }
-
-      await collection.updateOne(
-        patchFilter,
-        {
-          ...(hasNewRefs
-            ? { $addToSet: { 'closedInputRequests.$.slackMessages': { $each: actualRefs } } }
-            : {}),
-          $set: { 'closedInputRequests.$.resolution': effectiveResolution },
-        },
-        ...(session ? [{ session }] : []),
-      )
     }
   } else {
     const result = await collection.updateOne(filter, update, ...(session ? [{ session }] : []))
