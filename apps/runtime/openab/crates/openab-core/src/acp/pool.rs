@@ -120,11 +120,196 @@ impl PoolState {
     }
 }
 
+fn rollback_record_path_for(mapping_path: &Path) -> PathBuf {
+    mapping_path.with_file_name("thread_map.rollback.json")
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+struct PendingMapRollbackRecord {
+    /// Exact serialized JSON staged for `thread_map.json`.
+    expected_map_json: String,
+    /// Exact serialized JSON staged for `thread_resumable.json` (when staged).
+    expected_sidecar_json: Option<String>,
+    /// Whether `thread_map.json` existed prior to this dual-file commit.
+    prev_map_exists: bool,
+    /// Pre-commit raw contents of `thread_map.json` when `prev_map_exists` is true.
+    prev_map_bytes: Option<Vec<u8>>,
+    /// Pre-staged rollback backup file path (`thread_map.rollback.<pid>.<seq>.tmp`)
+    /// used for atomic `rename(2)` restoration when permissions allow.
+    prev_map_backup: Option<PathBuf>,
+}
+
+fn restore_map_from_record(
+    mapping_path: &Path,
+    record: &PendingMapRollbackRecord,
+) -> std::io::Result<()> {
+    if let Some(ref backup) = record.prev_map_backup {
+        if std::fs::rename(backup, mapping_path).is_ok() {
+            return Ok(());
+        }
+    }
+    if record.prev_map_exists {
+        if let Some(bytes) = record.prev_map_bytes.as_deref() {
+            std::fs::write(mapping_path, bytes)
+        } else {
+            Err(std::io::Error::other(
+                "missing pre-commit map bytes for rollback",
+            ))
+        }
+    } else {
+        match std::fs::remove_file(mapping_path) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(error),
+        }
+    }
+}
+
+fn parse_prev_map_from_record(record: &PendingMapRollbackRecord) -> HashMap<String, String> {
+    if !record.prev_map_exists {
+        return HashMap::new();
+    }
+    record
+        .prev_map_bytes
+        .as_deref()
+        .and_then(|bytes| serde_json::from_slice::<HashMap<String, String>>(bytes).ok())
+        .unwrap_or_default()
+}
+
+fn is_partial_dual_commit(
+    mapping_path: &Path,
+    record: &PendingMapRollbackRecord,
+) -> std::io::Result<bool> {
+    let current_map = match std::fs::read(mapping_path) {
+        Ok(bytes) => Some(bytes),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => return Err(error),
+    };
+    if current_map.as_deref() != Some(record.expected_map_json.as_bytes()) {
+        return Ok(false);
+    }
+    let sidecar_path = resumable_path_for(mapping_path);
+    let current_sidecar = match std::fs::read(&sidecar_path) {
+        Ok(bytes) => Some(bytes),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => return Err(error),
+    };
+    Ok(current_sidecar.as_deref() != record.expected_sidecar_json.as_deref().map(str::as_bytes))
+}
+
+/// Reconciles any durable `thread_map.rollback.json` before loading persisted
+/// session state on restart. If a partial dual-file commit is detected,
+/// attempts to restore `thread_map.json` on disk; even if the directory/file is
+/// still read-only (`PermissionDenied`), returns the pre-commit map so restart
+/// never observes an unconfirmed partial SID.
+fn load_map_reconciling_rollback(mapping_path: &Path) -> Option<HashMap<String, String>> {
+    let record_path = rollback_record_path_for(mapping_path);
+    let bytes = match std::fs::read(&record_path) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(error) => {
+            warn!(path = %record_path.display(), %error, "failed to read map rollback record");
+            return None;
+        }
+    };
+    let record: PendingMapRollbackRecord = match serde_json::from_slice(&bytes) {
+        Ok(record) => record,
+        Err(error) => {
+            warn!(path = %record_path.display(), %error, "corrupt map rollback record");
+            return None;
+        }
+    };
+
+    let partial = match is_partial_dual_commit(mapping_path, &record) {
+        Ok(partial) => partial,
+        Err(error) => {
+            warn!(path = %mapping_path.display(), %error, "failed to inspect map rollback state");
+            return Some(parse_prev_map_from_record(&record));
+        }
+    };
+
+    if partial {
+        match restore_map_from_record(mapping_path, &record) {
+            Ok(()) => {
+                if let Some(ref backup) = record.prev_map_backup {
+                    let _ = std::fs::remove_file(backup);
+                }
+                let _ = std::fs::remove_file(&record_path);
+            }
+            Err(error) => {
+                warn!(
+                    path = %mapping_path.display(),
+                    %error,
+                    "failed to reconcile partial thread_map.json during load; preserving rollback record and using pre-commit map"
+                );
+            }
+        }
+        return Some(parse_prev_map_from_record(&record));
+    }
+
+    if let Some(ref backup) = record.prev_map_backup {
+        let _ = std::fs::remove_file(backup);
+    }
+    let _ = std::fs::remove_file(&record_path);
+    None
+}
+
+/// Resolves any pending in-memory or on-disk rollback recovery before allowing
+/// a subsequent mapping write or staging pass to proceed. Fails closed (`Err`)
+/// while restoration or cleanup cannot complete on disk.
+fn resolve_pending_map_rollback_for_write(
+    mapping_path: &Path,
+    order: &OrderedFile,
+) -> std::io::Result<()> {
+    let record_path = rollback_record_path_for(mapping_path);
+    let mut pending_guard = order
+        .pending_rollback
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let record = if let Some(ref rec) = *pending_guard {
+        Some(rec.clone())
+    } else {
+        match std::fs::read(&record_path) {
+            Ok(bytes) => match serde_json::from_slice::<PendingMapRollbackRecord>(&bytes) {
+                Ok(rec) => Some(rec),
+                Err(error) => {
+                    warn!(path = %record_path.display(), %error, "corrupt map rollback record");
+                    None
+                }
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(error) => return Err(error),
+        }
+    };
+    let Some(record) = record else {
+        return Ok(());
+    };
+
+    if is_partial_dual_commit(mapping_path, &record)? {
+        restore_map_from_record(mapping_path, &record)?;
+    }
+    if let Some(ref backup) = record.prev_map_backup {
+        if let Err(error) = std::fs::remove_file(backup) {
+            if error.kind() != std::io::ErrorKind::NotFound {
+                return Err(error);
+            }
+        }
+    }
+    if let Err(error) = std::fs::remove_file(&record_path) {
+        if error.kind() != std::io::ErrorKind::NotFound {
+            return Err(error);
+        }
+    }
+    *pending_guard = None;
+    Ok(())
+}
+
 /// Assign revisions while holding the pool lock; serialize each file's writes outside it.
 #[derive(Default)]
 struct OrderedFile {
     next: AtomicU64,
     written: std::sync::Mutex<u64>,
+    pending_rollback: std::sync::Mutex<Option<PendingMapRollbackRecord>>,
 }
 
 impl OrderedFile {
@@ -150,11 +335,10 @@ struct StagedMappingFiles {
     /// disk, allowing a single atomic `rename(2)` of `sidecar_src` alone.
     map_src: Option<PathBuf>,
     map_dst: PathBuf,
-    /// Pre-commit contents of `map_dst` (and optional staged rollback backup
-    /// file) captured whenever `map_src.is_some()` so a failed second rename
-    /// restores `map_dst` cleanly instead of leaving a partial publication.
-    prev_map_bytes: Option<Vec<u8>>,
-    prev_map_backup: Option<PathBuf>,
+    /// Durable pre-staged rollback record (and its path on disk) written in
+    /// Phase 1 whenever both `map_src` and `sidecar_src` are staged.
+    rollback_record: Option<PendingMapRollbackRecord>,
+    rollback_record_path: Option<PathBuf>,
     sidecar_src: Option<PathBuf>,
     sidecar_dst: PathBuf,
 }
@@ -164,27 +348,23 @@ impl StagedMappingFiles {
         if let Some(ref map_src) = self.map_src {
             let _ = std::fs::remove_file(map_src);
         }
-        if let Some(ref prev_map_backup) = self.prev_map_backup {
-            let _ = std::fs::remove_file(prev_map_backup);
+        if let Some(ref record) = self.rollback_record {
+            if let Some(ref backup) = record.prev_map_backup {
+                let _ = std::fs::remove_file(backup);
+            }
+        }
+        if let Some(ref record_path) = self.rollback_record_path {
+            let _ = std::fs::remove_file(record_path);
         }
         if let Some(ref sidecar_src) = self.sidecar_src {
             let _ = std::fs::remove_file(sidecar_src);
         }
     }
 
-    fn rollback_map_dst(&self) {
-        if let Some(ref backup) = self.prev_map_backup {
-            if std::fs::rename(backup, &self.map_dst).is_ok() {
-                return;
-            }
-        }
-        match self.prev_map_bytes.as_deref() {
-            Some(bytes) => {
-                let _ = std::fs::write(&self.map_dst, bytes);
-            }
-            None => {
-                let _ = std::fs::remove_file(&self.map_dst);
-            }
+    fn rollback_map_dst(&self) -> std::io::Result<()> {
+        match self.rollback_record.as_ref() {
+            Some(record) => restore_map_from_record(&self.map_dst, record),
+            None => Ok(()),
         }
     }
 }
@@ -193,15 +373,15 @@ impl StagedMappingFiles {
 /// until the corresponding in-memory `PoolState` mutation commits.
 ///
 /// Phase 1 writes ONLY `.tmp` staging files (`thread_map.json` and
-/// `thread_resumable.json` stay untouched). Phase 2 promotes them atomically
-/// via synchronous `rename(2)` inside [`Self::commit`] under `&mut PoolState`
-/// with zero `.await` points (zero cancellation window). When `thread_map.json`
-/// already matches on disk, only `thread_resumable.json` is renamed; when both
-/// files change, a failed second rename rolls `thread_map.json` back to its
-/// pre-commit contents. If dropped before commit — including while queued
-/// unconsumed in a `oneshot` or after an `EISDIR` error — [`Drop`] cleans up
-/// only the unused `.tmp` files and releases `mapping_persist_mu`, keeping
-/// `on_disk` identical to `in_memory`.
+/// `thread_resumable.json` stay untouched) plus a durable rollback record when
+/// both files must change. Phase 2 promotes them atomically via synchronous
+/// `rename(2)` inside [`Self::commit`] under `&mut PoolState` with zero
+/// `.await` points (zero cancellation window). When `thread_map.json` already
+/// matches on disk, only `thread_resumable.json` is renamed; when both files
+/// change, a failed second rename rolls `thread_map.json` back to its
+/// pre-commit contents — and if rollback itself fails (e.g. `PermissionDenied`),
+/// the pre-staged rollback record is preserved so restart and subsequent writes
+/// fail closed / reconcile cleanly.
 struct StagedTransitionGuard {
     mapping_order: Arc<OrderedFile>,
     persist_guard: Option<tokio::sync::OwnedMutexGuard<()>>,
@@ -240,7 +420,9 @@ impl StagedTransitionGuard {
     /// changed) and `thread_resumable.json` via atomic POSIX `rename(2)` under
     /// `&mut PoolState` (zero `.await` points), returning ownership of
     /// `persist_guard`. If both files change and the second rename fails,
-    /// `thread_map.json` is restored to its pre-commit state before returning.
+    /// `thread_map.json` is restored to its pre-commit state before returning;
+    /// if rollback itself fails, the durable rollback record is preserved and
+    /// registered on `mapping_order.pending_rollback`.
     fn commit(mut self) -> std::io::Result<tokio::sync::OwnedMutexGuard<()>> {
         if let Some(staged) = self.staged.take() {
             let mut written = self
@@ -288,14 +470,35 @@ impl StagedTransitionGuard {
                 }
                 if let Err(error) = std::fs::rename(sidecar_src, &staged.sidecar_dst) {
                     if map_renamed {
-                        staged.rollback_map_dst();
+                        if let Err(rollback_err) = staged.rollback_map_dst() {
+                            warn!(
+                                path = %staged.map_dst.display(),
+                                rename_error = %error,
+                                rollback_error = %rollback_err,
+                                "failed to roll back thread_map.json after second rename failure; preserving rollback recovery record"
+                            );
+                            if let Some(record) = staged.rollback_record.clone() {
+                                *self
+                                    .mapping_order
+                                    .pending_rollback
+                                    .lock()
+                                    .unwrap_or_else(|e| e.into_inner()) = Some(record);
+                            }
+                            let _ = std::fs::remove_file(sidecar_src);
+                            return Err(error);
+                        }
                     }
                     staged.cleanup();
                     return Err(error);
                 }
             }
-            if let Some(ref backup) = staged.prev_map_backup {
-                let _ = std::fs::remove_file(backup);
+            if let Some(ref record) = staged.rollback_record {
+                if let Some(ref backup) = record.prev_map_backup {
+                    let _ = std::fs::remove_file(backup);
+                }
+            }
+            if let Some(ref record_path) = staged.rollback_record_path {
+                let _ = std::fs::remove_file(record_path);
             }
             *written = staged.seq;
         }
@@ -479,7 +682,7 @@ fn stage_selectively_invalidated_resumable_sidecar(
     sidecar_path: &Path,
     desired: &HashMap<String, PersistedResumabilityEntry>,
     seq: u64,
-) -> std::io::Result<Option<PathBuf>> {
+) -> std::io::Result<Option<(PathBuf, String)>> {
     #[cfg(test)]
     if FAIL_SIDECAR_INVALIDATE_PATHS
         .lock()
@@ -513,11 +716,11 @@ fn stage_selectively_invalidated_resumable_sidecar(
         std::process::id(),
         seq
     ));
-    if let Err(error) = std::fs::write(&fallback_tmp, data) {
+    if let Err(error) = std::fs::write(&fallback_tmp, &data) {
         let _ = std::fs::remove_file(&fallback_tmp);
         return Err(error);
     }
-    Ok(Some(fallback_tmp))
+    Ok(Some((fallback_tmp, data)))
 }
 
 /// Selectively invalidates only affected/stale entries in `thread_resumable.json`
@@ -529,7 +732,7 @@ fn selectively_invalidate_resumable_sidecar(
     desired: &HashMap<String, PersistedResumabilityEntry>,
     seq: u64,
 ) -> std::io::Result<()> {
-    let Some(fallback_tmp) =
+    let Some((fallback_tmp, _)) =
         stage_selectively_invalidated_resumable_sidecar(sidecar_path, desired, seq)?
     else {
         return Ok(());
@@ -1736,7 +1939,8 @@ impl SessionPool {
     fn load_persisted_state(
         mapping_path: &Path,
     ) -> (HashMap<String, String>, HashMap<String, bool>) {
-        let suspended = Self::load_mapping(mapping_path);
+        let suspended = load_map_reconciling_rollback(mapping_path)
+            .unwrap_or_else(|| Self::load_mapping(mapping_path));
         let sidecar = Self::load_resumable_mapping(&resumable_path_for(mapping_path));
         let resumable = sidecar
             .into_iter()
@@ -1913,6 +2117,10 @@ impl SessionPool {
             if seq <= *written {
                 return Ok(MappingWriteStatus::Superseded);
             }
+            if let Err(error) = resolve_pending_map_rollback_for_write(&path, &order) {
+                warn!(path = %path.display(), %error, "cannot persist session state while pending map rollback remains unresolved");
+                return Err(error);
+            }
             let result = serde_json::to_string_pretty(&snapshot)
                 .map_err(std::io::Error::other)
                 .and_then(|data| {
@@ -2029,6 +2237,10 @@ impl SessionPool {
                 if seq <= *written {
                     return Ok(None);
                 }
+                if let Err(error) = resolve_pending_map_rollback_for_write(&path, &order) {
+                    warn!(path = %path.display(), %error, "cannot stage session state while pending map rollback remains unresolved");
+                    return Err(error);
+                }
                 let sidecar_path = resumable_path_for(&path);
                 if path.is_dir() || sidecar_path.is_dir() {
                     return Err(std::io::Error::new(
@@ -2049,41 +2261,49 @@ impl SessionPool {
                     .and_then(|bytes| serde_json::from_slice::<HashMap<String, String>>(bytes).ok())
                     .is_some_and(|existing| existing == snapshot);
 
-                let (map_src, prev_map_bytes, prev_map_backup) = if map_already_matches {
-                    (None, None, None)
-                } else {
-                    let map_tmp = path.with_extension("json.tmp");
-                    let map_data =
-                        serde_json::to_string_pretty(&snapshot).map_err(std::io::Error::other)?;
-                    if let Err(error) = std::fs::write(&map_tmp, map_data) {
-                        warn!(path = %path.display(), %error, "failed to stage session state");
-                        return Err(error);
-                    }
-                    let backup = if let Some(ref prev_bytes) = prev_map_bytes {
-                        let backup_path = path.with_file_name(format!(
-                            "thread_map.rollback.{}.{}.tmp",
-                            std::process::id(),
-                            seq
-                        ));
-                        if let Err(error) = std::fs::write(&backup_path, prev_bytes) {
-                            warn!(path = %backup_path.display(), %error, "failed to stage session state rollback backup");
-                            let _ = std::fs::remove_file(&map_tmp);
+                let (map_src, expected_map_json, prev_map_exists, prev_map_bytes, prev_map_backup) =
+                    if map_already_matches {
+                        (None, None, false, None, None)
+                    } else {
+                        let map_tmp = path.with_extension("json.tmp");
+                        let map_data = serde_json::to_string_pretty(&snapshot)
+                            .map_err(std::io::Error::other)?;
+                        if let Err(error) = std::fs::write(&map_tmp, &map_data) {
+                            warn!(path = %path.display(), %error, "failed to stage session state");
                             return Err(error);
                         }
-                        Some(backup_path)
-                    } else {
-                        None
+                        let prev_exists = prev_map_bytes.is_some();
+                        let backup = if let Some(ref prev_bytes) = prev_map_bytes {
+                            let backup_path = path.with_file_name(format!(
+                                "thread_map.rollback.{}.{}.tmp",
+                                std::process::id(),
+                                seq
+                            ));
+                            if let Err(error) = std::fs::write(&backup_path, prev_bytes) {
+                                warn!(path = %backup_path.display(), %error, "failed to stage session state rollback backup");
+                                let _ = std::fs::remove_file(&map_tmp);
+                                return Err(error);
+                            }
+                            Some(backup_path)
+                        } else {
+                            None
+                        };
+                        (
+                            Some(map_tmp),
+                            Some(map_data),
+                            prev_exists,
+                            prev_map_bytes,
+                            backup,
+                        )
                     };
-                    (Some(map_tmp), prev_map_bytes, backup)
-                };
 
-                let sidecar_src = if let Some(resumable) = resumable {
+                let (sidecar_src, expected_sidecar_json) = if let Some(resumable) = resumable {
                     let sidecar_tmp = sidecar_path.with_extension("json.tmp");
                     let primary_res = serde_json::to_string_pretty(&resumable)
                         .map_err(std::io::Error::other)
-                        .and_then(|data| std::fs::write(&sidecar_tmp, data));
+                        .and_then(|data| std::fs::write(&sidecar_tmp, &data).map(|()| data));
                     match primary_res {
-                        Ok(()) => Some(sidecar_tmp),
+                        Ok(data) => (Some(sidecar_tmp), Some(data)),
                         Err(error) => {
                             warn!(path = %sidecar_path.display(), %error, "failed to stage session resumability sidecar");
                             match stage_selectively_invalidated_resumable_sidecar(
@@ -2091,12 +2311,19 @@ impl SessionPool {
                                 &resumable,
                                 seq,
                             ) {
-                                Ok(fallback_src) => {
+                                Ok(Some((fallback_src, fallback_data))) => {
                                     warn!(
                                         path = %sidecar_path.display(),
                                         "staged selective invalidation for stale session resumability sidecar entries"
                                     );
-                                    fallback_src
+                                    (Some(fallback_src), Some(fallback_data))
+                                }
+                                Ok(None) => {
+                                    warn!(
+                                        path = %sidecar_path.display(),
+                                        "staged selective invalidation for stale session resumability sidecar entries"
+                                    );
+                                    (None, None)
                                 }
                                 Err(inv_err) => {
                                     warn!(
@@ -2116,15 +2343,60 @@ impl SessionPool {
                         }
                     }
                 } else {
-                    None
+                    (None, None)
+                };
+
+                let (rollback_record, rollback_record_path) = if let Some(expected_map_json) =
+                    expected_map_json
+                {
+                    let record = PendingMapRollbackRecord {
+                        expected_map_json,
+                        expected_sidecar_json,
+                        prev_map_exists,
+                        prev_map_bytes,
+                        prev_map_backup,
+                    };
+                    if sidecar_src.is_some() {
+                        let record_path = rollback_record_path_for(&path);
+                        let record_tmp = path.with_file_name(format!(
+                            "thread_map.rollback.record.{}.{}.tmp",
+                            std::process::id(),
+                            seq
+                        ));
+                        let persist_rec = serde_json::to_string_pretty(&record)
+                            .map_err(std::io::Error::other)
+                            .and_then(|data| {
+                                std::fs::write(&record_tmp, data)
+                                    .and_then(|_| std::fs::rename(&record_tmp, &record_path))
+                            });
+                        if let Err(error) = persist_rec {
+                            warn!(path = %record_path.display(), %error, "failed to stage durable map rollback record");
+                            let _ = std::fs::remove_file(&record_tmp);
+                            if let Some(ref map_tmp) = map_src {
+                                let _ = std::fs::remove_file(map_tmp);
+                            }
+                            if let Some(ref backup) = record.prev_map_backup {
+                                let _ = std::fs::remove_file(backup);
+                            }
+                            if let Some(ref sc_src) = sidecar_src {
+                                let _ = std::fs::remove_file(sc_src);
+                            }
+                            return Err(error);
+                        }
+                        (Some(record), Some(record_path))
+                    } else {
+                        (Some(record), None)
+                    }
+                } else {
+                    (None, None)
                 };
 
                 Ok(Some(StagedMappingFiles {
                     seq,
                     map_src,
                     map_dst: path,
-                    prev_map_bytes,
-                    prev_map_backup,
+                    rollback_record,
+                    rollback_record_path,
                     sidecar_src,
                     sidecar_dst: sidecar_path,
                 }))
@@ -10864,7 +11136,283 @@ for raw in sys.stdin:
             !mapping_path.exists(),
             "thread_map.json must be removed back to absent on rollback"
         );
+        assert!(
+            !super::rollback_record_path_for(&mapping_path).exists(),
+            "rollback recovery record must be cleaned up when rollback succeeds"
+        );
         assert_eq!(*pool.mapping_order.written.lock().unwrap(), 0);
+
+        pool.shutdown().await;
+    }
+
+    /// Reproduces Important #1 (R17): when `PermissionDenied` (`chmod 0500` on
+    /// dir + `chmod 0444` on `thread_map.json`) strikes immediately after the
+    /// first `rename(map_src, map_dst)` and causes BOTH the second rename AND
+    /// `rollback_map_dst()` to fail:
+    /// 1. `commit()` fails cleanly without mutating `PoolState` or `*written`
+    ///    and preserves the durable `thread_map.rollback.json` + backup file.
+    /// 2. `SessionPool::load_persisted_state()` NEVER reads the unconfirmed
+    ///    partial `"new"` SID even while permissions are still `0500/0444`,
+    ///    preserving the old SID and its sidecar flag.
+    /// 3. Subsequent writes (`try_save_mapping` / `restore_for_config`) fail
+    ///    closed while pending rollback remains unresolved.
+    /// 4. Once permissions are restored (`chmod 0755/0644`), both
+    ///    `load_persisted_state()` and a subsequent write reconcile disk back
+    ///    to `"old"` and remove the recovery record cleanly.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn failed_rollback_on_permission_denied_preserves_recovery_record_and_reconciles_safely()
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        struct RestorePermsOnDrop {
+            dir: std::path::PathBuf,
+            map: std::path::PathBuf,
+        }
+        impl Drop for RestorePermsOnDrop {
+            fn drop(&mut self) {
+                let _ = std::fs::set_permissions(&self.dir, std::fs::Permissions::from_mode(0o755));
+                let _ = std::fs::set_permissions(&self.map, std::fs::Permissions::from_mode(0o644));
+            }
+        }
+
+        const LOAD_OK_MOCK: &str = r#"#!/usr/bin/env python3
+import json, sys
+
+for raw in sys.stdin:
+    req = json.loads(raw)
+    mid = req.get("id")
+    method = req.get("method")
+    if method == "initialize":
+        resp = {
+            "jsonrpc": "2.0",
+            "id": mid,
+            "result": {
+                "protocolVersion": 1,
+                "agentCapabilities": {"loadSession": True},
+                "agentInfo": {"name": "perm-rollback-mock", "version": "1.0"},
+            },
+        }
+    elif method == "session/load":
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    else:
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+    sys.stdout.write(json.dumps(resp) + "\n")
+    sys.stdout.flush()
+"#;
+
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let sidecar_path = super::resumable_path_for(&mapping_path);
+        let rollback_record_path = super::rollback_record_path_for(&mapping_path);
+        let _restore_guard = RestorePermsOnDrop {
+            dir: dir.path().to_path_buf(),
+            map: mapping_path.clone(),
+        };
+
+        let key_a = "acp:perm_rb_a";
+        let key_b = "acp:perm_rb_b";
+        let old_sid_a = "sess_old_a".to_string();
+        let new_sid_a = "sess_new_a".to_string();
+        let sid_b = "sess_keep_b".to_string();
+
+        // Disk holds the confirmed `"old"` SID + sidecar (`resumable: false`);
+        // in-memory wants to stage `"new"` SID transitioning `false -> true`.
+        let prev_map_bytes =
+            serde_json::to_string_pretty(&HashMap::from([(key_a, &old_sid_a), (key_b, &sid_b)]))
+                .unwrap();
+        let prev_sidecar_bytes = serde_json::to_string_pretty(&HashMap::from([
+            (
+                key_a,
+                super::PersistedResumabilityEntry {
+                    session_id: old_sid_a.clone(),
+                    resumable: false,
+                },
+            ),
+            (
+                key_b,
+                super::PersistedResumabilityEntry {
+                    session_id: sid_b.clone(),
+                    resumable: true,
+                },
+            ),
+        ]))
+        .unwrap();
+        std::fs::write(&mapping_path, &prev_map_bytes).unwrap();
+        std::fs::write(&sidecar_path, &prev_sidecar_bytes).unwrap();
+
+        let pool = test_pool_with_custom_agent(&dir, LOAD_OK_MOCK, 2, 60, None);
+        {
+            let mut state = pool.state.write().await;
+            state.persisted.insert(key_a.to_string(), new_sid_a.clone());
+            state.persisted.insert(key_b.to_string(), sid_b.clone());
+            state.persisted_resumable.insert(key_a.to_string(), false);
+            state.persisted_resumable.insert(key_b.to_string(), true);
+            state.suspended.insert(key_a.to_string(), new_sid_a.clone());
+            state.suspended.insert(key_b.to_string(), sid_b.clone());
+        }
+
+        // Drop write permissions right after `rename(map_src, map_dst)` so BOTH
+        // the second rename AND `rollback_map_dst()` fail with `PermissionDenied`.
+        let hook_dir = dir.path().to_path_buf();
+        let hook_map = mapping_path.clone();
+        *super::COMMIT_AFTER_MAP_RENAME_HOOK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some((
+            mapping_path.clone(),
+            Box::new(move |_sidecar_src, _sidecar_dst| {
+                std::fs::set_permissions(&hook_map, std::fs::Permissions::from_mode(0o444))
+                    .unwrap();
+                std::fs::set_permissions(&hook_dir, std::fs::Permissions::from_mode(0o500))
+                    .unwrap();
+            }),
+        ));
+
+        let err = pool
+            .restore_for_config(key_a, &[], None)
+            .await
+            .expect_err("PermissionDenied on second rename must abort commit");
+        assert!(err
+            .to_string()
+            .contains("Failed to commit updated session resumability state"));
+
+        // Verify raw disk has unconfirmed `"new"` SID, durable recovery record
+        // & pending_rollback are preserved, `*written == 0`, and `PoolState` is untouched.
+        assert_eq!(
+            super::SessionPool::load_mapping(&mapping_path).get(key_a),
+            Some(&new_sid_a),
+            "test setup check: raw thread_map.json holds partial new SID while read-only"
+        );
+        assert!(
+            rollback_record_path.exists(),
+            "durable thread_map.rollback.json must be preserved when rollback fails"
+        );
+        assert!(
+            pool.mapping_order
+                .pending_rollback
+                .lock()
+                .unwrap()
+                .is_some(),
+            "in-memory pending_rollback must be recorded when rollback fails"
+        );
+        assert_eq!(*pool.mapping_order.written.lock().unwrap(), 0);
+        {
+            let guard = tokio::time::timeout(
+                std::time::Duration::from_secs(2),
+                pool.mapping_persist_mu.lock(),
+            )
+            .await
+            .expect("mapping_persist_mu must be released after failed rollback");
+            drop(guard);
+            let state = pool.state.read().await;
+            assert!(!state.active.contains_key(key_a));
+            assert_eq!(state.persisted_resumable.get(key_a), Some(&false));
+        }
+
+        // Restart (`load_persisted_state`) while STILL read-only (`0500/0444`)
+        // must NEVER return `"new"` SID and must keep `"old"` SID's sidecar entry!
+        let (p_ro, r_ro) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(
+            p_ro.get(key_a),
+            Some(&old_sid_a),
+            "load_persisted_state must recover pre-commit old SID while dir is still read-only"
+        );
+        assert_eq!(
+            r_ro.get(key_a),
+            Some(&false),
+            "old SID resumability entry must survive partial commit on read-only restart"
+        );
+        assert_eq!(p_ro.get(key_b), Some(&sid_b));
+        assert_eq!(r_ro.get(key_b), Some(&true));
+        assert!(
+            rollback_record_path.exists(),
+            "rollback record must remain on disk while dir is still read-only"
+        );
+
+        // Subsequent writes while STILL read-only must fail closed before writing.
+        let snapshot = pool.snapshot_mapping(&HashMap::from([(key_b.to_string(), sid_b.clone())]));
+        let write_err = pool
+            .try_save_mapping(snapshot)
+            .await
+            .expect_err("subsequent mapping write must fail closed while rollback is unresolved");
+        assert_eq!(write_err.kind(), std::io::ErrorKind::PermissionDenied);
+        assert_eq!(*pool.mapping_order.written.lock().unwrap(), 0);
+
+        // Restore permissions (`chmod 0755/0644`): `load_persisted_state`
+        // reconciles disk cleanly back to `"old"` and removes the recovery record.
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(&mapping_path, std::fs::Permissions::from_mode(0o644)).unwrap();
+
+        let (p_reconciled, r_reconciled) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(p_reconciled.get(key_a), Some(&old_sid_a));
+        assert_eq!(r_reconciled.get(key_a), Some(&false));
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            prev_map_bytes,
+            "load_persisted_state must restore thread_map.json to exact pre-commit contents once writable"
+        );
+        assert!(
+            !rollback_record_path.exists(),
+            "thread_map.rollback.json must be removed after reconciliation"
+        );
+        // Clean up any leftover sidecar `.tmp` that could not be unlinked while dir was 0500.
+        let _ = std::fs::remove_file(sidecar_path.with_extension("json.tmp"));
+
+        // Path B: verify a subsequent write reconciles `pending_rollback` without
+        // needing `load_persisted_state` first.
+        let hook_dir2 = dir.path().to_path_buf();
+        let hook_map2 = mapping_path.clone();
+        *super::COMMIT_AFTER_MAP_RENAME_HOOK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some((
+            mapping_path.clone(),
+            Box::new(move |_sidecar_src, _sidecar_dst| {
+                std::fs::set_permissions(&hook_map2, std::fs::Permissions::from_mode(0o444))
+                    .unwrap();
+                std::fs::set_permissions(&hook_dir2, std::fs::Permissions::from_mode(0o500))
+                    .unwrap();
+            }),
+        ));
+        let _ = pool
+            .restore_for_config(key_a, &[], None)
+            .await
+            .expect_err("second PermissionDenied run must fail cleanly");
+        assert!(rollback_record_path.exists());
+        assert!(pool
+            .mapping_order
+            .pending_rollback
+            .lock()
+            .unwrap()
+            .is_some());
+
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(&mapping_path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let next_snapshot =
+            pool.snapshot_mapping(&HashMap::from([(key_b.to_string(), sid_b.clone())]));
+        assert_eq!(
+            pool.try_save_mapping(next_snapshot).await.unwrap(),
+            super::MappingWriteStatus::Persisted
+        );
+        assert!(
+            pool.mapping_order
+                .pending_rollback
+                .lock()
+                .unwrap()
+                .is_none(),
+            "subsequent write must clear pending_rollback once reconciled"
+        );
+        assert!(
+            !rollback_record_path.exists(),
+            "subsequent write must clean up thread_map.rollback.json"
+        );
+        assert_eq!(
+            super::SessionPool::load_mapping(&mapping_path).get(key_a),
+            None
+        );
+        assert_eq!(
+            super::SessionPool::load_mapping(&mapping_path).get(key_b),
+            Some(&sid_b)
+        );
 
         pool.shutdown().await;
     }
