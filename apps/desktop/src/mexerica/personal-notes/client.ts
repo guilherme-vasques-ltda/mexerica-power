@@ -84,8 +84,9 @@ export const notesCapabilityQuery = (scope: NotesScope) => ({
   queryFn: async () => {
     try {
       return capability(await notesCall(scope, { kind: 'capability' }))
-    } catch {
-      return null
+    } catch (error) {
+      if (error instanceof NotesError && error.status >= 401 && error.status <= 404) return null
+      throw error
     }
   },
   enabled: Boolean(scope.server && scope.teamId && scope.userId),

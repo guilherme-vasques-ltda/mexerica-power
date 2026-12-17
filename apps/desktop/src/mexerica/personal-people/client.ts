@@ -60,8 +60,9 @@ export const peopleCapabilityQuery = (scope: PeopleScope) => ({
   queryFn: async () => {
     try {
       return capability(await peopleCall(scope, { kind: 'capability' }))
-    } catch {
-      return null
+    } catch (error) {
+      if (error instanceof PeopleError && error.status >= 401 && error.status <= 404) return null
+      throw error
     }
   },
   enabled: Boolean(scope.server && scope.teamId && scope.userId),

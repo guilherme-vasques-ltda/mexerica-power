@@ -1,77 +1,38 @@
-import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, NotebookPen, Trash2 } from 'lucide-react'
+import { ArrowLeft, Trash2 } from 'lucide-react'
 import { useEffect, useReducer, useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { EmptyState } from '../../components/EmptyState'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
-import { queryClient } from '../../lib/query/client'
 
 import { apply, describe, fieldsOf, when } from './actions'
-import { noteQuery, notesCall, NotesError, transient } from './client'
+import { notesCall, NotesError, transient } from './client'
 import { MAX_BODY } from './contract'
+import { discardDraft, draftKey, dropDraft, keepDraft, takeDraft } from './drafts'
 import { createSaver } from './saver'
 
 import type { Note, NoteFields, NotesScope } from './contract'
 import type { SaveResult } from './saver'
 
 type Props = { scope: NotesScope }
+/** What the page may ask of the note open beside it. */
+export type OpenNote = { flush: () => Promise<boolean>; discard: () => void }
+type Kept = { base: { rev: number; fields: NoteFields }; draft: NoteFields }
 
-export function NoteLoader({
-  scope,
-  id,
-  register,
-  onGone,
-  onBack,
-}: Props & {
-  id: string
-  register: (flush: (() => Promise<boolean>) | null) => void
-  onGone: () => void
-  onBack: () => void
-}) {
-  const note = useQuery(noteQuery(scope, id), queryClient)
-
-  useEffect(() => () => register(null), [register])
-  if (note.isPending)
-    return (
-      <p role="status" className="p-6 text-[13px] text-secondary">
-        {t('Opening note…')}
-      </p>
-    )
-  if (!note.data)
-    return (
-      <EmptyState
-        icon={NotebookPen}
-        title={t('This note could not be opened')}
-        description={t('It may have been deleted, or the connection failed.')}
-        primaryAction={{ label: t('Try again'), onClick: () => void note.refetch() }}
-      />
-    )
-
-  return (
-    <NoteEditor
-      scope={scope}
-      note={note.data}
-      register={register}
-      onGone={onGone}
-      onBack={onBack}
-    />
-  )
-}
-
-function NoteEditor({
+export function NoteEditor({
   scope,
   note,
   register,
+  offline,
   onGone,
   onBack,
 }: Props & {
   note: Note
-  register: (flush: (() => Promise<boolean>) | null) => void
+  register: (note: OpenNote | null) => void
+  offline: boolean
   onGone: () => void
   onBack: () => void
 }) {
@@ -79,9 +40,13 @@ function NoteEditor({
   const [server, setServer] = useState<Note>()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const titleRef = useRef<HTMLInputElement>(null)
+  const key = draftKey(scope, note.id)
+  const [kept] = useState(() => takeDraft<Kept>(key))
+  const offlineNow = useRef(offline)
+  const thrownAway = useRef(false)
   const [saver] = useState(() =>
     createSaver(
-      { rev: note.rev, fields: fieldsOf(note) },
+      kept?.base ?? { rev: note.rev, fields: fieldsOf(note) },
       async (fields, baseRev): Promise<SaveResult> => {
         try {
           const { rev } = await apply(scope, { kind: 'note.edit', id: note.id, baseRev, fields })
@@ -111,26 +76,50 @@ function NoteEditor({
         }
       },
       rerender,
+      kept?.draft,
     ),
   )
   const draft = saver.draft
   const status = saver.status
 
   useEffect(() => {
+    offlineNow.current = offline
+  }, [offline])
+  useEffect(() => {
     saver.open()
 
-    return () => saver.close()
-  }, [saver])
+    return () => {
+      saver.detach()
+      if (thrownAway.current || saver.status === 'saved') return
+      keepDraft(key, { base: saver.base, draft: saver.draft } satisfies Kept)
+      if (offlineNow.current || saver.status === 'conflict') return
+      void saver.flush().then((status) => {
+        if (status === 'saved') dropDraft(key)
+      })
+    }
+  }, [saver, key])
   useEffect(() => {
-    register(async () => (await saver.flush()) === 'saved')
-  }, [register, saver])
-  useEffect(() => titleRef.current?.focus(), [])
+    register({
+      flush: async () => !offlineNow.current && (await saver.flush()) === 'saved',
+      discard: () => {
+        thrownAway.current = true
+        saver.close()
+        discardDraft(key)
+      },
+    })
+  }, [register, saver, key])
   useEffect(() => {
-    if (status !== 'dirty') return
+    titleRef.current?.focus()
+  }, [])
+  useEffect(() => {
+    if (offline || status !== 'dirty') return
     const timer = window.setTimeout(() => void saver.flush(), 1_000)
 
     return () => window.clearTimeout(timer)
-  }, [saver, status, draft])
+  }, [saver, status, draft, offline])
+  useEffect(() => {
+    if (!offline && saver.status === 'failed') void saver.flush()
+  }, [offline, saver])
 
   const edit = (next: Partial<NoteFields>) => saver.edit({ ...saver.draft, ...next })
   const label = {
@@ -148,7 +137,7 @@ function NoteEditor({
         if (!event.currentTarget.contains(event.target as Node)) return
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
           event.preventDefault()
-          void saver.flush()
+          if (!offline) void saver.flush()
         } else if (event.key === 'Escape' && !event.defaultPrevented) {
           event.preventDefault()
           onBack()
@@ -193,7 +182,12 @@ function NoteEditor({
           {label} · {t('Edited {date}', { date: when(note.updatedAt) })}
         </span>
         {status === 'failed' && (
-          <Button size="xs" variant="secondary" onClick={() => void saver.flush()}>
+          <Button
+            size="xs"
+            variant="secondary"
+            disabled={offline}
+            onClick={() => void saver.flush()}
+          >
             {t('Try again')}
           </Button>
         )}
@@ -264,7 +258,9 @@ function NoteEditor({
         onConfirm={async () => {
           try {
             await apply(scope, { kind: 'note.delete', id: note.id, baseRev: saver.base.rev })
+            thrownAway.current = true
             saver.close()
+            discardDraft(key)
             register(null)
             onGone()
           } catch (error) {

@@ -16,15 +16,17 @@ export function createSaver(
   initial: { rev: number; fields: NoteFields },
   send: (fields: NoteFields, baseRev: number) => Promise<SaveResult>,
   onChange: () => void,
+  initialDraft?: NoteFields,
 ) {
   let base = initial
-  let draft = initial.fields
-  let status: SaveStatus = 'saved'
+  let draft = initialDraft ?? initial.fields
+  let status: SaveStatus = sameFields(draft, base.fields) ? 'saved' : 'dirty'
   let inFlight: Promise<SaveStatus> | null = null
   let closed = false
+  let detached = false
   const set = (next: SaveStatus) => {
     status = next
-    if (!closed) onChange()
+    if (!closed && !detached) onChange()
   }
 
   async function run(): Promise<SaveStatus> {
@@ -79,16 +81,36 @@ export function createSaver(
     },
     open() {
       closed = false
+      detached = false
     },
+    /** The editor closed: stop showing progress, but let a save already asked for finish. */
+    detach() {
+      detached = true
+    },
+    /** Stop for good: nothing more is sent. */
     close() {
       closed = true
     },
   }
 }
 
-/** A quick note: its first line is the title and the rest is the text. */
-export function quickFields(text: string, category: string) {
-  const [first = '', ...rest] = text.trim().split('\n')
+const TITLE = 200
 
-  return { title: first.trim().slice(0, 200), body: rest.join('\n').trim(), category }
+/**
+ * A quick note: its first line is the title and the rest is the text. A first line longer than a
+ * title is cut at a space and what does not fit opens the text, so nothing typed is lost.
+ */
+export function quickFields(text: string, category: string) {
+  const [line = '', ...rest] = text.trim().split('\n')
+  const first = line.trim()
+
+  if (first.length <= TITLE) return { title: first, body: rest.join('\n').trim(), category }
+  const space = first.lastIndexOf(' ', TITLE)
+  const cut = space > 0 ? space : TITLE
+
+  return {
+    title: first.slice(0, cut).trim(),
+    body: [first.slice(cut).trim(), ...rest].join('\n').trim(),
+    category,
+  }
 }

@@ -8,31 +8,41 @@ import { fieldClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 
 import { validDate } from './dates'
+import { draftKey, dropDraft, keepDraft, takeDraft } from './drafts'
 import { fieldsOf } from './labels'
 import { PersonDates } from './PersonDates'
 import { PersonRoutines } from './PersonRoutines'
 
-import type { Person, PersonFields } from './contract'
+import type { PeopleScope, Person, PersonFields } from './contract'
+
+type Kept = { base: Person; draft: PersonFields }
 
 export function PersonEditor({
+  scope,
   person,
   today,
   busy,
+  offline,
   onDirty,
   onSave,
   onDelete,
   onBack,
 }: {
+  scope: PeopleScope
   person: Person
   today: string
   busy: boolean
+  offline: boolean
   onDirty: (dirty: boolean) => void
   onSave: (fields: PersonFields, baseRev: number) => Promise<boolean>
   onDelete: () => Promise<void>
   onBack: () => void
 }) {
-  const [draft, setDraft] = useState(() => fieldsOf(person))
-  const [base, setBase] = useState(person)
+  const key = draftKey(scope, person.id)
+  const [kept] = useState(() => takeDraft<Kept>(key))
+  const [draft, setDraft] = useState(() => kept?.draft ?? fieldsOf(person))
+  const [base, setBase] = useState(() => kept?.base ?? person)
+  const latest = useRef({ dirty: false, base, draft })
   const [confirmDelete, setConfirmDelete] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null)
   const dirty = JSON.stringify(draft) !== JSON.stringify(fieldsOf(base))
@@ -48,7 +58,16 @@ export function PersonEditor({
   }
   useEffect(() => {
     onDirty(dirty)
-  }, [dirty, onDirty])
+    latest.current = { dirty, base, draft }
+  }, [dirty, onDirty, base, draft])
+  useEffect(
+    () => () => {
+      const { dirty: unsaved, base: from, draft: changes } = latest.current
+
+      if (unsaved) keepDraft(key, { base: from, draft: changes } satisfies Kept)
+    },
+    [key],
+  )
   useEffect(() => {
     nameRef.current?.focus()
   }, [])
@@ -56,10 +75,11 @@ export function PersonEditor({
   const patch = (next: Partial<PersonFields>) => setDraft((current) => ({ ...current, ...next }))
 
   async function save() {
-    if (!dirty || invalid || busy) return
+    if (!dirty || invalid || busy || offline) return
     const sent = draft
 
     if (await onSave(sent, base.rev)) {
+      dropDraft(key)
       setBase({ ...person, ...sent })
     }
   }
@@ -97,7 +117,7 @@ export function PersonEditor({
         <IconButton
           label={t('Delete person')}
           icon={<Trash2 aria-hidden />}
-          disabled={busy}
+          disabled={busy || offline}
           onClick={() => setConfirmDelete(true)}
         />
       </div>
@@ -119,7 +139,7 @@ export function PersonEditor({
           >
             {t('Use the saved version')}
           </Button>
-          <Button size="sm" disabled={invalid || busy} onClick={() => setBase(person)}>
+          <Button size="sm" disabled={invalid || busy || offline} onClick={() => setBase(person)}>
             {t('Keep mine')}
           </Button>
         </div>
@@ -170,7 +190,7 @@ export function PersonEditor({
         <Button variant="ghost" disabled={!dirty || busy} onClick={() => setDraft(fieldsOf(base))}>
           {t('Undo changes')}
         </Button>
-        <Button type="submit" disabled={!dirty || invalid || busy}>
+        <Button type="submit" disabled={!dirty || invalid || busy || offline}>
           {t('Save')}
         </Button>
       </div>
