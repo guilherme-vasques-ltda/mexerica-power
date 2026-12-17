@@ -231,7 +231,7 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
         )}
         {asksKey && enabled && (
           <>
-            <ConnectionFields {...{ cards, saving, change, setKey }} apiKey={key} />
+            <ConnectionFields {...{ cards, saving, change, setKey, entry }} apiKey={key} />
             {entry?.keysUrl && (
               <a
                 href={entry.keysUrl}

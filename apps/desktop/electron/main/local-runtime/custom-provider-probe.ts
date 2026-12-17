@@ -174,7 +174,11 @@ export async function checkWithKey(
   }
 }
 
-export async function compatibleModels(response: Response, key: string) {
+export async function compatibleModels(
+  response: Response,
+  key: string,
+  format?: 'opencode' | 'workers' | 'google' | 'bedrock',
+) {
   if (!response.body) return null
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
@@ -195,18 +199,58 @@ export async function compatibleModels(response: Response, key: string) {
     }
     body += decoder.decode(value, { stream: true })
   }
-  const { data, has_more, next } = JSON.parse(body + decoder.decode()) as {
-    data?: { id?: unknown }[]
+  const {
+    data,
+    result,
+    models: gemini,
+    has_more,
+    next,
+    nextPageToken,
+  } = JSON.parse(body + decoder.decode()) as {
+    data?: { id?: unknown; api?: unknown; owned_by?: unknown }[]
+    result?: { name?: unknown; task?: { name?: unknown } }[]
+    models?: { name?: unknown; supportedGenerationMethods?: string[] }[]
     has_more?: unknown
     next?: unknown
+    nextPageToken?: unknown
   }
 
-  if (!Array.isArray(data)) return null
+  const catalog = format === 'workers' ? result : format === 'google' ? gemini : data
+
+  if (!Array.isArray(catalog)) return null
+  const ids =
+    format === 'workers'
+      ? result?.filter((row) => row?.task?.name === 'Text Generation').map((row) => row.name)
+      : format === 'google'
+        ? gemini
+            ?.filter(
+              (row) =>
+                Array.isArray(row?.supportedGenerationMethods) &&
+                row.supportedGenerationMethods.includes('generateContent'),
+            )
+            .map((row) =>
+              typeof row.name === 'string' ? row.name.replace(/^models\//u, '') : undefined,
+            )
+        : data
+            ?.filter((row) => {
+              const api = row?.api
+              const id = row?.id
+
+              if (format === 'bedrock')
+                return (
+                  row?.owned_by !== 'openai' &&
+                  !(typeof id === 'string' && /^(?:openai\.|gpt-)/iu.test(id))
+                )
+
+              return (
+                format !== 'opencode' ||
+                (typeof api === 'object' && api !== null && Object.hasOwn(api, 'chat-completions'))
+              )
+            })
+            .map((row) => row?.id)
   const models = new Set<string>()
 
-  for (const item of data) {
-    const id = item?.id
-
+  for (const id of ids ?? []) {
     if (
       typeof id === 'string' &&
       /^[\w.:/@[\]-]{1,200}$/u.test(id) &&
@@ -215,5 +259,5 @@ export async function compatibleModels(response: Response, key: string) {
       models.add(id)
   }
 
-  return { ids: models, partial: has_more === true || Boolean(next) }
+  return { ids: models, partial: has_more === true || Boolean(next) || Boolean(nextPageToken) }
 }

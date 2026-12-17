@@ -1,13 +1,22 @@
 import clsx from 'clsx'
+import { useState } from 'react'
 
 import { t } from '../../i18n'
+import { inputClasses } from '../../views/settings/styles'
 
 import { cardName } from './cardName'
+import { CONNECT_AI_PROVIDERS } from './catalog'
 import { ProviderLogo } from './logos/ProviderLogo'
+import { PENDING_PI_PROVIDERS } from './piCatalog'
 
 import type { CardId } from './connectAiDraft'
 
-const ORDER: CardId[] = ['maritaca', 'fireworks', 'mexerica', 'kimi', 'glm', 'openrouter', 'other']
+const fold = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim()
 
 /** The cards, each with its logo, its name and whether it still needs a key. */
 export function CardGrid({
@@ -27,6 +36,17 @@ export function CardGrid({
   offered: boolean
   onPick: (id: CardId) => void
 }) {
+  const [query, setQuery] = useState('')
+  const matches = (label: string) => fold(label).includes(fold(query))
+  const keys: CardId[] = [
+    ...CONNECT_AI_PROVIDERS.filter((item) => matches(`${item.name} ${item.aliases ?? ''}`)).map(
+      (item) => item.id,
+    ),
+    ...(matches(cardName('other')) ? ['other' as const] : []),
+  ]
+  const pending = PENDING_PI_PROVIDERS.filter(([, name]) => matches(name))
+  const mexerica = matches(cardName('mexerica'))
+  const account = matches(t('Sign in with an account (subscription plans)'))
   const cardState = (id: CardId) => {
     if (id === 'mexerica')
       return connected.includes(id) ? t('Ready with your account') : t('Not connected')
@@ -39,36 +59,125 @@ export function CardGrid({
     return t('Needs a key')
   }
 
-  return (
-    <div role="radiogroup" aria-label={t('Connect your AI')} className="grid grid-cols-2 gap-2">
-      {ORDER.filter((id) => id !== 'mexerica' || offered).map((id) => (
-        <button
-          key={id}
-          type="button"
-          role="radio"
-          aria-checked={selected === id}
-          onClick={() => onPick(id)}
+  const radio = (id: CardId) => (
+    <button
+      key={id}
+      type="button"
+      role="radio"
+      aria-checked={selected === id}
+      onClick={() => onPick(id)}
+      className={clsx(
+        'flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left',
+        selected === id
+          ? 'border-main bg-state-selected'
+          : 'border-line-control hover:bg-state-hover',
+      )}
+    >
+      <ProviderLogo id={id} name={cardName(id)} />
+      <span className="min-w-0">
+        <span className="block truncate text-[13px] font-medium text-main">{cardName(id)}</span>
+        <span
           className={clsx(
-            'flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left',
-            selected === id
-              ? 'border-main bg-state-selected'
-              : 'border-line-control hover:bg-state-hover',
+            'block truncate text-[11.5px]',
+            connected.includes(id) ? 'text-success' : 'text-tertiary',
           )}
         >
-          <ProviderLogo id={id} />
-          <span className="min-w-0">
-            <span className="block truncate text-[13px] font-medium text-main">{cardName(id)}</span>
-            <span
-              className={clsx(
-                'block truncate text-[11.5px]',
-                connected.includes(id) ? 'text-success' : 'text-tertiary',
-              )}
+          {cardState(id)}
+        </span>
+      </span>
+    </button>
+  )
+
+  return (
+    <div className="space-y-4">
+      <input
+        type="search"
+        aria-label={t('Search AI providers')}
+        placeholder={t('Search AI providers')}
+        className={inputClasses}
+        value={query}
+        onChange={(event) => {
+          const next = event.target.value
+          const current = CONNECT_AI_PROVIDERS.find((item) => item.id === selected)
+
+          setQuery(next)
+          if (
+            selected &&
+            !fold(`${cardName(selected)} ${current?.aliases ?? ''}`).includes(fold(next))
+          )
+            onPick(selected)
+        }}
+      />
+      {(keys.length > 0 || pending.length > 0) && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-medium text-main">{t('Connect with an API key')}</h3>
+          {keys.length > 0 && (
+            <div
+              role="radiogroup"
+              aria-label={t('Connect with an API key')}
+              className="grid max-h-80 grid-cols-2 gap-2 overflow-auto overscroll-contain p-0.5 scrollbar-thin"
             >
-              {cardState(id)}
-            </span>
-          </span>
-        </button>
-      ))}
+              {keys.map(radio)}
+            </div>
+          )}
+          {pending.length > 0 && (
+            <details open={query.trim() ? true : undefined} className="text-xs text-secondary">
+              <summary className="cursor-pointer py-1">
+                {t('Other providers in the Pi catalogue')}
+              </summary>
+              <p className="my-2">
+                {t('This version cannot verify a connection for these providers.')}
+              </p>
+              <ul className="grid grid-cols-2 gap-2">
+                {pending.map(([id, name]) => (
+                  <li
+                    key={id}
+                    className="flex items-center gap-2 rounded-lg border border-line-control px-2 py-1.5"
+                  >
+                    <ProviderLogo id={id} name={name} />
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </section>
+      )}
+      {mexerica && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-medium text-main">{t('Connect with Mexerica')}</h3>
+          {offered ? (
+            <div
+              role="radiogroup"
+              aria-label={t('Connect with Mexerica')}
+              className="grid grid-cols-2 gap-2"
+            >
+              {radio('mexerica')}
+            </div>
+          ) : (
+            <p className="text-xs text-secondary">
+              {t('Mexerica AI is not offered for this account.')}
+            </p>
+          )}
+        </section>
+      )}
+      {account && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-medium text-main">
+            {t('Sign in with an account (subscription plans)')}
+          </h3>
+          <p className="text-xs text-secondary">
+            {t(
+              'This Engine version does not sign in to subscription accounts. You can still use a separate program for a plan you already have.',
+            )}
+          </p>
+        </section>
+      )}
+      {!keys.length && !pending.length && !mexerica && !account && (
+        <p role="status" className="text-xs text-secondary">
+          {t('No matching AI providers')}
+        </p>
+      )}
     </div>
   )
 }
