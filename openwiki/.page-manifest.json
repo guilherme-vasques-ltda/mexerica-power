@@ -86,8 +86,8 @@
       "pageVersion": "sha256:5f67863308295126f8ba7b36b128feb25c7c03719d45e32c2d5999e6ec603aa8"
     },
     "/openwiki/desktop/local-runtime.md": {
-      "gitHead": "a59afe451623df381dd47ee47ed6e5e8c1a9aae8",
-      "pageVersion": "sha256:932144ef0dfab6f84c9c6cdc62b75ce4e560a34784a08e40b751c67b992a1b08"
+      "pageVersion": "sha256:8d9e40dcd1752237471b21435ca2cd3f4976569a36af9f3f4b331d2e9e2e10c6",
+      "gitHead": "4101d59693b850509912625e3e31006323e2d1ff"
     },
     "/openwiki/operations/local-development.md": {
       "gitHead": "f03e9a710c137475aa46345eb049b76df99fc5ea",

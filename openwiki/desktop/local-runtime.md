@@ -25,6 +25,8 @@ sources:
     resource: repo://apps/desktop/electron/main/local-runtime/device-credential.ts
   - id: openwiki-source-2b69b94ebd4065d08953c3b2
     resource: repo://apps/desktop/electron/main/local-runtime/mac-pid-input.test.ts
+  - id: openwiki-source-4efaca6e8acf99676036fdaf
+    resource: repo://apps/desktop/electron/main/local-runtime/mac-pid-input.ts
   - id: openwiki-source-73906fac8b6515cd5c734008
     resource: repo://apps/desktop/electron/main/local-runtime/shell-guard.ts
   - id: openwiki-source-100c177aac075b38fe5e8795
@@ -41,6 +43,8 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/engine/updates.test.ts
   - id: openwiki-source-8a5dfc06a14bbd0d90a78922
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
+  - id: openwiki-source-e8c17c0a3f0d6b75946f5b2f
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts
   - id: openwiki-source-2a0ad4af496f0ca54f89e5cd
     resource: repo://apps/desktop/electron/mexerica/cua-browser-policy.test.ts
   - id: openwiki-source-e6437f32cdedd2179375d84b
@@ -49,6 +53,8 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/engine-choice.test.ts
   - id: openwiki-source-82251cbbab0550e6f9c318f8
     resource: repo://apps/desktop/electron/mexerica/engine-updates.test.ts
+  - id: openwiki-source-c30541910350ccd3eef2c82b
+    resource: repo://apps/desktop/electron/mexerica/own-desktop.ts
   - id: openwiki-source-ca1ec6f5a8d733eb85bf1e71
     resource: repo://apps/desktop/local-runtime/bundle-stamp.mjs
   - id: openwiki-source-c22740e303d3810ecef5ed9c
@@ -297,6 +303,9 @@ Process-targeted keyboard input requires Accessibility and defaults to the
 background. Browsers are excluded. A foreground fallback needs an explicit
 request and a separate Desktop setting that expires on session change or
 app exit. A successful event post does not guarantee the app acted on it.
+
+Input to a process is refused when its target is Desktop itself, and the
+safety gate requires a verified destination before sending computer input.
 
 ## Skyberga on macOS
 
