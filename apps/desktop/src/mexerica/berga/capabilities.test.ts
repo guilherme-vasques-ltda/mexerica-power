@@ -21,3 +21,23 @@ test('BERGA gets a Bot’s Files, tools and rooms only where the server announce
   answer = { berga: 1, botSections: true }
   assert.equal((await bergaCapabilities('t')).botSections, false, 'only the announced 1')
 })
+
+test('the Director window opens only where the server announces it', async () => {
+  answer = { berga: 1, director: 1, directorLessons: 1 }
+  let caps = await bergaCapabilities('t')
+
+  assert.equal(caps.director, true)
+  assert.equal(caps.directorLessons, true)
+  answer = { berga: 1 }
+  caps = await bergaCapabilities('t')
+  assert.equal(caps.director, false, 'an older server')
+  assert.equal(caps.directorLessons, false)
+  answer = { berga: 0, director: 1, directorLessons: 1 }
+  caps = await bergaCapabilities('t')
+  assert.equal(caps.director, false, 'no BERGA, no Director')
+  assert.equal(caps.directorLessons, false)
+  answer = { berga: 1, directorLessons: 1 }
+  assert.equal((await bergaCapabilities('t')).directorLessons, false, 'lessons need the Director')
+  answer = { berga: 1, director: true }
+  assert.equal((await bergaCapabilities('t')).director, false, 'only the announced 1')
+})

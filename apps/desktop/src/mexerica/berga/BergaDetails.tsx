@@ -27,6 +27,7 @@ import { PrivateConversationSection } from '../private-room/PrivateConversation'
 import { usePrivateCapabilities } from '../private-room/use-private-room'
 import { SwitchRow } from '../whatsapp/WhatsappTranscription'
 
+import { DirectorEntry } from './director/DirectorEntry'
 import { BERGA_NAME } from './name'
 import { useBergaBotSections } from './queries'
 
@@ -89,6 +90,9 @@ export function BergaDetails({
         <p className="mt-2.5 max-w-full truncate px-16 text-[15px] font-semibold text-main">
           {BERGA_NAME}
         </p>
+        {onOpenSession && (
+          <DirectorEntry teamId={teamId} className="mt-2" onOpenSession={onOpenSession} />
+        )}
         {sections ? (
           <BergaCardActions
             {...{ teamId, sessionId, onOpenSession }}
