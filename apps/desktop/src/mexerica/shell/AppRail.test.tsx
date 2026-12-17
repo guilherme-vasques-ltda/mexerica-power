@@ -131,6 +131,38 @@ test('the personal tasks entry sits after Agenda and before Drive without adding
   }
 })
 
+test('personal and shared tasks share one rail entry that keeps the page that is open', async () => {
+  const calls: string[] = []
+  const both = await render({
+    ...team(calls),
+    personalTasks: { active: false, onOpen: () => calls.push('my tasks') },
+    sharedTasks: { active: true, onOpen: () => calls.push('shared tasks') },
+  })
+
+  try {
+    assert.equal(both.button('Shared tasks'), undefined)
+    const entry = both.button('My tasks')
+
+    assert.equal(entry?.getAttribute('aria-pressed'), 'true')
+    await act(() => entry?.click())
+    assert.deepEqual(calls, ['shared tasks'])
+  } finally {
+    await both.unmount()
+  }
+
+  const sharedOnly = await render({
+    ...team(calls),
+    sharedTasks: { active: false, onOpen: () => calls.push('shared only') },
+  })
+
+  try {
+    assert.equal(sharedOnly.button('My tasks'), undefined)
+    assert.equal(sharedOnly.button('Shared tasks')?.getAttribute('aria-pressed'), 'false')
+  } finally {
+    await sharedOnly.unmount()
+  }
+})
+
 test('the gear opens Settings itself, with no menu in between', async () => {
   const calls: string[] = []
   const view = await render(team(calls))

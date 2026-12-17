@@ -77,6 +77,11 @@ export function AppRail({
   onRejectInvitation,
   ...settings
 }: AppRailProps) {
+  const tasksEntry =
+    personalTasks?.active || sharedTasks?.active
+      ? (personalTasks?.active ? personalTasks : sharedTasks)
+      : (personalTasks ?? sharedTasks)
+
   return (
     // `sidebar-surface` is surface.canvas (--color-appBg), like the desk beside
     // the list card, and in light mode just as translucent over the window's
@@ -106,14 +111,6 @@ export function AppRail({
         />
       )}
       {stats && <SidebarStatsButton rail {...stats} />}
-      {sharedTasks && (
-        <RailButton
-          label={t('Shared tasks')}
-          icon={<ListChecks strokeWidth={1.8} aria-hidden />}
-          aria-pressed={sharedTasks.active}
-          onClick={sharedTasks.onOpen}
-        />
-      )}
       {calendar && (
         <RailButton
           label={t('Automation calendar')}
@@ -122,13 +119,13 @@ export function AppRail({
           onClick={calendar.onOpen}
         />
       )}
-      {personalTasks && (
+      {tasksEntry && (
         <RailButton
-          label={t('My tasks')}
+          label={personalTasks ? t('My tasks') : t('Shared tasks')}
           className="personal-tasks-rail-button"
           icon={<ListChecks strokeWidth={1.8} aria-hidden />}
-          aria-pressed={personalTasks.active}
-          onClick={personalTasks.onOpen}
+          aria-pressed={Boolean(personalTasks?.active || sharedTasks?.active)}
+          onClick={tasksEntry.onOpen}
         />
       )}
       {drive && (

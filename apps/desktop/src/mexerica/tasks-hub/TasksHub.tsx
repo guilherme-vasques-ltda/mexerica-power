@@ -1,0 +1,72 @@
+import { t } from '../../i18n'
+import { taskScope, usePersonalTasksEnabled } from '../personal-tasks/client'
+import { PERSONAL_TASKS_PAGE } from '../personal-tasks/contract'
+import { PersonalTasksPage } from '../personal-tasks/PersonalTasksPage'
+import { SHARED_TASKS_PAGE } from '../shared-tasks/contract'
+import { SharedTasksPage } from '../shared-tasks/SharedTasksPage'
+import { useSharedTaskCapability, useSharedTaskScope } from '../shared-tasks/useSharedTasks'
+
+import './tasks-hub.css'
+
+/**
+ * One place for a person's tasks: the private list and, when the team allows it,
+ * the shared tasks. Each tab keeps its own page key, route and access check; the
+ * hub only links them and never reads the other tab's content.
+ */
+export function TasksHub({
+  teamId,
+  userId,
+  active,
+  onSelect,
+}: {
+  teamId: string
+  userId: string
+  active: string
+  onSelect: (key: string) => void
+}) {
+  const personal = usePersonalTasksEnabled(teamId, userId)
+  const shared = useSharedTaskCapability(useSharedTaskScope(teamId))
+  const tabs = [
+    personal || active === PERSONAL_TASKS_PAGE
+      ? { key: PERSONAL_TASKS_PAGE, label: t('My tasks') }
+      : null,
+    shared.data || active === SHARED_TASKS_PAGE
+      ? { key: SHARED_TASKS_PAGE, label: t('Shared tasks') }
+      : null,
+  ].filter((tab) => tab !== null)
+
+  return (
+    <div className="tasks-hub">
+      {tabs.length > 1 && (
+        <div className="tasks-hub-tabs" role="tablist" aria-label={t('My tasks')}>
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={active === tab.key}
+              tabIndex={active === tab.key ? 0 : -1}
+              onClick={() => onSelect(tab.key)}
+              onKeyDown={(event) => {
+                if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+                const at = tabs.findIndex(({ key }) => key === active)
+                const next = tabs[(at + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]
+
+                if (next) onSelect(next.key)
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="tasks-hub-page" role={tabs.length > 1 ? 'tabpanel' : undefined}>
+        {active === PERSONAL_TASKS_PAGE ? (
+          <PersonalTasksPage scope={taskScope(teamId, userId)} />
+        ) : (
+          <SharedTasksPage teamId={teamId} />
+        )}
+      </div>
+    </div>
+  )
+}

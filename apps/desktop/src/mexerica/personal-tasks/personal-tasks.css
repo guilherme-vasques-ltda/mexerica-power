@@ -299,6 +299,156 @@ html.light :is(.personal-tasks, .personal-task-dialog, .personal-tasks-placehold
   gap: 0.65rem;
 }
 
+.personal-tasks[data-detail] {
+  grid-template-columns: clamp(10rem, 22%, 16rem) minmax(0, 1fr) clamp(18rem, 32%, 26rem);
+}
+.personal-task-dialog.personal-task-detail {
+  position: static;
+  grid-column: 3;
+  grid-row: 1;
+  inline-size: auto;
+  max-block-size: none;
+  margin: 0;
+  overflow: auto;
+  box-shadow: none;
+  border-radius: 1rem;
+  min-block-size: 0;
+}
+.personal-task-detail footer {
+  position: sticky;
+  inset-block-end: -1.25rem;
+  background: var(--pt-paper);
+  padding-block: 0.75rem;
+}
+.personal-task-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--pt-muted);
+  font-size: 0.85rem;
+}
+.personal-task-choice > span {
+  inline-size: 100%;
+}
+.personal-task-dialog .personal-task-choice label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--pt-line);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  color: var(--pt-ink);
+  cursor: pointer;
+}
+.personal-task-dialog .personal-task-choice label:has(input:checked) {
+  border-color: var(--pt-ink);
+  background: var(--pt-tint);
+  font-weight: 650;
+}
+.personal-task-dialog .personal-task-choice input {
+  inline-size: auto;
+  accent-color: var(--pt-action);
+}
+.personal-task-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: -0.8rem 1.2rem;
+  color: var(--pt-muted);
+  font-size: 0.85rem;
+}
+.personal-task-progress progress {
+  flex: 1;
+  max-inline-size: 18rem;
+  block-size: 0.5rem;
+  accent-color: var(--pt-action);
+}
+.personal-task-quick {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border: 1px solid var(--pt-line);
+  border-radius: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  margin-block-end: 1.25rem;
+  color: var(--pt-muted);
+}
+.personal-task-quick:focus-within {
+  outline: 2px solid #dc752e;
+  outline-offset: 2px;
+}
+.personal-task-quick input {
+  flex: 1;
+  min-inline-size: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--pt-ink);
+  font: inherit;
+}
+.personal-task-saved {
+  color: var(--pt-muted);
+  font-size: 0.85rem;
+  margin-block: -0.75rem 1rem;
+}
+.personal-task-sidebar > button.personal-task-new-list {
+  color: var(--pt-muted);
+}
+.personal-task-row[aria-current='true'] {
+  background: var(--pt-tint);
+  border-radius: 0.6rem;
+}
+.personal-task-row::before {
+  content: '';
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: transparent;
+  flex-shrink: 0;
+}
+.personal-task-row[data-priority='high']::before {
+  background: #c2410c;
+}
+.personal-task-row[data-priority='normal']::before {
+  background: #d08a2e;
+}
+.personal-task-row[data-priority='low']::before {
+  background: #6b8f71;
+}
+details.personal-task-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 1.1rem;
+  font-weight: 680;
+  padding-block-end: 0.6rem;
+  cursor: pointer;
+}
+details.personal-task-group > summary svg {
+  color: #d0773e;
+}
+details.personal-task-group + .personal-task-group,
+.personal-task-group + details.personal-task-group {
+  margin-block-start: 2rem;
+}
+
+@media (max-width: 900px) {
+  .personal-tasks[data-detail] {
+    grid-template-columns: clamp(10rem, 25%, 19rem) minmax(0, 1fr);
+  }
+  .personal-task-dialog.personal-task-detail {
+    position: absolute;
+    inset: 0.75rem 0.75rem 0.75rem auto;
+    inline-size: min(26rem, calc(100% - 1.5rem));
+    z-index: 2;
+    box-shadow: 0 1.2rem 3rem #0004;
+  }
+  .personal-tasks {
+    position: relative;
+  }
+}
+
 @media (max-width: 670px) {
   .personal-tasks {
     grid-template-columns: 1fr;
