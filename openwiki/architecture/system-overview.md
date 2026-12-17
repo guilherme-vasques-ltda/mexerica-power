@@ -93,6 +93,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/identity.ts
   - id: openwiki-source-c7704238691b9619ef6ce1ec
     resource: repo://apps/backend/src/mexerica/berga/name.test.ts
+  - id: openwiki-source-40044cdf3493b1a77ec286a9
+    resource: repo://apps/backend/src/mexerica/berga/permission.ts
   - id: openwiki-source-0ab25c812af094f9ce241fc3
     resource: repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts
   - id: openwiki-source-adb038859565fbb78a246d4c
@@ -121,6 +123,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/gestao/sessions.ts
   - id: openwiki-source-674992775aefa324982fd8ae
     resource: repo://apps/backend/src/mexerica/gestao/usage.ts
+  - id: openwiki-source-8efa56156771aebfa1028e31
+    resource: repo://apps/backend/src/mexerica/lean-tools.test.ts
+  - id: openwiki-source-2593994bf77610b0cc9ca478
+    resource: repo://apps/backend/src/mexerica/lean-tools.ts
   - id: openwiki-source-c6142ebdf5f69558911c2163
     resource: repo://apps/backend/src/mexerica/personal-notes/routes.mongo.test.ts
   - id: openwiki-source-0c4a9cf15c9de4b74993362f
@@ -492,6 +498,14 @@ The shared-task HTTP failure count has
 only two outcome labels, conflict and error, and carries no task content
 or identifiers. The assignment form uses the desktop's labeled, keyboard-
 operable person selector.
+
+### Berga Director mode
+
+On the server, Berga can run in Director mode, which plans and reviews work
+for a team's Bots. Each approved step makes a single model call and checks
+access when the data is read. A paid but unusable gateway response does not
+start another engine in Director mode. The Director routes are declared in
+the access table, so they are not reachable without it.
 
 ### Berga identity
 
