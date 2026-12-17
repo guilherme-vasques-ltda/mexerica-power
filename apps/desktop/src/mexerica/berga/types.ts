@@ -84,6 +84,10 @@ export type BergaBot = {
   resetsAt?: string
   rule?: string
   checkedAt?: string
+  meetingJoin?: {
+    status: 'team' | 'managed' | 'paused' | 'key_rejected' | 'not_configured' | 'unknown'
+    chat?: string
+  }
 }
 
 export type BergaProposal = {
