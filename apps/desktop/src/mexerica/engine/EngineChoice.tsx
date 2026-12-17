@@ -33,7 +33,6 @@ export function EngineChoice({
   teamId,
   bot,
   runtimeId,
-  returnRuntimeId,
   model,
   owned,
   disabled,
@@ -60,12 +59,9 @@ export function EngineChoice({
         void offer.refetch()
         window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
       },
-      onError: (cause, input) =>
+      onError: (cause) =>
         toast.apiError(t('Could not switch engines'), cause, {
-          fallback:
-            input.runtimeId === 'external'
-              ? t('Could not connect {name}', { name: 'OpenCode' })
-              : t('Finish active tasks, approvals and routines before switching.'),
+          fallback: t('Finish active tasks, approvals and routines before switching.'),
         }),
     },
     queryClient,
@@ -87,12 +83,13 @@ export function EngineChoice({
         teamId={teamId}
         bot={bot}
         from={runtimeId}
-        previous={instances.find((row) => row.id === returnRuntimeId)}
         choices={
           here
             ? instances.filter(
                 (row) =>
-                  agentTier(row, here) === 'local' && (row.provider === 'opencode' || offer.data),
+                  agentTier(row, here) === 'local' &&
+                  row.provider === 'mexerica-engine' &&
+                  offer.data,
               )
             : []
         }

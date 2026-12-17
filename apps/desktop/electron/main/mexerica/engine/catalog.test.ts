@@ -117,7 +117,7 @@ const external: RuntimeInstance = {
   },
 }
 
-test('invite only a linked card or managed model, and return to exactly its external profile', () => {
+test('legacy linked profiles can opt in, but Pi connections never offer a switch to OpenCode', () => {
   const sourceInstanceId = external.local?.instanceId
   const offer: LocalEngine = {
     build: '1.8.0',
@@ -157,8 +157,8 @@ test('invite only a linked card or managed model, and return to exactly its exte
   }
   const different = { ...external, id: 'another', local: { ...external.local!, deviceId: 'there' } }
 
-  assert.equal(otherEngine(embedded, [different], offer, false)?.available, false)
-  assert.equal(otherEngine(embedded, [different, external], offer, false)?.id, external.id)
+  assert.equal(otherEngine(embedded, [different], offer, false), undefined)
+  assert.equal(otherEngine(embedded, [different, external], offer, false), undefined)
 })
 
 test('setting up OpenCode keeps a primary connection visible for rotation and removal', async (t) => {

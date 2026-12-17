@@ -55,7 +55,7 @@ export function ConnectAiStep({
           teamId={teamId}
           bare
           onConnected={(runtimeId) => {
-            const key = newChatChoiceKey(teamId)
+            const key = newChatChoiceKey(teamId, 'bot')
 
             saveNewChatChoice(key, chooseAgent(readNewChatChoice(key), runtimeId))
           }}

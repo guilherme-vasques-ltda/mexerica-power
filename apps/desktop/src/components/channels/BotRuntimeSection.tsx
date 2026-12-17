@@ -59,7 +59,7 @@ export function BotRuntimeSection({
   if (owned && !runtime && provider !== 'mexerica-engine') return null
 
   return (
-    <SummarySection title={t('Runtime')}>
+    <SummarySection title={t('Where it runs')}>
       {owned && runtime && provider !== 'mexerica-engine' ? (
         <RuntimeSelector {...runtime} asRow rowFooter={usage(runtime)} />
       ) : (
@@ -71,7 +71,7 @@ export function BotRuntimeSection({
               className="size-3.5"
             />
           }
-          label={t('Runtime')}
+          label={t('Where it runs')}
           note={card ? listed?.runtimeLabel : threadRuntimeName(provider, listed?.runtimeLabel)}
         />
       )}

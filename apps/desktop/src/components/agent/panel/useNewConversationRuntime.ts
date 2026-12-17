@@ -7,7 +7,7 @@ import { useRuntimeQuotas } from '../../../hooks/useRuntimeQuotas'
 import { useThisComputer } from '../../../hooks/useThisComputer'
 import { newChatAgent } from '../../../lib/agentName'
 import { pickedOfflineAgent } from '../../../mexerica/computer-wait/sendFields'
-import { creationRuntimes } from '../../../mexerica/engine/newBot'
+import { creationRuntimes, preferredBotRuntimes } from '../../../mexerica/engine/newBot'
 import { useEngineEnabled } from '../../../mexerica/engine/useEngineEnabled'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
 
@@ -31,19 +31,23 @@ export function useNewConversationRuntime(teamId?: string, mode: 'chat' | 'bot' 
   const owner = useThisComputer()
   // A computer that holds several accounts for one provider tells its agents apart by account.
   const labelled = useAccountLabelledInstances(catalog.instances)
-  const choice = readNewChatChoice(newChatChoiceKey(teamId))
+  const choice = readNewChatChoice(newChatChoiceKey(teamId, mode))
   const engineEnabled = useEngineEnabled()
   const { options: instances, candidates } = useMemo(
     () => creationRuntimes(labelled, owner, engineEnabled && mode === 'bot', choice?.runtimeId),
     [labelled, owner, mode, choice?.runtimeId, engineEnabled],
   )
+  const preferred =
+    mode === 'bot' && engineEnabled
+      ? preferredBotRuntimes(candidates, choice?.runtimeId, owner)
+      : candidates
   const { computerWait } = useQueueCapabilities()
   // The saved agent stands while it is usable; otherwise the nearest eligible one.
   // So an agent connected from the home composer is picked the moment it lists.
   // Mexerica (MEP-796): one whose computer is only offline stands too, when sends can wait for it.
   const selected =
     pickedOfflineAgent(candidates, choice?.runtimeId, computerWait) ??
-    newChatAgent(candidates, choice?.runtimeId, owner, (instance) => {
+    newChatAgent(preferred, choice?.runtimeId, owner, (instance) => {
       const windows = runtimeQuotas.get(instance.id)?.windows ?? []
 
       return windows.length ? Math.max(...windows.map((window) => window.usedPercent)) : undefined
@@ -51,7 +55,7 @@ export function useNewConversationRuntime(teamId?: string, mode: 'chat' | 'bot' 
   const chosen = selected?.id === choice?.runtimeId ? selected : undefined
 
   function save(next: NewChatChoice) {
-    saveNewChatChoice(newChatChoiceKey(teamId), next)
+    saveNewChatChoice(newChatChoiceKey(teamId, mode), next)
     rerender()
   }
 

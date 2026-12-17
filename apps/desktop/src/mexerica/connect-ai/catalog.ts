@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The AIs the "Connect your AI" cards offer OpenCode on this computer. Each card brings its
+// The AIs the "Connect your AI" cards offer to the embedded engine. Each card brings its
 // address, its API shape and the request that proves a key, so the person pastes only the key.
 
 import type { CompatibleProtocol } from '../compatible-provider-types.ts'
