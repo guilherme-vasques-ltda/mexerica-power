@@ -3,10 +3,14 @@ import { t } from '../../i18n.ts'
 
 import { containsProviderKey } from '../compatible-provider-response.ts'
 
-import { unavailable } from './bindings.ts'
+import { readBinding, unavailable } from './bindings.ts'
+import { engineProfile, verifiedProgram } from './profile.ts'
 
+import type { EngineCards } from './card.ts'
 import type { EngineHost } from './host.ts'
+import type { Identity } from './profile.ts'
 import type { EngineSetup, LocalEngine, Profile } from '../../../../src/mexerica/engine/contract'
+import type { KeyStore } from '../compatible-connection.ts'
 
 const cards = new Set<string>(['other', 'mexerica', ...CONNECT_AI_PROVIDERS.map(({ id }) => id)])
 const valid = (value: unknown, max = 200): value is string =>
@@ -30,7 +34,8 @@ export function checked(row: Profile): Profile {
     (number !== undefined &&
       (kind !== 'card' || row.primary !== true || !Number.isSafeInteger(number) || number < 1)) ||
     (customLabel !== undefined &&
-      (kind !== 'card' || row.primary !== true || !valid(customLabel, 100)))
+      (kind !== 'card' || row.primary !== true || !valid(customLabel, 100))) ||
+    (row.imported === true && (kind !== 'card' || row.primary !== true || !sourceInstanceId))
   )
     throw unavailable()
 
@@ -44,6 +49,7 @@ export function checked(row: Profile): Profile {
     ...(row.primary === true ? { primary: true as const } : {}),
     ...(number !== undefined ? { number } : {}),
     ...(customLabel !== undefined ? { customLabel } : {}),
+    ...(row.imported === true ? { imported: true as const } : {}),
   }
 }
 
@@ -56,6 +62,127 @@ export function connectionLabel(profile: Profile) {
       : (CONNECT_AI_PROVIDERS.find(({ id }) => id === profile.card)?.name ?? profile.label)
 
   return t('{provider} - Connection {number}', { provider, number: profile.number ?? 1 })
+}
+
+export function profileProtocol(
+  profile: Profile,
+  binding: Awaited<ReturnType<typeof readBinding>>,
+  legacy: EngineCards | undefined,
+  owner: string,
+) {
+  if (
+    binding.model !== profile.model ||
+    (binding.kind === 'managed') !== (profile.kind === 'managed') ||
+    (binding.kind === 'card' && binding.sourceInstanceId !== profile.sourceInstanceId)
+  )
+    throw unavailable()
+  if (!profile.primary || profile.card !== 'other') return
+  if (!binding.kind) return binding.protocol
+  if (binding.kind === 'card' && profile.imported) return legacy?.resolve(owner, binding).protocol
+}
+
+function nextNumber(rows: Profile[], card: Profile['card']) {
+  return (
+    Math.max(
+      0,
+      ...rows.filter((row) => row.card === card && row.primary).map((row) => row.number ?? 1),
+    ) + 1
+  )
+}
+
+type ProfileAccount = { identity: Identity; scope: string; check: () => void }
+type ProfileBinding = { legacy?: EngineCards; keys: KeyStore; root: string }
+
+export function availableLegacy(
+  legacy: EngineCards | undefined,
+  account: ProfileAccount,
+  profiles: Profile[],
+) {
+  const { owner, device } = account.identity
+  const attached = new Set(profiles.filter((row) => row.primary).map((row) => row.sourceInstanceId))
+
+  return (legacy?.available?.(owner, device) ?? []).filter((row) => !attached.has(row.instanceId))
+}
+
+export async function adoptLegacyProfile(
+  { host, file, legacy, keys, root }: ProfileBinding & { host: EngineHost; file: string },
+  account: ProfileAccount,
+  rows: Profile[],
+  id: string,
+  ref: string,
+  save: (rows: Profile[]) => Promise<LocalEngine>,
+) {
+  const candidate = availableLegacy(legacy, account, rows).find((row) => row.instanceId === id)
+
+  if (!candidate || candidate.ref !== ref || candidate.card === 'mexerica') throw unavailable()
+  const borrowed = rows.find(
+    (row) => !row.primary && row.sourceInstanceId === id && row.model === candidate.model,
+  )
+  const previous = borrowed
+    ? await readBinding(
+        keys,
+        engineProfile(root, account.scope, borrowed.instanceId).account,
+      ).catch(() => null)
+    : null
+  const current = previous?.kind === 'card' && previous.ref === ref ? borrowed : undefined
+
+  account.check()
+  if (!current && rows.length >= 100) throw unavailable()
+  verifiedProgram(file)
+  const instanceId = current?.instanceId ?? host.create().instanceId
+
+  try {
+    const adopted = checked({
+      instanceId,
+      card: candidate.card,
+      kind: 'card',
+      label: candidate.card,
+      model: candidate.model,
+      primary: true,
+      imported: true,
+      number: nextNumber(rows, candidate.card),
+      sourceInstanceId: id,
+    })
+
+    if (!current) await host.connectCard(instanceId, id, adopted.model, ref)
+    account.check()
+    await host.probe(instanceId)
+    const state = await save([...rows.filter((row) => row !== current), adopted])
+    const published = state.profiles.find((row) => row.instanceId === instanceId && row.ready)
+
+    if (!published) throw unavailable()
+
+    return published
+  } catch (error) {
+    account.check()
+    if (!current) await host.remove(instanceId).catch(() => {})
+    throw error
+  }
+}
+
+export async function renameProfile(
+  { legacy, keys, root }: ProfileBinding,
+  account: ProfileAccount,
+  rows: Profile[],
+  id: string,
+  label: string,
+) {
+  const item = rows.find((row) => row.instanceId === id && row.primary && row.kind === 'card')
+
+  if (!item || typeof label !== 'string') throw unavailable()
+  const next = checked({ ...item, customLabel: label.trim() })
+  const key = engineProfile(root, account.scope, id).account
+  const binding = await readBinding(keys, key)
+  const secret = !binding.kind
+    ? binding.key
+    : binding.kind === 'card' && item.imported
+      ? await legacy?.resolve(account.identity.owner, binding).key()
+      : null
+
+  if (!secret || containsProviderKey(next.customLabel ?? '', secret)) throw unavailable()
+  account.check()
+
+  return rows.map((row) => (row === item ? next : row))
 }
 
 export function planConnection(
@@ -84,10 +211,7 @@ export function planConnection(
     kind: card === 'mexerica' ? 'managed' : 'card',
     sourceInstanceId: source ?? previous?.sourceInstanceId,
     primary: previous?.primary ?? (source ? undefined : true),
-    number:
-      !source && card !== 'mexerica'
-        ? Math.max(0, ...sameCard.filter((row) => row.primary).map((row) => row.number ?? 1)) + 1
-        : undefined,
+    number: !source && card !== 'mexerica' ? nextNumber(rows, card) : undefined,
   })
 
   return { previous, profile, rotate }

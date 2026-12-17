@@ -17,6 +17,7 @@ export type Profile = {
   label: string
   number?: number
   customLabel?: string
+  imported?: true
   card: CardId
   model: string
   sourceInstanceId?: string
@@ -25,6 +26,7 @@ export type Profile = {
 export type LocalEngine = {
   build: string
   canSwitchProfiles?: true
+  legacy?: { instanceId: string; card: CardId }[]
   profiles: (Profile & { ready: boolean; runtimeId: string; protocol?: CompatibleProtocol })[]
 }
 export type EngineSetup = {
@@ -53,6 +55,7 @@ export type EngineApi = {
   engineOffer(): Promise<LocalEngine | 'unsupported-linux' | null>
   engineConnect(team: string, setup: EngineSetup): Promise<LocalEngine['profiles'][number]>
   engineRename(instance: string, label: string): Promise<void>
+  engineAdoptLegacy(team: string, instance: string): Promise<LocalEngine['profiles'][number] | null>
   engineRemove(instance: string): Promise<void>
   engineChange(input: EngineSwitch): Promise<{ runtimeId: string }>
 }

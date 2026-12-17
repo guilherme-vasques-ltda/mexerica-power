@@ -24,6 +24,7 @@ export function creationRuntimes(
   owner: ThisComputer,
   bot: boolean,
   saved?: string,
+  primary: ReadonlySet<string> = new Set(),
 ) {
   const pinned =
     Boolean(saved?.includes('_mexerica-engine_')) ||
@@ -38,7 +39,7 @@ export function creationRuntimes(
       bot &&
       engine?.origin === 'embedded' &&
       ownComputer(row, owner) &&
-      (row.id === saved || !engine.sourceInstanceId)
+      (row.id === saved || !engine.sourceInstanceId || primary.has(row.id))
     )
   })
 

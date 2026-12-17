@@ -22,6 +22,7 @@ const engineSave = mock(async (_team: string, _input: unknown) => ({
 }))
 const engineRename = mock(async (_id: string, _label: string) => {})
 const engineRemove = mock(async (_id: string) => {})
+const engineAdoptLegacy = mock(async (_team: string, _id: string) => null)
 let engine: LocalEngine | null = null
 let enabled = true
 let externalProtocol: CompatibleProtocol = 'anthropic-messages'
@@ -34,6 +35,7 @@ Object.assign(dom, {
     engineConnect: engineSave,
     engineRename,
     engineRemove,
+    engineAdoptLegacy,
   },
 })
 for (const [key, value] of Object.entries({
@@ -256,6 +258,31 @@ test('the provider counts both profiles and edits only the selected connection',
     assert.ok(ui.container.querySelector('input[type=password]'))
     assert.equal(engineSave.mock.calls.length, 0)
     assert.equal(engineRemove.mock.calls.length, 0)
+  } finally {
+    await ui.close()
+    dropDraft()
+    engine = null
+  }
+})
+
+test('an old saved key offers explicit Pi approval instead of a key form or an OpenCode choice', async () => {
+  enabled = true
+  engineAdoptLegacy.mockClear()
+  keepDraft({ selected: 'maritaca', url: '', model: '' })
+  engine = {
+    build: 'fixture',
+    profiles: [],
+    legacy: [{ instanceId: 'legacy-card', card: 'maritaca' }],
+  }
+  const ui = await openSettings()
+
+  try {
+    assert.match(ui.container.textContent ?? '', /A saved key is ready to connect/)
+    assert.doesNotMatch(ui.container.textContent ?? '', /OpenCode/)
+    assert.equal(ui.container.querySelector('input[type=password]'), null)
+    await ui.click('Use Mexerica Engine')
+    assert.deepEqual(engineAdoptLegacy.mock.calls, [['fixture-team', 'legacy-card']])
+    assert.match(ui.container.textContent ?? '', /A saved key is ready to connect/)
   } finally {
     await ui.close()
     dropDraft()
