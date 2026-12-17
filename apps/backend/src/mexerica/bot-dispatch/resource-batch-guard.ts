@@ -8,7 +8,6 @@ import {
   BotDispatchTransientError,
   buildSessionDeliveryKey,
   claimSessionDelivery,
-  defaultInspectQueuedJob,
   markSessionDeliveryAdmitted,
   markSessionDeliveryConfirmed,
   reconcileFailedDurableEnqueue,
@@ -132,7 +131,6 @@ export async function enqueueGuardedResourceTurn(
       sessionDeliveryId: buildSessionDeliveryKey('github', job.deliveryId, conversation.sessionId),
       leaseToken: claim.leaseToken,
       jobId: job.messageId,
-      inspectExistingJob: defaultInspectQueuedJob,
       release: releaseSessionDelivery,
     })
 

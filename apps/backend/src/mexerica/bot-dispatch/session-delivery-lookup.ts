@@ -1,7 +1,11 @@
 import { config } from '@/config'
 import { inspectQueuedJob } from '@/lib/agent/thread-queue'
 
-import { QueuedJobProducerConflictError } from './bullmq-job-guard'
+import {
+  CONCLUSIVE_ADMITTED_JOB_STATES,
+  DeterministicPreEnqueueError,
+  QueuedJobProducerConflictError,
+} from './bullmq-job-guard'
 import { botDispatchDeliveries, buildDeliveryKey } from './idempotency'
 
 import type { QueuedJobInspection } from './bullmq-job-guard'
@@ -13,6 +17,7 @@ export type InspectQueuedJobFn = (jobId: string) => Promise<QueuedJobInspection>
 export type AdmittedBotDeliveryLookup =
   | { kind: 'already_admitted'; sessionId: string; admittedBy: SessionDeliverySource }
   | { kind: 'in_flight'; sessionId: string; admittedBy?: SessionDeliverySource }
+  | { kind: 'retry_pinned_session'; sessionId: string; jobId: string }
 
 export type ProbedQueuedJob =
   { kind: 'missing' } | ({ jobId: string } & Exclude<QueuedJobInspection, { kind: 'missing' }>)
@@ -87,6 +92,33 @@ export async function promotePendingFromQueuedJob(
   )
 }
 
+async function promoteOrRereadPendingRow(
+  row: { _id: string; leaseToken?: string },
+  sessionId: string,
+  source: SessionDeliverySource,
+  jobId: string,
+  now: Date,
+): Promise<AdmittedBotDeliveryLookup> {
+  const promoted = await promotePendingFromQueuedJob(row._id, row.leaseToken, source, jobId, now)
+
+  if (promoted) {
+    return {
+      kind: 'already_admitted',
+      sessionId: promoted.sessionId ?? sessionId,
+      admittedBy: source,
+    }
+  }
+  const current = await inspectExistingSessionDelivery(row._id, sessionId)
+
+  return current.kind === 'already_admitted'
+    ? current
+    : {
+        kind: 'in_flight',
+        sessionId,
+        ...(current.admittedBy ? { admittedBy: current.admittedBy } : {}),
+      }
+}
+
 async function resolvePendingRow(
   row: {
     _id: string
@@ -104,9 +136,7 @@ async function resolvePendingRow(
     const inspected = await inspectExistingJob(row.jobId)
 
     if (inspected.kind === 'admitted') {
-      await promotePendingFromQueuedJob(row._id, row.leaseToken, inspected.source, row.jobId, now)
-
-      return { kind: 'already_admitted', sessionId: row.sessionId, admittedBy: inspected.source }
+      return await promoteOrRereadPendingRow(row, row.sessionId, inspected.source, row.jobId, now)
     }
     if (inspected.kind === 'failed' || inspected.kind === 'inconclusive') {
       return {
@@ -123,6 +153,7 @@ async function resolvePendingRow(
       ...(row.admittedBy ? { admittedBy: row.admittedBy } : {}),
     }
   }
+  if (row.jobId) return { kind: 'retry_pinned_session', sessionId: row.sessionId, jobId: row.jobId }
 
   return null
 }
@@ -189,14 +220,39 @@ function ignoreCleanupError(): void {
   return
 }
 
+export type ReconcileProducerConflictFn = (args: {
+  sessionDeliveryId: string
+  sessionId: string
+  leaseToken: string
+  actualProducer: SessionDeliverySource
+  jobId: string
+}) => Promise<boolean>
+
+export async function defaultReconcileProducerConflict(args: {
+  sessionDeliveryId: string
+  sessionId: string
+  leaseToken: string
+  actualProducer: SessionDeliverySource
+  jobId: string
+}): Promise<boolean> {
+  const promoted = await promotePendingFromQueuedJob(
+    args.sessionDeliveryId,
+    args.leaseToken,
+    args.actualProducer,
+    args.jobId,
+    new Date(),
+  )
+
+  if (promoted) return true
+  const current = await inspectExistingSessionDelivery(args.sessionDeliveryId, args.sessionId)
+
+  return current.kind === 'already_admitted' && current.admittedBy === args.actualProducer
+}
+
 /**
- * Shared failure handler after a durable BullMQ `enqueue` call:
- * - On producer conflict (`QueuedJobProducerConflictError`), promotes the `pending`
- *   reservation to the real BullMQ producer and returns `'producer_conflict'`.
- * - On any other uncertain error (e.g. network drop after Redis persisted the job),
- *   only releases the `pending` reservation if `inspectExistingJob` conclusively
- *   confirms `{ kind: 'missing' }`; otherwise preserves `pending` with its original
- *   `sessionId`/`botId`/`jobId` so retries reconcile instead of spawning a second job.
+ * Reconcile a durable enqueue failure: CAS-promote conclusive foreign producer conflicts
+ * (re-reading on CAS loss), release `pending` only on `DeterministicPreEnqueueError`,
+ * and preserve `pending` on all ambiguous network/timeout/Redis failures.
  */
 export async function reconcileFailedDurableEnqueue(args: {
   error: unknown
@@ -206,7 +262,7 @@ export async function reconcileFailedDurableEnqueue(args: {
   sessionDeliveryId: string
   leaseToken: string
   jobId: string
-  inspectExistingJob?: InspectQueuedJobFn
+  reconcileProducerConflict?: ReconcileProducerConflictFn
   release: (
     provider: BotDispatchProvider,
     deliveryId: string,
@@ -214,22 +270,22 @@ export async function reconcileFailedDurableEnqueue(args: {
     leaseToken: string,
   ) => Promise<void>
 }): Promise<'producer_conflict' | 'rethrow'> {
-  if (args.error instanceof QueuedJobProducerConflictError) {
-    await promotePendingFromQueuedJob(
-      args.sessionDeliveryId,
-      args.leaseToken,
-      args.error.actualProducer,
-      args.jobId,
-      new Date(),
-    ).catch(ignoreCleanupError)
+  if (
+    args.error instanceof QueuedJobProducerConflictError &&
+    CONCLUSIVE_ADMITTED_JOB_STATES.has(args.error.state)
+  ) {
+    const reconcile = args.reconcileProducerConflict ?? defaultReconcileProducerConflict
+    const confirmed = await reconcile({
+      sessionDeliveryId: args.sessionDeliveryId,
+      sessionId: args.sessionId,
+      leaseToken: args.leaseToken,
+      actualProducer: args.error.actualProducer,
+      jobId: args.jobId,
+    })
 
-    return 'producer_conflict'
+    return confirmed ? 'producer_conflict' : 'rethrow'
   }
-  const inspected = args.inspectExistingJob
-    ? await args.inspectExistingJob(args.jobId).catch((): null => null)
-    : null
-
-  if (inspected?.kind === 'missing') {
+  if (args.error instanceof DeterministicPreEnqueueError) {
     await args
       .release(args.provider, args.deliveryId, args.sessionId, args.leaseToken)
       .catch(ignoreCleanupError)

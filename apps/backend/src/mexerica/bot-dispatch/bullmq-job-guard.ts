@@ -15,13 +15,21 @@ export type QueuedJobInspection =
   | { kind: 'failed'; source: QueuedJobProducer; state: 'failed' }
   | { kind: 'inconclusive'; source?: QueuedJobProducer; state: string }
 
+export class DeterministicPreEnqueueError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'DeterministicPreEnqueueError'
+  }
+}
+
 export class QueuedJobProducerConflictError extends Error {
   constructor(
     public readonly expectedProducer: QueuedJobProducer,
     public readonly actualProducer: QueuedJobProducer,
     public readonly jobId: string,
+    public readonly state: string,
   ) {
-    super(`BullMQ job ${jobId} is owned by ${actualProducer}, not ${expectedProducer}`)
+    super(`BullMQ job ${jobId} is owned by ${actualProducer} (${state}), not ${expectedProducer}`)
     this.name = 'QueuedJobProducerConflictError'
   }
 }
@@ -100,31 +108,27 @@ export async function inspectQueuedJobOnQueue(
  * Verify that the job actually retained in BullMQ after `queue.add(..., { jobId })`
  * belongs to `expectedProducer` and is in a conclusive admitted state (never
  * silently deduplicated against another producer or a `failed`/`unknown` job).
+ * Only throws `QueuedJobProducerConflictError` when the foreign job is in a
+ * conclusive admitted state — never when it is `failed` or `inconclusive`.
  */
 export async function verifyEnqueuedJobOnQueue(
   q: Pick<BullQueueLike, 'getJob'>,
   jobId: string,
   expectedProducer: QueuedJobProducer,
-  addedJob?: BullJobLike,
 ): Promise<void> {
-  if (addedJob) {
-    const addedProducer = resolveJobProducer(addedJob)
-
-    if (addedProducer && addedProducer !== expectedProducer) {
-      throw new QueuedJobProducerConflictError(expectedProducer, addedProducer, jobId)
-    }
-  }
   const inspected = await inspectQueuedJobOnQueue(q, jobId)
 
   if (inspected.kind === 'admitted') {
     if (inspected.source !== expectedProducer) {
-      throw new QueuedJobProducerConflictError(expectedProducer, inspected.source, jobId)
+      throw new QueuedJobProducerConflictError(
+        expectedProducer,
+        inspected.source,
+        jobId,
+        inspected.state,
+      )
     }
 
     return
-  }
-  if (inspected.kind === 'failed' && inspected.source !== expectedProducer) {
-    throw new QueuedJobProducerConflictError(expectedProducer, inspected.source, jobId)
   }
   throw new Error(`BullMQ job ${jobId} could not be verified as admitted (${inspected.kind})`)
 }

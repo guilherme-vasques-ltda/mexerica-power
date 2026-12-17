@@ -9,7 +9,7 @@ import { enqueueBotDispatchTurn, inspectQueuedJob } from '@/lib/agent/thread-que
 import { logEvent } from '@/lib/observability'
 
 import { canActorDispatchBot } from './auth'
-import { QueuedJobProducerConflictError } from './bullmq-job-guard'
+import { DeterministicPreEnqueueError, QueuedJobProducerConflictError } from './bullmq-job-guard'
 import { BotDispatchAuthorizationRevokedError } from './deferred-requeue'
 import {
   BotDispatchTransientError,
@@ -39,6 +39,7 @@ import type {
   ClaimDeliveryOutcome,
   ClaimSessionDeliveryOutcome,
   InspectQueuedJobFn,
+  ReconcileProducerConflictFn,
   SessionDeliveryClaimInput,
 } from './idempotency'
 import type { EnsureBotWorkSessionResult, SessionResourceDraft } from './work-session'
@@ -90,8 +91,10 @@ export type BotTurnDeps = {
     sessionTitle: string,
     firstMessage: string,
   ) => Promise<EnsureBotWorkSessionResult>
+  getConversation: (sessionId: string) => Promise<AgentConversation | null>
   enqueueTurn?: (job: BotDispatchTurnJob) => Promise<void>
   inspectQueuedJob?: InspectQueuedJobFn
+  reconcileProducerConflict?: ReconcileProducerConflictFn
   revalidateSyncTurn: (job: BotDispatchTurnJob) => Promise<boolean>
   startTurn: typeof startConversationTurn
 }
@@ -147,7 +150,7 @@ export function defaultTurnDeps(): BotTurnDeps {
     releaseConfirmation: (key, leaseToken) => releaseBotDispatchConfirmation(key, leaseToken),
     ensureLinkedSession: (bot, resource, title, firstMessage) =>
       ensureBotWorkSession(bot, resource, title, firstMessage),
-    // Read config directly so process-wide redis mocks in shared test buckets cannot pollute this choice.
+    getConversation: (sessionId) => getConversationBySessionId(sessionId),
     ...(config.redis.enabled
       ? {
           enqueueTurn: (job: BotDispatchTurnJob) => enqueueBotDispatchTurn(job),
@@ -223,7 +226,7 @@ export async function admitTurnDurably(
   messageId: string,
 ): Promise<void> {
   if (!input.verifiedActorUserId || !input.externalActor) {
-    throw new BotDispatchTransientError(
+    throw new DeterministicPreEnqueueError(
       'Verified external actor identity is required for bot dispatch',
     )
   }
@@ -256,11 +259,13 @@ export async function admitTurnDurably(
       const inspected = await deps.inspectQueuedJob(messageId)
 
       if (inspected.kind === 'admitted' && inspected.source === 'bot_dispatch') return
-      if (
-        (inspected.kind === 'admitted' || inspected.kind === 'failed') &&
-        inspected.source !== 'bot_dispatch'
-      ) {
-        throw new QueuedJobProducerConflictError('bot_dispatch', inspected.source, messageId)
+      if (inspected.kind === 'admitted' && inspected.source !== 'bot_dispatch') {
+        throw new QueuedJobProducerConflictError(
+          'bot_dispatch',
+          inspected.source,
+          messageId,
+          inspected.state,
+        )
       }
       throw new BotDispatchTransientError(
         `Queued bot dispatch job could not be verified (${inspected.kind})`,
@@ -269,8 +274,6 @@ export async function admitTurnDurably(
 
     return
   }
-  // Synchronous no-Redis path: enforce deferRequeue + full revalidation under the exclusive
-  // session lock so a busy session or runtime refusal NEVER falls back to pending-messages.
   const { status, run } = await deps.startTurn(
     {
       userId: session.userId,

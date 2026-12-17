@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { renderAttributedMessage } from '@/lib/agent/message-metadata'
 
+import { DeterministicPreEnqueueError } from './bullmq-job-guard'
 import { BotDispatchTransientError, buildDeliveryKey } from './idempotency'
 import { parseLinearCommentCreateResult } from './linear-api'
 import { dispatchLinearBotWebhook } from './linear-dispatch'
@@ -511,7 +512,7 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
     expect(state.ownCommentIds.has('lin-comment-1')).toBe(true)
   })
 
-  test('preserves pending reservation on uncertain post-queue.add error, prevents duplicate job on another session, and rejects producer conflict', async () => {
+  test('preserves pending on ambiguous queue.add error even when quick inspect returns missing, reuses pinned jobId on retry, and rejects foreign failed promotion', async () => {
     const payload = {
       type: 'Comment',
       action: 'create',
@@ -521,18 +522,19 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
     }
     const persistedJobs = new Map<
       string,
-      { source: 'bot_dispatch' | 'resource_webhook'; state: string }
+      { kind: 'admitted' | 'failed'; source: 'bot_dispatch' | 'resource_webhook'; state: string }
     >()
     const pendingByKey = new Map<string, { sessionId: string; jobId: string }>()
+    const enqueuedJobIds: string[] = []
     let releaseSessionCalls = 0
     let ensureCalls = 0
-    let enqueuedCount = 0
+    let producerPromotions = 0
 
     const makeDurableDeps = (opts: {
-      throwAfterPersist?: boolean
-      throwWithoutPersist?: boolean
-      redisInspectUnavailable?: boolean
-      otherProducerOwnsJob?: boolean
+      throwAmbiguousBeforeLateWrite?: boolean
+      throwDeterministicPreEnqueue?: boolean
+      otherProducerState?: 'delayed' | 'failed'
+      activeSessions?: Map<string, AgentConversation>
     }): Partial<LinearDispatchDeps> => {
       const base = makeDeps()
 
@@ -550,13 +552,15 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
 
             return base.turnDeps!.ensureLinkedSession!(bot, resource, title, firstMessage)
           },
+          getConversation: (sessionId: string) =>
+            Promise.resolve(opts.activeSessions?.get(sessionId) ?? null),
           findAdmittedDelivery: (key: BotDispatchDeliveryKey) => {
             const pending = pendingByKey.get(buildDeliveryKey(key))
 
             if (!pending) return Promise.resolve(null)
             const job = persistedJobs.get(pending.jobId)
 
-            if (job) {
+            if (job?.kind === 'admitted') {
               return Promise.resolve({
                 kind: 'already_admitted' as const,
                 sessionId: pending.sessionId,
@@ -564,7 +568,11 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
               })
             }
 
-            return Promise.resolve(null)
+            return Promise.resolve({
+              kind: 'retry_pinned_session' as const,
+              sessionId: pending.sessionId,
+              jobId: pending.jobId,
+            })
           },
           claimSessionDelivery: (input: SessionDeliveryClaimInput) => {
             if (input.jobId) {
@@ -581,6 +589,11 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
 
             return Promise.resolve({ kind: 'claimed' as const, leaseToken: 'sd-dur-1' })
           },
+          reconcileProducerConflict: () => {
+            producerPromotions += 1
+
+            return Promise.resolve(true)
+          },
           releaseSessionDelivery: () => {
             releaseSessionCalls += 1
             pendingByKey.clear()
@@ -588,89 +601,158 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
             return Promise.resolve()
           },
           enqueueTurn: (job: BotDispatchTurnJob) => {
-            enqueuedCount += 1
-            if (opts.throwAfterPersist) {
-              persistedJobs.set(job.messageId, { source: 'bot_dispatch', state: 'waiting' })
-
-              return Promise.reject(new Error('ECONNRESET after Redis write'))
+            if (opts.throwDeterministicPreEnqueue) {
+              return Promise.reject(new DeterministicPreEnqueueError('Redis disabled'))
             }
-            if (opts.throwWithoutPersist) {
-              return Promise.reject(new Error('Redis rejected before write'))
+            enqueuedJobIds.push(job.messageId)
+            if (opts.throwAmbiguousBeforeLateWrite) {
+              // Ambiguous network timeout while Redis has NOT yet committed the write (quick read sees missing!).
+              return Promise.reject(new Error('ETIMEDOUT waiting for Redis ACK'))
             }
-            if (opts.otherProducerOwnsJob) {
-              persistedJobs.set(job.messageId, { source: 'resource_webhook', state: 'delayed' })
+            if (opts.otherProducerState === 'delayed') {
+              persistedJobs.set(job.messageId, {
+                kind: 'admitted',
+                source: 'resource_webhook',
+                state: 'delayed',
+              })
 
               return Promise.resolve()
             }
-            persistedJobs.set(job.messageId, { source: 'bot_dispatch', state: 'waiting' })
+            if (opts.otherProducerState === 'failed') {
+              persistedJobs.set(job.messageId, {
+                kind: 'failed',
+                source: 'resource_webhook',
+                state: 'failed',
+              })
+
+              return Promise.resolve()
+            }
+            persistedJobs.set(job.messageId, {
+              kind: 'admitted',
+              source: 'bot_dispatch',
+              state: 'waiting',
+            })
 
             return Promise.resolve()
           },
           inspectQueuedJob: (jobId: string) => {
-            if (opts.redisInspectUnavailable) {
-              return Promise.reject(new Error('Redis temporarily unreachable'))
-            }
             const job = persistedJobs.get(jobId)
 
-            return Promise.resolve(
-              job ? { kind: 'admitted' as const, ...job } : { kind: 'missing' as const },
-            )
+            if (!job) return Promise.resolve({ kind: 'missing' as const })
+            if (job.kind === 'failed') {
+              return Promise.resolve({
+                kind: 'failed' as const,
+                source: job.source,
+                state: 'failed' as const,
+              })
+            }
+
+            return Promise.resolve({
+              kind: 'admitted' as const,
+              source: job.source,
+              state: job.state,
+            })
           },
         },
       }
     }
 
-    // 1. Uncertain failure AFTER Redis persisted the job (and inspect is also unreachable):
-    // MUST NOT delete the pending reservation!
+    // 1. Ambiguous queue.add timeout when Redis STILL says `missing` right after failure:
+    // MUST preserve pending (releaseSessionCalls === 0)!
     await expect(
       dispatchLinearBotWebhook(
         payload,
-        'd-lin-uncertain',
-        makeDurableDeps({ throwAfterPersist: true, redisInspectUnavailable: true }),
+        'd-lin-late-write',
+        makeDurableDeps({ throwAmbiguousBeforeLateWrite: true }),
       ),
     ).rejects.toBeInstanceOf(BotDispatchTransientError)
     expect(releaseSessionCalls).toBe(0)
     expect(pendingByKey.size).toBe(1)
-    expect(enqueuedCount).toBe(1)
+    expect(enqueuedJobIds).toHaveLength(1)
+    const originalJobId = enqueuedJobIds[0]!
 
-    // Original session is archived before retry (so ensureLinkedSession would create lin-work-2 if called!).
+    // Late write from Attempt 1 now lands in Redis AND original session `lin-work-1` is archived!
+    persistedJobs.set(originalJobId, {
+      kind: 'admitted',
+      source: 'bot_dispatch',
+      state: 'waiting',
+    })
     state.reservedSessions.clear()
 
-    // 2. Retry finds preserved pending reservation -> inspects original jobId -> recovers lin-work-1 WITHOUT creating a 2nd session or 2nd job!
+    // Retry recovers original `lin-work-1` + `originalJobId` without calling ensureLinkedSession or creating a 2nd job!
     const recovered = await dispatchLinearBotWebhook(
       payload,
-      'd-lin-uncertain',
+      'd-lin-late-write',
       makeDurableDeps({}),
     )
 
     expect(ensureCalls).toBe(1)
-    expect(enqueuedCount).toBe(1)
+    expect(enqueuedJobIds).toEqual([originalJobId])
     expect(state.reservedSessions.size).toBe(0)
     expect(recovered.dispatched).toHaveLength(0)
     expect(state.postedComments).toHaveLength(1)
     expect(state.postedComments[0]!.body).toContain('mexerica://thread/lin-work-1')
 
-    // 3. When enqueue fails AND inspect conclusively confirms `missing`, pending reservation IS released cleanly.
+    // 2. Ambiguous failure where write truly did NOT land yet on retry while original session stays active:
+    // retry stays pinned to the EXACT same session & original jobId without calling ensureLinkedSession again!
+    pendingByKey.clear()
+    enqueuedJobIds.length = 0
+    await expect(
+      dispatchLinearBotWebhook(
+        payload,
+        'd-lin-pinned-retry',
+        makeDurableDeps({ throwAmbiguousBeforeLateWrite: true }),
+      ),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+    expect(releaseSessionCalls).toBe(0)
+    const pinnedJobId = enqueuedJobIds[0]!
+    const activeSessions = new Map<string, AgentConversation>()
+
+    for (const conv of state.reservedSessions.values()) activeSessions.set(conv.sessionId, conv)
+    const ensureBeforePinnedRetry = ensureCalls
+
+    const retried = await dispatchLinearBotWebhook(
+      payload,
+      'd-lin-pinned-retry',
+      makeDurableDeps({ activeSessions }),
+    )
+
+    expect(ensureCalls).toBe(ensureBeforePinnedRetry)
+    expect(enqueuedJobIds).toEqual([pinnedJobId, pinnedJobId])
+    expect(retried.dispatched).toHaveLength(1)
+
+    // 3. Deterministic pre-enqueue failure releases `pending` cleanly.
     pendingByKey.clear()
     await expect(
       dispatchLinearBotWebhook(
         payload,
-        'd-lin-missing',
-        makeDurableDeps({ throwWithoutPersist: true }),
+        'd-lin-pre-err',
+        makeDurableDeps({ throwDeterministicPreEnqueue: true }),
       ),
     ).rejects.toBeInstanceOf(BotDispatchTransientError)
     expect(releaseSessionCalls).toBe(1)
     expect(pendingByKey.size).toBe(0)
 
-    // 4. Post-queue.add producer conflict (BullMQ silently retained resource_webhook under same jobId):
-    // treated as duplicate_delivery with commentNeeded: false (never confirms false bot_dispatch admission!).
+    // 4. Foreign producer job in `failed` state MUST NOT promote or return duplicate_delivery.
+    pendingByKey.clear()
+    await expect(
+      dispatchLinearBotWebhook(
+        payload,
+        'd-lin-foreign-failed',
+        makeDurableDeps({ otherProducerState: 'failed' }),
+      ),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+    expect(producerPromotions).toBe(0)
+
+    // 5. Foreign producer job in conclusive `delayed` state promotes real producer and skips confirmation.
+    pendingByKey.clear()
     const conflict = await dispatchLinearBotWebhook(
       payload,
-      'd-lin-conflict',
-      makeDurableDeps({ otherProducerOwnsJob: true }),
+      'd-lin-foreign-delayed',
+      makeDurableDeps({ otherProducerState: 'delayed' }),
     )
 
+    expect(producerPromotions).toBe(1)
     expect(conflict.dispatched).toEqual([])
-    expect(state.postedComments).toHaveLength(1)
   })
 })

@@ -15,10 +15,15 @@ import type { InspectQueuedJobFn } from './session-delivery-lookup'
 
 export {
   defaultInspectQueuedJob,
+  defaultReconcileProducerConflict,
   findAdmittedDeliveryForBot,
   reconcileFailedDurableEnqueue,
 } from './session-delivery-lookup'
-export type { AdmittedBotDeliveryLookup, InspectQueuedJobFn } from './session-delivery-lookup'
+export type {
+  AdmittedBotDeliveryLookup,
+  InspectQueuedJobFn,
+  ReconcileProducerConflictFn,
+} from './session-delivery-lookup'
 
 export type SessionDeliverySource = 'bot_dispatch' | 'resource_webhook'
 

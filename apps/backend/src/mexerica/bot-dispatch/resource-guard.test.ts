@@ -11,11 +11,13 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useModels } from '@/lib/test/doubles/models'
 import { useThreadQueue } from '@/lib/test/doubles/thread-queue'
 
+import { QueuedJobProducerConflictError } from './bullmq-job-guard'
 import {
   buildSessionDeliveryKey,
   claimSessionDelivery,
   findAcceptedDelivery,
   findAdmittedDeliveryForBot,
+  reconcileFailedDurableEnqueue,
   SESSION_DELIVERY_LEASE_MS,
 } from './idempotency'
 import {
@@ -900,6 +902,119 @@ describe('resource-guard ancestry, human PR actions + canPush, worker revalidati
     ).toMatchObject({
       status: 'pending',
       admittedBy: 'bot_dispatch',
+    })
+  })
+
+  test('re-reads MongoDB on CAS loss instead of faking already_admitted, refuses failed foreign promotion, and pins expired pending retries', async () => {
+    const t0 = new Date('2026-12-17T01:00:00Z')
+    const tExpired = new Date(t0.getTime() + SESSION_DELIVERY_LEASE_MS + 1_000)
+    const casJobId = canonicalGithubDeliveryMessageId('sub-task-2', 'del-cas-loss')
+    const casKey = buildSessionDeliveryKey('github', 'del-cas-loss', 'sub-task-2')
+
+    await claimSessionDelivery(
+      {
+        provider: 'github',
+        deliveryId: 'del-cas-loss',
+        sessionId: 'sub-task-2',
+        resourceKey: RESOURCE.key,
+        botId: 'private-bot',
+        teamId: TEAM_ID,
+        ownerId: OWNER_ID,
+        source: 'bot_dispatch',
+        jobId: casJobId,
+      },
+      t0,
+    )
+
+    // 1. Simulate CAS loss in findAdmittedDeliveryForBot: during inspect, another actor rotates
+    // `leaseToken` while the doc stays `pending`. Must re-read and return `in_flight`, NOT `already_admitted`!
+    const casResult = await findAdmittedDeliveryForBot(
+      {
+        provider: 'github',
+        deliveryId: 'del-cas-loss',
+        resourceKey: RESOURCE.key,
+        botId: 'private-bot',
+      },
+      tExpired,
+      () => {
+        const doc = deliveries.get(casKey)!
+
+        doc.leaseToken = 'rotated-by-competitor'
+
+        return Promise.resolve({
+          kind: 'admitted' as const,
+          source: 'bot_dispatch' as const,
+          state: 'waiting',
+        })
+      },
+    )
+
+    expect(casResult).toEqual({
+      kind: 'in_flight',
+      sessionId: 'sub-task-2',
+      admittedBy: 'bot_dispatch',
+    })
+    expect(deliveries.get(casKey)?.status).toBe('pending')
+
+    // 2. CAS loss in reconcileFailedDurableEnqueue while persisted doc is still `pending`:
+    // MUST return 'rethrow' (never 'producer_conflict') and keep doc `pending`.
+    const casConflict = await reconcileFailedDurableEnqueue({
+      error: new QueuedJobProducerConflictError(
+        'bot_dispatch',
+        'resource_webhook',
+        casJobId,
+        'waiting',
+      ),
+      provider: 'github',
+      deliveryId: 'del-cas-loss',
+      sessionId: 'sub-task-2',
+      sessionDeliveryId: casKey,
+      leaseToken: 'stale-lease-token',
+      jobId: casJobId,
+      release: () => Promise.resolve(),
+    })
+
+    expect(casConflict).toBe('rethrow')
+    expect(deliveries.get(casKey)?.status).toBe('pending')
+
+    // 3. Even if a QueuedJobProducerConflictError carried state 'failed', reconcileFailedDurableEnqueue
+    // refuses promotion and returns 'rethrow'.
+    const failedConflict = await reconcileFailedDurableEnqueue({
+      error: new QueuedJobProducerConflictError(
+        'bot_dispatch',
+        'resource_webhook',
+        casJobId,
+        'failed',
+      ),
+      provider: 'github',
+      deliveryId: 'del-cas-loss',
+      sessionId: 'sub-task-2',
+      sessionDeliveryId: casKey,
+      leaseToken: 'rotated-by-competitor',
+      jobId: casJobId,
+      release: () => Promise.resolve(),
+    })
+
+    expect(failedConflict).toBe('rethrow')
+    expect(deliveries.get(casKey)?.status).toBe('pending')
+
+    // 4. Expired pending reservation whose job is currently `missing` in Redis returns
+    // `retry_pinned_session` so retries stay bound to original (sessionId, jobId).
+    const pinned = await findAdmittedDeliveryForBot(
+      {
+        provider: 'github',
+        deliveryId: 'del-cas-loss',
+        resourceKey: RESOURCE.key,
+        botId: 'private-bot',
+      },
+      tExpired,
+      () => Promise.resolve({ kind: 'missing' as const }),
+    )
+
+    expect(pinned).toEqual({
+      kind: 'retry_pinned_session',
+      sessionId: 'sub-task-2',
+      jobId: casJobId,
     })
   })
 })

@@ -3,6 +3,7 @@ import { Queue } from 'bullmq'
 
 import { redisEnabled } from '@/lib/redis'
 import {
+  DeterministicPreEnqueueError,
   inspectQueuedJobOnQueue,
   verifyEnqueuedJobOnQueue,
 } from '@/mexerica/bot-dispatch/bullmq-job-guard'
@@ -66,9 +67,10 @@ export async function enqueueAnswerDelivery(
 }
 
 export async function enqueueResourceTurn(data: ResourceTurn): Promise<void> {
-  if (!redisEnabled()) throw new Error('Resource event queue requires Redis.')
+  if (!redisEnabled())
+    throw new DeterministicPreEnqueueError('Resource event queue requires Redis.')
   queue ??= new Queue(AGENT_TRIGGER_QUEUE, { connection: buildBullMQConnection() })
-  const added = await queue.add(
+  await queue.add(
     'resource-session-turn',
     { ...data, producer: 'resource_webhook' as const },
     {
@@ -80,7 +82,7 @@ export async function enqueueResourceTurn(data: ResourceTurn): Promise<void> {
     },
   )
 
-  await verifyEnqueuedJobOnQueue(queue, data.messageId, 'resource_webhook', added)
+  await verifyEnqueuedJobOnQueue(queue, data.messageId, 'resource_webhook')
 }
 
 export type BotDispatchExternalActor =
@@ -122,9 +124,9 @@ export type BotDispatchTurnJob = {
 }
 
 export async function enqueueBotDispatchTurn(data: BotDispatchTurnJob): Promise<void> {
-  if (!redisEnabled()) throw new Error('Bot dispatch queue requires Redis.')
+  if (!redisEnabled()) throw new DeterministicPreEnqueueError('Bot dispatch queue requires Redis.')
   queue ??= new Queue(AGENT_TRIGGER_QUEUE, { connection: buildBullMQConnection() })
-  const added = await queue.add(
+  await queue.add(
     'bot-dispatch-turn',
     { ...data, producer: 'bot_dispatch' as const },
     {
@@ -136,7 +138,7 @@ export async function enqueueBotDispatchTurn(data: BotDispatchTurnJob): Promise<
     },
   )
 
-  await verifyEnqueuedJobOnQueue(queue, data.messageId, 'bot_dispatch', added)
+  await verifyEnqueuedJobOnQueue(queue, data.messageId, 'bot_dispatch')
 }
 
 /** Inspect whether a durable BullMQ job already exists for `jobId` and identify its real producer. */

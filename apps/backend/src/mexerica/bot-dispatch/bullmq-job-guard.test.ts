@@ -86,13 +86,8 @@ describe('bullmq-job-guard — conclusive state inspection & post-add producer v
     ).toEqual({ kind: 'inconclusive', state: 'unknown_producer' })
   })
 
-  test('verifyEnqueuedJobOnQueue catches silent BullMQ jobId deduplication by another producer and rejects failed/unknown jobs', async () => {
-    // BullMQ queue.add returns caller's local bot-dispatch Job object, while Redis actually retains resource_webhook's job!
-    const callerReturnedJob = makeJob(
-      'bot-dispatch-turn',
-      { producer: 'bot_dispatch', botSessionId: 'b1', deliveryId: 'd1' },
-      ['waiting'],
-    )
+  test('verifyEnqueuedJobOnQueue catches silent BullMQ jobId deduplication by another producer in admitted state, and NEVER throws producer conflict for foreign failed jobs', async () => {
+    // BullMQ silently retained resource_webhook's delayed job under the shared jobId.
     const retainedResourceJob = makeJob(
       'resource-session-turn',
       { producer: 'resource_webhook', sessionId: 's1', resourceId: 'r1' },
@@ -104,11 +99,34 @@ describe('bullmq-job-guard — conclusive state inspection & post-add producer v
         { getJob: () => Promise.resolve(retainedResourceJob) },
         'shared-job-id',
         'bot_dispatch',
-        callerReturnedJob,
       ),
     ).rejects.toBeInstanceOf(QueuedJobProducerConflictError)
 
-    // Pre-existing failed job under same jobId cannot confirm admission.
+    // Foreign producer job in `failed` state MUST NOT throw QueuedJobProducerConflictError
+    // (must never promote the Mongo reservation to `dispatched` or return `duplicate_delivery`).
+    const failedForeignJob = makeJob(
+      'resource-session-turn',
+      { producer: 'resource_webhook', sessionId: 's1', resourceId: 'r1' },
+      ['failed'],
+    )
+    let foreignFailedError: unknown
+
+    try {
+      await verifyEnqueuedJobOnQueue(
+        { getJob: () => Promise.resolve(failedForeignJob) },
+        'shared-job-id',
+        'bot_dispatch',
+      )
+    } catch (error) {
+      foreignFailedError = error
+    }
+    expect(foreignFailedError).toBeInstanceOf(Error)
+    expect(foreignFailedError).not.toBeInstanceOf(QueuedJobProducerConflictError)
+    expect((foreignFailedError as Error).message).toContain(
+      'could not be verified as admitted (failed)',
+    )
+
+    // Same-producer failed job under same jobId cannot confirm admission either.
     const failedSameProducer = makeJob(
       'bot-dispatch-turn',
       { producer: 'bot_dispatch', botSessionId: 'b1', deliveryId: 'd1' },
@@ -120,7 +138,6 @@ describe('bullmq-job-guard — conclusive state inspection & post-add producer v
         { getJob: () => Promise.resolve(failedSameProducer) },
         'shared-job-id',
         'bot_dispatch',
-        callerReturnedJob,
       ),
     ).rejects.toThrow('could not be verified as admitted (failed)')
 
@@ -136,7 +153,6 @@ describe('bullmq-job-guard — conclusive state inspection & post-add producer v
         { getJob: () => Promise.resolve(validJob) },
         'shared-job-id',
         'bot_dispatch',
-        callerReturnedJob,
       ),
     ).resolves.toBeUndefined()
   })

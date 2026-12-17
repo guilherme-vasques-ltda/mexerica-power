@@ -24,6 +24,16 @@ function ignoreNonFatalError(): void {
   return
 }
 
+function duplicateDeliveryResult(sessionId: string): DispatchBotTurnResult {
+  return {
+    dispatched: false,
+    sessionId,
+    handledSessionId: sessionId,
+    commentNeeded: false,
+    reason: 'duplicate_delivery',
+  }
+}
+
 async function finalizeDispatchedReceipt(
   deps: BotTurnDeps,
   deliveryKey: BotDispatchDeliveryKey,
@@ -60,19 +70,34 @@ async function finalizeDispatchedReceipt(
   )
 }
 
-async function runWithSessionClaim(
-  input: DispatchTurnInput,
+async function resolveAlreadyAdmitted(
   deps: BotTurnDeps,
   deliveryKey: BotDispatchDeliveryKey,
   leaseToken: string,
-  session: AgentConversation & { teamId: string },
+  admitted: { sessionId: string; admittedBy: 'bot_dispatch' | 'resource_webhook' },
 ): Promise<DispatchBotTurnResult> {
-  const messageId = buildTurnMessageId(
-    input.provider,
-    input.deliveryId,
-    session.sessionId,
-    input.bot.sessionId,
-  )
+  if (admitted.admittedBy === 'bot_dispatch') {
+    return await finalizeDispatchedReceipt(deps, deliveryKey, admitted.sessionId, leaseToken, false)
+  }
+  await deps.releaseDelivery(deliveryKey, leaseToken).catch(ignoreNonFatalError)
+
+  return duplicateDeliveryResult(admitted.sessionId)
+}
+
+type SessionClaimRunArgs = {
+  input: DispatchTurnInput
+  deps: BotTurnDeps
+  deliveryKey: BotDispatchDeliveryKey
+  leaseToken: string
+  session: AgentConversation & { teamId: string }
+  pinnedJobId?: string
+}
+
+async function runWithSessionClaim(args: SessionClaimRunArgs): Promise<DispatchBotTurnResult> {
+  const { input, deps, deliveryKey, leaseToken, session, pinnedJobId } = args
+  const messageId =
+    pinnedJobId ??
+    buildTurnMessageId(input.provider, input.deliveryId, session.sessionId, input.bot.sessionId)
   const sessionClaim = await deps.claimSessionDelivery({
     provider: input.provider,
     deliveryId: input.deliveryId,
@@ -86,31 +111,17 @@ async function runWithSessionClaim(
   })
 
   if (sessionClaim.kind === 'already_admitted') {
-    if (sessionClaim.admittedBy === 'bot_dispatch') {
-      return await finalizeDispatchedReceipt(
-        deps,
-        deliveryKey,
-        session.sessionId,
-        leaseToken,
-        false,
-      )
-    }
-    await deps.releaseDelivery(deliveryKey, leaseToken).catch(ignoreNonFatalError)
-
-    return {
-      dispatched: false,
+    return await resolveAlreadyAdmitted(deps, deliveryKey, leaseToken, {
       sessionId: session.sessionId,
-      handledSessionId: session.sessionId,
-      commentNeeded: false,
-      reason: 'duplicate_delivery',
-    }
+      admittedBy: sessionClaim.admittedBy,
+    })
   }
   if (sessionClaim.kind === 'in_flight') {
     throw new BotDispatchTransientError('Webhook session delivery is currently in flight')
   }
 
-  if (!(await deps.renewLease(deliveryKey, leaseToken))) {
-    await deps
+  const releaseSession = () =>
+    deps
       .releaseSessionDelivery(
         input.provider,
         input.deliveryId,
@@ -118,6 +129,9 @@ async function runWithSessionClaim(
         sessionClaim.leaseToken,
       )
       .catch(ignoreNonFatalError)
+
+  if (!(await deps.renewLease(deliveryKey, leaseToken))) {
+    await releaseSession()
     throw new BotDispatchTransientError('Lost webhook dispatch lease before starting turn')
   }
 
@@ -137,31 +151,18 @@ async function runWithSessionClaim(
         ),
         leaseToken: sessionClaim.leaseToken,
         jobId: messageId,
-        inspectExistingJob: deps.inspectQueuedJob,
+        reconcileProducerConflict: deps.reconcileProducerConflict,
         release: deps.releaseSessionDelivery,
       })
 
       if (action === 'producer_conflict') {
         await deps.releaseDelivery(deliveryKey, leaseToken).catch(ignoreNonFatalError)
 
-        return {
-          dispatched: false,
-          sessionId: session.sessionId,
-          handledSessionId: session.sessionId,
-          commentNeeded: false,
-          reason: 'duplicate_delivery',
-        }
+        return duplicateDeliveryResult(session.sessionId)
       }
       throw error
     }
-    await deps
-      .releaseSessionDelivery(
-        input.provider,
-        input.deliveryId,
-        session.sessionId,
-        sessionClaim.leaseToken,
-      )
-      .catch(ignoreNonFatalError)
+    await releaseSession()
     throw error
   }
 
@@ -188,27 +189,28 @@ async function runClaimedTurn(
   const priorAdmitted = await deps.findAdmittedDelivery(deliveryKey)
 
   if (priorAdmitted?.kind === 'already_admitted') {
-    if (priorAdmitted.admittedBy === 'bot_dispatch') {
-      return await finalizeDispatchedReceipt(
-        deps,
-        deliveryKey,
-        priorAdmitted.sessionId,
-        leaseToken,
-        false,
-      )
-    }
-    await deps.releaseDelivery(deliveryKey, leaseToken).catch(ignoreNonFatalError)
-
-    return {
-      dispatched: false,
-      sessionId: priorAdmitted.sessionId,
-      handledSessionId: priorAdmitted.sessionId,
-      commentNeeded: false,
-      reason: 'duplicate_delivery',
-    }
+    return await resolveAlreadyAdmitted(deps, deliveryKey, leaseToken, priorAdmitted)
   }
   if (priorAdmitted?.kind === 'in_flight') {
     throw new BotDispatchTransientError('Webhook session delivery is currently in flight')
+  }
+  if (priorAdmitted?.kind === 'retry_pinned_session') {
+    const pinned = await deps.getConversation(priorAdmitted.sessionId)
+
+    if (!pinned?.teamId || pinned.archivedAt) {
+      throw new BotDispatchTransientError(
+        'Pinned webhook session is unavailable while prior enqueue is unresolved',
+      )
+    }
+
+    return await runWithSessionClaim({
+      input,
+      deps,
+      deliveryKey,
+      leaseToken,
+      session: pinned as AgentConversation & { teamId: string },
+      pinnedJobId: priorAdmitted.jobId,
+    })
   }
 
   const ensured = await deps.ensureLinkedSession(
@@ -234,13 +236,13 @@ async function runClaimedTurn(
     return { dispatched: false, commentNeeded: false, reason: 'session_unavailable' }
   }
 
-  return await runWithSessionClaim(
+  return await runWithSessionClaim({
     input,
     deps,
     deliveryKey,
     leaseToken,
-    ensured.session as AgentConversation & { teamId: string },
-  )
+    session: ensured.session as AgentConversation & { teamId: string },
+  })
 }
 
 export async function dispatchTurnToBot(input: DispatchTurnInput): Promise<DispatchBotTurnResult> {

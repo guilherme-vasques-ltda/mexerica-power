@@ -32,6 +32,7 @@ export type {
   AdmittedBotDeliveryLookup,
   ClaimSessionDeliveryOutcome,
   InspectQueuedJobFn,
+  ReconcileProducerConflictFn,
   SessionDeliveryClaimInput,
   SessionDeliverySource,
 } from './session-delivery'
@@ -168,11 +169,7 @@ export async function hasAcceptedDeliveryForSession(
   return Boolean(found)
 }
 
-/**
- * Record an accepted delivery receipt for each event included in a resource
- * batch (including secondary events whose own `messageId` is not persisted by
- * `executeConversationTurn`), so a redelivery through bot-dispatch deduplicates.
- */
+/** Record an accepted delivery receipt for each event in a resource batch. */
 export async function recordBatchDeliveryReceipt(
   input: BotDispatchDeliveryKey & { teamId: string; ownerId: string; sessionId: string },
 ): Promise<void> {
