@@ -4,12 +4,12 @@ import { CalendarDays, HardDrive, ListChecks, NotebookPen, Plug, Puzzle, Users }
 import { SidebarUserEntry } from '../../components/sidebar/header'
 import { SidebarInvitations } from '../../components/sidebar/parts'
 import { SidebarPageTabs } from '../../components/sidebar/SidebarPageTabs'
-import { SidebarStatsButton } from '../../components/sidebar/SidebarStatsButton'
 import { t } from '../../i18n'
 import { BERGA_TOWER_PAGE } from '../berga/page'
 
 import { RailButton } from './RailButton'
 import { SettingsMenu } from './SettingsMenu'
+import { StatsMenuItem } from './StatsMenuItem'
 import '../../components/sidebar/sidebar-pages.css'
 import './app-rail.css'
 import './ardosia.css'
@@ -118,7 +118,6 @@ export function AppRail({
           }
         />
       )}
-      {stats && <SidebarStatsButton rail {...stats} />}
       {calendar && (
         <RailButton
           label={t('Automation calendar')}
@@ -191,6 +190,7 @@ export function AppRail({
           user={user}
           onOpenUserSettings={onOpenUserSettings}
           onLogout={onLogout}
+          pages={stats && <StatsMenuItem onSelect={stats.onSelect} />}
         />
       )}
     </div>

@@ -399,6 +399,7 @@ export function ChannelPane({
                 }}
                 placeholder={t('Message {name}', { name: title })}
                 runtimeControl={controls.runtimeControl}
+                modelSession={controls.modelSession}
               />
             </div>
           </ChatColumn>
