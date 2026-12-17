@@ -161,6 +161,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/DiscardPrompt.tsx
   - id: openwiki-source-6101838c3e872aef439928ec
     resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
+  - id: openwiki-source-8e9d383c7d0e6cd3f0a8d1b8
+    resource: repo://apps/desktop/src/mexerica/plugins/PluginsPage.tsx
   - id: openwiki-source-ae812e0b59bfa56901bc6079
     resource: repo://apps/desktop/src/mexerica/plugins/ReadOverviewNotice.tsx
   - id: openwiki-source-5c90e60fc033b4816531d713
@@ -173,6 +175,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/save-error.test.ts
   - id: openwiki-source-a97d0ea3266f26aab53e5f80
     resource: repo://apps/desktop/src/mexerica/settings/catalog.test.ts
+  - id: openwiki-source-04b9334d838c4b34074d80f9
+    resource: repo://apps/desktop/src/mexerica/settings/catalog.ts
   - id: openwiki-source-2a0b742bb337c75d7d16ccd0
     resource: repo://apps/desktop/src/views/cloud/connector-search.test.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -418,6 +422,7 @@ stops being used and the next connection reads it again.
 The Plugins page shows a grid with logos and tabs. A downloadable component,
 such as WhatsApp, can be installed from the page when the server offers it.
 WhatsApp appears in a Bot's panel only after its plugin is installed.
+The Plugins grid also lists the app areas, in place of a temporary section under Settings.
 
 ### Downloadable plugin components
 

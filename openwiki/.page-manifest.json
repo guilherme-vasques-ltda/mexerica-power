@@ -38,8 +38,8 @@
       "pageVersion": "sha256:29f88eb1156b8993327d3f0cf3e309276daf9940d649a29a905d46532493d173"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
-      "gitHead": "647f569c2feac32eab446d14412d390fa2ac0974",
-      "pageVersion": "sha256:ed9eb90ec24d038eb9eaf3479099f6a7e7e3a0957504b87f3d125263ef2f723f"
+      "gitHead": "050497b26e265ad10c8557298059f00d27b99f91",
+      "pageVersion": "sha256:dbb4c0b8bb005416038c5eec178bb6aeb043bbdb4d07d727212694be77f25d50"
     },
     "/openwiki/backend/mcp-server.md": {
       "gitHead": "647f569c2feac32eab446d14412d390fa2ac0974",
@@ -70,7 +70,7 @@
       "pageVersion": "sha256:974b1777f6ebfed819019f86d75bd76aa41e64621048a25230117f9790d6a39e"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
-      "gitHead": "65b1d7f8ec375754935426995934909d72b16548",
+      "gitHead": "050497b26e265ad10c8557298059f00d27b99f91",
       "pageVersion": "sha256:fe477eb6e1625c94de7c0ee795fb85c1ac4a0c324197de41a8748ced99f8568c"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
@@ -103,7 +103,7 @@
     },
     "/openwiki/quickstart.md": {
       "pageVersion": "sha256:ea6c4a1642f919276daf76b1755eb3143a0d9726cec4b33bddd9ba6da88e2c64",
-      "gitHead": "c868479d10ebd7d555fa7efdc07a09acfbdb3821"
+      "gitHead": "050497b26e265ad10c8557298059f00d27b99f91"
     },
     "/openwiki/runtime/openab-gateway.md": {
       "pageVersion": "sha256:1d7d32f1bbdeb88b99cd26f96bfa6fde6f6c6d9f67472a09cd1ffa79b4c40456",
