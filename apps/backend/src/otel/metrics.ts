@@ -19,6 +19,7 @@ type Registry = {
   httpServerRequestSize: Histogram
   httpServerResponseSize: Histogram
   httpServerActive: UpDownCounter
+  sharedTaskFailures: Counter
 
   // DB
   dbClientOperationDuration: Histogram
@@ -71,6 +72,9 @@ export function metricsRegistry(): Registry {
     }),
     httpServerActive: m.createUpDownCounter('http.server.active_requests', {
       description: 'In-flight HTTP server requests',
+    }),
+    sharedTaskFailures: m.createCounter('mexerica.shared_tasks.failures', {
+      description: 'Aggregate shared task conflicts and other request failures',
     }),
 
     dbClientOperationDuration: m.createHistogram('db.client.operation.duration', {

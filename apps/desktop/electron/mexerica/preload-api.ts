@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
 import { catalogPreloadApi } from './catalog-preload'
@@ -11,6 +12,7 @@ import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
 import { sealedPreloadApi } from './sealed-preload'
 import { searchPreloadApi } from './search-preload'
+import { sharedTasksPreloadApi } from './shared-tasks-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
 import { storagePreloadApi } from './storage-preload'
@@ -206,6 +208,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...projectsPreloadApi,
     ...searchPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
+    ...sharedTasksPreloadApi,
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
