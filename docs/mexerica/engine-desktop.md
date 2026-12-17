@@ -31,6 +31,14 @@ owner explicitly switch an idle Bot between direct profiles on that computer
 without moving its conversation history. Older Desktop versions ignore the
 extra capability; newer builds show no profile switch on older servers.
 
+Older API connections backed by OpenCode are not offered as OpenCode choices
+for a new Bot. In Connect your AI, the owner can approve reusing a saved key
+with the embedded Engine on the current server. That creates a real Engine
+profile and keeps a reference to the original credential rather than copying it.
+Existing Bots are not moved automatically, and removing the Engine connection
+does not remove the original credential from an older Bot. An OpenCode program
+installed separately continues to be a separate runtime.
+
 Run `bash scripts/mexerica/receita-flags.sh` at the repository root to check the
 recipe. The compatibility tests use local fixtures and do not require a deployment.
 

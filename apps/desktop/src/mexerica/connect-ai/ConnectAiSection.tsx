@@ -2,7 +2,6 @@
 import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 
-import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
@@ -20,6 +19,7 @@ import { CONNECT_AI_PROVIDERS } from './catalog'
 import { dropDraft, keepDraft, leftDraft } from './connectAiDraft'
 import { ConnectedCard, ConnectionFields, ManagedModelPicker } from './ConnectAiParts'
 import { ConnectionChecks } from './ConnectionChecks'
+import { LegacyConnectionAction, RemoveAiConnection } from './LegacyConnectionActions'
 import { useMexericaAiModels } from './mexerica-ai-offer'
 import { useCardProfiles } from './useCardProfiles'
 import { hostOf, useConnectionChecks } from './verifyKey'
@@ -62,6 +62,7 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
   const connections = profiles
     .filter((row) => row.card === selected)
     .sort((a, b) => (a.number ?? 1) - (b.number ?? 1))
+  const legacy = offer.data?.legacy?.filter((row) => row.card === selected) ?? []
   const embedded = connections.find((row) => row.instanceId === replaceId)
   const managed = selected === 'mexerica' ? connections[0] : undefined
   const removing = connections.find((row) => row.instanceId === removeId)
@@ -70,11 +71,10 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
       ? cardName(selected)
       : (embedded?.label ?? entry?.name ?? (hostOf(url) || cardName('other')))
   const bots = useBotsOn(teamId, embedded?.runtimeId)
-  const affected = useBotsOn(teamId, removing?.runtimeId)
   const asksKey =
     selected !== null &&
     selected !== 'mexerica' &&
-    (adding || Boolean(embedded) || !connections.length)
+    (adding || Boolean(embedded) || (!connections.length && !legacy.length))
 
   const checks = useConnectionChecks(entry, url, key.trim(), model, enabled && asksKey)
   const value = checks.value
@@ -111,7 +111,7 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
     window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
   }
 
-  const { save, remove, rename } = cardActions({
+  const { save, remove, rename, adopt } = cardActions({
     here,
     teamId,
     selected,
@@ -141,6 +141,7 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
             selected={selected}
             connected={confirmed.map((item) => item.card)}
             saved={profiles.map((item) => item.card)}
+            legacy={offer.data?.legacy?.map((item) => item.card) ?? []}
             offered={models.length > 0 || profiles.some((item) => item.card === 'mexerica')}
             onPick={pick}
           />
@@ -188,8 +189,15 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
             {managed ? t('Remove') : t('Connect Mexerica AI')}
           </Button>
         )}
-        {enabled && selected !== 'mexerica' && connections.length > 0 && (
+        {enabled && selected !== 'mexerica' && (legacy.length > 0 || connections.length > 0) && (
           <div className="space-y-2">
+            {legacy.map((row) => (
+              <LegacyConnectionAction
+                key={row.instanceId}
+                disabled={saving || asksKey || !here || !teamId}
+                onAdopt={() => void adopt(row.instanceId)}
+              />
+            ))}
             <ul className="space-y-2" aria-label={t('Connections')}>
               {connections.map((row) => (
                 <ConnectedCard
@@ -264,22 +272,10 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
           </>
         )}
       </div>
-      <AppAlertDialog
-        open={Boolean(removing)}
-        destructive
-        title={t('Remove {name}?', { name: removing?.label ?? '' })}
-        description={
-          affected.length
-            ? t('These Bots use {name} and will need another AI: {bots}', {
-                name: removing?.label ?? '',
-                bots: affected.join(', '),
-              })
-            : t('{name} and its key are removed from this computer.', {
-                name: removing?.label ?? '',
-              })
-        }
-        confirmLabel={t('Remove')}
-        onConfirm={() => removing && remove(removing.instanceId)}
+      <RemoveAiConnection
+        profile={removing}
+        teamId={teamId}
+        onRemove={remove}
         onClose={() => setRemoveId(undefined)}
       />
     </div>

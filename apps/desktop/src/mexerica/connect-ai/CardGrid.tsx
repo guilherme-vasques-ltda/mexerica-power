@@ -14,6 +14,7 @@ export function CardGrid({
   selected,
   connected,
   saved,
+  legacy,
   offered,
   onPick,
 }: {
@@ -21,6 +22,7 @@ export function CardGrid({
   /** The cards connected on this computer. */
   connected: readonly CardId[]
   saved: readonly CardId[]
+  legacy: readonly CardId[]
   /** IA do Mexerica shows only once the server offers it. */
   offered: boolean
   onPick: (id: CardId) => void
@@ -32,6 +34,7 @@ export function CardGrid({
 
     if (count === 1) return t('1 connection')
     if (count > 1) return t('{count} connections', { count })
+    if (legacy.includes(id)) return t('Not connected')
 
     return t('Needs a key')
   }

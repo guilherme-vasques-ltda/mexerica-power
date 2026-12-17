@@ -267,6 +267,13 @@ const engineKeys = engineKeyStore(providerKeys)
 const engineFile = engineDir && reserveEngine(engineDir)
 
 export const engineIssue = app.isPackaged && engineFile ? linuxEngineIssue() : undefined
+const legacyCards =
+  engineFile && !engineIssue
+    ? engineCards(dataDir(), providerKeys, (owner) =>
+        authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
+      )
+    : undefined
+
 export const embeddedEngine =
   !engineFile || engineIssue
     ? undefined
@@ -274,9 +281,7 @@ export const embeddedEngine =
         root: dataDir(),
         file: engineFile,
         keys: engineKeys,
-        cards: engineCards(dataDir(), providerKeys, (owner) =>
-          authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
-        ),
+        cards: legacyCards,
         managed: engineManaged(() => authSession.context()),
         identity: engineIdentity,
       })
@@ -289,6 +294,7 @@ export const engineCatalog =
         root: dataDir(),
         keys: engineKeys,
         identity: engineIdentity,
+        legacy: legacyCards,
         notify: () => tunnel?.sendStatus(),
       })
     : undefined

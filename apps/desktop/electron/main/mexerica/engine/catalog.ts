@@ -1,17 +1,20 @@
-import { containsProviderKey } from '../compatible-provider-response.ts'
-
 import { readBinding, unavailable } from './bindings.ts'
 import {
+  adoptLegacyProfile,
   advertisedProfiles,
+  availableLegacy,
   bindConnection,
   checked,
   connectionLabel,
   planConnection,
+  profileProtocol,
+  renameProfile,
 } from './catalog-profile.ts'
-import { imageCard } from './image-cards.ts'
+import { connectedImage } from './image-cards.ts'
 import { engineVersion } from './inventory.ts'
 import { engineProfile, scopeOf, verifiedProgram } from './profile.ts'
 
+import type { EngineCards } from './card.ts'
 import type { EngineHost } from './host.ts'
 import type { Identity } from './profile.ts'
 import type { EngineSetup, LocalEngine, Profile } from '../../../../src/mexerica/engine/contract'
@@ -20,6 +23,7 @@ import type { ImageConnection, ImageConnections } from '../image-connections.ts'
 
 type Settings = {
   connections?: ImageConnections
+  legacy?: EngineCards
   host: EngineHost
   file: string
   root: string
@@ -35,6 +39,7 @@ export function selectionCatalog({
   identity,
   notify,
   connections,
+  legacy,
 }: Settings) {
   let live: { scope: string; data: LocalEngine; images: ImageConnection[] } | undefined
   let serial = Promise.resolve()
@@ -51,6 +56,7 @@ export function selectionCatalog({
 
     return {
       scope,
+      identity: current,
       check,
       store: `mexerica-engine.catalog.${scope}`,
       id: (instance: string) =>
@@ -70,7 +76,16 @@ export function selectionCatalog({
   }
   async function publish(account: Owner, profiles: Profile[]) {
     const images: ImageConnection[] = []
-    const state: LocalEngine = { build: engineVersion, profiles: [] }
+    const state: LocalEngine = {
+      build: engineVersion,
+      profiles: [],
+      ...(legacy && {
+        legacy: availableLegacy(legacy, account, profiles).map(({ instanceId, card }) => ({
+          instanceId,
+          card,
+        })),
+      }),
+    }
 
     for (const profile of profiles) {
       account.check()
@@ -85,28 +100,13 @@ export function selectionCatalog({
       try {
         const { account: key } = engineProfile(root, account.scope, profile.instanceId)
         const binding = await readBinding(keys, key)
+        const protocol = profileProtocol(profile, binding, legacy, account.identity.owner)
 
-        if (
-          binding.model !== profile.model ||
-          (binding.kind === 'managed') !== (profile.kind === 'managed') ||
-          (binding.kind === 'card' && binding.sourceInstanceId !== profile.sourceInstanceId)
-        )
-          throw unavailable()
-        if (profile.primary && profile.card === 'other' && !binding.kind)
-          row.protocol = binding.protocol
+        if (protocol) row.protocol = protocol
         await host.probe(profile.instanceId)
-        if (profile.primary && !binding.kind) {
-          const { revision, protocol, baseUrl, model, models } = binding
+        const image = connectedImage(binding, host, keys, key, profile, account.check)
 
-          images.push(
-            imageCard(host, keys, key, profile, account.check, {
-              revision,
-              type: protocol,
-              baseUrl,
-              models: models ?? [model],
-            }),
-          )
-        }
+        if (image) images.push(image)
         row.ready = true
       } catch {
         /* Keep the identity visible for recovery. Never repair it by opening a CLI. */
@@ -169,6 +169,8 @@ export function selectionCatalog({
     }
   }
 
+  const legacyDeps = { host, file, legacy, keys, root }
+
   return {
     current,
     status: () => advertisedProfiles(current()),
@@ -183,6 +185,14 @@ export function selectionCatalog({
 
         return publish(account, rows)
       }),
+    legacyForApproval: (id: string) =>
+      run(async (account, rows) =>
+        availableLegacy(legacy, account, rows).find((row) => row.instanceId === id),
+      ),
+    adoptLegacy: (id: string, ref: string) =>
+      run((account, rows) =>
+        adoptLegacyProfile(legacyDeps, account, rows, id, ref, (next) => save(account, next)),
+      ),
     remove: (id: string) =>
       run(async (account, rows) => {
         if (!rows.some((row) => row.instanceId === id)) throw unavailable()
@@ -197,20 +207,7 @@ export function selectionCatalog({
       }),
     rename: (id: string, label: string) =>
       run(async (account, rows) => {
-        const item = rows.find((row) => row.instanceId === id && row.primary && row.kind === 'card')
-
-        if (!item || typeof label !== 'string') throw unavailable()
-        const next = checked({ ...item, customLabel: label.trim() })
-        const key = engineProfile(root, account.scope, id).account
-        const binding = await readBinding(keys, key)
-
-        if (binding.kind || containsProviderKey(next.customLabel ?? '', binding.key))
-          throw unavailable()
-
-        await save(
-          account,
-          rows.map((row) => (row === item ? next : row)),
-        )
+        await save(account, await renameProfile(legacyDeps, account, rows, id, label))
       }),
     connect: (setup: EngineSetup, model: string, sourceInstanceId?: string) =>
       run(async (account, rows) => {

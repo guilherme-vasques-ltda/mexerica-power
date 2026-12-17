@@ -103,7 +103,9 @@ function Now({ teamId }: { teamId: string | undefined }) {
 
 function OwnAccount({ teamId }: { teamId: string | undefined }) {
   const { data } = useEngineOffer()
-  const connected = Boolean(data?.profiles.some((row) => row.primary && row.kind === 'card'))
+  const connected = Boolean(
+    data?.legacy?.length || data?.profiles.some((row) => row.primary && row.kind === 'card'),
+  )
   const [open, setOpen] = useState(false)
 
   return (

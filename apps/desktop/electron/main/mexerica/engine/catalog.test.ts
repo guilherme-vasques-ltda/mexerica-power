@@ -132,6 +132,53 @@ test('a legacy connection keeps its ID and key while sibling connections are add
   assert.equal(catalog.current()?.profiles.at(-1)?.label, 'Maritaca AI - Connection 3')
 })
 
+test('adoption is explicit, checks the approved revision and only stores a reference', async (t) => {
+  const instanceId = randomUUID()
+  const secret = 'legacy-fixture-secret'
+  let ref = 'approved'
+  const legacy = {
+    available: (owner: string, device: string) =>
+      owner === 'owner' && device === 'device'
+        ? [{ instanceId, card: 'maritaca' as const, model: config.model, ref }]
+        : [],
+    bind: () => ({ kind: 'card' as const, sourceInstanceId: instanceId, model: config.model, ref }),
+    resolve: () => ({ ...config, key: async () => secret }),
+  }
+  const fixtures = setup(t, { cards: legacy })
+  const catalog = selectionCatalog({
+    ...fixtures,
+    legacy,
+    identity: () => fixtures.identity,
+    notify: t.mock.fn(),
+  })
+
+  assert.deepEqual((await catalog.refresh()).legacy, [{ card: 'maritaca', instanceId }])
+  assert.deepEqual(catalog.current()?.profiles, [])
+  assert.equal(fixtures.store.size, 0)
+  const offered = await catalog.legacyForApproval(instanceId)
+
+  assert.equal(offered?.ref, 'approved')
+  ref = 'rotated'
+  await assert.rejects(catalog.adoptLegacy(instanceId, 'approved'))
+  fixtures.identity.owner = 'other'
+  await assert.rejects(catalog.adoptLegacy(instanceId, ref))
+  fixtures.identity.owner = 'owner'
+  const profile = await catalog.adoptLegacy(instanceId, ref)
+
+  assert.equal(profile.ready, true)
+  assert.equal(profile.label, 'Maritaca AI - Connection 1')
+  assert.equal(profile.sourceInstanceId, instanceId)
+  assert.deepEqual(catalog.current()?.legacy, [])
+  assert.ok(!JSON.stringify([...fixtures.store.values()]).includes(secret))
+  assert.ok(!JSON.stringify([profile, catalog.status()]).includes(ref))
+  await assert.rejects(catalog.rename(profile.instanceId, secret))
+  await catalog.rename(profile.instanceId, 'Fresh')
+  assert.equal(catalog.current()?.profiles[0].label, 'Fresh')
+  await catalog.remove(profile.instanceId)
+  assert.deepEqual(catalog.current()?.profiles, [])
+  assert.deepEqual(catalog.current()?.legacy, [{ card: 'maritaca', instanceId }])
+})
+
 test('direct card exposes only its protocol to the local picker, not the runtime announcement', async (t) => {
   const fixtures = setup(t)
   const catalog = selectionCatalog({

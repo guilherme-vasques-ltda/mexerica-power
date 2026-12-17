@@ -175,11 +175,11 @@ export class EngineHost {
     await this.bind(this.resolve(id), { protocol, model, models, baseUrl, key })
   }
 
-  async connectCard(id: string, sourceInstanceId: string, model: string) {
+  async connectCard(id: string, sourceInstanceId: string, model: string, expectedRef?: string) {
     const profile = this.resolve(id)
     const binding = this.options.cards?.bind(profile.identity.owner, sourceInstanceId, model)
 
-    if (!binding) throw unavailable()
+    if (!binding || (expectedRef !== undefined && binding.ref !== expectedRef)) throw unavailable()
     await this.bind(profile, binding)
   }
 

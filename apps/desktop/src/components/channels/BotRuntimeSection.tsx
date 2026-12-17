@@ -1,8 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { t } from '../../i18n'
-import { useConnectAiCard } from '../../mexerica/connect-ai/state'
+import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
+import { useThisComputer } from '../../hooks/useThisComputer'
+import { useConnectAiCard, useLegacyAiLinks } from '../../mexerica/connect-ai/state'
 import { EngineChoice } from '../../mexerica/engine/EngineChoice'
+import { botConnectionOptions } from '../../mexerica/engine/legacyChoices'
 import { useEngineEnabled } from '../../mexerica/engine/useEngineEnabled'
 import { RuntimeUsageRows } from '../../views/settings/RuntimeUsageBar'
 import { AgentProviderIcon } from '../agent/panel/icons'
@@ -54,6 +57,18 @@ export function BotRuntimeSection({
   const card = useConnectAiCard(listed?.runtimeId)
   const runtimeId = runtime?.value?.id ?? listed?.runtimeId
   const enabled = useEngineEnabled()
+  const here = useThisComputer()
+  const local = useLocalRuntimeState()
+  const { data: links } = useLegacyAiLinks()
+  const options = runtime
+    ? botConnectionOptions(
+        runtime.options ?? [],
+        here,
+        links,
+        local?.agents.opencode?.cli?.installed === true,
+        undefined,
+      ).rows
+    : []
 
   if (!enabled && provider === 'mexerica-engine') return null
   if (owned && !runtime && provider !== 'mexerica-engine') return null
@@ -61,7 +76,7 @@ export function BotRuntimeSection({
   return (
     <SummarySection title={t('Where it runs')}>
       {owned && runtime && provider !== 'mexerica-engine' ? (
-        <RuntimeSelector {...runtime} asRow rowFooter={usage(runtime)} />
+        <RuntimeSelector {...runtime} options={options} asRow rowFooter={usage(runtime)} />
       ) : (
         <SummaryRow
           icon={
