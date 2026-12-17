@@ -19,34 +19,24 @@ const OAUTH_ERROR_CODE_PATTERN = /^[a-z][a-z0-9_]{0,63}$/iu
 const WWW_AUTHENTICATE_ERROR_PATTERN = /(?:^|[\s,])error=(?:"([^"]+)"|([^\s,;]+))/iu
 const WWW_AUTHENTICATE_DESC_PATTERN = /(?:^|[\s,])error_description="([^"]{1,512})"/iu
 
-const NON_REVOCATION_PHRASES: readonly string[] = [
-  'client id',
-  'client secret',
-  'redirect uri',
-  'grant type',
-  'code verifier',
-  'code challenge',
-  'missing required',
-  'unsupported',
-  'insufficient scope',
-  'request format',
-  'malformed',
-  'invalid syntax',
-  'invalid json',
-  'invalid payload',
-  'invalid token request',
-  'missing param',
-  'invalid param',
-]
-const SCOPE_WORD_PATTERN = /\bscope\b/u
-const NEGATED_REVOCATION_PATTERN =
-  /\b(?:not|never|isn't|wasn't|hasn't) (?:been )?(?:revoked|expired|invalid|invalidated|inactive|rotated)\b/u
+const EXACT_REVOKED_DESCRIPTIONS: ReadonlySet<string> = new Set([
+  'value passed for the token was invalid',
+  'token has been expired or revoked',
+  'the provided authorization grant is invalid expired or revoked',
+  'the provided refresh token is invalid',
+  'the provided refresh token is expired',
+  'the provided refresh token has expired',
+  'the provided refresh token was revoked',
+  'the provided refresh token has been revoked',
+])
 const AFFIRMATIVE_REVOCATION_PATTERNS: readonly RegExp[] = [
-  /\b(?:token|grant) (?:is|was|has) (?:revoked|expired|invalid|invalidated|inactive|rotated)\b/u,
-  /\b(?:token|grant) (?:is|was) (?:no longer valid|not found|unrecognized|unknown)\b/u,
-  /\b(?:token|grant) (?:has|had) (?:already )?been (?:used|revoked|rotated|invalidated)\b/u,
-  /\b(?:token|grant) (?:revoked|expired|invalidated|inactive|rotated|not found|no longer valid|already used)\b/u,
-  /\b(?:revoked|expired|invalid|invalidated|inactive|unrecognized) (?:refresh |access )?(?:token|grant)\b(?! (?:request|format|param|body|payload|header|endpoint))/u,
+  /^(?:the )?(?:refresh |access )?(?:token|grant) (?:is|was|has) (?:revoked|expired|invalid|invalidated|inactive|rotated)$/u,
+  /^(?:the )?(?:refresh |access )?(?:token|grant) (?:has|had) (?:already )?been (?:revoked|expired|invalidated|rotated|used)$/u,
+  /^(?:the )?(?:refresh |access )?(?:token|grant) (?:is|was) (?:no longer valid|not found|unrecognized|unknown)$/u,
+  /^(?:the )?(?:refresh |access )?(?:token|grant) (?:is|was) (?:expired or revoked|revoked or expired|invalid or expired|expired or invalid)$/u,
+  /^(?:the )?(?:refresh |access )?(?:token|grant) (?:was|has been) revoked by (?:the )?user$/u,
+  /^(?:the )?(?:refresh |access )?(?:token|grant) (?:revoked|expired|invalid|invalidated|inactive|rotated|not found|no longer valid)$/u,
+  /^(?:revoked|expired|invalid|invalidated|inactive|unrecognized) (?:refresh |access )?(?:token|grant)$/u,
 ]
 
 function normalizeErrorCode(value: unknown): string | undefined {
@@ -85,26 +75,26 @@ export function isTransientRefreshStatus(status: number | undefined): boolean {
 }
 
 /**
- * Whether an `error_description` explicitly evidences a revoked, expired or
- * invalidated refresh token/grant (and not a malformed client/parameter error).
+ * Whether an `error_description` matches a complete, unambiguous affirmative
+ * revocation/expiry message for a token or grant (never arbitrary substrings,
+ * negated statements, or malformed parameter/request errors).
  */
 export function isRevokedTokenDescription(description: unknown): boolean {
   if (typeof description !== 'string') return false
-  const text = description
+  let text = description
     .trim()
     .slice(0, 512)
     .toLowerCase()
     .replaceAll(/[_-]+/g, ' ')
+    .replaceAll(/[,;]+/g, ' ')
     .replaceAll(/\s+/g, ' ')
 
-  if (
-    !text ||
-    SCOPE_WORD_PATTERN.test(text) ||
-    NON_REVOCATION_PHRASES.some((phrase) => text.includes(phrase)) ||
-    NEGATED_REVOCATION_PATTERN.test(text)
-  ) {
-    return false
+  while (text.endsWith('.') || text.endsWith('!')) {
+    text = text.slice(0, -1).trimEnd()
   }
+
+  if (!text) return false
+  if (EXACT_REVOKED_DESCRIPTIONS.has(text)) return true
 
   return AFFIRMATIVE_REVOCATION_PATTERNS.some((pattern) => pattern.test(text))
 }

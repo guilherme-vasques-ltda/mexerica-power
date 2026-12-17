@@ -36,6 +36,12 @@ describe('isRevokedRefreshError', () => {
 
   test.each([
     'Value passed for the token was invalid.',
+    'Token has been expired or revoked.',
+    'The refresh token is expired',
+    'Refresh token expired',
+    'The refresh token is invalid',
+    'Refresh token is invalid',
+    'Refresh token has been revoked',
     'The refresh token has expired.',
     'Refresh token was revoked by user',
     'Grant is no longer valid',
@@ -59,6 +65,10 @@ describe('isRevokedRefreshError', () => {
     'The refresh token is not expired, but the request format is malformed.',
     'The refresh token is not revoked.',
     'The token is not invalid.',
+    'This is not an expired refresh token.',
+    'No expired refresh token was found.',
+    'Never expired refresh token.',
+    'Neither refresh token nor client secret was provided.',
     'Invalid token request',
   ])('does not treat ambiguous invalid_request (%p) as a revoked token', (desc) => {
     expect(isRevokedRefreshError('invalid_request', desc)).toBe(false)

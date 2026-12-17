@@ -159,7 +159,8 @@ describe('GET plaud-accounts/:id/credentials (session)', () => {
       label: 'invalid_request with token revocation description',
       body: {
         error: 'invalid_request',
-        error_description: `The refresh token has expired (${MARKER})`,
+        error_description: 'The refresh token has expired.',
+        detail: MARKER,
       },
     },
   ])(

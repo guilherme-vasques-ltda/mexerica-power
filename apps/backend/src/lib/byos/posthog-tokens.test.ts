@@ -178,6 +178,18 @@ describe('getPosthogAccessToken', () => {
       code: 'invalid_request',
     },
     {
+      label: 'negated invalid_request (not an expired refresh token)',
+      status: 400,
+      message: 'This is not an expired refresh token.',
+      code: 'invalid_request',
+    },
+    {
+      label: 'negated invalid_request (no expired refresh token was found)',
+      status: 400,
+      message: 'No expired refresh token was found.',
+      code: 'invalid_request',
+    },
+    {
       label: '503 with invalid_grant',
       status: 503,
       message: 'invalid_grant',
